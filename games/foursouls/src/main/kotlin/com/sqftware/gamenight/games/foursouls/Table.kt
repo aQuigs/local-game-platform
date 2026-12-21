@@ -8,9 +8,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 
-/** The three decks, whose cards are bought, fought or drawn. */
+/** The decks, whose cards are bought, fought or drawn, or where all of that happens, which not every game has. */
 enum class Stock(val kind: Kind, val word: String, val back: Deck) {
-    LOOT(Kind.LOOT, "loot", Deck.LOOT), TREASURE(Kind.TREASURE, "treasure", Deck.TREASURE), MONSTERS(Kind.MONSTER, "monster", Deck.MONSTER)
+    LOOT(Kind.LOOT, "loot", Deck.LOOT), TREASURE(Kind.TREASURE, "treasure", Deck.TREASURE), MONSTERS(Kind.MONSTER, "monster", Deck.MONSTER), ROOMS(Kind.ROOM, "room", Deck.ROOM)
 }
 
 /** A deck and its discard pile, the last of each on top. */
@@ -25,6 +25,9 @@ data class Player(
     val played: Int = 0,
     val skips: Int = 0,
     val extraTurns: Int = 0,
+    /** Whether they played any loot card this turn, or used any ability. */
+    val hasPlayed: Boolean = false,
+    val hasUsed: Boolean = false,
 )
 
 /** Where a [Thing] lies. */
@@ -37,7 +40,7 @@ sealed interface Spot {
 
     data class SoulOf(override val seat: Seat) : Spot
 
-    /** In the shop or among the monsters, over whatever lay there. */
+    /** In the shop, among the monsters or as the room, over whatever lay there. */
     data class Slot(val stock: Stock, val number: Int) : Spot
 
     /** Out of play while something is made of it: a loot card being played, or a monster that is dying. */
@@ -60,6 +63,8 @@ data class Thing(
     /** Counters that are gold, which count as any other, and how often it has leveled up, which is no counter. */
     val gold: Int = 0,
     val levels: Int = 0,
+    /** How far each of its goals has come. */
+    val tally: List<Int> = emptyList(),
     val hurt: Int = 0,
     /** The most health it was last seen to have: when that falls, as much of what it is [hurt] goes with it. */
     val most: Int = 0,
@@ -84,6 +89,10 @@ data class Thing(
     val isSoul: Boolean get() = at is Spot.SoulOf
     val isPlayers: Boolean get() = card.kind == Kind.CHARACTER
 
+    /** How many of its goals are met, and whether it must stay till there are more. */
+    val goalsMet: Int get() = card.does.goals?.each.orEmpty().zip(tally).count { (goal, now) -> now >= goal.first }
+    val isStuck: Boolean get() = card.does.goals?.let { goalsMet < it.needed } == true
+
     /** Turned over, if it has another side: still the same thing, with all that is on it. */
     val flipped: Thing get() = copy.card.otherSide?.let { copy(copy = Copy(it)) } ?: this
 
@@ -98,7 +107,8 @@ data class Borrowed(val card: Card, val until: Until? = null)
 
 enum class Until { TURN_ENDS, THEIR_TURN }
 
-enum class Phase { START, LOOT, ACTION, END }
+/** The last of them is once whoever's turn it is has left the room, or not. */
+enum class Phase { START, LOOT, ACTION, END, ROOM }
 
 /** An attack on the thing numbered [foe], which stands for the player whose character it is. */
 data class Fight(
@@ -122,6 +132,7 @@ data class Turn(
     val bought: Int = 0,
     /** Whether any of that came from the shop. */
     val hasShopped: Boolean = false,
+    val hasMonsterDied: Boolean = false,
     /** The dice that have counted, the last one last. */
     val rolls: List<Event.Rolled> = emptyList(),
     /** What goes on, and the number of all that was attacked. */
@@ -198,11 +209,12 @@ data class Table(
     fun thing(number: Int): Thing? = things.firstOrNull { it.number == number }
 
     /** Those that are in play in [stock]'s slots: only the last to come into each. */
-    fun inSlots(stock: Stock): List<Thing> = (0 until slots.getValue(stock)).mapNotNull { slot -> things.lastOrNull { it.at == Spot.Slot(stock, slot) } }
+    fun inSlots(stock: Stock): List<Thing> = (0 until (slots[stock] ?: 0)).mapNotNull { slot -> things.lastOrNull { it.at == Spot.Slot(stock, slot) } }
 
     // Asked for many times for each view, so each is worked out once
     val monsters: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { inSlots(Stock.MONSTERS) }
     val shop: List<Thing> get() = inSlots(Stock.TREASURE)
+    val rooms: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { inSlots(Stock.ROOMS) }
 
     /** The character, items and curses of [seat], and its items alone. */
     fun things(seat: Seat): List<Thing> = things.filter { it.at == Spot.With(seat) }
@@ -215,13 +227,13 @@ data class Table(
 
     /** What anyone may read and what it does counts: not what is covered, for sale or out of play. */
     val inPlay: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        val fought = monsters.map { it.number }.toSet()
+        val open = (monsters + rooms).map { it.number }.toSet()
 
-        things.filter { it.at is Spot.With || it.number in fought || it.at is Spot.SoulOf && !it.isBlank && it.card.kind != Kind.MONSTER && it.card.kind != Kind.SOUL }
+        things.filter { it.at is Spot.With || it.number in open || it.at is Spot.SoulOf && !it.isBlank && it.card.kind != Kind.MONSTER && it.card.kind != Kind.SOUL }
     }
 
     /** All but players that can be hurt: the monsters, and what else has health. */
-    val bodies: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { monsters + inPlay.filter { it.card.health > 0 && !it.isPlayers && it.at !is Spot.Slot } }
+    val bodies: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { monsters + inPlay.filter { it.card.health > 0 && !it.isPlayers && it.card.kind != Kind.MONSTER } }
 
     /** What is under attack, unless it is dead or gone. */
     val foe: Thing? get() = turn.foe?.let(::thing)?.takeIf { if (it.isPlayers) !this[holder(it)].isDead else it in bodies }
@@ -229,7 +241,7 @@ data class Table(
     /** Those of them that change a number for as long as they are there. */
     private val changing: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { inPlay.filter { thing -> thing.says { it.always.isNotEmpty() } } }
 
-    /** Whom what [thing] says calls "you": whoever has it, and of a monster whoever's turn it is. */
+    /** Whom what [thing] says calls "you": whoever has it, and of a monster or a room whoever's turn it is. */
     fun holder(thing: Thing): Seat = thing.at.seat ?: active
 
     /** The next player after [seat] with an item that does [what]. */
@@ -266,6 +278,9 @@ data class Table(
     fun with(seat: Seat, change: Player.() -> Player): Table = copy(seats = seats.with(seat, this[seat].change()))
     fun with(number: Int, change: Thing.() -> Thing): Table = copy(things = things.map { if (it.number == number) it.change() else it })
     fun with(of: Target, change: Thing.() -> Thing): Table = body(of)?.let { with(it.number, change) } ?: this
+    /** With so many ¢ given to someone, which is no gain. */
+    fun given(cents: Int, from: Seat, to: Seat): Table = with(from) { copy(this.cents - cents) }.with(to) { copy(this.cents + cents) }.happens(Event.Gave(cents))
+
     fun with(stock: Stock, change: Pile.() -> Pile): Table = copy(piles = piles + (stock to piles.getValue(stock).change()))
     fun asSoul(number: Int, seat: Seat, change: Thing.() -> Thing = { this }): Table = with(number) { copy(at = Spot.SoulOf(seat)).change() }.copy(won = number)
 

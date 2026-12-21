@@ -162,7 +162,7 @@ private fun Deeds.used() {
     "pandoras_box" { destroysItself { roll() } then { when (it) { 1 -> gain(1); 2 -> gain(6); 3 -> kill(chooseMonster()?.target); 4 -> loot(3); 5 -> gain(9); 6 -> takeAsSoul() } } }
     "placebo" { usesOf = anotherItem.nonEternal.tapped }
     "plan_c" { destroysItself(aMonster) { kill(it.target); lasts(Lasting(cause)) }.lasting { aTurnEnds { everyone { kill(it.target) } } } }
-    "potato_peeler" { taps { Stock.entries.forEach(::mill) } }
+    "potato_peeler" { taps { every(aDeck).forEach(::mill) } }
     "rainbow_baby" {
         taps("Each player loots 1") { everyone { loot(1, it) } }
         taps("Each player gains 2¢") { everyone { gain(2, it) } }

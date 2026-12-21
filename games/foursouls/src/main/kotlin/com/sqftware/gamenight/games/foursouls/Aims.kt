@@ -40,9 +40,14 @@ val Aim<Thing>.tapped get() = where { it.isTapped }
 val Aim<Thing>.notAttacked get() = where { !it.isAttacked }
 val Aim<Thing>.attacked get() = where { it.isAttacked }
 
-/** One that a new monster may lie over. */
+/** One that a new monster may lie over, and one of [stock] that a new one may at any time. */
 val aSlotToCover = aMonster.where { !it.card.isIndomitable }
-val aFreeSlot = aSlotToCover.notAttacked
+fun aFreeSlotOf(stock: Stock) = Aim<Thing>("Which ${stock.word}?") { table.inSlots(stock).filter { !it.card.isIndomitable && !it.isAttacked } }
+val aFreeSlot = aFreeSlotOf(Stock.MONSTERS)
+
+/** One that may be put into discard. */
+val aRoom = Aim<Thing>("Which room?") { table.rooms.filter { !it.isStuck } }
+val aRoomOrMonster = Aim<Thing>("Which card?") { aRoom.finds(this) + monsters }
 
 /** An attack on a monster, by whose it is. */
 val anAttack = Aim<Seat>("Whose attack?") { listOf(whoeverTurnItIs).filter { table.foe?.target?.isMonster == true } }
@@ -71,9 +76,10 @@ fun Scope.isAimedAtMine(waiting: Waiting): Boolean = waiting.cause.aim?.each.orE
 /** Any card in play but one that is eternal, with counters of some kind. */
 val aCardWithCounters = Aim<Thing>("Which card?") { table.inPlay.filter { !it.isPlayers && !it.isEternal && it.counters + it.gold + it.levels > 0 } }
 
-val aDeck = Aim<Stock>("Which deck?") { Stock.entries }
+val aDeck = Aim<Stock>("Which deck?") { table.piles.keys.toList() }
+val aFoughtDeck = aDeck.where { it == Stock.MONSTERS || it == Stock.ROOMS }
 val aNumber = Aim<Int>("Which number?") { Die.faces.toList() }
-val topOfADiscard = Aim<Copy>("Which card?") { Stock.entries.mapNotNull { discard(it).lastOrNull() } }
+val topOfADiscard = Aim<Copy>("Which card?") { every(aDeck).mapNotNull { discard(it).lastOrNull() } }
 val aDeadMonster = Aim<Copy>("Which monster?") { discard(Stock.MONSTERS).filter { !it.card.isEvent } }
 
 /** Of what is to be done, one. */

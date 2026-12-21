@@ -157,12 +157,13 @@ suspend fun Doing.findMonster(id: String) {
 
 private const val EMPTY = "The empty slot"
 
-/** Puts [monster], from the discard if it is there, in [over]'s slot, or in one they pick that nobody attacks. */
-suspend fun Doing.putInASlot(monster: Copy, over: Thing? = null): Thing? {
-    val slot = (over ?: choose(aFreeSlot))?.at as? Spot.Slot ?: return null
-    if (monster in discard(Stock.MONSTERS)) takesOutOfDiscard(monster)
+/** Puts [card], from the discard if it is there, in [over]'s slot, or in one they pick where nobody attacks. */
+suspend fun Doing.putInASlot(card: Copy, over: Thing? = null): Thing? {
+    val stock = checkNotNull(card.card.stock)
+    val slot = (over ?: choose(aFreeSlotOf(stock)))?.at as? Spot.Slot ?: return null
+    if (card in discard(stock)) takesOutOfDiscard(card)
 
-    return table.laid(monster, slot).taken()
+    return table.laid(card, slot).taken()
 }
 
 /** Puts one of the top [many] cards of [stock] in a slot, if they like. */
@@ -171,7 +172,7 @@ suspend fun Doing.putsOutOneOf(stock: Stock, many: Int) {
     val card = mayChoose(cards, "Put which one out?", cards = cards) ?: return
     if (card.card.isEvent) return takesAway(stock, listOf(card)).also { table = table.wentOff(card).second }
 
-    val slot = choose(aFreeSlot) ?: return
+    val slot = choose(aFreeSlotOf(stock)) ?: return
     takesAway(stock, listOf(card))
     putInASlot(card, slot)
 }
@@ -262,10 +263,11 @@ fun Doing.sweepUnder(stock: Stock, things: List<Thing>) {
 
 fun Doing.addLootPlays(more: Int) = lasts(Lasting(cause, me.target, Stat.LOOT_PLAYS, more))
 
-/** For whoever's turn it is, who [must] make them. */
+/** For whoever's turn it is, who [must] make them, besides one that is said and yet to begin. */
 fun Doing.addAttacks(more: Int, must: Boolean = false) {
+    val said = if (saidAttack == null) 0 else 1
     lasts(Lasting(cause, whoeverTurnItIs.target, Stat.ATTACKS, more))
-    if (must) table = table.run { copy(turn = turn.copy(owed = turn.owed + more)) }
+    if (must) table = table.run { copy(turn = turn.copy(owed = maxOf(turn.owed, said) + more)) }
 }
 
 fun Doing.addDeckAttacks(more: Int, must: Boolean = false) {
@@ -287,8 +289,8 @@ fun Doing.mustAttack(monsters: List<Thing>) {
 /** Has a player have more or less for the next attack roll of this turn. */
 fun Doing.nextAttackRoll(more: Int) = lasts(Lasting(cause, whoeverTurnItIs.target, Stat.ATTACK_ROLL, more, isOnce = true))
 
-fun Doing.skipNextTurn() {
-    table = table.with(me) { copy(skips = skips + 1) }
+fun Doing.skipNextTurn(who: Seat = me) {
+    table = table.with(who) { copy(skips = skips + 1) }
 }
 
 fun Doing.extraTurn() {
@@ -327,7 +329,7 @@ suspend fun Doing.auctions(item: Thing) {
     }
 
     if (bidder == null) return
-    table = table.with(bidder) { copy(cents = cents - high) }.with(me) { copy(cents = cents + high) }
+    table = table.given(high, from = bidder, to = me)
     pass(item, to = bidder)
 }
 

@@ -25,7 +25,7 @@ sealed interface Said {
 
 /** The table after what was done [meanwhile], which no card has to do with. */
 internal fun Table.after(meanwhile: Said.Meanwhile): Table = when (val what = meanwhile.what) {
-    is Action.Gives -> with(meanwhile.by) { copy(cents = cents - what.cents) }.with(what.to) { copy(cents = cents + what.cents) }
+    is Action.Gives -> given(what.cents, from = meanwhile.by, to = what.to)
     is Action.LetsGo -> copy(letting = if (what.isOn) letting + meanwhile.by else letting - meanwhile.by)
 }
 
@@ -110,11 +110,16 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     suspend fun choosePlayer(of: List<Seat> = players, says: String = "Which player?"): Seat? = choose(of, says = says)
     suspend fun chooseMonster(): Thing? = choose(aMonster)
     suspend fun chooseNumber(from: IntRange, says: String = "Which number?"): Int = checkNotNull(choose(from.toList(), says = says))
-    suspend fun chooseStock(): Stock = checkNotNull(choose(aDeck))
+    suspend fun chooseStock(aim: Aim<Stock> = aDeck): Stock = checkNotNull(choose(aim))
 
     // Cents and loot
 
     fun gain(cents: Int, who: Seat = me) {
+        val isShared = cents > 0 && table.inPlay.any { thing -> thing.says { it.sharesGains } }
+        for (seat in if (isShared) table.around(who) else listOf(who)) gains(cents, seat)
+    }
+
+    private fun gains(cents: Int, who: Seat) {
         val more = changed(Coming.GAIN, marked(Marked.CENTS, cents), who.target)
         table = table.with(who) { copy(this.cents + more) }.run { if (more > 0) happens(Event.Gained(who)) else this }
     }
@@ -139,7 +144,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
             table.drawn(Stock.LOOT, more).let { (cards, left) -> left.with(who) { copy(hand = hand + cards) } }
         } else {
             table.with(who) { copy(hand = hand + discard(Stock.LOOT).takeLast(more).asReversed()) }.with(Stock.LOOT) { copy(discard = discard.dropLast(more)) }
-        }
+        }.happens(Event.Looted(who))
     }
 
     suspend fun discard(many: Int, who: Seat = me, isPrice: Boolean = false) {
@@ -287,6 +292,12 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         roll(by, then = cause.copy(fixed = all))
 
         return null
+    }
+
+    /** Rolls once more if there is any left of how often it is to in all, as was fixed. */
+    suspend fun rollsOn() {
+        val left = cause.fixed.single() - 1
+        if (left > 0) roll(then = cause.copy(fixed = listOf(left)))
     }
 
     /** So [many] dice for all to see, of which [picker] says which one counts. */

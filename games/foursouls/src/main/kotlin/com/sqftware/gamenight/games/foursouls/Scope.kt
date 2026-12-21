@@ -23,9 +23,9 @@ open class Scope(open val table: Table, val cause: Cause) {
     val isAttacking: Boolean get() = table.turn.fight != null || saidAttack != null
     val saidAttack: Waiting? get() = table.stack.firstOrNull { it is Waiting.Declared && it.what == Declaration.ATTACK }
 
-    /** The player this is aimed at, and who does what this does, unless its card says otherwise: what a monster, an event or a curse does is nobody's doing. */
+    /** The player this is aimed at, and who does what this does, unless its card says otherwise: what a monster, an event, a curse or a room does is nobody's doing. */
     val them: Seat get() = (cause.aim as Target.OfPlayer).seat
-    val doer: Seat? get() = me.takeUnless { cause.part?.card?.kind == Kind.MONSTER }
+    val doer: Seat? get() = me.takeUnless { cause.part?.card?.kind in setOf(Kind.MONSTER, Kind.ROOM) }
 
     /** The players a card may pick: the dead only where nobody else is left. */
     val players: List<Seat> get() = table.around(me).toPick
@@ -51,6 +51,7 @@ open class Scope(open val table: Table, val cause: Cause) {
     val kept: Thing? get() = source?.let { table.things.firstOrNull { thing -> thing.at == Spot.Under(it) } }
     val levels: Int get() = self?.levels ?: 0
     val mostSouls: Int get() = table.around(me).maxOf(::score)
+    val fewestSouls: Int get() = table.around(me).minOf(::score)
     fun discard(of: Stock): List<Copy> = table.piles.getValue(of).discard
     fun toTheLeft(of: Seat): Seat = of.after(table.seats.size)
     fun toTheRight(of: Seat): Seat = of.after(table.seats.size, clockwise = false)
@@ -99,9 +100,11 @@ open class Scope(open val table: Table, val cause: Cause) {
     val victim: Seat get() = (checkNotNull(hurt).who as Target.OfPlayer).seat
     val user: Seat get() = (event as Event.Used).seat
     val killer: Seat? get() = died?.killer
+    val dead: Seat get() = (checkNotNull(died).who as Target.OfPlayer).seat
+    val looter: Seat get() = (event as Event.Looted).seat
 
-    /** Who gained ¢, and which monster an attack roll was at. */
-    val gainer: Seat get() = (event as Event.Gained).seat
+    /** Who gained ¢ or a soul, and which monster an attack roll was at. */
+    val gainer: Seat get() = (event as? Event.GainedSoul)?.seat ?: (event as Event.Gained).seat
     val fought: Thing? get() = rolled?.fight?.let(table::thing)
 
     /** The last two that [these] rolls of this turn counted as, where they are alike. */

@@ -22,9 +22,11 @@ sealed interface Event {
 
     /** That a dead player has paid for it, or that a dead monster's rewards are paid. */
     data class Paid(val who: Target) : Event
-    data class Attacks(val seat: Seat, val monster: Int) : Event
+    data class Attacks(val seat: Seat, val monster: Int, val isFromDeck: Boolean = false) : Event
     data class DeclaredAttack(val seat: Seat) : Event
     data class Used(val seat: Seat, val item: Int) : Event
+    data class Gave(val cents: Int) : Event
+    data class Looted(val seat: Seat) : Event
     data class PlayedLoot(val seat: Seat, val waiting: Int) : Event
     data class Arrived(val thing: Int) : Event
 
@@ -36,8 +38,8 @@ sealed interface Event {
     data class Flipped(val thing: Int) : Event
     data class Counted(val thing: Int, val total: Int) : Event
 
-    /** That what the bonus soul numbered [soul] waits for has come. */
-    data class Reached(val soul: Int) : Event
+    /** That what [thing] waits for has come: a bonus soul, or a room with goals. */
+    data class Reached(val thing: Int) : Event
 
     /** That what is numbered [waiting] on the stack is about to happen: a roll, damage or a death. */
     data class AboutTo(val waiting: Int) : Event
@@ -109,6 +111,9 @@ class Always(val stat: Stat, val more: Scope.(Target) -> Int)
 /** That its holder may attack [whom] of the others on their turn, whom [dice] hits. */
 class AttacksPlayers(val dice: Int, val whom: Scope.(Seat) -> Boolean)
 
+/** What everyone is to do between them while a card is in play, [each] so often, of which so many are [needed]. */
+class Goals(val needed: Int, vararg val each: Pair<Int, Moment>)
+
 /** What is changed before it happens. */
 enum class Coming { GAIN, LOOT, TREASURE, DAMAGE }
 
@@ -166,6 +171,24 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
     /** Whether everyone throws two dice for one, of which the player to their left picks the one that counts. */
     var doublesDice = false
 
+    /** Whether every reward is paid twice, and whether each player gains the ¢ that anyone would. */
+    var doublesRewards = false
+    var sharesGains = false
+
+    /** Whether whoever was attacked gives the item to whoever's turn it is that they would destroy for dying. */
+    var takesFromAttacked = false
+
+    /** How many ¢ a player pays each of the others to attack. */
+    var attackTax: Scope.(Seat) -> Int = { 0 }
+
+    /** Whether nobody may play more than one loot card a turn, nor use more than one ability. */
+    var allowsOneOfEach = false
+
+    var goals: Goals? = null
+
+    /** As many ¢ as anyone may give at once while it is in play, besides what they always may. */
+    var gift: Int? = null
+
     /** What a bonus soul waits for, to say something once. */
     var reaches: (Scope.() -> Boolean)? = null
 
@@ -175,13 +198,14 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
     /** Whether its holder may pick another monster for what someone else attacks. */
     var turnsAttacks = false
 
-    /** Whether it must be attacked once each turn, or its holder must attack on theirs. */
+    /** Whether it must be attacked once each turn, or its holder must attack on theirs, or attack the deck. */
     var mustBeAttacked = false
     var mustAttack = false
+    var mustAttackDeck = false
 
-    /** The most cards its holder may keep, and whether they turn but one item upright as their turn begins, or not their character. */
+    /** The most cards its holder may keep, who turns but one item upright as their turn begins, and whether its holder doesn't their character. */
     var handAtMost = Table.HAND
-    var rechargesOneItem = false
+    var rechargesOneItem: Scope.(Seat) -> Boolean = { false }
     var keepsCharacterUsed = false
 
     /** The items that it may be used as any of. */
@@ -232,8 +256,8 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
     fun pays(price: Price, word: String? = null, onlyIf: Scope.() -> Boolean = { true }, effect: Effect) = use<Any>(How.PAID, word, null, price, onlyIf) { effect() }
     fun <T : Any> pays(price: Price, aim: Aim<T>, word: String? = null, effect: Aimed<T>) = use(How.PAID, word, aim, price, effect = effect)
 
-    operator fun Moment.invoke(may: String? = null, onlyIf: Scope.() -> Boolean = { true }, effect: Effect) =
-        add(Ability(abilities.size, How.GOES_OFF, moment = this, onlyIf = onlyIf, may = may, within = within) { effect() })
+    operator fun Moment.invoke(may: String? = null, onlyIf: Scope.() -> Boolean = { true }, by: Scope.() -> Seat = { me }, effect: Effect) =
+        add(Ability(abilities.size, How.GOES_OFF, moment = this, onlyIf = onlyIf, may = may, by = by, within = within) { effect() })
 
     @Suppress("UNCHECKED_CAST")
     operator fun <T : Any> Moment.invoke(aim: Aim<T>, may: String? = null, onlyIf: Scope.() -> Boolean = { true }, by: Scope.() -> Seat = { me }, effect: Aimed<T>) =
@@ -287,7 +311,12 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
         always(Stat.DICE, dc) { it.isSelf() && onlyIf() }
     }
 
-    fun monstersHave(dc: Int = 0, atk: Int = 0, onMyTurn: Boolean = false) = listOf(Stat.DICE to dc, Stat.ATTACK to atk).forEach { (stat, more) -> always(stat, more) { it.isMonster && (!onMyTurn || isMyTurn) } }
+    fun monstersHave(dc: Int = 0, atk: Int = 0, hp: Int = 0, onMyTurn: Boolean = false) = listOf(Stat.DICE to dc, Stat.ATTACK to atk, Stat.HEALTH to hp).forEach { (stat, more) -> always(stat, more) { it.isMonster && (!onMyTurn || isMyTurn) } }
+
+    /** All players, or those that something is [so][isSo] of. */
+    fun playersHave(hp: Int = 0, atk: Int = 0, attacks: Int = 0, discount: Int = 0, isSo: Scope.(Seat) -> Boolean = { true }) =
+        listOf(Stat.HEALTH to hp, Stat.ATTACK to atk, Stat.ATTACKS to attacks, Stat.DISCOUNT to discount).forEach { (stat, more) -> always(stat, more) { it is Target.OfPlayer && isSo(it.seat) } }
+
     fun otherMonstersHave(dc: Int) = always(Stat.DICE, dc) { it.isMonster && !it.isSelf() }
 
     /** As many more of [stat] as that comes to for its holder, or for each monster on their turn. */
@@ -313,7 +342,7 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
 }
 
 /** What each card that does something says it does, by its name in the card list. */
-internal val deeds: Map<String, Does.() -> Unit> by lazy { mutableMapOf<String, Does.() -> Unit>().apply { Deeds(this).run { characters(); loot(); monsters(); treasure(); requiem() } } }
+internal val deeds: Map<String, Does.() -> Unit> by lazy { mutableMapOf<String, Does.() -> Unit>().apply { Deeds(this).run { characters(); loot(); monsters(); treasure(); requiem(); rooms() } } }
 
 /** Writes each card's deeds under its id. */
 class Deeds(private val all: MutableMap<String, Does.() -> Unit>) {

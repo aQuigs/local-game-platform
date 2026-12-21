@@ -83,10 +83,11 @@ private val other = Seat(1)
 private const val CARD = 4
 private const val DIE = CARD / 2
 
-/** A table in the middle of the first of these [players]' turn, each with their [cards], their character first, and with [monsters] and [shop] in the slots. */
-internal fun midTurn(players: List<Player>, cards: List<List<Copy>>, monsters: List<Copy>, shop: List<Copy>, piles: Map<Stock, Pile>): Table {
-    val bare = Table(players, emptyList(), piles, slots = mapOf(Stock.MONSTERS to monsters.size, Stock.TREASURE to shop.size), turn = Turn(me, Phase.ACTION), seed = 1)
-    val slots = monsters.mapIndexed { slot, copy -> copy to Spot.Slot(Stock.MONSTERS, slot) } + shop.mapIndexed { slot, copy -> copy to Spot.Slot(Stock.TREASURE, slot) }
+/** A table in the middle of the first of these [players]' turn, each with their [cards], their character first, and with [monsters], [shop] and the [room], if there is one, in the slots. */
+internal fun midTurn(players: List<Player>, cards: List<List<Copy>>, monsters: List<Copy>, shop: List<Copy>, piles: Map<Stock, Pile>, room: List<Copy> = emptyList()): Table {
+    val inSlots = mapOf(Stock.MONSTERS to monsters, Stock.TREASURE to shop, Stock.ROOMS to room).filterKeys { it in piles }
+    val bare = Table(players, emptyList(), piles, slots = inSlots.mapValues { it.value.size }, turn = Turn(me, Phase.ACTION), seed = 1)
+    val slots = inSlots.flatMap { (stock, copies) -> copies.mapIndexed { slot, copy -> copy to Spot.Slot(stock, slot) } }
     val theirs = cards.flatMapIndexed { index, copies -> copies.map { it to Spot.With(Seat(index)) } }
 
     return (slots + theirs).fold(bare) { table, (copy, spot) -> table.placed(copy, spot).second }.settled()

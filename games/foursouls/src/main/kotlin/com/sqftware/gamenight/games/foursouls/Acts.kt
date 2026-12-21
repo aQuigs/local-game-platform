@@ -40,6 +40,11 @@ sealed interface Act {
         override val cause get() = Cause(seat)
     }
 
+    /** Their hand is cut to size, and they may leave the room where a monster died. */
+    data class LeavesRoom(val seat: Seat) : Act {
+        override val cause get() = Cause(seat)
+    }
+
     data class EndsTurn(val seat: Seat) : Act {
         override val cause get() = Cause(seat)
     }
@@ -53,6 +58,7 @@ internal suspend fun Doing.happens(act: Act) = when (act) {
     is Act.Starts -> starts()
     is Act.RollsAttack -> rollsAttack()
     is Act.EndsPhase -> endsPhase()
+    is Act.LeavesRoom -> leavesRoom()
     is Act.EndsTurn -> endsTurn()
 }
 
@@ -107,23 +113,27 @@ private suspend fun Doing.puts(due: Cause) {
 internal suspend fun Doing.plays(card: Copy, must: Boolean = false) {
     val part = picked(card.card, table.playable(me, card.card), canGoBack = !must)
     val aim = part?.let { aimed(it, canGoBack = !must) }
+    part?.ability?.price?.let { price -> price.pay(this) }
 
     table = table.with(me) { copy(hand = hand - card) }
-    if (!must) table = if (table.lootPlaysLeft(me) > 0) table.with(me) { copy(played = played + 1) } else table.with(me.target) { copy(isUsed = true) }
+    table = table.with(me) { copy(hasPlayed = true) }
+    if (!must) table = if (table.lootPlaysLeft(me) > 0) table.with(me) { copy(played = played + 1) } else table.with(me.target) { copy(isUsed = true) }.with(me) { copy(hasUsed = true) }
 
     val (thing, placed) = table.placed(card, Spot.Between)
-    val cause = Cause(me, thing.number, part, aim, fixed(part?.ability, aim, thing.number), copy = card)
+    val cause = Cause(me, thing.number, part, aim, listOfNotNull(paid) + fixed(part?.ability, aim, thing.number), copy = card)
     table = placed.pushed { Waiting.Loot(it, cause) }.let { it.happens(Event.PlayedLoot(me, it.stack.last().number)) }
 }
 
 private suspend fun Doing.uses(thing: Thing) {
     val part = checkNotNull(picked(thing.card, table.usable(me, thing)))
     val aim = aimed(part)
+    val isItem = thing in items(me)
 
     if (part.ability.how == How.TAPPED) deactivate(thing)
     part.ability.price?.let { price -> price.pay(this) }
 
-    table = table.pushed { Waiting.Use(it, Cause(me, thing.number, part, aim, listOfNotNull(paid) + fixed(part.ability, aim, thing.number), copy = thing.copy)) }.happens(Event.Used(me, thing.number))
+    table = table.with(me) { copy(hasUsed = true) }.pushed { Waiting.Use(it, Cause(me, thing.number, part, aim, listOfNotNull(paid) + fixed(part.ability, aim, thing.number), copy = thing.copy)) }
+    if (isItem) table = table.happens(Event.Used(me, thing.number))
 }
 
 /** The one of [parts] that the player of [card] picks, by its word, after the name of its card where that is another, or null where it only becomes an item. */
@@ -277,6 +287,7 @@ private suspend fun Doing.dies(dying: Waiting.Dying) {
             table = left.next(dying.copy(cause = dying.cause.copy(me = gainer)), Rest.PAID, Rest.REMAINS, monster = body)
             for (sharer in table.turn.fight?.sharers.orEmpty() + gainer) table = table.next(dying.copy(cause = dying.cause.copy(me = sharer)), Rest.REWARDS, monster = body)
             if (table.turn.foe == who.number) table = table.withoutFight()
+            if (body.card.kind == Kind.MONSTER) table = table.run { copy(turn = turn.copy(hasMonsterDied = true)) }
         }
 
         else -> error("$who can't die")
@@ -306,7 +317,7 @@ private suspend fun Doing.goesOn(step: Waiting.Step) {
 }
 
 /** How many times over all rewards are paid. */
-internal val Table.rewardTimes: Int get() = 1 shl lasting.count { it.what == Stat.REWARDS }
+internal val Table.rewardTimes: Int get() = 1 shl lasting.count { it.what == Stat.REWARDS } + inPlay.count { thing -> thing.says { it.doublesRewards } }
 
 /** What a [monster] pays, wherever it has gone since. A reward that is rolled comes once its die has counted. */
 private suspend fun Doing.paysRewards(monster: Card, number: Int, roll: Int?) {
@@ -326,7 +337,8 @@ private suspend fun Doing.paysForDying() {
     val taker = table.nextWith(me, Does::takesPenalties)
 
     table.things(me).filter { it.card.isCurse }.forEach { curse -> destroy(curse) }
-    val isGiven = !isMyTurn && table.lasting.any { it.what == Stat.GIVES_ITEM && it.about == me.target }
+    val wasAttacked = character(me).number in table.turn.attacked && table.inPlay.any { thing -> thing.says { it.takesFromAttacked } }
+    val isGiven = !isMyTurn && (wasAttacked || table.lasting.any { it.what == Stat.GIVES_ITEM && it.about == me.target })
     val item = choose(items(me).nonEternal, by = taker ?: me, says = if (isGiven) "You died: give ${whoeverTurnItIs.named} which item?" else "You died: destroy which item?")
     if (isGiven) pass(item, to = whoeverTurnItIs) else destroy(item)
 

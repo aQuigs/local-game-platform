@@ -74,7 +74,17 @@ fun Table.happens(event: Event): Table {
         part.card.does.abilities.filter { it.within == part.number && it.moment?.isNow?.invoke(scope) == true }.map { lasts to Due(lasts.cause.copy(part = Part(part.card, it.number), event = event), isTheGames = false).takeIf { _ -> it.onlyIf(scope) } }
     }
 
-    return copy(due = due + (inPlay + gone).flatMap { it.goesOff() } + lasting.mapNotNull { it.second }, lasting = this.lasting - lasting.map { it.first }.filter { it.isOnce }.toSet())
+    val tallied = tallied(event)
+    return tallied.copy(due = tallied.due + (inPlay + gone).flatMap { it.goesOff() } + lasting.mapNotNull { it.second }, lasting = this.lasting - lasting.map { it.first }.filter { it.isOnce }.toSet())
+}
+
+/** With whatever [event] adds to a goal, and that something is reached once enough of them are met. */
+private fun Table.tallied(event: Event): Table = inPlay.fold(this) { table, thing ->
+    val goals = thing.card.does.goals ?: return@fold table
+    val scope = Scope(this, Cause(holder(thing), thing.number, event = event))
+    val now = thing.copy(tally = goals.each.mapIndexed { index, (many, moment) -> minOf(many, thing.tally.getOrElse(index) { 0 } + if (moment.isNow(scope)) 1 else 0) })
+
+    table.with(thing.number) { copy(tally = now.tally) }.run { if (thing.isStuck && !now.isStuck) happens(Event.Reached(thing.number)) else this }
 }
 
 /** What [seat] could answer the top of the stack with, by all that everyone can see. */
@@ -176,7 +186,7 @@ fun Table.pushed(waiting: (Int) -> Waiting): Table = copy(stack = stack + waitin
 
 /** The first empty slot filled, but for that of a monster whose death is not over, or null where none is empty. */
 private fun Table.filled(): Table? {
-    for (stock in listOf(Stock.TREASURE, Stock.MONSTERS)) {
+    for (stock in slots.keys.sorted()) {
         if (piles.getValue(stock).run { deck + discard }.isEmpty()) continue
         val slot = (0 until slots.getValue(stock)).map { Spot.Slot(stock, it) }.firstOrNull { spot -> things.none { it.at == spot } && stack.none { it is Waiting.Step && it.slot == spot } } ?: continue
 
@@ -191,11 +201,12 @@ fun Table.turnedUp(stock: Stock, slot: Spot.Slot): Pair<Thing, Table> {
     val (cards, drawn) = drawn(stock, 1)
     val copy = cards.single()
 
-    return if (copy.card.isEvent) drawn.wentOff(copy) else drawn.laid(copy, slot).let { (thing, table) -> thing to if (stock == Stock.TREASURE) table.happens(Event.Arrived(thing.number)) else table }
+    return if (copy.card.isEvent) drawn.wentOff(copy) else drawn.laid(copy, slot)
 }
 
-/** With [copy] in [slot], or in one more of its own if nothing may lie over or under it. */
+/** With [copy] in [slot], or in one more of its own if nothing may lie over or under it. A room that comes as the turn ends can't be used in it. */
 internal fun Table.laid(copy: Copy, slot: Spot.Slot): Pair<Thing, Table> {
+    if (slot.stock != Stock.MONSTERS) return placed(copy, slot) { copy(isDone = slot.stock == Stock.ROOMS && turn.phase >= Phase.END) }.let { (thing, table) -> thing to table.happens(Event.Arrived(thing.number)) }
     if (!copy.card.isIndomitable) return placed(copy, slot)
     val many = slots.getValue(slot.stock)
 

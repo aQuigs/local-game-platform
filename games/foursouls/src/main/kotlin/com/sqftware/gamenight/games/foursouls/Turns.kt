@@ -16,6 +16,7 @@ internal fun Table.nextPhase(): Table? = when {
     helperToRoll != null -> run(Act.RollsAttack(checkNotNull(helperToRoll)))
     turn.phase == Phase.START -> Doing(copy(turn = turn.copy(phase = Phase.LOOT)), Cause(active)).apply { loot(1 + table.sum(Stat.LOOT_STEP, me.target)) }.table.run { copy(turn = turn.copy(phase = Phase.ACTION)) }
     turn.phase == Phase.ACTION -> null
+    turn.phase == Phase.END -> run(Act.LeavesRoom(active))
     else -> run(Act.EndsTurn(active))
 }
 
@@ -35,16 +36,23 @@ private suspend fun Doing.borrows(seat: Seat, until: Until) {
     }
 }
 
-/** Whoever's turn it was keeps no more than so large a hand, everyone heals, the dead too, what lasted till the end of the turn ends, and the next turn begins. */
-internal suspend fun Doing.endsTurn() {
+/** Whoever's turn it was keeps no more than so large a hand, and may have another room where a monster died. */
+internal suspend fun Doing.leavesRoom() {
     discard(hand(me).size - table.things(me).minOf { it.card.does.handAtMost }, isPrice = true)
+    if (table.turn.hasMonsterDied) mayChoose(every(aRoom), "A monster died: leave this room?", not = Target.OfWord("Stay"))?.let(::putInDiscard)
+
+    table = table.run { copy(turn = turn.copy(phase = Phase.ROOM)) }
+}
+
+/** Everyone heals, the dead too, what lasted till the end of the turn ends, and the next turn begins. */
+internal suspend fun Doing.endsTurn() {
     table = table.rested()
 
     begins(passes())
 }
 
 private fun Table.rested(): Table = copy(
-    seats = seats.map { it.copy(isDead = false, played = 0) },
+    seats = seats.map { it.copy(isDead = false, played = 0, hasPlayed = false, hasUsed = false) },
     things = things.map { it.copy(hurt = 0, timesHurt = 0, lastHit = null, isDone = false).returned(Until.TURN_ENDS) },
     lasting = lasting.filter { it.outlastsTurn },
 )
@@ -69,9 +77,8 @@ private fun Doing.passes(): Seat {
 
 /** [seat]'s turn, with all of theirs upright again but for what something keeps sideways. */
 private suspend fun Doing.begins(seat: Seat) {
-    val theirs = table.things(seat).map { it.card.does }
-    val isTired = theirs.any { it.rechargesOneItem }
-    val stays = items(seat).filter { isTired } + listOf(character(seat)).filter { theirs.any { it.keepsCharacterUsed } }
+    val isTired = table.inPlay.any { thing -> thing.card.does.rechargesOneItem(Scope(table, Cause(table.holder(thing), thing.number)), seat) }
+    val stays = items(seat).filter { isTired } + listOf(character(seat)).filter { table.things(seat).any { it.card.does.keepsCharacterUsed } }
 
     table = table.copy(turn = Turn(seat), things = table.things.map { if (it.at.seat == seat) it.returned(Until.THEIR_TURN) else it })
     (table.things(seat) + souls(seat) - stays.toSet()).forEach(::recharge)

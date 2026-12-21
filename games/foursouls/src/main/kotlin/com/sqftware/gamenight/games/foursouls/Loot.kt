@@ -64,7 +64,7 @@ internal fun Deeds.loot() {
     "ix_the_hermit" { plays { keepOneOnTop(Stock.TREASURE, 5) } }
     "x_wheel_of_fortune" { plays { roll() } then { when (it) { 1 -> gain(1); 2 -> damage(me, 2); 3 -> loot(3); 4 -> lose(4); 5 -> gain(5); else -> treasure() } } }
     "xi_strength" { plays(aPlayer) { boost(it, atk = 1); if (it == whoeverTurnItIs) addAttacks(1) } }
-    "xii_the_hanged_man" { plays { Stock.entries.forEach { lookAtTop(it, mayGoUnder = true) }; loot(2) } }
+    "xii_the_hanged_man" { plays { every(aDeck).forEach { lookAtTop(it, mayGoUnder = true) }; loot(2) } }
     "xiii_death" { plays(aPlayer) { kill(it.target) } }
     "xiv_temperance" { plays("1 damage for 4¢") { damage(me, 1); gain(4) }; plays("2 damage for 8¢") { damage(me, 2); gain(8) } }
     "xv_the_devil" { plays(myItem) { if (destroy(it)) steal(choose(every(anothersOrShopItem.nonEternal), says = "Steal which item?")) } }

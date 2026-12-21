@@ -26,18 +26,28 @@ internal fun Table.attackable(): List<Target> {
 
     fun these(numbers: Collection<Int>) = fought.filter { it.number in numbers }.map { it.foeTarget }
 
-    return these(named).ifEmpty { these(dueMonsters) + deck.takeIf { turn.owedToDeck > 0 }.orEmpty() }.ifEmpty { fought.map { it.foeTarget } + deck }
+    return these(named).ifEmpty { these(dueMonsters) + deck.takeIf { owesDeck }.orEmpty() }.ifEmpty { fought.map { it.foeTarget } + deck }
 }
 
 /** Whether an attack must come at once, before anything is bought: an additional one, not one that is only to be made this turn. */
-private val Table.owesNow: Boolean get() = turn.owed > 0 && attackable().isNotEmpty()
+private val Table.owesNow: Boolean get() = turn.owed > 0 && canAttack
+
+private val Table.owesDeck: Boolean get() = turn.owedToDeck > 0 || turn.deckAttacks == 0 && inPlay.any { thing -> thing.says { it.mustAttackDeck } }
+
+/** Whether there is anything to attack, and they have what it takes to be allowed to. */
+internal val Table.canAttack: Boolean get() = this[active].cents >= attackTax * (seats.size - 1) && attackable().isNotEmpty()
+
+/** What they pay each of the others to attack. */
+private val Table.attackTax: Int get() = inPlay.sumOf { thing -> thing.cards.sumOf { it.does.attackTax(Scope(this, Cause(holder(thing), thing.number)), active) } }
+
+internal fun Table.taxed(): Table = attackTax.let { tax -> if (tax == 0) this else around().drop(1).fold(this) { table, other -> table.given(tax, from = active, to = other) } }
 
 /** Whether an attack must come before the turn may end. */
 internal val Table.owesAttack: Boolean get() {
-    val open = attackable().ifEmpty { return false }
+    if (!canAttack) return false
     val isIdle = turn.attacks + turn.deckAttacks == 0
 
-    return owesNow || turn.owedToDeck > 0 || open.any { body(it)?.number in turn.owedTo.flatten() + dueMonsters } || isIdle && things(active).any { it.card.does.mustAttack }
+    return owesNow || owesDeck || attackable().any { body(it)?.number in turn.owedTo.flatten() + dueMonsters } || isIdle && (things(active) + rooms).any { it.card.does.mustAttack }
 }
 
 /** The turn with one more attack made, of those on the deck alone where there are no others. */
@@ -62,7 +72,7 @@ internal suspend fun Doing.attacks() {
     val covers = checkNotNull(choose(every(aSlotToCover), says = "Put the new monster on which?"))
     val (turnedUp, left) = table.turnedUp(Stock.MONSTERS, covers.at as Spot.Slot)
     table = left.copy(turn = table.attacked(onDeck = true))
-    if (table.thing(turnedUp.number)?.card?.does?.isAttackable == true) fights(turnedUp.number)
+    if (table.thing(turnedUp.number)?.card?.does?.isAttackable == true) fights(turnedUp.number, isFromDeck = true)
 }
 
 /** The monster that is attacked in the end, once whoever has a say in it has had it. That is never one that must be attacked for another. */
@@ -74,11 +84,11 @@ private suspend fun Doing.turnedAside(at: Target.OfThing): Target.OfThing {
     return mayChoose(others, "Have ${me.named} attack another one?", by = by, not = Doing.NO) ?: at
 }
 
-private fun Doing.fights(foe: Int, dice: Int = 0) {
+private fun Doing.fights(foe: Int, dice: Int = 0, isFromDeck: Boolean = false) {
     val (helps, others) = table.lasting.partition { it.what == Stat.HELPS }
     val helpers = helps.map { (it.about as Target.OfPlayer).seat }
 
-    table = table.run { copy(turn = turn.copy(fight = Fight(foe, dice, helpers, sharers = helpers), attacked = turn.attacked + foe), lasting = others) }.happens(Event.Attacks(me, foe))
+    table = table.run { copy(turn = turn.copy(fight = Fight(foe, dice, helpers, sharers = helpers), attacked = turn.attacked + foe), lasting = others) }.happens(Event.Attacks(me, foe, isFromDeck))
 }
 
 /** Has [who] roll as well after each roll of this attack. */

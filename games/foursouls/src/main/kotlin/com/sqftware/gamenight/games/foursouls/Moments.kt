@@ -38,8 +38,17 @@ val anotherBuysFromTheShop = Moment { (event as? Event.Bought)?.run { seat != me
 val isDestroyed = Moment { (event as? Event.Destroyed)?.thing == source }
 val isTurnedOver = Moment { (event as? Event.Flipped)?.thing == source }
 val aCounterIsPutOnThis = Rolls { (event as? Event.Counted)?.run { thing == source && total == it } == true }
-val isReached = Moment { (event as? Event.Reached)?.soul == source }
+val isReached = Moment { (event as? Event.Reached)?.thing == source }
 val aPlayerGainsATreasure = Moment { event is Event.GainedTreasure }
+val aPlayerGainsASoul = Moment { event is Event.GainedSoul }
+val aPlayerLoots = Moment { event is Event.Looted }
+val aPlayerBuys = Moment { event is Event.Bought }
+val aPlayerPlaysLoot = Moment { event is Event.PlayedLoot }
+
+/** At least so many ¢ at once. */
+val aPlayerGives = Rolls { cents -> (event as? Event.Gave)?.let { it.cents >= cents } == true }
+val aPlayerKillsAMonster = Moment { died?.run { killer != null && who.isMonster } == true }
+val aPlayerHurtsAMonster = Moment { hurt?.run { by != null && who.isMonster } == true }
 
 val arrives = Moment { (event as? Event.Arrived)?.thing == source && self?.at != Spot.Between }
 
@@ -48,6 +57,7 @@ val turnsUp = Moment { (event as? Event.Arrived)?.thing == source && self?.at ==
 val attacked = Moment { (event as? Event.Attacks)?.monster == source }
 val attackedOrTurnedOver = Moment { (event as? Event.Attacks)?.monster == source || (event as? Event.Flipped)?.thing == source }
 val iAttack = Moment { (event as? Event.DeclaredAttack)?.seat == me }
+val iAttackTheDeck = Moment { (event as? Event.Attacks)?.run { seat == me && isFromDeck } == true }
 val aPlayerAttacks = Moment { event is Event.DeclaredAttack }
 val anotherPlaysLoot = Moment { (event as? Event.PlayedLoot)?.run { seat != me } == true }
 val iUseAnItem = Moment { (event as? Event.Used)?.seat == me }

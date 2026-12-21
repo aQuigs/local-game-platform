@@ -30,6 +30,10 @@ private const val MONSTERS = 16
 private const val SIDE = 8
 private const val SHOP_SIDE = 5
 
+/** How high the room lies under all that where there is one, beside its deck and discard. A room is as wide as two of its height, in cells. */
+private const val ROOM = 7
+private const val ROOM_SIDE = 8
+
 /** How high the stack is, over the die. */
 private const val STACKED = 11
 
@@ -121,11 +125,11 @@ private fun sideBySide(many: Int, wide: Int, from: Int, to: Int, top: Int, high:
 private fun inOneRow(many: Int, from: Int, to: Int, top: Int, high: Int) = sideBySide(many, minOf(high, (to - from) / maxOf(many, 1)), from, to, top, high)
 
 /** A cell for each card of these [groups], so many in each, over all of the middle: each group from a row of its own on, and all as large as they can be, up to so many across. */
-private fun inRows(groups: List<Int>, most: Int): List<PilePlace.Cell> {
+private fun inRows(groups: List<Int>, most: Int, down: Int): List<PilePlace.Cell> {
     fun rows(wide: Int) = groups.flatMap { many -> List(many) { it }.chunked(ACROSS / wide) { it.size } }
-    val wide = (most downTo 1).first { rows(it).size * it <= DOWN }
+    val wide = (most downTo 1).first { rows(it).size * it <= down }
     val rows = rows(wide)
-    val high = DOWN / rows.size
+    val high = down / rows.size
 
     return rows.flatMapIndexed { row, many -> sideBySide(many, wide, 0, ACROSS, high * row, high) }
 }
@@ -142,7 +146,15 @@ private fun Table.inMiddle(by: Seat): List<PileView> {
         lying(diePile, listOfNotNull(roll?.run { Die(value) }), bare(ACROSS - SIDE, STACKED, SIDE, MONSTERS - STACKED).copy(shade = Shade.SPACE)).copy(kind = PieceKind.DIE, rolls = listOfNotNull(roll?.run { if (throws == 0) 0 else number * THROWS + throws })) +
         decks(Stock.TREASURE, by, 1, MONSTERS, SHOP_SIDE) + shop +
         listOf(lying(bonusPile, aside.map { it.piece }, bare(shopEnd, MONSTERS + 1, SIDE, SIDE), "Bonus souls")).filter { aside.isNotEmpty() } +
-        decks(Stock.LOOT, by, ACROSS - SHOP_SIDE - 1, MONSTERS, SHOP_SIDE)
+        decks(Stock.LOOT, by, ACROSS - SHOP_SIDE - 1, MONSTERS, SHOP_SIDE) + theRoom(by)
+}
+
+/** The room everyone is in, as wide as it is printed. */
+private fun Table.theRoom(by: Seat): List<PileView> {
+    if (Stock.ROOMS !in slots) return emptyList()
+    val deck = decks(Stock.ROOMS, by, 0, DOWN, ROOM_SIDE)
+
+    return deck + slotted(Stock.ROOMS, listOf(bare(2 * ROOM_SIDE + 1, DOWN, 2 * ROOM, ROOM)))
 }
 
 /** What is [laidOut] for [by], over all of that and as large as it. */
@@ -150,12 +162,13 @@ private fun Table.choices(by: Seat): List<PileView> {
     val laid = laidOut(by)
     if (laid.isEmpty()) return emptyList()
 
+    val down = DOWN + if (Stock.ROOMS in slots) ROOM else 0
     fun PilePlace.Cell.over() = copy(shade = Shade.CHOICE)
-    val cards = laid.flatten().zip(inRows(laid.map { it.size }, most = if (laid.flatten().any { it.piece is Die }) SIDE else DOWN)).mapIndexed { index, (card, cell) ->
+    val cards = laid.flatten().zip(inRows(laid.map { it.size }, most = if (laid.flatten().any { it.piece is Die }) SIDE else down, down)).mapIndexed { index, (card, cell) ->
         lying(laidPile(index), listOf(card.piece), cell.over(), deck = Deck.TREASURE).copy(faded = setOf(0).filter { card.isFaded }.toSet(), sideways = setOf(0).filter { card.isSideways }.toSet(), rolls = listOfNotNull(card.thrown))
     }
 
-    return cards + lying(allLaid, emptyList(), bare(0, 0, ACROSS, DOWN).over())
+    return cards + lying(allLaid, emptyList(), bare(0, 0, ACROSS, down).over())
 }
 
 /** More than one die is ever thrown again, or are ever thrown together. */
@@ -183,7 +196,7 @@ private fun Table.slotted(stock: Stock, cells: List<PilePlace.Cell>): List<PileV
     val top = lying.lastOrNull()
     val tally = top?.takeIf { it.card.health > 0 && (it.hurt > 0 || mostHealth(it.target) != it.card.health) }?.let { tally(it.target) }.orEmpty()
 
-    lying(slotPile(slot), lying.map { it.piece }, cell, if (stock == Stock.MONSTERS) "Monster" else "Shop").copy(
+    lying(slotPile(slot), lying.map { it.piece }, cell, when (stock) { Stock.MONSTERS -> "Monster"; Stock.ROOMS -> "Room"; else -> "Shop" }).copy(
         tally = tally,
         glow = if (top != null && top.target in aimedAt) mapOf(lying.lastIndex to Glow.THREATENED) else emptyMap(),
         counters = lying.counters,

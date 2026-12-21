@@ -75,12 +75,12 @@ private fun Deeds.requiemLoot() {
     "bag_lunch" { gives(hp = 1) { counters(self) > 0 }; wouldBeDestroyed = { thing -> (counters(thing) == 0).also { if (it) addCounters(thing, 1) } } }
     "berkano" { plays(anItem) { item -> if (destroy(item)) item.at.seat?.let { stealsFromShop(it) } } }
     "black_heart" { plays(aPlayer) { shield(it, points = 1); lasts(Lasting(cause, it.target)) }.lasting { theyDie { everyoneIsHurt(2, everyoneElse - them, by = me) } } }
-    "broken_remote" { iUseAnItem(aMonster.notAttacked, may = "put a monster into discard") { putInDiscard(it) } }
+    "broken_remote" { iUseAnItem(aRoomOrMonster.notAttacked, may = "put a room or monster into discard") { putInDiscard(it) } }
     "callus" { changesDamage { if (hurt?.isCombat == true) it else 0 } }
     "dads_note" { plays { repeat(3) { mayChoose(every(aDeadMonster), "Bring which monster back?", cards = every(aDeadMonster))?.let { putInASlot(it) } } } }
     "emergency_contact" { plays(anAttack) { val monster = table.foe; cancelAttack(); sweepUnder(Stock.MONSTERS, listOfNotNull(monster)) } }
     "golden_trinket" { hasWhatGoldHas = true; iGetThis(myOtherItem.nonEternal) { gild(it) } }
-    "hagalaz" { plays { reorder(Stock.MONSTERS, 5); choose(aMonster.notAttacked)?.let(::putInDiscard) } }
+    "hagalaz" { plays { reorder(chooseStock(aFoughtDeck), 5); choose(aRoomOrMonster.notAttacked)?.let(::putInDiscard) } }
     "key" { plays("Attack again") { addAttacks(1) }; plays(aFreeSlot, "Put out a new monster") { cover(it) } }
     "lucky_toe" { changesLoot { if (table.turn.phase == Phase.LOOT) it else it + 1 } }
     "magic_marker" { plays { changesANumber() } }
@@ -154,11 +154,11 @@ private fun Deeds.requiemTreasure() {
     "playdough_cookie" { myTurnStarts { mayChoose(every(anItem.nonEternal), "Change the counters of which item?", not = Target.OfWord("Gain 1¢"))?.let { changesCounters(it, isAnyKind = false) } ?: gain(1) } }
     "punching_bag" { gives(hp = 2) }
     "r_key" { startsUsed = true; destroysItself { table.around(me).flatMap(::souls).forEach { destroy(it) }; everyone { discardHand(it); loot(3, it) } } }
-    "red_key" { taps(onlyIf = { !isAttacking }) { putsOutOneOf(Stock.MONSTERS, 3) } }
+    "red_key" { taps(onlyIf = { !isAttacking }) { putsOutOneOf(chooseStock(aFoughtDeck), 3) } }
     "rock_bottom" { iGetThis { addCounters(self, hand(me).size) }; myTurnEnds(onlyIf = { hand(me).size < counters(self) }) { loot(2) } }
     "sacrificial_dagger" { anyoneRolls[1] { addCounters(self, 1) }; pays(removing(3), anyone) { damage(it, 1) } }
     "spelunker_hat" { myTurnStarts(aDeck, may = "look at the top 3 cards of a deck") { reorder(it, 3) } }
-    "the_clicker" { destroysItself { choose(table.outside.map(::Copy), says = "Who will you be?", cards = table.outside.map(::Copy))?.let { becomes(it.card) } } }
+    "the_clicker" { destroysItself { table.outside.distinct().map(::Copy).let { choose(it, says = "Who will you be?", cards = it) }?.let { becomes(it.card) } } }
     "the_jar" { pays(cents(4), anyone) { shield(it, points = 1) } }
     "trick_penny" { gives(discount = 1); givesAsMany(Stat.USE_DISCOUNT) { 1 }; iBuy { gain(1) }; myTurnEnds { gain(1) } }
     "ultra_flesh_kid" { anyoneDies { addCounters(self, 1) }; myTurnEnds { if (counters(self) >= 12) becomeSoul(self, losesAbilities = true) } }

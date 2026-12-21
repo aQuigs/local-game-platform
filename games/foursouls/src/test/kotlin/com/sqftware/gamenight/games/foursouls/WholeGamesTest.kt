@@ -35,18 +35,19 @@ class WholeGamesTest {
     private fun Table.moved(random: Random, told: String): Table {
         val seat = waitsFor.also { assertTrue("$told: waits for nobody", it.isNotEmpty()) }.random(random)
         val actions = actions(seat)
-        val weights = actions.map { it.weight }.runningReduce(Int::plus)
+        val weights = actions.map { weight(it) }.runningReduce(Int::plus)
         val at = random.nextInt(weights.last())
 
         return after(seat, actions[weights.indexOfFirst { at < it }])
     }
 
-    private val Action.weight get() = when (this) {
+    /** Some cards could answer each other for ever, so the more waits already, the less is said to it. */
+    private fun Table.weight(action: Action) = when (action) {
         is Action.Gives, is Action.LetsGo -> 1
         Action.Waits -> 20
         Action.SaysOkay -> 1_000
-        is Action.Declares -> if (what == Declaration.END) 100 else 1_000
-        else -> 300
+        is Action.Declares -> if (action.what == Declaration.END) 100 else 1_000
+        else -> 300 / (1 + stack.size / 5)
     }
 
     /** Every card of the decks: what is of none may leave the game. */

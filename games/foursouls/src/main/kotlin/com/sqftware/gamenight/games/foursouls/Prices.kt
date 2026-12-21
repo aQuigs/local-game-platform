@@ -19,6 +19,16 @@ val removingAny = Price({ counters(self) > 0 }) {
 
 fun discarding(many: Int) = Price({ hand(me).size >= many }) { discard(many, isPrice = true) }
 
+/** One loot card, for which its effect comes 3 times if that has [word] in its name, or else once. */
+fun discardingFor(word: String) = Price({ hand(me).isNotEmpty() }) {
+    val card = checkNotNull(choose(hand(me), says = "Discard which card?"))
+    discard(card)
+    paid = if (word in card.card.name.lowercase()) 3 else 1
+}
+
+/** So much health. */
+fun bleeding(many: Int) = Price({ health(me) >= many }) { payHealth(many) }
+
 /** So many of their own items. */
 fun destroying(many: Int) = Price({ every(myItem.nonEternal).size >= many }) { repeat(many) { destroy(choose(every(myItem.nonEternal), says = "Destroy which item?")) } }
 val destroyingThis = Price({ self?.isEternal == false }) { destroy(self) }
