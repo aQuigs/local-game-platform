@@ -16,9 +16,9 @@ const recordings = new Promise((resolve) => addEventListener('drawn', resolve, {
 
 const isSilent = () => audio.state !== 'running' || document.hidden;
 
-async function recording(file) {
-    return audio.decodeAudioData((await recordings)[file]);
-}
+// Each decoded once, however many play it, since that takes its bytes away
+const decoded = {};
+const recording = (file) => (decoded[file] ??= recordings.then((all) => audio.decodeAudioData(all[file])));
 
 // How long a sound that is kept going takes to come most of the way to how loud and how quick it is kept, in seconds, so that it changes without a click
 const EASED = .01;
@@ -49,6 +49,22 @@ export function kept(name, anywhere = false) {
         }
         playing.gain.gain.setTargetAtTime(volume, audio.currentTime, EASED);
         playing.source.playbackRate.setTargetAtTime(pace, audio.currentTime, EASED);
+    };
+}
+
+// How long a sound that is kept going goes on for want of more, as when the line to the host is lost, as in the app's TableCues
+const STILL = 200;
+/** Lets a sound be `kept` as loud as `volume` and `pace` times as quick, until that is silent, or for want of more, as the app's TableCues has it. */
+export function keptGoing(name, anywhere = true) {
+    const going = kept(name, anywhere);
+    let stilled;
+
+    return function keep(volume, pace) {
+        if (!volume && !stilled) return;
+
+        clearTimeout(stilled);
+        going(volume, pace);
+        stilled = volume ? setTimeout(() => keep(0, pace), STILL) : undefined;
     };
 }
 

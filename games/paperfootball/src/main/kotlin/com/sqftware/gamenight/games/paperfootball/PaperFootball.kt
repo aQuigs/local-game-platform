@@ -111,7 +111,7 @@ object PaperFootball : Game<PaperFootballState> {
         val left = TRIES - missed.tries
 
         return when {
-            flight.speed != null -> now.copy(said = said?.copy(sound = Sound.SLIDE))
+            flight.speed != null -> now
             flight.at.isOnFloor -> missed.copy(isDone = true, said = Notice("Off the desk", sound = Sound.LAND))
             flight.at.isHanging -> now.copy(isDone = true).scoring(TOUCHDOWN, "Touchdown!")
             left == 0 -> missed.copy(said = Notice("is out of tries", turn))
