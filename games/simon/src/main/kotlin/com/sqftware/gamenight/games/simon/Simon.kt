@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.simon
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -132,7 +131,7 @@ data class SimonState(
 /** Simon: repeat a longer and longer sequence of lights and tones, alone, in turns, or each with lenses of their own. */
 object Simon : Game<SimonState> {
     val game = RuleOption.Pick("simon.game", "Game", choices = Mode.entries.indices.toList(), default = 0, words = Mode.entries.associate { it.ordinal to it.word }, most = mapOf(Mode.COLORS.ordinal to 4))
-    val skill = RuleOption.Pick("simon.skill", "Skill level", choices = SKILLS, default = LONGEST, words = SKILLS.associateWith { "${SKILLS.indexOf(it) + 1}" }, onlyWith = Chosen(game) { it == Mode.SAYS.ordinal })
+    val skill = RuleOption.Pick("simon.skill", "Skill level", choices = SKILLS, default = LONGEST, words = SKILLS.associateWith { "${SKILLS.indexOf(it) + 1}" }, onlyWith = { it[game] == Mode.SAYS.ordinal })
 
     override val name = "Simon"
     override val players = 1..8

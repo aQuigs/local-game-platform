@@ -8,20 +8,26 @@ import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.endTurn
+import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.without
 import kotlin.math.abs
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
 
-class CatanTest : SettlingContract(Catan)
+class CatanTest : CatanContract(Alone) {
+    @Test
+    fun everyHouseRuleIsOfferedAndTriedWithSomeExpansion() = assertEquals(Catan.options.toSet(), EXPANSIONS.flatMap { Catan.offered(it.rules) }.toSet())
+}
 
-class CitiesKnightsTest : SettlingContract(CitiesKnights)
+class CitiesKnightsTest : CatanContract(CitiesKnights)
 
-class TradersBarbariansTest : SettlingContract(TradersBarbarians)
+class TradersBarbariansTest : CatanContract(TradersBarbarians)
 
-class SeafarersTest : SettlingContract(Seafarers) {
+class SeafarersTest : CatanContract(Seafarers) {
     override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::everyoneCanStillSailToTheirFortress
 
     private fun everyoneCanStillSailToTheirFortress(match: Match<CatanState>, told: String) = with(match.state) {
@@ -31,7 +37,13 @@ class SeafarersTest : SettlingContract(Seafarers) {
     }
 }
 
-abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game) {
+/** Catan with this [expansion], a class of tests for each, which run side by side. */
+abstract class CatanContract internal constructor(expansion: Expansion) : GameContract<CatanState>(Catan) {
+    override val usual = expansion.rules
+    override val options = Catan.offered(usual).filter { it != Catan.expansion || expansion == Alone }
+
+    override val statsBeyondRandomPlay = (EXPANSIONS - expansion).flatMapTo(mutableSetOf()) { other -> other.tallies.map { it.label } }.apply { if (expansion == CitiesKnights) add("Knights played") }
+
     // Games are long
     override val seeds = 1L..1L
 
@@ -50,7 +62,7 @@ abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game)
             val seen = match.snapshot(seat).view.piles.filter { it.id in held }
 
             assertEquals(told, held.size, seen.size)
-            assertTrue("$told: $seat sees $seen", seen.all { pile -> pile.pieces.all { it == null || it in backs } })
+            seen.firstOrNull { pile -> pile.pieces.any { it != null && it !in backs } }?.let { fail("$told: $seat sees $it") }
         }
     }
 
@@ -70,7 +82,7 @@ abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game)
  * time on a coast, then buys a development card, and builds a road or a ship toward a corner it could settle once it has none, abroad if it can, or on to its fortress, which
  * it attacks the sooner the stronger it is. It plays what it holds, robs others, trades with the bank for what it lacks, and now and then moves a ship, or offers
  * the others a card for one, asking one of them or trading with whoever accepts. It improves its cities where it can, and keeps some knights and walls, spends
- * its fish now and then and is rid of the old boot as soon as it can be.
+ * its fish now and then and is rid of the old boot as soon as it can be, and builds bridges and buys with gold wherever it can.
  */
 internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
@@ -79,7 +91,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     fun pips(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.hexes.sumOf { hex -> island.numbers[hex]?.let { 6 - abs(7 - it) } ?: 0 }
     fun best(those: List<Move.Play>) = those.maxBy { pips(it.to) * 10 + random.nextInt(10) }
     fun isCoast(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.let { corner -> island.sidesAt(corner).any(island.seaways::contains) || own is Fishery && island.shore(corner).isNotEmpty() }
-    val routes = builds(Build.ROAD) + builds(Build.SHIP)
+    val routes = builds(Build.BRIDGE).ifEmpty { builds(Build.ROAD) + builds(Build.SHIP) }
     val sails = plays.filter { it.from.name.startsWith("ship") }
     val cards = plays.filter { it.from == Piles.held(seat) }
     val roll = moves.firstOrNull { it is Move.Roll }
@@ -144,11 +156,12 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
         own is Realm && random.nextBoolean() -> Build.KNIGHT
         else -> scenario.routes.filter { left(seat, it) > 0 }.randomOrNull(random) ?: Build.ROAD
     }
-    val all = hand(seat) + given
+    val all = (hand(seat) + given).cards
     val cost = (own as? Wonders)?.of(seat)?.wonder?.cost ?: (own as? Realm)?.let { Area.entries.filter(::mayImprove).randomOrNull(random)?.takeIf { random.nextBoolean() } }?.let(::price) ?: target.cost
     val missing = cost.without(all)
     val spare = all.without(cost)
     val tradable = scenario.kinds.firstOrNull { resource -> spare.count(resource::equals) >= ratio(seat, resource) }
+    val coin = Piles.gold(seat).touched.takeIf { it in moves && (given.isEmpty() && purchases < 2 && gold(seat) > 1 || given == listOf(Resource.GOLD)) }
     fun setOut(positions: List<Int>) = moves.filterIsInstance<Move.Play>().first { it.to == Piles.setOut(seat) }.copy(positions = positions)
 
     return when {
@@ -157,6 +170,7 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
         trade.accepted.isNotEmpty() -> Move.Point(trade.accepted.first())
         tradesWithAll && isOffered && trade.putTo == null && random.nextBoolean() -> moves.filterIsInstance<Move.Point>().random(random)
         missing.isEmpty() || trade.asked.isNotEmpty() -> endTurn
+        coin != null -> coin
         given.isNotEmpty() -> Piles.stack(missing.first()).let { Move.Flip(it, it) }
         tradable != null -> setOut(hand(seat).indices.filter { hand(seat)[it] == tradable }.take(ratio(seat, tradable)))
         spare.isNotEmpty() && random.nextInt(20) == 0 -> setOut(listOf(hand(seat).indexOf(spare.random(random))))

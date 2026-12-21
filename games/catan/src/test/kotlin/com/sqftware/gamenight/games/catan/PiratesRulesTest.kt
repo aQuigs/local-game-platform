@@ -35,7 +35,7 @@ class PiratesRulesTest {
     private val CatanState.attack get() = quest.fortress.touched
 
     /** What comes of an attack whose die shows [face]. */
-    private fun CatanState.attacking(face: Int) = Seafarers.onward(plays(attack).copy(dice = listOf(face)))!!
+    private fun CatanState.attacking(face: Int) = Catan.onward(plays(attack).copy(dice = listOf(face)))!!
 
     /** With the fleet so many hexes before [hex]. */
     private fun CatanState.fleet(before: Int, hex: Hex) = pirates.round.let { round -> copy(pirate = round[(round.indexOf(hex) - before).mod(round.size)]) }
@@ -45,7 +45,7 @@ class PiratesRulesTest {
 
     @Test
     fun everyoneStartsWithASettlementAndAShipAndPlacesTwoMore() {
-        for (players in Seafarers.players) {
+        for (players in Catan.players) {
             val start = start(Scenario.PIRATES, players)
 
             assertEquals(if (players == 3) setOf(Color.RED, Color.BLUE, Color.ORANGE) else COLORS.takeLast(players).toSet(), start.colors.toSet())
@@ -72,12 +72,12 @@ class PiratesRulesTest {
     fun victoryPointCardsAreKnightsOrOutOfTheGame() {
         assertEquals(Box.BASE.developments.size - 5, start(Scenario.PIRATES, 3).deck.size)
         assertEquals(Box.BASE.developments.count { it == Print.KNIGHT } + 5, start(Scenario.PIRATES, 4).deck.count { it == Print.KNIGHT })
-        assertTrue(Seafarers.players.all { players -> start(Scenario.PIRATES, players).deck.none(POINT_CARDS::contains) })
+        assertTrue(Catan.players.all { players -> start(Scenario.PIRATES, players).deck.none(POINT_CARDS::contains) })
     }
 
     @Test
     fun eachLineIsAsLongAsTheBookHasItAndMeetsNoOther() {
-        for (players in Seafarers.players) {
+        for (players in Catan.players) {
             val all = start(Scenario.PIRATES, players).run { seats.fold(this) { state, seat -> state.copy(turn = seat).sailedOn() } }
             val lines = all.seats.map { seat -> all.shipsFrom(all.pirates.quests[seat.index].port, seat).map { it.second } }
 
@@ -178,7 +178,7 @@ class PiratesRulesTest {
         assertEquals(listOf(ORE), taken.hand(me))
         assertEquals(Raiding(0), taken.phase)
         // The 7 goes on, with nobody to rob
-        assertEquals(Phase.Playing, Seafarers.onward(taken)!!.phase)
+        assertEquals(Phase.Playing, Catan.onward(taken)!!.phase)
 
         val even = strong.armed(2).holds(me, "wool").rolls(2, 5)
         assertEquals(listOf(WOOL), even.last().hand(me))
@@ -192,7 +192,7 @@ class PiratesRulesTest {
         val beside = large.copy(buildings = large.buildings + (calm.corners[0] to Building(large.turn))).fleet(before = 1, calm)
 
         assertEquals(listOf(WOOL), beside.rolls(1, 6).last().hand(large.turn))
-        assertTrue(Seafarers.players.filter { it < 5 }.all { start(Scenario.PIRATES, it).pirates.calm == null })
+        assertTrue(Catan.players.filter { it < 5 }.all { start(Scenario.PIRATES, it).pirates.calm == null })
     }
 
     @Test
@@ -245,7 +245,7 @@ class PiratesRulesTest {
 
         val alone = last.copy(own = last.pirates.copy(quests = last.pirates.quests.map { if (it == last.quest) it else it.copy(lairs = 0) })).attacking(1)
         assertNull(alone.pirate)
-        assertEquals(Phase.Playing, Seafarers.onward(alone.copy(phase = Phase.Rolled, dice = listOf(1, 1)))!!.phase)
+        assertEquals(Phase.Playing, Catan.onward(alone.copy(phase = Phase.Rolled, dice = listOf(1, 1)))!!.phase)
     }
 
     @Test

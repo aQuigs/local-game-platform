@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** Checks a match, and is told what to call it should it fail. */
@@ -29,8 +30,14 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** Seeds tried at every table size and rule choice; each deals another game and picks other moves. */
     protected open val seeds: LongRange = 1L..5L
 
+    /** What it is played by, but for the one choice that is tried. Where some choice makes nearly another game of it, that has tests of its own by this. */
+    protected open val usual: Rules = Rules.DEFAULT
+
+    /** The house rules whose choices are tried. */
+    protected open val options: List<RuleOption<*>> = game.options
+
     /** The rules that the choices of [option] are tried with, for one that changes nothing on its own. */
-    protected open fun alongside(option: RuleOption<*>): Rules = option.onlyWith?.defaults(holding = true) ?: Rules.DEFAULT
+    protected open fun alongside(option: RuleOption<*>): Rules = checkNotNull(usualWhere(option, isOffered = true)) { "${option.key} is never offered" }
 
     /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
     protected open val beyondRandomPlay: Set<String> = emptySet()
@@ -85,6 +92,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         aWatcherIsShownOnlyWhatEverySeatIs(),
         aWatcherCannotTellWhatASeatCannot(playthrough),
         aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(),
+        whatNoOlderDeviceKnowsIsGathered(playthrough),
     )
 
     @Test
@@ -103,6 +111,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         everyNumberTheGameTellsComesToSomethingInSomeGame(results)
         assertEquals("${game.name}: shown only by the host, though each was as its gesture left it", emptyList<String>(), heldBack.filterValues { it }.keys.sorted())
         assertTrue("${game.name}: no premove it lists is ever made", premoveMade || !premoveListed)
+        assertEquals("${game.name}: newer than its wire, ${game.wire}", sortedSetOf<String>(), newer)
     }
 
     // Over every game played, as a game may list premoves that come to nothing in one of them
@@ -266,8 +275,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
     fun howToPlayOpensWithTheGameUnderWay() {
         val shown = game.inPlay as? MidGame ?: return
         // It shows moves by any rules
-        val others = ruleChoices().filterNot { (_, rules) -> rules == Rules.DEFAULT || rules[showMoves] }
-        val tables = game.players.map { Triple("$it players", it, Rules.DEFAULT) } + others.map { (ruleName, rules) -> Triple(ruleName, game.players.last, rules) }
+        val others = ruleChoices().filterNot { (_, rules) -> rules == usual || rules[showMoves] }
+        val tables = game.players.map { Triple("$it players", it, usual) } + others.map { (ruleName, rules) -> Triple(ruleName, game.players.last, rules) }
 
         for ((told, players, rules) in tables) {
             val dealt = game.settledDeal(players, rules.with(showMoves, true), shown.seed).snapshot(Seat(0)).view
@@ -280,7 +289,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     @Test
     fun everyChoiceOfAHouseRuleChangesWhatSeatsSeeOrMayDo() {
-        val idle = game.options.flatMap { option -> option.otherChoices().filter { (ruleName, rules) -> ruleName !in beyondRandomPlay && playAlike(rules, alongside(option)) } }
+        val idle = options.flatMap { option -> option.otherChoices().filter { (ruleName, rules) -> ruleName !in beyondRandomPlay && playAlike(rules, alongside(option)) } }
 
         assertEquals("${game.name}: plays as it does without", emptyList<String>(), idle.map { it.first })
     }
@@ -288,9 +297,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     @Test
     fun aHouseRuleOfferedOnlyWithAnothersChoiceChangesNothingWithoutIt() {
         val busy = game.options.flatMap { option ->
-            val onlyWith = option.onlyWith ?: return@flatMap emptyList()
-            assertTrue("${option.key} depends on a rule of the game's own", onlyWith.option in game.options)
-            val without = onlyWith.defaults(holding = false)
+            val without = usualWhere(option, isOffered = false) ?: return@flatMap emptyList()
 
             // Nor may the guide tell of a rule that cannot be seen or changed
             option.otherChoices(without).filterNot { (_, rules) -> playAlike(rules, without) && game.howToPlay(rules) == game.howToPlay(without) }
@@ -299,12 +306,16 @@ abstract class GameContract<S>(private val game: Game<S>) {
         assertEquals("${game.name}: plays otherwise where it is not offered", emptyList<String>(), busy.map { it.first })
     }
 
-    /** The default rules, or else with [Chosen.option] set to its first choice that does or does not hold, as said. */
-    private fun <T : Any> Chosen<T>.defaults(holding: Boolean): Rules =
-        if (isIn(Rules.DEFAULT) == holding) Rules.DEFAULT else Rules.DEFAULT.with(option, option.choices.first { holds(it) == holding })
+    /** The usual rules, or else with the first choice of another that has [option] offered or not, as said, if any does. */
+    private fun usualWhere(option: RuleOption<*>, isOffered: Boolean): Rules? =
+        (sequenceOf(usual) + options.asSequence().flatMap { other -> other.otherChoices(usual).map { it.second } }).firstOrNull { option.onlyWith(it) == isOffered }
 
     private fun playAlike(some: Rules, others: Rules) = game.players.all { players ->
         seeds.all { seed ->
+            // All that a match has of its rules, so it goes on as another that starts alike
+            fun dealt(rules: Rules) = Match.start(game, players, rules, seed).state to rules[showMoves]
+            if (dealt(some) == dealt(others)) return@all true
+
             // Null for the end, since one game may be as the other for as long as it lasts
             fun shown(rules: Rules) = playAtRandom(game.name, players, rules, seed).map { match -> match.seats.map(match::snapshot) } + null
 
@@ -489,7 +500,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 val seen = match.seats.map { seat -> match.snapshot(seat).view.run { copy(facts = factsWithPartners(seat)) } }
                 val piles = seen.map { view -> view.piles.associateBy { it.id } }
                 val held = before?.piles.orEmpty().associateBy { it.id }
-                watched.piles.forEach { pile -> assertTrue("$told: ${pile.id} is $pile", held[pile.id] == pile || pile.isShownIn(piles.map { it[pile.id] })) }
+                // Told in words only then, which would take longer than all of the rest
+                watched.piles.firstOrNull { pile -> held[pile.id] != pile && !pile.isShownIn(piles.map { it[pile.id] }) }?.let { fail("$told: ${it.id} is $it") }
                 watched.notice?.let { notice -> assertTrue("$told: $notice", notice == before?.notice || seen.all { it.notice != null && wire(notice) partOf wire(it.notice) }) }
                 watched.facts.forEach { fact -> assertTrue("$told: $fact", !fact.isSecret && (fact in before?.facts.orEmpty() || seen.all { fact in it.facts })) }
 
@@ -511,7 +523,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
      */
     private fun aWatcherCannotTellWhatASeatCannot(playthrough: Playthrough<S>): MatchCheck<S> = check@{ match, told ->
         val able = match.able.sortedBy { it.index }
-        if (playthrough.rules != Rules.DEFAULT || able.isEmpty() || match.seats.size == 1 || !game.isWatched) return@check
+        if (playthrough.rules != usual || able.isEmpty() || match.seats.size == 1 || !game.isWatched) return@check
 
         val seat = able[match.version % able.size]
         // Watched from the deal on, as a host has it
@@ -582,18 +594,23 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     private fun Playthrough<S>.everyMatch(check: MatchCheck<S>) = matches.forEach { check(it, "$description, version ${it.version}") }
 
-    /** So that a device is turned away at the door, and not in the middle of a game. */
-    @Test
-    fun everyDeviceLetInKnowsAllThatTheGameShows() {
-        val newer = playthroughs().distinctBy { it.players to it.rules }.flatMapTo(sortedSetOf()) { playthrough ->
-            // Each pile and move is looked through once, as most are still as they were a move before
-            val looked = mutableSetOf<Any>()
-            val shown = playthrough.matches.flatMap { match -> match.seats.map(match::snapshot) }.map { it.copy(view = it.view.copy(piles = it.view.piles.filter(looked::add)), moves = it.moves.filter(looked::add)) }
+    // What the game shows that a device its wire lets in may not know, for one to be turned away at the door, and not in the middle of a game
+    private val newer = sortedSetOf<String>()
+    private val gathered = mutableSetOf<Any>()
 
-            shown.flatMap { it.wordsAfter(game.wire) } + game.worths(playthrough.rules).wordsAfter(game.wire)
+    /** From one game at each table size under each choice. */
+    private fun whatNoOlderDeviceKnowsIsGathered(playthrough: Playthrough<S>): MatchCheck<S> {
+        if (!gathered.add(playthrough.players to playthrough.rules)) return { _, _ -> }
+
+        newer += game.worths(playthrough.rules).wordsAfter(game.wire)
+        // Each pile and move is looked through once, as most are still as they were a move before
+        val looked = mutableSetOf<Any>()
+
+        return { match, _ ->
+            for (shown in match.seats.map(match::snapshot)) {
+                newer += shown.copy(view = shown.view.copy(piles = shown.view.piles.filter(looked::add)), moves = shown.moves.filter(looked::add)).wordsAfter(game.wire)
+            }
         }
-
-        assertEquals("${game.name}: newer than its wire, ${game.wire}", sortedSetOf<String>(), newer)
     }
 
     /** A vote names the category of each game, by its medium, to everyone at the table, all of whom can show those games. */
@@ -617,7 +634,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     /** The defaults, then each other choice of each option on its own; trying every combination would grow too fast. */
     private fun ruleChoices(): List<Pair<String, Rules>> =
-        listOf("default rules" to Rules.DEFAULT) + game.options.flatMap { it.otherChoices() }
+        listOf("default rules" to usual) + options.flatMap { it.otherChoices() }
 
     private fun <T : Any> RuleOption<T>.otherChoices(base: Rules = alongside(this)): List<Pair<String, Rules>> =
         choices.filter { it != default }.map { "$key=$it" to base.with(this, it) }

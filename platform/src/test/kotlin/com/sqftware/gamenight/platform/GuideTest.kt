@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.platform
 
-import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Illustration
@@ -44,7 +43,7 @@ class GuideTest {
 
     @Test
     fun aHouseRuleThatMakesNoDifferenceWithTheOthersIsLeftOut() {
-        val wild = RuleOption.Switch("wild", "Wild jokers", default = false, onlyWith = Chosen(jokers) { it })
+        val wild = RuleOption.Switch("wild", "Wild jokers", default = false, onlyWith = { it[jokers] })
         val game = object : Game<Countdown.State> by Countdown {
             override val options = listOf(jokers, wild)
         }

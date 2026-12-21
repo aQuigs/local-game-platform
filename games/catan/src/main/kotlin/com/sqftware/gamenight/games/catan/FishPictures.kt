@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
@@ -14,7 +13,7 @@ import com.sqftware.gamenight.table.later
 private val me = Seat(0)
 
 /** The Fishermen's island with nothing built on it. */
-private val bareWaters get() = TradersBarbarians.start(TradersBarbarians.players.first, Rules.DEFAULT, seed = 0).bare
+private val bareWaters get() = TradersBarbarians.first().bare
 
 internal val fishing: Illustration get() = Illustration(
     later { bareWaters.fishing },
@@ -34,9 +33,9 @@ private val CatanState.fishing: List<Scene> get() {
 /** Those [places], with a building at [home], and what the [number] brings it. */
 private fun CatanState.catching(caption: String, home: Corner, number: Int, places: List<PileId>, isCity: Boolean = false): Scene {
     val built = copy(buildings = mapOf(home to Building(me, isCity)))
-    val caught = own.unfolded(built.copy(dice = listOf(number))).fishery.catches[me.index].mapIndexed { at, fish -> beside("caught $at", fishToken(fish), column = at * TOKEN) }
+    val caught = own.unfolded(built.copy(dice = listOf(number))).fishery.catches[me.index].map(::fishToken)
 
-    return Scene(built.part(places.toSet() + Piles.corner(home)), caption, next = TableView(caught))
+    return Scene(built.part(places.toSet() + Piles.corner(home)), caption, next = tokens(caught))
 }
 
 internal val favors: Illustration get() = later { Favor.entries.map { Scene(TableView(listOf(beside("favor", it.card, kind = PieceKind.SECTION, wide = 22, tall = CARD_TALL))), it.title) } }

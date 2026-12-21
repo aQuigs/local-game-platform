@@ -55,6 +55,9 @@ sealed interface Own {
     /** The only places for the next ship of [seat], whoever has built where they begin, if not every one by its others will do. */
     fun course(state: CatanState, seat: Seat): List<Side>? = null
 
+    /** Where a road goes only as a bridge. */
+    val crossings: Set<Side> get() = emptySet()
+
     /** Where [seat] may settle though nobody else does. */
     fun foothold(seat: Seat): Corner? = null
 

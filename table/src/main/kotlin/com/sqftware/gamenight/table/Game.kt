@@ -102,7 +102,7 @@ const val LONGEST_GAME_NAME = 40
 fun Game<*>.isFor(players: Int?): Boolean = players == null || players in this.players
 
 /** Its house rules that make a difference with [rules], by each one's [RuleOption.onlyWith]. Only these can be changed, and the guide tells only of these. */
-fun Game<*>.offered(rules: Rules): List<RuleOption<*>> = options.filter { it.onlyWith?.isIn(rules) != false }
+fun Game<*>.offered(rules: Rules): List<RuleOption<*>> = options.filter { it.onlyWith(rules) }
 
 interface Game<S> {
     val name: String

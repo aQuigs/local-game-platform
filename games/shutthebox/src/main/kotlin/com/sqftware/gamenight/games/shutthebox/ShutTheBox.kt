@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.shutthebox
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
@@ -100,7 +99,7 @@ data class ShutTheBoxState(
 object ShutTheBox : Game<ShutTheBoxState> {
     val tilesOption = RuleOption.Pick("shutTheBox.tiles", "Tiles", choices = listOf(9, 10, 12), default = 9)
     val cumulativeOption = RuleOption.Switch("shutTheBox.cumulative", "Cumulative", default = false)
-    val roundsOption = RuleOption.Pick("shutTheBox.rounds", "Rounds", choices = listOf(1, 3, 5), default = 1, onlyWith = Chosen(cumulativeOption) { !it })
+    val roundsOption = RuleOption.Pick("shutTheBox.rounds", "Rounds", choices = listOf(1, 3, 5), default = 1, onlyWith = { !it[cumulativeOption] })
 
     override val name = "Shut the Box"
     override val players = 1..6

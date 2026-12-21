@@ -17,8 +17,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SeafarersRulesTest {
-    private val voyages = Seafarers.voyages
-    private val tables = (voyages - Scenario.NEW_WORLD).flatMap { voyage -> Seafarers.players.map { voyage to it } }
+    private val voyages = Seafarers.scenarios
+    private val tables = (voyages - Scenario.NEW_WORLD).flatMap { voyage -> Catan.players.map { voyage to it } }
 
     /** The map of New Shores for 3 players with nothing on it, and the first to move, holding nothing, after the roll. */
     private val open = start().copy(phase = Phase.Playing, hasRolled = true)
@@ -71,7 +71,7 @@ class SeafarersRulesTest {
     fun aNewWorldIsMadeOfTheWholeBoxWithItsThievesOnTheFrame() {
         val counts = mapOf(false to listOf(5, 5, 5, 4, 4, 0, 0, 21, 0, 23), true to listOf(7, 7, 7, 7, 7, 3, 4, 23, 0, 39))
 
-        for (players in Seafarers.players) for (seed in 1L..10L) {
+        for (players in Catan.players) for (seed in 1L..10L) {
             val island = start(Scenario.NEW_WORLD, players, seed).island
 
             assertEquals(counts[players > 4], island.counts + island.numbers.size)
@@ -119,7 +119,7 @@ class SeafarersRulesTest {
 
     @Test
     fun aRandomMapPutsNoSixOrEightBesideAnotherOrOnGoldAndAmongIslandsNoSeldomNumberOnForestOrPasture() {
-        for ((voyage, players) in tables + Seafarers.players.map { Scenario.NEW_WORLD to it }) for (seed in 1L..10L) {
+        for ((voyage, players) in tables + Catan.players.map { Scenario.NEW_WORLD to it }) for (seed in 1L..10L) {
             val island = start(voyage, players, seed, isVaried = true).island
             val red = island.numbers.filterValues { it == 6 || it == 8 }.keys
 
@@ -302,7 +302,7 @@ class SeafarersRulesTest {
         val number = open.island.numbers.getValue(gold)
         val rolled = open.with(gold.corners[0] to me).copy(turn = Seat(2), dice = listOf(number - 1, 1), phase = Phase.Rolled)
             .run { copy(buildings = buildings + (gold.corners[2] to Building(other, isCity = true))) }
-        val mining = Seafarers.settled(rolled)
+        val mining = Catan.settled(rolled)
 
         assertEquals(Phase.Mining(mapOf(me to 1, other to 2)), mining.phase)
         assertEquals(emptyList<Move>(), mining.moves(other) + mining.moves(Seat(2)))

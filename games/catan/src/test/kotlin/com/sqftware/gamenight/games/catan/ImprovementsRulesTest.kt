@@ -37,7 +37,7 @@ class ImprovementsRulesTest {
 
     @Test
     fun everyoneStartsWithASettlementThenACityWhichPaysResourcesAlone() {
-        var state = CitiesKnights.start(3, Rules.DEFAULT, 1).startedBy(me)
+        var state = Catan.start(3, CitiesKnights.rules, 1).startedBy(me)
         val order = mutableListOf<Pair<Seat, Build>>()
         while (state.phase is Phase.Placing) {
             val build = state.placing(state.turn)!!

@@ -11,7 +11,6 @@ import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ORDINALS
@@ -65,7 +64,7 @@ object Shithead : CardGame<ShitheadState> {
     val tenBurns = RuleOption.Switch("shithead.tenBurns", "A 10 burns the pile", default = true)
     val fourOfAKindBurns = RuleOption.Switch("shithead.fourOfAKindBurns", "Four of a kind burns the pile", default = true)
     val playUnder = RuleOption.Pick("shithead.playUnder", "Play-under card", choices = listOf(0, 5, 7), default = 0, words = mapOf(0 to "None"))
-    val underOnAnything = RuleOption.Switch("shithead.underOnAnything", "The play-under card goes on anything", default = false, onlyWith = Chosen(playUnder) { it != 0 })
+    val underOnAnything = RuleOption.Switch("shithead.underOnAnything", "The play-under card goes on anything", default = false, onlyWith = { it[playUnder] != 0 })
     val eightSkips = RuleOption.Switch("shithead.eightSkips", "An 8 skips the next player", default = false)
     val jokers = RuleOption.Switch("shithead.jokers", "Jokers", default = false)
     val decks = RuleOption.Pick("shithead.decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1, most = mapOf(1 to MOST_AT_ONE_DECK))
