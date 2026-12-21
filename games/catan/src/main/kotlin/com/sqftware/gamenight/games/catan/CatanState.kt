@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
@@ -240,6 +241,7 @@ data class CatanState(
     internal val spots: List<Spot> by lazy { openSpots() }
     internal val tray: Tray by lazy { openTray() }
     internal val sailings: Map<Side, List<Side>> by lazy { openSailings() }
+    internal val board: List<PileView> by lazy { openBoard() }
 
     /** Everywhere that the mover may put or move something. */
     internal val reach: Set<PileId> by lazy { spots.mapTo(mutableSetOf()) { it.to } + sailings.values.flatten().map(Piles::ship) + own.reach(this) }
