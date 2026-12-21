@@ -184,6 +184,9 @@ internal data class Quaking(override val due: Set<Seat>) : Eventful {
 /** The road of [seat] that has yet to be repaired, before which it builds no other. */
 internal fun CatanState.damaged(seat: Seat): Side? = routes.entries.firstOrNull { (_, laid) -> laid.seat == seat && laid.isDamaged }?.key
 
-/** A touch on the mover's damaged road, to repair it, and what that [comes] to. */
+/** A touch on it to repair it, or on the button that says so where nothing else can be done. */
+internal fun repair(road: Side) = Piles.side(road).touched.copy(word = "Repair road")
+
+/** That of the mover's damaged road, and what it [comes] to. */
 internal fun CatanState.repairing(comes: CatanState.() -> CatanState): List<Choice<CatanState>> =
-    listOfNotNull(damaged(turn)?.let { side -> Piles.side(side).touched.then { copy(routes = routes + (side to Laid(turn, Build.ROAD))).comes() } })
+    listOfNotNull(damaged(turn)?.let { road -> repair(road).then { copy(routes = routes + (road to Laid(turn, Build.ROAD))).comes() } })

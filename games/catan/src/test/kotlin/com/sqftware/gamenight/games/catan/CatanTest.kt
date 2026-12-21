@@ -95,7 +95,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     val sails = plays.filter { it.from.name.startsWith("ship") }
     val cards = plays.filter { it.from == Piles.held(seat) }
     val roll = start.takeIf(moves::contains)
-    val repair = damaged(seat)?.let { Piles.side(it).touched }?.takeIf(moves::contains)
+    val repair = damaged(seat)?.let(::repair)?.takeIf(moves::contains)
     val buy = Move.Flip(Piles.deck, Piles.held(seat))
     val upgrade = Move.Flip(Piles.train(seat), Piles.played(seat))
     val wonder = moves.firstOrNull { it is Move.Play && it.to.name.startsWith("builder") || it is Move.Flip && it.from.name.startsWith("wonder") }

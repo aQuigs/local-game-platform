@@ -1,11 +1,12 @@
 package com.sqftware.gamenight.games.catan
 
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.captioned
+import com.sqftware.gamenight.table.laid
 import com.sqftware.gamenight.table.later
 
 private val me = Seat(0)
@@ -22,20 +23,18 @@ private val CatanState.harboring: List<Scene> get() {
     return listOf(false, true).map { isCity -> copy(buildings = mapOf(port to Building(me, isCity))) }.map { Scene(it.part(around), "${it.harborPoints(me)} at a harbor") }
 }
 
-/** One of each kind of card that something happens on. */
-internal val happenings: Illustration get() = listOf(
-    Print.PLENTIFUL_YEAR to "Everyone takes any card.",
-    Print.CONFLICT to "The Largest Army, or else the most knights, steals a card.",
-    Print.ROBBER_FLEES to "The robber goes back to the desert, or off the board.",
-    Print.TOURNAMENT to "Those with the most knights take any card.",
-    Print.TRADE_ADVANTAGE to "The Longest Road, or else the most roads, steals a card.",
-    Print.EARTHQUAKE to "Everyone has a road damaged.",
-    Print.GOOD_NEIGHBORS to "Everyone gives a card to their left.",
-    Print.EPIDEMIC_6 to "Cities give only 1 card.",
-    Print.ROBBER_ATTACKS to "A 7 like any other.",
-    Print.CALM_SEAS_9 to "Those with the most harbors take any card.",
-    Print.NEIGHBORLY_ASSISTANCE_10 to "Those with the most points give a card to someone with fewer.",
-).map { (card, does) -> Scene(gained(listOf(PrintedCard(card))), does) }.captioned()
+/** The events that are alike side by side, with what each does in that order. */
+private val ALIKE = listOf(
+    listOf(Print.PLENTIFUL_YEAR, Print.TOURNAMENT, Print.CALM_SEAS_9) to "Everyone, or whoever has the most knights or the most harbors, takes any card.",
+    listOf(Print.CONFLICT, Print.TRADE_ADVANTAGE) to "The Largest Army or the Longest Road steals a card. If nobody has it, whoever alone has the most knights or roads does.",
+    listOf(Print.GOOD_NEIGHBORS, Print.NEIGHBORLY_ASSISTANCE_10) to "Everyone gives a card to their left, or whoever has the most points gives one to someone with fewer.",
+    listOf(Print.EPIDEMIC_6, Print.EARTHQUAKE, Print.ROBBER_FLEES) to "Cities give only 1 card, everyone has a road damaged, or the robber goes back to the desert.",
+)
+
+internal val happenings: Illustration get() = Illustration(
+    ALIKE.map { (cards, does) -> Scene(laid(cards.map(::PrintedCard), deck = Deck.EVENT), does) },
+    ALIKE.joinToString(" ") { (cards, does) -> "${cards.joinToString { it.word.substringAfter(", ") }}: $does" },
+)
 
 internal val damaging: Illustration get() = Illustration(later { listOf(bareIsland.damaging) }, "Of two roads in a row, the damaged one lies crosswise on its path. A tap there turns it back.")
 

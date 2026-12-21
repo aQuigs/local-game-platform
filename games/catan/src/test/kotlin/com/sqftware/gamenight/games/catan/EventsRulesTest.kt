@@ -216,7 +216,7 @@ class EventsRulesTest {
     @Test
     fun nobodyBuildsARoadUntilTheirDamagedOneIsRepairedForAsMuch() {
         val broken = quake.damaged(me)!!
-        val repair = Piles.side(broken).touched
+        val repair = repair(broken)
         val rich = quake.holds(me, "brick lumber wool grain")
 
         assertEquals(emptyList<Side>(), rich.openSides(me, Build.ROAD))
@@ -243,7 +243,7 @@ class EventsRulesTest {
     fun aRoadBuildingCardRepairsOneOfItsTwoRoads() {
         val free = quake.holding(me, emptyList()).copy(held = quake.held.with(me, listOf(Print.ROAD_BUILDING)), bought = 0).run { plays(card) }
 
-        assertEquals(listOf(Piles.side(quake.damaged(me)!!).touched), free.moves())
+        assertEquals(listOf(repair(quake.damaged(me)!!)), free.moves())
 
         val one = free.plays(free.moves().single())
         assertEquals(Phase.RoadBuilding(1), one.phase)
