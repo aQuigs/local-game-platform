@@ -36,9 +36,14 @@ sealed interface Action {
 fun Table.lootPlaysLeft(seat: Seat): Int = (if (seat == active && turn.phase in Phase.ACTION..Phase.END) 1 else 0) + sum(Stat.LOOT_PLAYS, seat.target) - this[seat].played
 
 /** Whether someone else's card keeps [seat] from doing anything. */
-private fun Table.isSilenced(seat: Seat): Boolean = seat != active && items(active).any { it.card.does.silencesOthers } || lasting.any { it.what == Stat.SILENCE && it.cause.me != seat }
+private fun Table.isSilenced(seat: Seat): Boolean = seat != active && items(active).anySays { it.silencesOthers } || lasting.any { it.what == Stat.SILENCE && it.cause.me != seat }
 
-fun Table.mayPlayLoot(seat: Seat): Boolean = !isSilenced(seat) && (lootPlaysLeft(seat) > 0 || !character(seat).isUsed)
+/** Whether [seat] has done enough of something this turn, where one of each is all there may be. */
+private fun Table.isSpent(seat: Seat, what: Player.() -> Boolean): Boolean = this[seat].what() && inPlay.anySays { it.allowsOneOfEach }
+
+/** By a loot play, or else by turning their character sideways, which is an ability. */
+fun Table.mayPlayLoot(seat: Seat): Boolean =
+    !isSilenced(seat) && !isSpent(seat, Player::hasPlayed) && (lootPlaysLeft(seat) > 0 || !character(seat).isUsed && !isSpent(seat, Player::hasUsed))
 
 /** What [seat] could play [card] for, of which a trinket has nothing. */
 fun Table.playable(seat: Seat, card: Card): List<Part> = Scope(this, Cause(seat)).run { (card.parts { it.how == How.PLAYED } + borrowed(card)).filter { isPossible(it.ability) } }
@@ -47,7 +52,7 @@ internal fun Table.canPlay(seat: Seat, card: Card): Boolean = card.isTrinket || 
 
 /** What [seat] can use [thing] for, as itself or any other that it may be used as. */
 fun Table.usable(seat: Seat, thing: Thing): List<Part> = Scope(this, Cause(seat, thing.number)).run {
-    (thing.card.parts { it.isUse } + borrowed(thing.card)).filter { (it.ability.how == How.PAID || !thing.isUsed) && isPossible(it.ability) && it.ability.price?.isPayable?.invoke(this) != false }
+    (thing.cards.flatMap { it.parts { it.isUse } } + borrowed(thing.card)).filter { (it.ability.how == How.PAID || !thing.isUsed) && isPossible(it.ability) }
 }
 
 private fun Card.parts(isSo: (Ability) -> Boolean): List<Part> = does.abilities.filter(isSo).map { Part(this, it.number) }
@@ -55,10 +60,10 @@ private fun Card.parts(isSo: (Ability) -> Boolean): List<Part> = does.abilities.
 /** What [card] does as any other that it may be used as. */
 private fun Scope.borrowed(card: Card): List<Part> = card.does.usesOf?.let(::every).orEmpty().map { it.card }.distinct().flatMap { other -> other.parts { it.how == How.TAPPED } }
 
-/** What [seat] has that they can use. */
-fun Table.uses(seat: Seat): List<Thing> = if (isSilenced(seat)) emptyList() else (things(seat) + souls(seat)).filter { !it.isBlank && usable(seat, it).isNotEmpty() }
+/** What [seat] has that they can use, and on their turn the room, unless that came only as it ended. */
+fun Table.uses(seat: Seat): List<Thing> = if (isSilenced(seat) || isSpent(seat, Player::hasUsed)) emptyList() else (things(seat) + souls(seat) + rooms.filter { seat == active && !it.isDone }).filter { !it.isBlank && usable(seat, it).isNotEmpty() }
 
-private fun Scope.isPossible(ability: Ability) = ability.onlyIf(this) && ability.aim?.let { targets(it).isNotEmpty() } != false
+private fun Scope.isPossible(ability: Ability) = ability.onlyIf(this) && ability.price?.isPayable?.invoke(this) != false && ability.aim?.let { targets(it).isNotEmpty() } != false
 
 // What each may do
 
@@ -83,7 +88,7 @@ fun Table.actions(seat: Seat): List<Action> = when {
     turn.fight != null -> plays(seat) + Action.RollsAttack
 
     else -> plays(seat) + listOfNotNull(
-        Declaration.ATTACK.takeIf { attackable().isNotEmpty() },
+        Declaration.ATTACK.takeIf { canAttack },
         Declaration.BUY.takeIf { canBuy },
         Declaration.END.takeIf { !owesAttack },
     ).map(Action::Declares)
@@ -101,13 +106,13 @@ private fun Table.plays(seat: Seat): List<Action> =
 /** What nobody has to wait for. Whoever is asked something does nothing else meanwhile, so that touching a player only ever answers it. */
 private fun Table.anytime(seat: Seat): List<Action> {
     if (opening != null || asked?.question?.seat == seat) return emptyList()
-    val gifts = (around(seat) - seat).flatMap { to -> GIFTS.filter { it <= this[seat].cents }.map { Action.Gives(to, it) } }
+    val gifts = (around(seat) - seat).flatMap { to -> gifts.filter { it <= this[seat].cents }.map { Action.Gives(to, it) } }
 
     // On their own turn there is nothing to let go but what they did themself
     return listOfNotNull(Action.LetsGo(seat !in letting).takeIf { !it.isOn || seat != active }) + gifts
 }
 
-private val GIFTS = listOf(1, 5)
+private val Table.gifts get() = listOf(1, 5) + inPlay.mapNotNull { it.card.does.gift }
 
 /** Whom the game waits for. */
 val Table.waitsFor: Set<Seat> get() = when {
@@ -130,7 +135,7 @@ internal fun Table.done(seat: Seat, action: Action): Table = when (action) {
 
     is Action.Plays -> run(Act.Plays(seat, action.card))
     is Action.Uses -> run(Act.Uses(seat, action.thing))
-    is Action.Declares -> pushed { Waiting.Declared(it, Cause(seat), action.what) }.let { if (action.what == Declaration.ATTACK) it.happens(Event.DeclaredAttack(seat)) else it }
+    is Action.Declares -> pushed { Waiting.Declared(it, Cause(seat), action.what) }.let { if (action.what == Declaration.ATTACK) it.taxed().happens(Event.DeclaredAttack(seat)) else it }
 
     is Action.Answers -> answered(Said.Answered(action.with))
     Action.PutsBack -> checkNotNull(asked).run { said.filterIsInstance<Said.Meanwhile>().fold(from) { table, meanwhile -> table.after(meanwhile) } }.run { if (isOpen) okayed(letting) else this }

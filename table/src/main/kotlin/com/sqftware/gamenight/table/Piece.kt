@@ -31,6 +31,10 @@ sealed interface Piece {
  */
 enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = false, val isCard: Boolean = false) {
     CARD(isCard = true),
+
+    /** A [CARD] turned a quarter, as one lies that is printed so. */
+    WIDE_CARD(isCard = true),
+
     DEED(isCard = true),
     DIE(isRolled = true),
     DOMINO,

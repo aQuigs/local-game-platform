@@ -18,7 +18,11 @@ private fun added(box: Box, name: String): Lesson {
     val (characters, cards) = allCards.flatMap { it.copies(setOf(box)) }.filter { it.card.kind != Kind.STARTING }.partition { it.card.kind == Kind.CHARACTER }
 
     return Lesson(
-        "$name adds ${characters.size} characters to pick from, and ${cards.size} cards to the decks.",
+        if (box == Box.ROOMS) {
+            "Everyone is in the same room, one of ${cards.size}, and what it says goes for all of you. Only whoever's turn it is can use one that can be used. If a monster died on your turn, you may leave for the next room as your turn ends."
+        } else {
+            "$name adds ${characters.size} characters to pick from, and ${cards.size} cards to the decks."
+        },
         title = name,
         shows = box.shown.map(::card).map { Scene(it.alone, it.name) }.captioned("Three of its cards:"),
     )
@@ -83,10 +87,11 @@ private val other = Seat(1)
 private const val CARD = 4
 private const val DIE = CARD / 2
 
-/** A table in the middle of the first of these [players]' turn, each with their [cards], their character first, and with [monsters] and [shop] in the slots. */
-internal fun midTurn(players: List<Player>, cards: List<List<Copy>>, monsters: List<Copy>, shop: List<Copy>, piles: Map<Stock, Pile>): Table {
-    val bare = Table(players, emptyList(), piles, slots = mapOf(Stock.MONSTERS to monsters.size, Stock.TREASURE to shop.size), turn = Turn(me, Phase.ACTION), seed = 1)
-    val slots = monsters.mapIndexed { slot, copy -> copy to Spot.Slot(Stock.MONSTERS, slot) } + shop.mapIndexed { slot, copy -> copy to Spot.Slot(Stock.TREASURE, slot) }
+/** A table in the middle of the first of these [players]' turn, each with their [cards], their character first, and with [monsters], [shop] and the [room], if there is one, in the slots. */
+internal fun midTurn(players: List<Player>, cards: List<List<Copy>>, monsters: List<Copy>, shop: List<Copy>, piles: Map<Stock, Pile>, room: List<Copy> = emptyList()): Table {
+    val inSlots = mapOf(Stock.MONSTERS to monsters, Stock.TREASURE to shop, Stock.ROOMS to room).filterKeys { it in piles }
+    val bare = Table(players, emptyList(), piles, slots = inSlots.mapValues { it.value.size }, turn = Turn(me, Phase.ACTION), seed = 1)
+    val slots = inSlots.flatMap { (stock, copies) -> copies.mapIndexed { slot, copy -> copy to Spot.Slot(stock, slot) } }
     val theirs = cards.flatMapIndexed { index, copies -> copies.map { it to Spot.With(Seat(index)) } }
 
     return (slots + theirs).fold(bare) { table, (copy, spot) -> table.placed(copy, spot).second }.settled()
@@ -116,7 +121,7 @@ private fun Table.rolling(number: Int): Table = generateSequence(0L) { it + 1 }.
 
 private fun Table.item(id: String): Thing = things.first { it.card.id == id }
 
-private val Card.alone: TableView get() = TableView(listOf(lying(PileId(id), listOf(Copy(this).piece), bare(0, 0, CARD, CARD))))
+private val Card.alone: TableView get() = TableView(listOf(lying(PileId(id), listOf(Copy(this).piece), bare(0, 0, CARD, if (kind == Kind.ROOM) CARD / WIDE else CARD))))
 
 /** [thing] at a place in a picture, with the health that is left where that is less than it has. */
 private fun Table.shown(thing: Thing, column: Int = 0, row: Int = 0): PileView {

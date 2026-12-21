@@ -55,7 +55,7 @@ class BoxesTest {
 
     /** They would leave an item nowhere. */
     @Test
-    fun aLootCardIsNeverUsedAsWhatHasToBeAnItem() = played(hands = listOf("questionmark_card"), items = listOf("", "decoy modeling_clay diplopia chaos_card pandoras_box meat")).run {
+    fun aLootCardIsNeverUsedAsWhatHasToBeAnItem() = played(hands = listOf("questionmark_card"), items = listOf("", "decoy modeling_clay diplopia chaos_card pandoras_box jar_of_flies meat")).run {
         assertFalse(Action.Plays(table[Me].hand.single()) in table.actions(Me))
     }
 

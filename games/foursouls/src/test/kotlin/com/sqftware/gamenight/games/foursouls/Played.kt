@@ -9,11 +9,13 @@ internal val Third = Seat(2)
 
 /**
  * A table in the middle of [Me]'s turn, with cards by the names they have in the card list, a space between them. The decks have nothing in them that does anything when it
- * comes, but for those put on top: the last of [loot], [treasure] and [deck] is drawn first.
+ * comes, but for those put on top: the last of [loot], [treasure], [deck] and [rooms] is drawn first. They
+ * are in a [room] only where one is named.
  */
 internal fun played(
     players: Int = 2, hands: List<String> = emptyList(), items: List<String> = emptyList(), monsters: String = "fatty dip", shop: String = "meat synthoil",
     loot: String = "", treasure: String = "", deck: String = "", cents: Int = 3, characters: String = "isaac maggy judas samson lilith eve",
+    room: String = "", rooms: String = "",
 ): Played {
     fun copies(said: String) = said.split(' ').filter { it.isNotEmpty() }.map { Copy(card(it), 0) }
     fun filler(id: String) = List(FILLER) { Copy(card(id), it + 1) }
@@ -23,7 +25,9 @@ internal fun played(
         cards = characters.split(' ').take(players).mapIndexed { index, character -> copies(character) + copies(items.getOrElse(index) { "" }) },
         monsters = copies(monsters),
         shop = copies(shop),
-        piles = mapOf(Stock.LOOT to Pile(filler("a_penny") + copies(loot)), Stock.TREASURE to Pile(filler("breakfast") + copies(treasure)), Stock.MONSTERS to Pile(filler("fly") + copies(deck))),
+        piles = mapOf(Stock.LOOT to Pile(filler("a_penny") + copies(loot)), Stock.TREASURE to Pile(filler("breakfast") + copies(treasure)), Stock.MONSTERS to Pile(filler("fly") + copies(deck))) +
+            if (room.isEmpty()) emptyMap() else mapOf(Stock.ROOMS to Pile(filler("eternal_chest") + copies(rooms))),
+        room = copies(room),
     )
 
     return Played(table)

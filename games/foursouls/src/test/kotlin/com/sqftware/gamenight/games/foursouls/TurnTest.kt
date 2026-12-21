@@ -67,7 +67,7 @@ class TurnTest {
         assertEquals(2, Me.health)
         goesOn()
 
-        table = Doing(table, Cause(Me)).apply { destroy(thing("breakfast")) }.table.settled()
+        table = table.without(thing("breakfast").number).settled()
         assertEquals(2, Me.health)
     }
 
