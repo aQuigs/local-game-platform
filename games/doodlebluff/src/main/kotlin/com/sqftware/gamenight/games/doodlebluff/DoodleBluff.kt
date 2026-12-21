@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.alike
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.isAnswer
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
@@ -99,7 +100,6 @@ object DoodleBluff : Stocked<DoodleState> {
     fun pad(artist: Seat) = PileId("pad", artist)
 
     val start = Move.Say("Start drawing")
-    val finish = Move.Say("I'm done")
     val write = Move.Write("Use it", least = 1, most = 80, spaced = true)
     val next = Move.Say("Next")
 
@@ -113,7 +113,7 @@ object DoodleBluff : Stocked<DoodleState> {
 
     override fun choices(state: DoodleState, seat: Seat): List<Choice<DoodleState>> = when (state.stage) {
         Stage.TITLE -> listOf(start.together { state.copy(stage = Stage.DRAW) })
-        Stage.DRAW -> listOf(if (seat in state.finished) notDone.then { state.copy(finished = state.finished - seat) } else finish.then { state.copy(finished = state.finished + seat) })
+        Stage.DRAW -> listOf(if (seat in state.finished) notDone.then { state.copy(finished = state.finished - seat) } else imDone.then { state.copy(finished = state.finished + seat) })
         Stage.WRITE -> if (seat !in state.guessers - state.written.keys) emptyList() else listOf(write.then { state.writing(seat, it.text.lowercase()) })
         Stage.PICK -> if (seat !in state.guessers - state.picks.keys) emptyList() else state.titles.indices.filter { seat !in state.titles[it].writers }.map { index -> pick(index, state.artist).then { state.picking(seat, index) } }
         Stage.SCORED -> if (state.isLast) emptyList() else listOf(next.together { state.next() })

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,7 +71,6 @@ import com.sqftware.gamenight.table.WordCard
 import com.sqftware.gamenight.ui.pieces.Ink
 import com.sqftware.gamenight.ui.pieces.paint
 import com.sqftware.gamenight.ui.pieces.plastic
-import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** How much of its width a sheet has under it, or for each pad there is beside it, for the sand timer and the rest. */
 private const val UNDER = 0.3f
@@ -90,8 +88,6 @@ private val Binding = Color(0xFF23395F)
 private val Graphite = Color(0xFF3D3D42)
 private val Glass = Color(0xFFDFEAEC)
 private val CardStock = Color(0xFFFBF5E2)
-
-private val PenSize = 48.dp
 
 /** What is drawn at a table, by the numbers of the sketches, and how to do more of one. */
 class Drawings(val all: State<Map<Int, Drawing>> = mutableStateOf(emptyMap()), val draw: (sketch: Int, more: List<Int>) -> Unit = { _, _ -> })
@@ -115,7 +111,7 @@ private fun Pads(pile: PileView, ui: TableUi, isWide: Boolean, modifier: Modifie
             Column(Modifier.fillMaxHeight(), Arrangement.spacedBy(Gap), Alignment.CenterHorizontally) {
                 Row(Modifier.weight(1f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
                     SandTimer(ui.timer, Glass, Modifier.fillMaxHeight().aspectRatio(SAND_ASPECT))
-                    Pens(ui, abreast = 2)
+                    Pens(pile, ui, abreast = 2)
                 }
                 Row { PencilButtons(ui) }
             }
@@ -128,7 +124,7 @@ private fun Pads(pile: PileView, ui: TableUi, isWide: Boolean, modifier: Modifie
                 SandTimer(ui.timer, Glass, Modifier.fillMaxHeight().aspectRatio(SAND_ASPECT))
                 Spacer(Modifier.width(Gap))
                 PencilButtons(ui)
-                Pens(ui, abreast = 4, Modifier.weight(1f, fill = false))
+                Pens(pile, ui, abreast = 4, Modifier.weight(1f, fill = false))
                 if (others.isNotEmpty()) Spacer(Modifier.weight(1f))
                 for (other in others) TopSheet(other, ui, Modifier.fillMaxHeight().aspectRatio(1f))
             }
@@ -144,10 +140,10 @@ private fun PencilButtons(ui: TableUi) {
     OutlinedIconButton({ ui.drawings.draw(sketch, listOf(Drawing.CLEAR)) }) { Icon(painterResource(R.drawable.ic_clear), stringResource(R.string.pad_clear)) }
 }
 
-/** What there is to draw with besides a pencil, so many of them [abreast], with a ring around the one in hand. */
+/** What there is to draw with on [pile] besides a pencil, so many of them [abreast], with a ring around the one in hand. */
 @Composable
-private fun Pens(ui: TableUi, abreast: Int, modifier: Modifier = Modifier) {
-    val sketch = ui.view.piles.flatMap { it.pieces }.filterIsInstance<Sketch>().firstOrNull { it.number == ui.view.draws } ?: return
+private fun Pens(pile: PileView, ui: TableUi, abreast: Int, modifier: Modifier = Modifier) {
+    val sketch = (pile.pieces.firstOrNull() as? Sketch)?.takeIf { it.number == ui.view.draws } ?: return
     // A sheet changes with every touch, and what draws on it seldom
     val inHand by remember(ui.drawings, sketch) { derivedStateOf { ui.drawings.all.value[sketch.number]?.penInHand ?: 0 } }
 
@@ -155,17 +151,9 @@ private fun Pens(ui: TableUi, abreast: Int, modifier: Modifier = Modifier) {
         for (pens in sketch.pens.withIndex().chunked(abreast)) {
             Row(Modifier.weight(1f, fill = false)) {
                 for ((place, dye) in pens) {
-                    val isInHand = place == inHand
-                    val ring = if (isInHand) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, PenSize / 2) else Modifier
+                    val touched = Modifier.weight(1f, fill = false).size(Touchable).semantics { contentDescription = dye.title }
 
-                    Box(
-                        Modifier
-                            .weight(1f, fill = false)
-                            .size(PenSize)
-                            .selectable(isInHand, role = Role.RadioButton) { ui.drawings.draw(sketch.number, listOf(Drawing.pen(place))) }
-                            .semantics { contentDescription = dye.title },
-                        Alignment.Center,
-                    ) {
+                    Choosable(place == inHand, Touchable / 2, touched, { ui.drawings.draw(sketch.number, listOf(Drawing.pen(place))) }) { ring ->
                         // Rimmed like the sheet, for the dark ones to stand out from the table too
                         Box(Modifier.aspectRatio(1f).fillMaxSize(0.75f).then(ring).background(dye.paint, CircleShape).border(Ring, Sheet, CircleShape))
                     }
@@ -201,18 +189,13 @@ private fun TopSheet(pile: PileView, ui: TableUi, modifier: Modifier) {
 private fun DrawScope.drawn(drawing: Drawing, pens: List<Dye>) {
     fun at(point: Int) = Offset(Drawing.across(point) * size.width, Drawing.down(point) * size.height)
 
-    val lines = drawing.lines
-    var path = Path()
-    for ((index, line) in lines.withIndex()) {
+    val stroke = Stroke(size.width * LINE, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    for (line in drawing.lines) {
+        val path = Path()
         at(line.points.first()).let { path.moveTo(it.x, it.y) }
         // A dot too is a line, if one to where it is
         for (point in line.points) at(point).let { path.lineTo(it.x, it.y) }
-
-        // All that one pen draws in a row goes at once
-        if (lines.getOrNull(index + 1)?.pen != line.pen) {
-            drawPath(path, pens.getOrNull(line.pen)?.paint ?: Graphite, style = Stroke(size.width * LINE, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            path = Path()
-        }
+        drawPath(path, pens.getOrNull(line.pen)?.paint ?: Graphite, style = stroke)
     }
 }
 

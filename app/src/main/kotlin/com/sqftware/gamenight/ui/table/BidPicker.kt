@@ -1,13 +1,11 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
@@ -18,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -39,7 +36,6 @@ import com.sqftware.gamenight.ui.pieces.CardFrame
 import com.sqftware.gamenight.ui.pieces.SuitMark
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
-private val Touchable = 48.dp
 private val CountWidth = 36.dp
 private val LargestDie = 38.dp
 private val NarrowestFace = 32.dp
@@ -76,13 +72,9 @@ fun BidPicker(offer: Offer, width: Dp, onChoose: (Move) -> Unit) {
 
         Row(Modifier.selectableGroup()) {
             for (face in faces) {
-                val selected = face.isLike(picked)
-                val ring = if (selected) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, die * DIE_CORNER) else Modifier
-                val choice = Modifier.selectable(selected, role = Role.RadioButton) { offer.nearest(picked.count, face)?.let(::onPick) }
+                val touched = Modifier.size(min(Touchable, across), Touchable).testTag(bidTag(face))
 
-                Box(Modifier.size(min(Touchable, across), Touchable).testTag(bidTag(face)).then(choice), Alignment.Center) {
-                    BidFace(face, die, ring)
-                }
+                Choosable(face.isLike(picked), die * DIE_CORNER, touched, { offer.nearest(picked.count, face)?.let(::onPick) }) { ring -> BidFace(face, die, ring) }
             }
         }
     }

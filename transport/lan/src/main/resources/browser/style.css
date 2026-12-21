@@ -2189,7 +2189,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .pens button, .pens button:hover { aspect-ratio: 1; padding: 0; border: 2px solid #fffdf6; border-radius: 50%; background: var(--pen); }
 .pens [aria-pressed=true] { box-shadow: 0 0 0 4px var(--gold); }
 @container (min-aspect-ratio: 1) {
-    .desk { --beside: 142px; --side: min(var(--room), 100cqw - var(--beside) - 8px, 65cqw); --strip: calc(min(var(--room), 100cqw - var(--beside) - 8px, 65cqw) / 2); grid: minmax(0, 1fr) auto / auto auto; width: auto; height: var(--side); }
+    .desk { --beside: 142px; --side: min(var(--room), 100cqw - var(--beside) - 8px, 65cqw); --strip: calc(var(--side) / 2); grid: minmax(0, 1fr) auto / auto auto; width: auto; height: var(--side); }
     .desk:has(.pad:not([data-pens=''])) { --beside: 162px; }
     .desk > :first-child { grid-area: 1 / 1 / 3; }
     /* Whether there are buttons or not, for the sheet to stay where it is */

@@ -97,7 +97,7 @@ class PadTest {
     @Test
     fun aLineIsInTheColorPickedForIt() {
         val doodlers = Match.start(DoodleBluff, players = 3, Rules.DEFAULT, seed = 0).hosted()
-        doodlers.forEach { it.play(DoodleBluff.start, runBlocking { it.snapshots.first() }.version) }
+        doodlers.forEach { it.play(DoodleBluff.start, seen = 0) }
         compose.show { TableScreen(HandTable(3).players, listOf(doodlers[0]), Role.Guest("Ann", onLeave = {})) }
         compose.settle()
 

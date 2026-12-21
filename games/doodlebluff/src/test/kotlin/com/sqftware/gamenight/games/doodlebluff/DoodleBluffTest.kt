@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sketch
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.notDone
@@ -109,11 +110,11 @@ class DoodleBluffTest : GameContract<DoodleState>(DoodleBluff) {
 
     @Test
     fun theDrawingsAreLookedAtOnceAllAreDone() {
-        val waiting = seats(3).fold(dealt().copy(stage = Stage.DRAW)) { state, seat -> state.say(seat, DoodleBluff.finish) }
+        val waiting = seats(3).fold(dealt().copy(stage = Stage.DRAW)) { state, seat -> state.say(seat, imDone) }
         assertNull(waiting.view(ann).draws)
         assertEquals(setOf(dee), DoodleBluff.waitingOn(waiting, waiting.movers().toSet()))
 
-        val looking = waiting.say(dee, DoodleBluff.finish).read()
+        val looking = waiting.say(dee, imDone).read()
         assertEquals(Stage.WRITE, looking.stage)
         assertEquals(listOf(listOf(Sketch(0, pens = DoodleBluff.pens))), seats(4).map { looking.view(it).piles.first().pieces }.distinct())
     }
@@ -121,12 +122,12 @@ class DoodleBluffTest : GameContract<DoodleState>(DoodleBluff) {
     @Test
     fun whoeverIsDoneCanTakeItBackUntilTheDrawingsAreLookedAt() {
         for (done in listOf(listOf(ann), seats(4))) {
-            val waiting = done.fold(dealt().copy(stage = Stage.DRAW)) { state, seat -> state.say(seat, DoodleBluff.finish) }
+            val waiting = done.fold(dealt().copy(stage = Stage.DRAW)) { state, seat -> state.say(seat, imDone) }
             val again = waiting.say(ann, notDone)
 
             assertEquals(ann.index, again.view(ann).draws)
             assertEquals(Stage.DRAW, again.read().stage)
-            assertEquals(waiting, again.say(ann, DoodleBluff.finish))
+            assertEquals(waiting, again.say(ann, imDone))
         }
     }
 
@@ -134,7 +135,7 @@ class DoodleBluffTest : GameContract<DoodleState>(DoodleBluff) {
     fun allTheTimeToWriteIsLeftHoweverLongTheyDrew() {
         for (time in DoodleBluff.timeOption.choices) {
             val dealt = Match.start(DoodleBluff, players = 3, Rules.DEFAULT.with(DoodleBluff.timeOption, time), seed = 1)
-            val writing = listOf(DoodleBluff.start, DoodleBluff.finish).flatMap { move -> seats(3).map { it to move } }.fold(dealt) { match, (seat, move) -> checkNotNull(match.play(seat, move, match.version)) }.settled()
+            val writing = listOf(DoodleBluff.start, imDone).flatMap { move -> seats(3).map { it to move } }.fold(dealt) { match, (seat, move) -> checkNotNull(match.play(seat, move, match.version)) }.settled()
 
             assertEquals(Stage.WRITE, writing.state.stage)
             assertEquals("$time", writing.version, writing.timerSince)

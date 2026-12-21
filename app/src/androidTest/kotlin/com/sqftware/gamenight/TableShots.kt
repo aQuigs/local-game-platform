@@ -134,6 +134,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
+import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.letterGrid
 import com.sqftware.gamenight.table.letterTilesOf
@@ -897,9 +898,9 @@ class TableShots {
             links.forEach { it.make(DoodleBluff.start) }
             artist.draw(sketch = 0, ladder + Drawing.pen(DoodleBluff.pens.indexOf(Dye.RED)) + climber)
             shoot(artist, "draw")
-            artist.make(DoodleBluff.finish)
+            artist.make(imDone)
             shoot(artist, "done")
-            (links - artist).forEach { it.make(DoodleBluff.finish) }
+            (links - artist).forEach { it.make(imDone) }
             compose.waitUntil(60_000) { bea.now().view.hasKeyboard }
 
             shoot(bea, "write")

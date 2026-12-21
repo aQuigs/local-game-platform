@@ -209,8 +209,8 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
 
     override fun canBeStopped(state: Step<S>) = game.canBeStopped(state.state)
 
-    // At once, where a timer is run by the night
-    override fun pause(state: Step<S>) = Duration.ZERO
+    // At once, where a timer is run by the night, as is a pause that can be stopped
+    override fun pause(state: Step<S>) = if (canBeStopped(state)) game.pause(state.state) else Duration.ZERO
 
     override fun timer(state: Step<S>) = game.timer(state.state)
 

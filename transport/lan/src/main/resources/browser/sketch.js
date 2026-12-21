@@ -17,7 +17,8 @@ let drawings = {};
 let own;
 let draw;
 
-const isInHand = (place) => (drawings[own]?.findLast((each) => each < CLEAR) ?? penAt(0)) === penAt(place);
+/** The place of the pen in hand. */
+const penInHand = () => penAt(drawings[own]?.findLast((each) => each < CLEAR) ?? penAt(0));
 
 function linesOf(done = []) {
     const lines = [];
@@ -37,23 +38,15 @@ function linesOf(done = []) {
     return lines.slice(lines.findLastIndex(({ points }) => !points.length) + 1);
 }
 
-/** What is drawn on a sketch, with all that one of its pens draws in a row as one path. A dot too is a line, if one to where it is. */
-function traced(sketch, pens) {
-    const paths = [];
-
-    for (const { pen, points } of linesOf(drawings[sketch])) {
-        if (paths.at(-1)?.pen !== pen) paths.push({ pen, d: '' });
-        paths.at(-1).d += `M${[points[0], ...points].map((point) => `${Math.floor(point / SIDE)} ${point % SIDE}`).join('L')}`;
-    }
-
-    return paths.map(({ pen, d }) => h('path', { style: colored(pens[pen]), d }));
-}
+/** The lines of a sketch. A dot too is one, if to where it is. */
+const traced = (sketch, pens) => linesOf(drawings[sketch]).map(({ pen, points }) => h('path', { style: colored(pens[pen]), d: `M${[points[0], ...points].map((point) => `${Math.floor(point / SIDE)} ${point % SIDE}`).join('L')}` }));
 
 /** Shows what is now drawn on each sketch, without drawing the rest of the table again. */
 export function showDrawings(now) {
     drawings = now;
     for (const sheet of document.querySelectorAll('.pad')) sheet.replaceChildren(...traced(sheet.dataset.sketch, sheet.dataset.pens.split(' ')));
-    document.querySelectorAll('.pens button').forEach((pen, place) => pen.setAttribute('aria-pressed', isInHand(place)));
+    const inHand = penInHand();
+    document.querySelectorAll('.pens button').forEach((pen, place) => pen.setAttribute('aria-pressed', place === inHand));
 }
 
 /** How many lines there are to see. */
@@ -85,8 +78,9 @@ export function pads(piles, { timer, view: { draws } }, act) {
 
     const [first, ...others] = piles.map(sheet);
     const button = (words, done) => h('button', { onclick: () => draw(done) }, words);
-    const pens = piles.flatMap(({ pieces }) => pieces).find((piece) => piece?.number === draws)?.pens ?? [];
-    const pen = (dye, place) => h('button', { style: colored(dye), 'aria-label': dye.toLowerCase(), 'aria-pressed': `${isInHand(place)}`, onclick: () => draw(penAt(place)) });
+    const pens = (draws !== undefined && piles[0].pieces[0]?.pens) || [];
+    const inHand = penInHand();
+    const pen = (dye, place) => h('button', { style: colored(dye), 'aria-label': dye.toLowerCase(), 'aria-pressed': `${place === inHand}`, onclick: () => draw(penAt(place)) });
 
     return h('div', { class: 'desk' }, first, h('div', { class: 'pencil' }, sandTimer(timer), draws !== undefined && h('div', {}, button('Undo', UNDO), button('New sheet', CLEAR)), pens.length > 0 && h('div', { class: 'pens' }, pens.map(pen))), others);
 }
