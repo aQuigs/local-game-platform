@@ -97,7 +97,7 @@ private suspend fun Doing.puts(due: Cause) {
     val aim = part.ability.aim
     val offered = part.ability.may?.replace("#", due.fixed.joinToString())
     val may = offered?.let { "${part.card.name}: you may $it" }
-    if (aim != null && scope.targets(aim).isEmpty()) return
+    if (aim != null && scope.targets(aim).isEmpty() || (table.rounds[due.source to part] ?: 0) >= Table.ROUNDS) return
 
     val answer = when {
         aim != null && may != null -> asksAim(aim, by, "$may. ", or = Doing.NO, from = scope)
@@ -169,7 +169,7 @@ internal fun Doing.fixed(ability: Ability?, aim: Target?, source: Int?): List<In
 private suspend fun Doing.happens(waiting: Waiting) = when (waiting) {
     is Waiting.Loot -> resolves(waiting)
     is Waiting.Use -> follows()
-    is Waiting.WentOff -> follows().also { putAwayCurse(cause) }
+    is Waiting.WentOff -> wentOff()
     is Waiting.Roll -> counts(waiting)
     is Waiting.Hit -> hits(waiting)
     is Waiting.Dying -> dies(waiting)
@@ -180,6 +180,13 @@ private suspend fun Doing.happens(waiting: Waiting) = when (waiting) {
         Declaration.BUY -> buys()
         Declaration.END -> endsPhase()
     }
+}
+
+private suspend fun Doing.wentOff() {
+    table = table.run { copy(rounds = rounds + (cause.source to cause.part).let { it to (rounds[it] ?: 0) + 1 }) }
+
+    follows()
+    putAwayCurse(cause)
 }
 
 /** Does what its [cause] says, unless what that was aimed at is gone, or what was to happen has changed since. */

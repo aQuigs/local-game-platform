@@ -182,6 +182,8 @@ data class Table(
     val stack: List<Waiting> = emptyList(),
     /** What has gone off, and is yet to go on the stack. */
     val due: List<Due> = emptyList(),
+    /** How often each part of a thing went off since nothing last waited, for cards that set each other off to come to an end. */
+    val rounds: Map<Pair<Int?, Part?>, Int> = emptyMap(),
     val lasting: List<Lasting> = emptyList(),
     val window: Window? = null,
     val asked: Asked? = null,
@@ -329,6 +331,9 @@ data class Table(
         /** The most cards a hand may keep. */
         const val HAND = 10
         const val SOULS = 4
+
+        /** How often cards that nobody can stop set each other off. */
+        const val ROUNDS = 10
     }
 }
 

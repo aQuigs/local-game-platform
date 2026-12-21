@@ -140,11 +140,13 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         val more = changed(Coming.LOOT, marked(Marked.LOOT, many), who.target)
         if (more == 0) return
 
+        val had = hand(who).size
         table = if (usesNext(Stat.LOOT_FROM_DISCARD) == null) {
             table.drawn(Stock.LOOT, more).let { (cards, left) -> left.with(who) { copy(hand = hand + cards) } }
         } else {
             table.with(who) { copy(hand = hand + discard(Stock.LOOT).takeLast(more).asReversed()) }.with(Stock.LOOT) { copy(discard = discard.dropLast(more)) }
-        }.happens(Event.Looted(who))
+        }
+        if (hand(who).size > had) table = table.happens(Event.Looted(who))
     }
 
     suspend fun discard(many: Int, who: Seat = me, isPrice: Boolean = false) {

@@ -103,7 +103,7 @@ internal fun Table.next(): Table? {
     filled()?.let { return it }
     if (due.isNotEmpty()) return run(nextDue())
 
-    val top = stack.lastOrNull() ?: return nextPhase()
+    val top = stack.lastOrNull() ?: return if (rounds.isEmpty()) nextPhase() else copy(rounds = emptyMap())
     if (top is Waiting.Step) return copy(stack = stack.dropLast(1)).run(Act.Happens(top))
     if (window == null) return opened(top)
     if (window.okayed.size < seats.size) return null
