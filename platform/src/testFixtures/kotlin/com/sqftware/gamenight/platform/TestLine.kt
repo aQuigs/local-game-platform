@@ -2,11 +2,14 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.taking
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -38,6 +41,25 @@ fun connectedLines(keep: Boolean = true): Pair<TestLine, TestLine> {
     val otherWay = Channel<String>(Channel.UNLIMITED)
 
     return TestLine(oneWay, otherWay, keep) to TestLine(otherWay, oneWay, keep)
+}
+
+/** This end of a [line] that takes [lag] each way, however much is on it at once. */
+class FarLine(private val line: Connection, private val scope: CoroutineScope, private val lag: Duration) : Connection by line {
+    override val incoming: Flow<String> = channelFlow {
+        line.incoming.collect { message ->
+            launch {
+                delay(lag)
+                send(message)
+            }
+        }
+    }
+
+    override suspend fun send(message: String) {
+        scope.launch {
+            delay(lag)
+            line.send(message)
+        }
+    }
 }
 
 /**

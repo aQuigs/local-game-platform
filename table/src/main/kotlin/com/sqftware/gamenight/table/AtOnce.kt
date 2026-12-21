@@ -15,6 +15,8 @@ fun TableView.atOnce(move: Move): AtOnce? = when (move) {
     // Made as one of its plays
     is Move.Arrange -> null
     is Move.Flip, is Move.Say, is Move.Roll, is Move.Flick, is Move.Shoot, is Move.Strike, is Move.Pull, is Move.Score, is Move.Point, is Move.PointAt, is Move.Write, is Move.Use -> null
+    // Its seat's own screen has it already, as that typed it
+    is Move.Fill -> null
     is Move.Press -> stopped(move)
     is Move.Lay -> laid(move)
     // Its board leans by its player's own hand alone, which would only lag the host's answer if it were shown ahead of that

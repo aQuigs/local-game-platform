@@ -406,7 +406,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 val wait = link?.takeIf { it.match == message.match }?.until(message.upTo) ?: Duration.ZERO
 
                 launch {
-                    delay(wait.coerceAtMost(LONGEST_WAIT))
+                    delay(wait.coerceAtMost(LONGEST_CLOSE))
                     outbox.trySend(FromGuest.Heard(message.call).written())
                 }
             }

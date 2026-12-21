@@ -64,6 +64,7 @@ import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Standing
+import com.sqftware.gamenight.platform.Telling
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.IceView
@@ -407,6 +408,14 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             repeat(lie % 4) { tap("Turn") }
             for ((way, times) in listOf("Left" to 20, "Up" to 20, "Right" to x, "Down" to y)) repeat(times) { act(move.pile, way) }
             onNode(button).performClick()
+        }
+
+        // On the line as it is, with what is there rubbed out first
+        is Move.Fill -> {
+            onNodeWithTag(lineTag(move.pile, move.line)).performClick()
+            repeat(move.most) { onNodeWithTag(keyTag(Offer.BACK)).performClick() }
+            for (key in move.text) onNodeWithTag(keyTag(key)).performClick()
+            mainClock.advanceTimeBy(Telling.EVERY.inWholeMilliseconds)
         }
 
         is Move.Say -> {

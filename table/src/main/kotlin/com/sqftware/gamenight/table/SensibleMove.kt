@@ -21,7 +21,7 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * says something else, as to call the last bid, but never bids nil, which it would not keep, and mostly passes if it can. Before any of that, it mostly lays what it can, as many cards at once as it
  * can, in the rows in the middle of the table or where those are to be. Where its cards are said to be of a rank, they mostly are, if it has any. It
  * swaps cards, or turns pieces on a board, about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
- * any but all of them. What it writes is a word in a tray of letter dice, or else any letters and signs. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
+ * any but all of them. What it writes is a word in a tray of letter dice, or else any letters and signs, and on a form a short word or two that begin as that asks. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
  * Where moves are hidden it now and then draws too, or it would never find out that nothing fits.
  * It flicks nearly straight ahead. It shoots nearly at the nearest marble in the ring that is no one's, from where it chooses if it may, and
  * nearly straight ahead where nobody's shot it is, as in a lag. It tilts a board as far as it goes, any way. It strikes a block of ice near its middle,
@@ -107,6 +107,11 @@ fun Snapshot.sensibleMove(random: Random): Move? {
 
     return when (move) {
         is Move.Write -> move.copy(text = view.piles.firstOrNull { it.kind == PieceKind.LETTER_DIE }?.let { wordIn(it.pieces, random) } ?: List(random.nextInt(move.least, move.most + 1)) { Move.Write.keys(move.signs).filter(move::takes).random(random) }.joinToString(""))
+        is Move.Fill -> {
+            val start = (view.pile(move.pile)?.pieces?.firstOrNull() as? Form)?.start.orEmpty()
+
+            move.copy(line = random.nextInt(move.lines), text = List(random.nextInt(1, 3)) { start + "AEIO".random(random) }.joinToString(" "))
+        }
         is Move.Flick -> move.copy(aside = random.nextInt(-300, 300), ahead = random.nextInt(1_000, 4_000))
         is Move.Press -> move.copy(isHard = random.nextBoolean(), after = if ((view[PiecePlace(move.pile, 0)] as? SlideBoard)?.isRunning == true) random.nextInt(SlideBoard.LONGEST) else 0)
         is Move.Shoot -> aiming(move, random)

@@ -357,7 +357,7 @@ class RaceTest {
     private val cy = match.links[2]
 
     private fun hosted(game: Game<Buzz.State>, pace: Pace = Pace.UNHURRIED) =
-        HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { upTo -> Job().also { hearings += upTo to it }.join() }, pace, away = { away })
+        HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { upTo, _ -> Job().also { hearings += upTo to it }.join() }, pace, away = { away })
 
     private fun order() = runBlocking { ann.snapshots.first().shown }
 
@@ -535,15 +535,17 @@ class RaceTest {
 
     @Test
     fun aGuestHasAllOfItsTimeByItsOwnClockThoughItWasShownItLate() {
-        // Bea's line takes 100 ms each way, so the end of her second comes 100 ms after the host's, and her buzz takes as long to get there
-        for ((bea, shown) in listOf(950 to listOf(1), 1_050 to listOf(9))) {
-            runTest {
-                val room = brief()
-                val guest = seated(room, "Bea") { Slow(it) { 100.milliseconds } }
-                room.deal()
-                launch { guest.link().buzz(bea.milliseconds) }
+        // The end of her second comes as much after the host's as her line takes, and her buzz takes as long to get there
+        for (lag in listOf(0, 100, 200, 500, 1_000)) {
+            for ((bea, shown) in listOf(990 to listOf(1), 1_010 to listOf(9))) {
+                runTest {
+                    val room = brief()
+                    val guest = seated(room, "Bea") { FarLine(it, backgroundScope, lag.milliseconds) }
+                    room.deal()
+                    launch { guest.link().buzz(bea.milliseconds) }
 
-                assertEquals("buzzing after $bea ms", shown, room.hostLink().snapshots.first { it.shown.isNotEmpty() }.shown)
+                    assertEquals("buzzing after $bea ms, $lag ms away", shown, room.hostLink().snapshots.first { it.shown.isNotEmpty() }.shown)
+                }
             }
         }
     }

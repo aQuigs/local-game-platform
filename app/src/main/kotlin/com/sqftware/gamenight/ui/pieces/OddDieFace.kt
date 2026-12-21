@@ -138,13 +138,15 @@ private fun engraving(path: Element, ink: Brush) = when {
 }
 
 @Composable
-private fun lettering(ink: Color, size: Dp) = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, FontWeight.Bold, fontFamily = FontFamily.Serif, lineHeight = 1.em)
+private fun lettering(ink: Color, size: Dp, family: FontFamily = FontFamily.Serif) = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, FontWeight.Bold, fontFamily = family, lineHeight = 1.em)
 
 @Composable
 private fun Written(die: OddDie, width: Dp, ink: Color) {
     val (size, down) = die.shape.writing
+    // As on a die of letters
+    val isLetter = die.shape == DieShape.TWENTY && die.face.first().isLetter()
     // Which way up it lies
-    val underline = TextDecoration.Underline.takeIf { die.face in listOf("6", "9") && die.shape != DieShape.CUBE }
+    val underline = TextDecoration.Underline.takeIf { die.face in listOf("6", "9", "M", "N", "W") && die.shape != DieShape.CUBE }
 
-    Text(die.face, Modifier.offset(y = width * down), style = lettering(ink, width * size * if (die.face.length > 1) 0.86f else 1f), textDecoration = underline, softWrap = false)
+    Text(die.face, Modifier.offset(y = width * if (isLetter) -0.02f else down), style = lettering(ink, width * size * if (die.face.length > 1) 0.86f else 1f, if (isLetter) Lettering else FontFamily.Serif), textDecoration = underline, softWrap = false)
 }

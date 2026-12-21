@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Print
+import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.svg
 
 /** The pictures on cards, as SVGs made of symbols, for whatever draws cards. */
@@ -15,7 +16,7 @@ object CardPictures {
     /** Of half of each face card, the other half being the same upside down, by the names of its rank and suit, as `KING_HEARTS`; and of a `JESTER` for the jokers. */
     val traditional: String by lazy { svg("cards/traditional") }
 
-    /** Of whole cards, as [symbolsOf] calls them, for each deck of [ColorCard]s. */
+    /** Of whole cards, as [symbolsOf] calls them, for each deck of [ColorCard]s that is not scanned. */
     val decks: Map<Deck, String> by lazy { (Deck.entries.filter { it.back == null } - Deck.PLAYING - Deck.CLUES - Print.sheets.keys).associateWith { svg("cards/${it.name.lowercase()}") } }
 
     /** Of what is on a [Deed], by what its property calls it, and of a `DEED` for its back. */
@@ -33,3 +34,9 @@ fun Deck.symbolsOf(card: ColorCard?): List<String> {
 
     return listOfNotNull("${name}_${card.sign}$number$named", card.color?.let { "${name}_$it" })
 }
+
+/** The scan of [card], in a deck that is not drawn. */
+fun Deck.scanOf(card: ColorCard): ScannedCard? = back?.copy(
+    card = with(card) { listOfNotNull(color, sign, number.takeIf { sign.counts }) }.joinToString("_").lowercase(),
+    name = "$card",
+)

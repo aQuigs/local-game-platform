@@ -97,6 +97,7 @@ import com.sqftware.gamenight.games.risk.Risk
 import com.sqftware.gamenight.games.roulette.Roulette
 import com.sqftware.gamenight.games.rummikub.Rummikub
 import com.sqftware.gamenight.games.rummy.Rummy
+import com.sqftware.gamenight.games.scattergories.Scattergories
 import com.sqftware.gamenight.games.scrabble.Scrabble
 import com.sqftware.gamenight.games.sequence.Sequence
 import com.sqftware.gamenight.games.shithead.Shithead
@@ -116,6 +117,7 @@ import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.triominoes.Triominoes
 import com.sqftware.gamenight.games.twister.Twister
 import com.sqftware.gamenight.games.uno.Uno
+import com.sqftware.gamenight.games.uno.UnoNoMercy
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.werewolf.Werewolf
 import com.sqftware.gamenight.games.wheeloffortune.WheelOfFortune
@@ -224,6 +226,7 @@ val Catalog: List<Game<*>> = listOf(
     Roulette,
     Rummikub,
     Rummy,
+    Scattergories,
     Scrabble,
     Sequence,
     Shithead,
@@ -244,6 +247,7 @@ val Catalog: List<Game<*>> = listOf(
     Stratego,
     UltimateTicTacToe,
     Uno,
+    UnoNoMercy,
     War,
     Werewolf,
     WheelOfFortune,
