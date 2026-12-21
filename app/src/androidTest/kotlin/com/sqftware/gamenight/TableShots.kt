@@ -83,6 +83,7 @@ import com.sqftware.gamenight.games.solitaire.Layout
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.solitaire.SolitaireState
 import com.sqftware.gamenight.games.sorry.Sorry
+import com.sqftware.gamenight.games.threecardpoker.ThreeCardPoker
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
@@ -1072,6 +1073,16 @@ class TableShots {
 
             CasinoWar.shoot(table, "casinowar-$players-tie") { Move.Say("Go to war") in it.moves }
             CasinoWar.shoot(table, "casinowar-$players-war") { now -> now.view.ask.isNotEmpty() && now.view.piles.any { it.id.name == "dealer" && it.pieces.size > 1 } }
+        }
+    }
+
+    @Test
+    fun aHandOfThreeCardPoker() {
+        for (players in listOf(1, 4, 6)) {
+            val table = HandTable(players)
+
+            ThreeCardPoker.shoot(table, "threecardpoker-$players-asked") { now -> now.moves.any { it == Move.Say("Fold") } }
+            ThreeCardPoker.shoot(table, "threecardpoker-$players-won") { now -> now.view.piles.any { it.id.seat == table.me && it.paid > 0 } }
         }
     }
 
