@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.table
 
+import kotlin.time.Duration
 import kotlinx.serialization.json.Json
 
 // Far more than any deal or move takes to settle
@@ -26,6 +27,9 @@ fun moved(seat: Int, move: String, said: String, drawings: Map<Int, Drawing> = e
 /** A match of this game dealt to so many [seats] from [seed], once what happens by itself after the deal has. */
 fun <S> Game<S>.settledDeal(seats: Int, rules: Rules, seed: Long): Match<S> = Match.start(this, seats, rules, seed).settled(MOST_ONWARD)
 
+/** What comes next with nobody moving, as where time is up at once since everyone is done before it is. */
+private fun <S> Match<S>.byItself(): Match<S>? = onward ?: if (timer == Duration.ZERO) timeUp() else null
+
 /**
  * Each match that [recording] comes to, from its settled deal, with the move that led to it, or null for the deal and what happened by itself.
  * Null where one of its moves is not offered at its version, or is only tried, as once a rule or the shuffle has changed.
@@ -37,7 +41,7 @@ fun <S> Game<S>.replayed(recording: Recording): List<Pair<Match<S>, Recorded?>>?
 
     return listOf(match to null) + recording.moves.flatMap { recorded ->
         val made = match.play(recorded.seat, recorded.move, match.version)?.takeUnless { it.wasTried } ?: return null
-        val onwards = made.onwards.take(MOST_ONWARD).toList()
+        val onwards = generateSequence(made) { it.byItself() }.take(MOST_ONWARD).toList()
         match = onwards.last()
 
         onwards.mapIndexed { index, step -> step to recorded.takeIf { index == 0 } }

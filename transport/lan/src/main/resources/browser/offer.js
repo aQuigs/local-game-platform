@@ -56,7 +56,7 @@ export const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(oth
 export const isWorded = ({ type, word }) => type === 'say' || (['pointat', 'play'].includes(type) && word != null);
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
-export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, hold: coversHold, pull: coversPull, lay: coversLay, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
+export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, hold: coversHold, pull: coversPull, lay: coversLay, fill: coversFill, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
 const coversFlick = (offered, move) => move.type === 'flick' && keyOf(offered.pile) === keyOf(move.pile) && Math.abs(move.aside) <= FASTEST && move.ahead >= SLOWEST && move.ahead <= FASTEST;
@@ -70,6 +70,8 @@ const coversStrike = (offered, { type, pile, position, x = 0, y = 0, fast = 0 })
     && isWithin(x, 0, FARTHEST) && isWithin(y, 0, FARTHEST) && isWithin(fast, SLOWEST, FASTEST);
 const coversHold = (offered, { type, pile }) => type === 'hold' && keyOf(offered.pile) === keyOf(pile);
 const coversPull = (offered, { type, pile, turn = 0, far = 0 }) => type === 'pull' && keyOf(offered.pile) === keyOf(pile) && isWithin(turn, -HALF_TURN, HALF_TURN) && isWithin(far, 1, ALL);
+const coversFill = ({ pile, lines, most }, { type, pile: on, lines: of, most: room, line = 0, text = '' }) => type === 'fill' && keyOf(pile) === keyOf(on) && lines === of && most === room
+    && isWithin(line, 0, lines - 1) && text.length <= most && /^[A-Z ]*$/.test(text);
 const coversLay = ({ pile, set, shapes = [], room = [] }, move) => move.type === 'lay' && keyOf(pile) === keyOf(move.pile) && set === move.set
     && (move.laid ? move.laid.set === set && shapes.includes(move.laid.shape) && (!room.length || fits(move.laid, room)) : !room.length && move.room?.length > 0);
 const coversArranged = ({ pieces, to }, { type, from, positions, to: onto, most, word }) => type === 'play' && most === 1 && !word && positions.length === 1
@@ -150,6 +152,7 @@ export class Offer {
         [this.hold] = kind('hold');
         [this.pull] = kind('pull');
         [this.lay] = kind('lay');
+        [this.fill] = kind('fill');
         const tiling = chosen?.type === 'lay' && view.piles.find(({ id }) => keyOf(id) === keyOf(chosen.pile))?.pieces[0];
         const tray = tiling?.sets?.[chosen.laid.set];
         this.#chosen = chosen;

@@ -2,7 +2,9 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -11,6 +13,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -44,14 +47,19 @@ private val Cut = RoundedCornerShape(3.dp)
 internal fun paperStrips(count: Int) = Whole(aspect = TALL * count, share = 0.68f, isAsWide = true) { pile, _, touches, modifier ->
     val touch = touches.piles[pile.id] as? Touch.Pieces
 
-    Column(modifier.testTag(pileTag(pile.id)), Arrangement.spacedBy(Between, Alignment.CenterVertically)) {
-        pile.pieces.forEachIndexed { index, piece ->
-            val isPicked = touch?.offer?.isPicked(pile.id, index) == true
-            val isOut = touch?.offer?.canPlay(pile.id, index) == false
-            val touched = if (touch?.offer?.canTouch(pile.id, index) == true) Modifier.toPick(touch, pile, index) else Modifier
-            val ring = if (isPicked) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, corner = 3.dp) else Modifier
+    BoxWithConstraints(modifier.testTag(pileTag(pile.id))) {
+        // Anew for each height, since print made to fit keeps its size as its strip grows
+        key(maxHeight) {
+            Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Between, Alignment.CenterVertically)) {
+                pile.pieces.forEachIndexed { index, piece ->
+                    val isPicked = touch?.offer?.isPicked(pile.id, index) == true
+                    val isOut = touch?.offer?.run { dims(pile.id) && !canPlay(pile.id, index) } == true
+                    val touched = if (touch?.offer?.canTouch(pile.id, index) == true) Modifier.toPick(touch, pile, index) else Modifier
+                    val ring = if (isPicked) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, corner = 3.dp) else Modifier
 
-            if (piece is Phrase) PaperStrip(piece, Modifier.weight(1f, fill = false).height(Tallest).testTag(pieceTag(pile.id, index)).then(ring).alpha(if (isOut) 0.6f else 1f).then(touched))
+                    if (piece is Phrase) PaperStrip(piece, Modifier.weight(1f, fill = false).height(Tallest).testTag(pieceTag(pile.id, index)).then(ring).alpha(if (isOut) 0.6f else 1f).then(touched))
+                }
+            }
         }
     }
 }

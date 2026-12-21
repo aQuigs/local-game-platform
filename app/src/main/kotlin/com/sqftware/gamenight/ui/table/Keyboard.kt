@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.Draft
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 
@@ -57,29 +58,34 @@ fun keyTag(key: Char) = "key:$key"
 
 /**
  * Keys to call a letter or one of the [signs], or to type with. They are the table's own and not the device's, which would suggest words to whoever is to
- * find them, and learn those that are secret. Where that [isOver] a board, they lie on it, for it to stay as large as it is, and only while there is a use for them.
+ * find them, and learn those that are secret. What is typed on a form shows there, a line at a time. Where that [isOver] a board, they lie on it, for it to stay as large as it is, and only while there is a use for them.
  */
 @Composable
 fun Keyboard(offer: Offer, signs: String, onKey: (Char) -> Unit, isOver: Boolean) {
     val typed = offer.typed
+    val fill = offer.fill
     if (isOver && typed == null && offer.keys.isEmpty()) return
 
     val hasLetters = typed?.letters != false
-    val rows = rows(signs, hasLetters)
+    val rows = rows(signs + if (fill == null) "" else "${Draft.NEXT}", hasLetters)
     val over = if (isOver) Modifier.height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp)).padding(KeyGap * 2) else Modifier
 
     Column(over.fillMaxWidth(), Arrangement.spacedBy(KeyGap), Alignment.CenterHorizontally) {
-        if (!isOver || typed != null) TypedLine(typed)
+        if (fill == null && (!isOver || typed != null)) TypedLine(typed)
         for (row in rows) {
             // For its keys to be as wide as those over them
-            val isEdited = row == rows.last() && typed != null
+            val isEdited = row == rows.last() && (typed != null || fill != null)
 
             Row(Modifier.fillMaxWidth(if (isEdited || !hasLetters) 1f else row.length / 10f), Arrangement.spacedBy(KeyGap)) {
-                if (isEdited && hasLetters) Key(' ', "␣", stringResource(R.string.key_space), typed?.spaced == true, onKey, 1.5f)
+                if (isEdited && hasLetters) Key(' ', "␣", stringResource(R.string.key_space), fill != null || typed?.spaced == true, onKey, 1.5f)
                 for (key in row) {
-                    val words = if (key == Move.Write.BAT) stringResource(R.string.key_bat) else "$key"
+                    val words = when (key) {
+                        Move.Write.BAT -> stringResource(R.string.key_bat)
+                        Draft.NEXT -> stringResource(R.string.key_next)
+                        else -> "$key"
+                    }
 
-                    Key(key, "$key", words, typed != null || offer.keys[key]?.let(offer::isLive) == true, onKey)
+                    Key(key, if (key == Draft.NEXT) "⏎" else "$key", words, typed != null || fill != null || offer.keys[key]?.let(offer::isLive) == true, onKey)
                 }
                 if (isEdited) Key(Offer.BACK, "⌫", stringResource(R.string.key_back), isLive = true, onKey, if (hasLetters) 1.5f else 2f)
             }

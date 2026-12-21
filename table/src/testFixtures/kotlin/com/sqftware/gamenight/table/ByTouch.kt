@@ -26,6 +26,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Pull -> listOf(move.copy(turn = -Move.Pull.HALF_TURN, far = 1), move.copy(turn = Move.Pull.HALF_TURN, far = Move.Pull.ALL))
         // Where nothing says what room there is, anywhere will do to try
         is Move.Lay -> listOf(move.shapes.first(), move.shapes.last()).map { move.with(if (move.room.isEmpty()) Laid(move.set, it) else it.placed(move.set, move.room).first()) }
+        is Move.Fill -> listOf(move, move.copy(line = move.lines - 1, text = "A".repeat(move.most)))
         else -> listOf(move)
     }
 
@@ -52,6 +53,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Pull -> untouched.pull?.covers(move) == true
         is Move.Lay -> Offer(view, moves, chosen = move).held == move && untouched.isLive(move)
         is Move.Write -> move == Offer(view, moves, chosen = move).written
+        is Move.Fill -> untouched.fill?.covers(move) == true
     }
 
     private fun offer(pick: Pick?) = offers.getOrPut(pick) { Offer(view, moves, pick) }

@@ -131,8 +131,8 @@ class TurnsTest {
 
         val TableView.spun get() = piles.map { it.spun }.fold(emptyMap<Int, Spun>()) { all, some -> all + some }
 
-        /** How long until it goes on by itself, if it does so many times a second. */
-        val Match<*>.tick get() = (if (onward != null) pause else timer)?.takeIf { it < 100.milliseconds }
+        /** How long until it goes on by itself, if it does so many times a second. Time that is up at once, as everyone is done, is no tick. */
+        val Match<*>.tick get() = (if (onward != null) pause else timer)?.takeIf { it > Duration.ZERO && it < 100.milliseconds }
 
         /** A step on: mostly by itself where it does that so often, since where a seat may always move, time would never pass. */
         fun <S> Match<S>.stepped(random: Random) = if (onward == null && tick != null && random.nextInt(10) > 0) timeUp() else next(random)

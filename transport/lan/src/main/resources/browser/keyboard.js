@@ -19,20 +19,21 @@ export function typedLine(typed) {
 }
 
 /** Keys to call a letter or one of the signs, or to type with, as the app's Keyboard.kt. */
-export function keyboard({ typed, keys }, signs, act) {
-    const button = (name, looks, isLive, label = name) => h('button', { class: looks, disabled: !isLive, 'aria-label': label, onclick: () => act.key(name) }, { Backspace: '⌫', ' ': '␣' }[name] ?? (name === '^' ? penned(name) : name));
-    const key = (name) => button(name, '', typed || keys.has(name), name === '^' ? 'Batman symbol' : name);
+export function keyboard({ typed, keys, fill }, signs, act) {
+    const button = (name, looks, isLive, label = name) => h('button', { class: looks, disabled: !isLive, 'aria-label': label, onclick: () => act.key(name) }, { Backspace: '⌫', Enter: '⏎', ' ': '␣' }[name] ?? (name === '^' ? penned(name) : name));
+    const key = (name) => button(name, '', typed || fill || keys.has(name), name === '^' ? 'Batman symbol' : name);
     const hasLetters = typed?.letters ?? true;
     const rows = rowsWith(signs, hasLetters);
 
     return h('div', { class: 'keyboard' },
-        typedLine(typed),
+        !fill && typedLine(typed),
         rows.map((row) => {
-            const isEdited = typed && row === rows.at(-1);
+            const isEdited = (typed || fill) && row === rows.at(-1);
 
             return h('div', {},
-                isEdited && hasLetters && button(' ', 'wide', typed.spaced, 'Space'),
+                isEdited && hasLetters && button(' ', 'wide', fill || typed.spaced, 'Space'),
                 [...row].map(key),
+                fill && row.endsWith('L') && button('Enter', '', true, 'Next line'),
                 isEdited && button('Backspace', hasLetters ? 'wide' : 'double', true));
         }),
     );
