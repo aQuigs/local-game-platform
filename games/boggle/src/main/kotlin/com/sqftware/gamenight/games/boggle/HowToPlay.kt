@@ -23,6 +23,7 @@ import com.sqftware.gamenight.words.LetterGrid
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson(
         "Find as many words as you can in the tray of letters before the sand runs out, in three minutes. " +
+            (if (rules[Boggle.uprightOption]) "Every letter lands right side up. " else "") +
             if (rules[Boggle.pointsOption] == Boggle.ONE_ROUND) "Whoever has the most points wins. You can also play alone."
             else "Once someone has ${rules[Boggle.pointsOption]} points, whoever has the most wins. You can also play alone, and get there in as few rounds as you can.",
     ),

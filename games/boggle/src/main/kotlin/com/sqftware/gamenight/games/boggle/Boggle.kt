@@ -78,10 +78,11 @@ object Boggle : Game<BoggleState> {
     private val DICE = "AAEEGN ABBJOO ACHOPS AFFKPS AOOTTW CIMOTU DEILRX DELRVY DISTTY EEGHNW EEINSU EHRTVW EIOSST ELRTTY HIMNUQ HLNNRZ".split(' ')
 
     val pointsOption = RuleOption.Pick("boggle.points", "Points to win", choices = listOf(ONE_ROUND, 50, 100), default = 50, words = mapOf(ONE_ROUND to "One round"))
+    val uprightOption = RuleOption.Switch("boggle.upright", "Letters right side up", default = false)
 
     override val name = "Boggle"
     override val players = 1..8
-    override val options = listOf(pointsOption)
+    override val options = listOf(pointsOption, uprightOption)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded
     override val hasHands = true
@@ -113,7 +114,7 @@ object Boggle : Game<BoggleState> {
         seat != state.shaker -> emptyList()
         else -> listOfNotNull(
             shake.then { state.copy(shakes = state.shakes + 1, isShaken = true) },
-            if (state.isShaken) lift.then { state.copy(tray = shaken(Random(state.seed + state.shakes))) } else null,
+            if (state.isShaken) lift.then { state.copy(tray = state.shaken()) } else null,
         )
     }
 
@@ -177,7 +178,11 @@ object Boggle : Game<BoggleState> {
 
     private val BoggleState.isWon get() = scores.values.max() >= rules[pointsOption]
 
-    private fun shaken(random: Random) = DICE.shuffled(random).map { die -> LetterDie(die.random(random).let { if (it == 'Q') "QU" else "$it" }, turns = random.nextInt(4)) }
+    private fun BoggleState.shaken(): List<LetterDie> {
+        val random = Random(seed + shakes)
+
+        return DICE.shuffled(random).map { die -> LetterDie(die.random(random).let { if (it == 'Q') "QU" else "$it" }, turns = if (rules[uprightOption]) 0 else random.nextInt(4)) }
+    }
 
     private fun BoggleState.writing(seat: Seat, word: String) = copy(found = found + (seat to (found[seat].orEmpty() + word).distinct()))
 
