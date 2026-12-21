@@ -73,7 +73,9 @@ object Catan : Game<CatanState> {
         return builds.map { Worth(it.title, points(it), PieceKind.CARD, it.cost.map(Resource::card)) } + wonders.map { Worth(it.title, "a level", PieceKind.CARD, it.cost.map(Resource::card)) }
     }
 
-    override fun start(players: Int, rules: Rules, seed: Long): CatanState {
+    override fun start(players: Int, rules: Rules, seed: Long) = laidOut(players, rules.fitted(options, players), seed)
+
+    private fun laidOut(players: Int, rules: Rules, seed: Long): CatanState {
         val random = Random(seed)
         val box = Box.of(players)
         val expansion = expansion(rules)

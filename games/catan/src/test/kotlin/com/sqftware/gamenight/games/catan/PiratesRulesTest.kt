@@ -192,7 +192,7 @@ class PiratesRulesTest {
         val beside = large.copy(buildings = large.buildings + (calm.corners[0] to Building(large.turn))).fleet(before = 1, calm)
 
         assertEquals(listOf(WOOL), beside.rolls(1, 6).last().hand(large.turn))
-        assertTrue(Catan.players.filter { it < 5 }.all { start(Scenario.PIRATES, it).pirates.calm == null })
+        assertTrue((3..4).all { start(Scenario.PIRATES, it).pirates.calm == null })
     }
 
     @Test
