@@ -111,6 +111,17 @@ class SequenceTest : GameContract<SequenceState>(Sequence) {
     }
 
     @Test
+    fun aCardIsSetAsideForASpaceAsLongAsThatCanTakeIt() {
+        fun SequenceState.setAside(by: Seat = bob) = Sequence.premoves(this, by).map { (it.first as Move.Play).to.name }.sorted()
+        fun waiting(hand: String) = Sequence.deal(listOf(cards("2S"), cards(hand)), cards("3S 4S"))
+
+        assertEquals(listOf("d9", "i1"), waiting("2S").setAside())
+        assertEquals("one that Ann takes", listOf("i1"), waiting("2S").play("d9").setAside())
+        assertEquals("only her chips come off", listOf("c3"), waiting("JH").copy(chips = turn("2S", blue = "c3", green = "b2").chips).setAside())
+        assertEquals("nor on its own turn", emptyList<String>(), waiting("2S").setAside(by = ann))
+    }
+
+    @Test
     fun fiveGoAnyWayAndACornerCountsForEveryone() {
         for (line in listOf("c3 d3 e3 f3 g3", "c3 c4 c5 c6 c7", "c3 d4 e5 f6 g7", "g3 f4 e5 d6 c7", "b1 c1 d1 e1", "b9 c8 d7 e6", "j9 j8 j7 j6")) {
             val made = fives(line)

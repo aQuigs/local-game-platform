@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -135,6 +136,11 @@ object Shithead : CardGame<ShitheadState> {
         else -> emptyList()
     }
 
+    /** The blind card it turns over next, once it has no others. */
+    override fun premoves(state: ShitheadState, seat: Seat): List<Premove> = with(state) {
+        if (turn == seat || source(seat) != blind(seat)) emptyList() else blindPlays(seat).map { Premove(it) }
+    }
+
     override fun onward(state: ShitheadState): ShitheadState? = when (state.due) {
         null, Due.PILE_TAKEN -> null
         Due.BURN -> state.copy(table = state.table.moveAll(pile, burned), due = null)
@@ -215,12 +221,14 @@ object Shithead : CardGame<ShitheadState> {
         val from = source(seat) ?: return emptyList()
         val plays = when (from) {
             hand(seat) -> playsFromHand(seat) { accepts(it) }
-            blind(seat) -> table[from].indices.map { at -> Move.Play(from, listOf(at), pile).then { turnedOver(seat, at) } }
+            blind(seat) -> blindPlays(seat).map { play -> play.then { turnedOver(seat, play.positions.single()) } }
             else -> table[from].indices.filter { accepts(table[from][it].rank) }.map { at -> Move.Play(from, listOf(at), pile).then { played(seat, from, listOf(at)) } }
         }
 
         return plays + listOf(take).filter { table[pile].isNotEmpty() }
     }
+
+    private fun ShitheadState.blindPlays(seat: Seat): List<Move.Play> = table[blind(seat)].indices.map { Move.Play(blind(seat), listOf(it), pile) }
 
     /** One or more cards of one rank. Four decks have 16 of each, too many to list every choice of them. */
     private fun ShitheadState.playsFromHand(seat: Seat, prompt: Any? = null, allowed: (Rank) -> Boolean): List<Choice<ShitheadState>> {
