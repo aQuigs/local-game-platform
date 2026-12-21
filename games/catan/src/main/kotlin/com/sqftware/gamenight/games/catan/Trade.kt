@@ -21,7 +21,7 @@ val CatanState.given: List<Resource> get() = setOutBy(turn)
 fun CatanState.ratio(seat: Seat, resource: Resource): Int {
     if (resource == Resource.GOLD) return PRICE
 
-    val harbors = island.harbors.filterKeys { side -> side.ends.any { buildings[it]?.seat == seat } }.values
+    val harbors = island.harbors.filterKeys { side -> side.ends.any { buildings[it]?.seat == seat && !isConquered(it) } }.values
 
     return minOf(if (resource in harbors) 2 else if (null in harbors) 3 else 4, own.ratio(this, seat, resource))
 }

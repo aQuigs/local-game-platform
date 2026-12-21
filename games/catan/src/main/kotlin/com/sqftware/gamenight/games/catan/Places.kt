@@ -125,6 +125,8 @@ internal class GoldRow(board: PrintedBoard) {
     /** Twice as wide as tall, in the middle of its place. */
     val won = coin(34, row - 11, 50)
 
+    val prisoners = coin(40, row, 27)
+
     private fun coin(column: Int, row: Int, wide: Int) = PilePlace.Cell(column, row, Shade.SPACE, wide, wide)
 }
 

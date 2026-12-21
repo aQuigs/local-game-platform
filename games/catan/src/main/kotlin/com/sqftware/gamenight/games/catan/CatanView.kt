@@ -50,12 +50,14 @@ internal fun piece(color: Color, build: Build, turn: Int = 0) = "${color.title} 
         Build.ROAD, Build.SETTLEMENT, Build.CITY -> token(BUILDINGS + 3 * color.ordinal + build.ordinal, name, turn)
         Build.SHIP -> token(color.ordinal, name, turn, TokenSheet.SEAFARERTOKENS)
         Build.BRIDGE -> bridgeToken(color, turn)
+        Build.RIDER -> riderToken(color)
         else -> knightly(color, build)
     }
 }
 
-/** A city that is one no more lies on its side. */
-private fun piece(color: Color, building: Building) = piece(color, if (building.isCity || building.isToppled) Build.CITY else Build.SETTLEMENT, turn = if (building.isToppled) 90 else 0)
+/** A city that is one no more lies on its side, as does whatever [isConquered]. */
+private fun piece(color: Color, building: Building, isConquered: Boolean) =
+    piece(color, if (building.isCity || building.isToppled) Build.CITY else Build.SETTLEMENT, turn = if (building.isToppled || isConquered) 90 else 0)
 
 /** A ship on its side, where one that stands is turned so far. */
 private fun warship(color: Color, turn: Int) = token(WARSHIPS + color.ordinal, "${color.title} warship", turn, TokenSheet.SEAFARERTOKENS)
@@ -83,14 +85,14 @@ private fun CatanState.numbers(): List<PileView> {
     val open = if (phase == Phase.Robbing || (phase as? Phase.Aside)?.isOnLand == true) island.open + pirateTargets() else emptySet()
 
     return island.terrain.filterKeys { it in island.numbers || it == robber || it == pirate || it in open }.map { (hex, terrain) ->
-        val pieces = listOfNotNull(island.numbers[hex]?.let(::numbered), robberToken.takeIf { hex == robber }, pirateToken.takeIf { hex == pirate })
+        val pieces = listOfNotNull(island.numbers[hex]?.let { if (hex in own.conquered) coveredToken else numbered(it) }, robberToken.takeIf { hex == robber }, pirateToken.takeIf { hex == pirate })
 
-        PileView(Piles.number(hex), island.numbers[hex]?.toString() ?: terrain.title, PileLayout.STACK, pieces, frame.number(hex, beside = if (hex in island.also) -1 else 0), kind = PieceKind.TOKEN)
+        PileView(Piles.number(hex), island.numbers[hex]?.toString() ?: terrain.title, PileLayout.STACK, pieces, frame.number(hex, beside = if (hex in island.also) -1 else 0, below = hex in (own as? Invasion)?.barbarians.orEmpty()), kind = PieceKind.TOKEN)
     } + island.also.map { (hex, number) -> pile(Piles.also(hex), "$number", numbered(number), frame.number(hex, beside = 1)) }
 }
 
 /** The robber beside the board. */
-private fun CatanState.waiting() = listOfNotNull(pile(Piles.robber, "Robber", robberToken, frame.robber).takeIf { robber == null && own.hasRobber })
+private fun CatanState.waiting() = listOfNotNull(pile(Piles.robber, "Robber", robberToken, frame.robber).takeIf { robber == null && scenario.hasRobber })
 
 /** With where the mover may put the one it is to place: on the coast, since out where they would lie, those of a bay are too close to tell apart. */
 private fun CatanState.harbors(): List<PileView> {
@@ -112,6 +114,7 @@ private fun CatanState.extras(): List<PileView> = when (own) {
     is Pirates -> fortresses(own)
     is Realm -> realmPiles(own)
     is Fishery -> fisheryPiles(own)
+    is Invasion -> invasionPiles(own)
     is Rivers, Plain -> emptyList()
 }
 
@@ -184,7 +187,7 @@ private fun CatanState.corners(reach: Set<PileId>): List<PileView> = island.corn
     val isAimed = Piles.corner(corner) == aimed
     val building = if (isAimed) Building(turn, isCity = placing(turn) == Build.CITY) else buildings[corner]
     val knight = (own as? Realm)?.knights?.get(corner)
-    val pieces = listOfNotNull(building?.let { piece(color(it.seat), it) } ?: knight?.let(::token))
+    val pieces = listOfNotNull(building?.let { piece(color(it.seat), it, isConquered(corner)) } ?: knight?.let(::token))
     // An active knight stays active as it is promoted
     val rising = knight?.takeIf { it.seat == turn && it.isActive && !it.isGreatest }?.promoted
 
@@ -268,9 +271,14 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         is Realm -> markers(this.own, seat, isOwn)
         is Fishery -> catchPiles(this.own, seat, isOwn)
         is Rivers -> settlerPiles(seat, isOwn)
+        is Invasion -> prisonerPiles(this.own, seat, isOwn)
         is Wonders, is Pirates, Plain -> emptyList()
     }
 }
+
+/** What is [standing] on the paths, over any road there, with wherever the mover may put or move it now. */
+internal fun CatanState.paths(standing: Map<Side, Token>): List<PileView> =
+    island.sides.filter { it in standing || Piles.path(it) in reach }.map { pile(Piles.path(it), "Path", standing[it], frame.path(it)) }
 
 /**
  * A seat's own pieces on the table beside the frame, as large as on the board, each with how many are left, for every build to start from a large target,

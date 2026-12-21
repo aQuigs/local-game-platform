@@ -45,5 +45,8 @@ internal fun CatanState.sailing(sides: List<Side>, seat: Seat = me) = laying(Bui
 /** Holding only this card. */
 internal fun CatanState.with(card: Print) = copy(held = held.with(turn, listOf(card)))
 
-/** Each way things lie as they happen by themselves after these [dice]. */
-internal fun CatanState.rolls(vararg dice: Int) = generateSequence(copy(dice = dice.toList(), phase = Phase.Rolled)) { Catan.onward(it) }.toList()
+/** Each way things lie as they happen by themselves from here on. */
+internal val CatanState.unfolding get() = generateSequence(this) { Catan.onward(it) }.toList()
+
+/** And after these [dice]. */
+internal fun CatanState.rolls(vararg dice: Int) = copy(dice = dice.toList(), phase = Phase.Rolled).unfolding

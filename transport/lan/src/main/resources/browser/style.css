@@ -1235,6 +1235,8 @@ button.slideboard { cursor: pointer; }
 
         /* Who is to do what has a line of its own over the buttons, which keep to one */
         .controls { flex-wrap: wrap; row-gap: 2px; }
+        /* Which there is room for on a phone whether they take it or not, where more is said of each seat, for the board to stay where it is */
+        @media (max-width: 480px) { &:has(.catan_tall, .catan_large_tall) .controls { min-height: 66px; } }
         .buttons { flex: 0 1 auto; }
         .hint { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; white-space: normal; }
         /* What each seat holds, has played and sets out, in rows under its name that overlap what will not fit, and nothing where it has none */
@@ -1291,6 +1293,8 @@ button.slideboard { cursor: pointer; }
             @media (orientation: landscape) { position: absolute; top: 53%; left: calc(100% + 16px); width: calc(100vw - 100% - 40px); max-width: none; translate: 0 -50%; }
         }
         @media (orientation: portrait) {
+            /* What is said of four or five others takes two lines, and the buttons one of their own */
+            &:has(.catan_large_tall) { --rest: calc(120px + 33dvh); }
             /* Six buttons, for the Alchemist's die, have a line of their own */
             &:has(.knights, .knights_large) { --rest: calc(112px + 33dvh); }
             &:has(.shared .owned) { --rest: calc(140px + 41.4dvh); }

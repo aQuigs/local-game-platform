@@ -12,7 +12,8 @@ defender/<side>.png, knights/<color>-<rank>-<state>.png, pieces/<color>-wall.png
 improvements/<area>-<level>.png without its words, as #progress, #knighttokens, #improvements, #knights and #knights_large.
 Those of its Traders & Barbarians come from the first folder too, with one called traders in it: lake.png, far-lake.png, ground.png pointing right and without its
 number, fish-<1 to 3>.png, fish-back.png, boot.png and fish.png alone, as #tradertiles, #tradertokens, #fishcards, #catan_tall and #catan_large_tall, and
-river-<0 to 9>.png, bridge-<color>.png, coin.png, wealthiest.png and poor.png, as #rivertiles and #rivertokens.
+river-<0 to 9>.png, bridge-<color>.png, coin.png, wealthiest.png and poor.png, as #rivertiles and #rivertokens, and
+castle.png, far-castle.png, warrior-<color>.png, barbarian.png and attack-<card>.png, as #castles, #invasiontokens and #invasion.
 Every piece is drawn as large as it is printed on the frame, at the scale the board lays out its places by.
 -->
 <meta charset="utf-8">
@@ -67,10 +68,10 @@ const COLORS = ['red', 'blue', 'white', 'orange', 'green', 'brown'];
 
 // How large each is printed, in the frame's pixels: a token's width, the robber's height, a settlement's and a city's width, a road's length. The stones of
 // paired players stand beside the board, as tall as fits.
-const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81, circle: 80, knight: 104, wall: 144, metropolis: 118, merchant: 54, barbarians: 80, ground: 184, bridge: 112 };
+const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81, circle: 80, knight: 104, wall: 144, metropolis: 118, merchant: 54, barbarians: 80, ground: 184, bridge: 112, warrior: 92, barbarian: 64 };
 
 // How many of the frame's pixels a picture spans whose place on the board is so many cells wide, of which the app leaves 6 in 100 around it
-const [SQUARE, PIECE, HARBOR, METROPOLIS, VOYAGE, GROUND] = [14, 12, 17, 16, 9, 30].map((cells) => cells * .94 * FRAME.across / 28);
+const [SQUARE, PIECE, HARBOR, METROPOLIS, VOYAGE, GROUND, BARBARIAN] = [14, 12, 17, 16, 9, 30, 11.3].map((cells) => cells * .94 * FRAME.across / 28);
 
 // How many pixels of its sheet each of the pictures on it has
 const EACH = 200;
@@ -216,21 +217,26 @@ function warning(g, at) {
     g.restore();
 }
 
-/** A flat circle in the paint of that color's [ship], which its hull has in the middle. */
+/** A flat circle in the middle of a place, with an edge. */
+function disc(g, at, across, radius, fill, wide, edge) {
+    g.save();
+    toMiddle(g, at, across);
+    g.beginPath();
+    g.arc(0, 0, radius, 0, 2 * Math.PI);
+    g.fillStyle = fill;
+    g.fill();
+    g.lineWidth = wide;
+    g.strokeStyle = edge;
+    g.stroke();
+    g.restore();
+}
+
+/** One in the paint of that color's [ship], which its hull has in the middle. */
 function circle(g, at, ship) {
     const paint = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
     paint.drawImage(ship, -ship.width / 2, -ship.height * .85);
 
-    g.save();
-    toMiddle(g, at, 9);
-    g.beginPath();
-    g.arc(0, 0, SIZE.circle, 0, 2 * Math.PI);
-    g.fillStyle = `rgb(${paint.getImageData(0, 0, 1, 1).data.slice(0, 3)})`;
-    g.fill();
-    g.lineWidth = 6;
-    g.strokeStyle = 'rgb(0 0 0 / 35%)';
-    g.stroke();
-    g.restore();
+    disc(g, at, 9, SIZE.circle, `rgb(${paint.getImageData(0, 0, 1, 1).data.slice(0, 3)})`, 6, 'rgb(0 0 0 / 35%)');
 }
 
 async function seaTokens() {
@@ -277,15 +283,9 @@ async function traderTokens() {
     g.filter = 'none';
 
     for (const [index, number] of [4, 5, 6, 8, 9, 10].entries()) {
+        disc(g, 1 + index, 9, 92, 'rgb(38, 92, 122)', 5, 'rgb(255 255 255 / 45%)');
         g.save();
         toMiddle(g, 1 + index, 9);
-        g.beginPath();
-        g.arc(0, 0, 92, 0, 2 * Math.PI);
-        g.fillStyle = 'rgb(38, 92, 122)';
-        g.fill();
-        g.lineWidth = 5;
-        g.strokeStyle = 'rgb(255 255 255 / 45%)';
-        g.stroke();
         g.fillStyle = 'rgb(255, 255, 255)';
         g.textAlign = 'center';
         g.font = '700 122px Baskerville';
@@ -306,6 +306,23 @@ async function riverTokens() {
     const g = sheet(9 * EACH, EACH);
     for (const [index, color] of COLORS.entries()) put(g, index, await load(`${art}/traders/bridge-${color}.png`), SIZE.bridge, { square: PIECE, across: 9, turn: BRIDGE_TILT });
     for (const [index, name] of ['coin', 'wealthiest', 'poor'].entries()) put(g, 6 + index, await load(`${art}/traders/${name}.png`), EACH, { square: EACH * 1.04, across: 9 });
+}
+
+/** The knights and a barbarian of wood, and the bare side of a number, which is a little paler. */
+async function invasionTokens() {
+    const g = sheet(8 * EACH, EACH);
+    for (const [index, color] of COLORS.entries()) {
+        // A white one is seen from the paper up to its edge
+        if (color === 'white') g.filter = edged(1, 'rgb(150 150 150)');
+        put(g, index, await load(`${art}/traders/warrior-${color}.png`), SIZE.warrior, { across: 8 });
+        g.filter = 'none';
+    }
+    // Or it could not be told from the hills it stands on
+    g.filter = edged(2.5, 'rgb(255 244 214)');
+    put(g, 6, await load(`${art}/traders/barbarian.png`), SIZE.barbarian, { square: BARBARIAN, across: 8 });
+    g.filter = 'none';
+
+    disc(g, 7, 8, SIZE.token / 2 * EACH / SQUARE - 2, 'rgb(228, 202, 152)', 4, 'rgb(35, 31, 32)');
 }
 
 /** What so many fish are good for, each on a card of its own that is a row of the overview card, with a picture in place of its words. */
@@ -433,7 +450,7 @@ async function sea(tall, over = 0) {
 
 const frame = FRAMES[location.hash];
 const seas = Object.fromEntries([...SEAS.map((tall) => [`#sea_${tall}`, () => sea(tall)]), ...Object.entries(CARDS).map(([tall, over]) => [`#sea_${tall}_cards`, () => sea(Number(tall), over)])]);
-await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#wondercards': wonders, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS), '#progress': () => cards(PROGRESS, [400, 560]), '#knighttokens': knightTokens, '#tradertiles': () => tiles(['../traders/lake', '../traders/far-lake'], [28, 32]), '#tradertokens': traderTokens, '#rivertiles': () => tiles([...Array(10).keys()].map((at) => `../traders/river-${at}`), [28, 32], 0, 1, 2), '#rivertokens': riverTokens, '#fishcards': fishCards, '#improvements': improvements }[location.hash]?.();
+await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#wondercards': wonders, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS), '#progress': () => cards(PROGRESS, [400, 560]), '#knighttokens': knightTokens, '#tradertiles': () => tiles(['../traders/lake', '../traders/far-lake'], [28, 32]), '#tradertokens': traderTokens, '#rivertiles': () => tiles([...Array(10).keys()].map((at) => `../traders/river-${at}`), [28, 32], 0, 1, 2), '#rivertokens': riverTokens, '#castles': () => tiles(['../traders/castle', '../traders/far-castle'], [28, 32]), '#invasiontokens': invasionTokens, '#invasion': () => cards([...['knighthood', 'swift-knight', 'treason', 'intrigue'].map((card) => `traders/attack-${card}`), 'cards/development-back']), '#fishcards': fishCards, '#improvements': improvements }[location.hash]?.();
 if (frame) await board(frame);
 document.body.dataset.done = 'true';
 </script>
