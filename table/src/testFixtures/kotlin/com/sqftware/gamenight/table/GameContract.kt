@@ -654,7 +654,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
             }
 
             val onward = match.onward
-            if (onward != null) {
+            if (onward != null && (match.able.isEmpty() || random.nextBoolean())) {
                 match = onward
                 yield(match)
                 continue

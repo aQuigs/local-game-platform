@@ -121,7 +121,7 @@ private val ColumnLength = 3f..7.5f
 private const val CLEAR = 5.4f
 
 /** The width worth giving that up for. */
-private val Touchable = 28.dp
+private val TouchableColumn = 28.dp
 
 /** How much of a cell's length a point painted on it takes. */
 private const val POINT = 0.92f
@@ -155,6 +155,7 @@ internal val Dye.print: Color get() = when (this) {
     Dye.PURPLE -> Color(0xFFA98BC9)
     Dye.WHITE, Dye.IVORY -> Color(0xFFF6F1E1)
     Dye.BLACK -> Black
+    Dye.BROWN -> Color(0xFF9A7355)
 }
 
 /** Under what is attacked. */
@@ -304,7 +305,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** The size of a cell in so much room: as wide as it can well be, and then as long. */
     fun cell(width: Dp, height: Dp): DpSize {
         val room = (height - frame * 2) / extent.height
-        val widest = if (hasColumns) max(room / CLEAR, min(room / ColumnLength.start, Touchable)) else room / aspect
+        val widest = if (hasColumns) max(room / CLEAR, min(room / ColumnLength.start, TouchableColumn)) else room / aspect
         // More than nothing, though the cells of a printed board may be much less than a dp
         val across = minOf((width - frame * 2) / extent.width, widest, ground.most).coerceAtLeast(0.1.dp)
 

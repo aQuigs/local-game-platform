@@ -70,8 +70,8 @@ internal class HostedMatch(
 ) {
     private class Held(val seat: Seat, val move: Move, val seen: Int, val made: ComparableTimeMark, val took: Duration)
 
-    /** Time that ran out here at [end], from version [since], while [seats] are heard out to their own end of it, and the moves made [late] meanwhile. */
-    private class Overdue(val since: Int, val end: ComparableTimeMark, val seats: Set<Seat>) {
+    /** Time that ran out here at [end], from version [since], while [seats] are heard out to their own end of it, and the moves made [late] meanwhile. Where it [isPause], it is over with the next version. */
+    private class Overdue(val since: Int, val end: ComparableTimeMark, val seats: Set<Seat>, val isPause: Boolean = false) {
         val late = mutableListOf<Triple<Seat, Move, Int>>()
 
         fun keep(seat: Seat, move: Move, seen: Int) {
@@ -307,7 +307,7 @@ internal class HostedMatch(
             runTimer()
         }
         goOnward()
-        overdue?.takeIf { it.since != next.timerSince }?.let { done ->
+        overdue?.takeIf { it.since != if (it.isPause) next.version else next.timerSince }?.let { done ->
             overdue = null
             done.late.forEach { (seat, move, seen) -> play(seat, move, seen, after = null) }
         }
@@ -332,11 +332,18 @@ internal class HostedMatch(
         goOnAfter(if (isBack) lasts - shown[match.timerSince].elapsedNow() else lasts) { end(isLate = false) }
     }
 
-    /** Nobody can move until what happens by itself has, so only the end of their time can come first. */
+    /** Only the end of their time can come before what happens by itself has, or a move that stops it, which seats may make for as long by their own screens too. */
     private fun goOnward(isBack: Boolean = false) {
         val match = playing
+        if (!match.goesOnward || holding != null) return
 
-        if (match.goesOnward && holding == null) goOnAfter(if (isBack) match.pause - shown.last().elapsedNow() else match.pause) { if (playing === match) take(Step.Onward) }
+        fun next() {
+            if (playing === match) take(Step.Onward)
+        }
+
+        goOnAfter(if (isBack) match.pause - shown.last().elapsedNow() else match.pause) {
+            if (playing !== match || match.able.isEmpty()) next() else afterHearing(Overdue(match.version, time.markNow(), match.able, isPause = true), ::next)
+        }
     }
 
     /**

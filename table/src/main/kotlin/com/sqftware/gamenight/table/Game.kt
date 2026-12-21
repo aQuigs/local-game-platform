@@ -165,7 +165,7 @@ interface Game<S> {
     /** [state], just dealt, with each seat in turn on that one of its [teams]. Not needed with [teamsAcross], whose teams have nothing to tell them apart. */
     fun teamed(state: S, teams: List<Int>): S = state
 
-    /** Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself. */
+    /** Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself, unless it [canBeStopped]. */
     fun choices(state: S, seat: Seat): List<Choice<S>>
 
     /**
@@ -184,7 +184,7 @@ interface Game<S> {
 
     /**
      * The seats that play stops without, of those [able] to move. The others may still move, as to slap a pile out of turn.
-     * While something happens by itself nobody is able, but it may be part of a seat's turn, as dice that are yet to lie still are.
+     * While something happens by itself nobody is able, unless it [canBeStopped], but it may be part of a seat's turn, as dice that are yet to lie still are.
      */
     fun waitingOn(state: S, able: Set<Seat>): Set<Seat> = able
 
@@ -206,12 +206,15 @@ interface Game<S> {
 
     /**
      * What happens by itself once everyone has had a moment to see [state], as a pile that has been burned is swept away. Null
-     * when the game waits on a seat. Nobody can move until it has happened.
+     * when the game waits on a seat. Nobody can move until it has happened, unless it [canBeStopped].
      */
     fun onward(state: S): S? = null
 
     /** How long that moment is. */
     fun pause(state: S): Duration = 1.seconds
+
+    /** Whether seats have their [choices] in that moment too, as to take back what led to it. Once any is made, it does not happen. */
+    fun canBeStopped(state: S): Boolean = false
 
     /** How long seats have from when this last changed, or from their last [timeUp], until the next, or null while nothing is timed. */
     fun timer(state: S): Duration? = null

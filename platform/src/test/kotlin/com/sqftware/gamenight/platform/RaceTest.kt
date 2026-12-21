@@ -665,6 +665,35 @@ class RaceTest {
     }
 
     @Test
+    fun aPauseCanBeStoppedForAsLongByEachSeatsOwnClock() {
+        // Cy's buzz comes by itself, unless someone else does first
+        val stoppable = object : Game<Buzz.State> by Buzz {
+            override fun isContested(state: Buzz.State) = false
+
+            override fun onward(state: Buzz.State) = state.copy(order = listOf(cy.seat!!)).takeIf { state.order.isEmpty() }
+
+            override fun canBeStopped(state: Buzz.State) = true
+        }
+
+        fun first(after: Long): Int {
+            hearings.clear()
+            due.clear()
+            val paused = hosted(stoppable) { _, next -> due += next }
+            clock += 1_000.milliseconds
+            due.removeFirst()()
+            clock += 200.milliseconds
+            paused.links[0].play(Buzz.buzz, seen = 0)
+            paused.play(bea.seat!!, Buzz.buzz, seen = 0, after)
+            hearings.single().second.complete()
+
+            return runBlocking { paused.links[0].snapshots.first().shown.first() }
+        }
+
+        assertEquals("in time, and before the host, who was not", 1, first(after = 900))
+        assertEquals("too late", 2, first(after = 1_100))
+    }
+
+    @Test
     fun theTimeOfARaceThatNobodyEntersRunsOut() {
         val brief = brief()
         repeat(2) { due.removeFirst()() }

@@ -97,7 +97,7 @@ class Match<S> private constructor(
     private val next: S? = if (outcome == null) game.onward(state) else null
 
     private val choices: Map<Seat, List<Choice<S>>> = seats.associateWith { seat ->
-        if (outcome == null && next == null) game.choices(state, seat).filterNot { it.together && seat in ready } else emptyList()
+        if (outcome == null && (next == null || game.canBeStopped(state))) game.choices(state, seat).filterNot { it.together && seat in ready } else emptyList()
     }
 
     /** What each seat that has yet to make one is offered to make together. */

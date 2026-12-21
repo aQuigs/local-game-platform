@@ -16,7 +16,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.text.TextAutoSize
@@ -25,7 +29,10 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -57,19 +64,24 @@ import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Drawing
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Sketch
 import com.sqftware.gamenight.table.WordCard
 import com.sqftware.gamenight.ui.pieces.Ink
+import com.sqftware.gamenight.ui.pieces.paint
 import com.sqftware.gamenight.ui.pieces.plastic
 
 /** How much of its width a sheet has under it, or for each pad there is beside it, for the sand timer and the rest. */
 private const val UNDER = 0.3f
 private const val BESIDE = 0.5f
 
-/** How thick a pencil's line is, and the binding along the top of a pad, for the width of it. */
-private const val PENCIL = 0.009f
+/** How much more it has beside it for pens, which are to be large enough to touch. */
+private const val PENS = 0.25f
+
+/** How thick a line is, and the binding along the top of a pad, for the width of it. */
+private const val LINE = 0.009f
 private const val BINDING = 0.03f
 
 private val Sheet = Color(0xFFFFFDF6)
@@ -81,15 +93,27 @@ private val CardStock = Color(0xFFFBF5E2)
 /** What is drawn at a table, by the numbers of the sketches, and how to do more of one. */
 class Drawings(val all: State<Map<Int, Drawing>> = mutableStateOf(emptyMap()), val draw: (sketch: Int, more: List<Int>) -> Unit = { _, _ -> })
 
-/** So many pads, of which the first is the one to look at. The sand timer, what its owner draws with and any other pad are under it, or beside it in a place that [isWide]. */
-internal fun pads(count: Int, isWide: Boolean) = Whole(if (isWide) 1 / (1 + BESIDE * count) else 1 + UNDER) { pile, ui, _, modifier ->
+/** These [pads], of which the first is the one to look at. The sand timer, what its owner draws with and any other pad are under it, or beside it in a place that [isWide]. */
+internal fun pads(pads: List<PileView>, isWide: Boolean): Whole {
+    // Whether they are to be drawn with now or not, for the sheet to stay where it is
+    val hasPens = pads.any { pad -> pad.pieces.any { it is Sketch && it.pens.isNotEmpty() } }
+    val beside = BESIDE * pads.size + if (hasPens) PENS else 0f
+
+    return Whole(if (isWide) 1 / (1 + beside) else 1 + UNDER, abreast = 0.7f) { pile, ui, _, modifier -> Pads(pile, ui, isWide, modifier) }
+}
+
+@Composable
+private fun Pads(pile: PileView, ui: TableUi, isWide: Boolean, modifier: Modifier) {
     val others = ui.view.piles.filter { it.kind == PieceKind.PAD && it != pile }
 
     if (isWide) {
         Row(modifier, Arrangement.spacedBy(Gap * 2), Alignment.Bottom) {
             TopSheet(pile, ui, Modifier.fillMaxHeight().aspectRatio(1f))
             Column(Modifier.fillMaxHeight(), Arrangement.spacedBy(Gap), Alignment.CenterHorizontally) {
-                SandTimer(ui.timer, Glass, Modifier.weight(1f).aspectRatio(SAND_ASPECT))
+                Row(Modifier.weight(1f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
+                    SandTimer(ui.timer, Glass, Modifier.fillMaxHeight().aspectRatio(SAND_ASPECT))
+                    Pens(pile, ui, abreast = 2)
+                }
                 Row { PencilButtons(ui) }
             }
             for (other in others) TopSheet(other, ui, Modifier.weight(1f).aspectRatio(1f))
@@ -101,7 +125,8 @@ internal fun pads(count: Int, isWide: Boolean) = Whole(if (isWide) 1 / (1 + BESI
                 SandTimer(ui.timer, Glass, Modifier.fillMaxHeight().aspectRatio(SAND_ASPECT))
                 Spacer(Modifier.width(Gap))
                 PencilButtons(ui)
-                Spacer(Modifier.weight(1f))
+                Pens(pile, ui, abreast = 4, Modifier.weight(1f, fill = false))
+                if (others.isNotEmpty()) Spacer(Modifier.weight(1f))
                 for (other in others) TopSheet(other, ui, Modifier.fillMaxHeight().aspectRatio(1f))
             }
         }
@@ -114,6 +139,29 @@ private fun PencilButtons(ui: TableUi) {
 
     OutlinedIconButton({ ui.drawings.draw(sketch, listOf(Drawing.UNDO)) }) { Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.pad_undo)) }
     OutlinedIconButton({ ui.drawings.draw(sketch, listOf(Drawing.CLEAR)) }) { Icon(painterResource(R.drawable.ic_clear), stringResource(R.string.pad_clear)) }
+}
+
+/** What there is to draw with on [pile] besides a pencil, so many of them [abreast], with a ring around the one in hand. */
+@Composable
+private fun Pens(pile: PileView, ui: TableUi, abreast: Int, modifier: Modifier = Modifier) {
+    val sketch = (pile.pieces.firstOrNull() as? Sketch)?.takeIf { it.number == ui.view.draws } ?: return
+    // A sheet changes with every touch, and what draws on it seldom
+    val inHand by remember(ui.drawings, sketch) { derivedStateOf { ui.drawings.all.value[sketch.number]?.penInHand ?: 0 } }
+
+    Column(modifier.selectableGroup()) {
+        for (pens in sketch.pens.withIndex().chunked(abreast)) {
+            Row(Modifier.weight(1f, fill = false)) {
+                for ((place, dye) in pens) {
+                    val touched = Modifier.weight(1f, fill = false).size(Touchable).semantics { contentDescription = dye.title }
+
+                    Choosable(place == inHand, Touchable / 2, touched, { ui.drawings.draw(sketch.number, listOf(Drawing.pen(place))) }) { ring ->
+                        // Rimmed like the sheet, for the dark ones to stand out from the table too
+                        Box(Modifier.aspectRatio(1f).wrapContentSize().fillMaxSize(0.75f).then(ring).background(dye.paint, CircleShape).border(Ring, Sheet, CircleShape))
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** The sheet that is drawn on, or the card that says what, which its player turns up to peek. */
@@ -131,7 +179,7 @@ private fun TopSheet(pile: PileView, ui: TableUi, modifier: Modifier) {
                 .clipToBounds()
                 .drawBehind {
                     drawRect(top.color?.plastic ?: Binding, size = Size(size.width, size.width * BINDING))
-                    ui.drawings.all.value[top.number]?.let { drawn(it) }
+                    ui.drawings.all.value[top.number]?.let { drawn(it, top.pens) }
                 }
                 .then(if (top.number == ui.view.draws) Modifier.penciling(top) { ui.drawings.draw(top.number, it) } else Modifier),
         )
@@ -139,16 +187,17 @@ private fun TopSheet(pile: PileView, ui: TableUi, modifier: Modifier) {
     }
 }
 
-private fun DrawScope.drawn(drawing: Drawing) {
+private fun DrawScope.drawn(drawing: Drawing, pens: List<Dye>) {
     fun at(point: Int) = Offset(Drawing.across(point) * size.width, Drawing.down(point) * size.height)
 
-    val path = Path()
+    val stroke = Stroke(size.width * LINE, cap = StrokeCap.Round, join = StrokeJoin.Round)
     for (line in drawing.lines) {
-        at(line.first()).let { path.moveTo(it.x, it.y) }
+        val path = Path()
+        at(line.points.first()).let { path.moveTo(it.x, it.y) }
         // A dot too is a line, if one to where it is
-        for (point in line) at(point).let { path.lineTo(it.x, it.y) }
+        for (point in line.points) at(point).let { path.lineTo(it.x, it.y) }
+        drawPath(path, pens.getOrNull(line.pen)?.paint ?: Graphite, style = stroke)
     }
-    drawPath(path, Graphite, style = Stroke(size.width * PENCIL, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
 /** Has [onDone] told of all that one finger draws on [sketch]. */
