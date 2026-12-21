@@ -577,6 +577,19 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#f0a79c" stroke-width="3.4" d="M14 24C14 17 18 14 22 14"/>
     </symbol>
 
+    <symbol id="HorseRacing" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#1f8a55" stroke="#1e1b16" d="M6 38H58Q61 38 61 41V57Q61 60 58 60H6Q3 60 3 57V41Q3 38 6 38Z"/>
+        <path fill="#4a2412" stroke="#1e1b16" stroke-width="1.6" d="M2.9 16.7L5.6 17.4L13.9 17.1L18.3 18.2L18 18.8L16.8 19.8L15 19.5L11.6 20L6.8 19.9L4.7 19.4L2.6 17.1ZM50.1 16.1L51.6 17.1L50.8 17.4L42.3 18.8L40.9 18L41.6 17.4Z"/>
+        <path fill="#8a4a24" stroke="#1e1b16" stroke-width="1.6" d="M50.3 14.7L52.3 15L52.7 15.5L51.7 15.8L52.6 16.4L53.3 16.1L54.9 17.1L55.9 16.7L57.8 19.5L60.2 21.3L60.4 22.3L58.9 24.1L56.6 22.5L53.5 23L51 22.1L49.9 22.3L45 25.7L42.9 27.8L40.7 34.9L40.6 36.9L40.7 40.2L42 43L42.3 45.1L40.2 44.7L40.1 42.7L39 41.1L38.9 37.5L36.3 39.2L32.5 42.8L32 41.7L31.9 40.4L33.7 39.8L34.6 38.3L38 36.1L37.6 29.4L35 29.8L35 31.2L27.6 31L27.2 30.6L27.2 28.1L24.2 26.9L19.5 30.5L21.6 34.7L21.1 37.7L20 39.3L18.6 37.5L20.5 35.6L17.1 30L18.9 27.7L15.1 29L12.7 34L10.8 35.9L8.8 36.7L8.7 34.5L11.3 33.8L13.3 27.4L14.5 27.1L17.8 24.5L16.8 22.9L16.8 19.9L19.9 17.1L23.4 16.7L25.9 17L30.6 18.5L32.9 19.9L33.6 18.9L38.6 17.7L40.9 17.9L41.9 18.9L50.7 17.5L51.6 17.1L49.9 15.7L51.1 15.6Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" stroke-width="1.1" d="M27.4 23.1L31.4 24.2L32.2 23.6L35.2 23.6L35 31.2L27.3 30.9Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" stroke-width="1.1" d="M27.8 12.2L28.6 13.8L30.8 15.6L32.2 15L34.1 16.5L34 17.7L32.7 17.7L33.5 19.1L32.9 19.9L31.3 19.1L28.2 16.4L26.3 15.5L26.1 13.5Z"/>
+        <path fill="#1e1b16" stroke="#1e1b16" stroke-width="1.1" d="M31.3 19.2L32.9 19.9L30.6 22.6L32.1 23.4L31.7 24.1L28.8 23.1Z"/>
+        <path fill="#d8472f" stroke="#1e1b16" stroke-width="1.1" d="M34.9 9.8L37 12.1L36.8 12.6L37.5 13.8L36.8 14.8L36.7 16.4L36 16.2L35.2 14.7L34.7 13.9L32.7 14.5L31.4 11.3ZM30.8 11.3L32.4 14.8L30.9 15.5L30.3 15L28.3 13.3L28 12.3Z"/>
+        <path fill="#ffc93c" stroke="#1e1b16" stroke-width="1.1" d="M36.9 8.6L38.6 8.9L40.2 10.4L38.7 11.1L36.5 11.3L35.7 10.5L35.5 9.5Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="5" d="M5 50.5H59M13 50.5V58M32 50.5V58M51 50.5V58"/>
+        <path fill="none" stroke="#fbf7ec" stroke-width="2.6" d="M5 50.5H59M13 50.5V58M32 50.5V58M51 50.5V58"/>
+    </symbol>
+
     <symbol id="HotHoops" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="none" stroke="#1e1b16" stroke-width="5.5" d="M26 10V6Q26 2 30 2H34Q38 2 38 6V10"/>
         <path fill="none" stroke="#f07a2a" stroke-width="3" d="M26 10V6Q26 2 30 2H34Q38 2 38 6V10"/>

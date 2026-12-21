@@ -21,6 +21,8 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Climb
+import com.sqftware.gamenight.table.HorseRace
+import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.LitSum
 import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrizeWheel
@@ -98,6 +100,7 @@ private fun Prop.spoken() = when (this) {
     is Climb -> if (to > Climb.STEPS) "over the edge" else "at step $to"
     is Sleeper -> if (isOut) "awake" else "asleep"
     is RouletteWheel -> "ball in $pocket"
+    is HorseRace -> listOf("1st", "2nd", "3rd").zip(order) { place, horse -> "$place ${horses[horse]}" }.ifEmpty { listOf("at the gate") }.joinToString()
     is PopDie -> "$face up"
     is PrizeWheel -> "wheel at ${wedges[stop].words}"
     is Tower -> "${picture?.word ?: "Dark"} $digits".trim()
@@ -108,7 +111,7 @@ private fun Prop.spoken() = when (this) {
 /** A [prop] with so much of the time [left], from 1 to 0, that what moves in it takes. */
 @Composable
 internal fun PropFace(prop: Prop, left: () -> Float, modifier: Modifier) {
-    val said = modifier.clearAndSetSemantics { contentDescription = prop.spoken().shown() }
+    val said = modifier.clearAndSetSemantics { contentDescription = prop.spoken().shown(LONGEST_SAID) }
     val millis = { prop.millis * (1 - left()) }
 
     when (prop) {
@@ -116,6 +119,7 @@ internal fun PropFace(prop: Prop, left: () -> Float, modifier: Modifier) {
         is Climb -> SetFace(Cliff, Climber, ClimberSize, said) { prop.pose(millis()) }
         is Sleeper -> SleeperFace(prop, left, said)
         is RouletteWheel -> RouletteFace(prop, left, said)
+        is HorseRace -> RacingFace(prop, left, said)
         is PopDie -> PopDieFace(prop, left, said)
         is Tower -> TowerFace(prop, left, said)
         is LitSum -> LitSumFace(prop, millis, said)

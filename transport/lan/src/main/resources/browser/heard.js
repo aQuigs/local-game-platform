@@ -1,4 +1,5 @@
 import { TIPPED } from './swing.js';
+import { GATE, SLOWS, WIRE } from './track.js';
 
 // What is heard of the pieces, worked out as the app's `moves` (TableCues.kt) does: a change to one is a change to both, as HeardAlikeTest
 // makes sure. It imports only what needs no page, since that runs it without one
@@ -161,6 +162,9 @@ function hits(prop) {
 // What is heard of one each time, unless it is a click
 const STRUCK = { prizeWheel: 'PIN_PASSED', popDie: 'DIE_POPPED' };
 
+// How often horses are heard to gallop on, how long before they are slowed down that last is, and how long a crowd takes to roar its loudest
+const [GALLOPS, LAST_GALLOP, SWELLS] = [2300, 600, 6500];
+
 // A drum that has so long to turn, and is not heard after that
 const motor = (left) => (left > TURNING ? 'MOTOR_TURNED' : left === TURNING ? 'MOTOR_STOPPED' : 'MOTOR_STOPPED_SOON');
 
@@ -168,6 +172,12 @@ const motor = (left) => (left > TURNING ? 'MOTOR_TURNED' : left === TURNING ? 'M
 export function beats(prop) {
     const { type, strikes = STRIKES } = prop;
     if (type === 'roulette') return [['BALL_ROLLED', 0], ['BALL_STRUCK', strikes[0].at], ...strikes.slice(1).map(({ at }, after) => [(strikes[after].high ?? 0) < HOP ? 'BALL_RATTLED' : 'BALL_STRUCK', at])];
+
+    if (type === 'horseRace') {
+        const gallops = Array.from({ length: Math.ceil((SLOWS - LAST_GALLOP - GATE) / GALLOPS) }, (_, after) => ['HORSES_GALLOPED', GATE + after * GALLOPS]);
+
+        return prop.ways?.length ? [['BUGLE_BLOWN', 0], ['GATE_OPENED', GATE], ...gallops, ['HORSES_SLOWED', SLOWS], ['CROWD_ROARED', WIRE - SWELLS]] : [];
+    }
 
     return [...hits(prop).map((at) => [type === 'tower' ? motor(turning(prop) - at) : STRUCK[type] ?? 'PROP_HIT', at]), ...(prop.tune ? [[prop.tune, 0]] : [])];
 }

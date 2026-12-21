@@ -126,11 +126,12 @@ class TowerTest {
     }
 
     @Test
-    fun itIsWhereItEndsAtOnceWithoutAnimations() {
+    fun itIsWhereItEndsOnceItWouldHaveTurnedWithoutAnimations() {
         show(Tower(1))
         val dark = window()
 
         turnTo(Tower(1, 4))
+        compose.mainClock.advanceTimeBy(1_400)
         assertEquals(dark, window())
     }
 

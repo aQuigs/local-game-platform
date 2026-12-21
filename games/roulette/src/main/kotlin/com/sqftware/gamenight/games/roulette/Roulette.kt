@@ -131,7 +131,7 @@ object Roulette : Game<RouletteState> {
     }
 
     /** With a cheer for [seat] if it gained by a bet on few numbers. */
-    private fun RouletteState.called(seat: Seat): Notice = called().copy(sound = Sound.CHEER.takeIf { stakes.gained(seat) > 0 && stakes.last?.paid?.get(seat).orEmpty().any { (bet) -> bet.pays >= LONG_SHOT } })
+    private fun RouletteState.called(seat: Seat): Notice = called().copy(sound = Sound.CHEER.takeIf { stakes.hasGainedBy(seat) { it.pays >= LONG_SHOT } })
 
     private fun RouletteState.called(): Notice = when {
         isSpinning -> Notice("No more bets")

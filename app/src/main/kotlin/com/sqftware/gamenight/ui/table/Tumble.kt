@@ -19,7 +19,9 @@ import com.sqftware.gamenight.table.Prop
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long the first die of a roll takes to come to rest. */
@@ -76,7 +78,14 @@ fun rememberTumble(pile: PileView, position: Int): Tumble? {
             else -> Tumble(millis, if (position % 2 == 0) TURN else -TURN)
         }
     }
-    LaunchedEffect(tumble) { tumble.left.animateTo(0f, tween((tumble.millis * tumble.left.value).toInt(), easing = tumble.easing)) }
+    LaunchedEffect(tumble) {
+        if (flight.isAnimated) {
+            tumble.left.animateTo(0f, tween((tumble.millis * tumble.left.value).toInt(), easing = tumble.easing))
+        } else {
+            delay(tumble.millis.milliseconds)
+            tumble.left.snapTo(0f)
+        }
+    }
 
     return tumble
 }

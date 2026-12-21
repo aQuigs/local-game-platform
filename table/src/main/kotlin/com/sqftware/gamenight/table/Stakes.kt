@@ -170,6 +170,9 @@ data class Stakes<P>(
     /** What [seat] gained by the last bets, or lost if less than nothing. */
     fun gained(seat: Seat): Int = last?.gained?.get(seat) ?: 0
 
+    /** Whether [seat] gained by the last bets, and one of those it won [isSo]. */
+    fun hasGainedBy(seat: Seat, isSo: (P) -> Boolean): Boolean = gained(seat) > 0 && last?.paid?.get(seat).orEmpty().keys.any(isSo)
+
     /** That [seat] has so many [chips], to the last one once it has left, since the result goes by them. */
     fun holding(seat: Seat, chips: Int): Fact = Fact("Chips", if (seat in left) chips.grouped else chips.short, setOf(seat))
 

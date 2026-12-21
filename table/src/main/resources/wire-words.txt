@@ -485,3 +485,9 @@
 214 token.picture 32000 32001 32002 32003 32004 32005 32006 32007 32008 32009
 215 token.picture 33000 34000 34001
 217 token.picture 8006 8007 8008 8009
+219 PanelMake ENTRY ODDS
+219 PrintedBoard HORSE_RACING
+219 RaceCall at:Int words:String
+219 horseRace backed:list<Int>?= calls:list<RaceCall>= horses:list<String> number:Int title:String ways:list<list<Int>>=
+219 token.picture 35000 35001 35002 35003 35004 35005 35006 35007
+219 type RaceCall horseRace

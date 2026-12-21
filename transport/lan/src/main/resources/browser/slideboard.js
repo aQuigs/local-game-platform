@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { live } from './live.js';
+import { colored, live } from './live.js';
 import { CHANGE, FADE, LONGEST, SQUARES, at, isRunning, litAt, shown, slideAt } from './slides.js';
 
 // All as in the app's SlideBoardFace.kt and SlideBoardCell.kt
@@ -59,10 +59,6 @@ function button(pen) {
         pen.beginPath();
         pen.arc(x, y + down, DOME * across, 0, 2 * Math.PI);
         pen.fill();
-    };
-    const colored = (shade, ...colors) => {
-        colors.forEach((color, step) => shade.addColorStop(step / (colors.length - 1), color));
-        return shade;
     };
 
     round('#0009', 1.32, DOME * .1);

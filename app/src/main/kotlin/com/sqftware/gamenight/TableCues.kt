@@ -8,6 +8,10 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.Hoops
+import com.sqftware.gamenight.table.HorseRace
+import com.sqftware.gamenight.table.HorseRace.Companion.GATE
+import com.sqftware.gamenight.table.HorseRace.Companion.SLOWS
+import com.sqftware.gamenight.table.HorseRace.Companion.WIRE
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
@@ -120,8 +124,14 @@ internal val Prop.beats: List<Pair<Heard, Int>> get() = when (this) {
     is PrizeWheel -> hits.map { Cue.PIN_PASSED to it }
     is PopDie -> hits.map { Cue.DIE_POPPED to it }
     is Tower -> hits.map { motor(left = millis - it) to it } + listOfNotNull(tune?.let { Tune(it) to 0 })
+    is HorseRace -> if (millis == 0) emptyList() else listOf(Cue.BUGLE_BLOWN to 0, Cue.GATE_OPENED to GATE) + (GATE until SLOWS - LAST_GALLOP step GALLOPS).map { Cue.HORSES_GALLOPED to it } + listOf(Cue.HORSES_SLOWED to SLOWS, Cue.CROWD_ROARED to WIRE - SWELLS)
     else -> hits.map { Cue.PROP_HIT to it }
 }
+
+/** How often horses are heard to gallop on, how long before they are slowed down that last is, and how long a crowd takes to roar its loudest. */
+private const val GALLOPS = 2_300
+private const val LAST_GALLOP = 600
+private const val SWELLS = 6_500
 
 /** A drum that has so long [left] to turn, and is not heard after that. */
 private fun motor(left: Int) = when {
@@ -509,8 +519,8 @@ class TableCues(private val settings: () -> CueSettings) {
     private fun lastShown(link: SeatLink): Snapshot? = last?.takeIf { it.first === link }?.second
 
     private suspend fun remind(link: SeatLink, seat: Seat, cues: Cues) {
-        // The wait starts again when the seat is offered moves afresh or a prop does more, which its player watches, and not whenever another seat moves
-        val waitedOnSince = link.snapshots.map { now -> (now.offeredSince to now.view.goings).takeIf { now.isTurnOf(seat) && now.hold == null } }.distinctUntilChanged()
+        // The wait starts again when the seat is offered moves afresh or a prop does more, which its player watches, and not whenever another seat moves. One that plays alone has its turn all along, also while it can only watch
+        val waitedOnSince = link.snapshots.map { now -> (now.offeredSince to now.view.goings).takeIf { now.isTurnOf(seat) && now.moves.isNotEmpty() && now.hold == null } }.distinctUntilChanged()
         // As it does whenever what the seat holds moves, which is its player at play
         val held = link.snapshots.map { now -> now.moves.filterIsInstance<Move.Hold>().map { now.view.pile(it.pile)?.pieces } }.distinctUntilChanged()
 
