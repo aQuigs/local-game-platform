@@ -5,8 +5,10 @@ import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
+import com.sqftware.gamenight.table.BlockTower
 import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.HorseRace
 import com.sqftware.gamenight.table.HorseRace.Companion.GATE
@@ -148,12 +150,12 @@ private fun motor(left: Int) = when {
  * whoever bet them, of a die as what is added to it turns it, of what a board that glides from one view to the next is seen to do as it glides, and
  * of lenses as they start to buzz. But nothing of a pile that a seat here was [offered] to hold, whose own screen moves it and is heard as it does.
  */
-internal fun later(was: TableView, shown: TableView, offered: List<Move> = emptyList()): List<Pair<Cue, Int>> {
+internal fun later(was: TableView, shown: TableView, offered: List<Move> = emptyList()): List<Pair<Heard, Int>> {
     val held = offered.filterIsInstance<Move.Hold>().map { it.pile }
     val (before, now) = comparable(was, shown).toList().map { view -> view.copy(piles = view.piles.filterNot { it.id in held }) }
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
-    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard)
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }, (Cue.PIECE_TURNED to ADDED_MILLIS).takeIf { addings(before, now).isNotEmpty() }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
@@ -195,7 +197,7 @@ private inline fun <reified T : Piece> wholes(before: TableView, now: TableView)
     listOf(before, now).map { view -> view.piles.mapNotNull { it.pieces.firstOrNull() as? T } }.let { (was, are) -> was.zip(are) }
 
 /** What is [heard] of each [T] as it glides from how it was [before] to how it is [now]. */
-private inline fun <reified T : Piece> glided(before: TableView, now: TableView, heard: T.(T) -> List<Pair<Cue, Int>>) =
+private inline fun <reified T : Piece> glided(before: TableView, now: TableView, heard: T.(T) -> List<Pair<Heard, Int>>) =
     wholes<T>(before, now).flatMap { (then, it) -> it.heard(then) }
 
 /** What is heard of a court as it glides, as `ringHeard` in `heard.js` has it: a shot or a lag as it sets off, with the next view, and marbles that hit [HALFWAY]. */
@@ -275,6 +277,17 @@ private fun Hoops.heard(then: Hoops): List<Pair<Cue, Int>> {
     ).map { it to HALFWAY }
 }
 
+/**
+ * What is heard of a tower of blocks from how it was [then], as `towerHeard` in `heard.js` has it: blocks that are tapped and do not give, at once, or that
+ * come down on others, as they are seen to at the end of the glide, each as loud as that was. How wood slides and how it all falls is heard with the board.
+ * No block glides to where a fall begins, so what comes with that is heard at once.
+ */
+internal fun BlockTower.heard(then: BlockTower): List<Pair<Heard, Int>> {
+    fun more(count: BlockTower.() -> Int) = (count() - if (turn == then.turn) then.count() else 0).coerceAtMost(100)
+
+    return listOf(Softly(Cue.BLOCK_STUCK, more { stuck }) to 0, Softly(Cue.BLOCK_KNOCKED, more { knocked }) to if (stage == BlockTower.Stage.FELL) 0 else GLIDE_MILLIS).filter { (heard) -> heard.percent > 0 }
+}
+
 /** A lever that has snapped up, as `hoopsSnapped` in `heard.js` has it, but for [seat]'s own, which is heard as it is pulled. */
 private fun Hoops.snapped(then: Hoops, seat: Seat?): Cue? = Cue.LEVER_SNAPPED.takeIf { snaps.indices.any { end -> end != seat?.index && snaps[end] > then.snaps.getOrElse(end) { 0 } } }
 
@@ -344,7 +357,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TILING, PieceKind.FORM, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TILING, PieceKind.FORM, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {
@@ -409,12 +422,8 @@ class TableCues(private val settings: () -> CueSettings) {
     /** Gives what only this phone's player hears with [cues], as a touch that plays nothing. */
     fun hear(heard: Heard, cues: Cues) = cues.give(heard)
 
-    /** Keeps [heard] heard with [cues], as round and round as a lens is lit, until what this gives is called. */
-    fun hold(heard: Heard, cues: Cues): () -> Unit {
-        cues.keep(heard, loudness(heard), 1f)
-
-        return { cues.keep(heard, 0f, 1f) }
-    }
+    /** Keeps [heard] heard with [cues], round and round, at so much [part] of as loud as recorded and so many times as quick as [pace] says, until that part is 0. */
+    fun keep(heard: Heard, part: Float, pace: Float, cues: Cues) = cues.keep(heard, loudness(heard, part), pace)
 
     /** Has [cues] stand by through each game of [games], if they are to be heard. */
     suspend fun standBy(games: Flow<List<SeatLink>>, cues: Cues) = games.map { it.isNotEmpty() && settings().sound }.distinctUntilChanged().collectLatest { heard ->

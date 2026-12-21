@@ -26,7 +26,7 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * It flicks nearly straight ahead. It shoots nearly at the nearest marble in the ring that is no one's, from where it chooses if it may, and
  * nearly straight ahead where nobody's shot it is, as in a lag. It tilts a board as far as it goes, any way. It strikes a block of ice near its middle,
  * firmly. It puts a finger down where one is called, and lets go only where it has nothing else to do. Monkeys it picks up by an arm and carries
- * with some care, hooking one that lies with few in the way, but its hand slips now and then. It pulls half to all the way back, nearly straight ahead.
+ * with some care, hooking one that lies with few in the way, but its hand slips now and then. It takes a block out of a tower and lays it neatly on top. It pulls half to all the way back, nearly straight ahead.
  * Of a set of polyominoes it lays one of the largest that fit, and never passes, since it is not asked where none does.
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words. Chips it seldom takes back.
  * Late at a casino's table, it goes home. Where cards say in words what they do, it mostly lets things happen, and does nearly anything sooner than end its
@@ -122,7 +122,13 @@ fun Snapshot.sensibleMove(random: Random): Move? {
 
             move.copy(x = near(block?.x), y = near(block?.y), fast = random.nextInt(8_000, 16_000))
         }
-        is Move.Hold -> carrying(move, random)
+        is Move.Hold -> move.copy(
+            held = when (val toy = view.pile(move.pile)?.pieces?.firstOrNull()) {
+                is Monkeys -> toy.carried(random)
+                is BlockTower -> toy.stacked(random)
+                else -> null
+            },
+        )
         is Move.Pull -> move.copy(turn = random.nextInt(-50, 51), far = random.nextInt(Move.Pull.ALL / 2, Move.Pull.ALL + 1))
         else -> move?.chosen()
     }
@@ -191,17 +197,27 @@ fun Monkeys.hooking(): Vector {
  * The toy a tick on in a hand of its own, as a screen has it. With nothing in it, the hand presses a monkey that lies, on an arm, and then goes on
  * [hooking], but now and then slips, which also frees a hook that is stuck. Now and then it lets go, the sooner the shorter its chain.
  */
-private fun Snapshot.carrying(hold: Move.Hold, random: Random): Move.Hold {
-    val toy = view.pile(hold.pile)?.pieces?.firstOrNull() as? Monkeys ?: return hold
-    val hand = toy.hand?.at
+private fun Monkeys.carried(random: Random): Monkeys {
+    val hand = hand?.at
     val finger = when {
-        hand == null -> toy.monkeys.flatMap { it.hooks }.randomOrNull(random)
-        random.nextInt(200 * toy.hanging * toy.hanging) == 0 -> null
+        hand == null -> monkeys.flatMap { it.hooks }.randomOrNull(random)
+        random.nextInt(200 * hanging * hanging) == 0 -> null
         random.nextInt(SLIPS) == 0 -> hand + Vector(random.nextDouble(-SLIPPED, SLIPPED), random.nextDouble(-SLIPPED, SLIPPED))
-        else -> toy.hooking()
+        else -> hooking()
     }
 
-    return hold.copy(held = toy.ticked(finger, isNew = hand == null))
+    return ticked(finger, isNew = hand == null)
+}
+
+/** Once in so many turns a hand knocks a tower over, and how far out one draws a block at first, in millimeters. */
+private const val TOPPLED = 25
+private const val HALF_OUT = 38.0
+
+/** The tower as a hand that takes a block with nothing else moving has it: half out, or on top, or now and then with all over it on its way down. */
+private fun BlockTower.stacked(random: Random): BlockTower {
+    val block = held ?: spare.randomOrNull(random) ?: return toppled(levels.first().first())
+
+    return if (held == null && random.nextBoolean()) drawn(block, if (random.nextBoolean()) HALF_OUT else -HALF_OUT) else if (random.nextInt(TOPPLED) == 0) toppled(block) else topped(block)
 }
 
 /** Where moves are hidden, it tries where nothing lies and only a corner of the piece touches others of its own, or the first in a corner of the board. */

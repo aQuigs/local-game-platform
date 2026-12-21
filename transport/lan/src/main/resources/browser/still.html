@@ -8,7 +8,7 @@
         header button, .controls button, .buttons { display: none; }
         .alone { background: none; }
         /* As the app's Widest and Tallest are */
-        .alone .monkeys canvas { height: 125cqw; }
+        .alone :is(.monkeys, .block-tower) canvas { height: 125cqw; }
         .alone .table > :not(.shared), .alone .shared > :is(.notice, .status) { display: none; }
     </style>
     <script type="module" src="still.js"></script>

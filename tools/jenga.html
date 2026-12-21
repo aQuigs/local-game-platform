@@ -1,0 +1,119 @@
+<!doctype html>
+<!--
+Cuts the faces of the blocks of Jenga out of a photo of the real ones. Serve this folder with the photo beside it as blocks.jpg,
+commons.wikimedia.org/wiki/File:Jenga_distorted.jpg (Guma89, CC BY-SA 3.0), open this and save the canvas as jenga.webp, for
+app/src/main/res/drawable-nodpi and the page. A face is straightened, evenly lit and brought to the pale color that the wood has by
+daylight. The photo shows no block from above, so the wide faces are made of what the long ones have beside the name.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #2b6b4a; } canvas { display: block; }</style>
+<canvas width="1024" height="512"></canvas>
+<script>
+const WOOD = [230, 200, 155];
+const EDGE = 2;
+
+// Where the corners of each face are in the photo, clockwise from the upper left: the two long ones, and eight ends
+const LONG = [
+    [[834.1, 1055.6], [1198, 1029.8], [1198, 1100.7], [834.1, 1138.8]],
+    [[715.2, 1400.7], [1083.7, 1363.2], [1083.7, 1430], [715.2, 1477.4]],
+];
+const ENDS = [
+    [[863.4, 977.1], [983, 963.6], [983, 1042.7], [864, 1052]],
+    [[988.2, 963], [1104.2, 953.6], [1104.2, 1028.6], [988.2, 1040.3]],
+    [[1111.9, 950.7], [1226.7, 945.4], [1226.7, 1019.8], [1111.9, 1029.2]],
+    [[803.1, 1148.2], [921.4, 1138.8], [921.4, 1215.5], [804.3, 1223.7]],
+    [[927.9, 1134.7], [1043.9, 1126.5], [1043.9, 1200.3], [928.5, 1210.3]],
+    [[1052.1, 1120.6], [1168.1, 1114.2], [1168.1, 1185.1], [1052.1, 1197.4]],
+    [[719.9, 1318.7], [842.9, 1304.6], [842.9, 1381.3], [718.7, 1393.7]],
+    [[964.2, 1452.2], [1079.6, 1441.7], [1078.5, 1510.8], [964.2, 1523.7]],
+];
+
+/** Where a part of the way across and down a face is in the photo, by its corners. */
+function within([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
+    const [ax, bx, cx] = [x1 - x2, x3 - x2, x0 - x1 + x2 - x3];
+    const [ay, by, cy] = [y1 - y2, y3 - y2, y0 - y1 + y2 - y3];
+    const part = ax * by - bx * ay;
+    const [g, h] = [(cx * by - bx * cy) / part, (ax * cy - cx * ay) / part];
+
+    return (u, v) => [(x1 - x0 + g * x1) * u + (x3 - x0 + h * x3) * v + x0, (y1 - y0 + g * y1) * u + (y3 - y0 + h * y3) * v + y0].map((each) => each / (g * u + h * v + 1));
+}
+
+/** A face straightened to so many pixels, each as light as it is beside those around it, but for any so `dark` as the name is. */
+function straightened(photo, corners, wide, high, dark) {
+    const at = within(corners);
+    const light = Array.from({ length: wide * high }, (_, each) => {
+        let sum = 0;
+        for (let part = 0; part < 9; part++) {
+            const [x, y] = at((each % wide + (part % 3 + .5) / 3) / wide, (Math.floor(each / wide) + (Math.floor(part / 3) + .5) / 3) / high).map((c) => c - .5);
+            const [left, top] = [Math.floor(x), Math.floor(y)];
+            for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+                const from = 4 * ((top + j) * photo.width + left + i);
+                sum += (.5 * photo.data[from] + .42 * photo.data[from + 1] + .08 * photo.data[from + 2]) * (i ? x - left : left + 1 - x) * (j ? y - top : top + 1 - y) / 9;
+            }
+        }
+        return sum;
+    });
+    const reach = Math.round(high * .55);
+    const around = (x, y) => {
+        const near = [];
+        for (let j = y - reach; j <= y + reach; j += Math.ceil(reach / 6)) for (let i = x - reach; i <= x + reach; i += Math.ceil(reach / 6)) {
+            if (i >= 0 && j >= 0 && i < wide && j < high && light[j * wide + i] >= dark) near.push(light[j * wide + i]);
+        }
+        return near.length ? near.reduce((sum, each) => sum + each) / near.length : light[y * wide + x];
+    };
+    const face = Object.assign(document.createElement('canvas'), { width: wide, height: high });
+    const image = new ImageData(wide, high);
+
+    light.forEach((each, i) => {
+        const part = each / around(i % wide, Math.floor(i / wide));
+        image.data.set([...WOOD.map((color, c) => color * part ** [.64, .75, .94][c]), 255], 4 * i);
+    });
+    face.getContext('2d').putImageData(image, 0, 0);
+    return face;
+}
+
+const photo = new Image();
+photo.onload = () => {
+    const from = new OffscreenCanvas(photo.width, photo.height).getContext('2d');
+    from.drawImage(photo, 0, 0);
+    const pixels = from.getImageData(0, 0, photo.width, photo.height);
+    const to = document.querySelector('canvas').getContext('2d');
+    const placed = [];
+
+    // Drawn a little larger first, so that nothing shines in from beside it
+    function put(face, x, y, wide, high) {
+        to.drawImage(face, x - EDGE, y - EDGE, wide + 2 * EDGE, high + 2 * EDGE);
+        to.drawImage(face, x, y, wide, high);
+        placed.push([x, y, wide, high]);
+    }
+
+    const long = LONG.map((corners) => straightened(pixels, corners, 450, 90, 100));
+    long.forEach((face, i) => put(face, 4 + 512 * i, 4, 500, 100));
+    long.forEach((face, i) => {
+        for (let third = 0; third < 3; third++) {
+            to.save();
+            to.translate(4 + 512 * i + (third + .5) * 500 / 3, 187);
+            to.scale(third % 2 ? -1 : 1, i ? -1 : 1);
+            to.drawImage(face, 290, 8, i ? 150 : 155, 76, -500 / 6 - 1, -77, 500 / 3 + 2, 154);
+            to.restore();
+        }
+        placed.push([4 + 512 * i, 112, 500, 150]);
+    });
+    ENDS.forEach((corners, i) => put(straightened(pixels, corners, 150, 90, 0), 4 + i % 6 * 170, 272 + Math.floor(i / 6) * 110, 160, 100));
+
+    // The edges are a little round, so they catch less light, and next to them a little more
+    for (const [x, y, wide, high] of placed) {
+        to.save();
+        to.beginPath();
+        to.rect(x - EDGE, y - EDGE, wide + 2 * EDGE, high + 2 * EDGE);
+        to.clip();
+        for (const [width, color] of [[13, 'rgba(255, 240, 210, .1)'], [7, 'rgba(90, 50, 15, .22)'], [4, 'rgba(60, 30, 8, .45)']]) {
+            Object.assign(to, { lineWidth: width, strokeStyle: color });
+            to.strokeRect(x, y, wide, high);
+        }
+        to.restore();
+    }
+    window.done = true;
+};
+photo.src = 'blocks.jpg';
+</script>

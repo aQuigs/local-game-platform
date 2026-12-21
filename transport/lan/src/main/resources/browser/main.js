@@ -41,7 +41,7 @@ const REFUSED = 3_000;
 const MARKS = ['', '✗', '✓'];
 
 // What is heard with what the game says. The owner found the cheer too loud here, though not in the app, so here it is only as loud as the chime when a game is over
-const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1, .5), TIME_UP: sound('time_up', 1), BUZZER: sound('buzzer', 1), CLICK: sound('click', 1), TWANG: sound('twang', 1), PULL: sound('pull', 1), DROP: sound('drop', 1), POUR: sound('pour', 1), FLICK: sound('flick', 1), SLIDE: sound('slide', 1), LAND: sound('land', 1), SHOT: sound('shot', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
+const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1, { volume: .5 }), TIME_UP: sound('time_up', 1), BUZZER: sound('buzzer', 1), CLICK: sound('click', 1), TWANG: sound('twang', 1), PULL: sound('pull', 1), DROP: sound('drop', 1), POUR: sound('pour', 1), FLICK: sound('flick', 1), SLIDE: sound('slide', 1), LAND: sound('land', 1), SHOT: sound('shot', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
 
 // And with what becomes of the pieces
 const CUES = {
@@ -86,6 +86,9 @@ const CUES = {
     ICE_STRUCK: sound('tap', 1),
     ICE_LANDED: sound('cube', 1),
     FIGURE_FELL: sound('crash', 1),
+    BLOCK_STUCK: sound('stuck', 1),
+    // No two blocks sound quite alike, and a fall has a hundred of them
+    BLOCK_KNOCKED: sound('block', 1, { varies: .08 }),
     LEVER_SNAPPED: sound('snap', 1),
     RIM_HIT: sound('rim', 2),
     CAGE_HIT: sound('cage', 1),
@@ -129,6 +132,8 @@ const PUCK_ROLLING = keptGoing(kept('puck_roll'));
 const CHUTE_ROLLING = keptGoing(kept('chute_roll', true));
 
 const OVER = sound('game_over');
+
+const BLOCK_SLIDING = keptGoing(kept('block_slide', true));
 
 // What each lens is heard with while it is lit, as the app's `LensTone`
 const TONES = ['green', 'red', 'yellow', 'blue'].map((name) => kept(`lens_${name}`));
@@ -245,13 +250,16 @@ const act = {
     },
 
     // What this phone alone hears of a move made here, before the host's view of it comes back
-    hear: (cue) => CUES[cue](),
+    hear: (cue, percent) => CUES[cue](percent),
 
     // And of a lens while it is lit, until what it gives stops it
     tone(lens) {
         TONES[lens](1, 1);
         return () => TONES[lens](0);
     },
+
+    // And of wood as it slides on wood, as loud and as quick as its board has it now
+    slide: BLOCK_SLIDING,
 
     // Only where it is offered, which a host that knows no such move never does
     use(feature) {
@@ -464,7 +472,7 @@ function changed() {
         ];
         added = addings(...comparable(last.view, showing.view));
         for (const cue of heard(last.view, showing.view, line.state.place.seat)) CUES[cue]();
-        for (const [cue, after] of later(last.view, showing.view, last.moves)) setTimeout(CUES[cue], after);
+        for (const [cue, after, percent] of later(last.view, showing.view, last.moves)) setTimeout(CUES[cue], after, percent);
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }

@@ -15,8 +15,10 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.LensTone
+import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.TowerTune
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.awaitCancellation
@@ -44,8 +46,9 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
     private val isInSight get() = window.windowVisibility == View.VISIBLE
 
     private val pool = SoundPool.Builder()
-        // Marbles that pour into a tube strike so often that with fewer, most would be cut short by the next
-        .setMaxStreams(16)
+        // As many as Android gives, since a sound that cuts another short has to wait for that: the blocks of a tower that falls and marbles that pour into a
+        // tube strike so often that fewer would run out
+        .setMaxStreams(32)
         .setAudioAttributes(gameAudio(AudioAttributes.CONTENT_TYPE_SONIFICATION))
         .build()
         .apply { setOnLoadCompleteListener { _, sound, status -> if (status != 0) Log.w(TAG, "Sound $sound is not heard: $status") } }
@@ -68,11 +71,17 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
     private fun isHeardNow(heard: Heard) = !heard.isSoundOfPlay || isInSight
 
     override fun sound(heard: Heard, volume: Float) {
+        if (heard is Softly) {
+            return sound(heard.what, volume * heard.percent / 100)
+        }
         if (!isHeardNow(heard)) {
             return
         }
 
-        pool.play(sounds.getValue(heard).random(), volume, volume, 1, 0, 1f)
+        // No two blocks sound quite alike, and a fall has a hundred of them
+        val pace = if (heard == Cue.BLOCK_KNOCKED) Random.nextDouble(0.92, 1.08).toFloat() else 1f
+
+        pool.play(sounds.getValue(heard).random(), volume, volume, 1, 0, pace)
     }
 
     override fun keep(heard: Heard, volume: Float, pace: Float) {
@@ -140,8 +149,9 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         pool.release()
     }
 
-    private fun recordings(heard: Heard) = when (heard) {
+    private fun recordings(heard: Heard): List<Int> = when (heard) {
         is Tune -> listOf(recording(heard.tune))
+        is Softly -> recordings(heard.what)
         // As recorded, green and red quieter, as on the toy
         LensTone.GREEN -> listOf(R.raw.lens_green_1)
         LensTone.RED -> listOf(R.raw.lens_red_1)
@@ -190,6 +200,9 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.HOOK_CAUGHT -> listOf(R.raw.hook_1)
         Cue.MONKEY_LANDED -> listOf(R.raw.clatter_1)
         Cue.MONKEYS_POURED -> listOf(R.raw.spill_1)
+        Cue.BLOCK_SLIDING -> listOf(R.raw.block_slide_1)
+        Cue.BLOCK_STUCK -> listOf(R.raw.stuck_1)
+        Cue.BLOCK_KNOCKED -> listOf(R.raw.block_1)
         Cue.LEVER_SNAPPED -> listOf(R.raw.snap_1)
         Cue.RIM_HIT -> listOf(R.raw.rim_1, R.raw.rim_2)
         Cue.CAGE_HIT -> listOf(R.raw.cage_1)

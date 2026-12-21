@@ -421,6 +421,17 @@ class TableWireTest {
     }
 
     @Test
+    fun aTowerOfWoodenBlocksIsWrittenLikeThis() {
+        val lies = listOf(listOf(0, -25_000, 7_600, 0, 0, 0, 100_000), listOf(0, 0, 7_605, 0, 0, 0, 100_000))
+        val tower = BlockTower(listOf(15_000, 15_010), listOf(listOf(0, 1)), lies, mapOf(1 to listOf(-20_000, 0, 7_605, 0, 0, 0, 100_000)), BlockTower.Stage.LAY, held = 1, turn = 3, told = 40, rubs = 60, stuck = 30, knocked = 90)
+
+        assertEquals(
+            """{"type":"blockTower","thick":[15000,15010],"levels":[[0,1]],"rest":[[0,-25000,7600,0,0,0,100000],[0,0,7605,0,0,0,100000]],"moved":{"1":[-20000,0,7605,0,0,0,100000]},"stage":"LAY","held":1,"turn":3,"told":40,"rubs":60,"stuck":30,"knocked":90}""",
+            written(tower),
+        )
+    }
+
+    @Test
     fun aPortraitIsWrittenLikeThis() {
         val pile = PileView(PileId("ANNE", Seat(0)), "Anne", PileLayout.STACK, listOf(Portrait(Person.ANNE), Portrait(Person.TOM, Frame.BLUE, isUp = false)), PilePlace.Cell(3, 0, Shade.RED_TRAY), kind = PieceKind.PORTRAIT)
         val written = """{"id":{"name":"ANNE","seat":0},"label":"Anne","layout":"STACK","pieces":[{"type":"portrait","person":"ANNE"},{"type":"portrait","person":"TOM","frame":"BLUE","isUp":false}],""" +

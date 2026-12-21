@@ -16,7 +16,7 @@ export const outline = (points) => {
 export const plus = (a, b) => a.map((each, at) => each + b[at]);
 export const minus = (a, b) => a.map((each, at) => each - b[at]);
 export const times = (a, by) => a.map((each) => each * by);
-const dot = (a, b) => a.reduce((sum, each, at) => sum + each * b[at], 0);
+export const dot = (a, b) => a.reduce((sum, each, at) => sum + each * b[at], 0);
 export const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
 export const length = (a) => Math.sqrt(dot(a, a));
 const unit = (a) => times(a, 1 / length(a));
@@ -43,7 +43,18 @@ export function camera(eye, target, fov, [wide, high]) {
     const depth = (point) => dot(minus(point, eye), forward);
 
     return {
+        eye,
         depth,
+        /** Where a point is in a WebGL picture, as a row for each of how far right, up, ahead and how near it is there. */
+        get matrix() {
+            const [near, end] = times([.2, 6], length(minus(target, eye)));
+            const row = (way, size, more = 0) => [...times(way, size), more - dot(way, eye) * size];
+            const rows = [row(right, 2 * focal / wide), row(upward, 2 * focal / high), row(forward, (end + near) / (end - near), -2 * end * near / (end - near)), row(forward, 1)];
+
+            return [0, 1, 2, 3].flatMap((column) => rows.map((each) => each[column]));
+        },
+        /** The way it looks at a point of the picture. */
+        toward: ([x, y]) => unit(plus(times(forward, focal), plus(times(right, x - wide / 2), times(upward, high / 2 - y)))),
         across: 2 * Math.atan(wide / 2 / focal),
         scale: (point) => focal / depth(point),
         see: (point) => {

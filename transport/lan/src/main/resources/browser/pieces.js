@@ -714,6 +714,7 @@ export const LOOKS = {
     MAT: { pile: '' },
     LENSES: { pile: '' },
     MONKEYS: { pile: '' },
+    BLOCK_TOWER: { pile: '' },
     HOOPS: { pile: '' },
     TILING: { pile: '' },
     FORM: { pile: '' },

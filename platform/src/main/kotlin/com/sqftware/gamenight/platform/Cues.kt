@@ -22,6 +22,9 @@ sealed interface Heard {
 /** A tower plays its [tune]. */
 data class Tune(val tune: TowerTune) : Heard
 
+/** [what] is heard, only so many [percent] as loud as it was recorded. */
+data class Softly(val what: Heard, val percent: Int) : Heard
+
 /** What each of Simon's lenses sounds for as long as it is lit, in the order of `Lenses.DYES`. */
 enum class LensTone : Heard {
     GREEN,
@@ -119,6 +122,11 @@ enum class Cue : Heard {
     HOOK_CAUGHT,
     MONKEY_LANDED,
     MONKEYS_POURED,
+
+    /** Wood slides on wood, kept going as loud and as quick as it does, or a wooden block does not give to a tap, or hits another or the table. */
+    BLOCK_SLIDING,
+    BLOCK_STUCK,
+    BLOCK_KNOCKED,
 
     /**
      * A lever has snapped up, a light hollow ball has knocked on a rim or into the funnel under it, has hit a cage or a backboard, has landed on a

@@ -90,6 +90,8 @@ private fun buttonAt(at: Offset): Int? {
 internal class LensLight(val lens: Int, val from: Long, var until: Long, val isHeard: Boolean = true) {
     // Which of all those lit it is, from the first: the last is heard
     var order = 0
+
+    val tone get() = LensTone.entries[lens]
 }
 
 /**
@@ -110,8 +112,8 @@ internal fun MutableList<LensLight>.light(lit: List<Lenses.Lit>, now: Long, off:
     lit.mapTo(this) { LensLight(it.lens, start + it.from - first.from, start + it.until - first.from, isHeard) }
 }
 
-/** What lenses light, each view's from the frame it is first drawn on, and those held down here, each heard with [sound] while it is the last lit. A picture has one lit from the [start]. */
-private class Lights(start: Int?, private val sound: (Heard) -> () -> Unit) {
+/** What lenses light, each view's from the frame it is first drawn on, and those held down here, each heard with [keep] while it is the last lit. A picture has one lit from the [start]. */
+private class Lights(start: Int?, private val keep: (Heard, Float, Float) -> Unit) {
     private var shown: Lenses? = null
     private var due = emptyList<Pair<Lenses, Lenses?>>()
     private val lights = listOfNotNull(start).mapTo(mutableStateListOf<LensLight>()) { LensLight(it, 0, Long.MAX_VALUE, isHeard = false) }
@@ -120,7 +122,6 @@ private class Lights(start: Int?, private val sound: (Heard) -> () -> Unit) {
     private var order = 0
     private var buzzed = 0
     private var heard: LensLight? = null
-    private var stop = {}
     private var isHushed = false
 
     val lit: Set<Int> get() = (lights.filter { now >= it.from && now < it.until } + held.values).mapTo(mutableSetOf()) { it.lens }
@@ -172,14 +173,14 @@ private class Lights(start: Int?, private val sound: (Heard) -> () -> Unit) {
         val last = (lights.filter { it.isHeard && it.order > 0 && now < it.until } + held.values).filter { it.order > buzzed }.maxByOrNull { it.order }
         if (last === heard) return
 
-        stop()
+        heard?.let { keep(it.tone, 0f, 1f) }
+        last?.let { keep(it.tone, 1f, 1f) }
         heard = last
-        stop = last?.let { sound(LensTone.entries[it.lens]) } ?: {}
     }
 
     /** Has nothing heard any more, as the lenses are gone. */
     fun hush() {
-        stop()
+        heard?.let { keep(it.tone, 0f, 1f) }
         isHushed = true
     }
 }
@@ -192,9 +193,9 @@ private class Lights(start: Int?, private val sound: (Heard) -> () -> Unit) {
 private fun Lighted(table: PileView, newest: State<Snapshot?>?, here: Set<Seat>, offered: Map<Int, () -> Unit>, isExample: Boolean, modifier: Modifier) {
     val pile = table.latest(newest)
     val lenses = pile.pieces.firstOrNull() as? Lenses ?: return
-    val sound = LocalHeld.current
+    val keep = LocalKept.current
     // An example opens on the lens lit last, as nothing in a picture of one ever changes
-    val lights = remember { Lights(lenses.lit(Lenses()).lastOrNull()?.lens.takeIf { isExample }, sound) }
+    val lights = remember { Lights(lenses.lit(Lenses()).lastOrNull()?.lens.takeIf { isExample }, keep) }
     val lit = remember { derivedStateOf { lights.lit } }.value
     val scope = rememberCoroutineScope()
     val start = stringResource(R.string.start)

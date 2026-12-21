@@ -2,7 +2,9 @@ package com.sqftware.gamenight
 
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Cue
+import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
+import com.sqftware.gamenight.table.BlockTower
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Maze
@@ -88,6 +90,19 @@ class HeardAlikeTest {
         assertAlike()
     }
 
+    @Test
+    fun ofATowerOfBlocksAsItsBlocksStickAndKnockButNotOfTheOneItsSeatHolds() {
+        val pile = PileId("toy")
+        fun view(tower: BlockTower) = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(tower), kind = PieceKind.BLOCK_TOWER)))
+        val tower = BlockTower(stuck = 30, turn = 1)
+
+        for (shown in listOf(tower, tower.copy(rubs = 50), tower.copy(stuck = 40, knocked = 250), tower.copy(stage = BlockTower.Stage.FELL, knocked = 20), BlockTower(knocked = 10, turn = 2))) {
+            for (offered in listOf(emptyList(), listOf(Move.Hold(pile)))) ask("$tower, then $shown, offered $offered", null, Seat(0), view(tower), view(shown), offered)
+        }
+
+        assertAlike()
+    }
+
     private fun assertAlike() {
         asking.close()
         val answers = folder.answers(questions, mapOf("heard.mjs" to "/browser/heard.js", "swing.js" to "/browser/swing.js", "live.js" to "/browser/live.js", "heard-alike.mjs" to "/heard-alike.mjs"), "heard-alike.mjs")
@@ -122,7 +137,7 @@ class HeardAlikeTest {
         val heard = moves(was, shown, seat).toSet()
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
-        val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown, offered)).map { (heard, after) -> "${(heard as? Tune)?.tune ?: heard} $after" }
+        val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown, offered)).map { (heard, after) -> if (heard is Softly) "${heard.what} $after ${heard.percent}" else "${(heard as? Tune)?.tune ?: heard} $after" }
         val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.sum} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
         val ticking = listOfNotNull(shown.ticking?.let { (cue, every) -> "$cue every $every" })
         val rolls = listOfNotNull(rolling(was, shown).takeIf { it > 0 }?.let { "rolling %.3f".format(Locale.ROOT, it) }, "chute rolling".takeIf { chuteRolling(was, shown) })

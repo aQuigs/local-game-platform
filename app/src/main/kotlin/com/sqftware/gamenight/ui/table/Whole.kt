@@ -58,15 +58,31 @@ import kotlinx.coroutines.delay
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height, and one [abreast] of others so much of it. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val abreast: Float = 0.6f, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TILING, PieceKind.FORM, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TILING, PieceKind.FORM, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this in Live
 
-private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.LENSES, PieceKind.MONKEYS, PieceKind.HOOPS)
+private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.LENSES, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.HOOPS)
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
 internal const val GLIDE_MILLIS = Spun.TICK
+
+/**
+ * Has [tick] run for every so many [nanos] that have gone by whenever [next] comes, which says when that is, but only so many [times] at once, so that a toy
+ * this screen moves by itself goes as fast as on any other however busy this one is.
+ */
+internal suspend fun everyTick(nanos: Long, times: LongRange, next: suspend () -> Long, tick: () -> Unit): Nothing {
+    var upTo = next()
+
+    while (true) {
+        val now = next()
+        val due = ((now - upTo) / nanos).coerceIn(times)
+
+        upTo = (upTo + due * nanos).coerceIn(now - nanos, now)
+        repeat(due.toInt()) { tick() }
+    }
+}
 
 /** This pile as the [newest] snapshot has it. */
 internal fun PileView.latest(newest: State<Snapshot?>?): PileView = newest?.value?.view?.piles?.firstOrNull { it.id == id } ?: this
@@ -127,7 +143,7 @@ internal class Tilt(degrees: Int) {
 }
 
 /** Looks from [eye] at [target] onto a picture so large, which sees [fov] degrees from top to bottom, with its sides upright, as a three.js camera with z up does. */
-internal class CourtCamera(private val eye: Aloft, target: Aloft, fov: Float, val size: Size) {
+internal class CourtCamera(val eye: Aloft, target: Aloft, fov: Float, val size: Size) {
     private val forward = (target - eye).unit()
     private val right = (forward cross Aloft(0f, 0f, 1f)).unit()
     private val upward = right cross forward
@@ -138,10 +154,24 @@ internal class CourtCamera(private val eye: Aloft, target: Aloft, fov: Float, va
 
     fun depth(at: Aloft) = (at - eye) dot forward
 
+    /** The way it looks at a point of the picture. */
+    fun toward(seen: Offset) = (forward * focal + right * (seen.x - size.width / 2) + upward * (size.height / 2 - seen.y)).unit()
+
     /** How large a unit is drawn there. */
     fun scale(at: Aloft) = focal / depth(at)
 
-    fun see(at: Aloft) = (at - eye).let { Offset(size.width / 2 + focal * (it dot right) / depth(at), size.height / 2 - focal * (it dot upward) / depth(at)) }
+    fun see(at: Aloft) = see(at.x, at.y, at.z)
+
+    /** As of so many points a frame that each would be one thing more to make and forget. */
+    fun see(x: Float, y: Float, z: Float): Offset {
+        val (ax, ay, az) = eye
+        val scale = focal / ((x - ax) * forward.x + (y - ay) * forward.y + (z - az) * forward.z)
+
+        return Offset(
+            size.width / 2 + scale * ((x - ax) * right.x + (y - ay) * right.y + (z - az) * right.z),
+            size.height / 2 - scale * ((x - ax) * upward.x + (y - ay) * upward.y + (z - az) * upward.z),
+        )
+    }
 
     /** Whether what faces [out] there is seen from its front. */
     fun faces(at: Aloft, out: Aloft) = (eye - at) dot out > 0
@@ -276,6 +306,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         PieceKind.MAT -> MatBoard
         PieceKind.LENSES -> LensesBoard
         PieceKind.MONKEYS -> MonkeysBoard
+        PieceKind.BLOCK_TOWER -> BlockTowerBoard
         PieceKind.HOOPS -> HoopsBoard
         PieceKind.TILING -> tilingBoard(pieces.first() as Tiling)
         PieceKind.FORM -> FormSheet

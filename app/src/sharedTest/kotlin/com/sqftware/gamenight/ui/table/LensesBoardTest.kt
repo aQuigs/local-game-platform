@@ -48,12 +48,7 @@ class LensesBoardTest {
     private var lenses by mutableStateOf(Lenses(on = 480, off = 90))
 
     private fun show(vararg moves: Move, isExample: Boolean = false) = compose.show {
-        val held = { heard: Heard ->
-            sounded += heard to true
-            { sounded += heard to false }
-        }
-
-        CompositionLocalProvider(LocalHeld provides held) {
+        CompositionLocalProvider(LocalKept provides { heard, part, _ -> sounded += heard to (part > 0) }) {
             val pile = PileView(id, "", PileLayout.STACK, listOf(lenses), kind = PieceKind.LENSES)
 
             GameTable(TableUi(TableView(listOf(pile), holdsTaps = false), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to moves.toList()), isExample = isExample), onMove = { _, move -> played += move })

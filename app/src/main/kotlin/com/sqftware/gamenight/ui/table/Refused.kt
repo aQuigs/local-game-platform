@@ -53,8 +53,8 @@ private const val REFUSED_MILLIS = 3_000L
 /** Lets this phone's player alone hear a cue, as their settings have it. Nothing is heard where the app has not said how. */
 val LocalHeard = staticCompositionLocalOf<(Heard) -> Unit> { {} }
 
-/** Lets this phone's player alone hear something from now until what it gives is called, as their settings have it. */
-val LocalHeld = staticCompositionLocalOf<(Heard) -> () -> Unit> { { {} } }
+/** Lets this phone's player alone hear something on and on, so much of as loud as it was recorded and so many times as quick, until that is 0, as their settings have it. */
+val LocalKept = staticCompositionLocalOf<(Heard, Float, Float) -> Unit> { { _, _, _ -> } }
 
 /** How far aside, of the farthest, is something that makes so many [swings], either way in turn, at so much [part] of the way through, as it dies down to still. */
 internal fun shook(part: Float, swings: Int): Float = sin(part * swings * PI.toFloat()) * (1 - part)
