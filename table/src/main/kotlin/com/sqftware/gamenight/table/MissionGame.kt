@@ -128,7 +128,7 @@ abstract class MissionGame<S : MissionState>(private val words: MissionWords, pr
             MissionStage.Choosing if seat == leader -> everyone.filter { it in picked || !isFull }.map { Move.Point(it).then { pointed -> toggled(pointed.seat) } } +
                 listOfNotNull(callVote.takeIf { isFull }?.then { having(stage = MissionStage.Voting, notice = Notice("calls a vote", leader)) })
 
-            MissionStage.Voting if seat !in votes -> listOf(approve.then { having(votes = votes + (seat to true)) }, reject.then { having(votes = votes + (seat to false)) })
+            MissionStage.Voting if seat !in votes -> listOf(reject.then { having(votes = votes + (seat to false)) }, approve.then { having(votes = votes + (seat to true)) })
 
             is MissionStage.OnMission if isPlaying(seat) -> hand(seat).withIndex().filter { (_, card) -> card == success || isSpy(seat) }.map { (position, card) ->
                 Move.Play(cards(seat), listOf(position), played, word = "Play").then { withPlayed(stage.played + (seat to card)) }

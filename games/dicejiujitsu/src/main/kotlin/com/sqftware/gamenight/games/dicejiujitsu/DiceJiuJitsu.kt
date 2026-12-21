@@ -145,7 +145,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
         when (step) {
             is Step.Picking -> picks(seat)
             is Step.Calling -> calls(step, seat)
-            is Step.Won -> if (seat == step.by) listOfNotNull(collect.then { collected(seat) }, execution(seat)) else emptyList()
+            is Step.Won -> if (seat == step.by) listOfNotNull(execution(seat), collect.then { collected(seat) }) else emptyList()
             else -> if (seat == winner) effects(seat) else emptyList()
         }
     }

@@ -215,8 +215,8 @@ class PressYourLuckTest : GameContract<LuckState>(PressYourLuck) {
         val behind = up()
         val ahead = up(ann = Contestant(money = 5_000, earned = 2))
 
-        assertEquals(listOf(PressYourLuck.spin, PressYourLuck.pass(2, cy)), PressYourLuck.legalMoves(behind, ann))
-        assertEquals(listOf(PressYourLuck.spin, PressYourLuck.pass(2, cy)), PressYourLuck.legalMoves(ahead, ann))
+        assertEquals(listOf(PressYourLuck.pass(2, cy), PressYourLuck.spin), PressYourLuck.legalMoves(behind, ann))
+        assertEquals(listOf(PressYourLuck.pass(2, cy), PressYourLuck.spin), PressYourLuck.legalMoves(ahead, ann))
     }
 
     @Test
@@ -224,7 +224,7 @@ class PressYourLuckTest : GameContract<LuckState>(PressYourLuck) {
         val tied = up(cy = Contestant(money = 500))
         val passing = tied.played(ann, PressYourLuck.passing(2))
 
-        assertEquals(listOf(PressYourLuck.spin, PressYourLuck.passing(2)), PressYourLuck.legalMoves(tied, ann))
+        assertEquals(listOf(PressYourLuck.passing(2), PressYourLuck.spin), PressYourLuck.legalMoves(tied, ann))
         assertEquals(listOf(PressYourLuck.give(bea), PressYourLuck.give(cy)), PressYourLuck.legalMoves(passing, ann))
         assertEquals(listOf(0, 0, 2), passing.played(ann, PressYourLuck.give(cy)).spins())
     }
@@ -263,7 +263,7 @@ class PressYourLuckTest : GameContract<LuckState>(PressYourLuck) {
         val out = Contestant(whammies = 4)
         val alone = up(bea = out, cy = out)
 
-        assertEquals(listOf(PressYourLuck.spin, PressYourLuck.stay), PressYourLuck.legalMoves(alone, ann))
+        assertEquals(listOf(PressYourLuck.stay, PressYourLuck.spin), PressYourLuck.legalMoves(alone, ann))
         assertEquals(1_200 to 0, alone.played(ann, PressYourLuck.stay)[ann].run { money to spins })
     }
 

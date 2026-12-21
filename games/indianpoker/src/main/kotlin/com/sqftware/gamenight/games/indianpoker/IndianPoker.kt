@@ -232,16 +232,12 @@ object IndianPoker : CardGame<IndianPokerState> {
         fun raising(move: Move.Say, by: Int, words: String) = move.then { answered(seat, owed + by, Notice(words, seat)).copy(toBet = rivals.inTurnAfter(seat)) }
 
         return buildList {
+            if (left <= 0 && owed > 0) add(allIn.then { answered(seat, owed + left, Notice("is all in", seat)) })
+            if (rivals.isNotEmpty() && left in 1..rules[raiseOption]) add(raising(allIn, left, "goes all in"))
             if (owed > 0) add(fold.then { folding(seat) })
-            when {
-                owed == 0 -> add(check.then { answered(seat, 0, Notice("checks", seat, Sound.KNOCK)) })
-                left > 0 -> add(Move.Say("Call $owed").then { answered(seat, owed, Notice("calls", seat)) })
-                else -> add(allIn.then { answered(seat, owed + left, Notice("is all in", seat)) })
-            }
-            if (rivals.isNotEmpty()) {
-                raises(rules).filter { it < left }.mapTo(this) { raising(Move.Say("$verb $it"), it, "${verb.lowercase()}s $it") }
-                if (left in 1..rules[raiseOption]) add(raising(allIn, left, "goes all in"))
-            }
+            if (rivals.isNotEmpty()) raises(rules).filter { it < left }.asReversed().mapTo(this) { raising(Move.Say("$verb $it"), it, "${verb.lowercase()}s $it") }
+            if (owed == 0) add(check.then { answered(seat, 0, Notice("checks", seat, Sound.KNOCK)) })
+            if (owed > 0 && left > 0) add(Move.Say("Call $owed").then { answered(seat, owed, Notice("calls", seat)) })
         }
     }
 

@@ -21,7 +21,7 @@ object Spanish21 : TwentyOne() {
     override val name = "Spanish 21"
     override val players = 1..7
     override val options = limits.options + listOf(decksOption, matchOption, insuranceOption, softOption)
-    override val inPlay = MidGame(90, deal = 1)
+    override val inPlay = MidGame(85)
 
     private fun matching(rules: Rules) = if (rules[decksOption] == 6) Matching(rank = 4, suited = 9) else Matching(rank = 3, suited = 12)
 

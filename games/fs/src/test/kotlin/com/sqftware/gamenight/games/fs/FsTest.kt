@@ -116,7 +116,7 @@ class FsTest {
 
     @Test
     fun ofTwoPlayersTheOtherIsAskedAtOnce() {
-        assertEquals(listOf("Go fish", "FS on the ask"), game("7C", "9C").saying(a, "7s").words(b))
+        assertEquals(listOf("FS on the ask", "Go fish"), game("7C", "9C").saying(a, "7s").words(b))
     }
 
     @Test

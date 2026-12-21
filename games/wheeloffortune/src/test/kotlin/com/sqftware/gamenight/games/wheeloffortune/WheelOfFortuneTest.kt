@@ -90,7 +90,7 @@ class WheelOfFortuneTest : GameContract<WheelState>(WheelOfFortune) {
 
     @Test
     fun aVowelCosts250HoweverOftenItIsThere() {
-        assertEquals(listOf(WheelOfFortune.spin, WheelOfFortune.toSolve), start.copy(earned = listOf(200, 900, 0)).moves())
+        assertEquals(listOf(WheelOfFortune.toSolve, WheelOfFortune.spin), start.copy(earned = listOf(200, 900, 0)).moves())
 
         val rich = start.copy(earned = listOf(900, 0, 0)).played(WheelOfFortune.buy)
         assertEquals("AEIOU".map(WheelOfFortune::call) + WheelOfFortune.neverMind, rich.moves())
@@ -106,7 +106,7 @@ class WheelOfFortuneTest : GameContract<WheelState>(WheelOfFortune) {
     fun vowelsAreFreeOnceOnlyTheyAreLeft() {
         val state = "BTRL".fold(start) { state, letter -> state.spun("$500").called(letter) }.copy(earned = listOf(0, 0, 0))
 
-        assertEquals(listOf(WheelOfFortune.pick, WheelOfFortune.toSolve), state.moves())
+        assertEquals(listOf(WheelOfFortune.toSolve, WheelOfFortune.pick), state.moves())
         assertEquals(listOf(0, 0, 0), state.played(WheelOfFortune.pick).called('E').earned)
     }
 

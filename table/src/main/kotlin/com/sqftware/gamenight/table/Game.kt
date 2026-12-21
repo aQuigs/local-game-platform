@@ -165,7 +165,10 @@ interface Game<S> {
     /** [state], just dealt, with each seat in turn on that one of its [teams]. Not needed with [teamsAcross], whose teams have nothing to tell them apart. */
     fun teamed(state: S, teams: List<Int>): S = state
 
-    /** Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself, unless it [canBeStopped]. */
+    /**
+     * Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself, unless it [canBeStopped].
+     * Buttons lie in this order, so what is said most comes last, where a tap lands again and again, and what a slip would cost most comes first.
+     */
     fun choices(state: S, seat: Seat): List<Choice<S>>
 
     /**
