@@ -248,6 +248,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** One player's end of a Three Card Poker table: the dealer's cards and the name of the game, its own beside the three spots for bets and over what they pay, and then the rail with a rack of chips. */
     THREE_CARD_POKER(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9),
 
+    /** A machine that takes bets on a [HorseRace]: its screen, a row for each horse with three bets on it, the places of a player's picks over the bets on those, and a tray of chips. */
+    HORSE_RACING(240, 309, isFramed = false, abreast = 15, chipsAbreast = 24),
+
     /** A board with cups for pegs, around its edge and in toward a [PopDie] in the middle. */
     POPPER(202, 202, isFramed = false, abreast = 9),
 

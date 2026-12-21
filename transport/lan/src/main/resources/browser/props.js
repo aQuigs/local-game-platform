@@ -3,7 +3,9 @@ import { BULBS } from './bulbs.js';
 import { h } from './dom.js';
 import { COASTING, HITTING, STEPPING, STOPS, STRIKES, stopsOf, turning } from './heard.js';
 import { pictureAt } from './pieces.js';
+import { raced, racing } from './racing.js';
 import { LIT, TOWER } from './tower.js';
+import { orderOf } from './track.js';
 
 const WIDE = 84;
 
@@ -169,7 +171,9 @@ const wayOf = ({ type, path = [], from = 0, to = from }) => (type === 'climb'
 
 const posed = ([x, y, turn], high) => ({ left: `${x / WIDE * 100}%`, top: `${y / high * 100}%`, rotate: `${turn}deg` });
 
-export const spokenProp = ({ type, dollars, path, rest, face, pocket = '0', from = 0, to = from, picture, digits = '' }) => (type === 'litSum' ? `$${dollars}` : type === 'tower' ? `${LIT[picture] ?? 'Dark'} ${digits}`.trim() : type === 'roulette' ? `ball in ${pocket}` : type === 'popDie' ? `${face} up` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
+const spokenRace = (horses, ways) => orderOf({ horses, ways }).slice(0, 3).map((horse, at) => `${['1st', '2nd', '3rd'][at]} ${horses[horse]}`).join(', ') || 'at the gate';
+
+export const spokenProp = ({ type, dollars, path, rest, face, pocket = '0', from = 0, to = from, picture, digits = '', horses, ways }) => (type === 'litSum' ? `$${dollars}` : type === 'tower' ? `${LIT[picture] ?? 'Dark'} ${digits}`.trim() : type === 'roulette' ? `ball in ${pocket}` : type === 'horseRace' ? spokenRace(horses, ways) : type === 'popDie' ? `${face} up` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
 
 const written = (look) => Object.entries(look).map((each) => each.join(': ')).join('; ');
 const percent = (length, all) => `${length / all * 100}%`;
@@ -213,6 +217,7 @@ export function drawProp(pile, position, looks, die) {
     const set = (inside, look) => h('div', { class: `card filling prop ${prop.type} ${prop.rest ?? ''} ${looks}`, role: 'img', style: look, 'data-die': die, 'data-prop': JSON.stringify(prop) }, inside);
     if (prop.type === 'tower') return set(prop.isOut && tower(prop), `--faces: ${prop.faces ?? 0}`);
     if (prop.type === 'litSum') return set(litSum(prop));
+    if (prop.type === 'horseRace') return set(racing());
     if (prop.type === 'sleeper') return set(['bed', 'button', 'up'].map((part) => h('i', { class: part })));
 
     if (prop.type === 'roulette') {
@@ -244,6 +249,7 @@ function go(element, millis, look) {
 export function act(drawn) {
     const prop = JSON.parse(drawn.dataset.prop);
     if (prop.type === 'litSum') return prop.isTaken && take(drawn);
+    if (prop.type === 'horseRace') return raced(drawn.firstChild);
     if (prop.type === 'tower') return drawn.querySelector('.film')?.animate({ opacity: [UNLIT, UNLIT], translate: [percent(-stopsOf(prop) * TOWER.beside, TOWER.width), '0%'] }, { duration: turning(prop) });
     if (prop.type === 'sleeper') return sleep(prop.rest, [...drawn.children]);
     if (prop.type === 'prizeWheel') {

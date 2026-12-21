@@ -1027,6 +1027,9 @@ button.slideboard { cursor: pointer; }
 .prop.roulette .ball { background: radial-gradient(circle at 33% 33%, #fff, #e9e6dc 50%, #9c978a); }
 /* As the app has it: as wide as the ball, and down and right of where it is on the wheel by three tenths of its radius */
 .prop.roulette .shade { translate: -35% -35%; background: #00000073; }
+/* As the app's RacingFace has it: a little wider than its place, and as high as all that the screen comes out over */
+.card.prop.horseRace { overflow: visible; }
+.horseRace canvas { position: absolute; top: 0; left: calc(100% * -1.2 / 229.6); width: calc(100% * 232 / 229.6); }
 .prop.popDie .cube { width: 53.85%; background: url(popdie.webp) 0 0 / 600% 600%; }
 .prop.popDie .dome { inset: 0; width: 100%; translate: none; background-image: url(popdome.webp); }
 /* As the app's TowerFace has it: down to its base, filling its place where it stands on that, and otherwise with a large picture before more of the tower comes into sight over it */
@@ -1049,7 +1052,7 @@ button.slideboard { cursor: pointer; }
 @keyframes blink { 50% { opacity: 0; } }
 .card.prop.sleeper { overflow: visible; }
 .cell.can .sleeper { filter: drop-shadow(2px 0 var(--gold)) drop-shadow(-2px 0 var(--gold)) drop-shadow(0 2px var(--gold)) drop-shadow(0 -2px var(--gold)); }
-.cell:has(> .slot > :is(.sleeper.AWAKE, .roulette)) { z-index: 2; pointer-events: none; }
+.cell:has(> .slot > :is(.sleeper.AWAKE, .roulette, .horseRace)) { z-index: 2; pointer-events: none; }
 /* As the app's SleeperFace has them */
 .prop.sleeper i { aspect-ratio: auto; translate: none; transform-origin: bottom; background-image: url(sleeper.webp); }
 .prop.sleeper .bed { inset: 0; width: 100%; height: 100%; }
@@ -1081,6 +1084,7 @@ button.slideboard { cursor: pointer; }
 
 /* Those of a party game, as the app's DiscPanels has them */
 .card.panel.WINDOW { color: #0d0d0d; font-weight: 400; }
+.card.panel.ODDS { color: #ffc93c; }
 .card.panel:is(.TIMER, .DIAL) { border-radius: 50%; }
 .panel.DIAL > div { display: none; }
 .panel.DIAL::before { content: ""; position: absolute; inset: 0; background: url(dial.webp) 0 0 / 100% 100%; rotate: calc(-270deg * (1 - var(--left))); transition: rotate .25s linear; }
@@ -1348,7 +1352,7 @@ button.slideboard { cursor: pointer; }
     &:not(:has(.hand)) .far:not(:has(> :nth-child(5))) > .seat { flex-basis: auto; }
     /* Likewise for what each player has, which changes with every bet */
     @media (orientation: portrait) {
-        &:has(.craps, .roulette, .casino_war, .three_card_poker, .baccarat) {
+        &:has(.craps, .roulette, .casino_war, .three_card_poker, .baccarat, .horse_racing) {
             --rest: 299px; --lines: 2;
 
             &:has(.far > :nth-child(3)) { --rest: 333px; --lines: 4; }

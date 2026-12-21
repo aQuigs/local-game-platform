@@ -134,6 +134,8 @@ internal val PanelMake.look get() = when (this) {
     PanelMake.WINDOW -> DiscWindow
     PanelMake.TIMER -> TickingTimer
     PanelMake.DIAL -> Dial
+    PanelMake.ENTRY -> Entry
+    PanelMake.ODDS -> Odds
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
@@ -145,6 +147,9 @@ private val GoldEdge = Color(0xFF6B4E00)
 private val ClockFace = listOf(Color(0xFF3A4C9C), Color(0xFF0B1030))
 
 private val Plain = PanelLook(Color.White, across = 0.96f, high = 0.96f)
+private val Entry = PanelLook(Color.White, across = 0.92f, high = 0.96f, lead = Lead.BESIDE)
+// No higher, or those with fewer letters would be larger than the rest
+private val Odds = PanelLook(Color(0xFFFFC93C), across = 0.94f, high = 0.86f)
 
 private val Case = PanelLook(Ink, across = 0.7f, high = 0.6f, above = 0.26f) {
     val thick = size.height * 0.05f

@@ -14,12 +14,14 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -109,5 +111,27 @@ class TumbleTest {
         roll(4, times = 1)
 
         assertTrue(rests(4))
+    }
+
+    @Test
+    fun withoutAnimationsAPropStillTakesItsTimeToTellWhereItComesTo() {
+        val wheel = RouletteWheel()
+        var turn by mutableStateOf(0)
+        var tumble: Tumble? = null
+        compose.mainClock.autoAdvance = false
+        compose.show {
+            val pile = PileView(PileId("wheel"), "", PileLayout.STACK, listOf(wheel), kind = PieceKind.PROP, rolls = listOf(turn))
+            CompositionLocalProvider(LocalFlight provides rememberFlight(TableView(listOf(pile)), animated = false)) { tumble = rememberTumble(pile, 0) }
+        }
+        compose.mainClock.advanceTimeBy(100)
+        assertNull("one come back to", tumble)
+
+        compose.runOnUiThread { turn = 1 }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(wheel.millis - 100L)
+        assertEquals(1f, tumble?.left?.value)
+
+        compose.mainClock.advanceTimeBy(200)
+        assertEquals(0f, tumble?.left?.value)
     }
 }

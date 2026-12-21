@@ -38,7 +38,7 @@ import com.sqftware.gamenight.ui.pieces.DISC_LOOKS
 import com.sqftware.gamenight.ui.pieces.DiscSheet
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.around
-import com.sqftware.gamenight.ui.pieces.put
+import com.sqftware.gamenight.ui.pieces.putIn
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -208,13 +208,7 @@ private class TrayDrawing(private val scope: DrawScope, private val pictures: Ma
         flying.forEach { fly(it, since) }
     }
 
-    /** In pixels, since a picture is placed and sized in whole units, which in inches drew a piece 1 inch wide instead of 1.4. */
-    private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f) = scope.withTransform({
-        translate(at.left, at.top)
-        scale(1 / inch, 1 / inch, Offset.Zero)
-    }) {
-        scope.put(sheet, pictures.getValue(sheet), Rect(Offset.Zero, at.size * inch), column, row, alpha)
-    }
+    private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f) = scope.putIn(inch, sheet, pictures.getValue(sheet), at, column, row, alpha)
 
     private fun disc(spot: SpringTray.Spot, look: Int, at: Offset = spot.at, alpha: Float = 1f) = put(DiscSheet, Rect(at, 0.5f), look, spot.size.ordinal, alpha)
 

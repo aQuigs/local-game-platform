@@ -85,6 +85,13 @@ enum class Cue : Heard {
     BALL_STRUCK,
     BALL_RATTLED,
 
+    /** A bugle calls the horses of a race to its gate, that opens with a bell, they gallop by, or are slowed down to be seen at the wire, and whoever looks on roars as they come to it. */
+    BUGLE_BLOWN,
+    GATE_OPENED,
+    HORSES_GALLOPED,
+    HORSES_SLOWED,
+    CROWD_ROARED,
+
     /** A marble that falls among others has hit something. */
     MARBLE_STRUCK,
 

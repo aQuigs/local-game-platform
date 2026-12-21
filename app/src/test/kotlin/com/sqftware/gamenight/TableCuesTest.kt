@@ -1028,6 +1028,21 @@ class TableCuesTest {
     }
 
     @Test
+    fun nobodyIsRemindedWhileTheyCanOnlyWatch() = runTest {
+        settings = CueSettings(reminder = 20.seconds)
+        val link = WrittenLink(shown(mine = true, offeredSince = 1))
+        follow(link)
+
+        show(link, shown(mine = true, offeredSince = 1).copy(moves = emptyList()))
+        wait(60)
+        assertEquals(1, cues.felt.size)
+
+        show(link, shown(mine = true, offeredSince = 2))
+        wait(20)
+        assertEquals("once there is something to do", 2, cues.felt.size)
+    }
+
+    @Test
     fun aReminderWaitsForAPropToBeDone() = runTest {
         settings = CueSettings(reminder = 20.seconds)
         fun beat(times: Int) = shown(mine = true, offeredSince = 1).copy(view = set(Tower(2), times).view)
