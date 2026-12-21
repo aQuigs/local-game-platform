@@ -20,8 +20,12 @@ data class ScannedCard(val set: CardSet, val card: String, val name: String, val
 }
 
 /** The cards that are scanned for a game, or for what adds to it, which its module has under `cards/` and the name of the set, in small letters. */
-enum class CardSet {
+enum class CardSet(
+    /** How many pixels wide each picture is. */
+    val wide: Int = 659,
+) {
     FOUR_SOULS, FOUR_SOULS_GOLD_BOX, FOUR_SOULS_PLUS, FOUR_SOULS_REQUIEM,
+    UNO_NO_MERCY(wide = 353),
     ;
 
     /** Where the picture of [card] is on the class path. */
