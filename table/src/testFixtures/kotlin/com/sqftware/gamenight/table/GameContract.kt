@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.table
 
+import java.util.Collections
+import java.util.IdentityHashMap
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.Json
@@ -38,6 +40,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     /** The rules that the choices of [option] are tried with, for one that changes nothing on its own. */
     protected open fun alongside(option: RuleOption<*>): Rules = checkNotNull(usualWhere(option, isOffered = true)) { "${option.key} is never offered" }
+
+    /** The table sizes at which [rules] other than the [usual] are played: every one, but where games are long, as few as show all that they change. */
+    protected open fun sizes(rules: Rules): Iterable<Int> = game.players
 
     /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
     protected open val beyondRandomPlay: Set<String> = emptySet()
@@ -496,10 +501,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 assertEquals(told, TableView(emptyList()), watched)
             } else {
                 val seen = match.seats.map { seat -> match.snapshot(seat).view.run { copy(facts = factsWithPartners(seat)) } }
-                val piles = seen.map { view -> view.piles.associateBy { it.id } }
                 val held = before?.piles.orEmpty().associateBy { it.id }
                 // Told in words only then, which would take longer than all of the rest
-                watched.piles.firstOrNull { pile -> held[pile.id] != pile && !pile.isShownIn(piles.map { it[pile.id] }) }?.let { fail("$told: ${it.id} is $it") }
+                watched.piles.firstOrNull { pile -> held[pile.id] != pile && !pile.isShownIn(seen.map { it.pile(pile.id) }) }?.let { fail("$told: ${it.id} is $it") }
                 watched.notice?.let { notice -> assertTrue("$told: $notice", notice == before?.notice || seen.all { it.notice != null && wire(notice) partOf wire(it.notice) }) }
                 watched.facts.forEach { fact -> assertTrue("$told: $fact", !fact.isSecret && (fact in before?.facts.orEmpty() || seen.all { fact in it.facts })) }
 
@@ -608,8 +612,11 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val looked = mutableSetOf<Any>()
 
         return { match, _ ->
+            // The very pile that another seat was shown too, as of a board, is known without comparing all that it has
+            val shared = Collections.newSetFromMap(IdentityHashMap<PileView, Boolean>())
+
             for (shown in match.seats.map(match::snapshot)) {
-                newer += shown.copy(view = shown.view.copy(piles = shown.view.piles.filter(looked::add)), moves = shown.moves.filter(looked::add)).wordsAfter(game.wire)
+                newer += shown.copy(view = shown.view.copy(piles = shown.view.piles.filter { shared.add(it) && looked.add(it) }), moves = shown.moves.filter(looked::add)).wordsAfter(game.wire)
             }
         }
     }
@@ -620,8 +627,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     protected fun playthroughs(): List<Playthrough<S>> = buildList {
         for (players in game.players) {
+            val fitted = ruleChoices().map { (name, rules) -> name to rules.fitted(game.options, players) }.filter { (_, rules) -> rules == usual.fitted(game.options, players) || players in sizes(rules) }
+
             // Choices that are not enough for so many give way to the same one, and one that does nothing for so many starts, and so goes on, as another
-            for ((ruleName, rules) in ruleChoices().map { (name, rules) -> name to rules.fitted(game.options, players) }.distinctBy { (_, rules) -> dealt(players, rules, seeds.first) }) {
+            for ((ruleName, rules) in fitted.distinctBy { (_, rules) -> dealt(players, rules, seeds.first) }) {
                 // The same games, but for what the table shows of them
                 val isShown = rules[showMoves]
                 if (isShown && players != game.players.first) continue

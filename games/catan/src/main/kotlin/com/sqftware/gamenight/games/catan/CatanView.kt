@@ -76,12 +76,14 @@ internal val CatanState.frame get() = Frame.of(island, own)
 /** The island, the bank and the dice alike for every seat, and each seat's hand and development cards face up only to its own player until the game is over. */
 internal fun CatanState.seenBy(viewer: Seat): TableView {
     val shown = shownTo(viewer)
-    // The bank first, since a pile is looked up from the front
-    val board = bank() + dicePiles() + eventPiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain, own.tile(hex, terrain)) } + numbers() + waiting() + harbors() + extras() + chits() + corners(reach) + sides(reach)
     val theirs = seats.flatMap { seat(it, viewer) }.map { if (it.id == shown) it.heldOut() else it }
 
     return TableView(board + theirs, ending?.word ?: notice, facts(), deck = Deck.RESOURCE, board = frame.printed, ask = ask(viewer))
 }
+
+/** All that lies alike for every seat, the bank first, since a pile is looked up from the front. */
+internal fun CatanState.openBoard(): List<PileView> =
+    bank() + dicePiles() + eventPiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain, own.tile(hex, terrain)) } + numbers() + waiting() + harbors() + extras() + chits() + corners(reach) + sides(reach)
 
 /** For the mover to take from. */
 private fun PileView.heldOut() = copy(id = Piles.heldOut, layout = PileLayout.ROW, place = PilePlace.Owned(id.seat!!))

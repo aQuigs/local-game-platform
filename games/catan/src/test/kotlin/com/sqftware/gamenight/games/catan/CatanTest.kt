@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.endTurn
@@ -71,6 +72,9 @@ abstract class CatanContract internal constructor(expansion: Expansion) : GameCo
 
     override val seeds = 1L..1L
 
+    /** With 2, who have rules of their own and the map for 4, and on the maps for 3 and for 5 or 6. Another expansion's first game is played by its own class. */
+    override fun sizes(rules: Rules) = if (rules[Catan.expansion] == usual[Catan.expansion]) listOf(2, 3, 6) else emptyList()
+
     override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::nobodySeesWhatAnotherSeatHoldsUntilItIsOver
 
     /**
@@ -82,7 +86,7 @@ abstract class CatanContract internal constructor(expansion: Expansion) : GameCo
 
         for (seat in match.seats) {
             val shown = (match.state.phase as? Taking)?.pile?.takeIf { seat == match.state.turn }
-            val held = (match.seats - seat).flatMap { listOf(Piles.hand(it), Piles.held(it)) } - setOfNotNull(shown)
+            val held = (match.seats - seat).flatMap { listOf(Piles.hand(it), Piles.held(it)) }.toSet() - setOfNotNull(shown)
             val seen = match.snapshot(seat).view.piles.filter { it.id in held }
 
             assertEquals(told, held.size, seen.size)
