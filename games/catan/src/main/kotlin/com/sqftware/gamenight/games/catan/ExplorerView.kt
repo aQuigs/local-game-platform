@@ -27,8 +27,8 @@ private fun token(kind: Int, color: Color, name: String, turn: Int = 0) = Token(
 
 private val lairToken = Token(TokenSheet.EXPLORERTOKENS.picture((MARKERS + 1) * EACH), "Pirate lair")
 
-private val Mission.token get() = Token(TokenSheet.MISSIONS.picture(ordinal), title)
-private val Mission.award get() = Token(TokenSheet.EXPLORERTOKENS.picture((MARKERS + 1) * EACH + 1 + ordinal), card)
+internal val Mission.token get() = Token(TokenSheet.MISSIONS.picture(ordinal), title)
+internal val Mission.award get() = Token(TokenSheet.EXPLORERTOKENS.picture((MARKERS + 1) * EACH + 1 + ordinal), card)
 
 /** What is yet to be found, in the north and in the south, and a gold field. */
 private val backs = listOf("Unexplored, green moon", "Unexplored, orange sun").mapIndexed { at, name -> Token(TokenSheet.EXPLORERTILES.picture(at), name) }

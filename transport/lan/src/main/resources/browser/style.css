@@ -1256,7 +1256,7 @@ button.slideboard { cursor: pointer; }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
-    &:has(.board:is([class*=' catan'], [class*=' knights'], [class*=' sea_'])) {
+    &:has(.board:is([class*=' catan'], [class*=' knights'], [class*=' sea_'], [class*=' ocean_1'])) {
         --rest: calc(104px + 33dvh);
         /* However many cards anyone has, the page never slides sideways */
         overflow-x: clip;
@@ -1322,7 +1322,7 @@ button.slideboard { cursor: pointer; }
         }
         @media (orientation: portrait) {
             /* What is said of four or five others takes two lines, and the buttons one of their own */
-            &:has(.catan_large_tall, .catan_largest_tall) { --rest: calc(120px + 33dvh); }
+            &:has(.catan_large_tall, .catan_largest_tall, [class*=' ocean_1']) { --rest: calc(120px + 33dvh); }
             /* Six buttons, for the Alchemist's die, have a line of their own */
             &:has(.knights, .knights_large) { --rest: calc(112px + 33dvh); }
             &:has(.shared .owned) { --rest: calc(140px + 41.4dvh); }

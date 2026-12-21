@@ -52,7 +52,8 @@ object Catan : Game<CatanState> {
 
     override val name = "Catan"
     override val options = listOf(expansion, board, friendly, allBuild, harbormaster, events) + EXPANSIONS.flatMap { it.options }
-    override val inPlay = MidGame(700, deal = 47)
+    // Players at random never spend their gold, of which Explorers & Pirates gives one for nearly every roll
+    override val inPlay = MidGame(deal = 47) { rules -> if (expansion(rules) == ExplorersPirates) 150 else 700 }
     override val wire = 221
     override val players = 2..6
     override val category = GameCategory.BOARD
