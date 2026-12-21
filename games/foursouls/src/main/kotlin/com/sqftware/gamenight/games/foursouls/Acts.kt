@@ -208,20 +208,27 @@ private suspend fun Doing.resolves(loot: Waiting.Loot) {
     if (card.card.isTrinket) gains(card, me) else putInDiscard(card)
 }
 
+/** The highest of the low rolls. */
+private const val MIDDLING = 3
+
 /** What [roll] comes to, by all that adds to it. */
 internal fun Table.countedAs(roll: Waiting.Roll): Int = taleOf(roll).lastOrNull()?.to ?: roll.value
 
-/** All that has made [roll] another number since it was thrown, and does as it counts: what adds to it all at once, then whatever else changes it. */
+/**
+ * All that has made [roll] another number since it was thrown, and does as it counts: what adds to it, then whatever else changes it. What adds does so all at once,
+ * so of a high roll what takes off is told first, and last of a low one, for as little as can be to be cut short on the way.
+ */
 internal fun Table.taleOf(roll: Waiting.Roll): List<Turned> {
     val added = adding(Stat.ROLL, roll.by.target) + if (roll.fight == null) emptyList() else adding(Stat.ATTACK_ROLL, roll.by.target)
-    val sum = if (added.isEmpty()) null else Turned(added, roll.value, (roll.value + added.sumOf { it.second }).coerceIn(Die.faces))
+    val steps = added.sortedBy { (_, many) -> many < 0 == roll.value <= MIDDLING }.fold(emptyList<Turned>()) { tale, (card, many) -> tale + Turned(card, many, 0, 0).after(tale.lastOrNull()?.to ?: roll.value) }
+    val sum = steps.dropLast(1) + listOfNotNull(steps.lastOrNull()?.copy(to = (roll.value + added.sumOf { it.second }).coerceIn(Die.faces)))
     val doing = Doing(this, roll.cause)
 
-    return changes(Coming.ROLL, roll.by.target).fold(roll.turned + listOfNotNull(sum)) { tale, change ->
+    return changes(Coming.ROLL, roll.by.target).fold(roll.turned + sum) { tale, change ->
         val number = tale.lastOrNull()?.to ?: roll.value
         val now = doing.changedBy(listOf(change), number)
 
-        if (now == number) tale else tale + Turned(listOf(change.card to 0), number, now)
+        if (now == number) tale else tale + Turned(change.card, 0, number, now)
     }
 }
 

@@ -1,8 +1,9 @@
 import { WORTHS, fewest, sum } from './chips.js';
 import { h } from './dom.js';
-import { GOES_ON } from './heard.js';
+import { ADDED, GOES_ON } from './heard.js';
 import { keyOf } from './offer.js';
 import { drawBill, drawChips, drawPenny, short } from './pieces.js';
+import { shake } from './roll.js';
 
 // How long a move takes, as in the app's Flight.kt
 export const FLIGHT = 200;
@@ -59,6 +60,8 @@ function look(page, played = []) {
 }
 
 function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
+    if (sourcesOf(cell).length) hush(cell, FLIGHT);
+
     const [x, y] = [from.x + from.width / 2 - box.x - box.width / 2, from.y + from.height / 2 - box.y - box.height / 2];
     // One that is turned on its side is as wide as it was high
     const scale = Math.max(from.width, from.height) / Math.max(box.width, box.height);
@@ -194,7 +197,7 @@ function openPanels(before, page) {
 
 /**
  * Each card seen that has come to another pile, with where one like it lay. Of several alike, as many as can have stayed put, and one that was played did not.
- * One on a pile that has grown and does not show every card has not left it, but is covered.
+ * One on a pile that has grown and does not show every card has not left it, but is covered. One that came from nowhere may be seen in a source of its pile, which keeps that.
  */
 function moved(before, now) {
     const seen = (piles) => [...piles].flatMap(([key, { cards }]) => cards.filter(({ face }) => face).sort((a, b) => a.position - b.position).map((card) => ({ ...card, key })));
@@ -210,7 +213,47 @@ function moved(before, now) {
 
     const come = seen(now).filter(({ key, face }) => !take((card) => card.key === key && card.face === face));
 
-    return new Map(come.map(({ node, face }) => [node, take((card) => card.face === face && !isCovered(card))]));
+    const copied = ({ key, cell, face }) => (before.has(key) ? undefined : sourcesOf(cell).flatMap((source) => before.get(source)?.cards ?? []).find((card) => card.face === face));
+
+    return new Map(come.map((card) => [card.node, take(({ face, ...was }) => face === card.face && !isCovered(was)) ?? copied(card)]));
+}
+
+const sourcesOf = (cell) => JSON.parse(cell?.dataset.sources ?? '[]');
+
+/** Has a cell say what is in it comes to only once that is seen there, after so many `ms`. */
+const hush = (cell, ms) => cell?.querySelector(':scope > .tally')?.animate({ opacity: [0, 0] }, ms);
+
+/** The dice that lie in cells, by where. */
+const diceIn = (page) => new Map([...page.querySelectorAll('.cell .die[data-face]')].map((node) => [node.dataset.die, { node, cell: node.closest('.cell'), face: node.dataset.face, box: node.getBoundingClientRect(), html: node.outerHTML }]));
+
+/**
+ * Has what each card says it adds, as "+1", fly into its die, which then turns over, or shakes where it can go no further. A die that lay elsewhere before goes its way from there.
+ * Those just `rolled` tumble instead.
+ */
+function turnDice(before, page, added, rolled) {
+    const cellOf = (id) => page.querySelector(`.cell[data-at="${CSS.escape(keyOf(id))}"]`);
+    const turned = added.map(({ to }) => cellOf(to));
+
+    for (const { words, from, to } of added) {
+        const said = cellOf(from).querySelector('.tally');
+        const flying = h('b', { class: 'payout tally', style: `font-size: ${getComputedStyle(said).fontSize}` }, words);
+        const [start, end] = [said, cellOf(to)].map((node) => at(node.getBoundingClientRect()));
+
+        document.body.append(flying);
+        send(flying, [{ ...start, scale: 1 }, { scale: 1.6, offset: .5 }, { opacity: 1, offset: .85 }, { ...end, scale: 1, opacity: 0 }], { duration: ADDED, easing: 'ease-in-out' });
+    }
+
+    const now = diceIn(page);
+    for (const [place, die] of now) {
+        const was = before.get(place);
+        const [, source] = was ? [] : [...before].find(([other, { face }]) => !now.has(other) && face === die.face) ?? [];
+
+        if (rolled.includes(place) || !sourcesOf(die.cell).length) continue;
+        if (turned.includes(die.cell)) hush(die.cell, ADDED + TURN);
+        if (was && was.face !== die.face) turnOver(die, was.html, turned.includes(die.cell) ? ADDED : 0);
+        else if (turned.includes(die.cell)) setTimeout(() => shake(die.node, 6, '12%', TURN), ADDED);
+        else if (source) fly(die, source);
+    }
 }
 
 /** What lies in each place for chips, by its key. */
@@ -307,11 +350,11 @@ function payCash(before, page) {
 }
 
 /**
- * Draws the page again by `change`, then shows each card that has come to another pile on its way there, by a move made with those `played`, and who has `won`. One seen both
+ * Draws the page again by `change`, then shows each card that has come to another pile on its way there, by a move made with those `played`, who has `won`, and what is `added` to dice that are not `rolled`. One seen both
  * times is known by its face, and any other comes from a pile of the same deck that has lost some others, where one seen is now missing or a place is empty if it can.
  */
-export function flying(page, change, { played, won }) {
-    const shown = panels(page);
+export function flying(page, change, { played, won, added = [], rolled = [] }) {
+    const [shown, dice] = [panels(page), diceIn(page)];
     const [before, held, had, told] = [look(page, played), purses(page), cash(page), page.querySelector('.notice')?.textContent];
     const isChoosing = () => Boolean(page.querySelector('.choices'));
     const wasChoosing = isChoosing();
@@ -320,6 +363,7 @@ export function flying(page, change, { played, won }) {
 
     payChips(held, page);
     payCash(had, page);
+    turnDice(dice, page, added, rolled);
     for (const win of won) payOut(win, page);
     openPanels(shown, page);
     // Nothing has come from a board to the cards that take its place
@@ -349,7 +393,7 @@ export function flying(page, change, { played, won }) {
     const isTaking = [...come].some(([node, from]) => from && node.closest('.cell'));
     // What a move on a board has come to is not told before it has been made
     const notice = page.querySelector('.notice');
-    if (notice?.textContent !== told && [...come.keys()].some((node) => node.closest('.cell'))) notice?.animate({ opacity: [0, 0] }, thrown.length ? THROWN : page.querySelector('.holes') ? DROP : FLIGHT);
+    if (notice?.textContent !== told && (added.length || [...come.keys()].some((node) => node.closest('.cell')))) notice?.animate({ opacity: [0, 0] }, added.length ? ADDED + TURN : thrown.length ? THROWN : page.querySelector('.holes') ? DROP : FLIGHT);
 
     for (const [key, { count, of, cards }] of now) {
         const { loser, source } = sourceOf(of);
@@ -378,6 +422,7 @@ export function flying(page, change, { played, won }) {
             const at = thrown.indexOf(card.node);
             if (from && at >= 0) throwUp(card, from, FIRST_LANDS + (1 - FIRST_LANDS) * (at + 1) / thrown.length, at % 2 ? -1 : 1);
             else if (from) fly(card, from, isTaking);
+            else if (sourcesOf(card.cell).length) card.node.animate({ opacity: [0, 1] }, FLIGHT);
         }
     }
 }

@@ -74,6 +74,9 @@ private const val NEXT_ONE = 0.08f
 private val BillWidth = 60.dp
 private val PennyWidth = 28.dp
 
+/** How much later each in a line is turned over than the one before. */
+private const val NEXT_MILLIS = 90
+
 /** How long ink takes to be drawn where it lies. */
 private const val INK_MILLIS = 300
 
@@ -233,6 +236,9 @@ class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> 
 
     fun isArriving(place: PiecePlace): Boolean = isUnderWay && place in arriving
 
+    /** Whether what is at [place] is seen there as it now is, for its pile to say what that comes to. */
+    fun isSettled(place: PiecePlace): Boolean = !isArriving(place) && turnings[place]?.isDone != false
+
     fun isNews(notice: Notice?): Boolean = notice != told
 
     /** One that was nowhere on screen fades in. */
@@ -279,7 +285,7 @@ fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Fligh
 
 /** What has been paid since [before], from where it was on screen. */
 private fun thrown(drawn: Drawn, before: TableView, now: TableView, own: Seat?): List<Passing> =
-    payments(before, now).mapNotNull { payment -> drawn.piles[payment.from]?.let { Throw(payment, it) } } + payouts(before, now, own)
+    payments(before, now).mapNotNull { payment -> drawn.piles[payment.from]?.let { Throw(payment, it) } } + payouts(before, now, own) + addings(before, now).map(::Added)
 
 /** That without animations, where all has come to rest but for props: where one comes to is not to be seen sooner than it would be. */
 private fun still(drawn: Drawn, latest: Pair<TableView, TableView>?): Flight {
@@ -318,7 +324,11 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     // Those taken first, to be drawn under what takes them
     val legs = legs(taken, if (isTaking) TAKEN_FROM..1f else 0f..1f) + legs(others, if (isTaking) 0f..TAKEN_FROM else 0f..1f) + flung
 
-    val turnings = turnedOver(before, now).mapValues { (place, was) -> Turning(was, ahead = (now.cellsFromMove(place.pile) - 1).coerceAtLeast(0)) }
+    // A die is turned by what is added to it, once that is there, or shakes if that can turn it no further
+    val added = addings(before, now).flatMap { adding -> now.pile(adding.to)?.pieces.orEmpty().mapIndexedNotNull { at, piece -> piece?.let { PiecePlace(adding.to, at) to it } } }.toMap()
+    val turned = turnedOver(before, now)
+    val turnings = turned.mapValues { (place, was) -> Turning(was, after = if (place in added) ADDED_MILLIS else (now.cellsFromMove(place.pile) - 1).coerceAtLeast(0) * NEXT_MILLIS) } +
+        (added - turned.keys).mapValues { (_, piece) -> Turning(piece, ADDED_MILLIS, isStuck = true) }
     val millis = when {
         thrownUp.isNotEmpty() -> THROWN_MILLIS
         dropped.isNotEmpty() -> DROP_MILLIS

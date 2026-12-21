@@ -16,15 +16,16 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
+import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Climb
 import com.sqftware.gamenight.table.Die
-import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DiscSize
+import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Dye
-import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Flap
+import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Lenses
@@ -37,6 +38,7 @@ import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.PictureCard
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -47,6 +49,7 @@ import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Seat
@@ -56,6 +59,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.Stakes
+import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.TileSet
 import com.sqftware.gamenight.table.Tiling
@@ -73,6 +77,7 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.wonBy
+import com.sqftware.gamenight.ui.table.ADDED_MILLIS
 import com.sqftware.gamenight.ui.table.GOES_ON
 import kotlin.math.round
 import kotlin.time.Duration.Companion.milliseconds
@@ -399,6 +404,25 @@ class CueTest {
         assertEquals("as they go on", listOf(Cue.CHIPS_MOVED to GOES_ON), later(felt(chips = listOf(5)).view, felt(chips = listOf(5), paid = 25).view))
         assertEquals("and not again", emptyList<Pair<Cue, Int>>(), later(felt(chips = listOf(5), paid = 25).view, felt(paid = 25).view))
         assertCues(felt(chips = listOf(5), paid = 25), felt(chips = listOf(5)))
+    }
+
+    @Test
+    fun aDieIsHeardToBeTurnedOnceWhatIsAddedToItIsThereAndNotToBeRolledAsItIsPutAside() {
+        val (card, middle, side) = listOf("card", "middle", "side").map(::PileId)
+
+        fun table(die: Int, isAside: Boolean = false, isAdded: Boolean = false): Snapshot {
+            fun cell(id: PileId, isThere: Boolean, piece: Piece, kind: PieceKind) = PileView(id, "", PileLayout.STACK, listOf(piece).filter { isThere }, PilePlace.Cell(0, 0), kind = kind)
+
+            return shown().copy(view = TableView(listOf(
+                cell(card, true, Card(Rank.KING, Suit.SPADES), PieceKind.CARD).copy(tally = "+1"),
+                cell(middle, !isAside, Die(die), PieceKind.DIE).copy(sources = if (isAdded) listOf(side, card) else listOf(side)),
+                cell(side, isAside, Die(die), PieceKind.DIE).copy(rolls = listOf(1), sources = listOf(middle)),
+            )))
+        }
+
+        assertCues(table(3), table(4, isAdded = true))
+        assertEquals(listOf(Cue.PIECE_TURNED to ADDED_MILLIS), later(table(3).view, table(4, isAdded = true).view))
+        assertCues(table(4, isAdded = true), table(4, isAside = true))
     }
 
     @Test

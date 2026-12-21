@@ -77,10 +77,11 @@ fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace)
 /** Whether one that changes where it lies is turned over, where dice tumble, what is hinged falls by itself, and a card is another, or what goes on a rack or fills its place, which is drawn there anew. */
 private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !isCard && look.rack == null && !look.isFilling
 
-/** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. Those that are spread out close up as one leaves, and one that is hidden is so at once. */
+/** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. Those that are spread out close up as one leaves, and one that is hidden is so at once. A die is turned by what is added to it. */
 fun turnedOver(before: TableView, now: TableView, came: Set<PiecePlace> = travels(before, now).keys): Map<PiecePlace, Piece> =
-    now.piles.filter { it.place is PilePlace.Cell && it.layout != PileLayout.SPREAD && it.kind.isTurnedOver }.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
+    now.piles.filter { it.place is PilePlace.Cell && it.layout != PileLayout.SPREAD && (it.kind.isTurnedOver || it.kind.isRolled && it.sources.isNotEmpty()) }.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
         .filter { it !in came && before[it]?.seenAlsoAs(now[it]) != now[it] }
+        .let { it - rolled(before, now) }
         .mapNotNull { place -> before[place]?.let { place to it } }
         .toMap()
 
@@ -110,8 +111,22 @@ fun travels(before: TableView, now: TableView, played: Set<PiecePlace> = emptySe
     // A face seen for the first time can only have come from where none was seen
     val unknown = arrived.sortedBy { now[it] == null }.groupBy { now.sortOf(it) }.flatMap { (sort, places) -> places.zip(gone.filter { before.sortOf(it) == sort }.sortedBy { before[it] != null }) }
 
-    return (known + unknown).filter { (to, from) -> to.pile != from.pile }.toMap()
+    val moved = (known + unknown).filter { (to, from) -> to.pile != from.pile }.toMap()
+    return moved + copied(before, now).filterKeys { it !in moved }
 }
+
+/** Where a piece like each that has come to a pile lies in one of its sources, which keeps that. */
+private fun copied(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> = now.piles.filter { it.sources.isNotEmpty() }
+    .flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) }.filter { now[it] != null && before[it] == null }.map { it to pile.sources } }
+    .mapNotNull { (to, sources) -> sources.firstNotNullOfOrNull { id -> before.pile(id)?.pieces?.indexOf(now[to])?.takeIf { it >= 0 }?.let { PiecePlace(id, it) } }?.let { to to it } }
+    .toMap() - rolled(before, now)
+
+/** That what the pile [from] says, in [words] such as "+1", goes on [to] another's die. */
+data class Adding(val words: String, val from: PileId, val to: PileId)
+
+/** All that has been added to dice since [before], which lay there already. The browser's page works out the same in `heard.js`. */
+fun addings(before: TableView, now: TableView): List<Adding> = now.piles.filter { pile -> pile.kind.isRolled && before.pile(pile.id)?.run { pieces.isNotEmpty() && sources != pile.sources } == true }
+    .flatMap { pile -> pile.sources.mapNotNull { from -> now.pile(from)?.tally?.takeIf { it.isNotEmpty() }?.let { Adding(it, from, pile.id) } } }
 
 /**
  * What each piece that [travels] is seen as on its way: what it is, or where it ends up hidden, what it was. But where more than one

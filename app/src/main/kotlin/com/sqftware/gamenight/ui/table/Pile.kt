@@ -267,7 +267,9 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
             pile.pieces.size > 1 -> Count(pile.pieces.size, (if (pile.isHollow) Modifier.offset(Gap, -Gap) else Modifier).width(countedIn).readOutWithItsPile())
         }
 
-        if (pile.pieces.lastOrNull() is ScannedCard) FootTally(pile.tally, card * pile.kind.look.aspect * AMID_PICTURE, Modifier.align(AmidPicture)) else if (pile.kind == PieceKind.CARD) FootTally(pile.tally, card, Modifier.align(Alignment.BottomCenter)) else Tally(pile.tally, tallyAbove)
+        // What is seen to come from somewhere says what it comes to only once it is there
+        val tally = pile.tally.takeIf { pile.sources.isEmpty() || LocalFlight.current.isSettled(PiecePlace(pile.id, pile.pieces.lastIndex)) }.orEmpty()
+        if (pile.pieces.lastOrNull() is ScannedCard) FootTally(tally, card * pile.kind.look.aspect * AMID_PICTURE, Modifier.align(AmidPicture)) else if (pile.kind == PieceKind.CARD) FootTally(tally, card, Modifier.align(Alignment.BottomCenter)) else Tally(tally, tallyAbove)
         if (pile.isToBetOn) {
             Bets(pile, card, Modifier.matchParentSize())
         } else if (!pile.isForChips) {

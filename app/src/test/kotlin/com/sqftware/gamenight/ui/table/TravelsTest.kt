@@ -71,6 +71,31 @@ class TravelsTest {
         for (played in listOf("hand" at 0, "hand" at 2)) assertEquals(mapOf(("pile" at 0) to played), travels(before, now, setOf(played)))
     }
 
+    /** A card in a row, one like it over a die where it [isThere], and what that shows. */
+    private fun telling(die: Int, isThere: Boolean = true, isAdded: Boolean = false, rolls: List<Int> = emptyList()): TableView {
+        fun cell(name: String, piece: Piece?, kind: PieceKind, vararg sources: String) =
+            PileView(PileId(name), "", PileLayout.STACK, listOfNotNull(piece), PilePlace.Cell(0, 0), kind = kind, sources = sources.map(::PileId))
+
+        val card = cell("card", king.takeIf { isThere }, PieceKind.CARD, "row").copy(tally = "+1")
+        return table("row" to listOf(seven, king)).run { copy(piles = piles + card + cell("die", Die(die), PieceKind.DIE, *if (isAdded) arrayOf("side", "card") else arrayOf("side")).copy(rolls = rolls)) }
+    }
+
+    @Test
+    fun aCardLikeOneOfItsSourceComesFromThere() {
+        assertTravels(telling(3, isThere = false), telling(3), ("card" at 0) to ("row" at 1))
+        assertTravels(telling(3), telling(3))
+    }
+
+    @Test
+    fun aDieIsTurnedByWhatIsAddedToItButNotAsItIsRolled() {
+        assertEquals(listOf(Adding("+1", PileId("card"), PileId("die"))), addings(telling(3), telling(4, isAdded = true)))
+        assertEquals("once", emptyList<Adding>(), addings(telling(4, isAdded = true), telling(4, isAdded = true)))
+        assertEquals("not to one that was not there", emptyList<Adding>(), addings(table(), telling(4, isAdded = true)))
+
+        assertEquals(mapOf(("die" at 0) to Die(3)), turnedOver(telling(3), telling(4, isAdded = true)))
+        assertEquals("rolled", emptyMap<PiecePlace, Piece>(), turnedOver(telling(3), telling(4, rolls = listOf(1))))
+    }
+
     @Test
     fun aPieceThatIsHiddenWhereItLiesHasNotBeenTurnedOver() {
         fun board(kind: PieceKind, piece: Piece?) = TableView(listOf(PileView(PileId("cell"), "", PileLayout.STACK, listOf(piece), PilePlace.Cell(0, 0), kind = kind)))

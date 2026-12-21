@@ -345,6 +345,7 @@ enum class Glow {
  * [spaces] are what is printed for its pieces to lie on, each on the first free one alike, on a player's card where they lie [on] one.
  * [picked] are the positions that start out picked for whoever can play them, who may put back any but the last.
  * [sideways] are the positions of the cards that lie turned a quarter in their places, as those that have been used, and [counters] how many counters lie on those that have any.
+ * [sources] are the piles that what comes to it is seen to come from, though they keep what they have: a piece like its own, or what they say, as "+1", which goes on to its die and turns that into another.
  */
 @Serializable
 data class PileView(
@@ -373,6 +374,7 @@ data class PileView(
     val picked: Set<Int> = emptySet(),
     val sideways: Set<Int> = emptySet(),
     val counters: Map<Int, Int> = emptyMap(),
+    val sources: List<PileId> = emptyList(),
 ) {
     /** The place along a row of each piece in turn: of a row with [spaces], the first of those free that is printed as it looks from behind, or else past them all. */
     val places: List<Int> get() = if (spaces.isEmpty()) filledPlaces(pieces.size, gaps) else spacedPlaces(pieces, spaces)

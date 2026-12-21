@@ -302,7 +302,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     suspend fun rerollDie(roll: Waiting.Roll, picker: Seat? = null) {
         val (value, isPicked) = if (picker == null) thrown(roll.by) else throwsSeveral(2, picker) to true
 
-        waits(roll.copy(value = value, throws = if (isPicked) 0 else roll.throws + 1, hasBeenSeen = false, hasLanded = false, turned = emptyList()))
+        waits(roll.copy(value = value, throws = if (isPicked) 0 else roll.throws + 1, hasBeenSeen = false, hasLanded = false, turned = emptyList(), tale = emptyList(), told = 0))
     }
 
     fun setDie(roll: Waiting.Roll, to: Int) {
@@ -313,7 +313,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     fun turnDie(roll: Waiting.Roll, by: Int) = turns(roll, (roll.value + by).coerceIn(Die.faces), by)
 
     private fun turns(roll: Waiting.Roll, to: Int, by: Int) {
-        val turned = Turned(listOf(cardHere?.card to by), roll.value, to)
+        val turned = Turned(cardHere?.card, by, roll.value, to)
         waits(roll.copy(value = to, hasBeenSeen = roll.hasBeenSeen && to == roll.value, turned = roll.turned + turned))
     }
 

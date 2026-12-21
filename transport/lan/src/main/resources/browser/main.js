@@ -7,7 +7,7 @@ import { tip } from './dom.js';
 import { telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
-import { chuteRolling, gains, heard, later, rolling, ticking, wins } from './heard.js';
+import { addings, chuteRolling, comparable, gains, heard, later, rolling, ticking, wins } from './heard.js';
 import { launch, stayed } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, isWorded, keyOf, piecesOf } from './offer.js';
@@ -456,12 +456,13 @@ function changed() {
     if (isAsked !== wasAsked || !isOpen(view?.piles ?? [], opened)) opened = null;
     wasAsked = isAsked;
     if (JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) isWhole = false;
-    let won = [];
+    let [won, added] = [[], []];
     if (showing && last?.match === showing.match) {
         won = [
             ...wins(last.view, showing.view, line.state.place.seat),
             ...gains(last.view, showing.view).map(({ seat, more }) => ({ seat, bets: [], ahead: more, words: `${more > 0 ? '+' : '−'}${Math.abs(more)}¢` })),
         ];
+        added = addings(...comparable(last.view, showing.view));
         for (const cue of heard(last.view, showing.view, line.state.place.seat)) CUES[cue]();
         for (const [cue, after] of later(last.view, showing.view, last.moves)) setTimeout(CUES[cue], after);
         if (showing.places && !last.places) OVER();
@@ -499,7 +500,7 @@ function changed() {
         fresh = seeing(fresh, showing.view, line.state.place.seat);
         if (JSON.stringify(fresh.pieces) !== were) fade();
     }
-    show(won);
+    show({ won, added, rolled: dice });
     // Once its light is drawn, which starts again with it
     tick(view);
     answered(showing);
@@ -678,8 +679,8 @@ function notes() {
     return kept?.of === of ? kept : { of, marks: {} };
 }
 
-/** Draws the page as it now is, and who has just `won`, if anyone. */
-function show(won = []) {
+/** Draws the page as it now is, and what is `news`: who has just `won`, what is `added` to dice and which are `rolled`, if any. */
+function show(news = { won: [] }) {
     const { place } = line.state;
     const showing = seen();
     const now = offer();
@@ -697,7 +698,7 @@ function show(won = []) {
     const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
     for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, isWhole, notes: noting && notes().marks, told, played, won, opened, draft: form && drafted(form.id) }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, isWhole, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
     for (const { pile, position } of showing?.unsure ?? []) {

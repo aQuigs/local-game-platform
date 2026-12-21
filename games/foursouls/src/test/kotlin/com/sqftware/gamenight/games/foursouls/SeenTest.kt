@@ -42,14 +42,49 @@ class SeenTest {
         assertEquals(listOf("3"), tale())
         assertEquals("${Me.named} rolls a 3", table.told)
 
-        assertEquals(listOf("3", "Synthoil +1", "4"), next())
+        assertEquals(listOf("Synthoil +1", "3"), next())
+        assertEquals(listOf("Synthoil +1", "4"), next())
         next()
         assertTrue(table.isOpen)
         assertEquals("${Me.named} rolls a 3, which counts as 4", table.told)
+    }
 
+    @Test
+    fun aRollThatIsChangedAgainGoesOnFromWhatItWasSeenToCome() = played(items = listOf("synthoil", "spoon_bender"), monsters = "fatty dip").run {
+        attacks("fatty")
+        attackRoll(3)
+        while (!table.isOpen) next()
         You.uses("spoon_bender", 3)
-        while (tale().size < 5) next()
-        assertEquals(listOf("3", "Spoon Bender +1", "4", "Synthoil +1", "5"), tale())
+        while (tale().isEmpty()) next()
+
+        assertEquals(listOf("Synthoil +1", "4"), tale())
+        assertEquals("${Me.named} rolls a 3, which counts as 4", table.told)
+        assertEquals(listOf("Synthoil +1", "Spoon Bender +1", "4"), next())
+        assertEquals(listOf("Synthoil +1", "Spoon Bender +1", "5"), next())
+    }
+
+    @Test
+    fun orIsToldFromTheStartWhereThatWouldComeToAnother() = played(items = listOf("synthoil", "libra"), monsters = "fatty dip").run {
+        attacks("fatty")
+        attackRoll(6)
+        while (!table.isOpen) next()
+        You.uses("libra", 6)
+        while (tale().isEmpty()) next()
+
+        assertEquals(listOf(listOf("6"), listOf("Libra = 3", "6"), listOf("Libra = 3", "3"), listOf("Libra = 3", "Synthoil +1", "3"), listOf("Libra = 3", "Synthoil +1", "4")), listOf(tale()) + List(4) { next() })
+    }
+
+    @Test
+    fun aCardAndItsDieSayWhereTheyComeFrom() = played(items = listOf("synthoil"), monsters = "fatty dip").run {
+        fun sources(name: String) = table.seen(You).piles.first { it.id.name == name }.sources.map { it.name }
+
+        attacks("fatty")
+        attackRoll(3)
+        next()
+        assertEquals(listOf("owned"), sources("told 1"))
+        assertEquals(listOf("die"), sources("told 0"))
+        next()
+        assertEquals("what the card adds", listOf("die", "told 1"), sources("told 0"))
     }
 
     @Test
@@ -57,7 +92,8 @@ class SeenTest {
         attacks("fatty")
         attackRoll(6)
 
-        assertEquals(listOf("6", "Synthoil +1", "6"), next())
+        assertEquals(listOf("Synthoil +1", "6"), next())
+        assertEquals(listOf("Synthoil +1", "6 max"), next())
     }
 
     @Test
@@ -71,7 +107,7 @@ class SeenTest {
 
     @Test
     fun aDieThatHasLandedIsNotThrownAgainAsItIsChanged() = played(hands = listOf("", "iii_the_empress"), monsters = "fatty dip").run {
-        fun firstDie() = table.seen(Me).piles.first { it.id.name == "laid out 0" }.rolls
+        fun firstDie() = table.seen(Me).piles.first { it.id.name == "told 0" }.rolls
 
         attacks("fatty")
         attackRoll(3)
@@ -83,6 +119,29 @@ class SeenTest {
         goesOn()
         attackRoll(4)
         assertEquals("a new one", 1, firstDie().size)
+    }
+
+    @Test
+    fun aRollIsNotToldAgainAsASoulIsWon() = played(items = listOf("synthoil", "spoon_bender"), monsters = "fatty dip").run {
+        attacks("fatty")
+        attackRoll(3)
+        while (!table.isOpen) next()
+        table = table.copy(won = thing("dip").number, isShowing = true)
+
+        assertEquals(emptyList<String>(), tale())
+    }
+
+    @Test
+    fun ofTwoDiceTheOneThatIsPickedIsTheOneThatIsTold() = played(items = listOf("synthoil"), monsters = "fatty cursed_lil_haunt").run {
+        attacks("fatty")
+        Me.does(Action.RollsAttack)
+        while (table.asked == null) next()
+        val picked = checkNotNull(table.asked).question.dice.last()
+        You.does(Action.Answers(Target.OfNumber(1)))
+        while (tale().isEmpty()) next()
+
+        assertEquals(listOf("$picked"), tale())
+        assertEquals("not where another lay", emptyList<PileView>(), table.seen(You).piles.filter { it.id.name.startsWith("laid out ") })
     }
 
     @Test
@@ -151,14 +210,14 @@ class SeenTest {
         assertFalse(FourSouls.start(2, Rules.DEFAULT, seed = 1).wipesShop)
     }
 
-    /** What lies over the middle, in words: each die by its number, and each card by its name and what it does to one. */
-    private fun Played.tale(): List<String> = table.seen(You).piles.filter { it.id.name.startsWith("laid out ") }.mapNotNull(::said)
+    /** What lies over the middle, in words: each card by its name and what it does to a die, and that by its number and whether that is all it can be. */
+    private fun Played.tale(): List<String> = table.seen(You).piles.filter { it.id.name.startsWith("told ") }.mapNotNull(::said)
 
     private fun said(pile: PileView): String? = when (val piece = pile.pieces.singleOrNull()) {
         null -> null
-        is Die -> "${piece.face}"
+        is Die -> "${piece.face} ${pile.tally}"
         else -> allCards.first { Copy(it).piece == piece }.name + " " + pile.tally
-    }
+    }?.trim()
 
     private fun Played.next(): List<String> {
         table = FourSouls.onward(table) ?: table.after(table.waitsFor.first(), Action.SaysOkay)

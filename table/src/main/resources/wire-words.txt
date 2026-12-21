@@ -491,4 +491,5 @@
 219 horseRace backed:list<Int>?= calls:list<RaceCall>= horses:list<String> number:Int title:String ways:list<list<Int>>=
 219 token.picture 35000 35001 35002 35003 35004 35005 35006 35007
 219 type RaceCall horseRace
+221 PileView sources:list<PileId>=
 221 TableView inPennies:Boolean=

@@ -40,8 +40,10 @@ import com.sqftware.gamenight.table.Tiling
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Yard
+import com.sqftware.gamenight.ui.table.ADDED_MILLIS
 import com.sqftware.gamenight.ui.table.GLIDE_MILLIS
 import com.sqftware.gamenight.ui.table.GOES_ON
+import com.sqftware.gamenight.ui.table.addings
 import com.sqftware.gamenight.ui.table.comparable
 import com.sqftware.gamenight.ui.table.gains
 import com.sqftware.gamenight.ui.table.isHollow
@@ -143,8 +145,8 @@ private fun motor(left: Int) = when {
 
 /**
  * What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, of chips that bets were paid as they go on to
- * whoever bet them, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz. But
- * nothing of a pile that a seat here was [offered] to hold, whose own screen moves it and is heard as it does.
+ * whoever bet them, of a die as what is added to it turns it, of what a board that glides from one view to the next is seen to do as it glides, and
+ * of lenses as they start to buzz. But nothing of a pile that a seat here was [offered] to hold, whose own screen moves it and is heard as it does.
  */
 internal fun later(was: TableView, shown: TableView, offered: List<Move> = emptyList()): List<Pair<Cue, Int>> {
     val held = offered.filterIsInstance<Move.Hold>().map { it.pile }
@@ -153,7 +155,7 @@ internal fun later(was: TableView, shown: TableView, offered: List<Move> = empty
     val goOn = paid(before, now).isNotEmpty()
     val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard)
 
-    return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }) + gliding.distinct() +
+    return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }, (Cue.PIECE_TURNED to ADDED_MILLIS).takeIf { addings(before, now).isNotEmpty() }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
 }
 
@@ -313,7 +315,7 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
     // What glows makes no sound, nor does what only one seat sees, how a piece would lie if played there, a space that is listed only to be in reach or a pen passed on, and chips make their own
     val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() && (kind != PieceKind.INK || it.place is PilePlace.Cell) }.map { it.copy(glow = emptyMap(), chips = emptyList(), theirs = emptyList(), secret = emptyList(), paid = 0, turned = emptyMap()) }) }
 
-    return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.solid != are.solid && !isHeardOtherwise(were, are)
+    return if (kind.isRolled) rolled(before, now).any { are.pile(it.pile) != null } else were.solid != are.solid && !isHeardOtherwise(were, are)
 }
 
 /** Without what is only to be looked past, as a stone that is yet to be placed, or is heard as it is drawn on. */
