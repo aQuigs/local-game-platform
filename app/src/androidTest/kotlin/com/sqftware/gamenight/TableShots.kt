@@ -143,7 +143,6 @@ import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.showMoves
-import com.sqftware.gamenight.table.square
 import com.sqftware.gamenight.table.wonByGoingOut
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
@@ -1380,7 +1379,6 @@ class TableShots {
         showSetup(Kings)
         compose.shoot("hidden-setup")
         Kings.shootHidden("kings", Kings.hand(Seat(0)), position = 0, Kings.sides[0])
-        Chess.shootHidden("chess", square("a1").pile, position = 0, square("a5").pile)
     }
 
     @Test

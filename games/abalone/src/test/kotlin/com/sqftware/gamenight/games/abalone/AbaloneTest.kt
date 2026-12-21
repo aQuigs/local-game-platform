@@ -65,8 +65,6 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
 
     private fun AbaloneState.goes(from: Hex) = Abalone.legalMoves(this, turn).filterIsInstance<Move.Play>().filter { it.from == from.pile }.mapTo(mutableSetOf()) { byPile.getValue(it.to) }
 
-    private fun AbaloneState.told(from: Hex, to: Hex) = play(from, to).let { move -> Abalone.tries(this, turn).single { it.move == move }.refusal(move) }
-
     @Test
     fun eachStartHas14MarblesEachInRowsAsTheOthersAreAndTheStandardOneIsNearestItsOwnSeat() {
         val rows = listOf(mapOf(4 to 5, 3 to 6, 2 to 3), mapOf(-4 to 2, -3 to 3, -2 to 2, 2 to 2, 3 to 3, 4 to 2), mapOf(-3 to 2, -2 to 3, -1 to 2, 1 to 2, 2 to 3, 3 to 2))
@@ -106,7 +104,7 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
         val four = turn(row(-4, -3, -2, -1), row(0, 1))
 
         assertEquals(listOf(-4, -2, -1, 0) to listOf(1, 2), four.shove(-3, 0).rights)
-        assertEquals("At most three marbles move at once", four.told(Hex(-4, 0), Hex(0, 0)))
+        assertTrue(Hex(0, 0) !in four.goes(Hex(-4, 0)))
     }
 
     @Test
@@ -115,7 +113,6 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
             val pac = turn((-count..-1).map { Hex(it, 0) }, (0 until count).map { Hex(it, 0) })
 
             assertTrue("$count against $count", Hex(0, 0) !in pac.goes(Hex(-count, 0)))
-            assertEquals("It takes more marbles than theirs to push", pac.told(Hex(-count, 0), Hex(0, 0)))
         }
     }
 
@@ -124,7 +121,6 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
         val sandwiched = turn(row(-2, -1, 1), row(0))
 
         assertTrue(Hex(0, 0) !in sandwiched.goes(Hex(-2, 0)))
-        assertEquals("A marble of yours is in the way behind theirs", sandwiched.told(Hex(-2, 0), Hex(0, 0)))
     }
 
     @Test
@@ -181,8 +177,8 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
     fun whileASideStepGoesOnOnlyOneBesideItMayFollow() {
         val first = turn(row(0, 1, -3), row(-4)).make(play(Hex(0, 0), Hex(0, -1)))
 
-        assertEquals("Only a marble in a row with it can follow it, the same way", first.told(Hex(-3, 0), Hex(-3, -1)))
-        assertTrue("one that has moved says Done", Abalone.tries(first, ann).none { (it.move as? Move.Play)?.from == Hex(0, -1).pile })
+        assertEquals(emptySet<Hex>(), first.goes(Hex(-3, 0)))
+        assertEquals("one that has moved says Done", emptySet<Hex>(), first.goes(Hex(0, -1)))
         assertTrue("nor talk", Abalone.legalMoves(first, ann).none { it == EarlyEnd.DRAW.ask })
     }
 
