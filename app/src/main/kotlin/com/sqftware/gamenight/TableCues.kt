@@ -43,6 +43,7 @@ import com.sqftware.gamenight.table.Yard
 import com.sqftware.gamenight.ui.table.GLIDE_MILLIS
 import com.sqftware.gamenight.ui.table.GOES_ON
 import com.sqftware.gamenight.ui.table.comparable
+import com.sqftware.gamenight.ui.table.gains
 import com.sqftware.gamenight.ui.table.isHollow
 import com.sqftware.gamenight.ui.table.isTaken
 import com.sqftware.gamenight.ui.table.isUpright
@@ -175,6 +176,7 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
 
     return PieceKind.entries.mapNotNull { kind -> kind.heard(dice)?.takeIf { hasMoved(kind, before, now) } } + listOfNotNull(
         Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes || paid(before, now).isNotEmpty() },
+        Cue.COIN_MOVED.takeIf { gains(before, now).isNotEmpty() },
         Cue.HANDFUL_TAKEN.takeIf { isHandful(before, now) },
         Cue.PIECE_TAKEN.takeIf { travels.any { (to, from) -> isTaken(before, from, now, to) } },
         Cue.PIECE_TURNED.takeIf { isTurned(before, now, travels.keys) },

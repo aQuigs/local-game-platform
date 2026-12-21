@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.signed
 
 /** The middle of the table is so many cells across and down, each as wide for its height as a card. */
 private const val ACROSS = 48
@@ -30,6 +31,9 @@ private const val DOWN = 26
 private const val MONSTERS = 16
 private const val SIDE = 8
 private const val SHOP_SIDE = 5
+
+/** How high what makes a roll another number is shown, all in one row for as long as it goes. */
+private val TOLD = 6..12
 
 /** How high the room lies under all that where there is one, between its deck and its discard. */
 private const val ROOM = 7
@@ -49,6 +53,7 @@ private const val SHORT = 90
 private const val OKAY = "OK"
 private const val HEART = "♥\uFE0E"
 private const val SWORDS = "⚔\uFE0E"
+private const val DIE = "⚄\uFE0E"
 
 /** All that waits to happen, the next on top, and the die that does. */
 private val stackPile = PileId("stack")
@@ -79,18 +84,38 @@ private fun Table.cardsOf(seat: Seat): List<Thing> {
 private fun Table.handOf(seat: Seat): List<Copy> = this[seat].hand - listOfNotNull(aiming(seat)).toSet()
 private fun Table.aiming(seat: Seat): Copy? = (asked?.act as? Act.Plays)?.takeIf { it.seat == seat }?.card
 
-/** A card or a die that lies over the middle for a seat to pick or to look at, and what touching it does, if anything. A die has the number of its throw. */
-private class Laid(val piece: Piece?, val does: Action? = null, val isFaded: Boolean = false, val isSideways: Boolean = false, val thrown: Int? = null)
+/** The card that someone is asked about, unless they may yet put it back in their hand. */
+private fun Table.askedAbout(seat: Seat): Copy? = asked?.question?.run { about.takeIf { !canGoBack || seat == this.seat } }
+
+/** A card or a die that lies over the middle for a seat to pick or to look at, and what touching it does, if anything. A die has the number of its throw, and a card what it [says] it does to one. */
+private class Laid(val piece: Piece?, val does: Action? = null, val says: String = "", val isFaded: Boolean = false, val isSideways: Boolean = false, val thrown: Int? = null)
 
 /**
  * All that [seat] is shown there, in rows: at the start each character beside the item that comes with it, or a treasure for one who picks theirs, and else what
- * a question shows. What lies before others is too small there to be picked from, so all of that is laid out as well, each player's after their character.
+ * a question shows, under the card that it is about. What lies before others is too small there to be picked from, so all of that is laid out as well, each player's after their
+ * character. What makes a roll another is for all to see, from the die as it was thrown to what it comes to.
  */
 private fun Table.laidOut(seat: Seat): List<List<Laid>> {
     val offered = opening?.run { offered[seat.index].takeIf { picked[seat.index] == null } }.orEmpty()
     if (offered.isNotEmpty()) return offered.map { listOf(Laid(Copy(it).piece, Action.Picks(it)), Laid(it.startsWith?.let(::Copy)?.piece)) }
 
+    telling?.run {
+        val turns = tale.take(told).flatMap { turned -> turned.by.mapNotNull { (card, more) -> card?.let { Laid(Copy(it).piece, says = if (more == 0) "" else more.signed) } } + Laid(Die(turned.to)) }
+
+        return listOf(listOf(Laid(Die(thrownAs), thrown = thrown.takeIf { isFalling })) + turns)
+    }
+
     val question = asked?.question?.takeIf { it.seat == seat || it.isShownToAll } ?: return emptyList()
+    val laid = laidOut(question, seat)
+    val about = question.about?.takeIf { about -> laid.flatten().none { it.piece == about.piece } } ?: return laid
+
+    // Whoever just picked it knows it, and it covers nothing that is to be touched, or that it may be about
+    return if (laid.isEmpty() && (asked.act is Act.Plays || asked.act is Act.Uses || stack.isNotEmpty() || question.options.any { it is Target.OfStock || it is Target.OfThing && thing(it.number)?.at?.seat == null })) laid else listOf(listOf(Laid(about.piece))) + laid
+}
+
+private val Waiting.Roll.thrown: Int get() = if (throws == 0) 0 else number * THROWS + throws
+
+private fun Table.laidOut(question: Question, seat: Seat): List<List<Laid>> {
     if (question.dice.isNotEmpty()) return listOf(question.dice.mapIndexed { index, value -> Laid(Die(value), Action.Answers(Target.OfNumber(index)), thrown = born * THROWS + index) })
 
     val picked = question.options.filter { it is Target.OfCard && it.copy !in handOf(question.seat) || it is Target.OfWaiting }
@@ -113,6 +138,8 @@ internal fun Table.seen(by: Seat): TableView = TableView(
     ask = if (by in waitsFor) asking(by) else "",
     deck = Deck.LOOT,
     silence = if (asked == null) OKAY else asked.question.silence?.let(::answer).orEmpty(),
+    cash = seats.map { it.cents },
+    inPennies = true,
 )
 
 /** What [by] is to do, whom all wait for. */
@@ -133,14 +160,15 @@ private fun sideBySide(many: Int, tall: Int, from: Int, to: Int, top: Int, high:
 
 private fun inOneRow(many: Int, from: Int, to: Int, top: Int, high: Int) = sideBySide(many, minOf(high, (to - from) / maxOf(many, 1)), from, to, top, high)
 
-/** A cell for each card of these [groups], so many in each, over all of the middle: each group from a row of its own on, and all as large as they can be, up to so many high. */
-private fun inRows(groups: List<Int>, most: Int, down: Int, broad: Int): List<PilePlace.Cell> {
-    fun rows(tall: Int) = groups.flatMap { many -> List(many) { it }.chunked(ACROSS / (tall * broad)) { it.size } }
-    val tall = (minOf(most, ACROSS / broad) downTo 1).first { rows(it).size * it <= down }
+/** A cell for each card of these [groups] over all of the middle: each group from a row of its own on, and all as high as they can be, up to so many. Cards that are all wide are as wide as they are printed. */
+private fun inRows(groups: List<List<Laid>>, most: Int, down: Int): List<PilePlace.Cell> {
+    val broad = groups.map { group -> if (group.all { it.piece.isWide }) WIDE else 1 }
+    fun rows(tall: Int) = groups.zip(broad).flatMap { (group, broad) -> group.chunked(ACROSS / (tall * broad)) { it.size to broad } }
+    val tall = (minOf(most, ACROSS / broad.max()) downTo 1).first { rows(it).size * it <= down }
     val rows = rows(tall)
     val high = down / rows.size
 
-    return rows.flatMapIndexed { row, many -> sideBySide(many, tall, 0, ACROSS, high * row, high, broad) }
+    return rows.flatMapIndexed { row, (many, broad) -> sideBySide(many, tall, 0, ACROSS, high * row, high, broad) }
 }
 
 private fun Table.inMiddle(by: Seat): List<PileView> {
@@ -148,11 +176,11 @@ private fun Table.inMiddle(by: Seat): List<PileView> {
     val shopEnd = ACROSS - SHOP_SIDE - 1 - if (aside.isEmpty()) 0 else SIDE
     val monsters = slotted(Stock.MONSTERS, inOneRow(slots.getValue(Stock.MONSTERS), SIDE, ACROSS - SIDE, 0, MONSTERS))
     val shop = slotted(Stock.TREASURE, inOneRow(slots.getValue(Stock.TREASURE), SHOP_SIDE + 1, shopEnd, MONSTERS, DOWN - MONSTERS))
-    val roll = stack.lastOrNull() as? Waiting.Roll
+    val roll = stack.filterIsInstance<Waiting.Roll>().lastOrNull()
 
     return decks(Stock.MONSTERS, by, 0, 0, SIDE) + monsters +
-        lying(stackPile, stack.mapNotNull { pieceOf(it) } + listOfNotNull(aiming(by)?.piece), bare(ACROSS - SIDE, 0, SIDE, STACKED), "Stack", kind = PieceKind.CARD).copy(layout = PileLayout.FAN) +
-        lying(diePile, listOfNotNull(roll?.run { Die(value) }), bare(ACROSS - SIDE, STACKED, SIDE, MONSTERS - STACKED).copy(shade = Shade.SPACE)).copy(kind = PieceKind.DIE, rolls = listOfNotNull(roll?.run { if (throws == 0) 0 else number * THROWS + throws })) +
+        lying(stackPile, (stack.filter { it !is Waiting.Step }.map { pieceOf(it) } + askedAbout(by)?.piece).filterNotNull(), bare(ACROSS - SIDE, 0, SIDE, STACKED), "Stack", kind = PieceKind.CARD).copy(layout = PileLayout.FAN) +
+        lying(diePile, listOfNotNull(roll?.let { Die(countedAs(it)) }), bare(ACROSS - SIDE, STACKED, SIDE, MONSTERS - STACKED).copy(shade = Shade.SPACE)).copy(kind = PieceKind.DIE, rolls = listOfNotNull(roll?.thrown)) +
         decks(Stock.TREASURE, by, 1, MONSTERS, SHOP_SIDE) + shop +
         listOf(lying(bonusPile, aside.map { it.piece }, bare(shopEnd, MONSTERS + 1, SIDE, SIDE), "Bonus souls")).filter { aside.isNotEmpty() } +
         decks(Stock.LOOT, by, ACROSS - SHOP_SIDE - 1, MONSTERS, SHOP_SIDE) + theRoom(by)
@@ -174,9 +202,9 @@ private fun Table.choices(by: Seat): List<PileView> {
     val down = DOWN + if (Stock.ROOMS in slots) ROOM else 0
     fun PilePlace.Cell.over() = copy(shade = Shade.CHOICE)
     val pieces = laid.flatten().map { it.piece }
-    val cells = inRows(laid.map { it.size }, most = if (pieces.any { it is Die }) SIDE else down, down, broad = if (pieces.all { it.isWide }) WIDE else 1)
+    val cells = inRows(laid, most = if (telling != null) (ACROSS / pieces.size).coerceIn(TOLD) else if (pieces.any { it is Die }) SIDE else down, down)
     val cards = laid.flatten().zip(cells).mapIndexed { index, (card, cell) ->
-        lying(laidPile(index), listOf(card.piece), cell.over(), deck = Deck.TREASURE).copy(faded = setOf(0).filter { card.isFaded }.toSet(), sideways = setOf(0).filter { card.isSideways }.toSet(), rolls = listOfNotNull(card.thrown))
+        lying(laidPile(index), listOf(card.piece), cell.over(), deck = Deck.TREASURE).copy(faded = setOf(0).filter { card.isFaded }.toSet(), sideways = setOf(0).filter { card.isSideways }.toSet(), rolls = listOfNotNull(card.thrown), tally = card.says)
     }
 
     return cards + lying(allLaid, emptyList(), bare(0, 0, ACROSS, down).over())
@@ -205,21 +233,33 @@ private fun Table.decks(stock: Stock, by: Seat, here: PilePlace.Cell, there: Pil
     )
 }
 
-/** What lies in each slot of [stock], over whatever it covers, with how a hurt monster is doing. */
+/** What lies in each slot of [stock], over whatever it covers, with what is no longer as a monster's card has it. */
 private fun Table.slotted(stock: Stock, cells: List<PilePlace.Cell>): List<PileView> = cells.mapIndexed { number, cell ->
     val slot = Spot.Slot(stock, number)
     val lying = things.filter { it.at == slot }
     val top = lying.lastOrNull()
-    val tally = top?.takeIf { it.card.health > 0 && (it.hurt > 0 || mostHealth(it.target) != it.card.health) }?.let { tally(it.target) }.orEmpty()
-
     lying(slotPile(slot), lying.map { it.piece }, cell, when (stock) { Stock.MONSTERS -> "Monster"; Stock.ROOMS -> "Room"; else -> "Shop" }, kind = stock.shape).copy(
-        tally = tally,
+        tally = top?.takeIf { it.card.health > 0 }?.let(::changes).orEmpty().joinToString("\n"),
         glow = if (top != null && top.target in aimedAt) mapOf(lying.lastIndex to Glow.THREATENED) else emptyMap(),
         counters = lying.counters,
     )
 }
 
-internal fun Table.tally(of: Target): String = "$HEART ${health(of)}/${mostHealth(of)}"
+/** Each number of [body] that is not as its card has it, and what health it has left once it is hurt. */
+private fun Table.changes(body: Thing): List<String> = body.run {
+    val (dice, attack) = dice(this) to attack(target)
+
+    listOfNotNull(
+        if (hurt > 0 || mostHealth(target) != card.health) healthOf(target) else null,
+        if (card.dice > 0 && dice != card.dice) needed(dice) else null,
+        if (attack != card.attack) "$SWORDS $attack" else null,
+    )
+}
+
+internal fun Table.healthOf(target: Target): String = "$HEART ${health(target)}/${mostHealth(target)}"
+
+/** What it takes to hit one of these [dice], as it is printed. */
+private fun needed(dice: Int): String = if (dice == Die.faces.last) "$DIE $dice" else "$DIE $dice+"
 
 private val List<Thing>.counters get() = mapIndexed { index, thing -> index to thing.run { counters + gold + levels + goalsMet } }.filter { it.second > 0 }.toMap()
 
@@ -258,14 +298,14 @@ private val Table.aimedAt: Set<Target> get() {
 
 private fun Table.pieceOf(target: Target): Piece? = when (target) {
     is Target.OfCard -> target.copy.piece
-    is Target.OfWaiting -> stack.firstOrNull { it.number == target.number }?.let { if (it is Waiting.Roll) Die(it.value) else pieceOf(it) }
+    is Target.OfWaiting -> stack.firstOrNull { it.number == target.number }?.let { if (it is Waiting.Roll) Die(countedAs(it)) else pieceOf(it) }
     else -> null
 }
 
 internal fun Table.pieceOf(waiting: Waiting): Piece? = from(waiting)?.piece
 
 /** The card that [waiting] comes from, if any, which may be gone. */
-private fun Table.from(waiting: Waiting): Copy? = waiting.cause.run { source?.let(::thing)?.copy ?: copy ?: part?.card?.let(::Copy) }
+private fun Table.from(waiting: Waiting): Copy? = Scope(this, waiting.cause).comesFrom
 
 // What is said of it
 
@@ -275,13 +315,18 @@ private fun Table.factsOf(seat: Seat, by: Seat): List<String> {
 
     return listOfNotNull(
         if (souls == 1) "1 soul" else "$souls souls",
-        if (this[seat].isDead) "dead" else tally(seat.target),
-        "$SWORDS ${attack(seat.target)}".takeIf { seat == by },
+        if (this[seat].isDead) "dead" else healthOf(seat.target),
+        attack(seat.target).let { if (seat == by || it != character(seat).card.attack) "$SWORDS $it" else null },
+        foe?.takeIf { it == character(seat) }?.let { needed(dice(it)) },
+        added(sum(Stat.ROLL, seat.target), "to rolls"),
+        added(sum(Stat.ATTACK_ROLL, seat.target), "to hit"),
         "${this[seat].cents}¢",
         "${this[seat].hand.size} loot".takeIf { seat != by },
         "Wait!".takeIf { window?.holding.orEmpty().contains(seat) },
-    )
+    ) + bodies.filter { it.at.seat == seat }.mapNotNull { body -> changes(body).takeIf { it.isNotEmpty() }?.joinToString(" ", prefix = "${body.card.name} ") }
 }
+
+private fun added(more: Int, to: String): String? = if (more == 0) null else "$DIE ${more.signed} $to"
 
 /** What everyone is told: that someone has won a soul, or else what happens next, with a groan for a player who is about to die. */
 private val Table.said: Notice get() {
@@ -304,7 +349,7 @@ internal val Table.told: String get() {
         is Waiting.Loot -> "${top.by.named} plays ${name(top)}${aimed(top.cause)}"
         is Waiting.Use -> "${top.by.named} uses ${name(top)}${aimed(top.cause)}"
         is Waiting.WentOff -> "${name(top)}${aimed(top.cause)}"
-        is Waiting.Roll -> "${top.by.named} rolls a ${top.value}"
+        is Waiting.Roll -> "${top.by.named} rolls a ${top.thrownAs}${countedAs(top).let { if (it == top.thrownAs || !top.isTold) "" else ", which counts as $it" }}"
         is Waiting.Hit -> "${name(top.who)} is about to take ${top.amount} damage"
         is Waiting.Dying -> "${name(top.who)} is about to die"
         is Waiting.Declared -> "${top.by.named} ${top.what.told}"
@@ -319,7 +364,7 @@ private val Table.detail: String get() {
 
     return when (val top = stack.lastOrNull()) {
         null -> listOfNotNull("attack" to attacksLeft.coerceAtLeast(0), ("deck attack" to turn.moreDeckAttacks).takeIf { it.second > 0 }, "purchase" to purchasesLeft, "loot play" to lootPlaysLeft(active)).joinToString(" · ") { (what, many) -> if (many >= ANY / 2) "any ${what}s" else "$many $what${if (many == 1) "" else "s"}" } + " left"
-        is Waiting.Roll -> if (top.fight == null) textOf(top.cause) else hitting(top, top.fight)
+        is Waiting.Roll -> if (top.fight == null) textOf(top.cause) else if (top.isTold) hitting(top, top.fight) else ""
         else -> textOf(top.cause)
     }
 }
@@ -331,9 +376,8 @@ private fun Table.hitting(roll: Waiting.Roll, fight: Int): String {
     val foe = thing(fight) ?: return ""
     val named = name(foe.foeTarget)
     val counted = countedAs(roll)
-    val comes = if (counted == roll.value) "That" else "It counts as $counted, which"
 
-    return if (counted >= dice(foe)) "$comes hits $named" else "$comes misses: $named takes ${dice(foe)}"
+    return if (counted >= dice(foe)) "That hits $named" else "That misses: $named takes ${dice(foe)}"
 }
 
 /** By the card it comes from, and the one that is used as. */
@@ -348,7 +392,7 @@ private fun Table.aimed(cause: Cause): String = cause.aim?.let { ": ${name(it)}"
 private fun Table.name(target: Target): String = when (target) {
     is Target.OfPlayer -> target.seat.named
     is Target.OfThing -> thing(target.number)?.card?.name ?: "what is gone"
-    is Target.OfWaiting -> stack.firstOrNull { it.number == target.number }?.let { if (it is Waiting.Roll) "the ${it.value}" else name(it) } ?: "what is gone"
+    is Target.OfWaiting -> stack.firstOrNull { it.number == target.number }?.let { if (it is Waiting.Roll) "the ${countedAs(it)}" else name(it) } ?: "what is gone"
     is Target.OfCard -> target.copy.card.name
     is Target.OfStock -> "the ${target.stock.word} deck"
     is Target.OfNumber -> "${target.number}"

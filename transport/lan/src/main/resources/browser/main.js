@@ -7,7 +7,7 @@ import { tip } from './dom.js';
 import { telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
-import { chuteRolling, heard, later, rolling, ticking, wins } from './heard.js';
+import { chuteRolling, gains, heard, later, rolling, ticking, wins } from './heard.js';
 import { launch, stayed } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, isWorded, keyOf, piecesOf } from './offer.js';
@@ -458,7 +458,10 @@ function changed() {
     if (JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) isWhole = false;
     let won = [];
     if (showing && last?.match === showing.match) {
-        won = wins(last.view, showing.view, line.state.place.seat);
+        won = [
+            ...wins(last.view, showing.view, line.state.place.seat),
+            ...gains(last.view, showing.view).map(({ seat, more }) => ({ seat, bets: [], ahead: more, words: `${more > 0 ? '+' : '−'}${Math.abs(more)}¢` })),
+        ];
         for (const cue of heard(last.view, showing.view, line.state.place.seat)) CUES[cue]();
         for (const [cue, after] of later(last.view, showing.view, last.moves)) setTimeout(CUES[cue], after);
         if (showing.places && !last.places) OVER();

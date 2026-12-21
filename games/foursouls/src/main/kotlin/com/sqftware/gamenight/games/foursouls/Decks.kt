@@ -148,7 +148,7 @@ private fun Doing.shuffle(stock: Stock) {
 /** Puts the monster of the deck named [id], if it is there, over one that nobody attacks, or in the slot that this leaves as it dies. */
 suspend fun Doing.findMonster(id: String) {
     val found = table.piles.getValue(Stock.MONSTERS).deck.firstOrNull { it.card.id == id }
-    val slot = if (found == null) null else choose<Any>(listOf(EMPTY) + every(aFreeSlot), says = "Put ${found.card.name} where?")
+    val slot = if (found == null) null else choose<Any>(listOf(EMPTY) + every(aFreeSlot), says = "Put ${found.card.name} where?", about = found)
 
     if (found != null) {
         takesAway(Stock.MONSTERS, listOf(found))
@@ -223,7 +223,7 @@ suspend fun Doing.findEvent(many: Int) {
 suspend fun Doing.givesCurses(many: Int) {
     val cards = top(Stock.MONSTERS, many)
     look(cards, "The top of the monster deck", isShownToAll = true)
-    val given = cards.filter { it.card.isCurse }.map { it to checkNotNull(choosePlayer(says = "Give ${it.card.name} to whom?")) }
+    val given = cards.filter { it.card.isCurse }.map { it to checkNotNull(choose(players, says = "Give ${it.card.name} to whom?", about = it)) }
 
     takesAway(Stock.MONSTERS, cards)
     given.forEach { (curse, to) -> gains(curse, to) }
@@ -238,7 +238,7 @@ suspend fun Doing.findBosses(many: Int): List<Thing> {
     look(seen, "The bosses, and what lay over them", isShownToAll = true)
 
     val open = every(aFreeSlot).ifEmpty { return emptyList() }
-    val slots = seen.filter { it.card.isBoss }.associateWith { boss -> checkNotNull(choose(open, says = "Put ${boss.card.name} on which?")) }
+    val slots = seen.filter { it.card.isBoss }.associateWith { boss -> checkNotNull(choose(open, says = "Put ${boss.card.name} on which?", about = boss)) }
     val top = if (slots.values.distinct().size == 1) choose(slots.keys.toList(), says = "Which one lies on top?") else null
 
     return slots.entries.sortedBy { it.key == top }.mapNotNull { (boss, slot) -> putInASlot(boss, over = slot) }

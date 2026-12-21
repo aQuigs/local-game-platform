@@ -444,6 +444,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .far .stacks { margin-top: 0; transform-origin: top; }
 :is(.stacks, .thrown, .bet, .casino-chip, .payout) .chips { position: static; animation: none; }
 .thrown { display: grid; place-content: center; }
+.penny { position: fixed; inset: 0 auto auto 0; width: 34px; aspect-ratio: 1; filter: drop-shadow(0 1px 2px #0009); }
 .bill { position: fixed; inset: 0 auto auto 0; box-sizing: border-box; width: 72px; aspect-ratio: 1 / .52; padding: 2.5px; place-content: stretch; background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px #0008; font: 900 5.5px/1 serif; }
 .bill > div { position: relative; display: grid; grid-template-columns: auto auto; place-content: space-between; padding: 1.5px; border: 1px solid var(--ink); outline: 2px solid var(--paper); outline-offset: -3px; background: color-mix(in srgb, var(--paper), var(--ink) 40%); }
 .bill :is(i, b) { display: grid; place-content: center; border: .5px solid var(--ink); background: var(--paper); font-style: normal; }
@@ -1557,7 +1558,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .slot:has(> .counters) { position: relative; }
 .counters { position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: 18px; padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 12px/17px system-ui; text-align: center; -webkit-text-stroke: 0; }
 /* Under the name, clear of its numbers */
-.cell > .tally { position: absolute; z-index: 2; top: 40%; left: 50%; translate: -50% -50%; padding: 0 .4em; border-radius: 99px; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: calc(var(--space) * var(--each) * .15); line-height: 1.35; white-space: nowrap; }
+.cell > .tally { position: absolute; z-index: 2; top: 40%; left: 50%; translate: -50% -50%; padding: 0 .4em; border-radius: .7em; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: calc(var(--space) * var(--each) * .15); line-height: 1.35; text-align: left; white-space: pre; }
 .cell:has(.broad) > .tally { font-size: max(11px, calc(var(--space) * var(--each) * .08)); }
 .laid .cell.threatened > .slot > .card.scanned, .row .slot.threatened > .card.scanned { box-shadow: 0 0 0 4px #d8342b, 0 0 0 5px #0007; }
 

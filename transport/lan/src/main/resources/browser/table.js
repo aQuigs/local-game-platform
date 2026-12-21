@@ -522,7 +522,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     }
 
     /** Marks where the cash of a seat is, or with none the bank's, as the app's `purse`. */
-    const purse = (seat) => ({ 'data-purse-of': seat ?? 'bank', ...(view.cash && { 'data-cash': seat === undefined ? -view.cash.reduce((sum, each) => sum + each, 0) : view.cash[seat] }) });
+    const purse = (seat) => ({ 'data-purse-of': seat ?? 'bank', ...(view.cash && { 'data-cash': seat === undefined ? -view.cash.reduce((sum, each) => sum + each, 0) : view.cash[seat] }), ...(view.inPennies && { 'data-pennies': '' }) });
 
     /** Marks where a bet has won. */
     const won = ({ id, paid }) => paid && { 'data-won-at': keyOf(id) };

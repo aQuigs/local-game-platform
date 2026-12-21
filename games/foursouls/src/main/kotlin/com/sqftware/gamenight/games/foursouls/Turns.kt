@@ -31,7 +31,7 @@ internal suspend fun Doing.endsPhase() {
 /** Has all that [seat] has that takes after the shop have the abilities of an item there, [until] then. */
 private suspend fun Doing.borrows(seat: Seat, until: Until) {
     for (thing in items(seat).filter { it.card.does.borrowsFromShop }) {
-        val item = choose(table.shop, by = seat, says = "${thing.card.name}: have the abilities of which item?")
+        val item = choose(table.shop, by = seat, says = "${thing.card.name}: have the abilities of which item?", about = thing.copy)
         table = table.with(thing.number) { copy(gained = gained + listOfNotNull(item).map { Borrowed(it.card, until) }, isUsed = isUsed && until == Until.TURN_ENDS) }
     }
 }

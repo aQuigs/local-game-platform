@@ -139,6 +139,10 @@ export function wins(was, shown, own) {
         .filter(({ bets, ahead }) => bets.length > 0 || ahead > 0);
 }
 
+/** How many pennies more or less each seat has than before, if not as many, as the app's `gains`. */
+export const gains = (before, now) =>
+    (now.inPennies ? now.cash : []).map((has, seat) => ({ seat, more: has - (before.cash?.[seat] ?? has) })).filter(({ more }) => more);
+
 /** When each of so many pins passes the pointer. Those too close to be told apart are heard as fewer. */
 const passed = (pins) => Array.from({ length: pins }, (_, pin) => Math.trunc(COASTING * (1 - Math.sqrt((pin + .5) / pins))))
     .reduce((heard, at) => [Math.min(at, (heard[0] ?? Infinity) - APART), ...heard], []).filter((at) => at >= 0);
@@ -367,6 +371,7 @@ export function heard(was, shown, seat) {
     const tray = trayHeard(...[before, now].map(wholeOf('springTray')));
     const others = {
         CHIPS_MOVED: staked(before) !== staked(now) || paid(before, now).length > 0,
+        COIN_MOVED: gains(before, now).length > 0,
         HANDFUL_TAKEN: isHandful(before, now),
         PIECE_TAKEN: traveled.some(isTaken),
         PIECE_TURNED: isTurned(before, now, traveled),

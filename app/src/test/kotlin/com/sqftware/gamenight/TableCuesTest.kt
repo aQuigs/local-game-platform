@@ -377,6 +377,16 @@ class CueTest {
     }
 
     @Test
+    fun penniesAreHeardAsTheyChangeHands() {
+        fun has(cents: Int, inPennies: Boolean = true) = shown().copy(view = TableView(emptyList(), cash = listOf(cents), inPennies = inPennies))
+
+        assertCues(has(3), has(4), Cue.COIN_MOVED)
+        assertCues(has(4), has(1), Cue.COIN_MOVED)
+        assertCues(has(4), has(4))
+        assertCues(has(4, inPennies = false), has(1, inPennies = false))
+    }
+
+    @Test
     fun aBetOnAFeltIsHeardOnceWhosesoeverItIs() {
         fun felt(chips: List<Int> = emptyList(), theirs: List<Int> = emptyList(), paid: Int = 0) =
             shown().copy(view = TableView(listOf(PileView(pile, "Field", PileLayout.STACK, emptyList(), PilePlace.Cell(0, 0, Shade.BARE), chips = chips, kind = PieceKind.CASINO_CHIP, theirs = theirs, paid = paid), Stakes<PileId>(emptyMap()).rackAt(PilePlace.Cell(1, 1, Shade.BARE)))))

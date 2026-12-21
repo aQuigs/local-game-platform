@@ -167,7 +167,7 @@ class TravelsTest {
 
     @Test
     fun cashGoesBetweenSeatsAndWhatNoneOfThemGainsOrLosesIsTheBanks() {
-        fun bills(from: PileId, to: PileId, vararg worths: Int) = Payment(from, to, worths.toList(), areBills = true)
+        fun bills(from: PileId, to: PileId, vararg worths: Int) = Payment(from, to, worths.toList(), money = Money.BILLS)
         fun paid(vararg now: Int) = payments(TableView(emptyList(), cash = listOf(1500, 1500, 100)), TableView(emptyList(), cash = now.toList()))
         val (ann, bea, cat) = List(3) { purse(Seat(it)) }
         val bank = purse(seat = null)
@@ -178,6 +178,17 @@ class TravelsTest {
         assertEquals("from each of the others", listOf(bills(ann, cat, 10), bills(bea, cat, 10)), paid(1490, 1490, 120))
         assertEquals("nothing", emptyList<Payment>(), paid(1500, 1500, 100))
         assertEquals("the first of a game", emptyList<Payment>(), payments(TableView(emptyList()), TableView(emptyList(), cash = listOf(1500))))
+    }
+
+    @Test
+    fun penniesGoAsPenniesAndTellHowManyToWhom() {
+        fun table(vararg cash: Int) = TableView(emptyList(), cash = cash.toList(), inPennies = true)
+        val (ann, bea) = List(2) { purse(Seat(it)) }
+
+        assertEquals(listOf(Payment(ann, bea, listOf(1, 1, 1), Money.PENNIES)), payments(table(5, 0), table(2, 3)))
+        assertEquals("no more than are told apart", List(6) { 1 }, payments(table(12, 0), table(2, 0)).single().worths)
+        assertEquals(mapOf(Seat(0) to -3, Seat(1) to 3), gains(table(5, 0), table(2, 3)))
+        assertEquals("not of what isn't in them", emptyMap<Seat, Int>(), gains(TableView(emptyList(), cash = listOf(5)), TableView(emptyList(), cash = listOf(2))))
     }
 
     @Test

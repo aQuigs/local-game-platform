@@ -2,7 +2,7 @@ import { WORTHS, fewest, sum } from './chips.js';
 import { h } from './dom.js';
 import { GOES_ON } from './heard.js';
 import { keyOf } from './offer.js';
-import { drawBill, drawChips, short } from './pieces.js';
+import { drawBill, drawChips, drawPenny, short } from './pieces.js';
 
 // How long a move takes, as in the app's Flight.kt
 export const FLIGHT = 200;
@@ -10,9 +10,9 @@ export const FLIGHT = 200;
 // Chips are thrown farther than most cards go
 const PAYMENT = 400;
 
-// Bills take longer, to be told apart on their way, and each leaves so much after the one before
-const BILLS = 800;
-const NEXT_BILL = 64;
+// Bills and pennies take longer, to be told apart on their way, and each leaves so much after the one before
+const CASH = 800;
+const NEXT_ONE = 64;
 
 // How long a win is seen, and how much of that later the chips of each bet come than those of the one before, but for any past so many, as in the app's Payout.kt
 const PAYOUT = 2200;
@@ -224,7 +224,7 @@ const purses = (page) => new Map([...page.querySelectorAll('[data-purse]')].map(
 const send = (thrown, way, timing) => thrown.animate(way, timing).finished.then(() => thrown.remove(), () => {});
 
 /** What cash each has, and where, by whose it is. */
-const cash = (page) => new Map([...page.querySelectorAll('[data-cash]')].map((node) => [node.dataset.purseOf, { worth: Number(node.dataset.cash), box: node.getBoundingClientRect() }]));
+const cash = (page) => new Map([...page.querySelectorAll('[data-cash]')].map((node) => [node.dataset.purseOf, { worth: Number(node.dataset.cash), inPennies: 'pennies' in node.dataset, box: node.getBoundingClientRect() }]));
 
 /** What each that has less than before has paid to each that has more. */
 function payments(before, now) {
@@ -250,14 +250,14 @@ const at = ({ x, y, width, height }, up = 0) => ({ translate: `calc(${x + width 
  * Throws chips to each bet that won, and on to whoever bet them, and says how far that puts them ahead over what is said of their chips, or where it is this
  * seat, large in the middle of the table, as the app's `Payout` has it.
  */
-function payOut({ seat, bets, ahead }, page) {
+function payOut({ seat, bets, ahead, words }, page) {
     const name = page.querySelector(`[data-purse-of="${seat}"]`);
     if (!name) return;
 
     const timing = { duration: PAYOUT, fill: 'both' };
     const boxOf = (of) => page.querySelector(of)?.getBoundingClientRect();
     const purse = name.getBoundingClientRect();
-    const isOwn = name.matches('.near *');
+    const isLarge = !words && name.matches('.near *');
 
     bets.forEach(({ id, paid }, index) => {
         const box = boxOf(`[data-won-at="${CSS.escape(keyOf(id))}"]`);
@@ -280,9 +280,11 @@ function payOut({ seat, bets, ahead }, page) {
 
     if (!ahead) return;
 
-    const said = h('b', { class: `payout sum ${isOwn ? 'large' : ''}` }, `+${short(ahead)}`);
-    const rise = isOwn ? 36 : 0;
-    const over = isOwn ? boxOf('[data-purse-of="bank"]') ?? boxOf('.table') : (name.querySelector('.facts') ?? name).getBoundingClientRect();
+    if (words) document.querySelectorAll(`[data-sum-of="${seat}"]`).forEach((sum) => sum.remove());
+
+    const said = h('b', { class: `payout sum ${isLarge ? 'large' : ''}`, 'data-sum-of': seat }, words ?? `+${short(ahead)}`);
+    const rise = isLarge ? 36 : 0;
+    const over = isLarge ? boxOf('[data-purse-of="bank"]') ?? boxOf('.table') : (name.querySelector('.facts') ?? name).getBoundingClientRect();
     document.body.append(said);
     send(said, [
         { ...at(over), scale: 0 },
@@ -294,13 +296,13 @@ function payOut({ seat, bets, ahead }, page) {
 }
 
 /** Over the whole page, since what is at either end may be cut off. */
-function payBills(before, page) {
+function payCash(before, page) {
     for (const { from, to, amount } of payments(before, cash(page))) {
         // At most as many as the app draws
-        const bills = fewest(amount, [500, 100, 50, 20, 10, 5, 1], 6).map(drawBill);
+        const paid = to.inPennies ? fewest(amount, [1], 6).map(drawPenny) : fewest(amount, [500, 100, 50, 20, 10, 5, 1], 6).map(drawBill);
 
-        page.append(...bills);
-        bills.forEach((bill, index) => send(bill, [at(from.box), at(to.box)], { duration: BILLS - NEXT_BILL * (bills.length - 1), delay: NEXT_BILL * index, easing: 'ease-in-out', fill: 'both' }));
+        page.append(...paid);
+        paid.forEach((one, index) => send(one, [at(from.box), at(to.box)], { duration: CASH - NEXT_ONE * (paid.length - 1), delay: NEXT_ONE * index, easing: 'ease-in-out', fill: 'both' }));
     }
 }
 
@@ -317,7 +319,7 @@ export function flying(page, change, { played, won }) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     payChips(held, page);
-    payBills(had, page);
+    payCash(had, page);
     for (const win of won) payOut(win, page);
     openPanels(shown, page);
     // Nothing has come from a board to the cards that take its place

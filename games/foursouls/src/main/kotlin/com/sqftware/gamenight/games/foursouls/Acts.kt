@@ -19,7 +19,7 @@ sealed interface Act {
     }
 
     data class Plays(val seat: Seat, val card: Copy) : Act {
-        override val cause get() = Cause(seat)
+        override val cause get() = Cause(seat, copy = card)
     }
 
     data class Uses(val seat: Seat, val thing: Int) : Act {
@@ -81,9 +81,9 @@ private suspend fun Doing.places(areTheGames: Boolean) {
     val left = mine.toMutableList()
     val order = mutableListOf<Due>()
     while (left.distinctBy { it.cause.part }.size > 1) {
-        val names = left.map { checkNotNull(it.cause.part).card.name }.distinct()
-        val name = choose(names, says = "Which happens first?", isQuick = true)
-        order += left.first { it.cause.part?.card?.name == name }.also(left::remove)
+        val cards = left.mapNotNull { Scope(table, it.cause).cardHere }.distinctBy { it.card }
+        val first = choose(cards, says = "Which happens first?", isQuick = true)
+        order += left.first { it.cause.part?.card == first?.card }.also(left::remove)
     }
 
     (order + left).asReversed().forEach { puts(it.cause) }
@@ -100,9 +100,9 @@ private suspend fun Doing.puts(due: Cause) {
     if (aim != null && scope.targets(aim).isEmpty() || (table.rounds[due.source to part] ?: 0) >= Table.ROUNDS) return
 
     val answer = when {
-        aim != null && may != null -> asksAim(aim, by, "$may. ", or = Doing.NO, from = scope)
-        aim != null -> asksAim(aim, by, "${part.card.name}: ", from = scope)
-        may != null -> ask(Question(by, may, listOf(Target.OfWord(offered.replaceFirstChar(Char::uppercase)), Doing.NO), silence = Doing.NO))
+        aim != null && may != null -> asksAim(part, aim, by, "$may. ", or = Doing.NO, from = scope)
+        aim != null -> asksAim(part, aim, by, from = scope)
+        may != null -> ask(Question(by, may, listOf(Target.OfWord(offered.replaceFirstChar(Char::uppercase)), Doing.NO), silence = Doing.NO, about = scope.cardHere))
         else -> null
     }
 
@@ -144,20 +144,23 @@ private suspend fun Doing.picked(card: Card, parts: List<Part>, canGoBack: Boole
     return words.getValue(ask(Question(me, "${card.name}: which one?", words.keys.toList(), canGoBack = canGoBack)) as Target.OfWord)
 }
 
-private suspend fun Doing.aimed(part: Part, canGoBack: Boolean = true): Target? = part.ability.aim?.let { asksAim(it, me, "${part.card.name}: ", canGoBack = canGoBack) }
+private suspend fun Doing.aimed(part: Part, canGoBack: Boolean = true): Target? = part.ability.aim?.let { asksAim(part, it, me, canGoBack = canGoBack) }
 
 /** As for a copy, which can't be put back, or null where there is nothing to aim it at. */
-internal suspend fun Doing.aimsAnew(part: Part, aim: Aim<*>): Target? = if (targets(aim).isEmpty()) null else asksAim(aim, me, "${part.card.name} again: ")
+internal suspend fun Doing.aimsAnew(part: Part, aim: Aim<*>): Target? = if (targets(aim).isEmpty()) null else asksAim(part, aim, me, "${part.card.name} again: ")
 
 /** One of the targets of [aim] as seen [from] what is aimed, or that [or] none, and where those are two each, one after the other. */
-private suspend fun Doing.asksAim(aim: Aim<*>, by: Seat, before: String, canGoBack: Boolean = false, or: Target? = null, from: Scope = this): Target {
+private suspend fun Doing.asksAim(
+    part: Part, aim: Aim<*>, by: Seat, before: String = "${part.card.name}: ", canGoBack: Boolean = false, or: Target? = null, from: Scope = this,
+): Target {
+    val about = Scope(table, from.cause.copy(part = part)).cardHere
     val targets = from.targets(aim)
     val says = before + aim.asks.replaceFirstChar(Char::lowercase)
     val pairs = targets.filterIsInstance<Target.OfBoth>()
-    val first = ask(Question(by, says, (if (pairs.isEmpty()) targets else pairs.map { it.one }.distinct()) + listOfNotNull(or), silence = or, canGoBack = canGoBack))
+    val first = ask(Question(by, says, (if (pairs.isEmpty()) targets else pairs.map { it.one }.distinct()) + listOfNotNull(or), silence = or, canGoBack = canGoBack, about = about))
     if (pairs.isEmpty() || first == or) return first
 
-    return Target.OfBoth(first, ask(Question(by, "And the other?", pairs.filter { it.one == first }.map { it.other }, canGoBack = canGoBack)))
+    return Target.OfBoth(first, ask(Question(by, "And the other?", pairs.filter { it.one == first }.map { it.other }, canGoBack = canGoBack, about = about)))
 }
 
 internal fun Doing.fixed(ability: Ability?, aim: Target?, source: Int?): List<Int> {
@@ -206,10 +209,20 @@ private suspend fun Doing.resolves(loot: Waiting.Loot) {
 }
 
 /** What [roll] comes to, by all that adds to it. */
-internal fun Table.countedAs(roll: Waiting.Roll): Int {
-    val number = (roll.value + sum(Stat.ROLL, roll.by.target) + if (roll.fight == null) 0 else sum(Stat.ATTACK_ROLL, roll.by.target)).coerceIn(Die.faces)
+internal fun Table.countedAs(roll: Waiting.Roll): Int = taleOf(roll).lastOrNull()?.to ?: roll.value
 
-    return Doing(this, roll.cause).changedBy(changes(Coming.ROLL, roll.by.target), number)
+/** All that has made [roll] another number since it was thrown, and does as it counts: what adds to it all at once, then whatever else changes it. */
+internal fun Table.taleOf(roll: Waiting.Roll): List<Turned> {
+    val added = adding(Stat.ROLL, roll.by.target) + if (roll.fight == null) emptyList() else adding(Stat.ATTACK_ROLL, roll.by.target)
+    val sum = if (added.isEmpty()) null else Turned(added, roll.value, (roll.value + added.sumOf { it.second }).coerceIn(Die.faces))
+    val doing = Doing(this, roll.cause)
+
+    return changes(Coming.ROLL, roll.by.target).fold(roll.turned + listOfNotNull(sum)) { tale, change ->
+        val number = tale.lastOrNull()?.to ?: roll.value
+        val now = doing.changedBy(listOf(change), number)
+
+        if (now == number) tale else tale + Turned(listOf(change.card to 0), number, now)
+    }
 }
 
 private suspend fun Doing.counts(roll: Waiting.Roll) {
@@ -256,13 +269,13 @@ private suspend fun Doing.ordered(changes: List<Changing>, hit: Waiting.Hit): Li
     // Tried on a table of their own, since some use themselves up
     fun comesTo(order: List<Changing>) = Doing(table, cause).run { changedBy(order, hit.amount) to table }
     while (left.size > 1) {
-        val ways = left.permuted().map { it.first().name to comesTo(order + it) }
+        val ways = left.permuted().map { it.first().option to comesTo(order + it) }
         if (ways.distinctBy { (_, end) -> end }.size == 1) break
 
         // Whoever says nothing is hurt the least, and keeps the most
         val best = ways.sortedWith(compareBy({ (_, end) -> end.first }, { (_, end) -> -end.second.lasting.size }))
-        val name = choose(best.map { (first) -> first }.distinct(), by = whose, says = "What changes the damage first?", isQuick = true)
-        order += left.first { it.name == name }.also(left::remove)
+        val option = choose(best.map { (first) -> first }.distinct(), by = whose, says = "What changes the damage first?", isQuick = true)
+        order += left.first { it.option == option }.also(left::remove)
     }
 
     return order + left
@@ -298,6 +311,7 @@ private suspend fun Doing.dies(dying: Waiting.Dying) {
             for (seat in (paid + sharers).distinct().asReversed()) table = table.next(dying, Rest.REWARDS, to = seat, monster = body)
             if (table.turn.foe == who.number) table = table.withoutFight()
             if (body.card.kind == Kind.MONSTER) table = table.run { copy(turn = turn.copy(hasMonsterDied = true)) }
+            if (table.wipesShop && body.card.isBoss) table.shop.forEach(::putInDiscard)
         }
 
         else -> error("$who can't die")
@@ -306,7 +320,7 @@ private suspend fun Doing.dies(dying: Waiting.Dying) {
 
 /** The [steps] of a death on the stack, the first to come first, below whatever it sets off. */
 private fun Table.next(dying: Waiting.Dying, vararg steps: Rest, to: Seat = dying.by, monster: Thing? = null): Table =
-    steps.reversed().fold(this) { table, step -> table.pushed { Waiting.Step(it, Cause(to), step, dying.who, monster?.card, monster?.at, dying.roll) } }
+    steps.reversed().fold(this) { table, step -> table.pushed { Waiting.Step(it, Cause(to, copy = monster?.copy), step, dying.who, monster?.card, monster?.at, dying.roll) } }
 
 private suspend fun Doing.goesOn(step: Waiting.Step) {
     when (step.what) {
@@ -394,7 +408,7 @@ fun Table.revived(who: Target): Table {
 
 /** What the shields of [who] do to damage, each of which is used up by it. */
 fun List<Lasting>.shields(who: Target): List<Changing> = filter { it.about == who && it.what == Stat.SHIELD }.map { shield ->
-    Changing(shield.cause.part?.card?.name ?: "Shield") { amount ->
+    Changing(shield.cause.part?.card) { amount ->
         table = table.copy(lasting = table.lasting - shield, due = table.due + listOfNotNull(shield.cause.next).map { Due(it, isTheGames = false) })
 
         amount - shield.more

@@ -22,12 +22,17 @@ sealed interface Waiting {
 
     /**
      * A die that shows [value] after so many [throws], none where it was picked from several, in the [fight] with the monster of that number if it is for one. What may turn it but
-     * once and has is among [turnedBy]. Whoever is [next] throws one of their own after it, for the same card.
+     * once and has is among [turnedBy]. Whoever is [next] throws one of their own after it, for the same card. Once it [has landed][hasLanded],
+     * it may be [turned]. Of all that makes it another number, which is its [tale], everyone has seen as much as is [told].
      */
     data class Roll(
         override val number: Int, override val cause: Cause, val value: Int, val fight: Int? = null, val throws: Int = 1, val turnedBy: Set<Int> = emptySet(), val hasBeenSeen: Boolean = false,
-        val next: List<Seat> = emptyList(),
-    ) : Waiting
+        val next: List<Seat> = emptyList(), val hasLanded: Boolean = false, val turned: List<Turned> = emptyList(), val tale: List<Turned> = emptyList(), val told: Int = 0,
+    ) : Waiting {
+        val thrownAs: Int get() = turned.firstOrNull()?.from ?: value
+        val isTold: Boolean get() = told == tale.size
+        val isFalling: Boolean get() = throws > 0 && !hasLanded
+    }
 
     /** Damage that comes [from] a thing and is some player's doing, where that is so. */
     data class Hit(
@@ -42,6 +47,9 @@ sealed interface Waiting {
     /** Part of the rest of a death, which nobody responds to. The [slot] is where that [monster] lay, which is not filled before it is over. */
     data class Step(override val number: Int, override val cause: Cause, val what: Rest, val who: Target, val monster: Card? = null, val slot: Spot? = null, val roll: Int? = null) : Waiting
 }
+
+/** That some cards make a roll of [from] one of [to], each by adding so much, or 0 where it does something else. It is no more than a 6 and no less than a 1. */
+data class Turned(val by: List<Pair<Card?, Int>>, val from: Int, val to: Int)
 
 enum class Declaration(val word: String, val told: String) { ATTACK("Attack", "is about to attack"), BUY("Buy", "is about to buy something"), END(endTurn.word, "ends their turn") }
 
@@ -106,7 +114,7 @@ internal fun Table.next(): Table? {
 
     val top = stack.lastOrNull() ?: return if (rounds.isEmpty()) nextPhase() else copy(rounds = emptyMap())
     if (top is Waiting.Step) return copy(stack = stack.dropLast(1)).run(Act.Happens(top))
-    if (window == null) return opened(top)
+    if (window == null) return (top as? Waiting.Roll)?.let(::telling) ?: opened(top)
     if (window.okayed.size < seats.size) return null
 
     return copy(window = null).aboutTo(top) ?: copy(window = null, stack = stack.dropLast(1)).run(Act.Happens(top))
@@ -127,12 +135,26 @@ private fun Table.aboutTo(top: Waiting): Table? {
 /** What has gone off for the game comes first, then each player's in turn. */
 private fun Table.nextDue(): Act = if (due.any { it.isTheGames }) Act.Places(active, areTheGames = true) else Act.Places(around().first { seat -> due.any { it.cause.me == seat } }, areTheGames = false)
 
-/** Opens a window for [top], or shows it for a moment where nobody could respond, but for a declaration, which nobody then need see. */
+/** The table with more seen of what makes [roll] another number, or null once all of that has been. */
+private fun Table.telling(roll: Waiting.Roll): Table? {
+    val tale = taleOf(roll)
+    val now = if (roll.tale != tale) roll.copy(tale = tale, told = tale.zip(roll.tale).takeWhile { (now, before) -> now == before }.size) else if (!roll.isTold) roll.copy(told = roll.told + 1) else return null
+
+    return copy(stack = stack.dropLast(1) + now, isShowing = tale.isNotEmpty())
+}
+
+/** The roll that everyone is seeing the tale of. */
+internal val Table.telling: Waiting.Roll? get() = (stack.lastOrNull() as? Waiting.Roll)?.takeIf { isShowing && it.tale.isNotEmpty() }
+
+/** Opens a window for [top], or shows it for a moment where nobody could respond, but for a declaration, which nobody then need see, or a roll that everyone just saw change. */
 private fun Table.opened(top: Waiting): Table {
     val doer = top.by.takeIf { top is Waiting.Loot || top is Waiting.Use || top is Waiting.Declared }
     val asked = around().filter { it != doer && it !in letting && canRespond(it) }
 
-    return copy(window = Window(born, (around() - asked.toSet()).toSet()), born = born + 1, isShowing = asked.isEmpty() && top !is Waiting.Declared)
+    val isSeen = top is Waiting.Declared || top is Waiting.Roll && top.tale.isNotEmpty()
+    val now = if (top is Waiting.Roll) top.copy(hasLanded = true) else top
+
+    return copy(stack = stack.dropLast(1) + now, window = Window(born, (around() - asked.toSet()).toSet()), born = born + 1, isShowing = asked.isEmpty() && !isSeen)
 }
 
 /** Wins, bonus souls, and what losing health at its most takes off. */

@@ -53,6 +53,7 @@ import com.sqftware.gamenight.table.glide
 import com.sqftware.gamenight.ui.pieces.Bill
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.ChipStack
+import com.sqftware.gamenight.ui.pieces.Penny
 import com.sqftware.gamenight.ui.pieces.look
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -67,10 +68,11 @@ private const val FLIGHT_MILLIS = 200
 /** Chips are thrown farther than most cards go. */
 private const val CHIPS_MILLIS = 400
 
-/** Bills take longer, to be told apart on their way, and each leaves so much of that after the one before. */
-private const val BILLS_MILLIS = 800
-private const val NEXT_BILL = 0.08f
+/** Bills and pennies take longer, to be told apart on their way, and each leaves so much of that after the one before. */
+private const val CASH_MILLIS = 800
+private const val NEXT_ONE = 0.08f
 private val BillWidth = 60.dp
+private val PennyWidth = 28.dp
 
 /** How long ink takes to be drawn where it lies. */
 private const val INK_MILLIS = 300
@@ -184,6 +186,9 @@ class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val spa
 interface Passing {
     suspend fun run()
 
+    /** Whether it goes in the place of [other], which is still there. */
+    fun replaces(other: Passing): Boolean = false
+
     @Composable
     fun Draw(drawn: Drawn)
 }
@@ -193,7 +198,7 @@ class Throw(val payment: Payment, val from: Lie) : Passing {
     private val progress = Animatable(0f)
 
     override suspend fun run() {
-        progress.animateTo(1f, tween(if (payment.areBills) BILLS_MILLIS else CHIPS_MILLIS, easing = LinearEasing))
+        progress.animateTo(1f, tween(if (payment.money == Money.CHIPS) CHIPS_MILLIS else CASH_MILLIS, easing = LinearEasing))
     }
 
     @Composable
@@ -260,6 +265,7 @@ fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Fligh
     LaunchedEffect(thrown) {
         for (each in thrown) {
             throwing.launch {
+                drawn.thrown.removeAll(each::replaces)
                 drawn.thrown += each
                 each.run()
                 drawn.thrown -= each
@@ -416,18 +422,17 @@ fun Flying(flight: Flight, view: TableView) {
 
 @Composable
 private fun Thrown(thrown: Throw, drawn: Drawn) {
-    val (_, to, worths, areBills) = thrown.payment
+    val (_, to, worths, money) = thrown.payment
 
     fun Modifier.onItsWay(span: ClosedFloatingPointRange<Float> = 0f..1f) = graphicsLayer { centerOn(thrown.at(drawn.piles[to], span) - drawn.corner) }.testTag(paymentTag(to))
 
-    if (areBills) {
-        worths.forEachIndexed { index, worth ->
-            val start = NEXT_BILL * index
+    if (money == Money.CHIPS) return ChipStack(worths, with(LocalDensity.current) { (thrown.from.high / CARD_ASPECT * CHIP).toDp() }, Modifier.onItsWay())
 
-            Bill(worth, BillWidth, Modifier.onItsWay(start..start + 1 - NEXT_BILL * worths.lastIndex))
-        }
-    } else {
-        ChipStack(worths, with(LocalDensity.current) { (thrown.from.high / CARD_ASPECT * CHIP).toDp() }, Modifier.onItsWay())
+    worths.forEachIndexed { index, worth ->
+        val start = NEXT_ONE * index
+        val onItsWay = Modifier.onItsWay(start..start + 1 - NEXT_ONE * worths.lastIndex)
+
+        if (money == Money.BILLS) Bill(worth, BillWidth, onItsWay) else Penny(PennyWidth, onItsWay)
     }
 }
 
