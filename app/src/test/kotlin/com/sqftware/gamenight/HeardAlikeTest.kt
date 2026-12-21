@@ -46,7 +46,7 @@ private val LATE = WAITS.keys - Cue.PIECE_DROPPED
 
 /**
  * What is heard of the pieces is worked out by `moves` for the app and by `heard.js` for the page, which must come to the same, and to nothing late. So is
- * who has won, by `wins`, how a timer ticks, by `ticking`, and how fast what rolls or slides on a board goes, by `rolling`.
+ * what a prop keeps going, by `keptOf`, who has won, by `wins`, how a timer ticks, by `ticking`, and how fast what rolls or slides on a board goes, by `rolling`.
  */
 class HeardAlikeTest {
     @get:Rule
@@ -178,10 +178,11 @@ class HeardAlikeTest {
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
         val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown, offered, seat)).map { (heard, after) -> if (heard is Softly) "${heard.what} $after ${heard.percent}" else "${(heard as? Tune)?.tune ?: heard} $after" }
+        val kept = shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.keeps }.map { (heard, from, until) -> "$heard kept $from $until" }
         val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.sum} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
         val ticking = listOfNotNull(shown.ticking?.let { (cue, every) -> "$cue every $every" })
         val rolls = rolling(was, shown, seat).map { (cue, sound) -> "$cue at %.3f, %.3f".format(Locale.ROOT, sound.first, sound.second) }
-        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + won + ticking + rolls).joinToString(",")
+        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + kept + won + ticking + rolls).joinToString(",")
         asking.appendLine("${buildJsonArray { add(asked); add(seat.index); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) }; add(Json.encodeToJsonElement(ListSerializer(Move.serializer()), offered)) }}")
     }
 

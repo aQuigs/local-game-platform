@@ -317,6 +317,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** A track around a cross with a circle in each corner, and a red path along each arm of it to the middle. */
     PARCHEESI(206, 206, isFramed = false, abreast = 17),
+
+    /** The cabinet of a slot machine, named over its [SlotScreen], with a deck of keys under that and bare table for small ones of all the machines beside it. */
+    OCEAN_MAGIC(240, 346, isFramed = false),
 }
 
 /** Where something lies on a picture of a board, which shows through. */
@@ -533,6 +536,9 @@ data class TableView(
     val secrets: List<PileId> get() = piles.filter { it.secret.isNotEmpty() }.map { it.id }
 
     val hasSecrets: Boolean get() = secrets.isNotEmpty()
+
+    /** Whether a prop on it counts up what its player wins itself. */
+    val countsWins: Boolean get() = piles.any { pile -> pile.pieces.any { (it as? Prop)?.countsWins == true } }
 
     /** The numbers of the sketches that its seat sees. */
     val sketches: Set<Int> get() = piles.flatMap { it.pieces }.filterIsInstance<Sketch>().mapTo(mutableSetOf()) { it.number }

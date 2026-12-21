@@ -142,7 +142,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.SPINNER -> SpinnerLook
     PieceKind.PANEL, PieceKind.WHEEL -> ShowLook
     PieceKind.PROP -> PropLook
-    PieceKind.SECTION -> SectionLook
+    PieceKind.SECTION, PieceKind.KEY -> SectionLook
 }
 
 private val PosterLook = PhraseLook(aspect = 1.15f)

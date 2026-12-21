@@ -49,7 +49,7 @@ class PayoutTest {
             val sum = middleOf(payoutTag(purse(table.me)))
             val whole = compose.onRoot().fetchSemanticsNode().boundsInRoot.center
 
-            assertEquals("${game.name}: in the middle", whole.x, sum.x, 1f)
+            if (shown!!.view.countsWins) assertTrue("${game.name}: by their own name, as their machine counts it up, not $sum", sum.y > whole.y) else assertEquals("${game.name}: in the middle", whole.x, sum.x, 1f)
             for (bet in own.bets.keys) assertTrue("${game.name}: $bet", middleOf(payoutTag(bet)).y > 0)
 
             seeAWin(game) { wins -> wins.any { it.seat == other } }

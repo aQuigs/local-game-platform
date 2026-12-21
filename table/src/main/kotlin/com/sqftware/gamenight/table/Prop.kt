@@ -17,6 +17,9 @@ sealed interface Prop : Piece {
 
     /** Whether it has come out of its place, over whatever is around that. */
     val isOut: Boolean get() = false
+
+    /** Whether it counts up what its player wins itself, so that the table says so only by their name. The page has the same in `props.js`. */
+    val countsWins: Boolean get() = false
 }
 
 /**

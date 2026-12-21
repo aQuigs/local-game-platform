@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { clamp, colored, live, outline } from './live.js';
+import { FAINT, clamp, colored, eased, lerp, live, outline, uneven } from './live.js';
 import { GATE, LENGTHS, LOOKS, MILLIS, WIRE, isPhoto, lengths, margin, orderOf, ranFor } from './track.js';
 
 // The screen that a race of horses is run on, as the app's RacingFace has it: a change to one is a change to both. Lengths are in squares of its board, of which it
@@ -14,9 +14,6 @@ const HIGH = BAR + CAMERA + CALL + HORSES * ROW;
 
 // How long it takes to come out over its board, and to go back
 const COMES = 350;
-
-// What shows less than this is left out, since Safari paints a shade white that is all but clear
-const FAINT = .002;
 
 // When it first says who leads, and what a horse's place is taken from, for its row to glide past another and never to stay over it: where it was at so many moments, so far apart
 const SETTLES = GATE + 1200;
@@ -49,9 +46,6 @@ const AT_WIRE = .7;
 const FLASHES = 34;
 const SEATS = [23, 38, 41, 44];
 
-const lerp = (a, b, by) => a + (b - a) * by;
-const eased = (done) => clamp(done, 0, 1) ** 2 * (3 - 2 * clamp(done, 0, 1));
-const uneven = (seed) => Math.abs(Math.sin(seed) * 43758.5453) % 1;
 
 const { picture, put, redraw } = live('.horseRace canvas', () => {
     const screens = [...document.querySelectorAll('.horseRace canvas')];

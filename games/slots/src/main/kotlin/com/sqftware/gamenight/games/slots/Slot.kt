@@ -1,0 +1,79 @@
+package com.sqftware.gamenight.games.slots
+
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.SlotScreen
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.Worth
+import kotlin.random.Random
+
+/** A make of slot machine that a table can choose to play. */
+internal interface Slot {
+    val name: String
+
+    /** Its cabinet, with its [deck] of keys under the screen. */
+    val cabinet: PrintedBoard
+    val deck: Map<Key, DeckKey>
+
+    /** The least that a spin costs. */
+    val smallestBet: Int
+
+    /** One as whoever played it last left it. */
+    fun machine(random: Random): Machine
+
+    /** How it wins, as [shown] on the screen of its cabinet. */
+    fun howToPlay(shown: (SlotScreen) -> TableView): List<Lesson>
+
+    /** What each of its symbols pays at the smallest bet. */
+    val worths: List<Worth>
+}
+
+/** One slot machine, whoever plays it, as a value. */
+internal interface Machine {
+    /** What a spin at it costs, and the key that it is set so by, which stays lit. */
+    val bet: Int
+    val set: Key
+
+    /** All that it shows, and how many times that has set off anew. */
+    val screen: SlotScreen
+    val rolls: Int
+
+    /** Whether something in it goes on by itself, as its reels turn, a [Slots.TICK] at a time. */
+    val isRunning: Boolean
+
+    /** What its last spin came to with all that this led to, until its player is [paid], or null while that is yet to be known. */
+    val owed: Int?
+
+    /** Whether its player may leave it, or play for more or less: nothing is under way or [owed]. */
+    val isIdle: Boolean
+
+    /** What a player with so many [credits] can press now. */
+    fun keys(credits: Int): Set<Key>
+
+    /** With one of its [keys] pressed by a player who has so many [credits]. A spin costs its [bet] of those. */
+    fun pressed(key: Key, credits: Int, random: Random): Machine
+
+    fun ticked(random: Random): Machine
+
+    fun paid(): Machine
+
+    /** As a player with so many [credits] sits down at it. */
+    fun seating(credits: Int): Machine
+}
+
+/** What a player presses on a machine. */
+internal sealed interface Key {
+    /** Sets it to the bet at that place among those on its deck. */
+    data class Bet(val at: Int) : Key
+
+    data object Spin : Key
+    data object Stop : Key
+
+    /** On its screen, not on its deck. */
+    data object Bubble : Key
+}
+
+/** A key at [cell] of a cabinet, which does what its [word] says, as the [Token.picture] it has while it can be pressed, or is [lit] for being what the machine is set to. */
+internal class DeckKey(val cell: PilePlace.Cell, val word: String, val picture: Int, val lit: Int? = null)

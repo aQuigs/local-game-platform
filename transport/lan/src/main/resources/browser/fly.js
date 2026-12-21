@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { ADDED, GOES_ON } from './heard.js';
 import { keyOf } from './offer.js';
 import { drawBill, drawChips, drawPenny, short } from './pieces.js';
+import { COUNTS_WINS } from './props.js';
 import { shake } from './roll.js';
 
 // How long a move takes, as in the app's Flight.kt
@@ -300,7 +301,8 @@ function payOut({ seat, bets, sum, words }, page) {
     const timing = { duration: PAYOUT, fill: 'both' };
     const boxOf = (of) => page.querySelector(of)?.getBoundingClientRect();
     const purse = name.getBoundingClientRect();
-    const isLarge = !words && name.matches('.near *');
+    // Not where a prop has just counted it up itself
+    const isLarge = !words && name.matches('.near *') && !COUNTS_WINS.some((type) => page.querySelector(`.${type}`));
 
     bets.forEach(({ id, paid }, index) => {
         const box = boxOf(`[data-won-at="${CSS.escape(keyOf(id))}"]`);

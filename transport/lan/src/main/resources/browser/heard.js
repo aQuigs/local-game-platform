@@ -1,4 +1,5 @@
 import { clamp } from './live.js';
+import { slotHeard, slotKept, slotSet, whole } from './reels.js';
 import { TIPPED } from './swing.js';
 import { GATE, SLOWS, WIRE } from './track.js';
 
@@ -204,9 +205,13 @@ const [GALLOPS, LAST_GALLOP, SWELLS] = [2300, 600, 6500];
 // A drum that has so long to turn, and is not heard after that
 const motor = (left) => (left > TURNING ? 'MOTOR_TURNED' : left === TURNING ? 'MOTOR_STOPPED' : 'MOTOR_STOPPED_SOON');
 
+/** What a prop keeps going as it sets off, as the app's `Prop.keeps`. */
+export const keptOf = (prop) => (prop.type === 'slotScreen' ? slotKept(whole(prop)) : []);
+
 /** What is heard of a prop, each with when, as the app's `Prop.beats`. A ball that comes down from low rattles. */
 export function beats(prop) {
     const { type, strikes = STRIKES } = prop;
+    if (type === 'slotScreen') return slotHeard(whole(prop));
     if (type === 'roulette') return [['BALL_ROLLED', 0], ['BALL_STRUCK', strikes[0].at], ...strikes.slice(1).map(({ at }, after) => [(strikes[after].high ?? 0) < HOP ? 'BALL_RATTLED' : 'BALL_STRUCK', at])];
 
     if (type === 'horseRace') {
@@ -231,7 +236,7 @@ export function later(was, shown, offered = [], seat = undefined) {
     const glided = (type, heard) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it));
     const mazes = boards(before, now, seat).flatMap(([then, maze, loud]) => mazeHeard(then, maze).map((beat) => (loud < 100 ? [...beat, loud] : beat)));
     const gliding = [...glided('alley', alleyHeard), ...glided('ring', ringHeard), ...mazes,
-        ...Object.entries({ pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard, blockTower: towerHeard }).flatMap(([type, heard]) => glided(type, heard))];
+        ...Object.entries({ pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard, blockTower: towerHeard, slotScreen: (then, it) => slotSet(whole(then), whole(it)) }).flatMap(([type, heard]) => glided(type, heard))];
 
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...(addings(before, now).length > 0 ? [['PIECE_TURNED', ADDED]] : []),
         ...new Map(gliding.map((it) => [it.join(), it])).values(),

@@ -4,6 +4,8 @@ import { h } from './dom.js';
 import { COASTING, HITTING, STEPPING, STOPS, STRIKES, stopsOf, turning } from './heard.js';
 import { pictureAt } from './pieces.js';
 import { raced, racing } from './racing.js';
+import { gamesOf } from './reels.js';
+import { slotted, spinning } from './slots.js';
 import { LIT, TOWER } from './tower.js';
 import { orderOf } from './track.js';
 
@@ -173,7 +175,13 @@ const posed = ([x, y, turn], high) => ({ left: `${x / WIDE * 100}%`, top: `${y /
 
 const spokenRace = (horses, ways) => orderOf({ horses, ways }).slice(0, 3).map((horse, at) => `${['1st', '2nd', '3rd'][at]} ${horses[horse]}`).join(', ') || 'at the gate';
 
-export const spokenProp = ({ type, dollars, path, rest, face, pocket = '0', from = 0, to = from, picture, digits = '', horses, ways }) => (type === 'litSum' ? `$${dollars}` : type === 'tower' ? `${LIT[picture] ?? 'Dark'} ${digits}`.trim() : type === 'roulette' ? `ball in ${pocket}` : type === 'horseRace' ? spokenRace(horses, ways) : type === 'popDie' ? `${face} up` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
+const spokenSlots = ({ wilds = [], pays = 0, free, bonus, isStill }) => (bonus ? `${gamesOf(bonus)} free games, ${bonus.picks - (bonus.popped ?? []).length} to pick`
+    : [free && `free game ${free.played} of ${free.of}`, isStill ? `${wilds.length} wild` : `${pays} won`].filter(Boolean).join(', '));
+
+/** The props that count up what their player wins themselves, as the app's `Prop.countsWins`. */
+export const COUNTS_WINS = ['slotScreen'];
+
+export const spokenProp = ({ type, dollars, path, rest, face, pocket = '0', from = 0, to = from, picture, digits = '', horses, ways, ...screen }) => (type === 'litSum' ? `$${dollars}` : type === 'tower' ? `${LIT[picture] ?? 'Dark'} ${digits}`.trim() : type === 'roulette' ? `ball in ${pocket}` : type === 'horseRace' ? spokenRace(horses, ways) : type === 'slotScreen' ? spokenSlots(screen) : type === 'popDie' ? `${face} up` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
 
 const written = (look) => Object.entries(look).map((each) => each.join(': ')).join('; ');
 const percent = (length, all) => `${length / all * 100}%`;
@@ -218,6 +226,7 @@ export function drawProp(pile, position, looks, die) {
     if (prop.type === 'tower') return set(prop.isOut && tower(prop), `--faces: ${prop.faces ?? 0}`);
     if (prop.type === 'litSum') return set(litSum(prop));
     if (prop.type === 'horseRace') return set(racing());
+    if (prop.type === 'slotScreen') return set(slotted(prop));
     if (prop.type === 'sleeper') return set(['bed', 'button', 'up'].map((part) => h('i', { class: part })));
 
     if (prop.type === 'roulette') {
@@ -250,6 +259,7 @@ export function act(drawn) {
     const prop = JSON.parse(drawn.dataset.prop);
     if (prop.type === 'litSum') return prop.isTaken && take(drawn);
     if (prop.type === 'horseRace') return raced(drawn.firstChild);
+    if (prop.type === 'slotScreen') return spinning(drawn.firstChild);
     if (prop.type === 'tower') return drawn.querySelector('.film')?.animate({ opacity: [UNLIT, UNLIT], translate: [percent(-stopsOf(prop) * TOWER.beside, TOWER.width), '0%'] }, { duration: turning(prop) });
     if (prop.type === 'sleeper') return sleep(prop.rest, [...drawn.children]);
     if (prop.type === 'prizeWheel') {

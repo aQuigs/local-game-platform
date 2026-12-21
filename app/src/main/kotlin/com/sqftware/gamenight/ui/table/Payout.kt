@@ -48,8 +48,8 @@ private const val RISE = 0.6f
 
 fun payoutTag(place: PileId) = "payout:$place"
 
-/** A [win]: chips come from over the table to each bet that won, and go on to whoever bet them. How much that is in all is said large in the middle of the table where it [isOwn], or else over what is said of their chips, for their name to be seen. */
-class Payout(private val win: Win, private val isOwn: Boolean) : Passing {
+/** A [win]: chips come from over the table to each bet that won, and go on to whoever bet them. How much that is in all is said [isLarge] in the middle of the table, or else over what is said of their chips, for their name to be seen. */
+class Payout(private val win: Win, private val isLarge: Boolean) : Passing {
     private val purse = purse(win.seat)
     private val progress = Animatable(0f)
 
@@ -82,7 +82,7 @@ class Payout(private val win: Win, private val isOwn: Boolean) : Passing {
             )
         }
 
-        Said("+${win.sum.short}", purse, progress.asState(), drawn, isOwn)
+        Said("+${win.sum.short}", purse, progress.asState(), drawn, isLarge)
     }
 }
 
@@ -118,5 +118,6 @@ private fun Said(sum: String, purse: PileId, progress: State<Float>, drawn: Draw
     }.clearAndSetSemantics { testTag = payoutTag(purse) },
 ) { OutlinedLine(sum, if (isLarge) Sum else SumOfOther, LocalTableColors.current.playable) }
 
+/** Large where it is [own], but for what a prop has just counted up itself. */
 internal fun payouts(before: TableView, now: TableView, own: Seat?): List<Passing> =
-    wins(before, now, own).map { Payout(it, isOwn = it.seat == own) } + gains(before, now).map { (seat, more) -> Gain(seat, more) }
+    wins(before, now, own).map { Payout(it, isLarge = it.seat == own && !now.countsWins) } + gains(before, now).map { (seat, more) -> Gain(seat, more) }

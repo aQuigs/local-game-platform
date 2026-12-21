@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PopDie
@@ -35,6 +36,7 @@ import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.RouletteWheel.Companion.HOP
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SlideBoard
+import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.SpringTray
@@ -73,6 +75,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -97,6 +100,10 @@ private const val HALFWAY = GLIDE_MILLIS / 2
 
 /** How long a cue may wait for its board to be seen to set off, after which it would come late, as all held up with it would, out of sight where nothing is drawn. */
 private val TOO_LATE = 500.milliseconds
+
+/** How long what is kept going takes to fade away once it is over, in so many steps, as in the page's `roll.js`. */
+private val FADING = 600.milliseconds
+private const val FADES = 12
 
 /** How long a roll goes on for want of another view, as when the line to the host is lost, as in the page's `sound.js`. */
 private val STILL = 200.milliseconds
@@ -138,11 +145,11 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?, turn: Snapshot? = before
     },
 )).distinct()
 
-/** What is heard of the props that go their own way from now on, and in how many milliseconds. */
-private fun beats(was: TableView, shown: TableView): List<Pair<Heard, Int>> {
+/** The props that go their own way from now on, by where they are. */
+private fun going(was: TableView, shown: TableView): Map<PileId, Prop> {
     val (before, now) = comparable(was, shown)
 
-    return rolled(before, now).flatMap { (now[it] as? Prop)?.beats.orEmpty() }
+    return rolled(before, now).mapNotNull { place -> (now[place] as? Prop)?.let { place.pile to it } }.toMap()
 }
 
 /** What is heard of a prop, in milliseconds from its start, as `beats` in `heard.js` has it. A ball that comes down from low rattles. */
@@ -151,8 +158,15 @@ internal val Prop.beats: List<Pair<Heard, Int>> get() = when (this) {
     is PrizeWheel -> hits.map { Cue.PIN_PASSED to it }
     is PopDie -> hits.map { Cue.DIE_POPPED to it }
     is Tower -> hits.map { motor(left = millis - it) to it } + listOfNotNull(tune?.let { Tune(it) to 0 })
+    is SlotScreen -> heard
     is HorseRace -> if (millis == 0) emptyList() else listOf(Cue.BUGLE_BLOWN to 0, Cue.GATE_OPENED to GATE) + (GATE until SLOWS - LAST_GALLOP step GALLOPS).map { Cue.HORSES_GALLOPED to it } + listOf(Cue.HORSES_SLOWED to SLOWS, Cue.CROWD_ROARED to WIRE - SWELLS)
     else -> hits.map { Cue.PROP_HIT to it }
+}
+
+/** What a prop keeps going as it sets off, as `keptOf` in `heard.js` has it. */
+internal val Prop.keeps: List<Kept> get() = when (this) {
+    is SlotScreen -> kept
+    else -> emptyList()
 }
 
 /** How often horses are heard to gallop on, how long before they are slowed down that last is, and how long a crowd takes to roar its loudest. */
@@ -177,7 +191,7 @@ internal fun later(was: TableView, shown: TableView, offered: List<Move> = empty
     val (before, now) = comparable(was, shown).toList().map { view -> view.copy(piles = view.piles.filterNot { it.id in held }) }
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
-    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard)
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }, (Cue.PIECE_TURNED to ADDED_MILLIS).takeIf { addings(before, now).isNotEmpty() }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
@@ -389,7 +403,7 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
 private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() && it.kind != PieceKind.PAD }
 
 /** How often each prop has been set going. */
-private val TableView.goings get() = piles.filter { it.kind == PieceKind.PROP }.map { it.rolls }
+private val TableView.goings get() = piles.filter { it.kind == PieceKind.PROP }.associate { it.id to it.rolls }
 
 private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() || it.theirs.isNotEmpty() }.associate { it.id to (it.chips to it.theirs) }
 
@@ -411,7 +425,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TILING, PieceKind.FORM, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TILING, PieceKind.FORM, PieceKind.KEY, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {
@@ -499,6 +513,8 @@ class TableCues(private val settings: () -> CueSettings) {
 
         launch {
             var offeredElsewhere = emptyList<Move>()
+            val keeping = mutableMapOf<PileId, Keeping>()
+            coroutineContext.job.invokeOnCompletion { keeping.values.forEach { it.stop() } }
 
             link.snapshots.collect { now ->
                 val before = lastShown(link)
@@ -519,10 +535,13 @@ class TableCues(private val settings: () -> CueSettings) {
                 }
 
                 before?.let { was ->
-                    // A prop may have been set going again by then, where word of several things came at once
-                    fun isStillSo() = lastShown(link)?.view?.goings == now.view.goings
+                    // A prop may have been set going again by then, where word of several things came at once, or another beside it, as a machine of someone else's
+                    going(was.view, now.view).forEach { (pile, prop) ->
+                        fun isStillSo() = lastShown(link)?.view?.goings?.get(pile) == now.view.goings[pile]
 
-                    beats(was.view, now.view).forEach { (heard, after) -> hearLater(after, ::isStillSo) { cues.give(heard) } }
+                        prop.beats.forEach { (heard, after) -> hearLater(after, ::isStillSo) { cues.give(heard) } }
+                        prop.keeps.takeIf { it.isNotEmpty() }?.let { keeping.getOrPut(pile) { Keeping(cues) }.start(it, this, setsOff) }
+                    }
                     later(was.view, now.view, was.moves + offeredElsewhere, own).forEach { (heard, after) -> hearLater(after) { cues.give(heard) } }
                     rolling(was.view, now.view, own).forEach { (heard, sound) -> hearLater(after = 0) { moving.keep(heard, sound.first, sound.second) } }
                 }
@@ -553,6 +572,45 @@ class TableCues(private val settings: () -> CueSettings) {
     }
 
     private fun lastShown(link: SeatLink): Snapshot? = last?.takeIf { it.first === link }?.second
+
+    /** What one prop keeps going, from when it is seen to set off: anything it kept before stops, unless it starts that again at once, which goes on. */
+    private inner class Keeping(private val cues: Cues) {
+        private var going: Job? = null
+        private val on = mutableSetOf<Heard>()
+
+        fun start(kept: List<Kept>, scope: CoroutineScope, setsOff: suspend () -> Unit) {
+            going?.cancel()
+            (on - kept.filter { it.from == 0 }.map { it.heard }.toSet()).forEach { keep(it, 0f) }
+            going = scope.launch {
+                if (withTimeoutOrNull(TOO_LATE) { setsOff() } == null) {
+                    // Too late to go with what it is the sound of, so that nothing is left going on and on
+                    on.toList().forEach { keep(it, 0f) }
+                    return@launch
+                }
+                for ((heard, from, until) in kept) {
+                    launch {
+                        delay(from.milliseconds)
+                        keep(heard, 1f)
+                        delay((until - from).milliseconds)
+                        for (step in FADES - 1 downTo 0) {
+                            delay(FADING / FADES)
+                            keep(heard, step.toFloat() / FADES)
+                        }
+                    }
+                }
+            }
+        }
+
+        fun stop() {
+            going?.cancel()
+            on.toList().forEach { keep(it, 0f) }
+        }
+
+        private fun keep(heard: Heard, part: Float) {
+            cues.keep(heard, loudness(heard, part), 1f)
+            if (part > 0) on += heard else on -= heard
+        }
+    }
 
     private suspend fun remind(link: SeatLink, seat: Seat, cues: Cues) {
         // The wait starts again when the seat is offered moves afresh or a prop does more, which its player watches, and not whenever another seat moves. One that plays alone has its turn all along, also while it can only watch

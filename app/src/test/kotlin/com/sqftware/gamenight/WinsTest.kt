@@ -37,8 +37,8 @@ class WinsTest {
             val (had, has) = listOf(before, now).map { checkNotNull(game.takings(it.state)).each }
             val more = now.seats.associateWith { has[it.index] - had[it.index] }.filterValues { it > 0 }
 
-            // What is bet is still its seat's, so that all a move can win is what it takes out of a pot
-            if (before.onward == null) assertEquals("$told: a seat has more by a move", maxOf(before.pot - now.pot, 0), more.values.sum())
+            // What is bet is still its seat's, so that all a move can win is what it takes out of a pot, but from a prop that counts it up itself, as a slot machine
+            if (before.onward == null && !before.snapshot(Seat(0)).view.countsWins) assertEquals("$told: a seat has more by a move", maxOf(before.pot - now.pot, 0), more.values.sum())
 
             for (own in setOf(Seat(0), now.seats.last())) {
                 val (was, shown) = listOf(before, now).map { it.snapshot(own).view }
