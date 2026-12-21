@@ -11,7 +11,8 @@ Those of its Cities & Knights come from the first folder, with one called cities
 defender/<side>.png, knights/<color>-<rank>-<state>.png, pieces/<color>-wall.png, pieces/metropolis.png, pieces/merchant.png, barbarians/<tile or ship>.png and
 improvements/<area>-<level>.png without its words, as #progress, #knighttokens, #improvements, #knights and #knights_large.
 Those of its Traders & Barbarians come from the first folder too, with one called traders in it: lake.png, far-lake.png, ground.png pointing right and without its
-number, fish-<1 to 3>.png, fish-back.png, boot.png and fish.png alone, as #tradertiles, #tradertokens, #fishcards, #catan_tall and #catan_large_tall.
+number, fish-<1 to 3>.png, fish-back.png, boot.png and fish.png alone, as #tradertiles, #tradertokens, #fishcards, #catan_tall and #catan_large_tall, and
+river-<0 to 9>.png, bridge-<color>.png, coin.png, wealthiest.png and poor.png, as #rivertiles and #rivertokens.
 Every piece is drawn as large as it is printed on the frame, at the scale the board lays out its places by.
 -->
 <meta charset="utf-8">
@@ -66,7 +67,7 @@ const COLORS = ['red', 'blue', 'white', 'orange', 'green', 'brown'];
 
 // How large each is printed, in the frame's pixels: a token's width, the robber's height, a settlement's and a city's width, a road's length. The stones of
 // paired players stand beside the board, as tall as fits.
-const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81, circle: 80, knight: 104, wall: 144, metropolis: 118, merchant: 54, barbarians: 80, ground: 184 };
+const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81, circle: 80, knight: 104, wall: 144, metropolis: 118, merchant: 54, barbarians: 80, ground: 184, bridge: 112 };
 
 // How many of the frame's pixels a picture spans whose place on the board is so many cells wide, of which the app leaves 6 in 100 around it
 const [SQUARE, PIECE, HARBOR, METROPOLIS, VOYAGE, GROUND] = [14, 12, 17, 16, 9, 30].map((cells) => cells * .94 * FRAME.across / 28);
@@ -84,6 +85,9 @@ const OVER = 1.08;
 // more from above, a fifth as wide as it is long, as in photos of the board and as the rulebook draws it
 const ROAD_TILT = 7.8;
 const ROAD_THICKNESS = .8;
+
+// A bridge likewise, which falls from left to right
+const BRIDGE_TILT = -15;
 
 // Where it is in the folder of Cities & Knights
 const its = (name) => `cities-knights/${name}`;
@@ -103,10 +107,13 @@ function sheet(width, height) {
     return canvas.getContext('2d');
 }
 
-/** The hexes of each terrain, for [cells] so many across and down, or so many times [larger] in places with so many [more]. */
-async function tiles(terrains, cells, more = 0, larger = 1) {
-    const [wide, tall] = cells.map((count) => (count + more) * 15), [across, down] = cells.map((count) => count * larger * 15), g = sheet(terrains.length * wide, tall);
-    for (const [index, terrain] of terrains.entries()) g.drawImage(await load(`${art}/hexes/${terrain}.png`), (index + .5) * wide - across / 2, (tall - down) / 2, across, down);
+/** The hexes of each terrain, for [cells] so many across and down, or so many times [larger] in places with so many [more], in so many [rows]. */
+async function tiles(terrains, cells, more = 0, larger = 1, rows = 1) {
+    const [wide, tall] = cells.map((count) => (count + more) * 15), [across, down] = cells.map((count) => count * larger * 15), columns = terrains.length / rows;
+    const g = sheet(columns * wide, rows * tall);
+    for (const [index, terrain] of terrains.entries()) {
+        g.drawImage(await load(`${art}/hexes/${terrain}.png`), (index % columns + .5) * wide - across / 2, (Math.floor(index / columns) + .5) * tall - down / 2, across, down);
+    }
 }
 
 /** Moves to the middle of the square [at] that place, of so many [across]. */
@@ -295,6 +302,12 @@ async function traderTokens() {
     for (const [index, name] of ['fish-1', 'fish-2', 'fish-3', 'fish-back', 'boot'].entries()) put(g, 7 + index, await load(`${art}/traders/${name}.png`), EACH, { square: EACH * 1.04, across: 9 });
 }
 
+async function riverTokens() {
+    const g = sheet(9 * EACH, EACH);
+    for (const [index, color] of COLORS.entries()) put(g, index, await load(`${art}/traders/bridge-${color}.png`), SIZE.bridge, { square: PIECE, across: 9, turn: BRIDGE_TILT });
+    for (const [index, name] of ['coin', 'wealthiest', 'poor'].entries()) put(g, 6 + index, await load(`${art}/traders/${name}.png`), EACH, { square: EACH * 1.04, across: 9 });
+}
+
 /** What so many fish are good for, each on a card of its own that is a row of the overview card, with a picture in place of its words. */
 async function fishCards() {
     const [wide, tall] = [220, 280], g = sheet(5 * wide, tall);
@@ -420,7 +433,7 @@ async function sea(tall, over = 0) {
 
 const frame = FRAMES[location.hash];
 const seas = Object.fromEntries([...SEAS.map((tall) => [`#sea_${tall}`, () => sea(tall)]), ...Object.entries(CARDS).map(([tall, over]) => [`#sea_${tall}_cards`, () => sea(Number(tall), over)])]);
-await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#wondercards': wonders, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS), '#progress': () => cards(PROGRESS, [400, 560]), '#knighttokens': knightTokens, '#tradertiles': () => tiles(['../traders/lake', '../traders/far-lake'], [28, 32]), '#tradertokens': traderTokens, '#fishcards': fishCards, '#improvements': improvements }[location.hash]?.();
+await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#wondercards': wonders, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS), '#progress': () => cards(PROGRESS, [400, 560]), '#knighttokens': knightTokens, '#tradertiles': () => tiles(['../traders/lake', '../traders/far-lake'], [28, 32]), '#tradertokens': traderTokens, '#rivertiles': () => tiles([...Array(10).keys()].map((at) => `../traders/river-${at}`), [28, 32], 0, 1, 2), '#rivertokens': riverTokens, '#fishcards': fishCards, '#improvements': improvements }[location.hash]?.();
 if (frame) await board(frame);
 document.body.dataset.done = 'true';
 </script>

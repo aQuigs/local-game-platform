@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FishermenRulesTest {
-    private fun fishing(players: Int = 3, rules: Rules = TradersBarbarians.rules, seed: Long = 1) = Catan.start(players, rules, seed).copy(turn = me, phase = Phase.Playing, hasRolled = true)
+    private fun fishing(players: Int = 3, rules: Rules = Scenario.FISHERMEN.told, seed: Long = 1) = tale(Scenario.FISHERMEN, players, seed, rules)
 
     private val open = fishing()
 

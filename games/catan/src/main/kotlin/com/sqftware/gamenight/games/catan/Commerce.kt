@@ -13,7 +13,7 @@ internal val TRADE = mapOf(
     Print.COMMERCIAL_HARBOR to Use({ (hand(turn) + given).any { !it.isCommodity } && isAnyoneHolding }) { bartering(others.filterTo(mutableSetOf()) { hand(it).isNotEmpty() }) },
     Print.MASTER_MERCHANT to On("Choose whose cards to see", { others.filter { points(it) > points(turn) && hand(it).isNotEmpty() } }, Move::Point) { picking(it, left = 2) },
     Print.MERCHANT to Use({ true }) { copy(phase = Venturing) },
-    Print.MERCHANT_FLEET to On("Touch what to trade 2 for 1", { Resource.entries }, { Piles.stack(it).touched }) { kind -> ruled { copy(fleets = fleets + kind) }.copy(notice = Notice("trades ${kind.word.lowercase()} 2 for 1", turn)) },
+    Print.MERCHANT_FLEET to On("Touch what to trade 2 for 1", { scenario.kinds }, { Piles.stack(it).touched }) { kind -> ruled { copy(fleets = fleets + kind) }.copy(notice = Notice("trades ${kind.word.lowercase()} 2 for 1", turn)) },
     Print.RESOURCE_MONOPOLY to On("Touch a resource to take from everyone", { Resource.RAW.takeIf { isAnyoneHolding }.orEmpty() }, { Piles.stack(it).touched }) { taking(it, most = 2) },
     Print.TRADE_MONOPOLY to On("Touch a commodity to take from everyone", { Resource.COMMODITIES.takeIf { isAnyoneHolding }.orEmpty() }, { Piles.stack(it).touched }) { taking(it, most = 1) },
 )

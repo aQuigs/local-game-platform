@@ -31,13 +31,16 @@ class CutShortTest {
         }
     }
 
-    /** Such as each expansion of Catan, whose state has something of its own in it. */
+    /** Such as each expansion of Catan, and each scenario of that, whose state has something of its own in it. */
     @Test
     fun soDoesOneByAnyChoiceThatOtherHouseRulesDependOn() = Catalog.forEach { game ->
-        for (rules in game.options.flatMap { it.each() }.filter { game.offered(it) != game.offered(Rules.DEFAULT) }) goesOn(game, game.players.last, rules, Random(1))
+        val usual = game.offered(Rules.DEFAULT)
+        val chosen = usual.flatMap { it.each(Rules.DEFAULT) }.filter { game.offered(it) != usual }
+
+        for (rules in chosen + chosen.flatMap { rules -> (game.offered(rules) - usual.toSet()).flatMap { it.each(rules) } }) goesOn(game, game.players.last, rules, Random(1))
     }
 
-    private fun <T : Any> RuleOption<T>.each(): List<Rules> = choices.map { Rules.DEFAULT.with(this, it) }
+    private fun <T : Any> RuleOption<T>.each(rules: Rules): List<Rules> = choices.map { rules.with(this, it) }
 
     private fun goesOn(game: Game<*>, players: Int, rules: Rules, random: Random) {
         val saved = SavedGames(TestJournals(), Catalog)

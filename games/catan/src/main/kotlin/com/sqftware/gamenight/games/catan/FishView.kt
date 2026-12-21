@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
@@ -43,8 +42,8 @@ private val GROUNDS = listOf(4, 5, 6, 8, 9, 10)
 
 /** Its tokens by how many fish each has and what they are good for, gray where that is nothing now, for its own player alone, and the boot for all to see. */
 internal fun CatanState.catchPiles(fishery: Fishery, seat: Seat, isOwn: Boolean): List<PileView> {
-    val boot = pile(Piles.boot(seat), "", bootToken, row.boot).takeIf { fishery.boot == seat }
-    if (!isOwn) return listOfNotNull(boot?.copy(layout = PileLayout.ROW, place = PilePlace.AtSeat))
+    val boot = pile(Piles.boot(seat), "", bootToken, row.boot).before(isOwn).takeIf { fishery.boot == seat }
+    if (!isOwn) return listOfNotNull(boot)
 
     val counts = (1..3).map { fish -> fishery.catches[seat.index].count { it == fish } }
 

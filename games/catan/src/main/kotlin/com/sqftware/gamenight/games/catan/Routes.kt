@@ -5,17 +5,20 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.reached
 
 /**
- * Where [seat] may put a road or a ship: on a free side by its own building, or by another of the same of its own where no other seat has built, or for a
+ * Where [seat] may put a road, a bridge or a ship: on a free side by its own building, or by another of the same of its own where no other seat has built, or for a
  * ship with a course only on that. One goes on from the other only by way of a building. A ship lies at sea, and not by the pirate.
  */
 fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
-    val laid = Laid(seat, build)
+    val laid = Laid(seat, build.laid)
     fun isJoined(side: Side) = side.ends.any { end -> buildings[end]?.seat == seat || !isBlocked(end, seat) && island.sidesAt(end).any { routes[it] == laid } }
 
     val course = if (build == Build.SHIP) own.course(this, seat) else null
 
-    return (course ?: island.sides(build)).filter { it !in routes && (course != null || isJoined(it)) && (build != Build.SHIP || pirate !in it.hexes) }
+    return (course ?: island.sides(build)).filter { it !in routes && pieceOn(it, build.laid) == build && (course != null || isJoined(it)) && (build != Build.SHIP || pirate !in it.hexes) }
 }
+
+/** What a [build] on this [side] is, as a road over a crossing is a bridge, and a road in all else. */
+internal fun CatanState.pieceOn(side: Side, build: Build) = if (side in own.crossings) Build.BRIDGE else build
 
 /** For what another has built there, or whoever of another's holds it. */
 internal fun CatanState.isBlocked(corner: Corner, seat: Seat) = buildings[corner]?.let { it.seat != seat } ?: own.holder(corner)?.let { it != seat } ?: false
