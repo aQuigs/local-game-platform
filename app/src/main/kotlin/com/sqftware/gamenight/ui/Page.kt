@@ -26,12 +26,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -268,7 +268,7 @@ fun Heading(text: String, end: @Composable RowScope.() -> Unit = {}) {
     }
 }
 
-/** A part of a page under its [title], which a touch anywhere on the title folds away to that one line, and back. */
+/** A part of a page under its [title], which a touch anywhere on the title, or its button that says which it does, folds away to that one line, and back. */
 @Composable
 fun Folding(title: String, isOpen: Boolean, onOpen: (Boolean) -> Unit, content: @Composable () -> Unit) {
     Column {
@@ -281,7 +281,7 @@ fun Folding(title: String, isOpen: Boolean, onOpen: (Boolean) -> Unit, content: 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isOpen)
+            TextButton(onClick = { onOpen(!isOpen) }) { Text(stringResource(if (isOpen) R.string.hide else R.string.show)) }
         }
         AnimatedVisibility(isOpen) { content() }
     }
