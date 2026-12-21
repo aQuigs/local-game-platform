@@ -194,7 +194,8 @@ fun <T> CategoryTabs(
     val wording = LocalWording.current
 
     LaunchedEffect(pager) {
-        snapshotFlow { current.getOrNull(pager.settledPage) }.collect { tab ->
+        // The pager also calls itself settled for a moment as a finger lets go, with the tab before still in view
+        snapshotFlow { current.getOrNull(pager.settledPage).takeIf { pager.currentPageOffsetFraction == 0f } }.collect { tab ->
             if (tab != null && tab.called != opened) {
                 opened = tab.called
                 view.backTo(top)
@@ -291,7 +292,8 @@ private fun Modifier.keepingPlace(pager: PagerState, heights: Map<Int, Int>): Mo
     }
 
     return onGloballyPositioned { top = view.topOf(it) }.layout { measurable, constraints ->
-        val pages = measurable.measure(constraints.copy(minHeight = view.height))
+        // The pager cuts off what lies past its own height, as a page that comes in far down does once the taller one before it is gone
+        val pages = measurable.measure(constraints.copy(minHeight = maxOf(height, view.height)))
 
         layout(pages.width, height) { pages.place(0, 0) }
     }

@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -137,6 +138,33 @@ class GameListTest {
         tab(GameCategory.DICE).assertIsSelected()
         assertEquals(listOf(GameCategory.DICE, GameCategory.TILES, GameCategory.DICE), opened)
     }
+
+    /** Or the screen would flash, with the first games of the one left, or without those of the one coming. */
+    private fun fromFarDownCardsBothShowAllTheWay(toDice: () -> Unit) {
+        showFrom(GameCategory.CARDS)
+        val going = compose.onNodeWithText("War").scrollIntoView()
+        val coming = compose.onNodeWithText("Shut the Box")
+        val place = going.getUnclippedBoundsInRoot().top
+        var isIn = false
+
+        compose.mainClock.autoAdvance = false
+        toDice()
+        repeat(60) {
+            compose.mainClock.advanceTimeByFrame()
+            if (going.isDisplayed()) assertEquals(place, going.getUnclippedBoundsInRoot().top)
+            if (isIn) coming.assertIsDisplayed()
+            isIn = coming.isDisplayed()
+        }
+
+        assertTrue(isIn)
+        tab(GameCategory.DICE).assertIsSelected()
+    }
+
+    @Test
+    fun aSwipeFromFarDownACategoryShowsBothAllTheWay() = fromFarDownCardsBothShowAllTheWay { swipe(from = 0.8f, to = 0.2f) }
+
+    @Test
+    fun aTapOnATabFromFarDownACategoryShowsBothAllTheWay() = fromFarDownCardsBothShowAllTheWay { tab(GameCategory.DICE).performClick() }
 
     @Test
     fun theTabsStayInReachHoweverFarTheGamesAreScrolled() {
