@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** Checks a match, and is told what to call it should it fail. */
@@ -91,6 +92,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         aWatcherIsShownOnlyWhatEverySeatIs(),
         aWatcherCannotTellWhatASeatCannot(playthrough),
         aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(),
+        whatNoOlderDeviceKnowsIsGathered(playthrough),
     )
 
     @Test
@@ -109,6 +111,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         everyNumberTheGameTellsComesToSomethingInSomeGame(results)
         assertEquals("${game.name}: shown only by the host, though each was as its gesture left it", emptyList<String>(), heldBack.filterValues { it }.keys.sorted())
         assertTrue("${game.name}: no premove it lists is ever made", premoveMade || !premoveListed)
+        assertEquals("${game.name}: newer than its wire, ${game.wire}", sortedSetOf<String>(), newer)
     }
 
     // Over every game played, as a game may list premoves that come to nothing in one of them
@@ -309,6 +312,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     private fun playAlike(some: Rules, others: Rules) = game.players.all { players ->
         seeds.all { seed ->
+            // All that a match has of its rules, so it goes on as another that starts alike
+            fun dealt(rules: Rules) = Match.start(game, players, rules, seed).state to rules[showMoves]
+            if (dealt(some) == dealt(others)) return@all true
+
             // Null for the end, since one game may be as the other for as long as it lasts
             fun shown(rules: Rules) = playAtRandom(game.name, players, rules, seed).map { match -> match.seats.map(match::snapshot) } + null
 
@@ -493,7 +500,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 val seen = match.seats.map { seat -> match.snapshot(seat).view.run { copy(facts = factsWithPartners(seat)) } }
                 val piles = seen.map { view -> view.piles.associateBy { it.id } }
                 val held = before?.piles.orEmpty().associateBy { it.id }
-                watched.piles.forEach { pile -> assertTrue("$told: ${pile.id} is $pile", held[pile.id] == pile || pile.isShownIn(piles.map { it[pile.id] })) }
+                // Told in words only then, which would take longer than all of the rest
+                watched.piles.firstOrNull { pile -> held[pile.id] != pile && !pile.isShownIn(piles.map { it[pile.id] }) }?.let { fail("$told: ${it.id} is $it") }
                 watched.notice?.let { notice -> assertTrue("$told: $notice", notice == before?.notice || seen.all { it.notice != null && wire(notice) partOf wire(it.notice) }) }
                 watched.facts.forEach { fact -> assertTrue("$told: $fact", !fact.isSecret && (fact in before?.facts.orEmpty() || seen.all { fact in it.facts })) }
 
@@ -586,18 +594,23 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     private fun Playthrough<S>.everyMatch(check: MatchCheck<S>) = matches.forEach { check(it, "$description, version ${it.version}") }
 
-    /** So that a device is turned away at the door, and not in the middle of a game. */
-    @Test
-    fun everyDeviceLetInKnowsAllThatTheGameShows() {
-        val newer = playthroughs().distinctBy { it.players to it.rules }.flatMapTo(sortedSetOf()) { playthrough ->
-            // Each pile and move is looked through once, as most are still as they were a move before
-            val looked = mutableSetOf<Any>()
-            val shown = playthrough.matches.flatMap { match -> match.seats.map(match::snapshot) }.map { it.copy(view = it.view.copy(piles = it.view.piles.filter(looked::add)), moves = it.moves.filter(looked::add)) }
+    // What the game shows that a device its wire lets in may not know, for one to be turned away at the door, and not in the middle of a game
+    private val newer = sortedSetOf<String>()
+    private val gathered = mutableSetOf<Any>()
 
-            shown.flatMap { it.wordsAfter(game.wire) } + game.worths(playthrough.rules).wordsAfter(game.wire)
+    /** From one game at each table size under each choice. */
+    private fun whatNoOlderDeviceKnowsIsGathered(playthrough: Playthrough<S>): MatchCheck<S> {
+        if (!gathered.add(playthrough.players to playthrough.rules)) return { _, _ -> }
+
+        newer += game.worths(playthrough.rules).wordsAfter(game.wire)
+        // Each pile and move is looked through once, as most are still as they were a move before
+        val looked = mutableSetOf<Any>()
+
+        return { match, _ ->
+            for (shown in match.seats.map(match::snapshot)) {
+                newer += shown.copy(view = shown.view.copy(piles = shown.view.piles.filter(looked::add)), moves = shown.moves.filter(looked::add)).wordsAfter(game.wire)
+            }
         }
-
-        assertEquals("${game.name}: newer than its wire, ${game.wire}", sortedSetOf<String>(), newer)
     }
 
     /** A vote names the category of each game, by its medium, to everyone at the table, all of whom can show those games. */

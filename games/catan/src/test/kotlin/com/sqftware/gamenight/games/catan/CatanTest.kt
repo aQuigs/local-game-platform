@@ -15,6 +15,7 @@ import kotlin.math.abs
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class CatanTest : CatanContract(Alone) {
@@ -61,7 +62,7 @@ abstract class CatanContract internal constructor(expansion: Expansion) : GameCo
             val seen = match.snapshot(seat).view.piles.filter { it.id in held }
 
             assertEquals(told, held.size, seen.size)
-            assertTrue("$told: $seat sees $seen", seen.all { pile -> pile.pieces.all { it == null || it in backs } })
+            seen.firstOrNull { pile -> pile.pieces.any { it != null && it !in backs } }?.let { fail("$told: $seat sees $it") }
         }
     }
 
