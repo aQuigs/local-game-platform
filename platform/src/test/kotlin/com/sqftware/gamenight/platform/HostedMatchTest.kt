@@ -153,6 +153,23 @@ class HostedMatchTest {
     }
 
     @Test
+    fun whatIsStoppedInTimeDoesNotHappen() = runBlocking {
+        val due = ArrayDeque<() -> Unit>()
+        val stoppable = object : Game<Countdown.State> by falling {
+            override fun canBeStopped(state: Countdown.State) = true
+        }
+        val (first, second) = Match.start(stoppable, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0).hosted({ _, next -> due += next })
+
+        first.take(1, seen = 0)
+        second.take(2, seen = 1)
+        due.removeFirst()()
+        assertEquals("what would have been 3 stays 4 less 2", 2, second.snapshots.first().left)
+
+        due.removeFirst()()
+        assertEquals("what that led to happens", 1, second.snapshots.first().left)
+    }
+
+    @Test
     fun whatHappensByItselfOrThatNobodyCanActOnIsToldWhenItWasMade() = runBlocking {
         val clock = TestTimeSource()
         val due = ArrayDeque<() -> Unit>()

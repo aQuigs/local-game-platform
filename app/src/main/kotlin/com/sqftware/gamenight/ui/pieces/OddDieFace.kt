@@ -37,7 +37,7 @@ import com.sqftware.gamenight.ui.Paints
 import com.sqftware.gamenight.ui.Picture
 import org.w3c.dom.Element
 
-private val Dye.paint: Color get() = when (this) {
+internal val Dye.paint: Color get() = when (this) {
     Dye.RED -> Color(0xFFC0362C)
     Dye.ORANGE -> Color(0xFFE07B28)
     Dye.YELLOW -> Color(0xFFF0C43C)
@@ -47,6 +47,7 @@ private val Dye.paint: Color get() = when (this) {
     Dye.WHITE -> Color(0xFFFBF7EC)
     Dye.BLACK -> Color(0xFF2C292B)
     Dye.IVORY -> Color(0xFFE9D9B4)
+    Dye.BROWN -> Color(0xFF7B4A2B)
 }
 
 /** How large a cube is, for the room a die has. */

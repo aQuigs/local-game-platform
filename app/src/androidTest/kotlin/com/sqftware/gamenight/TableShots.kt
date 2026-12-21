@@ -102,6 +102,7 @@ import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Drawing
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Game
@@ -133,6 +134,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
+import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.letterGrid
 import com.sqftware.gamenight.table.letterTilesOf
@@ -894,9 +896,12 @@ class TableShots {
             if (players == 8) window = DpSize(360.dp, 640.dp)
             shoot(artist, "title")
             links.forEach { it.make(DoodleBluff.start) }
-            artist.draw(sketch = 0, ladder + climber)
+            artist.draw(sketch = 0, ladder + Drawing.pen(DoodleBluff.pens.indexOf(Dye.RED)) + climber)
             shoot(artist, "draw")
-            links.forEach { it.make(DoodleBluff.finish) }
+            artist.make(imDone)
+            shoot(artist, "done")
+            (links - artist).forEach { it.make(imDone) }
+            compose.waitUntil(60_000) { bea.now().view.hasKeyboard }
 
             shoot(bea, "write")
             bluffs[2].forEach { compose.onNodeWithTag(keyTag(it)).performClick() }
