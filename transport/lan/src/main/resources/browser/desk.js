@@ -1,7 +1,7 @@
 import { h } from './dom.js';
 import { coalesced, flicked, follow } from './drag.js';
 import { THICK } from './heard.js';
-import { live, mix, outline } from './live.js';
+import { camera, live, minus, mix, outline } from './live.js';
 import { FASTEST } from './offer.js';
 
 // All as in the app's DeskBoard.kt, which says why, in meters to the right of the middle of the near edge, away from it and up
@@ -29,22 +29,9 @@ const FOLD = '#a39e8f';
 const EDGES = ['#cfccc2', '#dedbd2', '#c2bfb4', '#e4e1d8', '#b9b6ab'];
 const PAPER = ['#fffef9', '#f1eee4'];
 
-/** Looks straight ahead and down: from a place so far away from the near edge and up, to another. */
-function camera([y, z], [toY, toZ], fov) {
-    const long = Math.hypot(toY - y, toZ - z);
-    const [ahead, up] = [(toY - y) / long, (toZ - z) / long];
-    const far = 650 / Math.tan(fov / 2 * Math.PI / 180);
-    const size = ([, atY, atZ]) => far / ((atY - y) * ahead + (atZ - z) * up);
-
-    return {
-        size,
-        see: (at) => [ACROSS / 2 + size(at) * at[0], 530 - size(at) * ((at[2] - z) * ahead - (at[1] - y) * up)],
-        faces: (at, out) => -at[0] * out[0] + (y - at[1]) * out[1] + (z - at[2]) * out[2] > 0,
-    };
-}
-
-const OVER_DESK = camera([-.42, .86], [.385, 0], 43);
-const BEHIND_BALL = camera([-.3, .27], [.62, .07], 38);
+const looking = (from, at, fov) => camera(from, at, fov, [ACROSS, 1300], [ACROSS / 2, 530]);
+const OVER_DESK = looking([0, -.42, .86], [0, .385, 0], 43);
+const BEHIND_BALL = looking([0, -.3, .27], [0, .62, .07], 38);
 
 const cameraOf = ({ isGoal }) => (isGoal ? BEHIND_BALL : OVER_DESK);
 const atOf = ({ ball: { x, y, z } }) => [x, y, z].map((each) => each / 10000);
@@ -61,7 +48,7 @@ let seen;
 let onflick;
 
 function draw(pen, desk) {
-    const { see, size, faces } = cameraOf(desk);
+    const { see, scale, faces } = cameraOf(desk);
     const at = atOf(desk);
     const [turned, tipped, rolled] = [desk.ball.turned, desk.ball.tipped, desk.ball.rolled].map((degrees) => degrees * Math.PI / 180);
     const turn = (a, b, angle) => [a * Math.cos(angle) + b * Math.sin(angle), b * Math.cos(angle) - a * Math.sin(angle)];
@@ -107,9 +94,9 @@ function draw(pen, desk) {
 
     const ball = () => {
         const [under, over] = [-THICK / 2, THICK / 2].map((up) => OUTLINE.map((point) => placed(point, up)));
-        const isOver = faces(over[0], over[0].map((each, index) => each - under[0][index]));
+        const isOver = faces(over[0], minus(over[0], under[0]));
         const shown = outline((isOver ? over : under).map(see));
-        const fine = size(at) / 900;
+        const fine = scale(at) / 900;
         const on = (a, b) => see(placed([(a - 1 / 3) * LEG, (b - 1 / 3) * LEG], isOver ? THICK / 2 : -THICK / 2));
         const ruled = (until, each) => {
             for (let far = .08; far < until; far += .127) line(...each(far), LINES, 1.05 * fine);
@@ -150,7 +137,7 @@ function draw(pen, desk) {
     /** On top of the ball, whose picture is of one in the middle of the desk. */
     const finger = () => {
         const tip = [at[0], at[1], FINGERTIP];
-        const by = size(tip) / size(MIDDLE);
+        const by = scale(tip) / scale(MIDDLE);
         const [[x, y], [fromX, fromY]] = [tip, MIDDLE].map(see);
 
         put('deskfinger', [x + (FINGER_AT[0] - fromX) * by, y + (FINGER_AT[1] - fromY) * by, FINGER_AT[2] * by, FINGER_AT[3] * by]);

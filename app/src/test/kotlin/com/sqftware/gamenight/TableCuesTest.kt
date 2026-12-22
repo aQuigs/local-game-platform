@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Laid
+import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.MoneyReels
@@ -323,6 +324,18 @@ class CueTest {
         assertHeardGliding(alley(puck), alley(rolled, clacks = 1, bumps = 1, knocks = 1), Cue.BORDER_KNOCKED to 33, Cue.WALL_HIT to 33)
         assertHeardGliding(alley(rolled), alley(rolled.copy(x = -600, y = 300), drops = 1), Cue.DROP to 33)
         assertHeardGliding(alley(rolled), alley())
+    }
+
+    @Test
+    fun aLaneIsHeardHalfwayThroughItsGlideAsItsDisksMeetOrFallBesideItAsWhatItsBedIsSlidOn() {
+        fun lane(bed: Lane.Bed, strikes: Int = 0, falls: Int = 0) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Lane(bed, listOf(Lane.Disk(0, 0, 0)), strikes = strikes, falls = falls)), kind = PieceKind.LANE))),
+        )
+
+        for ((bed, met, fell) in listOf(Triple(Lane.Bed.TABLE, Cue.WEIGHTS_MET, Cue.WEIGHT_FELL), Triple(Lane.Bed.COURT, Cue.DISCS_MET, Cue.DISC_FELL))) {
+            assertHeardGliding(lane(bed), lane(bed, strikes = 1, falls = 1), met to 33, fell to 33)
+            assertHeardGliding(lane(bed, strikes = 1, falls = 1), lane(bed))
+        }
     }
 
     @Test

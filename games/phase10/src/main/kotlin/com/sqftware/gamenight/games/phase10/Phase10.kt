@@ -288,10 +288,9 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     }
 
     private fun Phase10State.reshuffled(): Phase10State {
-        val random = Random(seed)
-        val shuffled = table.move(discard, table[discard].indices.toList().dropLast(1), deck).shuffle(deck, random)
+        val (shuffled, next) = table.move(discard, table[discard].indices.toList().dropLast(1), deck).shuffled(deck, seed)
 
-        return copy(table = shuffled, seed = random.nextLong(), notice = Notice("The discards are shuffled into a new deck"))
+        return copy(table = shuffled, seed = next, notice = Notice("The discards are shuffled into a new deck"))
     }
 
     private fun Phase10State.drawing(seat: Seat, from: PileId): Phase10State {

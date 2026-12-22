@@ -39,7 +39,6 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.written
-import kotlin.random.Random
 
 /** How a seat is doing in a round. */
 enum class Standing(val word: String) {
@@ -338,11 +337,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
         won = null,
     )
 
-    private fun Flip7State.shuffled(): Flip7State {
-        val random = Random(seed)
-
-        return copy(table = table.shuffle(deck, random), seed = random.nextLong())
-    }
+    private fun Flip7State.shuffled() = table.shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     private fun Flip7State.restocked() = copy(table = table.moveAll(discard, deck), notice = Notice("The used cards are shuffled")).shuffled()
 

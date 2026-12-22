@@ -29,7 +29,6 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
-import kotlin.random.Random
 
 /** What a seat can bet on, each in a circle of its own: that its card is the higher, that the two tie, and as much again as on its card to go to war. */
 enum class Bet(internal val label: String) {
@@ -181,11 +180,7 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
     /** More than 0 where this [card] of [seat] beats the dealer's, less where it is beaten, and 0 where they tie. */
     private fun CasinoWarState.comparison(seat: Seat, card: Int = 0) = table[cards(seat)][card].rank.compareTo(table[dealer][card].rank)
 
-    private fun CasinoWarState.shuffled(): CasinoWarState {
-        val random = Random(seed)
-
-        return copy(table = table.shuffle(deck, random), seed = random.nextLong())
-    }
+    private fun CasinoWarState.shuffled() = table.shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     /** Before a hand, with too few cards left for one that everyone goes to war in. */
     private val CasinoWarState.isShuffleDue get() = table[discard].isNotEmpty() && table[cards(bettors.first())].isEmpty() && table[deck].size < BURNED + 2 * (bettors.size + 1)

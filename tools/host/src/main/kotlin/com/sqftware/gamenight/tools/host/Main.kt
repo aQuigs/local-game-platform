@@ -13,6 +13,7 @@ import com.sqftware.gamenight.transport.internet.OpenedByHand
 import com.sqftware.gamenight.transport.lan.Browsers
 import com.sqftware.gamenight.transport.lan.DEFAULT_PORT
 import com.sqftware.gamenight.transport.lan.hostOverLan
+import com.sqftware.gamenight.transport.lan.packedMedia
 import com.sqftware.gamenight.transport.lan.page
 import kotlin.random.Random
 import kotlin.system.exitProcess
@@ -42,7 +43,7 @@ fun main(args: Array<String>) {
     // A seed deals the same game every time, for whoever has to know how long a night will take
     val room = Room(game, host = args[0], rules = game.chosen(System.getenv("RULES").orEmpty()), seeds = { seed ?: Random.nextLong() })
 
-    val browsers = Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, "com.sqftware.gamenight", "gamenight")
+    val browsers = Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, packedMedia, "com.sqftware.gamenight", "gamenight")
     val internet = DirectInternet(OpenedByHand("127.0.0.1"), port = 0, page = { page(browsers) })
 
     runBlocking {

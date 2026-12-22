@@ -40,7 +40,6 @@ import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.IceView
 import com.sqftware.gamenight.table.Move.Flick
 import com.sqftware.gamenight.table.PileView
-import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -50,12 +49,8 @@ import kotlinx.coroutines.launch
 
 // All as in the page's icetray.js
 
-/**
- * How fast a finger swings the mallet at the least where it is lifted, and where it stops, as one that only aims does too, and how fast brings the mallet
- * nearly all the way down, in thousandths of the picture a second.
- */
+/** How fast a finger swings the mallet at the least, and how fast brings it nearly all the way down, in thousandths of the picture a second. */
 private const val SWINGS = 1_000f
-private const val HALTS = 2_000f
 private const val DOWNRIGHT = 4_000f
 
 /**
@@ -63,7 +58,7 @@ private const val DOWNRIGHT = 4_000f
  * taken to, as a slow phone may tell of one late, in milliseconds, and how much it may shake then.
  */
 private const val RECENT = 150
-private const val STOPPED = 40L
+private const val STOPPED = 150L
 private const val SILENT = 80L
 private const val SHAKES = 8f
 
@@ -105,10 +100,10 @@ private class Goal(val at: Aloft, val isHeld: Boolean, val times: Int, val lands
 /** Where a finger has the mallet, until it has come down more than so many [times]. */
 private class Taken(val at: Aloft, val times: Int)
 
-/** A finger that taps a [block] or, once it [isPicked], shows how to swing onto it, so far [through] it: it swings, rests there, and is gone while the mallet is lifted for the next. */
+/** A finger that taps a [block] or, once it [isPicked], shows how to swing onto it, so far [through] it: it swings, lifts as it lands, and is gone while the mallet is lifted for the next. */
 private class Lesson(private val block: Floe, private val isPicked: Boolean, private val through: State<Float>) {
     val down get() = if (!isPicked) 0f else through.value.let { if (it < 0.7f) ((it - 0.35f) / 0.12f).coerceIn(0f, 1f).let { way -> way * way } else 1 - ((it - 0.7f) / 0.2f).coerceIn(0f, 1f) }
-    val shown get() = through.value.let { minOf((it - 0.15f) / 0.1f, (0.7f - it) / 0.08f).coerceIn(0f, 1f) }
+    val shown get() = through.value.let { minOf((it - 0.15f) / 0.1f, (0.55f - it) / 0.08f).coerceIn(0f, 1f) }
     val finger get() = iceSeen(block.top) - Offset(0f, if (isPicked) STROKE * (1 - down) else 0f)
 }
 
@@ -181,12 +176,12 @@ private fun rememberArm(goal: () -> Goal): Arm {
     return arm
 }
 
-/** Where a finger came down and where it ended, how fast it had swung, which is not at all for one that tapped, and whether it stopped after a swing before it was lifted. */
+/** Where a finger came down and where it ended, how fast it had swung, which is not at all for one that tapped, and whether it came to rest after a swing and was lifted there. */
 private class Stroke(val from: Offset, val to: Offset, val fast: Float, val isStopped: Boolean)
 
 /** The fastest a finger went lately along its [trail], as of a moment. */
-private fun swung(trail: List<Pair<Long, Offset>>, now: Long): Offset =
-    trail.indices.filter { now - trail[it].first < RECENT }.map { flicked(trail.take(it + 1)) }.maxByOrNull { it.getDistance() } ?: Offset.Zero
+private fun swung(trail: List<Pair<Long, Offset>>, now: Long): Float =
+    trail.indices.filter { now - trail[it].first < RECENT }.maxOfOrNull { flicked(trail.take(it + 1)).getDistance() } ?: 0f
 
 private fun hasStopped(trail: List<Pair<Long, Offset>>, now: Long): Boolean {
     val (_, end) = trail.last()
@@ -196,16 +191,17 @@ private fun hasStopped(trail: List<Pair<Long, Offset>>, now: Long): Boolean {
 }
 
 /**
- * Follows a finger that swings the mallet, in the units of the picture, which lies in [box]: [onMove] has where it is and how fast it swings. Its stroke,
- * once it is lifted or stops, whichever comes first, or null if it was taken away. One that goes up the screen may be drawing back, so only lifting it ends that.
+ * Follows a finger that swings the mallet, in the units of the picture, which lies in [box]: [onMove] has where it is and how fast it swings. Its stroke
+ * once it is lifted, or null if it was taken away.
  */
 private suspend fun AwaitPointerEventScope.swing(down: PointerInputChange, box: Rect, onMove: (Offset, Float) -> Unit): Stroke? {
     fun at(change: PointerInputChange) = change.uptimeMillis to (change.position - box.topLeft) * (IceView.WIDE / box.width)
     val trail = mutableListOf(at(down))
-    val (_, start) = trail.first()
+    val (_, from) = trail.first()
+    var start = from
     var now = down.uptimeMillis
     var hasMoved = false
-    var isStopped = false
+    var fastest = 0f
 
     while (true) {
         // A finger that lies still may tell of nothing
@@ -217,19 +213,23 @@ private suspend fun AwaitPointerEventScope.swing(down: PointerInputChange, box: 
 
         now = change?.uptimeMillis ?: (now + SILENT)
         change?.consume()
-        change?.let { trail += at(it) }
+        change?.let {
+            // A swing starts over where the finger rests, or a twitch as it is lifted would make one of a rest right on the rings
+            if (hasStopped(trail, now)) {
+                start = trail.last().second
+                hasMoved = false
+            }
+            trail += at(it)
+        }
         // All but the last of what is long past
         trail.subList(0, trail.indexOfLast { now - it.first > 2 * RECENT }.coerceAtLeast(0)).clear()
         val (_, end) = trail.last()
         // A finger that only slips as it taps has swung nothing, however fast
         hasMoved = hasMoved || (end - start).getDistance() > SWEEP
-        val speed = if (hasMoved) swung(trail, now) else Offset.Zero
-        val fast = speed.getDistance()
-        val isStill = hasMoved && hasStopped(trail, now)
-        // As it stops, the swing that brought it there is still recent
-        isStopped = isStill && (isStopped || fast >= SWINGS)
+        val fast = if (hasMoved) swung(trail, now) else 0f
+        fastest = maxOf(fastest, fast)
 
-        if (change?.pressed == false || fast >= HALTS && speed.y > -abs(speed.x) && isStill) return Stroke(start, end, fast, isStopped)
+        if (change?.pressed == false) return Stroke(from, end, fast, isStopped = fastest >= SWINGS && !hasMoved)
         onMove(end, fast)
     }
 }
@@ -237,8 +237,8 @@ private suspend fun AwaitPointerEventScope.swing(down: PointerInputChange, box: 
 /**
  * The frame with its ice as the [newest][TableUi.newest] snapshot has it. Whoever is to strike has the mallet over the ice, high up, until a finger takes
  * it, from anywhere above the frame too: it comes down as that swings, whichever way, since a phone between players is swiped from every side, and strikes
- * where the finger ends, as hard as it went at its fastest, on whatever is there. The rings stay on the block it was for, and only a tap picks another, for
- * its player alone. A swing that does not count says why.
+ * where the finger is lifted, as hard as it went at its fastest, on whatever is there. One that stops there first does not count, or none would ever miss.
+ * The rings stay on the block it was for, and only a tap picks another, for its player alone. A swing that does not count says why.
  */
 @Composable
 private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modifier) {
@@ -289,6 +289,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
 
         when {
             seat == null -> Unit
+            strike != null && stroke.isStopped -> tell(R.string.table_swing_stopped)
             // A finger may roll as it taps, but not off its block
             swing < SWINGS && on != null && on == iceSeenAt(stroke.from, blocks).first -> picked = strikes.firstOrNull { it.position == on }?.position ?: picked
             swing < SWINGS && (stroke.to - stroke.from).getDistance() < SWEEP -> Unit
@@ -297,7 +298,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
                 hasSwung = false
                 tell(R.string.table_swing_unpicked)
             }
-            swing < SWINGS -> tell(if (stroke.isStopped) R.string.table_swing_stopped else R.string.table_swing_slow)
+            swing < SWINGS -> tell(R.string.table_swing_slow)
             else -> {
                 val low = Taken(over(point, down = 1f), tray.strikes)
 

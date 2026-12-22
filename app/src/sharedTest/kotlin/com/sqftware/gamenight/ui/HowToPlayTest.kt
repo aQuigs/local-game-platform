@@ -44,6 +44,7 @@ import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.offered
+import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.ui.table.LocalHeard
 import com.sqftware.gamenight.ui.table.ReplayBar
 import kotlinx.coroutines.CompletableDeferred
@@ -135,7 +136,7 @@ class HowToPlayTest {
     private fun Game<*>.everyRules(): List<Rules> {
         val changed = options.flatMap { it.others(Rules.DEFAULT) }
 
-        return listOf(Rules.DEFAULT) + changed + changed.flatMap { rules -> (offered(rules) - offered(Rules.DEFAULT)).flatMap { it.others(rules) } }
+        return (listOf(Rules.DEFAULT) + changed + changed.flatMap { rules -> (offered(rules) - offered(Rules.DEFAULT)).flatMap { it.others(rules) } }).map { it.playedBy(this, players = null) }
     }
 
     private fun <T : Any> RuleOption<T>.others(than: Rules): List<Rules> = choices.filter { it != default }.map { than.with(this, it) }

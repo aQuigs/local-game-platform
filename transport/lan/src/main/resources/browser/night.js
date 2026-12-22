@@ -3,12 +3,13 @@ import { marked, written } from './stats.js';
 
 // What a player gets some of, how, and how much of it wins, as the app's `Prize` has them
 const PRIZES = {
-    PLACES: { unit: 'Points', text: '1st place gets 5 points, 2nd gets 3 and 3rd gets 1, but last place gets none.', won: (target) => `First to ${target} points wins the night.` },
-    WINS: { unit: 'Wins', text: 'Winner takes all: only winning a game counts.', won: (target) => `First to ${target} wins takes the night.` },
+    PLACES: { unit: 'Points', text: () => '1st place gets 5 points, 2nd gets 3 and 3rd gets 1, but last place gets none.', won: (target) => `First to ${target} points wins the night.` },
+    WINS: { unit: 'Wins', text: () => 'Winner takes all: only winning a game counts.', won: (target) => `First to ${target} wins takes the night.` },
     MONEY: {
         unit: 'Money',
         measure: 'DOLLARS',
-        text: "Everyone starts with $100,000. A game costs $20,000 to play, and its winners split the pot. Game shows are free, and you keep what you win. In gambling games, the $20,000 buys your chips, and you cash in what's left.",
+        text: ({ buyIn = 20_000, start = 100_000 }) =>
+            `Everyone starts with ${written(start, 'DOLLARS')}. A game costs ${written(buyIn, 'DOLLARS')} to play, or all you have if that's less, and its winners split the pot. Gambling games have a buy-in of their own, and you keep what you cash out. Game shows are free, and you keep what you win.`,
         won: (target) => `First to ${target} wins the night.`,
     },
 };
@@ -16,7 +17,7 @@ const PRIZES = {
 const prizeOf = ({ prize = 'PLACES' }) => PRIZES[prize];
 
 /** What a night is played for. */
-export const goalText = (goal) => h('p', {}, `${prizeOf(goal).text} ${goal.target ? prizeOf(goal).won(written(goal.target, prizeOf(goal).measure)) : 'Play for as long as you like.'}`);
+export const goalText = (goal) => h('p', {}, `${prizeOf(goal).text(goal)} ${goal.target ? prizeOf(goal).won(written(goal.target, prizeOf(goal).measure)) : 'Play for as long as you like.'}`);
 
 /** How everyone stands in a night that is played for `goal`, with what the last game gave them, and who has won it, as the app's `Goal.winner`. */
 export function nightScores({ goal, standings = [] }) {

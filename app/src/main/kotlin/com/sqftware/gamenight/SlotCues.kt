@@ -4,6 +4,7 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.SlotScreen.Companion.SHOWN
+import com.sqftware.gamenight.table.SlotScreen.Horn
 
 /**
  * A sound kept going, as `keep` has it, from so many milliseconds into what sets it off [until] so many, from when it [fades] for so long, or until that is set off
@@ -20,13 +21,8 @@ private const val LANDS = 390
 private const val RISES = 2_100
 private const val BURSTS = 180
 
-/**
- * How many bubbles the horn blows, big ones too, for it to sound longer, and longer again, as IGT's own game has it, and how long each horn sounds before it fades, as
- * its recording.
- */
-private const val SOME = 3
-private const val MANY = 5
-private val SOUNDS = mapOf(OceanCue.HORN_FEW to 3_600, OceanCue.HORN_SOME to 3_490, OceanCue.HORN_MANY to 6_190)
+/** What each horn is heard as, and how long it sounds before it fades, as its recording. */
+private val HORNS = mapOf(Horn.FEW to (OceanCue.HORN_FEW to 3_600), Horn.SOME to (OceanCue.HORN_SOME to 3_490), Horn.MANY to (OceanCue.HORN_MANY to 6_190), Horn.BIG to (OceanCue.HORN_BIG to 4_100))
 
 /** How long the tune of the reels goes on after they are done, and that of picking while its player has not picked. */
 private const val LINGERS = 2_000
@@ -66,17 +62,8 @@ internal val SlotScreen.kept: List<Kept> get() {
         isAside || isStill -> emptyList()
         times == null -> listOf(Kept(tune, 0, if (bonus == null) SHOWN + LINGERS else PICKS))
         else -> listOf(Kept(tune, 0, times.done + LINGERS)) +
-            listOfNotNull(horn?.let { Kept(it, HORN, HORN + SOUNDS.getValue(it)) }, Kept(OceanCue.COUNTING, times.pays, times.done).takeIf { pays > 0 }) +
+            listOfNotNull(HORNS[bubbles.horn]?.takeIf { !isHurried }?.let { (horn, sounds) -> Kept(horn, HORN, HORN + sounds) }, Kept(OceanCue.COUNTING, times.pays, times.done).takeIf { pays > 0 }) +
             held.filter { !isHurried }.map { Kept(OceanCue.HELD, times.stops[it - 1] + LANDS, times.stops[it - 1] + LANDS + RISES) }
-    }
-}
-
-private val SlotScreen.horn get() = bubbles.flown.size.let { blown ->
-    when {
-        blown == 0 || isHurried -> null
-        blown >= MANY -> OceanCue.HORN_MANY
-        blown >= SOME -> OceanCue.HORN_SOME
-        else -> OceanCue.HORN_FEW
     }
 }
 

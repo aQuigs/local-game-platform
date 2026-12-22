@@ -310,7 +310,7 @@ export class Line {
         const socket = this.#socket;
 
         if (socket?.readyState === WebSocket.OPEN) {
-            fetch('versions.js', { signal: AbortSignal.timeout(ANSWERED_WITHIN) }).catch(() => this.#down(socket));
+            fetch('app.js', { signal: AbortSignal.timeout(ANSWERED_WITHIN) }).catch(() => this.#down(socket));
         }
     }
 

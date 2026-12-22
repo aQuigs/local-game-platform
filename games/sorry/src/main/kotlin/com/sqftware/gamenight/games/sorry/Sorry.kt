@@ -251,11 +251,7 @@ object Sorry : Game<SorryState> {
 
     private fun SorryState.ended(said: Notice = this.said) = copy(table = table.moveAll(card, discards), turn = if (drawn == Print.PACE_2) turn else seats.inTurnAfter(turn).first(), said = said)
 
-    private fun SorryState.reshuffled(): SorryState {
-        val random = Random(seed)
-
-        return copy(table = table.moveAll(discards, pack).shuffle(pack, random), seed = random.nextLong(), said = Notice("The discards are shuffled into a new pack"))
-    }
+    private fun SorryState.reshuffled() = table.moveAll(discards, pack).shuffled(pack, seed).let { (table, seed) -> copy(table = table, seed = seed, said = Notice("The discards are shuffled into a new pack")) }
 
     /** A pawn stands taller than the empty space it is put on, which only the host's view makes room for. */
     override fun showsAtOnce(move: Move, view: TableView) = false

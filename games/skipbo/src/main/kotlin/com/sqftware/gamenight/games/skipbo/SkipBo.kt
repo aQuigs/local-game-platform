@@ -151,9 +151,8 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
     private val SkipBoState.spent get() = if (isStuck) table.ids - deck - everyone.map(::stock).toSet() else setOf(cleared)
 
     private fun SkipBoState.reshuffled(): SkipBoState {
-        val random = Random(seed)
-        val shuffled = spent.fold(table) { table, pile -> table.moveAll(pile, deck) }.shuffle(deck, random)
-        val next = copy(table = shuffled, seed = random.nextLong(), notice = Notice("The cleared piles are shuffled into a new deck"))
+        val (shuffled, seed) = spent.fold(table) { table, pile -> table.moveAll(pile, deck) }.shuffled(deck, seed)
+        val next = copy(table = shuffled, seed = seed, notice = Notice("The cleared piles are shuffled into a new deck"))
 
         return if (isStuck) next.copy(table = shuffled.withNewTops(everyone), notice = Notice("Nobody can play, so everything but the stocks is shuffled")) else next
     }

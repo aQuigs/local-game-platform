@@ -55,7 +55,7 @@ class SlotsAlikeTest {
 
         assertEquals(asked.size, answers.size)
         for ((screen, answer) in asked zip answers) {
-            val app = screen.times?.run { stops + listOf(stood, wild, pays, done, isBig) }.orEmpty() + screen.millis
+            val app = screen.times?.run { stops + listOf(stood, wild, pays, done, isBig) + flights + blow?.run { listOf(leaves, swells, grows) }.orEmpty() }.orEmpty() + screen.millis
 
             assertEquals("$screen", app.joinToString(",", "[", "]"), answer)
         }

@@ -3,7 +3,9 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.cards.Turnover
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Dwindling
+import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Piece
@@ -841,11 +843,57 @@ class RoomTest {
         assertEquals(listOf(Triple("Ann", 164_000, 64_000), Triple("Bea", 100_000, 0)), standings.map { Triple(it.player, it.score, it.gained) })
     }
 
+    /** As [Countdown], but bought into for at least $110,000, for which each gets it back. */
+    private class DearCountdown : GamblingGame<Countdown.State>, Game<Countdown.State> by Countdown {
+        var boughtIn = emptyList<Int>()
+
+        override val category = GameCategory.GAMBLING
+
+        override fun leastToPlay(rules: Rules) = 110_000
+
+        override fun boughtInto(state: Countdown.State, has: List<Int>) = state.also { boughtIn = has }
+
+        override fun takings(state: Countdown.State) = Takings(boughtIn)
+    }
+
+    @Test
+    fun whoeverIsTooBrokeToBetIsWaitedForUntilEveryoneIsToppedUp() = runTest {
+        val game = DearCountdown()
+        val table = Room(game, host = "Ann", seeds = { 0 })
+        backgroundScope.join(table, "Bea").place()
+        assertEquals("on a night for no money", emptyList<String>(), table.place.first().broke)
+
+        table.playFor(Goal(Prize.MONEY))
+        assertEquals(listOf("Ann", "Bea"), table.place.first().broke)
+        assertFalse(table.deal())
+
+        table.topUp(20_000)
+        assertEquals(emptyList<String>(), table.place.first().broke)
+        assertTrue(table.deal())
+        assertEquals(listOf(120_000, 120_000), game.boughtIn)
+    }
+
+    @Test
+    fun aTopUpOnceTheNightIsWonIsForTheNext() = runTest {
+        val bea = seated("Bea")
+        val goal = Goal(Prize.MONEY, target = 110_000)
+        room.playFor(goal)
+        room.deal()
+        takeTurns(room.hostLink(), bea.link())
+        assertEquals("Ann", bea.guest.visit.first { it.place?.standings?.size == 2 }.place!!.run { this.goal?.winner(standings) })
+        room.gather()
+
+        room.topUp(50_000)
+
+        assertEquals(goal.copy(target = 160_000, start = 150_000) to emptyList<Standing>(), room.place.first().run { this.goal to standings })
+    }
+
     @Test
     fun friendsWhoMakeWayForOthersLeaveThemNoScores() = runTest {
         val bea = seated("Bea")
-        val goal = Goal(Prize.WINS)
+        val goal = Goal(Prize.MONEY)
         room.playFor(goal)
+        room.topUp(10_000)
         room.deal()
         takeTurns(room.hostLink(), bea.link())
         room.gather()

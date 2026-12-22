@@ -17,16 +17,21 @@ data class WireWord(val since: Int, val shape: String)
 
 /**
  * All that devices can say to each other. A line of the file has a version, a kind of thing, and what came with that version of its fields
- * and values. A field is declared again when its shape changes, and a board when its places move, as an older app has them elsewhere: only
- * the last counts. Pictures that go by number are declared by it.
+ * and values. A field is declared again when its shape changes, and a board when its places move or what it shows takes another time, as an
+ * older app has them otherwise: only the last counts. Pictures that go by number are declared by it.
  */
 val WIRE_WORDS: Map<String, WireWord> by lazy {
-    WireWord::class.java.getResource("/wire-words.txt")!!.readText().trim().lines().flatMap { line ->
+    declared.flatMap { line ->
         val (since, kind) = line.split(' ')
 
         line.split(' ').drop(2).map { "$kind.${it.substringBefore(':')}" to WireWord(since.toInt(), it.substringAfter(':', "")) }
     }.toMap()
 }
+
+/** The last version that any of them came with. */
+val LATEST_WIRE: Int by lazy { declared.maxOf { it.substringBefore(' ').toInt() } }
+
+private val declared by lazy { WireWord::class.java.getResource("/wire-words.txt")!!.readText().trim().lines() }
 
 /** What is in this that a device which knows no version after [wire] cannot read. */
 fun Snapshot.wordsAfter(wire: Int): Set<String> = view.wordsAfter(wire) + wordsOf(ListSerializer(Move.serializer()), moves).after(wire)

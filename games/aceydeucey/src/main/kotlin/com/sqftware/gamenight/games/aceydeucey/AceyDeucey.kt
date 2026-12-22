@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -25,7 +26,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.buyInOption
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.inReds
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
@@ -33,8 +36,8 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.within
 import kotlin.math.abs
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
 data class AceyDeuceyState(
@@ -61,7 +64,7 @@ data class AceyDeuceyState(
 )
 
 /** Acey Deucey, or In-Between: two cards are turned up, and the player bets from a pot that everyone antes into that the next falls between them. */
-object AceyDeucey : CardGame<AceyDeuceyState> {
+object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
     internal const val ANTE = 1
     internal const val CHIPS = 20
 
@@ -70,7 +73,7 @@ object AceyDeucey : CardGame<AceyDeuceyState> {
 
     override val name = "Acey Deucey"
     override val players = 2..10
-    override val options = listOf(roundsOption, postPaysDouble)
+    override val options = listOf(buyInOption, roundsOption, postPaysDouble)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(10, deal = 2)
     override val hasHands = false
@@ -78,6 +81,14 @@ object AceyDeucey : CardGame<AceyDeuceyState> {
     override val wire = 99
 
     override fun howToPlay(rules: Rules) = lessons(rules)
+
+    /** What a chip is worth, in dollars. */
+    internal fun chip(rules: Rules) = rules[buyInOption] / CHIPS
+
+    /** An ante, and the smallest bet with what it may cost. */
+    override fun leastToPlay(rules: Rules) = chip(rules) * (ANTE + if (rules[postPaysDouble]) 2 else 1)
+
+    override fun boughtInto(state: AceyDeuceyState, has: List<Int>) = state.copy(chips = state.chips.within(has, chip(state.rules)))
 
     val deck = PileId("deck")
     val discards = PileId("discards")
@@ -131,6 +142,7 @@ object AceyDeucey : CardGame<AceyDeuceyState> {
 
         add(Fact("Round", "${minOf(state.round, rounds)} of $rounds"))
         add(Fact("Pot", "${state.pot}"))
+        add(Fact("Chip", chip(state.rules).dollars))
         add(Fact("Dealer", seats = setOf(state.dealer)))
         for ((owner, chips) in state.chips) {
             add(Fact("Chips", "$chips", setOf(owner)))
@@ -145,7 +157,7 @@ object AceyDeucey : CardGame<AceyDeuceyState> {
         (state.chips.mapKeys { stack(it.key) } + mapOf(pot to state.pot, staked to (state.bet ?: 0))).mapValues { inReds(it.value) }
 
     /** A bet is its seat's until the third card is down. */
-    override fun takings(state: AceyDeuceyState): Takings = Takings(seats(state.chips.size).map { state.worth(it) }, startedWith = CHIPS)
+    override fun takings(state: AceyDeuceyState): Takings = Takings(state.chips.keys.map { state.worth(it) }, chip(state.rules))
 
     override fun choices(state: AceyDeuceyState, seat: Seat): List<Choice<AceyDeuceyState>> = with(state) {
         if (seat != turn) return emptyList()
@@ -252,11 +264,7 @@ object AceyDeucey : CardGame<AceyDeuceyState> {
         return copy(round = round + 1, dealer = next, toPlay = chips.keys.inTurnAfter(next)).upNext()
     }
 
-    private fun AceyDeuceyState.shuffled(): AceyDeuceyState {
-        val random = Random(seed)
-
-        return copy(table = table.moveAll(discards, deck).shuffle(deck, random), seed = random.nextLong())
-    }
+    private fun AceyDeuceyState.shuffled() = table.moveAll(discards, deck).shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     /** Once the cards are cleared away: the end, an ante where the pot is empty, or the next player's cards. */
     private fun AceyDeuceyState.next(): AceyDeuceyState {

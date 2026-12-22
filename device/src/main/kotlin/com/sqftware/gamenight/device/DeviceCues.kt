@@ -276,6 +276,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         OceanCue.HORN_FEW -> R.raw.slot_horn_few_1
         OceanCue.HORN_SOME -> R.raw.slot_horn_some_1
         OceanCue.HORN_MANY -> R.raw.slot_horn_many_1
+        OceanCue.HORN_BIG -> R.raw.slot_horn_big_1
         OceanCue.STOPPED -> R.raw.slot_stopped_1
         OceanCue.CHEST -> R.raw.slot_chest_1
         OceanCue.HELD -> R.raw.slot_held_1

@@ -20,7 +20,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.buyInOption
 import com.sqftware.gamenight.table.captioned
+import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.seats
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
@@ -29,7 +31,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
             if (rules[handsOption] == ENDLESS) "Win every chip to win the game." else "Whoever has the most chips after ${rules[handsOption]} hands wins.",
     ),
     Lesson(
-        "Everyone starts with ${rules[chipsOption]} chips. Each hand, put $ANTE in the pot, then take a card and hold it to your forehead without looking." +
+        "Everyone buys in for ${rules[buyInOption].dollars}, which is ${rules[chipsOption]} chips. Each hand, put $ANTE in the pot, then take a card and hold it to your forehead without looking." +
             if (rules[handsOption] == ENDLESS) " Every $ANTE_RISES hands, what you put in goes up by 1." else "",
         title = "Each hand",
         shows = hand(rules),

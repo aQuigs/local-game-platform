@@ -32,7 +32,6 @@ import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
-import kotlin.random.Random
 
 data class GolfState(
     val table: Table,
@@ -219,11 +218,7 @@ object Golf : CardGame<GolfState> {
 
     private fun GolfState.shuffled() = copy(table = table.gathered(deck)).withDeckShuffled()
 
-    private fun GolfState.withDeckShuffled(): GolfState {
-        val random = Random(seed)
-
-        return copy(table = table.shuffle(deck, random), seed = random.nextLong())
-    }
+    private fun GolfState.withDeckShuffled() = table.shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     internal fun GolfState.dealt(): GolfState =
         copy(table = allTurned(Faces.DOWN).dealt(deck, everySpot + discard, each = 1), turn = null, out = null)

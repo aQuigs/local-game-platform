@@ -168,11 +168,7 @@ object CandyLand : Game<CandyLandState> {
 
     private fun CandyLandState.next(said: Notice) = copy(turn = seats.inTurnAfter(turn).first(), isDrawn = false, passed = 0, said = said)
 
-    private fun CandyLandState.reshuffled(): CandyLandState {
-        val random = Random(seed)
-
-        return copy(table = table.moveAll(discards, pack).shuffle(pack, random), seed = random.nextLong(), said = Notice("The cards are shuffled again"))
-    }
+    private fun CandyLandState.reshuffled() = table.moveAll(discards, pack).shuffled(pack, seed).let { (table, seed) -> copy(table = table, seed = seed, said = Notice("The cards are shuffled again")) }
 
     override fun view(state: CandyLandState, seat: Seat) = TableView(
         state.table.viewFor(seat) + PAWNS.piles(state.feet()) { state.label(it) },

@@ -91,56 +91,65 @@ private val tokens = TokenSheet.entries.map { sheet ->
 }
 private val cards = PictureSheet(R.drawable.picturecards, columns = 7, rows = 4)
 private val back = PictureSheet(R.drawable.picturecardback)
-private val mansion = PictureSheet(R.drawable.mansion)
-private val streets = PictureSheet(R.drawable.streets)
-private val world = PictureSheet(R.drawable.world)
-private val road = PictureSheet(R.drawable.road)
-private val cardmat = PictureSheet(R.drawable.cardmat)
-private val horseshoe = PictureSheet(R.drawable.horseshoe)
-private val disc = PictureSheet(R.drawable.disc)
-private val bedroom = PictureSheet(R.drawable.bedroom)
-private val perfection = PictureSheet(R.drawable.perfection)
-private val slides = PictureSheet(R.drawable.slides)
-private val chutes = PictureSheet(R.drawable.chutes)
-private val candyland = PictureSheet(R.drawable.candyland)
-private val balderdash = PictureSheet(R.drawable.balderdash)
-private val catan = PictureSheet(R.drawable.catan)
-private val catanLarge = PictureSheet(R.drawable.catan_large)
-private val knights = PictureSheet(R.drawable.knights)
-private val knightsLarge = PictureSheet(R.drawable.knights_large)
-private val catanTall = PictureSheet(R.drawable.catan_tall)
-private val catanLargeTall = PictureSheet(R.drawable.catan_large_tall)
-private val catanLargestTall = PictureSheet(R.drawable.catan_largest_tall)
-private val sea7 = PictureSheet(R.drawable.sea_7)
-private val sea8 = PictureSheet(R.drawable.sea_8)
-private val sea9 = PictureSheet(R.drawable.sea_9)
-private val sea10 = PictureSheet(R.drawable.sea_10)
-private val sea11 = PictureSheet(R.drawable.sea_11)
-private val sea12 = PictureSheet(R.drawable.sea_12)
-private val ocean11 = PictureSheet(R.drawable.ocean_11)
-private val ocean12 = PictureSheet(R.drawable.ocean_12)
-private val ocean13 = PictureSheet(R.drawable.ocean_13)
-private val sea9Cards = PictureSheet(R.drawable.sea_9_cards)
-private val sea11Cards = PictureSheet(R.drawable.sea_11_cards)
-private val craps = PictureSheet(R.drawable.craps)
-private val roulette = PictureSheet(R.drawable.roulette)
-private val rouletteSingle = PictureSheet(R.drawable.roulette_single)
-private val casinoWar = PictureSheet(R.drawable.casino_war)
-private val baccarat = PictureSheet(R.drawable.baccarat)
-private val threeCardPoker = PictureSheet(R.drawable.three_card_poker)
-private val horseRacing = PictureSheet(R.drawable.horse_racing)
-private val oceanMagic = PictureSheet(R.drawable.ocean_magic)
-private val oceanMagicGrand = PictureSheet(R.drawable.ocean_magic_grand)
-private val cashMachine = PictureSheet(R.drawable.cash_machine)
-private val greenMachine = PictureSheet(R.drawable.green_machine)
-private val popper = PictureSheet(R.drawable.popper)
-private val battleship = PictureSheet(R.drawable.battleship)
-private val oceanGrid = PictureSheet(R.drawable.ocean_grid)
-private val abalone = PictureSheet(R.drawable.abalone)
-private val shelves = PictureSheet(R.drawable.shelves)
-private val parcheesi = PictureSheet(R.drawable.parcheesi)
-private val darktower = PictureSheet(R.drawable.darktower)
-private val towerpad = PictureSheet(R.drawable.towerpad)
+
+/** The picture of each board, but for the one that is [drawn][studio]. */
+private val boards = PrintedBoard.entries.associateWith { board ->
+    val file = when (board) {
+        PrintedBoard.MANSION -> R.drawable.mansion
+        PrintedBoard.STREETS -> R.drawable.streets
+        PrintedBoard.WORLD -> R.drawable.world
+        PrintedBoard.ROAD -> R.drawable.road
+        PrintedBoard.CARDMAT -> R.drawable.cardmat
+        PrintedBoard.HORSESHOE -> R.drawable.horseshoe
+        PrintedBoard.DISC -> R.drawable.disc
+        PrintedBoard.BEDROOM -> R.drawable.bedroom
+        PrintedBoard.PERFECTION -> R.drawable.perfection
+        PrintedBoard.SLIDES -> R.drawable.slides
+        PrintedBoard.CHUTES -> R.drawable.chutes
+        PrintedBoard.CANDYLAND -> R.drawable.candyland
+        PrintedBoard.BALDERDASH -> R.drawable.balderdash
+        PrintedBoard.CATAN -> R.drawable.catan
+        PrintedBoard.CATAN_LARGE -> R.drawable.catan_large
+        PrintedBoard.KNIGHTS -> R.drawable.knights
+        PrintedBoard.KNIGHTS_LARGE -> R.drawable.knights_large
+        PrintedBoard.CATAN_TALL -> R.drawable.catan_tall
+        PrintedBoard.CATAN_LARGE_TALL -> R.drawable.catan_large_tall
+        PrintedBoard.CATAN_LARGEST_TALL -> R.drawable.catan_largest_tall
+        PrintedBoard.SEA_7 -> R.drawable.sea_7
+        PrintedBoard.SEA_8 -> R.drawable.sea_8
+        PrintedBoard.SEA_9 -> R.drawable.sea_9
+        PrintedBoard.SEA_10 -> R.drawable.sea_10
+        PrintedBoard.SEA_11 -> R.drawable.sea_11
+        PrintedBoard.SEA_12 -> R.drawable.sea_12
+        PrintedBoard.OCEAN_11 -> R.drawable.ocean_11
+        PrintedBoard.OCEAN_12 -> R.drawable.ocean_12
+        PrintedBoard.OCEAN_13 -> R.drawable.ocean_13
+        PrintedBoard.SEA_9_CARDS -> R.drawable.sea_9_cards
+        PrintedBoard.SEA_11_CARDS -> R.drawable.sea_11_cards
+        PrintedBoard.CRAPS -> R.drawable.craps
+        PrintedBoard.ROULETTE -> R.drawable.roulette
+        PrintedBoard.ROULETTE_SINGLE -> R.drawable.roulette_single
+        PrintedBoard.CASINO_WAR -> R.drawable.casino_war
+        PrintedBoard.BACCARAT -> R.drawable.baccarat
+        PrintedBoard.THREE_CARD_POKER -> R.drawable.three_card_poker
+        PrintedBoard.HORSE_RACING -> R.drawable.horse_racing
+        PrintedBoard.OCEAN_MAGIC -> R.drawable.ocean_magic
+        PrintedBoard.OCEAN_MAGIC_GRAND -> R.drawable.ocean_magic_grand
+        PrintedBoard.CASH_MACHINE -> R.drawable.cash_machine
+        PrintedBoard.GREEN_MACHINE -> R.drawable.green_machine
+        PrintedBoard.POPPER -> R.drawable.popper
+        PrintedBoard.DARKTOWER -> R.drawable.darktower
+        PrintedBoard.TOWERPAD -> R.drawable.towerpad
+        PrintedBoard.STUDIO -> null
+        PrintedBoard.BATTLESHIP -> R.drawable.battleship
+        PrintedBoard.OCEAN_GRID -> R.drawable.ocean_grid
+        PrintedBoard.ABALONE -> R.drawable.abalone
+        PrintedBoard.SHELVES -> R.drawable.shelves
+        PrintedBoard.PARCHEESI -> R.drawable.parcheesi
+    }
+
+    file?.let { PictureSheet(it) }
+}
 
 /** What only some houses print on a board. */
 private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.drawable.crapsadded), PrintedBoard.BACCARAT to PictureSheet(R.drawable.baccaratadded))
@@ -267,56 +276,4 @@ internal class Surroundings(private val sheet: PictureSheet, private val size: S
 internal val PrintedBoard.surroundings: Surroundings? get() = settings[this]
 
 @Composable
-private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
-    PrintedBoard.MANSION -> pictured(mansion)
-    PrintedBoard.STREETS -> pictured(streets)
-    PrintedBoard.WORLD -> pictured(world)
-    PrintedBoard.ROAD -> pictured(road)
-    PrintedBoard.CARDMAT -> pictured(cardmat)
-    PrintedBoard.HORSESHOE -> pictured(horseshoe)
-    PrintedBoard.DISC -> pictured(disc)
-    PrintedBoard.BEDROOM -> pictured(bedroom)
-    PrintedBoard.PERFECTION -> pictured(perfection)
-    PrintedBoard.SLIDES -> pictured(slides)
-    PrintedBoard.CHUTES -> pictured(chutes)
-    PrintedBoard.CANDYLAND -> pictured(candyland)
-    PrintedBoard.BALDERDASH -> pictured(balderdash)
-    PrintedBoard.CATAN -> pictured(catan)
-    PrintedBoard.CATAN_LARGE -> pictured(catanLarge)
-    PrintedBoard.KNIGHTS -> pictured(knights)
-    PrintedBoard.KNIGHTS_LARGE -> pictured(knightsLarge)
-    PrintedBoard.CATAN_TALL -> pictured(catanTall)
-    PrintedBoard.CATAN_LARGE_TALL -> pictured(catanLargeTall)
-    PrintedBoard.CATAN_LARGEST_TALL -> pictured(catanLargestTall)
-    PrintedBoard.SEA_7 -> pictured(sea7)
-    PrintedBoard.SEA_8 -> pictured(sea8)
-    PrintedBoard.SEA_9 -> pictured(sea9)
-    PrintedBoard.SEA_10 -> pictured(sea10)
-    PrintedBoard.SEA_11 -> pictured(sea11)
-    PrintedBoard.SEA_12 -> pictured(sea12)
-    PrintedBoard.OCEAN_11 -> pictured(ocean11)
-    PrintedBoard.OCEAN_12 -> pictured(ocean12)
-    PrintedBoard.OCEAN_13 -> pictured(ocean13)
-    PrintedBoard.SEA_9_CARDS -> pictured(sea9Cards)
-    PrintedBoard.SEA_11_CARDS -> pictured(sea11Cards)
-    PrintedBoard.CRAPS -> pictured(craps)
-    PrintedBoard.ROULETTE -> pictured(roulette)
-    PrintedBoard.ROULETTE_SINGLE -> pictured(rouletteSingle)
-    PrintedBoard.CASINO_WAR -> pictured(casinoWar)
-    PrintedBoard.BACCARAT -> pictured(baccarat)
-    PrintedBoard.THREE_CARD_POKER -> pictured(threeCardPoker)
-    PrintedBoard.HORSE_RACING -> pictured(horseRacing)
-    PrintedBoard.OCEAN_MAGIC -> pictured(oceanMagic)
-    PrintedBoard.OCEAN_MAGIC_GRAND -> pictured(oceanMagicGrand)
-    PrintedBoard.CASH_MACHINE -> pictured(cashMachine)
-    PrintedBoard.GREEN_MACHINE -> pictured(greenMachine)
-    PrintedBoard.POPPER -> pictured(popper)
-    PrintedBoard.DARKTOWER -> pictured(darktower)
-    PrintedBoard.TOWERPAD -> pictured(towerpad)
-    PrintedBoard.STUDIO -> studio()
-    PrintedBoard.BATTLESHIP -> pictured(battleship)
-    PrintedBoard.OCEAN_GRID -> pictured(oceanGrid)
-    PrintedBoard.ABALONE -> pictured(abalone)
-    PrintedBoard.SHELVES -> pictured(shelves)
-    PrintedBoard.PARCHEESI -> pictured(parcheesi)
-}
+private fun Modifier.pictured(board: PrintedBoard): Modifier = boards[board]?.let { pictured(it) } ?: studio()

@@ -1,7 +1,7 @@
 [
     {
         "name": "build and lint",
-        "tasks": "assembleDebug assembleDebugAndroidTest lintDebug :games:catalog:testDebugUnitTest"
+        "tasks": "assembleDebug assembleDebugAndroidTest :app:checkContents lintDebug :games:catalog:testDebugUnitTest"
     },
     {
         "name": "app",

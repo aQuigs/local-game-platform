@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -23,6 +25,14 @@ android {
     }
 
     testOptions.unitTests.isIncludeAndroidResources = true
+}
+
+// On the debug build, which CI has at hand: a release holds the same but for its code
+androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+    tasks.register<CheckContents>("checkContents") {
+        apk = variant.artifacts.get(SingleArtifact.APK)
+        limit = 75
+    }
 }
 
 // The Android that Robolectric runs, which it would otherwise download for itself

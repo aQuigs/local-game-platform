@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.device.DeviceCues
 import com.sqftware.gamenight.device.DeviceGravity
+import com.sqftware.gamenight.device.DeviceMedia
 import com.sqftware.gamenight.device.DeviceMusic
 import com.sqftware.gamenight.device.DeviceNetwork
 import com.sqftware.gamenight.device.JournalFolder
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             // The application's context, since the model outlives any one activity
             initializer {
-                val browsers = Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, packageName, LINK_SCHEME)
+                val browsers = Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, DeviceMedia(applicationContext), packageName, LINK_SCHEME)
 
                 GameNightModel(
                     LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = browsers),

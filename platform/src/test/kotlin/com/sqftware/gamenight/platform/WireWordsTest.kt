@@ -27,12 +27,9 @@ class WireWordsTest {
         // The number of a picture is told only by a game that shows it
         val declared = WIRE_WORDS.filterKeys { it.substringBeforeLast('.') !in sayable }.mapValues { it.value.shape }
 
-        assertEquals("new or changed, so to declare in wire-words.txt under a raised TABLE_WIRE", emptyList<String>(), (sayable.entries - declared.entries).map { (word, shape) -> "$word:$shape" }.sorted())
+        assertEquals("new or changed, so to declare in wire-words.txt under the next version", emptyList<String>(), (sayable.entries - declared.entries).map { (word, shape) -> "$word:$shape" }.sorted())
         assertEquals("gone, which an older app may not bear, so raise PROTOCOL", emptyList<String>(), (declared.keys - sayable.keys).sorted())
     }
-
-    @Test
-    fun theVersionIsThatOfTheLatestDeclared() = assertEquals(WIRE_WORDS.values.maxOf { it.since }, TABLE_WIRE)
 
     private fun MutableMap<String, String>.addAllOf(thing: SerialDescriptor, name: String = thing.wireName) {
         val words = when (thing.kind) {

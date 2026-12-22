@@ -250,15 +250,15 @@ object GinRummy : CardGame<GinRummyState> {
     }
 
     private fun GinRummyState.dealtBy(dealer: Seat): GinRummyState {
-        val random = Random(seed)
         val hands = listOf(dealer.other, dealer).map(::hand)
-        val dealt = table.shuffle(deck, random).dealt(deck, hands, DEALT).moveTop(deck, 1, discard)
+        val (shuffled, next) = table.shuffled(deck, seed)
+        val dealt = shuffled.dealt(deck, hands, DEALT).moveTop(deck, 1, discard)
         val upcard = dealt[discard].single()
         val byUpcard = rules[knockOption] == UPCARD
 
         return copy(
             table = dealt,
-            seed = random.nextLong(),
+            seed = next,
             dealer = dealer,
             turn = dealer.other,
             stage = Stage.Upcard(),
