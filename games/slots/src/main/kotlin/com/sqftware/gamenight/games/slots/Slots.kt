@@ -99,7 +99,7 @@ object Slots : Game<SlotsState> {
     // Each seat's own machine
     override val hasHands = true
     override val takesTurns = false
-    override val wire = 236
+    override val wire = 237
 
     /** How many ticks it takes for so many [millis] to go by, and how many of those go by in so many [ticks]. */
     internal fun ticks(millis: Int): Int = (millis + TICK - 1) / TICK

@@ -5,12 +5,25 @@ import { length } from './live.js';
 // How many symbols of a reel go by in a second
 export const SPEED = 20;
 
-// Each cabinet's screen as IGT's films of it time it: its horn is so many cells across and down from the middle of the first, its first reel stops so long after a spin
-// sets off where nothing is blown, and each after it so much later
-export const MAKES = {
-    OCEAN_MAGIC: { hornAcross: 3.8, hornDown: 3.48, first: 1480, apart: 250 },
-    OCEAN_MAGIC_GRAND: { hornAcross: 3.72, hornDown: 5.52, first: 1100, apart: 350 },
+// Each cabinet's screen as films of it time it: its horn is so many cells across and down from the middle of the first, as is where a big bubble hangs once it has grown. Its first
+// reel stops so long after a spin sets off where nothing is blown, and each after it so much later. What each horn blows leaves it, all at once, so long after a spin sets
+// off, and so long before that the first of it swells there, which takes so long to grow. The first reel then waits so long, or where that is not said, until the last of it
+// has landed
+const small = { swells: 600, grows: 400 };
+const alike = { leaves: 2000, swells: 420, grows: 250 };
+const MAKES = {
+    OCEAN_MAGIC: { horn: [3.8, 3.48], first: 1480, apart: 250, blows: { FEW: alike, SOME: alike, MANY: alike } },
+    OCEAN_MAGIC_GRAND: {
+        horn: [3.72, 5.52], hangs: [3.55, 4.15], first: 1100, apart: 350, waits: 2000,
+        blows: { FEW: { ...small, leaves: 1600 }, SOME: { ...small, leaves: 2600 }, MANY: { ...small, leaves: 4500 }, BIG: { leaves: 5400, swells: 2200, grows: 1100 } },
+    },
 };
+
+/** Where a bubble that is blown leaves from in a `cabinet`, as the app's `Make.leavesFrom`. */
+export const leavesFrom = (cabinet, isBig) => MAKES[cabinet][isBig ? 'hangs' : 'horn'];
+
+/** How many cells across and down the middle of a cell is from that of the first, or of a big bubble by the cell of its lower left quarter, as the app's `SlotScreen.middle`. */
+export const middleOf = (at, across, isBig) => (isBig ? [at % across + .5, Math.floor(at / across) - .5] : [at % across, Math.floor(at / across)]);
 
 // How much wider than high a cell is
 const WIDER = 1.5;
@@ -18,8 +31,7 @@ const WIDER = 1.5;
 // Where bubbles are blown, how long after the last of them lands the first reel stops, and how much longer a reel that is held takes
 const [LANDED, HELD] = [800, 2600];
 
-// When the bubbles that the horn blows leave it, all at once, and how long one flies: beside the horn and to the farthest place from it, as in IGT's films and its game
-export const BLOWS = 2000;
+// How long a bubble that the horn blows flies: beside the horn and to the farthest place from it, as in IGT's films and its game
 const FLIES = [500, 1200];
 
 // How long the reels take to stand still, bubbles to burst and what is wild to turn so, a big win is seen before it is counted, and each line that pays is
@@ -44,24 +56,35 @@ export const whole = (screen) => {
 /** How many free games the bubbles picked from a `bonus` hid, as the app's `Bonus.games`. */
 export const gamesOf = ({ popped = [] }) => popped.reduce((sum, { games }) => sum + games, 0);
 
+// How many bubbles are some, and how many are many
+const [SOME, MANY] = [3, 5];
+
 /**
- * Of the `bubbles` of a `whole` screen, big ones too, whether any bursts, and those that the horn blows, small ones and then big ones, each with whether it is big, as
- * the app's `Bubbles.isBursting` and `Bubbles.flown`.
+ * Of the `bubbles` of a `whole` screen, big ones too, whether any bursts, those that the horn blows, small ones and then big ones, each with whether it is big, and what
+ * it sounds for, as the app's `Bubbles.isBursting`, `Bubbles.flown` and `Bubbles.horn`.
  */
-export const bubblesOf = ({ blown, bursts, big }) => ({ isBursting: bursts.length > 0 || big.bursts.length > 0, flown: [...blown.map((at) => [at, false]), ...big.blown.map((at) => [at, true])] });
+export const bubblesOf = ({ blown, bursts, big }) => ({
+    isBursting: bursts.length > 0 || big.bursts.length > 0,
+    flown: [...blown.map((at) => [at, false]), ...big.blown.map((at) => [at, true])],
+    horn: big.blown.length ? 'BIG' : blown.length >= MANY ? 'MANY' : blown.length >= SOME ? 'SOME' : blown.length ? 'FEW' : undefined,
+});
 
 /** When each thing in the spin on a `whole` screen happens, as the app's `SlotScreen.times`, or undefined where it does nothing or its player picks. */
 export function timesOf({ reels, held, wilds, pays, bet, free, bonus, cabinet, bubbles, isStill, isHurried }) {
     if (isStill || bonus || free?.isOver) return undefined;
 
     const isBig = pays > 0 && pays >= BIG * bet;
-    const { hornAcross, hornDown, first: alone, apart } = MAKES[cabinet];
-    const { isBursting, flown } = bubblesOf(bubbles);
-    // How far the middle of a cell, or of a big bubble by the cell of its lower left quarter, is from the horn, in cells as high as they are
-    const away = (at, half = 0) => length([(at % reels.length + half - hornAcross) * WIDER, Math.floor(at / reels.length) - half - hornDown]);
+    const { first: alone, apart, blows, waits } = MAKES[cabinet];
+    const { isBursting, flown, horn } = bubblesOf(bubbles);
+    const blow = blows[horn];
+    // How far a bubble goes to the middle of a cell, or of a big one's, in cells as high as they are
+    const away = (at, isBig) => {
+        const [[across, down], [fromAcross, fromDown]] = [middleOf(at, reels.length, isBig), leavesFrom(cabinet, isBig)];
+        return length([(across - fromAcross) * WIDER, down - fromDown]);
+    };
     const farthest = away(0);
-    const flights = flown.map(([at, isBig]) => FLIES[0] + Math.round((FLIES[1] - FLIES[0]) * away(at, isBig ? .5 : 0) / farthest));
-    const first = flights.length ? BLOWS + Math.max(...flights) + LANDED : alone;
+    const flights = flown.map(([at, isBig]) => FLIES[0] + Math.round((FLIES[1] - FLIES[0]) * away(at, isBig) / farthest));
+    const first = blow ? blow.leaves + (waits ?? Math.max(...flights) + LANDED) : alone;
     const counts = Math.trunc(pays * 1000 / Math.max(bet, 1));
     const [least, most] = isBig ? COUNTS_BIG : COUNTS;
 
@@ -71,7 +94,7 @@ export function timesOf({ reels, held, wilds, pays, bet, free, bonus, cabinet, b
     const paying = wild + (isBig ? HOLDS : 0);
     const done = pays ? paying + Math.min(Math.max(isBig ? Math.trunc(counts / 2) : counts, least), most) : wild + (wilds.length ? WILDS : 0);
 
-    return { flights, stops, stood, wild, pays: paying, done, isBig };
+    return { blow, flights, stops, stood, wild, pays: paying, done, isBig };
 }
 
 /** How long what a `whole` screen does takes, as the app's `Prop.millis`. */
@@ -85,10 +108,8 @@ export const lasts = (screen) => {
 // reel that is held for how long, and bubbles that burst after all have stood still
 const [PRESSES, HORN, CLICKS, LANDS, RISES, BURSTS_HEARD] = [90, 300, 60, 390, 2100, 180];
 
-// How many bubbles the horn blows, big ones too, for it to sound longer, and longer again, as IGT's own game has it, and how long each horn sounds before it fades, as its
-// recording
-const [SOME, MANY] = [3, 5];
-const SOUNDS = { HORN_FEW: 3600, HORN_SOME: 3490, HORN_MANY: 6190 };
+// How long each horn sounds before it fades, as its recording
+const SOUNDS = { FEW: 3600, SOME: 3490, MANY: 6190, BIG: 4100 };
 
 // How long the tune of the reels goes on after they are done, and that of picking while its player has not picked
 const [LINGERS, PICKS] = [2000, 60000];
@@ -126,11 +147,10 @@ export function slotKept(screen) {
     const tune = free || bonus ? 'FREE_TUNE' : 'TUNE';
     if (!times) return [[tune, 0, bonus ? PICKS : SHOWN + LINGERS]];
 
-    const blown = bubblesOf(bubbles).flown.length;
-    const horn = blown >= MANY ? 'HORN_MANY' : blown >= SOME ? 'HORN_SOME' : 'HORN_FEW';
+    const { horn } = bubblesOf(bubbles);
     return [
         [tune, 0, times.done + LINGERS],
-        ...(blown && !isHurried ? [[horn, HORN, HORN + SOUNDS[horn]]] : []),
+        ...(horn && !isHurried ? [[`HORN_${horn}`, HORN, HORN + SOUNDS[horn]]] : []),
         ...(pays ? [['COUNTING', times.pays, times.done]] : []),
         ...(isHurried ? [] : held.map((reel) => ['HELD', times.stops[reel - 1] + LANDS, times.stops[reel - 1] + LANDS + RISES])),
     ];

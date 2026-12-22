@@ -50,7 +50,6 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bonus
-import com.sqftware.gamenight.table.SlotScreen.Companion.BLOWS
 import com.sqftware.gamenight.table.SlotScreen.Companion.LINE
 import com.sqftware.gamenight.table.SlotScreen.Companion.OPENS
 import com.sqftware.gamenight.table.SlotScreen.Companion.SHOWN
@@ -122,14 +121,9 @@ private const val SYMBOL_WIDE = 448f
 private const val SYMBOL_HIGH = 336f
 private const val LOGO = 'L'
 
-/**
- * How long bubbles take to go up a row, how far a bubble shows that is about to rise into the reels, how long before those that the horn blows leave it a big one swells
- * there, and how long that takes to grow.
- */
+/** How long bubbles take to go up a row, and how far a bubble shows that is about to rise into the reels. */
 private const val RISES = 900f
 private const val PEEKS = 34f
-private const val BIG_BUBBLE = 420
-private const val GROWS = 250f
 
 /** How wide the picture of a bubble two cells wide and high is. */
 private const val BIG_WIDE = 600f
@@ -316,15 +310,17 @@ private class SlotPen(scope: DrawScope, pixel: Float, images: Map<PictureSheet, 
     /** The place so many cells [across] and [down] from the middle of the first. */
     private fun spot(across: Float, down: Float) = Offset(look.left + look.cellWide * (across + 0.5f), look.top + look.cellHigh * (down + 0.5f))
 
-    private fun middle(at: Int, isBig: Boolean = false) = screen.middle(at, isBig).let { (across, down) -> spot(across.toFloat(), down.toFloat()) }
+    private fun spot(place: Pair<Double, Double>) = spot(place.first.toFloat(), place.second.toFloat())
 
-    /** A bubble about its middle, or a [big][isBig] one two cells wide and high. */
-    private fun bubble(at: Offset, isBig: Boolean, alpha: Float = 1f) {
+    private fun middle(at: Int, isBig: Boolean = false) = spot(screen.middle(at, isBig))
+
+    /** A bubble about its middle, or a [big][isBig] one two cells wide and high, so many times as large as it is. */
+    private fun bubble(at: Offset, isBig: Boolean, scale: Float = 1f, alpha: Float = 1f) {
         val big = look.big
 
         when {
-            !isBig -> symbol("BUBBLE", at, alpha = alpha)
-            big != null && alpha >= FAINT -> put(big, Rect(at, BIG_WIDE / 2), alpha = alpha.coerceAtMost(1f))
+            !isBig -> symbol("BUBBLE", at, scale, alpha)
+            big != null && alpha >= FAINT -> put(big, Rect(at, BIG_WIDE * scale / 2), alpha = alpha.coerceAtMost(1f))
         }
     }
 
@@ -477,7 +473,7 @@ private class SlotPen(scope: DrawScope, pixel: Float, images: Map<PictureSheet, 
             return
         }
 
-        val horn = screen.make.let { spot(it.hornAcross.toFloat(), it.hornDown.toFloat()) }
+        fun leavesFrom(isBig: Boolean) = spot(screen.make.leavesFrom(isBig))
         val isHurried = screen.isHurried
         val up = if (isHurried) 1f else eased(millis / RISES)
         val rise = Offset(0f, look.cellHigh * up)
@@ -505,13 +501,16 @@ private class SlotPen(scope: DrawScope, pixel: Float, images: Map<PictureSheet, 
         }
         for (reel in next) symbol("BUBBLE", under(reel) + Offset(0f, 94 * (1 - eased(since / 500))), alpha = (since / 200).coerceIn(0f, 1f))
 
-        // A big one swells at the horn, and then all leave it at once, over and down, each into its own place, as do those two cells wide after them
-        val flown = screen.bubbles.flown
-        val swelling = millis - BLOWS + BIG_BUBBLE
-        if (flown.isNotEmpty() && !isHurried && swelling >= 0 && millis < BLOWS) symbol("BUBBLE", horn, lerp(0.29f, 1f, (swelling / GROWS).coerceAtMost(1f)))
-        for ((index, flight) in flown.withIndex()) {
+        // One swells at the horn, where one two cells wide then hangs over it, and then all leave at once, over and down, each into its own place
+        times.blow?.takeIf { !isHurried && millis < it.leaves }?.run {
+            val grown = ((millis - leaves + swells) / grows).coerceAtMost(1f)
+            val isBig = big.blown.isNotEmpty()
+            if (grown >= 0) bubble(lerp(leavesFrom(isBig = false), leavesFrom(isBig), grown), isBig, scale = lerp(0.29f, 1f, grown))
+        }
+        for ((index, flight) in screen.bubbles.flown.withIndex()) {
             val (at, isBig) = flight
-            val done = if (isHurried) 1f else ((millis - BLOWS) / times.flights[index]).coerceIn(0f, 1f)
+            val horn = leavesFrom(isBig)
+            val done = if (isHurried) 1f else ((millis - checkNotNull(times.blow).leaves) / times.flights[index]).coerceIn(0f, 1f)
             if (done == 0f || isWild || !shows(at, isBig)) continue
 
             val by = eased(done)
