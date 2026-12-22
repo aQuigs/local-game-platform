@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.play
@@ -43,11 +44,12 @@ class BaccaratContractTest : CardGameContract<BaccaratState>(Baccarat) {
 
 /** Cards are written in the order they are dealt: to the Player, the Banker, the Player and the Banker, then any third cards. */
 class BaccaratTest {
+    private val low = Baccarat.limits.lowStakes
     private val ann = Seat(0)
     private val bob = Seat(1)
-    private val commission = Rules.DEFAULT.with(Baccarat.commissionOption, 5)
+    private val commission = low.with(Baccarat.commissionOption, 5)
 
-    private fun game(cards: String, players: Int = 1, rules: Rules = Rules.DEFAULT) = Baccarat.laidOut(players, cards(cards).reversed(), rules)
+    private fun game(cards: String, players: Int = 1, rules: Rules = low) = Baccarat.laidOut(players, cards(cards).reversed(), rules)
 
     private fun BaccaratState.offered(seat: Seat = ann) = Baccarat.legalMoves(this, seat)
 
@@ -60,7 +62,7 @@ class BaccaratTest {
     /** With a chip more on [bet]: the second smallest, of 5. */
     private fun BaccaratState.betting(bet: Bet, seat: Seat = ann, chip: Int = 1) = Baccarat.making(this, seat, Move.Play(rack, listOf(chip), Baccarat.pileOf(bet), most = 1))
 
-    private fun won(bet: Bet, cards: String, rules: Rules = Rules.DEFAULT) = game(cards, rules = rules).betting(bet).saying(deal).stakes.gained(ann)
+    private fun won(bet: Bet, cards: String, rules: Rules = low) = game(cards, rules = rules).betting(bet).saying(deal).stakes.gained(ann)
 
     private fun BaccaratState.told(seat: Seat = ann) = Baccarat.view(this, seat).notice
 
@@ -168,9 +170,9 @@ class BaccaratTest {
         fun places(rules: Rules) = Baccarat.view(game("9C", rules = rules), ann).piles.map { it.label }.toSet() intersect Bet.entries.map { it.label }.toSet()
         val all = Bet.entries.map { it.label }.toSet()
 
-        assertEquals(all, places(Rules.DEFAULT))
-        assertEquals(all - "Player pair" - "Banker pair", places(Rules.DEFAULT.with(Baccarat.pairsOption, false)))
-        assertEquals(all - "Dragon 7" - "Panda 8", places(Rules.DEFAULT.with(Baccarat.threesOption, false)))
+        assertEquals(all, places(low))
+        assertEquals(all - "Player pair" - "Banker pair", places(low.with(Baccarat.pairsOption, false)))
+        assertEquals(all - "Dragon 7" - "Panda 8", places(low.with(Baccarat.threesOption, false)))
     }
 
     @Test

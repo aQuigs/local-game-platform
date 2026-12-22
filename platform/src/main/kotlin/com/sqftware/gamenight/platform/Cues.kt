@@ -37,9 +37,10 @@ enum class LensTone : Heard {
 }
 
 /**
- * What IGT's Ocean Magic is heard with, each cut from its own film but the horn, which is taken from IGT's game itself: a key pressed, Bubble Boost turned on, the horn
- * that blows a few bubbles, some or many, a reel that stops, a chest that lands on one or a reel held for the next, bubbles that burst over a logo or one that turns
- * wild, a win or the bonus, what is won counted and once it is, a big win, the bubbles to pick coming up, one picked, and the tunes of its reels and of its free games.
+ * What IGT's Ocean Magic is heard with, each cut from its own films but the horn for small bubbles, which is taken from IGT's game itself: a key pressed, Bubble Boost
+ * turned on, the horn that blows a few bubbles, some, many or a big one, a reel that stops, a chest that lands on one or a reel held for the next, bubbles that burst over
+ * a logo or one that turns wild, a win or the bonus, what is won counted and once it is, a big win, the bubbles to pick coming up, one picked, and the tunes of its reels
+ * and of its free games.
  */
 enum class OceanCue(override val isMusic: Boolean = false) : Heard {
     PRESSED,
@@ -47,6 +48,7 @@ enum class OceanCue(override val isMusic: Boolean = false) : Heard {
     HORN_FEW,
     HORN_SOME,
     HORN_MANY,
+    HORN_BIG,
     STOPPED,
     CHEST,
     HELD,

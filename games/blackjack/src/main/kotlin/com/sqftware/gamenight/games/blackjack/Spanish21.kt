@@ -12,7 +12,7 @@ import com.sqftware.gamenight.table.Suit
 /** [TwentyOne] without the 10s, for which the house makes up by how freely it is played and what a 21 pays. */
 object Spanish21 : TwentyOne() {
     /** The smallest bets pay 3:2 in whole chips. */
-    override val limits = Limits("spanish21", fewest = 200, smallest = listOf(10, 50, 100, 1_000, 10_000))
+    override val limits = Limits("spanish21", smallest = listOf(10, 50, 100, 1_000, 10_000))
     val decksOption = RuleOption.Pick("spanish21.decks", "Decks", choices = listOf(6, 8), default = 6)
     val matchOption = RuleOption.Switch("spanish21.match", "Match the Dealer bet", default = true)
     val insuranceOption = RuleOption.Switch("spanish21.insurance", "Insurance against an ace", default = true)

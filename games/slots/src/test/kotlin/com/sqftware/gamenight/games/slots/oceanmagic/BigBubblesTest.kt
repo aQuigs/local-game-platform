@@ -6,8 +6,7 @@ import com.sqftware.gamenight.games.slots.Machine
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bubbles
-import com.sqftware.gamenight.table.SlotScreen.Companion.BLOWS
-import com.sqftware.gamenight.table.SlotScreen.Companion.LANDED
+import com.sqftware.gamenight.table.SlotScreen.Horn
 import com.sqftware.gamenight.table.SlotScreen.Reel
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -37,7 +36,7 @@ class BigBubblesTest {
 
     private fun with(reel: Int, row: Int, letter: Char) = quiet.mapIndexed { at, window -> if (at == reel) window.replaceRange(row, row + 1, "$letter") else window }
 
-    private fun screen(windows: List<String>, vararg big: Int) = Grand.stopped(windows.map { Reel(it, at = 0, from = it) }, Water(big = big.toList()), Bubbles(), plain)
+    private fun screen(windows: List<String>, vararg big: Int, bubbles: Bubbles = Bubbles()) = Grand.stopped(windows.map { Reel(it, at = 0, from = it) }, Water(big = big.toList()), bubbles, plain)
 
     @Test
     fun itsDeckLiesUnderItsTallerScreenAndItsMachinesAtTheFootOfItsCabinet() = with(OceanMagicGrand) {
@@ -107,12 +106,21 @@ class BigBubblesTest {
     }
 
     @Test
-    fun aBlownBigBubbleFliesAndTheReelsWaitForItToLand() {
-        val shown = Grand.stopped(quiet.map { Reel(it, at = 0, from = it) }, Water(big = listOf(16)), Bubbles(big = Big(blown = listOf(16))), plain)
-        val times = checkNotNull(shown.times)
+    fun theHornSoundsForABigBubbleWhateverElseItBlows() {
+        fun horn(small: Int, big: Int = 0) = Bubbles(blown = List(small) { it }, big = Big(blown = List(big) { 16 })).horn
 
-        assertEquals(1, times.flights.size)
-        assertEquals(BLOWS + times.flights.single() + LANDED, times.stops.first())
+        assertEquals(listOf(null, Horn.FEW, Horn.FEW, Horn.SOME, Horn.SOME, Horn.MANY), (0..5).map { horn(it) })
+        assertEquals(List(6) { Horn.BIG }, (0..5).map { horn(it, big = 1) })
+    }
+
+    @Test
+    fun whatTheHornBlowsLeavesItOnceThatHasSoundedAndTheReelsStopAsLongAfter() {
+        val blown = listOf(Bubbles(blown = listOf(6)), Bubbles(blown = listOf(6, 7, 8)), Bubbles(blown = listOf(6, 7, 8, 11, 12)), Bubbles(blown = listOf(6), big = Big(blown = listOf(16))))
+        val times = blown.map { checkNotNull(screen(quiet, bubbles = it).times) }
+
+        assertEquals(listOf(1_600, 2_600, 4_500, 5_400), times.map { checkNotNull(it.blow).leaves })
+        assertEquals(listOf(3_600, 4_600, 6_500, 7_400), times.map { it.stops.first() })
+        assertTrue("$times", times.all { spin -> checkNotNull(spin.blow).leaves + spin.flights.max() < spin.stops.first() })
     }
 
     @Test

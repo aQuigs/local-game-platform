@@ -24,7 +24,6 @@ internal abstract class MoneySlot(
     val bets: List<Bet>,
 ) : Slot {
     override val smallestBet get() = bets.first().costs
-    override val usualBet get() = bets.last().costs
 
     /** A place that [reel] may stop at, so many of which there are for each time it is drawn. */
     abstract fun stop(reel: Int, random: Random): Int

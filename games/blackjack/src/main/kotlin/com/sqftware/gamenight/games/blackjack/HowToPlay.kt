@@ -11,6 +11,8 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.buyInOption
+import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.laid
 
@@ -81,10 +83,10 @@ internal fun Spanish21.lessons(rules: Rules, house: House): List<Lesson> = listO
 )
 
 private fun TwentyOne.goal(rules: Rules) =
-    Lesson("Have the most chips at the end. Everyone starts with ${limits.stack(rules).grouped} and plays against the dealer, not each other, so you can also play alone.")
+    Lesson("Have the most chips at the end. Everyone buys in for ${rules[buyInOption].dollars} in chips and plays against the dealer, not each other, so you can also play alone.")
 
 private fun TwentyOne.betting(rules: Rules): Lesson {
-    val bets = limits.bets(rules, limits.stack(rules))
+    val bets = limits.bets(rules, rules[buyInOption])
 
     return Lesson("Bet from ${bets.first().grouped} to ${bets.last().grouped}, and you get two cards. Get closer to $BEST than the dealer without going over.")
 }
@@ -150,7 +152,7 @@ private fun TwentyOne.twoHands(rules: Rules, house: House): Illustration {
         (1..2).map { hand(you, it) }.filter { table[it].isNotEmpty() }.map { PileView(it, "Hand", PileLayout.FAN, table[it]) },
     )
 
-    val placed = laidOut(players = 1, cards("3D KC 9S 8D 7H 8C"), rules).saying(bet(limits.bets(rules, limits.stack(rules)).first()))
+    val placed = laidOut(players = 1, cards("3D KC 9S 8D 7H 8C"), rules).saying(bet(limits.bets(rules, rules[buyInOption]).first()))
     val dealt = if (house.matching == null) placed else placed.saying(noMatch)
 
     return Illustration(listOf(Scene(dealt.shown(), next = dealt.saying(split).saying(stand).shown())), "8♣ and 8♦ are split into two hands, which then get K♣ and 3♦.")

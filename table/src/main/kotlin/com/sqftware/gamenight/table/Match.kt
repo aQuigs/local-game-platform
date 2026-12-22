@@ -90,10 +90,13 @@ class Match<S> private constructor(
 
     val outcome: Outcome? = game.outcome(state)
 
-    val takings: Takings? get() = if (outcome == null) null else game.takings(state)
-
     /** Told by the match and not by its game, for no gambling game to forget to show who wins. */
     private val bankrolls: List<Int> = if (game.category == GameCategory.GAMBLING) checkNotNull(game.takings(state)) { "${game.name} tells of no chips" }.each else emptyList()
+
+    /** What each seat was dealt in with, at a gambling game. */
+    private val boughtIn: List<Int> = previous?.boughtIn ?: bankrolls
+
+    val takings: Takings? get() = if (outcome == null) null else game.takings(state)?.copy(boughtIn = boughtIn.ifEmpty { null })
 
     private val next: S? = if (outcome == null) game.onward(state) else null
 
@@ -346,14 +349,17 @@ class Match<S> private constructor(
         /** How long a result stays for whoever has yet to put it away, who may have put their phone down or lost their line. */
         val PATIENCE = 30.seconds
 
-        /** Deals [game], on a device that has [had] so much of it before if it is [Stocked], to seats on these [teams] where they were picked. */
-        fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long, had: List<String> = emptyList(), teams: List<Int>? = null): Match<S> {
+        /** Deals [game], on a device that has [had] so much of it before if it is [Stocked], to seats on these [teams] where they were picked, and with so many dollars each in [purses] where that limits what they buy in for. */
+        fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long, had: List<String> = emptyList(), teams: List<Int>? = null, purses: List<Int>? = null): Match<S> {
             require(players in game.players) { "${game.name} takes ${game.players} players, not $players" }
 
             val played = rules.fitted(game.options, players)
             val dealt = if (game is Stocked<S>) game.start(players, played, seed, had) else game.start(players, played, seed)
 
-            return Match(game, seats(players), if (teams == null) dealt else game.teamed(dealt, teams), version = 0, hidesMoves = !played[showMoves], previous = null, mover = null)
+            val teamed = if (teams == null) dealt else game.teamed(dealt, teams)
+            val ready = if (purses != null && game is GamblingGame<S>) game.boughtInto(teamed, purses) else teamed
+
+            return Match(game, seats(players), ready, version = 0, hidesMoves = !played[showMoves], previous = null, mover = null)
         }
     }
 }

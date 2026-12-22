@@ -135,6 +135,7 @@
     <string name="setup_here_text">Everyone shares this phone.</string>
     <string name="setup_pass_text">Everyone shares this phone, passing it around.</string>
     <string name="setup_players">Players</string>
+    <string name="setup_too_much">To set %1$s to %2$s, set %3$s to %4$s or more.</string>
     <plurals name="setup_too_many">
         <item quantity="one">To set %2$s to %3$s, play with %1$d player.</item>
         <item quantity="other">To set %2$s to %3$s, play with %1$d or fewer players.</item>
@@ -242,10 +243,14 @@
         <item quantity="one">%1$s takes %2$d player. Uncheck someone to seat %3$s, or change game.</item>
         <item quantity="other">%1$s takes %2$d players. Uncheck someone to seat %3$s, or change game.</item>
     </plurals>
+    <string name="lobby_top_up">Top up</string>
+    <string name="lobby_top_up_each">%1$s each</string>
+    <string name="lobby_broke">%1$s can\'t buy in. Top everyone up, or have them sit out.</string>
     <string name="lobby_tonight">Tonight</string>
     <string name="night">Game night</string>
     <string name="night_text">Play as many games as you like, and keep score from one to the next. Any you\'ve already played tonight count too.</string>
     <string name="night_prize">Play for</string>
+    <string name="night_buy_in">Buy-in</string>
     <string name="night_to_target">Play to a target</string>
     <string name="night_endless">Play for as long as you like.</string>
     <string name="night_start">Start the night</string>
@@ -261,7 +266,7 @@
     <string name="prize_wins_text">Winner takes all: only winning a game counts.</string>
     <string name="prize_wins_target">First to %1$s wins takes the night.</string>
     <string name="prize_money">Money</string>
-    <string name="prize_money_text">Everyone starts with $100,000. A game costs $20,000 to play, and its winners split the pot. Game shows are free, and you keep what you win. In gambling games, the $20,000 buys your chips, and you cash in what\'s left.</string>
+    <string name="prize_money_text">Everyone starts with %1$s. A game costs %2$s to play, or all you have if that\'s less, and its winners split the pot. Gambling games have a buy-in of their own, and you keep what you cash out. Game shows are free, and you keep what you win.</string>
     <string name="prize_money_target">First to %1$s wins the night.</string>
     <string name="lobby_clear">Clear</string>
     <string name="lobby_close_text">Closing it sends everyone home.</string>

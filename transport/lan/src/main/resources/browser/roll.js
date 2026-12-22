@@ -21,10 +21,10 @@ const SHAKING = 1430;
 const SHAKES = 20;
 
 // What a slot machine is heard with, as the app's `OceanCue`
-const OCEAN = ['PRESSED', 'BOOSTED', 'HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'STOPPED', 'CHEST', 'HELD', 'BURST', 'WILD', 'CHORD', 'COUNTING', 'COUNTED', 'SPLASH', 'OPENED', 'POPPED', 'TUNE', 'FREE_TUNE'];
+const OCEAN = ['PRESSED', 'BOOSTED', 'HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'HORN_BIG', 'STOPPED', 'CHEST', 'HELD', 'BURST', 'WILD', 'CHORD', 'COUNTING', 'COUNTED', 'SPLASH', 'OPENED', 'POPPED', 'TUNE', 'FREE_TUNE'];
 export const OCEAN_CUES = Object.fromEntries(OCEAN.map((name) => [name, sound(`slot_${name.toLowerCase()}`, 1)]));
 // Those that are kept going, as the app's `Kept`
-const KEPT = Object.fromEntries(['HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'HELD', 'COUNTING', 'TUNE', 'FREE_TUNE'].map((name) => [name, kept(`slot_${name.toLowerCase()}`)]));
+const KEPT = Object.fromEntries(['HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'HORN_BIG', 'HELD', 'COUNTING', 'TUNE', 'FREE_TUNE'].map((name) => [name, kept(`slot_${name.toLowerCase()}`)]));
 
 // What a Cash Machine and a Green Machine are heard with, as the app's `MoneyCue`, of which the reels of the first stop with any of four, and those of these that are kept going
 const MONEY = ['CASH_ONE', 'CASH_TWO', 'CASH_FIVE', 'CASH_ZERO', 'CASH_COUNTED', 'GREEN_PRESSED', 'GREEN_STOPPED', 'GREEN_SMALL', 'GREEN_MIDDLE', 'GREEN_LARGE', 'GREEN_COUNTED'];

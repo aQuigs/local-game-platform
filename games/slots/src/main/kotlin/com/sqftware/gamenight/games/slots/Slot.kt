@@ -22,9 +22,8 @@ internal interface Slot {
     val deck: Map<Key, DeckKey>
     val screenCell: PilePlace.Cell
 
-    /** The least that a spin costs, and what most play it for, of which everyone starts with enough for so many spins. */
+    /** The least that a spin costs. */
     val smallestBet: Int
-    val usualBet: Int
 
     /** After how many moves of it How to play opens. */
     val inPlay: Int
