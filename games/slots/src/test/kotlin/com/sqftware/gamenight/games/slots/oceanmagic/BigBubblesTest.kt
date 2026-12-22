@@ -31,7 +31,7 @@ class BigBubblesTest {
     ) {
         override val name = "Ocean Magic Grand"
         override val cabinet = PrintedBoard.OCEAN_MAGIC_GRAND
-        override val screenCell = bare(0, 72, 240, 210)
+        override val screenCell = bare(4, 72, 232, 203)
 
         override fun howToPlay(shown: (SlotScreen) -> TableView) = emptyList<Lesson>()
     }

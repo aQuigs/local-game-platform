@@ -7,13 +7,19 @@ import { sound } from './sound.js';
 
 // How the screen of each cabinet is drawn, as so many pixels wide and high: its reels from the left and top, in cells so wide and high, seen through a window, over what
 // is won and bet from its foot down, with the badge of Bubble Boost at a place of its own, each of those two from its left and top, so wide and high, and pictures of its
-// own. Ocean Magic Grand's is measured from IGT's films of it, and has reels of its own, but Ocean Magic's sea until its own is cut
+// own, with the sea of its bonus where it is. Ocean Magic Grand's is measured from IGT's films of it, with reels and a sea of its own
 const OCEAN_MAGIC = {
-    wide: 1808, high: 1140, left: 66, top: 44, cellWide: 336, cellHigh: 224, foot: 962, window: [36, 30, 1740, 914], badgeAt: [1450, 969, 356, 169],
-    symbols: 'slotsymbols', paid: 'slotreels', free: 'slotreelsfree', sea: 'slotsea', mermaids: 'slotmermaids', badge: 'slotbadge',
+    wide: 1808, high: 1140, left: 66, top: 44, cellWide: 336, cellHigh: 224, foot: 962, window: [36, 30, 1740, 914], badgeAt: [1450, 969, 356, 169], seaAt: [-110, 0, 2027, 1140],
+    symbols: 'slotsymbols', paid: 'slotreels', free: 'slotreelsfree', sea: 'slotsea', mermaids: 'slotmermaids', badge: 'slotbadge', big: 'slotbigbubble',
 };
-const LOOKS = { OCEAN_MAGIC, OCEAN_MAGIC_GRAND: { ...OCEAN_MAGIC, high: 1580, left: 51, foot: 1416, window: [21, 30, 1740, 1368], badgeAt: [1435, 1373, 373, 177], paid: 'slotgrandreels', free: 'slotgrandreelsfree' } };
-const SHEETS = ['symbols', 'paid', 'free', 'sea', 'mermaids', 'badge'];
+const LOOKS = {
+    OCEAN_MAGIC,
+    OCEAN_MAGIC_GRAND: {
+        ...OCEAN_MAGIC, high: 1580, left: 51, foot: 1416, window: [21, 30, 1740, 1368], badgeAt: [1435, 1373, 373, 177], seaAt: [0, 0, 1808, 1580],
+        paid: 'slotgrandreels', free: 'slotgrandreelsfree', sea: 'slotgrandsea',
+    },
+};
+const SHEETS = ['symbols', 'paid', 'free', 'sea', 'mermaids', 'badge', 'big'];
 
 /** The look of the cabinet of a `whole` screen, with so many reels across and cells down. */
 const lookOf = ({ cabinet, reels }) => ({ ...LOOKS[cabinet], across: reels.length, down: reels[0].from.length });
@@ -31,8 +37,8 @@ const [FINE, FINE_ASIDE] = [.7, .28];
 const [RISES, PEEKS] = [900, 34];
 const [BIG_BUBBLE, GROWS] = [420, 250];
 
-// How large a bubble two cells wide and high is drawn: as a small one twice as large, until Grand's own picture is cut
-const TWICE = 2;
+// How wide the picture of a bubble two cells wide and high is
+const BIG_WIDE = 600;
 
 // How far a reel goes past where it stops, in cells, and how long it takes to come back
 const [OVERSHOOTS, BOUNCES] = [.12, 140];
@@ -92,6 +98,16 @@ function symbol(pen, look, name, [x, y], scale = 1, alpha = 1, isAdded = false) 
     pen.globalAlpha *= Math.min(alpha, 1);
     if (isAdded) pen.globalCompositeOperation = 'lighter';
     put(pen, look.symbols, [x - SYMBOL_WIDE * scale / 2, y - SYMBOL_HIGH * scale / 2, SYMBOL_WIDE * scale, SYMBOL_HIGH * scale], ACROSS, DOWN, at % ACROSS, Math.floor(at / ACROSS));
+    pen.restore();
+}
+
+/** A bubble two cells wide and high about its middle. */
+function bigBubble(pen, look, [x, y], alpha = 1) {
+    if (alpha < FAINT) return;
+
+    pen.save();
+    pen.globalAlpha *= Math.min(alpha, 1);
+    put(pen, look.big, [x - BIG_WIDE / 2, y - BIG_WIDE / 2, BIG_WIDE, BIG_WIDE]);
     pen.restore();
 }
 
@@ -283,8 +299,8 @@ function bubbles(pen, look, screen, times, millis) {
         const [x, y] = middleOfBig(look, at);
         const place = [x, y - cellHigh * up];
         if (at < across) {
-            if (!isHurried) symbol(pen, look, 'BUBBLE', place, TWICE, 1 - eased(millis / 1500 - .2));
-        } else if (!isWild && shows(at - across, true)) symbol(pen, look, 'BUBBLE', place, TWICE);
+            if (!isHurried) bigBubble(pen, look, place, 1 - eased(millis / 1500 - .2));
+        } else if (!isWild && shows(at - across, true)) bigBubble(pen, look, place);
         if (!isHurried && !isWild) for (const cell of cellsOfBig(look, at)) symbol(pen, look, 'WILD', [middle(look, cell)[0], middle(look, cell)[1] - cellHigh * up], 1, 1 - eased(millis / 260));
     }
     for (const reel of rose) {
@@ -303,7 +319,8 @@ function bubbles(pen, look, screen, times, millis) {
         const by = eased(done);
         const bend = Math.sin(by * Math.PI);
         const [x, y] = isBig ? middleOfBig(look, at) : middle(look, at);
-        symbol(pen, look, 'BUBBLE', [lerp(horn[0], x, by) + bend * 90, lerp(horn[1], y, by) - bend * 150 * (1 - y / 1200)], isBig ? TWICE : 1);
+        const place = [lerp(horn[0], x, by) + bend * 90, lerp(horn[1], y, by) - bend * 150 * (1 - y / 1200)];
+        if (isBig) bigBubble(pen, look, place); else symbol(pen, look, 'BUBBLE', place);
     }
 
     if (isBursting) {
@@ -545,7 +562,7 @@ function picking(pen, look, canvas, { bonus, isAside }, millis) {
     }
 
     const games = gamesOf(bonus);
-    put(pen, look.sea, [-110, 0, high * 16 / 9, high]);
+    put(pen, look.sea, look.seaAt);
     if (isOver && millis > SHOWN) {
         const by = Math.max(eased((millis - SHOWN) / OPENS), FAINT);
         const wide = 1500 * lerp(.7, 1, by);

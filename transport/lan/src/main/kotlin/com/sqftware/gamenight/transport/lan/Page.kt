@@ -138,7 +138,7 @@ private val FILES = mapOf(
     "replay.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccaratadded", "balderdashlogo", "barrel", "bigboard", "blocks", "boobytrap", "cars", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "hoopsfar", "hoopsfront", "hoopsnear", "hoopsparts", "jenga", "kerplunk", "mahjong", "maze", "mazeballs", "monkey", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "racedirt", "racehorses", "racepark", "racestand", "roulettebowl", "roulettewheel", "roulettewheelsingle", "simon", "simonlit", "sleeper", "sleeperbutton", "sleeperup", "slotbadge", "slotgrandreels", "slotgrandreelsfree", "slotmermaids", "slotreels", "slotreelsfree", "slotsea", "slotsymbols", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "tiling", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tuberim", "tubeyellow", "twisterarrow", "twisterhands", "twisterlogo", "twisterspinner", "whammybill", "wheel", "yard", "yardparts") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccaratadded", "balderdashlogo", "barrel", "bigboard", "blocks", "boobytrap", "cars", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "hoopsfar", "hoopsfront", "hoopsnear", "hoopsparts", "jenga", "kerplunk", "mahjong", "maze", "mazeballs", "monkey", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "racedirt", "racehorses", "racepark", "racestand", "roulettebowl", "roulettewheel", "roulettewheelsingle", "simon", "simonlit", "sleeper", "sleeperbutton", "sleeperup", "slotbadge", "slotbigbubble", "slotgrandreels", "slotgrandreelsfree", "slotgrandsea", "slotmermaids", "slotreels", "slotreelsfree", "slotsea", "slotsymbols", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "tiling", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tuberim", "tubeyellow", "twisterarrow", "twisterhands", "twisterlogo", "twisterspinner", "whammybill", "wheel", "yard", "yardparts") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
 
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
@@ -181,7 +181,7 @@ fun Route.page(browsers: Browsers) {
 
     FILES.forEach { (file, type) -> send(file, type) }
     send("/recordings", ContentType.Application.OctetStream, ::recordings)
-    PICTURES.forEach { send("/$it.webp", ContentType.Image.WEBP) { resource("browser/${STANDS_IN[it] ?: it}.webp").readBytes() } }
+    PICTURES.forEach { send("$it.webp", ContentType.Image.WEBP) }
     FONTS.forEach { send(it, ContentType.Font.Ttf) }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     WRITTEN.forEach { (file, text) -> send("/$file", ContentType.Text.JavaScript) { text.encodeToByteArray() } }
@@ -204,9 +204,6 @@ fun Route.page(browsers: Browsers) {
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }
 }
-
-// Ocean Magic Grand's cabinet is Ocean Magic's until its own is cut from films of it
-private val STANDS_IN = mapOf("ocean_magic_grand" to "ocean_magic")
 
 // As CardSet.picture has them
 private val SCANNED = Regex("[a-z0-9_]+(/[a-z0-9_-]+){1,2}\\.webp")

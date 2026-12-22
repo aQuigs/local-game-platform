@@ -84,23 +84,25 @@ private data class SlotLook(
     val foot: Float,
     val window: Rect,
     val badgeAt: Rect,
+    val seaAt: Rect,
     val symbols: PictureSheet,
     val paid: PictureSheet,
     val free: PictureSheet,
     val sea: PictureSheet,
     val mermaids: PictureSheet,
     val badge: PictureSheet,
+    val big: PictureSheet,
 ) {
-    val sheets get() = listOf(symbols, paid, free, sea, mermaids, badge)
+    val sheets get() = listOf(symbols, paid, free, sea, mermaids, badge, big)
 }
 
 private val oceanMagic = SlotLook(
-    1_808f, 1_140f, 66f, 44f, 336f, 224f, 962f, Rect(36f, 30f, 1_776f, 944f), Rect(Offset(1_450f, 969f), Size(356f, 169f)),
+    1_808f, 1_140f, 66f, 44f, 336f, 224f, 962f, Rect(36f, 30f, 1_776f, 944f), Rect(Offset(1_450f, 969f), Size(356f, 169f)), Rect(Offset(-110f, 0f), Size(2_027f, 1_140f)),
     PictureSheet(R.drawable.slotsymbols, ACROSS, DOWN), PictureSheet(R.drawable.slotreels), PictureSheet(R.drawable.slotreelsfree),
-    PictureSheet(R.drawable.slotsea), PictureSheet(R.drawable.slotmermaids), PictureSheet(R.drawable.slotbadge),
+    PictureSheet(R.drawable.slotsea), PictureSheet(R.drawable.slotmermaids), PictureSheet(R.drawable.slotbadge), PictureSheet(R.drawable.slotbigbubble),
 )
 
-/** Ocean Magic Grand's is measured from IGT's films of it, and has reels of its own, but Ocean Magic's sea until its own is cut. */
+/** Ocean Magic Grand's is measured from IGT's films of it, with reels and a sea of its own. */
 private val looks = mapOf(
     PrintedBoard.OCEAN_MAGIC to oceanMagic,
     PrintedBoard.OCEAN_MAGIC_GRAND to oceanMagic.copy(
@@ -109,8 +111,10 @@ private val looks = mapOf(
         foot = 1_416f,
         window = Rect(21f, 30f, 1_761f, 1_398f),
         badgeAt = Rect(Offset(1_435f, 1_373f), Size(373f, 177f)),
+        seaAt = Rect(Offset.Zero, Size(1_808f, 1_580f)),
         paid = PictureSheet(R.drawable.slotgrandreels),
         free = PictureSheet(R.drawable.slotgrandreelsfree),
+        sea = PictureSheet(R.drawable.slotgrandsea),
     ),
 )
 
@@ -131,8 +135,8 @@ private const val PEEKS = 34f
 private const val BIG_BUBBLE = 420
 private const val GROWS = 250f
 
-/** How large a bubble two cells wide and high is drawn: as a small one twice as large, until Grand's own picture is cut. */
-private const val TWICE = 2f
+/** How wide the picture of a bubble two cells wide and high is. */
+private const val BIG_WIDE = 600f
 
 /** How far a reel goes past where it stops, in cells, and how long it takes to come back. */
 private const val OVERSHOOTS = 0.12f
@@ -329,6 +333,11 @@ private class SlotPen(
     /** The cells of a big bubble by that of its lower left quarter, as far as it is on the screen, as the rules have them. */
     private fun cellsOfBig(at: Int) = listOf(at - across, at - across + 1, at, at + 1).filter { it >= 0 }
 
+    /** A bubble two cells wide and high about its middle. */
+    private fun bigBubble(at: Offset, alpha: Float = 1f) {
+        if (alpha >= FAINT) put(look.big, Rect(at, BIG_WIDE / 2), alpha = alpha.coerceAtMost(1f))
+    }
+
     /** One of [SYMBOLS] about its middle, so many times as large as it is, and with what is under it where it [isAdded]. */
     private fun symbol(name: String, at: Offset, scale: Float = 1f, alpha: Float = 1f, isAdded: Boolean = false) {
         if (alpha < FAINT) return
@@ -510,9 +519,9 @@ private class SlotPen(
         for (at in big.before) {
             val place = middleOfBig(at) - Offset(0f, look.cellHigh * up)
             if (at < across) {
-                if (!isHurried) symbol("BUBBLE", place, TWICE, 1 - eased(millis / 1_500 - 0.2f))
+                if (!isHurried) bigBubble(place, 1 - eased(millis / 1_500 - 0.2f))
             } else if (!isWild && shows(at - across, isBig = true)) {
-                symbol("BUBBLE", place, TWICE)
+                bigBubble(place)
             }
             if (!isHurried && !isWild) for (cell in cellsOfBig(at)) symbol("WILD", middle(cell) - Offset(0f, look.cellHigh * up), alpha = 1 - eased(millis / 260))
         }
@@ -533,7 +542,8 @@ private class SlotPen(
             val by = eased(done)
             val bend = sin(by * PI.toFloat())
             val (x, y) = if (isBig) middleOfBig(at) else middle(at)
-            symbol("BUBBLE", Offset(lerp(horn.x, x, by) + bend * 90, lerp(horn.y, y, by) - bend * 150 * (1 - y / 1_200)), if (isBig) TWICE else 1f)
+            val place = Offset(lerp(horn.x, x, by) + bend * 90, lerp(horn.y, y, by) - bend * 150 * (1 - y / 1_200))
+            if (isBig) bigBubble(place) else symbol("BUBBLE", place)
         }
 
         if (isBursting) {
@@ -687,7 +697,7 @@ private class SlotPen(
     fun picking(bonus: Bonus, picks: Picks, rise: Long, millis: Float) {
         val games = bonus.games
 
-        put(look.sea, Rect(Offset(-110f, 0f), Size(look.high * 16 / 9, look.high)))
+        put(look.sea, look.seaAt)
         if (bonus.isOver && millis > SHOWN) {
             val by = eased((millis - SHOWN) / OPENS)
             val wide = 1_500 * lerp(0.7f, 1f, by)

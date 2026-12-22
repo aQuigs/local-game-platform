@@ -321,8 +321,8 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** The cabinet of a slot machine, named over its [SlotScreen], with a deck of keys under that and bare table for small ones of all the machines beside it. */
     OCEAN_MAGIC(240, 346, isFramed = false),
 
-    /** Likewise for Ocean Magic Grand, its logo over a taller screen as wide as it; drawn as Ocean Magic's until its own is. */
-    OCEAN_MAGIC_GRAND(240, 448, isFramed = false),
+    /** Likewise for Ocean Magic Grand, its logo over a taller screen. */
+    OCEAN_MAGIC_GRAND(240, 441, isFramed = false),
 }
 
 /** Where something lies on a picture of a board, which shows through. */
