@@ -213,7 +213,7 @@ private fun Names(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
     }
 }
 
-/** One of the [rules] chosen, as it is [played] by so many [players] if that is known. A choice not for so many is gray, and touching it says why. */
+/** One of the [rules] chosen, as it is [played] by so many [players] if that is known. A choice that cannot be made is gray, and touching it says why. */
 @Composable
 private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, players: Int?, enabled: Boolean, onTell: (String) -> Unit, onRules: (Rules) -> Unit) {
     val resources = LocalResources.current
@@ -222,13 +222,20 @@ private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, playe
         is RuleOption.Switch -> SwitchRow(option.label, played[option], option.key, enabled = enabled) { onRules(rules.with(option, it)) }
 
         is RuleOption.Pick -> {
-            val limit = { choice: Int -> players?.let { option.limit(choice, it) } }
+            // Why it cannot be chosen, if it cannot
+            fun refusal(choice: Int): String? {
+                val limit = option.limit(choice, players)
+                val needed = option.part?.needs(choice, played)
 
-            MenuRow(option.label, option.key, option.choices, played[option], title = option::said, enabled = enabled, isGray = { limit(it) != null }) { choice ->
-                when (val limit = limit(choice)) {
-                    null -> onRules(rules.with(option, choice))
-                    else -> onTell(resources.getQuantityString(if (limit < players!!) R.plurals.setup_too_many else R.plurals.setup_too_few, limit, limit, option.label, option.said(choice)))
+                return when {
+                    limit != null -> resources.getQuantityString(if (limit < players!!) R.plurals.setup_too_many else R.plurals.setup_too_few, limit, limit, option.label, option.said(choice))
+                    needed != null -> option.part?.whole?.run { resources.getString(R.string.setup_too_much, option.label, option.said(choice), label, said(needed)) }
+                    else -> null
                 }
+            }
+
+            MenuRow(option.label, option.key, option.choices, played[option], title = option::said, enabled = enabled, isGray = { refusal(it) != null }) { choice ->
+                refusal(choice)?.let(onTell) ?: onRules(rules.with(option, choice))
             }
         }
     }

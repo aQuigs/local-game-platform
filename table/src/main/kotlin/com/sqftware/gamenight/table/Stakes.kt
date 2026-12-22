@@ -20,40 +20,34 @@ val clearBets = Move.Say("Clear bets")
 private const val MOST_WORTHS = 5
 private const val MOST_UP = 5_000_000
 
-/** How many of the smallest bets a seat starts with at least. */
+/** How many of the smallest bets everyone buys in for at least. */
 private const val FEWEST_BETS = 10
 
 /** What a [game] against the house is played for, which its players choose: the [smallest] bets are those that there is a chip for, unless it says how much to bet in words. */
-class Limits(game: String, fewest: Int = 200, smallest: List<Int> = listOf(1, 5, 25, 100, 1_000, 5_000)) {
-    private val stacks = listOf(fewest, 500, 1_000, 10_000, 100_000, 1_000_000)
+class Limits(game: String, smallest: List<Int> = listOf(1, 5, 25, 100, 1_000, 5_000)) {
+    val smallestBetOption = RuleOption.Pick("$game.least", "Smallest bet", smallest, default = 100, words = smallest.associateWith { it.dollars }, part = RuleOption.Part(buyInOption, FEWEST_BETS))
 
-    val chipsOption = RuleOption.Pick("$game.chips", "Chips to start with, at least", stacks, default = stacks.first(), words = stacks.associateWith { it.short })
-    val smallestBetOption = RuleOption.Pick("$game.smallestBet", "Smallest bet", smallest, default = smallest.first(), words = smallest.associateWith { it.short })
-
-    val options = listOf(chipsOption, smallestBetOption)
-
-    /** What each seat starts with, which is enough to play for a while. */
-    fun stack(rules: Rules): Int = maxOf(rules[chipsOption], FEWEST_BETS * rules[smallestBetOption])
+    val options = listOf(buyInOption, smallestBetOption)
 
     fun <P> stakes(players: Int, rules: Rules): Stakes<P> {
         val smallest = rules[smallestBetOption]
-        val larger = chipWorths.filter { it > smallest && it <= stack(rules) / 2 }.take(MOST_WORTHS - 1)
+        val larger = chipWorths.filter { it > smallest && it <= rules[buyInOption] / 2 }.take(MOST_WORTHS - 1)
 
-        return Stakes(seats(players).associateWith { stack(rules) }, worths = (larger + smallest).reversed())
+        return Stakes(seats(players).associateWith { rules[buyInOption] }, worths = (larger + smallest).reversed())
     }
 
-    /** What a seat with so many [chips] may bet where it says how much: the smallest, or a share of what all started with. With too few for any, it may still bet those. */
+    /** What a seat with so many [chips] may bet where it says how much: the smallest, or a share of what all buy in for. With too few for any, it may still bet those. */
     fun bets(rules: Rules, chips: Int): List<Int> {
         val smallest = rules[smallestBetOption]
 
-        return (listOf(smallest) + listOf(20, 10, 5).map { stack(rules) / it }.filter { it > smallest }).filter { it <= chips }.ifEmpty { listOf(chips) }
+        return (listOf(smallest) + listOf(20, 10, 5).map { rules[buyInOption] / it }.filter { it > smallest }).filter { it <= chips }.ifEmpty { listOf(chips) }
     }
 
     /** How to play at a layout that chips are put on, for one [round] after another, as a spin. */
     fun howToPlay(rules: Rules, round: String): List<Lesson> = paragraphs(
-        "Have the most chips at the end. Everyone starts with ${stack(rules).grouped} and bets against the house, not each other, so you can also play alone.",
+        "Have the most chips at the end. Everyone buys in for ${rules[buyInOption].dollars} in chips and bets against the house, not each other, so you can also play alone.",
         "There is no last $round. Once no bet of yours is on the table, you can cash out with what you have, and buy back in while others still play. The game ends when everyone has cashed out.",
-        "No bet is smaller than ${rules[smallestBetOption].grouped}. With less than that left, you are out.",
+        "No bet is smaller than ${rules[smallestBetOption].dollars}. With less than that left, you are out.",
         "Tap a chip, then tap where to bet it. It stays picked, so tap again to bet more. To take a bet back, tap your chip to put it down, then tap the bet. Clear bets takes back every bet you can.",
     )
 }
@@ -72,6 +66,9 @@ data class Stakes<P>(
     val ready: Set<Seat> = emptySet(),
     val before: Map<Seat, Map<P, Int>> = emptyMap(),
 ) {
+    /** Before anyone bets, with each seat in turn in for no more than it [has]. */
+    fun within(has: List<Int>): Stakes<P> = copy(chips = chips.within(has))
+
     fun on(seat: Seat): Map<P, Int> = bets.getValue(seat)
 
     fun on(seat: Seat, place: P): Int = on(seat)[place] ?: 0
@@ -169,8 +166,8 @@ data class Stakes<P>(
 
     val scores: Scores get() = chips.keys.associate { setOf(it) to worth(it) }
 
-    /** What each seat comes away with, of the chips that everyone [startedWith]. */
-    fun takings(startedWith: Int): Takings = Takings(chips.keys.map(::worth), startedWith)
+    /** What each seat comes away with. */
+    val takings: Takings get() = Takings(chips.keys.map(::worth))
 
     /** What [seat] gained by the last bets, or lost if less than nothing. */
     fun gained(seat: Seat): Int = last?.gained?.get(seat) ?: 0

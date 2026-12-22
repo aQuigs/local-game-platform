@@ -70,7 +70,7 @@ class LiveGame internal constructor(
 class SavedGames(private val journals: Journals? = null, private val games: List<Game<*>> = emptyList()) {
     /** The first line. */
     @Serializable
-    private data class Dealt(val game: String, val players: Int, val rules: Map<String, String>, val seed: Long, val had: List<String>, val teams: List<Int>? = null)
+    private data class Dealt(val game: String, val players: Int, val rules: Map<String, String>, val seed: Long, val had: List<String>, val teams: List<Int>? = null, val purses: List<Int>? = null)
 
     /** Any line after it. */
     @Serializable
@@ -116,7 +116,7 @@ class SavedGames(private val journals: Journals? = null, private val games: List
     private fun keep(deal: Deal<*>, seated: Seated): LiveGame {
         val kept = deal.run { KeptGame(UUID.randomUUID().toString(), game, players, rules, seated.names, seated.table) }
         val writer = Writer(kept.id)
-        writer.add(deal.run { Dealt(game.name, players, game.written(rules), seed, had, teams) })
+        writer.add(deal.run { Dealt(game.name, players, game.written(rules), seed, had, teams, purses) })
         writer.add(seated)
 
         return deal.live(kept, writer)
@@ -140,7 +140,7 @@ class SavedGames(private val journals: Journals? = null, private val games: List
             val dealt = format.decodeFromString<Dealt>(lines.first())
             val steps = lines.drop(1).map { format.decodeFromString<Line>(it) }.filterIsInstance<Came>()
 
-            Deal(kept.game, kept.players, kept.rules, dealt.seed, dealt.had, dealt.teams).live(kept, writer, steps)
+            Deal(kept.game, kept.players, kept.rules, dealt.seed, dealt.had, dealt.teams, dealt.purses).live(kept, writer, steps)
         }.onFailure { writer.end() }.getOrNull()
     }
 

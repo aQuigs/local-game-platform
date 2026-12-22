@@ -46,10 +46,15 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected open val options: List<RuleOption<*>> = game.options
 
     /** The rules that the choices of [option] are tried with, for one that changes nothing on its own. */
-    protected open fun alongside(option: RuleOption<*>): Rules = checkNotNull(usualWhere(option, isOffered = true)) { "${option.key} is never offered" }
+    protected open fun alongside(option: RuleOption<*>): Rules {
+        val offered = checkNotNull(usualWhere(option, isOffered = true)) { "${option.key} is never offered" }
 
-    /** The table sizes at which [rules] other than the [usual] are played: every one, but where games are long, as few as show all that they change. */
-    protected open fun sizes(rules: Rules): Iterable<Int> = game.players
+        // Enough for every choice of it
+        return (option as? RuleOption.Pick)?.part?.run { offered.with(whole, whole.choices.max()) } ?: offered
+    }
+
+    /** The table sizes at which [rules] other than the [usual] are played: every one, but where games are long, as few as show all that they change. Another buy-in alone changes little but the sums. */
+    protected open fun sizes(rules: Rules): Iterable<Int> = if (rules.with(buyInOption, usual[buyInOption]) == usual) listOf(game.players.last) else game.players
 
     /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
     protected open val beyondRandomPlay: Set<String> = emptySet()
@@ -219,6 +224,25 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 assertEquals("$description: split up", emptyList<List<Seat>>(), sides.filter { side -> places.none { it.containsAll(side) } })
             }
         }
+    }
+
+    @Test
+    fun aSeatBuysIntoAGamblingGameForNoMoreThanItHasAndPlaysItToTheEnd() {
+        assertEquals(game.name, game.category == GameCategory.GAMBLING, game is GamblingGame<S>)
+        if (game !is GamblingGame<S>) return
+
+        val players = game.players.last
+        val rules = usual.fitted(game.options, players)
+        val purses = List(players) { if (it == 0) game.leastToPlay(rules) else 1_000_000 }
+        val played = playAtRandom("${game.name}, a seat with the least to play", players, rules, seeds.first, purses = purses)
+        val (each, worth) = game.takings(played.first().state)
+
+        assertEquals(purses.map { minOf(it, rules[buyInOption]) }, each.map { it * worth })
+        assertTrue("one with the least can play", played.takeWhile { it.version < 200 }.any { Seat(0) in it.able })
+
+        val takings = checkNotNull(played.last().takings)
+        assertEquals("what each has at first is what it bought in for", each, takings.boughtIn)
+        assertTrue(purses.withIndex().all { (seat, had) -> takings.gained(Seat(seat)) >= -had })
     }
 
     fun aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith(match: Match<S>, told: String) {
@@ -671,17 +695,17 @@ abstract class GameContract<S>(private val game: Game<S>) {
         listOf("default rules" to usual) + options.flatMap { it.otherChoices() }
 
     private fun <T : Any> RuleOption<T>.otherChoices(base: Rules = alongside(this)): List<Pair<String, Rules>> =
-        choices.filter { it != default }.map { "$key=$it" to base.with(this, it) }
+        choices.filter { it != default }.map { "$key=$it" to base.with(this, it).playedBy(game, players = null) }
 
     /**
      * Ends at the first match with an outcome, and fails rather than end any other way. A twin from the same seed makes the same moves, which a
      * saved game is brought back by, so it fails too where that comes to anything else, or where a move changes the state it was given, which both would share.
      */
-    private fun playAtRandom(description: String, players: Int, rules: Rules, seed: Long, teams: List<Int>? = null) = sequence {
+    private fun playAtRandom(description: String, players: Int, rules: Rules, seed: Long, teams: List<Int>? = null, purses: List<Int>? = null) = sequence {
         leaveToCiWhenQuick()
 
         val random = Random(seed)
-        fun start() = Match.start(game, players, rules, seed, teams = teams)
+        fun start() = Match.start(game, players, rules, seed, teams = teams, purses = purses)
         var match = start()
         var twin = start()
         fun goOn(step: Match<S>.() -> Match<S>?): Match<S>? = match.step()?.also {
