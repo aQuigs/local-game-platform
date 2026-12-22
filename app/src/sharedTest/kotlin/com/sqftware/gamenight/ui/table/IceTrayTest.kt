@@ -152,7 +152,7 @@ class IceTrayTest {
             up()
         }
 
-        assertEquals(at(1, 0), played.single().position)
+        assertStruck(at(1, 0), 1500, 500, fast = 3300)
     }
 
     /** Many draw a mallet back before they swing it. */
@@ -200,7 +200,7 @@ class IceTrayTest {
         show(target = at(1, 0))
         swing(1500, 500, far = 0.95f, millis = 150)
 
-        assertEquals(at(1, 0), played.single().position)
+        assertStruck(at(1, 0), 1500, 500, fast = 6300)
     }
 
     @Test
@@ -226,13 +226,10 @@ class IceTrayTest {
     }
 
     @Test
-    fun aTapThatSlipsOffItsBlockSaysNothing() {
+    fun aTapThatSlipsOffItsBlockStrikesNothingAndSaysNothingHoweverFast() {
         show(target = at(1, 0))
-        compose.onNodeWithTag(pileTag(id)).performTouchInput {
-            // Over the edge between two
-            val from = iceSeenAt(1960, 500) * width.toFloat()
-
-            swipe(from, iceSeenAt(2200, 500) * width.toFloat(), durationMillis = 400)
+        for (millis in listOf(20L, 400L)) compose.onNodeWithTag(pileTag(id)).performTouchInput {
+            swipe(iceSeenAt(3700, 500) * width.toFloat(), iceSeenAt(4400, 500) * width.toFloat(), millis)
         }
 
         assertEquals(emptyList<Move.Strike>(), played)
@@ -272,11 +269,11 @@ class IceTrayTest {
     }
 
     @Test
-    fun aSwingThatEndsOnTheNextBlockIsStillForTheOnePicked() {
+    fun aSwingThatEndsOnAnotherBlockLandsThereAndIsStillForTheOnePicked() {
         show(target = at(1, 0))
-        swing(2300, 500)
+        swing(4500, 1500)
 
-        assertStruck(at(1, 0), 2300, 500, fast = 3000)
+        assertStruck(at(1, 0), 4500, 1500, fast = 3000)
     }
 
     @Test
@@ -289,21 +286,11 @@ class IceTrayTest {
     }
 
     @Test
-    fun aSwingThatEndsNowhereNearItsBlockMissesAndSaysWhy() {
+    fun aSwingThatEndsPastTheIceIsSentAsAtItsEdge() {
         show(target = at(1, 0))
-        swing(4500, 1500)
+        swing(1500, -1300)
 
-        assertEquals(emptyList<Move.Strike>(), played)
-        awaitSaid("Missed: end your swipe on the rings", "wide")
-    }
-
-    /** The mallet comes down there all the same, half on it. */
-    @Test
-    fun aSwingOntoTheEdgeOfTheBigBlockIsForTheSmallOneBesideIt() {
-        show(target = at(2, 1))
-        swing(2300, 2200)
-
-        assertStruck(at(2, 1), 2300, 2200, fast = 3000)
+        assertStruck(at(1, 0), 1500, 0, fast = 3000)
     }
 
     @Test

@@ -438,7 +438,6 @@
     <string name="table_swing_unpicked">Tap a block first</string>
     <string name="table_swing_slow">Too slow: swipe faster</string>
     <string name="table_swing_stopped">Don\'t stop before you lift</string>
-    <string name="table_swing_wide">Missed: end your swipe on the rings</string>
     <string name="table_peek">Tap or hold to look</string>
     <string name="table_show">Show hand</string>
     <string name="table_hide">Hide hand</string>

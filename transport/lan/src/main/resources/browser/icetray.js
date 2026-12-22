@@ -1,5 +1,5 @@
 import { h, sayWhy } from './dom.js';
-import { SLOP, coalesced, flicked, follow } from './drag.js';
+import { coalesced, flicked, follow } from './drag.js';
 import { ACROSS, BLOCK, COS, EYE, FOCAL, HIGH, MIDDLE_X, MIDDLE_Y, SHADER, SIN, SWING, WIDE } from './ice.js';
 import { clamp, live, mix } from './live.js';
 import { FASTEST, SLOWEST } from './offer.js';
@@ -10,7 +10,7 @@ import { tracing } from './traced.js';
 
 const [SWINGS, HALTS, DOWNRIGHT] = [1000, 2000, 4000];
 const [RECENT, STOPPED, SILENT, SHAKES] = [150, 40, 80, 8];
-const [REACH, SWEEP] = [1.5, 100];
+const SWEEP = 100;
 const [RAISED, BACK, LOW, WAITS] = [1.9, .45, .25, 1000];
 const [FARTHEST, AWAY] = [7.5, [9, -5, 5]];
 const [FOLLOWS, LIFTS, BOUNCES] = [3000, 120, .0006];
@@ -178,8 +178,8 @@ function draw(gl) {
 
 /**
  * The frame with its ice. Whoever is to strike has the mallet over the ice, high up, until a pointer takes it, from anywhere above the frame too: it comes
- * down as that swings, and strikes where the pointer ends, as hard as it went at its fastest. That is always on the block with the rings on it, near its edge
- * if the pointer ends beyond, and only a click picks another, for its player alone. A swing that strikes nothing says why.
+ * down as that swings, and strikes where the pointer ends, as hard as it went at its fastest, on whatever is there. The rings stay on the block it was for,
+ * and only a click picks another, for its player alone. A swing that does not count says why.
  */
 export function iceTray({ label, pieces: [tray, ...blocks] }, strikes, act) {
     const places = (all) => `${all.map(({ position }) => position)}`;
@@ -205,21 +205,24 @@ const hasStopped = (trail, now) => {
     return now - since >= STOPPED;
 };
 
-/** Has the mallet over a point of the picture, as low as so `fast` a swing has it, but no higher than the picture, past which it would be far off to the side. */
-function take([x, y], fast) {
-    held = offered.length ? { at: over(seenAt([x, Math.max(y, 0)], lie)[1], Math.min(fast / DOWNRIGHT, 1)), times: said.strikes ?? 0 } : undefined;
+/** What is under a pointer in the picture, taken to be no higher than that, past which it would be far off to the side. */
+const under = ([x, y]) => seenAt([x, Math.max(y, 0)], lie);
+
+/** Has the mallet over a point of the picture, as low as so `fast` a swing has it. */
+function take(at, fast) {
+    held = offered.length ? { at: over(under(at)[1], Math.min(fast / DOWNRIGHT, 1)), times: said.strikes ?? 0 } : undefined;
     redraw();
 }
 
 /**
- * Strikes the block that is picked where a swing ended in the picture, or picks the one that was clicked, or says why it struck nothing. `isStopped` is
+ * Strikes where a swing at the block that is picked ended in the picture, or picks the one that was clicked, or says why it does not count. `isStopped` is
  * whether it came to rest from a swing before it was let go, and `paged` has where a point of the picture is on the page.
  */
 function strike(from, at, fast, isStopped, paged) {
-    const [on, point] = seenAt(at, lie);
+    const [on, point] = under(at);
     // None before it may be made, as in the app
     const strikes = offered.filter((each) => here.isLive({ ...each, fast: SLOWEST }));
-    const move = strikes.find(({ position }) => position === aimed() && far(lie[position - 1], point) < REACH);
+    const move = strikes.find(({ position }) => position === aimed());
     const onTray = (place) => clamp(Math.round(place * BLOCK), 0, ACROSS * BLOCK);
     // Over the rings, or where the pointer ended while there are none
     const tell = (why) => {
@@ -237,13 +240,12 @@ function strike(from, at, fast, isStopped, paged) {
         return;
     }
     if (fast < SWINGS && Math.hypot(at[0] - from[0], at[1] - from[1]) < SWEEP) return;
-    if (!aimed()) {
+    if (!move) {
         // Shown again that it has to pick one first
         hasSwung = false;
         return tell('Tap a block first');
     }
     if (fast < SWINGS) return tell(isStopped ? "Don't stop before you lift" : 'Too slow: swipe faster');
-    if (!move) return tell('Missed: end your swipe on the rings');
 
     const low = { at: over(point, 1), times: said.strikes ?? 0 };
     hasSwung = true;
@@ -293,8 +295,8 @@ addEventListener('pointerdown', (down) => {
         // All but the last of what is long past
         trail.splice(0, trail.findLastIndex(([time]) => now - time > 2 * RECENT));
         const [, x, y] = trail.at(-1);
-        // A pointer that only shakes as it clicks has swung nothing, however fast
-        hasMoved ||= Math.hypot(x - startX, y - startY) > SLOP * WIDE / width;
+        // A pointer that only slips as it clicks has swung nothing, however fast
+        hasMoved ||= Math.hypot(x - startX, y - startY) > SWEEP;
         const [aside, ahead] = hasMoved ? swung(trail, now) : [0, 0];
         const fast = Math.hypot(aside, ahead);
         const isStill = hasMoved && hasStopped(trail, now);

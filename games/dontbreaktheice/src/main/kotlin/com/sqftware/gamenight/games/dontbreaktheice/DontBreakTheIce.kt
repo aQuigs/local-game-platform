@@ -62,7 +62,7 @@ data class IceState(
     val ticks: Int = 0,
     /** Those who dropped the bear, in the order they did. */
     val out: List<Seat> = emptyList(),
-    /** The block last struck in this turn, which ends as any falls through. */
+    /** The block last swung at in this turn, which ends as any falls through. */
     val target: Int? = null,
     /** The last strike, and how many there have been. */
     val strike: Move.Strike? = null,
@@ -98,8 +98,10 @@ object DontBreakTheIce : Game<IceState> {
     /** For a block by its number, which comes after the tray itself in its pile. */
     internal fun strike(block: Int) = Move.Strike(tray, block + 1)
 
-    // As far from its middle as a block still takes more of a strike than the one beside it
-    private const val EDGE = 2 * IceTray.BLOCK / 5
+    private const val EDGE = IceTray.ACROSS * IceTray.BLOCK
+
+    // Half the RIM of icetray.glsl: the middle of the frame's top
+    private const val RIM = 325
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -113,14 +115,13 @@ object DontBreakTheIce : Game<IceState> {
     }
 
     /**
-     * Wherever its mallet is said to land, it comes down on the block it is for, near its edge at the farthest: a sloppy hit is on the next one too, but
-     * none is on another alone.
+     * The mallet comes down where the finger ended, whichever block the swing was for. No place is less than 0, so one past the ice is sent as at its edge,
+     * and lands on the frame.
      */
     private fun IceState.struck(made: Move.Strike): IceState {
-        val block = ice.pose(made.position - 1)
-        fun near(at: Int, middle: Int) = at.coerceIn(middle - EDGE, middle + EDGE)
+        fun landing(at: Int) = if (at <= 0) -RIM else if (at >= EDGE) EDGE + RIM else at
 
-        return copy(stage = Stage.SWINGING, target = made.position - 1, strike = made.copy(x = near(made.x, block.x), y = near(made.y, block.y)), strikes = strikes + 1, ticks = 0, hits = emptyList(), crash = null, said = null)
+        return copy(stage = Stage.SWINGING, target = made.position - 1, strike = made.copy(x = landing(made.x), y = landing(made.y)), strikes = strikes + 1, ticks = 0, hits = emptyList(), crash = null, said = null)
     }
 
     override fun waitingOn(state: IceState, able: Set<Seat>) = if (able.isEmpty() && state.isStruck) setOf(state.turn) else able

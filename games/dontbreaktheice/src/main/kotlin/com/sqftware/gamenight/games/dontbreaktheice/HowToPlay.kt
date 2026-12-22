@@ -11,9 +11,9 @@ import com.sqftware.gamenight.table.later
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Don't be the one who drops the polar bear. He skates on the big block in the middle of the ice, and every small block that is knocked out leaves less to hold the big one up."),
     Lesson(
-        "On your turn, tap a small block to pick it, then swing the mallet: swipe toward it, and stop or lift your finger on it. The mallet comes down on that block, right where your finger ends. " +
+        "On your turn, tap a small block to pick it, then swing the mallet: swipe toward it, and stop or lift your finger on it. The mallet comes down right where your finger ends. " +
             "The faster you swipe, the harder it hits. A gentle swipe is a light tap that sinks the block a little. A fast one can knock the block straight through, but is harder to end on the middle of it. " +
-            "If you miss the middle, the mallet tilts the block, or hits the one beside it too.",
+            "If you miss the middle, the mallet tilts the block. If you miss the block, it hits whatever is there: another block, the bear's or the frame.",
         title = "Swinging the mallet",
         shows = strikes,
     ),
