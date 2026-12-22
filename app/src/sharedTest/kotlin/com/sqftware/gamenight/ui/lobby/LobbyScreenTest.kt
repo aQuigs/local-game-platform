@@ -61,11 +61,13 @@ import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.lobby
 import com.sqftware.gamenight.platform.Candidate
+import com.sqftware.gamenight.platform.Goal
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Pick
 import com.sqftware.gamenight.platform.Place
+import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.guide
@@ -93,6 +95,7 @@ class LobbyScreenTest {
     private var dealt = 0
     private var left = 0
     private var cleared = 0
+    private val toppedUp = mutableListOf<Int>()
     private var ruled = 0
     private val picked = mutableListOf<Pair<String, Pick>>()
 
@@ -125,6 +128,8 @@ class LobbyScreenTest {
         picks: List<Int?> = emptyList(),
         game: Game<*> = War,
         guide: Guide = this.guide,
+        goal: Goal? = null,
+        broke: List<String> = emptyList(),
         phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
     ) {
         setup = Screen.Setup(game, players.size, Rules.DEFAULT)
@@ -132,7 +137,7 @@ class LobbyScreenTest {
             DeviceConfigurationOverride(phone) {
                 CompositionLocalProvider(LocalContext provides opening(LocalContext.current)) {
                     HostLobby(
-                        lobby(*players, guide = guide, standings = standings).copy(game = setup.game.name, watchers = watchers, free = (game.players.last - players.size).coerceAtLeast(0), out = out, teams = game.teams(players.size.coerceIn(game.players), Rules.DEFAULT), picks = picks),
+                        lobby(*players, guide = guide, standings = standings).copy(game = setup.game.name, watchers = watchers, free = (game.players.last - players.size).coerceAtLeast(0), out = out, teams = game.teams(players.size.coerceIn(game.players), Rules.DEFAULT), picks = picks, goal = goal, broke = broke),
                         setup.game,
                         setup.rules,
                         WaysIn(reachable, addresses, code, invitation, onInvite = { invited += it?.text }),
@@ -149,6 +154,7 @@ class LobbyScreenTest {
                         onNight = {},
                         onDeal = { dealt++ },
                         onPick = { name, pick -> picked += name to pick },
+                        onTopUp = { toppedUp += it },
                         onClear = { cleared++ },
                         onClose = { left++ },
                         onTell = {},
@@ -705,6 +711,46 @@ class LobbyScreenTest {
         compose.onNodeWithContentDescription("Ann: 3 played, 1 won, 2 lost").assertExists()
         // Which is for the host to do
         compose.onNodeWithText("Clear").assertDoesNotExist()
+    }
+
+    @Test
+    fun aHostGivesEveryoneMoreToPlayWithOnANightForMoney() {
+        host("Ann", "Bea", standings = tonight, goal = Goal(Prize.MONEY, target = 220_000, buyIn = 5_000, start = 120_000))
+
+        compose.onNodeWithText("Everyone starts with $120,000. A game costs $5,000", substring = true).assertExists()
+        compose.onNodeWithText("First to $220,000 wins the night.", substring = true).assertExists()
+        compose.onNodeWithText("Top up").performScrollTo().performClick()
+        compose.onNodeWithText("$50,000 each").performClick()
+        assertEquals(listOf(50_000), toppedUp)
+    }
+
+    @Test
+    fun theTargetsOfANightGoUpWithEveryTopUp() {
+        var picked: Goal? = null
+        compose.show { GoalScreen(Goal(Prize.MONEY, target = 220_000, start = 120_000), onPlay = { picked = it }, onBack = {}) }
+
+        compose.onNodeWithText("First to $220,000 wins the night.").assertExists()
+        compose.onNodeWithText("$320k").performClick()
+        compose.onNodeWithText("$5k").performClick()
+        compose.onNodeWithText("Save").performClick()
+
+        assertEquals(Goal(Prize.MONEY, target = 320_000, buyIn = 5_000, start = 120_000), picked)
+    }
+
+    @Test
+    fun aNightForPlacesHasNothingToTopUp() {
+        host("Ann", "Bea", standings = tonight, goal = Goal())
+
+        compose.onNodeWithText("Change").assertExists()
+        compose.onNodeWithText("Top up").assertDoesNotExist()
+    }
+
+    @Test
+    fun aGameIsNotDealtToWhoeverCannotBuyIn() {
+        host("Ann", "Bea", goal = Goal(Prize.MONEY), broke = listOf("Bea"))
+
+        compose.onNodeWithText("Bea can't buy in. Top everyone up, or have them sit out.").assertExists()
+        compose.onNodeWithText("Deal").assertIsNotEnabled()
     }
 
     @Test

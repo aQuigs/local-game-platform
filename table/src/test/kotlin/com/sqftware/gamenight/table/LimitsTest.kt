@@ -10,7 +10,7 @@ class LimitsTest {
     private val spot = PileId("spot")
     private val limits = Limits("game")
 
-    private fun rules(chips: Int, smallest: Int) = Rules.DEFAULT.with(limits.chipsOption, chips).with(limits.smallestBetOption, smallest)
+    private fun rules(chips: Int, smallest: Int) = Rules.DEFAULT.with(buyInOption, chips).with(limits.smallestBetOption, smallest)
 
     private fun stakes(chips: Int, smallest: Int) = limits.stakes<PileId>(players = 2, rules(chips, smallest))
 
@@ -28,10 +28,20 @@ class LimitsTest {
     }
 
     @Test
-    fun aStackIsTenOfTheSmallestBetsAtLeast() {
-        assertEquals(50_000, limits.stack(rules(chips = 200, smallest = 5_000)))
-        assertEquals(listOf(5_000, 25_000), stakes(chips = 200, smallest = 5_000).worths)
-        assertEquals(1_000, limits.stack(rules(chips = 1_000, smallest = 100)))
+    fun aSmallestBetTooBigForTheBuyInGivesWayAndTellsWhatItNeeds() {
+        val smallest = limits.smallestBetOption
+
+        assertEquals(listOf(1, 5_000), listOf(200, 50_000).map { rules(it, smallest = 5_000).fitted(limits.options, players = null)[smallest] })
+        assertEquals(listOf(null, 1_000, 50_000), listOf(5, 100, 5_000).map { smallest.part?.needs(it, rules(chips = 200, smallest = 1)) })
+        assertNull(smallest.part?.needs(5_000, rules(chips = 50_000, smallest = 1)))
+    }
+
+    @Test
+    fun aSeatBuysInForNoMoreThanItHas() {
+        val stakes = stakes(chips = 10_000, smallest = 100).within(listOf(100_000, 3_437))
+
+        assertEquals(mapOf(ann to 10_000, bob to 3_437), stakes.chips)
+        assertEquals(listOf(10_000, 3_437), stakes.put(bob, spot, 100).takings.each)
     }
 
     @Test

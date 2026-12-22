@@ -259,12 +259,12 @@ fun Panel(title: String, modifier: Modifier = Modifier, content: @Composable Col
     }
 }
 
-/** The head of a part of a page, with what can be done to all of it at its [end], if anything. */
+/** The head of a part of a page, with what can be done to all of it at its [end], if anything, or on a line of its own where that does not fit beside it. */
 @Composable
 fun Heading(text: String, end: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        end()
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically, content = end)
     }
 }
 

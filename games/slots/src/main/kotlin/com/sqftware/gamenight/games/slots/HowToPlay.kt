@@ -7,11 +7,11 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.grouped
+import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.part
 
-internal fun lessons(slot: Slot, credits: Int): List<Lesson> = listOf(
-    Lesson("Have the most credits at the end. Everyone starts with ${credits.grouped} and spins a machine of their own whenever they like, so nobody waits for a turn and you can also play alone."),
+internal fun lessons(slot: Slot, buyIn: Int): List<Lesson> = listOf(
+    Lesson("Have the most credits at the end. Everyone buys in for ${buyIn.dollars}, a dollar a credit, and spins a machine of their own whenever they like, so nobody waits for a turn and you can also play alone."),
     Lesson("Set your bet, then press Spin. Press Stop to stop the reels early, which changes nothing about where they stop.", title = "Spinning"),
 ) + slot.howToPlay { screen -> slot.shown(screen) } + listOf(
     Lesson("The small screens show every machine as it plays. Between spins, tap a free one to move to it. If someone else is on their way there too, one of you is drawn at random.", title = "Changing machines"),
