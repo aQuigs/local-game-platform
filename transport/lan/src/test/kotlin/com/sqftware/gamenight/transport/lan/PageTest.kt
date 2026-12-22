@@ -1,8 +1,6 @@
 package com.sqftware.gamenight.transport.lan
 
-import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.TowerTune
@@ -41,10 +39,12 @@ class PageTest {
 
     private fun HttpURLConnection.text() = String(bytes())
 
+    private fun modules(address: String) = Json.decodeFromString<Map<String, String>>(get("$address/scripts").text())
+
     /** The scripts that are written out here, as any name in them could break. */
     @Test
     fun whatTheScriptsAreToldCanBeRead() = hosting(browsers) { address ->
-        val files = (WRITTEN.keys + "app.js").map { name -> name.replace(".js", ".mjs").also { folder.newFile(it).writeText(get("$address/$name").text()) } }
+        val files = (WRITTEN + ("app.js" to get("$address/app.js").text())).map { (name, source) -> name.replace(".js", ".mjs").also { folder.newFile(it).writeText(source) } }
 
         assertEquals(0, folder.node(emptyMap(), "--input-type=module", "--eval", files.joinToString(";") { "import './$it'" }).waitFor())
     }
@@ -58,25 +58,24 @@ class PageTest {
             types[file] = answer.contentType.substringBefore(";")
             assertEquals("$file is fetched afresh", "no-store", answer.getHeaderField("Cache-Control"))
 
-            Regex("""(?:src="|href="|from './)([a-z]+\.[a-z]+)["']""").findAll(answer.text()).map { it.groupValues[1] }.filter { it !in types }.forEach(::follow)
+            Regex("""(?:src|href)="([a-z]+\.[a-z]+)"""").findAll(answer.text()).map { it.groupValues[1] }.filter { it !in types }.forEach(::follow)
         }
         follow("")
         follow("still.html")
-        // Which start.js fetches one at a time where a browser has no import maps
-        follow("main.js")
 
         assertEquals("text/html", types[""])
         assertEquals("text/html", types["still.html"])
         assertEquals("text/css", types["style.css"])
-        assertTrue("$types", types.keys.containsAll(listOf("line.js", "offer.js", "versions.js", "deeds.js", "prints.js", "app.js", "seal.js", "sjcl.js", "still.js")))
+        assertTrue("$types", types.keys.containsAll(listOf("app.js", "sjcl.js", "start.js")))
         assertEquals(setOf("text/javascript"), types.filterKeys { it.endsWith(".js") }.values.toSet())
     }
 
     @Test
     fun aBrowserIsSentAtOnceEveryModuleThePageImports() = hosting(browsers) { address ->
-        val modules = Json.decodeFromString<Map<String, String>>(get("$address/scripts").text())
+        val modules = modules(address)
         val imported = modules.values.flatMap { source -> Regex("""\b(?:from|import)\s*(['"])(.*?)\1""").findAll(source).map { it.groupValues[2] } }.toSet()
 
+        assertTrue("${modules.keys}", modules.keys.containsAll(WRITTEN.keys + listOf("main.js", "still.js", "line.js", "seal.js")))
         assertEquals("each by its name in the answer, but app.js, which is written for whoever asks", setOf("app.js"), imported - modules.keys)
         assertEquals("a module made of a blob has no address to find others from", emptySet<String>(), modules.filterValues { "import(" in it || "import.meta" in it }.keys)
     }
@@ -91,7 +90,7 @@ class PageTest {
 
     @Test
     fun aBrowserIsServedEverySound() = hosting(browsers) { address ->
-        val scripts = listOf("main.js", "roll.js").map { get("$address/$it").text() }
+        val scripts = modules(address).values
         val named = scripts.flatMap { Regex("""sound\('(\w+)'(?:, (\d))?""").findAll(it) }.map { it.destructured }
         val kept = scripts.flatMap { Regex("""kept(?:At|Going)?\('(\w+)'""").findAll(it) }.map { "${it.groupValues[1]}_1" }
         val files = named.flatMap { (name, takes) -> if (takes.isEmpty()) listOf(name) else (1..takes.toInt()).map { "${name}_$it" } } + kept + TowerTune.entries.map { "tower_${it.name.lowercase()}_1" }
@@ -110,11 +109,6 @@ class PageTest {
         for (file in files) {
             assertEquals(file, "OggS", recordings["$file.ogg"]?.decodeToString(0, 4))
         }
-    }
-
-    @Test
-    fun thePageIsToldTheVersionsItsHostSpeaks() = hosting(browsers) { address ->
-        assertEquals("export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };", get("$address/versions.js").text().trim())
     }
 
     @Test
