@@ -115,6 +115,17 @@ class MonopolyRulesTest {
     }
 
     @Test
+    fun landingOnGoPaysDoubleOnlyAsAHouseRule() {
+        val doubled = start.copy(rules = Rules.DEFAULT.with(Monopoly.doubleGo, true)).changed(ann) { copy(spot = 38) }
+
+        assertEquals(1900, doubled.rolling(1, 1).cash(ann))
+        assertEquals("lands on GO and collects $400" to ann, doubled.rolling(1, 1).told())
+        assertEquals("only landing on it", 1700, doubled.owning(ann, VERMONT).rolling(4, 6).cash(ann))
+        assertEquals("by a card too", 1900, start.copy(rules = doubled.rules).drawing(MonopolyCard.GoTo(0)).cash(ann))
+        assertEquals(1700, start.changed(ann) { copy(spot = 38) }.rolling(1, 1).cash(ann))
+    }
+
+    @Test
     fun doublesGoAgainButTheThirdGoesToJail() {
         val once = start.owning(ann, ORIENTAL).rolling(3, 3)
         assertEquals(Phase.Starting, once.phase)
@@ -504,6 +515,17 @@ class MonopolyRulesTest {
 
     @Test
     fun whoeverLandsIsToldWhyNothingIsPaid() = assertEquals("lands on Boardwalk, which is mortgaged" to ann, start.owning(bea, BOARDWALK, isMortgaged = true).landing(BOARDWALK).told())
+
+    @Test
+    fun anOwnerInJailCollectsNoRentOnlyAsAHouseRule() {
+        val inJail = start.owning(bea, BOARDWALK).changed(bea) { copy(spot = Board.jail, jailed = 0) }
+        val free = inJail.copy(rules = Rules.DEFAULT.with(Monopoly.noJailRent, true)).landing(BOARDWALK)
+
+        assertEquals(listOf(1500, 1500), free.players.take(2).map { it.cash })
+        assertEquals("lands on Boardwalk, whose owner is in jail" to ann, free.told())
+        assertEquals("pays {1} $50 rent for Boardwalk" to ann, inJail.landing(BOARDWALK).told())
+        assertEquals("just visiting", "pays {1} $50 rent for Boardwalk" to ann, start.owning(bea, BOARDWALK).changed(bea) { copy(spot = Board.jail) }.copy(rules = free.rules).landing(BOARDWALK).told())
+    }
 
     // Debts and bankruptcy
 

@@ -28,12 +28,14 @@ import kotlin.time.Duration.Companion.seconds
 object Monopoly : Game<MonopolyState> {
     val auctions = RuleOption.Switch("monopoly.auctions", "Auctions", default = true)
     val parkingPot = RuleOption.Switch("monopoly.pot", "Free Parking pays out", default = false)
+    val doubleGo = RuleOption.Switch("monopoly.doubleGo", "Landing on GO pays $400", default = false)
+    val noJailRent = RuleOption.Switch("monopoly.noJailRent", "No rent while in jail", default = false)
     val shortGame = RuleOption.Switch("monopoly.short", "Short game", default = false)
 
     override val name = "Monopoly"
     override val wire = 58
     override val players = 2..8
-    override val options = listOf(auctions, parkingPot, shortGame)
+    override val options = listOf(auctions, parkingPot, doubleGo, noJailRent, shortGame)
     override val category = GameCategory.BOARD
     override val inPlay = MidGame(250)
     override val hasHands = false

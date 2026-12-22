@@ -22,7 +22,8 @@ internal fun lessons(rules: Rules): List<Lesson> {
             else "Buy property, charge rent for it, and drive everyone else bankrupt. Everyone starts with $1,500, and the last one left wins.",
         ),
         Lesson(
-            "On your turn, roll the dice and move. You collect $200 when you land on GO or pass it. After doubles you go again, but three in a row send you to jail. " +
+            "On your turn, roll the dice and move. ${if (rules[Monopoly.doubleGo]) "You collect $400 when you land on GO, and $200 when you pass it." else "You collect $200 when you land on GO or pass it."} " +
+                "After doubles you go again, but three in a row send you to jail. " +
                 "Land on a property nobody owns, and you can buy it. ${if (rules[Monopoly.auctions]) "If you don't, it goes to whoever bids the most for it, which can still be you." else "If you don't, it stays with the bank."} Land on someone else's, and you pay them rent.",
             title = "Your turn",
         ),
@@ -41,7 +42,11 @@ internal fun lessons(rules: Rules): List<Lesson> {
                 "You can trade properties too, and pay 10% for a mortgaged one you're given, but not again if you pay it off by the end of your turn.",
             title = "Mortgages and trades",
         ),
-        Lesson("To get out of jail, roll doubles, use a card or pay $50. After ${if (isShort) "one try" else "three tries"} you have to pay.", title = "Jail"),
+        Lesson(
+            "To get out of jail, roll doubles, use a card or pay $50. After ${if (isShort) "one try" else "three tries"} you have to pay." +
+                if (rules[Monopoly.noJailRent]) " While you're in jail, nobody pays you rent." else "",
+            title = "Jail",
+        ),
         Lesson(
             (if (rules[Monopoly.parkingPot]) "Taxes, fines and fees go in a pot, and whoever lands on Free Parking collects it. " else "Nothing happens on Free Parking. ") +
                 "If you can't pay what you owe, you're out, and all you have goes to whoever you owe.",
