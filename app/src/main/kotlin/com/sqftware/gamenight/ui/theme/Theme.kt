@@ -22,6 +22,7 @@ data class TableColors(
     val cardEdge: Color,
     val dice: DiceSet,
     val blocks: BlockSet,
+    val discs: DiscSet,
     /** An empty place where a pile sits. */
     val slot: Color,
     /** Rings what the player may touch now. */
@@ -65,6 +66,7 @@ private fun Look.colors() = TableColors(
     cardEdge = Color(0xFFB9B2A0),
     dice = dice,
     blocks = blocks,
+    discs = discs,
     slot = Color(0x33FFFFFF),
     playable = Gold,
     dimmed = felt.cloth.copy(alpha = 0.55f),

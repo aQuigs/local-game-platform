@@ -37,6 +37,9 @@ export const FASTEST = 20000;
 export const AROUND = 3600;
 export const ALONG = 1000;
 
+/** So many thousandths, as a shot counts them, of the `whole` a `part` is. */
+export const thousandths = (part, whole) => Math.min(Math.max(Math.round(part / whole * (ALONG - 1)), 0), ALONG - 1);
+
 // The way of a shoot an angle is, in radians clockwise from the top, as Move.Shoot.toward has it
 export const toward = (radians) => ((Math.round(radians * AROUND / 2 / Math.PI) % AROUND) + AROUND) % AROUND;
 

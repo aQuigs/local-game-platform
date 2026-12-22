@@ -10,6 +10,7 @@ private const val BACK = "back"
 private const val FACES = "faces"
 private const val DICE = "dice"
 private const val BLOCKS = "blocks"
+private const val DISCS = "discs"
 
 /** How this phone's player likes a table to look. Everyone at a table they host sees it their way. */
 data class Look(
@@ -18,9 +19,10 @@ data class Look(
     val faces: FaceStyle = FaceStyle.STORYBOOK,
     val dice: DiceSet = DiceSet.IVORY,
     val blocks: BlockSet = BlockSet.WHITE,
+    val discs: DiscSet = DiscSet.CLASSIC,
 ) {
     /** As it is kept, and sent to guests. */
-    val written get() = mapOf(FELT to felt.name, BACK to back.name, FACES to faces.name, DICE to dice.name, BLOCKS to blocks.name)
+    val written get() = mapOf(FELT to felt.name, BACK to back.name, FACES to faces.name, DICE to dice.name, BLOCKS to blocks.name, DISCS to discs.name)
 
     /** This look, but for each [written] choice of another that this app offers. */
     fun with(written: (String) -> String?) = Look(
@@ -29,6 +31,7 @@ data class Look(
         FaceStyle.entries.find { it.name == written(FACES) } ?: faces,
         DiceSet.entries.find { it.name == written(DICE) } ?: dice,
         BlockSet.entries.find { it.name == written(BLOCKS) } ?: blocks,
+        DiscSet.entries.find { it.name == written(DISCS) } ?: discs,
     )
 }
 
@@ -77,6 +80,15 @@ enum class BlockSet(@get:StringRes val title: Int) {
     MAPLE(R.string.blocks_maple),
     RUBY(R.string.blocks_ruby),
     GOLD(R.string.blocks_gold),
+}
+
+/** The disks of the two sides that are slid down a lane, as its shader counts them. */
+enum class DiscSet(@get:StringRes val title: Int) {
+    CLASSIC(R.string.discs_classic),
+    WOOD(R.string.discs_wood),
+    MARBLE(R.string.discs_marble),
+    NEON(R.string.discs_neon),
+    GOLD(R.string.discs_gold),
 }
 
 /** The look kept in [store]: the app's own until a player chooses another, and for any choice it no longer offers. */

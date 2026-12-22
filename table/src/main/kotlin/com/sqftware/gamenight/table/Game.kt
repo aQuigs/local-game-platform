@@ -34,7 +34,7 @@ fun Collection<Seat>.inTurnAfter(seat: Seat): List<Seat> = sortedBy { it.index }
 fun Seat.after(players: Int, clockwise: Boolean = true, steps: Int = 1): Seat = Seat((index + if (clockwise) steps else -steps).mod(players))
 
 /** One entry for each seat, with [theirs] for [seat]. */
-fun <T> List<T>.with(seat: Seat, theirs: T): List<T> = mapIndexed { index, each -> if (index == seat.index) theirs else each }
+fun <T> List<T>.with(seat: Seat, theirs: T): List<T> = with(seat.index, theirs)
 
 /**
  * How a game ended: [places] runs from the winners down to last place, by index. The seats of a place are one side, or sides that [tied].

@@ -717,6 +717,7 @@ export const LOOKS = {
     MONKEYS: { pile: '' },
     BLOCK_TOWER: { pile: '' },
     HOOPS: { pile: '' },
+    LANE: { pile: '' },
     TILING: { pile: '' },
     FORM: { pile: '' },
     PAPER: { pile: '' },

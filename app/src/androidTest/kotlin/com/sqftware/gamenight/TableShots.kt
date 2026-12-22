@@ -76,6 +76,7 @@ import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.sequence.Sequence as SequenceGame
 import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.games.shuffleboard.TableShuffleboard
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.solitaire.Column
@@ -112,6 +113,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Initial
+import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Line
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
@@ -671,6 +673,34 @@ class TableShots {
         window = null
 
         Rebound.shootWon("rebound")
+    }
+
+    @Test
+    fun aRoundOfTableShuffleboard() {
+        fun Snapshot.lying() = view.piles.firstNotNullOf { it.pieces.singleOrNull() as? Lane }.disks.count { it.z == 0 && it.y > 0 }
+
+        for (table in listOf(HandTable(2), HandTable(4))) {
+            val name = "tableshuffleboard-${table.players.size}"
+            val board = TableShuffleboard.shoot(table, "$name-aim") { it.lying() >= 4 }.view.piles.single().id
+
+            compose.onNodeWithTag(pileTag(board)).performTouchInput {
+                down(Offset(width * 0.5f, height * 0.85f))
+                moveBy(Offset(0f, -height * 0.08f))
+            }
+            compose.shoot("$name-held")
+            compose.onNodeWithTag(pileTag(board)).performTouchInput { cancel() }
+
+            // A round is scored between turns, when nobody has a move
+            val scored = TableShuffleboard.playedAt(table).first { "scores" in it.view.notice?.text.orEmpty() }
+            show(table, listOf(WrittenLink(table.me, scored.view)), host, game = TableShuffleboard)
+            compose.shoot("$name-scored")
+        }
+
+        window = DpSize(360.dp, 640.dp)
+        TableShuffleboard.shoot(HandTable(2), "tableshuffleboard-2-small") { it.lying() >= 4 }
+        window = null
+
+        TableShuffleboard.shootWon("tableshuffleboard")
     }
 
     @Test

@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -24,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -49,6 +52,7 @@ import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.Tiling
 import kotlin.math.PI
 import kotlin.math.atan
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -58,12 +62,12 @@ import kotlinx.coroutines.delay
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height, and one [abreast] of others so much of it. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val abreast: Float = 0.6f, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TILING, PieceKind.FORM, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.TILING, PieceKind.FORM, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this in Live
 
-private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.LENSES, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.HOOPS)
+private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.LENSES, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.HOOPS, PieceKind.LANE)
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
 internal const val GLIDE_MILLIS = Spun.TICK
@@ -142,12 +146,15 @@ internal class Tilt(degrees: Int) {
     fun onFloor(seen: Offset) = Offset(seen.x, -seen.y / sin)
 }
 
-/** Looks from [eye] at [target] onto a picture so large, which sees [fov] degrees from top to bottom, with its sides upright, as a three.js camera with z up does. */
-internal class CourtCamera(val eye: Aloft, target: Aloft, fov: Float, val size: Size) {
-    private val forward = (target - eye).unit()
-    private val right = (forward cross Aloft(0f, 0f, 1f)).unit()
-    private val upward = right cross forward
-    private val focal = size.height / 2 / tan(fov / 2 * PI.toFloat() / 180)
+/**
+ * Looks from [eye] at [target] onto a picture so large, which sees [fov] degrees from top to bottom, with its sides upright, as a three.js camera with z up does,
+ * and has what it looks at in its [middle]. Straight down, its top is [up] that way.
+ */
+internal class CourtCamera(val eye: Aloft, target: Aloft, fov: Float, val size: Size, val middle: Offset = size.center, up: Aloft = Aloft(0f, 0f, 1f)) {
+    val forward = (target - eye).unit()
+    val right = (forward cross up).unit()
+    val upward = right cross forward
+    val focal = size.height / 2 / tan(fov / 2 * PI.toFloat() / 180)
 
     /** How much it sees across, in radians. */
     val across = 2 * atan(size.width / 2 / focal)
@@ -155,7 +162,7 @@ internal class CourtCamera(val eye: Aloft, target: Aloft, fov: Float, val size: 
     fun depth(at: Aloft) = (at - eye) dot forward
 
     /** The way it looks at a point of the picture. */
-    fun toward(seen: Offset) = (forward * focal + right * (seen.x - size.width / 2) + upward * (size.height / 2 - seen.y)).unit()
+    fun toward(seen: Offset) = (forward * focal + right * (seen.x - middle.x) + upward * (middle.y - seen.y)).unit()
 
     /** How large a unit is drawn there. */
     fun scale(at: Aloft) = focal / depth(at)
@@ -168,13 +175,31 @@ internal class CourtCamera(val eye: Aloft, target: Aloft, fov: Float, val size: 
         val scale = focal / ((x - ax) * forward.x + (y - ay) * forward.y + (z - az) * forward.z)
 
         return Offset(
-            size.width / 2 + scale * ((x - ax) * right.x + (y - ay) * right.y + (z - az) * right.z),
-            size.height / 2 - scale * ((x - ax) * upward.x + (y - ay) * upward.y + (z - az) * upward.z),
+            middle.x + scale * ((x - ax) * right.x + (y - ay) * right.y + (z - az) * right.z),
+            middle.y - scale * ((x - ax) * upward.x + (y - ay) * upward.y + (z - az) * upward.z),
         )
     }
 
     /** Whether what faces [out] there is seen from its front. */
     fun faces(at: Aloft, out: Aloft) = (eye - at) dot out > 0
+
+    /** Which way over the floor a finger goes that is seen to go so from [at], in radians clockwise from away. */
+    fun along(way: Offset, at: Aloft): Float {
+        val from = see(at)
+        val east = see(at + Aloft(0.001f, 0f, 0f)) - from
+        val north = see(at + Aloft(0f, 0.001f, 0f)) - from
+        val over = east.x * north.y - east.y * north.x
+
+        return atan2((way.x * north.y - way.y * north.x) / over, (east.x * way.y - east.y * way.x) / over)
+    }
+
+    /** Where on the floor a point of the picture is seen, or far off where that is above the horizon. */
+    fun onFloor(seen: Offset): Offset {
+        val ray = toward(seen)
+        val far = if (ray.z < -0.001f) -eye.z / ray.z else 100f
+
+        return Offset(eye.x + ray.x * far, eye.y + ray.y * far)
+    }
 
     /** How a way shows on a picture of something round with its middle [at], seen straight on: to the right, up and toward the eye, as [Tilt.straightOn] has it. */
     fun straightOn(at: Aloft): (Aloft) -> Aloft {
@@ -264,7 +289,8 @@ private const val AHEAD = 1000L
 @Composable
 internal fun <T : Any> rememberHeld(isLetGo: (T) -> Boolean): MutableState<T?> {
     val held = remember { mutableStateOf<T?>(null) }
-    val letGo = held.value?.takeIf(isLetGo)
+    // Read here only as it is let go, so that the board is not composed anew at every move of a finger
+    val letGo by remember { derivedStateOf { held.value?.takeIf(isLetGo) } }
 
     LaunchedEffect(letGo) {
         if (letGo == null) return@LaunchedEffect
@@ -308,6 +334,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         PieceKind.MONKEYS -> MonkeysBoard
         PieceKind.BLOCK_TOWER -> BlockTowerBoard
         PieceKind.HOOPS -> HoopsBoard
+        PieceKind.LANE -> LaneBoard
         PieceKind.TILING -> tilingBoard(pieces.first() as Tiling)
         PieceKind.FORM -> FormSheet
         PieceKind.PAD -> pads

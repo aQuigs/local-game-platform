@@ -11,6 +11,7 @@ import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Hoops
+import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
@@ -117,6 +118,7 @@ class TurnsTest {
             is Ring -> marbles.associateBy { it.number }
             is Tube -> marbles.withIndex().associate { (place, it) -> place to it }
             is Hoops -> balls.withIndex().associate { (place, it) -> place to it }
+            is Lane -> disks.withIndex().associate { (place, it) -> place to it }
             else -> emptyMap()
         }
 
@@ -124,6 +126,7 @@ class TurnsTest {
             is Ring -> copy(marbles = marbles.map { it.copy(turned = to) })
             is Tube -> copy(marbles = marbles.map { it.copy(turned = to) })
             is Hoops -> copy(balls = balls.map { it.copy(turned = to) })
+            is Lane -> copy(disks = disks.map { it.copy(turned = to) })
             else -> this
         }
 

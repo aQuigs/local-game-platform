@@ -515,3 +515,8 @@
 230 slotScreen bet:Int= bonus:Bonus?= bubbles:Bubbles= credits:Int= free:FreeGames?= held:list<Int>= isAside:Boolean= isHurried:Boolean= isStill:Boolean= land:list<Int>= lines:list<LineWin>= lit:list<Int>= pays:Int= reels:list<Reel> wilds:list<Int>= won:Int=
 230 token.picture 39000 39001 39002 39003 39004 39005 39006 39007 39008 39009 40000 40001 40002 40003 40004 40005 40006 40007 40008 40009 41000 41001
 230 type Bonus Bubbles FreeGames Hidden LineWin Reel slotScreen
+231 LaneBed TABLE
+231 LaneDisk side:Int spin:list<Int>= turned:list<Int>= x:Int y:Int z:Int=
+231 PieceKind LANE
+231 lane along:Int= bed:LaneBed disks:list<LaneDisk> falls:Int= next:Int?= scores:list<Int>= strikes:Int=
+231 type LaneDisk lane

@@ -69,6 +69,8 @@ const CUES = {
     BORDER_KNOCKED: sound('border', 1),
     MARBLES_PICKED_UP: sound('pickup', 1),
     WALL_HIT: sound('wall_tick', 1),
+    WEIGHTS_MET: sound('weights', 1),
+    WEIGHT_FELL: sound('gutter', 1),
     HOLE_DROP: sound('hole_drop', 1),
     HOOK_CAUGHT: sound('hook', 1),
     MONKEY_LANDED: sound('clatter', 1),
@@ -96,13 +98,14 @@ const CUES = {
     TRAY_KNOCKED: sound('bounce', 1),
 };
 
-// What is kept going for as long as something rolls or slides on a board, by what it is heard as. A slide starts as its flick, and a puck as it always has
+// What is kept going for as long as something rolls or slides on a board, by what it is heard as. A slide starts as its flick or push, and a puck as it always has
 const KEPT = {
     PUCK_ROLLING: keptGoing('puck_roll', false),
     CHUTE_ROLLING: keptGoing('chute_roll'),
     MARBLE_ROLLING: keptGoing('roll'),
     ROLLING: keptGoing('steel_roll'),
     PAPER_SLIDING: keptGoing('paper_slide', false),
+    WEIGHT_SLIDING: keptGoing('weight_slide', false),
 };
 
 const OVER = sound('game_over');

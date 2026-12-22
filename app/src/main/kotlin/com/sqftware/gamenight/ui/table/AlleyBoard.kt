@@ -100,7 +100,8 @@ private fun along(across: Float) = thousandths(across - Across.start, Across.end
 
 private fun behind(along: Float) = thousandths(Behind.endInclusive - along, Behind.endInclusive - Behind.start)
 
-private fun thousandths(part: Float, whole: Float) = (part / whole * (Move.Shoot.ALONG - 1)).roundToInt().coerceIn(0, Move.Shoot.ALONG - 1)
+/** So many thousandths, as [Move.Shoot] counts them, of the [whole] a [part] is. */
+internal fun thousandths(part: Float, whole: Float) = (part / whole * (Move.Shoot.ALONG - 1)).roundToInt().coerceIn(0, Move.Shoot.ALONG - 1)
 
 /** A puck held [at] a place on the floor, or let go there on the board as it was then, [letGoOn], and shown there until its host has it pushed. */
 private data class HeldPuck(val at: Offset, val letGoOn: Alley? = null)

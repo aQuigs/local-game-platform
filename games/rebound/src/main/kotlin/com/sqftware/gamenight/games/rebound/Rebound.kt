@@ -25,11 +25,11 @@ import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcomeAt
-import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sides
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
+import com.sqftware.gamenight.table.unscored
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -99,7 +99,7 @@ object Rebound : Game<ReboundState> {
 
     override fun teams(players: Int, rules: Rules) = if (players > 2) Teams(DYES.map { it.title }, most = 2) else null
 
-    override fun teamed(state: ReboundState, teams: List<Int>) = state.copy(scores = seats(teams.size).groupBy { teams[it.index] }.toSortedMap().values.associate { it.toSet() to 0 }).firstUp()
+    override fun teamed(state: ReboundState, teams: List<Int>) = state.copy(scores = unscored(teams)).firstUp()
 
     private fun ReboundState.firstUp() = copy(said = Notice("goes first", shooter()))
 
