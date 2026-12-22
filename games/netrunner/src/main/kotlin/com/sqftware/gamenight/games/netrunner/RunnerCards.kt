@@ -49,7 +49,7 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     },
     "djinn" to {
         hosts = 3
-        uses("Search for a virus", clicks = 1, credits = 1, can = { runner.deck.isNotEmpty() }) { search(Side.RUNNER, "Add which virus to your grip?", isShown = true) { it.isVirus }?.let(::toHand) }
+        uses("Search for a virus", clicks = 1, credits = 1, can = { runner.deck.isNotEmpty() }) { search(Side.RUNNER, "Find which virus?", isShown = true) { it.isVirus }?.let(::toHand) }
     },
     "medium" to {
         onSuccess = { if (checkNotNull(table.run).server == RND) addCounter(it) }
@@ -85,14 +85,14 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     "easy_mark" to { plays { gain(Side.RUNNER, 3) } },
     "forged_activation_orders" to {
         plays({ faceDown.any { it.isIce } }) {
-            val ice = checkNotNull(chooseThing(Side.RUNNER, "Which ice must the Corp rez or trash?", table.faceDown.filter { it.isIce }))
-            val rez = Pick.Word("Rez it").takeIf { table.canRez(ice) }
+            val ice = checkNotNull(chooseThing(Side.RUNNER, "Rez or trash which ice?", table.faceDown.filter { it.isIce }))
+            val rez = Pick.Rezzes(ice.number)
 
-            if (ask(Side.CORP, "Rez this ice or trash it?", listOfNotNull(rez, Pick.It(ice.number), Pick.Word("Trash it")).filter { it !is Pick.It }) == rez) rez(ice) else uninstall(ice)
+            if (ask(Side.CORP, "Rez this ice or trash it?", listOf(rez).filter { table.canRez(ice) } + Pick.Word("Trash it"), about = ice) == rez) rez(ice) else uninstall(ice)
         }
     },
     "inside_job" to { plays { runs(Run(chooseServer(), bypasses = true)) } },
-    "special_order" to { plays({ runner.deck.isNotEmpty() }) { search(Side.RUNNER, "Add which icebreaker to your grip?", isShown = true) { "icebreaker" in it.words }?.let(::toHand) } },
+    "special_order" to { plays({ runner.deck.isNotEmpty() }) { search(Side.RUNNER, "Find which icebreaker?", isShown = true) { "icebreaker" in it.words }?.let(::toHand) } },
     "lemuria_codecracker" to { uses("Expose a card", clicks = 1, credits = 1, can = { Mark.SUCCEEDED_ON_HQ in turn.marks && hidesAny }) { expose() } },
     "desperado" to {
         memory = 1
@@ -101,10 +101,10 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     "aurora" to breaks("barrier", 2, boost = 2, stronger = 3),
     "femme_fatale" to {
         breaker = Breaker("sentry", price = 1, boost = 2, stronger = 1)
-        onInstalled = { me -> chooseThing(Side.RUNNER, "Femme Fatale: choose a piece of ice", table.things.filter { it.isIce })?.let { ice -> change(me) { copy(aim = ice.number) } } }
+        onInstalled = { me -> chooseThing(Side.RUNNER, "Femme Fatale for which ice?", table.things.filter { it.isIce })?.let { ice -> change(me) { copy(aim = ice.number) } } }
         bypasses = { me, ice ->
             val price = ice.card.subroutines.size
-            val pays = me.aim == ice.number && table.funds(Side.RUNNER, Spending.Uses(me.card)) >= price && wants(Side.RUNNER, "Pass ${ice.card.name} with Femme Fatale?", yes = "Pay $price", no = "No")
+            val pays = me.aim == ice.number && table.funds(Side.RUNNER, Spending.Uses(me.card)) >= price && wants(Side.RUNNER, "Pass it with Femme Fatale?", yes = "Pay $price", no = "No")
             if (pays) pay(Side.RUNNER, price, Spending.Uses(me.card))
 
             pays
@@ -115,14 +115,14 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     "bank_job" to {
         stock = 8
         insteadOfAccess = { checkNotNull(run).server.isRemote }
-        instead = { take(it, chooseNumber(Side.RUNNER, "Take how many credits?", 1..it.credits)) }
+        instead = { take(it, chooseNumber(Side.RUNNER, "Take how many credits?", 1..it.credits) { many -> "Take $many¢" }) }
     },
     "crash_space" to {
         recurring = Recurring(2) { it == Spending.Tags }
         prevents = Prevention(Harm.MEAT, many = 3)
     },
     "data_dealer" to {
-        uses("Forfeit an agenda for 9 credits", clicks = 1, can = { scored(Side.RUNNER).isNotEmpty() }) {
+        uses("Forfeit an agenda for 9¢", clicks = 1, can = { scored(Side.RUNNER).isNotEmpty() }) {
             forfeit(Side.RUNNER)
             gain(Side.RUNNER, 9)
         }
@@ -134,20 +134,19 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     "diesel" to { plays({ runner.deck.isNotEmpty() }) { draw(Side.RUNNER, 3) } },
     "modded" to {
         plays({ moddable.isNotEmpty() }) {
-            val card = (ask(Side.RUNNER, "Install which card for 3 less?", table.moddable.map(Pick::InHand)) as Pick.InHand).card
-            val spots = table.spotsFor(card)
-            val spot = spots.singleOrNull() ?: (ask(Side.RUNNER, "Install ${card.name} where?", spots.map(Pick::Place)) as Pick.Place).spot
+            val card = (ask(Side.RUNNER, "Install which for 3¢ less?", table.moddable.map(Pick::InHand)) as Pick.InHand).card
+            val spot = chooseSpot(card, table.spotsFor(card))
             removeFromHand(Side.RUNNER, card)
             installs(card, spot, by = MODDED)
         }
     },
     "the_makers_eye" to { plays { runs(Run(RND, more = 2)) } },
-    "tinkering" to { plays({ things.any { it.isIce } }) { chooseThing(Side.RUNNER, "Which ice is of every kind this turn?", table.things.filter { it.isIce })?.let { change(it) { copy(isEveryKind = true) } } } },
+    "tinkering" to { plays({ things.any { it.isIce } }) { chooseThing(Side.RUNNER, "Which ice gets every kind?", table.things.filter { it.isIce })?.let { change(it) { copy(isEveryKind = true) } } } },
     "akamatsu_mem_chip" to { memory = 1 },
     "rabbit_hole" to {
         link = 1
         onInstalled = { me ->
-            if (table.runner.deck.isNotEmpty() && table.funds(Side.RUNNER, Spending.Installs(me.card)) >= priceToInstall(me.card) && wants(Side.RUNNER, "Search for another Rabbit Hole to install?", yes = "Search", no = "No")) {
+            if (table.runner.deck.isNotEmpty() && table.funds(Side.RUNNER, Spending.Installs(me.card)) >= priceToInstall(me.card) && wants(Side.RUNNER, "Find another Rabbit Hole?", yes = "Search", no = "No")) {
                 search(Side.RUNNER, "Install which?", isShown = false) { it == me.card }?.let { installs(it, Spot.Rig) }
             }
         }
@@ -160,14 +159,14 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     },
     "battering_ram" to breaks("barrier", 2, boost = 1, stronger = 1, many = 2, lasts = true),
     "gordian_blade" to breaks("code gate", 1, boost = 1, stronger = 1, lasts = true),
-    "magnum_opus" to { uses("Take 2 credits", clicks = 1) { gain(Side.RUNNER, 2) } },
+    "magnum_opus" to { uses("Take 2¢", clicks = 1) { gain(Side.RUNNER, 2) } },
     "net_shield" to { prevents = Prevention(Harm.NET, price = 1) },
     "pipeline" to breaks("sentry", 1, boost = 2, stronger = 1, lasts = true),
     "aesops_pawnshop" to {
         // A card sold does nothing as the turn begins
         beginsFirst = true
         onTurn = { me ->
-            chooseThing(Side.RUNNER, "Aesop's Pawnshop: trash a card for 3 credits?", table.rig.filter { it.number != me.number }, not = "No")?.let {
+            chooseThing(Side.RUNNER, "Trash a card for 3¢?", table.rig.filter { it.number != me.number }, not = "No")?.let {
                 uninstall(it)
                 gain(Side.RUNNER, 3)
                 fitsMemory()
@@ -179,7 +178,7 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     // Of no faction
     "infiltration" to {
         plays {
-            if (!table.hidesAny || wants(Side.RUNNER, "Infiltration", yes = "Take 2 credits", no = "Expose a card")) gain(Side.RUNNER, 2) else expose()
+            if (!table.hidesAny || wants(Side.RUNNER, "Infiltration", yes = "Take 2¢", no = "Expose a card")) gain(Side.RUNNER, 2) else expose()
         }
     },
     "sure_gamble" to { plays { gain(Side.RUNNER, 9) } },
@@ -190,7 +189,7 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     "access_to_globalsec" to { link = 1 },
     "armitage_codebusting" to {
         stock = 12
-        uses("Take 2 credits", clicks = 1) { take(it, 2) }
+        uses("Take 2¢", clicks = 1) { take(it, 2) }
     },
 )
 

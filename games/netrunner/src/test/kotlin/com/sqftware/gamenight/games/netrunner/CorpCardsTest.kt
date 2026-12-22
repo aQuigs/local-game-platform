@@ -76,7 +76,7 @@ class CorpCardsTest {
 
     @Test
     fun shipmentFromMirrormorph() = with(Laid(Side.CORP, hq = "shipment_from_mirrormorph ice_wall enigma pad_campaign hunter")) {
-        plays("shipment_from_mirrormorph", "ice_wall", Spot.Ice(HQ), "enigma", Spot.Ice(HQ), "pad_campaign", "Server 1")
+        plays("shipment_from_mirrormorph", "ice_wall", Spot.Ice(HQ), "enigma", Spot.Ice(HQ), "pad_campaign")
         assertEquals(listOf("ice_wall", "enigma"), table.ice(HQ).map { it.card.id })
         assertEquals("1 for the card, and 1 for the second piece of ice", 8, corp.credits)
         assertEquals(cards("hunter"), corp.hand)
@@ -196,13 +196,13 @@ class CorpCardsTest {
     @Test
     fun snare() {
         for (server in listOf(HQ, RND)) with(Laid(Side.RUNNER, hq = "snare", rnd = "snare", grip = "diesel diesel diesel diesel")) {
-            runs(server, "Pay 4")
+            runs(server, "Pay 4¢")
             assertEquals(listOf(6, 1, 1), listOf(corp.credits, runner.hand.size, table.tags))
         }
         with(Laid(Side.RUNNER)) {
             table = table.copy(corp = corp.copy(trash = listOf(Trashed(card("snare"), isUp = false))))
             runs(ARCHIVES)
-            assertFalse("it does nothing in Archives", "Pay 4" in offered)
+            assertFalse("it does nothing in Archives", "Pay 4¢" in offered)
         }
     }
 
@@ -439,12 +439,12 @@ class CorpCardsTest {
             puts("nisei_mk_ii", Spot.Root(REMOTE), isUp = false)
         }
         with(laid()) {
-            runs(REMOTE, "nisei_mk_ii", "Steal it for 5")
+            runs(REMOTE, "nisei_mk_ii", "Steal it 5¢")
             assertEquals(2, runner.credits)
             assertEquals(2, table.points(Side.RUNNER))
         }
         with(laid()) {
-            runs(REMOTE, "red_herrings", "Trash it for 1", "Steal it for 5")
+            runs(REMOTE, "red_herrings", "Trash it 1¢", "Steal it 5¢")
             assertEquals("even once it is trashed", 1, runner.credits)
         }
         with(laid()) {

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.netrunner
 
+import com.sqftware.gamenight.table.Seat
 import kotlin.random.Random
 
 /** Where a card in play lies. */
@@ -145,6 +146,10 @@ data class Table(
     val badPublicity: Int = 0,
     /** The event or operation that is doing what it says. */
     val playing: Card? = null,
+    /** How strong the trace is that the Runner is asked to meet. */
+    val trace: Int? = null,
+    /** What the Runner is installing, while it is asked where, or what makes room for it. */
+    val installing: Card? = null,
     val run: Run? = null,
     /** An installed card that is shown to both for a moment. */
     val exposed: Int? = null,
@@ -153,9 +158,14 @@ data class Table(
     val end: End? = null,
     val born: Int,
     val seed: Long,
+    /** Which side each seat plays. */
+    val sides: List<Side> = Side.entries,
 ) {
     operator fun get(side: Side): Player = if (side == Side.CORP) corp else runner
     operator fun get(number: Int): Thing? = things.firstOrNull { it.number == number }
+
+    fun side(seat: Seat): Side = sides[seat.index]
+    fun seat(side: Side): Seat = Seat(sides.indexOf(side))
 
     fun with(side: Side, change: Player.() -> Player): Table = if (side == Side.CORP) copy(corp = corp.change()) else copy(runner = runner.change())
     fun with(thing: Thing, change: Thing.() -> Thing): Table = copy(things = things.map { if (it.number == thing.number) it.change() else it })

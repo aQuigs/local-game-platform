@@ -321,7 +321,7 @@ export class Offer {
 
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
         const turned = new Set(flips.map((flip) => keyOf(flip.from)));
-        const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)) && !turned.has(keyOf(to)));
+        const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)) && !turned.has(keyOf(to)) && !this.#pointed.some(({ pile }) => keyOf(pile) === keyOf(to)));
         const isForegone = !view.piles.some((pile) => isHand(pile) && keyOf(pile.id) === keyOf(first.from)) && plays.length > 1 && plays.length === playing.length && plays.every(({ most }) => !most);
 
         return isOnBoard || isForegone ? { from: keyOf(first.from), positions: first.positions, among: this.#cards.get(keyOf(first.from)) } : null;

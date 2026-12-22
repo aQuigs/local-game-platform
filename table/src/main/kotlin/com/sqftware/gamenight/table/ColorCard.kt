@@ -92,6 +92,11 @@ enum class Deck(
     TREASURE(back = ScannedCard(CardSet.FOUR_SOULS, "treasure/back", "Treasure")),
     MONSTER(back = ScannedCard(CardSet.FOUR_SOULS, "monster/back", "Monster")),
     ROOM(back = ScannedCard(CardSet.FOUR_SOULS_REQUIEM, "room/back", "Room", isWide = true)),
+
+    /** What a corporation keeps in its servers in Netrunner, its ice, which lies across in front of them, and what those who break in use. */
+    CORP(back = ScannedCard(CardSet.NETRUNNER, "back_corp", "Corp")),
+    CORP_ICE(back = ScannedCard(CardSet.NETRUNNER, "back_corp", "Ice", isWide = true)),
+    RUNNER(back = ScannedCard(CardSet.NETRUNNER, "back_runner", "Runner")),
 }
 
 enum class CardColor {

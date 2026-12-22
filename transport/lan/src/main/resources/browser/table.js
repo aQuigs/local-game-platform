@@ -431,7 +431,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
             if (pile.pieces[0]?.type === 'slideBoard') return h('div', { class: 'cell bare', style: `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`, 'data-at': keyOf(pile.id) }, slideBoard(pile, offer.presses, showing.timer, act));
 
-            const long = tall * (tallest || (sort === 'laid' ? aspect : 1));
+            const long = tall * (tallest || (sort === 'laid' ? shape : 1));
             if (pile.layout === 'ROW') return h('div', { class: 'cell lined', style: `grid-area: ${row + 1} / 1 / auto / -1` }, spot(pile));
 
             const isDotted = shade === 'FELT' && [2, columns - 2].includes(column) && [2, rows - 2].includes(row);
@@ -504,11 +504,12 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // In the room of the board that they take the place of, for all to stay where it is
         if (isChoosing) return h('div', { class: 'board around', style: style(print), ...purse() }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
 
-        const { aspect = ASPECT, cell: tall = aspect } = lookOf(cells[0]);
+        // Of a cell, which what lies wide in it does not change
+        const { aspect = ASPECT, cell: shape = aspect } = lookOf(cells[0]);
         const isDealt = cells.every(({ place, kind = 'CARD' }) => place.shade === 'BARE' && place.columns * place.rows === 1 && kind === 'CARD');
         const part = !seesWhole && view.closely;
 
-        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall, longest: tall }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }), ...(part && cut(part)) }), ...purse() }, slant?.sheet(cells), isOutlined && litPrint(view.board, view.turned ?? 0, cells.filter(isLit).map((pile) => outlineOf(pile))), cells.map(cell));
+        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }), ...(part && cut(part)) }), ...purse() }, slant?.sheet(cells), isOutlined && litPrint(view.board, view.turned ?? 0, cells.filter(isLit).map((pile) => outlineOf(pile))), cells.map(cell));
 
         return isOutlined || view.closely ? h('div', { class: `part ${part ? 'cut' : ''}` }, whole, view.closely && nearness(seesWhole, () => act.see(!seesWhole))) : whole;
     }

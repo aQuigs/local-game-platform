@@ -110,7 +110,10 @@ class RulesTest {
     @Test
     fun iceMayBeTrashedToMakeTheNextCheaper() = with(Laid(Side.CORP, hq = "enigma")) {
         val wall = puts("ice_wall", Spot.Ice(HQ))
-        does(Action.Installs(card("enigma"), Spot.Ice(HQ), over = wall))
+        val before = table
+        does(Action.Installs(card("enigma"), Spot.Ice(HQ), over = wall), "Keep it")
+        assertEquals("nothing happens where that was a slip", before, table)
+        does(Action.Installs(card("enigma"), Spot.Ice(HQ), over = wall), "Trash it")
         assertEquals(10, corp.credits)
         assertEquals(listOf("enigma"), table.ice(HQ).map { it.card.id })
     }
@@ -120,7 +123,7 @@ class RulesTest {
         val pad = puts("pad_campaign", Spot.Root(REMOTE))
         assertFalse(canInstall("nisei_mk_ii", Spot.Root(REMOTE)))
         installs("red_herrings", Spot.Root(REMOTE))
-        does(Action.Installs(card("nisei_mk_ii"), Spot.Root(REMOTE), over = pad))
+        does(Action.Installs(card("nisei_mk_ii"), Spot.Root(REMOTE), over = pad), "Trash it")
         assertEquals(listOf("red_herrings", "nisei_mk_ii"), table.root(REMOTE).map { it.card.id })
     }
 
@@ -201,7 +204,7 @@ class RulesTest {
 
     @Test
     fun aCardLookedAtMayBeTrashedForItsPrice() = with(Laid(Side.RUNNER, hq = "pad_campaign", credits = 5)) {
-        runs(HQ, "Trash it for 4")
+        runs(HQ, "Trash it 4¢")
         assertEquals(1, runner.credits)
         assertEquals("the Runner has seen it", listOf(Trashed(card("pad_campaign"))), corp.trash)
         assertEquals(emptyList<Card>(), corp.hand)

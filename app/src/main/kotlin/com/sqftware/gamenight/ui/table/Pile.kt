@@ -323,7 +323,7 @@ internal fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Mod
     }
 
     return offset(y = if (whole.lifted && !pile.kind.look.isFilling) -liftOf(card) else 0.dp)
-        .then(if (pile.isLoose) Modifier.dotted() else if (pile.isWashed) Modifier.washed() else if (pile.ringedCard == null && !pile.isUnringed) Modifier.ringed(whole, pile, card) else Modifier)
+        .then(if (pile.isLoose) Modifier.dotted() else if (pile.isWashed) Modifier.washed() else if (pile.ringedCard == null && !pile.isUnringed(whole)) Modifier.ringed(whole, pile, card) else Modifier)
         .semantics { if (whole.lifted) stateDescription = picked }
         .then(touching)
 }
@@ -371,8 +371,8 @@ private val PileView.outline: Shape? get() = when (val piece = pieces.singleOrNu
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }
 
-/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines, in an empty hole of a grid or among cards to choose from so can all the others, a felt says where one can bet, a peg in its hole is only taken back, and a space is lit as it is printed. */
-private val PileView.isUnringed get() = isToBetOn || isOutlined || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.CROSSING || shade == Shade.BETWEEN_DOTS || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
+/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines, in an empty hole of a grid or among cards to choose from, but where a picked one goes, so can all the others, a felt says where one can bet, a peg in its hole is only taken back, and a space is lit as it is printed. */
+private fun PileView.isUnringed(whole: Touch.Whole) = isToBetOn || isOutlined || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE && !whole.takesPick || shade == Shade.CROSSING || shade == Shade.BETWEEN_DOTS || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
 
 private val PileView.isOutlined get() = (place as? PilePlace.Cell)?.shade == Shade.OUTLINED
 

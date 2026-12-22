@@ -12,8 +12,6 @@ internal fun Table.ways(): List<Way> = when {
     else -> actions().map { Way(turn.side, it) { after(it) } }
 }
 
-internal fun identities(side: Side): List<Card> = allCards.filter { it.kind == Kind.IDENTITY && it.side == side }
-
 internal val pairs: List<Pair<Card, Card>> get() = identities(Side.CORP).flatMap { corp -> identities(Side.RUNNER).map { corp to it } }
 
 /** How someone plays: at random, but for how much they like to do some things. */
@@ -25,7 +23,7 @@ internal enum class Style(val likes: (Table, Way) -> Int) {
         when (val what = way.what) {
             is Action.Scores -> 200
             is Action.Advances -> if (table[what.number]?.card?.kind == Kind.AGENDA) 60 else 2
-            is Action.Installs, is Action.Rezzes, is Action.Plays, is Action.Uses, is Pick.It, is Pick.Breaks -> 8
+            is Action.Installs, is Action.Rezzes, is Action.Plays, is Action.Uses, is Pick.It, is Pick.Rezzes, is Pick.Scores, is Pick.Breaks -> 8
             is Action.Runs -> 1
             Pick.Word("Jack out"), Pick.Word("Leave it"), Pick.Word("Let it happen") -> 1
             else -> 4

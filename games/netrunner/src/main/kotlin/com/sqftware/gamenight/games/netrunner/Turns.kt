@@ -29,7 +29,7 @@ sealed interface Action : Deed {
     data class Uses(val number: Int, val ability: Int) : Action
 }
 
-private const val TAG_COST = 2
+internal const val TAG_COST = 2
 private const val CORP_CLICKS = 3
 private const val RUNNER_CLICKS = 4
 
@@ -40,17 +40,17 @@ fun Table.picked(identity: Card): Table {
     val picks = checkNotNull(opening).picks + (identity.side to identity)
     if (picks.size < Side.entries.size) return copy(opening = Opening(picks))
 
-    return dealt(picks, seed)
+    return dealt(picks)
 }
 
-private fun dealt(picks: Map<Side, Card>, seed: Long): Table {
+private fun Table.dealt(picks: Map<Side, Card>): Table {
     val random = Random(seed)
     val decks = picks.mapValues { deckOf(it.value).shuffled(random) }
     val identities = Side.entries.mapIndexed { index, side -> Thing(index, picks.getValue(side), Spot.Before) }
 
     return Table(
         Player(deck = decks.getValue(Side.CORP)), Player(deck = decks.getValue(Side.RUNNER)), identities.map { it.copy(credits = it.does.recurring?.many ?: 0) },
-        Turn(Side.CORP), born = identities.size, seed = random.nextLong(),
+        turn, born = identities.size, seed = random.nextLong(), sides = sides,
     ).does(Deed.Deals).settled()
 }
 
@@ -125,7 +125,8 @@ fun Table.waysAt(side: Side, moment: Moment): List<Pick> = activeOf(side).flatMa
     thing.does.abilities.withIndex().filter { (_, ability) -> moment in ability.moments && ability.clicks == 0 && canPay(thing, ability) }.map { Pick.Uses(thing.number, it.index) }
 }
 
-fun Table.waysToInstall(card: Card): List<Action.Installs> = spotsFor(card).flatMap { at -> waysToInstall(card, at) }
+/** Where among the Runner's own cards one goes is asked once it is on its way there, if it matters. */
+fun Table.waysToInstall(card: Card): List<Action.Installs> = spotsFor(card).flatMap { at -> waysToInstall(card, at) }.map { if (isInRig(it.at)) it.copy(at = Spot.Rig) else it }.distinct()
 
 private fun Table.waysToInstall(card: Card, at: Spot): List<Action.Installs> {
     val alone = Action.Installs(card, at)
@@ -139,6 +140,9 @@ private fun Table.waysToInstall(card: Card, at: Spot): List<Action.Installs> {
         else -> listOf(alone).filter { funds(Side.RUNNER, Spending.Installs(card)) >= priceToInstall(card) }
     }
 }
+
+/** Whether [spot] is among the Runner's own cards. */
+fun Table.isInRig(spot: Spot): Boolean = spot == Spot.Rig || spot is Spot.On && this[spot.number]?.isIce == false
 
 /** Where [card] may go, whatever that costs. */
 fun Table.spotsFor(card: Card): List<Spot> {
@@ -208,9 +212,16 @@ private suspend fun Doing.acts(action: Action) {
         is Action.Plays -> click(-1).also { plays(action.card) }
 
         is Action.Installs -> {
+            val over = action.over?.let { checkNotNull(table[it]) }
+            if (over != null && !wants(side, "This trashes ${over.card.name}", yes = "Trash it", no = "Keep it")) return
             click(-1)
             removeFromHand(side, action.card)
-            if (side == Side.CORP) installs(action.card, action.at, over = action.over?.let { table[it] }) else installs(action.card, action.at)
+            if (side == Side.CORP) {
+                installs(action.card, action.at, over)
+            } else {
+                table = table.copy(installing = action.card)
+                installs(action.card, if (action.at == Spot.Rig) chooseSpot(action.card, table.spotsFor(action.card).filter { table.isInRig(it) }) else action.at)
+            }
         }
 
         is Action.Advances -> {
@@ -270,10 +281,11 @@ private suspend fun Doing.begins() {
 private suspend fun Doing.corpReadies() {
     while (table.faceDown.any { it.at is Spot.Root }) {
         val hidden = table.faceDown.filter { it.at is Spot.Root }
-        val options = hidden.filter { table.canRez(it) || table.canScore(it) }.map { Pick.It(it.number) } + table.waysAt(Side.CORP, Moment.TURN_STARTS)
+        val options = hidden.filter(table::canRez).map { Pick.Rezzes(it.number) } + hidden.filter(table::canScore).map { Pick.Scores(it.number) } + table.waysAt(Side.CORP, Moment.TURN_STARTS)
 
         when (val answer = ask(Side.CORP, "Your turn begins", options + Pick.Word("Draw"))) {
-            is Pick.It -> checkNotNull(table[answer.number]).let { if (it.card.kind == Kind.AGENDA) score(it) else rez(it) }
+            is Pick.Rezzes -> rez(checkNotNull(table[answer.number]))
+            is Pick.Scores -> score(checkNotNull(table[answer.number]))
             is Pick.Uses -> uses(answer)
             else -> return
         }

@@ -44,7 +44,9 @@ internal class Laid(turn: Side, corp: String = "making_news", runner: String = "
     fun strength(id: String): Int = table.strength(thing(id))
 
     fun plays(id: String, vararg says: Any) = does(Action.Plays(card(id)), *says)
-    fun installs(id: String, at: Spot = Spot.Rig, vararg says: Any) = does(Action.Installs(card(id), at), *says)
+    /** In the rig, where exactly is only asked if there is a choice. */
+    fun installs(id: String, at: Spot = Spot.Rig, vararg says: Any) = does(installing(id, at), *listOfNotNull(at.takeIf { table.spotsFor(card(id)).count(table::isInRig) > 1 && table.isInRig(at) }).toTypedArray(), *says)
+    private fun installing(id: String, at: Spot) = Action.Installs(card(id), if (table.isInRig(at)) Spot.Rig else at)
     fun uses(id: String, vararg says: Any) = does(Action.Uses(thing(id).number, 0), *says)
     fun runs(server: Int, vararg says: Any) = does(Action.Runs(server), *says)
     fun scores(id: String, vararg says: Any) = does(Action.Scores(thing(id).number), *says)
@@ -52,7 +54,7 @@ internal class Laid(turn: Side, corp: String = "making_news", runner: String = "
 
     fun canPlay(id: String): Boolean = Action.Plays(card(id)) in table.actions()
     fun canUse(id: String): Boolean = Action.Uses(thing(id).number, 0) in table.actions()
-    fun canInstall(id: String, at: Spot = Spot.Rig): Boolean = Action.Installs(card(id), at) in table.actions()
+    fun canInstall(id: String, at: Spot = Spot.Rig): Boolean = at in table.spotsFor(card(id)) && installing(id, at) in table.actions()
 
     fun does(action: Action, vararg says: Any) {
         assertTrue("$action is not among ${table.actions()}", action in table.actions())
@@ -73,6 +75,7 @@ internal class Laid(turn: Side, corp: String = "making_news", runner: String = "
 
         while (true) {
             val question = table.asked?.question ?: break
+            assertTrue("too long for beside the buttons: ${question.says}", question.says.length <= 30)
             if (question.by != Side.CORP) seen.addAll(question.cards.filter { it.side == Side.CORP }.map { it.id })
             if (question.by == null) shown.addAll(question.cards.map { it.id })
             question.options.forEach { offered.addAll(table.names(it, question)) }
@@ -89,8 +92,12 @@ internal class Laid(turn: Side, corp: String = "making_news", runner: String = "
         else -> error(fail("The test has no answer to $this"))
     }
 
+    private fun Table.namesOf(number: Int): Set<Any> = setOf(number, checkNotNull(this[number]).card.id)
+
     private fun Table.names(pick: Pick, question: Question): Set<Any> = when (pick) {
-        is Pick.It -> setOf(pick.number, checkNotNull(this[pick.number]).card.id)
+        is Pick.It -> namesOf(pick.number)
+        is Pick.Rezzes -> namesOf(pick.number)
+        is Pick.Scores -> namesOf(pick.number)
         is Pick.Laid -> setOf(question.cards[pick.at].id)
         is Pick.InHand -> setOf(pick.card.id)
         is Pick.Place -> setOf((pick.spot as? Spot.Root)?.server?.serverName ?: pick.spot)

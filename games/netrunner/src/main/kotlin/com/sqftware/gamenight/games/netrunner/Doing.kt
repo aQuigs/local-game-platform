@@ -9,11 +9,17 @@ sealed interface Pick {
     /** The card in play of that number. */
     data class It(val number: Int) : Pick
 
+    /** Turning it up, or scoring it, for what that takes. */
+    data class Rezzes(val number: Int) : Pick
+    data class Scores(val number: Int) : Pick
+
     /** One of the cards that are laid out for the question. */
     data class Laid(val at: Int) : Pick
     data class InHand(val card: Card) : Pick
     data class Place(val spot: Spot) : Pick
-    data class Many(val number: Int) : Pick
+
+    /** So many, which its button [says]. */
+    data class Many(val number: Int, val says: String) : Pick
     data class Word(val word: String) : Pick
 
     /** Breaking that line of the ice, or all of them where it is null, with the card of number [with], which may be the ice itself. */
@@ -24,8 +30,11 @@ sealed interface Pick {
     data object Seen : Pick
 }
 
-/** What a side is asked. The [cards] are laid out for them alone, to pick from or to see. Nobody is, where what happened is only to be seen for a moment. */
-data class Question(val by: Side?, val says: String, val options: List<Pick>, val cards: List<Card> = emptyList())
+/**
+ * What a side is asked. The [cards] are laid out for them alone, to pick from or to see, and what is asked [about] is the card in play of that number, which both know. Nobody is
+ * asked where what happened is only to be seen for a moment.
+ */
+data class Question(val by: Side?, val says: String, val options: List<Pick>, val cards: List<Card> = emptyList(), val about: Int? = null)
 
 /** That [deed] has got as far as [question], having begun [from] a table and heard what was [said] since. */
 data class Asked(val question: Question, val deed: Deed, val from: Table, val said: List<Pick>)
@@ -47,7 +56,7 @@ class Doing(var table: Table, said: List<Pick>) {
 
     // Asking
 
-    suspend fun ask(by: Side, says: String, options: List<Pick>, cards: List<Card> = emptyList()): Pick = questions.ask { Question(by, says, options, cards) }
+    suspend fun ask(by: Side, says: String, options: List<Pick>, cards: List<Card> = emptyList(), about: Thing? = null): Pick = questions.ask { Question(by, says, options, cards, about?.number) }
 
     /** Lets what happened be seen before anything else does. */
     suspend fun beat() {
@@ -72,7 +81,10 @@ class Doing(var table: Table, said: List<Pick>) {
         return (ask(by, says, options + listOfNotNull(not?.let(Pick::Word)), cards) as? Pick.Laid)?.at
     }
 
-    suspend fun chooseNumber(by: Side, says: String, among: IntRange): Int = if (among.first == among.last) among.first else (ask(by, says, among.map(Pick::Many)) as Pick.Many).number
+    /** Which of the [spots] for [card], where there is more than one. */
+    suspend fun chooseSpot(card: Card, spots: List<Spot>): Spot = spots.singleOrNull() ?: (ask(card.side, "Install ${card.name} where?", spots.map(Pick::Place)) as Pick.Place).spot
+
+    suspend fun chooseNumber(by: Side, says: String, among: IntRange, word: (Int) -> String = ::paying): Int = if (among.first == among.last) among.first else (ask(by, says, among.map { Pick.Many(it, word(it)) }) as Pick.Many).number
 
     /** Nothing happens after this. */
     suspend fun wins(side: Side, how: String) {
@@ -204,10 +216,12 @@ class Doing(var table: Table, said: List<Pick>) {
     /** Installs [card], which has left wherever it was, and pays for it. */
     suspend fun installs(card: Card, at: Spot, by: Int = 0) {
         val price = priceToInstall(card, by)
+        table = table.copy(installing = card)
         while (card.kind == Kind.PROGRAM && !table.isOnDaemon(at) && table.memoryUsed + card.memory > table.memory) {
-            uninstall(checkNotNull(chooseThing(Side.RUNNER, "${card.name} needs ${card.memory} MU: trash which program?", table.rig.filter { it.card.kind == Kind.PROGRAM })))
+            uninstall(checkNotNull(chooseThing(Side.RUNNER, "Trash which for memory?", table.rig.filter { it.card.kind == Kind.PROGRAM })))
         }
 
+        table = table.copy(installing = null)
         // Where it was to go may have been trashed to make room
         if (at is Spot.On && table[at.number] == null) return toTrash(card)
         pay(Side.RUNNER, price, Spending.Installs(card))
@@ -264,8 +278,7 @@ class Doing(var table: Table, said: List<Pick>) {
         while (true) {
             val savers = table.savers(Harm.TRASH).filter { doomed.any { it.card.kind == Kind.PROGRAM || it.card.kind == Kind.HARDWARE } }
             if (savers.isEmpty()) break
-            val names = doomed.joinToString(" and ") { it.card.name }
-            val saver = chooseThing(Side.RUNNER, "$names will be trashed", savers, not = "Let it go") ?: break
+            val saver = chooseThing(Side.RUNNER, "Save ${doomed.singleOrNull()?.card?.name ?: "them"}?", savers, not = "Let it go") ?: break
             useUp(saver)
             doomed -= checkNotNull(if (doomed.size == 1) doomed.single() else chooseThing(Side.RUNNER, "Save which?", doomed.filter { it.card.kind != Kind.RESOURCE }))
         }
@@ -275,7 +288,7 @@ class Doing(var table: Table, said: List<Pick>) {
 
     /** The Runner trashes programs until the rest fit, as when a chip is gone. */
     suspend fun fitsMemory() {
-        while (table.memoryUsed > table.memory) uninstall(checkNotNull(chooseThing(Side.RUNNER, "Not enough memory: trash which program?", table.rig.filter { it.card.kind == Kind.PROGRAM })))
+        while (table.memoryUsed > table.memory) uninstall(checkNotNull(chooseThing(Side.RUNNER, "Trash which for memory?", table.rig.filter { it.card.kind == Kind.PROGRAM })))
     }
 
     /** A piece of ice whose strength Parasite has eaten up is trashed. */
@@ -343,10 +356,12 @@ class Doing(var table: Table, said: List<Pick>) {
 
     /** Both pay in the open, the Corp first, and whether the Corp comes to more. */
     suspend fun trace(base: Int): Boolean {
-        val by = chooseNumber(Side.CORP, "Trace $base: pay how much more?", 0..table.funds(Side.CORP, Spending.Trace))
+        val by = chooseNumber(Side.CORP, "Trace $base: add how much?", 0..table.funds(Side.CORP, Spending.Trace))
         pay(Side.CORP, by, Spending.Trace)
         val link = table.link
-        val against = chooseNumber(Side.RUNNER, "Trace ${base + by} against your link $link: pay how much more?", 0..table.funds(Side.RUNNER, Spending.Trace))
+        table = table.copy(trace = base + by)
+        val against = chooseNumber(Side.RUNNER, "Add how much link?", 0..table.funds(Side.RUNNER, Spending.Trace))
+        table = table.copy(trace = null)
         pay(Side.RUNNER, against, Spending.Trace)
 
         return base + by > link + against
@@ -369,9 +384,9 @@ class Doing(var table: Table, said: List<Pick>) {
             val couldBe = table.corpMayHave { it.does.hidesFor != null } && table.faceDown.any { it.at is Spot.Root }
             if (up.isEmpty() && !couldBe) return false
 
-            val options = up.flatMap { it.waysToHide } + table.faceDown.filter { it.does.hidesFor != null && table.canRez(it) }.map { Pick.It(it.number) }
-            when (val answer = ask(Side.CORP, "The Runner is about to expose ${thing.card.name}", options + Pick.Word("Let them"))) {
-                is Pick.It -> rez(checkNotNull(table[answer.number]))
+            val options = up.flatMap { it.waysToHide } + table.faceDown.filter { it.does.hidesFor != null && table.canRez(it) }.map { Pick.Rezzes(it.number) }
+            when (val answer = ask(Side.CORP, "The Runner exposes this", options + Pick.Word("Let them"), about = thing)) {
+                is Pick.Rezzes -> rez(checkNotNull(table[answer.number]))
 
                 is Pick.Uses -> {
                     val hider = checkNotNull(table[answer.number])
@@ -387,6 +402,8 @@ class Doing(var table: Table, said: List<Pick>) {
     /** For its price, or by trashing it. */
     private val Thing.waysToHide: List<Pick> get() = listOf(0, 1).filter { it == 1 || table.corp.credits >= checkNotNull(does.hidesFor) }.map { Pick.Uses(number, it) }
 }
+
+private fun paying(credits: Int): String = if (credits == 0) "Pay nothing" else "Pay $credits¢"
 
 private fun Harm.comes(many: Int): String = when (this) {
     Harm.NET -> "$many net damage"

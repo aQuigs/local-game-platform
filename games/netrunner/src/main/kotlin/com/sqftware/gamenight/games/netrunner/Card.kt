@@ -84,3 +84,6 @@ private val cards: Map<String, Card> by lazy {
 val allCards: Collection<Card> get() = cards.values
 
 fun card(id: String): Card = cards.getValue(id)
+
+/** Those that [side] picks from, each of which comes with a deck. */
+fun identities(side: Side): List<Card> = allCards.filter { it.kind == Kind.IDENTITY && it.side == side }

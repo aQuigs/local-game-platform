@@ -1565,6 +1565,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .card.scanned.broad, .broads .card.empty { height: calc(var(--card) / 1.4); border-radius: calc(var(--card) * .06); }
 .scanned b { position: absolute; inset: 0; display: grid; place-items: center; padding: 4%; text-align: center; }
 .scanned i { position: absolute; inset: 0; border-radius: inherit; background: 50% / 100% 100%; }
+.scanned.turned i { inset: 0 auto auto 50%; width: calc(var(--card) / 1.4); height: var(--card); rotate: 90deg; translate: -50% calc((var(--card) / 1.4 - var(--card)) / 2); }
 /* Turned a quarter in its place, and no longer than that is high */
 .card.sideways { rotate: 90deg; scale: .8; }
 .slot:has(> .counters) { position: relative; }

@@ -69,12 +69,14 @@ class SecretsTest {
     }
 
     /** All that the Runner knows. */
-    private fun Table.forRunner(): String = listOf(
+    private fun Table.forRunner(): List<Any?> = listOf(
         waitsFor, end, turn, tags, brain, badPublicity, playing, run, runner,
         listOf(corp.credits, corp.hand.size, corp.deck.size, corp.trash.map { if (it.isUp) it.card else null }),
         things.map { if (it.isUp) it else listOf(it.number, it.at, it.advanced, it.counters, it.credits) },
         asked?.question?.takeIf { it.by != Side.CORP },
-    ).joinToString("\n")
+        // Everything is turned up once the game is over
+        if (end == null) Netrunner.view(this, seat(Side.RUNNER)) to Netrunner.choices(this, seat(Side.RUNNER)).map { it.move } else null,
+    )
 
     private companion object {
         const val GAMES = 12L

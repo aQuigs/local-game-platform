@@ -54,11 +54,11 @@ suspend fun Doing.corpActs(moment: Moment, ice: Thing? = null): Boolean {
 
     while (table.run?.isOver != true && table.asksCorp(moment, ice?.now)) {
         val hidden = if (moment == Moment.ENCOUNTER) emptyList() else table.faceDown.filter { it.at is Spot.Root || it.number == ice?.number }
-        val options = hidden.filter(table::canRez).map { Pick.It(it.number) } + table.waysAt(Side.CORP, moment)
-        val says = if (ice?.now?.isUp == false) "The Runner approaches this ice" else "The Runner is about to go on"
+        val options = hidden.filter(table::canRez).map { Pick.Rezzes(it.number) } + table.waysAt(Side.CORP, moment)
+        val says = if (ice?.now?.isUp == false) "Rez this ice?" else "Rez anything first?"
 
-        when (val answer = ask(Side.CORP, says, options + if (ice?.now?.isUp == false) LEAVE_IT else GO_ON)) {
-            is Pick.It -> rez(checkNotNull(table[answer.number]))
+        when (val answer = ask(Side.CORP, says, options + if (ice?.now?.isUp == false) LEAVE_IT else GO_ON, about = ice)) {
+            is Pick.Rezzes -> rez(checkNotNull(table[answer.number]))
             is Pick.Uses -> uses(answer)
             else -> return hasActed
         }
@@ -215,7 +215,7 @@ private suspend fun Doing.happensInstead(): Boolean {
 }
 
 private suspend fun Doing.siphons() {
-    val lost = lose(Side.CORP, chooseNumber(Side.RUNNER, "How many credits does the Corp lose?", 0..minOf(table.corp.credits, SIPHONED)))
+    val lost = lose(Side.CORP, chooseNumber(Side.RUNNER, "The Corp loses how many?", 0..minOf(table.corp.credits, SIPHONED)) { "$it¢" })
     gain(Side.RUNNER, 2 * lost)
     hurts(tags = 2)
 }
@@ -228,7 +228,7 @@ private suspend fun Doing.looks() {
     val roots = table.root(server).map { it.number }.toMutableList()
     var inside = when (server) {
         HQ -> 1
-        RND -> 1 + run.more + table.activeOf(Side.RUNNER).sumOf { thing -> thing.does.moreOfRnd?.invoke(thing)?.takeIf { it > 0 }?.let { chooseNumber(Side.RUNNER, "${thing.card.name}: look at how many more cards?", 0..it) } ?: 0 }
+        RND -> 1 + run.more + table.activeOf(Side.RUNNER).sumOf { thing -> thing.does.moreOfRnd?.invoke(thing)?.takeIf { it > 0 }?.let { chooseNumber(Side.RUNNER, "Look at how many more?", 0..it) { many -> "$many more" } } ?: 0 }
         ARCHIVES -> table.corp.trash.count { it.card.kind == Kind.AGENDA }
         else -> 0
     }
@@ -276,8 +276,8 @@ private suspend fun Doing.looksAt(card: Card, thing: Thing?, leaves: Doing.() ->
     card.does.onAccess?.let { act -> act(thing) }
     val price = table.priceToSteal(run.server)
 
-    val steal = Pick.Word(if (price == 0) "Steal it" else "Steal it for $price")
-    val trash = Pick.Word(if (run.trashesAll) "Trash it" else "Trash it for ${card.trash}")
+    val steal = Pick.Word(if (price == 0) "Steal it" else "Steal it $price¢")
+    val trash = Pick.Word(if (run.trashesAll) "Trash it" else "Trash it ${card.trash}¢")
     val canTrash = run.server != ARCHIVES || thing != null
     val options = buildList {
         if (card.kind == Kind.AGENDA && table.funds(Side.RUNNER, Spending.Else) >= price) add(steal)

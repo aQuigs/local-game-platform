@@ -45,7 +45,7 @@ class RunnerCardsTest {
     @Test
     fun stimhack() = with(Laid(Side.RUNNER, grip = "stimhack sure_gamble", credits = 1)) {
         puts("adonis_campaign", Spot.Root(REMOTE))
-        plays("stimhack", "Server 1", "Trash it for 3")
+        plays("stimhack", "Server 1", "Trash it 3¢")
         assertEquals(cards("adonis_campaign"), corp.trash.map { it.card })
         assertEquals("what is left of the 9 is gone", 1, runner.credits)
         assertEquals("the brain damage is done after the run", emptyList<Card>(), runner.hand)
@@ -240,7 +240,7 @@ class RunnerCardsTest {
     fun forgedActivationOrders() = with(Laid(Side.RUNNER, grip = "forged_activation_orders forged_activation_orders forged_activation_orders forged_activation_orders")) {
         assertFalse(canPlay("forged_activation_orders"))
         puts("ice_wall", Spot.Ice(HQ), isUp = false)
-        plays("forged_activation_orders", "Rez it")
+        plays("forged_activation_orders", "ice_wall")
         assertTrue(thing("ice_wall").isUp)
         assertEquals(9, corp.credits)
 
@@ -250,7 +250,7 @@ class RunnerCardsTest {
 
         puts("hadrians_wall", Spot.Ice(HQ), isUp = false)
         plays("forged_activation_orders")
-        assertFalse("the Corp has 9, and it costs 10", "Rez it" in offered)
+        assertFalse("the Corp has 9, and it costs 10", "hadrians_wall" in offered)
         assertNull(find("hadrians_wall"))
     }
 
@@ -563,7 +563,7 @@ class RunnerCardsTest {
     @Test
     fun infiltration() = with(Laid(Side.RUNNER, grip = "infiltration infiltration")) {
         puts("enigma", Spot.Ice(HQ), isUp = false)
-        plays("infiltration", "Take 2 credits")
+        plays("infiltration", "Take 2¢")
         assertEquals(12, runner.credits)
         plays("infiltration", "Expose a card")
         assertEquals(12, runner.credits)
