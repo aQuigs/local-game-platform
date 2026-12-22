@@ -19,8 +19,9 @@ data class Lane(val bed: Bed, val disks: List<Disk>, val next: Int? = null, val 
 
     /**
      * What disks are slid on, in meters: so [long], and [half] as wide, with a [gutter] around it so [deep], for disks that reach so far from their middle, their
-     * [radius], and are so [tall]. A push starts anywhere from so far along it from its near end, its [start], up to its [limit]. Past either end, it goes on
-     * flat for so far [beyond] it, out of play, before the gutter. [under] is the color of it that they mirror.
+     * [radius], and are so [tall]. A push starts anywhere from so far along it from its near end, its [start], up to its [limit], but no farther than so far [aside]
+     * from its middle until it is so far along it as to be [clear] of the disks that wait there. Past either end, it goes on flat for so far [beyond] it, out of
+     * play, before the gutter. [under] is the color of it that they mirror.
      */
     @Serializable
     @SerialName("LaneBed")
@@ -33,6 +34,8 @@ data class Lane(val bed: Bed, val disks: List<Disk>, val next: Int? = null, val 
         val tall: Double,
         val limit: Double,
         val start: Double,
+        val aside: Double,
+        val clear: Double,
         val beyond: Double,
         private val under: List<Double>,
         private val picture: String,
@@ -40,8 +43,8 @@ data class Lane(val bed: Bed, val disks: List<Disk>, val next: Int? = null, val 
     ) {
         /** A shuffleboard table 22 feet long, waxed, with a weight of steel, after the Table Shuffleboard Association's rules. */
         TABLE(
-            long = 6.299, half = 0.254, gutter = 0.0914, deep = 0.0762, radius = 0.0294, tall = 0.0252, limit = 1.8288, start = 0.0294, beyond = 0.0, under = listOf(0.30, 0.22, 0.13),
-            picture = "lanetable",
+            long = 6.299, half = 0.254, gutter = 0.0914, deep = 0.0762, radius = 0.0294, tall = 0.0252, limit = 1.8288, start = 0.0294, aside = 0.2246, clear = 0.0294, beyond = 0.0,
+            under = listOf(0.30, 0.22, 0.13), picture = "lanetable",
             sight = Sight(
                 aiming = Vantage(-0.42, 0.62, 0.72, 50.0), after = Vantage(-0.9, 0.5, 0.35, 52.0), last = Vantage(-2.2, 2.3, -0.9, 44.0), over = Over(back = 1.86, wide = 0.76),
                 follows = Span(1.0, 2.5), nears = Span(2.2, 0.8),
@@ -53,8 +56,8 @@ data class Lane(val bed: Bed, val disks: List<Disk>, val next: Int? = null, val 
          * a sunken alley beside it, and discs of plastic.
          */
         COURT(
-            long = 11.8872, half = 0.9144, gutter = 0.6096, deep = 0.1016, radius = 0.0762, tall = 0.0254, limit = 1.524, start = 0.2286, beyond = 1.9812, under = listOf(0.11, 0.22, 0.17),
-            picture = "lanecourt",
+            long = 11.8872, half = 0.9144, gutter = 0.6096, deep = 0.1016, radius = 0.0762, tall = 0.0254, limit = 1.524, start = -0.33, aside = 0.34, clear = 0.42, beyond = 1.9812,
+            under = listOf(0.11, 0.22, 0.17), picture = "lanecourt",
             sight = Sight(
                 aiming = Vantage(-1.75, 1.62, 1.6, 50.0), after = Vantage(-2.3, 1.5, 0.9, 50.0), last = Vantage(-6.0, 2.5, -1.75, 44.0), over = Over(back = 4.27, wide = 2.13),
                 follows = Span(1.6, 3.5), nears = Span(7.2, 4.0),
@@ -75,7 +78,15 @@ data class Lane(val bed: Bed, val disks: List<Disk>, val next: Int? = null, val 
          * right, as far as a disk may lie, and of the way back from the limit to the start.
          */
         fun letGo(from: Int, behind: Int): Vector =
-            Vector((half - radius) * (2.0 * from / (Move.Shoot.ALONG - 1) - 1), limit - (limit - start) * behind / (Move.Shoot.ALONG - 1))
+            holding(Vector((half - radius) * (2.0 * from / (Move.Shoot.ALONG - 1) - 1), limit - (limit - start) * behind / (Move.Shoot.ALONG - 1)))
+
+        /** The place nearest [at] that a push may start from, farther aside the farther along it is once it is clear of the disks that wait. */
+        fun holding(at: Vector): Vector {
+            val along = at.y.coerceIn(start, limit)
+            val widest = minOf(half - radius, aside + 2 * maxOf(along - clear, 0.0))
+
+            return Vector(at.x.coerceIn(-widest, widest), along)
+        }
     }
 
     /** A camera over the middle of a bed: so far [back] along it and so far [up], looking [toward] so far along it, with so many degrees seen from top to bottom. */

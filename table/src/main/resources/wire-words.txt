@@ -527,3 +527,4 @@
 233 slotScreen cabinet:PrintedBoard=
 233 type Big
 234 shoot twist:Int=
+235 LaneBed COURT

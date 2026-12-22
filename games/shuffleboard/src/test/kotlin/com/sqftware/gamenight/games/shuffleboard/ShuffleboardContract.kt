@@ -9,6 +9,8 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /** What the tests of every shuffleboard have in common: Ann's side and Bob's, and how to lay out disks and push them, from so far [behind] the limit of a push. */
 abstract class ShuffleboardContract(protected val game: Shuffleboard, private val behind: Int) : GameContract<ShuffleState>(game) {
@@ -38,4 +40,23 @@ abstract class ShuffleboardContract(protected val game: Shuffleboard, private va
 
     /** A disk so far [short] of the far end of the bed, and so far [across] from its middle. */
     protected fun at(side: Int, short: Double, across: Double = 0.0) = Slider(side, Vector(across, end - short))
+
+    // Both screens take one that goes half a meter from one view to the next for one put elsewhere
+    @Test
+    fun theHardestPushIsSeenToSlide() {
+        val fastest = fresh().setOff(push(Move.Flick.FASTEST)).speed.length
+
+        assertTrue("$fastest m/s", fastest * TICK < 0.5)
+    }
+
+    @Test
+    fun aPushStartsClearOfTheDisksThatWaitHoweverFarItIsDrawnBack() {
+        val waiting = fresh().disks.drop(1).filter { it.down == 0.0 }
+        val places = 0 until Move.Shoot.ALONG step 9
+
+        for (from in places) for (behind in places) {
+            val at = bed.letGo(from, behind)
+            assertTrue("$at", waiting.all { (it.at - at).length >= 2 * bed.radius })
+        }
+    }
 }

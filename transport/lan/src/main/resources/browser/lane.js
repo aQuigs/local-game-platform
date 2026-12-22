@@ -13,7 +13,7 @@ const [ASIDE, OVER_WIDE, MARGIN, HIGH] = [.133, .267, .036, 60];
 const PUSHES = 500;
 // In radii of a disk from between the two
 const PAIR = [-1.19, 1.19];
-const [PAIR_EYE, PAIR_TARGET, PAIR_DEGREES, PAIR_WIDE] = [[0, -6.8, 5.44], [0, 0, .68], 24, 1.6];
+const [PAIR_EYE, PAIR_DEGREES, PAIR_WIDE] = [[0, -6.8, 5.44], 24, 1.6];
 // Where the scoreboard is, in pixels of the page from the upper left, and how wide
 const [BOARD_IN, BOARD_WIDE] = [8, 96];
 // As much taller than wide as the app's LaneBoard
@@ -128,7 +128,7 @@ function draw(gl) {
     const areas = [
         [[0, 0, wide, high], { ...uniformsOf(cameraOf(pose, [wide, high])), ...disksOf(all, lane.next), isBare: [0] }],
         ...(isOverSeen(pose) ? [[over, { ...uniformsOf(overCamera), ...disksOf(all.filter((disk) => isOver(bed, disk))), isBare: [0] }]] : []),
-        ...(lane.scores?.length === PAIR.length ? [[board, { ...uniformsOf(camera(...[PAIR_EYE, PAIR_TARGET].map((each) => each.map((meters) => meters * bed.radius)), PAIR_DEGREES, board.slice(2))), ...disksOf(pair), isBare: [1] }]] : []),
+        ...(lane.scores?.length === PAIR.length ? [[board, { ...uniformsOf(camera(PAIR_EYE.map((each) => each * bed.radius), [0, 0, bed.tall / 2], PAIR_DEGREES, board.slice(2))), ...disksOf(pair), isBare: [1] }]] : []),
     ];
     if (!picture.paint(gl, bed.shader, TAKES, areas, isStill) || !isOverSeen(pose)) return;
 
@@ -144,8 +144,13 @@ function draw(gl) {
     gl.disable(gl.SCISSOR_TEST);
 }
 
-/** Where a pointer holds a disk at `[x, y]`: on the bed, from where a push may start to its limit. */
-const holding = ({ half, radius, limit, start }, [x, y]) => [clamp(x, radius - half, half - radius), clamp(y, start, limit)];
+/** Where a pointer at `[x, y]` holds a disk, as the app's `Lane.Bed.holding`. */
+function holding({ half, radius, limit, start, aside, clear }, [x, y]) {
+    const along = clamp(y, start, limit);
+    const widest = Math.min(half - radius, aside + 2 * Math.max(along - clear, 0));
+
+    return [clamp(x, -widest, widest), along];
+}
 
 /**
  * The bed as its host says it is, seen as the app's LaneBoard has it, where while `shoot` is offered, a pointer drags this seat's next disk and lets go of it going up
