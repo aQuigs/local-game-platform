@@ -13,9 +13,10 @@ import kotlin.random.Random
 internal interface Slot {
     val name: String
 
-    /** Its cabinet, with its [deck] of keys under the screen. */
+    /** Its cabinet, with its [deck] of keys under the screen, which lies at [screenCell] of it. */
     val cabinet: PrintedBoard
     val deck: Map<Key, DeckKey>
+    val screenCell: PilePlace.Cell
 
     /** The least that a spin costs. */
     val smallestBet: Int

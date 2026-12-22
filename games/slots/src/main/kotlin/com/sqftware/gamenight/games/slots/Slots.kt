@@ -92,7 +92,7 @@ object Slots : Game<SlotsState> {
     // Each seat's own machine
     override val hasHands = true
     override val takesTurns = false
-    override val wire = 230
+    override val wire = 233
 
     /** How many ticks it takes for so many [millis] to go by. */
     internal fun ticks(millis: Int): Int = (millis + TICK - 1) / TICK
@@ -217,7 +217,8 @@ object Slots : Game<SlotsState> {
     override fun view(state: SlotsState, seat: Seat): TableView = with(state) {
         val machine = machine(seat)
         val seated = at.entries.associate { (seat, at) -> at to seat }
-        val strip = Cabinet.cells(machines.size).flatMapIndexed { index, (cell, name) ->
+        val slot = slot(rules)
+        val strip = Cabinet.cells(slot, machines.size).flatMapIndexed { index, (cell, name) ->
             val whose = seated[index]?.let { "${it.named}'s machine" } ?: "Free machine"
 
             listOf(
@@ -227,10 +228,10 @@ object Slots : Game<SlotsState> {
         }
 
         TableView(
-            Cabinet.deck(slot(rules), machine.set) + screen(Cabinet.screen(seat), "Your machine", machine, Cabinet.screenCell) + strip,
+            Cabinet.deck(slot, machine.set) + screen(Cabinet.screen(seat), "Your machine", machine, slot.screenCell) + strip,
             outcome(state)?.lastWord(with = "${credits(seat).grouped} credits"),
             purse.chips.flatMap { (seat, credits) -> listOfNotNull(purse.holding(seat, credits, "Credits"), Fact("Cashed out", seats = setOf(seat)).takeIf { seat in purse.left }) },
-            board = slot(rules).cabinet,
+            board = slot.cabinet,
             // Each pops another bubble
             holdsTaps = Key.Bubble !in machine.keys(credits(seat)),
         )

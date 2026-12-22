@@ -5,7 +5,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * All of the screen of a slot machine. Its cells are counted along its rows, from the top left. It shows how its last spin went: what the [reels] stop on, which are
+ * All of the screen of a slot machine in a [cabinet]. Its cells are counted along its rows, from the top left, as many across as it has [reels] and down as each
+ * shows. It shows how its last spin went: what the [reels] stop on, which are
  * [held] back for what is still to come on them, which [land] some of what leads to more, the cells that turn [wild][wilds], what that [pays] in all, the best [lines] of it one after another, and the cells
  * [lit] at last, which lead to more. What the machine had [won] and its player's [credits] are as that spin set off. One that [isStill] stands as it was left, one that [isHurried] is of a player who stopped
  * its reels, and one that [isAside] is a small one of another machine, which is not heard.
@@ -26,6 +27,7 @@ data class SlotScreen(
     val free: FreeGames? = null,
     val bonus: Bonus? = null,
     val bubbles: Bubbles = Bubbles(),
+    val cabinet: PrintedBoard = PrintedBoard.OCEAN_MAGIC,
     val isStill: Boolean = false,
     val isHurried: Boolean = false,
     val isAside: Boolean = false,
@@ -56,7 +58,8 @@ data class SlotScreen(
 
     /**
      * Bubbles that rise over the reels, by their cells: those there [before], which go up a row, the reels that one [rose] into from below, and where others are
-     * [blown], as they are only where that [isBoosted]. Each in [bursts] does so over what it is on. The [next] reels are those that one is about to rise into.
+     * [blown], as they are only where that [isBoosted]. Each in [bursts] does so over what it is on. The [next] reels are those that one is about to rise into, and
+     * [big] ones go alike.
      */
     @Serializable
     data class Bubbles(
@@ -65,10 +68,25 @@ data class SlotScreen(
         val blown: List<Int> = emptyList(),
         val bursts: List<Int> = emptyList(),
         val next: List<Int> = emptyList(),
+        val big: Big = Big(),
         val isBoosted: Boolean = false,
     )
 
-    private fun away(at: Int) = length((at % reels.size - HORN_ACROSS) * WIDER, at / reels.size - HORN_DOWN)
+    /** Bubbles two cells wide and high, by the cell of the lower left quarter of each, which is on the screen while any of it is, as only half of one in the top row is. */
+    @Serializable
+    data class Big(val before: List<Int> = emptyList(), val blown: List<Int> = emptyList(), val bursts: List<Int> = emptyList())
+
+    /** Where the horn is on the screen of a cabinet, in cells [across] and [down] from the middle of the first, each so much [wider] than high. */
+    class Horn(val across: Double, val down: Double, val wider: Double)
+
+    val horn: Horn get() = HORNS.getValue(cabinet)
+
+    /** How far the middle of a cell, or of a [big][isBig] bubble by the cell of its lower left quarter, is from the horn, in cells as high as they are. */
+    private fun away(at: Int, isBig: Boolean = false): Double = with(horn) {
+        val half = if (isBig) 0.5 else 0.0
+
+        length((at % reels.size + half - across) * wider, at / reels.size - half - down)
+    }
 
     /** What it is seen to do, or null while it does nothing or its player picks. */
     val times: Times? by lazy { if (isStill || bonus != null || free?.isOver == true) null else Times(this) }
@@ -85,16 +103,17 @@ data class SlotScreen(
 
     /**
      * When each thing in a spin happens, in milliseconds from its start: how long each bubble the horn blows [flies][flights] from [BLOWS] on, longer the farther it
-     * goes, the reels [stop][stops], all have [stood] still, what is [wild] turns so and what won lights up, and what it [pays] is counted until that is [done]. The
-     * rules go on by it too, and the page works out the same in `reels.js`.
+     * goes, and then each big one, the reels [stop][stops], all have [stood] still, what is [wild] turns so and what won lights up, and what it [pays] is counted until
+     * that is [done]. The rules go on by it too, and the page works out the same in `reels.js`.
      */
     class Times(screen: SlotScreen) {
         val isBig: Boolean = screen.pays > 0 && screen.pays >= BIG * screen.bet
-        val flights: List<Int> = screen.bubbles.blown.map { FLIES.first + ((FLIES.last - FLIES.first) * screen.away(it) / screen.away(0)).roundToInt() }
+        val flights: List<Int> = with(screen.bubbles) { blown.map { screen.away(it) } + big.blown.map { screen.away(it, isBig = true) } }
+            .map { FLIES.first + ((FLIES.last - FLIES.first) * it / screen.away(0)).roundToInt() }
         private val first = flights.maxOrNull()?.let { BLOWS + it + LANDED } ?: FIRST
         val stops: List<Int> = screen.reels.indices.map { reel -> if (screen.isHurried) 0 else first + APART * reel + HELD * screen.held.count { it <= reel } }
         val stood: Int = stops.last() + SETTLES
-        val wild: Int = stood + if (screen.bubbles.bursts.isEmpty()) 0 else BURSTS
+        val wild: Int = stood + if (screen.bubbles.run { bursts.isEmpty() && big.bursts.isEmpty() }) 0 else BURSTS
         val pays: Int = wild + if (isBig) HOLDS else 0
         val done: Int = if (screen.pays > 0) {
             pays + (screen.pays * 1_000L / screen.bet.coerceAtLeast(1)).toInt().let { if (isBig) (it / 2).coerceIn(COUNTS_BIG) else it.coerceIn(COUNTS) }
@@ -120,10 +139,8 @@ data class SlotScreen(
         const val BLOWS = 2_000
         private val FLIES = 500..1_200
 
-        /** Where the horn is, in cells across and down from the middle of the first, each so much wider than high. */
-        const val HORN_ACROSS = 3.8
-        const val HORN_DOWN = 3.48
-        private const val WIDER = 1.5
+        /** The horn of each cabinet, as measured from IGT's films of it. */
+        private val HORNS = mapOf(PrintedBoard.OCEAN_MAGIC to Horn(3.8, 3.48, 1.5), PrintedBoard.OCEAN_MAGIC_GRAND to Horn(3.72, 5.52, 1.5))
 
         /** How long the reels take to stand still, bubbles to burst and what is wild to turn so, a big win is seen before it is counted, and each line that pays is. */
         const val SETTLES = 250

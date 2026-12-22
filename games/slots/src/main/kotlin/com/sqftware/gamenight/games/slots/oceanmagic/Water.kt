@@ -1,43 +1,60 @@
 package com.sqftware.gamenight.games.slots.oceanmagic
 
+import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.Hidden
 import kotlin.random.Random
 
-/** How likely a bubble is to come up into a reel as the next spin sets off, and Neptune's horn to be blown, which blows so many in the [mean]. As counted over some 1,000 spins, and a little more, for what is paid back to be within what IGT says. */
-internal enum class Tide(val comes: Double, val blows: Double = 0.0, val mean: Double = 1.0) {
-    PLAIN(0.028),
-    BOOSTED(0.0245, blows = 0.17, mean = 1.75),
-    FREE(0.0726),
-    FREE_BOOSTED(0.0726, blows = 0.233, mean = 1.5),
+/** How likely a bubble is to come up into a reel as the next spin sets off, Neptune's horn to be blown, which blows so many in the [mean], and each of two [big] ones. */
+internal data class Tide(val comes: Double, val blows: Double = 0.0, val mean: Double = 1.0, val big: Double = 0.0)
+
+/** The tide of a make in a paid spin and in a free one, each without and with Bubble Boost. */
+internal class Tides(private val plain: Tide, private val boosted: Tide, private val free: Tide, private val freeBoosted: Tide) {
+    fun of(wager: Wager, isFree: Boolean): Tide = if (isFree) if (wager.isBoosted) freeBoosted else free else if (wager.isBoosted) boosted else plain
 }
 
-/** This cell and all around it. */
-internal fun around(cell: Int): List<Int> = (0 until REELS * ROWS).filter { it / REELS - cell / REELS in -1..1 && it % REELS - cell % REELS in -1..1 }
+/** The cells with a bubble, the reels that one is about to rise into, and the [big] bubbles by the cell of the lower left quarter of each. */
+internal data class Water(val bubbles: List<Int> = emptyList(), val next: List<Int> = emptyList(), val big: List<Int> = emptyList()) {
+    /** As the next spin on a [grid] has it, and what is seen of how that comes. Big bubbles rise as a block, and are gone once they rise from half off the top. */
+    fun risen(tide: Tide, grid: Grid, random: Random): Pair<Water, Bubbles> {
+        val (reels, rows) = grid
+        val risen = bubbles.filter { it >= reels }.map { it - reels } + next.map { (rows - 1) * reels + it }
+        val rising = big.filter { it >= reels }.map { it - reels }
+        val taken = risen + rising.flatMap(grid::big)
+        val blown = (blown(tide, reels * rows, random) - taken.toSet()).toList()
+        val blownBig = blownBig(tide, grid, taken + blown, random)
+        val after = Water(risen + blown, (0 until reels).filter { random.nextDouble() < tide.comes }, rising + blownBig)
 
-/** The cells with a bubble, and the reels that one is about to rise into. */
-internal data class Water(val bubbles: List<Int> = emptyList(), val next: List<Int> = emptyList()) {
-    /** As the next spin has it, and what is seen of how that comes. */
-    fun risen(tide: Tide, random: Random): Pair<Water, Bubbles> {
-        val risen = bubbles.filter { it >= REELS }.map { it - REELS } + next.map { (ROWS - 1) * REELS + it }
-        val blown = (blown(tide, random) - risen.toSet()).toList()
-        val after = Water(risen + blown, (0 until REELS).filter { random.nextDouble() < tide.comes })
-
-        return after to Bubbles(before = bubbles, rose = next, blown = blown, next = after.next)
+        return after to Bubbles(before = bubbles, rose = next, blown = blown, next = after.next, big = Big(before = big, blown = blownBig))
     }
 
-    private fun blown(tide: Tide, random: Random): Set<Int> {
+    private fun blown(tide: Tide, cells: Int, random: Random): Set<Int> {
         if (random.nextDouble() >= tide.blows) return emptySet()
 
         val more = generateSequence { random.nextDouble() }.take(MOST_BLOWN - 1).takeWhile { it < 1 - 1 / tide.mean }.count()
 
-        return List(1 + more) { random.nextInt(REELS * ROWS) }.toSet()
+        return List(1 + more) { random.nextInt(cells) }.toSet()
+    }
+
+    /** Big bubbles that the horn blows, each into a place of the [grid] where none of it is on a bubble, [taken] or big. */
+    private fun blownBig(tide: Tide, grid: Grid, taken: List<Int>, random: Random): List<Int> {
+        // A make without them draws nothing for them, for its games to be as they were
+        if (tide.big == 0.0) return emptyList()
+
+        val count = generateSequence { random.nextDouble() }.take(MOST_BIG).takeWhile { it < tide.big }.count()
+
+        return (1..count).fold(emptyList()) { blown, _ ->
+            val full = taken + blown.flatMap(grid::big)
+
+            blown + listOfNotNull(grid.landings.filter { place -> grid.big(place).none { it in full } }.randomOrNull(random))
+        }
     }
 
     companion object {
         val STILL = Water()
 
         private const val MOST_BLOWN = 7
+        private const val MOST_BIG = 2
     }
 }
 

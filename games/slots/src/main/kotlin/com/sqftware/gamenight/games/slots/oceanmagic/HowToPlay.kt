@@ -15,10 +15,8 @@ import com.sqftware.gamenight.table.captioned
 private val names = mapOf(LOGO to "Ocean Magic logo", 'S' to "Shark", 'J' to "Jellyfish", 'F' to "Fish", 'T' to "Turtle", 'H' to "Seahorse", 'Y' to "Yellow starfish", 'R' to "Red starfish", 'G' to "Green starfish")
 
 /** What three to five of each pay, and two of the logo. */
-internal fun payWorths(): List<Worth> = payTable(isBoosted = false).map { pays ->
-    val each = (1..REELS).map { pays.of(it) }.filter { it > 0 }.sortedDescending()
-
-    Worth(names.getValue(pays.symbol), each.joinToString(" / "), PieceKind.PROP, pieces = emptyList())
+internal fun Ocean.payWorths(): List<Worth> = pays(isBoosted = false).map { pays ->
+    Worth(names.getValue(pays.symbol), pays.each.filter { it > 0 }.sortedDescending().joinToString(" / "), PieceKind.PROP, pieces = emptyList())
 }
 
 private val plain = Wager(times = 1, isBoosted = false)
@@ -27,16 +25,16 @@ private val plain = Wager(times = 1, isBoosted = false)
 private val quiet = listOf("STGF", "JYLH", "FRLT", "HGSY", "TJRS")
 
 private fun seen(windows: List<String>, bubbles: List<Int> = emptyList(), next: List<Int> = emptyList(), wager: Wager = plain) =
-    stopped(windows.map { Reel(it, at = 0, from = it) }, bubbles, Bubbles(before = bubbles, next = next), wager)
+    OceanMagic.stopped(windows.map { Reel(it, at = 0, from = it) }, Water(bubbles), Bubbles(before = bubbles, next = next), wager)
 
-internal fun oceanLessons(shown: (SlotScreen) -> TableView): List<Lesson> {
+internal fun oceanLessons(shown: (SlotScreen) -> TableView): List<Lesson> = with(OceanMagic.grid) {
     val win = seen(listOf("TSGF", "JSLH", "FSRT", "HGSY", "TJRY"))
-    val low = REELS * (ROWS - 1) + 1
-    val burst = REELS * 2 + 2
+    val low = reels * (rows - 1) + 1
+    val burst = reels * 2 + 2
 
-    return listOf(
+    listOf(
         Lesson(
-            "There are ${lines.size} lines across the reels, and every spin plays all of them. Three alike on one from the left win, or two logos.",
+            "There are ${OceanMagic.lines.size} lines across the reels, and every spin plays all of them. Three alike on one from the left win, or two logos.",
             title = "Winning",
             shows = listOf(Scene(shown(win), "Three sharks along a line win ${win.lines.first().pays}.")).captioned(),
         ),
@@ -45,7 +43,7 @@ internal fun oceanLessons(shown: (SlotScreen) -> TableView): List<Lesson> {
             title = "Bubbles",
             shows = listOf(
                 Scene(shown(seen(quiet, listOf(low), next = listOf(3))), "A bubble is at the foot of the second reel. Another peeks out under the fourth."),
-                Scene(shown(seen(listOf("TSGF", "SRJH", "FRLT", "HGSY", "TJRS"), listOf(low - REELS, low + 2))), "A spin later, both are a row higher."),
+                Scene(shown(seen(listOf("TSGF", "SRJH", "FRLT", "HGSY", "TJRS"), listOf(low - reels, low + 2))), "A spin later, both are a row higher."),
             ).captioned(inOrder = true),
         ),
         Lesson(

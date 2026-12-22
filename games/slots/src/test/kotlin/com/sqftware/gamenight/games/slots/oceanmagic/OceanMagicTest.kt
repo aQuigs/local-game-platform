@@ -23,7 +23,7 @@ class OceanMagicTest {
         val random = Random(seed)
         val tally = Tally()
         var machine: Machine = OceanMagic.machine(random)
-        if (machine.bet != wager.cost || !wager.isBoosted) machine = machine.pressed(Key.Bet(OceanMagic.WAGERS.indexOf(wager)), credits = 0, random)
+        if (machine.bet != wager.cost || !wager.isBoosted) machine = machine.pressed(Key.Bet(OceanMagic.wagers.indexOf(wager)), credits = 0, random)
 
         repeat(spins) {
             machine = machine.pressed(Key.Spin, credits = wager.cost, random)
@@ -59,7 +59,7 @@ class OceanMagicTest {
     @Test
     fun withoutTheBoostItWinsAndPaysAsOftenAsInFilms() = check(plain, winsIn = 2.4..2.7)
 
-    private fun screen(windows: List<String>, vararg bubbles: Int, wager: Wager = plain) = stopped(windows.map { Reel(it, at = 0, from = it) }, bubbles.toList(), Bubbles(), wager)
+    private fun screen(windows: List<String>, vararg bubbles: Int, wager: Wager = plain) = OceanMagic.stopped(windows.map { Reel(it, at = 0, from = it) }, Water(bubbles.toList()), Bubbles(), wager)
 
     private fun SlotScreen.best() = lines.firstOrNull()?.run { Triple(line, count, pays) }
 
@@ -103,7 +103,7 @@ class OceanMagicTest {
     @Test
     fun bubblesRiseARowASpinAndEachBetKeepsItsOwn() {
         val random = Random(3)
-        val (after, seen) = Water(bubbles = listOf(17, 6, 2), next = listOf(4)).risen(Tide.PLAIN, random)
+        val (after, seen) = Water(bubbles = listOf(17, 6, 2), next = listOf(4)).risen(OceanMagic.tides.of(plain, isFree = false), OceanMagic.grid, random)
 
         assertEquals(listOf(12, 1, 19), after.bubbles)
         assertEquals(listOf(17, 6, 2) to listOf(4), seen.before to seen.rose)
@@ -113,7 +113,6 @@ class OceanMagicTest {
         assertEquals(machine.screen.bubbles, dearer.pressed(Key.Bet(5), credits = 1_000, random).screen.bubbles)
         assertEquals(100 to 200, machine.bet to dearer.bet)
     }
-
 
     @Test
     fun theReelsStopWhereTheyWouldHaveOnceTheyAreHurried() {

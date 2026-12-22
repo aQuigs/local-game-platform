@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.transport.lan
 
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.SlotScreen
+import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bonus
 import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.FreeGames
@@ -25,9 +27,10 @@ class SlotsAlikeTest {
 
     private fun screen(): SlotScreen {
         val pays = if (random.nextBoolean()) 0 else random.nextInt(1, 20_000)
+        val isGrand = random.nextInt(3) == 0
 
         return SlotScreen(
-            List(5) { Reel("TJGSYHFRHSYC", random.nextInt(12), "RRRS") },
+            List(5) { Reel("TJGSYHFRHSYC", random.nextInt(12), if (isGrand) "RRRSRR" else "RRRS") },
             held = (1..4).filter { random.nextInt(5) == 0 },
             wilds = some(4),
             lines = List(if (pays > 0) random.nextInt(1, 4) else 0) { LineWin(it, "11111", 3, pays) },
@@ -35,7 +38,8 @@ class SlotsAlikeTest {
             bet = listOf(50, 100, 1_000).random(random),
             free = FreeGames(1, 10, isOver = random.nextInt(8) == 0).takeIf { random.nextInt(4) == 0 },
             bonus = Bonus(5, isOver = random.nextBoolean()).takeIf { random.nextInt(8) == 0 },
-            bubbles = Bubbles(blown = some(7), bursts = some(2)),
+            bubbles = Bubbles(blown = some(7), bursts = some(2), big = if (isGrand) Big(blown = some(2), bursts = some(1)) else Big()),
+            cabinet = if (isGrand) PrintedBoard.OCEAN_MAGIC_GRAND else PrintedBoard.OCEAN_MAGIC,
             isStill = random.nextInt(8) == 0,
             isHurried = random.nextInt(5) == 0,
         )

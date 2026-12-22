@@ -17,7 +17,10 @@ private const val LANDS = 390
 private const val RISES = 2_100
 private const val BURSTS = 180
 
-/** How many bubbles the horn blows for it to sound longer, and longer again, as IGT's own game has it, and how long each horn sounds before it fades, as its recording. */
+/**
+ * How many bubbles the horn blows, big ones too, for it to sound longer, and longer again, as IGT's own game has it, and how long each horn sounds before it fades, as
+ * its recording.
+ */
 private const val SOME = 3
 private const val MANY = 5
 private val SOUNDS = mapOf(OceanCue.HORN_FEW to 3_600, OceanCue.HORN_SOME to 3_490, OceanCue.HORN_MANY to 6_190)
@@ -42,8 +45,8 @@ internal val SlotScreen.heard: List<Pair<Heard, Int>> get() {
             times.stops.distinct().map { OceanCue.STOPPED to it + CLICKS } +
             land.filter { it + 1 !in held && !(it == reels.lastIndex && lit.isNotEmpty()) }.map { OceanCue.CHEST to times.stops[it] + LANDS }.distinct() +
             listOfNotNull(
-                (OceanCue.BURST to times.stood + BURSTS).takeIf { bubbles.bursts.isNotEmpty() },
-                (OceanCue.WILD to times.wild).takeIf { wilds.isNotEmpty() && bubbles.bursts.isEmpty() },
+                (OceanCue.BURST to times.stood + BURSTS).takeIf { isBursting },
+                (OceanCue.WILD to times.wild).takeIf { wilds.isNotEmpty() && !isBursting },
                 (OceanCue.CHORD to times.wild).takeIf { times.isBig || lit.isNotEmpty() },
                 (OceanCue.SPLASH to times.pays).takeIf { times.isBig },
                 (OceanCue.COUNTED to times.done).takeIf { pays > 0 },
@@ -60,16 +63,20 @@ internal val SlotScreen.kept: List<Kept> get() {
         isAside || isStill -> emptyList()
         times == null -> listOf(Kept(tune, 0, if (bonus == null) SHOWN + LINGERS else PICKS))
         else -> listOf(Kept(tune, 0, times.done + LINGERS)) +
-            listOfNotNull(horn?.let { Kept(it, HORN, HORN + SOUNDS.getValue(it)) }, Kept(OceanCue.COUNTING, times.pays, times.done).takeIf { pays > 0 }) +
+            listOfNotNull(hornCue?.let { Kept(it, HORN, HORN + SOUNDS.getValue(it)) }, Kept(OceanCue.COUNTING, times.pays, times.done).takeIf { pays > 0 }) +
             held.filter { !isHurried }.map { Kept(OceanCue.HELD, times.stops[it - 1] + LANDS, times.stops[it - 1] + LANDS + RISES) }
     }
 }
 
-private val SlotScreen.horn get() = when {
-    bubbles.blown.isEmpty() || isHurried -> null
-    bubbles.blown.size >= MANY -> OceanCue.HORN_MANY
-    bubbles.blown.size >= SOME -> OceanCue.HORN_SOME
-    else -> OceanCue.HORN_FEW
+private val SlotScreen.isBursting get() = bubbles.bursts.isNotEmpty() || bubbles.big.bursts.isNotEmpty()
+
+private val SlotScreen.hornCue get() = (bubbles.blown.size + bubbles.big.blown.size).let { blown ->
+    when {
+        blown == 0 || isHurried -> null
+        blown >= MANY -> OceanCue.HORN_MANY
+        blown >= SOME -> OceanCue.HORN_SOME
+        else -> OceanCue.HORN_FEW
+    }
 }
 
 /** What is heard of the screen of a machine as it is set to another bet, as `slotSet` in `reels.js` has it: its key, and Bubble Boost when that is turned on. */

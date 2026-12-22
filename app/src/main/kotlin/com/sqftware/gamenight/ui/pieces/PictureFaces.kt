@@ -300,6 +300,8 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.THREE_CARD_POKER -> pictured(threeCardPoker)
     PrintedBoard.HORSE_RACING -> pictured(horseRacing)
     PrintedBoard.OCEAN_MAGIC -> pictured(oceanMagic)
+    // Until its own is cut from films of it
+    PrintedBoard.OCEAN_MAGIC_GRAND -> pictured(oceanMagic)
     PrintedBoard.POPPER -> pictured(popper)
     PrintedBoard.DARKTOWER -> pictured(darktower)
     PrintedBoard.TOWERPAD -> pictured(towerpad)

@@ -10,35 +10,33 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.bare
 
-/** Where everything lies on the cabinet of any [Slot], as tools/slots.html draws it, but for the keys of its own. */
+/** Where everything lies on the cabinet of any [Slot], as tools/slots.html draws it, but for its screen and the keys of its own. */
 internal object Cabinet {
-    val screenCell = bare(4, 34, 232, 146)
-
     /** Only its player's own, for nobody to look at a large one of somebody else's. */
     fun screen(seat: Seat) = PileId("screen", seat)
 
     fun machine(at: Int) = PileId("machine${at + 1}")
     fun name(at: Int) = PileId("name${at + 1}")
 
-    // Under the deck, for all machines side by side
-    private const val STRIP = 284
+    // At the foot of the cabinet, under its deck, for all machines side by side
     private const val WIDE = 240
     private const val TALL = 62
     private const val NAME = 10
 
-    /** Where each of so many [machines] stands, and its name under it, as large as they can be. */
-    fun cells(machines: Int): List<Pair<PilePlace.Cell, PilePlace.Cell>> {
+    /** Where each of so many [machines] of a [slot] stands, and its name under it, as large as they can be. */
+    fun cells(slot: Slot, machines: Int): List<Pair<PilePlace.Cell, PilePlace.Cell>> {
+        val screen = slot.screenCell
         val (across, wide) = (1..machines).map { across ->
             val rows = (machines + across - 1) / across
 
-            across to minOf(WIDE / across, (TALL / rows - NAME) * screenCell.columns / screenCell.rows)
+            across to minOf(WIDE / across, (TALL / rows - NAME) * screen.columns / screen.rows)
         }.maxBy { (_, wide) -> wide }
-        val tall = wide * screenCell.rows / screenCell.columns
+        val tall = wide * screen.rows / screen.columns
 
         return List(machines) { at ->
             val inRow = minOf(across, machines - at / across * across)
             val left = (WIDE - inRow * WIDE / across) / 2 + at % across * WIDE / across + (WIDE / across - wide) / 2
-            val top = STRIP + at / across * (tall + NAME)
+            val top = slot.cabinet.rows - TALL + at / across * (tall + NAME)
 
             bare(left + 1, top, wide - 2, tall) to bare(left + 1, top + tall, wide - 2, NAME)
         }
