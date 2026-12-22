@@ -56,9 +56,12 @@ data class Outcome internal constructor(val places: List<Set<Seat>>, val tiebrea
 @RequiresOptIn("A game makes its result by a way of placing seats, such as wonBy", RequiresOptIn.Level.ERROR)
 annotation class Relayed
 
-/** What each seat comes away with from a game that is played for money: dollars, or chips where everyone [startedWith] so many. */
+/** What [each] seat comes away with from a game that is played for money: dollars, or chips that are each worth so many, where the match adds how many each had [boughtIn] for. */
 @Serializable
-data class Takings(val each: List<Int>, val startedWith: Int? = null)
+data class Takings(val each: List<Int>, val worth: Int = 1, val boughtIn: List<Int>? = null) {
+    /** What it leaves [seat] ahead, in dollars, or behind if less than nothing. */
+    fun gained(seat: Seat): Int = (each[seat.index] - (boughtIn?.get(seat.index) ?: 0)) * worth
+}
 
 /**
  * A [move] that a seat may make, with its [effect]: the state once it is made, which is a new one, since a host may still be
@@ -265,8 +268,7 @@ interface Game<S> {
     fun outcome(state: S): Outcome?
 
     /**
-     * What [state] leaves each seat with, or null for a game that is not played for money, or not for each seat's own. Asked once the game is over, and in a gambling game
-     * all along, with what each seat has bet and not lost, but not a pot that is won and yet to be taken: a table shows by it who wins.
+     * What [state] leaves each seat with, or null for a game that is not played for money, or not for each seat's own. Asked once the game is over.
      */
     fun takings(state: S): Takings? = null
 

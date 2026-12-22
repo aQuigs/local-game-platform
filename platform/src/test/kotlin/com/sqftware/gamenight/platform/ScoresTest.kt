@@ -59,7 +59,7 @@ class ScoresTest {
         val placed = places.map { count -> List(count) { seats.next() }.toSet() }
         val outcome = if (partners) outcomeOf(placed, tied = emptySet()) else outcomeOf(placed)
 
-        return outcome.places.flatten().map { given(Played(List(places.sum()) { "$it" }, outcome), it) }
+        return given(Played(List(places.sum()) { "$it" }, outcome), has = List(places.sum()) { 100_000 })
     }
 
     @Test
@@ -79,8 +79,9 @@ class ScoresTest {
         assertEquals(listOf(0, 0), Prize.WINS.given(2))
     }
 
-    /** What each of three seats is given by a game that left them with [takings]. */
-    private fun money(takings: Takings) = Played(listOf("Ann", "Bea", "Cy"), outcomeOf(listOf(setOf(a), setOf(b), setOf(c))), takings).run { listOf(a, b, c).map { Prize.MONEY.given(this, it) } }
+    /** What Ann, Bea and Cy are given by a game they came in that order in, by what each [has]. */
+    private fun money(has: List<Int> = listOf(100_000, 100_000, 100_000), takings: Takings? = null, buyIn: Int? = null) =
+        Prize.MONEY.given(Played(listOf("Ann", "Bea", "Cy"), outcomeOf(listOf(setOf(a), setOf(b), setOf(c))), takings, buyIn), has)
 
     @Test
     fun theWinnersOfAGameForMoneySplitThePot() {
@@ -91,9 +92,17 @@ class ScoresTest {
     }
 
     @Test
+    fun aGameCostsNobodyMoreThanTheyHave() {
+        assertEquals(listOf(15_000, -5_000, -10_000), money(has = listOf(0, 5_000, 10_000)))
+        assertEquals("by another buy-in", listOf(2_000, -1_000, -1_000), money(buyIn = 1_000))
+    }
+
+    @Test
     fun aGameShowPaysItsPrizesAndChipsAreCashedIn() {
-        assertEquals(listOf(1_000_000, 32_000, 0), money(Takings(listOf(1_000_000, 32_000, 0))))
-        assertEquals(listOf(30_000, 0, -20_000), money(Takings(listOf(500, 200, 0), startedWith = 200)))
+        assertEquals(listOf(1_000_000, 32_000, 0), money(takings = Takings(listOf(1_000_000, 32_000, 0))))
+        assertEquals("a dollar each", listOf(300, 0, -200), money(takings = Takings(listOf(500, 200, 0), boughtIn = listOf(200, 200, 200))))
+        assertEquals("worth more", listOf(10_000, -2_500, -7_500), money(takings = Takings(listOf(40, 10, 0), boughtIn = listOf(20, 15, 15), worth = 500)))
+        assertEquals("played before the night was for money", listOf(300, 0, -50), money(has = listOf(50, 50, 50), Takings(listOf(500, 200, 0), boughtIn = listOf(200, 200, 200))))
     }
 
     @Test
@@ -102,6 +111,54 @@ class ScoresTest {
 
         assertEquals(listOf("Dee" to 140_000, "Bea" to 140_000, "Cy" to 40_000, "Ann" to 80_000).toMap(), standings.associate { it.player to it.score })
         assertEquals(listOf("Bea", "Dee", "Ann", "Cy"), standings.map { it.player })
+    }
+
+    @Test
+    fun eachGameCostsTheBuyInItWasPlayedFor() {
+        val dear = Night(goal = Goal(Prize.MONEY, buyIn = 50_000)).with(night.games[1])
+        val cheap = dear.playedFor(Goal(Prize.MONEY, buyIn = 1_000)).with(night.games[1])
+
+        assertEquals(mapOf("Bea" to 151_000, "Cy" to 49_000), cheap.standings.associate { it.player to it.score })
+    }
+
+    @Test
+    fun aGameFromBeforeANightWasForMoneyCostsTheFirstBuyInForGood() {
+        val first = Night().with(night.games[1]).playedFor(Goal(Prize.MONEY, buyIn = 5_000))
+        val later = first.playedFor(Goal(Prize.PLACES)).playedFor(Goal(Prize.MONEY, buyIn = 50_000))
+
+        for (night in listOf(first, later)) assertEquals(mapOf("Bea" to 105_000, "Cy" to 95_000), night.standings.associate { it.player to it.score })
+    }
+
+    @Test
+    fun aGameForPlacesInBetweenKeepsWhatEveryoneWasToppedUpBy() {
+        val money = Goal(Prize.MONEY, buyIn = 100_000)
+        val broke = Night(goal = money).with(night.games[1]).toppedUp(50_000).with(night.games[1])
+        val between = broke.goal?.copy(prize = Prize.PLACES, target = 20)?.let(broke::playedFor)?.with(night.games[1])
+
+        assertEquals("a target in points stays", 20, between?.toppedUp(10_000)?.goal?.target)
+        assertEquals(mapOf("Bea" to 300_000, "Cy" to 0), broke.goal?.let { between?.playedFor(it) }?.standings?.associate { it.player to it.score })
+    }
+
+    @Test
+    fun aTopUpGoesToEveryoneAndTowardNoTarget() {
+        val before = Night(goal = Goal(Prize.MONEY, target = 120_000, buyIn = 100_000)).with(night.games[1].copy(takings = Takings(listOf(19_000, 0))))
+        val broke = before.with(night.games[1].copy(players = listOf("Dee", "Cy")))
+        val after = broke.toppedUp(20_000)
+
+        assertEquals(listOf(200_000, 119_000, 0), broke.standings.map { it.score })
+        assertEquals(listOf(220_000, 139_000, 20_000), after.standings.map { it.score })
+        assertEquals("someone who comes later too", listOf(20_000, 120_000), after.purses(listOf("Cy", "Eve")))
+        assertEquals("not by the top up alone", null, before.toppedUp(20_000).run { goal?.winner(standings) })
+        assertEquals("the next night starts over", Night(goal = before.goal), after.unlessWon())
+    }
+
+    @Test
+    fun whoeverWasBrokeLosesOnlyWhatTheyWereGivenSince() {
+        val lost = night.games[1].copy(players = listOf("Ann", "Cy"))
+        val night = (1..6).fold(Night(goal = Goal(Prize.MONEY))) { night, _ -> night.with(lost) }
+
+        assertEquals(mapOf("Ann" to 200_000, "Cy" to 0), night.standings.associate { it.player to it.score })
+        assertEquals(mapOf("Ann" to 220_000, "Cy" to 0), night.toppedUp(10_000).with(lost).standings.associate { it.player to it.score })
     }
 
     @Test

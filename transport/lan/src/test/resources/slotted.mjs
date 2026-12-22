@@ -6,5 +6,5 @@ import { lasts, timesOf, whole } from './reels.js';
 for await (const question of createInterface({ input: process.stdin })) {
     const screen = whole(JSON.parse(question));
     const times = timesOf(screen);
-    console.log(JSON.stringify(times ? [...times.stops, times.stood, times.wild, times.pays, times.done, times.isBig, lasts(screen)] : [lasts(screen)]));
+    console.log(JSON.stringify(times ? [...times.stops, times.stood, times.wild, times.pays, times.done, times.isBig, ...times.flights, ...(times.blow ? [times.blow.leaves, times.blow.swells, times.blow.grows] : []), lasts(screen)] : [lasts(screen)]));
 }

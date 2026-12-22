@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.rack
@@ -59,10 +60,11 @@ class CasinoWarContractTest : CardGameContract<CasinoWarState>(CasinoWar) {
 
 /** Cards are written in the order they are dealt: one to each seat and the dealer, the three that are burned, and one more each. */
 class CasinoWarTest {
+    private val low = CasinoWar.limits.lowStakes
     private val ann = Seat(0)
     private val bob = Seat(1)
 
-    private fun game(cards: String, players: Int = 1, rules: Rules = Rules.DEFAULT) = CasinoWar.laidOut(players, cards(cards).reversed(), rules)
+    private fun game(cards: String, players: Int = 1, rules: Rules = low) = CasinoWar.laidOut(players, cards(cards).reversed(), rules)
 
     private fun CasinoWarState.offered(seat: Seat = ann) = CasinoWar.legalMoves(this, seat)
 
@@ -111,8 +113,8 @@ class CasinoWarTest {
     fun aSecondTieWinsWithABonusWhereThereIsOne() {
         fun twice(rules: Rules) = game("9C 9D 2C 3C 4C JC JD", rules = rules).betting().saying(deal).saying(goToWar).gained()
 
-        assertEquals(10, twice(Rules.DEFAULT))
-        assertEquals(5, twice(Rules.DEFAULT.with(CasinoWar.bonusOption, false)))
+        assertEquals(10, twice(low))
+        assertEquals(5, twice(low.with(CasinoWar.bonusOption, false)))
     }
 
     @Test
@@ -121,7 +123,7 @@ class CasinoWarTest {
         assertEquals(50 - 3, tie.saying(surrender).gained())
         assertEquals(50 - 10, tie.saying(goToWar).gained())
 
-        val alone = game("9C 9D", rules = Rules.DEFAULT.with(CasinoWar.tieOption, 11)).betting("tie").saying(deal)
+        val alone = game("9C 9D", rules = low.with(CasinoWar.tieOption, 11)).betting("tie").saying(deal)
         assertEquals("nothing to go to war with", 55, alone.gained())
         assertEquals(5 - 5, game("9C 8D").betting().betting("tie").saying(deal).gained())
     }

@@ -168,6 +168,8 @@ class HostedTable(
 
     fun playFor(goal: Goal) = room.playFor(goal)
 
+    fun topUp(by: Int) = room.topUp(by)
+
     fun clearBoard() = room.clearBoard()
 
     fun wear(look: Map<String, String>) = room.wear(look)

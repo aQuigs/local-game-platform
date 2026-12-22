@@ -16,13 +16,13 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.leaveToCiWhenQuick
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.next
@@ -95,10 +95,11 @@ class HandTest {
 
 /** Cards are written in the order they are dealt: three to each seat with a bet, and three to the dealer. */
 class ThreeCardPokerTest {
+    private val low = ThreeCardPoker.limits.lowStakes
     private val ann = Seat(0)
     private val bea = Seat(1)
 
-    private fun game(cards: String, players: Int = 1) = ThreeCardPoker.laidOut(players, cards(cards).reversed())
+    private fun game(cards: String, players: Int = 1) = ThreeCardPoker.laidOut(players, cards(cards).reversed(), low)
 
     private fun ThreeCardPokerState.offered(seat: Seat = ann) = ThreeCardPoker.legalMoves(this, seat)
 
@@ -252,7 +253,7 @@ class ThreeCardPokerTest {
 
     @Test
     fun theNextHandIsDealtFaceDownFromAWholeDeckShuffledAgain() {
-        val whole = game("KC 7H 2D $queen").run { copy(table = ThreeCardPoker.start(1, Rules.DEFAULT, 5).table) }
+        val whole = game("KC 7H 2D $queen").run { copy(table = ThreeCardPoker.start(1, low, 5).table) }
         val asked = whole.betting().saying(deal).saying(play).run { if (stakes.on(ann).isEmpty()) saying(sameBets) else this }.saying(deal)
 
         assertEquals(2, asked.hands)
@@ -267,7 +268,7 @@ class ThreeCardPokerTest {
 
         for (seed in 1L..3_000L) {
             val random = Random(seed)
-            val matches = generateSequence(Match.start(ThreeCardPoker, players = 1 + (seed % 6).toInt(), Rules.DEFAULT, seed)) { it.next(random) }
+            val matches = generateSequence(Match.start(ThreeCardPoker, players = 1 + (seed % 6).toInt(), low, seed)) { it.next(random) }
 
             matches.take(200).zipWithNext().forEach { (one, next) ->
                 val (before, after) = one.state to next.state

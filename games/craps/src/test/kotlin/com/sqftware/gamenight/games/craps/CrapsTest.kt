@@ -8,10 +8,12 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.buyIn
+import com.sqftware.gamenight.table.buyInOption
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.clearBets
 import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.outcomeOf
@@ -25,9 +27,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CrapsTest : GameContract<CrapsState>(Craps) {
+    private val low = Craps.limits.lowStakes
     private val ann = Seat(0)
     private val bob = Seat(1)
-    private val everyBet = listOf(Craps.hornOption, Craps.allOption, Craps.bigOption, Craps.fieldOption).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
+    private val everyBet = listOf(Craps.hornOption, Craps.allOption, Craps.bigOption, Craps.fieldOption).fold(low) { rules, option -> rules.with(option, true) }
 
     // Every seat may bet before every throw, which makes for long games
     override val seeds = 1L..1L
@@ -47,7 +50,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
     }
 
     /** Ann shoots, and each bet of hers is up already. */
-    private fun shooting(vararg bets: Pair<Bet, Int>, point: Int? = null, rules: Rules = Rules.DEFAULT, players: Int = 1): CrapsState {
+    private fun shooting(vararg bets: Pair<Bet, Int>, point: Int? = null, rules: Rules = low, players: Int = 1): CrapsState {
         val up = bets.fold(Craps.limits.stakes<Bet>(players, rules).run { copy(chips = chips.mapValues { 1000 }) }) { stakes, (bet, amount) -> stakes.put(ann, bet, amount) }
 
         return Craps.start(players, rules, seed = 1).copy(shooter = ann, stakes = up, point = point)
@@ -101,7 +104,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
         assertFalse(spot("Pass line odds") in bare.open())
 
         for ((times, most) in listOf(345 to 50, 2 to 20, 10 to 100)) {
-            val rules = Rules.DEFAULT.with(Craps.oddsOption, times)
+            val rules = low.with(Craps.oddsOption, times)
             val full = shooting(Bet.pass to 10, point = 6, rules = rules).betting("Pass line odds", 3)
 
             assertEquals(most, full.stakes.on(ann, Bet.Odds(isDont = false)))
@@ -228,8 +231,8 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
     fun aHouseTakesOnlyTheBetsItHas() {
         val labels = { rules: Rules -> Craps.view(shooting(rules = rules), ann).piles.map { it.label }.toSet() }
 
-        assertEquals(setOf("All small", "All tall", "Make 'em all", "Big 6", "Big 8") + Bet.all.numbers.map { "$it" }, labels(everyBet) - labels(Rules.DEFAULT))
-        assertEquals(setOf("Horn", "World", "C and E"), labels(Rules.DEFAULT) - labels(Rules.DEFAULT.with(Craps.hornOption, false)))
+        assertEquals(setOf("All small", "All tall", "Make 'em all", "Big 6", "Big 8") + Bet.all.numbers.map { "$it" }, labels(everyBet) - labels(low))
+        assertEquals(setOf("Horn", "World", "C and E"), labels(low) - labels(low.with(Craps.hornOption, false)))
     }
 
     @Test
@@ -301,7 +304,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
 
     @Test
     fun aBetMadeBeforeAThrowIsStaleAfterItButNotAfterAnotherSeatsBet() {
-        val start = Match.start(Craps, players = 2, Rules.DEFAULT, seed = 1)
+        val start = Match.start(Craps, players = 2, low, seed = 1)
         val (shooter, other) = start.state.shooter.let { it to start.seats.single { seat -> seat != it } }
         fun bet(label: String) = Move.Play(rack, listOf(0), spot(label), most = 1)
 
@@ -331,7 +334,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
 
     @Test
     fun onceNobodyCanShootEveryBetGoesBackToShootWith() {
-        val rules = Rules.DEFAULT.with(Craps.limits.smallestBetOption, 25)
+        val rules = low.with(buyInOption, 1_000).with(Craps.limits.smallestBetOption, 25)
 
         fun left(come: Int): CrapsState {
             val last = shooting(Bet.pass to 25, Bet.ComeOn(6, isDont = false) to come, rules = rules)

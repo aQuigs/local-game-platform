@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -62,6 +63,7 @@ import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.Pick
 import com.sqftware.gamenight.platform.Place
+import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.platform.Resumption
 import com.sqftware.gamenight.table.Game
@@ -69,6 +71,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Teams
+import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.ChoiceMenu
@@ -104,6 +107,9 @@ fun pickTag(player: String) = "pick:$player"
 
 const val PUBLIC_ADDRESS_TAG = "public address"
 
+/** How much more the host may give everyone at once. */
+private val topUps = listOf(10_000, 20_000, 50_000, 100_000)
+
 /**
  * How friends get to a host's table. Any of the [addresses], the best first, reaches it typed in the app or in a browser, each a link where there is
  * one. [code] is the address a phone's camera is shown. [invitation] is how far the host has got with inviting friends who are not nearby.
@@ -136,6 +142,7 @@ fun HostLobby(
     onNight: () -> Unit,
     onDeal: () -> Unit,
     onPick: (String, Pick) -> Unit,
+    onTopUp: (Int) -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
     onTell: (String) -> Unit,
@@ -171,13 +178,14 @@ fun HostLobby(
                     OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
                     OutlinedButton(onClick = onVote, enabled = !isAlone) { Text(stringResource(R.string.lobby_vote)) }
                 }
-                Button(onClick = onDeal, enabled = seated in takes && place.overfull == null) { Text(startOf(game)) }
+                Button(onClick = onDeal, enabled = seated in takes && place.overfull == null && place.broke.isEmpty()) { Text(startOf(game)) }
             }
         },
     ) {
         PausedGames(paused, onResume)
         Seated(place, stringResource(R.string.setup_players), empty = takes.first - seated) { player -> { onPick(player, it) } }
         Tonight(place) {
+            if (place.goal?.prize == Prize.MONEY) TopUp(onTopUp)
             TextButton(onClick = onNight) { Text(stringResource(if (place.goal == null) R.string.lobby_keep_score else R.string.change)) }
             if (place.isScored) {
                 TextButton(onClick = onClear) { Text(stringResource(R.string.lobby_clear)) }
@@ -431,6 +439,7 @@ private fun Seated(place: Place, heading: String, empty: Int = 0, picking: (play
         }
         repeat(empty) { EmptySeat() }
         place.teams?.run { overfull(place.picks)?.let { Caption(stringResource(R.string.lobby_team_full, it, most), error = true) } }
+        if (place.broke.isNotEmpty()) Caption(stringResource(R.string.lobby_broke, allOf(place.broke)), error = true)
     }
 
     if (place.watchers.isNotEmpty()) {
@@ -439,6 +448,15 @@ private fun Seated(place: Place, heading: String, empty: Int = 0, picking: (play
             place.watchers.forEachIndexed { index, name -> key(name) { PlayerRow(name, place, Pick(sitsOut = true), here = index == place.watching, onPick = picking(name)) } }
         }
     }
+}
+
+/** For the host to give everyone at once more to play with, by [onTopUp]. */
+@Composable
+private fun TopUp(onTopUp: (Int) -> Unit) {
+    val resources = LocalResources.current
+
+    // Nothing is chosen, since each tap gives it anew
+    ChoiceMenu<Int?>("top up", topUps, null, title = { resources.run { if (it == null) getString(R.string.lobby_top_up) else getString(R.string.lobby_top_up_each, it.dollars) } }) { onTopUp(checkNotNull(it)) }
 }
 
 /** How the night stands, once there is anything to tell of it or the host has [actions] for it. */
@@ -451,7 +469,7 @@ private fun Tonight(place: Place, actions: (@Composable RowScope.() -> Unit)? = 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Heading(stringResource(R.string.lobby_tonight), actions ?: {})
         if (goal != null) {
-            Caption("${stringResource(goal.prize.text)} ${goal.target?.let { goal.prize.saying(it) } ?: stringResource(R.string.night_endless)}")
+            Caption("${goal.text} ${goal.target?.let { goal.prize.saying(it) } ?: stringResource(R.string.night_endless)}")
             NightScores(goal, place.standings)
         } else if (place.standings.isNotEmpty()) {
             Tallies(place.standings.map { it.player to it.tally })

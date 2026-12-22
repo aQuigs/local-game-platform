@@ -3,7 +3,7 @@ package com.sqftware.gamenight.games.roulette
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Limits
@@ -53,7 +53,7 @@ data class RouletteState(
 internal val Rules.hasDoubleZero get() = this[Roulette.zerosOption] == 2
 
 /** Roulette: every seat bets on where a ball comes to rest in a wheel. The chips are play money, and whoever has the most once all have cashed out wins. */
-object Roulette : Game<RouletteState> {
+object Roulette : GamblingGame<RouletteState> {
     internal val limits = Limits("roulette")
     internal val zerosOption = RuleOption.Pick("roulette.zeros", "Wheel", choices = listOf(2, 1), default = 2, words = mapOf(2 to "0 and 00", 1 to "0 only"))
     internal val halfOption = RuleOption.Switch("roulette.half", "Half back on a zero", default = false)
@@ -101,7 +101,11 @@ object Roulette : Game<RouletteState> {
 
     override fun outcome(state: RouletteState): Outcome? = if (state.isOver) state.stakes.scores.outcome() else null
 
-    override fun takings(state: RouletteState) = state.stakes.takings(startedWith = limits.stack(state.rules))
+    override fun leastToPlay(rules: Rules) = rules[limits.smallestBetOption]
+
+    override fun boughtInto(state: RouletteState, has: List<Int>) = state.copy(stakes = state.stakes.within(has))
+
+    override fun takings(state: RouletteState) = state.stakes.takings
 
     override val stats: Stats<RouletteState> = Stats(
         count("Spins won") { seat -> won(seat)?.let { it > 0 } },

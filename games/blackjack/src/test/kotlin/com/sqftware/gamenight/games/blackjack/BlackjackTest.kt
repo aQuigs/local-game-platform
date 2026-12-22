@@ -20,9 +20,11 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.buyIn
+import com.sqftware.gamenight.table.buyInOption
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.clearBets
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcomeOf
@@ -41,20 +43,21 @@ class BlackjackContractTest : TwentyOneContract(Blackjack) {
     override val beyondRandomPlay = setOf("blackjack.soft=true")
 
     // With more decks, few games last until a shuffle, and so many cards take long to check
-    override fun alongside(option: RuleOption<*>) = if (option == Blackjack.decksOption) Rules.DEFAULT else Rules.DEFAULT.with(Blackjack.decksOption, 1)
+    override fun alongside(option: RuleOption<*>) = if (option == Blackjack.decksOption) Rules.DEFAULT else super.alongside(option).with(Blackjack.decksOption, 1)
 }
 
 /** Cards are written in the order they are dealt: one to each seat, the one the dealer shows, another to each seat and the hidden one, then those drawn. */
 class BlackjackTest {
+    private val low = Blackjack.limits.lowStakes
     private val a = Seat(0)
     private val b = Seat(1)
 
-    private fun game(cards: String, rules: Rules = Rules.DEFAULT) = Blackjack.laidOut(players = 2, cards(cards).reversed(), rules)
+    private fun game(cards: String, rules: Rules = low) = Blackjack.laidOut(players = 2, cards(cards).reversed(), rules).let { Blackjack.boughtInto(it, has = listOf(100, 100)) }
 
     /** A hand both seats have bet 10 on. */
-    private fun hand(cards: String, rules: Rules = Rules.DEFAULT) = game(cards, rules).saying(a, bet(10)).saying(b, bet(10))
+    private fun hand(cards: String, rules: Rules = low) = game(cards, rules).saying(a, bet(10)).saying(b, bet(10))
 
-    private fun <T : Any> with(option: RuleOption<T>, choice: T) = Rules.DEFAULT.with(option, choice)
+    private fun <T : Any> with(option: RuleOption<T>, choice: T) = low.with(option, choice)
 
     /** Each state that [word] leads to, the rest of them by themselves. */
     private fun TwentyOneState.after(seat: Seat, word: Move) = generateSequence(Blackjack.play(this, seat, word), Blackjack::onward).toList()
@@ -85,7 +88,7 @@ class BlackjackTest {
         val start = game("2C 3C 6C 4C 5C 7C")
         val oneBet = start.saying(b, bet(20))
 
-        assertEquals(listOf(cashOut, bet(10), bet(20)), start.offered(a))
+        assertEquals(listOf(cashOut, bet(10), bet(20), bet(40)), start.offered(a))
         assertEquals("Place your bets", oneBet.said())
         assertEquals(listOf(clearBets), oneBet.offered(b))
         assertEquals("not the one who has bet", setOf(a), Blackjack.waitingOn(oneBet, setOf(a, b)))
@@ -105,7 +108,7 @@ class BlackjackTest {
         fun offered(chips: Int) = game("").having(a to chips, b to 100).offered(a)
 
         assertEquals(listOf(cashOut, bet(10)), offered(chips = 19))
-        assertEquals(listOf(cashOut, bet(10), bet(20)), offered(chips = 100))
+        assertEquals(listOf(cashOut, bet(10), bet(20), bet(40)), offered(chips = 100))
         assertEquals(listOf(cashOut, bet(3)), offered(chips = 3))
         assertEquals(emptyList<Move>(), offered(chips = 0))
     }
@@ -274,7 +277,7 @@ class BlackjackTest {
         val next = over.saying(b, nextHand)
 
         assertEquals(6, next.table[Blackjack.deck].size)
-        assertEquals(listOf(cashOut, bet(10), bet(20)), next.offered(a))
+        assertEquals(listOf(cashOut, bet(10), bet(20), bet(40)), next.offered(a))
         assertTrue(Fact("Hand", "2") in Blackjack.facts(next, a))
         assertEquals(listOf("Chips" to "110"), next.facts(a))
     }
@@ -304,7 +307,7 @@ class BlackjackTest {
         assertEquals(listOf(buyIn), left.offered(a))
         assertEquals(listOf("Chips" to "110", "Cashed out" to ""), left.facts(a))
         assertEquals("to the last chip, since the most win", listOf("Chips" to "12,510", "Cashed out" to ""), left.having(a to 12_510).facts(a))
-        assertEquals(listOf(cashOut, bet(10), bet(20)), left.saying(a, buyIn).offered(a))
+        assertEquals(listOf(cashOut, bet(10), bet(20), bet(40)), left.saying(a, buyIn).offered(a))
 
         val over = left.saying(b, cashOut)
 
@@ -492,7 +495,7 @@ class BlackjackTest {
 
     @Test
     fun theTableSaysHowManyChipsASeatStartsWithAndMayBet() {
-        val dealt = game("", with(Blackjack.limits.chipsOption, 1_000_000).with(Blackjack.limits.smallestBetOption, 1_000))
+        val dealt = Blackjack.laidOut(players = 2, emptyList(), with(buyInOption, 1_000_000).with(Blackjack.limits.smallestBetOption, 1_000))
 
         assertEquals(listOf("Chips" to "1M"), dealt.facts(a))
         assertEquals(listOf(cashOut) + listOf("Bet 1K", "Bet 50K", "Bet 100K", "Bet 200K").map(Move::Say), dealt.offered(a))
@@ -535,8 +538,8 @@ class BlackjackTest {
 
     @Test
     fun aPlayerAloneIsToldTheChipsTheyEndWith() {
-        val won = Blackjack.laidOut(players = 1, cards("10C KS 9D 8H").reversed()).saying(a, bet(10)).saying(a, stand, nextHand)
+        val won = Blackjack.laidOut(players = 1, cards("10C KS 9D 8H").reversed(), low).saying(a, bet(10)).saying(a, stand, nextHand)
 
-        assertEquals("You end with 110 chips", won.saying(a, cashOut).said())
+        assertEquals("You end with 210 chips", won.saying(a, cashOut).said())
     }
 }

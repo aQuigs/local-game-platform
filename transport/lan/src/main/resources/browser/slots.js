@@ -1,5 +1,5 @@
-import { FAINT, clamp, colored, eased, lerp, mod, spaced, uneven } from './live.js';
-import { BLOWS, LINE, MAKES, OPENS, SHOWN, SPEED, WILDS, bubblesOf, gamesOf, lasts, timesOf, whole } from './reels.js';
+import { FAINT, clamp, colored, eased, lerp, mix, mod, spaced, uneven } from './live.js';
+import { LINE, OPENS, SHOWN, SPEED, WILDS, bubblesOf, gamesOf, lasts, leavesFrom, middleOf, timesOf, whole } from './reels.js';
 import { screens } from './screens.js';
 import { sound } from './sound.js';
 
@@ -35,10 +35,8 @@ const [SYMBOL_WIDE, SYMBOL_HIGH] = [448, 336];
 // The pixels of its canvas to one of these, for a player's own and for a small one of another machine
 const FINE = [.7, .28];
 
-// How long bubbles take to go up a row, how far a bubble shows that is about to rise into the reels, how long before those that the horn blows leave it a big one swells
-// there, and how long that takes to grow
+// How long bubbles take to go up a row, and how far a bubble shows that is about to rise into the reels
 const [RISES, PEEKS] = [900, 34];
-const [BIG_BUBBLE, GROWS] = [420, 250];
 
 // How wide the picture of a bubble two cells wide and high is
 const BIG_WIDE = 600;
@@ -78,11 +76,8 @@ const curve = (points, along) => {
 /** The place so many cells `across` and `down` from the middle of the first. */
 const spot = ({ left, top, cellWide, cellHigh }, across, down) => [left + cellWide * (across + .5), top + cellHigh * (down + .5)];
 
-/** The middle of a cell, or of a big bubble by the cell of its lower left quarter, as the app's `SlotScreen.middle`. */
-const middle = (look, at, isBig = false) => {
-    const half = isBig ? .5 : 0;
-    return spot(look, at % look.across + half, Math.floor(at / look.across) - half);
-};
+/** The middle of a cell, or of a big bubble by the cell of its lower left quarter. */
+const middle = (look, at, isBig = false) => spot(look, ...middleOf(at, look.across, isBig));
 
 /** The cells of a big bubble by that of its lower left quarter, as far as it is on the screen, as the app's `Big.cells`. */
 const cellsOfBig = ({ across }, at) => [at - across, at - across + 1, at, at + 1].filter((cell) => cell >= 0);
@@ -103,13 +98,14 @@ function symbol(pen, name, [x, y], scale = 1, alpha = 1, isAdded = false) {
     pen.restore();
 }
 
-/** A bubble about its middle, or a big one two cells wide and high. */
-function bubble(pen, { big }, [x, y], isBig, alpha = 1) {
-    if (!isBig) symbol(pen, 'BUBBLE', [x, y], 1, alpha);
+/** A bubble about its middle, or a big one two cells wide and high, so many times as large as it is. */
+function bubble(pen, { big }, [x, y], isBig, scale = 1, alpha = 1) {
+    if (!isBig) symbol(pen, 'BUBBLE', [x, y], scale, alpha);
     else if (big && alpha >= FAINT) {
         pen.save();
         pen.globalAlpha *= Math.min(alpha, 1);
-        put(pen, big, [x - BIG_WIDE / 2, y - BIG_WIDE / 2, BIG_WIDE, BIG_WIDE]);
+        const wide = BIG_WIDE * scale;
+        put(pen, big, [x - wide / 2, y - wide / 2, wide, wide]);
         pen.restore();
     }
 }
@@ -281,8 +277,7 @@ function bubbles(pen, look, screen, times, millis) {
         return;
     }
 
-    const { hornAcross, hornDown } = MAKES[cabinet];
-    const horn = spot(look, hornAcross, hornDown);
+    const from = (isBig) => spot(look, ...leavesFrom(cabinet, isBig));
     const up = isHurried ? 1 : eased(millis / RISES);
     const raised = ([x, y]) => [x, y - cellHigh * up];
     const isWild = millis >= times.wild;
@@ -297,7 +292,7 @@ function bubbles(pen, look, screen, times, millis) {
     for (const [at, isBig] of [...before.map((at) => [at, false]), ...big.before.map((at) => [at, true])]) {
         const place = raised(middle(look, at, isBig));
         if (at < across) {
-            if (!isHurried) bubble(pen, look, place, isBig, 1 - eased(millis / 1500 - .2));
+            if (!isHurried) bubble(pen, look, place, isBig, 1, 1 - eased(millis / 1500 - .2));
         } else if (!isWild && shows(at - across, isBig)) bubble(pen, look, place, isBig);
         if (!isHurried && !isWild) for (const cell of isBig ? cellsOfBig(look, at) : [at]) symbol(pen, 'WILD', raised(middle(look, cell)), 1, 1 - eased(millis / 260));
     }
@@ -307,12 +302,17 @@ function bubbles(pen, look, screen, times, millis) {
     }
     for (const reel of next) symbol(pen, 'BUBBLE', [under(reel)[0], under(reel)[1] + 94 * (1 - eased((millis - times.stood) / 500))], 1, clamp((millis - times.stood) / 200, 0, 1));
 
-    // A big one swells at the horn, and then all leave it at once, over and down, each into its own place, as do those two cells wide after them
+    // One swells at the horn, where one two cells wide then hangs over it, and then all leave at once, over and down, each into its own place
     const { flown } = bubblesOf(screen.bubbles);
-    const swelling = millis - BLOWS + BIG_BUBBLE;
-    if (flown.length && !isHurried && swelling >= 0 && millis < BLOWS) symbol(pen, 'BUBBLE', horn, lerp(.29, 1, Math.min(swelling / GROWS, 1)));
+    const { blow } = times;
+    if (blow && !isHurried && millis < blow.leaves) {
+        const grown = Math.min((millis - blow.leaves + blow.swells) / blow.grows, 1);
+        const isBig = big.blown.length > 0;
+        if (grown >= 0) bubble(pen, look, mix(from(false), from(isBig), grown), isBig, lerp(.29, 1, grown));
+    }
     for (const [index, [at, isBig]] of flown.entries()) {
-        const done = isHurried ? 1 : clamp((millis - BLOWS) / times.flights[index], 0, 1);
+        const horn = from(isBig);
+        const done = isHurried ? 1 : clamp((millis - blow.leaves) / times.flights[index], 0, 1);
         if (!done || isWild || !shows(at, isBig)) continue;
 
         const by = eased(done);
