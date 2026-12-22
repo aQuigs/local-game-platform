@@ -148,8 +148,12 @@ private fun MonopolyState.walkedOrJailed(): MonopolyState {
     }
 }
 
-private fun MonopolyState.walked(to: Int, isNearest: Boolean = false) =
-    if (to < player(turn).spot) earned(turn, 200).stood(to, isNearest, if (to == 0) "lands on" else "passes GO to") else stood(to, isNearest)
+private fun MonopolyState.walked(to: Int, isNearest: Boolean = false): MonopolyState = when {
+    to >= player(turn).spot -> stood(to, isNearest)
+    to == 0 && rules[Monopoly.doubleGo] -> earned(turn, 400).stood(to, isNearest).copy(notice = Notice("lands on GO and collects $400", turn))
+    to == 0 -> earned(turn, 200).stood(to, isNearest)
+    else -> earned(turn, 200).stood(to, isNearest, "passes GO to")
+}
 
 private fun MonopolyState.stood(on: Int, isNearest: Boolean = false, how: String = "lands on"): MonopolyState {
     val space = Board.spaces[on]
@@ -171,6 +175,7 @@ private fun MonopolyState.visited(property: Property, isNearest: Boolean): Monop
     val holding = holdings[property] ?: return copy(phase = Phase.Buying(property))
     if (holding.owner == turn) return resolved()
     if (holding.isMortgaged) return resolved().copy(notice = Notice("lands on ${property.heading}, which is mortgaged", turn))
+    if (rules[Monopoly.noJailRent] && player(holding.owner).jailed != null) return resolved().copy(notice = Notice("lands on ${property.heading}, whose owner is in jail", turn))
 
     val (state, rent) = when {
         !isNearest -> this to rent(property)
