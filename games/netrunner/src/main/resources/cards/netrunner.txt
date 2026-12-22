@@ -1,0 +1,114 @@
+# kind, faction, id, name, copies in the box, numbers, words after its kind, text. As the prints of 2012 have it, but for its symbols: [sub] starts a subroutine.
+IDENTITY	ANARCH	noise	Noise: Hacker Extraordinaire	1	link:0 deck:45	g-mod	Whenever you install a virus program, the Corp trashes the top card of R&D.
+EVENT	ANARCH	deja_vu	Déjà Vu	2	cost:2		Add 1 card (or up to 2 virus cards) from your heap to your grip.
+EVENT	ANARCH	demolition_run	Demolition Run	3	cost:2	run,sabotage	Make a run on HQ or R&D. You may trash, at no cost, any cards you access (even if the cards cannot normally be trashed).
+EVENT	ANARCH	stimhack	Stimhack	3	cost:0	run	Make a run, and gain 9[credit], which you may use only during this run. After the run is completed, suffer 1 brain damage (cannot be prevented) and return to the bank any of the 9[credit] not spent.
+HARDWARE	ANARCH	cyberfeeder	Cyberfeeder	3	cost:2	chip	1[recurring] / Use this credit to pay for using icebreakers or for installing virus programs.
+HARDWARE	ANARCH	grimoire	Grimoire	1	cost:3 unique	console	+2[mu] / Whenever you install a virus program, place 1 virus counter on that program. / Limit 1 console per player.
+PROGRAM	ANARCH	corroder	Corroder	2	cost:2 memory:1 strength:2	icebreaker,fracter	1[credit]: Break barrier subroutine. / 1[credit]: +1 strength.
+PROGRAM	ANARCH	datasucker	Datasucker	2	cost:1 memory:1	virus	Whenever you make a successful run on a central server, place 1 virus counter on Datasucker. / Hosted virus counter: Rezzed piece of ice currently being encountered has -1 strength until the end of the encounter.
+PROGRAM	ANARCH	djinn	Djinn	2	cost:2 memory:1	daemon	Djinn can host up to 3[mu] of non-icebreaker programs. / The memory costs of hosted programs do not count against your memory limit. / [click], 1[credit]: Search your stack for a virus program, reveal it, and add it to your grip. Shuffle your stack.
+PROGRAM	ANARCH	medium	Medium	2	cost:3 memory:1	virus	Whenever you make a successful run on R&D, place 1 virus counter on Medium. / Each virus counter after the first on Medium allows you to access 1 additional card from R&D whenever you access cards from R&D.
+PROGRAM	ANARCH	mimic	Mimic	2	cost:3 memory:1 strength:3	icebreaker,killer	1[credit]: Break sentry subroutine.
+PROGRAM	ANARCH	parasite	Parasite	3	cost:2 memory:1	virus	Install Parasite only on a rezzed piece of ice. / Host ice has -1 strength for each virus counter on Parasite and is trashed if its strength is 0 or less. / When your turn begins, place 1 virus counter on Parasite.
+PROGRAM	ANARCH	wyrm	Wyrm	2	cost:1 memory:1 strength:1	icebreaker,ai	3[credit]: Break ice subroutine on a piece of ice with 0 or less strength. / 1[credit]: Ice has -1 strength. / 1[credit]: +1 strength.
+PROGRAM	ANARCH	yog_0	Yog.0	2	cost:5 memory:1 strength:3	icebreaker,decoder	0[credit]: Break code gate subroutine.
+RESOURCE	ANARCH	ice_carver	Ice Carver	1	cost:3 unique	virtual	All ice is encountered with its strength lowered by 1.
+RESOURCE	ANARCH	wyldside	Wyldside	2	cost:3 unique	location,seedy	When your turn begins, draw 2 cards and lose [click].
+IDENTITY	CRIMINAL	gabriel_santiago	Gabriel Santiago: Consummate Professional	1	link:0 deck:45	cyborg	The first time you make a successful run on HQ each turn, gain 2[credit].
+EVENT	CRIMINAL	account_siphon	Account Siphon	2	cost:0	run,sabotage	Make a run on HQ. If successful, instead of accessing cards you may force the Corp to lose up to 5[credit], then you gain 2[credit] for each credit lost and take 2 tags.
+EVENT	CRIMINAL	easy_mark	Easy Mark	3	cost:0	job	Gain 3[credit].
+EVENT	CRIMINAL	forged_activation_orders	Forged Activation Orders	3	cost:1	sabotage	Choose an unrezzed piece of ice. The Corp must either rez that ice or trash it.
+EVENT	CRIMINAL	inside_job	Inside Job	3	cost:2	run	Make a run. Bypass the first piece of ice encountered during this run.
+EVENT	CRIMINAL	special_order	Special Order	3	cost:1		Search your stack for an icebreaker, reveal it, and add it to your grip. Shuffle your stack.
+HARDWARE	CRIMINAL	lemuria_codecracker	Lemuria Codecracker	2	cost:1		[click], 1[credit]: Expose 1 card. Use this ability only if you have made a successful run on HQ this turn.
+HARDWARE	CRIMINAL	desperado	Desperado	1	cost:3 unique	console	+1[mu] / Gain 1[credit] whenever you make a successful run. / Limit 1 console per player.
+PROGRAM	CRIMINAL	aurora	Aurora	2	cost:3 memory:1 strength:1	icebreaker,fracter	2[credit]: Break barrier subroutine. / 2[credit]: +3 strength.
+PROGRAM	CRIMINAL	femme_fatale	Femme Fatale	2	cost:9 memory:1 strength:2	icebreaker,killer	1[credit]: Break sentry subroutine. / 2[credit]: +1 strength. / When you install Femme Fatale, choose an installed piece of ice. When you encounter that ice, you may pay 1[credit] per subroutine on that ice to bypass it.
+PROGRAM	CRIMINAL	ninja	Ninja	2	cost:4 memory:1 strength:0	icebreaker,killer	1[credit]: Break sentry subroutine. / 3[credit]: +5 strength.
+PROGRAM	CRIMINAL	sneakdoor_beta	Sneakdoor Beta	2	cost:4 memory:2		[click]: Make a run on Archives. If successful, instead treat it as a successful run on HQ.
+RESOURCE	CRIMINAL	bank_job	Bank Job	2	cost:1	job	Place 8[credit] from the bank on Bank Job when it is installed. When there are no credits left on Bank Job, trash it. / Whenever you make a successful run on a remote server, instead of accessing cards you may take any number of credits from Bank Job.
+RESOURCE	CRIMINAL	crash_space	Crash Space	2	cost:2	location	2[recurring] / Use these credits to pay for removing tags. / [trash]: Prevent up to 3 meat damage.
+RESOURCE	CRIMINAL	data_dealer	Data Dealer	1	cost:0	connection,seedy	Forfeit an agenda, [click]: Gain 9[credit].
+RESOURCE	CRIMINAL	decoy	Decoy	2	cost:1	connection	[trash]: Avoid receiving 1 tag.
+IDENTITY	SHAPER	kate_mac_mccaffrey	Kate "Mac" McCaffrey: Digital Tinker	1	link:1 deck:45	natural	Lower the install cost of the first program or piece of hardware you install each turn by 1.
+EVENT	SHAPER	diesel	Diesel	3	cost:0		Draw 3 cards.
+EVENT	SHAPER	modded	Modded	2	cost:0	mod	Install a program or a piece of hardware, lowering the install cost by 3.
+EVENT	SHAPER	the_makers_eye	The Maker’s Eye	3	cost:2	run	Make a run on R&D. If successful, access 2 additional cards from R&D.
+EVENT	SHAPER	tinkering	Tinkering	3	cost:0	mod	Choose a piece of ice. That ice gains sentry, code gate, and barrier until the end of the turn.
+HARDWARE	SHAPER	akamatsu_mem_chip	Akamatsu Mem Chip	2	cost:1	chip	+1[mu]
+HARDWARE	SHAPER	rabbit_hole	Rabbit Hole	2	cost:2	link	+1[link] / When Rabbit Hole is installed, you may search your stack for another copy of Rabbit Hole and install it by paying its install cost. Shuffle your stack.
+HARDWARE	SHAPER	the_personal_touch	The Personal Touch	2	cost:2	mod	Install The Personal Touch only on an icebreaker. / Host icebreaker has +1 strength.
+HARDWARE	SHAPER	the_toolbox	The Toolbox	1	cost:9 unique	console	+2[mu] +2[link] / 2[recurring] / Use these credits to pay for using icebreakers. / Limit 1 console per player.
+PROGRAM	SHAPER	battering_ram	Battering Ram	2	cost:5 memory:2 strength:3	icebreaker,fracter	2[credit]: Break up to 2 barrier subroutines. / 1[credit]: +1 strength for the remainder of this run.
+PROGRAM	SHAPER	gordian_blade	Gordian Blade	3	cost:4 memory:1 strength:2	icebreaker,decoder	1[credit]: Break code gate subroutine. / 1[credit]: +1 strength for the remainder of this run.
+PROGRAM	SHAPER	magnum_opus	Magnum Opus	2	cost:5 memory:2		[click]: Gain 2[credit].
+PROGRAM	SHAPER	net_shield	Net Shield	2	cost:2 memory:1		1[credit]: Prevent the first net damage this turn.
+PROGRAM	SHAPER	pipeline	Pipeline	2	cost:3 memory:1 strength:1	icebreaker,killer	1[credit]: Break sentry subroutine. / 2[credit]: +1 strength for the remainder of this run.
+RESOURCE	SHAPER	aesops_pawnshop	Aesop’s Pawnshop	1	cost:1 unique	location,connection	When your turn begins, you may trash another of your installed cards to gain 3[credit].
+RESOURCE	SHAPER	sacrificial_construct	Sacrificial Construct	2	cost:0	remote	[trash]: Prevent an installed program or an installed piece of hardware from being trashed.
+EVENT	NEUTRAL	infiltration	Infiltration	3	cost:0		Gain 2[credit] or expose 1 card.
+EVENT	NEUTRAL	sure_gamble	Sure Gamble	3	cost:5		Gain 9[credit].
+PROGRAM	NEUTRAL	crypsis	Crypsis	3	cost:5 memory:1 strength:0	icebreaker,ai,virus	1[credit]: Break ice subroutine. / 1[credit]: +1 strength. / [click]: Place 1 virus counter on Crypsis. / When an encounter with a piece of ice in which you used Crypsis to break a subroutine ends, remove 1 hosted virus counter or trash Crypsis.
+RESOURCE	NEUTRAL	access_to_globalsec	Access to Globalsec	3	cost:1	link	+1[link]
+RESOURCE	NEUTRAL	armitage_codebusting	Armitage Codebusting	3	cost:1	job	Place 12[credit] from the bank on Armitage Codebusting when it is installed. When there are no credits left on Armitage Codebusting, trash it. / [click]: Take 2[credit] from Armitage Codebusting.
+IDENTITY	HAAS_BIOROID	engineering_the_future	Haas-Bioroid: Engineering the Future	1	deck:45	megacorp	The first time you install a card each turn, gain 1[credit].
+AGENDA	HAAS_BIOROID	accelerated_beta_test	Accelerated Beta Test	3	advance:3 points:2	research	When you score Accelerated Beta Test, you may look at the top 3 cards of R&D. If any of those cards are ice, you may install and rez them, ignoring all costs. Trash the rest of the cards you looked at.
+ASSET	HAAS_BIOROID	adonis_campaign	Adonis Campaign	3	cost:4 trash:3	advertisement	Place 12[credit] from the bank on Adonis Campaign when it is rezzed. When there are no credits left on Adonis Campaign, trash it. / Take 3[credit] from Adonis Campaign when your turn begins.
+ASSET	HAAS_BIOROID	aggressive_secretary	Aggressive Secretary	2	cost:0 trash:0	ambush	Aggressive Secretary can be advanced. / If you pay 2[credit] when the Runner accesses Aggressive Secretary, trash 1 program for each advancement token on Aggressive Secretary.
+OPERATION	HAAS_BIOROID	archived_memories	Archived Memories	2	cost:0		Add 1 card from Archives to HQ.
+OPERATION	HAAS_BIOROID	biotic_labor	Biotic Labor	3	cost:4		Gain [click][click].
+OPERATION	HAAS_BIOROID	shipment_from_mirrormorph	Shipment from MirrorMorph	2	cost:1		Immediately install up to 3 cards (spending no clicks but paying all install costs).
+ICE	HAAS_BIOROID	heimdall_1_0	Heimdall 1.0	2	cost:8 strength:6	barrier,bioroid,ap	The Runner can spend [click] to break any subroutine on Heimdall 1.0. / [sub] Do 1 brain damage. / [sub] End the run. / [sub] End the run.
+ICE	HAAS_BIOROID	ichi_1_0	Ichi 1.0	3	cost:5 strength:4	sentry,bioroid,tracer,destroyer	The Runner can spend [click] to break any subroutine on Ichi 1.0. / [sub] Trash 1 program. / [sub] Trash 1 program. / [sub] Trace 1 - If successful, give the Runner 1 tag and do 1 brain damage.
+ICE	HAAS_BIOROID	viktor_1_0	Viktor 1.0	2	cost:3 strength:3	code gate,bioroid,ap	The Runner can spend [click] to break any subroutine on Viktor 1.0. / [sub] Do 1 brain damage. / [sub] End the run.
+ICE	HAAS_BIOROID	rototurret	Rototurret	2	cost:4 strength:0	sentry,destroyer	[sub] Trash 1 program. / [sub] End the run.
+UPGRADE	HAAS_BIOROID	corporate_troubleshooter	Corporate Troubleshooter	1	cost:0 trash:2	connection	X[credit], [trash]: Choose a piece of rezzed ice protecting this server. That ice has +X strength until the end of the turn.
+UPGRADE	HAAS_BIOROID	experiential_data	Experiential Data	2	cost:2 trash:2		All ice protecting this server has +1 strength.
+IDENTITY	JINTEKI	personal_evolution	Jinteki: Personal Evolution	1	deck:45	megacorp	Whenever an agenda is scored or stolen, do 1 net damage.
+AGENDA	JINTEKI	nisei_mk_ii	Nisei MK II	3	advance:4 points:2	initiative	Place 1 agenda counter on Nisei MK II when you score it. / Hosted agenda counter: End the run.
+ASSET	JINTEKI	project_junebug	Project Junebug	3	cost:0 trash:0	ambush,research	Project Junebug can be advanced. / If you pay 1[credit] when the Runner accesses Project Junebug, do 2 net damage for each advancement token on Project Junebug.
+ASSET	JINTEKI	snare	Snare!	3	cost:0 trash:0	ambush	If Snare! is accessed from R&D, the Runner must reveal it. / If you pay 4[credit] when the Runner accesses Snare!, do 3 net damage and give the Runner 1 tag. Ignore this ability if the Runner accesses Snare! from Archives.
+ASSET	JINTEKI	zaibatsu_loyalty	Zaibatsu Loyalty	1	cost:0 trash:4		If the Runner is about to expose a card, you may rez Zaibatsu Loyalty. / 1[credit] or [trash]: Prevent 1 card from being exposed.
+OPERATION	JINTEKI	neural_emp	Neural EMP	2	cost:2	gray ops	Play only if the Runner made a run during his or her last turn. / Do 1 net damage.
+OPERATION	JINTEKI	precognition	Precognition	2	cost:0		Look at the top 5 cards of R&D and arrange them in any order.
+ICE	JINTEKI	cell_portal	Cell Portal	2	cost:5 strength:7	code gate,deflector	[sub] The Runner approaches the outermost piece of ice protecting the attacked server. Derez Cell Portal.
+ICE	JINTEKI	chum	Chum	2	cost:1 strength:4	code gate	[sub] The next piece of ice the Runner encounters during this run has +2 strength. Do 3 net damage unless the Runner breaks all subroutines on that piece of ice.
+ICE	JINTEKI	data_mine	Data Mine	2	cost:0 strength:2	trap,ap	[sub] Do 1 net damage. Trash Data Mine.
+ICE	JINTEKI	neural_katana	Neural Katana	3	cost:4 strength:3	sentry,ap	[sub] Do 3 net damage.
+ICE	JINTEKI	wall_of_thorns	Wall of Thorns	3	cost:8 strength:5	barrier,ap	[sub] Do 2 net damage. / [sub] End the run.
+UPGRADE	JINTEKI	akitaro_watanabe	Akitaro Watanabe	1	cost:1 trash:3 unique	sysop,unorthodox	The rez cost of ice protecting this server is lowered by 2.
+IDENTITY	NBN	making_news	NBN: Making News	1	deck:45	megacorp	2[recurring] / Use these credits during traces.
+AGENDA	NBN	astroscript_pilot_program	AstroScript Pilot Program	2	advance:3 points:2	initiative	Place 1 agenda counter on AstroScript Pilot Program when you score it. / Hosted agenda counter: Place 1 advancement token on a card that can be advanced.
+AGENDA	NBN	breaking_news	Breaking News	2	advance:2 points:1		When you score Breaking News, give the Runner 2 tags. / When the turn on which you scored Breaking News ends, the Runner loses 2 tags.
+OPERATION	NBN	anonymous_tip	Anonymous Tip	2	cost:0		Draw 3 cards.
+OPERATION	NBN	closed_accounts	Closed Accounts	2	cost:1	gray ops	Play only if the Runner is tagged. / The Runner loses all credits in his or her credit pool.
+OPERATION	NBN	psychographics	Psychographics	2	cost:X		X is equal to or less than the number of tags the Runner has. / Place X advancement tokens on a card that can be advanced.
+OPERATION	NBN	sea_source	SEA Source	2	cost:2		Play only if the Runner made a successful run during his or her last turn. / Trace 3 - If successful, give the Runner 1 tag.
+ASSET	NBN	ghost_branch	Ghost Branch	3	cost:0 trash:0	ambush,facility	Ghost Branch can be advanced. / When the Runner accesses Ghost Branch, you may give the Runner 1 tag for each advancement token on Ghost Branch.
+ICE	NBN	data_raven	Data Raven	3	cost:4 strength:4	sentry,tracer,observer	When the Runner encounters Data Raven, he or she must either take 1 tag or end the run. / Hosted power counter: Give the Runner 1 tag. / [sub] Trace 3 - If successful, place 1 power counter on Data Raven.
+ICE	NBN	matrix_analyzer	Matrix Analyzer	3	cost:1 strength:3	sentry,tracer,observer	When the Runner encounters Matrix Analyzer, you may pay 1[credit] to place 1 advancement token on a card that can be advanced. / [sub] Trace 2 - If successful, give the Runner 1 tag.
+ICE	NBN	tollbooth	Tollbooth	3	cost:8 strength:5	code gate	When the Runner encounters Tollbooth, he or she must pay 3[credit], if able. If the Runner cannot pay 3[credit], end the run. / [sub] End the run.
+UPGRADE	NBN	red_herrings	Red Herrings	2	cost:1 trash:1		Each time the Runner accesses an agenda from this server, he or she must pay 5[credit] as an additional cost in order to steal it. This applies even during the run on which the Runner trashes Red Herrings.
+UPGRADE	NBN	sansan_city_grid	SanSan City Grid	1	cost:6 trash:5	region	The advancement requirement of agendas installed in this server is lowered by 1. / Limit 1 region per server.
+IDENTITY	WEYLAND	building_a_better_world	Weyland Consortium: Building a Better World	1	deck:45	megacorp	Gain 1[credit] whenever you play a transaction operation.
+AGENDA	WEYLAND	hostile_takeover	Hostile Takeover	3	advance:2 points:1	expansion	When you score Hostile Takeover, gain 7[credit] and take 1 bad publicity.
+AGENDA	WEYLAND	posted_bounty	Posted Bounty	2	advance:3 points:1	security	When you score Posted Bounty, you may forfeit it to give the Runner 1 tag and take 1 bad publicity.
+ASSET	WEYLAND	security_subcontract	Security Subcontract	1	cost:0 trash:3	transaction	[click], trash a rezzed piece of ice: Gain 4[credit].
+OPERATION	WEYLAND	aggressive_negotiation	Aggressive Negotiation	2	cost:1		Play only if you scored an agenda this turn. / Search R&D for 1 card and add it to HQ. Shuffle R&D.
+OPERATION	WEYLAND	beanstalk_royalties	Beanstalk Royalties	3	cost:0	transaction	Gain 3[credit].
+OPERATION	WEYLAND	scorched_earth	Scorched Earth	2	cost:3	black ops	Play only if the Runner is tagged. / Do 4 meat damage.
+OPERATION	WEYLAND	shipment_from_kaguya	Shipment from Kaguya	2	cost:0		Place 1 advancement token on each of up to 2 different installed cards that can be advanced.
+ICE	WEYLAND	archer	Archer	2	cost:4 strength:6	sentry,destroyer	As an additional cost to rez Archer, the Corp must forfeit an agenda. / [sub] The Corp gains 2[credit]. / [sub] Trash 1 program. / [sub] Trash 1 program. / [sub] End the run.
+ICE	WEYLAND	hadrians_wall	Hadrian's Wall	2	cost:10 strength:7	barrier	Hadrian's Wall can be advanced and has +1 strength for each advancement token on it. / [sub] End the run. / [sub] End the run.
+ICE	WEYLAND	ice_wall	Ice Wall	3	cost:1 strength:1	barrier	Ice Wall can be advanced and has +1 strength for each advancement token on it. / [sub] End the run.
+ICE	WEYLAND	shadow	Shadow	3	cost:3 strength:1	sentry,tracer	Shadow can be advanced and has +1 strength for each advancement token on it. / [sub] The Corp gains 2[credit]. / [sub] Trace 3 - If successful, give the Runner 1 tag.
+UPGRADE	WEYLAND	research_station	Research Station	2	cost:2 trash:3	facility	Install only in the root of HQ. / Your maximum hand size is +2.
+AGENDA	NEUTRAL	priority_requisition	Priority Requisition	3	advance:5 points:3	security	When you score Priority Requisition, you may rez a piece of ice ignoring all costs.
+AGENDA	NEUTRAL	private_security_force	Private Security Force	3	advance:4 points:2	security	If the Runner is tagged, Private Security Force gains "[click]: Do 1 meat damage."
+ASSET	NEUTRAL	melange_mining_corp	Melange Mining Corp.	2	cost:1 trash:1		[click], [click], [click]: Gain 7[credit].
+ASSET	NEUTRAL	pad_campaign	PAD Campaign	3	cost:2 trash:4	advertisement	Gain 1[credit] when your turn begins.
+OPERATION	NEUTRAL	hedge_fund	Hedge Fund	3	cost:5	transaction	Gain 9[credit].
+ICE	NEUTRAL	enigma	Enigma	3	cost:3 strength:2	code gate	[sub] The Runner loses [click], if able. / [sub] End the run.
+ICE	NEUTRAL	hunter	Hunter	2	cost:1 strength:4	sentry,tracer,observer	[sub] Trace 3 - If successful, give the Runner 1 tag.
+ICE	NEUTRAL	wall_of_static	Wall of Static	3	cost:3 strength:3	barrier	[sub] End the run.
