@@ -43,7 +43,7 @@ private fun inFromSide(across: Double, back: Double): Double {
 object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, springs = 0.8, grips = 0.12), Push(medium = 3.2, hardest = 7.0, byHand = false), targets = listOf(50, 75, 100), called = "frame") {
     override val name = "Deck Shuffleboard"
     override val inPlay = MidGame(7, deal = 3)
-    override val wire = 232
+    override val wire = 235
     override val ask = "Push your disc with the cue and let go"
 
     override fun howToPlay(rules: Rules) = howToPlayOnACourt(rules)
@@ -88,8 +88,12 @@ object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, spr
     /** Which half of the kitchen a side's discs wait in, from where they are shot: yellow's on the right at the head, where the first frame is shot from, and on the left at the foot. */
     private fun ShuffleState.half(side: Int) = if ((color(side) == 0) == (round % 2 == 0)) 1.0 else -1.0
 
-    // In a row along the baseline, beside the triangle that parts the sides
-    override fun ShuffleState.waits(nth: Int, side: Int) = Slider(side, Vector(half(side) * (0.17 + nth / 2 * 0.165), bed.radius), turned = nth * 2.4)
+    // Two by two toward the outer corners of the kitchen, so that the next may be drawn back between them
+    override fun ShuffleState.waits(nth: Int, side: Int): Slider {
+        val (row, column) = nth / 4 to nth / 2 % 2
+
+        return Slider(side, Vector(half(side) * (0.5 + column * 0.165), 0.26 - row * 0.165), turned = nth * 2.4)
+    }
 
     override fun ShuffleState.starts(side: Int) = Vector(half(side) * 0.3, 0.3)
 

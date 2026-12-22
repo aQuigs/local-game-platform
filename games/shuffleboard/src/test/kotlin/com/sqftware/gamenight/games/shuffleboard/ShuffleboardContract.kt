@@ -48,4 +48,15 @@ abstract class ShuffleboardContract(protected val game: Shuffleboard, private va
 
         assertTrue("$fastest m/s", fastest * TICK < 0.5)
     }
+
+    @Test
+    fun aPushStartsClearOfTheDisksThatWaitHoweverFarItIsDrawnBack() {
+        val waiting = fresh().disks.drop(1).filter { it.down == 0.0 }
+        val places = 0 until Move.Shoot.ALONG step 9
+
+        for (from in places) for (behind in places) {
+            val at = bed.letGo(from, behind)
+            assertTrue("$at", waiting.all { (it.at - at).length >= 2 * bed.radius })
+        }
+    }
 }

@@ -65,7 +65,8 @@ internal fun howToPlayOnACourt(rules: Rules) = listOf(
     ),
     Lesson(
         "On your turn, put your finger on your disc in the kitchen, push it up the court and let go: it goes the way your finger went, and the faster your finger, the farther it " +
-            "slides. Lift your finger slowly to leave the disc somewhere else first. If your finger is still on it five feet up the court, it goes from there.",
+            "slides. Draw the disc back first for a longer push, or lift your finger slowly to leave it somewhere else. If your finger is still on it five feet up the court, it goes " +
+            "from there.",
         title = "Pushing a disc",
     ),
     Lesson(

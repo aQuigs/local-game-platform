@@ -44,6 +44,7 @@ import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Move.Flick
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.spinBetween
 import com.sqftware.gamenight.table.spunBetween
 import com.sqftware.gamenight.ui.theme.DiscSet
@@ -72,10 +73,9 @@ private const val HIGH = 60f
 /** How fast a finger has to be going up, in thousandths of the picture's width a second, to push what it holds, rather than leave it where it is. */
 private const val PUSHES = 500f
 
-/** The two disks of a scoreboard or a swatch, seen from close by, in radii of a disk from between them, and how much wider than high that is. */
+/** The two disks of a scoreboard or a swatch, seen from close by, in radii of a disk from between them and up from their undersides, and how much wider than high that is. */
 private val Pair = listOf(-1.19f, 1.19f)
 private val PairEye = Aloft(0f, -6.8f, 5.44f)
-private val PairTarget = Aloft(0f, 0f, 0.68f)
 private const val PAIR_DEGREES = 24f
 private const val PAIR_WIDE = 1.6f
 
@@ -126,7 +126,7 @@ private fun Lane.Bed.over(size: Size): CourtCamera {
 private fun Lane.Bed.pair(size: Size): CourtCamera {
     val degrees = 2 * atan(tan(PAIR_DEGREES / 2 * PI.toFloat() / 180) * size.height * PAIR_WIDE / size.width) * 180 / PI.toFloat()
 
-    return CourtCamera(PairEye * radius.toFloat(), PairTarget * radius.toFloat(), degrees, size)
+    return CourtCamera(PairEye * radius.toFloat(), Aloft(0f, 0f, tall.toFloat() / 2), degrees, size)
 }
 
 /** Whether the corner over the far end of a bed shows a disk there, or its shadow. */
@@ -302,8 +302,8 @@ internal fun DiscPair(bed: Lane.Bed, wide: Dp, modifier: Modifier = Modifier, hi
     )
 }
 
-/** Where a finger holds a disk at [point]: on the bed, from where a push may start to its limit. */
-private fun Lane.Bed.holding(point: Offset) = Offset(point.x.coerceIn(-(half - radius).toFloat(), (half - radius).toFloat()), point.y.coerceIn(start.toFloat(), limit.toFloat()))
+/** Where a finger at [point] holds a disk. */
+private fun Lane.Bed.holding(point: Offset) = holding(Vector(point.x.toDouble(), point.y.toDouble())).let { (x, y) -> Offset(x.toFloat(), y.toFloat()) }
 
 /** How far across from its left, and how far short of the limit, a push starts there, as [Lane.Bed.letGo] has it. */
 private fun Lane.Bed.across(x: Float) = thousandths(x + (half - radius).toFloat(), 2 * (half - radius).toFloat())
