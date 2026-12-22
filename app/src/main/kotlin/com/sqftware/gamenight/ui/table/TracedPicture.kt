@@ -63,7 +63,7 @@ internal class TracedPicture(shader: String, private val layer: GraphicsLayer) {
 
     /**
      * Smoothly once it [isStill], or in a frame's time while it moves, with less detail: as [show] has [scene], [within] so much of the whole, in a picture
-     * that is so many [units] wide, or else as many as it has pixels.
+     * that is so many [units] wide, or else as many as it has pixels. [show] may run again later, so it takes nothing from the scope it is drawn in.
      */
     fun draw(scope: DrawScope, scene: Any, isStill: Boolean, within: Rect = Rect(Offset.Zero, scope.size), units: Float? = null, show: RuntimeShader.() -> Unit) = with(scope) {
         val all = Triple(scene, isStill, within)
@@ -72,11 +72,12 @@ internal class TracedPicture(shader: String, private val layer: GraphicsLayer) {
         // What is drawn in all its detail stays until something changes
         if (all != drawn && drawn != Triple(scene, true, within)) {
             drawn = all
-            shader.show()
             if (!isStill) pace()
             val share = if (isStill) 1f else detail
             layer.compositingStrategy = CompositingStrategy.Offscreen
+            // The layer records again by itself once Android has let its drawing go, as while the app is out of sight, when another picture may have shown last
             layer.record(IntSize((wide * share).roundToInt().coerceAtLeast(1), (within.height * share).roundToInt().coerceAtLeast(1))) {
+                shader.show()
                 shader.setFloatUniform("scale", (units ?: wide) / (wide * share))
                 if (isStill) {
                     for (x in listOf(-0.25f, 0.25f)) for (y in listOf(-0.25f, 0.25f)) pass(x, y, share = 0.25f)
