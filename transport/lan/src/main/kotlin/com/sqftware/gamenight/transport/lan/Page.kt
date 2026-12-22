@@ -1,9 +1,6 @@
 package com.sqftware.gamenight.transport.lan
 
 import com.sqftware.gamenight.platform.Connection
-import com.sqftware.gamenight.platform.LensTone
-import com.sqftware.gamenight.platform.MoneyCue
-import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.WEB_ADDRESS
@@ -43,6 +40,7 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPOutputStream
 import kotlinx.serialization.json.Json
 
@@ -55,18 +53,9 @@ private val FILES = mapOf(
     "start.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccaratadded", "balderdashlogo", "barrel", "bigboard", "blocks", "boobytrap", "cars", "cashdigits", "cashframes", "cashframesred", "cashmeters", "cashnumbers", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "greenbills", "greencell", "greenscreen", "headshots", "hippos", "hoopsfar", "hoopsfront", "hoopsnear", "hoopsparts", "jenga", "kerplunk", "mahjong", "maze", "mazeballs", "monkey", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "racedirt", "racehorses", "racepark", "racestand", "roulettebowl", "roulettewheel", "roulettewheelsingle", "simon", "simonlit", "sleeper", "sleeperbutton", "sleeperup", "slotbadge", "slotbigbubble", "slotgrandreels", "slotgrandreelsfree", "slotgrandsea", "slotmermaids", "slotreels", "slotreelsfree", "slotsea", "slotsymbols", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "tiling", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tuberim", "tubeyellow", "twisterarrow", "twisterhands", "twisterlogo", "twisterspinner", "whammybill", "wheel", "yard", "yardparts") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
-
-private val FONTS = listOf("jost.ttf", "chonburi.ttf")
-
-private val RECORDINGS = listOf("chips", "clack", "balls").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + listOf("tile", "chomp").flatMap { name -> (1..4).map { "${name}_$it.ogg" } } +
-    listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped", "ball", "rattle", "flapper", "die", "dice", "hooves").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("paper_slide_1.ogg", "coin_1.ogg", "tray_1.ogg", "wheel_1.ogg", "claves_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "buzzer_1.ogg", "click_1.ogg", "twang_1.ogg", "gem_1.ogg", "marble_1.ogg", "rolling_1.ogg", "pull_1.ogg", "drop_1.ogg", "pour_1.ogg", "loose_1.ogg", "held_1.ogg", "sprung_1.ogg", "press_1.ogg", "flip_1.ogg", "flick_1.ogg", "slide_1.ogg", "land_1.ogg", "shot_1.ogg", "roll_1.ogg", "glass_1.ogg", "border_1.ogg", "pickup_1.ogg", "pin_1.ogg", "pop_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "tick_1.ogg", "clockwork_1.ogg", "steel_roll_1.ogg", "puck_roll_1.ogg", "weight_slide_1.ogg", "weights_1.ogg", "gutter_1.ogg", "disc_slide_1.ogg", "disc_hit_1.ogg", "alley_drop_1.ogg", "wall_tick_1.ogg", "hole_drop_1.ogg", "hook_1.ogg", "clatter_1.ogg", "spill_1.ogg", "razz_1.ogg", "tap_1.ogg", "block_1.ogg", "block_slide_1.ogg", "stuck_1.ogg", "cube_1.ogg", "crash_1.ogg", "snap_1.ogg", "rim_1.ogg", "rim_2.ogg", "cage_1.ogg", "bounce_1.ogg", "bounce_soft_1.ogg", "chute_roll_1.ogg", "bugle_1.ogg", "bell_1.ogg", "hooves_slowed_1.ogg", "crowd_1.ogg", "game_over.ogg") + LensTone.entries.map { "lens_${it.name.lowercase()}_1.ogg" } +
-    (1..3).map { "tower_motor_$it.ogg" } + listOf("tower_motor_stopped_1.ogg", "tower_motor_stopped_soon_1.ogg") + TowerTune.entries.map { "tower_${it.name.lowercase()}_1.ogg" } +
-    OceanCue.entries.map { "slot_${it.name.lowercase()}_1.ogg" } + MoneyCue.entries.flatMap { cue -> (1..cue.takes).map { "${cue.name.lowercase()}_$it.ogg" } }
-
-/** The pictures, fonts and recordings that the page has in common with the app, by the name of their file. */
+/** The pictures, fonts and recordings that the page has in common with the app, by the name of their file, or null where the app has none of that name. */
 fun interface Media {
-    fun read(file: String): ByteArray
+    fun read(file: String): ByteArray?
 }
 
 /**
@@ -93,18 +82,19 @@ fun Route.page(browsers: Browsers) {
     fun send(path: String, type: ContentType, read: () -> ByteArray) {
         val zipped by lazy { read().zipped() }
 
-        answer(path) {
-            response.header(HttpHeaders.ContentEncoding, "gzip")
-            respondBytes(zipped, type)
-        }
+        answer(path) { respondZipped(zipped, type) }
     }
-
-    fun sendMedia(file: String, type: ContentType) = send("/$file", type) { browsers.media.read(file) }
 
     FILES.forEach { (file, type) -> send(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file").readBytes() } }
     send("/recordings", ContentType.Application.OctetStream) { recordings(browsers.media) }
-    PICTURES.forEach { sendMedia("$it.webp", ContentType.Image.WEBP) }
-    FONTS.forEach { sendMedia(it, ContentType.Font.Ttf) }
+    val zippedMedia = ConcurrentHashMap<String, ByteArray?>()
+    answer("/{file}") {
+        val file = parameters["file"].orEmpty()
+        val type = MEDIA.matchEntire(file)?.let { if (file.endsWith(".ttf")) ContentType.Font.Ttf else ContentType.Image.WEBP }
+        val zipped = type?.let { zippedMedia.computeIfAbsent(file) { browsers.media.read(it)?.zipped() } }
+
+        if (zipped == null) respond(HttpStatusCode.NotFound) else respondZipped(zipped, type)
+    }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     send("/scripts", ContentType.Application.Json, ::scripts)
     get("/cards/{set}/{card...}") {
@@ -125,6 +115,13 @@ fun Route.page(browsers: Browsers) {
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }
 }
+
+private suspend fun ApplicationCall.respondZipped(zipped: ByteArray, type: ContentType) {
+    response.header(HttpHeaders.ContentEncoding, "gzip")
+    respondBytes(zipped, type)
+}
+
+private val MEDIA = Regex("[a-z0-9_]+\\.(webp|ttf)")
 
 // As CardSet.picture has them
 private val SCANNED = Regex("[a-z0-9_]+(/[a-z0-9_-]+){1,2}\\.webp")
@@ -187,7 +184,7 @@ internal val NEARBY = Regex("""(from|import) '\./([\w-]+\.js)'""")
  * line a browser opens to a slow host for many seconds, and the pictures of what is dealt meanwhile would wait behind them.
  */
 private fun recordings(media: Media): ByteArray {
-    val each = RECORDINGS.associateWith(media::read)
+    val each = resource("browser/recordings.txt").readText().lines().associateWith { checkNotNull(media.read(it)) { "There is no $it" } }
     val lengths = each.entries.joinToString(prefix = "{", postfix = "}\n") { (name, bytes) -> "\"$name\": ${bytes.size}" }
 
     return ByteArrayOutputStream().apply {

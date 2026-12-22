@@ -12,6 +12,7 @@ import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -86,6 +87,17 @@ class PageTest {
 
         assertEquals("image/svg+xml", answer.contentType.substringBefore(";"))
         assertEquals(browsers.pictures, answer.text())
+    }
+
+    @Test
+    fun aBrowserIsServedEveryPictureAndFontByItsNameAndNoOtherFile() = hosting(browsers) { address ->
+        for ((file, type) in mapOf("desk.webp" to "image/webp", "jost.ttf" to "font/ttf")) {
+            val answer = get("$address/$file")
+
+            assertEquals(file, type, answer.contentType)
+            assertArrayEquals(file, packedMedia.read(file), answer.bytes())
+        }
+        for (file in listOf("none.webp", "music_lofi.ogg", "main.js", "..%2Fmedia%2Fdesk.webp")) assertEquals(file, 404, get("$address/$file").responseCode)
     }
 
     @Test
