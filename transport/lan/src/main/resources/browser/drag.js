@@ -207,16 +207,47 @@ export function coalesced(move) {
     return all.length ? all : [move];
 }
 
-// How long the end of a flick is, in milliseconds, which is as fast as the whole of it, as in the app's Whole.kt
+// How long the end of a flick is, in milliseconds, which is as fast as the whole of it, the least a flick is taken to last, and how far it goes before its twist
+// is read, in thousandths of the screen's width, as in the app's Whole.kt
 export const FLICK_END = 90;
+const SHORTEST_FLICK = 12;
+const TWIST_FROM = 40;
+
+const endOf = (trail) => trail.slice(trail.findIndex(([time]) => trail.at(-1)[0] - time < FLICK_END));
+const lasted = (part) => Math.max(part.at(-1)[0] - part[0][0], SHORTEST_FLICK);
+const sum = (all) => all.reduce((total, each) => total + each, 0);
 
 /** How fast a pointer went over the end of a flick, from the `[time, x, y]` on its `trail`, in what those are measured in each second, as the app's `flicked`. */
 export function flicked(trail) {
-    const [until, endX, endY] = trail.at(-1);
-    const [since, startX, startY] = trail.find(([time]) => until - time < FLICK_END);
-    const by = 1000 / Math.max(until - since, 12);
+    const end = endOf(trail);
+    const [[, startX, startY], [, endX, endY]] = [end[0], end.at(-1)];
+    const by = 1000 / lasted(end);
 
     return [(endX - startX) * by, (endY - startY) * by];
+}
+
+/** How fast the way a pointer went turned over a flick, from its `trail` on a screen `across` wide, in radians a second clockwise as seen, as the app's `twisted`. */
+export function twisted(trail, across) {
+    const end = endOf(trail);
+    const steps = end.slice(1).map(([, x, y], step) => Math.hypot(x - end[step][1], y - end[step][2]));
+    const pace = sum(steps) / lasted(end);
+    const isSlow = (step) => steps[step] < pace * 0.75 * (end[step + 1][0] - end[step][0]);
+    const lastFast = steps.findLastIndex((way, step) => way > 0 && !isSlow(step));
+    if (lastFast < 0) return 0;
+    const begins = steps.slice(0, lastFast).findLastIndex((_, step) => isSlow(step)) + 1;
+    const [flick, ways] = [end.slice(begins, lastFast + 2), steps.slice(begins, lastFast + 1)];
+    const length = sum(ways);
+    if (length < across * TWIST_FROM / 1000) return 0;
+
+    let [gone, step] = [0, 0];
+    while (gone + ways[step] < length / 2) gone += ways[step++];
+    const by = (length / 2 - gone) / ways[step];
+    const [[, fromX, fromY], [, toX, toY]] = [flick[step], flick[step + 1]];
+    const [middleX, middleY] = [fromX + (toX - fromX) * by, fromY + (toY - fromY) * by];
+    const [[, startX, startY], [, endX, endY]] = [flick[0], flick.at(-1)];
+    const [firstX, firstY, secondX, secondY] = [middleX - startX, middleY - startY, endX - middleX, endY - middleY];
+
+    return Math.atan2(firstX * secondY - firstY * secondX, firstX * secondX + firstY * secondY) * 2000 / lasted(flick);
 }
 
 /** Tells `drag` of each move of the pointer that went `down`, and `drop` of its end, up to which what it returns is not aborted. */

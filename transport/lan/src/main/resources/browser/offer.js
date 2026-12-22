@@ -36,12 +36,16 @@ export const SLOWEST = 120;
 export const FASTEST = 20000;
 export const AROUND = 3600;
 export const ALONG = 1000;
+export const MOST_TWIST = 5 * AROUND;
 
 /** So many thousandths, as a shot counts them, of the `whole` a `part` is. */
 export const thousandths = (part, whole) => Math.min(Math.max(Math.round(part / whole * (ALONG - 1)), 0), ALONG - 1);
 
 // The way of a shoot an angle is, in radians clockwise from the top, as Move.Shoot.toward has it
 export const toward = (radians) => ((Math.round(radians * AROUND / 2 / Math.PI) % AROUND) + AROUND) % AROUND;
+
+// The twist of a finger's way that turned so many radians a second clockwise, or as near as one can be, as Move.Shoot.twist has it
+export const twist = (radians) => Math.min(Math.max(Math.round(radians * AROUND / 2 / Math.PI), -MOST_TWIST), MOST_TWIST);
 
 // As in Move.Tilt
 export const MOST = 1000;
@@ -69,7 +73,7 @@ const coversFlick = (offered, move) => move.type === 'flick' && keyOf(offered.pi
 const coversPress = (offered, move) => move.type === 'press' && keyOf(offered.pile) === keyOf(move.pile) && (offered.button ?? 0) === (move.button ?? 0);
 const coversShoot = (offered, move) => move.type === 'shoot' && keyOf(offered.pile) === keyOf(move.pile) && (offered.from === undefined) === (move.from === undefined)
     && (offered.behind === undefined) === (move.behind === undefined) && isWithin(move.toward ?? 0, 0, AROUND - 1) && isWithin(move.fast ?? 0, SLOWEST, FASTEST)
-    && isWithin(move.from ?? 0, 0, ALONG - 1) && isWithin(move.behind ?? 0, 0, ALONG - 1);
+    && isWithin(move.from ?? 0, 0, ALONG - 1) && isWithin(move.behind ?? 0, 0, ALONG - 1) && isWithin(move.twist ?? 0, -MOST_TWIST, MOST_TWIST);
 const isWithin = (value, least, most) => Number.isInteger(value) && value >= least && value <= most;
 const coversTilt = (offered, { type, pile, aside = 0, ahead = 0 }) => type === 'tilt' && keyOf(offered.pile) === keyOf(pile) && Math.abs(aside) <= MOST && Math.abs(ahead) <= MOST;
 const coversStrike = (offered, { type, pile, position, x = 0, y = 0, fast = 0 }) => type === 'strike' && keyOf(offered.pile) === keyOf(pile) && offered.position === position

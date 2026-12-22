@@ -1,8 +1,8 @@
 import { h } from './dom.js';
-import { coalesced, flicked, follow } from './drag.js';
+import { coalesced, flicked, follow, twisted } from './drag.js';
 import { BEDS, DISKS, FINE } from './lanes.js';
 import { camera, clamp, live, mix } from './live.js';
-import { FASTEST, SLOWEST, isSame, thousandths, toward } from './offer.js';
+import { FASTEST, SLOWEST, isSame, thousandths, toward, twist } from './offer.js';
 import { spinBetween, spunBetween } from './spin.js';
 import { tracing } from './traced.js';
 
@@ -149,7 +149,7 @@ const holding = ({ half, radius, limit, start }, [x, y]) => [clamp(x, radius - h
 
 /**
  * The bed as its host says it is, seen as the app's LaneBoard has it, where while `shoot` is offered, a pointer drags this seat's next disk and lets go of it going up
- * to push it with `act`, or else leaves it where it is.
+ * to push it with `act`, with its twist, or else leaves it where it is.
  */
 export function laneBoard({ label, pieces: [lane] }, shoot, act) {
     const along = (lane.along ?? 0) / FINE;
@@ -191,7 +191,11 @@ addEventListener('pointerdown', (down) => {
         const [x, y] = flicked(trail).map((each) => each / width * 1000);
         if (-y < PUSHES || -y < Math.abs(x)) return;
 
-        const made = { ...offered, toward: toward(seen.along([x, y], [...at, 0])), fast: clamp(Math.round(Math.hypot(x, y)), SLOWEST, FASTEST), from: thousandths(at[0] + bed.half - bed.radius, 2 * (bed.half - bed.radius)), behind: thousandths(bed.limit - at[1], bed.limit - bed.start) };
+        const made = {
+            ...offered, toward: toward(seen.along([x, y], [...at, 0])), fast: clamp(Math.round(Math.hypot(x, y)), SLOWEST, FASTEST),
+            from: thousandths(at[0] + bed.half - bed.radius, 2 * (bed.half - bed.radius)), behind: thousandths(bed.limit - at[1], bed.limit - bed.start),
+            twist: twist(twisted(trail, width)),
+        };
         const letGo = { at, letGoOn: said };
         held = letGo;
         if (!play(made)) held = { at };

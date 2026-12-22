@@ -13,6 +13,13 @@ class DeckShuffleboardTest : ShuffleboardContract(DeckShuffleboard, behind = 0) 
     private fun frame(vararg laid: Slider) = (laid.toList() + (laid.size until 8).map { at(it % 2, DEAD_LINE - 0.2 - it * 0.2, 0.6) }).toTypedArray()
 
     @Test
+    fun aCueSpinsADiscAlikeHoweverTheFingerTwists() {
+        val swung = push(3_000, toward = 100)
+
+        assertEquals(fresh().setOff(swung).spins, fresh().setOff(swung.copy(twist = Move.Shoot.MOST_TWIST)).spins, 0.0)
+    }
+
+    @Test
     fun aDiscSlowsAsOnAConcreteCourtAndAnOrdinaryPushFromFiveFeetStopsNearTheTenAt() {
         val stopped = fresh().pushed(push(2_500))
         val disc = stopped.last

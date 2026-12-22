@@ -526,3 +526,4 @@
 233 PrintedBoard OCEAN_MAGIC_GRAND
 233 slotScreen cabinet:PrintedBoard=
 233 type Big
+234 shoot twist:Int=
