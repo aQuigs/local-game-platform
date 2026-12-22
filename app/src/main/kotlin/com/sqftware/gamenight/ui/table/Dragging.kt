@@ -84,6 +84,14 @@ private fun Map<PileId, Touch>.unpick(canGoTo: PileId? = null) {
     (this[pick.from] as? Touch.Pieces)?.onTouch?.invoke(pick.positions.first())
 }
 
+/** Has whatever follows strays on the table [drawn] here follow a finger that nothing on it has taken. */
+internal fun Modifier.followingStrays(drawn: Drawn) = pointerInput(drawn) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        drawn.onStray?.let { follow -> follow(down) }
+    }
+}
+
 /** Lets a piece that lies on [ground] be dragged as well as touched: it is picked as it is dragged off, and goes where it is dropped, if it can. */
 @Composable
 fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch>): Modifier {

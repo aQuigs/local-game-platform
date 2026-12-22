@@ -3,7 +3,7 @@ import './move.js';
 import { holdBack } from './back.js';
 import { lookClosely, tipHold } from './closeup.js';
 import { me } from './chat.js';
-import { tip } from './dom.js';
+import { sayWhy } from './dom.js';
 import { telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
@@ -33,9 +33,6 @@ const POP_UP = 4_000;
 
 // How long a move shown at once waits on the host before its pieces fade, as in the app's Unsure.kt
 const UNSURE_AFTER = 300;
-
-// How long why a try came back is said at its pile, as in the app
-const REFUSED = 3_000;
 
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
@@ -177,9 +174,8 @@ let fading = null;
 // How the table's timer ticks, written, and what has it heard for as long as it does
 let ticked;
 let ticker;
-// A try made here, by the key of the pile it was made at and what it was made on, until the host answers it, and what puts away why it came back
+// A try made here, by the key of the pile it was made at and what it was made on, until the host answers it
 let tried = null;
-let unsay = null;
 
 const act = {
     join(name) {
@@ -508,8 +504,7 @@ function answered(showing) {
 
     tried = null;
     if (!at) return;
-    unsay?.();
-    unsay = tip(at, spoken(line.state.place.players, why), REFUSED);
+    sayWhy(at.getBoundingClientRect(), spoken(line.state.place.players, why));
 }
 
 /** Has the table's timer heard as it ticks from now on, if it does, as the app's `TableCues` does. */

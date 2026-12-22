@@ -103,7 +103,7 @@ export function tipHold(pileOf) {
 
     isTipped = true;
     localStorage.setItem(HOLD_TIP, 'shown');
-    const putAway = tip(held, `Hold a ${isCard(held, pileOf) ? 'card' : 'piece'} to see it large`, TIP);
+    const putAway = tip(held.getBoundingClientRect(), `Hold a ${isCard(held, pileOf) ? 'card' : 'piece'} to see it large`, TIP);
     // Or it would lie over whatever comes in its place
     addEventListener('drawn', function drawn() {
         if (held.isConnected && held.matches(FACE_SEEN)) return;

@@ -23,9 +23,8 @@ export const style = (values) => Object.entries(values).map(([name, value]) => `
 /** A row of a table, with each of `columns` in a `cell`. */
 export const row = (cell, ...columns) => h('tr', {}, columns.map((words) => h(cell, {}, `${words}`)));
 
-/** Says `words` over `node` for so many milliseconds, or until the pointer goes down first, and gives what puts it away sooner. Clicks go through it, and the first goes where it was meant. */
-export function tip(node, words, lasts) {
-    const { left, top, width } = node.getBoundingClientRect();
+/** Says `words` over a `box` of the page for so many milliseconds, or until the pointer goes down first, and gives what puts it away sooner. Clicks go through it, and the first goes where it was meant. */
+export function tip({ left, top, width }, words, lasts) {
     const said = h('div', { class: 'tip', role: 'status', style: `left: clamp(${EDGE}px, ${left + width / 2}px, calc(100vw - ${EDGE}px)); top: ${top - ABOVE}px` }, words);
     const gone = () => {
         said.remove();
@@ -38,6 +37,16 @@ export function tip(node, words, lasts) {
     addEventListener('pointerdown', gone, { once: true });
 
     return gone;
+}
+
+// How long why a try came to nothing is said where it was made, as in the app
+const REFUSED = 3_000;
+let unsay;
+
+/** Says why a try came to nothing over the `box` of the page where it was made, for a while, in place of what was said of the one before, as the app's `RefusalTip`. */
+export function sayWhy(box, words) {
+    unsay?.();
+    unsay = tip(box, words, REFUSED);
 }
 
 /** Something to read over the whole page, which a click anywhere on it closes. */

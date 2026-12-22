@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -136,6 +138,12 @@ class Drawn(var view: TableView? = null) {
 
     /** What the last move was made with, until it is seen. */
     var played: Set<PiecePlace> = emptySet()
+
+    /** Why the last try here came to nothing, while that is said. */
+    internal var why: Why? by mutableStateOf(null)
+
+    /** What follows a finger that came down where nothing else on the table takes it, as one that swings at its board from above, if anything does. */
+    internal var onStray: (suspend AwaitPointerEventScope.(PointerInputChange) -> Unit)? = null
 
     /** The piece last shaken for a touch that could do nothing, and how far through that it is. */
     var shaking: PiecePlace? by mutableStateOf(null)

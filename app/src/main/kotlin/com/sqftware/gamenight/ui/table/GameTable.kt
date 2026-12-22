@@ -328,7 +328,7 @@ private fun OpenTable(
     val goals = ui.view.piles.filter { (touches.piles[it.id] as? Touch.Whole)?.takesPick == true }
     val dragged = rack?.let { Modifier.dragging(drawn.drag, RackGround(it, (plan.sets + plan.board?.cells?.values.orEmpty() + goals).distinct(), next, touches.piles, drawn, ::arrange), touches.piles) } ?: Modifier
 
-    BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, drawn).then(dragged), Alignment.Center) {
+    BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, drawn).then(dragged).followingStrays(drawn), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)
 
         BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = Margin, top = Margin, end = Margin, bottom = Gap)) {
