@@ -4,7 +4,7 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
-import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
@@ -57,7 +57,7 @@ data class ConcentrationState(
 
     val isPair: Boolean
         get() = turned.size == 2 && turned.map { table[Concentration.spot(it)].single() }.let { (one, other) ->
-            one.rank == other.rank && (!rules[Concentration.sameColor] || one.suit.isRed == other.suit.isRed)
+            one.rank == other.rank && (one.isJoker || !rules[Concentration.sameColor] || one.suit.isRed == other.suit.isRed)
         }
 
     val isMiss: Boolean get() = turned.size == 2 && !isPair
@@ -67,10 +67,11 @@ data class ConcentrationState(
 object Concentration : CardGame<ConcentrationState> {
     val sameColor = RuleOption.Switch("concentration.color", "Same color", default = false)
     val goAgain = RuleOption.Switch("concentration.again", "Go again", default = true)
+    val jokers = RuleOption.Switch("concentration.jokers", "Jokers", default = false)
 
     override val name = "Concentration"
     override val players = 1..6
-    override val options = listOf(sameColor, goAgain)
+    override val options = listOf(sameColor, goAgain, jokers)
     override val inPlay = MidGame(120, deal = 2)
     override val hasHands = false
 
@@ -83,7 +84,7 @@ object Concentration : CardGame<ConcentrationState> {
     override fun start(players: Int, rules: Rules, seed: Long): ConcentrationState {
         val random = Random(seed)
 
-        return laidOut(standardDeck().shuffled(random), players, rules, first = seats(players).random(random))
+        return laidOut(pack(jokers = rules[jokers]).shuffled(random), players, rules, first = seats(players).random(random))
     }
 
     /** A game with [cards] laid face down in rows from the far left, for [start] and for tests that need to know where each lies. */
@@ -118,6 +119,8 @@ object Concentration : CardGame<ConcentrationState> {
             state.turned.isEmpty() -> "Turn up any card"
             else -> "Turn up another"
         },
+        // A tap too many can only take the pair, which is taken anyway
+        holdsTaps = !state.isPair,
     )
 
     override fun choices(state: ConcentrationState, seat: Seat): List<Choice<ConcentrationState>> = with(state) {

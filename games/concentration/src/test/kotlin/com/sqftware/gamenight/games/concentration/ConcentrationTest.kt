@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.concentration
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.games.concentration.Concentration.spot
 import com.sqftware.gamenight.games.concentration.Concentration.taken
 import com.sqftware.gamenight.table.Fact
@@ -18,11 +19,14 @@ import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.settled
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ConcentrationContractTest : CardGameContract<ConcentrationState>(Concentration)
+class ConcentrationContractTest : CardGameContract<ConcentrationState>(Concentration) {
+    override fun pack(players: Int, rules: Rules) = pack(jokers = rules[Concentration.jokers])
+}
 
 /** Cards are laid out from the far left of the top row, the first written first. */
 class ConcentrationTest {
@@ -60,6 +64,7 @@ class ConcentrationTest {
         assertEquals(listOf(0, 1).map { Move.Take(spot(it), taken) }, Concentration.legalMoves(found, ann))
         assertEquals(emptyList<Move>(), Concentration.legalMoves(found, bob))
         assertEquals("Take the pair", Concentration.view(found, ann).ask)
+        assertFalse("can be taken at once", Concentration.view(found, ann).holdsTaps)
 
         val took = found.taking(1)
 
@@ -84,6 +89,7 @@ class ConcentrationTest {
         assertEquals(cards("7H 7S KD 2C"), (0..3).map { back.table[spot(it)].single() })
         assertEquals(bob, back.turn)
         assertEquals(List(4) { flip(it) }, Concentration.legalMoves(back, bob))
+        assertTrue("a card to turn up is held back a moment", Concentration.view(back, bob).holdsTaps)
     }
 
     @Test
@@ -93,6 +99,14 @@ class ConcentrationTest {
         assertTrue(laid("7H 7S 7D 7C").turning(0, 1).isPair)
         assertTrue(laid("7H 7S 7D 7C", rules = rules).turning(0, 1).isMiss)
         assertTrue(laid("7H 7S 7D 7C", rules = rules).turning(0, 2).isPair)
+    }
+
+    @Test
+    fun theTwoJokersAreAPairEvenUnderSameColor() {
+        val found = laid("*H *S", rules = Rules.DEFAULT.with(Concentration.jokers, true).with(Concentration.sameColor, true)).turning(0, 1)
+
+        assertTrue(found.isPair)
+        assertEquals("finds a pair of jokers" to ann, found.told)
     }
 
     @Test

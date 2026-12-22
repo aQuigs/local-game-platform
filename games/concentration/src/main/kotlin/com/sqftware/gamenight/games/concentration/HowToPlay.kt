@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.concentration
 
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.games.concentration.Concentration.goAgain
+import com.sqftware.gamenight.games.concentration.Concentration.jokers
 import com.sqftware.gamenight.games.concentration.Concentration.sameColor
 import com.sqftware.gamenight.games.concentration.Concentration.spot
 import com.sqftware.gamenight.table.Illustration
@@ -17,7 +18,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Find the most pairs. The game ends once every pair is taken. Alone, find them all with as few misses as you can."),
     Lesson("Every card lies face down. On your turn, turn up any card, then another, for everyone to see.", title = "Your turn"),
     Lesson(
-        "If your two cards are the same rank${if (rules[sameColor]) " and color, like the 7 of hearts and the 7 of diamonds" else ""}, they're a pair. Take them" +
+        "If your two cards are the same rank${if (rules[sameColor]) " and color, like the 7 of hearts and the 7 of diamonds" else ""}, they're a pair${if (rules[jokers]) ", and so are the two jokers" else ""}. Take them" +
             if (rules[goAgain]) ", and go again." else ". Then it's the next player's turn.",
         title = "A pair",
         shows = turned("7H KC 7D", rules, "The 7 of hearts and the 7 of diamonds are taken."),
