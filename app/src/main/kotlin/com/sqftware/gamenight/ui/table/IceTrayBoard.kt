@@ -67,10 +67,7 @@ private const val STOPPED = 40L
 private const val SILENT = 80L
 private const val SHAKES = 8f
 
-/** How far from the middle of a block a swing may end to be for it: past the nearer half of the next. */
-private const val REACH = 1.5f
-
-/** How far a finger goes at least to have swung too slowly rather than slipped as it tapped: about a block at the front. */
+/** How far a finger goes at least to have swung rather than slipped as it tapped: about a block at the front. */
 private const val SWEEP = 100f
 
 /** How high the mallet waits for its host to say it came down, and for how many milliseconds. */
@@ -224,8 +221,8 @@ private suspend fun AwaitPointerEventScope.swing(down: PointerInputChange, box: 
         // All but the last of what is long past
         trail.subList(0, trail.indexOfLast { now - it.first > 2 * RECENT }.coerceAtLeast(0)).clear()
         val (_, end) = trail.last()
-        // A finger that only rolls as it taps has swung nothing, however fast
-        hasMoved = hasMoved || (end - start).getDistance() > viewConfiguration.touchSlop * IceView.WIDE / box.width
+        // A finger that only slips as it taps has swung nothing, however fast
+        hasMoved = hasMoved || (end - start).getDistance() > SWEEP
         val speed = if (hasMoved) swung(trail, now) else Offset.Zero
         val fast = speed.getDistance()
         val isStill = hasMoved && hasStopped(trail, now)
@@ -240,8 +237,8 @@ private suspend fun AwaitPointerEventScope.swing(down: PointerInputChange, box: 
 /**
  * The frame with its ice as the [newest][TableUi.newest] snapshot has it. Whoever is to strike has the mallet over the ice, high up, until a finger takes
  * it, from anywhere above the frame too: it comes down as that swings, whichever way, since a phone between players is swiped from every side, and strikes
- * where the finger ends, as hard as it went at its fastest. That is always on the block with the rings on it, near its edge if the finger ends beyond, and
- * only a tap picks another, for its player alone. A swing that strikes nothing says why.
+ * where the finger ends, as hard as it went at its fastest, on whatever is there. The rings stay on the block it was for, and only a tap picks another, for
+ * its player alone. A swing that does not count says why.
  */
 @Composable
 private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modifier) {
@@ -271,14 +268,15 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
     val scope = rememberCoroutineScope()
     val drawn = LocalFlight.current.drawn
     val resources = LocalResources.current
+    // No higher than the picture, past which it would be far off to the side
+    fun under(finger: Offset) = iceSeenAt(finger.copy(y = maxOf(finger.y, 0f)), blocks)
     val onMove by rememberUpdatedState { at: Offset, swing: Float ->
-        // No higher than the picture, past which it would be far off to the side
-        held = if (strikes.isEmpty()) null else Taken(over(iceSeenAt(at.copy(y = maxOf(at.y, 0f)), blocks).second, minOf(swing / DOWNRIGHT, 1f)), tray.strikes)
+        held = if (strikes.isEmpty()) null else Taken(over(under(at).second, minOf(swing / DOWNRIGHT, 1f)), tray.strikes)
     }
     val onEnd by rememberUpdatedState { stroke: Stroke ->
-        val (on, point) = iceSeenAt(stroke.to, blocks)
+        val (on, point) = under(stroke.to)
         val swing = stroke.fast
-        val strike = strikes.firstOrNull { it.position == aimed }?.takeIf { blocks[it.position - 1].far(point) < REACH }
+        val strike = strikes.firstOrNull { it.position == aimed }
         fun onTray(far: Float) = (far * IceTray.BLOCK).roundToInt().coerceIn(0, IceTray.ACROSS * IceTray.BLOCK)
 
         // Over the rings, or where the finger ended while there are none
@@ -294,13 +292,12 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
             // A finger may roll as it taps, but not off its block
             swing < SWINGS && on != null && on == iceSeenAt(stroke.from, blocks).first -> picked = strikes.firstOrNull { it.position == on }?.position ?: picked
             swing < SWINGS && (stroke.to - stroke.from).getDistance() < SWEEP -> Unit
-            aimed == null -> {
+            strike == null -> {
                 // Shown again that it has to pick one first
                 hasSwung = false
                 tell(R.string.table_swing_unpicked)
             }
             swing < SWINGS -> tell(if (stroke.isStopped) R.string.table_swing_stopped else R.string.table_swing_slow)
-            strike == null -> tell(R.string.table_swing_wide)
             else -> {
                 val low = Taken(over(point, down = 1f), tray.strikes)
 
