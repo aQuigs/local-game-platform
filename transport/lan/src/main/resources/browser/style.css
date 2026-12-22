@@ -1565,6 +1565,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .card.scanned.broad, .broads .card.empty { height: calc(var(--card) / 1.4); border-radius: calc(var(--card) * .06); }
 .scanned b { position: absolute; inset: 0; display: grid; place-items: center; padding: 4%; text-align: center; }
 .scanned i { position: absolute; inset: 0; border-radius: inherit; background: 50% / 100% 100%; }
+.scanned.turned i { inset: 0 auto auto 50%; width: calc(var(--card) / 1.4); height: var(--card); rotate: 90deg; translate: -50% calc((var(--card) / 1.4 - var(--card)) / 2); }
 /* Turned a quarter in its place, and no longer than that is high */
 .card.sideways { rotate: 90deg; scale: .8; }
 .slot:has(> .counters) { position: relative; }
@@ -1574,7 +1575,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .cell > .tally.beside { left: calc(50% + var(--space) * var(--each) * .6); translate: 0 -50%; top: 50%; background: none; box-shadow: none; color: var(--gold); font-size: calc(var(--space) * var(--each) * .4); }
 .payout.tally { padding: 0 .4em; border-radius: .7em; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-weight: 700; line-height: 1.35; white-space: pre; }
 .cell:has(.broad) > .tally { font-size: max(11px, calc(var(--space) * var(--each) * .08)); }
-.laid .cell.threatened > .slot > .card.scanned, .row .slot.threatened > .card.scanned { box-shadow: 0 0 0 4px #d8342b, 0 0 0 5px #0007; }
+:is(.laid, .row) .slot.threatened > .card.scanned { box-shadow: 0 0 0 4px #d8342b, 0 0 0 5px #0007; }
 
 /* Nothing on a board of cards to read lies off it, so those at the seats have the height */
 .table:has(.board) .far .group:has(.scanned) { --card: calc(clamp(30px, 6vh, 60px) * var(--shrunk, 1)); }

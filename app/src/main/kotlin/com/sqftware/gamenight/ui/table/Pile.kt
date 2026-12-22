@@ -78,6 +78,7 @@ import com.sqftware.gamenight.table.inHand
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.isToRead
 import com.sqftware.gamenight.ui.pieces.ChipStacks
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.CARD_CORNER
@@ -257,7 +258,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
                     else -> Count(count, over.offset(Gap, -Gap).width(card))
                 }
             }
-            pile.counters[position]?.let { Counters(it, Modifier.offset { at(index).round() }.offset(-Gap, -Gap)) }
+            pile.counters[position]?.let { Counters(it, Modifier.offset { at(index).round() }.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true)) }
         }
 
         when {
@@ -323,7 +324,7 @@ internal fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Mod
     }
 
     return offset(y = if (whole.lifted && !pile.kind.look.isFilling) -liftOf(card) else 0.dp)
-        .then(if (pile.isLoose) Modifier.dotted() else if (pile.isWashed) Modifier.washed() else if (pile.ringedCard == null && !pile.isUnringed) Modifier.ringed(whole, pile, card) else Modifier)
+        .then(if (pile.isLoose) Modifier.dotted() else if (pile.isWashed) Modifier.washed() else if (pile.ringedCard == null && !pile.isUnringed(whole)) Modifier.ringed(whole, pile, card) else Modifier)
         .semantics { if (whole.lifted) stateDescription = picked }
         .then(touching)
 }
@@ -371,8 +372,8 @@ private val PileView.outline: Shape? get() = when (val piece = pieces.singleOrNu
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }
 
-/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines, in an empty hole of a grid or among cards to choose from so can all the others, a felt says where one can bet, a peg in its hole is only taken back, and a space is lit as it is printed. */
-private val PileView.isUnringed get() = isToBetOn || isOutlined || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.CROSSING || shade == Shade.BETWEEN_DOTS || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
+/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines, in an empty hole of a grid or among cards to choose from, but where a picked one goes, so can all the others, a felt says where one can bet, a peg in its hole is only taken back, and a space is lit as it is printed. */
+private fun PileView.isUnringed(whole: Touch.Whole) = isToBetOn || isOutlined || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE && !whole.takesPick || shade == Shade.CROSSING || shade == Shade.BETWEEN_DOTS || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
 
 private val PileView.isOutlined get() = (place as? PilePlace.Cell)?.shade == Shade.OUTLINED
 
@@ -416,8 +417,8 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     // On a board a ring tells what can be picked, if any does, and the pieces under that one are its own
     val dimmed = position in pile.faded || unplayable && offer.dims(pile.id) && (pile.place !is PilePlace.Cell || pile.layout == PileLayout.SUPPLY)
 
-    // A tint would not show on a picture
-    val isThreatened = piece is ScannedCard && pile.glow[position] == Glow.THREATENED
+    // A tint would not show on a picture, as the back of a scanned deck is too
+    val isThreatened = pile.glow[position] == Glow.THREATENED && (piece is ScannedCard || piece == null && (pile.deck ?: LocalDeck.current).back != null)
 
     pile.Face(
         if (offer?.isPicked(pile.id, position) == true) face?.inHand else face,

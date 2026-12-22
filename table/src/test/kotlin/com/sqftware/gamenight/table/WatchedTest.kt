@@ -88,6 +88,17 @@ class WatchedTest {
     }
 
     @Test
+    fun aBoardIsCoveredOnlyWithWhatEverySeatSeesOnIt() {
+        val (seven, king) = cards("7H KS")
+        val square = pile(seven, id = PileId("square")).copy(place = PilePlace.Cell(0, 0))
+        val cover = pile(id = PileId("cover")).copy(place = PilePlace.Cell(0, 0, Shade.CHOICE))
+        fun covered(shown: Piece) = table(square, pile(shown).copy(place = PilePlace.Cell(1, 0, Shade.CHOICE)), cover)
+
+        assertEquals(listOf(square), watched(listOf(covered(seven), covered(king)), before = null).piles)
+        assertEquals(covered(king), watched(listOf(covered(king), covered(king)), before = null))
+    }
+
+    @Test
     fun aPileIsAsLongAsTheLongestAndAFaceThatOnlySomeSeeIsNotShown() {
         val (seven, king) = cards("7H KS")
         // As a hat that its owner sees by sort, and the other as so many dice

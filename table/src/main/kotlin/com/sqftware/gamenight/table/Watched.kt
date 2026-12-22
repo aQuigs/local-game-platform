@@ -54,7 +54,14 @@ private fun piles(views: List<TableView>, before: TableView?): List<PileView> {
             null in each -> heldPiles[id]
             else -> alike(each.filterNotNull()) ?: heldPiles[id]
         }
-    }
+    }.uncovered()
+}
+
+/** Without what covers the board for each seat, where all that lies on that is its own business. */
+private fun List<PileView>.uncovered(): List<PileView> {
+    val covering = filter { (it.place as? PilePlace.Cell)?.shade == Shade.CHOICE }
+
+    return if (covering.all { it.pieces.isEmpty() }) this - covering.toSet() else this
 }
 
 /** As every seat sees the same pile, if they see it alike, which they do not where any spot shows two faces, or a face and none. */

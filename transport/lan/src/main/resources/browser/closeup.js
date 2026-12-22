@@ -57,7 +57,7 @@ function enlarged({ clientX, clientY }, isRace, pileOf) {
     const looked = copy.querySelectorAll('*')[[...page.querySelectorAll('*')].indexOf(held)];
     looked.classList.add('looked-at');
     // One that lies sideways is shown upright
-    looked.classList.remove('can', 'dim', 'sideways');
+    looked.classList.remove('can', 'dim', 'sideways', ...(looked.matches('.scanned.turned') ? ['broad', 'turned'] : []));
     Object.assign(copy.style, { width: `${width}px`, height: `${height}px` });
     const canvases = page.querySelectorAll('canvas');
     // A copy of one is blank

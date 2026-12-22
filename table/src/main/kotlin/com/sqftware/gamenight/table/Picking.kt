@@ -7,6 +7,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class PiecePlace(val pile: PileId, val position: Int)
 
+/** Whether most of its cards, which have words on them, lie under others, so that a touch lays them out to be read. A hand has all the room there is already. */
+val PileView.isToRead: Boolean get() = pieces.count { it is ScannedCard } > 1 && layout != PileLayout.SPREAD
+
 val PileView.isHand: Boolean get() = layout == PileLayout.SPREAD && id.seat != null && place !is PilePlace.Cell
 
 /** Whether a table shows what it is called. */
@@ -204,7 +207,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /** The pieces that every play is of are picked already, on a board where a touch means nothing else, or where they lie in no hand and all there is to do is to say where they go. */
     private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies }?.let { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }?.takeIf { pick ->
-        val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { it.to in cells && it.to !in turned }
+        val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { play -> play.to in cells && play.to !in turned && pointed.none { it.pile == play.to } && view.pile(play.to)?.isToRead != true }
         val isForegone = view.piles.none { it.id == pick.from && it.isHand } && plays.size > 1 && plays.size == playing.size && plays.all { it.most == null }
 
         isOnBoard || isForegone

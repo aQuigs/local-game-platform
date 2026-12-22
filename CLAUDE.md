@@ -74,6 +74,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - An expansion is a house rule of the game it adds to, as Catan's and Four Souls', and not a game of its own beside it, though the game by itself then needs an app that knows them all.
 - A game show is played by the rules of its US version, with the app as its host, so that nobody sits out: in Who Wants to Be a Millionaire, everyone answers the same question at once. What it asks or shows comes with the app, written for it, since the shows' own is theirs.
 - In Doodle Bluff, nothing about a title tells whether the app or a player made it up: both are lowercase words alone, and the app's are as uneven as a player's. Its adult titles are a house rule, off unless chosen.
+- Netrunner has the cards of its Core Set of 2012, by the rules it came to in 2017. Nobody builds a deck: each is all of one faction and every card of its side that is of none. The Corp is asked something in a run wherever its deck might have an answer, so that being asked tells nothing of what lies face down.
 - In Mao, some of the app's features are part of the game, as the chat and the guide are.
 - Balderdash's cards are written for the app, to read like Mattel's: true, short and light, as odd clubs, inventors and small-town laws. Its own cards are not to be found online.
 - Scattergories' lists are written for the app too. It crosses out only what is plainly wrong, as another letter or the same answer twice, and friends vote on the rest.

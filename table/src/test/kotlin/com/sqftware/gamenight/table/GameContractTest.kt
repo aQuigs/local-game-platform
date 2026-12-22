@@ -49,6 +49,18 @@ class GameContractTest {
     }
 
     @Test
+    fun aGameThatLeavesItsBoardCoveredOrCoversItWithNothingFails() {
+        fun covering(pieces: List<Piece?>, isCovered: (Countdown.State) -> Boolean) = object : Broken() {
+            override fun view(state: Countdown.State, seat: Seat) = Countdown.view(state, seat).let { shown ->
+                if (isCovered(state)) shown.copy(piles = shown.piles + PileView(PileId("cover"), "", PileLayout.STACK, pieces, PilePlace.Cell(0, 0, Shade.CHOICE))) else shown
+            }
+        }
+
+        assertFails(covering(listOf(null)) { it.winner != null }) { ::whatLiesOverABoardHidesNothingToTouchAndIsGoneAtTheEnd }
+        assertFails(covering(emptyList()) { it.winner == null }) { ::whatLiesOverABoardHidesNothingToTouchAndIsGoneAtTheEnd }
+    }
+
+    @Test
     fun aGameThatWaitsOnNobodyOrOnASeatThatCannotMoveFails() {
         for (waits in listOf(emptySet(), setOf(Seat(0), Seat(1)))) {
             val idle = object : Broken() {

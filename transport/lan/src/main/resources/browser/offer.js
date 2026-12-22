@@ -16,6 +16,9 @@ export const piecesOf = ({ type, from, positions, position, with: beside, other 
 /** Whether the table shows what a pile is called. */
 export const isNamed = ({ layout, label, place }) => ['STACK', 'HEAP', 'LOOSE'].includes(layout) && label !== '' && place?.type !== 'cell';
 
+/** Whether most of its cards, which have words on them, lie under others, so that a click lays them out to be read, as the app's `isToRead`. */
+export const isToRead = ({ layout, pieces }) => layout !== 'SPREAD' && pieces.filter((piece) => piece?.type === 'scan').length > 1;
+
 export const isHand = ({ layout, id, place }) => layout === 'SPREAD' && id.seat !== undefined && place?.type !== 'cell';
 
 /** Whether the card at `position` of the pile with the key `pile` is one of the two a swap is of. */
@@ -321,7 +324,7 @@ export class Offer {
 
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
         const turned = new Set(flips.map((flip) => keyOf(flip.from)));
-        const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)) && !turned.has(keyOf(to)));
+        const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)) && !turned.has(keyOf(to)) && !this.#pointed.some(({ pile }) => keyOf(pile) === keyOf(to)) && !view.piles.some((pile) => keyOf(pile.id) === keyOf(to) && isToRead(pile)));
         const isForegone = !view.piles.some((pile) => isHand(pile) && keyOf(pile.id) === keyOf(first.from)) && plays.length > 1 && plays.length === playing.length && plays.every(({ most }) => !most);
 
         return isOnBoard || isForegone ? { from: keyOf(first.from), positions: first.positions, among: this.#cards.get(keyOf(first.from)) } : null;
