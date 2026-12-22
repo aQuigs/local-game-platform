@@ -6,12 +6,12 @@ private fun Doing.badPublicity() {
     table = table.copy(badPublicity = table.badPublicity + 1)
 }
 
-/** An ambush, for which the Corp pays [price] once the Runner looks at it with any advancement tokens on it, whose number it is given. */
-private fun ambush(price: Int, says: (Int) -> String, does: suspend Doing.(tokens: Int) -> Unit): Does.() -> Unit = {
+/** An ambush, for which the Corp pays [price] once the Runner looks at it with any advancement tokens on it, whose number it is given, if it [can] do anything. */
+private fun ambush(price: Int, says: (Int) -> String, can: Table.() -> Boolean = { true }, does: suspend Doing.(tokens: Int) -> Unit): Does.() -> Unit = {
     isAdvanced = true
     onAccess = { thing ->
         val tokens = thing?.advanced ?: 0
-        if (tokens > 0 && table.corp.credits >= price && wants(Side.CORP, says(tokens), yes = if (price > 0) "Pay $price" else "Yes", no = "No")) {
+        if (tokens > 0 && table.corp.credits >= price && table.can() && wants(Side.CORP, says(tokens), yes = if (price > 0) "Pay $price¢" else "Yes", no = "No")) {
             pay(Side.CORP, price)
             does(tokens)
         }
@@ -26,26 +26,18 @@ private val growing: Does.() -> Unit = {
 /** What each of the Corp's cards does, by its id, but for the lines of its ice. */
 internal val corpDeeds: Map<String, Does.() -> Unit> = mapOf(
     // Haas-Bioroid
-    "engineering_the_future" to { onInstall = { _, _ -> gain(Side.CORP, 1) } },
+    "engineering_the_future" to { onInstall = { if (Mark.INSTALLED !in table.turn.marks) gain(Side.CORP, 1) } },
     "accelerated_beta_test" to { onScored = { if (wants(Side.CORP, "Look at 3 cards of R&D?", yes = "Look", no = "No")) testsBeta() } },
     "adonis_campaign" to {
         stock = 12
         onTurn = { take(it, 3) }
     },
-    "aggressive_secretary" to {
-        ambush(2, { "Trash ${counted(it, "program")}?" }) { tokens ->
-            val programs = table.rig.filter { it.card.kind == Kind.PROGRAM }
-            val doomed = mutableListOf<Thing>()
-            repeat(minOf(tokens, programs.size)) { doomed += checkNotNull(chooseThing(Side.CORP, "Trash which program?", programs - doomed.toSet())) }
-            trash(doomed)
-        }()
+    "aggressive_secretary" to ambush(2, { "Trash ${counted(it, "program")}?" }, can = { programs.isNotEmpty() }) { tokens ->
+        val doomed = mutableListOf<Thing>()
+        repeat(minOf(tokens, table.programs.size)) { doomed += checkNotNull(chooseThing(Side.CORP, "Trash which program?", table.programs - doomed.toSet())) }
+        trash(doomed)
     },
-    "archived_memories" to {
-        plays({ corp.trash.isNotEmpty() }) {
-            val at = checkNotNull(chooseCard(Side.CORP, "Add which card to HQ?", table.corp.trash.map { it.card }))
-            table = table.with(Side.CORP) { copy(hand = hand + trash[at].card, trash = trash.filterIndexed { index, _ -> index != at }) }
-        }
-    },
+    "archived_memories" to { plays({ corp.trash.isNotEmpty() }) { takesBack(Side.CORP, "Add which card to HQ?") } },
     "biotic_labor" to { plays { click(2) } },
     "shipment_from_mirrormorph" to { plays({ corp.hand.any { spotsFor(it).isNotEmpty() } }) { repeat(3) { if (!installsFromHand()) return@plays } } },
     "corporate_troubleshooter" to {
@@ -69,6 +61,7 @@ internal val corpDeeds: Map<String, Does.() -> Unit> = mapOf(
     },
     "project_junebug" to ambush(1, { "Do ${2 * it} net damage?" }) { hurts(net = 2 * it) },
     "snare" to {
+        isRevealed = true
         onAccess = {
             if (table.corp.credits >= SNARE && wants(Side.CORP, "Do 3 net damage and a tag?", yes = "Pay $SNARE¢", no = "No")) {
                 pay(Side.CORP, SNARE)
@@ -76,7 +69,11 @@ internal val corpDeeds: Map<String, Does.() -> Unit> = mapOf(
             }
         }
     },
-    "zaibatsu_loyalty" to { hidesFor = 1 },
+    "zaibatsu_loyalty" to {
+        matters += Moment.EXPOSE
+        uses("Hide it", credits = 1, at = setOf(Moment.EXPOSE)) { keeps() }
+        uses("Trash this", isTrashed = true, at = setOf(Moment.EXPOSE)) { keeps() }
+    },
     "neural_emp" to { plays({ Mark.RAN in turn.before }) { hurts(net = 1) } },
     "precognition" to {
         plays({ corp.deck.isNotEmpty() }) {
@@ -96,7 +93,7 @@ internal val corpDeeds: Map<String, Does.() -> Unit> = mapOf(
     "making_news" to { recurring = Recurring(2) { it == Spending.Trace } },
     "astroscript_pilot_program" to {
         onScored = { change(it) { copy(counters = 1) } }
-        uses("Place an advancement token", counters = 1, at = setOf(Moment.TURN_STARTS, Moment.SUCCESS), can = { things.any(::canAdvance) }) { places(1) }
+        uses("Advance a card", counters = 1, at = setOf(Moment.TURN_STARTS, Moment.SUCCESS), can = { things.any(::canAdvance) }) { places(1) }
     },
     "breaking_news" to {
         onScored = { hurts(tags = 2) }
@@ -124,7 +121,7 @@ internal val corpDeeds: Map<String, Does.() -> Unit> = mapOf(
                 val answer = ask(Side.CORP, "Advance a card for 1¢?", table.things.filter(table::canAdvance).map { Pick.It(it.number) } + Pick.Word("No"))
                 if (answer is Pick.It) {
                     pay(Side.CORP, 1)
-                    advance(checkNotNull(table[answer.number]))
+                    advance(table.thing(answer.number))
                 }
             }
         }
@@ -159,7 +156,7 @@ internal val corpDeeds: Map<String, Does.() -> Unit> = mapOf(
             gain(Side.CORP, 4)
         }
     },
-    "aggressive_negotiation" to { plays({ Mark.SCORED in turn.marks && corp.deck.isNotEmpty() }) { search(Side.CORP, "Add which card to HQ?", isShown = false) { true }?.let { table = table.with(Side.CORP) { copy(hand = hand + it) } } } },
+    "aggressive_negotiation" to { plays({ Mark.SCORED in turn.marks && corp.deck.isNotEmpty() }) { search(Side.CORP, "Add which card to HQ?", isShown = false) { true }?.let(::toHand) } },
     "beanstalk_royalties" to { plays { gain(Side.CORP, 3) } },
     "scorched_earth" to { plays({ tags > 0 }) { hurts(meat = 4) } },
     "shipment_from_kaguya" to {
@@ -195,7 +192,7 @@ internal val lines: Map<String, suspend Doing.(ice: Thing) -> Unit> = mapOf(
         hurts(net = 1)
         uninstall(it)
     },
-    "Trash 1 program." to { chooseThing(Side.CORP, "Trash which program?", table.rig.filter { it.card.kind == Kind.PROGRAM })?.let { trash(listOf(it)) } },
+    "Trash 1 program." to { chooseThing(Side.CORP, "Trash which program?", table.programs)?.let { trash(listOf(it)) } },
     "The Corp gains 2[credit]." to { gain(Side.CORP, 2) },
     "The Runner loses [click], if able." to { click(-1) },
     "Trace 1 - If successful, give the Runner 1 tag and do 1 brain damage." to { if (trace(1)) hurts(brain = 1, tags = 1) },
@@ -206,7 +203,7 @@ internal val lines: Map<String, suspend Doing.(ice: Thing) -> Unit> = mapOf(
         change(portal) { copy(isUp = false) }
         changeRun { copy(ahead = table.ice(server).map { it.number }) }
     },
-    "The next piece of ice the Runner encounters during this run has +2 strength. Do 3 net damage unless the Runner breaks all subroutines on that piece of ice." to { changeRun { copy(chum = 2) } },
+    "The next piece of ice the Runner encounters during this run has +2 strength. Do 3 net damage unless the Runner breaks all subroutines on that piece of ice." to { changeRun { copy(next = Harder(stronger = 2, unlessBroken = 3)) } },
 )
 
 internal val deeds: Map<String, Does.() -> Unit> = runnerDeeds + corpDeeds
@@ -214,29 +211,25 @@ internal val deeds: Map<String, Does.() -> Unit> = runnerDeeds + corpDeeds
 private const val SNARE = 4
 private const val TOLL = 3
 
-private fun counted(many: Int, what: String) = if (many == 1) "1 $what" else "$many ${what}s"
-
 /** Puts so many tokens on one card, and which it was. */
 private suspend fun Doing.places(tokens: Int): Thing = checkNotNull(chooseThing(Side.CORP, "Advance which card?", table.things.filter(table::canAdvance))).also { advance(it, tokens) }
 
-private suspend fun Doing.choosePlace(card: Card): Pair<Spot, Thing?> {
-    val ways = table.waysToInstall(card)
-    val spot = chooseSpot(card, ways.map { it.at }.distinct())
-    val over = ways.filter { it.at == spot }
-
-    // An agenda or an asset has to take the place of another, while ice only may
-    return spot to over.first().over?.takeIf { over.none { it.over == null } }?.let { table[it] }
-}
-
 /** Installs a card of the Corp's choice, and whether there was one. */
 private suspend fun Doing.installsFromHand(): Boolean {
-    val cards = table.corp.hand.distinct().filter { table.waysToInstall(it).isNotEmpty() }
-    val card = (ask(Side.CORP, "Install which card?", cards.map(Pick::InHand) + Pick.Word("Done")) as? Pick.InHand)?.card ?: return false
-    val (spot, over) = choosePlace(card)
-    removeFromHand(Side.CORP, card)
-    installs(card, spot, over)
+    while (true) {
+        val cards = table.corp.hand.distinct().filter { table.waysToInstall(it).isNotEmpty() }
+        val card = (ask(Side.CORP, "Install which card?", cards.map(Pick::InHand) + Pick.Word("Done")) as? Pick.InHand)?.card ?: return false
+        val ways = table.waysToInstall(card)
+        val spot = chooseSpot(card, ways.map { it.at }.distinct())
 
-    return true
+        // Where it can go only in the place of another, by the rules or for its price, they may think better of it
+        val inTheWay = ways.filter { it.at == spot }.map { way -> way.over?.let(table::thing) }
+        val over = if (null in inTheWay) null else chooseThing(Side.CORP, "Trash which card there?", inTheWay.filterNotNull(), not = "Keep it") ?: continue
+        removeFromHand(card)
+        installs(card, spot, over)
+
+        return true
+    }
 }
 
 /** The Corp looks at three cards of R&D, puts what ice there is into play for nothing, and trashes the rest. */

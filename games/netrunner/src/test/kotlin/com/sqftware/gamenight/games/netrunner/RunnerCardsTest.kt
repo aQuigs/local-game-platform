@@ -217,7 +217,7 @@ class RunnerCardsTest {
 
     @Test
     fun accountSiphon() = with(Laid(Side.RUNNER, grip = "account_siphon account_siphon account_siphon", hq = "hedge_fund")) {
-        plays("account_siphon", "Take the Corp's credits", 5)
+        plays("account_siphon", "Account Siphon", 5)
         assertEquals(listOf(5, 20, 2), listOf(corp.credits, runner.credits, table.tags))
         assertEquals("they look at no card", emptyList<String>(), seen)
 
@@ -226,7 +226,7 @@ class RunnerCardsTest {
         assertEquals(listOf("hedge_fund"), seen)
 
         table = table.copy(corp = corp.copy(credits = 1))
-        plays("account_siphon", "Take the Corp's credits", 1)
+        plays("account_siphon", "Account Siphon", 1)
         assertEquals("2 for each that is lost", listOf(0, 22, 4), listOf(corp.credits, runner.credits, table.tags))
     }
 
@@ -314,11 +314,12 @@ class RunnerCardsTest {
             puts("enigma", Spot.Ice(HQ))
             puts("hadrians_wall", Spot.Ice(RND))
             installs("femme_fatale", Spot.Rig, "hadrians_wall")
-            runs(RND, "Pay 2")
+            runs(RND, "Pay 2¢")
             assertTrue(succeeded)
             assertEquals(20 - 9 - 2, runner.credits)
             runs(HQ)
-            assertFalse("no other ice is passed", "Pay 2" in offered)
+            assertFalse("no other ice is passed", "Pay 2¢" in offered)
+            assertEquals("both see what it is for", List(2) { listOf("femme_fatale") }, Side.entries.map(::marksOnIce))
         }
     }
 
@@ -438,10 +439,12 @@ class RunnerCardsTest {
         puts("mimic")
         puts("ice_wall", Spot.Ice(HQ))
         plays("tinkering")
+        assertEquals(listOf("tinkering"), marksOnIce(Side.CORP))
         runs(HQ, "mimic")
         assertTrue(succeeded)
         passes()
         assertFalse("until the turn ends", thing("ice_wall").isOf("sentry"))
+        assertEquals(emptyList<String>(), marksOnIce(Side.CORP))
         assertTrue(thing("ice_wall").isOf("barrier"))
     }
 
@@ -522,6 +525,17 @@ class RunnerCardsTest {
     }
 
     @Test
+    fun netShieldTwiceIsNoBetterThanOnce() = with(Laid(Side.RUNNER, grip = "diesel diesel diesel")) {
+        repeat(2) { puts("net_shield") }
+        puts("data_mine", Spot.Ice(HQ))
+        puts("neural_katana", Spot.Ice(RND))
+        runs(RND, "net_shield")
+        assertEquals(1, runner.hand.size)
+        runs(HQ)
+        assertFalse("net_shield" in offered)
+    }
+
+    @Test
     fun pipeline() {
         assertEquals(2, priceToPass("pipeline", "shadow"))
         assertEquals("4 for 2 strength, and 1", 5, priceToPass("pipeline", "neural_katana"))
@@ -591,6 +605,15 @@ class RunnerCardsTest {
         runs(HQ, "crypsis")
         assertNull("it is trashed where it has no counter", find("crypsis"))
         assertTrue(succeeded)
+    }
+
+    @Test
+    fun crypsisMayBeSaved() = with(Laid(Side.RUNNER)) {
+        puts("crypsis")
+        puts("sacrificial_construct")
+        puts("enigma", Spot.Ice(HQ))
+        runs(HQ, "crypsis", "sacrificial_construct")
+        assertEquals(cards("crypsis"), table.rig.map { it.card })
     }
 
     @Test

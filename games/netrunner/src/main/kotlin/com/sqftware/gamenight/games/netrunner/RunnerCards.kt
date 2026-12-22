@@ -5,19 +5,14 @@ private val AN_ENCOUNTER = setOf(Moment.ENCOUNTER)
 
 private fun breaks(kind: String?, price: Int, boost: Int = 0, stronger: Int = 0, many: Int = 1, lasts: Boolean = false): Does.() -> Unit = { breaker = Breaker(kind, price, many, boost, stronger, lasts) }
 private val Spending.isUseOfIcebreaker get() = this is Spending.Uses && "icebreaker" in card.words
-private val Card.isVirus get() = kind == Kind.PROGRAM && "virus" in words
 private fun Doing.addCounter(thing: Thing) = change(thing) { copy(counters = counters + 1) }
 private suspend fun Doing.chooseServer(among: List<Int> = table.servers): Int = ((ask(Side.RUNNER, "Run on which server?", among.map { Pick.Place(Spot.Root(it)) }) as Pick.Place).spot as Spot.Root).server
-
-private fun Doing.toHand(card: Card) {
-    table = table.with(card.side) { copy(hand = hand + card) }
-}
 
 /** What each of the Runner's cards does, by its id. */
 internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     // Anarch
     "noise" to {
-        onInstall = { _, new ->
+        onInstall = { new ->
             val top = table.corp.deck.firstOrNull()
             if (new.card.isVirus && top != null) {
                 table = table.with(Side.CORP) { copy(deck = deck.drop(1)) }
@@ -27,7 +22,7 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     },
     "deja_vu" to {
         plays({ runner.trash.isNotEmpty() }) {
-            if (addFromHeap("Add which card to your grip?") { true }?.isVirus == true) addFromHeap("Add another virus?", not = "No") { it.isVirus }
+            if (takesBack(Side.RUNNER, "Add which card to your grip?")?.isVirus == true) takesBack(Side.RUNNER, "Add another virus?", not = "No") { it.isVirus }
         }
     },
     "demolition_run" to { plays { runs(Run(chooseServer(listOf(HQ, RND)), trashesAll = true)) } },
@@ -40,12 +35,12 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     "cyberfeeder" to { recurring = Recurring(1) { it.isUseOfIcebreaker || it is Spending.Installs && it.card.isVirus } },
     "grimoire" to {
         memory = 2
-        onInstall = { _, new -> if (new.card.isVirus) addCounter(new) }
+        onInstall = { new -> if (new.card.isVirus) addCounter(new) }
     },
     "corroder" to breaks("barrier", 1, boost = 1, stronger = 1),
     "datasucker" to {
         onSuccess = { if (!checkNotNull(table.run).server.isRemote) addCounter(it) }
-        uses("Ice has -1 strength", counters = 1, at = AN_ENCOUNTER) { changeEncounter { copy(change = change - 1) } }
+        uses("Weaken the ice", counters = 1, at = AN_ENCOUNTER) { changeEncounter { copy(change = change - 1) } }
     },
     "djinn" to {
         hosts = 3
@@ -68,7 +63,7 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     "wyrm" to {
         breaker = Breaker(null, price = 3, boost = 1, stronger = 1, weakens = 1)
         // It can do nothing to ice that is stronger
-        uses("Ice has -1 strength", credits = 1, at = AN_ENCOUNTER, can = { me -> run?.encounter?.let { met -> this[met.ice] }?.let { strength(it) <= strength(me) } == true }) { changeEncounter { copy(change = change - 1) } }
+        uses("Weaken", credits = 1, at = AN_ENCOUNTER, can = { me -> met?.let { strength(it) <= strength(me) } == true }) { changeEncounter { copy(change = change - 1) } }
     },
     "yog_0" to breaks("code gate", 0),
     "ice_carver" to { changesStrength = { _, ice -> if (run?.encounter?.ice == ice.number) -1 else 0 } },
@@ -81,7 +76,15 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
 
     // Criminal
     "gabriel_santiago" to { onSuccess = { if (checkNotNull(table.run).server == HQ && Mark.SUCCEEDED_ON_HQ !in table.turn.marks) gain(Side.RUNNER, 2) } },
-    "account_siphon" to { plays { runs(Run(HQ, siphons = true)) } },
+    "account_siphon" to {
+        plays { runs(Run(HQ)) }
+        insteadOfAccess = { run?.server == HQ }
+        instead = {
+            val lost = lose(Side.CORP, chooseNumber(Side.RUNNER, "The Corp loses how many?", 0..minOf(table.corp.credits, 5)) { "$it¢" })
+            gain(Side.RUNNER, 2 * lost)
+            hurts(tags = 2)
+        }
+    },
     "easy_mark" to { plays { gain(Side.RUNNER, 3) } },
     "forged_activation_orders" to {
         plays({ faceDown.any { it.isIce } }) {
@@ -93,7 +96,7 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     },
     "inside_job" to { plays { runs(Run(chooseServer(), bypasses = true)) } },
     "special_order" to { plays({ runner.deck.isNotEmpty() }) { search(Side.RUNNER, "Find which icebreaker?", isShown = true) { "icebreaker" in it.words }?.let(::toHand) } },
-    "lemuria_codecracker" to { uses("Expose a card", clicks = 1, credits = 1, can = { Mark.SUCCEEDED_ON_HQ in turn.marks && hidesAny }) { expose() } },
+    "lemuria_codecracker" to { uses("Expose a card", clicks = 1, credits = 1, can = { Mark.SUCCEEDED_ON_HQ in turn.marks && faceDown.isNotEmpty() }) { expose() } },
     "desperado" to {
         memory = 1
         onSuccess = { gain(Side.RUNNER, 1) }
@@ -104,7 +107,7 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
         onInstalled = { me -> chooseThing(Side.RUNNER, "Femme Fatale for which ice?", table.things.filter { it.isIce })?.let { ice -> change(me) { copy(aim = ice.number) } } }
         bypasses = { me, ice ->
             val price = ice.card.subroutines.size
-            val pays = me.aim == ice.number && table.funds(Side.RUNNER, Spending.Uses(me.card)) >= price && wants(Side.RUNNER, "Pass it with Femme Fatale?", yes = "Pay $price", no = "No")
+            val pays = me.aim == ice.number && table.funds(Side.RUNNER, Spending.Uses(me.card)) >= price && wants(Side.RUNNER, "Pass it with Femme Fatale?", yes = "Pay $price¢", no = "No")
             if (pays) pay(Side.RUNNER, price, Spending.Uses(me.card))
 
             pays
@@ -114,15 +117,15 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     "sneakdoor_beta" to { uses("Run on Archives", clicks = 1) { runs(Run(ARCHIVES, endsOnHq = true)) } },
     "bank_job" to {
         stock = 8
-        insteadOfAccess = { checkNotNull(run).server.isRemote }
-        instead = { take(it, chooseNumber(Side.RUNNER, "Take how many credits?", 1..it.credits) { many -> "Take $many¢" }) }
+        insteadOfAccess = { run?.server?.isRemote == true }
+        instead = { me -> checkNotNull(me).let { take(it, chooseNumber(Side.RUNNER, "Take how many credits?", 1..it.credits) { many -> "Take $many¢" }) } }
     },
     "crash_space" to {
         recurring = Recurring(2) { it == Spending.Tags }
         prevents = Prevention(Harm.MEAT, many = 3)
     },
     "data_dealer" to {
-        uses("Forfeit an agenda for 9¢", clicks = 1, can = { scored(Side.RUNNER).isNotEmpty() }) {
+        uses("Forfeit an agenda", clicks = 1, can = { scored(Side.RUNNER).isNotEmpty() }) {
             forfeit(Side.RUNNER)
             gain(Side.RUNNER, 9)
         }
@@ -136,22 +139,25 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
         plays({ moddable.isNotEmpty() }) {
             val card = (ask(Side.RUNNER, "Install which for 3¢ less?", table.moddable.map(Pick::InHand)) as Pick.InHand).card
             val spot = chooseSpot(card, table.spotsFor(card))
-            removeFromHand(Side.RUNNER, card)
+            removeFromHand(card)
             installs(card, spot, by = MODDED)
         }
     },
     "the_makers_eye" to { plays { runs(Run(RND, more = 2)) } },
-    "tinkering" to { plays({ things.any { it.isIce } }) { chooseThing(Side.RUNNER, "Which ice gets every kind?", table.things.filter { it.isIce })?.let { change(it) { copy(isEveryKind = true) } } } },
+    "tinkering" to { plays({ things.any { it.isIce } }) { chooseThing(Side.RUNNER, "Which ice gets every kind?", table.things.filter { it.isIce })?.let { change(it) { copy(everyKindBy = card("tinkering")) } } } },
     "akamatsu_mem_chip" to { memory = 1 },
     "rabbit_hole" to {
         link = 1
         onInstalled = { me ->
-            if (table.runner.deck.isNotEmpty() && table.funds(Side.RUNNER, Spending.Installs(me.card)) >= priceToInstall(me.card) && wants(Side.RUNNER, "Find another Rabbit Hole?", yes = "Search", no = "No")) {
+            if (table.runner.deck.isNotEmpty() && table.funds(Side.RUNNER, Spending.Installs(me.card)) >= table.priceToInstall(me.card) && wants(Side.RUNNER, "Find another Rabbit Hole?", yes = "Search", no = "No")) {
                 search(Side.RUNNER, "Install which?", isShown = false) { it == me.card }?.let { installs(it, Spot.Rig) }
             }
         }
     },
-    "the_personal_touch" to { installsOn = { spot -> spot is Spot.On && this[spot.number]?.card?.words?.contains("icebreaker") == true } },
+    "the_personal_touch" to {
+        installsOn = { spot -> spot is Spot.On && this[spot.number]?.card?.words?.contains("icebreaker") == true }
+        changesStrength = { me, thing -> if (me.at == Spot.On(thing.number)) 1 else 0 }
+    },
     "the_toolbox" to {
         memory = 2
         link = 2
@@ -160,7 +166,7 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     "battering_ram" to breaks("barrier", 2, boost = 1, stronger = 1, many = 2, lasts = true),
     "gordian_blade" to breaks("code gate", 1, boost = 1, stronger = 1, lasts = true),
     "magnum_opus" to { uses("Take 2¢", clicks = 1) { gain(Side.RUNNER, 2) } },
-    "net_shield" to { prevents = Prevention(Harm.NET, price = 1) },
+    "net_shield" to { prevents = Prevention(Harm.NET, price = 1, isFirst = true) },
     "pipeline" to breaks("sentry", 1, boost = 2, stronger = 1, lasts = true),
     "aesops_pawnshop" to {
         // A card sold does nothing as the turn begins
@@ -178,7 +184,7 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
     // Of no faction
     "infiltration" to {
         plays {
-            if (!table.hidesAny || wants(Side.RUNNER, "Infiltration", yes = "Take 2¢", no = "Expose a card")) gain(Side.RUNNER, 2) else expose()
+            if (!table.faceDown.isNotEmpty() || wants(Side.RUNNER, "Infiltration", yes = "Take 2¢", no = "Expose a card")) gain(Side.RUNNER, 2) else expose()
         }
     },
     "sure_gamble" to { plays { gain(Side.RUNNER, 9) } },
@@ -195,16 +201,4 @@ internal val runnerDeeds: Map<String, Does.() -> Unit> = mapOf(
 
 private const val MODDED = 3
 
-/** Whether any card could be exposed. */
-private val Table.hidesAny: Boolean get() = faceDown.any { it.isInstalled }
-
 private val Table.moddable: List<Card> get() = runner.hand.distinct().filter { (it.kind == Kind.PROGRAM || it.kind == Kind.HARDWARE) && spotsFor(it).isNotEmpty() && funds(Side.RUNNER, Spending.Installs(it)) >= priceToInstall(it, MODDED) }
-
-private suspend fun Doing.addFromHeap(says: String, not: String? = null, what: (Card) -> Boolean): Card? {
-    val heap = table.runner.trash.map { it.card }
-    if (heap.none(what)) return null
-    val at = chooseCard(Side.RUNNER, says, heap, not, what) ?: return null
-    table = table.with(Side.RUNNER) { copy(hand = hand + heap[at], trash = trash.filterIndexed { index, _ -> index != at }) }
-
-    return heap[at]
-}

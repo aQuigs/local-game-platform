@@ -26,39 +26,34 @@ private fun Table.inCenter(server: Int): Int = when (server) {
 private fun Table.playing(side: Side, card: Card, to: PileId, word: String? = null): List<Move> =
     this[side].hand.indices.filter { this[side].hand[it] == card }.map { Move.Play(handPile(seat(side)), listOf(it), to, word = word) }
 
-private fun Table.wordFor(thing: Thing, ability: Int): String {
-    val used = thing.does.abilities.getOrNull(ability) ?: return if (ability == 0) priced("Pay", thing.does.hidesFor) else "Trash it"
-
-    return priced(used.says, used.credits)
-}
+private fun Table.using(what: Pick.Uses): Move = thing(what.number).let { thing -> thing.does.abilities[what.ability].run { placeOf(thing).pointed(priced(says, credits)) } }
 
 /** How [side] makes [action] at the table: any of these. */
 internal fun Table.movesFor(side: Side, action: Action): List<Move> {
-    fun at(number: Int) = placeOf(checkNotNull(this[number]))
+    fun at(number: Int) = placeOf(thing(number))
 
     return when (action) {
         Action.Gains -> listOf(Move.Say("Take 1¢"))
         Action.Draws -> listOf(Move.Say("Draw"))
-        Action.RemovesTag -> listOf(Move.Say("Remove a tag $TAG_COST¢"))
-        Action.Purges -> listOf(Move.Say("Purge viruses"))
+        // At what they are about, for what can always be done to fit on one line with what a card picked can do
+        Action.RemovesTag -> listOf(placeOf(checkNotNull(identity(Side.RUNNER))).pointed("Remove a tag $TAG_COST¢"))
+        Action.Purges -> viruses.map { placeOf(it).pointed("Purge viruses") }
         Action.EndsTurn -> listOf(Move.Say("End turn"))
         is Action.Plays -> playing(side, action.card, if (side == Side.CORP) centerPile(ARCHIVES) else heapPile, priced("Play", action.card.cost))
         is Action.Installs -> installing(side, action)
         is Action.Advances -> listOf(at(action.number).pointed("Advance 1¢"))
         is Action.TrashesResource -> listOf(at(action.number).pointed("Trash it $TAG_COST¢"))
         is Action.Runs -> pointing(action.server, "Run on ${action.server.serverName}")
-        is Action.Rezzes -> checkNotNull(this[action.number]).let { listOf(placeOf(it).pointed(priced("Rez", priceToRez(it)))) }
-        is Action.Scores -> listOf(at(action.number).pointed("Score"))
-        is Action.Uses -> checkNotNull(this[action.number]).let { listOf(placeOf(it).pointed(wordFor(it, action.ability))) }
+        is Pick -> movesFor(side, pick = action)
     }
 }
 
 private fun Table.installing(side: Side, action: Action.Installs): List<Move> {
     val at = action.at
     val to = when {
-        at is Spot.Ice -> action.over?.let { placeOf(checkNotNull(this[it])).pile } ?: frontPile(at.server)
+        at is Spot.Ice -> action.over?.let { placeOf(thing(it)).pile } ?: frontPile(at.server)
         at is Spot.Root -> if (at.server.isRemote) rootPile(at.server) else centerPile(at.server)
-        at is Spot.On -> placeOf(checkNotNull(this[at.number])).pile
+        at is Spot.On -> placeOf(thing(at.number)).pile
         else -> ownPile(seat(side))
     }
 
@@ -67,7 +62,6 @@ private fun Table.installing(side: Side, action: Action.Installs): List<Move> {
 
 /** How [side] answers with [pick]: any of these. */
 internal fun Table.movesFor(side: Side, pick: Pick): List<Move> {
-    fun thing(number: Int) = checkNotNull(this[number])
     val about = asked?.question?.about
     laidFor(side, pick)?.let { return listOf(it.pointed()) }
 
@@ -86,7 +80,7 @@ internal fun Table.movesFor(side: Side, pick: Pick): List<Move> {
         is Pick.Many -> listOf(Move.Say(pick.says, bid = if (pick.number == 0) null else Bid(pick.number)))
         is Pick.Word -> listOf(Move.Say(pick.word))
         is Pick.Breaks -> listOf(breaking(thing(pick.with), pick.line))
-        is Pick.Uses -> listOf(placeOf(thing(pick.number)).pointed(wordFor(thing(pick.number), pick.ability)))
+        is Pick.Uses -> listOf(using(pick))
         is Pick.Laid, Pick.Seen -> error("$pick is no answer to this")
     }
 }

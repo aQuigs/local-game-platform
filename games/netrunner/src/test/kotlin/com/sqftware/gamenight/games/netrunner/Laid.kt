@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.netrunner
 
+import com.sqftware.gamenight.table.ScannedCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -16,7 +17,7 @@ internal fun cards(ids: String): List<Card> = ids.split(' ').filter { it.isNotEm
 internal class Laid(turn: Side, corp: String = "making_news", runner: String = "noise", hq: String = "", rnd: String = HEDGE_FUNDS, grip: String = "", stack: String = GAMBLES, credits: Int = 10, clicks: Int = if (turn == Side.CORP) 3 else 4) {
     var table = Table(
         Player(credits, cards(hq), cards(rnd)), Player(credits, cards(grip), cards(stack)), listOf(Thing(0, card(corp), Spot.Before), Thing(1, card(runner), Spot.Before)),
-        Turn(turn, clicks, Phase.ACTS), born = 2, seed = 1,
+        Turn(turn, clicks), born = 2, seed = 1,
     )
 
     /** What the last thing done offered on its way, the Corp's cards that the Runner saw, and all that both were shown. */
@@ -39,6 +40,13 @@ internal class Laid(turn: Side, corp: String = "making_news", runner: String = "
         return table.born - 1
     }
 
+    fun change(id: String, change: Thing.() -> Thing) {
+        table = table.with(thing(id), change)
+    }
+
+    /** The cards that [by] sees on any piece of ice, though they lie elsewhere. */
+    fun marksOnIce(by: Side): List<String> = table.seen(table.seat(by)).piles.filter { it.label == "On it" }.flatMap { pile -> pile.faded.map { (pile.pieces[it] as ScannedCard).card } }
+
     fun find(id: String): Thing? = table.things.firstOrNull { it.card.id == id }
     fun thing(id: String): Thing = checkNotNull(find(id)) { "$id is not in play" }
     fun strength(id: String): Int = table.strength(thing(id))
@@ -47,13 +55,13 @@ internal class Laid(turn: Side, corp: String = "making_news", runner: String = "
     /** In the rig, where exactly is only asked if there is a choice. */
     fun installs(id: String, at: Spot = Spot.Rig, vararg says: Any) = does(installing(id, at), *listOfNotNull(at.takeIf { table.spotsFor(card(id)).count(table::isInRig) > 1 && table.isInRig(at) }).toTypedArray(), *says)
     private fun installing(id: String, at: Spot) = Action.Installs(card(id), if (table.isInRig(at)) Spot.Rig else at)
-    fun uses(id: String, vararg says: Any) = does(Action.Uses(thing(id).number, 0), *says)
+    fun uses(id: String, vararg says: Any) = does(Pick.Uses(thing(id).number, 0), *says)
     fun runs(server: Int, vararg says: Any) = does(Action.Runs(server), *says)
-    fun scores(id: String, vararg says: Any) = does(Action.Scores(thing(id).number), *says)
-    fun rezzes(id: String, vararg says: Any) = does(Action.Rezzes(thing(id).number), *says)
+    fun scores(id: String, vararg says: Any) = does(Pick.Scores(thing(id).number), *says)
+    fun rezzes(id: String, vararg says: Any) = does(Pick.Rezzes(thing(id).number), *says)
 
     fun canPlay(id: String): Boolean = Action.Plays(card(id)) in table.actions()
-    fun canUse(id: String): Boolean = Action.Uses(thing(id).number, 0) in table.actions()
+    fun canUse(id: String): Boolean = Pick.Uses(thing(id).number, 0) in table.actions()
     fun canInstall(id: String, at: Spot = Spot.Rig): Boolean = at in table.spotsFor(card(id)) && installing(id, at) in table.actions()
 
     fun does(action: Action, vararg says: Any) {

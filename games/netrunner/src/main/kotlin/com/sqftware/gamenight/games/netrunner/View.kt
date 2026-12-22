@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.netrunner
 
 import com.sqftware.gamenight.table.CardSet
+import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Glow
@@ -43,6 +44,8 @@ private const val BESIDE = 42
 
 internal val stackPile = PileId("stack")
 internal val heapPile = PileId("heap")
+
+/** As large as the servers are together, under what lies over them. */
 private val coverPile = PileId("cover")
 
 /** The piece of ice being met, large, how strong it is, and each of its lines. */
@@ -64,23 +67,21 @@ internal fun icePile(server: Int, at: Int) = PileId("ice $at of ${server.serverN
 internal fun frontPile(server: Int) = PileId("before ${server.serverName}")
 private fun hostPile(server: Int, at: Int) = PileId("on ice $at of ${server.serverName}")
 
-internal fun Card.piece(isWide: Boolean = false) = ScannedCard(CardSet.NETRUNNER, id, name, isWide)
+internal fun Card.piece() = ScannedCard(CardSet.NETRUNNER, id, name)
 
 /** Its picture as [by] sees it, who may know what lies face down. */
-private fun Table.piece(thing: Thing, by: Side): ScannedCard? = thing.card.piece(thing.isIce).takeIf { thing.isUp || by == Side.CORP || thing.number == exposed || end != null }
+private fun Table.piece(thing: Thing, by: Side): ScannedCard? = thing.card.piece().takeIf { thing.isUp || by == Side.CORP || thing.number == exposed || end != null }
 
-private val Thing.tokens: Int get() = advanced + counters + credits
+/** How many tokens lie on it, of which the Runner's tags lie on their identity. */
+private fun Table.tokensOn(thing: Thing): Int = thing.run { advanced + counters + credits } + if (thing == identity(Side.RUNNER)) tags else 0
 private fun <T> List<T>.positions(of: (T) -> Boolean): Set<Int> = indices.filterTo(mutableSetOf()) { of(this[it]) }
 
 /** What [side] has in front of them: the Runner their identity, then their agendas and all they use, each with what it hosts after it. */
-internal fun Table.cardsOf(side: Side): List<Thing> {
-    val used = if (side == Side.CORP) emptyList() else things.filter { it.at == Spot.Before && it.card.side == side } + scored(side) + things.filter { it.at == Spot.Rig }.flatMap { listOf(it) + hostedOn(it) }
-
-    return used.ifEmpty { scored(side) }
-}
+internal fun Table.cardsOf(side: Side): List<Thing> =
+    if (side == Side.CORP) scored(side) else listOfNotNull(identity(side)) + scored(side) + things.filter { it.at == Spot.Rig }.flatMap { listOf(it) + hostedOn(it) }
 
 /** What the run, or a question, is about. */
-private val Table.aimedAt: Set<Int?> get() = setOf(asked?.question?.about, run?.at, run?.access?.thing) - null
+private val Table.aimedAt: Set<Int> get() = setOfNotNull(asked?.question?.about, run?.at, run?.access?.thing)
 
 // The servers
 
@@ -136,14 +137,14 @@ private class Ground(private val table: Table, private val by: Side) {
     fun hosted(server: Int, at: Int) = ice(server, at).run { bare(column + rows, row + 1, columns - rows, rows - 1) }
 }
 
-internal fun lying(id: PileId, label: String, pieces: List<ScannedCard?>, cell: PilePlace.Cell, deck: Deck, layout: PileLayout = PileLayout.STACK) =
-    PileView(id, label, layout, pieces, cell, kind = if (deck == Deck.CORP_ICE) PieceKind.WIDE_CARD else PieceKind.CARD, deck = deck)
+internal fun lying(id: PileId, label: String, pieces: List<ScannedCard?>, cell: PilePlace.Cell, deck: Deck, layout: PileLayout = PileLayout.STACK, kind: PieceKind = PieceKind.CARD) =
+    PileView(id, label, layout, pieces, cell, kind = kind, deck = deck)
 
 /** With all that is to be told of these [things] of the Corp's, which it knows even while they lie face down. */
 private fun PileView.with(things: List<Thing>, table: Table) = copy(
     faded = things.positions { !it.isUp },
     glow = things.positions { it.number in table.aimedAt }.associateWith { Glow.THREATENED },
-    counters = things.indices.associateWith { things[it].tokens }.filterValues { it > 0 },
+    counters = things.indices.associateWith { table.tokensOn(things[it]) }.filterValues { it > 0 },
 )
 
 /** How many there are of the cards squared up here. */
@@ -158,20 +159,23 @@ private fun Table.inMiddle(by: Side): List<PileView> {
 
     return ground.servers.flatMap { server ->
         val center = when (server) {
-            HQ -> lying(centerPile(HQ), "HQ", listOfNotNull(identity[Side.CORP]?.piece()), ground.center(HQ), Deck.CORP).copy(counters = things.filter { it.at == Spot.Before && it.card.side == Side.CORP && it.tokens > 0 }.associate { 0 to it.tokens })
+            HQ -> listOfNotNull(identity(Side.CORP)).let { lying(centerPile(HQ), "HQ", it.map { corp -> corp.card.piece() }, ground.center(HQ), Deck.CORP).with(it, this) }
             RND -> lying(centerPile(RND), "R&D", corp.deck.map { null }, ground.center(RND), Deck.CORP).counted()
             ARCHIVES -> lying(centerPile(ARCHIVES), "Archives", trashOf(Side.CORP, by), ground.center(ARCHIVES), Deck.CORP).counted().copy(faded = corp.trash.positions { !it.isUp })
             else -> null
-        }?.run { if (isAtServer && run?.server == server) copy(glow = mapOf(0 to Glow.THREATENED)) else this }
+        }?.run { if (isAtServer && run?.server == server) copy(glow = mapOf(pieces.lastIndex to Glow.THREATENED).filterKeys { it >= 0 }) else this }
         val inRoot = root(server)
         val root = lying(rootPile(server), if (server.isRemote) server.serverName else "", inRoot.map { piece(it, by) }, ground.root(server), Deck.CORP, PileLayout.FAN).with(inRoot, this)
         val ice = ice(server).flatMapIndexed { at, ice ->
-            val hosted = hostedOn(ice)
-            val lies = lying(icePile(server, at), "Ice", listOf(piece(ice, by)), ground.ice(server, at), Deck.CORP_ICE).with(listOf(ice), this)
+            val (hosted, marks) = hostedOn(ice) to marking(ice)
+            val lies = lying(icePile(server, at), "Ice", listOf(piece(ice, by)), ground.ice(server, at), Deck.CORP, kind = PieceKind.WIDE_CARD).with(listOf(ice), this)
 
-            listOf(lies) + if (hosted.isEmpty()) emptyList() else listOf(lying(hostPile(server, at), "On it", hosted.map { it.card.piece() }, ground.hosted(server, at), Deck.RUNNER, PileLayout.SPREAD).with(hosted, this))
+            listOf(lies) + if (hosted.isEmpty() && marks.isEmpty()) emptyList() else {
+                // A card that marks it lies elsewhere
+                listOf(lying(hostPile(server, at), "On it", (hosted.map { it.card } + marks).map { it.piece() }, ground.hosted(server, at), Deck.RUNNER, PileLayout.SPREAD).with(hosted, this).copy(faded = marks.indices.map { hosted.size + it }.toSet()))
+            }
         }
-        val front = if (by == Side.CORP) lying(frontPile(server), "", emptyList(), ground.front(server), Deck.CORP_ICE) else null
+        val front = if (by == Side.CORP) lying(frontPile(server), "", emptyList(), ground.front(server), Deck.CORP, kind = PieceKind.WIDE_CARD) else null
 
         listOfNotNull(front, Panel(PanelMake.PLAIN, if (server == nextServer) "New server" else server.serverName).at(ground.name(server), namePile(server)), center, root.takeIf { server.isRemote || inRoot.isNotEmpty() }) + ice
     } + lying(stackPile, "Stack", runner.deck.map { null }, ground.corner(isLeft = true), Deck.RUNNER).counted() + lying(heapPile, "Heap", trashOf(Side.RUNNER, by), ground.corner(isLeft = false), Deck.RUNNER)
@@ -183,27 +187,27 @@ private fun PilePlace.Cell.over() = copy(shade = Shade.CHOICE)
 
 /** Cards that lie over the servers for [by] alone, each with what picking it answers, if anything. */
 private fun Table.laidOut(by: Side): List<Pair<Card, Pick?>> {
-    if (opening != null) return if (by in opening.picks || end != null) emptyList() else identities(by).mapIndexed { at, card -> card to Pick.Laid(at) }
+    if (opening != null) return if (by in opening) emptyList() else identities(by).mapIndexed { at, card -> card to Pick.Laid(at) }
     val question = asked?.question
     val isAsked = question?.by == by
     if (question != null && (isAsked || question.by == null) && question.cards.isNotEmpty()) return question.cards.mapIndexed { at, card -> card to Pick.Laid(at) }
 
-    // What lies before another is too small there to be picked from
-    val theirs = question?.options?.takeIf { isAsked }.orEmpty().filter { pick -> pick is Pick.It && this[pick.number]?.let { it.card.side != by && isInRig(it.at) } == true }
-    if (theirs.isNotEmpty()) return theirs.map { checkNotNull(this[(it as Pick.It).number]).card to it }
+    // What lies before another is too small there to be picked from, and a program of theirs on ice would lie under the rest
+    val theirs = question?.options?.takeIf { isAsked }.orEmpty().mapNotNull { pick -> (pick as? Pick.It)?.let { this[it.number] }?.takeIf { it.card.side != by }?.let { it to pick } }
+    if (theirs.any { (thing) -> isInRig(thing.at) }) return theirs.map { (thing, pick) -> thing.card to pick }
 
     // The Corp misses a card of its hand
-    return listOfNotNull(run?.access?.card?.takeIf { (by == Side.RUNNER || run.server == HQ) && !isAsked }?.let { it to null })
+    return listOfNotNull(run?.access?.card?.takeIf { (by == Side.RUNNER || run.server == HQ || it.does.isRevealed) && !isAsked }?.let { it to null })
 }
 
 /** All that lies over the servers for [by], which is as large as they are: what is [laidOut], or for the Runner the ice they meet. */
 private fun Table.over(by: Side): List<PileView> {
+    if (end != null) return emptyList()
     val laid = laidOut(by)
-    val met = run?.encounter?.takeIf { by == Side.RUNNER }
     val over = if (laid.isNotEmpty()) {
         laid.zip(inRows(listOf(laid.size), ACROSS, DOWN)).mapIndexed { index, (card, cell) -> lying(laidPile(index), "", listOf(card.first.piece()), cell.over(), if (by == Side.CORP) Deck.CORP else Deck.RUNNER) }
     } else {
-        met?.let { this[it.ice] }?.let { met(it, met) } ?: return emptyList()
+        met?.takeIf { by == Side.RUNNER }?.let { met(it, checkNotNull(run?.encounter)) } ?: return emptyList()
     }
 
     return over + lying(coverPile, "", emptyList(), bare(0, 0, ACROSS, DOWN).over(), Deck.CORP)
@@ -215,7 +219,7 @@ private fun Table.met(ice: Thing, met: Encounter): List<PileView> {
     val high = minOf((READ - top * 2) / lines.size, READ / 4)
 
     return listOf(
-        lying(metPile, ice.card.name, listOf(ice.card.piece()), bare(top, top, READ, READ).over(), Deck.CORP).copy(counters = mapOf(0 to ice.tokens).filterValues { it > 0 }),
+        lying(metPile, ice.card.name, listOf(ice.card.piece()), bare(top, top, READ, READ).over(), Deck.CORP).copy(counters = mapOf(0 to tokensOn(ice)).filterValues { it > 0 }),
         Panel(PanelMake.PLAIN, "Strength ${strength(ice)}").at(bare(BESIDE, top, ACROSS - BESIDE - 1, top * 2).over(), strengthPile),
     ) + lines.mapIndexed { line, says ->
         Panel(PanelMake.PLAIN, says.readable).at(bare(BESIDE, top * 3 + high * line, ACROSS - BESIDE - 1, high - 1).over(), linePile(line), isFaded = line in met.broken || met.firing != null && line != met.firing)
@@ -238,7 +242,7 @@ internal fun Table.seen(seat: Seat): TableView {
         facts = sides.indices.map(::Seat).flatMap { whose -> factsOf(side(whose), isOwn = whose == seat).map { Fact(it, seats = setOf(whose)) } } + Fact(detail),
         ask = when {
             end != null -> ""
-            opening != null -> "Pick a deck".takeIf { by !in opening.picks }.orEmpty()
+            opening != null -> "Pick a deck".takeIf { by !in opening }.orEmpty()
             asked != null -> asked.question.takeIf { it.by == by }?.says.orEmpty()
             turn.side != by -> ""
             else -> if (turn.clicks > 0) "Spend a click" else "No clicks left"
@@ -247,14 +251,17 @@ internal fun Table.seen(seat: Seat): TableView {
     )
 }
 
-private fun counted(many: Int, one: String, more: String = "${one}s") = if (many == 1) "1 $one" else "$many $more"
+internal fun counted(many: Int, what: String): String = Count(many, what, "${what}s").toString()
 
 private fun Table.factsOf(side: Side, isOwn: Boolean): List<String> {
     if (opening != null) return emptyList()
     val isRunner = side == Side.RUNNER
+    val name = capitalized(side.name).takeIf { !isOwn }
+    // Whoever is flatlined, out of cards or resigns loses whatever the score, which would be taken for the result
+    if (end != null && points(end.winner) < Table.WINS_AT) return listOfNotNull(name)
 
     return listOfNotNull(
-        capitalized(side.name).takeIf { !isOwn },
+        name,
         counted(points(side), "point"),
         "${this[side].credits}¢",
         run?.credits?.takeIf { isRunner && it > 0 }?.let { "$it¢ for this run" },
@@ -278,7 +285,7 @@ private val Table.said: Notice get() {
 /** What goes on, for both to read, who are told nothing that only one of them knows. */
 private val Table.told: String get() {
     val (corp, runner) = Side.entries.map { seat(it).named }
-    val met = run?.encounter?.let { this[it.ice] }
+    val met = met
     val near = run?.at?.let { this[it] }
     val access = run?.access
 
@@ -288,8 +295,8 @@ private val Table.told: String get() {
         asked?.deed == Deed.Deals -> "Everyone draws five cards"
         asked != null && asked.question.by == null && asked.question.cards.isNotEmpty() -> "${seat(turn.side).named} shows ${asked.question.cards.single().name}"
         exposed != null -> "$runner exposes ${this[exposed]?.card?.name}"
-        met != null -> run.encounter.firing?.let { "${met.card.name}: ${met.card.subroutines[it].substringBefore(" - ").readable}" } ?: "$runner encounters ${met.card.name}"
-        access != null -> "$runner accesses " + if (access.thing == null && run.server != ARCHIVES) "a card in ${run.server.serverName}" else access.card.name
+        met != null -> run?.encounter?.firing?.let { "${met.card.name}: ${met.card.subroutines[it].substringBefore(" - ").readable}" } ?: "$runner encounters ${met.card.name}"
+        access != null -> "$runner accesses " + if (access.thing == null && run.server != ARCHIVES && !access.card.does.isRevealed) "a card in ${run.server.serverName}" else access.card.name
         near != null -> "$runner approaches ${if (near.isUp) near.card.name else "a piece of ice"}"
         run != null -> "$runner runs on ${run.server.serverName}"
         playing != null -> "${seat(playing.side).named} plays ${playing.name}"

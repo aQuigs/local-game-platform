@@ -53,9 +53,13 @@ class CorpCardsTest {
     fun aggressiveSecretary() = with(Laid(Side.RUNNER)) {
         listOf("corroder", "mimic", "djinn").forEach { puts(it) }
         puts("aggressive_secretary", Spot.Root(REMOTE), isUp = false, advanced = 2)
-        runs(REMOTE, "Pay 2", "corroder", "djinn")
+        runs(REMOTE, "Pay 2¢", "corroder", "djinn")
         assertEquals(8, corp.credits)
         assertEquals(cards("mimic"), table.rig.map { it.card })
+
+        table = table.copy(things = table.things.filter { it.card.side == Side.CORP })
+        runs(REMOTE)
+        assertFalse("there is nothing left to trash", "Pay 2¢" in offered)
     }
 
     @Test
@@ -81,6 +85,17 @@ class CorpCardsTest {
         assertEquals("1 for the card, and 1 for the second piece of ice", 8, corp.credits)
         assertEquals(cards("hunter"), corp.hand)
         assertEquals(2, clicks)
+    }
+
+    @Test
+    fun shipmentFromMirrormorphAsksWhatToTrash() = with(Laid(Side.CORP, hq = "shipment_from_mirrormorph enigma pad_campaign", credits = 2)) {
+        puts("ice_wall", Spot.Ice(HQ))
+        puts("archer", Spot.Ice(HQ), isUp = false)
+        puts("accelerated_beta_test", Spot.Root(REMOTE), isUp = false, advanced = 2)
+        plays("shipment_from_mirrormorph", "enigma", Spot.Ice(HQ), "Keep it", "enigma", Spot.Ice(HQ), "archer", "pad_campaign", "Server 1", "Keep it")
+        assertEquals("1 credit is not enough for a third piece", listOf("ice_wall", "enigma"), table.ice(HQ).map { it.card.id })
+        assertEquals(listOf("accelerated_beta_test"), table.root(REMOTE).map { it.card.id })
+        assertEquals(cards("pad_campaign"), corp.hand)
     }
 
     @Test
@@ -143,6 +158,19 @@ class CorpCardsTest {
     }
 
     @Test
+    fun corporateTroubleshooterKeepsParasiteAwayForATurn() = with(Laid(Side.RUNNER)) {
+        puts("parasite", Spot.On(puts("enigma", Spot.Ice(HQ))), counters = 1)
+        puts("datasucker", counters = 1)
+        puts("corporate_troubleshooter", Spot.Root(HQ))
+        runs(HQ, "corporate_troubleshooter!", 1, "datasucker!")
+        assertEquals(2, strength("enigma"))
+        change("parasite") { copy(counters = 2) }
+        passes()
+        assertNull(find("enigma"))
+        assertEquals("both are trashed, once", listOf(1, 1), listOf(corp.trash.count { it.card.id == "enigma" }, runner.trash.count { it.card.id == "parasite" }))
+    }
+
+    @Test
     fun experientialData() = with(Laid(Side.CORP)) {
         puts("ice_wall", Spot.Ice(REMOTE))
         puts("enigma", Spot.Ice(HQ))
@@ -150,6 +178,18 @@ class CorpCardsTest {
         assertEquals(1, strength("ice_wall"))
         rezzes("experiential_data")
         assertEquals(listOf(2, 2), listOf(strength("ice_wall"), strength("enigma")))
+    }
+
+    @Test
+    fun experientialDataTrashedLeavesItsIceToParasite() = with(Laid(Side.RUNNER)) {
+        val enigma = puts("enigma", Spot.Ice(REMOTE))
+        repeat(2) { puts("parasite", Spot.On(enigma), counters = 1) }
+        puts("experiential_data", Spot.Root(REMOTE))
+        puts("yog_0")
+        assertEquals(1, strength("enigma"))
+        runs(REMOTE, "yog_0", "Trash it 2¢")
+        assertEquals(cards("yog_0"), table.rig.map { it.card })
+        assertEquals("each is trashed once", listOf(1, 2), listOf(corp.trash.count { it.card.id == "enigma" }, runner.trash.count { it.card.id == "parasite" }))
     }
 
     // Jinteki
@@ -185,10 +225,10 @@ class CorpCardsTest {
     fun projectJunebug() = with(Laid(Side.RUNNER, grip = "diesel diesel diesel diesel diesel")) {
         puts("project_junebug", Spot.Root(REMOTE), isUp = false)
         runs(REMOTE)
-        assertFalse("it does nothing with no token on it", "Pay 1" in offered)
+        assertFalse("it does nothing with no token on it", "Pay 1¢" in offered)
 
         table = table.with(thing("project_junebug")) { copy(advanced = 2) }
-        runs(REMOTE, "Pay 1")
+        runs(REMOTE, "Pay 1¢")
         assertEquals(9, corp.credits)
         assertEquals(1, runner.hand.size)
     }
@@ -203,6 +243,9 @@ class CorpCardsTest {
             table = table.copy(corp = corp.copy(trash = listOf(Trashed(card("snare"), isUp = false))))
             runs(ARCHIVES)
             assertFalse("it does nothing in Archives", "Pay 4¢" in offered)
+        }
+        for (id in listOf("snare", "hedge_fund")) with(Laid(Side.RUNNER, rnd = id, credits = 3).table.after(Action.Runs(RND))) {
+            assertEquals("the Corp is shown it even where it cannot pay", id == "snare", seen(seat(Side.CORP)).piles.any { pile -> pile.pieces.any { it == card(id).piece() } })
         }
     }
 
@@ -458,7 +501,7 @@ class CorpCardsTest {
     fun sansanCityGrid() = with(Laid(Side.CORP)) {
         puts("nisei_mk_ii", Spot.Root(REMOTE), isUp = false, advanced = 3)
         puts("sansan_city_grid", Spot.Root(REMOTE), isUp = false)
-        assertFalse(Action.Scores(thing("nisei_mk_ii").number) in table.actions())
+        assertFalse(Pick.Scores(thing("nisei_mk_ii").number) in table.actions())
         rezzes("sansan_city_grid")
         scores("nisei_mk_ii")
         assertEquals(2, table.points(Side.CORP))

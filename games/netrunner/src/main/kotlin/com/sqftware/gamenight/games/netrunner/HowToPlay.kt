@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.later
 
 internal val lessons: List<Lesson> get() = listOf(
     Lesson(
@@ -33,7 +34,7 @@ internal val lessons: List<Lesson> get() = listOf(
             "An agenda with as many tokens as the number in its top corner can be scored, which takes no click. All 3 clicks together take every virus counter away. The Corp keeps no more than 5 cards at the end of its turn.",
         title = "The Corp's turn",
         shows = Illustration(
-            listOf(0 to "Installed", 1 to "Advanced", 2 to "Scored").map { (tokens, caption) -> Scene(example.advanced(tokens), caption) },
+            listOf(0 to "Installed", 1 to "Advanced", 2 to "Scored").map { (tokens, caption) -> Scene(advanced(tokens), caption) },
             "Hostile Takeover asks for 2 tokens. It is installed, then advanced twice, and then scored.", inOrder = true,
         ),
     ),
@@ -57,7 +58,7 @@ internal val lessons: List<Lesson> get() = listOf(
     ),
     Lesson(
         "Each damage takes a card at random from the Runner's hand, and brain damage also lets them keep one card fewer for the rest of the game. " +
-            "While the Runner has a tag, the Corp can use some cards against them, and can pay a click and ${TAG_COST}¢ to trash one of their resources. The Runner can pay as much to remove a tag.",
+            "Tags are counted on the Runner's identity. While there are any, the Corp can use some cards against them, and can pay a click and ${TAG_COST}¢ to trash one of their resources. The Runner can pay as much to remove one.",
         title = "Damage and tags",
     ),
     Lesson("Tap a server or a card on the table to see what you can do with it, or hold any card for a closer look."),
@@ -77,10 +78,8 @@ private val example: Table get() {
         "hostile_takeover" to Spot.Root(SHOWN), "wall_of_static" to Spot.Ice(SHOWN), "enigma" to Spot.Ice(SHOWN), "gordian_blade" to Spot.Rig, "corroder" to Spot.Rig,
     ).mapIndexed { number, (id, at) -> Thing(number, card(id), at, isUp = id != "hostile_takeover" && id != "enigma") }
 
-    return Table(Player(credits = 9), Player(credits = 9), things, Turn(Side.RUNNER, clicks = 4, phase = Phase.ACTS), born = things.size, seed = 1)
+    return Table(Player(credits = 9), Player(credits = 9), things, Turn(Side.RUNNER, clicks = 4), born = things.size, seed = 1)
 }
-
-private fun Table.thing(id: String): Thing = things.first { it.card.id == id }
 
 /** Only the piles that [are] of interest, as close to the corner as they come. */
 private fun TableView.only(are: (PileId) -> Boolean): TableView {
@@ -94,25 +93,25 @@ private fun TableView.only(are: (PileId) -> Boolean): TableView {
 private fun Table.serverAs(by: Side): TableView = seen(seat(by)).only { id -> id == rootPile(SHOWN) || ice(SHOWN).indices.any { id == icePile(SHOWN, it) } }
 
 /** The agenda with so many tokens, or before the Corp once it is scored. */
-private fun Table.advanced(tokens: Int): TableView {
-    val agenda = thing("hostile_takeover").copy(advanced = tokens)
-    val isScored = tokens == agenda.card.advance
+private fun advanced(tokens: Int): TableView {
+    val agenda = card("hostile_takeover")
+    val isScored = tokens == agenda.advance
 
-    return TableView(listOf(agenda.card.alone().copy(counters = mapOf(0 to tokens).filterValues { it > 0 && !isScored }, faded = if (isScored) emptySet() else setOf(0))))
+    return TableView(listOf(agenda.alone().copy(counters = mapOf(0 to tokens).filterValues { it > 0 && !isScored }, faded = if (isScored) emptySet() else setOf(0))))
 }
 
 /** Past Enigma, which the Corp turns up, and Wall of Static to the agenda. */
-private val running: Illustration get() {
-    val comes = example.after(Action.Runs(SHOWN))
-    val meets = comes.goesOn { it.run?.encounter != null }
-    val breaks = meets.goesOn { it.run?.encounter?.broken?.isNotEmpty() == true }
-    val access = breaks.goesOn { it.run?.access != null }
+private val running: Illustration get() = Illustration(
+    later {
+        val comes = example.after(Action.Runs(SHOWN))
+        val meets = comes.goesOn { it.run?.encounter != null }
+        val breaks = meets.goesOn { it.run?.encounter?.broken?.isNotEmpty() == true }
+        val access = breaks.goesOn { it.run?.access != null }
 
-    return Illustration(
-        listOf(comes.serverAs(Side.RUNNER) to "Approach", meets.met() to "Encounter", breaks.met() to "Break", access.seen(access.seat(Side.RUNNER)).only { it == laidPile(0) } to "Steal").map { (table, caption) -> Scene(table, caption) },
-        "The Runner approaches a face-down piece of ice. The Corp turns it up: it is Enigma. The Runner breaks its lines one by one with Gordian Blade. Past all of the ice, they find Hostile Takeover and steal it.", inOrder = true,
-    )
-}
+        listOf(comes.serverAs(Side.RUNNER) to "Approach", meets.met() to "Encounter", breaks.met() to "Break", access.seen(access.seat(Side.RUNNER)).only { it == laidPile(0) } to "Steal").map { (table, caption) -> Scene(table, caption) }
+    },
+    "The Runner approaches a face-down piece of ice. The Corp turns it up: it is Enigma. The Runner breaks its lines one by one with Gordian Blade. Past all of the ice, they find Hostile Takeover and steal it.", inOrder = true,
+)
 
 /** Until [isThere], with the Corp turning up its ice and the Runner breaking all of it. */
 private fun Table.goesOn(isThere: (Table) -> Boolean): Table = generateSequence(this) { table ->

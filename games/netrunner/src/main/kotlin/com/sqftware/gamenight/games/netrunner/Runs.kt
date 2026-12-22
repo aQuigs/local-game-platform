@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.netrunner
 private val GO_ON = Pick.Word("Go on")
 private val LET_IT = Pick.Word("Let it happen")
 private val LEAVE_IT = Pick.Word("Leave it")
+private val ACCESS = Pick.Word("Access cards")
 
 /** All of a run, which begins as [how] has it. The numbers are those of its steps in the rules. */
 suspend fun Doing.runs(how: Run) {
@@ -26,7 +27,7 @@ private suspend fun Doing.reachesServer(): Boolean {
         changeRun { copy(at = ice, ahead = ahead.dropLast(1)) }
 
         corpActs(Moment.APPROACH, table[ice])
-        if (!run.isOver && table[ice]?.isUp == true) meets(checkNotNull(table[ice]))
+        if (!run.isOver && table[ice]?.isUp == true) meets(table.thing(ice))
         // A remote server is gone with the last card in it or before it
         if (run.isOver || run.server !in table.servers) return false
     }
@@ -39,29 +40,44 @@ private suspend fun Doing.reachesServer(): Boolean {
 
 private suspend fun Doing.jacksOut(goOn: String) = !wants(Side.RUNNER, "Go on with the run?", yes = goOn, no = "Jack out")
 
-/** Whether it is worth asking the Corp at that [moment]: only what the Runner sees, and what they know of its deck, may tell. */
-private fun Table.asksCorp(moment: Moment, ice: Thing?): Boolean {
-    if (ice?.isUp == false) return true
-    val server = checkNotNull(run).server
-    val hidden = faceDown.filter { it.at is Spot.Root && (moment == Moment.SUCCESS || it.server == server) }
+/** Whether it is worth asking the Corp at that [moment], as a card may be [about] to be passed: only what the Runner sees, and what they know of its deck, may tell. */
+private fun Table.asksCorp(moment: Moment, about: Thing?): Boolean {
+    val hidden = faceDown.filter { it.at is Spot.Root }
+    val isNear = moment == Moment.APPROACH || moment == Moment.ENCOUNTER
 
-    return hidden.isNotEmpty() && corpMayHave { moment in it.does.matters } || waysAt(Side.CORP, moment).isNotEmpty()
+    return when {
+        moment == Moment.TURN_STARTS -> hidden.isNotEmpty()
+        moment == Moment.APPROACH && about?.isUp == false -> true
+        else -> hidden.any { !isNear || it.server == run?.server } && corpMayHave { moment in it.does.matters } || waysAt(Side.CORP, moment).isNotEmpty()
+    }
 }
 
-/** Lets the Corp turn cards up and use them until it is done, and whether it did anything. */
-suspend fun Doing.corpActs(moment: Moment, ice: Thing? = null): Boolean {
+/** What the Corp may turn up, score or use then. */
+private fun Table.waysOfCorp(moment: Moment, about: Thing?): List<Pick> {
+    val hidden = when (moment) {
+        Moment.ENCOUNTER -> emptyList()
+        Moment.EXPOSE -> faceDown.filter { moment in it.does.matters }
+        else -> faceDown.filter { it.at is Spot.Root || it.number == about?.number }
+    }
+
+    return hidden.filter(::canRez).map { Pick.Rezzes(it.number) } + hidden.filter { moment == Moment.TURN_STARTS && canScore(it) }.map { Pick.Scores(it.number) } + waysAt(Side.CORP, moment)
+}
+
+/** Lets the Corp do all that it may at that [moment], until it says that it is done or that [isEnough], and whether it did anything. */
+suspend fun Doing.corpActs(moment: Moment, about: Thing? = null, isEnough: () -> Boolean = { table.run?.isOver == true }): Boolean {
     var hasActed = false
 
-    while (table.run?.isOver != true && table.asksCorp(moment, ice?.now)) {
-        val hidden = if (moment == Moment.ENCOUNTER) emptyList() else table.faceDown.filter { it.at is Spot.Root || it.number == ice?.number }
-        val options = hidden.filter(table::canRez).map { Pick.Rezzes(it.number) } + table.waysAt(Side.CORP, moment)
-        val says = if (ice?.now?.isUp == false) "Rez this ice?" else "Rez anything first?"
-
-        when (val answer = ask(Side.CORP, says, options + if (ice?.now?.isUp == false) LEAVE_IT else GO_ON, about = ice)) {
-            is Pick.Rezzes -> rez(checkNotNull(table[answer.number]))
-            is Pick.Uses -> uses(answer)
-            else -> return hasActed
+    while (!isEnough() && table.asksCorp(moment, about?.now)) {
+        val (says, done) = when {
+            moment == Moment.TURN_STARTS -> "Your turn begins" to Pick.Word("Draw")
+            moment == Moment.EXPOSE -> "The Runner exposes this" to Pick.Word("Let them")
+            about?.now?.isUp == false -> "Rez this ice?" to LEAVE_IT
+            else -> "Rez or use anything first?" to GO_ON
         }
+        val answer = ask(Side.CORP, says, table.waysOfCorp(moment, about) + done, about = about)
+        if (answer !is Action) return hasActed
+
+        acts(answer)
         hasActed = true
     }
 
@@ -70,18 +86,18 @@ suspend fun Doing.corpActs(moment: Moment, ice: Thing? = null): Boolean {
 
 // [3]
 private suspend fun Doing.meets(ice: Thing) {
-    changeRun { copy(encounter = Encounter(ice.number, change = chum, bites = chum > 0), chum = 0) }
+    changeRun { copy(encounter = Encounter(ice.number, change = next?.stronger ?: 0, unlessBroken = next?.unlessBroken ?: 0), next = null) }
     wither()
     if (ice.now != null && !bypasses(ice)) {
-        ice.does.onEncounter?.let { act -> act(ice) }
+        ice.does.onEncounter?.let { act -> act() }
         if (!run.isOver) breaks(ice)
         if (!run.isOver) fires(ice)
     }
 
     val met = checkNotNull(run.encounter)
     changeRun { copy(encounter = null) }
-    met.used.mapNotNull { table[it] }.filter { it.does.breaker?.wearsOut == true }.forEach { if (it.counters > 0) change(it) { copy(counters = counters - 1) } else uninstall(it) }
-    if (met.bites && met.broken.size < ice.card.subroutines.size) hurts(net = CHUM_BITE)
+    met.spare.keys.mapNotNull { table[it] }.filter { it.does.breaker?.wearsOut == true }.forEach { if (it.counters > 0) change(it) { copy(counters = counters - 1) } else trash(listOf(it)) }
+    if (met.broken.size < ice.card.subroutines.size) hurts(net = met.unlessBroken)
 }
 
 private suspend fun Doing.bypasses(ice: Thing): Boolean {
@@ -111,10 +127,10 @@ private suspend fun Doing.breaks(ice: Thing) {
 }
 
 /** The lines of the ice being met that are not broken. */
-fun Table.unbroken(): List<Int> = run?.encounter?.let { met -> this[met.ice]?.card?.subroutines?.indices?.minus(met.broken) }.orEmpty()
+fun Table.unbroken(): List<Int> = met?.card?.subroutines?.indices?.minus(checkNotNull(run?.encounter).broken).orEmpty()
 
 private fun Table.waysToBreak(): List<Pick> {
-    val ice = this[checkNotNull(run?.encounter).ice] ?: return emptyList()
+    val ice = met ?: return emptyList()
     val left = unbroken()
     if (left.isEmpty()) return emptyList()
     val withClicks = if ("bioroid" in ice.card.words && turn.clicks > 0) left.map { Pick.Breaks(ice.number, it) } else emptyList()
@@ -133,7 +149,7 @@ private fun Breaker.canBreak(ice: Thing) = kind == null || ice.isOf(kind)
 /** How often [with] has to be made stronger for the ice being met, or null where it never is enough. */
 private fun Table.boosts(with: Thing): Int? {
     val breaker = checkNotNull(with.does.breaker)
-    val lacking = strength(checkNotNull(this[checkNotNull(run?.encounter).ice])) - strength(with)
+    val lacking = strength(checkNotNull(met)) - strength(with)
 
     return when {
         lacking <= 0 -> 0
@@ -145,18 +161,17 @@ private fun Table.boosts(with: Thing): Int? {
 /** What it takes to break so [many] lines, the strength it needs for that included. */
 fun Table.priceToBreak(with: Thing, many: Int): Int {
     val breaker = checkNotNull(with.does.breaker)
-    val met = checkNotNull(run?.encounter)
     val boosts = boosts(with) ?: return NEVER
-    val weakening = (breaker.weakens ?: 0) * strength(checkNotNull(this[met.ice])).coerceAtLeast(0)
+    val weakening = (breaker.weakens ?: 0) * strength(checkNotNull(met)).coerceAtLeast(0)
 
-    return boosts * breaker.boost + weakening + breaker.buys(many - (met.spare[with.number] ?: 0)) * breaker.price
+    return boosts * breaker.boost + weakening + breaker.buys(many - (run?.encounter?.spare?.get(with.number) ?: 0)) * breaker.price
 }
 
 /** How often it is paid for to break so many [lines]. */
 private fun Breaker.buys(lines: Int) = (lines.coerceAtLeast(0) + many - 1) / many
 
 private fun Doing.breaks(how: Pick.Breaks) {
-    val with = checkNotNull(table[how.with])
+    val with = table.thing(how.with)
     val lines = how.line?.let(::setOf) ?: table.unbroken().toSet()
     val breaker = with.does.breaker
 
@@ -166,13 +181,13 @@ private fun Doing.breaks(how: Pick.Breaks) {
         val boost = checkNotNull(table.boosts(with)) * breaker.stronger
         val lacking = lines.size - (run.encounter?.spare?.get(with.number) ?: 0)
         val spare = breaker.buys(lacking) * breaker.many - lacking
-        val strength = table.strength(checkNotNull(table[checkNotNull(run.encounter).ice]))
+        val strength = table.strength(checkNotNull(table.met))
         pay(Side.RUNNER, table.priceToBreak(with, lines.size), Spending.Uses(with.card))
 
         fun Map<Int, Int>.boosted() = this + (with.number to (this[with.number] ?: 0) + boost)
         if (breaker.lasts) changeRun { copy(boosts = boosts.boosted()) } else changeEncounter { copy(boosts = boosts.boosted()) }
         if (breaker.weakens != null) changeEncounter { copy(change = change - strength.coerceAtLeast(0)) }
-        changeEncounter { copy(spare = this.spare + (with.number to spare), used = used + with.number) }
+        changeEncounter { copy(spare = this.spare + (with.number to spare)) }
     }
     changeEncounter { copy(broken = broken + lines) }
 }
@@ -190,7 +205,7 @@ private suspend fun Doing.fires(ice: Thing) {
 
 // [5.4]
 private suspend fun Doing.succeeds() {
-    if (run.endsOnHq && run.server == ARCHIVES) changeRun { copy(server = HQ) }
+    if (run.endsOnHq) changeRun { copy(server = HQ) }
     changeRun { copy(isSuccessful = true) }
     table.activeOf(Side.RUNNER).forEach { it.does.onSuccess?.let { act -> act(it) } }
     mark(Mark.SUCCEEDED)
@@ -201,23 +216,17 @@ private suspend fun Doing.succeeds() {
 
 /** Whether they do something else than look at cards. */
 private suspend fun Doing.happensInstead(): Boolean {
-    val siphon = Pick.Word("Take the Corp's credits").takeIf { run.siphons && run.server == HQ }
-    val others = table.activeOf(Side.RUNNER).filter { it.does.insteadOfAccess?.invoke(table, it) == true }
-    if (siphon == null && others.isEmpty()) return false
+    fun Card.isOffered() = does.insteadOfAccess?.invoke(table) == true
+    val played = table.playing?.takeIf { it.isOffered() }
+    val others = table.activeOf(Side.RUNNER).filter { it.card.isOffered() }
+    if (played == null && others.isEmpty()) return false
 
-    when (val answer = ask(Side.RUNNER, "The run is successful", listOfNotNull(siphon) + others.map { Pick.It(it.number) } + Pick.Word("Access cards"))) {
-        siphon -> siphons()
-        is Pick.It -> checkNotNull(table[answer.number]).let { it.does.instead?.let { act -> act(it) } }
-        else -> return false
-    }
+    val answer = ask(Side.RUNNER, "The run is successful", listOfNotNull(played?.let { Pick.Word(it.name) }) + others.map { Pick.It(it.number) } + ACCESS)
+    if (answer == ACCESS) return false
+    val by = (answer as? Pick.It)?.let { table.thing(it.number) }
+    (by?.card ?: played)?.does?.instead?.let { act -> act(by) }
 
     return true
-}
-
-private suspend fun Doing.siphons() {
-    val lost = lose(Side.CORP, chooseNumber(Side.RUNNER, "The Corp loses how many?", 0..minOf(table.corp.credits, SIPHONED)) { "$it¢" })
-    gain(Side.RUNNER, 2 * lost)
-    hurts(tags = 2)
 }
 
 // [5.5] and [5.6]
@@ -227,8 +236,8 @@ private suspend fun Doing.looks() {
 
     val roots = table.root(server).map { it.number }.toMutableList()
     var inside = when (server) {
-        HQ -> 1
-        RND -> 1 + run.more + table.activeOf(Side.RUNNER).sumOf { thing -> thing.does.moreOfRnd?.invoke(thing)?.takeIf { it > 0 }?.let { chooseNumber(Side.RUNNER, "Look at how many more?", 0..it) { many -> "$many more" } } ?: 0 }
+        HQ -> minOf(table.corp.hand.size, 1)
+        RND -> minOf(1 + run.more + looksDeeper(), table.corp.deck.size)
         ARCHIVES -> table.corp.trash.count { it.card.kind == Kind.AGENDA }
         else -> 0
     }
@@ -244,20 +253,23 @@ private suspend fun Doing.looks() {
             table[next.number]?.let { looksAt(it.card, it) }
         } else {
             inside--
-            if (looksInside(server, passed) == true) passed++
+            if (looksInside(server, passed)) passed++
         }
     }
     changeRun { copy(access = null) }
 }
 
-/** The next card of a central server, whether it stays there, and null where there is none left. */
-private suspend fun Doing.looksInside(server: Int, passed: Int): Boolean? {
+/** How many more cards of R&D their cards let them see, for as many of those as they like. */
+private suspend fun Doing.looksDeeper(): Int = table.activeOf(Side.RUNNER).sumOf { thing -> thing.does.moreOfRnd?.invoke(thing)?.takeIf { it > 0 }?.let { chooseNumber(Side.RUNNER, "Look at how many more?", 0..it) { many -> "$many more" } } ?: 0 }
+
+/** The next card of a central server, if there is any left, and whether it stays there. */
+private suspend fun Doing.looksInside(server: Int, passed: Int): Boolean {
     val corp = table.corp
     val card = when (server) {
         HQ -> corp.hand.takeIf { it.isNotEmpty() }?.let { hand -> random { hand.random(it) } }
         RND -> corp.deck.getOrNull(passed)
         else -> corp.trash.map { it.card }.filter { it.kind == Kind.AGENDA }.getOrNull(passed)
-    } ?: return null
+    } ?: return false
 
     return !looksAt(card, null) {
         table = table.with(Side.CORP) {
@@ -305,9 +317,6 @@ private suspend fun Doing.looksAt(card: Card, thing: Thing?, leaves: Doing.() ->
 
     return true
 }
-
-private const val CHUM_BITE = 3
-private const val SIPHONED = 5
 
 /** More than anyone could pay. */
 private const val NEVER = Int.MAX_VALUE

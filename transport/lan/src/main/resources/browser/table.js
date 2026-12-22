@@ -14,7 +14,7 @@ import { loom, wordButton } from './loom.js';
 import { mazeBoards } from './maze.js';
 import { monkeysBoard } from './monkeys.js';
 import { nightScores } from './night.js';
-import { bidOn, isHand, isNamed, keyOf, pieceAt } from './offer.js';
+import { bidOn, isHand, isNamed, isToRead, keyOf, pieceAt } from './offer.js';
 import { cornersOf, litPrint, space } from './outlined.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
@@ -199,9 +199,6 @@ function inRows(pile, look, wide, tall, most) {
 }
 
 const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
-
-/** Whether most of its cards, which have words on them, lie under others, as the app's `isToRead`. */
-const isToRead = ({ layout, pieces }) => layout !== 'SPREAD' && pieces.filter((piece) => piece?.type === 'scan').length > 1;
 
 /** `piles` with the cards of the one with the key `read` laid out over the middle, as those to choose from are, which come before it, as the app's `reading`. */
 function reading(piles, read) {
@@ -492,7 +489,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 PRINT[shade] && h('span', { class: 'print' }, h('b', {}, PRINT[shade]), shade !== 'STAR' && h('i', {}, `${shade.replace('_', ' ')} SCORE`)),
                 isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
                 isPlace && h('div', { class: `slot ${look.pile}` }, emptyPlace()),
-                alongRow(shown, pile.gaps).map((position) => h('div', { class: `slot ${isUpright ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${slant ? levels(pile.pieces.slice(0, position)) : position}` }, position !== undefined && drawn(position), pile.counts && h('b', {}, `${pile.counts[position]}`), counters(pile, position))),
+                alongRow(shown, pile.gaps).map((position) => h('div', { class: `slot ${isUpright || look.isCard ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${slant ? levels(pile.pieces.slice(0, position)) : position}` }, position !== undefined && drawn(position), pile.counts && h('b', {}, `${pile.counts[position]}`), counters(pile, position))),
                 pile.tally && ['scan', 'die'].includes(pile.pieces[last]?.type) && h('b', { class: `tally ${pile.pieces[last].type === 'die' ? 'beside' : ''}` }, pile.tally),
                 preview && h('div', { class: 'slot preview' }, drawPiece({ ...pile, pieces: [preview] }, 0, 'whole')),
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`),

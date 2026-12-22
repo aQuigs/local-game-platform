@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.games.netrunner
 
-/** When a card may be used, or is worth turning up, apart from its player's own turn. */
-enum class Moment { TURN_STARTS, APPROACH, ENCOUNTER, SUCCESS }
+/** When a card may be used, or is worth turning up, apart from its player's own turn. The last is as the Runner exposes a card. */
+enum class Moment { TURN_STARTS, APPROACH, ENCOUNTER, SUCCESS, EXPOSE }
 
 /** Credits that come back each turn, and what they may be spent on. */
 class Recurring(val many: Int, val pays: (Spending) -> Boolean)
@@ -44,7 +44,7 @@ class Does {
     var recurring: Recurring? = null
 
     /** What it changes of a thing, by itself and that thing. */
-    var changesStrength: (Table.(me: Thing, ice: Thing) -> Int)? = null
+    var changesStrength: (Table.(me: Thing, thing: Thing) -> Int)? = null
     var changesRezCost: (Table.(me: Thing, thing: Thing) -> Int)? = null
     var changesRequirement: (Table.(me: Thing, agenda: Thing) -> Int)? = null
     var changesInstallCost: (Table.(card: Card) -> Int)? = null
@@ -80,30 +80,30 @@ class Does {
     var onTurn: (suspend Doing.(me: Thing) -> Unit)? = null
 
     /** Another card of its side was installed, played, or an agenda was scored or stolen. */
-    var onInstall: (suspend Doing.(me: Thing, new: Thing) -> Unit)? = null
+    var onInstall: (suspend Doing.(new: Thing) -> Unit)? = null
     var onPlayed: (suspend Doing.(card: Card) -> Unit)? = null
     var onAgenda: (suspend Doing.() -> Unit)? = null
     var onScored: (suspend Doing.(me: Thing) -> Unit)? = null
     var onTurnScoredIn: (suspend Doing.() -> Unit)? = null
     var onSuccess: (suspend Doing.(me: Thing) -> Unit)? = null
 
-    /** Something to do instead of looking at any card, which it may offer. */
-    var insteadOfAccess: (Table.(me: Thing) -> Boolean)? = null
-    var instead: (suspend Doing.(me: Thing) -> Unit)? = null
+    /** Something to do instead of looking at any card, which it may offer. It is not a [Thing] while it is being played. */
+    var insteadOfAccess: (Table.() -> Boolean)? = null
+    var instead: (suspend Doing.(me: Thing?) -> Unit)? = null
     var moreOfRnd: ((me: Thing) -> Int)? = null
 
     /** The Runner meets the ice, which it is, or was told of. True if they pass it by. */
     var bypasses: (suspend Doing.(me: Thing, ice: Thing) -> Boolean)? = null
-    var onEncounter: (suspend Doing.(ice: Thing) -> Unit)? = null
+    var onEncounter: (suspend Doing.() -> Unit)? = null
 
     /** The Runner looks at it. It is not a [Thing] in the deck or the hand. */
     var onAccess: (suspend Doing.(thing: Thing?) -> Unit)? = null
 
+    /** Whether they have to show it to the Corp, even out of its deck. */
+    var isRevealed = false
+
     /** What it keeps from happening. */
     var prevents: Prevention? = null
-
-    /** What the Corp pays to keep a card from being exposed, unless it trashes this one. */
-    var hidesFor: Int? = null
 
     /** Whether the ice it is hosted on is trashed once that has no strength left. */
     var eatsHost = false
@@ -124,5 +124,5 @@ class Does {
 /** What may come to the Runner, and be kept from them. */
 enum class Harm { NET, MEAT, TAG, TRASH }
 
-/** That a card keeps up to so [many] of a [harm] away, for a [price] or, where there is none, by being trashed. */
-class Prevention(val harm: Harm, val many: Int = 1, val price: Int? = null)
+/** That a card keeps up to so [many] of a [harm] away, for a [price] or, where there is none, by being trashed. It may be only the [first][isFirst] of a turn. */
+class Prevention(val harm: Harm, val many: Int = 1, val price: Int? = null, val isFirst: Boolean = false)

@@ -201,11 +201,9 @@ internal fun BoxScope.over(box: Rect, drawn: Drawn): Modifier {
 @Composable
 internal fun PieceCloseup(closeup: Closeup, ui: TableUi) {
     val place = closeup.piece ?: return
-    val lying = ui.faceAt(place) ?: return
-    val isTurned = lying is ScannedCard && lying.isTurned
-    val pile = ui.view.piles.first { it.id == place.pile }.let { if (isTurned) it.copy(kind = PieceKind.CARD) else it }
+    val piece = ui.faceAt(place) ?: return
     // One on its side is stood up to be read
-    val piece = if (lying is ScannedCard && isTurned) lying.copy(isWide = false) else lying
+    val pile = ui.view.piles.first { it.id == place.pile }.let { if (piece is ScannedCard && !piece.isWide) it.copy(kind = PieceKind.CARD) else it }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Behind).testTag(CLOSEUP_TAG), Alignment.Center) {
         pile.Face(piece, min(maxWidth * WIDE, maxHeight * HIGH / pile.kind.look.aspect), Modifier, speaks = false, dimmed = false, step = 0)

@@ -3,7 +3,7 @@ package com.sqftware.gamenight.table
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** A card printed with more than its picture, such as words to read, each on a picture of its own: the [card] of a [set], called [name]. One that [isWide] is so wherever it lies. */
+/** A card printed with more than its picture, such as words to read, each on a picture of its own: the [card] of a [set], called [name]. One that [isWide] is printed so. Any other lies on its side in a pile of [PieceKind.WIDE_CARD]. */
 @Serializable
 @SerialName("scan")
 data class ScannedCard(val set: CardSet, val card: String, val name: String, val isWide: Boolean = false) : Piece {
@@ -11,9 +11,6 @@ data class ScannedCard(val set: CardSet, val card: String, val name: String, val
         // It names a file, and may come from another device
         require(NAMED.matches(card)) { "No card is called $card" }
     }
-
-    /** Whether it lies on its side, with the top of its picture to the right. */
-    val isTurned: Boolean get() = isWide && set.isUpright
 
     override fun toString() = name
 
@@ -26,12 +23,10 @@ data class ScannedCard(val set: CardSet, val card: String, val name: String, val
 enum class CardSet(
     /** How many pixels wide each picture is. */
     val wide: Int = 659,
-    /** Whether all of them stand upright, so that a wide one is one of them on its side. */
-    val isUpright: Boolean = false,
 ) {
     FOUR_SOULS, FOUR_SOULS_GOLD_BOX, FOUR_SOULS_PLUS, FOUR_SOULS_REQUIEM,
     UNO_NO_MERCY(wide = 353),
-    NETRUNNER(wide = 600, isUpright = true),
+    NETRUNNER(wide = 600),
     ;
 
     /** Where the picture of [card] is on the class path. */

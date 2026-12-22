@@ -7,7 +7,6 @@ import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.WEB_ADDRESS
-import com.sqftware.gamenight.table.CardSet
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.IceView
@@ -272,13 +271,12 @@ private fun recordings(): ByteArray {
     }.toByteArray()
 }
 
-/** What each picture on a card is called, in the order they are on their deck's sheet, how many that has across and down, the decks with nothing in the corners of their cards, the backs that are scanned, the sets whose wide cards are upright ones on their sides, and how many pictures of tokens each sheet of them has room for, across and down. */
+/** What each picture on a card is called, in the order they are on their deck's sheet, how many that has across and down, the decks with nothing in the corners of their cards, the backs that are scanned, and how many pictures of tokens each sheet of them has room for, across and down. */
 private val prints get() = """
     export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
     export const SHEETS = { ${Print.sheets.keys.joinToString { deck -> Print.sheet(deck).let { (across, down) -> "$deck: [$across, $down]" } }} };
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
     export const BACKS = { ${Deck.entries.mapNotNull { deck -> deck.back?.let { "$deck: { set: '${it.set}', card: '${it.card}', isWide: ${it.isWide} }" } }.joinToString()} };
-    export const UPRIGHT = [${CardSet.entries.filter { it.isUpright }.joinToString { "'$it'" }}];
     export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.name.lowercase()}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}]" }}] };
 """.trimIndent()
 

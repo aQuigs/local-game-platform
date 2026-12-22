@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.netrunner
 
+import com.sqftware.gamenight.table.leaveToCiWhenQuick
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -9,6 +10,7 @@ import org.junit.Test
 class SecretsTest {
     @Test
     fun otherCardsFaceDownLookTheSameToTheRunner() {
+        leaveToCiWhenQuick()
         var compared = 0
         val asked = mutableSetOf<String>()
 
@@ -55,7 +57,7 @@ class SecretsTest {
 
     /** The table, had the Corp put another card where one lies face down. */
     private fun Table.withAnotherFaceDown(random: Random): Table? {
-        val thing = faceDown.filter { it.isInstalled }.randomOrNull(random) ?: return null
+        val thing = faceDown.randomOrNull(random) ?: return null
         val at = corp.deck.indices.filter { corp.deck[it] != thing.card && fits(corp.deck[it], thing.at) }.randomOrNull(random) ?: return null
         val card = corp.deck[at]
 

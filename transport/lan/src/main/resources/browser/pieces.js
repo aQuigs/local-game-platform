@@ -1,6 +1,6 @@
 import { sum } from './chips.js';
 import { DEEDS } from './deeds.js';
-import { ALL_FACE, BACKS, PRINTS, SHEETS, TOKENS, UPRIGHT } from './prints.js';
+import { ALL_FACE, BACKS, PRINTS, SHEETS, TOKENS } from './prints.js';
 import { h } from './dom.js';
 import { isHand, keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
@@ -269,7 +269,7 @@ function drawDeckCard(pile, card, looks, onclick) {
 
 /** As the app's ScannedFace: its name, until its picture has come. */
 function drawScan(pile, { set, card, name, isWide }, looks, onclick) {
-    const lies = !isWide ? '' : UPRIGHT.includes(set) ? 'broad turned' : 'broad';
+    const lies = isWide ? 'broad' : pile.kind === 'WIDE_CARD' ? 'broad turned' : '';
 
     return h(onclick ? 'button' : 'div', { class: `card scanned ${lies} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) }, h('b', {}, name), h('i', { style: `background-image: url("cards/${set.toLowerCase()}/${card}.webp")` }));
 }

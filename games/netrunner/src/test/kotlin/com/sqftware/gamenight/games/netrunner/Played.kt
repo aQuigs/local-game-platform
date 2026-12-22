@@ -21,9 +21,9 @@ internal enum class Style(val likes: (Table, Way) -> Int) {
     /** The Corp builds and scores, and the Runner builds and runs little, so that games go long. */
     STEADY({ table, way ->
         when (val what = way.what) {
-            is Action.Scores -> 200
+            is Pick.Scores -> 200
             is Action.Advances -> if (table[what.number]?.card?.kind == Kind.AGENDA) 60 else 2
-            is Action.Installs, is Action.Rezzes, is Action.Plays, is Action.Uses, is Pick.It, is Pick.Rezzes, is Pick.Scores, is Pick.Breaks -> 8
+            is Action.Installs, is Action.Plays, is Pick.Uses, is Pick.It, is Pick.Rezzes, is Pick.Breaks -> 8
             is Action.Runs -> 1
             Pick.Word("Jack out"), Pick.Word("Leave it"), Pick.Word("Let it happen") -> 1
             else -> 4
@@ -31,7 +31,7 @@ internal enum class Style(val likes: (Table, Way) -> Int) {
     }),
 
     /** The Runner stays away, and the Corp never scores, until its cards are gone. */
-    IDLE({ _, way -> if (way.what is Action.Runs || way.what is Action.Scores || way.what is Action.Advances || (way.what as? Action.Plays)?.card?.id == "scorched_earth") 0 else 1 }),
+    IDLE({ _, way -> if (way.what is Action.Runs || way.what is Pick.Scores || way.what is Action.Advances || (way.what as? Action.Plays)?.card?.id == "scorched_earth") 0 else 1 }),
 }
 
 /** Every table of a game between them, to its end, each with what was done to come there. */

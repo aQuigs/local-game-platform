@@ -1,47 +1,44 @@
 package com.sqftware.gamenight.games.netrunner
 
+import com.sqftware.gamenight.table.leaveToCiWhenQuick
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WholeGamesTest {
     @Test
-    fun everyPairOfDecksIsPlayedToAnEndInEveryWay() {
-        val ends = games { it.last().second.end?.how?.replace(Regex("\\d+"), "7") }
+    fun everyPairOfDecksIsPlayedToAnEndInEveryWayAndEveryCardComesUp() {
+        leaveToCiWhenQuick()
+        val met = mutableSetOf<Any>()
+        val ends = pairs.flatMap { (corp, runner) -> Style.entries.flatMap { style -> (0L until GAMES).map { plays(played(corp, runner, it, style), met) } } }
 
         assertEquals("a game that never ended", 0, ends.count { it == null })
         assertEquals(setOf("The Corp has no cards left to draw", "The Runner is flatlined", "The Corp has 7 points", "The Runner has 7 points"), ends.toSet())
-    }
-
-    @Test
-    fun noCardIsLostOrMadeUp() {
-        games { game -> game.forEach { (_, table) -> assertItAddsUp(table) } }
-    }
-
-    @Test
-    fun everyCardComesUp() {
-        val met = mutableSetOf<Any>()
-        games { game ->
-            game.forEach { (what, table) ->
-                table.active.mapTo(met) { it.card }
-                (what as? Action.Plays)?.let { met += it.card }
-                table.run?.access?.let { met += it.card }
-                table.run?.encounter?.let { met -> met.firing?.let { line -> table[met.ice]?.card?.subroutines?.get(line) } }?.let { met += it }
-            }
-        }
-
         assertEquals("never in play", emptyList<Card>(), allCards - met)
         assertEquals("never fired", emptySet<String>(), lines.keys - met)
     }
 
-    private fun <T> games(what: (Sequence<Pair<Any?, Table>>) -> T): List<T> = pairs.flatMap { (corp, runner) -> Style.entries.flatMap { style -> (0L until GAMES).map { what(played(corp, runner, it, style)) } } }
+    /** Adds the cards and the lines of ice that come up to those [met], and says how it ends. */
+    private fun plays(game: Sequence<Pair<Any?, Table>>, met: MutableSet<Any>): String? {
+        var end: End? = null
+        for ((what, table) in game) {
+            assertItAddsUp(table)
+            table.active.mapTo(met) { it.card }
+            (what as? Action.Plays)?.let { met += it.card }
+            table.run?.access?.let { met += it.card }
+            table.run?.encounter?.firing?.let { line -> table.met?.card?.subroutines?.get(line) }?.let { met += it }
+            end = table.end
+        }
+
+        return end?.how?.replace(Regex("\\d+"), "7")
+    }
 
     private fun assertItAddsUp(table: Table) {
         for (side in Side.entries) {
             val player = table[side]
             val own = table.things.filter { it.card.side == side }
             val all = (player.hand + player.deck + player.trash.map { it.card } + own.filter { it.at != Spot.Before }.map { it.card } + listOfNotNull(table.playing?.takeIf { it.side == side })).counted()
-            val deck = deckOf(table.identity.getValue(side)).counted()
+            val deck = deckOf(checkNotNull(table.identity(side)).card).counted()
             // An agenda that is forfeited is gone, whoever had it
             val gone = deck.filter { (card, many) -> many != (all[card] ?: 0) && card.kind != Kind.AGENDA }.keys
 

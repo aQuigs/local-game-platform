@@ -3,15 +3,17 @@ package com.sqftware.gamenight.games.netrunner
 import com.sqftware.gamenight.table.Questions
 import com.sqftware.gamenight.table.finishes
 import kotlin.coroutines.RestrictsSuspension
+import kotlin.random.Random
 
 /** One answer to a question. */
 sealed interface Pick {
     /** The card in play of that number. */
     data class It(val number: Int) : Pick
 
-    /** Turning it up, or scoring it, for what that takes. */
-    data class Rezzes(val number: Int) : Pick
-    data class Scores(val number: Int) : Pick
+    /** Turning it up, or scoring it, for what that takes, or what it can do. A player may do all three in their own turn unasked. */
+    data class Rezzes(val number: Int) : Pick, Action
+    data class Scores(val number: Int) : Pick, Action
+    data class Uses(val number: Int, val ability: Int) : Pick, Action
 
     /** One of the cards that are laid out for the question. */
     data class Laid(val at: Int) : Pick
@@ -24,7 +26,6 @@ sealed interface Pick {
 
     /** Breaking that line of the ice, or all of them where it is null, with the card of number [with], which may be the ice itself. */
     data class Breaks(val with: Int, val line: Int?) : Pick
-    data class Uses(val number: Int, val ability: Int) : Pick
 
     /** What everyone just saw, which goes on by itself. */
     data object Seen : Pick
@@ -45,8 +46,6 @@ fun Table.does(deed: Deed, said: List<Pick> = emptyList()): Table {
 
     return if (isOver || doing.table.end != null) doing.table else doing.table.copy(asked = Asked(checkNotNull(doing.question), deed, this, said))
 }
-
-fun Table.answered(with: Pick): Table = checkNotNull(asked).run { from.does(deed, said + with) }
 
 /** The [table] while something happens to it, and all that a card can do. */
 @RestrictsSuspension
@@ -148,12 +147,7 @@ class Doing(var table: Table, said: List<Pick>) {
 
     // Cards in hands and decks
 
-    fun <T> random(what: (kotlin.random.Random) -> T): T {
-        val (made, next) = table.random(what)
-        table = next
-
-        return made
-    }
+    fun <T> random(what: (Random) -> T): T = Random(table.seed).let { random -> what(random).also { table = table.copy(seed = random.nextLong()) } }
 
     fun shuffle(side: Side) {
         val shuffled = random { table[side].deck.shuffled(it) }
@@ -167,8 +161,22 @@ class Doing(var table: Table, said: List<Pick>) {
         if (isShort) wins(Side.RUNNER, "The Corp has no cards left to draw")
     }
 
-    fun removeFromHand(side: Side, card: Card) {
-        table = table.with(side) { copy(hand = hand - card) }
+    fun removeFromHand(card: Card) {
+        table = table.with(card.side) { copy(hand = hand - card) }
+    }
+
+    fun toHand(card: Card) {
+        table = table.with(card.side) { copy(hand = hand + card) }
+    }
+
+    /** Takes them a card that they pick out of their trash, if any of [what] is there. */
+    suspend fun takesBack(side: Side, says: String, not: String? = null, what: (Card) -> Boolean = { true }): Card? {
+        val trash = table[side].trash.map { it.card }
+        if (trash.none(what)) return null
+        val at = chooseCard(side, says, trash, not, what) ?: return null
+        table = table.with(side) { copy(trash = this.trash.filterIndexed { index, _ -> index != at }) }
+
+        return trash[at].also(::toHand)
     }
 
     fun toTrash(card: Card, isUp: Boolean = true) {
@@ -210,17 +218,11 @@ class Doing(var table: Table, said: List<Pick>) {
         change(thing) { copy(credits = maxOf(does.stock, does.recurring?.many ?: 0)) }
     }
 
-    /** What the Runner pays for [card], lowered [by] so much. */
-    fun priceToInstall(card: Card, by: Int = 0): Int = table.priceToInstall(card, by)
-
-    /** Installs [card], which has left wherever it was, and pays for it. */
+    /** Installs [card], which has left wherever it was, and pays for it, lowered [by] so much. */
     suspend fun installs(card: Card, at: Spot, by: Int = 0) {
-        val price = priceToInstall(card, by)
+        val price = table.priceToInstall(card, by)
         table = table.copy(installing = card)
-        while (card.kind == Kind.PROGRAM && !table.isOnDaemon(at) && table.memoryUsed + card.memory > table.memory) {
-            uninstall(checkNotNull(chooseThing(Side.RUNNER, "Trash which for memory?", table.rig.filter { it.card.kind == Kind.PROGRAM })))
-        }
-
+        if (!table.isOnDaemon(at)) fitsMemory(card.memory)
         table = table.copy(installing = null)
         // Where it was to go may have been trashed to make room
         if (at is Spot.On && table[at.number] == null) return toTrash(card)
@@ -230,18 +232,17 @@ class Doing(var table: Table, said: List<Pick>) {
         if (card.kind != Kind.RESOURCE) mark(Mark.INSTALLED)
 
         card.does.onInstalled?.invoke(this, checkNotNull(thing.now))
-        for (other in table.activeOf(Side.RUNNER)) other.does.onInstall?.invoke(this, other, thing.now ?: break)
+        for (other in table.activeOf(Side.RUNNER)) other.does.onInstall?.invoke(this, thing.now ?: break)
         wither()
     }
 
     /** Installs a card of the Corp's face down, after trashing the one it goes [over], if any. */
     suspend fun installs(card: Card, at: Spot, over: Thing?, isFree: Boolean = false): Thing {
-        val isFirst = Mark.INSTALLED !in table.turn.marks
         over?.let(::uninstall)
         if (at is Spot.Ice && !isFree) pay(Side.CORP, table.ice(at.server).size)
         val thing = place(card, at, isUp = false)
 
-        if (isFirst) table.activeOf(Side.CORP).forEach { it.does.onInstall?.invoke(this, it, thing) }
+        table.activeOf(Side.CORP).forEach { it.does.onInstall?.invoke(this, thing) }
         mark(Mark.INSTALLED)
 
         return thing
@@ -264,31 +265,38 @@ class Doing(var table: Table, said: List<Pick>) {
         table = table.copy(things = table.things - agenda)
     }
 
-    /** Puts it in its owner's trash, with all that is hosted on it. It is face down there if the Runner has not seen it. */
+    /** Puts it in its owner's trash, with all that is hosted on it, and ice that it alone kept strong. It is face down there if the Runner has not seen it. */
     fun uninstall(thing: Thing, isSeen: Boolean = false) {
         val now = thing.now ?: return
-        table.hostedOn(now).forEach { uninstall(it) }
         table = table.copy(things = table.things.filter { it.number != now.number })
+        table.hostedOn(now).forEach { uninstall(it) }
         toTrash(now.card, isUp = now.isUp || isSeen)
+        wither()
     }
 
-    /** The Corp trashes [things] of the Runner's, who may save them. */
+    /** What a card says trashes these [things] of the Runner's, who may save any but a resource. */
     suspend fun trash(things: List<Thing>) {
         val doomed = things.toMutableList()
         while (true) {
-            val savers = table.savers(Harm.TRASH).filter { doomed.any { it.card.kind == Kind.PROGRAM || it.card.kind == Kind.HARDWARE } }
-            if (savers.isEmpty()) break
+            val saved = doomed.filter { it.card.kind != Kind.RESOURCE }
+            val savers = if (saved.isEmpty()) emptyList() else table.savers(Harm.TRASH)
             val saver = chooseThing(Side.RUNNER, "Save ${doomed.singleOrNull()?.card?.name ?: "them"}?", savers, not = "Let it go") ?: break
             useUp(saver)
-            doomed -= checkNotNull(if (doomed.size == 1) doomed.single() else chooseThing(Side.RUNNER, "Save which?", doomed.filter { it.card.kind != Kind.RESOURCE }))
+            doomed -= checkNotNull(chooseThing(Side.RUNNER, "Save which?", saved))
         }
         doomed.forEach { uninstall(it) }
         fitsMemory()
     }
 
-    /** The Runner trashes programs until the rest fit, as when a chip is gone. */
-    suspend fun fitsMemory() {
-        while (table.memoryUsed > table.memory) uninstall(checkNotNull(chooseThing(Side.RUNNER, "Trash which for memory?", table.rig.filter { it.card.kind == Kind.PROGRAM })))
+    /** The Runner trashes programs until the rest fit with so much [more], as when a chip is gone. They may decline to begin, by saying [not] where there is that, and whether they did not. */
+    suspend fun fitsMemory(more: Int = 0, not: String? = null): Boolean {
+        var decline = not
+        while (table.memoryUsed + more > table.memory) {
+            uninstall(chooseThing(Side.RUNNER, "Trash which for memory?", table.programs.filterNot { table.isOnDaemon(it.at) }, decline) ?: return false)
+            decline = null
+        }
+
+        return true
     }
 
     /** A piece of ice whose strength Parasite has eaten up is trashed. */
@@ -329,7 +337,7 @@ class Doing(var table: Table, said: List<Pick>) {
     /** All of it at once, less what the Runner prevents, as they cannot with brain damage. */
     suspend fun hurts(net: Int = 0, meat: Int = 0, brain: Int = 0, tags: Int = 0) {
         val tagsLeft = prevented(Harm.TAG, tags)
-        val netLeft = if (net > 0 && Mark.NET_HURT !in table.turn.marks) prevented(Harm.NET, net) else net
+        val netLeft = prevented(Harm.NET, net)
         val meatLeft = prevented(Harm.MEAT, meat)
         if (net > 0) mark(Mark.NET_HURT)
 
@@ -337,7 +345,7 @@ class Doing(var table: Table, said: List<Pick>) {
         val damage = netLeft + meatLeft + brain
         val lost = random { table.runner.hand.shuffled(it) }.take(damage)
         lost.forEach { card ->
-            removeFromHand(Side.RUNNER, card)
+            removeFromHand(card)
             toTrash(card)
         }
         table = table.copy(brain = table.brain + brain)
@@ -349,13 +357,10 @@ class Doing(var table: Table, said: List<Pick>) {
     private suspend fun prevented(harm: Harm, many: Int): Int {
         var left = many
         while (left > 0) {
-            val savers = table.savers(harm)
-            if (savers.isEmpty()) break
-            val saver = chooseThing(Side.RUNNER, harm.comes(left), savers, not = "Take it") ?: break
+            val saver = chooseThing(Side.RUNNER, harm.comes(left), table.savers(harm), not = "Take it") ?: break
             left = (left - checkNotNull(saver.does.prevents).many).coerceAtLeast(0)
+            if (harm == Harm.NET) mark(Mark.NET_HURT)
             useUp(saver)
-            // It keeps off only the first of a turn
-            if (harm == Harm.NET) break
         }
 
         return left
@@ -376,40 +381,24 @@ class Doing(var table: Table, said: List<Pick>) {
         return base + by > link + against
     }
 
-    /** The Runner turns a face-down card up for both to see, unless the Corp keeps them from it. */
+    private var isKept = false
+
+    /** The Runner turns a face-down card up for both to see, unless the Corp [keeps] them from it. */
     suspend fun expose() {
-        val thing = chooseThing(Side.RUNNER, "Expose which card?", table.faceDown.filter { it.isInstalled }) ?: return
-        if (hides(thing)) return
+        val thing = chooseThing(Side.RUNNER, "Expose which card?", table.faceDown) ?: return
+        isKept = false
+        corpActs(Moment.EXPOSE, thing) { isKept }
+        if (isKept || thing.now?.isUp != false) return
 
         table = table.copy(exposed = thing.number)
         ask(Side.RUNNER, "This is ${thing.card.name}", listOf(Pick.Word("Go on")), listOf(thing.card))
         table = table.copy(exposed = null)
     }
 
-    /** Whether the Corp keeps [thing] from being exposed. It is asked as long as a card that does so could lie face down somewhere, for the Runner to learn nothing from its not being asked. */
-    private suspend fun hides(thing: Thing): Boolean {
-        while (true) {
-            val up = table.activeOf(Side.CORP).filter { it.does.hidesFor != null }
-            val couldBe = table.corpMayHave { it.does.hidesFor != null } && table.faceDown.any { it.at is Spot.Root }
-            if (up.isEmpty() && !couldBe) return false
-
-            val options = up.flatMap { it.waysToHide } + table.faceDown.filter { it.does.hidesFor != null && table.canRez(it) }.map { Pick.Rezzes(it.number) }
-            when (val answer = ask(Side.CORP, "The Runner exposes this", options + Pick.Word("Let them"), about = thing)) {
-                is Pick.Rezzes -> rez(checkNotNull(table[answer.number]))
-
-                is Pick.Uses -> {
-                    val hider = checkNotNull(table[answer.number])
-                    if (answer.ability == 0) pay(Side.CORP, checkNotNull(hider.does.hidesFor)) else uninstall(hider)
-                    return true
-                }
-
-                else -> return false
-            }
-        }
+    /** What is being exposed stays as it is. */
+    fun keeps() {
+        isKept = true
     }
-
-    /** For its price, or by trashing it. */
-    private val Thing.waysToHide: List<Pick> get() = listOf(0, 1).filter { it == 1 || table.corp.credits >= checkNotNull(does.hidesFor) }.map { Pick.Uses(number, it) }
 }
 
 private fun paying(credits: Int): String = if (credits == 0) "Pay nothing" else "Pay $credits¢"
@@ -417,15 +406,16 @@ private fun paying(credits: Int): String = if (credits == 0) "Pay nothing" else 
 private fun Harm.comes(many: Int): String = when (this) {
     Harm.NET -> "$many net damage"
     Harm.MEAT -> "$many meat damage"
-    Harm.TAG -> if (many == 1) "1 tag" else "$many tags"
+    Harm.TAG -> counted(many, "tag")
     Harm.TRASH -> error("What is trashed has a name")
 }
 
 /** The Runner's cards that keep [harm] away, for which there is the money. */
-private fun Table.savers(harm: Harm): List<Thing> = activeOf(Side.RUNNER).filter { saver -> saver.does.prevents?.let { it.harm == harm && funds(Side.RUNNER, Spending.Else) >= (it.price ?: 0) } == true }
+private fun Table.savers(harm: Harm): List<Thing> = activeOf(Side.RUNNER).filter { saver ->
+    saver.does.prevents?.let { it.harm == harm && funds(Side.RUNNER, Spending.Else) >= (it.price ?: 0) && !(it.isFirst && Mark.NET_HURT in turn.marks) } == true
+}
 
-fun Table.isOnDaemon(spot: Spot): Boolean = spot is Spot.On && this[spot.number]?.does?.hosts != null
-
+/** What the Runner pays for [card], lowered [by] so much. */
 fun Table.priceToInstall(card: Card, by: Int = 0): Int = maxOf((card.cost ?: 0) - by + active.sumOf { it.does.changesInstallCost?.invoke(this, card) ?: 0 }, 0)
 
 /** Whether the Corp can turn it up now for its price. An agenda never is. */

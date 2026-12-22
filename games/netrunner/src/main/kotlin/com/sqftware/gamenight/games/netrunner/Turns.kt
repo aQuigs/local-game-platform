@@ -5,11 +5,9 @@ import kotlin.random.Random
 /** Something that is done from its beginning to its end, whatever is asked in between. */
 sealed interface Deed {
     data object Deals : Deed
-    data object Begins : Deed
-    data object Ends : Deed
 }
 
-/** What a player may do in their own turn. */
+/** What a player may do in their own turn, with what they may at other times too, as [Pick.Uses]. */
 sealed interface Action : Deed {
     /** Takes a credit, draws a card, removes a tag or purges the virus counters. */
     data object Gains : Action
@@ -24,9 +22,6 @@ sealed interface Action : Deed {
     data class Advances(val number: Int) : Action
     data class TrashesResource(val number: Int) : Action
     data class Runs(val server: Int) : Action
-    data class Rezzes(val number: Int) : Action
-    data class Scores(val number: Int) : Action
-    data class Uses(val number: Int, val ability: Int) : Action
 }
 
 internal const val TAG_COST = 2
@@ -34,13 +29,12 @@ private const val CORP_CLICKS = 3
 private const val RUNNER_CLICKS = 4
 
 /** Both pick an identity at once, and nothing else happens before. */
-fun opened(seed: Long): Table = Table(Player(), Player(), emptyList(), Turn(Side.CORP), born = 0, seed = seed, opening = Opening())
+fun opened(seed: Long): Table = Table(Player(), Player(), emptyList(), Turn(Side.CORP), born = 0, seed = seed, opening = emptyMap())
 
 fun Table.picked(identity: Card): Table {
-    val picks = checkNotNull(opening).picks + (identity.side to identity)
-    if (picks.size < Side.entries.size) return copy(opening = Opening(picks))
+    val picks = checkNotNull(opening) + (identity.side to identity)
 
-    return dealt(picks)
+    return if (picks.size < Side.entries.size) copy(opening = picks) else dealt(picks)
 }
 
 private fun Table.dealt(picks: Map<Side, Card>): Table {
@@ -51,32 +45,19 @@ private fun Table.dealt(picks: Map<Side, Card>): Table {
     return Table(
         Player(deck = decks.getValue(Side.CORP)), Player(deck = decks.getValue(Side.RUNNER)), identities.map { it.copy(credits = it.does.recurring?.many ?: 0) },
         turn, born = identities.size, seed = random.nextLong(), sides = sides,
-    ).does(Deed.Deals).settled()
+    ).does(Deed.Deals)
 }
 
-/** The table once nothing more happens by itself, but for what is to be seen first. */
-fun Table.settled(): Table {
-    var table = this
-    while (table.asked == null && table.end == null) {
-        table = table.does(
-            when {
-                table.turn.phase == Phase.BEGINS -> Deed.Begins
-                table.turn.side == Side.RUNNER && table.turn.clicks == 0 -> Deed.Ends
-                else -> return table
-            },
-        )
-    }
-
-    return table
-}
+/** The Runner has nothing left to do once their clicks are gone, while the Corp may still score. */
+fun Table.settled(): Table = if (asked == null && end == null && turn.side == Side.RUNNER && turn.clicks == 0) does(Action.EndsTurn) else this
 
 fun Table.after(action: Action): Table = does(action).settled()
-fun Table.afterAnswer(pick: Pick): Table = answered(pick).settled()
+fun Table.afterAnswer(pick: Pick): Table = checkNotNull(asked).run { from.does(deed, said + pick) }.settled()
 
 /** Who has something to do now. */
 val Table.waitsFor: Set<Side> get() = when {
     end != null -> emptySet()
-    opening != null -> Side.entries.toSet() - opening.picks.keys
+    opening != null -> Side.entries.toSet() - opening.keys
     asked != null -> setOfNotNull(asked.question.by)
     else -> setOf(turn.side)
 }
@@ -94,17 +75,17 @@ fun Table.actions(): List<Action> {
             if (side == Side.CORP) addAll(clicksOfCorp()) else addAll(clicksOfRunner())
         }
         if (side == Side.CORP) {
-            faceDown.filter { it.at is Spot.Root }.forEach { if (canRez(it)) add(Action.Rezzes(it.number)) else if (canScore(it)) add(Action.Scores(it.number)) }
+            faceDown.filter { it.at is Spot.Root }.forEach { if (canRez(it)) add(Pick.Rezzes(it.number)) else if (canScore(it)) add(Pick.Scores(it.number)) }
             if (turn.clicks == 0) add(Action.EndsTurn)
         }
-        activeOf(side).forEach { thing -> thing.does.abilities.indices.filter { canUse(thing, thing.does.abilities[it]) }.forEach { add(Action.Uses(thing.number, it)) } }
+        activeOf(side).forEach { thing -> thing.does.abilities.indices.filter { canUse(thing, thing.does.abilities[it]) }.forEach { add(Pick.Uses(thing.number, it)) } }
     }
 }
 
 private fun Table.clicksOfCorp() = buildList {
     if (corp.credits >= 1) things.filter(::canAdvance).forEach { add(Action.Advances(it.number)) }
     if (tags > 0 && corp.credits >= TAG_COST) rig.filter { it.card.kind == Kind.RESOURCE }.forEach { add(Action.TrashesResource(it.number)) }
-    if (turn.clicks >= CORP_CLICKS && rig.any { it.counters > 0 }) add(Action.Purges)
+    if (turn.clicks >= CORP_CLICKS && viruses.isNotEmpty()) add(Action.Purges)
 }
 
 private fun Table.clicksOfRunner() = buildList {
@@ -144,7 +125,7 @@ private fun Table.waysToInstall(card: Card, at: Spot): List<Action.Installs> {
 /** Whether [spot] is among the Runner's own cards. */
 fun Table.isInRig(spot: Spot): Boolean = spot == Spot.Rig || spot is Spot.On && this[spot.number]?.isIce == false
 
-/** Where [card] may go, whatever that costs. */
+/** Where [card] may go, whatever that costs, and whatever has to be trashed to make room for it. */
 fun Table.spotsFor(card: Card): List<Spot> {
     val remote = servers.filter { it.isRemote } + nextServer
     val spots = when (card.kind) {
@@ -157,21 +138,16 @@ fun Table.spotsFor(card: Card): List<Spot> {
         else -> emptyList()
     }
 
-    return spots.filter { card.does.installsOn?.let { act -> act(it) } ?: (it !is Spot.On || hasRoomFor(card, it)) }.filter { card.kind != Kind.PROGRAM || couldFit(card, it) }
+    return spots.filter { card.does.installsOn?.let { act -> act(it) } ?: (it !is Spot.On || hasRoomFor(card, it)) }.filter { isOnDaemon(it) || card.memory <= memory }
 }
 
 /** Only programs that are no icebreakers may be hosted on a program that hosts others. */
 private fun Table.hasRoomFor(card: Card, on: Spot.On) = card.kind == Kind.PROGRAM && "icebreaker" !in card.words && this[on.number]?.let { it.does.hosts != null && room(it) >= card.memory } == true
 
-/** Whether it fits once enough programs are trashed. */
-private fun Table.couldFit(card: Card, at: Spot) = isOnDaemon(at) || card.memory <= memory
-
 /** All that [deed] does. */
 suspend fun Doing.happens(deed: Deed) {
     when (deed) {
         Deed.Deals -> deals()
-        Deed.Begins -> begins()
-        Deed.Ends, Action.EndsTurn -> ends()
         is Action -> acts(deed)
     }
 }
@@ -185,9 +161,10 @@ private suspend fun Doing.deals() {
             draw(side, Table.HAND)
         }
     }
+    begins()
 }
 
-private suspend fun Doing.acts(action: Action) {
+suspend fun Doing.acts(action: Action) {
     val side = table.turn.side
 
     when (action) {
@@ -206,48 +183,60 @@ private suspend fun Doing.acts(action: Action) {
 
         Action.Purges -> {
             click(-CORP_CLICKS)
-            table = table.copy(things = table.things.map { if (it.card.side == Side.RUNNER) it.copy(counters = 0) else it })
+            table = table.copy(things = table.things.map { if (it.card.isVirus) it.copy(counters = 0) else it })
         }
 
         is Action.Plays -> click(-1).also { plays(action.card) }
 
-        is Action.Installs -> {
-            val over = action.over?.let { checkNotNull(table[it]) }
-            if (over != null && !wants(side, "This trashes ${over.card.name}", yes = "Trash it", no = "Keep it")) return
-            click(-1)
-            removeFromHand(side, action.card)
-            if (side == Side.CORP) {
-                installs(action.card, action.at, over)
-            } else {
-                table = table.copy(installing = action.card)
-                installs(action.card, if (action.at == Spot.Rig) chooseSpot(action.card, table.spotsFor(action.card).filter { table.isInRig(it) }) else action.at)
-            }
-        }
+        is Action.Installs -> if (side == Side.CORP) installsOfCorp(action) else installsOfRunner(action)
 
         is Action.Advances -> {
             click(-1)
             pay(side, 1)
-            advance(checkNotNull(table[action.number]))
+            advance(table.thing(action.number))
         }
 
         is Action.TrashesResource -> {
             click(-1)
             pay(side, TAG_COST)
-            trash(listOf(checkNotNull(table[action.number])))
+            trash(listOf(table.thing(action.number)))
         }
 
         is Action.Runs -> click(-1).also { runs(Run(action.server)) }
-        is Action.Rezzes -> rez(checkNotNull(table[action.number]))
-        is Action.Scores -> score(checkNotNull(table[action.number]))
-        is Action.Uses -> uses(Pick.Uses(action.number, action.ability))
-        Action.EndsTurn -> error("That is no action of its own")
+        is Pick.Rezzes -> rez(table.thing(action.number))
+        is Pick.Scores -> score(table.thing(action.number))
+        is Pick.Uses -> uses(action)
+        Action.EndsTurn -> ends()
     }
+}
+
+private suspend fun Doing.installsOfCorp(action: Action.Installs) {
+    val over = action.over?.let(table::thing)
+    if (over != null && !wants(Side.CORP, "Trash the card there first?", yes = "Trash it", no = "Keep it")) return
+    click(-1)
+    removeFromHand(action.card)
+    installs(action.card, action.at, over)
+}
+
+private suspend fun Doing.installsOfRunner(action: Action.Installs) {
+    val card = action.card
+    val hand = table.runner.hand
+    removeFromHand(card)
+    table = table.copy(installing = card)
+
+    val at = if (action.at == Spot.Rig) chooseSpot(card, table.spotsFor(card).filter { table.isInRig(it) }) else action.at
+    if (!table.isOnDaemon(at) && !fitsMemory(card.memory, not = "Keep them")) {
+        table = table.with(Side.RUNNER) { copy(hand = hand) }.copy(installing = null)
+        return
+    }
+    click(-1)
+    installs(card, at)
 }
 
 private suspend fun Doing.plays(card: Card) {
     val side = card.side
     pay(side, card.cost ?: 0)
-    removeFromHand(side, card)
+    removeFromHand(card)
     table = table.copy(playing = card)
     card.does.play?.let { act -> act() }
     table.activeOf(side).forEach { it.does.onPlayed?.let { act -> act(card) } }
@@ -257,7 +246,7 @@ private suspend fun Doing.plays(card: Card) {
 
 /** Pays for what a card can do, and does it. */
 suspend fun Doing.uses(what: Pick.Uses) {
-    val thing = checkNotNull(table[what.number])
+    val thing = table.thing(what.number)
     val ability = thing.does.abilities[what.ability]
 
     click(-ability.clicks)
@@ -269,27 +258,13 @@ suspend fun Doing.uses(what: Pick.Uses) {
 
 private suspend fun Doing.begins() {
     val side = table.turn.side
-    table = table.copy(turn = table.turn.copy(clicks = if (side == Side.CORP) CORP_CLICKS else RUNNER_CLICKS, phase = Phase.ACTS))
-    if (side == Side.CORP) corpReadies()
+    table = table.copy(turn = table.turn.copy(clicks = if (side == Side.CORP) CORP_CLICKS else RUNNER_CLICKS))
+    // For what it turns up to pay at once
+    if (side == Side.CORP) corpActs(Moment.TURN_STARTS)
 
     table.activeOf(side).forEach { thing -> thing.does.recurring?.let { change(thing) { copy(credits = it.many) } } }
-    for (thing in table.activeOf(side).sortedByDescending { it.does.beginsFirst }) if (thing.now != null) thing.does.onTurn?.let { act -> act(checkNotNull(thing.now)) }
+    for (thing in table.activeOf(side).sortedByDescending { it.does.beginsFirst }) thing.now?.let { now -> now.does.onTurn?.let { act -> act(now) } }
     if (side == Side.CORP) draw(side, 1)
-}
-
-/** What the Corp may do before its turn begins, for what it turns up to pay at once. It is asked whenever a card lies face down where it might. */
-private suspend fun Doing.corpReadies() {
-    while (table.faceDown.any { it.at is Spot.Root }) {
-        val hidden = table.faceDown.filter { it.at is Spot.Root }
-        val options = hidden.filter(table::canRez).map { Pick.Rezzes(it.number) } + hidden.filter(table::canScore).map { Pick.Scores(it.number) } + table.waysAt(Side.CORP, Moment.TURN_STARTS)
-
-        when (val answer = ask(Side.CORP, "Your turn begins", options + Pick.Word("Draw"))) {
-            is Pick.Rezzes -> rez(checkNotNull(table[answer.number]))
-            is Pick.Scores -> score(checkNotNull(table[answer.number]))
-            is Pick.Uses -> uses(answer)
-            else -> return
-        }
-    }
 }
 
 private suspend fun Doing.ends() {
@@ -297,14 +272,16 @@ private suspend fun Doing.ends() {
     if (table.handSize(side) < 0) wins(Side.CORP, "The Runner is flatlined")
     while (table[side].hand.size > table.handSize(side)) {
         val card = (ask(side, "Discard down to ${table.handSize(side)}", table[side].hand.distinct().map(Pick::InHand)) as Pick.InHand).card
-        removeFromHand(side, card)
+        removeFromHand(card)
         // The Corp's go face down
         toTrash(card, isUp = side == Side.RUNNER)
     }
 
-    if (Mark.SCORED in table.turn.marks) table.scored(Side.CORP).filter { it.scoredIn == table.turn.number }.forEach { it.does.onTurnScoredIn?.let { act -> act() } }
+    table.scored(Side.CORP).filter { it.scoredIn == table.turn.number }.forEach { it.does.onTurnScoredIn?.let { act -> act() } }
     table = table.copy(
-        things = table.things.map { it.copy(lent = 0, isEveryKind = false) },
+        things = table.things.map { it.copy(lent = 0, everyKindBy = null) },
         turn = Turn(if (side == Side.CORP) Side.RUNNER else Side.CORP, before = table.turn.marks, number = table.turn.number + 1),
     )
+    wither()
+    begins()
 }

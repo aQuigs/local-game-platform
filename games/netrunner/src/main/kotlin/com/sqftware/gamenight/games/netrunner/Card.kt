@@ -52,6 +52,7 @@ class Card(
     /** The fewest cards an identity's deck may have. */
     val deck: Int get() = number("deck") ?: 0
     val isUnique: Boolean get() = "unique" in numbers
+    val isVirus: Boolean get() = "virus" in words
 
     /** What a piece of ice does to a Runner who does not break it, line by line. */
     val subroutines: List<String> = text.split(" / ").filter { it.startsWith(SUBROUTINE) }.map { it.removePrefix(SUBROUTINE) }

@@ -78,6 +78,7 @@ import com.sqftware.gamenight.table.inHand
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.isToRead
 import com.sqftware.gamenight.ui.pieces.ChipStacks
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.CARD_CORNER
@@ -257,7 +258,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
                     else -> Count(count, over.offset(Gap, -Gap).width(card))
                 }
             }
-            pile.counters[position]?.let { Counters(it, Modifier.offset { at(index).round() }.offset(-Gap, -Gap)) }
+            pile.counters[position]?.let { Counters(it, Modifier.offset { at(index).round() }.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true)) }
         }
 
         when {

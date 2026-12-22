@@ -1,5 +1,9 @@
 package com.sqftware.gamenight.games.netrunner
 
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.ScannedCard
+import com.sqftware.gamenight.table.Shade
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -141,6 +145,32 @@ class RulesTest {
     }
 
     @Test
+    fun theRunnerMayThinkBetterOfAProgramThatNeedsMoreMemory() = with(Laid(Side.RUNNER, grip = "corroder magnum_opus")) {
+        val djinn = puts("djinn")
+        listOf("magnum_opus", "yog_0").forEach { puts(it) }
+        puts("medium", Spot.On(djinn))
+        val before = table
+        installs("corroder", Spot.Rig, "Keep them")
+        assertEquals("nothing happens where that was a slip", before, table)
+        assertFalse("what lies on Djinn takes up none", "medium" in offered)
+
+        installs("magnum_opus", Spot.Rig, "djinn", "yog_0")
+        assertEquals(listOf(3, 2), listOf(clicks, table.rig.size))
+    }
+
+    @Test
+    fun whatTheCorpPicksFromLiesOverTheServers() = with(Laid(Side.RUNNER)) {
+        puts("parasite", Spot.On(puts("enigma", Spot.Ice(HQ))))
+        puts("corroder")
+        puts("rototurret", Spot.Ice(HQ))
+        val asked = generateSequence(table.after(Action.Runs(HQ))) { it.afterAnswer(checkNotNull(it.asked).question.options.last()) }.first { it.asked?.question?.by == Side.CORP }
+
+        val laid = asked.seen(asked.seat(Side.CORP)).piles.filter { (it.place as? PilePlace.Cell)?.shade == Shade.CHOICE && it.pieces.isNotEmpty() }
+        assertEquals(setOf("parasite", "corroder"), laid.map { (it.pieces.single() as ScannedCard).card }.toSet())
+        assertEquals(laid.map { Move.PointAt(it.id, 0) }.toSet(), checkNotNull(asked.asked).question.options.flatMap { asked.movesFor(Side.CORP, it) }.toSet())
+    }
+
+    @Test
     fun aUniqueCardTakesThePlaceOfTheOther() = with(Laid(Side.RUNNER, grip = "wyldside")) {
         val old = puts("wyldside")
         installs("wyldside")
@@ -154,7 +184,7 @@ class RulesTest {
     fun anAgendaIsAdvancedAndThenScored() = with(Laid(Side.CORP)) {
         val agenda = puts("hostile_takeover", Spot.Root(REMOTE), isUp = false)
         does(Action.Advances(agenda))
-        assertFalse(Action.Scores(agenda) in table.actions())
+        assertFalse(Pick.Scores(agenda) in table.actions())
         does(Action.Advances(agenda))
         scores("hostile_takeover")
         assertEquals(listOf(1, 1, 8 + 7), listOf(clicks, table.points(Side.CORP), corp.credits))

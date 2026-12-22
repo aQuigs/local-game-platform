@@ -1575,7 +1575,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .cell > .tally.beside { left: calc(50% + var(--space) * var(--each) * .6); translate: 0 -50%; top: 50%; background: none; box-shadow: none; color: var(--gold); font-size: calc(var(--space) * var(--each) * .4); }
 .payout.tally { padding: 0 .4em; border-radius: .7em; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-weight: 700; line-height: 1.35; white-space: pre; }
 .cell:has(.broad) > .tally { font-size: max(11px, calc(var(--space) * var(--each) * .08)); }
-.laid .cell.threatened > .slot > .card.scanned, .row .slot.threatened > .card.scanned { box-shadow: 0 0 0 4px #d8342b, 0 0 0 5px #0007; }
+:is(.laid, .row) .slot.threatened > .card.scanned { box-shadow: 0 0 0 4px #d8342b, 0 0 0 5px #0007; }
 
 /* Nothing on a board of cards to read lies off it, so those at the seats have the height */
 .table:has(.board) .far .group:has(.scanned) { --card: calc(clamp(30px, 6vh, 60px) * var(--shrunk, 1)); }

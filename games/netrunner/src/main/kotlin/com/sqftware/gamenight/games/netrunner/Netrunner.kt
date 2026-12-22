@@ -4,10 +4,10 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -68,8 +68,8 @@ object Netrunner : Game<Table> {
 
     override fun isContested(state: Table) = false
 
-    /** What a word plays goes where its gesture puts it. Where at a server a card comes to lie, or what breaking does, only the rules tell. */
-    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || move.word != null
+    /** What a word plays goes where its gesture puts it, but beside the ice it is hosted on. Where at a server a card comes to lie, or what breaking does, only the rules tell. */
+    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || move.word != null && view.pile(move.to)?.kind != PieceKind.WIDE_CARD
 
     override fun onward(state: Table) = if (state.waitsFor.isEmpty() && state.end == null) state.afterAnswer(Pick.Seen) else null
 
