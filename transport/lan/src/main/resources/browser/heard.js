@@ -253,12 +253,8 @@ export function ticking({ piles, ticks }) {
     return [has(({ make }) => make === 'DIAL') ? 'CLOCKWORK' : has(({ type }) => type === 'slideBoard') ? 'PROP_HIT' : 'TICK', ticks];
 }
 
-/** The piece of `type` that a pile of a view is drawn as a whole of. */
-const wholeOf = (type) => ({ piles }) => piles.map(({ pieces }) => pieces[0]).find((piece) => piece?.type === type);
-
 /** What is heard of a yard, as the app's `heard` of one: a racer pressed a step along, its head flipped over at an end, or a ball landed in a side yard. `seat`'s own racer is heard as it is pressed. */
 function yardHeard(then, yard, seat) {
-    if (!then || !yard) return [];
     const racers = yard.racers.map((racer, at) => [then.racers[at], racer]).filter((_, at) => at !== seat);
     const heard = {
         PRESS: racers.some(([old, racer]) => (racer.presses ?? 0) > (old.presses ?? 0)),
@@ -284,7 +280,6 @@ const TICK = 806;
 
 /** What is heard of a spring tray, as the app's `heard` of one: the bar's jump, or a disc lifted out that was held tight or was loose. */
 function trayHeard(then, tray) {
-    if (!then || !tray) return null;
     const gone = then.discs.flatMap((spot, at) => (spot && !tray.discs[at] ? [at] : []));
     if (then.bar - tray.bar >= TICK) return 'BAR_JUMPED';
     if (gone.includes(then.held)) return 'HELD_ONE_TAKEN';
@@ -297,39 +292,30 @@ const HALFWAY = GLIDE / 2;
 
 const nobodys = ({ marbles }) => marbles.filter(({ seat }) => seat == null).length;
 
-/** What is heard of a court as it glides, as the app's `heard` of one: marbles that hit each other or the border, `HALFWAY`. */
-function ringHeard(then, ring) {
-    return [
-        (ring.strikes ?? 0) > (then.strikes ?? 0) && ['GLASS_CLICKED', HALFWAY],
-        (ring.knocks ?? 0) > (then.knocks ?? 0) && ['BORDER_KNOCKED', HALFWAY],
-    ].filter(Boolean);
-}
+/** What of `cues` is heard `HALFWAY`, as the app's `counted`: each whose count in `now` is more than it was `then`. */
+const counted = (then, now, cues) => Object.entries(cues).filter(([count]) => (now[count] ?? 0) > (then[count] ?? 0)).map(([, cue]) => [cue, HALFWAY]);
+
+const ringHeard = (then, ring) => counted(then, ring, { strikes: 'GLASS_CLICKED', knocks: 'BORDER_KNOCKED' });
+
+/** But not the rubber cushions. */
+const alleyHeard = (then, alley) => counted(then, alley, { clacks: 'BORDER_KNOCKED', knocks: 'WALL_HIT', drops: 'DROP' });
 
 /**
  * What is heard of a toy with hoops as it glides, as the app's `heard` of one: each knock on a rim, spread over the glide, since a ball may rattle
- * there, and a ball that hits the cage, lands on a court or knocks into a tray `HALFWAY`.
+ * there, and a ball that hits the cage, lands on a court or knocks into a tray.
  */
-function hoopsHeard(then, hoops) {
-    const more = (count) => (hoops.hits?.[count] ?? 0) - (then.hits?.[count] ?? 0);
-    const knocks = Math.max(more('rim'), 0);
+function hoopsHeard({ hits: were = {} }, { hits = {} }) {
+    const knocks = Math.max((hits.rim ?? 0) - (were.rim ?? 0), 0);
     const rims = Array.from({ length: knocks }, (_, at) => ['RIM_HIT', Math.floor((GLIDE * (2 * at + 1)) / (2 * knocks))]);
 
-    return [...rims, ...[more('cage') > 0 && 'CAGE_HIT', more('court') > 0 && 'BALL_BOUNCED', more('tray') > 0 && 'TRAY_KNOCKED'].filter(Boolean).map((cue) => [cue, HALFWAY])];
+    return [...rims, ...counted(were, hits, { cage: 'CAGE_HIT', court: 'BALL_BOUNCED', tray: 'TRAY_KNOCKED' })];
 }
 
 /** A lever that has snapped up, as the app's `snapped`, but for `seat`'s own, which is heard as it is pulled. */
 function hoopsSnapped(then, hoops, seat) {
-    if (!then || !hoops) return [];
     const [were, are] = [then, hoops].map(({ snaps }) => snaps ?? [0, 0]);
 
     return are.some((snaps, end) => end !== seat && snaps > (were[end] ?? 0)) ? ['LEVER_SNAPPED'] : [];
-}
-
-/** What is heard of an alley as it glides, as the app's `heard` of one: pucks that hit each other or a wall, and one that drops into the pit, each `HALFWAY`, but not the rubber cushions. */
-function alleyHeard(then, alley) {
-    const more = (count) => (alley[count] ?? 0) > (then[count] ?? 0);
-
-    return [more('clacks') && 'BORDER_KNOCKED', more('knocks') && 'WALL_HIT', more('drops') && 'DROP'].filter(Boolean).map((cue) => [cue, HALFWAY]);
 }
 
 // How many percent as loud what happens on another seat's board is heard as its own player hears it: from across the table, as in the app's TableCues
@@ -345,25 +331,14 @@ function boards(before, now, seat) {
     });
 }
 
-/**
- * What is heard of a board as it glides, as the app's `heard` of one: its ball as it drops into a hole, which is drawn at once, and as it hits a wall `HALFWAY`, but for one that is lost in its fall.
- */
-function mazeHeard(then, maze) {
-    const isDropped = maze.hole !== undefined && then.hole === undefined;
+/** Its ball as it drops into a hole, which is drawn at once, or as it hits a wall, but for one that is lost in its fall. */
+const mazeHeard = (then, maze) => (maze.hole !== undefined && then.hole === undefined ? [['HOLE_DROP', 0]] : counted(then, maze, { knocks: 'WALL_HIT' }));
 
-    return [
-        isDropped && ['HOLE_DROP', 0],
-        !isDropped && (maze.knocks ?? 0) > (then.knocks ?? 0) && ['WALL_HIT', HALFWAY],
-    ].filter(Boolean);
-}
-
-/** What is heard of a pond as it glides, as the app's `heard` of one: a head as it sets off, and marbles that are eaten or hit each other `HALFWAY`. */
+/** A head as it sets off, and marbles that are eaten or hit each other. */
 function pondHeard(then, pond) {
-    return [
-        pond.heads.some(({ isUp }, at) => isUp && !then.heads[at].isUp) && ['HEAD_SENT', 0],
-        pond.eaten > (then.eaten ?? 0) && ['DROP', HALFWAY],
-        pond.strikes > (then.strikes ?? 0) && ['MARBLES_MET', HALFWAY],
-    ].filter(Boolean);
+    const isSent = pond.heads.some(({ isUp }, at) => isUp && !then.heads[at].isUp);
+
+    return [...(isSent ? [['HEAD_SENT', 0]] : []), ...counted(then, pond, { eaten: 'DROP', strikes: 'MARBLES_MET' })];
 }
 
 // How long a mallet takes to come down on the ice, as the app's IceTray has it
@@ -385,12 +360,12 @@ function iceHeard(then, tray) {
 
 /**
  * What is heard of a barrel of monkeys as it glides, as the app's `heard` of one: the barrel once it is tipped all the way, which pours them out, and a hook
- * that catches or a monkey that lands `HALFWAY`, but for those the barrel is heard to pour.
+ * that catches or a monkey that lands, but for those the barrel is heard to pour.
  */
 export function monkeysHeard(then, toy) {
-    const more = (count) => (toy[count] ?? 0) > (then[count] ?? 0);
+    const isPoured = toy.tip === TIPPED && (then.tip ?? 0) < TIPPED;
 
-    return [toy.tip === TIPPED && (then.tip ?? 0) < TIPPED && ['MONKEYS_POURED', 0], more('catches') && ['HOOK_CAUGHT', HALFWAY], more('landings') && !toy.tip && ['MONKEY_LANDED', HALFWAY]].filter(Boolean);
+    return [...(isPoured ? [['MONKEYS_POURED', 0]] : []), ...counted(then, toy, { catches: 'HOOK_CAUGHT' }), ...(toy.tip ? [] : counted(then, toy, { landings: 'MONKEY_LANDED' }))];
 }
 
 /** What is heard of a tower of blocks from how it was `then`, as the app's `BlockTower.heard`: blocks that are tapped and do not give, at once, or that come down on others, as they are seen to at the end of the glide, each as loud as that was. How wood slides and how it all falls is heard with the board. No block glides to where a fall begins, so what comes with that is heard at once. */
@@ -412,13 +387,7 @@ const LANES = {
     COURT: { heard: 'DISC_SLIDING', slid: CUED, met: 'DISCS_MET', fell: 'DISC_FELL' },
 };
 
-/** What is heard of a lane as it glides, as the app's `heard` of one: disks that hit each other, and one that falls beside the bed, each `HALFWAY`. */
-function laneHeard(then, lane) {
-    const { met, fell } = LANES[lane.bed];
-    const more = (count) => (lane[count] ?? 0) > (then[count] ?? 0);
-
-    return [more('strikes') && met, more('falls') && fell].filter(Boolean).map((cue) => [cue, HALFWAY]);
-}
+const laneHeard = (then, lane) => counted(then, lane, { strikes: LANES[lane.bed].met, falls: LANES[lane.bed].fell });
 
 const apart = (one, other) => Math.hypot(one.x - other.x, one.y - other.y);
 const farthest = (gone) => gone.reduce((most, far) => (far > ROLLED ? Math.max(most, far) : most), 0);
@@ -479,7 +448,6 @@ export function rolling(was, shown, seat = undefined) {
 export function heard(was, shown, seat) {
     const [before, now] = comparable(was, shown);
     const traveled = travels(before, now);
-    const tray = trayHeard(...[before, now].map(wholeOf('springTray')));
     const others = {
         CHIPS_MOVED: staked(before) !== staked(now) || paid(before, now).length > 0,
         COIN_MOVED: gains(before, now).length > 0,
@@ -490,9 +458,11 @@ export function heard(was, shown, seat) {
         // They vanish at once, unlike what else a court does
         MARBLES_PICKED_UP: wholes('ring', before, now).some(([then, ring]) => nobodys(ring) < nobodys(then)),
         TILE_MOVED: wholes('tiling', before, now).some(([then, tiling]) => (tiling.laid ?? []).length > (then.laid ?? []).length),
-        ...(tray && { [tray]: true }),
     };
     const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));
 
-    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]), ...yardHeard(...[before, now].map(wholeOf('yard')), seat), ...hoopsSnapped(...[before, now].map(wholeOf('hoops')), seat)])];
+    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]),
+        ...wholes('springTray', before, now).flatMap(([then, tray]) => trayHeard(then, tray) ?? []),
+        ...wholes('yard', before, now).flatMap(([then, yard]) => yardHeard(then, yard, seat)),
+        ...wholes('hoops', before, now).flatMap(([then, hoops]) => hoopsSnapped(then, hoops, seat))])];
 }

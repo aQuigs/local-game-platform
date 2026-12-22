@@ -325,11 +325,7 @@ object Coup : DeckGame<CoupState, Piece> {
         return copy(table = table, stage = Stage.Losing(challenger, if (isBlocked) Upshot.OVER else Upshot.MAY_BE_BLOCKED), claim = null, notice = Notice("was wrong, and loses a card", challenger))
     }
 
-    private fun CoupState.shuffled(): CoupState {
-        val random = Random(seed)
-
-        return copy(table = table.shuffle(deck, random), seed = random.nextLong())
-    }
+    private fun CoupState.shuffled() = table.shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     private fun CoupState.lost(seat: Seat, position: Int, upshot: Upshot, how: String = "loses", sound: Sound? = null): CoupState {
         val card = table[hand(seat)][position] as PrintedCard

@@ -34,7 +34,6 @@ import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
-import kotlin.random.Random
 
 data class SpoonsState(
     val table: Table,
@@ -208,9 +207,8 @@ object Spoons : CardGame<SpoonsState> {
     }
 
     private fun SpoonsState.withNextRoundDealt(): SpoonsState {
-        val random = Random(seed)
-        val dealt = table.gathered(deck).shuffle(deck, random).dealt(deck, stillIn.map(::hand), HAND)
+        val (shuffled, next) = table.gathered(deck).shuffled(deck, seed)
 
-        return copy(table = dealt, seed = random.nextLong(), dealer = following(dealer), spooned = emptyList(), loser = null)
+        return copy(table = shuffled.dealt(deck, stillIn.map(::hand), HAND), seed = next, dealer = following(dealer), spooned = emptyList(), loser = null)
     }
 }

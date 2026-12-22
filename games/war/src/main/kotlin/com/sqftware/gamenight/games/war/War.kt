@@ -210,9 +210,9 @@ object War : CardGame<WarState> {
             return this
         }
 
-        val random = Random(seed)
+        val (shuffled, next) = table.shuffled(winnings(seat), seed)
 
-        return copy(table = table.shuffle(winnings(seat), random).moveAll(winnings(seat), deck(seat)), seed = random.nextLong())
+        return copy(table = shuffled.moveAll(winnings(seat), deck(seat)), seed = next)
     }
 
     /** Every seat in the battle has turned its card: the highest wins, and a tie for highest is war. */

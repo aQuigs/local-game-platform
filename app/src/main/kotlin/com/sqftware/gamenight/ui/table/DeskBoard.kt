@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -38,11 +39,9 @@ import com.sqftware.gamenight.ui.pieces.put
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.math.tan
 
 // All as in the page's desk.js, in meters to the right of the middle of the near edge, away from it and up
 
@@ -82,24 +81,11 @@ private val FingerAt = Rect(-540f, 346f, 526f, 694f)
 
 internal val DeskBoard = Whole(HIGH / ACROSS) { pile, ui, touches, modifier -> Flicked(pile, ui, touches, modifier) }
 
-/** Looks straight ahead and down, as in tools/paperfootball.html: from a place so far away from the near edge and up, to another. */
-private class Camera(private val y: Float, private val z: Float, toY: Float, toZ: Float, fov: Double) {
-    private val long = hypot(toY - y, toZ - z)
-    private val ahead = (toY - y) / long
-    private val up = (toZ - z) / long
-    private val far = (650 / tan(fov / 2 * PI / 180)).toFloat()
+private val OverDesk = looking(from = Aloft(0f, -0.42f, 0.86f), at = Aloft(0f, 0.385f, 0f), fov = 43f)
+private val BehindBall = looking(from = Aloft(0f, -0.3f, 0.27f), at = Aloft(0f, 0.62f, 0.07f), fov = 38f)
 
-    /** How large a meter is drawn there. */
-    fun size(at: Aloft) = far / ((at.y - y) * ahead + (at.z - z) * up)
-
-    fun see(at: Aloft) = size(at).let { size -> Offset(ACROSS / 2 + size * at.x, 530 - size * ((at.z - z) * ahead - (at.y - y) * up)) }
-
-    /** Whether what faces [out] is seen from its front. */
-    fun faces(at: Aloft, out: Aloft) = -at.x * out.x + (y - at.y) * out.y + (z - at.z) * out.z > 0
-}
-
-private val OverDesk = Camera(y = -0.42f, z = 0.86f, toY = 0.385f, toZ = 0f, fov = 43.0)
-private val BehindBall = Camera(y = -0.3f, z = 0.27f, toY = 0.62f, toZ = 0.07f, fov = 38.0)
+/** As in tools/paperfootball.html. */
+private fun looking(from: Aloft, at: Aloft, fov: Float) = CourtCamera(from, at, fov, Size(ACROSS, 1300f), middle = Offset(ACROSS / 2, 530f))
 
 private val Desk.camera get() = if (isGoal) BehindBall else OverDesk
 
@@ -197,7 +183,7 @@ private class DeskDrawing(private val scope: DrawScope, private val pictures: Ma
     /** On top of the ball, whose picture is of one in the middle of the desk. */
     private fun finger() {
         val tip = at.copy(z = FINGERTIP)
-        val by = camera.size(tip) / camera.size(Middle)
+        val by = camera.scale(tip) / camera.scale(Middle)
         val corner = camera.see(tip) + (FingerAt.topLeft - camera.see(Middle)) * by
 
         put(finger, Rect(corner, FingerAt.size * by))
@@ -207,7 +193,7 @@ private class DeskDrawing(private val scope: DrawScope, private val pictures: Ma
         val (under, over) = listOf(-THICK / 2, THICK / 2).map { up -> Desk.outline.map { (a, b) -> placed(a.toFloat(), b.toFloat(), up) } }
         val isOver = camera.faces(over[0], over[0] - under[0])
         val shown = outline((if (isOver) over else under).map(camera::see))
-        val fine = camera.size(at) / 900
+        val fine = camera.scale(at) / 900
 
         if (at.z > 0 && abs(at.x) < WIDE / 2 && at.y in 0f..LONG) shade(under)
         for (side in under.indices) side(side, under, over)

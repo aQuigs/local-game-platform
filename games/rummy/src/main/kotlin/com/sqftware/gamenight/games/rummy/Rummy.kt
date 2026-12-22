@@ -40,7 +40,6 @@ import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
-import kotlin.random.Random
 
 data class RummyState(
     val table: Table,
@@ -201,11 +200,11 @@ object Rummy : CardGame<RummyState> {
             3, 4 -> 7
             else -> 6
         }
-        val random = Random(seed)
-        val dealt = withHands(Faces.OWNER, PileLayout.SPREAD).gathered(deck).shuffle(deck, random).dealt(deck, everyone.map(::hand), each).moveTop(deck, 1, discard)
+        val (shuffled, next) = withHands(Faces.OWNER, PileLayout.SPREAD).gathered(deck).shuffled(deck, seed)
+        val dealt = shuffled.dealt(deck, everyone.map(::hand), each).moveTop(deck, 1, discard)
 
         // Another seat starts each hand
-        return copy(table = dealt, seed = random.nextLong(), handsDealt = handsDealt + 1, melded = emptySet(), restocked = false, notice = null).turnTo(everyone[handsDealt % scores.size])
+        return copy(table = dealt, seed = next, handsDealt = handsDealt + 1, melded = emptySet(), restocked = false, notice = null).turnTo(everyone[handsDealt % scores.size])
     }
 
     private val RummyState.kinds get() = Melds(rules[acesHighOption])

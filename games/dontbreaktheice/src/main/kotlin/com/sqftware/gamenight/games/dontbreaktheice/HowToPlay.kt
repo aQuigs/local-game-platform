@@ -34,8 +34,7 @@ private const val BLOCK = ACROSS + 1
 
 private val strikes = Illustration(
     later {
-        // As it is put in, without the time it takes to settle
-        val whole = DontBreakTheIce.start(2, Rules.DEFAULT, seed = 1).copy(stage = Stage.AIMING)
+        val whole = DontBreakTheIce.start(2, Rules.DEFAULT, seed = 1)
 
         listOf(whole.struck(GENTLE).shown("A light tap"), whole.struck(FAST).shown("A hard hit"))
     },

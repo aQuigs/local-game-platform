@@ -51,9 +51,7 @@ import com.sqftware.gamenight.ui.pieces.pictured
 import com.sqftware.gamenight.ui.pieces.put
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.roundToInt
@@ -86,12 +84,10 @@ private const val STEEPEST = 0.35f
 
 /**
  * A tilt is sent as it is first offered and once either way of it has changed by more than this, at most once in so many milliseconds, which is as
- * often as the host rolls the balls, and as it stays the same so many times more, so long apart, for one lost on the way, as in maze.js.
+ * often as the host rolls the balls, as in maze.js.
  */
 private const val STEP = 40
 private const val EVERY = 50L
-private const val AGAIN = 2
-private const val RESEND = 1000L
 
 private val LEVEL = 0 to 0
 
@@ -161,17 +157,11 @@ private fun Own(pile: PileView, tilt: Move.Tilt?, onTilt: (Move.Tilt) -> Unit) {
 
         LaunchedEffect(tilt) {
             var sent: Pair<Int, Int>? = null
-            var again = 0
 
             while (true) {
-                val last = sent
-                val changed = wanted.filter { isNew(it, last) }
-                val new = if (again > 0) withTimeoutOrNull(RESEND - EVERY) { changed.first() } else changed.first()
-                val send = new ?: checkNotNull(last)
+                val (aside, ahead) = wanted.first { isNew(it, sent) }.also { sent = it }
 
-                tilting(tilt.copy(aside = send.first, ahead = send.second))
-                again = if (new != null) AGAIN else again - 1
-                sent = send
+                tilting(tilt.copy(aside = aside, ahead = ahead))
                 delay(EVERY)
             }
         }

@@ -145,8 +145,7 @@ class MazeTest {
         val seven = Math.toRadians(7.0)
         gravity.up.value = Gravity.Up(0f, 0.8f, 0.6f)
         show(gravity = gravity)
-        // Past the times the level it started at is sent again
-        after(2500)
+        after(200)
 
         gravity.up.value = Gravity.Up(-sin(seven).toFloat(), 0.8f * cos(seven).toFloat(), 0.6f * cos(seven).toFloat())
         after(16)
@@ -154,14 +153,12 @@ class MazeTest {
     }
 
     @Test
-    fun aTiltIsSentTwiceMoreASecondApartForOneLostOnTheWayThenNoMore() {
+    fun aTiltThatStaysTheSameIsSentOnce() {
         show()
         press(tilt.copy(aside = 1000))
-        after(1500)
-        assertEquals(listOf(1000, 1000), played.map { it.aside }.dropWhile { it == 0 })
-
         after(3000)
-        assertEquals(listOf(1000, 1000, 1000), played.map { it.aside }.dropWhile { it == 0 })
+
+        assertEquals(listOf(0, 1000), played.map { it.aside })
     }
 
     @Test

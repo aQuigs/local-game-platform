@@ -241,28 +241,21 @@ private inline fun <reified T : Piece> wholes(before: TableView, now: TableView)
 private inline fun <reified T : Piece> glided(before: TableView, now: TableView, heard: T.(T) -> List<Pair<Heard, Int>>) =
     wholes<T>(before, now).flatMap { (then, it) -> it.heard(then) }
 
-/** What is heard of a court as it glides, as `ringHeard` in `heard.js` has it: marbles that hit each other or the border, [HALFWAY]. */
-private fun Ring.heard(then: Ring): List<Pair<Cue, Int>> = listOfNotNull(
-    (Cue.GLASS_CLICKED to HALFWAY).takeIf { strikes > then.strikes },
-    (Cue.BORDER_KNOCKED to HALFWAY).takeIf { knocks > then.knocks },
-)
+/** What of [cues] is heard [HALFWAY], as `counted` in `heard.js` has it: each whose count is more than it was [then]. */
+private fun <T> T.counted(then: T, vararg cues: Pair<(T) -> Int, Cue>): List<Pair<Cue, Int>> = cues.filter { (count) -> count(this) > count(then) }.map { (_, cue) -> cue to HALFWAY }
+
+private fun Ring.heard(then: Ring) = counted(then, Ring::strikes to Cue.GLASS_CLICKED, Ring::knocks to Cue.BORDER_KNOCKED)
+
+/** But not the rubber cushions. */
+private fun Alley.heard(then: Alley) = counted(then, Alley::clacks to Cue.BORDER_KNOCKED, Alley::knocks to Cue.WALL_HIT, Alley::drops to Cue.DROP)
 
 /**
  * What is heard of a barrel of monkeys as it glides, as `monkeysHeard` in `heard.js` has it: the barrel once it is tipped all the way, which pours them
- * out, and a hook that catches or a monkey that lands [HALFWAY], but for those the barrel is heard to pour.
+ * out, and a hook that catches or a monkey that lands, but for those the barrel is heard to pour.
  */
-internal fun Monkeys.heard(then: Monkeys): List<Pair<Cue, Int>> = listOfNotNull(
-    (Cue.MONKEYS_POURED to 0).takeIf { tip == Monkeys.TIPPED && then.tip < Monkeys.TIPPED },
-    (Cue.HOOK_CAUGHT to HALFWAY).takeIf { catches > then.catches },
-    (Cue.MONKEY_LANDED to HALFWAY).takeIf { landings > then.landings && tip == 0 },
-)
-
-/** What is heard of an alley as it glides, as `alleyHeard` in `heard.js` has it: pucks that hit each other or a wall, and one that drops into the pit, each [HALFWAY], but not the rubber cushions. */
-private fun Alley.heard(then: Alley): List<Pair<Cue, Int>> = listOfNotNull(
-    Cue.BORDER_KNOCKED.takeIf { clacks > then.clacks },
-    Cue.WALL_HIT.takeIf { knocks > then.knocks },
-    Cue.DROP.takeIf { drops > then.drops },
-).map { it to HALFWAY }
+internal fun Monkeys.heard(then: Monkeys): List<Pair<Cue, Int>> =
+    listOfNotNull((Cue.MONKEYS_POURED to 0).takeIf { tip == Monkeys.TIPPED && then.tip < Monkeys.TIPPED }) +
+        counted(then, Monkeys::catches to Cue.HOOK_CAUGHT) + if (tip == 0) counted(then, Monkeys::landings to Cue.MONKEY_LANDED) else emptyList()
 
 /** How many percent as loud what happens on another seat's board is heard as its own player hears it: from across the table, as in `heard.js`. */
 private const val OTHER_BOARD = 20
@@ -290,27 +283,14 @@ private val Lane.Bed.sliding get() = when (this) {
     Lane.Bed.COURT -> Sliding.DISCS
 }
 
-/** What is heard of a lane as it glides, as `laneHeard` in `heard.js` has it: disks that hit each other, and one that falls beside the bed, each [HALFWAY]. */
-private fun Lane.heard(then: Lane): List<Pair<Cue, Int>> = listOfNotNull(bed.sliding.met.takeIf { strikes > then.strikes }, bed.sliding.fell.takeIf { falls > then.falls }).map { it to HALFWAY }
+private fun Lane.heard(then: Lane) = counted(then, Lane::strikes to bed.sliding.met, Lane::falls to bed.sliding.fell)
 
-/**
- * What is heard of a board as it glides, as `mazeHeard` in `heard.js` has it: its ball as it drops into a hole, which is drawn at once, and as it hits a wall [HALFWAY], but for one that is lost in its fall.
- */
-private fun Maze.heard(then: Maze): List<Pair<Cue, Int>> {
-    val isDropped = hole != null && then.hole == null
+/** Its ball as it drops into a hole, which is drawn at once, or as it hits a wall, but for one that is lost in its fall. */
+private fun Maze.heard(then: Maze) = if (hole != null && then.hole == null) listOf(Cue.HOLE_DROP to 0) else counted(then, Maze::knocks to Cue.WALL_HIT)
 
-    return listOfNotNull(
-        (Cue.HOLE_DROP to 0).takeIf { isDropped },
-        (Cue.WALL_HIT to HALFWAY).takeIf { !isDropped && knocks > then.knocks },
-    )
-}
-
-/** What is heard of a pond as it glides, as `pondHeard` in `heard.js` has it: a head as it sets off, and marbles that are eaten or hit each other [HALFWAY]. */
-private fun Pond.heard(then: Pond): List<Pair<Cue, Int>> = listOfNotNull(
-    (Cue.HEAD_SENT to 0).takeIf { then.heads.zip(heads).any { (old, new) -> new.isUp && !old.isUp } },
-    (Cue.DROP to HALFWAY).takeIf { eaten > then.eaten },
-    (Cue.MARBLES_MET to HALFWAY).takeIf { strikes > then.strikes },
-)
+/** A head as it sets off, and marbles that are eaten or hit each other. */
+private fun Pond.heard(then: Pond): List<Pair<Cue, Int>> =
+    listOfNotNull((Cue.HEAD_SENT to 0).takeIf { then.heads.zip(heads).any { (old, new) -> new.isUp && !old.isUp } }) + counted(then, Pond::eaten to Cue.DROP, Pond::strikes to Cue.MARBLES_MET)
 
 /**
  * What is heard of a frame of ice as it glides, as `iceHeard` in `heard.js` has it: a mallet as it lands, and each block as it comes down on the table, when
@@ -367,16 +347,13 @@ private fun farthest(gone: List<Pair<Int, Int>>): Double = gone.maxOfOrNull { (x
 
 /**
  * What is heard of a toy with hoops as it glides, as `hoopsHeard` in `heard.js` has it: each knock on a rim, spread over the glide, since a ball
- * may rattle there, and a ball that hits the cage, lands on a court or knocks into a tray [HALFWAY].
+ * may rattle there, and a ball that hits the cage, lands on a court or knocks into a tray.
  */
 private fun Hoops.heard(then: Hoops): List<Pair<Cue, Int>> {
     val knocks = hits.rim - then.hits.rim
 
-    return (0 until knocks).map { Cue.RIM_HIT to GLIDE_MILLIS * (2 * it + 1) / (2 * knocks) } + listOfNotNull(
-        Cue.CAGE_HIT.takeIf { hits.cage > then.hits.cage },
-        Cue.BALL_BOUNCED.takeIf { hits.court > then.hits.court },
-        Cue.TRAY_KNOCKED.takeIf { hits.tray > then.hits.tray },
-    ).map { it to HALFWAY }
+    return (0 until knocks).map { Cue.RIM_HIT to GLIDE_MILLIS * (2 * it + 1) / (2 * knocks) } +
+        hits.counted(then.hits, Hoops.Hits::cage to Cue.CAGE_HIT, Hoops.Hits::court to Cue.BALL_BOUNCED, Hoops.Hits::tray to Cue.TRAY_KNOCKED)
 }
 
 /**

@@ -217,11 +217,7 @@ object Cribbage : CardGame<CribbageState> {
 
     private val CribbageState.count get() = table[played].sumOf { it.worth }
 
-    private fun CribbageState.shuffled(): CribbageState {
-        val random = Random(seed)
-
-        return copy(table = table.gathered(deck).shuffle(deck, random), seed = random.nextLong())
-    }
+    private fun CribbageState.shuffled() = table.gathered(deck).shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     private fun CribbageState.cutting(seat: Seat): CribbageState {
         val after = copy(table = table.moveTop(deck, 1, cut(seat)))

@@ -110,9 +110,6 @@ private const val SWUNG = 0.00035
 private const val STILL = 0.001
 private const val STILL_TILT = 0.05
 
-/** A block that has sunk this far while the ice was only settling was never held. */
-private const val SLIPPED = 0.001
-
 private val Low = IntArray(joints.size) { joints[it].low }
 private val High = IntArray(joints.size) { joints[it].high }
 
@@ -168,8 +165,6 @@ data class Ice(
 
     /** The bear stands in a slot of the big block, and falls with it. */
     val isBroken get() = bodies[BIG].isOut
-
-    internal val hasSlipped get() = bodies.any { it.down > SLIPPED }
 
     /** Whether a block is on its way down: pressed by nothing on any side, or out of the ice and not on the table yet. */
     internal val isFalling get() = Motion(this).isFalling()

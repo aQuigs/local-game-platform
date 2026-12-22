@@ -34,9 +34,6 @@ internal const val PATIENCE = 90
 
 /** Where a round stands. */
 enum class Stage {
-    /** The ice has just gone in, and settles before anyone has a turn. */
-    SETTLING,
-
     /** Whoever's turn it is aims. */
     AIMING,
 
@@ -56,9 +53,7 @@ data class IceState(
     val turn: Seat,
     val seed: Long,
     val ice: Ice,
-    val stage: Stage = Stage.SETTLING,
-    /** How often the ice has been put in, each time to fit another way. */
-    val packs: Int = 1,
+    val stage: Stage = Stage.AIMING,
     val ticks: Int = 0,
     /** Those who dropped the bear, in the order they did. */
     val out: List<Seat> = emptyList(),
@@ -106,7 +101,7 @@ object DontBreakTheIce : Game<IceState> {
     override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long) =
-        IceState(players, rules, seats(players).random(Random(seed)), seed, Ice.packed(seed), said = Notice("In goes the ice"))
+        seats(players).random(Random(seed)).let { first -> IceState(players, rules, first, seed, Ice.packed(seed), said = Notice("goes first", first)) }
 
     override fun choices(state: IceState, seat: Seat): List<Choice<IceState>> {
         if (seat != state.turn || state.stage != Stage.AIMING) return emptyList()
@@ -129,7 +124,7 @@ object DontBreakTheIce : Game<IceState> {
     override fun onward(state: IceState) = when (state.stage) {
         Stage.AIMING -> null
         Stage.SWINGING -> checkNotNull(state.strike).let { state.copy(stage = Stage.MOVING, ice = state.ice.struck(it.x, it.y, it.fast)).ticked() }
-        Stage.SETTLING, Stage.MOVING -> state.ticked()
+        Stage.MOVING -> state.ticked()
         Stage.BROKEN -> if (state.isOver) null else state.iced(state.left.inTurnAfter(state.out.last()).first())
     }
 
@@ -139,9 +134,9 @@ object DontBreakTheIce : Game<IceState> {
         else -> 66.milliseconds
     }
 
-    /** With new ice for a round that [first] starts. */
+    /** With new ice, which fits another way each time, for a round that [first] starts. */
     private fun IceState.iced(first: Seat) =
-        copy(turn = first, ice = Ice.packed(seed + packs), stage = Stage.SETTLING, packs = packs + 1, ticks = 0, target = null, hits = emptyList(), crash = null, had = 0, said = Notice("In goes the ice"))
+        IceState(players, rules, first, seed, Ice.packed(seed + out.size), out = out, strike = strike, strikes = strikes, said = Notice("goes first", first))
 
     private fun IceState.ticked(): IceState {
         val ticked = ice.ticked()
@@ -149,8 +144,6 @@ object DontBreakTheIce : Game<IceState> {
         val next = copy(ice = moved, ticks = ticks + 1, hits = ticked.hits, crash = ticked.crash, said = if (ticked.crash == null) said else dropping())
 
         return when {
-            stage == Stage.SETTLING && (moved.hasSlipped || ticks >= PATIENCE) -> iced(turn)
-            stage == Stage.SETTLING -> if (moved.isStill) next.copy(stage = Stage.AIMING, said = Notice("goes first", turn)) else next
             // What still falls lands in this turn, or the big block would put out whoever came next
             !moved.isStill && (ticks < PATIENCE || moved.isFalling) -> next
             else -> next.copy(ice = moved.rested()).rested()

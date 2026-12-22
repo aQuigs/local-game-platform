@@ -37,7 +37,6 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.within
-import kotlin.random.Random
 
 data class IndianPokerState(
     val table: Table,
@@ -229,10 +228,9 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
     }
 
     private fun IndianPokerState.shuffled(): IndianPokerState {
-        val random = Random(seed)
-        val gathered = table.gathered(deck).shuffle(deck, random)
+        val (gathered, next) = table.gathered(deck).shuffled(deck, seed)
 
-        return copy(table = chips.keys.fold(gathered) { table, seat -> table.turned(card(seat), Faces.OTHERS) }, seed = random.nextLong(), said = null)
+        return copy(table = chips.keys.fold(gathered) { table, seat -> table.turned(card(seat), Faces.OTHERS) }, seed = next, said = null)
     }
 
     private fun IndianPokerState.bids(seat: Seat): List<Choice<IndianPokerState>> {

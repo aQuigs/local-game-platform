@@ -270,8 +270,8 @@ object HandsAndFeet : CardGame<HandsAndFeetState> {
 
     override fun onward(state: HandsAndFeetState): HandsAndFeetState? = with(state) {
         when {
-            step == Step.CUT && cutting.isEmpty() -> Random(seed).let { random ->
-                copy(table = everyone.fold(table) { table, seat -> table.moveAll(drawn(seat), deck) }.shuffle(deck, random), seed = random.nextLong(), step = Step.GRAB, notice = grabbing)
+            step == Step.CUT && cutting.isEmpty() -> everyone.fold(table) { table, seat -> table.moveAll(drawn(seat), deck) }.shuffled(deck, seed).let { (table, seed) ->
+                copy(table = table, seed = seed, step = Step.GRAB, notice = grabbing)
             }
             step == Step.GRAB && everyone.none { table[grab(it)].isEmpty() } -> passed()
             step == Step.PLAY && table[discard].lastOrNull()?.isWild == true ->

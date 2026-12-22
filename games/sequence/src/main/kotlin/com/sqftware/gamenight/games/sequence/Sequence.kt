@@ -305,9 +305,5 @@ object Sequence : Game<SequenceState> {
             }
         }
 
-    private fun SequenceState.reshuffled(): SequenceState {
-        val random = Random(seed)
-
-        return copy(table = table.moveAll(discards, deck).shuffle(deck, random), seed = random.nextLong(), notice = Notice("The discards are shuffled into a new deck"))
-    }
+    private fun SequenceState.reshuffled() = table.moveAll(discards, deck).shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed, notice = Notice("The discards are shuffled into a new deck")) }
 }

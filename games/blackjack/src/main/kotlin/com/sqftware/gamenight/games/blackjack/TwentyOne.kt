@@ -44,7 +44,6 @@ import com.sqftware.gamenight.table.short
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -468,11 +467,7 @@ abstract class TwentyOne : CardGame<TwentyOneState>, GamblingGame<TwentyOneState
 
     private fun TwentyOneState.finished() = copy(toPlay = toPlay.drop(1), isDoubled = false)
 
-    private fun TwentyOneState.shuffled(): TwentyOneState {
-        val random = Random(seed)
-
-        return copy(table = table.shuffle(deck, random), seed = random.nextLong())
-    }
+    private fun TwentyOneState.shuffled() = table.shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     private fun TwentyOneState.drawing(to: PileId) = copy(table = table.moveTop(deck, 1, to))
 

@@ -190,9 +190,9 @@ object Snap : CardGame<SnapState> {
             return this
         }
 
-        val random = Random(seed)
+        val (shuffled, next) = table.shuffled(faceUp(seat), seed)
 
-        return copy(table = table.shuffle(faceUp(seat), random).moveAll(faceUp(seat), deck(seat)), seed = random.nextLong())
+        return copy(table = shuffled.moveAll(faceUp(seat), deck(seat)), seed = next)
     }
 
     private fun SnapState.droppingSeatsWithoutCards(): SnapState {
