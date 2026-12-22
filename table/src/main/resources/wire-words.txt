@@ -521,3 +521,8 @@
 231 lane along:Int= bed:LaneBed disks:list<LaneDisk> falls:Int= next:Int?= scores:list<Int>= strikes:Int=
 231 type LaneDisk lane
 232 LaneBed COURT
+233 Big before:list<Int>= blown:list<Int>= bursts:list<Int>=
+233 Bubbles big:Big=
+233 PrintedBoard OCEAN_MAGIC_GRAND
+233 slotScreen cabinet:PrintedBoard=
+233 type Big

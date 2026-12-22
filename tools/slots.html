@@ -1,22 +1,27 @@
 <!doctype html>
 <!--
-Draws the cabinet of Slots that Ocean Magic is on, after IGT's own. Serve the whole repository, for the app's pictures, with title.webp and boost.webp beside this,
-which are cut from IGT's film of it, open this, and save each picture it shows by its title, in app/src/main/res/drawable-nodpi: the board as PrintedBoard.OCEAN_MAGIC has
-it, five pixels to a square, with everything where Cabinet.kt and OceanMagic.kt lay it, and the keys of its deck as TokenSheet has them. What is on the screen is drawn by
-SlotFace.kt and slots.js, from the pictures there that are cut from the film too: slotsymbols, slotreels, slotreelsfree, slotsea, slotmermaids and slotbadge.
+Draws the cabinets of Slots that Ocean Magic and Ocean Magic Grand are on, after IGT's own. Serve the whole repository, for the app's pictures, with title.webp,
+boost.webp and grand_top.webp beside this, which are cut from IGT's films of them, open this, and save each picture it shows by its title, in
+app/src/main/res/drawable-nodpi: the boards as PrintedBoard.OCEAN_MAGIC and OCEAN_MAGIC_GRAND have them, five pixels to a square, with everything where Cabinet.kt and OceanMagic.kt lay it, and the keys of its deck as TokenSheet has them. What is on the screen is drawn by
+SlotFace.kt and slots.js, from the pictures there that are cut from the films too: slotsymbols, slotreels, slotreelsfree, slotsea, slotmermaids and slotbadge, and for
+Ocean Magic Grand slotgrandreels, slotgrandreelsfree, slotgrandsea and slotbigbubble.
 -->
 <meta charset="utf-8">
 <body style="margin: 0; background: #123">
 <script type="module">
-const [ACROSS, DOWN, SCALE] = [240, 346, 5];
-const SCREEN = [4, 34, 232, 146];
-const [DECK, STRIP] = [181.6, 282.4];
+const [ACROSS, SCALE] = [240, 5];
 
-// Each of its keys, by where its row is, how high, and what those of it are for
+// Each cabinet, by how far down it goes, where its screen is, and what is on the glass over that; its deck lies under the screen, and the machines under the deck
+const CABINETS = [
+    { title: 'ocean_magic', down: 346, screen: [4, 34, 232, 146], top: oceanTop },
+    { title: 'ocean_magic_grand', down: 441, screen: [4, 72, 232, 203], top: grandTop },
+];
+
+// Each of its keys, by how far under the screen its row is, how high, and what those of it are for
 const ACROSS_ROW = 5;
 const KEY = 44;
 const keyAt = (place) => 4 + 47 * place;
-const [BETS, BOOSTS, BAR] = [{ y: 185, high: 26, credits: [50, 100, 150, 250, 500] }, { y: 213, high: 40, credits: [100, 200, 300, 500, 1000] }, { y: 256, high: 24, wide: 232 }];
+const [BETS, BOOSTS, BAR] = [{ under: 5, high: 26, credits: [50, 100, 150, 250, 500] }, { under: 33, high: 40, credits: [100, 200, 300, 500, 1000] }, { under: 76, high: 24, wide: 232 }];
 const GILT = ['#ffe9a0', '#d79a2c', '#fff0b8', '#9a6414', '#f4cd62'];
 
 const read = (src) => new Promise((done) => { const image = Object.assign(new Image(), { src, onload: () => done(image) }); });
@@ -35,43 +40,57 @@ function ringed(g, [x, y, wide, tall], round, stroke, thick) { g.beginPath(); g.
 function shaded(g, y, tall, colors) { const it = g.createLinearGradient(0, y, 0, y + tall); colors.forEach((color, at) => it.addColorStop(at / (colors.length - 1), color)); return it; }
 const inset = ([x, y, wide, tall], by) => [x + by, y + by, wide - 2 * by, tall - 2 * by];
 
-function board(g, { sea, title }) {
-    box(g, [0, 0, ACROSS, DOWN], 0, shaded(g, 0, DOWN, ['#1c1440', '#0c0a26', '#07061a']));
+function board(g, { down, screen, top }) {
+    const under = screen[1] + screen[3];
+    const [deckAt, strip] = [under + 1.6, under + 102.4];
+    box(g, [0, 0, ACROSS, down], 0, shaded(g, 0, down, ['#1c1440', '#0c0a26', '#07061a']));
 
-    // The glass on top, with the sea behind its name
+    // The glass on top
     g.save();
     g.beginPath();
-    g.rect(0, 0, ACROSS, SCREEN[1] - 1);
+    g.rect(0, 0, ACROSS, screen[1] - 1);
     g.clip();
-    const wide = ACROSS * 1.06;
-    g.drawImage(sea, (ACROSS - wide) / 2, -52, wide, wide * sea.height / sea.width);
-    g.fillStyle = shaded(g, 0, SCREEN[1], ['#ffffff20', '#ffffff00', '#04103a88']);
-    g.fillRect(0, 0, ACROSS, SCREEN[1]);
-    const high = 31;
-    g.shadowColor = '#000a';
-    g.shadowBlur = 8;
-    g.drawImage(title, (ACROSS - high * title.width / title.height) / 2, .8, high * title.width / title.height, high);
+    top(g, screen[1]);
     g.restore();
 
     // A gilded frame around the screen
-    box(g, inset(SCREEN, -2), 3.4, shaded(g, SCREEN[1] - 2, SCREEN[3] + 4, GILT));
-    box(g, inset(SCREEN, -.5), 2, '#04050f');
+    box(g, inset(screen, -2), 3.4, shaded(g, screen[1] - 2, screen[3] + 4, GILT));
+    box(g, inset(screen, -.5), 2, '#04050f');
 
     // The deck, a screen of its own with a glowing edge, on which all that can be bet stays lit, and only the bar is dark until it can be pressed
-    const deck = [1.2, DECK, ACROSS - 2.4, STRIP - DECK];
+    const deck = [1.2, deckAt, ACROSS - 2.4, strip - deckAt];
     for (const [thick, color] of [[3.4, '#ff3a0055'], [1.8, '#ff6a10'], [.7, '#ffe9a0']]) ringed(g, deck, 4, color, thick);
     g.save();
     g.beginPath();
     g.roundRect(...inset(deck, .8), 3.4);
     g.clip();
-    g.drawImage(sea, 0, sea.height * .2, sea.width, sea.height * .66, 0, DECK, ACROSS, STRIP - DECK);
+    g.drawImage(SEA, 0, SEA.height * .2, SEA.width, SEA.height * .66, 0, deckAt, ACROSS, strip - deckAt);
     g.restore();
-    for (const row of [BETS, BOOSTS]) row.credits.forEach((credits, place) => at(g, keyAt(place), row.y, () => (row === BETS ? bet : boosted)(g, credits, false)));
-    at(g, keyAt(0), BAR.y, () => bar(g, 'REPEAT BET', false));
+    for (const row of [BETS, BOOSTS]) row.credits.forEach((credits, place) => at(g, keyAt(place), under + row.under, () => (row === BETS ? bet : boosted)(g, credits, false)));
+    at(g, keyAt(0), under + BAR.under, () => bar(g, 'REPEAT BET', false));
 
     // Where the machines stand side by side
-    g.fillStyle = shaded(g, STRIP, 1.4, ['#00000099', '#00000000']);
-    g.fillRect(0, STRIP, ACROSS, 1.4);
+    g.fillStyle = shaded(g, strip, 1.4, ['#00000099', '#00000000']);
+    g.fillRect(0, strip, ACROSS, 1.4);
+}
+
+/** Ocean Magic's name, with the sea behind it. */
+function oceanTop(g, high) {
+    const wide = ACROSS * 1.06;
+    g.drawImage(SEA, (ACROSS - wide) / 2, -52, wide, wide * SEA.height / SEA.width);
+    g.fillStyle = shaded(g, 0, high, ['#ffffff20', '#ffffff00', '#04103a88']);
+    g.fillRect(0, 0, ACROSS, high);
+    const tall = 31;
+    g.shadowColor = '#000a';
+    g.shadowBlur = 8;
+    g.drawImage(TITLE, (ACROSS - tall * TITLE.width / TITLE.height) / 2, .8, tall * TITLE.width / TITLE.height, tall);
+}
+
+/** Ocean Magic Grand's, as it is over its reef at the top of IGT's screen. */
+function grandTop(g, high) {
+    g.drawImage(GRAND, 0, 0, ACROSS, high);
+    g.fillStyle = shaded(g, 0, high, ['#ffffff20', '#ffffff00', '#04103a55']);
+    g.fillRect(0, 0, ACROSS, high);
 }
 
 function at(g, x, y, draw) { g.save(); g.translate(x, y); draw(); g.restore(); }
@@ -150,8 +169,8 @@ function bar(g, words, isLit) {
 /** Two rows of `draw`, dark and then lit. */
 const keys = (g, { credits, high }, draw) => [false, true].forEach((isLit, row) => credits.forEach((each, place) => at(g, KEY * place, high * row, () => draw(g, each, isLit))));
 
-const [sea, title, BOOST] = await Promise.all(['../app/src/main/res/drawable-nodpi/slotsea.webp', 'title.webp', 'boost.webp'].map(read));
-board(painted('ocean_magic', ACROSS, DOWN, SCALE), { sea, title });
+const [SEA, TITLE, BOOST, GRAND] = await Promise.all(['../app/src/main/res/drawable-nodpi/slotsea.webp', 'title.webp', 'boost.webp', 'grand_top.webp'].map(read));
+for (const cabinet of CABINETS) board(painted(cabinet.title, ACROSS, cabinet.down, SCALE), cabinet);
 keys(painted('oceanbets', ACROSS_ROW * KEY, 2 * BETS.high, 6), BETS, bet);
 keys(painted('oceanboosts', ACROSS_ROW * KEY, 2 * BOOSTS.high, 6), BOOSTS, boosted);
 const bars = painted('oceanbars', BAR.wide, 2 * BAR.high, 6);

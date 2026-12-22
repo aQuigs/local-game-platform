@@ -22,7 +22,7 @@ internal fun lessons(slot: Slot, credits: Int): List<Lesson> = listOf(
 )
 
 /** The [screen] of its cabinet, looked at closely. */
-private fun Slot.shown(screen: SlotScreen): TableView = with(Cabinet.screenCell) {
+private fun Slot.shown(screen: SlotScreen): TableView = with(screenCell) {
     TableView(listOf(PileView(Cabinet.screen(Seat(0)), "Screen", PileLayout.STACK, listOf(screen), this, kind = PieceKind.PROP)), board = cabinet)
         .part(column until column + columns, row until row + rows)
 }

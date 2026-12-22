@@ -1,21 +1,37 @@
 package com.sqftware.gamenight.games.slots.oceanmagic
 
+import com.sqftware.gamenight.table.SlotScreen.Big
 import kotlin.random.Random
 
-/** How many reels there are, and how many symbols of each show. A cell is counted along the rows, from the top left. */
-internal const val REELS = 5
-internal const val ROWS = 4
+/** So many [reels] side by side, of which so many [rows] show. A cell is counted along the rows, from the top left. */
+internal data class Grid(val reels: Int, val rows: Int) {
+    private val cells = 0 until reels * rows
+
+    /** Where a big bubble may be blown to, by the cell of its lower left quarter: none of it in the top row, and then up a row. */
+    val landings: List<Int> = cells.filter { it / reels in 1..rows - 2 && it % reels < reels - 1 }
+
+    /** This cell and all around it. */
+    fun around(cell: Int): List<Int> = cells.filter { it / reels - cell / reels in -1..1 && it % reels - cell % reels in -1..1 }
+
+    /** The cells of a big bubble by that of its lower left quarter, as far as it is on the screen. */
+    fun big(cell: Int): List<Int> = Big.cells(cell, reels)
+
+    /** Those of a big bubble, and all beside its sides. */
+    fun beside(cell: Int): List<Int> = cells.filter {
+        val (down, across) = it / reels - cell / reels to it % reels - cell % reels
+
+        down in -1..0 && across in -1..2 || (down == -2 || down == 1) && across in 0..1
+    }
+}
 
 internal const val LOGO = 'L'
 internal const val CHEST = 'C'
-
-// Read off IGT's film of the machine and some 1,900 spins in films from casinos, which stop nowhere but on these reels
 
 /**
  * What takes the place of the letters [from] on a ring: one of [to] for each spin, letter for letter, by [weights] as they are in a paid spin and in a free
  * one. Where there are none, it goes by the symbol that the big stacks of all five reels share.
  */
-private class Fill(val from: String, to: String, vararg weights: String) {
+internal class Fill(val from: String, to: String, vararg weights: String) {
     private val to = to.split(' ')
     private val weights = weights.map(::Weights)
 
@@ -41,12 +57,15 @@ internal class Weights(private val each: List<Int>) {
 
 /** What a reel stops on: its [ring] as it is filled for this spin, and the place of that at the top of the screen. */
 internal class Stop(val ring: String, val at: Int) {
-    val window: String get() = (ring + ring).substring(at, at + ROWS)
+    /** What shows of it in so many [rows]. */
+    fun window(rows: Int): String = (ring + ring).substring(at, at + rows)
 }
 
 /** A [ring] of symbols by their letters: Logo, Shark, Jellyfish, Fish, Turtle, seaHorse, Yellow, Red and Green star, and Chest. The others are what each spin [fills] anew. It stops at each place as often as [paid] and [free] say. */
-private class Strip(private val ring: String, paid: String, free: String, private vararg val fills: Fill) {
-    private val stops = listOf(paid, free).map(::Weights)
+internal class Strip(private val ring: String, paid: Weights, free: Weights, private vararg val fills: Fill) {
+    constructor(ring: String, paid: String, free: String, vararg fills: Fill) : this(ring, Weights(paid), Weights(free), *fills)
+
+    private val stops = listOf(paid, free)
 
     fun stop(shared: Int, isFree: Boolean, random: Random): Stop {
         val letters = mutableMapOf<Char, Char>().also { letters -> fills.forEach { it.into(letters, shared, isFree, random) } }
@@ -55,10 +74,19 @@ private class Strip(private val ring: String, paid: String, free: String, privat
     }
 }
 
-/** How many symbols the big stacks may be of. */
-private const val SHARED = 8
+/** The [strips] of a make's reels, of which the big stacks of all share one symbol, drawn by its [shared] weights. */
+internal class Strips(private val shared: Weights, private vararg val strips: Strip) {
+    /** Where the reels stop, all by chance. */
+    fun spun(isFree: Boolean, random: Random): List<Stop> {
+        val symbol = shared.draw(random)
 
-private val strips = listOf(
+        return strips.map { it.stop(symbol, isFree, random) }
+    }
+}
+
+// Read off IGT's film of the machine and some 1,900 spins in films from casinos, which stop nowhere but on these reels
+internal val oceanMagicStrips = Strips(
+    shared = Weights(List(8) { 1 }),
     Strip(
         "TJGSYHFRHaYCbYFRHYTRYTRopqXXXXopqJLSTJGLLLL",
         paid = "17 31 18 21 32 25 9 9 23 16 18 20 17 19 28 24 19 11 10 9 26 24 23 63 50 53 48 55 58 53 18 16 22 25 20 19 8 9 4 12 1 8 10",
@@ -98,10 +126,3 @@ private val strips = listOf(
         Fill("V", "G S R J F T H Y", "39 120 7 124 259 318 50 83", "11 224 19 304 219 150 33 40"),
     ),
 )
-
-/** Where the reels stop, all by chance, with one symbol in the big stacks of every one. */
-internal fun spun(isFree: Boolean, random: Random): List<Stop> {
-    val shared = random.nextInt(SHARED)
-
-    return strips.map { it.stop(shared, isFree, random) }
-}

@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.games.slots.oceanmagic
 
 import com.sqftware.gamenight.games.slots.Key
-import com.sqftware.gamenight.games.slots.Machine
 import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.Reel
@@ -16,39 +15,13 @@ class OceanMagicTest {
     private val plain = Wager(times = 1, isBoosted = false)
     private val boosted = Wager(times = 1, isBoosted = true)
 
-    /** What came of many [spins] in a row, with every free game that those led to. */
-    private class Tally(var spins: Int = 0, var wins: Int = 0, var bonuses: Int = 0, var paid: Long = 0)
-
-    private fun play(wager: Wager, spins: Int, seed: Int): Tally {
-        val random = Random(seed)
-        val tally = Tally()
-        var machine: Machine = OceanMagic.machine(random)
-        if (machine.bet != wager.cost || !wager.isBoosted) machine = machine.pressed(Key.Bet(OceanMagic.WAGERS.indexOf(wager)), credits = 0, random)
-
-        repeat(spins) {
-            machine = machine.pressed(Key.Spin, credits = wager.cost, random)
-            tally.spins++
-            if (machine.screen.pays > 0) tally.wins++
-            var isBonus = false
-            while (machine.owed == null) {
-                isBonus = isBonus || machine.screen.bonus != null
-                machine = if (machine.isRunning) machine.ticked(random) else machine.pressed(Key.Bubble, credits = 0, random)
-            }
-            if (isBonus) tally.bonuses++
-            tally.paid += checkNotNull(machine.owed)
-            machine = machine.paid()
-        }
-
-        return tally
-    }
-
     private fun check(wager: Wager, winsIn: ClosedFloatingPointRange<Double>) {
         leaveToCiWhenQuick()
-        val tally = play(wager, spins = 400_000, seed = 7)
+        val tally = OceanMagic.played(wager, spins = 400_000, seed = 7)
         val back = tally.paid.toDouble() / tally.spins / wager.cost
 
-        assertTrue("a win every ${tally.spins.toDouble() / tally.wins}", tally.spins.toDouble() / tally.wins in winsIn)
-        assertTrue("free games every ${tally.spins / tally.bonuses}", tally.spins / tally.bonuses in 400..560)
+        assertTrue("a win every ${tally.every(tally.wins)}", tally.every(tally.wins) in winsIn)
+        assertTrue("free games every ${tally.every(tally.bonuses)}", tally.every(tally.bonuses) in 400.0..561.0)
         // IGT's sheet has from 85% to 96%
         assertTrue("$back paid back", back in 0.86..0.95)
     }
@@ -59,7 +32,7 @@ class OceanMagicTest {
     @Test
     fun withoutTheBoostItWinsAndPaysAsOftenAsInFilms() = check(plain, winsIn = 2.4..2.7)
 
-    private fun screen(windows: List<String>, vararg bubbles: Int, wager: Wager = plain) = stopped(windows.map { Reel(it, at = 0, from = it) }, bubbles.toList(), Bubbles(), wager)
+    private fun screen(windows: List<String>, vararg bubbles: Int, wager: Wager = plain) = OceanMagic.stopped(windows.map { Reel(it, at = 0, from = it) }, Water(bubbles.toList()), Bubbles(), wager)
 
     private fun SlotScreen.best() = lines.firstOrNull()?.run { Triple(line, count, pays) }
 
@@ -103,7 +76,7 @@ class OceanMagicTest {
     @Test
     fun bubblesRiseARowASpinAndEachBetKeepsItsOwn() {
         val random = Random(3)
-        val (after, seen) = Water(bubbles = listOf(17, 6, 2), next = listOf(4)).risen(Tide.PLAIN, random)
+        val (after, seen) = Water(bubbles = listOf(17, 6, 2), next = listOf(4)).risen(OceanMagic.tides.of(plain, isFree = false), OceanMagic.grid, random)
 
         assertEquals(listOf(12, 1, 19), after.bubbles)
         assertEquals(listOf(17, 6, 2) to listOf(4), seen.before to seen.rose)
@@ -113,7 +86,6 @@ class OceanMagicTest {
         assertEquals(machine.screen.bubbles, dearer.pressed(Key.Bet(5), credits = 1_000, random).screen.bubbles)
         assertEquals(100 to 200, machine.bet to dearer.bet)
     }
-
 
     @Test
     fun theReelsStopWhereTheyWouldHaveOnceTheyAreHurried() {

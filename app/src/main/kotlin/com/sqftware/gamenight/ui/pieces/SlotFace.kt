@@ -47,11 +47,11 @@ import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OceanCue
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.SlotScreen
+import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bonus
 import com.sqftware.gamenight.table.SlotScreen.Companion.BLOWS
-import com.sqftware.gamenight.table.SlotScreen.Companion.HORN_ACROSS
-import com.sqftware.gamenight.table.SlotScreen.Companion.HORN_DOWN
 import com.sqftware.gamenight.table.SlotScreen.Companion.LINE
 import com.sqftware.gamenight.table.SlotScreen.Companion.OPENS
 import com.sqftware.gamenight.table.SlotScreen.Companion.SHOWN
@@ -69,19 +69,51 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-// All of this is in `slots.js` too: a change to one is a change to both. Lengths are in pixels of IGT's own film of it, of which the screen is so many wide, and times
-// in milliseconds
-private const val WIDE = 1_808f
-private const val HIGH = 1_140f
+// All of this is in `slots.js` too: a change to one is a change to both. Lengths are in pixels of IGT's own film of a cabinet's screen, and times in milliseconds
 
-/** Its reels, each with so many cells, and how far down they are seen, over what is won and bet. */
-private const val REELS = 5
-private const val ROWS = 4
-private const val LEFT = 66f
-private const val TOP = 44f
-private const val CELL_WIDE = 336f
-private const val CELL_HIGH = 224f
-private const val FOOT = 962f
+/**
+ * How the screen of a cabinet is drawn, as so many pixels [wide] and [high]: its reels from [left] and [top], in cells so wide and high, over what is won and bet from
+ * [foot] down, with the badge of Bubble Boost [at][badgeAt] a place of its own, as the sea of its bonus is [at][seaAt] one, and pictures of its own: its reels when
+ * [paid] and [free], its [sea], and a [big] bubble where it has those.
+ */
+private data class SlotLook(
+    val wide: Float,
+    val high: Float,
+    val left: Float,
+    val top: Float,
+    val cellWide: Float,
+    val cellHigh: Float,
+    val foot: Float,
+    val badgeAt: Rect,
+    val seaAt: Rect,
+    val paid: PictureSheet,
+    val free: PictureSheet,
+    val sea: PictureSheet,
+    val big: PictureSheet? = null,
+) {
+    val sheets get() = listOfNotNull(symbols, mermaids, badge, paid, free, sea, big)
+}
+
+private val oceanMagic = SlotLook(
+    1_808f, 1_140f, 66f, 44f, 336f, 224f, 962f, Rect(Offset(1_450f, 969f), Size(356f, 169f)), Rect(Offset(-110f, 0f), Size(1_140f * 16 / 9, 1_140f)),
+    PictureSheet(R.drawable.slotreels), PictureSheet(R.drawable.slotreelsfree), PictureSheet(R.drawable.slotsea),
+)
+
+/** Ocean Magic Grand's is measured from IGT's films of it. */
+private val looks = mapOf(
+    PrintedBoard.OCEAN_MAGIC to oceanMagic,
+    PrintedBoard.OCEAN_MAGIC_GRAND to oceanMagic.copy(
+        high = 1_580f,
+        left = 51f,
+        foot = 1_416f,
+        badgeAt = Rect(Offset(1_435f, 1_373f), Size(373f, 177f)),
+        seaAt = Rect(Offset.Zero, Size(1_808f, 1_580f)),
+        paid = PictureSheet(R.drawable.slotgrandreels),
+        free = PictureSheet(R.drawable.slotgrandreelsfree),
+        sea = PictureSheet(R.drawable.slotgrandsea),
+        big = PictureSheet(R.drawable.slotbigbubble),
+    ),
+)
 
 /** What is in slotsymbols.webp, each so wide and high: a letter of a reel, or what is drawn over those. */
 private val SYMBOLS = listOf("L", "S", "J", "F", "T", "H", "Y", "R", "G", "C", "WILD", "BUBBLE", "FRAME", "LIT", "PICK")
@@ -92,14 +124,16 @@ private const val SYMBOL_HIGH = 336f
 private const val LOGO = 'L'
 
 /**
- * How long bubbles take to go up a row, how far a bubble shows that is about to rise into the reels, where the horn is that blows more, how long before its bubbles leave
- * it a big one swells there, and how long that takes to grow.
+ * How long bubbles take to go up a row, how far a bubble shows that is about to rise into the reels, how long before those that the horn blows leave it a big one swells
+ * there, and how long that takes to grow.
  */
 private const val RISES = 900f
 private const val PEEKS = 34f
-private val HORN = Offset(LEFT + CELL_WIDE * (HORN_ACROSS.toFloat() + 0.5f), TOP + CELL_HIGH * (HORN_DOWN.toFloat() + 0.5f))
 private const val BIG_BUBBLE = 420
 private const val GROWS = 250f
+
+/** How wide the picture of a bubble two cells wide and high is. */
+private const val BIG_WIDE = 600f
 
 /** How far a reel goes past where it stops, in cells, and how long it takes to come back. */
 private const val OVERSHOOTS = 0.12f
@@ -139,9 +173,6 @@ private val Rust = Color(0xFF7A2500)
 private val MeterInk = Color(0xFF1A1000)
 
 private val symbols = PictureSheet(R.drawable.slotsymbols, ACROSS, DOWN)
-private val reelsPaid = PictureSheet(R.drawable.slotreels)
-private val reelsFree = PictureSheet(R.drawable.slotreelsfree)
-private val sea = PictureSheet(R.drawable.slotsea)
 private val mermaids = PictureSheet(R.drawable.slotmermaids)
 private val badge = PictureSheet(R.drawable.slotbadge)
 
@@ -164,8 +195,6 @@ private fun curve(points: List<Pair<Float, Float>>, along: Float): Float {
     return lerp(value, next, eased((along - from) / (to - from)))
 }
 
-private fun middle(at: Int) = Offset(LEFT + CELL_WIDE * (at % REELS + 0.5f), TOP + CELL_HIGH * (at / REELS + 0.5f))
-
 /** A gradient from one circle out to another, as a canvas on the page makes one, which Compose has only about one middle. */
 private fun radial(from: Offset, fromRadius: Float, to: Offset, toRadius: Float, vararg stops: Pair<Float, Color>) = ShaderBrush(
     RadialGradient(
@@ -174,22 +203,22 @@ private fun radial(from: Offset, fromRadius: Float, to: Offset, toRadius: Float,
     ),
 )
 
-/** The bubbles seen after they have come for so many [millis], each by its number, with where it is, but for those [gone]. */
-private fun risen(millis: Long, gone: Set<Int>): List<Pair<Int, Offset>> {
+/** The bubbles seen on a screen of that [look] after they have come for so many [millis], each by its number, with where it is, but for those [gone]. */
+private fun risen(look: SlotLook, millis: Long, gone: Set<Int>): List<Pair<Int, Offset>> {
     val last = (millis / EVERY).toInt()
 
     return (0..(RISING + EVERY - 1) / EVERY).map { last - it }.filter { it >= 0 && it !in gone }.map { bubble ->
         val x = LANES[bubble % LANES.size] + (uneven(bubble + 1.0) - 0.5f) * 120
 
-        bubble to Offset(x + 26 * sin(millis / 700f + x), lerp(HIGH + 150, -150f, (millis - bubble.toLong() * EVERY) / RISING.toFloat()))
+        bubble to Offset(x + 26 * sin(millis / 700f + x), lerp(look.high + 150, -150f, (millis - bubble.toLong() * EVERY) / RISING.toFloat()))
     }
 }
 
 /** What a picked bubble hid, shown from where it was and since when. */
 private class Told(val place: Offset, val since: Long)
 
-/** What a screen has of the bubbles that its player picks, of which so many were [popped] before it was seen: those that are gone, and what they hid. */
-private class Picks(popped: Int) {
+/** What a screen of that [look] has of the bubbles that its player picks, of which so many were [popped] before it was seen: those that are gone, and what they hid. */
+private class Picks(popped: Int, private val look: SlotLook) {
     /** When they first rose, and the time of the frame last drawn, as the frame clock has it. */
     private var since: Long? = null
     var now by mutableLongStateOf(0L)
@@ -209,7 +238,7 @@ private class Picks(popped: Int) {
 
     /** Pops the bubble nearest to [at] after they have risen for so long, if any, which is gone at once, before what it hid is known. */
     fun pop(at: Offset, rise: Long): Boolean {
-        val near = risen(rise, gone).filter { (_, place) -> place.y > 0 && place.y < HIGH }.minByOrNull { (_, place) -> (place - at).getDistance() } ?: return false
+        val near = risen(look, rise, gone).filter { (_, place) -> place.y > 0 && place.y < look.high }.minByOrNull { (_, place) -> (place - at).getDistance() } ?: return false
 
         gone += near.first
         taps += near.second
@@ -220,8 +249,8 @@ private class Picks(popped: Int) {
     fun tell(popped: Int, rise: () -> Long) {
         while (told.size < popped) {
             // One picked by a key is any of them
-            if (taps.isEmpty()) pop(Offset(WIDE / 2, HIGH / 2), rise())
-            told += Told(taps.removeFirstOrNull() ?: Offset(WIDE / 2, HIGH / 2), now)
+            if (taps.isEmpty()) pop(Offset(look.wide / 2, look.high / 2), rise())
+            told += Told(taps.removeFirstOrNull() ?: Offset(look.wide / 2, look.high / 2), now)
         }
     }
 }
@@ -232,13 +261,14 @@ private class Picks(popped: Int) {
  */
 @Composable
 internal fun SlotFace(screen: SlotScreen, left: () -> Float, modifier: Modifier) {
-    val images = listOf(symbols, reelsPaid, reelsFree, sea, mermaids, badge).associateWith { it.read(LocalResources.current) }
+    val look = looks.getValue(screen.cabinet)
+    val images = look.sheets.associateWith { it.read(LocalResources.current) }
     // Of all that is said on it, or each would be measured again with each frame
     val measurer = rememberTextMeasurer(cacheSize = 64)
     val bonus = screen.bonus
     val isStillWanted = LocalInLesson.current || !ValueAnimator.areAnimatorsEnabled()
     val isPicking = bonus != null && !bonus.isOver && !screen.isAside
-    val picks = remember(bonus != null) { bonus?.let { Picks(it.popped.size) } }
+    val picks = remember(bonus != null) { bonus?.let { Picks(it.popped.size, look) } }
     val hear by rememberUpdatedState(LocalHeard.current)
     fun rise() = if (screen.isAside || picks == null) COME else picks.rise(isStillWanted)
 
@@ -257,7 +287,7 @@ internal fun SlotFace(screen: SlotScreen, left: () -> Float, modifier: Modifier)
             awaitPointerEventScope {
                 while (true) {
                     for (change in awaitPointerEvent().changes) {
-                        val at = Offset(change.position.x * WIDE / size.width, change.position.y * HIGH / size.height)
+                        val at = Offset(change.position.x * look.wide / size.width, change.position.y * look.high / size.height)
                         if (change.changedToDownIgnoreConsumed() && picks.pop(at, picks.rise(isStillWanted))) hear(OceanCue.POPPED)
                     }
                 }
@@ -272,18 +302,44 @@ internal fun SlotFace(screen: SlotScreen, left: () -> Float, modifier: Modifier)
         val still = left()
         val millis = screen.millis * (1 - still)
 
-        scale(size.width / WIDE, size.height / HIGH, Offset.Zero) {
-            SlotPen(this, screen, images, measurer, size.width / WIDE).run {
+        scale(size.width / look.wide, size.height / look.high, Offset.Zero) {
+            SlotPen(this, screen, look, images, measurer, size.width / look.wide).run {
                 if (bonus != null && picks != null) picking(bonus, picks, rise(), millis) else spun(millis, isAtRest = still <= 0f)
             }
         }
     }
 }
 
-/** Draws a [screen] in pixels of the film, each so many times a [pixel] wide. */
-private class SlotPen(private val scope: DrawScope, private val screen: SlotScreen, private val images: Map<PictureSheet, ImageBitmap>, private val measurer: TextMeasurer, private val pixel: Float) {
+/** Draws a [screen] in pixels of the film, each so many times a [pixel] wide, as its cabinet [look]s. */
+private class SlotPen(
+    private val scope: DrawScope,
+    private val screen: SlotScreen,
+    private val look: SlotLook,
+    private val images: Map<PictureSheet, ImageBitmap>,
+    private val measurer: TextMeasurer,
+    private val pixel: Float,
+) {
+    /** How many reels there are, and how many cells of each show. */
+    private val across = screen.reels.size
+    private val down = screen.reels.first().from.length
+
     private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode) =
         scope.putIn(pixel, sheet, images.getValue(sheet), at, column, row, alpha, blendMode)
+
+    /** The place so many cells [across] and [down] from the middle of the first. */
+    private fun spot(across: Float, down: Float) = Offset(look.left + look.cellWide * (across + 0.5f), look.top + look.cellHigh * (down + 0.5f))
+
+    private fun middle(at: Int, isBig: Boolean = false) = screen.middle(at, isBig).let { (across, down) -> spot(across.toFloat(), down.toFloat()) }
+
+    /** A bubble about its middle, or a [big][isBig] one two cells wide and high. */
+    private fun bubble(at: Offset, isBig: Boolean, alpha: Float = 1f) {
+        val big = look.big
+
+        when {
+            !isBig -> symbol("BUBBLE", at, alpha = alpha)
+            big != null && alpha >= FAINT -> put(big, Rect(at, BIG_WIDE / 2), alpha = alpha.coerceAtMost(1f))
+        }
+    }
 
     /** One of [SYMBOLS] about its middle, so many times as large as it is, and with what is under it where it [isAdded]. */
     private fun symbol(name: String, at: Offset, scale: Float = 1f, alpha: Float = 1f, isAdded: Boolean = false) {
@@ -320,7 +376,7 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
         }
     }
 
-    private fun letterAt(at: Int) = screen.reels[at % REELS].let { it.ring[(it.at + at / REELS) % it.ring.length] }
+    private fun letterAt(at: Int) = screen.reels[at % across].let { it.ring[(it.at + at / across) % it.ring.length] }
 
     /** What shows on the reels after so many [millis]. */
     private fun reels(stops: List<Int>, millis: Float) {
@@ -337,12 +393,12 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
                 else -> 0f
             }
 
-            (0..ROWS).mapNotNull { row ->
+            (0..down).mapNotNull { row ->
                 val place = floor(ahead).toInt() + row
                 // Nothing is past the last of those that were there before, and a reel that stops at once has none of those
                 val letter = if (place >= goes && goes > 0) from.getOrNull(place - goes) else ring[(at + place).mod(ring.length)]
 
-                letter?.let { it to Offset(LEFT + CELL_WIDE * (reel + 0.5f), TOP + CELL_HIGH * (place - ahead + 0.5f)) }
+                letter?.let { it to Offset(look.left + look.cellWide * (reel + 0.5f), look.top + look.cellHigh * (place - ahead + 0.5f)) }
             }
         }
 
@@ -352,14 +408,14 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
 
     /** Water streams up a reel that is held for the chest that may come. */
     private fun stream(reel: Int, millis: Float) {
-        val x = LEFT + CELL_WIDE * reel
-        val glow = Brush.horizontalGradient(0f to Color(0xCC8FF4FF), 0.12f to Color(0x882A9DFF), 0.5f to Color(0x441262FF), 0.88f to Color(0x882A9DFF), 1f to Color(0xCC8FF4FF), startX = x, endX = x + CELL_WIDE)
+        val x = look.left + look.cellWide * reel
+        val glow = Brush.horizontalGradient(0f to Color(0xCC8FF4FF), 0.12f to Color(0x882A9DFF), 0.5f to Color(0x441262FF), 0.88f to Color(0x882A9DFF), 1f to Color(0xCC8FF4FF), startX = x, endX = x + look.cellWide)
 
-        scope.drawRect(glow, Offset(x, TOP), Size(CELL_WIDE, FOOT - TOP - 22), blendMode = BlendMode.Plus)
+        scope.drawRect(glow, Offset(x, look.top), Size(look.cellWide, look.foot - look.top - 22), blendMode = BlendMode.Plus)
         for (drop in 0 until 46) {
             val seed = uneven(drop * 91.7)
-            val across = uneven(drop * 37.3)
-            val at = Offset(x + 14 + across * (CELL_WIDE - 28) + sin(millis / 200 + drop) * 5, FOOT - (millis * (0.55f + seed * 0.6f) + seed * 4_000) % (FOOT - TOP))
+            val lane = uneven(drop * 37.3)
+            val at = Offset(x + 14 + lane * (look.cellWide - 28) + sin(millis / 200 + drop) * 5, look.foot - (millis * (0.55f + seed * 0.6f) + seed * 4_000) % (look.foot - look.top))
 
             scope.drawCircle(rgb(200, 245, 255, 0.25f + seed * 0.5f), 3 + seed * 8, at, blendMode = BlendMode.Plus)
         }
@@ -385,14 +441,14 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
         scope.translate(at.x, at.y) {
             rotate(degrees(millis / 1_600), Offset.Zero) {
                 for (ray in 0 until 12) {
-                    val long = CELL_HIGH * size * if (ray % 2 == 1) 0.62f else 1f
+                    val long = look.cellHigh * size * if (ray % 2 == 1) 0.62f else 1f
                     val light = Brush.linearGradient(0f to rgb(255, 250, 210, alpha), 0.45f to rgb(255, 214, 80, alpha * 0.8f), 1f to rgb(255, 170, 20, 0f), start = Offset.Zero, end = Offset(0f, -long))
 
-                    rotate(ray * 30f, Offset.Zero) { drawPath(outline(listOf(Offset(-CELL_HIGH * 0.16f, 0f), Offset(0f, -long), Offset(CELL_HIGH * 0.16f, 0f))), light, blendMode = BlendMode.Plus) }
+                    rotate(ray * 30f, Offset.Zero) { drawPath(outline(listOf(Offset(-look.cellHigh * 0.16f, 0f), Offset(0f, -long), Offset(look.cellHigh * 0.16f, 0f))), light, blendMode = BlendMode.Plus) }
                 }
 
-                val core = radial(Offset.Zero, 0f, Offset.Zero, CELL_HIGH * 0.7f * size, 0f to rgb(255, 236, 140, alpha * 0.9f), 1f to rgb(255, 170, 30, 0f))
-                drawRect(core, Offset(-CELL_HIGH * size, -CELL_HIGH * size), Size(2 * CELL_HIGH * size, 2 * CELL_HIGH * size), blendMode = BlendMode.Plus)
+                val core = radial(Offset.Zero, 0f, Offset.Zero, look.cellHigh * 0.7f * size, 0f to rgb(255, 236, 140, alpha * 0.9f), 1f to rgb(255, 170, 30, 0f))
+                drawRect(core, Offset(-look.cellHigh * size, -look.cellHigh * size), Size(2 * look.cellHigh * size, 2 * look.cellHigh * size), blendMode = BlendMode.Plus)
             }
         }
     }
@@ -401,8 +457,8 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
     private fun flash(at: Offset, size: Float, alpha: Float) {
         if (alpha < FAINT) return
 
-        val glow = radial(at, 0f, at, CELL_HIGH * size, 0f to rgb(255, 255, 255, alpha), 0.55f to rgb(255, 252, 230, alpha * 0.8f), 1f to rgb(255, 240, 190, 0f))
-        scope.drawRect(glow, at - Offset(CELL_HIGH * size, CELL_HIGH * size), Size(2 * CELL_HIGH * size, 2 * CELL_HIGH * size))
+        val glow = radial(at, 0f, at, look.cellHigh * size, 0f to rgb(255, 255, 255, alpha), 0.55f to rgb(255, 252, 230, alpha * 0.8f), 1f to rgb(255, 240, 190, 0f))
+        scope.drawRect(glow, at - Offset(look.cellHigh * size, look.cellHigh * size), Size(2 * look.cellHigh * size, 2 * look.cellHigh * size))
     }
 
     /** Bubbles too small to pick that drift up from where one burst. */
@@ -410,7 +466,7 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
         for (drop in 0 until 9) {
             val seed = uneven(drop * 17.1 + at.x)
             val up = (since + seed * 900) % 900 / 900
-            val place = Offset(at.x + (uneven(drop * 7.7 + at.y) - 0.5f) * CELL_WIDE * 1.4f, at.y + CELL_HIGH * (0.5f - 1.3f * up))
+            val place = Offset(at.x + (uneven(drop * 7.7 + at.y) - 0.5f) * look.cellWide * 1.4f, at.y + look.cellHigh * (0.5f - 1.3f * up))
 
             scope.drawCircle(rgb(255, 250, 220, 0.7f * (1 - up)), 5 + seed * 9, place, style = Stroke(3f))
         }
@@ -427,62 +483,69 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
         if (hot < FAINT) return
 
         symbol("WILD", middle, 1.02f, hot * done, isAdded = true)
-        val glow = radial(middle, CELL_HIGH * 0.2f, middle, CELL_HIGH * 0.75f, 0f to rgb(255, 90, 20, 0f), 0.8f to rgb(255, 80, 10, 0.55f * hot), 1f to rgb(255, 60, 0, 0f))
-        scope.drawRect(glow, middle - Offset(CELL_WIDE / 2, CELL_HIGH / 2), Size(CELL_WIDE, CELL_HIGH), blendMode = BlendMode.Plus)
+        val glow = radial(middle, look.cellHigh * 0.2f, middle, look.cellHigh * 0.75f, 0f to rgb(255, 90, 20, 0f), 0.8f to rgb(255, 80, 10, 0.55f * hot), 1f to rgb(255, 60, 0, 0f))
+        scope.drawRect(glow, middle - Offset(look.cellWide / 2, look.cellHigh / 2), Size(look.cellWide, look.cellHigh), blendMode = BlendMode.Plus)
     }
 
-    /** Bubbles as they rise, are blown, burst and turn wild, or where [times] are null stand still. */
+    /** Bubbles, big ones too, as they rise, are blown, burst and turn wild, or where [times] are null stand still. */
     private fun bubbles(times: Times?, millis: Float) {
-        val (before, rose, blown, bursts, next) = screen.bubbles
-        fun under(reel: Int) = Offset(middle(reel).x, TOP + CELL_HIGH * (ROWS + 0.5f) - PEEKS)
+        val (before, rose, blown, bursts, next, big) = screen.bubbles
+        fun under(reel: Int) = spot(reel.toFloat(), down.toFloat()) - Offset(0f, PEEKS)
         if (times == null) {
             for (at in screen.wilds) symbol("WILD", middle(at))
             for (reel in next) symbol("BUBBLE", under(reel))
             return
         }
 
+        val horn = screen.make.let { spot(it.hornAcross.toFloat(), it.hornDown.toFloat()) }
         val isHurried = screen.isHurried
         val up = if (isHurried) 1f else eased(millis / RISES)
+        val rise = Offset(0f, look.cellHigh * up)
         val isWild = millis >= times.wild
         val since = millis - times.stood
-        val isBursting = bursts.isNotEmpty() && since >= 0 && !isWild
+        // Each logo that a bubble bursts over, and each under a big one that does
+        val logos = bursts + big.bursts.flatMap { at -> Big.cells(at, across).filter { letterAt(it) == LOGO } }
+        val isBursting = logos.isNotEmpty() && since >= 0 && !isWild
         // A bubble over a logo is gone as it bursts
-        fun shows(at: Int) = !(isBursting && at in bursts)
+        fun shows(at: Int, isBig: Boolean = false) = !(isBursting && at in if (isBig) big.bursts else bursts)
 
-        // Those that were there are wild until they set off, and what goes off the top is seen a little longer
-        for (at in before) {
-            val place = middle(at) - Offset(0f, CELL_HIGH * up)
-            if (at < REELS) {
-                if (!isHurried) symbol("BUBBLE", place, alpha = 1 - eased(millis / 1_500 - 0.2f))
-            } else if (!isWild && shows(at - REELS)) {
-                symbol("BUBBLE", place)
+        // Those that were there are wild until they set off, and what goes off the top is seen a little longer, big ones as a block
+        for ((at, isBig) in before.map { it to false } + big.before.map { it to true }) {
+            val place = middle(at, isBig) - rise
+            if (at < across) {
+                if (!isHurried) bubble(place, isBig, alpha = 1 - eased(millis / 1_500 - 0.2f))
+            } else if (!isWild && shows(at - across, isBig)) {
+                bubble(place, isBig)
             }
-            if (!isHurried && !isWild) symbol("WILD", place, alpha = 1 - eased(millis / 260))
+            if (!isHurried && !isWild) for (cell in if (isBig) Big.cells(at, across) else listOf(at)) symbol("WILD", middle(cell) - rise, alpha = 1 - eased(millis / 260))
         }
         for (reel in rose) {
-            val at = (ROWS - 1) * REELS + reel
+            val at = (down - 1) * across + reel
             if (!isWild && shows(at)) symbol("BUBBLE", Offset(middle(reel).x, lerp(under(reel).y, middle(at).y, up)))
         }
         for (reel in next) symbol("BUBBLE", under(reel) + Offset(0f, 94 * (1 - eased(since / 500))), alpha = (since / 200).coerceIn(0f, 1f))
 
-        // A big one swells at the horn, and then all leave it at once, over and down, each into its own place
+        // A big one swells at the horn, and then all leave it at once, over and down, each into its own place, as do those two cells wide after them
+        val flown = screen.bubbles.flown
         val swelling = millis - BLOWS + BIG_BUBBLE
-        if (blown.isNotEmpty() && !isHurried && swelling >= 0 && millis < BLOWS) symbol("BUBBLE", HORN, lerp(0.29f, 1f, (swelling / GROWS).coerceAtMost(1f)))
-        for ((index, at) in blown.withIndex()) {
+        if (flown.isNotEmpty() && !isHurried && swelling >= 0 && millis < BLOWS) symbol("BUBBLE", horn, lerp(0.29f, 1f, (swelling / GROWS).coerceAtMost(1f)))
+        for ((index, flight) in flown.withIndex()) {
+            val (at, isBig) = flight
             val done = if (isHurried) 1f else ((millis - BLOWS) / times.flights[index]).coerceIn(0f, 1f)
-            if (done == 0f || isWild || !shows(at)) continue
+            if (done == 0f || isWild || !shows(at, isBig)) continue
 
             val by = eased(done)
             val bend = sin(by * PI.toFloat())
-            val (x, y) = middle(at)
-            symbol("BUBBLE", Offset(lerp(HORN.x, x, by) + bend * 90, lerp(HORN.y, y, by) - bend * 150 * (1 - y / 1_200)))
+            val (x, y) = middle(at, isBig)
+            bubble(Offset(lerp(horn.x, x, by) + bend * 90, lerp(horn.y, y, by) - bend * 150 * (1 - y / 1_200).coerceAtLeast(0f)), isBig)
         }
 
         if (isBursting) {
-            val settled = before.map { it - REELS } + rose.map { (ROWS - 1) * REELS + it } + blown
+            val risenBig = big.before.map { it - across }.filter { it >= 0 }
+            val settled = before.map { it - across } + rose.map { (down - 1) * across + it } + blown + (risenBig + big.blown).flatMap { Big.cells(it, across) }
             val spread = ((since - SPREADS.first) / (SPREADS.second - SPREADS.first)).coerceIn(0f, 1f)
             val lights = ((since - LIGHTS.first) / (LIGHTS.second - LIGHTS.first)).coerceIn(0f, 1f)
-            for (at in bursts) {
+            for (at in logos) {
                 val swells = curve(SWELLS, since)
                 star(middle(at), curve(SHINES, since), curve(SHINES, since).coerceIn(0f, 1f), since)
                 flash(middle(at), lerp(0.9f, 1.25f, ((since - FLASHES.first().first) / 400).coerceIn(0f, 1f)), curve(FLASHES, since))
@@ -498,20 +561,20 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
             // Each comes out of the nearest that burst, over what is under it
             if (spread > 0) {
                 for (at in screen.wilds) {
-                    if (at in settled || at in bursts) continue
+                    if (at in settled || at in logos) continue
 
                     val to = middle(at)
-                    val from = middle(bursts.minBy { (middle(it) - to).getDistance() })
+                    val from = middle(logos.minBy { (middle(it) - to).getDistance() })
                     symbol("BUBBLE", lerp(from, to, 0.35f + 0.65f * eased(spread)), lerp(0.8f, 1f, spread), 0.15f + 0.85f * spread * spread)
                 }
             }
         }
-        if (isWild) for (at in screen.wilds) turned(at, millis - times.wild, if (at in bursts) "LIT" else "BUBBLE")
+        if (isWild) for (at in screen.wilds) turned(at, millis - times.wild, if (at in logos) "LIT" else "BUBBLE")
     }
 
     /** A [line] that won, with a frame around all that is on it, and so much lit up, from 0 to 1. */
     private fun won(line: LineWin, beat: Float) {
-        val cells = line.rows.take(line.count).mapIndexed { reel, row -> row.digitToInt() * REELS + reel }
+        val cells = line.rows.take(line.count).mapIndexed { reel, row -> row.digitToInt() * across + reel }
 
         for (at in cells) {
             if (at in screen.wilds) continue
@@ -534,7 +597,7 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
             val gold = radial(Offset(-size * 0.3f, -size * 0.3f), 0f, Offset.Zero, size, 0f to Color(0xFFFFF7B0), 0.5f to Color(0xFFFFD21F), 0.85f to Color(0xFFD98F00), 1f to Color(0xFF8A4D00))
 
             scope.withTransform({
-                translate(WIDE / 2 + (seed(3) - 0.5f) * WIDE * 1.3f * flown + (seed(4) - 0.5f) * 300, 760 - 900 * (0.55f + seed(5)) * flown + 1_500 * flown * flown)
+                translate(look.wide / 2 + (seed(3) - 0.5f) * look.wide * 1.3f * flown + (seed(4) - 0.5f) * 300, 760 - 900 * (0.55f + seed(5)) * flown + 1_500 * flown * flown)
                 rotate(degrees(seed(8) * 3 + millis / 700), Offset.Zero)
                 scale(1f, 0.18f + 0.82f * abs(cos(millis / (70 + seed(6) * 60) + coin)), Offset.Zero)
             }) {
@@ -549,14 +612,14 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
         val left = fading(times, millis)
         if (!times.isBig || since < 0 || left < FAINT) return
 
-        val glow = radial(Offset(WIDE / 2, 760f), 0f, Offset(WIDE / 2, 700f), 900f, 0f to Color(0xCCFFB02A), 0.45f to Color(0x55FF7A00), 1f to Color(0x003A1200))
-        scope.drawRect(glow, size = Size(WIDE, FOOT), alpha = left)
+        val glow = radial(Offset(look.wide / 2, 760f), 0f, Offset(look.wide / 2, 700f), 900f, 0f to Color(0xCCFFB02A), 0.45f to Color(0x55FF7A00), 1f to Color(0x003A1200))
+        scope.drawRect(glow, size = Size(look.wide, look.foot), alpha = left)
         coins(millis, left)
 
         val beat = 1 - 0.28f * abs(cos(since / 900 * PI.toFloat() / 2)).pow(6)
         val banner = listOf(Color(0xFFFFFEF0), Color(0xFFFFEF8A), Color(0xFFFFC400), Color(0xFFD98200))
-        gilt(if (screen.pays >= 10 * screen.bet) "MASSIVE WIN!" else "HUGE WIN!", WIDE / 2, 400f, 330 * eased(since / 450) * beat, banner, Color(0xFF5A2A00), most = WIDE - 40, alpha = left)
-        gilt(counted(times, millis).grouped, WIDE / 2, 740f, 270f, Won, Rust, alpha = left)
+        gilt(if (screen.pays >= 10 * screen.bet) "MASSIVE WIN!" else "HUGE WIN!", look.wide / 2, 400f, 330 * eased(since / 450) * beat, banner, Color(0xFF5A2A00), most = look.wide - 40, alpha = left)
+        gilt(counted(times, millis).grouped, look.wide / 2, 740f, 270f, Won, Rust, alpha = left)
     }
 
     /** How much of what the spin pays has been counted. */
@@ -566,23 +629,23 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
     private fun meters(credits: Int, sum: Int, line: LineWin?) {
         val free = screen.free
         val ground = if (free == null) listOf(Color(0xFF2B1150), Color(0xFF0D0630)) else listOf(Color(0xFF5A3208), Color(0xFF241002))
-        scope.drawRect(Brush.verticalGradient(ground, FOOT, HIGH), Offset(0f, FOOT), Size(WIDE, HIGH - FOOT))
+        scope.drawRect(Brush.verticalGradient(ground, look.foot, look.high), Offset(0f, look.foot), Size(look.wide, look.high - look.foot))
 
         fun meter(words: String, value: String, x: Float, wide: Float, isWin: Boolean = false) {
-            val corner = Offset(x, FOOT + 14)
-            val box = Size(wide, HIGH - FOOT - 28)
+            val corner = Offset(x, look.foot + 14)
+            val box = Size(wide, look.high - look.foot - 28)
 
             scope.drawRoundRect(if (isWin) Color(0xFF0A1F63) else Color(0xFF07103A), corner, box, CornerRadius(16f))
             scope.drawRoundRect(if (isWin) Color(0xFFFFD23A) else Color(0xFFB98A2C), corner, box, CornerRadius(16f), Stroke(if (isWin) 6f else 4f))
-            gilt(value, x + wide / 2, FOOT + 68, if (isWin) 104f else 80f, White, MeterInk, most = wide - 30)
-            gilt(words, x + wide / 2, FOOT + 134, 42f, listOf(Color(0xFFFFE9A0), Color(0xFFFFD45A)), MeterInk, weight = 700, most = wide - 20)
+            gilt(value, x + wide / 2, look.foot + 68, if (isWin) 104f else 80f, White, MeterInk, most = wide - 30)
+            gilt(words, x + wide / 2, look.foot + 134, 42f, listOf(Color(0xFFFFE9A0), Color(0xFFFFD45A)), MeterInk, weight = 700, most = wide - 20)
         }
 
-        val right = if (screen.bubbles.isBoosted) 1_462f else WIDE - 24
+        val right = if (screen.bubbles.isBoosted) look.badgeAt.left + 12 else look.wide - 24
         meter("CREDIT", credits.grouped, 24f, 440f)
         meter(line?.let { "LINE ${it.line} PAYS ${it.pays.grouped}" } ?: "WIN", (screen.won + sum).grouped, 482f, right - 482 - 324, isWin = true)
         meter(if (free == null) "TOTAL BET" else "FREE GAMES", free?.let { "${it.played} of ${it.of}" } ?: screen.bet.grouped, right - 306, 306f)
-        if (screen.bubbles.isBoosted) put(badge, Rect(Offset(WIDE - 358, HIGH - 171), Size(356f, 169f)))
+        if (screen.bubbles.isBoosted) put(badge, look.badgeAt)
     }
 
     /** The reels after so many [millis], once they are at rest with the best line it won. */
@@ -593,11 +656,11 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
         val line = screen.lines.takeIf { since >= 0 && it.isNotEmpty() }?.let { it[if (isAtRest) 0 else (since / LINE).toInt() % it.size] }
         val sum = times?.let { counted(it, millis) } ?: 0
 
-        put(if (free == null) reelsPaid else reelsFree, Rect(0f, 0f, WIDE, FOOT))
-        scope.clipRect(LEFT - 30, TOP - 14, LEFT + 30 + CELL_WIDE * REELS, FOOT - 18) {
+        put(if (free == null) look.paid else look.free, Rect(0f, 0f, look.wide, look.foot))
+        scope.clipRect(look.left - 30, look.top - 14, look.left + 30 + look.cellWide * across, look.foot - 18) {
             val near = if (times?.isBig == true && millis > times.pays) 1 + 0.07f * eased((millis - times.pays) / GOES) * fading(times, millis) else 1f
 
-            scale(near, Offset(WIDE / 2, FOOT / 2)) {
+            scale(near, Offset(look.wide / 2, look.foot / 2)) {
                 reels(times?.stops.orEmpty(), millis)
                 if (times != null) {
                     for (reel in screen.held) {
@@ -618,9 +681,9 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
         if (free?.isOver == true) {
             val by = if (isAtRest) 1f else eased(millis / 450)
 
-            scope.drawRect(Color(0xB03A1500), size = Size(WIDE, FOOT), alpha = by)
-            gilt("FREE GAMES WON", WIDE / 2, 330f, 190 * by, most = WIDE - 80, alpha = by)
-            gilt(screen.won.grouped, WIDE / 2, 590f, 300 * by, Won, Rust, alpha = by)
+            scope.drawRect(Color(0xB03A1500), size = Size(look.wide, look.foot), alpha = by)
+            gilt("FREE GAMES WON", look.wide / 2, 330f, 190 * by, most = look.wide - 80, alpha = by)
+            gilt(screen.won.grouped, look.wide / 2, 590f, 300 * by, Won, Rust, alpha = by)
         }
     }
 
@@ -628,16 +691,16 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
     fun picking(bonus: Bonus, picks: Picks, rise: Long, millis: Float) {
         val games = bonus.games
 
-        put(sea, Rect(Offset(-110f, 0f), Size(HIGH * 16 / 9, HIGH)))
+        put(look.sea, look.seaAt)
         if (bonus.isOver && millis > SHOWN) {
             val by = eased((millis - SHOWN) / OPENS)
             val wide = 1_500 * lerp(0.7f, 1f, by)
             val high = wide * 492 / 900
 
-            put(mermaids, Rect(Offset((WIDE - wide) / 2, (HIGH - high) / 2), Size(wide, high)), alpha = by)
-            gilt("$games", WIDE / 2 - 4, HIGH / 2, 205 * wide / 1_500, listOf(Color(0xFFFFE9A0), Color(0xFFFFB62E), Color(0xFFFF7A00)), Color(0xFF6A2500), alpha = by)
+            put(mermaids, Rect(Offset((look.wide - wide) / 2, (look.high - high) / 2), Size(wide, high)), alpha = by)
+            gilt("$games", look.wide / 2 - 4, look.high / 2, 205 * wide / 1_500, listOf(Color(0xFFFFE9A0), Color(0xFFFFB62E), Color(0xFFFF7A00)), Color(0xFF6A2500), alpha = by)
         } else {
-            for ((bubble, place) in risen(rise, picks.gone)) symbol("PICK", place, 1.12f + 0.02f * sin(rise / 260f + bubble))
+            for ((bubble, place) in risen(look, rise, picks.gone)) symbol("PICK", place, 1.12f + 0.02f * sin(rise / 260f + bubble))
             if (!screen.isAside) {
                 picks.told.forEachIndexed { at, told ->
                     if (told == null) return@forEachIndexed
@@ -648,12 +711,12 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
                     val (more, extra) = bonus.popped[at]
                     val words = if (extra > 0) listOf("+$extra", "EXTRA", if (extra > 1) "PICKS" else "PICK") else listOf("+$more", "FREE", if (more > 1) "GAMES" else "GAME")
                     words.forEachIndexed { row, word ->
-                        gilt(word, told.place.x.coerceIn(200f, WIDE - 200), maxOf(told.place.y, 340f) - 110 * by + (row - 1) * 92, 96 * eased(by * 5), edge = if (extra > 0) Color(0xFF5B1A80) else Rust)
+                        gilt(word, told.place.x.coerceIn(200f, look.wide - 200), maxOf(told.place.y, 340f) - 110 * by + (row - 1) * 92, 96 * eased(by * 5), edge = if (extra > 0) Color(0xFF5B1A80) else Rust)
                     }
                 }
             }
         }
         gilt("FREE GAMES: $games", 40f, 62f, 92f, edge = Rust, along = 0f)
-        gilt("Pick ${minOf(bonus.popped.size + 1, bonus.picks)} of ${bonus.picks}", WIDE - 40, 62f, 92f, listOf(Color.White, Color(0xFFE8C8FF), Color(0xFFC88AFF)), Color(0xFF4A1A80), along = 1f)
+        gilt("Pick ${minOf(bonus.popped.size + 1, bonus.picks)} of ${bonus.picks}", look.wide - 40, 62f, 92f, listOf(Color.White, Color(0xFFE8C8FF), Color(0xFFC88AFF)), Color(0xFF4A1A80), along = 1f)
     }
 }

@@ -1,16 +1,27 @@
 import { h } from './dom.js';
 import { FAINT, clamp, colored, eased, lerp, live, uneven } from './live.js';
-import { BLOWS, HORN_ACROSS, HORN_DOWN, LINE, OPENS, SHOWN, SPEED, WILDS, gamesOf, lasts, timesOf, whole } from './reels.js';
+import { BLOWS, LINE, MAKES, OPENS, SHOWN, SPEED, WILDS, bubblesOf, gamesOf, lasts, timesOf, whole } from './reels.js';
 import { sound } from './sound.js';
 
-// The screen of Ocean Magic, as the app's SlotFace has it: a change to one is a change to both. Lengths are in pixels of IGT's own film of it, of which the screen is so
-// many wide
+// The screen of an Ocean Magic cabinet, as the app's SlotFace has it: a change to one is a change to both. Lengths are in pixels of IGT's own film of it
 
-const [WIDE, HIGH] = [1808, 1140];
+// How the screen of each cabinet is drawn, as so many pixels wide and high: its reels from the left and top, in cells so wide and high, over what is won and bet from its
+// foot down, with the badge of Bubble Boost and the sea of its bonus each from its left and top, so wide and high, and pictures of its own: its reels when paid and free,
+// its sea, and a big bubble where it has those. Ocean Magic Grand's is measured from IGT's films of it
+const OCEAN_MAGIC = {
+    wide: 1808, high: 1140, left: 66, top: 44, cellWide: 336, cellHigh: 224, foot: 962, badgeAt: [1450, 969, 356, 169], seaAt: [-110, 0, 1140 * 16 / 9, 1140],
+    paid: 'slotreels', free: 'slotreelsfree', sea: 'slotsea',
+};
+const LOOKS = {
+    OCEAN_MAGIC,
+    OCEAN_MAGIC_GRAND: {
+        ...OCEAN_MAGIC, high: 1580, left: 51, foot: 1416, badgeAt: [1435, 1373, 373, 177], seaAt: [0, 0, 1808, 1580],
+        paid: 'slotgrandreels', free: 'slotgrandreelsfree', sea: 'slotgrandsea', big: 'slotbigbubble',
+    },
+};
 
-// Its reels, each with so many cells, and how far down they are seen, over what is won and bet
-const [REELS, ROWS] = [5, 4];
-const [LEFT, TOP, CELL_WIDE, CELL_HIGH, FOOT] = [66, 44, 336, 224, 962];
+/** The look of the cabinet of a `whole` screen, with so many reels across and cells down. */
+const lookOf = ({ cabinet, reels }) => ({ ...LOOKS[cabinet], across: reels.length, down: reels[0].from.length });
 
 // What is in slotsymbols.webp, each so wide and high: a letter of a reel, or what is drawn over those
 const SYMBOLS = ['L', 'S', 'J', 'F', 'T', 'H', 'Y', 'R', 'G', 'C', 'WILD', 'BUBBLE', 'FRAME', 'LIT', 'PICK'];
@@ -20,11 +31,13 @@ const [SYMBOL_WIDE, SYMBOL_HIGH] = [448, 336];
 // The pixels of its canvas to one of these, for a player's own and for a small one of another machine
 const [FINE, FINE_ASIDE] = [.7, .28];
 
-// How long bubbles take to go up a row, how far a bubble shows that is about to rise into the reels, where the horn is that blows more, how long before its bubbles
-// leave it a big one swells there, and how long that takes to grow
+// How long bubbles take to go up a row, how far a bubble shows that is about to rise into the reels, how long before those that the horn blows leave it a big one swells
+// there, and how long that takes to grow
 const [RISES, PEEKS] = [900, 34];
-const HORN = [LEFT + CELL_WIDE * (HORN_ACROSS + .5), TOP + CELL_HIGH * (HORN_DOWN + .5)];
 const [BIG_BUBBLE, GROWS] = [420, 250];
+
+// How wide the picture of a bubble two cells wide and high is
+const BIG_WIDE = 600;
 
 // How far a reel goes past where it stops, in cells, and how long it takes to come back
 const [OVERSHOOTS, BOUNCES] = [.12, 140];
@@ -57,7 +70,18 @@ const curve = (points, along) => {
 
     return lerp(value, next, eased((along - from) / (to - from)));
 };
-const middle = (at) => [LEFT + CELL_WIDE * (at % REELS + .5), TOP + CELL_HIGH * (Math.floor(at / REELS) + .5)];
+
+/** The place so many cells `across` and `down` from the middle of the first. */
+const spot = ({ left, top, cellWide, cellHigh }, across, down) => [left + cellWide * (across + .5), top + cellHigh * (down + .5)];
+
+/** The middle of a cell, or of a big bubble by the cell of its lower left quarter, as the app's `SlotScreen.middle`. */
+const middle = (look, at, isBig = false) => {
+    const half = isBig ? .5 : 0;
+    return spot(look, at % look.across + half, Math.floor(at / look.across) - half);
+};
+
+/** The cells of a big bubble by that of its lower left quarter, as far as it is on the screen, as the app's `Big.cells`. */
+const cellsOfBig = ({ across }, at) => [at - across, at - across + 1, at, at + 1].filter((cell) => cell >= 0);
 const spaced = (number) => number.toLocaleString('en-US');
 const far = ([ax, ay], [bx, by]) => Math.hypot(ax - bx, ay - by);
 
@@ -78,6 +102,17 @@ function symbol(pen, name, [x, y], scale = 1, alpha = 1, isAdded = false) {
     pen.restore();
 }
 
+/** A bubble about its middle, or a big one two cells wide and high. */
+function bubble(pen, { big }, [x, y], isBig, alpha = 1) {
+    if (!isBig) symbol(pen, 'BUBBLE', [x, y], 1, alpha);
+    else if (big && alpha >= FAINT) {
+        pen.save();
+        pen.globalAlpha *= Math.min(alpha, 1);
+        put(pen, big, [x - BIG_WIDE / 2, y - BIG_WIDE / 2, BIG_WIDE, BIG_WIDE]);
+        pen.restore();
+    }
+}
+
 /** Letters shaded from their top down, with a dark edge. */
 function gilt(pen, words, x, y, size, { colors = GOLD, edge = BROWN, weight = 900, align = 'center', most } = {}) {
     if (size < 2) return;
@@ -89,7 +124,7 @@ function gilt(pen, words, x, y, size, { colors = GOLD, edge = BROWN, weight = 90
 }
 
 /** What shows on the reels after so many milliseconds. */
-function reels(pen, { reels: all }, stops, millis) {
+function reels(pen, look, { reels: all }, stops, millis) {
     const shown = all.flatMap(({ ring, at, from }, reel) => {
         const stop = stops[reel] ?? 0;
         const goes = Math.round(stop / 1000 * SPEED);
@@ -98,11 +133,11 @@ function reels(pen, { reels: all }, stops, millis) {
         const past = millis - stop;
         const ahead = left >= goes ? goes : left > 0 ? left : past < BOUNCES ? -OVERSHOOTS * Math.sin(Math.PI * past / BOUNCES) : 0;
 
-        return Array.from({ length: ROWS + 1 }, (_, row) => {
+        return Array.from({ length: look.down + 1 }, (_, row) => {
             const place = Math.floor(ahead) + row;
             const letter = place >= goes && goes > 0 ? from[place - goes] : ring[((at + place) % ring.length + ring.length) % ring.length];
 
-            return [letter, [LEFT + CELL_WIDE * (reel + .5), TOP + CELL_HIGH * (place - ahead + .5)]];
+            return [letter, [look.left + look.cellWide * (reel + .5), look.top + look.cellHigh * (place - ahead + .5)]];
         });
         // Nothing is past the last of those that were there before
     }).filter(([letter]) => letter);
@@ -112,31 +147,31 @@ function reels(pen, { reels: all }, stops, millis) {
 }
 
 /** Water streams up a reel that is held for the chest that may come. */
-function stream(pen, reel, millis) {
-    const x = LEFT + CELL_WIDE * reel;
-    const glow = pen.createLinearGradient(x, 0, x + CELL_WIDE, 0);
+function stream(pen, { left, top, cellWide, foot }, reel, millis) {
+    const x = left + cellWide * reel;
+    const glow = pen.createLinearGradient(x, 0, x + cellWide, 0);
     for (const [at, color] of [[0, '#8ff4ffcc'], [.12, '#2a9dff88'], [.5, '#1262ff44'], [.88, '#2a9dff88'], [1, '#8ff4ffcc']]) glow.addColorStop(at, color);
 
     pen.save();
     pen.globalCompositeOperation = 'lighter';
     pen.fillStyle = glow;
-    pen.fillRect(x, TOP, CELL_WIDE, FOOT - TOP - 22);
+    pen.fillRect(x, top, cellWide, foot - top - 22);
     for (let drop = 0; drop < 46; drop++) {
         const [seed, across] = [uneven(drop * 91.7), uneven(drop * 37.3)];
         pen.fillStyle = `rgb(200 245 255 / ${.25 + seed * .5})`;
         pen.beginPath();
-        pen.arc(x + 14 + across * (CELL_WIDE - 28) + Math.sin(millis / 200 + drop) * 5, FOOT - (millis * (.55 + seed * .6) + seed * 4000) % (FOOT - TOP), 3 + seed * 8, 0, 2 * Math.PI);
+        pen.arc(x + 14 + across * (cellWide - 28) + Math.sin(millis / 200 + drop) * 5, foot - (millis * (.55 + seed * .6) + seed * 4000) % (foot - top), 3 + seed * 8, 0, 2 * Math.PI);
         pen.fill();
     }
     pen.restore();
 }
 
 /** What leads to more lights up. */
-function lit(pen, screen, since) {
+function lit(pen, look, screen, since) {
     const beat = .5 + .5 * Math.sin(since / 160);
 
     for (const at of screen.lit) {
-        const [x, y] = middle(at);
+        const [x, y] = middle(look, at);
         const glow = pen.createRadialGradient(x, y, 20, x, y, 230);
         glow.addColorStop(0, `rgb(255 240 140 / ${.55 + .4 * beat})`);
         glow.addColorStop(1, 'rgb(255 190 40 / 0)');
@@ -150,13 +185,13 @@ function lit(pen, screen, since) {
 }
 
 const letterAt = ({ reels: all }, at) => {
-    const { ring, at: top } = all[at % REELS];
+    const { ring, at: top } = all[at % all.length];
 
-    return ring[(top + Math.floor(at / REELS)) % ring.length];
+    return ring[(top + Math.floor(at / all.length)) % ring.length];
 };
 
 /** The star of light that a logo bursts in, so many cells across, which turns as it goes. */
-function star(pen, [x, y], size, alpha, millis) {
+function star(pen, { cellHigh }, [x, y], size, alpha, millis) {
     if (alpha < FAINT || size <= 0) return;
 
     pen.save();
@@ -164,37 +199,37 @@ function star(pen, [x, y], size, alpha, millis) {
     pen.translate(x, y);
     pen.rotate(millis / 1600);
     for (let ray = 0; ray < 12; ray++) {
-        const long = CELL_HIGH * size * (ray % 2 ? .62 : 1);
+        const long = cellHigh * size * (ray % 2 ? .62 : 1);
         const light = pen.createLinearGradient(0, 0, 0, -long);
         for (const [at, color] of [[0, `rgb(255 250 210 / ${alpha})`], [.45, `rgb(255 214 80 / ${alpha * .8})`], [1, 'rgb(255 170 20 / 0)']]) light.addColorStop(at, color);
         pen.fillStyle = light;
         pen.beginPath();
-        pen.moveTo(-CELL_HIGH * .16, 0);
+        pen.moveTo(-cellHigh * .16, 0);
         pen.lineTo(0, -long);
-        pen.lineTo(CELL_HIGH * .16, 0);
+        pen.lineTo(cellHigh * .16, 0);
         pen.fill();
         pen.rotate(Math.PI / 6);
     }
-    const core = pen.createRadialGradient(0, 0, 0, 0, 0, CELL_HIGH * .7 * size);
+    const core = pen.createRadialGradient(0, 0, 0, 0, 0, cellHigh * .7 * size);
     core.addColorStop(0, `rgb(255 236 140 / ${alpha * .9})`);
     core.addColorStop(1, 'rgb(255 170 30 / 0)');
     pen.fillStyle = core;
-    pen.fillRect(-CELL_HIGH * size, -CELL_HIGH * size, 2 * CELL_HIGH * size, 2 * CELL_HIGH * size);
+    pen.fillRect(-cellHigh * size, -cellHigh * size, 2 * cellHigh * size, 2 * cellHigh * size);
     pen.restore();
 }
 
 /** A white flash behind a logo, so far out in cells. */
-function flash(pen, [x, y], size, alpha) {
+function flash(pen, { cellHigh }, [x, y], size, alpha) {
     if (alpha < FAINT) return;
 
-    const glow = pen.createRadialGradient(x, y, 0, x, y, CELL_HIGH * size);
+    const glow = pen.createRadialGradient(x, y, 0, x, y, cellHigh * size);
     for (const [at, color] of [[0, `rgb(255 255 255 / ${alpha})`], [.55, `rgb(255 252 230 / ${alpha * .8})`], [1, 'rgb(255 240 190 / 0)']]) glow.addColorStop(at, color);
     pen.fillStyle = glow;
-    pen.fillRect(x - CELL_HIGH * size, y - CELL_HIGH * size, 2 * CELL_HIGH * size, 2 * CELL_HIGH * size);
+    pen.fillRect(x - cellHigh * size, y - cellHigh * size, 2 * cellHigh * size, 2 * cellHigh * size);
 }
 
 /** Bubbles too small to pick that drift up from where one burst. */
-function froth(pen, [x, y], since) {
+function froth(pen, { cellWide, cellHigh }, [x, y], since) {
     pen.save();
     for (let drop = 0; drop < 9; drop++) {
         const seed = uneven(drop * 17.1 + x);
@@ -202,17 +237,18 @@ function froth(pen, [x, y], since) {
         pen.strokeStyle = `rgb(255 250 220 / ${.7 * (1 - up)})`;
         pen.lineWidth = 3;
         pen.beginPath();
-        pen.arc(x + (uneven(drop * 7.7 + y) - .5) * CELL_WIDE * 1.4, y + CELL_HIGH * (.5 - 1.3 * up), 5 + seed * 9, 0, 2 * Math.PI);
+        pen.arc(x + (uneven(drop * 7.7 + y) - .5) * cellWide * 1.4, y + cellHigh * (.5 - 1.3 * up), 5 + seed * 9, 0, 2 * Math.PI);
         pen.stroke();
     }
     pen.restore();
 }
 
 /** What turns wild from what was there, which is hot for a moment as it does. */
-function turned(pen, at, since, was) {
+function turned(pen, look, at, since, was) {
+    const { cellWide, cellHigh } = look;
     const done = clamp(since / (WILDS / 3), 0, 1);
     const hot = 1 - clamp(since / WILDS, 0, 1);
-    const [x, y] = middle(at);
+    const [x, y] = middle(look, at);
 
     symbol(pen, was, [x, y], 1, 1 - done);
     symbol(pen, 'WILD', [x, y], 1, done);
@@ -221,71 +257,82 @@ function turned(pen, at, since, was) {
     symbol(pen, 'WILD', [x, y], 1.02, hot * done, true);
     pen.save();
     pen.globalCompositeOperation = 'lighter';
-    const glow = pen.createRadialGradient(x, y, CELL_HIGH * .2, x, y, CELL_HIGH * .75);
+    const glow = pen.createRadialGradient(x, y, cellHigh * .2, x, y, cellHigh * .75);
     glow.addColorStop(0, 'rgb(255 90 20 / 0)');
     glow.addColorStop(.8, `rgb(255 80 10 / ${.55 * hot})`);
     glow.addColorStop(1, 'rgb(255 60 0 / 0)');
     pen.fillStyle = glow;
-    pen.fillRect(x - CELL_WIDE / 2, y - CELL_HIGH / 2, CELL_WIDE, CELL_HIGH);
+    pen.fillRect(x - cellWide / 2, y - cellHigh / 2, cellWide, cellHigh);
     pen.restore();
 }
 
-/** Bubbles as they rise, are blown, burst and turn wild. */
-function bubbles(pen, { bubbles: { before, rose, blown, bursts, next }, wilds, isHurried }, times, millis) {
-    const under = (reel) => [middle(reel)[0], TOP + CELL_HIGH * (ROWS + .5) - PEEKS];
+/** Bubbles as they rise, are blown, burst and turn wild, big ones too. */
+function bubbles(pen, look, screen, times, millis) {
+    const { bubbles: { before, rose, blown, bursts, next, big }, wilds, isHurried, cabinet } = screen;
+    const { cellHigh, across, down } = look;
+    const under = (reel) => {
+        const [x, y] = spot(look, reel, down);
+        return [x, y - PEEKS];
+    };
     if (!times) {
-        for (const at of wilds) symbol(pen, 'WILD', middle(at));
+        for (const at of wilds) symbol(pen, 'WILD', middle(look, at));
         for (const reel of next) symbol(pen, 'BUBBLE', under(reel));
         return;
     }
 
+    const { hornAcross, hornDown } = MAKES[cabinet];
+    const horn = spot(look, hornAcross, hornDown);
     const up = isHurried ? 1 : eased(millis / RISES);
+    const raised = ([x, y]) => [x, y - cellHigh * up];
     const isWild = millis >= times.wild;
     const since = millis - times.stood;
-    const isBursting = bursts.length > 0 && since >= 0 && !isWild;
+    // Each logo that a bubble bursts over, and each under a big one that does
+    const logos = [...bursts, ...big.bursts.flatMap((at) => cellsOfBig(look, at).filter((cell) => letterAt(screen, cell) === 'L'))];
+    const isBursting = logos.length > 0 && since >= 0 && !isWild;
     // A bubble over a logo is gone as it bursts
-    const shows = (at) => !(isBursting && bursts.includes(at));
+    const shows = (at, isBig = false) => !(isBursting && (isBig ? big.bursts : bursts).includes(at));
 
-    // Those that were there are wild until they set off, and what goes off the top is seen a little longer
-    for (const at of before) {
-        const [x, y] = middle(at);
-        const place = [x, y - CELL_HIGH * up];
-        if (at < REELS) {
-            if (!isHurried) symbol(pen, 'BUBBLE', place, 1, 1 - eased(millis / 1500 - .2));
-        } else if (!isWild && shows(at - REELS)) symbol(pen, 'BUBBLE', place);
-        if (!isHurried && !isWild) symbol(pen, 'WILD', place, 1, 1 - eased(millis / 260));
+    // Those that were there are wild until they set off, and what goes off the top is seen a little longer, big ones as a block
+    for (const [at, isBig] of [...before.map((at) => [at, false]), ...big.before.map((at) => [at, true])]) {
+        const place = raised(middle(look, at, isBig));
+        if (at < across) {
+            if (!isHurried) bubble(pen, look, place, isBig, 1 - eased(millis / 1500 - .2));
+        } else if (!isWild && shows(at - across, isBig)) bubble(pen, look, place, isBig);
+        if (!isHurried && !isWild) for (const cell of isBig ? cellsOfBig(look, at) : [at]) symbol(pen, 'WILD', raised(middle(look, cell)), 1, 1 - eased(millis / 260));
     }
     for (const reel of rose) {
-        const at = (ROWS - 1) * REELS + reel;
-        if (!isWild && shows(at)) symbol(pen, 'BUBBLE', [middle(reel)[0], lerp(under(reel)[1], middle(at)[1], up)]);
+        const at = (down - 1) * across + reel;
+        if (!isWild && shows(at)) symbol(pen, 'BUBBLE', [middle(look, reel)[0], lerp(under(reel)[1], middle(look, at)[1], up)]);
     }
     for (const reel of next) symbol(pen, 'BUBBLE', [under(reel)[0], under(reel)[1] + 94 * (1 - eased((millis - times.stood) / 500))], 1, clamp((millis - times.stood) / 200, 0, 1));
 
-    // A big one swells at the horn, and then all leave it at once, over and down, each into its own place
+    // A big one swells at the horn, and then all leave it at once, over and down, each into its own place, as do those two cells wide after them
+    const { flown } = bubblesOf(screen.bubbles);
     const swelling = millis - BLOWS + BIG_BUBBLE;
-    if (blown.length && !isHurried && swelling >= 0 && millis < BLOWS) symbol(pen, 'BUBBLE', HORN, lerp(.29, 1, Math.min(swelling / GROWS, 1)));
-    for (const [index, at] of blown.entries()) {
+    if (flown.length && !isHurried && swelling >= 0 && millis < BLOWS) symbol(pen, 'BUBBLE', horn, lerp(.29, 1, Math.min(swelling / GROWS, 1)));
+    for (const [index, [at, isBig]] of flown.entries()) {
         const done = isHurried ? 1 : clamp((millis - BLOWS) / times.flights[index], 0, 1);
-        if (!done || isWild || !shows(at)) continue;
+        if (!done || isWild || !shows(at, isBig)) continue;
 
         const by = eased(done);
         const bend = Math.sin(by * Math.PI);
-        const [x, y] = middle(at);
-        symbol(pen, 'BUBBLE', [lerp(HORN[0], x, by) + bend * 90, lerp(HORN[1], y, by) - bend * 150 * (1 - y / 1200)]);
+        const [x, y] = middle(look, at, isBig);
+        bubble(pen, look, [lerp(horn[0], x, by) + bend * 90, lerp(horn[1], y, by) - bend * 150 * Math.max(0, 1 - y / 1200)], isBig);
     }
 
     if (isBursting) {
-        const settled = new Set([...before.map((at) => at - REELS), ...rose.map((reel) => (ROWS - 1) * REELS + reel), ...blown]);
+        const risenBig = big.before.map((at) => at - across).filter((at) => at >= 0);
+        const settled = new Set([...before.map((at) => at - across), ...rose.map((reel) => (down - 1) * across + reel), ...blown, ...[...risenBig, ...big.blown].flatMap((at) => cellsOfBig(look, at))]);
         const spread = clamp((since - SPREADS[0]) / (SPREADS[1] - SPREADS[0]), 0, 1);
         const lights = clamp((since - LIGHTS[0]) / (LIGHTS[1] - LIGHTS[0]), 0, 1);
-        for (const at of bursts) {
+        for (const at of logos) {
             const swells = curve(SWELLS, since);
-            star(pen, middle(at), curve(SHINES, since), clamp(curve(SHINES, since), 0, 1), since);
-            flash(pen, middle(at), lerp(.9, 1.25, clamp((since - FLASHES[0][0]) / 400, 0, 1)), curve(FLASHES, since));
-            if (since > SPREADS[0]) froth(pen, middle(at), since);
+            star(pen, look, middle(look, at), curve(SHINES, since), clamp(curve(SHINES, since), 0, 1), since);
+            flash(pen, look, middle(look, at), lerp(.9, 1.25, clamp((since - FLASHES[0][0]) / 400, 0, 1)), curve(FLASHES, since));
+            if (since > SPREADS[0]) froth(pen, look, middle(look, at), since);
 
             pen.save();
-            pen.translate(...middle(at));
+            pen.translate(...middle(look, at));
             pen.rotate(-.12 * (swells - 1));
             symbol(pen, 'L', [0, 0], swells, 1 - lights);
             symbol(pen, 'LIT', [0, 0], swells, lights);
@@ -293,39 +340,39 @@ function bubbles(pen, { bubbles: { before, rose, blown, bursts, next }, wilds, i
         }
         // Each comes out of the nearest that burst, over what is under it
         if (spread > 0) for (const at of wilds) {
-            if (settled.has(at) || bursts.includes(at)) continue;
-            const to = middle(at);
-            const from = middle(bursts.reduce((near, each) => (far(middle(each), to) < far(middle(near), to) ? each : near)));
+            if (settled.has(at) || logos.includes(at)) continue;
+            const to = middle(look, at);
+            const from = middle(look, logos.reduce((near, each) => (far(middle(look, each), to) < far(middle(look, near), to) ? each : near)));
             const by = .35 + .65 * eased(spread);
             symbol(pen, 'BUBBLE', [lerp(from[0], to[0], by), lerp(from[1], to[1], by)], lerp(.8, 1, spread), .15 + .85 * spread ** 2);
         }
     }
-    if (isWild) for (const at of wilds) turned(pen, at, millis - times.wild, bursts.includes(at) ? 'LIT' : 'BUBBLE');
+    if (isWild) for (const at of wilds) turned(pen, look, at, millis - times.wild, logos.includes(at) ? 'LIT' : 'BUBBLE');
 }
 
 /** A line that won, with a frame around all that is on it, and so much lit up, from 0 to 1. */
-function won(pen, screen, { rows, count }, beat) {
-    const cells = [...rows].slice(0, count).map((row, reel) => row * REELS + reel);
+function won(pen, look, screen, { rows, count }, beat) {
+    const cells = [...rows].slice(0, count).map((row, reel) => row * look.across + reel);
 
     for (const at of cells) {
         if (screen.wilds.includes(at)) continue;
         const letter = letterAt(screen, at) === 'L' ? 'LIT' : letterAt(screen, at);
-        symbol(pen, letter, middle(at), 1 + .06 * beat);
-        if (letter !== 'LIT') symbol(pen, letter, middle(at), 1 + .06 * beat, .45 * beat, true);
+        symbol(pen, letter, middle(look, at), 1 + .06 * beat);
+        if (letter !== 'LIT') symbol(pen, letter, middle(look, at), 1 + .06 * beat, .45 * beat, true);
     }
-    for (const at of [...cells].reverse()) symbol(pen, 'FRAME', middle(at));
-    for (const at of cells) if (screen.wilds.includes(at)) symbol(pen, 'WILD', middle(at), 1 + .05 * beat);
+    for (const at of [...cells].reverse()) symbol(pen, 'FRAME', middle(look, at));
+    for (const at of cells) if (screen.wilds.includes(at)) symbol(pen, 'WILD', middle(look, at), 1 + .05 * beat);
 }
 
 /** Coins come up from below and down again. */
-function coins(pen, millis) {
+function coins(pen, { wide }, millis) {
     for (let coin = 0; coin < 26; coin++) {
         const seed = (by) => uneven(coin * 12.9898 + by * 78.233);
         const round = 1500 + seed(1) * 900;
         const flown = (millis + seed(2) * round) % round / round;
         const size = 52 + seed(7) * 34;
         pen.save();
-        pen.translate(WIDE / 2 + (seed(3) - .5) * WIDE * 1.3 * flown + (seed(4) - .5) * 300, 760 - 900 * (.55 + seed(5)) * flown + 1500 * flown * flown);
+        pen.translate(wide / 2 + (seed(3) - .5) * wide * 1.3 * flown + (seed(4) - .5) * 300, 760 - 900 * (.55 + seed(5)) * flown + 1500 * flown * flown);
         pen.rotate(seed(8) * 3 + millis / 700);
         pen.scale(1, .18 + .82 * Math.abs(Math.cos(millis / (70 + seed(6) * 60) + coin)));
         const gold = pen.createRadialGradient(-size * .3, -size * .3, 0, 0, 0, size);
@@ -345,22 +392,23 @@ function coins(pen, millis) {
 /** How much of a big win is still seen, as it goes away after it is counted. */
 const fading = (times, millis) => clamp(1 - (millis - times.done - STAYS) / GOES, 0, 1);
 
-function bigWin(pen, { pays, bet }, times, millis) {
+function bigWin(pen, look, { pays, bet }, times, millis) {
+    const { wide, foot } = look;
     const since = millis - times.pays;
     const left = fading(times, millis);
     if (!times.isBig || since < 0 || left < FAINT) return;
 
-    const glow = pen.createRadialGradient(WIDE / 2, 760, 0, WIDE / 2, 700, 900);
+    const glow = pen.createRadialGradient(wide / 2, 760, 0, wide / 2, 700, 900);
     for (const [at, color] of [[0, '#ffb02acc'], [.45, '#ff7a0055'], [1, '#3a120000']]) glow.addColorStop(at, color);
     pen.save();
     pen.globalAlpha = left;
     pen.fillStyle = glow;
-    pen.fillRect(0, 0, WIDE, FOOT);
-    coins(pen, millis);
+    pen.fillRect(0, 0, wide, foot);
+    coins(pen, look, millis);
 
     const beat = 1 - .28 * Math.abs(Math.cos(since / 900 * Math.PI / 2)) ** 6;
-    gilt(pen, pays >= 10 * bet ? 'MASSIVE WIN!' : 'HUGE WIN!', WIDE / 2, 400, 330 * eased(since / 450) * beat, { most: WIDE - 40, edge: '#5a2a00', colors: ['#fffef0', '#ffef8a', '#ffc400', '#d98200'] });
-    gilt(pen, spaced(counted(pays, times, millis)), WIDE / 2, 740, 270, { edge: RUST, colors: WON });
+    gilt(pen, pays >= 10 * bet ? 'MASSIVE WIN!' : 'HUGE WIN!', wide / 2, 400, 330 * eased(since / 450) * beat, { most: wide - 40, edge: '#5a2a00', colors: ['#fffef0', '#ffef8a', '#ffc400', '#d98200'] });
+    gilt(pen, spaced(counted(pays, times, millis)), wide / 2, 740, 270, { edge: RUST, colors: WON });
     pen.restore();
 }
 
@@ -368,11 +416,11 @@ function bigWin(pen, { pays, bet }, times, millis) {
 const counted = (pays, times, millis) => Math.round(pays * clamp((millis - times.pays) / Math.max(times.done - times.pays, 1), 0, 1));
 
 /** Its player's credits, what this spin or these free games have won, and what is bet, with the badge of the horn over them. */
-function meters(pen, { credits, won: before, bet, free, bubbles: { isBoosted } }, sum, line) {
-    pen.fillStyle = colored(pen.createLinearGradient(0, FOOT, 0, HIGH), ...(free ? ['#5a3208', '#241002'] : ['#2b1150', '#0d0630']));
-    pen.fillRect(0, FOOT, WIDE, HIGH - FOOT);
+function meters(pen, { wide: width, high, foot, badgeAt }, { credits, won: before, bet, free, bubbles: { isBoosted } }, sum, line) {
+    pen.fillStyle = colored(pen.createLinearGradient(0, foot, 0, high), ...(free ? ['#5a3208', '#241002'] : ['#2b1150', '#0d0630']));
+    pen.fillRect(0, foot, width, high - foot);
 
-    const right = isBoosted ? 1462 : WIDE - 24;
+    const right = isBoosted ? badgeAt[0] + 12 : width - 24;
     const all = [
         ['CREDIT', spaced(credits), 24, 440],
         [line ? `LINE ${line.line} PAYS ${spaced(line.pays)}` : 'WIN', spaced(before + sum), 482, right - 482 - 324],
@@ -382,44 +430,45 @@ function meters(pen, { credits, won: before, bet, free, bubbles: { isBoosted } }
         const isWin = place === 1;
         Object.assign(pen, { fillStyle: isWin ? '#0a1f63' : '#07103a', strokeStyle: isWin ? '#ffd23a' : '#b98a2c', lineWidth: isWin ? 6 : 4 });
         pen.beginPath();
-        pen.roundRect(x, FOOT + 14, wide, HIGH - FOOT - 28, 16);
+        pen.roundRect(x, foot + 14, wide, high - foot - 28, 16);
         pen.fill();
         pen.stroke();
-        gilt(pen, value, x + wide / 2, FOOT + 68, isWin ? 104 : 80, { colors: WHITE, edge: INK, most: wide - 30 });
-        gilt(pen, words, x + wide / 2, FOOT + 134, 42, { colors: ['#ffe9a0', '#ffd45a'], edge: INK, weight: 700, most: wide - 20 });
+        gilt(pen, value, x + wide / 2, foot + 68, isWin ? 104 : 80, { colors: WHITE, edge: INK, most: wide - 30 });
+        gilt(pen, words, x + wide / 2, foot + 134, 42, { colors: ['#ffe9a0', '#ffd45a'], edge: INK, weight: 700, most: wide - 20 });
     });
-    if (isBoosted) put(pen, 'slotbadge', [WIDE - 358, HIGH - 171, 356, 169]);
+    if (isBoosted) put(pen, 'slotbadge', badgeAt);
 }
 
 /** The reels after so many `millis`, once they are at rest with the best line it won. */
-function spun(pen, screen, millis, isAtRest) {
+function spun(pen, look, screen, millis, isAtRest) {
+    const { wide, left, top, cellWide, across, foot } = look;
     const { free, lines, credits, won: before } = screen;
     const times = timesOf(screen);
     const since = times ? millis - times.wild : -1;
     const line = since >= 0 && lines[isAtRest ? 0 : Math.floor(since / LINE) % lines.length];
     const sum = times ? counted(screen.pays, times, millis) : 0;
 
-    put(pen, free ? 'slotreelsfree' : 'slotreels', [0, 0, WIDE, FOOT]);
+    put(pen, free ? look.free : look.paid, [0, 0, wide, foot]);
     pen.save();
     pen.beginPath();
-    pen.rect(LEFT - 30, TOP - 14, CELL_WIDE * REELS + 60, FOOT - TOP - 4);
+    pen.rect(left - 30, top - 14, cellWide * across + 60, foot - top - 4);
     pen.clip();
     if (times?.isBig && millis > times.pays) {
         const near = 1 + .07 * eased((millis - times.pays) / GOES) * fading(times, millis);
-        pen.translate(WIDE / 2, FOOT / 2);
+        pen.translate(wide / 2, foot / 2);
         pen.scale(near, near);
-        pen.translate(-WIDE / 2, -FOOT / 2);
+        pen.translate(-wide / 2, -foot / 2);
     }
-    reels(pen, screen, times?.stops ?? [], millis);
-    if (times) for (const reel of screen.held) if (millis > times.stops[reel - 1] && millis < times.stops[reel]) stream(pen, reel, millis);
-    if (since > 0) lit(pen, screen, isAtRest ? 0 : since);
-    bubbles(pen, screen, times, millis);
-    if (line) won(pen, screen, line, isAtRest ? 0 : Math.sin(since / LINE % 1 * Math.PI));
+    reels(pen, look, screen, times?.stops ?? [], millis);
+    if (times) for (const reel of screen.held) if (millis > times.stops[reel - 1] && millis < times.stops[reel]) stream(pen, look, reel, millis);
+    if (since > 0) lit(pen, look, screen, isAtRest ? 0 : since);
+    bubbles(pen, look, screen, times, millis);
+    if (line) won(pen, look, screen, line, isAtRest ? 0 : Math.sin(since / LINE % 1 * Math.PI));
     pen.restore();
-    if (times) bigWin(pen, screen, times, millis);
+    if (times) bigWin(pen, look, screen, times, millis);
 
     // What leads to more is only added once that is over, as is what free games win
-    meters(pen, { ...screen, credits: credits + (free || screen.lit.length ? 0 : sum) }, sum, line);
+    meters(pen, look, { ...screen, credits: credits + (free || screen.lit.length ? 0 : sum) }, sum, line);
 
     // Safari paints gilt words white at the faintest
     const by = isAtRest ? 1 : eased(millis / 450);
@@ -427,9 +476,9 @@ function spun(pen, screen, millis, isAtRest) {
         pen.save();
         pen.globalAlpha = by;
         pen.fillStyle = '#3a1500b0';
-        pen.fillRect(0, 0, WIDE, FOOT);
-        gilt(pen, 'FREE GAMES WON', WIDE / 2, 330, 190 * by, { most: WIDE - 80 });
-        gilt(pen, spaced(before), WIDE / 2, 590, 300 * by, { edge: RUST, colors: WON });
+        pen.fillRect(0, 0, wide, foot);
+        gilt(pen, 'FREE GAMES WON', wide / 2, 330, 190 * by, { most: wide - 80 });
+        gilt(pen, spaced(before), wide / 2, 590, 300 * by, { edge: RUST, colors: WON });
         pen.restore();
     }
 }
@@ -457,14 +506,14 @@ const isPicking = (canvas) => canPick(canvas) && !isStillWanted(canvas);
 /** How long bubbles have risen for by now: where nothing is to move, only as others are picked. */
 const riseOf = ({ since, gone }, canvas) => COME + (isStillWanted(canvas) ? EVERY * gone.size : performance.now() - since);
 
-/** The bubbles seen after they have come for so many milliseconds, each by its number, with where it is. */
-function risen(millis, gone) {
+/** The bubbles seen on a screen of that `look` after they have come for so many milliseconds, each by its number, with where it is. */
+function risen({ high }, millis, gone) {
     const last = Math.floor(millis / EVERY);
 
     return Array.from({ length: Math.ceil(RISING / EVERY) + 1 }, (_, back) => last - back).filter((bubble) => bubble >= 0 && !gone.has(bubble)).map((bubble) => {
         const x = LANES[bubble % LANES.length] + (uneven(bubble + 1) - .5) * 120;
 
-        return [bubble, [x + 26 * Math.sin(millis / 700 + x), lerp(HIGH + 150, -150, (millis - bubble * EVERY) / RISING)]];
+        return [bubble, [x + 26 * Math.sin(millis / 700 + x), lerp(high + 150, -150, (millis - bubble * EVERY) / RISING)]];
     });
 }
 
@@ -474,7 +523,8 @@ const popped = sound('slot_popped', 1);
 /** Pops the bubble nearest to there, if there is one, which is gone at once, before what it hid is known. */
 function pop(canvas, x, y) {
     const seen = picks.get(canvas);
-    const near = seen && risen(propOf(canvas).isAside ? COME : riseOf(seen, canvas), seen.gone).filter(([, [, down]]) => down > 0 && down < HIGH).sort(([, a], [, b]) => far(a, [x, y]) - far(b, [x, y]))[0];
+    const look = lookOf(whole(propOf(canvas)));
+    const near = seen && risen(look, propOf(canvas).isAside ? COME : riseOf(seen, canvas), seen.gone).filter(([, [, down]]) => down > 0 && down < look.high).sort(([, a], [, b]) => far(a, [x, y]) - far(b, [x, y]))[0];
     if (!near) return;
 
     seen.gone.add(near[0]);
@@ -487,7 +537,8 @@ addEventListener('pointerdown', ({ clientX, clientY }) => {
     if (!canvas || !canPick(canvas)) return;
 
     const { left, top, width, height } = canvas.getBoundingClientRect();
-    if (!pop(canvas, (clientX - left) * WIDE / width, (clientY - top) * HIGH / height)) return;
+    const { wide, high } = lookOf(whole(propOf(canvas)));
+    if (!pop(canvas, (clientX - left) * wide / width, (clientY - top) * high / height)) return;
 
     popped();
     // Where nothing moves by itself, it is drawn again only now
@@ -496,72 +547,76 @@ addEventListener('pointerdown', ({ clientX, clientY }) => {
 }, true);
 
 /** The bubbles to pick, each of which hides free games, and what those picked hid. */
-function picking(pen, canvas, { bonus, isAside }, millis) {
+function picking(pen, look, canvas, { bonus, isAside }, millis) {
+    const { wide: all, high } = look;
     const { picks: most, popped = [], isOver } = bonus;
     if (!picks.has(canvas)) picks.set(canvas, { since: performance.now(), gone: new Set(), taps: [], told: popped.slice(0, -1).map(() => undefined) });
     const seen = picks.get(canvas);
     while (seen.told.length < popped.length) {
         // One picked by a key is any of them
-        if (!seen.taps.length) pop(canvas, WIDE / 2, HIGH / 2);
-        seen.told.push({ place: seen.taps.shift() ?? [WIDE / 2, HIGH / 2], since: performance.now() });
+        if (!seen.taps.length) pop(canvas, all / 2, high / 2);
+        seen.told.push({ place: seen.taps.shift() ?? [all / 2, high / 2], since: performance.now() });
     }
 
     const games = gamesOf(bonus);
-    put(pen, 'slotsea', [-110, 0, HIGH * 16 / 9, HIGH]);
+    put(pen, look.sea, look.seaAt);
     if (isOver && millis > SHOWN) {
         const by = Math.max(eased((millis - SHOWN) / OPENS), FAINT);
         const wide = 1500 * lerp(.7, 1, by);
-        const high = wide * 492 / 900;
+        const tall = wide * 492 / 900;
         pen.globalAlpha = by;
-        put(pen, 'slotmermaids', [(WIDE - wide) / 2, (HIGH - high) / 2, wide, high]);
-        gilt(pen, `${games}`, WIDE / 2 - 4, HIGH / 2, 205 * wide / 1500, { edge: '#6a2500', colors: ['#ffe9a0', '#ffb62e', '#ff7a00'] });
+        put(pen, 'slotmermaids', [(all - wide) / 2, (high - tall) / 2, wide, tall]);
+        gilt(pen, `${games}`, all / 2 - 4, high / 2, 205 * wide / 1500, { edge: '#6a2500', colors: ['#ffe9a0', '#ffb62e', '#ff7a00'] });
         pen.globalAlpha = 1;
     } else {
         const rise = isAside ? COME : riseOf(seen, canvas);
-        for (const [bubble, place] of risen(rise, seen.gone)) symbol(pen, 'PICK', place, 1.12 + .02 * Math.sin(rise / 260 + bubble));
+        for (const [bubble, place] of risen(look, rise, seen.gone)) symbol(pen, 'PICK', place, 1.12 + .02 * Math.sin(rise / 260 + bubble));
         seen.told.forEach((told, at) => {
             const by = told && (performance.now() - told.since) / SHOWN;
             if (!told || by > 1 || isAside) return;
 
             const { games: more, picks: extra } = popped[at];
             const words = extra ? [`+${extra}`, 'EXTRA', extra > 1 ? 'PICKS' : 'PICK'] : [`+${more}`, 'FREE', more > 1 ? 'GAMES' : 'GAME'];
-            words.forEach((word, row) => gilt(pen, word, clamp(told.place[0], 200, WIDE - 200), Math.max(told.place[1], 340) - 110 * by + (row - 1) * 92, 96 * eased(by * 5), { edge: extra ? '#5b1a80' : RUST }));
+            words.forEach((word, row) => gilt(pen, word, clamp(told.place[0], 200, all - 200), Math.max(told.place[1], 340) - 110 * by + (row - 1) * 92, 96 * eased(by * 5), { edge: extra ? '#5b1a80' : RUST }));
         });
     }
     gilt(pen, `FREE GAMES: ${games}`, 40, 62, 92, { align: 'left', edge: RUST });
-    gilt(pen, `Pick ${Math.min(popped.length + 1, most)} of ${most}`, WIDE - 40, 62, 92, { align: 'right', edge: '#4a1a80', colors: ['#fff', '#e8c8ff', '#c88aff'] });
+    gilt(pen, `Pick ${Math.min(popped.length + 1, most)} of ${most}`, all - 40, 62, 92, { align: 'right', edge: '#4a1a80', colors: ['#fff', '#e8c8ff', '#c88aff'] });
 }
 
 /** What each canvas shows, for one where nothing moves not to be drawn again. */
 const drawn = new WeakMap();
-const SHEETS = ['slotsymbols', 'slotreels', 'slotreelsfree', 'slotsea', 'slotmermaids', 'slotbadge'];
 
 function draw(canvas) {
     const [going] = canvas.getAnimations();
-    const key = `${SHEETS.filter((sheet) => picture(sheet)).length} ${canvas.width} ${canvas.parentElement.dataset.prop}`;
+    const { paid, free, sea, big } = LOOKS[propOf(canvas).cabinet ?? 'OCEAN_MAGIC'];
+    const sheets = ['slotsymbols', 'slotmermaids', 'slotbadge', paid, free, sea, big].filter((sheet) => sheet && picture(sheet));
+    const key = `${sheets.length} ${canvas.width} ${canvas.parentElement.dataset.prop}`;
     if (!going && !isPicking(canvas) && drawn.get(canvas) === key) return;
 
     const screen = whole(propOf(canvas));
+    const look = lookOf(screen);
     const all = lasts(screen);
     const millis = going ? going.effect.getComputedTiming().progress * all : all;
     const pen = canvas.getContext('2d');
 
-    pen.setTransform(canvas.width / WIDE, 0, 0, canvas.width / WIDE, 0, 0);
-    pen.clearRect(0, 0, WIDE, HIGH);
-    if (screen.bonus) picking(pen, canvas, screen, millis);
+    pen.setTransform(canvas.width / look.wide, 0, 0, canvas.width / look.wide, 0, 0);
+    pen.clearRect(0, 0, look.wide, look.high);
+    if (screen.bonus) picking(pen, look, canvas, screen, millis);
     else {
         picks.delete(canvas);
-        spun(pen, screen, millis, !going);
+        spun(pen, look, screen, millis, !going);
     }
     drawn.set(canvas, going ? undefined : key);
 }
 
 /** The screen of a slot machine, on which nothing moves until it is `spinning`. */
-export function slotted({ isAside }) {
+export function slotted(prop) {
     redraw();
-    const fine = isAside ? FINE_ASIDE : FINE;
+    const fine = prop.isAside ? FINE_ASIDE : FINE;
+    const { wide, high } = lookOf(whole(prop));
 
-    return h('canvas', { width: Math.round(WIDE * fine), height: Math.round(HIGH * fine) });
+    return h('canvas', { width: Math.round(wide * fine), height: Math.round(high * fine) });
 }
 
 /** Has the machine on that `canvas` go, for as long as an animation of it lasts that shows nothing itself. */
