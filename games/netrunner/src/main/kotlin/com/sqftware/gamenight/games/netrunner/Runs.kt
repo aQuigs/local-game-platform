@@ -96,7 +96,9 @@ private suspend fun Doing.bypasses(ice: Thing): Boolean {
 // [3.1]
 private suspend fun Doing.breaks(ice: Thing) {
     while (!run.isOver && ice.now != null) {
-        val options = table.waysToBreak() + table.waysAt(Side.RUNNER, Moment.ENCOUNTER)
+        // Once all of it is broken, how strong it is matters to a Parasite alone
+        val isDone = table.unbroken().isEmpty() && table.hostedOn(ice).none { it.does.eatsHost }
+        val options = if (isDone) emptyList() else table.waysToBreak() + table.waysAt(Side.RUNNER, Moment.ENCOUNTER)
         val answer = if (options.isEmpty()) LET_IT else ask(Side.RUNNER, "Break ${ice.card.name}?", options + LET_IT)
 
         when (answer) {
@@ -120,7 +122,7 @@ private fun Table.waysToBreak(): List<Pick> {
     return withClicks + activeOf(Side.RUNNER).filter { it.does.breaker?.canBreak(ice) == true }.flatMap { with ->
         val funds = funds(Side.RUNNER, Spending.Uses(with.card))
         val one = if (priceToBreak(with, 1) <= funds) left.map { Pick.Breaks(with.number, it) } else emptyList()
-        val all = listOf(Pick.Breaks(with.number, null)).filter { left.size > 1 && with.does.breaker?.wearsOut == false && priceToBreak(with, left.size) <= funds }
+        val all = listOf(Pick.Breaks(with.number, null)).filter { left.size > 1 && priceToBreak(with, left.size) <= funds }
 
         one + all
     }
@@ -128,22 +130,26 @@ private fun Table.waysToBreak(): List<Pick> {
 
 private fun Breaker.canBreak(ice: Thing) = kind == null || ice.isOf(kind)
 
-/** How often [with] has to be made stronger for the ice being met. */
-private fun Table.boosts(with: Thing): Int {
+/** How often [with] has to be made stronger for the ice being met, or null where it never is enough. */
+private fun Table.boosts(with: Thing): Int? {
     val breaker = checkNotNull(with.does.breaker)
     val lacking = strength(checkNotNull(this[checkNotNull(run?.encounter).ice])) - strength(with)
 
-    return if (lacking <= 0) 0 else (lacking + breaker.stronger - 1) / maxOf(breaker.stronger, 1)
+    return when {
+        lacking <= 0 -> 0
+        breaker.stronger == 0 -> null
+        else -> (lacking + breaker.stronger - 1) / breaker.stronger
+    }
 }
 
 /** What it takes to break so [many] lines, the strength it needs for that included. */
 fun Table.priceToBreak(with: Thing, many: Int): Int {
     val breaker = checkNotNull(with.does.breaker)
     val met = checkNotNull(run?.encounter)
-    if (boosts(with) > 0 && breaker.stronger == 0) return NEVER
+    val boosts = boosts(with) ?: return NEVER
     val weakening = (breaker.weakens ?: 0) * strength(checkNotNull(this[met.ice])).coerceAtLeast(0)
 
-    return boosts(with) * breaker.boost + weakening + breaker.buys(many - (met.spare[with.number] ?: 0)) * breaker.price
+    return boosts * breaker.boost + weakening + breaker.buys(many - (met.spare[with.number] ?: 0)) * breaker.price
 }
 
 /** How often it is paid for to break so many [lines]. */
@@ -157,7 +163,7 @@ private fun Doing.breaks(how: Pick.Breaks) {
     if (breaker == null) {
         click(-1)
     } else {
-        val boost = table.boosts(with) * breaker.stronger
+        val boost = checkNotNull(table.boosts(with)) * breaker.stronger
         val lacking = lines.size - (run.encounter?.spare?.get(with.number) ?: 0)
         val spare = breaker.buys(lacking) * breaker.many - lacking
         val strength = table.strength(checkNotNull(table[checkNotNull(run.encounter).ice]))

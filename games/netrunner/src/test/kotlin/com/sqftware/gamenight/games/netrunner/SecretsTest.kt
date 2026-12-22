@@ -21,7 +21,6 @@ class SecretsTest {
             }
         }
 
-        println("$compared moves compared; the Corp was asked: $asked")
         assertTrue("too few to tell: $compared", compared > 10_000)
         assertTrue("the Corp was never asked about a card being exposed: $asked", asked.any { "expose" in it })
     }

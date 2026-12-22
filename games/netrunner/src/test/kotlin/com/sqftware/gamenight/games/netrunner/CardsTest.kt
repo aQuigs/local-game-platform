@@ -20,6 +20,13 @@ class CardsTest {
     }
 
     @Test
+    fun everyCardHasATestOfItsOwn() {
+        val tests = listOf(RunnerCardsTest::class, CorpCardsTest::class).flatMap { it.java.methods.toList() }.map { it.name.lowercase() }.toSet()
+
+        assertEquals(emptyList<String>(), allCards.map { it.id }.filter { it.replace("_", "") !in tests })
+    }
+
+    @Test
     fun aCardHasTheNumbersOfItsKind() {
         fun lacking(vararg kinds: Kind, has: (Card) -> Boolean) = allCards.filter { it.kind in kinds && !has(it) }.map { it.id }
 
