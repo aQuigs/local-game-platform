@@ -5,9 +5,11 @@ import { length } from './live.js';
 // How many symbols of a reel go by in a second
 export const SPEED = 20;
 
-// When the first reel stops, or where bubbles are blown how long after the last of them lands, how much later each after it does, and how much longer one that is held
-// takes
-const [FIRST, LANDED, APART, HELD] = [1480, 800, 250, 2600];
+// When the first reel of each cabinet stops, and how much later each after it does, as measured from films of it
+const STOPS = { OCEAN_MAGIC: [1480, 250], OCEAN_MAGIC_GRAND: [1100, 350] };
+
+// Where bubbles are blown, how long after the last of them lands the first reel stops, and how much longer a reel that is held takes
+const [LANDED, HELD] = [800, 2600];
 
 // When the bubbles that the horn blows leave it, all at once, and how long one flies: beside the horn and to the farthest place from it, as in IGT's films and its game
 export const BLOWS = 2000;
@@ -53,11 +55,12 @@ export function timesOf({ reels, held, wilds, pays, bet, free, bonus, cabinet, b
 
     const isBig = pays > 0 && pays >= BIG * bet;
     const flights = [...blown.map((at) => flies(at, reels.length, HORNS[cabinet])), ...big.blown.map((at) => flies(at, reels.length, HORNS[cabinet], true))];
-    const first = flights.length ? BLOWS + Math.max(...flights) + LANDED : FIRST;
+    const [alone, apart] = STOPS[cabinet];
+    const first = flights.length ? BLOWS + Math.max(...flights) + LANDED : alone;
     const counts = Math.trunc(pays * 1000 / Math.max(bet, 1));
     const [least, most] = isBig ? COUNTS_BIG : COUNTS;
 
-    const stops = reels.map((_, reel) => (isHurried ? 0 : first + APART * reel + HELD * held.filter((each) => each <= reel).length));
+    const stops = reels.map((_, reel) => (isHurried ? 0 : first + apart * reel + HELD * held.filter((each) => each <= reel).length));
     const stood = stops.at(-1) + SETTLES;
     const wild = stood + (bursts.length || big.bursts.length ? BURSTS : 0);
     const paying = wild + (isBig ? HOLDS : 0);

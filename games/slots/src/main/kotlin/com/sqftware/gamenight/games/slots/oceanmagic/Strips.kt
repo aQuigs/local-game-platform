@@ -71,11 +71,11 @@ internal class Strip(private val ring: String, paid: String, free: String, priva
     }
 }
 
-/** The [strips] of a make's reels, of which the big stacks of all share one symbol of so many [shared]. */
-internal class Strips(private val shared: Int, private vararg val strips: Strip) {
+/** The [strips] of a make's reels, of which the big stacks of all share one symbol, drawn by its [shared] weights. */
+internal class Strips(private val shared: Weights, private vararg val strips: Strip) {
     /** Where the reels stop, all by chance. */
     fun spun(isFree: Boolean, random: Random): List<Stop> {
-        val symbol = random.nextInt(shared)
+        val symbol = shared.draw(random)
 
         return strips.map { it.stop(symbol, isFree, random) }
     }
@@ -83,7 +83,7 @@ internal class Strips(private val shared: Int, private vararg val strips: Strip)
 
 // Read off IGT's film of the machine and some 1,900 spins in films from casinos, which stop nowhere but on these reels
 internal val oceanMagicStrips = Strips(
-    shared = 8,
+    shared = Weights(List(8) { 1 }),
     Strip(
         "TJGSYHFRHaYCbYFRHYTRYTRopqXXXXopqJLSTJGLLLL",
         paid = "17 31 18 21 32 25 9 9 23 16 18 20 17 19 28 24 19 11 10 9 26 24 23 63 50 53 48 55 58 53 18 16 22 25 20 19 8 9 4 12 1 8 10",

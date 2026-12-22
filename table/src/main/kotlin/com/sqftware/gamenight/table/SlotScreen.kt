@@ -110,8 +110,9 @@ data class SlotScreen(
         val isBig: Boolean = screen.pays > 0 && screen.pays >= BIG * screen.bet
         val flights: List<Int> = with(screen.bubbles) { blown.map { screen.away(it) } + big.blown.map { screen.away(it, isBig = true) } }
             .map { FLIES.first + ((FLIES.last - FLIES.first) * it / screen.away(0)).roundToInt() }
-        private val first = flights.maxOrNull()?.let { BLOWS + it + LANDED } ?: FIRST
-        val stops: List<Int> = screen.reels.indices.map { reel -> if (screen.isHurried) 0 else first + APART * reel + HELD * screen.held.count { it <= reel } }
+        private val pace = STOPS.getValue(screen.cabinet)
+        private val first = flights.maxOrNull()?.let { BLOWS + it + LANDED } ?: pace.first
+        val stops: List<Int> = screen.reels.indices.map { reel -> if (screen.isHurried) 0 else first + pace.second * reel + HELD * screen.held.count { it <= reel } }
         val stood: Int = stops.last() + SETTLES
         val wild: Int = stood + if (screen.bubbles.run { bursts.isEmpty() && big.bursts.isEmpty() }) 0 else BURSTS
         val pays: Int = wild + if (isBig) HOLDS else 0
@@ -126,13 +127,11 @@ data class SlotScreen(
         /** How many symbols of a reel go by in a second. */
         const val SPEED = 20
 
-        /**
-         * When the first reel stops, or where bubbles are blown how long after the last of them lands, how much later each after it does, and how much longer one that is
-         * held takes.
-         */
-        const val FIRST = 1_480
+        /** When the first reel of each cabinet stops, and how much later each after it does, as measured from films of it. */
+        private val STOPS = mapOf(PrintedBoard.OCEAN_MAGIC to (1_480 to 250), PrintedBoard.OCEAN_MAGIC_GRAND to (1_100 to 350))
+
+        /** Where bubbles are blown, how long after the last of them lands the first reel stops, and how much longer a reel that is held takes. */
         const val LANDED = 800
-        const val APART = 250
         const val HELD = 2_600
 
         /** When the bubbles that the horn blows leave it, all at once, and how long one flies: beside the horn and to the farthest place from it, as in IGT's films and its game. */

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.slots
 
 import com.sqftware.gamenight.games.slots.oceanmagic.OceanMagic
+import com.sqftware.gamenight.games.slots.oceanmagic.OceanMagicGrand
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
@@ -79,7 +80,7 @@ object Slots : Game<SlotsState> {
     /** How many machines there are more than players. */
     private const val SPARE = 2
 
-    private val slots: List<Slot> = listOf(OceanMagic)
+    private val slots: List<Slot> = listOf(OceanMagic, OceanMagicGrand)
 
     internal val slotOption = RuleOption.Pick("slots.slot", "Slot machine", slots.indices.toList(), default = 0, words = slots.indices.associateWith { slots[it].name })
     internal val creditsOption = listOf(2_000, 10_000, 100_000, 1_000_000).let { RuleOption.Pick("slots.credits", "Credits to start with", it, default = 10_000, words = it.associateWith { credits -> credits.short }) }

@@ -10,6 +10,8 @@ internal data class Tide(val comes: Double, val blows: Double = 0.0, val mean: D
 
 /** The tide of a make in a paid spin and in a free one, each without and with Bubble Boost. */
 internal class Tides(private val plain: Tide, private val boosted: Tide, private val free: Tide, private val freeBoosted: Tide) {
+    val blowsBig get() = boosted.big > 0 || freeBoosted.big > 0
+
     fun of(wager: Wager, isFree: Boolean): Tide = if (isFree) if (wager.isBoosted) freeBoosted else free else if (wager.isBoosted) boosted else plain
 }
 

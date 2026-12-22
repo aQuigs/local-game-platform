@@ -19,7 +19,8 @@ import com.sqftware.gamenight.table.bare
 import kotlin.random.Random
 
 /**
- * A make of IGT's Ocean Magic, which an [OceanMachine] plays from what it is: the [grid] of its reels, the [strips] that those stop on, the [lines] that every spin
+ * A make of IGT's Ocean Magic, which an [OceanMachine] plays from what it is: the [grid] of its reels, the [strips] that those stop on, and in free games the
+ * [freeStrips], where the first starts with bubbles under so many [freeBubbles] reels, the [lines] that every spin
  * plays and what so many alike along one pay without and with Bubble Boost, from the best down, how its bubbles come in each of its [tides], and the [wagers] it takes,
  * in the order of its deck.
  */
@@ -31,12 +32,16 @@ internal abstract class Ocean(
     private val boostedPays: List<Pays>,
     val tides: Tides,
     val wagers: List<Wager>,
+    private val freeStrips: Strips = strips,
+    private val freeBubbles: Int = 0,
 ) : Slot {
     private val tables = listOf(false, true).associateWith { isBoosted -> pays(isBoosted).associateBy { it.symbol } }
 
     override val smallestBet get() = wagers.first().cost
 
     override val worths get() = payWorths()
+
+    override fun howToPlay(shown: (SlotScreen) -> TableView) = lessons(shown)
 
     fun pays(isBoosted: Boolean): List<Pays> = if (isBoosted) boostedPays else pays
 
@@ -63,6 +68,11 @@ internal abstract class Ocean(
 
         return OceanMachine(this, wager, waters, standing(strips.spun(isFree = false, random).map { it.window(grid.rows) }, waters.getValue(wager), wager))
     }
+
+    fun spun(isFree: Boolean, random: Random) = (if (isFree) freeStrips else strips).spun(isFree, random)
+
+    // A make whose first free game starts with none draws nothing for it, for its games to be as they were
+    fun firstFree(random: Random): Water = if (freeBubbles == 0) Water.STILL else Water(next = (0 until grid.reels).shuffled(random).take(freeBubbles).sorted())
 
     /** What each line wins on reels that stopped on these [windows] with these cells [wild], as played for a [wager], the best of them first. */
     fun wins(windows: List<String>, wild: Set<Int>, wager: Wager): List<LineWin> {
@@ -104,8 +114,6 @@ internal object OceanMagic : Ocean(
     override val name = "Ocean Magic"
     override val cabinet = PrintedBoard.OCEAN_MAGIC
     override val screenCell = bare(4, 34, 232, 146)
-
-    override fun howToPlay(shown: (SlotScreen) -> TableView) = oceanLessons(shown)
 }
 
 /** Where a machine is with a spin, in the order that these come. */
@@ -173,7 +181,7 @@ internal data class OceanMachine(
     private fun spinning(shown: SlotScreen, random: Random): OceanMachine {
         val isFree = shown.free != null
         val (after, bubbles) = water.risen(ocean.tides.of(wager, isFree), ocean.grid, random)
-        val reels = ocean.strips.spun(isFree, random).zip(screen.reels) { stop, before -> Reel(stop.ring, stop.at, before.window) }
+        val reels = ocean.spun(isFree, random).zip(screen.reels) { stop, before -> Reel(stop.ring, stop.at, before.window) }
 
         return copy(waters = if (isFree) waters else waters + (wager to after), freeWater = after.takeIf { isFree })
             .turning(ocean.stopped(reels, after, bubbles, wager).copy(credits = shown.credits, won = shown.won, free = shown.free))
@@ -235,7 +243,7 @@ internal data class OceanMachine(
         val games = checkNotNull(screen.bonus).games
         val free = screen.free?.let { it.copy(played = it.played + 1, of = it.of + games) } ?: FreeGames(played = 1, of = games)
 
-        return copy(freeWater = freeWater ?: Water.STILL).spinning(screen.copy(free = free), random)
+        return copy(freeWater = freeWater ?: ocean.firstFree(random)).spinning(screen.copy(free = free), random)
     }
 
     override fun paid(): OceanMachine {

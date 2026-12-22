@@ -18,7 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** That big bubbles come, rise, stand for others and burst as Ocean Magic Grand's help has it, on a stand-in for it: Ocean Magic in six rows, with big bubbles. */
+/** That big bubbles come, rise, stand for others and burst as Ocean Magic Grand's help has it, on a stand-in for it whose bubbles are known: Ocean Magic in six rows, with big bubbles. */
 class BigBubblesTest {
     private object Grand : Ocean(
         Grid(reels = 5, rows = 6),
@@ -46,12 +46,12 @@ class BigBubblesTest {
     private fun screen(windows: List<String>, vararg big: Int) = Grand.stopped(windows.map { Reel(it, at = 0, from = it) }, Water(big = big.toList()), Bubbles(), plain)
 
     @Test
-    fun itsDeckLiesUnderItsTallerScreenAndItsMachinesAtTheFootOfItsCabinet() {
-        val keys = Grand.deck.values.map { it.cell }
-        val machines = Cabinet.cells(Grand, machines = 6).flatMap { it.toList() }
+    fun itsDeckLiesUnderItsTallerScreenAndItsMachinesAtTheFootOfItsCabinet() = with(OceanMagicGrand) {
+        val keys = deck.values.map { it.cell }
+        val machines = Cabinet.cells(this, machines = 6).flatMap { it.toList() }
 
-        assertTrue(keys.all { it.row >= Grand.screenCell.row + Grand.screenCell.rows })
-        assertTrue(machines.all { it.row >= keys.maxOf { key -> key.row + key.rows } && it.row + it.rows <= Grand.cabinet.rows })
+        assertTrue(keys.all { it.row >= screenCell.row + screenCell.rows })
+        assertTrue(machines.all { it.row >= keys.maxOf { key -> key.row + key.rows } && it.row + it.rows <= cabinet.rows })
     }
 
     @Test
