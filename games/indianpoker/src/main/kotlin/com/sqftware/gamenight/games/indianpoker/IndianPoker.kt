@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -25,7 +26,9 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Tiebreaker
+import com.sqftware.gamenight.table.buyInOption
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.inReds
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
@@ -33,6 +36,7 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.within
 import kotlin.random.Random
 
 data class IndianPokerState(
@@ -58,7 +62,7 @@ data class IndianPokerState(
 )
 
 /** Indian Poker: everyone holds a card to their forehead, where all but they can see it, and bets that it is the highest. */
-object IndianPoker : CardGame<IndianPokerState> {
+object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> {
     internal const val ENDLESS = 0
     internal const val NO_LIMIT = Int.MAX_VALUE
     internal const val ANTE = 1
@@ -75,7 +79,7 @@ object IndianPoker : CardGame<IndianPokerState> {
 
     override val name = "Indian Poker"
     override val players = 2..10
-    override val options = listOf(handsOption, chipsOption, raiseOption)
+    override val options = listOf(buyInOption, chipsOption, handsOption, raiseOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(10, deal = 3)
     override val hasHands = true
@@ -83,6 +87,13 @@ object IndianPoker : CardGame<IndianPokerState> {
     override val wire = 99
 
     override fun howToPlay(rules: Rules) = lessons(rules)
+
+    /** What a chip is worth, in dollars. */
+    private fun chip(rules: Rules) = rules[buyInOption] / rules[chipsOption]
+
+    override fun leastToPlay(rules: Rules) = chip(rules) * ANTE
+
+    override fun boughtInto(state: IndianPokerState, has: List<Int>) = state.copy(chips = state.chips.within(has, chip(state.rules)))
 
     internal fun raises(rules: Rules) = setOf(SMALLEST_RAISE, minOf(rules[raiseOption], USUAL_RAISE))
 
@@ -131,6 +142,7 @@ object IndianPoker : CardGame<IndianPokerState> {
 
         add(Fact("Hand", if (hands == ENDLESS) "$hand" else "$hand of $hands"))
         add(Fact("Pot", "${state.inPot}"))
+        add(Fact("Chip", chip(state.rules).dollars))
         for ((owner, chips) in state.chips) {
             val whose = setOf(owner)
 
@@ -168,7 +180,7 @@ object IndianPoker : CardGame<IndianPokerState> {
     override fun takings(state: IndianPokerState): Takings {
         val bets = if (state.won.isEmpty()) state.bets else emptyMap()
 
-        return Takings(seats(state.chips.size).map { state.chips.getValue(it) + (bets[it] ?: 0) }, startedWith = state.rules[chipsOption])
+        return Takings(state.chips.map { (seat, chips) -> chips + (bets[seat] ?: 0) }, chip(state.rules))
     }
 
     override val stats: Stats<IndianPokerState> = Stats(

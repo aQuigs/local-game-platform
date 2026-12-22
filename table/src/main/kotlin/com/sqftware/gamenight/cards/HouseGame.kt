@@ -3,6 +3,7 @@ package com.sqftware.gamenight.cards
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.Move
@@ -52,7 +53,7 @@ interface HouseState<P> {
  * A casino's card game in which everyone bets on a printed felt at once, and then the rules deal for the house. The cards of a hand lie there until
  * the next, for all to see how it ended. The chips are play money, and whoever has the most once all have cashed out wins.
  */
-abstract class HouseGame<P, S : HouseState<P>> : CardGame<S> {
+abstract class HouseGame<P, S : HouseState<P>> : CardGame<S>, GamblingGame<S> {
     abstract val limits: Limits
 
     /** With a rail at its foot, for the chips to bet with. */
@@ -92,7 +93,11 @@ abstract class HouseGame<P, S : HouseState<P>> : CardGame<S> {
 
     final override fun outcome(state: S): Outcome? = if (state.isOver) state.stakes.scores.outcome() else null
 
-    final override fun takings(state: S): Takings = state.stakes.takings(startedWith = limits.stack(state.rules))
+    override fun leastToPlay(rules: Rules): Int = rules[limits.smallestBetOption]
+
+    final override fun boughtInto(state: S, has: List<Int>): S = with(state) { having(stakes.within(has)) }
+
+    final override fun takings(state: S): Takings = state.stakes.takings
 
     protected fun S.dealtOnceReady(): S = when {
         stakes.awaited.isNotEmpty() || isOver -> this

@@ -6,7 +6,7 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.DieShape
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
@@ -72,7 +72,7 @@ data class CrapsState(
 internal val Throw.dice get() = listOf(first, second).map { OddDie(DieShape.LARGE, Dye.RED, "$it") }
 
 /** Craps: one seat throws the dice, and every seat bets on them against the house. The chips are play money, and whoever has the most once all have cashed out wins. */
-object Craps : Game<CrapsState> {
+object Craps : GamblingGame<CrapsState> {
     internal val limits = Limits("craps")
 
     /** In times the bet they go with. */
@@ -167,7 +167,11 @@ object Craps : Game<CrapsState> {
 
     override fun outcome(state: CrapsState): Outcome? = if (state.isOver) state.stakes.scores.outcome() else null
 
-    override fun takings(state: CrapsState) = state.stakes.takings(startedWith = limits.stack(state.rules))
+    override fun leastToPlay(rules: Rules) = rules[limits.smallestBetOption]
+
+    override fun boughtInto(state: CrapsState, has: List<Int>) = state.copy(stakes = state.stakes.within(has))
+
+    override fun takings(state: CrapsState) = state.stakes.takings
 
     override val stats: Stats<CrapsState> = Stats(
         count("Points made") { seat -> seat == settledFor && before.point == after.dice.total },

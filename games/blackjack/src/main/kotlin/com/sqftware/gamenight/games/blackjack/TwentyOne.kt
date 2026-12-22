@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Limits
@@ -122,7 +123,7 @@ internal val blackjackPays = mapOf(150 to "3:2", 120 to "6:5", 100 to "1:1")
  * Twenty-one, as at a casino: every seat bets that its hand will come closer to 21 than the dealer's without going over. The rules play
  * the dealer, which has no seat. The chips are play money, and whoever has the most once all have cashed out wins.
  */
-abstract class TwentyOne : CardGame<TwentyOneState> {
+abstract class TwentyOne : CardGame<TwentyOneState>, GamblingGame<TwentyOneState> {
     abstract val limits: Limits
 
     protected abstract fun house(rules: Rules): House
@@ -301,7 +302,11 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
     override fun outcome(state: TwentyOneState): Outcome? =
         if (state.stillIn.isEmpty() && (state.stage == Stage.BETTING || state.stage == Stage.OVER)) state.stakes.scores.outcome() else null
 
-    override fun takings(state: TwentyOneState) = state.stakes.takings(startedWith = limits.stack(state.rules))
+    override fun leastToPlay(rules: Rules) = rules[limits.smallestBetOption]
+
+    override fun boughtInto(state: TwentyOneState, has: List<Int>) = state.copy(stakes = state.stakes.within(has))
+
+    override fun takings(state: TwentyOneState) = state.stakes.takings
 
     override val stats: Stats<TwentyOneState> = Stats(
         count("Hands won") { seat -> won(seat)?.let { it > 0 } },

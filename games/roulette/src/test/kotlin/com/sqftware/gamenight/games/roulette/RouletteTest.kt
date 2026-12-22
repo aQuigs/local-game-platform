@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.clearBets
 import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.play
@@ -27,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RouletteTest : GameContract<RouletteState>(Roulette) {
+    private val low = Roulette.limits.lowStakes
     // Every seat may bet on any of some 150 places before every spin, which makes for long games
     override val seeds = 1L..2L
 
@@ -40,9 +42,9 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
 
     private val ann = Seat(0)
     private val bob = Seat(1)
-    private val oneZero = Rules.DEFAULT.with(Roulette.zerosOption, 1)
+    private val oneZero = low.with(Roulette.zerosOption, 1)
 
-    private fun game(players: Int = 1, rules: Rules = Rules.DEFAULT) = Roulette.start(players, rules, seed = 1)
+    private fun game(players: Int = 1, rules: Rules = low) = Roulette.start(players, rules, seed = 1)
 
     private fun spots(rules: Rules) = Layout(hasDoubleZero = rules[Roulette.zerosOption] == 2).spots
 
@@ -51,7 +53,7 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
     /** Once the ball has come to rest at [pocket], in place of where the seed would have it. */
     private fun RouletteState.landing(pocket: Int) = checkNotNull(Roulette.onward(Roulette.play(this, ann, Roulette.spin).copy(pocket = pocket)))
 
-    private fun won(label: String, pocket: Int, rules: Rules = Rules.DEFAULT) = game(rules = rules).betting(label).landing(pocket).stakes.gained(ann)
+    private fun won(label: String, pocket: Int, rules: Rules = low) = game(rules = rules).betting(label).landing(pocket).stakes.gained(ann)
 
     @Test
     fun aBetPaysByHowManyNumbersItIsOn() {
@@ -67,7 +69,7 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
 
     @Test
     fun theZerosLoseEveryBetInABoxUnlessTheyTakeOnlyHalf() {
-        val half = Rules.DEFAULT.with(Roulette.halfOption, true)
+        val half = low.with(Roulette.halfOption, true)
 
         assertEquals(listOf(-5, -5, -5), listOf("Red", "Even", "1st 12").map { won(it, 0) })
         assertEquals(listOf(-3, -5, -5), listOf(won("Red", DOUBLE_ZERO, half), won("1st 12", DOUBLE_ZERO, half), won("Red", 2, half)))
@@ -85,7 +87,7 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
 
     @Test
     fun everyBetThatChipsCanLieOnHasOnePlaceAndNoTwoOverlap() {
-        for (rules in listOf(Rules.DEFAULT, oneZero)) {
+        for (rules in listOf(low, oneZero)) {
             val spots = spots(rules)
             assertEquals(spots.size, spots.map { it.bet }.distinct().size)
             assertEquals(mapOf(1 to 36, 2 to 57, 3 to 12, 4 to 22, 6 to 11), spots.filter { bet -> bet.bet.numbers.none(::isZero) }.map { it.bet.numbers.size }.filter { it < 12 }.groupingBy { it }.eachCount().toSortedMap())
@@ -102,7 +104,7 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
     fun theNumberTheBallIsAtIsMarkedOnceItIsStill() {
         fun RouletteState.marked() = Roulette.view(this, ann).piles.filter { it.glow.isNotEmpty() }.map { it.place as PilePlace.Cell }
 
-        for (rules in listOf(Rules.DEFAULT, Rules.DEFAULT.with(Roulette.zerosOption, 1))) {
+        for (rules in listOf(low, low.with(Roulette.zerosOption, 1))) {
             val spinning = Roulette.play(game(rules = rules), ann, Roulette.spin)
             assertEquals(emptyList<PilePlace.Cell>(), spinning.marked())
 
