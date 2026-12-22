@@ -17,11 +17,16 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.SlotScreen
+import com.sqftware.gamenight.table.SlotScreen.Big
+import com.sqftware.gamenight.table.SlotScreen.Bubbles
+import com.sqftware.gamenight.table.SlotScreen.Reel
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.sensibleMove
@@ -72,6 +77,20 @@ class HeardAlikeTest {
     fun ofEverySlotMachine() {
         val machine = Slots.options.first() as RuleOption.Pick
         for (choice in machine.choices) for (seed in 1..GAMES) play(Slots, players = 2, seed, movesShown.with(machine, choice))
+
+        assertAlike()
+    }
+
+    /** Which random play hardly gets to, as big bubbles are rare. */
+    @Test
+    fun ofEveryHornOfASlotMachine() {
+        val still = SlotScreen(List(5) { Reel("TJGSYHFRHSYC", at = 0, from = "RRRSRR") }, bet = 100, cabinet = PrintedBoard.OCEAN_MAGIC_GRAND, isStill = true)
+
+        for (small in listOf(0, 1, 3, 5)) for (big in listOf(emptyList(), listOf(16))) {
+            val spun = still.copy(bubbles = Bubbles(blown = List(small) { it + 5 }, big = Big(blown = big)), isStill = false)
+
+            for (shown in listOf(spun, spun.copy(isHurried = true))) ask("$shown", null, Seat(0), view(still), view(shown))
+        }
 
         assertAlike()
     }
