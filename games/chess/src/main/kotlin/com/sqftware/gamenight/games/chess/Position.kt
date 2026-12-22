@@ -6,11 +6,12 @@ import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
 import kotlin.math.abs
+import kotlin.random.Random
 
 internal val board = SquareBoard(8)
 
-/** A man moved from one square to another. A king that castles moves two. */
-internal data class Step(val from: Square, val to: Square)
+/** A man moved from one square to another. A king that castles with a [rook] moves two, or onto that rook where the men started shuffled. */
+internal data class Step(val from: Square, val to: Square, val rook: Square? = null)
 
 internal val PieceColor.other get() = if (this == PieceColor.WHITE) PieceColor.BLACK else PieceColor.WHITE
 
@@ -39,8 +40,9 @@ private val ChessRole.steps get() = when (this) {
 /**
  * Where each man stands, with white's first rank as the first row, and whose [turn] it is. Of the kings and rooks, those on the squares
  * [unmoved] have yet to move, and a pawn that has just gone two squares can be taken on the one it has [passed]. Two alike allow the same moves.
+ * Where the men behind the pawns started [shuffled][isShuffled], as in Chess960, a king castles by moving onto its rook, since it may not move two.
  */
-data class Position(val men: Map<Square, Chessman>, val turn: PieceColor = PieceColor.WHITE, val unmoved: Set<Square> = emptySet(), val passed: Square? = null) {
+data class Position(val men: Map<Square, Chessman>, val turn: PieceColor = PieceColor.WHITE, val unmoved: Set<Square> = emptySet(), val passed: Square? = null, val isShuffled: Boolean = false) {
     /** Every move that does not leave the mover's own king in check. */
     internal val legal: List<Step> by lazy { men.filterValues { it.color == turn }.keys.flatMap(::stepsFrom).filterNot { after(it).isInCheck(turn) } }
 
@@ -80,13 +82,10 @@ data class Position(val men: Map<Square, Chessman>, val turn: PieceColor = Piece
 
     private fun stepsFrom(from: Square): List<Step> {
         val man = men.getValue(from)
-        val to = when (man.role) {
-            ChessRole.PAWN -> pawnSteps(from, man.color)
-            ChessRole.KING -> reachedBy(from, man) + castled(from, man.color)
-            else -> reachedBy(from, man)
-        }
+        val to = if (man.role == ChessRole.PAWN) pawnSteps(from, man.color) else reachedBy(from, man)
+        val castles = if (man.role == ChessRole.KING) castles(from, man.color) else emptyList()
 
-        return to.filter { men[it]?.color != man.color }.map { Step(from, it) }
+        return to.filter { men[it]?.color != man.color }.map { Step(from, it) } + castles
     }
 
     private fun pawnSteps(from: Square, color: PieceColor): List<Square> {
@@ -98,20 +97,25 @@ data class Position(val men: Map<Square, Chessman>, val turn: PieceColor = Piece
         return ahead.toList() + taking
     }
 
-    /** Where the king goes to castle. Whether it would end in check is seen to with every other move. */
-    private fun castled(king: Square, color: PieceColor): List<Square> {
+    /**
+     * Where the king moves to castle with each rook it may. Nothing but the two can stand where either goes or crosses, and no square the king
+     * crosses or lands on can be attacked.
+     */
+    private fun castles(king: Square, color: PieceColor): List<Step> {
         if (king !in unmoved || isInCheck(color)) return emptyList()
 
         return unmoved.filter { it.row == king.row && it != king }.mapNotNull { rook ->
-            val way = if (rook.column > king.column) 1 else -1
-            val between = king.line(way, 0).takeWhile { it != rook }
+            val (kingTo, rookTo) = castledTo(king, rook)
+            val crossed = king.rowTo(kingTo) - king
+            val cleared = (crossed + rook.rowTo(rookTo)).toSet() - king - rook
 
-            king.toward(way, 0, by = 2).takeIf { between.none { it in men } && !isAttacked(king.toward(way, 0), color.other) }
+            Step(king, if (isShuffled) rook else kingTo, rook).takeIf { cleared.none { it in men } && crossed.none { isAttacked(it, color.other) } }
         }
     }
 
     /** Where the man stands that [step] takes, if it takes one. */
     internal fun taken(step: Step): Square? = when {
+        step.rook != null -> null
         step.to in men -> step.to
         step.to == passed && men.getValue(step.from).role == ChessRole.PAWN -> Square(step.to.column, step.from.row)
         else -> null
@@ -119,41 +123,67 @@ data class Position(val men: Map<Square, Chessman>, val turn: PieceColor = Piece
 
     internal fun after(step: Step): Position {
         val man = men.getValue(step.from)
-        val moved = men - setOfNotNull(step.from, taken(step)) + (step.to to man)
+        val moved = when (val rook = step.rook) {
+            null -> men - setOfNotNull(step.from, taken(step)) + (step.to to man)
+            else -> {
+                val (kingTo, rookTo) = castledTo(step.from, rook)
+                men - step.from - rook + (kingTo to man) + (rookTo to men.getValue(rook))
+            }
+        }
         val isTwo = man.role == ChessRole.PAWN && abs(step.to.row - step.from.row) == 2
         val over = Square(step.from.column, (step.from.row + step.to.row) / 2)
 
-        return Position(moved.withRookOf(step, man), turn.other, (unmoved - step.from - step.to).thatMayCastle, over.takeIf { isTwo })
+        return copy(men = moved, turn = turn.other, unmoved = (unmoved - step.from - step.to).thatMayCastle(moved), passed = over.takeIf { isTwo })
     }
 
     /** As if no pawn had passed, unless one can be taken for it. */
     internal val settled: Position get() = if (passed == null || legal.any { it.to == passed && men.getValue(it.from).role == ChessRole.PAWN }) this else copy(passed = null)
 
-    /** A rook goes to the other side of a king that castles. */
-    private fun Map<Square, Chessman>.withRookOf(step: Step, man: Chessman): Map<Square, Chessman> {
-        val way = step.to.column - step.from.column
-        if (man.role != ChessRole.KING || abs(way) != 2) return this
+    /** The squares that [step] is seen going from and to: where a king castles without moving, its rook's. */
+    internal fun path(step: Step): List<Square> {
+        val (kingTo, rookTo) = step.rook?.let { castledTo(step.from, it) } ?: return listOf(step.from, step.to)
 
-        val corner = Square(if (way > 0) 7 else 0, step.from.row)
-
-        return this - corner + (Square(step.from.column + way / 2, step.from.row) to getValue(corner))
+        return if (kingTo == step.from) listOf(step.rook, rookTo) else listOf(step.from, kingTo)
     }
 
     /** But for a king without its rooks, and rooks without their king. */
-    private val Set<Square>.thatMayCastle get() = groupBy { it.row }.values.filter { row -> row.size > 1 && row.any { it.column == KING } }.flatten().toSet()
+    private fun Set<Square>.thatMayCastle(moved: Map<Square, Chessman>) = groupBy { it.row }.values.filter { row -> row.size > 1 && row.any { moved[it]?.role == ChessRole.KING } }.flatten().toSet()
 
     companion object {
-        /** The column that kings start in. */
-        private const val KING = 4
+        val START: Position = lined(listOf(ChessRole.ROOK, ChessRole.KNIGHT, ChessRole.BISHOP, ChessRole.QUEEN, ChessRole.KING, ChessRole.BISHOP, ChessRole.KNIGHT, ChessRole.ROOK))
 
-        private val rank = listOf(ChessRole.ROOK, ChessRole.KNIGHT, ChessRole.BISHOP, ChessRole.QUEEN, ChessRole.KING, ChessRole.BISHOP, ChessRole.KNIGHT, ChessRole.ROOK)
+        /** As in Chess960: the men behind the pawns in an order drawn at random, the same for both sides, with a bishop on each color and the king between the rooks. */
+        fun shuffled(random: Random): Position {
+            val rank = MutableList<ChessRole?>(8) { null }
+            fun place(role: ChessRole, columns: IntProgression = rank.indices) {
+                rank[columns.filter { rank[it] == null }.random(random)] = role
+            }
 
-        val START: Position = run {
+            place(ChessRole.BISHOP, rank.indices step 2)
+            place(ChessRole.BISHOP, 1..rank.lastIndex step 2)
+            listOf(ChessRole.QUEEN, ChessRole.KNIGHT, ChessRole.KNIGHT).forEach { place(it) }
+            listOf(ChessRole.ROOK, ChessRole.KING, ChessRole.ROOK).forEach { rank[rank.indexOf(null)] = it }
+
+            return lined(rank.requireNoNulls(), isShuffled = true)
+        }
+
+        /** Each side's men behind its pawns in the order of [rank], from white's left. */
+        private fun lined(rank: List<ChessRole>, isShuffled: Boolean = false): Position {
             val men = listOf(PieceColor.WHITE, PieceColor.BLACK).flatMap { color ->
                 rank.mapIndexed { column, role -> Square(column, color.home) to Chessman(role, color) } + rank.indices.map { Square(it, color.home + color.forward) to Chessman(ChessRole.PAWN, color) }
             }.toMap()
 
-            Position(men, unmoved = men.filterValues { it.role == ChessRole.KING || it.role == ChessRole.ROOK }.keys)
+            return Position(men, unmoved = men.filterValues { it.role == ChessRole.KING || it.role == ChessRole.ROOK }.keys, isShuffled = isShuffled)
         }
     }
 }
+
+/** Where a king and the rook it castles with end, as in standard chess: the king on the g-file or the c-file, on the rook's side, with the rook beside it toward the middle. */
+private fun castledTo(king: Square, rook: Square): Pair<Square, Square> {
+    val isShort = rook.column > king.column
+
+    return Square(if (isShort) 6 else 2, king.row) to Square(if (isShort) 5 else 3, king.row)
+}
+
+/** The squares of a row from this one to [other], both of them too. */
+private fun Square.rowTo(other: Square): List<Square> = (minOf(column, other.column)..maxOf(column, other.column)).map { Square(it, row) }

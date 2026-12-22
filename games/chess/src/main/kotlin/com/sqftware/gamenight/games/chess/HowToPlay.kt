@@ -5,15 +5,22 @@ import com.sqftware.gamenight.table.Chessman
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PieceColor
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.part
 import com.sqftware.gamenight.table.square
+import kotlin.random.Random
 
-internal val howToPlay = listOf(
+internal fun lessons(rules: Rules) = listOfNotNull(
     Lesson("Attack the other player's king so that it can't get away. That's checkmate, and you win.", shows = checkmate),
+    Lesson(
+        "The pieces behind the pawns start in a shuffled order, the same for both players, with a bishop on each color and the king somewhere between the rooks.",
+        title = "Chess960",
+        shows = Illustration(listOf(Scene(Position.shuffled(Random(960)).part("a1", "h2"))), "One of the 960 ways the pieces can start."),
+    ).takeIf { rules[Chess.chess960] },
     Lesson(
         "Each piece moves in the directions shown, and can't go past another piece. Only the knight can jump over others. To take one of the other player's pieces, land on its square. A pawn moves forward, but takes diagonally.",
         title = "How the pieces move",
@@ -23,9 +30,14 @@ internal val howToPlay = listOf(
     Lesson("A pawn can go two squares on its first move. When a pawn gets to the far side of the board, it becomes a queen, or a rook, bishop or knight if you like.", title = "Pawns"),
     Lesson("If your king is attacked, it's in check, and your next move has to stop that. You can never leave your king in check, or move it into check.", title = "Check"),
     Lesson(
-        "Once a game, you can move your king two squares toward one of your rooks, and that rook goes to the other side of the king. Neither the king nor that rook can have moved before, and no piece can stand between them. The king can't be in check, or cross a square that is attacked.",
+        if (rules[Chess.chess960]) {
+            "Once a game, you can move your king onto one of your rooks to castle. They end up where they would in regular chess: the king on the g-file with the rook on the f-file, or the king on the c-file with the rook on the d-file. " +
+                "Neither can have moved before, and no other piece can stand where either goes or crosses. The king can't be in check, or cross or land on a square that is attacked."
+        } else {
+            "Once a game, you can move your king two squares toward one of your rooks, and that rook goes to the other side of the king. Neither the king nor that rook can have moved before, and no piece can stand between them. The king can't be in check, or cross a square that is attacked."
+        },
         title = "Castling",
-        shows = castling,
+        shows = if (rules[Chess.chess960]) castlingShuffled else castling,
     ),
     Lesson("If the other player's pawn goes two squares and lands right beside your pawn, you can take it as if it had gone only one. You can only do this on your very next move.", title = "En passant", shows = enPassant),
     Lesson(
@@ -55,6 +67,10 @@ private val moves get() = Illustration(
 
 private val castling get() = Position(white("Ke1 Rh1"), unmoved = setOf(square("e1"), square("h1"))).run {
     Illustration(listOf(Scene(part("e1", "h1"), next = then("e1", "g1").part("e1", "h1"))), "The king goes two squares toward the rook, and the rook lands on the square that the king crossed.")
+}
+
+private val castlingShuffled get() = Position(white("Kb1 Ra1"), unmoved = setOf(square("b1"), square("a1")), isShuffled = true).run {
+    Illustration(listOf(Scene(part("a1", "d1"), next = then("b1", "a1").part("a1", "d1"))), "The king moves onto the rook, and they end up where they would in regular chess: the king on c1, and the rook on d1.")
 }
 
 private val enPassant: Illustration get() {
