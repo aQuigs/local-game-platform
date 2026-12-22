@@ -533,5 +533,5 @@
 236 moneyReels bet:Int cabinet:PrintedBoard counts:Int= credits:Int= from:list<Int> grows:Int= isAside:Boolean= pays:Int= played:Int rings:list<String> spins:list<ReelSpin>= waits:Int=
 236 token.picture 42000 42001 42002 42003 42004 42005 43000 43001 44000 44001 44002 44003 44004 44005 44006 44007 44008 44009 45000 45001
 236 type ReelSpin moneyReels
-238 CardSet NETRUNNER
-238 Deck CORP CORP_ICE RUNNER
+239 CardSet NETRUNNER
+239 Deck CORP CORP_ICE RUNNER

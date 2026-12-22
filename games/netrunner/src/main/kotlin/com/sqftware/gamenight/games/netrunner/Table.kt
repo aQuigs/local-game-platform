@@ -148,6 +148,8 @@ data class Table(
     val playing: Card? = null,
     /** How strong the trace is that the Runner is asked to meet. */
     val trace: Int? = null,
+    /** The number of an agenda that was just scored or stolen, for both to see. */
+    val won: Int? = null,
     /** What the Runner is installing, while it is asked where, or what makes room for it. */
     val installing: Card? = null,
     val run: Run? = null,

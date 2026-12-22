@@ -302,16 +302,25 @@ class Doing(var table: Table, said: List<Pick>) {
         change(agenda) { copy(at = Spot.Scored(Side.CORP), isUp = true, advanced = 0, scoredIn = table.turn.number) }
         mark(Mark.SCORED)
         if (table.points(Side.CORP) >= Table.WINS_AT) wins(Side.CORP, "The Corp has ${table.points(Side.CORP)} points")
+        tellsOf(agenda.number)
         table[agenda.number]?.let { it.does.onScored?.invoke(this, it) }
         agendaWon()
+    }
+
+    /** Lets both see that the agenda of this [number] was scored or stolen. */
+    private suspend fun tellsOf(number: Int) {
+        table = table.copy(won = number)
+        beat()
+        table = table.copy(won = null)
     }
 
     private suspend fun agendaWon() = table.activeOf(Side.CORP).forEach { it.does.onAgenda?.invoke(this) }
 
     /** Takes [card], which has left wherever it was. */
     suspend fun steal(card: Card) {
-        place(card, Spot.Scored(Side.RUNNER), isUp = true)
+        val agenda = place(card, Spot.Scored(Side.RUNNER), isUp = true)
         if (table.points(Side.RUNNER) >= Table.WINS_AT) wins(Side.RUNNER, "The Runner has ${table.points(Side.RUNNER)} points")
+        tellsOf(agenda.number)
         agendaWon()
     }
 

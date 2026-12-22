@@ -27,7 +27,7 @@ object Netrunner : Game<Table> {
     override val name = "Netrunner"
     override val players = 2..2
     override val category = GameCategory.CARDS
-    override val wire = 238
+    override val wire = 239
     override val hasHands = true
     override val deals = true
     override val takesTurns = false
@@ -74,7 +74,7 @@ object Netrunner : Game<Table> {
     override fun onward(state: Table) = if (state.waitsFor.isEmpty() && state.end == null) state.afterAnswer(Pick.Seen) else null
 
     /** A line of ice, or a card that is shown, is there to be read. */
-    override fun pause(state: Table) = if (state.run?.encounter?.firing != null || state.asked?.question?.cards?.isNotEmpty() == true) 1800.milliseconds else 900.milliseconds
+    override fun pause(state: Table) = if (state.won != null || state.run?.encounter?.firing != null || state.asked?.question?.cards?.isNotEmpty() == true) 1800.milliseconds else 900.milliseconds
 
     override fun view(state: Table, seat: Seat): TableView = state.seen(seat)
 

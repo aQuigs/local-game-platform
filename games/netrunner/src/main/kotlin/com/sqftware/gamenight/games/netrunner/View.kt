@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.WIDE_PLACE
 import com.sqftware.gamenight.table.at
@@ -51,7 +52,7 @@ internal fun linePile(line: Int) = PileId("line $line")
 internal fun laidPile(index: Int) = PileId("laid out $index")
 
 internal fun handPile(seat: Seat) = PileId("hand", seat)
-internal fun ownPile(seat: Seat) = PileId("own", seat)
+internal fun ownPile(seat: Seat) = PileId("played", seat)
 
 /** Of a central server, what is in it: a deck, a trash pile, or the identity of whose hand it is. */
 internal fun centerPile(server: Int) = PileId(server.serverName)
@@ -233,7 +234,7 @@ internal fun Table.seen(seat: Seat): TableView {
     return TableView(
         inMiddle(by) + over(by) + listOf(seat, other).map { PileView(ownPile(it), "", PileLayout.ROW, cardsOf(side(it)).map { thing -> thing.card.piece() } + listOfNotNull(installing?.piece().takeIf { _ -> side(it) == Side.RUNNER }), deck = Deck.RUNNER).with(cardsOf(side(it)), this).copy(glow = emptyMap()) } +
             PileView(handPile(seat), "", PileLayout.SPREAD, this[by].hand.map { it.piece() }, deck = if (by == Side.CORP) Deck.CORP else Deck.RUNNER),
-        notice = Notice(told),
+        notice = said,
         facts = sides.indices.map(::Seat).flatMap { whose -> factsOf(side(whose), isOwn = whose == seat).map { Fact(it, seats = setOf(whose)) } } + Fact(detail),
         ask = when {
             end != null -> ""
@@ -265,6 +266,13 @@ private fun Table.factsOf(side: Side, isOwn: Boolean): List<String> {
         "$badPublicity bad publicity".takeIf { !isRunner && badPublicity > 0 },
         corp.trash.count { !it.isUp }.takeIf { !isRunner && !isOwn && it > 0 }?.let { "$it face down in Archives" },
     ) + rig.filter { isRunner && run?.encounter != null && it.card.strength != null && strength(it) != it.card.strength }.map { "${it.card.name} at ${strength(it)}" }
+}
+
+private val Table.said: Notice get() {
+    val agenda = won?.let { this[it] } ?: return Notice(told)
+    val by = (agenda.at as Spot.Scored).by
+
+    return Notice("${if (by == Side.CORP) "scores" else "steals"} ${counted(agenda.card.points, "point")}!", seat(by), Sound.CHEER)
 }
 
 /** What goes on, for both to read, who are told nothing that only one of them knows. */

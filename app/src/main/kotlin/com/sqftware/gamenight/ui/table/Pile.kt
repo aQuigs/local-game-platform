@@ -416,8 +416,8 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     // On a board a ring tells what can be picked, if any does, and the pieces under that one are its own
     val dimmed = position in pile.faded || unplayable && offer.dims(pile.id) && (pile.place !is PilePlace.Cell || pile.layout == PileLayout.SUPPLY)
 
-    // A tint would not show on a picture
-    val isThreatened = piece is ScannedCard && pile.glow[position] == Glow.THREATENED
+    // A tint would not show on a picture, as the back of a scanned deck is too
+    val isThreatened = pile.glow[position] == Glow.THREATENED && (piece is ScannedCard || piece == null && (pile.deck ?: LocalDeck.current).back != null)
 
     pile.Face(
         if (offer?.isPicked(pile.id, position) == true) face?.inHand else face,
