@@ -27,6 +27,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - **What the host's physics moves is heard for as long as it rolls or slides,** as loud and as quick as it goes (`rolling`), never by a recording with a length of its own, but for a roulette ball, which always runs as long.
 - **The cards come first on a small screen:** a hand's are at least 48dp wide down to a 360x640dp phone (pieces that never overlap are as wide as fits), and text among them follows the font scale only up to 1.3.
 - **Any website can link into the app,** so a link joins by itself only a table nearby.
+- **The app holds each file once,** so the page is sent the app's own pictures, fonts and recordings (`Media`). CI fails an app that holds one twice, or that outgrows its limit besides its code (`CheckContents`), which only a PR that says why may raise.
 - **Anyone can reach a port opened to the internet,** so a line that does not know the invite's secret never reaches the `Room` (`Seal`, and `seal.js` on the page).
 
 ## Product decisions
