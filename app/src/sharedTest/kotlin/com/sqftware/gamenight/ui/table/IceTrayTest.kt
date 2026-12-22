@@ -70,17 +70,16 @@ class IceTrayTest {
         swipe(to - Offset(0f, (if (up) -far else far) * width), to, millis)
     }
 
-    /** A finger that stays down where it stops, a third of the board's width from where it came down, down the screen or [up]. */
-    private fun swingAndStop(x: Int, y: Int, up: Boolean = false, steps: Int = 5, rests: Int = 3) = compose.onNodeWithTag(pileTag(id)).performTouchInput {
+    /** A finger that rests where it stops, a third of the board's width down the screen from where it came down, for so many times 20 ms before it is lifted. */
+    private fun swingAndRest(x: Int, y: Int, times: Int) = compose.onNodeWithTag(pileTag(id)).performTouchInput {
         val to = iceSeenAt(x, y) * width.toFloat()
-        val from = to - Offset(0f, (if (up) -0.3f else 0.3f) * width)
+        val from = to - Offset(0f, 0.3f * width)
 
         down(from)
-        for (step in 1..steps) moveTo(from + (to - from) * (step / steps.toFloat()), delayMillis = 20)
-        repeat(rests) { move(delayMillis = 20) }
+        for (step in 1..5) moveTo(from + (to - from) * (step / 5f), delayMillis = 20)
+        repeat(times) { move(delayMillis = 20) }
+        up()
     }
-
-    private fun lift() = compose.onNodeWithTag(pileTag(id)).performTouchInput { up() }
 
     private fun saysNothing() = assertFalse(compose.shows(isPopup()))
 
@@ -116,13 +115,11 @@ class IceTrayTest {
     }
 
     @Test
-    fun aFingerThatStopsStrikesAtOnceAndNoMoreOnceItIsLifted() {
+    fun aFingerLiftedAMomentAfterItsSwingEndsStillStrikes() {
         show(target = at(1, 0))
-        swingAndStop(1500, 500)
-        assertStruck(at(1, 0), 1500, 500, fast = 3000)
+        swingAndRest(1500, 500, times = 5)
 
-        lift()
-        assertEquals("$played", 1, played.size)
+        assertStruck(at(1, 0), 1500, 500, fast = 3000)
     }
 
     @Test
@@ -155,15 +152,6 @@ class IceTrayTest {
         assertStruck(at(1, 0), 1500, 500, fast = 3300)
     }
 
-    /** Many draw a mallet back before they swing it. */
-    @Test
-    fun aFingerThatStopsOnItsWayUpTheScreenStrikesNothingUntilItIsLifted() {
-        show(target = at(1, 2))
-        swingAndStop(1500, 2500, up = true)
-
-        assertEquals(emptyList<Move.Strike>(), played)
-    }
-
     @Test
     fun aSwingUpTheScreenStrikesAsHardAsOneDownSinceAPhoneBetweenPlayersIsSwipedFromAcrossIt() {
         show(target = at(4, 4))
@@ -183,15 +171,32 @@ class IceTrayTest {
         awaitSaid("Too slow: swipe faster", "slow")
     }
 
+    /** Or a finger could take all the time it wants to stop right on the rings. */
     @Test
-    fun aFingerThatRestsOnItsBlockBeforeItIsLiftedStrikesNothingAndSaysWhy() {
+    fun aFingerThatRestsWhereItsSwingEndsStrikesNothingHoweverFastAndSaysWhy() {
         show(target = at(1, 0))
-        // Too slow to strike as it stops, which a swing twice as fast would
-        swingAndStop(1500, 500, steps = 10, rests = 15)
-        lift()
+        // Its speed would still count
+        swingAndRest(1500, 500, times = 8)
 
         assertEquals(emptyList<Move.Strike>(), played)
         awaitSaid("Don't stop before you lift", "stopped")
+    }
+
+    @Test
+    fun aFingerThatTwitchesAsItIsLiftedFromARestStrikesNothing() {
+        show(target = at(1, 0))
+        compose.onNodeWithTag(pileTag(id)).performTouchInput {
+            val to = iceSeenAt(1500, 500) * width.toFloat()
+
+            // Back up from the block and down on it again, where it tells of nothing while it rests
+            down(to)
+            for (by in listOf(0.15f, 0.3f, 0.15f, 0f)) moveTo(to - Offset(0f, by * width), delayMillis = 30)
+            moveTo(to + Offset(0f, 0.03f * width), delayMillis = 900)
+            up()
+        }
+
+        assertEquals(emptyList<Move.Strike>(), played)
+        awaitSaid("Don't stop before you lift", "twitched")
     }
 
     /** As a player does who takes the mallet from the felt over the frame. */
