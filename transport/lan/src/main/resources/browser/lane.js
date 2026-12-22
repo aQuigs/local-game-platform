@@ -21,7 +21,7 @@ const TALL = 1.9;
 const RIM = [1, 1, 1, .6];
 
 // How many numbers each uniform of the shader takes
-const TAKES = { eye: 3, forward: 3, right: 3, upward: 3, focal: 1, middle: 2, at: 4, turn: 4, look: 1, isBare: 1, aimed: 1 };
+const TAKES = { eye: 3, forward: 3, right: 3, upward: 3, focal: 1, middle: 2, at: 4, turn: 4, look: 1, isBare: 1, aimed: 4 };
 
 const eased = (from, to, at) => {
     const by = clamp((at - from) / (to - from), 0, 1);
@@ -85,15 +85,19 @@ const way = gliding(mixed);
 const look = gliding(between);
 const picture = tracing(redraw);
 
-/** These disks, as the uniforms have them: any that is not there lies far under all. */
-const disksOf = (disks) => ({
-    at: Array.from({ length: DISKS }, (_, index) => (disks[index] ? [disks[index].x / FINE, disks[index].y / FINE, (disks[index].z ?? 0) / FINE, disks[index].side] : [0, 0, -99, 0])).flat(),
+/** Where a disk lies, in meters, by its underside. */
+const placed = ({ x, y, z }) => [x / FINE, y / FINE, (z ?? 0) / FINE];
+
+/** These disks, as the uniforms have them, and where the one [aimed] is, if any: any that is not there lies far under all. */
+const disksOf = (disks, aimed) => ({
+    at: Array.from({ length: DISKS }, (_, index) => (disks[index] ? [...placed(disks[index]), disks[index].side] : [0, 0, -99, 0])).flat(),
     // As the shader has a quaternion, from the host's, which leads with how far it is turned
     turn: Array.from({ length: DISKS }, (_, index) => {
         const [w, x, y, z] = disks[index]?.turned ?? [1000, 0, 0, 0];
         return [x, y, z, w].map((each) => each / 1000);
     }).flat(),
     look: [discs],
+    aimed: disks[aimed] ? [...placed(disks[aimed]), 1] : [0, 0, 0, -1],
 });
 
 /** Each disk where it lies, with the next where it is held. */
@@ -122,9 +126,9 @@ function draw(gl) {
     const board = [BOARD_IN, BOARD_IN, BOARD_WIDE, BOARD_WIDE / PAIR_WIDE].map((each) => each * unit);
     const pair = PAIR.map((x, side) => ({ x: x * bed.radius * FINE, y: 0, side }));
     const areas = [
-        [[0, 0, wide, high], { ...uniformsOf(cameraOf(pose, [wide, high])), ...disksOf(all), isBare: [0], aimed: [lane.next ?? -1] }],
-        ...(isOverSeen(pose) ? [[over, { ...uniformsOf(overCamera), ...disksOf(all.filter((disk) => isOver(bed, disk))), isBare: [0], aimed: [-1] }]] : []),
-        ...(lane.scores?.length === PAIR.length ? [[board, { ...uniformsOf(camera(...[PAIR_EYE, PAIR_TARGET].map((each) => each.map((meters) => meters * bed.radius)), PAIR_DEGREES, board.slice(2))), ...disksOf(pair), isBare: [1], aimed: [-1] }]] : []),
+        [[0, 0, wide, high], { ...uniformsOf(cameraOf(pose, [wide, high])), ...disksOf(all, lane.next), isBare: [0] }],
+        ...(isOverSeen(pose) ? [[over, { ...uniformsOf(overCamera), ...disksOf(all.filter((disk) => isOver(bed, disk))), isBare: [0] }]] : []),
+        ...(lane.scores?.length === PAIR.length ? [[board, { ...uniformsOf(camera(...[PAIR_EYE, PAIR_TARGET].map((each) => each.map((meters) => meters * bed.radius)), PAIR_DEGREES, board.slice(2))), ...disksOf(pair), isBare: [1] }]] : []),
     ];
     if (!picture.paint(gl, bed.shader, TAKES, areas, isStill) || !isOverSeen(pose)) return;
 
@@ -140,8 +144,8 @@ function draw(gl) {
     gl.disable(gl.SCISSOR_TEST);
 }
 
-/** Where a pointer holds a disk at `[x, y]`: on the bed, and short of its limit. */
-const holding = ({ half, radius, limit }, [x, y]) => [clamp(x, radius - half, half - radius), clamp(y, radius, limit)];
+/** Where a pointer holds a disk at `[x, y]`: on the bed, from where a push may start to its limit. */
+const holding = ({ half, radius, limit, start }, [x, y]) => [clamp(x, radius - half, half - radius), clamp(y, start, limit)];
 
 /**
  * The bed as its host says it is, seen as the app's LaneBoard has it, where while `shoot` is offered, a pointer drags this seat's next disk and lets go of it going up
@@ -187,7 +191,7 @@ addEventListener('pointerdown', (down) => {
         const [x, y] = flicked(trail).map((each) => each / width * 1000);
         if (-y < PUSHES || -y < Math.abs(x)) return;
 
-        const made = { ...offered, toward: toward(seen.along([x, y], [...at, 0])), fast: clamp(Math.round(Math.hypot(x, y)), SLOWEST, FASTEST), from: thousandths(at[0] + bed.half - bed.radius, 2 * (bed.half - bed.radius)), behind: thousandths(bed.limit - at[1], bed.limit - bed.radius) };
+        const made = { ...offered, toward: toward(seen.along([x, y], [...at, 0])), fast: clamp(Math.round(Math.hypot(x, y)), SLOWEST, FASTEST), from: thousandths(at[0] + bed.half - bed.radius, 2 * (bed.half - bed.radius)), behind: thousandths(bed.limit - at[1], bed.limit - bed.start) };
         const letGo = { at, letGoOn: said };
         held = letGo;
         if (!play(made)) held = { at };

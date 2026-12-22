@@ -3,7 +3,10 @@
 
 const float RAIL = 0.066;
 const float HIGH = 0.0356;
-const float INCH = 0.0254;
+
+// How far from the end the 3 and the 2 reach
+const float THREE = 6.0 * INCH;
+const float TWO = 12.0 * INCH;
 
 // How far a weight is from a point so far from its axis and so far up it: a base of steel, and a cap of plastic on it
 float base(vec2 p) { return slab(p - vec2(0.0, 0.0072), vec2(R, 0.0072), 0.0032); }
@@ -62,15 +65,13 @@ vec3 maple(vec2 p, vec2 pixel) {
     float joint = min(fract(along), 1.0 - fract(along)) * each;
     color *= 1.0 - 0.28 * inked(seam, 0.0003, pixel.x) - 0.42 * inked(joint, 0.0005, pixel.y);
 
-    // From whichever end is nearer: its lines and numbers, which are for whoever stands there
-    bool isFar = p.y > LONG / 2.0;
-    vec2 q = isFar ? vec2(-p.x, LONG - p.y) : p;
-    float ink = max(inked(q.y - 6.0 * INCH, 0.0013, pixel.y), max(inked(q.y - 12.0 * INCH, 0.0013, pixel.y), inked(q.y - LIMIT, 0.0013, pixel.y)));
-    if (abs(q.x) < 0.05 && q.y < 0.56) {
-        float which = q.y < 6.0 * INCH ? 3.0 : q.y < 12.0 * INCH ? 2.0 : 1.0;
+    // Its lines and numbers
+    vec2 q = nearer(p);
+    float ink = max(inked(q.y - THREE, 0.0013, pixel.y), max(inked(q.y - TWO, 0.0013, pixel.y), inked(q.y - LIMIT, 0.0013, pixel.y)));
+    if (q.y < 0.56) {
+        float which = q.y < THREE ? 3.0 : q.y < TWO ? 2.0 : 1.0;
         float middle = which == 1.0 ? 19.0 * INCH : which == 2.0 ? 9.0 * INCH : 3.0 * INCH;
-        float off = glyph((q - vec2(0.0, middle)) / 0.066, which) * 0.066;
-        ink = max(ink, clamp((0.0066 - off) / max(pixel.x, pixel.y) + 0.5, 0.0, 1.0));
+        ink = max(ink, lettered(q, vec2(0.0, middle), 0.066, which, 0.1, max(pixel.x, pixel.y)));
     }
     color = mix(color, vec3(0.012, 0.010, 0.009), ink * 0.93);
 
@@ -125,7 +126,7 @@ vec4 bed(vec3 from, vec3 ray, float spread) {
     t = -from.z / ray.z;
     vec3 p = from + ray * t;
     if (abs(p.x) < HALF && p.y > 0.0 && p.y < LONG) {
-        vec2 pixel = vec2(1.0, 1.0 / max(-ray.z, 0.05)) * spread * t;
+        vec2 pixel = pixelOn(ray, spread, t);
         vec2 light = shaded(p);
         // Worn round at its edges, where it catches the light
         float edge = min(HALF - abs(p.x), min(p.y, LONG - p.y));

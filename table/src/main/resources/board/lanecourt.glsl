@@ -2,18 +2,16 @@
 // a shooting area past each end, sunken alleys between it and other courts like it, and a walkway and a low wall past them all
 
 const float FT = 0.3048;
-const float INCH = 0.0254;
 
 // How far it is from the middle of one court to the next, and how many others are seen each side of it
 const float APART = 2.0 * HALF + GUTTER;
 const float OTHERS = 3.0;
 
-// Where the scoring triangle meets the kitchen behind it, where its tip is, how far its sides are from the middle there and the kitchen's at the baseline, and where
-// the lines across it and the dead line are, all from the baseline
+// Where the scoring triangle meets the kitchen behind it, where its tip is, how far its sides are from the middle there, going on straight around the kitchen, and
+// where the lines across it and the dead line are, all from the baseline
 const float KITCHEN = 1.5 * FT;
 const float TIP = 10.5 * FT;
 const float SIDE = 2.5 * FT;
-const float EDGE = 3.0 * FT;
 const float BACK8 = 4.5 * FT;
 const float TOP8 = 7.5 * FT;
 const float DEAD = 13.5 * FT;
@@ -25,6 +23,7 @@ const vec3 DARK = vec3(0.010, 0.022, 0.024);
 // How far a disc is from a point so far from its axis and so far up it: a slab rounded at its edges, dished on top between its rim and a lower hub
 float profile(vec2 p) {
     float body = slab(p - vec2(0.0, TALL / 2.0), vec2(R, TALL / 2.0), 0.0055);
+    if (body > 0.011) return body;
     float dish = slab(p - vec2(0.045, TALL), vec2(0.016, TALL - 0.015), 0.004);
     float hub = slab(p - vec2(0.0, TALL), vec2(0.03, TALL - 0.019), 0.003);
     return max(body, -min(dish, hub));
@@ -41,23 +40,16 @@ Stuff stuffOf(vec3 p, vec3 n, float side, float pixel) {
     return stuff;
 }
 
-// How much of a pixel the paint of the glyph [which] covers, so [high] and centered [at], and so much wider its strokes are than a thin one
-float lettered(vec2 q, vec2 at, float high, float which, float pixel) {
-    vec2 p = (q - at) / high;
-    if (abs(p.x) > 0.7 || abs(p.y) > 0.7) return 0.0;
-    return inked(glyph(p, which) * high, 0.115 * high, pixel);
-}
+// How far the sides of the triangle are from the middle, so far from the baseline
+float sideAt(float y) { return SIDE * (TIP - y) / (TIP - KITCHEN); }
 
-// How much of a pixel the court's white paint covers there, seen from the end it is nearer, whose player its numbers face: so far right of the middle and along
-// from that end's baseline
+// How much of a pixel the court's white paint covers there, seen from the end it is nearer, as nearer() has it
 float marks(vec2 q, float pixel) {
     vec2 r = vec2(abs(q.x), q.y);
     if (q.y > DEAD + 0.1) return 0.0;
 
-    float hw4 = SIDE * (TIP - BACK8) / (TIP - KITCHEN);
-    float hw7 = SIDE * (TIP - TOP8) / (TIP - KITCHEN);
-    float lines = min(min(stroke(r, vec2(0.0, 0.0), vec2(EDGE, 0.0)), stroke(r, vec2(0.0, KITCHEN), vec2(SIDE, KITCHEN))), min(stroke(r, vec2(EDGE, 0.0), vec2(SIDE, KITCHEN)), stroke(r, vec2(SIDE, KITCHEN), vec2(0.0, TIP))));
-    lines = min(lines, min(min(stroke(r, vec2(0.0, BACK8), vec2(hw4, BACK8)), stroke(r, vec2(0.0, TOP8), vec2(hw7, TOP8))), min(stroke(r, vec2(0.0, KITCHEN), vec2(0.0, TOP8)), stroke(r, vec2(0.0, DEAD), vec2(HALF, DEAD)))));
+    float lines = min(min(stroke(r, vec2(0.0, 0.0), vec2(HALF, 0.0)), stroke(r, vec2(0.0, KITCHEN), vec2(SIDE, KITCHEN))), min(stroke(r, vec2(sideAt(0.0), 0.0), vec2(0.0, TIP)), stroke(r, vec2(0.0, DEAD), vec2(HALF, DEAD))));
+    lines = min(lines, min(min(stroke(r, vec2(0.0, BACK8), vec2(sideAt(BACK8), BACK8)), stroke(r, vec2(0.0, TOP8), vec2(sideAt(TOP8), TOP8))), stroke(r, vec2(0.0, KITCHEN), vec2(0.0, TOP8))));
     float ink = inked(lines, INCH / 2.0, pixel);
 
     // The triangle that parts the kitchen
@@ -65,12 +57,12 @@ float marks(vec2 q, float pixel) {
 
     if (q.y < KITCHEN) {
         float k = 8.0 * INCH;
-        ink = max(ink, max(lettered(q, vec2(-1.7 * FT, 0.75 * FT), k, 1.0, pixel), lettered(q, vec2(-1.2 * FT, 0.75 * FT), k, 0.0, pixel)));
-        ink = max(ink, max(lettered(q, vec2(0.8 * FT, 0.75 * FT), k, LETTER_O, pixel), max(lettered(q, vec2(1.53 * FT, 0.75 * FT), k, LETTER_F, pixel), lettered(q, vec2(2.1 * FT, 0.75 * FT), k, LETTER_F, pixel))));
+        ink = max(ink, max(lettered(q, vec2(-1.7 * FT, 0.75 * FT), k, 1.0, 0.115, pixel), lettered(q, vec2(-1.2 * FT, 0.75 * FT), k, 0.0, 0.115, pixel)));
+        ink = max(ink, max(lettered(q, vec2(0.8 * FT, 0.75 * FT), k, LETTER_O, 0.115, pixel), max(lettered(q, vec2(1.53 * FT, 0.75 * FT), k, LETTER_F, 0.115, pixel), lettered(q, vec2(2.1 * FT, 0.75 * FT), k, LETTER_F, 0.115, pixel))));
     } else if (q.y < TIP) {
-        ink = max(ink, max(lettered(q, vec2(-1.05 * FT, 3.0 * FT), 9.0 * INCH, 7.0, pixel), lettered(q, vec2(1.05 * FT, 3.0 * FT), 9.0 * INCH, 7.0, pixel)));
-        ink = max(ink, max(lettered(q, vec2(-0.55 * FT, 6.0 * FT), 7.0 * INCH, 8.0, pixel), lettered(q, vec2(0.55 * FT, 6.0 * FT), 7.0 * INCH, 8.0, pixel)));
-        ink = max(ink, max(lettered(q, vec2(-0.16 * FT, 8.4 * FT), 5.0 * INCH, 1.0, pixel), lettered(q, vec2(0.17 * FT, 8.4 * FT), 5.0 * INCH, 0.0, pixel)));
+        ink = max(ink, max(lettered(q, vec2(-1.05 * FT, 3.0 * FT), 9.0 * INCH, 7.0, 0.115, pixel), lettered(q, vec2(1.05 * FT, 3.0 * FT), 9.0 * INCH, 7.0, 0.115, pixel)));
+        ink = max(ink, max(lettered(q, vec2(-0.55 * FT, 6.0 * FT), 7.0 * INCH, 8.0, 0.115, pixel), lettered(q, vec2(0.55 * FT, 6.0 * FT), 7.0 * INCH, 8.0, 0.115, pixel)));
+        ink = max(ink, max(lettered(q, vec2(-0.16 * FT, 8.4 * FT), 5.0 * INCH, 1.0, 0.115, pixel), lettered(q, vec2(0.17 * FT, 8.4 * FT), 5.0 * INCH, 0.0, 0.115, pixel)));
     }
     return ink;
 }
@@ -86,20 +78,17 @@ vec3 paint(vec2 p, float court, vec2 pixel) {
     float slid = (1.0 - smoothstep(0.25, 0.8, abs(p.x))) * 0.6 + 0.4 * smoothstep(LONG / 2.0 - 1.0, LONG / 2.0 + 3.0, abs(p.y - LONG / 2.0));
     color = mix(color, vec3(0.31, 0.41, 0.43), 0.3 * slid * noise(w * vec2(2.0, 0.35)));
     color *= 1.0 - 0.14 * smoothstep(0.66, 0.9, noise(w * 1.7 + 11.0));
-    float grit = hash2(floor(w * 700.0)) - 0.5;
-    color *= 1.0 + (0.18 * grit + 0.10 * (noise(w * 160.0) - 0.5)) * fine;
+    if (fine > 0.0) color *= 1.0 + (0.18 * (hash2(floor(w * 700.0)) - 0.5) + 0.10 * (noise(w * 160.0) - 0.5)) * fine;
 
-    bool isFar = p.y > LONG / 2.0;
-    vec2 q = isFar ? vec2(-p.x, LONG - p.y) : p;
     float worn = 0.72 + 0.28 * smoothstep(0.3, 0.7, noise(w * vec2(6.0, 5.0) + 3.0));
-    return mix(color, vec3(0.80, 0.82, 0.78), marks(q, max(pixel.x, pixel.y)) * worn);
+    return mix(color, vec3(0.80, 0.82, 0.78), marks(nearer(p), max(pixel.x, pixel.y)) * worn);
 }
 
 // Bare concrete, as the alleys, walkways and walls are, darker where dirt gathers
 vec3 concrete(vec2 p, float pixel, float dirt) {
     float fine = clamp(1.4 - pixel * 500.0, 0.0, 1.0);
     vec3 color = mix(vec3(0.27, 0.26, 0.225), vec3(0.37, 0.36, 0.31), noise(p * 2.3) * 0.6 + noise(p * 9.0) * 0.4);
-    color *= 1.0 + 0.2 * (hash2(floor(p * 600.0)) - 0.5) * fine;
+    if (fine > 0.0) color *= 1.0 + 0.2 * (hash2(floor(p * 600.0)) - 0.5) * fine;
     return color * (1.0 - 0.45 * dirt * (0.6 + 0.4 * noise(p * 5.0)));
 }
 
@@ -109,108 +98,137 @@ vec2 across(float x) {
     return vec2(court, x - court * APART);
 }
 
-// The cue held behind the disc about to be pushed: its head cradles the disc from behind, and its shaft runs back toward the hands of a player who stands
-// behind it at the near end, how far it is from a point, and which of the two that is nearer
-const float HEAD = R + 0.013;
-const vec3 HANDS = vec3(0.25, -1.6, 1.1);
+// How far past either end of the courts, and the shooting areas beyond them, a point so far along is
+float pastEnds(float y) { return abs(y - LONG / 2.0) - LONG / 2.0 - BEYOND; }
 
-vec2 cueAt(vec3 p, vec3 disc, vec3 shaft) {
-    vec3 q = p - disc - vec3(0.0, 0.0, 0.014);
+// The cue held behind the disc about to be pushed: its head, a ring that cradles the disc from behind, and its shaft, which runs back from that toward the hands
+// of a player who stands behind it at the near end, six feet long in all
+const float HEAD = R + 0.013;
+const float BAR = 0.0125;
+const vec3 SHAFT = vec3(0.24, -1.45, 1.04);
+
+// How far a point is from the head of a cue, from the middle of the disc it cradles
+float headAt(vec3 q) {
     float ring = q.y < 0.0 ? length(vec2(length(q.xy) - HEAD, q.z)) : length(vec3(abs(q.x) - HEAD, q.y, q.z));
-    vec3 neck = vec3(0.0, -HEAD, 0.0);
-    float rod = length(q - neck - shaft * clamp(dot(q - neck, shaft) / dot(shaft, shaft), 0.0, 1.0)) - 0.0125;
-    return vec2(min(ring - 0.009, rod), ring - 0.009 < rod ? 0.0 : 1.0);
+    return ring - 0.009;
+}
+
+// How far along a ray it meets a rod so thick from [a] to [b], or FAR
+float rod(vec3 from, vec3 ray, vec3 a, vec3 b) {
+    vec3 ba = b - a;
+    vec3 oa = from - a;
+    float baba = dot(ba, ba);
+    float bard = dot(ba, ray);
+    float baoa = dot(ba, oa);
+    float k = baba - bard * bard;
+    float m = baba * dot(ray, oa) - baoa * bard;
+    float h = m * m - k * (baba * dot(oa, oa) - baoa * baoa - BAR * BAR * baba);
+    if (h < 0.0) return FAR;
+    float t = (-m - sqrt(h)) / k;
+    float y = baoa + t * bard;
+    if (y > 0.0 && y < baba) return t > 0.0 ? t : FAR;
+
+    // Or one of its rounded ends
+    vec3 oc = y <= 0.0 ? oa : from - b;
+    float c = dot(ray, oc);
+    h = c * c - dot(oc, oc) + BAR * BAR;
+    return h > 0.0 && -c - sqrt(h) > 0.0 ? -c - sqrt(h) : FAR;
 }
 
 vec4 cue(vec3 from, vec3 ray) {
-    vec3 disc = vec3(0.0, 0.0, -99.0);
-    for (int i = 0; i < 8; i++) {
-        if (float(i) == aimed) disc = at[i].xyz;
+    if (aimed.w < 0.0) return vec4(0.0, 0.0, 0.0, FAR);
+
+    vec3 head = aimed.xyz + vec3(0.0, 0.0, 0.014);
+    vec3 neck = head - vec3(0.0, HEAD, 0.0);
+    float toShaft = rod(from, ray, neck, neck + SHAFT);
+
+    // The head, by marching only within a ball around it
+    vec3 off = from - head;
+    float b = dot(off, ray);
+    float h = b * b - dot(off, off) + (HEAD + 0.012) * (HEAD + 0.012);
+    float toHead = FAR;
+    if (h > 0.0) {
+        float near = max(-b - sqrt(h), 0.0);
+        for (int j = 0; j < 24; j++) {
+            float d = headAt(off + ray * near);
+            if (d < 0.0002) {
+                toHead = near;
+                break;
+            }
+            near += d;
+            if (near > -b + sqrt(h)) break;
+        }
     }
-    if (disc.z < -1.0) return vec4(0.0, 0.0, 0.0, FAR);
+    if (min(toShaft, toHead) >= FAR) return vec4(0.0, 0.0, 0.0, FAR);
 
-    // Only where the ray passes near it
-    vec3 start = disc + vec3(0.0, -HEAD, 0.014);
-    vec3 way = HANDS + vec3(disc.x, 0.0, 0.0) - start;
-    vec3 off = start - from;
-    float b = dot(ray, way);
-    float c = dot(way, way);
-    float d = 1.0 - b * b / c;
-    float s = clamp(d > 0.0001 ? (b * dot(ray, off) - dot(way, off)) / (c - b * b) : 0.0, 0.0, 1.0);
-    float t = dot(ray, off + way * s);
-    if (length(from + ray * t - start - way * s) > 0.2) return vec4(0.0, 0.0, 0.0, FAR);
-
-    float near = max(t - 0.3, 0.0);
-    vec2 found = vec2(FAR);
-    for (int j = 0; j < 64; j++) {
-        found = cueAt(from + ray * near, disc, way);
-        if (found.x < 0.0002 || near > t + 0.3) break;
-        near += found.x;
-    }
-    if (found.x > 0.001) return vec4(0.0, 0.0, 0.0, FAR);
-
-    vec3 p = from + ray * near;
-    vec2 e = vec2(0.0004, 0.0);
-    vec3 n = normalize(vec3(cueAt(p + e.xyy, disc, way).x - cueAt(p - e.xyy, disc, way).x, cueAt(p + e.yxy, disc, way).x - cueAt(p - e.yxy, disc, way).x, cueAt(p + e.yyx, disc, way).x - cueAt(p - e.yyx, disc, way).x));
-    // Its head of plastic, and its shaft of aluminum
+    // Its shaft of aluminum, and its head of plastic
+    vec3 p = from + ray * min(toShaft, toHead);
+    vec3 along = p - neck;
+    vec3 n = normalize(along - SHAFT * clamp(dot(along, SHAFT) / dot(SHAFT, SHAFT), 0.0, 1.0));
     Stuff stuff = Stuff(vec3(0.62, 0.64, 0.67), 0.3, 40.0, 0.0);
-    if (found.y == 0.0) stuff = Stuff(vec3(0.020, 0.045, 0.11), 0.05, 140.0, 0.0);
-    return vec4(lit(stuff, ray, n, 1.0, 0.9), near);
+    if (toHead < toShaft) {
+        vec2 e = vec2(0.0004, 0.0);
+        vec3 q = p - head;
+        n = normalize(vec3(headAt(q + e.xyy) - headAt(q - e.xyy), headAt(q + e.yxy) - headAt(q - e.yxy), headAt(q + e.yyx) - headAt(q - e.yyx)));
+        stuff = Stuff(vec3(0.020, 0.045, 0.11), 0.05, 140.0, 0.0);
+    }
+    return vec4(lit(stuff, ray, n, 1.0, 0.9), min(toShaft, toHead));
 }
 
-// Where the ground is met, by a ray that comes down to it: a court's painted top, the floor of an alley or the walkway, the side of a court, or the wall at the far end
+// Where the ground is met, by a ray that comes down to it: a court's painted top, or bare concrete, as the floor of an alley or the walkway, the side of a court,
+// or the wall at the far end
 vec4 ground(vec3 from, vec3 ray, float spread) {
-    float ends = LONG + BEYOND;
-    float wall = ends + GUTTER;
+    float wall = LONG + BEYOND + GUTTER;
     float t = -from.z / ray.z;
     vec3 p = from + ray * t;
     float toWall = ray.y > 0.0 ? (wall - from.y) / ray.y : FAR;
-
-    // The wall past the walkway, met before the ground, or seen over
-    if (toWall < t || p.y > wall) {
-        float up = from.z + ray.z * toWall;
-        if (up > WALL) return vec4(DARK, FAR);
-        vec3 face = from + ray * toWall;
-        return vec4(lit(Stuff(concrete(face.xz * vec2(1.0, 3.0), spread * toWall, 0.3 * smoothstep(0.1, -DEEP, face.z)), 0.02, 20.0, 0.0), ray, vec3(0.0, -1.0, 0.0), 0.5, 0.7), toWall);
-    }
-
     vec2 court = across(p.x);
-    bool isOn = abs(court.x) <= OTHERS && abs(court.y) < HALF && abs(p.y - LONG / 2.0) < LONG / 2.0 + BEYOND;
-    if (isOn) {
-        vec2 pixel = vec2(1.0, 1.0 / max(-ray.z, 0.05)) * spread * t;
+    bool isBeside = abs(court.x) <= OTHERS && pastEnds(p.y) < 0.0;
+
+    if (toWall >= t && isBeside && abs(court.y) < HALF) {
+        vec2 pixel = pixelOn(ray, spread, t);
         vec2 light = court.x == 0.0 ? shaded(p) : vec2(1.0);
         vec3 color = paint(vec2(court.y, p.y), court.x, pixel);
         // Worn round at its edges
-        float edge = HALF - abs(court.y);
-        color *= 1.0 + 0.25 * inked(edge, 0.004, pixel.x);
+        color *= 1.0 + 0.25 * inked(HALF - abs(court.y), 0.004, pixel.x);
         return vec4(lit(Stuff(color, 0.03, 90.0, 0.0), ray, vec3(0.0, 0.0, 1.0), light.x, light.y), t);
     }
 
-    // Down into an alley or onto the walkway, unless the side of the court across it is met first
+    // Down into an alley or onto the walkway, unless the side of the court across it or the wall is met first
     float down = (-DEEP - from.z) / ray.z;
-    vec3 low = from + ray * down;
-    bool isBeside = abs(p.y - LONG / 2.0) < LONG / 2.0 + BEYOND && abs(court.x) <= OTHERS;
-    if (isBeside) {
-        float side = court.x * APART + sign(court.y) * HALF + (sign(ray.x) == sign(court.y) ? sign(court.y) * GUTTER : 0.0);
-        float toSide = (side - from.x) / ray.x;
-        if (toSide > t && toSide < down) {
-            vec3 face = from + ray * toSide;
-            float shade = 0.5 + 0.5 * smoothstep(-DEEP, 0.0, face.z);
-            return vec4(lit(Stuff(concrete(face.yz * vec2(1.0, 3.0) + court.x, spread * toSide, 0.4 * smoothstep(-0.02, -DEEP, face.z)), 0.02, 20.0, 0.0), ray, vec3(-sign(ray.x), 0.0, 0.0), 0.4, shade), toSide);
-        }
+    float side = court.x * APART + sign(court.y) * HALF + (sign(ray.x) == sign(court.y) ? sign(court.y) * GUTTER : 0.0);
+    float toSide = isBeside ? (side - from.x) / ray.x : FAR;
+    float hit = down;
+    vec3 n = vec3(0.0, 0.0, 1.0);
+    vec3 face = from + ray * down;
+    vec2 grain = face.xy;
+    float dirt = 0.0;
+    vec2 light = vec2(1.0);
+    if (toWall < min(down, toSide > t ? toSide : FAR)) {
+        // Seen over, or met
+        if (from.z + ray.z * toWall > WALL) return vec4(DARK, FAR);
+        hit = toWall;
+        face = from + ray * hit;
+        grain = face.xz * vec2(1.0, 3.0);
+        n = vec3(0.0, -1.0, 0.0);
+        dirt = 0.5 * smoothstep(0.1, -DEEP, face.z);
+        light = vec2(0.5, 0.65);
+    } else if (toSide > t && toSide < down) {
+        hit = toSide;
+        face = from + ray * hit;
+        grain = face.yz * vec2(1.0, 3.0) + court.x;
+        n = vec3(-sign(ray.x), 0.0, 0.0);
+        dirt = 0.4 * smoothstep(-0.02, -DEEP, face.z);
+        light = vec2(0.4, 0.5 + 0.5 * smoothstep(-DEEP, 0.0, face.z));
+    } else {
+        vec2 beside = across(face.x);
+        float fromEdge = isBeside ? abs(beside.y) - HALF : 1.0;
+        float open = 0.45 + 0.55 * smoothstep(0.0, 0.12, max(fromEdge, 0.0)) * smoothstep(0.0, 0.12, abs(wall - face.y));
+        dirt = 1.0 - smoothstep(0.0, 0.1, max(min(fromEdge, pastEnds(face.y)), 0.0));
+        light = abs(face.x) < HALF + GUTTER ? shaded(face) : vec2(1.0);
+        light *= vec2(0.6 + 0.4 * open, open);
     }
-    if (toWall < down) {
-        vec3 face = from + ray * toWall;
-        return vec4(lit(Stuff(concrete(face.xz * vec2(1.0, 3.0), spread * toWall, 0.5), 0.02, 20.0, 0.0), ray, vec3(0.0, -1.0, 0.0), 0.5, 0.6), toWall);
-    }
-
-    vec2 beside = across(low.x);
-    float fromEdge = isBeside ? abs(beside.y) - HALF : 1.0;
-    float fromEnd = min(fromEdge, abs(low.y - LONG / 2.0) - LONG / 2.0 - BEYOND);
-    vec2 light = shaded(low);
-    float open = 0.45 + 0.55 * smoothstep(0.0, 0.12, max(fromEdge, 0.0)) * smoothstep(0.0, 0.12, abs(wall - low.y));
-    vec3 color = concrete(low.xy, spread * down, 1.0 - smoothstep(0.0, 0.1, max(fromEnd, 0.0)));
-    return vec4(lit(Stuff(color, 0.01, 12.0, 0.0), ray, vec3(0.0, 0.0, 1.0), light.x * (0.6 + 0.4 * open), light.y * open), down);
+    return vec4(lit(Stuff(concrete(grain, spread * hit, dirt), 0.015, 16.0, 0.0), ray, n, light.x, light.y), hit);
 }
 
 // What is met where there is no disc: its color, and how far off it is, fading into the dim place it is in with distance

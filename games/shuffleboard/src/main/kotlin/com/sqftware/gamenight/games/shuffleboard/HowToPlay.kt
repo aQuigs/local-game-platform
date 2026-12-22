@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.written
 
 internal fun howToPlayAtATable(rules: Rules) = listOf(
     Lesson(
@@ -30,11 +31,13 @@ internal fun howToPlayAtATable(rules: Rules) = listOf(
     ),
 )
 
-/** The far end of a bed as a round is scored, with [laid] there, of the side that went first and is of the bed's first color and then the other. */
-private fun Shuffleboard.lying(laid: List<Slider>, caption: String): Scene {
+/** The far end of a bed once a round is scored as the game scores it, with [laid] there, of the side that went first and is of the bed's first color and then the other. */
+private fun Shuffleboard.scored(laid: List<Slider>, caption: String): Scene {
     val fresh = start(2, Rules.DEFAULT, seed = 1).copy(first = 0, opened = 0)
+    // With the rest of the round's where they wait, out of play
+    val scored = checkNotNull(onward(fresh.lying(laid + fresh.disks.drop(laid.size), Step.STOPPED)))
 
-    return Scene(TableView(view(fresh.copy(disks = laid + fresh.disks.drop(laid.size), slid = laid.size, step = Step.SCORED, along = bed.long), Seat(0)).piles), caption)
+    return Scene(TableView(view(scored, Seat(0)).piles), caption)
 }
 
 private val scoring: Illustration get() {
@@ -43,7 +46,7 @@ private val scoring: Illustration get() {
     val lying = listOf(Slider(0, Vector(-0.07, end - 0.09)), Slider(1, Vector(0.12, end - 0.24)), Slider(0, Vector(0.04, end - 0.9)))
     val hung = lying + Slider(1, Vector(-0.12, end - 0.01))
 
-    fun shown(weights: List<Slider>) = TableShuffleboard.lying(weights, "${scoring(weights).sumOf(::worth)} points")
+    fun shown(weights: List<Slider>) = TableShuffleboard.scored(weights, "${scoring(weights).sumOf(::worth)} points")
 
     return Illustration(
         listOf(shown(lying), shown(hung)),
@@ -85,11 +88,11 @@ private val courtScoring: Illustration get() {
     val end = game.bed.long
     // Yellow on the 10 and a 7, black on an 8, in the kitchen, and on the line between the 8s and the 7s
     val lying = listOf(Slider(0, Vector(0.05, end - 2.6)), Slider(1, Vector(-0.2, end - 1.8)), Slider(0, Vector(0.32, end - 0.9)), Slider(1, Vector(-0.5, end - 0.25)), Slider(1, Vector(0.25, end - 1.37)))
-    val (yellow, black) = listOf(0, 1).map { side -> signed(lying.filter { it.side == side }.sumOf(game::worth)) }
+    val (yellow, black) = listOf(0, 1).map { side -> lying.filter { it.side == side }.sumOf(game::worth).written }
 
     return Illustration(
-        listOf(game.lying(lying, "Yellow $yellow, black $black")),
+        listOf(game.scored(lying, "Yellow $yellow, black $black")),
         "The far end of the court, with its zones. Yellow scores $yellow, for its discs on the 10 and a 7. Black scores ${game.worth(lying[1])} for its disc on an 8 " +
-            "and ${signed(game.worth(lying[3]))} for the one in the kitchen, for $black, and nothing for the one on the line between the 8 and the 7.",
+            "and ${game.worth(lying[3]).written} for the one in the kitchen, for $black, and nothing for the one on the line between the 8 and the 7.",
     )
 }

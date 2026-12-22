@@ -14,12 +14,13 @@ uniform vec2 middle;
 // Where the middle of the underside of each disk is, and whose it is, 0 or 1, and how it is turned, as a quaternion
 uniform vec4 at[8];
 uniform vec4 turn[8];
-// Which look the disks have, as DiscSet counts them, whether nothing is drawn but the disks, and which of them is about to be pushed, or -1 while none is
+// Which look the disks have, as DiscSet counts them, whether nothing is drawn but the disks, and where the one about to be pushed is, with a w below 0 while none is
 uniform float look;
 uniform float isBare;
-uniform float aimed;
+uniform vec4 aimed;
 
 const float FAR = 1000.0;
+const float INCH = 0.0254;
 const vec3 SUN = vec3(-0.2747, 0.1831, 0.9440);
 
 vec3 turned(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
@@ -69,6 +70,19 @@ float glyph(vec2 p, float which) {
     if (which == LETTER_O) return abs(stroke(p, vec2(0.0, -0.08), vec2(0.0, 0.08)) - 0.42);
     return min(stroke(p, vec2(-0.24, -0.5), vec2(-0.24, 0.5)), min(stroke(p, vec2(-0.24, 0.5), vec2(0.30, 0.5)), stroke(p, vec2(-0.24, 0.04), vec2(0.20, 0.04))));
 }
+
+// How much of a pixel the paint of the glyph [which] covers, so [high] and centered [at], with strokes so much of that wide
+float lettered(vec2 q, vec2 at, float high, float which, float weight, float pixel) {
+    vec2 p = (q - at) / high;
+    if (abs(p.x) > 0.7 || abs(p.y) > 0.7) return 0.0;
+    return inked(glyph(p, which) * high, weight * high, pixel);
+}
+
+// A point of the bed as it is from whichever end is nearer, whose player its marks face: so far to their right and along from their end
+vec2 nearer(vec2 p) { return p.y > LONG / 2.0 ? vec2(-p.x, LONG - p.y) : p; }
+
+// How wide and how long a pixel is on the ground so far along a ray that comes down to it
+vec2 pixelOn(vec3 ray, float spread, float t) { return vec2(1.0, 1.0 / max(-ray.z, 0.05)) * spread * t; }
 
 // What disks and rails mirror: a dim room with a row of lamps over the lane, and the lane itself
 vec3 room(vec3 ray) {

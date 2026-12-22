@@ -1,50 +1,16 @@
 package com.sqftware.gamenight.games.shuffleboard
 
-import com.sqftware.gamenight.table.GameContract
-import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Snapshot
-import com.sqftware.gamenight.table.Vector
-import com.sqftware.gamenight.table.play
-import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.wonBy
-import kotlin.random.Random
+import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class DeckShuffleboardTest : GameContract<ShuffleState>(DeckShuffleboard) {
-    private val ann = Seat(0)
-    private val bob = Seat(1)
-    private val game = DeckShuffleboard
-    private val bed = Lane.Bed.COURT
-    private val end = bed.long
-    private val foot = 0.3048
-
-    override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
-
-    /** Ann's side yellow and first, with nothing shot yet. */
-    private fun fresh(players: Int = 2) = game.start(players, Rules.DEFAULT, seed = 1).copy(first = 0, opened = 0).let { game.teamed(it, List(players) { seat -> seat % 2 }) }
-
-    private fun push(fast: Int, toward: Int = 0, from: Int = Move.Shoot.ALONG / 2, behind: Int = 0) = Move.Shoot(game.board, toward, fast, from, behind)
-
-    /** Once all that a push set sliding has stopped. */
-    private fun ShuffleState.pushed(move: Move.Shoot, by: Seat = shooter()) = generateSequence(game.play(this, by, move)) { it.takeIf { it.step == Step.SLIDE }?.let(game::onward) }.last()
-
-    /** As if so many discs had been shot and lay there. */
-    private fun ShuffleState.lying(vararg discs: Slider) = copy(disks = discs.toList() + disks.drop(discs.size), slid = discs.size, step = Step.SLIDE, before = disks)
-
-    /** Once a frame in which these lay at its end has been scored. */
-    private fun ShuffleState.scoredWith(vararg discs: Slider) = checkNotNull(game.onward(checkNotNull(game.onward(lying(*discs)))))
-
-    /** A disc so far from the far baseline. */
-    private fun at(side: Int, back: Double, across: Double = 0.0) = Slider(side, Vector(across, end - back))
-
-    /** Seven discs that score nothing and lie out of the way, and then [last]. */
-    private fun frame(last: Slider) = (List(7) { at(it % 2, DEAD_LINE - 0.2 - it * 0.2, 0.6) } + last).toTypedArray()
+class DeckShuffleboardTest : ShuffleboardContract(DeckShuffleboard, behind = 0) {
+    /** These, and then discs that score nothing and lie out of the way, for a whole frame. */
+    private fun frame(vararg laid: Slider) = (laid.toList() + (laid.size until 8).map { at(it % 2, DEAD_LINE - 0.2 - it * 0.2, 0.6) }).toTypedArray()
 
     @Test
     fun aDiscSlowsAsOnAConcreteCourtAndAnOrdinaryPushFromFiveFeetStopsNearTheTenAt() {
@@ -52,7 +18,7 @@ class DeckShuffleboardTest : GameContract<ShuffleState>(DeckShuffleboard) {
         val disc = stopped.last
 
         assertEquals(Step.STOPPED, stopped.step)
-        assertTrue("${disc.at}", end - disc.at.y in 2 * foot..13 * foot)
+        assertTrue("${disc.at}", end - disc.at.y in 2 * FOOT..13 * FOOT)
         assertEquals(0.0, disc.down, 0.0)
     }
 
@@ -77,25 +43,49 @@ class DeckShuffleboardTest : GameContract<ShuffleState>(DeckShuffleboard) {
 
     @Test
     fun aDiscScoresTheZoneItIsWhollyInAndNothingOnALine() {
-        val clear = bed.radius + LINE / 2 + 0.001
-        val lying = listOf(0.25 to 0.2, 0.9 to 0.2, 1.8 to 0.2, 2.6 to 0.0, 1.5 * foot + clear to 0.2, 1.5 * foot + clear - 0.002 to 0.2, 4.5 * foot to 0.2, 3.4 to 0.0, 0.05 to 0.2)
+        val clear = DeckShuffleboard.clear + 0.001
+        val lying = listOf(0.25 to 0.2, 0.9 to 0.2, 1.8 to 0.2, 2.6 to 0.0, 1.5 * FOOT + clear to 0.2, 1.5 * FOOT + clear - 0.002 to 0.2, 4.5 * FOOT to 0.2, 3.4 to 0.0, 0.05 to 0.2)
 
-        assertEquals(listOf(-10, 7, 8, 10, 7, 0, 0, 0, 0), lying.map { (back, across) -> game.worth(at(0, back, across)) })
-        assertEquals("on the center line", 0, game.worth(at(0, 0.9, 0.05)))
-        assertEquals("over the side of the triangle", 0, game.worth(at(0, 2.6, 0.12)))
-        assertEquals("the kitchen's triangle is no line", -10, game.worth(at(0, 0.25, 0.0)))
+        assertEquals(listOf(-10, 7, 8, 10, 7, 0, 0, 0, 0), lying.map { (back, across) -> DeckShuffleboard.worth(at(0, back, across)) })
+        assertEquals("on the center line", 0, DeckShuffleboard.worth(at(0, 0.9, 0.05)))
+        assertEquals("over the side of the triangle", 0, DeckShuffleboard.worth(at(0, 2.6, 0.12)))
+        assertEquals("the kitchen's triangle is no line", -10, DeckShuffleboard.worth(at(0, 0.25, 0.0)))
     }
 
     @Test
     fun aDiscTouchingTheDeadLineStaysAndOneWhollyPastTheFarBaselineIsDead() {
-        val reach = bed.radius + LINE / 2
+        val clear = DeckShuffleboard.clear
 
-        assertEquals(listOf(false, true, false, true), listOf(DEAD_LINE + reach - 0.001, DEAD_LINE + reach + 0.001, -reach + 0.001, -reach - 0.001).map { game.isDead(at(0, it)) })
+        assertEquals(listOf(false, true, false, true), listOf(DEAD_LINE + clear - 0.001, DEAD_LINE + clear + 0.001, -clear + 0.001, -clear - 0.001).map { DeckShuffleboard.isDead(at(0, it)) })
+    }
+
+    @Test
+    fun deadDiscsAreTakenOffIntoTheAlleyClearOfEachOther() {
+        val off = checkNotNull(game.onward(fresh().lying(at(0, end - 1.0, 0.3), at(1, end - 1.0, 0.6)))).disks.take(2)
+
+        assertTrue("${off.map { it.at }}", off.all { it.down > 0 && it.at.x > bed.half } && (off[0].at - off[1].at).length >= 2 * bed.radius)
+    }
+
+    @Test
+    fun theCourtIsPaintedWithTheLinesItIsScoredBy() {
+        val painted = Regex("""const float (\w+) = ([\d.]+) \* FT;""").findAll(bed.shader).associate { it.groupValues[1] to it.groupValues[2].toDouble() * FOOT }
+        val (kitchen, tip, side) = listOf("KITCHEN", "TIP", "SIDE").map(painted::getValue)
+        val off = DeckShuffleboard.clear + 0.002
+        fun scores(back: Double, across: Double) = DeckShuffleboard.worth(at(0, back, across)) != 0
+
+        for (line in listOf("KITCHEN", "BACK8", "TOP8").map(painted::getValue)) assertEquals(listOf(true, false, true), listOf(line - off, line, line + off).map { scores(it, 0.12) })
+
+        val edge = side * (tip - 1.8) / (tip - kitchen)
+        val inside = off * hypot(1.0, side / (tip - kitchen))
+        assertEquals("the side of the triangle", listOf(true, false, false), listOf(edge - inside, edge, edge + inside).map { scores(1.8, it) })
+
+        val dead = painted.getValue("DEAD") + DeckShuffleboard.clear
+        assertEquals(listOf(false, true), listOf(dead - 0.001, dead + 0.001).map { DeckShuffleboard.isDead(at(0, it)) })
     }
 
     @Test
     fun bothSidesScoreEveryFrameAndTheLeadChangesEveryFrameInSingles() {
-        val scored = fresh().scoredWith(at(0, 2.6), at(1, 1.8, -0.2), at(0, 0.9, 0.3), at(1, 0.25, -0.5), *frame(at(0, 0.9, -0.3)).drop(4).toTypedArray())
+        val scored = fresh().scoredWith(*frame(at(0, 2.6), at(1, 1.8, -0.2), at(0, 0.9, 0.3), at(1, 0.25, -0.5), at(0, 0.9, -0.3)))
 
         assertEquals(Step.SCORED, scored.step)
         assertEquals(listOf(24, -2), scored.sides.map(scored.scores::getValue))
@@ -133,7 +123,7 @@ class DeckShuffleboardTest : GameContract<ShuffleState>(DeckShuffleboard) {
         assertEquals(listOf(75, 85), ahead.sides.map(ahead.scores::getValue))
         assertNull("not until two frames are over", game.outcome(ahead))
 
-        val over = checkNotNull(game.onward(ahead)).scoredWith(at(0, 2.6), *frame(at(1, 0.25, -0.5)).drop(1).toTypedArray())
+        val over = checkNotNull(game.onward(ahead)).scoredWith(*frame(at(0, 2.6), at(1, 0.25, -0.5)))
         assertEquals(wonBy(listOf(ann)), game.outcome(over))
     }
 }

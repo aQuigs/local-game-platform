@@ -9,7 +9,10 @@ val Int.dollars: String get() = (if (this < 0) "-$" else "$") + abs(this).groupe
 val Int.grouped: String get() = "$this".reversed().chunked(3).joinToString(",").reversed()
 
 /** How much more there is, or less. */
-val Int.signed: String get() = if (this < 0) "−${-this}" else "+$this"
+val Int.signed: String get() = if (this < 0) written else "+$this"
+
+/** So many, as it is written, with a minus sign rather than a hyphen. */
+val Int.written: String get() = "$this".replace('-', '−')
 
 /** As short as it is written on a chip, past so many to three figures: 250, 1K, 1250, 12.5K, 1.03M. The page's `short` is the same. */
 val Int.short: String get() {

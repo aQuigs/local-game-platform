@@ -4,18 +4,13 @@ import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.Rounds
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Stat
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.adding
-import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.with
-
-private const val INCH = 0.0254
 
 /** How far each zone reaches from the end of the table, in meters, and what a weight all the way over its line is worth. One that hangs over the end is a hanger. */
 internal val ZONES = listOf(3 to 6 * INCH, 2 to 12 * INCH, 1 to Lane.Bed.TABLE.limit)
@@ -40,11 +35,8 @@ internal fun scoring(weights: List<Slider>): List<Slider> {
 }
 
 /** The game on a table, with weights of steel, by the rules of the Table Shuffleboard Association. */
-object TableShuffleboard : Shuffleboard(Glide(Lane.Bed.TABLE, slowing = 0.28, springs = 0.85, grips = 0.12), Push(medium = 1.68, hardest = 3.0)) {
-    val targetOption = RuleOption.Pick("tableshuffleboard.target", "Points to win", choices = listOf(7, 15, 21), default = 15)
-
+object TableShuffleboard : Shuffleboard(Glide(Lane.Bed.TABLE, slowing = 0.28, springs = 0.85, grips = 0.12), Push(medium = 1.68, hardest = 3.0), targets = listOf(7, 15, 21), called = "round") {
     override val name = "Table Shuffleboard"
-    override val options = listOf(targetOption)
     override val inPlay = MidGame(7, deal = 5)
     override val wire = 231
     override val ask = "Push your weight and let go before the foul line"
@@ -56,35 +48,31 @@ object TableShuffleboard : Shuffleboard(Glide(Lane.Bed.TABLE, slowing = 0.28, sp
 
     override fun ShuffleState.starts(side: Int) = Vector(0.0, 0.32)
 
-    override fun ShuffleState.stopped(): ShuffleState {
-        // Any on the table that scores nothing has not cleared the far foul line
-        val isShort = last.down == 0.0 && worth(last) == 0
-        val off = (0 until slid - 1).count { before[it].down == 0.0 && disks[it].down > 0 }
-        val lies = when (val points = worth(last)) {
-            HANGER -> "leaves a weight hanging over the end"
-            0 -> if (isShort) "is short of the foul line, so the weight comes off" else "puts a weight in the gutter"
-            else -> "puts a weight on the $points"
-        }
-        val knocked = if (off > 0) " and knocks ${if (off == 1) "one" else "$off"} off" else ""
+    override fun isOff(disk: Slider) = disk.down > 0
 
-        return copy(disks = if (isShort) disks.with(slid - 1, waits(slid - 1, last.side)) else disks, said = Notice(lies + knocked, shooter(last.side)))
+    /** Whether the weight just slid lies on the table, yet scores nothing, so it has not cleared the far foul line. */
+    private val ShuffleState.isShort get() = last.down == 0.0 && worth(last) == 0
+
+    override fun ShuffleState.lies() = when (val points = worth(last)) {
+        HANGER -> "leaves a weight hanging over the end"
+        0 -> if (isShort) "is short of the foul line, so the weight comes off" else "puts a weight in the gutter"
+        else -> "puts a weight on the $points"
     }
 
-    override fun ShuffleState.scored(): ShuffleState {
-        val counted = scoring(disks)
-        val side = counted.firstOrNull()?.side ?: return copy(first = 1 - first, said = Notice("Nobody scores this round"))
-        val points = counted.map(::worth)
-        val sum = if (points.size > 1) points.joinToString(" + ") + " = " else ""
+    override fun ShuffleState.cleared() = if (isShort) disks.with(slid - 1, waits(slid - 1, last.side)) else disks
 
-        return copy(scores = scores.adding { if (it == sides[side]) points.sum() else 0 }, first = side, said = Notice("scores $sum${points.sum()}", shooter(side)))
+    override fun ShuffleState.scored(): ShuffleState {
+        val scorers = scoring(disks)
+        val side = scorers.firstOrNull()?.side ?: return copy(first = 1 - first, said = nobodyScores)
+        val points = scorers.map(::worth)
+
+        return copy(scores = scores.adding { if (it == sides[side]) points.sum() else 0 }, first = side, said = Notice("scores ${added(points)}", shooter(side)))
     }
 
     override fun outcome(state: ShuffleState): Outcome? = if (state.step == Step.SCORED) state.scores.outcomeAt(state.rules[targetOption]) else null
 
-    override val stats: Stats<ShuffleState> = Stats(
+    override val counted = listOf<Stat<ShuffleState>>(
         sum("Hangers") { seat -> scoredBy(seat).count { worth(it) == HANGER } },
         sum("Weights on the 3") { seat -> scoredBy(seat).count { worth(it) == 3 } },
-        mostScored("Best round") { it.scores },
-        rounds = Rounds("round", points = { it.scores }) { isRoundOver },
     )
 }

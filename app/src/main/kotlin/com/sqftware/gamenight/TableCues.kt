@@ -98,9 +98,6 @@ private const val TILTED = 125.0
 private const val SLID = 1_110.0
 private const val CUED = 2_110.0
 
-/** How far a disk on a lane goes from one view to the next that was put there rather than slid, as for the next round: farther than any slides in a tick, as in `heard.js`. */
-private const val PUT = 5_000
-
 /** Halfway through the glide from one view to the next, which is as near as a view tells when in its tick something hit something, as in `heard.js`. */
 private const val HALFWAY = GLIDE_MILLIS / 2
 
@@ -281,11 +278,14 @@ private fun mazes(before: TableView, now: TableView, seat: Seat?): List<Pair<Hea
     boards(before, now, seat).flatMap { (then, maze, loud) -> maze.heard(then).map { (cue, after) -> (if (loud < 100) Softly(cue, loud) else cue) to after } }
 
 /** What disks on a bed are heard as, as `LANES` in `heard.js` has it: sliding, as loud and as quick as recorded where one goes [slid] so far from one view to the next, as two meet, and as one falls beside it. */
-private class Sliding(val heard: Cue, val slid: Double, val met: Cue, val fell: Cue)
+private enum class Sliding(val heard: Cue, val slid: Double, val met: Cue, val fell: Cue) {
+    WEIGHTS(Cue.WEIGHT_SLIDING, SLID, Cue.WEIGHTS_MET, Cue.WEIGHT_FELL),
+    DISCS(Cue.DISC_SLIDING, CUED, Cue.DISCS_MET, Cue.DISC_FELL),
+}
 
 private val Lane.Bed.sliding get() = when (this) {
-    Lane.Bed.TABLE -> Sliding(Cue.WEIGHT_SLIDING, SLID, Cue.WEIGHTS_MET, Cue.WEIGHT_FELL)
-    Lane.Bed.COURT -> Sliding(Cue.DISC_SLIDING, CUED, Cue.DISCS_MET, Cue.DISC_FELL)
+    Lane.Bed.TABLE -> Sliding.WEIGHTS
+    Lane.Bed.COURT -> Sliding.DISCS
 }
 
 /** What is heard of a lane as it glides, as `laneHeard` in `heard.js` has it: disks that hit each other, and one that falls beside the bed, each [HALFWAY]. */
@@ -328,7 +328,7 @@ internal fun rolling(was: TableView, shown: TableView, seat: Seat? = null): Map<
         fastest<Alley>(before, now, Cue.PUCK_ROLLING) { then -> gone(then) / PUSHED },
         fastest<Ring>(before, now, Cue.MARBLE_ROLLING) { then -> gone(then) / SHOT },
         fastest<Desk>(before, now, Cue.PAPER_SLIDING) { then -> gone(then) / FLICKED },
-        *Lane.Bed.entries.map { each -> fastest<Lane>(before, now, each.sliding.heard) { then -> if (bed == each) gone(then) / each.sliding.slid else 0.0 } }.toTypedArray(),
+        wholes<Lane>(before, now).map { (then, lane) -> lane.bed.sliding.run { heard to lane.gone(then) / slid } }.maxByOrNull { (_, fast) -> fast },
         fastest<Hoops>(before, now, Cue.CHUTE_ROLLING) { then -> if (isRolling && this != then) 1.0 else 0.0 },
     ).associate { (heard, fast) -> heard to heardAt(heard, fast) }
     // Shown again as they were, as someone tilts one between two ticks, boards say nothing of their balls
@@ -357,12 +357,9 @@ private fun Maze.gone(then: Maze): Double = if (hole == null && round == then.ro
 /** How far the ball has slid, but for one in the air, or laid down for whoever's turn it now is. */
 private fun Desk.gone(then: Desk): Double = if (near == then.near && ball.isFlat && then.ball.isFlat) farthest(listOf(ball.x - then.ball.x to ball.y - then.ball.y)) else 0.0
 
-/**
- * How far the fastest disk has slid, but for one that falls, the one that was to be slid, which goes at once from where it waited to where it was let go, and
- * any [PUT] somewhere.
- */
+/** How far the fastest disk has slid, but for one that falls, and none while one is to be slid: that one is set out, held and let go, and the rest are racked. */
 private fun Lane.gone(then: Lane): Double =
-    farthest(disks.zip(then.disks).filterIndexed { index, (at, from) -> at.z == 0 && from.z == 0 && index != then.next }.map { (at, from) -> at.x - from.x to at.y - from.y }.filter { (x, y) -> hypot(x.toDouble(), y.toDouble()) < PUT })
+    if (next == null && then.next == null) farthest(disks.zip(then.disks).filter { (at, from) -> at.z == 0 && from.z == 0 }.map { (at, from) -> at.x - from.x to at.y - from.y }) else 0.0
 
 private fun farthest(gone: List<Pair<Int, Int>>): Double = gone.maxOfOrNull { (x, y) -> hypot(x.toDouble(), y.toDouble()) }?.takeIf { it > ROLLED } ?: 0.0
 

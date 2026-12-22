@@ -34,9 +34,11 @@ import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.signed
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.together
+import com.sqftware.gamenight.table.written
 import kotlin.random.Random
 
 /** How a seat is doing in a round. */
@@ -143,9 +145,9 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     override fun notice(state: Flip7State, seat: Seat) = outcome(state)?.lastWord() ?: state.question(seat) ?: state.won?.let { state.scores.tieAt(state.rules[targetOption], "round") } ?: state.notice
 
     override fun facts(state: Flip7State, seat: Seat): List<Fact> = listOf(Fact("First to", "${state.rules[targetOption]}")) + state.scores.flatMap { (side, score) ->
-        val word = state.won?.getValue(side.single())?.let { if (it < 0) it.shown else "+$it" } ?: state.standings.getValue(side.single()).word
+        val word = state.won?.getValue(side.single())?.signed ?: state.standings.getValue(side.single()).word
 
-        listOfNotNull(Fact("Score", score.shown, side), Fact(word, seats = side).takeIf { word.isNotEmpty() })
+        listOfNotNull(Fact("Score", score.written, side), Fact(word, seats = side).takeIf { word.isNotEmpty() })
     }
 
     // A card goes to the line or the side of whoever gets it, as it is a number or not, and an action does what it says
@@ -230,7 +232,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     /** What stands for all of a seat's cards. */
     private fun Flip7State.front(seat: Seat) = if (seat in bust) lost(seat) else line(seat)
 
-    private fun Flip7State.tally(pile: PileId) = everyone.firstOrNull { pile == front(it) && hasCards(it) }?.let { points(it).shown }.orEmpty()
+    private fun Flip7State.tally(pile: PileId) = everyone.firstOrNull { pile == front(it) && hasCards(it) }?.let { points(it).written }.orEmpty()
 
     /** The cards of [seat] that others can get at. */
     private fun Flip7State.loot(seat: Seat): List<PiecePlace> = if (seat in bust) emptyList() else listOf(above(seat), line(seat)).flatMap { pile ->
@@ -429,6 +431,4 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
 
         return copy(won = won, scores = scores.adding { won.getValue(it.single()) }, tasks = emptyList(), notice = said)
     }
-
-    private val Int.shown get() = "$this".replace('-', '−')
 }
