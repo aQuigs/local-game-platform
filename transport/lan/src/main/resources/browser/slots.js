@@ -1,6 +1,6 @@
-import { h } from './dom.js';
-import { FAINT, clamp, colored, eased, lerp, live, uneven } from './live.js';
+import { FAINT, clamp, colored, eased, lerp, mod, spaced, uneven } from './live.js';
 import { BLOWS, LINE, MAKES, OPENS, SHOWN, SPEED, WILDS, bubblesOf, gamesOf, lasts, timesOf, whole } from './reels.js';
+import { screens } from './screens.js';
 import { sound } from './sound.js';
 
 // The screen of an Ocean Magic cabinet, as the app's SlotFace has it: a change to one is a change to both. Lengths are in pixels of IGT's own film of it
@@ -21,7 +21,11 @@ const LOOKS = {
 };
 
 /** The look of the cabinet of a `whole` screen, with so many reels across and cells down. */
-const lookOf = ({ cabinet, reels }) => ({ ...LOOKS[cabinet], across: reels.length, down: reels[0].from.length });
+function lookOf({ cabinet, reels }) {
+    const look = LOOKS[cabinet];
+
+    return { ...look, across: reels.length, down: reels[0].from.length, fine: FINE, sheets: ['slotsymbols', 'slotmermaids', 'slotbadge', look.paid, look.free, look.sea, look.big].filter(Boolean) };
+}
 
 // What is in slotsymbols.webp, each so wide and high: a letter of a reel, or what is drawn over those
 const SYMBOLS = ['L', 'S', 'J', 'F', 'T', 'H', 'Y', 'R', 'G', 'C', 'WILD', 'BUBBLE', 'FRAME', 'LIT', 'PICK'];
@@ -29,7 +33,7 @@ const [ACROSS, DOWN] = [5, 3];
 const [SYMBOL_WIDE, SYMBOL_HIGH] = [448, 336];
 
 // The pixels of its canvas to one of these, for a player's own and for a small one of another machine
-const [FINE, FINE_ASIDE] = [.7, .28];
+const FINE = [.7, .28];
 
 // How long bubbles take to go up a row, how far a bubble shows that is about to rise into the reels, how long before those that the horn blows leave it a big one swells
 // there, and how long that takes to grow
@@ -82,14 +86,11 @@ const middle = (look, at, isBig = false) => {
 
 /** The cells of a big bubble by that of its lower left quarter, as far as it is on the screen, as the app's `Big.cells`. */
 const cellsOfBig = ({ across }, at) => [at - across, at - across + 1, at, at + 1].filter((cell) => cell >= 0);
-const spaced = (number) => number.toLocaleString('en-US');
 const far = ([ax, ay], [bx, by]) => Math.hypot(ax - bx, ay - by);
 
-const { picture, put, redraw } = live('.slotScreen canvas', () => {
-    const screens = [...document.querySelectorAll('.slotScreen canvas')];
-    for (const canvas of screens) draw(canvas);
-    if (screens.some((canvas) => canvas.getAnimations().length || isPicking(canvas))) redraw();
-});
+const { put, propOf, again, screen, going } = screens('.slotScreen canvas', { read: whole, lookOf, lasts, draw, goesOn: (canvas) => isPicking(canvas) });
+
+export { screen as slotted, going as spinning };
 
 function symbol(pen, name, [x, y], scale = 1, alpha = 1, isAdded = false) {
     if (alpha < FAINT) return;
@@ -135,7 +136,7 @@ function reels(pen, look, { reels: all }, stops, millis) {
 
         return Array.from({ length: look.down + 1 }, (_, row) => {
             const place = Math.floor(ahead) + row;
-            const letter = place >= goes && goes > 0 ? from[place - goes] : ring[((at + place) % ring.length + ring.length) % ring.length];
+            const letter = place >= goes && goes > 0 ? from[place - goes] : ring[mod(at + place, ring.length)];
 
             return [letter, [look.left + look.cellWide * (reel + .5), look.top + look.cellHigh * (place - ahead + .5)]];
         });
@@ -488,14 +489,6 @@ const picks = new WeakMap();
 
 // As in How to play, where nothing goes on moving by itself
 const isStillWanted = (canvas) => matchMedia('(prefers-reduced-motion: reduce)').matches || Boolean(canvas.closest('.shows'));
-// Each canvas's screen, read again only once it changes, since it is asked for every frame
-const read = new WeakMap();
-const propOf = (canvas) => {
-    const told = canvas.parentElement.dataset.prop;
-    if (read.get(canvas)?.told !== told) read.set(canvas, { told, prop: JSON.parse(told) });
-
-    return read.get(canvas).prop;
-};
 const canPick = (canvas) => {
     const { bonus, isAside } = propOf(canvas);
 
@@ -523,7 +516,7 @@ const popped = sound('slot_popped', 1);
 /** Pops the bubble nearest to there, if there is one, which is gone at once, before what it hid is known. */
 function pop(canvas, x, y) {
     const seen = picks.get(canvas);
-    const look = lookOf(whole(propOf(canvas)));
+    const look = lookOf(propOf(canvas));
     const near = seen && risen(look, propOf(canvas).isAside ? COME : riseOf(seen, canvas), seen.gone).filter(([, [, down]]) => down > 0 && down < look.high).sort(([, a], [, b]) => far(a, [x, y]) - far(b, [x, y]))[0];
     if (!near) return;
 
@@ -537,13 +530,12 @@ addEventListener('pointerdown', ({ clientX, clientY }) => {
     if (!canvas || !canPick(canvas)) return;
 
     const { left, top, width, height } = canvas.getBoundingClientRect();
-    const { wide, high } = lookOf(whole(propOf(canvas)));
+    const { wide, high } = lookOf(propOf(canvas));
     if (!pop(canvas, (clientX - left) * wide / width, (clientY - top) * high / height)) return;
 
     popped();
     // Where nothing moves by itself, it is drawn again only now
-    drawn.delete(canvas);
-    redraw();
+    again(canvas);
 }, true);
 
 /** The bubbles to pick, each of which hides free games, and what those picked hid. */
@@ -584,44 +576,11 @@ function picking(pen, look, canvas, { bonus, isAside }, millis) {
     gilt(pen, `Pick ${Math.min(popped.length + 1, most)} of ${most}`, all - 40, 62, 92, { align: 'right', edge: '#4a1a80', colors: ['#fff', '#e8c8ff', '#c88aff'] });
 }
 
-/** What each canvas shows, for one where nothing moves not to be drawn again. */
-const drawn = new WeakMap();
-
-function draw(canvas) {
-    const [going] = canvas.getAnimations();
-    const { paid, free, sea, big } = LOOKS[propOf(canvas).cabinet ?? 'OCEAN_MAGIC'];
-    const sheets = ['slotsymbols', 'slotmermaids', 'slotbadge', paid, free, sea, big].filter((sheet) => sheet && picture(sheet));
-    const key = `${sheets.length} ${canvas.width} ${canvas.parentElement.dataset.prop}`;
-    if (!going && !isPicking(canvas) && drawn.get(canvas) === key) return;
-
-    const screen = whole(propOf(canvas));
+function draw(pen, screen, millis, canvas) {
     const look = lookOf(screen);
-    const all = lasts(screen);
-    const millis = going ? going.effect.getComputedTiming().progress * all : all;
-    const pen = canvas.getContext('2d');
+    const by = Math.min(millis, lasts(screen));
+    if (screen.bonus) return picking(pen, look, canvas, screen, by);
 
-    pen.setTransform(canvas.width / look.wide, 0, 0, canvas.width / look.wide, 0, 0);
-    pen.clearRect(0, 0, look.wide, look.high);
-    if (screen.bonus) picking(pen, look, canvas, screen, millis);
-    else {
-        picks.delete(canvas);
-        spun(pen, look, screen, millis, !going);
-    }
-    drawn.set(canvas, going ? undefined : key);
-}
-
-/** The screen of a slot machine, on which nothing moves until it is `spinning`. */
-export function slotted(prop) {
-    redraw();
-    const fine = prop.isAside ? FINE_ASIDE : FINE;
-    const { wide, high } = lookOf(whole(prop));
-
-    return h('canvas', { width: Math.round(wide * fine), height: Math.round(high * fine) });
-}
-
-/** Has the machine on that `canvas` go, for as long as an animation of it lasts that shows nothing itself. */
-export function spinning(canvas) {
-    for (const each of canvas.getAnimations()) each.cancel();
-    canvas.animate([], { duration: lasts(whole(propOf(canvas))) });
-    redraw();
+    picks.delete(canvas);
+    spun(pen, look, screen, by, millis === Infinity);
 }

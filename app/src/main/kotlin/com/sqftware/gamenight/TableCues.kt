@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.HorseRace.Companion.WIRE
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
+import com.sqftware.gamenight.table.MoneyReels
 import com.sqftware.gamenight.table.Monkeys
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Panel
@@ -104,8 +105,7 @@ private const val HALFWAY = GLIDE_MILLIS / 2
 /** How long a cue may wait for its board to be seen to set off, after which it would come late, as all held up with it would, out of sight where nothing is drawn. */
 private val TOO_LATE = 500.milliseconds
 
-/** How long what is kept going takes to fade away once it is over, in so many steps, as in the page's `roll.js`. */
-private val FADING = 600.milliseconds
+/** In how many steps what is kept going fades away once it is over, as in the page's `roll.js`. */
 private const val FADES = 12
 
 /** How long a roll goes on for want of another view, as when the line to the host is lost, as in the page's `sound.js`. */
@@ -162,6 +162,7 @@ internal val Prop.beats: List<Pair<Heard, Int>> get() = when (this) {
     is PopDie -> hits.map { Cue.DIE_POPPED to it }
     is Tower -> hits.map { motor(left = millis - it) to it } + listOfNotNull(tune?.let { Tune(it) to 0 })
     is SlotScreen -> heard
+    is MoneyReels -> heard
     is HorseRace -> if (millis == 0) emptyList() else listOf(Cue.BUGLE_BLOWN to 0, Cue.GATE_OPENED to GATE) + (GATE until SLOWS - LAST_GALLOP step GALLOPS).map { Cue.HORSES_GALLOPED to it } + listOf(Cue.HORSES_SLOWED to SLOWS, Cue.CROWD_ROARED to WIRE - SWELLS)
     else -> hits.map { Cue.PROP_HIT to it }
 }
@@ -169,6 +170,7 @@ internal val Prop.beats: List<Pair<Heard, Int>> get() = when (this) {
 /** What a prop keeps going as it sets off, as `keptOf` in `heard.js` has it. */
 internal val Prop.keeps: List<Kept> get() = when (this) {
     is SlotScreen -> kept
+    is MoneyReels -> kept
     else -> emptyList()
 }
 
@@ -194,7 +196,7 @@ internal fun later(was: TableView, shown: TableView, offered: List<Move> = empty
     val (before, now) = comparable(was, shown).toList().map { view -> view.copy(piles = view.piles.filterNot { it.id in held }) }
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
-    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set) + glided(before, now, Lane::heard)
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set) + glided(before, now, MoneyReels::set) + glided(before, now, Lane::heard)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }, (Cue.PIECE_TURNED to ADDED_MILLIS).takeIf { addings(before, now).isNotEmpty() }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
@@ -562,7 +564,7 @@ class TableCues(private val settings: () -> CueSettings) {
                         fun isStillSo() = lastShown(link)?.view?.goings?.get(pile) == now.view.goings[pile]
 
                         prop.beats.forEach { (heard, after) -> hearLater(after, ::isStillSo) { cues.give(heard) } }
-                        prop.keeps.takeIf { it.isNotEmpty() }?.let { keeping.getOrPut(pile) { Keeping(cues) }.start(it, this, setsOff) }
+                        keeping.getOrPut(pile) { Keeping(cues) }.start(prop.keeps, this, setsOff)
                     }
                     later(was.view, now.view, was.moves + offeredElsewhere, own).forEach { (heard, after) -> hearLater(after) { cues.give(heard) } }
                     rolling(was.view, now.view, own).forEach { (heard, sound) -> hearLater(after = 0) { moving.keep(heard, sound.first, sound.second) } }
@@ -595,12 +597,13 @@ class TableCues(private val settings: () -> CueSettings) {
 
     private fun lastShown(link: SeatLink): Snapshot? = last?.takeIf { it.first === link }?.second
 
-    /** What one prop keeps going, from when it is seen to set off: anything it kept before stops, unless it starts that again at once, which goes on. */
+    /** What one prop keeps going, from when it is seen to set off: anything it kept before stops, unless it starts that again at once, which goes on. What would be over before it starts is not heard. */
     private inner class Keeping(private val cues: Cues) {
         private var going: Job? = null
         private val on = mutableSetOf<Heard>()
 
-        fun start(kept: List<Kept>, scope: CoroutineScope, setsOff: suspend () -> Unit) {
+        fun start(all: List<Kept>, scope: CoroutineScope, setsOff: suspend () -> Unit) {
+            val kept = all.filter { it.until > it.from }
             going?.cancel()
             (on - kept.filter { it.from == 0 }.map { it.heard }.toSet()).forEach { keep(it, 0f) }
             going = scope.launch {
@@ -609,13 +612,13 @@ class TableCues(private val settings: () -> CueSettings) {
                     on.toList().forEach { keep(it, 0f) }
                     return@launch
                 }
-                for ((heard, from, until) in kept) {
+                for ((heard, from, until, fades) in kept) {
                     launch {
                         delay(from.milliseconds)
                         keep(heard, 1f)
                         delay((until - from).milliseconds)
                         for (step in FADES - 1 downTo 0) {
-                            delay(FADING / FADES)
+                            delay(fades.milliseconds / FADES)
                             keep(heard, step.toFloat() / FADES)
                         }
                     }

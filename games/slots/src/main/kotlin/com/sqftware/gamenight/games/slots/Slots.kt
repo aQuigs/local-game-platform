@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.games.slots
 
+import com.sqftware.gamenight.games.slots.money.CashMachine
+import com.sqftware.gamenight.games.slots.money.GreenMachine
 import com.sqftware.gamenight.games.slots.oceanmagic.OceanMagic
 import com.sqftware.gamenight.games.slots.oceanmagic.OceanMagicGrand
 import com.sqftware.gamenight.table.Change
@@ -17,11 +19,11 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Race
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
@@ -35,7 +37,6 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
-import com.sqftware.gamenight.table.short
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -60,7 +61,10 @@ data class SlotsState internal constructor(
     /** The machines set going since the last tick, for which the next comes too soon to count. */
     val late: Set<Int> = emptySet(),
 ) {
-    val isOver: Boolean get() = purse.playing.isEmpty()
+    /** Those who are not out, as someone is only once what their last credits came to is paid. */
+    val playing: List<Seat> get() = at.keys.filter { it in purse.playing || !machine(it).isIdle }
+
+    val isOver: Boolean get() = playing.isEmpty()
 
     val isTicking: Boolean get() = walks.isNotEmpty() || machines.any { it.isRunning }
 
@@ -80,34 +84,40 @@ object Slots : Game<SlotsState> {
     /** How many machines there are more than players. */
     private const val SPARE = 2
 
-    private val slots: List<Slot> = listOf(OceanMagic, OceanMagicGrand)
+    private val slots: List<Slot> = listOf(OceanMagic, OceanMagicGrand, CashMachine, GreenMachine)
 
     internal val slotOption = RuleOption.Pick("slots.slot", "Slot machine", slots.indices.toList(), default = 0, words = slots.indices.associateWith { slots[it].name })
-    internal val creditsOption = listOf(2_000, 10_000, 100_000, 1_000_000).let { RuleOption.Pick("slots.credits", "Credits to start with", it, default = 10_000, words = it.associateWith { credits -> credits.short }) }
+
+    /** In spins, since what one costs is not alike at any two makes. */
+    internal val creditsOption = listOf(20, 100, 1_000, 10_000).let { spins -> RuleOption.Pick("slots.spins", "Credits to start with", spins, default = 100, words = spins.associateWith { "For ${it.grouped} spins" }) }
 
     override val name = "Slots"
     override val players = 1..12
     override val options = listOf(slotOption, creditsOption)
     override val category = GameCategory.GAMBLING
-    override val inPlay = MidGame(40, deal = 31)
+    override val inPlay = MidGame(deal = 4_617) { slot(it).inPlay }
     // Each seat's own machine
     override val hasHands = true
     override val takesTurns = false
-    override val wire = 233
+    override val wire = 236
 
-    /** How many ticks it takes for so many [millis] to go by. */
+    /** How many ticks it takes for so many [millis] to go by, and how many of those go by in so many [ticks]. */
     internal fun ticks(millis: Int): Int = (millis + TICK - 1) / TICK
+    internal fun millis(ticks: Int): Int = ticks * TICK
 
     internal fun slot(rules: Rules): Slot = slots[rules[slotOption]]
 
-    override fun howToPlay(rules: Rules) = lessons(slot(rules), rules[creditsOption])
+    /** What everyone starts with. */
+    private fun credits(rules: Rules): Int = rules[creditsOption] * slot(rules).usualBet
+
+    override fun howToPlay(rules: Rules) = lessons(slot(rules), credits(rules))
 
     override fun worths(rules: Rules) = slot(rules).worths
 
     override fun start(players: Int, rules: Rules, seed: Long): SlotsState {
         val random = Random(seed)
         val slot = slot(rules)
-        val credits = rules[creditsOption]
+        val credits = credits(rules)
         val seats = seats(players)
         val machines = List(players + SPARE) { at -> slot.machine(random).run { if (at < players) seating(credits) else this } }
 
@@ -119,7 +129,7 @@ object Slots : Game<SlotsState> {
 
         return when (seat) {
             in state.purse.left -> listOf(buyIn.then { state.copy(purse = state.purse.back(seat)) })
-            !in state.purse.playing, in state.walks -> emptyList()
+            !in state.playing, in state.walks -> emptyList()
             // Of the bubbles, one is as good as another
             else -> machine.keys(state.credits(seat) + (machine.owed ?: 0)).map { key -> state.press(key, seat).then(prompt = key.takeIf { it == Key.Bubble }) { state.pressed(seat, key) } } +
                 if (machine.isIdle) state.leaving(seat) else emptyList()
@@ -134,7 +144,7 @@ object Slots : Game<SlotsState> {
         free.map { to -> Move.PointAt(Cabinet.machine(to), 0).then { copy(walks = walks + (seat to Walk(to))) } } + cashOut.then { copy(purse = purse.leaving(seat)) }
 
     private fun SlotsState.pressed(seat: Seat, key: Key): SlotsState {
-        val ready = if (key == Key.Spin) paid(seat) else this
+        val ready = paid(seat)
         val random = Random(ready.seed)
         val index = at.getValue(seat)
         val machine = ready.machines[index].pressed(key, ready.credits(seat), random)
@@ -199,14 +209,15 @@ object Slots : Game<SlotsState> {
 
     override fun outcome(state: SlotsState): Outcome? = if (state.isOver) state.purse.scores.outcome() else null
 
-    override fun takings(state: SlotsState) = state.purse.takings(startedWith = state.rules[creditsOption])
+    override fun takings(state: SlotsState) = state.purse.takings(startedWith = credits(state.rules))
 
     override val stats: Stats<SlotsState> = Stats(
         count("Spins") { seat -> isSpin(seat) },
         count("Spins that won") { seat -> won(seat) != null },
         most("Biggest win") { seat -> won(seat) },
-        count("Bonus rounds") { seat -> starts { it.machine(seat).screen.bonus != null } },
-        sum("Free games") { seat -> after.machine(seat).screen.bonus?.takeIf { bonus -> starts { it.machine(seat).screen.bonus == bonus && bonus.isOver } }?.games },
+        count("Bonus rounds") { seat -> starts { it.machine(seat).freeGames != null } },
+        sum("Free games") { seat -> after.machine(seat).freeGames.takeIf { starts { it.machine(seat).freeGames != null } } },
+        count("Respins") { seat -> isSpin(seat) && after.machine(seat).isRespun },
         race = Race("Credits over time", { it.purse.scores }),
     )
 
@@ -223,13 +234,13 @@ object Slots : Game<SlotsState> {
             val whose = seated[index]?.let { "${it.named}'s machine" } ?: "Free machine"
 
             listOf(
-                screen(Cabinet.machine(index), whose, machines[index], cell, isAside = true),
+                screen(Cabinet.machine(index), whose, machines[index], cell) { aside },
                 Panel(PanelMake.PLAIN, seated[index]?.named ?: "Free").at(name, Cabinet.name(index)),
             )
         }
 
         TableView(
-            Cabinet.deck(slot, machine.set) + screen(Cabinet.screen(seat), "Your machine", machine, slot.screenCell) + strip,
+            Cabinet.deck(slot, machine.set) + screen(Cabinet.screen(seat), "Your machine", machine, slot.screenCell) { screen } + strip,
             outcome(state)?.lastWord(with = "${credits(seat).grouped} credits"),
             purse.chips.flatMap { (seat, credits) -> listOfNotNull(purse.holding(seat, credits, "Credits"), Fact("Cashed out", seats = setOf(seat)).takeIf { seat in purse.left }) },
             board = slot.cabinet,
@@ -238,9 +249,6 @@ object Slots : Game<SlotsState> {
         )
     }
 
-    private fun screen(id: PileId, label: String, machine: Machine, place: PilePlace, isAside: Boolean = false) =
-        PileView(id, label, PileLayout.STACK, listOf(if (isAside) machine.screen.aside() else machine.screen), place, kind = PieceKind.PROP, rolls = listOf(machine.rolls))
-
-    /** With only as much of each reel as shows, since every phone is sent every machine. */
-    private fun SlotScreen.aside() = copy(reels = reels.map { SlotScreen.Reel(it.window + it.from, at = 0, from = it.from) }, lines = emptyList(), isAside = true)
+    private fun screen(id: PileId, label: String, machine: Machine, place: PilePlace, shown: Machine.() -> Prop) =
+        PileView(id, label, PileLayout.STACK, listOf(machine.shown()), place, kind = PieceKind.PROP, rolls = listOf(machine.rolls))
 }

@@ -10,7 +10,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.bare
 
-/** Where everything lies on the cabinet of any [Slot], as tools/slots.html draws it, but for its screen and the keys of its own. */
+/** Where everything lies on the cabinet of any [Slot], as tools/slots.html and tools/moneyslots.html draw it, but for its screen and the keys of its own. */
 internal object Cabinet {
     /** Only its player's own, for nobody to look at a large one of somebody else's. */
     fun screen(seat: Seat) = PileId("screen", seat)

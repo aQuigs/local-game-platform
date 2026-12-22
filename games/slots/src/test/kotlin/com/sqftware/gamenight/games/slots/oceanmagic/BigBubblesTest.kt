@@ -27,6 +27,7 @@ class BigBubblesTest {
         OceanMagic.pays(isBoosted = true),
         Tides(plain = Tide(0.03), boosted = Tide(0.03, blows = 0.2, mean = 1.5, big = 0.3), free = Tide(0.07), freeBoosted = Tide(0.07, blows = 0.2, mean = 1.5, big = 0.3)),
         OceanMagic.wagers,
+        inPlay = 0,
     )
 
     private val plain = Wager(times = 1, isBoosted = false)
@@ -123,7 +124,7 @@ class BigBubblesTest {
 
         repeat(3_000) {
             machine = machine.pressed(Key.Spin, credits = 100, random)
-            val screen = machine.screen
+            val screen = machine.ocean
             val cells = (screen.bubbles.big.before.map { it - 5 }.filter { it >= 0 } + screen.bubbles.big.blown).flatMap(Grand.grid::big)
 
             blown += screen.bubbles.big.blown.size

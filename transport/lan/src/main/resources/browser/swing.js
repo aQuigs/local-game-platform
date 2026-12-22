@@ -1,4 +1,4 @@
-import { clamp, mix } from './live.js';
+import { clamp, mix, mod } from './live.js';
 
 // How a barrel of monkeys moves on the screen of whoever holds it, step for step as the app's Swing.kt, which says why: a change to one is a
 // change to both, and SwingAlikeTest fails where they part. All in millimeters, seconds and radians, to the right and up from the near left
@@ -39,7 +39,6 @@ const cross = ([x, y], [aside, up]) => x * up - y * aside;
 const length = ([x, y]) => Math.hypot(x, y);
 const spun = ([x, y], radians) => [x * Math.cos(radians) - y * Math.sin(radians), x * Math.sin(radians) + y * Math.cos(radians)];
 const to = (way, far) => (length(way) === 0 ? [0, far] : times(way, far / length(way)));
-const mod = (value, by) => ((value % by) + by) % by;
 const nearest = (turn, from) => from + mod(turn - from + Math.PI, 2 * Math.PI) - Math.PI;
 
 /** Where the line from one point to another comes nearest to a third. */

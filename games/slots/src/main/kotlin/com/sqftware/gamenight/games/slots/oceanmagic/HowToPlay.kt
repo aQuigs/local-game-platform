@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.slots.oceanmagic
 
+import com.sqftware.gamenight.games.slots.Shown
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Scene
@@ -9,7 +10,6 @@ import com.sqftware.gamenight.table.SlotScreen.Bonus
 import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.Hidden
 import com.sqftware.gamenight.table.SlotScreen.Reel
-import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.captioned
 
@@ -25,7 +25,7 @@ private val plain = Wager(times = 1, isBoosted = false)
 /** What lies over the four rows that every scene is of, where a make has more, on which nothing wins. */
 private val above = listOf("YT", "RF", "GJ", "SH", "FY")
 
-internal fun Ocean.lessons(shown: (SlotScreen) -> TableView): List<Lesson> = with(grid) {
+internal fun Ocean.lessons(shown: Shown): List<Lesson> = with(grid) {
     fun tall(vararg windows: String) = windows.mapIndexed { reel, window -> above[reel].takeLast(rows - window.length) + window }
     fun seen(windows: List<String>, bubbles: List<Int> = emptyList(), next: List<Int> = emptyList(), big: List<Int> = emptyList()) =
         stopped(windows.map { Reel(it, at = 0, from = it) }, Water(bubbles, big = big), Bubbles(before = bubbles, next = next, big = Big(before = big)), plain)

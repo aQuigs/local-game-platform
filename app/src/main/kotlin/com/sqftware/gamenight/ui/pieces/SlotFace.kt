@@ -43,7 +43,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OceanCue
@@ -161,9 +160,6 @@ private val LANES = listOf(250f, 640f, 1_030f, 1_420f, 1_600f, 850f, 440f, 1_220
 
 /** What shows less than this is left out, as the page must for Safari, which paints a shade white that is all but clear. */
 private const val FAINT = 0.002f
-
-/** How many pixels high letters are measured, to be drawn at any size from that: each size of a word that grows would be measured anew, and small ones unevenly. */
-private const val MEASURED = 100f
 
 private val Gold = listOf(Color(0xFFFFFBD0), Color(0xFFFFD83A), Color(0xFFE07A00))
 private val Won = listOf(Color(0xFFFFF3B0), Color(0xFFFFB62E), Color(0xFFFF6A00))
@@ -303,28 +299,19 @@ internal fun SlotFace(screen: SlotScreen, left: () -> Float, modifier: Modifier)
         val millis = screen.millis * (1 - still)
 
         scale(size.width / look.wide, size.height / look.high, Offset.Zero) {
-            SlotPen(this, screen, look, images, measurer, size.width / look.wide).run {
+            SlotPen(this, size.width / look.wide, images, measurer, screen, look).run {
                 if (bonus != null && picks != null) picking(bonus, picks, rise(), millis) else spun(millis, isAtRest = still <= 0f)
             }
         }
     }
 }
 
-/** Draws a [screen] in pixels of the film, each so many times a [pixel] wide, as its cabinet [look]s. */
-private class SlotPen(
-    private val scope: DrawScope,
-    private val screen: SlotScreen,
-    private val look: SlotLook,
-    private val images: Map<PictureSheet, ImageBitmap>,
-    private val measurer: TextMeasurer,
-    private val pixel: Float,
-) {
+/** Draws a [screen] as its cabinet [look]s. */
+private class SlotPen(scope: DrawScope, pixel: Float, images: Map<PictureSheet, ImageBitmap>, measurer: TextMeasurer, private val screen: SlotScreen, private val look: SlotLook) :
+    FilmPen(scope, pixel, images, measurer) {
     /** How many reels there are, and how many cells of each show. */
     private val across = screen.reels.size
     private val down = screen.reels.first().from.length
-
-    private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode) =
-        scope.putIn(pixel, sheet, images.getValue(sheet), at, column, row, alpha, blendMode)
 
     /** The place so many cells [across] and [down] from the middle of the first. */
     private fun spot(across: Float, down: Float) = Offset(look.left + look.cellWide * (across + 0.5f), look.top + look.cellHigh * (down + 0.5f))
@@ -354,24 +341,17 @@ private class SlotPen(
     private fun gilt(words: String, x: Float, y: Float, size: Float, colors: List<Color> = Gold, edge: Color = Brown, weight: Int = 900, along: Float = 0.5f, most: Float = Float.MAX_VALUE, alpha: Float = 1f) = with(scope) {
         if (size < 2) return@with
 
-        // Laid out as for text that moves, or its letters would keep to whole pixels at the size measured, unevenly at any other
-        val style = TextStyle(fontSize = MEASURED.toSp(), fontWeight = FontWeight(weight), fontFamily = Lettering, textMotion = TextMotion.Animated)
-        val layout = measurer.measure(words, style, softWrap = false, maxLines = 1)
+        val (layout, middle) = measured(words, TextStyle(fontWeight = FontWeight(weight), fontFamily = Lettering), along)
         val grown = size / MEASURED
         val narrowed = minOf(1f, most / (layout.size.width * grown))
-        // Centered as a canvas on the page centers it: by how far the font rises over its baseline and falls under it, shared out over an em
-        val baseline = layout.firstBaseline
-        val high = layout.getLineBottom(0)
-        val middle = baseline - MEASURED * (2 * baseline - high) / (2 * high)
-        val corner = Offset(-layout.size.width * along, -middle)
         // Shaded about where it is said to be, which the letters are a little under
-        val shade = Brush.verticalGradient(colors, middle - MEASURED * 0.46f, middle + MEASURED * 0.34f)
+        val shade = Brush.verticalGradient(colors, middle.y - MEASURED * 0.46f, middle.y + MEASURED * 0.34f)
 
         translate(x, y + size * 0.06f) {
             scale(grown * narrowed, grown, Offset.Zero) {
-                drawText(layout, edge, corner, alpha, drawStyle = Stroke(MEASURED * 0.14f, join = StrokeJoin.Round))
+                drawText(layout, edge, -middle, alpha, drawStyle = Stroke(MEASURED * 0.14f, join = StrokeJoin.Round))
                 // Said outright, since a measured layout keeps the stroke it was last drawn with
-                drawText(layout, shade, corner, alpha, drawStyle = Fill)
+                drawText(layout, shade, -middle, alpha, drawStyle = Fill)
             }
         }
     }
