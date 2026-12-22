@@ -134,5 +134,7 @@ build-logic/         # the Gradle setup modules share
 
 - Claude owns this app's design and upkeep; the user reviews, merges and plays it. Push back on a request that would hurt the design, and propose what keeps the app easy to maintain.
 - The user merges every PR, except one that only refreshes shared files.
+- Before each push, compile and run the tests you touched (a game's whole module, an app screen's class) and let the commit hook run. The full suites run on CI alone.
+- Take in `main` and settle `TABLE_WIRE` once, when the PR is ready to merge, not each time `main` moves: every push runs CI anew.
 - A screen test must be right both on the JVM and on a device. On the JVM it runs on the main thread, so it waits with `await` or `waitUntil`, never by blocking, and presses back with `compose.back()`.
 - One emulator cannot play against itself. Run `scripts/hosted-night.sh` after a change to a transport, `device`, the room or the screens between phones; `PhonesNearby` tests those screens with two models on one device. Real phones are the user's to test.
