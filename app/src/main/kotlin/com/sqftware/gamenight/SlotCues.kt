@@ -5,8 +5,11 @@ import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.SlotScreen.Companion.SHOWN
 
-/** A sound kept going, as `keep` has it, from so many milliseconds into what sets it off [until] so many, or until that is set off again, unless it then starts again at once. */
-internal data class Kept(val heard: Heard, val from: Int, val until: Int)
+/**
+ * A sound kept going, as `keep` has it, from so many milliseconds into what sets it off [until] so many, from when it [fades] for so long, or until that is set off
+ * again, unless it then starts again at once.
+ */
+internal data class Kept(val heard: Heard, val from: Int, val until: Int, val fades: Int = 600)
 
 // When, in milliseconds: a press is heard after it is pressed, the horn after it is pressed, a reel after it stops and what it stopped on after that, a reel that is held
 // for how long, and bubbles that burst after all have stood still. As in IGT's films

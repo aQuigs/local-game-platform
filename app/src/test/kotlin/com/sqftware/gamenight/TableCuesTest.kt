@@ -12,6 +12,7 @@ import com.sqftware.gamenight.games.whosit.WhositState
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.Heard
+import com.sqftware.gamenight.platform.MoneyCue
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.TestCues
@@ -32,6 +33,7 @@ import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
+import com.sqftware.gamenight.table.MoneyReels
 import com.sqftware.gamenight.table.Monkeys
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -52,6 +54,7 @@ import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.ReelSpin
 import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Seat
@@ -712,6 +715,21 @@ class TableCuesTest {
         assertEquals(listOf(Cue.PUCK_ROLLING), cues.kept.filter { it.volume > 0 }.map { it.heard }.distinct())
         assertEquals(0f, cues.kept.last { it.heard == Cue.PUCK_ROLLING }.volume)
         assertEquals(emptyList<Heard>(), cues.heard)
+    }
+
+    @Test
+    fun whatAMachineKeepsGoingStopsAsItSetsOffAnewThoughThatKeepsNothing() = runTest {
+        fun machine(rolls: Int, vararg stops: Int) =
+            set(MoneyReels(PrintedBoard.CASH_MACHINE, listOf("-"), listOf(0, 0, 0), played = 3, bet = 10, spins = listOf(ReelSpin(listOf(0, 0, 0), stops.toList()))), rolls)
+        val link = WrittenLink(machine(rolls = 0, -1, -1, -1))
+        follow(link)
+
+        show(link, machine(rolls = 1, 1_300, 2_000, 2_650))
+        assertEquals(listOf(MoneyCue.CASH_TURNING to true), cues.kept.map { it.heard to (it.volume > 0) })
+        show(link, machine(rolls = 2, 0, 0, 0))
+        assertEquals(MoneyCue.CASH_TURNING to 0f, cues.kept.last().run { heard to volume })
+        wait(5)
+        assertEquals("and is not heard again", 2, cues.kept.size)
     }
 
     @Test

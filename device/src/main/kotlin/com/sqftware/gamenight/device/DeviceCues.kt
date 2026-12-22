@@ -15,6 +15,7 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.LensTone
+import com.sqftware.gamenight.platform.MoneyCue
 import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
@@ -56,7 +57,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         .build()
         .apply { setOnLoadCompleteListener { _, sound, status -> if (status != 0) Log.w(TAG, "Sound $sound is not heard: $status") } }
 
-    private val sounds = (Cue.entries + TowerTune.entries.map(::Tune) + LensTone.entries + OceanCue.entries).associateWith { heard -> recordings(heard).map { pool.load(window.context, it, 1) } }
+    private val sounds = (Cue.entries + TowerTune.entries.map(::Tune) + LensTone.entries + OceanCue.entries + MoneyCue.entries).associateWith { heard -> recordings(heard).map { pool.load(window.context, it, 1) } }
 
     /** The stream of each sound that is kept going. */
     private val kept = mutableMapOf<Heard, Int>()
@@ -167,6 +168,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         LensTone.YELLOW -> listOf(R.raw.lens_yellow_1)
         LensTone.BLUE -> listOf(R.raw.lens_blue_1)
         is OceanCue -> listOf(ocean(heard))
+        is MoneyCue -> money(heard)
         // Several, since no two cards sound quite alike
         Cue.CARD_MOVED -> listOf(R.raw.card_1, R.raw.card_2, R.raw.card_3, R.raw.card_4, R.raw.card_5)
         Cue.TILE_MOVED -> listOf(R.raw.tile_1, R.raw.tile_2, R.raw.tile_3, R.raw.tile_4)
@@ -287,6 +289,40 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         OceanCue.POPPED -> R.raw.slot_popped_1
         OceanCue.TUNE -> R.raw.slot_tune_1
         OceanCue.FREE_TUNE -> R.raw.slot_free_tune_1
+    }
+
+    private fun money(heard: MoneyCue) = when (heard) {
+        MoneyCue.CASH_TURNING -> listOf(R.raw.cash_turning_1)
+        MoneyCue.CASH_STOPPED -> listOf(R.raw.cash_stopped_1, R.raw.cash_stopped_2, R.raw.cash_stopped_3, R.raw.cash_stopped_4)
+        MoneyCue.CASH_ONE -> listOf(R.raw.cash_one_1)
+        MoneyCue.CASH_TWO -> listOf(R.raw.cash_two_1)
+        MoneyCue.CASH_FIVE -> listOf(R.raw.cash_five_1)
+        MoneyCue.CASH_TEN -> listOf(R.raw.cash_ten_1)
+        MoneyCue.CASH_ZERO -> listOf(R.raw.cash_zero_1)
+        MoneyCue.CASH_WAITING -> listOf(R.raw.cash_waiting_1)
+        MoneyCue.CASH_ZEROS -> listOf(R.raw.cash_zeros_1)
+        MoneyCue.CASH_RED -> listOf(R.raw.cash_red_1)
+        MoneyCue.CASH_WIN_2 -> listOf(R.raw.cash_win_2_1)
+        MoneyCue.CASH_WIN_5 -> listOf(R.raw.cash_win_5_1)
+        MoneyCue.CASH_WIN_15 -> listOf(R.raw.cash_win_15_1)
+        MoneyCue.CASH_WIN_20 -> listOf(R.raw.cash_win_20_1)
+        MoneyCue.CASH_WIN_25 -> listOf(R.raw.cash_win_25_1)
+        MoneyCue.CASH_WIN_99 -> listOf(R.raw.cash_win_99_1)
+        MoneyCue.CASH_WIN_199 -> listOf(R.raw.cash_win_199_1)
+        MoneyCue.CASH_WIN_499 -> listOf(R.raw.cash_win_499_1)
+        MoneyCue.CASH_WIN_ON -> listOf(R.raw.cash_win_on_1)
+        MoneyCue.CASH_COUNTED -> listOf(R.raw.cash_counted_1)
+        MoneyCue.GREEN_PRESSED -> listOf(R.raw.green_pressed_1)
+        MoneyCue.GREEN_TUNE_1 -> listOf(R.raw.green_tune_1_1)
+        MoneyCue.GREEN_TUNE_2 -> listOf(R.raw.green_tune_2_1)
+        MoneyCue.GREEN_TUNE_3 -> listOf(R.raw.green_tune_3_1)
+        MoneyCue.GREEN_TUNE_4 -> listOf(R.raw.green_tune_4_1)
+        MoneyCue.GREEN_STOPPED -> listOf(R.raw.green_stopped_1)
+        MoneyCue.GREEN_SMALL -> listOf(R.raw.green_small_1)
+        MoneyCue.GREEN_MIDDLE -> listOf(R.raw.green_middle_1)
+        MoneyCue.GREEN_LARGE -> listOf(R.raw.green_large_1)
+        MoneyCue.GREEN_COUNTING -> listOf(R.raw.green_counting_1)
+        MoneyCue.GREEN_COUNTED -> listOf(R.raw.green_counted_1)
     }
 
     private fun recording(tune: TowerTune) = when (tune) {

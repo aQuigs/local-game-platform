@@ -42,11 +42,11 @@ class OceanMagicGrandTest {
     fun theFirstFreeGameStartsWithBubblesUnderTwoReels() {
         val random = Random(1)
         var machine: Machine = OceanMagicGrand.machine(random)
-        while (machine.screen.free == null) {
-            machine = if (machine.isRunning) machine.ticked(random) else machine.pressed(if (machine.screen.bonus != null) Key.Bubble else Key.Spin, credits = 1_000_000, random)
+        while (machine.ocean.free == null) {
+            machine = if (machine.isRunning) machine.ticked(random) else machine.pressed(if (machine.ocean.bonus != null) Key.Bubble else Key.Spin, credits = 1_000_000, random)
             if (machine.owed != null) machine = machine.paid()
         }
 
-        assertEquals(2, machine.screen.bubbles.rose.size)
+        assertEquals(2, machine.ocean.bubbles.rose.size)
     }
 }

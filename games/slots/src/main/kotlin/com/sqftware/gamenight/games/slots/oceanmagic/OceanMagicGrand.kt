@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.slots.oceanmagic
 
+import com.sqftware.gamenight.games.slots.Weights
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.bare
 
@@ -8,7 +9,7 @@ import com.sqftware.gamenight.table.bare
  * them, and the films leave how often a bubble stops on a logo open: with every logo seen on its reels, bubbles would burst over twice as often as in the films,
  * and pay back 122%. So its reels keep about three in four of those logos, for it to pay back as Ocean Magic does.
  */
-internal object OceanMagicGrand : Ocean(
+internal data object OceanMagicGrand : Ocean(
     "Ocean Magic Grand",
     PrintedBoard.OCEAN_MAGIC_GRAND,
     bare(4, 72, 232, 203),
@@ -33,6 +34,7 @@ internal object OceanMagicGrand : Ocean(
         freeBoosted = Tide(0.025, blows = 0.455, mean = 1.75, big = 0.048),
     ),
     wagers = OceanMagic.wagers,
+    inPlay = 63,
     freeStrips = OceanMagicGrandFree,
     freeBubbles = 2,
 )

@@ -121,10 +121,10 @@ function laid({ deck = '', ...table }, players, goes = [], takes = []) {
     ];
 }
 
-/** `drawn` without what a table's pieces are found by, or those of the table under this would seem to come from it. */
+/** `drawn` without what a table's pieces are found by, or those of the table under this would seem to come from it. What one with a screen of its own shows on it stays. */
 function unfound(drawn) {
     for (const { dataset } of [drawn, ...drawn.querySelectorAll('*')]) {
-        for (const name of Object.keys(dataset)) delete dataset[name];
+        for (const name of Object.keys(dataset)) if (name !== 'prop') delete dataset[name];
     }
 
     return drawn;

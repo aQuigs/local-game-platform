@@ -81,6 +81,10 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.OCEANBETS -> R.drawable.oceanbets
         TokenSheet.OCEANBOOSTS -> R.drawable.oceanboosts
         TokenSheet.OCEANBARS -> R.drawable.oceanbars
+        TokenSheet.CASHKEYS -> R.drawable.cashkeys
+        TokenSheet.CASHBARS -> R.drawable.cashbars
+        TokenSheet.GREENKEYS -> R.drawable.greenkeys
+        TokenSheet.GREENBARS -> R.drawable.greenbars
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -127,6 +131,8 @@ private val threeCardPoker = PictureSheet(R.drawable.three_card_poker)
 private val horseRacing = PictureSheet(R.drawable.horse_racing)
 private val oceanMagic = PictureSheet(R.drawable.ocean_magic)
 private val oceanMagicGrand = PictureSheet(R.drawable.ocean_magic_grand)
+private val cashMachine = PictureSheet(R.drawable.cash_machine)
+private val greenMachine = PictureSheet(R.drawable.green_machine)
 private val popper = PictureSheet(R.drawable.popper)
 private val battleship = PictureSheet(R.drawable.battleship)
 private val oceanGrid = PictureSheet(R.drawable.ocean_grid)
@@ -302,6 +308,8 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.HORSE_RACING -> pictured(horseRacing)
     PrintedBoard.OCEAN_MAGIC -> pictured(oceanMagic)
     PrintedBoard.OCEAN_MAGIC_GRAND -> pictured(oceanMagicGrand)
+    PrintedBoard.CASH_MACHINE -> pictured(cashMachine)
+    PrintedBoard.GREEN_MACHINE -> pictured(greenMachine)
     PrintedBoard.POPPER -> pictured(popper)
     PrintedBoard.DARKTOWER -> pictured(darktower)
     PrintedBoard.TOWERPAD -> pictured(towerpad)

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.slots
 
+import com.sqftware.gamenight.games.slots.oceanmagic.ocean
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
@@ -43,9 +44,31 @@ class SlotsTest : GameContract<SlotsState>(Slots) {
     /** Until its player can spin again, picking all that is to be picked. */
     private fun SlotsState.playedOut(seat: Seat = ann): SlotsState = generateSequence(this) { if (press(Key.Bubble, seat) in it.moves(seat)) it.pressing(Key.Bubble, seat) else Slots.timeUp(it) }.first { it.machine(seat).isIdle }
 
-    private fun spins(count: Int, seed: Long = 1) = generateSequence(Slots.start(1, Rules.DEFAULT.with(Slots.creditsOption, 1_000_000), seed)) { it.pressing(Key.Spin).playedOut() }.take(count + 1).toList()
+    private fun spins(count: Int, seed: Long = 1) = generateSequence(Slots.start(1, Rules.DEFAULT.with(Slots.creditsOption, 10_000), seed)) { it.pressing(Key.Spin).playedOut() }.take(count + 1).toList()
 
     private fun shown(state: SlotsState, seat: Seat = ann) = Slots.view(state, seat).pile(Cabinet.screen(seat))!!.pieces.single() as SlotScreen
+
+    @Test
+    fun theLastCreditsOfASeatPayWhatTheyWonBeforeItIsOut() {
+        for (choice in Slots.slotOption.choices) {
+            val rules = Rules.DEFAULT.with(Slots.slotOption, choice)
+            val smallest = Slots.slot(rules).smallestBet
+
+            val won = (1L..60L).map { seed ->
+                val last = Slots.start(1, rules, seed).run { copy(purse = purse.copy(chips = mapOf(ann to smallest))) }
+                val bet = last.pressed(Key.Bet(0)) ?: last
+                val ended = generateSequence(bet.pressed(Key.Spin)) { it.pressed(Key.Bubble) ?: Slots.timeUp(it) }.first { Slots.outcome(it) != null || it.machine(ann).isIdle }
+
+                assertTrue("seed $seed of ${Slots.slot(rules).name} is over while its machine still goes", ended.machine(ann).isIdle)
+                ended.purse.chips.getValue(ann)
+            }
+
+            assertTrue("some win", won.any { it > 0 })
+        }
+    }
+
+    /** Once its player has pressed [key], or null if they can't. */
+    private fun SlotsState.pressed(key: Key): SlotsState? = with(Slots) { press(key, ann) }.takeIf { it in moves() && key in machine(ann).keys(Int.MAX_VALUE) }?.let { Slots.play(this, ann, it) }
 
     @Test
     fun aSpinCostsItsBetAndPaysWhatItsScreenSays() {
@@ -61,20 +84,20 @@ class SlotsTest : GameContract<SlotsState>(Slots) {
 
     @Test
     fun nobodyIsSeenToWinBeforeTheMachineHasCountedIt() {
-        val won = spins(60).first { it.pressing(Key.Spin).machine(ann).screen.run { pays > 0 && held.isEmpty() } }.pressing(Key.Spin)
+        val won = spins(60).first { it.pressing(Key.Spin).machine(ann).ocean.run { pays > 0 && held.isEmpty() } }.pressing(Key.Spin)
         val steps = generateSequence(won) { Slots.timeUp(it) }.takeWhile { it.isTicking }.toList()
 
         val worth = steps.map { it.purse.worth(ann) }
 
         assertEquals("$worth", worth.sortedDescending(), worth)
-        assertTrue(steps.size * 250 >= checkNotNull(won.machine(ann).screen.times).done)
+        assertTrue(steps.size * 250 >= checkNotNull(won.machine(ann).ocean.times).done)
     }
 
     @Test
     fun aSpinDuringTheCountPaysItAtOnce() {
-        val counting = spins(60).first { it.pressing(Key.Spin).machine(ann).screen.run { pays > 0 && held.isEmpty() } }.pressing(Key.Spin)
+        val counting = spins(60).first { it.pressing(Key.Spin).machine(ann).ocean.run { pays > 0 && held.isEmpty() } }.pressing(Key.Spin)
             .let { spun -> generateSequence(spun) { Slots.timeUp(it) }.first { it.machine(ann).owed != null } }
-        val pays = counting.machine(ann).screen.pays
+        val pays = counting.machine(ann).ocean.pays
 
         assertEquals(counting.purse.chips.getValue(ann) + pays - 100, counting.pressing(Key.Spin).purse.chips.getValue(ann))
     }
@@ -129,7 +152,7 @@ class SlotsTest : GameContract<SlotsState>(Slots) {
     fun aMachineThatSetsOffWhileOthersRunIsNotDoneEarly() {
         val spun = Slots.start(2, Rules.DEFAULT, seed = 4).pressing(Key.Spin).ticking(3)
         val both = spun.pressing(Key.Spin, bob)
-        val stood = checkNotNull(both.machine(bob).screen.times).stood
+        val stood = checkNotNull(both.machine(bob).ocean.times).stood
         val ticks = generateSequence(both) { Slots.timeUp(it) }.indexOfFirst { !it.machine(bob).isRunning || it.machine(bob).owed != null }
 
         assertTrue("$ticks ticks for $stood", (ticks - 1) * 250 >= stood)

@@ -3,13 +3,17 @@ package com.sqftware.gamenight.games.slots
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.SlotScreen
+import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Worth
 import kotlin.random.Random
 
-/** A make of slot machine that a table can choose to play. */
+/** Looks closely at what is on the screen of a cabinet. */
+internal typealias Shown = (Prop) -> TableView
+
+/** A make of slot machine that a table can choose to play. A state is kept by how it is written, so each is a `data object`, or that would be another each time the app runs. */
 internal interface Slot {
     val name: String
 
@@ -18,17 +22,21 @@ internal interface Slot {
     val deck: Map<Key, DeckKey>
     val screenCell: PilePlace.Cell
 
-    /** The least that a spin costs. */
+    /** The least that a spin costs, and what most play it for, of which everyone starts with enough for so many spins. */
     val smallestBet: Int
+    val usualBet: Int
+
+    /** After how many moves of it How to play opens. */
+    val inPlay: Int
 
     /** One as whoever played it last left it. */
     fun machine(random: Random): Machine
 
     /** How it wins, as [shown] on the screen of its cabinet. */
-    fun howToPlay(shown: (SlotScreen) -> TableView): List<Lesson>
+    fun howToPlay(shown: Shown): List<Lesson>
 
-    /** What each of its symbols pays at the smallest bet. */
-    val worths: List<Worth>
+    /** What each of its symbols pays at the smallest bet, or each of its bets, where there is more to tell than its reels show. */
+    val worths: List<Worth> get() = emptyList()
 }
 
 /** One slot machine, whoever plays it, as a value. */
@@ -37,8 +45,9 @@ internal interface Machine {
     val bet: Int
     val set: Key
 
-    /** All that it shows, and how many times that has set off anew. */
-    val screen: SlotScreen
+    /** All that it shows, as its player sees it and small beside the others, and how many times that has set off anew. */
+    val screen: Prop
+    val aside: Prop
     val rolls: Int
 
     /** Whether something in it goes on by itself, as its reels turn, a [Slots.TICK] at a time. */
@@ -49,6 +58,10 @@ internal interface Machine {
 
     /** Whether its player may leave it, or play for more or less: nothing is under way or [owed]. */
     val isIdle: Boolean
+
+    /** Whether its last spin led to another of some reels, and how many free games it has won, once that is known. */
+    val isRespun: Boolean get() = false
+    val freeGames: Int? get() = null
 
     /** What a player with so many [credits] can press now. */
     fun keys(credits: Int): Set<Key>
@@ -78,3 +91,6 @@ internal sealed interface Key {
 
 /** A key at [cell] of a cabinet, which does what its [word] says, as the [Token.picture] it has while it can be pressed, or is [lit] for being what the machine is set to. */
 internal class DeckKey(val cell: PilePlace.Cell, val word: String, val picture: Int, val lit: Int? = null)
+
+/** The bar at [cell] that spins the reels, and stops them while they turn. */
+internal fun bar(cell: PilePlace.Cell, sheet: TokenSheet): Map<Key, DeckKey> = mapOf(Key.Spin to DeckKey(cell, "Spin", sheet.picture(0)), Key.Stop to DeckKey(cell, "Stop", sheet.picture(1)))

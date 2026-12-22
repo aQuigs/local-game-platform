@@ -1,6 +1,7 @@
 package com.sqftware.gamenight
 
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.slots.Slots
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
@@ -18,6 +19,8 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Ring
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.movesShown
@@ -61,6 +64,14 @@ class HeardAlikeTest {
         for (game in Catalog) {
             for (players in setOf(game.players.first, game.players.last)) for (seed in 1..GAMES) play(game, players, seed)
         }
+
+        assertAlike()
+    }
+
+    @Test
+    fun ofEverySlotMachine() {
+        val machine = Slots.options.first() as RuleOption.Pick
+        for (choice in machine.choices) for (seed in 1..GAMES) play(Slots, players = 2, seed, movesShown.with(machine, choice))
 
         assertAlike()
     }
@@ -150,9 +161,9 @@ class HeardAlikeTest {
         assertEquals(emptyList<String>(), late + answers.readLines().filter { it.isNotEmpty() })
     }
 
-    private fun <S> play(game: Game<S>, players: Int, seed: Long) {
+    private fun <S> play(game: Game<S>, players: Int, seed: Long, rules: Rules = movesShown) {
         val random = Random(seed)
-        val start: Pair<Match<S>, Move?> = Match.start(game, players, movesShown.fitted(game.options, players), seed) to null
+        val start: Pair<Match<S>, Move?> = Match.start(game, players, rules.fitted(game.options, players), seed) to null
 
         val steps = generateSequence(start) { (match) ->
             match.onward?.let { it to null } ?: match.able.randomOrNull(random)?.let { seat ->

@@ -3,8 +3,10 @@ package com.sqftware.gamenight.games.slots.oceanmagic
 import com.sqftware.gamenight.games.slots.DeckKey
 import com.sqftware.gamenight.games.slots.Key
 import com.sqftware.gamenight.games.slots.Machine
+import com.sqftware.gamenight.games.slots.Shown
 import com.sqftware.gamenight.games.slots.Slot
 import com.sqftware.gamenight.games.slots.Slots
+import com.sqftware.gamenight.games.slots.bar
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.SlotScreen
@@ -14,7 +16,6 @@ import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.FreeGames
 import com.sqftware.gamenight.table.SlotScreen.LineWin
 import com.sqftware.gamenight.table.SlotScreen.Reel
-import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
 import kotlin.random.Random
@@ -36,16 +37,20 @@ internal abstract class Ocean(
     private val boostedPays: List<Pays> = pays,
     val tides: Tides,
     val wagers: List<Wager>,
+    override val inPlay: Int,
     private val freeStrips: Strips = strips,
     private val freeBubbles: Int = 0,
 ) : Slot {
     private val tables = listOf(false, true).associateWith { isBoosted -> pays(isBoosted).associateBy { it.symbol } }
 
+    private val usual = Wager(times = 1, isBoosted = true)
+
     override val smallestBet get() = wagers.first().cost
+    override val usualBet get() = usual.cost
 
     override val worths get() = payWorths()
 
-    override fun howToPlay(shown: (SlotScreen) -> TableView) = lessons(shown)
+    override fun howToPlay(shown: Shown) = lessons(shown)
 
     fun pays(isBoosted: Boolean): List<Pays> = if (isBoosted) boostedPays else pays
 
@@ -63,14 +68,13 @@ internal abstract class Ocean(
                 sheet.picture(place),
                 lit = sheet.picture(ACROSS + place),
             )
-        } + listOf(Key.Spin to "Spin", Key.Stop to "Stop").mapIndexed { at, (key, word) -> key to DeckKey(bare(4, under + 76, 232, 24), word, TokenSheet.OCEANBARS.picture(at)) }
+        } + bar(bare(4, under + 76, 232, 24), TokenSheet.OCEANBARS)
     }
 
     override fun machine(random: Random): Machine {
-        val wager = Wager(times = 1, isBoosted = true)
         val waters = wagers.associateWith { each -> (1..PLAYED).fold(Water.STILL) { water, _ -> water.risen(tides.of(each, isFree = false), grid, random).first } }
 
-        return OceanMachine(this, wager, waters, standing(strips.spun(isFree = false, random).map { it.window(grid.rows) }, waters.getValue(wager), wager))
+        return OceanMachine(this, usual, waters, standing(strips.spun(isFree = false, random).map { it.window(grid.rows) }, waters.getValue(usual), usual))
     }
 
     fun spun(isFree: Boolean, random: Random) = (if (isFree) freeStrips else strips).spun(isFree, random)
@@ -104,7 +108,7 @@ internal abstract class Ocean(
 }
 
 /** IGT's Ocean Magic, by the reels, lines and pays of the real one, whose bubbles come as often as in films of it. */
-internal object OceanMagic : Ocean(
+internal data object OceanMagic : Ocean(
     "Ocean Magic",
     PrintedBoard.OCEAN_MAGIC,
     bare(4, 34, 232, 146),
@@ -117,6 +121,7 @@ internal object OceanMagic : Ocean(
     Tides(plain = Tide(0.028), boosted = Tide(0.0245, blows = 0.17, mean = 1.75), free = Tide(0.0726), freeBoosted = Tide(0.0726, blows = 0.233, mean = 1.5)),
     // So many times the smallest bet, and the same with Bubble Boost
     wagers = listOf(false, true).flatMap { isBoosted -> listOf(1, 2, 3, 5, 10).map { Wager(it, isBoosted) } },
+    inPlay = 63,
 )
 
 /** Where a machine is with a spin, in the order that these come. */
@@ -155,6 +160,11 @@ internal data class OceanMachine(
     override val isRunning: Boolean get() = left > 0
 
     override val isIdle: Boolean get() = stage == Stage.IDLE
+
+    /** With only as much of each reel as shows, since every phone is sent every machine. */
+    override val aside get() = screen.copy(reels = screen.reels.map { Reel(it.window + it.from, at = 0, from = it.from) }, lines = emptyList(), isAside = true)
+
+    override val freeGames: Int? get() = screen.bonus?.takeIf { it.isOver }?.games
 
     /** A spin that leads to more is told of as one once that is over. */
     override val owed: Int? get() = (screen.won + screen.pays).takeIf { stage == Stage.TOLD && !isRunning || stage == Stage.COUNTING && screen.free == null && !hasBonus }
