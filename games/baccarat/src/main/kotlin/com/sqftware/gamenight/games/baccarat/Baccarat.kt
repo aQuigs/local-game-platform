@@ -33,7 +33,6 @@ import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.added
 import com.sqftware.gamenight.table.bare
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
 /** What a seat can bet on, what that [pays] to one and where it is on the felt, as tools/baccarat.html draws it. Every hand comes to one of the first three. */
@@ -229,11 +228,7 @@ object Baccarat : HouseGame<Bet, BaccaratState>() {
         else -> 3
     }
 
-    private fun BaccaratState.shuffled(): BaccaratState {
-        val random = Random(seed)
-
-        return copy(table = table.shuffle(deck, random), seed = random.nextLong())
-    }
+    private fun BaccaratState.shuffled() = table.shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     /** The bets that the cards on the table win, of which the first is what the hand comes to. */
     private val BaccaratState.won: Set<Bet> get() {

@@ -5,9 +5,12 @@ import com.sqftware.gamenight.games.slots.Slots
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
+import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.BlockTower
 import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Hoops
+import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Monkeys
@@ -17,6 +20,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.RuleOption
@@ -113,6 +117,25 @@ class HeardAlikeTest {
         for (shown in listOf(tower, tower.copy(rubs = 50), tower.copy(stuck = 40, knocked = 250), tower.copy(stage = BlockTower.Stage.FELL, knocked = 20), BlockTower(knocked = 10, turn = 2))) {
             for (offered in listOf(emptyList(), listOf(Move.Hold(pile)))) ask("$tower, then $shown, offered $offered", null, Seat(0), view(tower), view(shown), offered)
         }
+
+        assertAlike()
+    }
+
+    /** Each of which random play may miss, for the few steps that it takes of a game. */
+    @Test
+    fun ofWhateverAToyCounts() {
+        val ring = Ring(listOf(Ring.Marble(0, 0)), strikes = 1, knocks = 1)
+        val alley = Alley(emptyList(), clacks = 1, knocks = 1, drops = 1)
+        val pond = Pond(emptyList(), List(4) { Pond.Head() }, strikes = 1, eaten = 1)
+        val hoops = Hoops(emptyList(), hits = Hoops.Hits(1, 1, 1, 1))
+
+        val ways = listOf(ring.copy(strikes = 2), ring.copy(knocks = 2), ring.copy(strikes = 0, knocks = 0)).map { ring to it } +
+            listOf(alley.copy(clacks = 2), alley.copy(knocks = 2), alley.copy(drops = 2), alley.copy(bumps = 2), alley.copy(clacks = 0)).map { alley to it } +
+            Lane.Bed.entries.map { Lane(it, emptyList(), strikes = 1, falls = 1) }.flatMap { lane -> listOf(lane.copy(strikes = 2), lane.copy(falls = 2), lane.copy(strikes = 0)).map { lane to it } } +
+            listOf(pond.copy(eaten = 2), pond.copy(strikes = 2), pond.copy(heads = List(4) { Pond.Head(isUp = it == 2) }), pond.copy(eaten = 0)).map { pond to it } +
+            listOf(Hoops.Hits(3, 1, 1, 1), Hoops.Hits(1, 2, 1, 1), Hoops.Hits(1, 1, 2, 1), Hoops.Hits(1, 1, 1, 2), Hoops.Hits()).map { hoops to hoops.copy(hits = it) }
+
+        for ((was, shown) in ways) ask("$was, then $shown", null, Seat(0), view(was), view(shown))
 
         assertAlike()
     }

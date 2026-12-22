@@ -34,7 +34,6 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.math.abs
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
 data class AceyDeuceyState(
@@ -252,11 +251,7 @@ object AceyDeucey : CardGame<AceyDeuceyState> {
         return copy(round = round + 1, dealer = next, toPlay = chips.keys.inTurnAfter(next)).upNext()
     }
 
-    private fun AceyDeuceyState.shuffled(): AceyDeuceyState {
-        val random = Random(seed)
-
-        return copy(table = table.moveAll(discards, deck).shuffle(deck, random), seed = random.nextLong())
-    }
+    private fun AceyDeuceyState.shuffled() = table.moveAll(discards, deck).shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     /** Once the cards are cleared away: the end, an ante where the pot is empty, or the next player's cards. */
     private fun AceyDeuceyState.next(): AceyDeuceyState {

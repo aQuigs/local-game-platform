@@ -20,11 +20,9 @@ const LEAN = 8;
 const REACH = .75;
 
 // As in the app's MazeBoard.kt: a tilt is sent as it is first offered and once either way of it has changed by more than this, at most once in so many
-// milliseconds, and as it stays the same so many times more, so long apart, for one lost on the way
+// milliseconds
 const STEP = 40;
 const EVERY = 50;
-const AGAIN = 2;
-const RESEND = 1000;
 
 const LEVEL = { aside: 0, ahead: 0 };
 
@@ -57,12 +55,9 @@ let sentAt = -Infinity;
 let wanted = LEVEL;
 let ontilt;
 let waiting;
-let healing;
-let again = 0;
 
-function send(isAgain = false) {
+function send() {
     clearTimeout(waiting);
-    clearTimeout(healing);
     // Not once its player has left the table
     if (!document.querySelector('.maze .own')) ontilt = undefined;
     if (!ontilt) return;
@@ -70,8 +65,6 @@ function send(isAgain = false) {
     sent = wanted;
     sentAt = performance.now();
     ontilt(sent.aside, sent.ahead);
-    again = isAgain ? again - 1 : AGAIN;
-    if (again > 0) healing = setTimeout(() => send(true), RESEND);
 }
 
 /** How this seat's board leans: as its player's hand has it while it is theirs to tilt, without waiting on the host, and level otherwise. */
@@ -114,7 +107,6 @@ export function mazeBoards(piles, players, seat, tilt) {
     // Nothing is waited for while it is not offered
     if (!offered) {
         clearTimeout(waiting);
-        clearTimeout(healing);
         sent = wanted = LEVEL;
     }
     ontilt = offered;

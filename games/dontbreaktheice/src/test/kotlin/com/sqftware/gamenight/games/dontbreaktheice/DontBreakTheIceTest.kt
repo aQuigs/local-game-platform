@@ -37,8 +37,8 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     /** A strike that is offered is yet to be given its place and speed. */
     override fun choose(snapshot: Snapshot, random: Random) = snapshot.sensibleMove(random)
 
-    /** Ice that has settled, for Ann to strike. */
-    private fun ice(seed: Long = 1, players: Int = 2, rules: Rules = Rules.DEFAULT) = DontBreakTheIce.settled(DontBreakTheIce.start(players, rules, seed)).copy(turn = ann)
+    /** For Ann to strike. */
+    private fun ice(seed: Long = 1, players: Int = 2, rules: Rules = Rules.DEFAULT) = DontBreakTheIce.start(players, rules, seed).copy(turn = ann)
 
     private fun strike(state: IceState, block: Int, fast: Int, aside: Int = 0, away: Int = 0) =
         state.ice.pose(block).let { Move.Strike(DontBreakTheIce.tray, block + 1, it.x + aside, it.y + away, fast) }
@@ -430,21 +430,8 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     }
 
     @Test
-    fun iceThatSlipsAsItGoesInIsPutInAgainToFitAnotherWay() {
-        val slipped = DontBreakTheIce.start(2, Rules.DEFAULT, seed = 1).let { it.copy(ice = it.ice.copy(bodies = it.ice.bodies.map { body -> body.copy(down = 0.002) })) }
-        val again = checkNotNull(DontBreakTheIce.onward(slipped))
-
-        assertEquals(Stage.SETTLING to 2, again.stage to again.packs)
-        assertNotEquals(slipped.ice.fit, again.ice.fit)
-        assertEquals(0, again.ice.fallen)
-    }
-
-    @Test
-    fun theIceIsSoonInAndATurnSoonOver() {
-        val settling = (1L..40L).map { seed -> generateSequence(DontBreakTheIce.start(2, Rules.DEFAULT, seed)) { DontBreakTheIce.onward(it) }.onEach { assertEquals(1, it.packs) }.count() }
-        // Of 66 milliseconds each
-        assertTrue("$settling", settling.max() < 12)
-
+    fun aTurnIsSoonOver() {
+        // Each of 66 milliseconds
         val turns = atRandom.flatMap { round -> round.map { it.after.ticks } }
         assertTrue("${turns.max()} at most, ${turns.average()}", turns.max() < 75 && turns.average() < 8)
     }

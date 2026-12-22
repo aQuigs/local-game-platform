@@ -33,7 +33,6 @@ import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.short
 import com.sqftware.gamenight.table.then
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -115,11 +114,7 @@ object ThreeCardPoker : HouseGame<Bet, ThreeCardPokerState>() {
         return whole.copy(hands = hands + 1, isPlaying = true)
     }
 
-    private fun ThreeCardPokerState.shuffled(): ThreeCardPokerState {
-        val random = Random(seed)
-
-        return copy(table = table.shuffle(deck, random), seed = random.nextLong())
-    }
+    private fun ThreeCardPokerState.shuffled() = table.shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     /** As a casino's dealer asks, with as much left as the Ante, or all there would be to do is fold. */
     override fun hasEnough(stakes: Stakes<Bet>, seat: Seat) = stakes.chips.getValue(seat) >= stakes.on(seat, Bet.ANTE)

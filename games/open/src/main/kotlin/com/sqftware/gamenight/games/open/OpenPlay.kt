@@ -152,11 +152,7 @@ object OpenPlay : CardGame<OpenState> {
         else -> 0
     }
 
-    private fun OpenState.gathered(): OpenState {
-        val random = Random(seed)
-
-        return copy(table = table.gathered(deck).shuffle(deck, random), seed = random.nextLong())
-    }
+    private fun OpenState.gathered() = table.gathered(deck).shuffled(deck, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     /** One card at a time, starting after the seat that deals, until everyone has [each] or the deck runs out. */
     private fun OpenState.dealt(by: Seat, each: Int): Table {

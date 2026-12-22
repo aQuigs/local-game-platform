@@ -126,6 +126,13 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
 
     fun shuffle(id: PileId, random: Random): TableOf<C> = TableOf(piles + (id to pile(id).copy(cards = this[id].shuffled(random))))
 
+    /** [id] shuffled by [seed], with the seed of the next shuffle. */
+    fun shuffled(id: PileId, seed: Long): Pair<TableOf<C>, Long> {
+        val random = Random(seed)
+
+        return shuffle(id, random) to random.nextLong()
+    }
+
     /** Every card on the table squared up in [into], as before a game deals again. */
     fun gathered(into: PileId): TableOf<C> = (ids - into).fold(this) { table, id -> table.moveAll(id, into) }
 

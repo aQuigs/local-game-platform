@@ -174,9 +174,7 @@ object OldMaid : CardGame<OldMaidState> {
         val next = holding.inTurnAfter(turn).first()
         if (!rules[chooseOption] || holding.size < 2) return copy(turn = next)
 
-        val random = Random(seed)
-
-        return copy(table = table.shuffle(hand(before(next)), random), seed = random.nextLong(), turn = next, hasChosen = false)
+        return table.shuffled(hand(before(next)), seed).let { (table, seed) -> copy(table = table, seed = seed, turn = next, hasChosen = false) }
     }
 
     private fun OldMaidState.withEmptyHandsOut(): OldMaidState {
