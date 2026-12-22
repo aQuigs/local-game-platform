@@ -65,14 +65,14 @@ enum class OceanCue(override val isMusic: Boolean = false) : Heard {
 }
 
 /**
- * What a Cash Machine and a Green Machine are heard with, each cut from films of a real one, of which so many [takes] are as good as each other. A Cash Machine: its
+ * What a Cash Machine and a Green Machine are heard with, each cut from films of a real one. A Cash Machine: its
  * reels turning, one that stops, the digit that it then shows, where a 10 has everyone wait for the rest, as [two][CASH_WAITING] digits do, zeros that have the others spin again
  * and red lights that do, a win counted of up to so many credits, and of more than the most of those, and once one of more than 20 is. A Green Machine: a spin that sets off, one of four tunes to
  * which its reels turn, one that stops without a bill or on one of up to 5, 20 or more, and what those pay as it is counted and once it is.
  */
-enum class MoneyCue(override val isMusic: Boolean = false, val takes: Int = 1) : Heard {
+enum class MoneyCue(override val isMusic: Boolean = false) : Heard {
     CASH_TURNING(isMusic = true),
-    CASH_STOPPED(takes = 4),
+    CASH_STOPPED,
     CASH_ONE,
     CASH_TWO,
     CASH_FIVE,

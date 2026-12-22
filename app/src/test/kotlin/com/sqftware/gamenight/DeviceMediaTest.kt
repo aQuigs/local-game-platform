@@ -6,6 +6,7 @@ import com.sqftware.gamenight.device.DeviceMedia
 import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -19,5 +20,14 @@ class DeviceMediaTest {
 
         assertEquals(setOf("webp", "ttf", "ogg"), files.map { it.extension }.toSet())
         files.forEach { assertArrayEquals(it.name, it.readBytes(), media.read(it.name)) }
+        assertNull(media.read("none.webp"))
+    }
+
+    /** Or anyone could have the host read one file under names without end. */
+    @Test
+    fun noFileIsGivenByItsNumber() {
+        val media = DeviceMedia(ApplicationProvider.getApplicationContext())
+
+        for (name in listOf("${R.drawable.desk}", "0${R.drawable.desk}", "1")) assertNull(name, media.read("$name.webp"))
     }
 }

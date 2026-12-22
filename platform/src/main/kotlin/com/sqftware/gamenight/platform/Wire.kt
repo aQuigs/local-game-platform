@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Hold
+import com.sqftware.gamenight.table.LATEST_WIRE
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Premove
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.Timer
+import com.sqftware.gamenight.table.WIRE_WORDS
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -49,11 +51,11 @@ enum class Parting {
 const val PROTOCOL = 4
 
 /**
- * Counts the versions of all that messages can have in them, as [com.sqftware.gamenight.table.WIRE_WORDS] declares it. Each only adds to
+ * The latest version of all that messages can have in them, as [WIRE_WORDS] declares it. Each only adds to
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 238
+val TABLE_WIRE get() = LATEST_WIRE
 
 /** The first version whose app can watch a game it has no seat in. */
 const val WATCHING = 106
