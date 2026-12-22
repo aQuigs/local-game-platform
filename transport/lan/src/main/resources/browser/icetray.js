@@ -8,8 +8,8 @@ import { tracing } from './traced.js';
 
 // All as in the app's IceTrayBoard.kt and IcePicture.kt, which say why, and seen as IceView has it
 
-const [SWINGS, HALTS, DOWNRIGHT] = [1000, 2000, 4000];
-const [RECENT, STOPPED, SILENT, SHAKES] = [150, 40, 80, 8];
+const [SWINGS, DOWNRIGHT] = [1000, 4000];
+const [RECENT, STOPPED, SILENT, SHAKES] = [150, 150, 80, 8];
 const SWEEP = 100;
 const [RAISED, BACK, LOW, WAITS] = [1.9, .45, .25, 1000];
 const [FARTHEST, AWAY] = [7.5, [9, -5, 5]];
@@ -102,7 +102,7 @@ function lesson(now) {
     const block = lie[(aimed() ?? nearest(EXAMPLE).position) - 1];
     const down = !aimed() ? 0 : through < .7 ? clamp((through - .35) / .12, 0, 1) ** 2 : 1 - clamp((through - .7) / .2, 0, 1);
 
-    return { down, shown: clamp(Math.min((through - .15) / .1, (.7 - through) / .08), 0, 1), at: plus(see(topOf(block)), [0, aimed() ? -STROKE * (1 - down) : 0]) };
+    return { down, shown: clamp(Math.min((through - .15) / .1, (.55 - through) / .08), 0, 1), at: plus(see(topOf(block)), [0, aimed() ? -STROKE * (1 - down) : 0]) };
 }
 
 /** Where the mallet is to go, and how stiffly. */
@@ -178,8 +178,9 @@ function draw(gl) {
 
 /**
  * The frame with its ice. Whoever is to strike has the mallet over the ice, high up, until a pointer takes it, from anywhere above the frame too: it comes
- * down as that swings, and strikes where the pointer ends, as hard as it went at its fastest, on whatever is there. The rings stay on the block it was for,
- * and only a click picks another, for its player alone. A swing that does not count says why.
+ * down as that swings, and strikes where the pointer is let go, as hard as it went at its fastest, on whatever is there. One that stops there first does not
+ * count, or none would ever miss. The rings stay on the block it was for, and only a click picks another, for its player alone. A swing that does not count
+ * says why.
  */
 export function iceTray({ label, pieces: [tray, ...blocks] }, strikes, act) {
     const places = (all) => `${all.map(({ position }) => position)}`;
@@ -196,7 +197,7 @@ export function iceTray({ label, pieces: [tray, ...blocks] }, strikes, act) {
 }
 
 /** The fastest a pointer went lately along its `trail`, as of a moment. */
-const swung = (trail, now) => trail.flatMap(([time], index) => (now - time < RECENT ? [flicked(trail.slice(0, index + 1))] : [])).sort((a, b) => Math.hypot(...b) - Math.hypot(...a))[0] ?? [0, 0];
+const swung = (trail, now) => Math.max(0, ...trail.map(([time], index) => (now - time < RECENT ? Math.hypot(...flicked(trail.slice(0, index + 1))) : 0)));
 
 const hasStopped = (trail, now) => {
     const [, endX, endY] = trail.at(-1);
@@ -216,7 +217,7 @@ function take(at, fast) {
 
 /**
  * Strikes where a swing at the block that is picked ended in the picture, or picks the one that was clicked, or says why it does not count. `isStopped` is
- * whether it came to rest from a swing before it was let go, and `paged` has where a point of the picture is on the page.
+ * whether it came to rest after a swing and was let go there, and `paged` has where a point of the picture is on the page.
  */
 function strike(from, at, fast, isStopped, paged) {
     const [on, point] = under(at);
@@ -234,6 +235,7 @@ function strike(from, at, fast, isStopped, paged) {
     held = undefined;
     redraw();
     if (!strikes.length) return;
+    if (move && isStopped) return tell("Don't stop before you lift");
     // A pointer may shake as it clicks, but not off its block
     if (fast < SWINGS && on && on === seenAt(from, lie)[0]) {
         if (strikes.some(({ position }) => position === on)) picked = on;
@@ -245,7 +247,7 @@ function strike(from, at, fast, isStopped, paged) {
         hasSwung = false;
         return tell('Tap a block first');
     }
-    if (fast < SWINGS) return tell(isStopped ? "Don't stop before you lift" : 'Too slow: swipe faster');
+    if (fast < SWINGS) return tell('Too slow: swipe faster');
 
     const low = { at: over(point, 1), times: said.strikes ?? 0 };
     hasSwung = true;
@@ -278,34 +280,33 @@ addEventListener('pointerdown', (down) => {
     const { left, top, width } = canvas.getBoundingClientRect();
     const point = ({ timeStamp, clientX, clientY }) => [timeStamp, (clientX - left) * WIDE / width, (clientY - top) * WIDE / width];
     const paged = ([x, y]) => [left + x * width / WIDE, top + y * width / WIDE];
-    const [, startX, startY] = point(down);
-    const trail = [];
+    const trail = [point(down)];
+    const [[, ...from]] = trail;
+    let start = from;
     let hasMoved = false;
-    let isOver = false;
     let resting;
-    let isStopped = false;
+    let fastest = 0;
     isTaken = true;
 
-    // One that goes up the screen may be drawing back, so only letting go ends that
     function heard(points, now = points.at(-1)[0], isUp = false) {
         clearTimeout(resting);
-        if (isOver) return;
 
+        // A swing starts over where the pointer rests, or a twitch as it is let go would make one of a rest right on the rings
+        if (points.length && hasStopped(trail, points[0][0])) {
+            start = trail.at(-1).slice(1);
+            hasMoved = false;
+        }
         trail.push(...points);
         // All but the last of what is long past
         trail.splice(0, trail.findLastIndex(([time]) => now - time > 2 * RECENT));
         const [, x, y] = trail.at(-1);
         // A pointer that only slips as it clicks has swung nothing, however fast
-        hasMoved ||= Math.hypot(x - startX, y - startY) > SWEEP;
-        const [aside, ahead] = hasMoved ? swung(trail, now) : [0, 0];
-        const fast = Math.hypot(aside, ahead);
-        const isStill = hasMoved && hasStopped(trail, now);
-        // As it stops, the swing that brought it there is still recent
-        isStopped = isStill && (isStopped || fast >= SWINGS);
+        hasMoved ||= Math.hypot(x - start[0], y - start[1]) > SWEEP;
+        const fast = hasMoved ? swung(trail, now) : 0;
+        fastest = Math.max(fastest, fast);
 
-        isOver = isUp || (fast >= HALTS && ahead > -Math.abs(aside) && isStill);
-        if (isOver) {
-            strike([startX, startY], [x, y], fast, isStopped, paged);
+        if (isUp) {
+            strike(from, [x, y], fast, fastest >= SWINGS && !hasMoved, paged);
         } else {
             take([x, y], fast);
             // A pointer that lies still tells of nothing
@@ -313,14 +314,13 @@ addEventListener('pointerdown', (down) => {
         }
     }
 
-    heard([point(down)]);
+    heard([], down.timeStamp);
     follow(down, (move) => heard(coalesced(move).map(point)), (up) => {
         isTaken = false;
         if (up.type === 'pointerup') {
             heard([point(up)], up.timeStamp, true);
         } else {
             clearTimeout(resting);
-            isOver = true;
             held = undefined;
             redraw();
         }
