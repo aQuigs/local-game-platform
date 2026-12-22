@@ -19,7 +19,8 @@ data class Lane(val bed: Bed, val disks: List<Disk>, val next: Int? = null, val 
 
     /**
      * What disks are slid on, in meters: so [long], and [half] as wide, with a [gutter] around it so [deep], for disks that reach so far from their middle, their
-     * [radius], and are so [tall]. A push starts anywhere from its near end up to its [limit]. [under] is the color of it that they mirror.
+     * [radius], and are so [tall]. A push starts anywhere from its near end up to its [limit]. Past either end, it goes on flat for so far [beyond] it, out of
+     * play, before the gutter. [under] is the color of it that they mirror.
      */
     @Serializable
     @SerialName("LaneBed")
@@ -31,23 +32,38 @@ data class Lane(val bed: Bed, val disks: List<Disk>, val next: Int? = null, val 
         val radius: Double,
         val tall: Double,
         val limit: Double,
+        val beyond: Double,
         private val under: List<Double>,
         private val picture: String,
         val sight: Sight,
     ) {
         /** A shuffleboard table 22 feet long, waxed, with a weight of steel, after the Table Shuffleboard Association's rules. */
         TABLE(
-            long = 6.299, half = 0.254, gutter = 0.0914, deep = 0.0762, radius = 0.0294, tall = 0.0252, limit = 1.8288, under = listOf(0.30, 0.22, 0.13), picture = "lanetable",
+            long = 6.299, half = 0.254, gutter = 0.0914, deep = 0.0762, radius = 0.0294, tall = 0.0252, limit = 1.8288, beyond = 0.0, under = listOf(0.30, 0.22, 0.13),
+            picture = "lanetable",
             sight = Sight(
                 aiming = Vantage(-0.42, 0.62, 0.72, 50.0), after = Vantage(-0.9, 0.5, 0.35, 52.0), last = Vantage(-2.2, 2.3, -0.9, 44.0), over = Over(back = 1.86, wide = 0.76),
                 follows = Span(1.0, 2.5), nears = Span(2.2, 0.8),
+            ),
+        ),
+
+        /**
+         * A court of painted concrete 39 feet long between its baselines, after the National Shuffleboard Association's rules, with a shooting area past each,
+         * a sunken alley beside it, and discs of plastic.
+         */
+        COURT(
+            long = 11.8872, half = 0.9144, gutter = 0.6096, deep = 0.1016, radius = 0.0762, tall = 0.0254, limit = 1.524, beyond = 1.9812, under = listOf(0.11, 0.22, 0.17),
+            picture = "lanecourt",
+            sight = Sight(
+                aiming = Vantage(-1.75, 1.62, 1.6, 50.0), after = Vantage(-2.3, 1.5, 0.9, 50.0), last = Vantage(-6.0, 2.5, -1.75, 44.0), over = Over(back = 4.27, wide = 2.13),
+                follows = Span(1.6, 3.5), nears = Span(7.2, 4.0),
             ),
         ),
         ;
 
         /** What draws the whole on either screen, in what the shaders of a browser and of Android have in common. */
         val shader: String by lazy {
-            val sizes = mapOf("LONG" to long, "HALF" to half, "GUTTER" to gutter, "DEEP" to deep, "R" to radius, "TALL" to tall, "LIMIT" to limit)
+            val sizes = mapOf("LONG" to long, "HALF" to half, "GUTTER" to gutter, "DEEP" to deep, "R" to radius, "TALL" to tall, "LIMIT" to limit, "BEYOND" to beyond)
 
             sizes.entries.joinToString("\n", postfix = "\nconst vec3 UNDER = vec3(${under.joinToString()});\n") { (name, size) -> "const float $name = $size;" } +
                 listOf("lane", picture, "lanetraced").joinToString("\n") { resource("board/$it.glsl").readText() }

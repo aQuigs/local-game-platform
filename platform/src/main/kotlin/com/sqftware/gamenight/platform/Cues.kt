@@ -152,6 +152,11 @@ enum class Cue : Heard {
     WEIGHTS_MET,
     WEIGHT_FELL,
 
+    /** A disc slides down a shuffleboard court, kept going as loud and as quick as the fastest slides, has hit another, or has dropped into an alley. */
+    DISC_SLIDING,
+    DISCS_MET,
+    DISC_FELL,
+
     /** The hook at the end of a chain of monkeys has caught an arm, a monkey has come down on the felt, or their barrel is poured out. */
     HOOK_CAUGHT,
     MONKEY_LANDED,

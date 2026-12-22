@@ -144,8 +144,8 @@ private fun between(from: Lane, to: Lane, by: Float): Lane {
     )
 }
 
-/** All the uniforms of the shader of lane.glsl: its camera, the [disks], and their look. Only the disks are drawn where it [isBare]. */
-private fun RuntimeShader.show(camera: CourtCamera, disks: List<Lane.Disk>, discs: DiscSet, isBare: Boolean = false) {
+/** All the uniforms of the shader of lane.glsl: its camera, the [disks], their look, and which of them is [aimed]. Only the disks are drawn where it [isBare]. */
+private fun RuntimeShader.show(camera: CourtCamera, disks: List<Lane.Disk>, discs: DiscSet, isBare: Boolean = false, aimed: Int? = null) {
     fun put(name: String, at: Aloft) = setFloatUniform(name, at.x, at.y, at.z)
 
     put("eye", camera.eye)
@@ -159,10 +159,11 @@ private fun RuntimeShader.show(camera: CourtCamera, disks: List<Lane.Disk>, disc
     setFloatUniform("turn", List(Lane.DISKS) { disks.getOrNull(it)?.turned?.let { (w, x, y, z) -> listOf(x, y, z, w).map { each -> each / 1000f } } ?: listOf(0f, 0f, 0f, 1f) }.flatten().toFloatArray())
     setFloatUniform("look", discs.ordinal.toFloat())
     setFloatUniform("isBare", if (isBare) 1f else 0f)
+    setFloatUniform("aimed", aimed?.toFloat() ?: -1f)
 }
 
 /** All the main picture shows at a moment, and the corner over the far end. */
-private data class LaneScene(val pose: LanePose, val disks: List<Lane.Disk>, val discs: DiscSet)
+private data class LaneScene(val pose: LanePose, val disks: List<Lane.Disk>, val discs: DiscSet, val aimed: Int?)
 
 /** The next disk of a seat here, put down [at] a place on the bed, or let go there on the lane as it was then, [letGoOn], and shown there until its host has it pushed. */
 private data class HeldDisk(val at: Offset, val letGoOn: Lane? = null)
@@ -193,7 +194,7 @@ private fun Slid(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
     val scene = {
         val lying = now()
         val placed = held?.takeIf { (it.letGoOn == null && canPush) || it.letGoOn == said }
-        LaneScene(pose(), lying.disks.mapIndexed { index, disk -> placed?.takeIf { index == lying.next }?.let { disk.placed(it.at) } ?: disk }, discs)
+        LaneScene(pose(), lying.disks.mapIndexed { index, disk -> placed?.takeIf { index == lying.next }?.let { disk.placed(it.at) } ?: disk }, discs, lying.next)
     }
     val isSettled by settled(scene)
     // What a finger holds is drawn with less detail, or each move would wait on all of it
@@ -250,7 +251,7 @@ private fun Slid(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
                     val seen = scene()
                     val isStill = isSettled && !isDragged
                     val whole = size
-                    main.draw(this, seen, isStill) { show(seen.pose.camera(whole), seen.disks, seen.discs) }
+                    main.draw(this, seen, isStill) { show(seen.pose.camera(whole), seen.disks, seen.discs, aimed = seen.aimed) }
                     if (seen.pose.isOverSeen) {
                         val corner = bed.corner(size)
                         val far = seen.disks.filter(bed::isOver)

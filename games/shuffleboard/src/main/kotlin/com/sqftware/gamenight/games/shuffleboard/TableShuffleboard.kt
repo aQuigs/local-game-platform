@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.shuffleboard
 
-import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Notice
@@ -8,7 +7,6 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.adding
@@ -54,9 +52,9 @@ object TableShuffleboard : Shuffleboard(Glide(Lane.Bed.TABLE, slowing = 0.28, sp
     override fun howToPlay(rules: Rules) = howToPlayAtATable(rules)
 
     // In a line up the gutter, the next one nearest whoever slides it
-    override fun waits(nth: Int, side: Int) = Slider(side, Vector(bed.half + bed.gutter / 2, 0.42 + nth * 0.068), turned = nth * 2.4, down = bed.deep)
+    override fun ShuffleState.waits(nth: Int, side: Int) = Slider(side, Vector(bed.half + bed.gutter / 2, 0.42 + nth * 0.068), turned = nth * 2.4, down = bed.deep)
 
-    override fun starts(side: Int) = Vector(0.0, 0.32)
+    override fun ShuffleState.starts(side: Int) = Vector(0.0, 0.32)
 
     override fun ShuffleState.stopped(): ShuffleState {
         // Any on the table that scores nothing has not cleared the far foul line
@@ -89,9 +87,4 @@ object TableShuffleboard : Shuffleboard(Glide(Lane.Bed.TABLE, slowing = 0.28, sp
         mostScored("Best round") { it.scores },
         rounds = Rounds("round", points = { it.scores }) { isRoundOver },
     )
-
-    private val Change<ShuffleState>.isRoundOver get() = before.step != Step.SCORED && after.step == Step.SCORED
-
-    /** The weights of [seat]'s that lie on the table as a round that it slid them in is over. */
-    private fun Change<ShuffleState>.scoredBy(seat: Seat): List<Slider> = if (isRoundOver) after.disks.filter { after.shooter(it.side) == seat } else emptyList()
 }

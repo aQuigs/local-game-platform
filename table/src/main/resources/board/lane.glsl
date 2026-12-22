@@ -1,7 +1,7 @@
 // The disks on a long lane, whatever they are slid on, traced for each point of a picture. The app and the page both draw a lane with this, each with a main of its
 // own around traced(), in what GLSL and Android's AGSL have in common, as icetray.glsl does. What the lane itself looks like and how its disks are shaped comes
-// after this, in lanetable.glsl, and before it the sizes that the rules go by too: how LONG the lane is, half as wide as it, how far a disk reaches from its middle,
-// R, and how TALL it is. All is in meters: to the right of the middle of the lane, along it from the near end, and up from it.
+// after this, in the bed's own file, as lanetable.glsl, and before it the sizes that the rules go by too: how LONG the lane is, half as wide as it, how far a disk
+// reaches from its middle, R, and how TALL it is. All is in meters: to the right of the middle of the lane, along it from the near end, and up from it.
 // Each bed's own file defines what lanetraced.glsl calls: profile(), the disk's shape across and up from its middle, its stuffOf() at a point, and bed(), all else seen.
 
 // The camera: where it is, which way it looks, with what is one meter off to the right and up there, how many pixels wide that is, and where in the picture it looks
@@ -14,9 +14,10 @@ uniform vec2 middle;
 // Where the middle of the underside of each disk is, and whose it is, 0 or 1, and how it is turned, as a quaternion
 uniform vec4 at[8];
 uniform vec4 turn[8];
-// Which look the disks have, as DiscSet counts them, and whether nothing is drawn but the disks
+// Which look the disks have, as DiscSet counts them, whether nothing is drawn but the disks, and which of them is about to be pushed, or -1 while none is
 uniform float look;
 uniform float isBare;
+uniform float aimed;
 
 const float FAR = 1000.0;
 const vec3 SUN = vec3(-0.2747, 0.1831, 0.9440);
@@ -54,11 +55,19 @@ float arc(vec2 p, float r, float from, float sweep) {
     return min(length(p - r * vec2(cos(from), sin(from))), length(p - r * vec2(cos(from + sweep), sin(from + sweep))));
 }
 
-// The middle of the strokes of a painted 1, 2 or 3, one high, about its middle
-float digit(vec2 p, float which) {
+const float LETTER_O = 10.0;
+const float LETTER_F = 11.0;
+
+// The middle of the strokes of a painted 0, 1, 2, 3, 7 or 8, or a letter O or F, one high, about its middle
+float glyph(vec2 p, float which) {
+    if (which == 0.0) return abs(stroke(p, vec2(0.0, -0.2), vec2(0.0, 0.2)) - 0.3);
     if (which == 1.0) return min(stroke(p, vec2(0.04, -0.5), vec2(0.04, 0.5)), stroke(p, vec2(0.04, 0.5), vec2(-0.16, 0.36)));
     if (which == 2.0) return min(arc(p - vec2(0.0, 0.22), 0.28, -0.70, 3.70), min(stroke(p, vec2(0.214, 0.04), vec2(-0.28, -0.5)), stroke(p, vec2(-0.28, -0.5), vec2(0.30, -0.5))));
-    return min(arc(p - vec2(-0.02, 0.255), 0.245, -1.57, 4.2), arc(p - vec2(-0.02, -0.235), 0.265, -2.60, 4.17));
+    if (which == 3.0) return min(arc(p - vec2(-0.02, 0.255), 0.245, -1.57, 4.2), arc(p - vec2(-0.02, -0.235), 0.265, -2.60, 4.17));
+    if (which == 7.0) return min(stroke(p, vec2(-0.28, 0.5), vec2(0.30, 0.5)), stroke(p, vec2(0.30, 0.5), vec2(-0.06, -0.5)));
+    if (which == 8.0) return min(abs(length(p - vec2(0.0, 0.26)) - 0.21), abs(length(p - vec2(0.0, -0.22)) - 0.27));
+    if (which == LETTER_O) return abs(stroke(p, vec2(0.0, -0.08), vec2(0.0, 0.08)) - 0.42);
+    return min(stroke(p, vec2(-0.24, -0.5), vec2(-0.24, 0.5)), min(stroke(p, vec2(-0.24, 0.5), vec2(0.30, 0.5)), stroke(p, vec2(-0.24, 0.04), vec2(0.20, 0.04))));
 }
 
 // What disks and rails mirror: a dim room with a row of lamps over the lane, and the lane itself
@@ -87,6 +96,21 @@ vec3 lit(Stuff stuff, vec3 ray, vec3 n, float sun, float sky) {
     vec3 dull = stuff.dye * light * (1.0 - smoothstep(0.3, 0.6, stuff.mirrors));
     vec3 tint = mix(vec3(1.0), stuff.dye, smoothstep(0.3, 0.6, stuff.mirrors));
     return dull + seen * tint * (stuff.mirrors + (1.0 - stuff.mirrors) * 0.5 * edge) + stuff.dye * stuff.glows;
+}
+
+// How much light a place gets past the disks: their shadows, and the dark right under their edges
+vec2 shaded(vec3 p) {
+    vec2 light = vec2(1.0);
+    for (int i = 0; i < 8; i++) {
+        vec2 off = p.xy - at[i].xy;
+        float up = at[i].z - p.z;
+        if (up < -0.01 || dot(off, off) > 0.04) continue;
+        float mid = up + TALL * 0.5;
+        float soft = 0.004 + 0.16 * mid;
+        light.x = min(light.x, smoothstep(R - soft, R + soft, length(off + SUN.xy / SUN.z * mid)));
+        light.y = min(light.y, 1.0 - 0.55 * (1.0 - smoothstep(R * 0.8, R * 1.7, length(off))) * clamp(1.0 - up * 12.0, 0.0, 1.0));
+    }
+    return light;
 }
 
 const float WOOD = 1.0;

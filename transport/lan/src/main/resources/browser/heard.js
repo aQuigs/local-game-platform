@@ -399,15 +399,22 @@ export function towerHeard(then, tower) {
 }
 
 // How far each goes from one view to the next to be heard as loud and as quick as it was recorded, in tenths of a millimeter, as in the app's TableCues: a puck pushed at
-// medium speed as it sets off, a marble shot so, a folded sheet flicked softly, a steel ball that has rolled a hand's width down a board, and a weight pushed at medium speed
-// down a shuffleboard table as it sets off
-const [PUSHED, SHOT, FLICKED, TILTED, SLID] = [1320, 950, 500, 125, 1110];
+// medium speed as it sets off, a marble shot so, a folded sheet flicked softly, a steel ball that has rolled a hand's width down a board, a weight pushed at medium speed
+// down a shuffleboard table as it sets off, and a disc so down a court
+const [PUSHED, SHOT, FLICKED, TILTED, SLID, CUED] = [1320, 950, 500, 125, 1110, 2110];
+// How far a disk on a lane goes from one view to the next that was put there rather than slid, as the app's `PUT`
+const PUT = 5000;
 
-/** What is heard of a lane as it glides, as the app's `heard` of one: weights that hit each other, and one that falls into the gutter, each `HALFWAY`. */
+// What disks on each bed are heard as, as the app's `sliding`: sliding, as loud and as quick as recorded where one goes so far from one view to the next, as two meet,
+// and as one falls beside it
+const LANES = { TABLE: ['WEIGHT_SLIDING', SLID, 'WEIGHTS_MET', 'WEIGHT_FELL'], COURT: ['DISC_SLIDING', CUED, 'DISCS_MET', 'DISC_FELL'] };
+
+/** What is heard of a lane as it glides, as the app's `heard` of one: disks that hit each other, and one that falls beside the bed, each `HALFWAY`. */
 function laneHeard(then, lane) {
+    const [, , met, fell] = LANES[lane.bed];
     const more = (count) => (lane[count] ?? 0) > (then[count] ?? 0);
 
-    return [more('strikes') && 'WEIGHTS_MET', more('falls') && 'WEIGHT_FELL'].filter(Boolean).map((cue) => [cue, HALFWAY]);
+    return [more('strikes') && met, more('falls') && fell].filter(Boolean).map((cue) => [cue, HALFWAY]);
 }
 
 const apart = (one, other) => Math.hypot(one.x - other.x, one.y - other.y);
@@ -430,8 +437,8 @@ export const THICK = .0065;
 const isFlat = ({ z = 0 }) => z >= 0 && z <= Math.trunc(THICK * 10000);
 const paperGone = (then, desk) => (desk.near === then.near && isFlat(desk.ball) && isFlat(then.ball) ? farthest([apart(desk.ball, then.ball)]) : 0);
 
-// But for one that falls, and the one that was to be slid, which goes at once from where it waited to where it was let go
-const weightGone = (then, { disks }) => farthest(disks.slice(0, then.disks.length).map((disk, at) => ((disk.z ?? 0) === 0 && (then.disks[at].z ?? 0) === 0 && at !== then.next ? apart(disk, then.disks[at]) : 0)));
+// But for one that falls, the one that was to be slid, which goes at once from where it waited to where it was let go, and any put somewhere
+const diskGone = (then, { disks }) => farthest(disks.slice(0, then.disks.length).map((disk, at) => ((disk.z ?? 0) === 0 && (then.disks[at].z ?? 0) === 0 && at !== then.next ? apart(disk, then.disks[at]) : 0)).filter((far) => far < PUT));
 
 /**
  * How loud and how quick what rolls or slides on a board is heard as a table shown as one view comes to be shown as another, by what it is heard as, as the
@@ -458,7 +465,7 @@ export function rolling(was, shown, seat = undefined) {
         ...fastest('alley', 'PUCK_ROLLING', (then, alley) => puckGone(then, alley) / PUSHED),
         ...fastest('ring', 'MARBLE_ROLLING', (then, ring) => marbleGone(then, ring) / SHOT),
         ...fastest('desk', 'PAPER_SLIDING', (then, desk) => paperGone(then, desk) / FLICKED),
-        ...fastest('lane', 'WEIGHT_SLIDING', (then, lane) => weightGone(then, lane) / SLID),
+        ...Object.entries(LANES).flatMap(([bed, [cue, slid]]) => fastest('lane', cue, (then, lane) => (lane.bed === bed ? diskGone(then, lane) / slid : 0))),
         ...fastest('hoops', 'CHUTE_ROLLING', (then, hoops) => (hoops.isRolling && !isSame([then, hoops]) ? 1 : 0)),
         ...(loudest ? [['ROLLING', loudest]] : []),
     ]);

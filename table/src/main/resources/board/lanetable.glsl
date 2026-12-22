@@ -69,7 +69,7 @@ vec3 maple(vec2 p, vec2 pixel) {
     if (abs(q.x) < 0.05 && q.y < 0.56) {
         float which = q.y < 6.0 * INCH ? 3.0 : q.y < 12.0 * INCH ? 2.0 : 1.0;
         float middle = which == 1.0 ? 19.0 * INCH : which == 2.0 ? 9.0 * INCH : 3.0 * INCH;
-        float off = digit((q - vec2(0.0, middle)) / 0.066, which) * 0.066;
+        float off = glyph((q - vec2(0.0, middle)) / 0.066, which) * 0.066;
         ink = max(ink, clamp((0.0066 - off) / max(pixel.x, pixel.y) + 0.5, 0.0, 1.0));
     }
     color = mix(color, vec3(0.012, 0.010, 0.009), ink * 0.93);
@@ -93,21 +93,6 @@ vec3 carpet(vec2 p, float pixel) {
 vec3 mahogany(vec3 p) {
     float grain = noise(vec2(p.x * 160.0 + p.z * 190.0, p.y * 5.0)) * 0.6 + noise(vec2(p.x * 40.0 + p.z * 60.0, p.y * 1.7)) * 0.4;
     return mix(vec3(0.060, 0.010, 0.005), vec3(0.155, 0.032, 0.014), grain);
-}
-
-// How much light a place gets past the disks: their shadows, and the dark right under their edges
-vec2 shaded(vec3 p) {
-    vec2 light = vec2(1.0);
-    for (int i = 0; i < 8; i++) {
-        vec2 off = p.xy - at[i].xy;
-        float up = at[i].z - p.z;
-        if (up < -0.01 || dot(off, off) > 0.04) continue;
-        float mid = up + TALL * 0.5;
-        float soft = 0.004 + 0.16 * mid;
-        light.x = min(light.x, smoothstep(R - soft, R + soft, length(off + SUN.xy / SUN.z * mid)));
-        light.y = min(light.y, 1.0 - 0.55 * (1.0 - smoothstep(R * 0.8, R * 1.7, length(off))) * clamp(1.0 - up * 12.0, 0.0, 1.0));
-    }
-    return light;
 }
 
 // What is met where there is no disk: its color, and how far off it is

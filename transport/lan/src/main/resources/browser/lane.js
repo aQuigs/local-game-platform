@@ -21,7 +21,7 @@ const TALL = 1.9;
 const RIM = [1, 1, 1, .6];
 
 // How many numbers each uniform of the shader takes
-const TAKES = { eye: 3, forward: 3, right: 3, upward: 3, focal: 1, middle: 2, at: 4, turn: 4, look: 1, isBare: 1 };
+const TAKES = { eye: 3, forward: 3, right: 3, upward: 3, focal: 1, middle: 2, at: 4, turn: 4, look: 1, isBare: 1, aimed: 1 };
 
 const eased = (from, to, at) => {
     const by = clamp((at - from) / (to - from), 0, 1);
@@ -122,9 +122,9 @@ function draw(gl) {
     const board = [BOARD_IN, BOARD_IN, BOARD_WIDE, BOARD_WIDE / PAIR_WIDE].map((each) => each * unit);
     const pair = PAIR.map((x, side) => ({ x: x * bed.radius * FINE, y: 0, side }));
     const areas = [
-        [[0, 0, wide, high], { ...uniformsOf(cameraOf(pose, [wide, high])), ...disksOf(all), isBare: [0] }],
-        ...(isOverSeen(pose) ? [[over, { ...uniformsOf(overCamera), ...disksOf(all.filter((disk) => isOver(bed, disk))), isBare: [0] }]] : []),
-        ...(lane.scores?.length === PAIR.length ? [[board, { ...uniformsOf(camera(...[PAIR_EYE, PAIR_TARGET].map((each) => each.map((meters) => meters * bed.radius)), PAIR_DEGREES, board.slice(2))), ...disksOf(pair), isBare: [1] }]] : []),
+        [[0, 0, wide, high], { ...uniformsOf(cameraOf(pose, [wide, high])), ...disksOf(all), isBare: [0], aimed: [lane.next ?? -1] }],
+        ...(isOverSeen(pose) ? [[over, { ...uniformsOf(overCamera), ...disksOf(all.filter((disk) => isOver(bed, disk))), isBare: [0], aimed: [-1] }]] : []),
+        ...(lane.scores?.length === PAIR.length ? [[board, { ...uniformsOf(camera(...[PAIR_EYE, PAIR_TARGET].map((each) => each.map((meters) => meters * bed.radius)), PAIR_DEGREES, board.slice(2))), ...disksOf(pair), isBare: [1], aimed: [-1] }]] : []),
     ];
     if (!picture.paint(gl, bed.shader, TAKES, areas, isStill) || !isOverSeen(pose)) return;
 

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.shuffleboard
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -47,6 +48,10 @@ data class ShuffleState(
     /** The side that slides first this round, of [sides]. */
     val first: Int,
     val scores: Scores,
+    /** The side that slid first in the first round, whose disks are of a bed's first color. */
+    val opened: Int = first,
+    /** The round at whose end the sides were first tied at the target or past it, for a game that is then played on for more than one. */
+    val tied: Int? = null,
     val round: Int = 0,
     /** This round's, in the order they are slid in. */
     val disks: List<Slider> = emptyList(),
@@ -84,9 +89,9 @@ abstract class Shuffleboard(private val glide: Glide, private val push: Push) : 
     protected abstract val ask: String
 
     /** Where the [nth] disk of a round waits, and where one of a [side] is put down once it is next. */
-    protected abstract fun waits(nth: Int, side: Int): Slider
+    protected abstract fun ShuffleState.waits(nth: Int, side: Int): Slider
 
-    protected abstract fun starts(side: Int): Vector
+    protected abstract fun ShuffleState.starts(side: Int): Vector
 
     /** Once all have stopped: what is said of the disk just slid, and any that no longer count taken off. */
     protected abstract fun ShuffleState.stopped(): ShuffleState
@@ -137,9 +142,10 @@ abstract class Shuffleboard(private val glide: Glide, private val push: Push) : 
         else -> 4.seconds
     }
 
+    /** With all that is slid going on for a tick. Those yet to be slid are not in play. */
     private fun ShuffleState.slidOn(): ShuffleState {
-        val slide = glide.slid(disks)
-        val now = copy(disks = slide.disks, strikes = strikes + slide.strikes, falls = falls + slide.falls)
+        val slide = glide.slid(disks.take(slid))
+        val now = copy(disks = slide.disks + disks.drop(slid), strikes = strikes + slide.strikes, falls = falls + slide.falls)
         val on = now.copy(along = maxOf(along, minOf(now.last.at.y, bed.long)))
 
         return if (on.disks.any { it.isMoving }) on else on.stopped().copy(step = Step.STOPPED)
@@ -149,10 +155,10 @@ abstract class Shuffleboard(private val glide: Glide, private val push: Push) : 
         val isAiming = state.step == Step.AIM
         val lane = Lane(
             bed,
-            state.disks.map { Lane.Disk(it.side, fine(it.at.x), fine(it.at.y), -fine(it.down), it.turn(bed).told, Vector3(0.0, 0.0, it.spins).toldAsSpin) },
+            state.disks.map { Lane.Disk(it.side xor state.opened, fine(it.at.x), fine(it.at.y), -fine(it.down), it.turn(bed).told, Vector3(0.0, 0.0, it.spins).toldAsSpin) },
             next = state.slid.takeIf { isAiming },
             along = fine(state.along),
-            scores = state.scores.values.toList(),
+            scores = List(2) { state.scores.getValue(state.sides[it xor state.opened]) },
             strikes = state.strikes,
             falls = state.falls,
         )
@@ -170,6 +176,11 @@ abstract class Shuffleboard(private val glide: Glide, private val push: Push) : 
 }
 
 private fun fine(meters: Double) = (meters * Lane.FINE).roundToInt()
+
+internal val Change<ShuffleState>.isRoundOver get() = before.step != Step.SCORED && after.step == Step.SCORED
+
+/** The disks of [seat]'s as a round that it slid them in is over. */
+internal fun Change<ShuffleState>.scoredBy(seat: Seat): List<Slider> = if (isRoundOver) after.disks.filter { after.shooter(it.side) == seat } else emptyList()
 
 /**
  * How a finger's push becomes a disk's: one that goes at an ordinary pace sends it off at a [medium] speed, in meters a second, and none faster than the [hardest]. The
