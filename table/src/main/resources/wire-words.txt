@@ -528,3 +528,8 @@
 233 type Big
 234 shoot twist:Int=
 235 LaneBed COURT
+236 PrintedBoard CASH_MACHINE GREEN_MACHINE
+236 ReelSpin at:list<Int> from:Int= isRed:Boolean= stops:list<Int>
+236 moneyReels bet:Int cabinet:PrintedBoard counts:Int= credits:Int= from:list<Int> grows:Int= isAside:Boolean= pays:Int= played:Int rings:list<String> spins:list<ReelSpin>= waits:Int=
+236 token.picture 42000 42001 42002 42003 42004 42005 43000 43001 44000 44001 44002 44003 44004 44005 44006 44007 44008 44009 45000 45001
+236 type ReelSpin moneyReels

@@ -22,6 +22,9 @@ import org.junit.Test
 /** For a test that plays whole games, as those take most of the rules' test time: the commit hook leaves them to CI by `-Pquick`. */
 fun leaveToCiWhenQuick() = assumeFalse("Left to CI", System.getProperty("quick").toBoolean())
 
+/** How a plain object is written, by where it is in memory. A saved game is known again by how its state is written. */
+private val WRITTEN_BY_PLACE = Regex("@[0-9a-f]{5,8}\\b")
+
 /** Checks a match, and is told what to call it should it fail. */
 typealias MatchCheck<S> = (match: Match<S>, told: String) -> Unit
 
@@ -115,7 +118,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 checks.forEach { it(match, told) }
                 last = match
             }
-            last?.run { results(lasted = List(version) { 1.seconds }) }
+            last?.run {
+                assertFalse("${playthrough.description}: $state is written another way once the app has restarted, so that no saved game goes on", WRITTEN_BY_PLACE in "$state")
+                results(lasted = List(version) { 1.seconds })
+            }
         }
 
         everyNumberTheGameTellsComesToSomethingInSomeGame(results)

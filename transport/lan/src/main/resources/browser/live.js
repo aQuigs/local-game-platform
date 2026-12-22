@@ -4,6 +4,11 @@ export const [GLIDE, AHEAD] = [66, 1000];
 
 export const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
 
+/** How far `value` is around a ring so long, from its start. */
+export const mod = (value, long) => ((value % long) + long) % long;
+
+export const spaced = (number) => number.toLocaleString('en-US');
+
 export const mix = (a, b, by) => a.map((each, at) => each + (b[at] - each) * by);
 
 export const lerp = (a, b, by) => a + (b - a) * by;

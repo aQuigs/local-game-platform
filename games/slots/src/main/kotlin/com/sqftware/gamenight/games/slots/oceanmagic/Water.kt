@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.slots.oceanmagic
 
+import com.sqftware.gamenight.games.slots.Weights
 import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.Hidden

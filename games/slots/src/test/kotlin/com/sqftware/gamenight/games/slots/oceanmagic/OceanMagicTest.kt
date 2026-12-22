@@ -83,7 +83,7 @@ class OceanMagicTest {
 
         val machine = OceanMagic.machine(random)
         val dearer = machine.pressed(Key.Bet(6), credits = 1_000, random)
-        assertEquals(machine.screen.bubbles, dearer.pressed(Key.Bet(5), credits = 1_000, random).screen.bubbles)
+        assertEquals(machine.ocean.bubbles, dearer.pressed(Key.Bet(5), credits = 1_000, random).ocean.bubbles)
         assertEquals(100 to 200, machine.bet to dearer.bet)
     }
 
@@ -93,8 +93,8 @@ class OceanMagicTest {
         val turning = OceanMagic.machine(random).pressed(Key.Spin, credits = 1_000, random)
         val stopped = turning.pressed(Key.Stop, credits = 900, random)
 
-        assertEquals(turning.screen.copy(isHurried = true), stopped.screen)
-        assertTrue(stopped.screen.times!!.stood < turning.screen.times!!.stood)
+        assertEquals(turning.ocean.copy(isHurried = true), stopped.ocean)
+        assertTrue(stopped.ocean.times!!.stood < turning.ocean.times!!.stood)
         assertTrue(Key.Stop !in stopped.keys(1_000))
     }
 }

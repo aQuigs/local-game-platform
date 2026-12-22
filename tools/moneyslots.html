@@ -1,0 +1,145 @@
+<!doctype html>
+<!--
+Draws the cabinets of Slots that Cash Machine and Green Machine are on, after the real ones. Serve it with cashsign.webp, cashkeys.webp, cashwords.webp, greensign.webp, greenkeys.webp and
+greenbars.webp beside it, which are cut from films of them, open this, and save each picture it shows by its title, in app/src/main/res/drawable-nodpi: the boards as
+PrintedBoard.CASH_MACHINE and GREEN_MACHINE have them, five pixels to a square, with everything where Cabinet.kt, CashMachine.kt and GreenMachine.kt lay it, and the keys as
+TokenSheet has them, of which greenkeys and greenbars are as they were cut, and cashmeters and cashnumbers, which are under the reels of Cash Machine. What is on their screens is drawn over
+them by CashFace.kt and GreenFace.kt, and on the page by cashface.js and greenface.js.
+-->
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=block">
+<body style="margin: 0; background: #123">
+<script type="module">
+const [ACROSS, SCALE, STRIP] = [240, 5, 62];
+
+// How far down each goes, where its screen is, and how high its deck under that is, over the machines side by side
+const CASH = { title: 'cash_machine', down: 348, screen: [4, 90, 232, 117], sign: 88 };
+const GREEN = { title: 'green_machine', down: 340, screen: [4, 86, 232, 119], sign: 84 };
+
+const [CASH_KEY, CASH_BAR] = [[76, 40], [232, 24]];
+
+const read = (name) => new Promise((done) => { const image = Object.assign(new Image(), { src: `${name}.webp`, onload: () => done(image) }); });
+
+function painted(title, wide, tall, scale) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: wide * scale, height: tall * scale, title, id: title });
+    const g = canvas.getContext('2d');
+    g.scale(scale, scale);
+    document.body.append(canvas);
+
+    return g;
+}
+
+function box(g, [x, y, wide, tall], round, fill) { g.beginPath(); g.roundRect(x, y, wide, tall, round); g.fillStyle = fill; g.fill(); }
+function ringed(g, [x, y, wide, tall], round, stroke, thick) { g.beginPath(); g.roundRect(x, y, wide, tall, round); Object.assign(g, { strokeStyle: stroke, lineWidth: thick }).stroke(); }
+function shaded(g, y, tall, colors) { const it = g.createLinearGradient(0, y, 0, y + tall); colors.forEach((color, at) => it.addColorStop(at / (colors.length - 1), color)); return it; }
+function at(g, x, y, draw) { g.save(); g.translate(x, y); draw(); g.restore(); }
+const inset = ([x, y, wide, tall], by) => [x + by, y + by, wide - 2 * by, tall - 2 * by];
+
+function board({ title, down, screen, sign }, picture, deck) {
+    const g = painted(title, ACROSS, down, SCALE);
+    const [under, strip] = [screen[1] + screen[3], down - STRIP];
+    box(g, [0, 0, ACROSS, down], 0, '#050706');
+    g.drawImage(picture, 0, 0, ACROSS, sign);
+    box(g, inset(screen, -1.4), 3, shaded(g, screen[1] - 1.4, screen[3] + 2.8, ['#8c958c', '#39413b', '#aab3aa', '#20261f']));
+    box(g, inset(screen, -.3), 1.6, '#000');
+    box(g, [0, under + 2, ACROSS, strip - under - 2], 0, shaded(g, under + 2, strip - under - 2, ['#1c231e', '#0c100d', '#080a09']));
+    deck(g, under);
+
+    // Where the machines stand side by side
+    box(g, [0, strip, ACROSS, STRIP], 0, '#07130c');
+    g.fillStyle = shaded(g, strip, 1.4, ['#000000cc', '#00000000']);
+    g.fillRect(0, strip, ACROSS, 1.4);
+}
+
+/** A key of Cash Machine, which says how many reels a bet plays, with light around the one that the machine is set to. */
+function cashKey(g, place, isLit) {
+    const face = inset([0, 0, ...CASH_KEY], 2.2);
+    if (isLit) for (const [out, color] of [[1.9, '#a6e23a40'], [1.3, '#b8f24a90'], [.7, '#e4ff9a']]) box(g, inset(face, -out), 3 + out, color);
+    g.save();
+    g.beginPath();
+    g.roundRect(...face, 3);
+    g.clip();
+    g.drawImage(CASH_KEYS, 0, place * CASH_KEYS.height / 3, CASH_KEYS.width, CASH_KEYS.height / 3, ...face);
+    g.restore();
+    if (!isLit) ringed(g, face, 3, '#2c4a22', .6);
+}
+
+/** Its bar, which is dark until it can be pressed. */
+function cashBar(g, words, [light, bright, dark, foot, edge, shade]) {
+    const all = [.6, .6, CASH_BAR[0] - 1.2, CASH_BAR[1] - 1.2];
+    box(g, all, 4.4, edge);
+    const face = inset(all, 1);
+    const fill = shaded(g, face[1], face[3], [light, bright, dark, foot]);
+    box(g, face, 3.6, fill);
+    box(g, [face[0] + 1.5, face[1] + .6, face[2] - 3, .9], .4, '#ffffff70');
+    Object.assign(g, { font: '15.5px "Alfa Slab One", Rockwell, serif', letterSpacing: '.6px', textAlign: 'center', textBaseline: 'middle', fillStyle: shade });
+    g.fillText(words, CASH_BAR[0] / 2, CASH_BAR[1] / 2 + 1.6);
+    g.fillStyle = words === 'SPIN' && bright === '#24502a' ? '#8fa892' : '#fff';
+    g.fillText(words, CASH_BAR[0] / 2, CASH_BAR[1] / 2 + .7);
+}
+
+const SPIN = ['#b7f25a', '#4fb52a', '#2c8a1e', '#3da52b', '#1c5a14', '#0a3a08'];
+const STOP = ['#ff8a6a', '#d8301c', '#a81a10', '#c62a1a', '#5a100a', '#440000'];
+const DARK = ['#3a6a3c', '#24502a', '#16381c', '#1e4424', '#0c2410', '#041006'];
+
+const [CASH_SIGN, CASH_KEYS, CASH_WORDS, GREEN_SIGN, GREEN_KEYS, GREEN_BARS] = await Promise.all(['cashsign', 'cashkeys', 'cashwords', 'greensign', 'greenkeys', 'greenbars'].map(read));
+await document.fonts.load('15px "Alfa Slab One"');
+await document.fonts.ready;
+
+board(CASH, CASH_SIGN, (g, under) => {
+    for (const place of [0, 1, 2]) at(g, 4 + 78 * place, under + 5, () => cashKey(g, place, false));
+    at(g, 4, under + 50, () => cashBar(g, 'SPIN', DARK));
+});
+board(GREEN, GREEN_SIGN, (g, under) => {
+    const [wide, high] = [GREEN_KEYS.width / 5, GREEN_KEYS.height / 2];
+    for (const place of [0, 1, 2, 3, 4]) g.drawImage(GREEN_KEYS, place * wide, 0, wide, high, 4 + 47 * place, under + 5, 44, 25);
+    // Dark until it can be pressed
+    g.filter = 'brightness(.45) saturate(.6)';
+    g.drawImage(GREEN_BARS, 0, 0, GREEN_BARS.width, GREEN_BARS.height / 2, 81, under + 33, 78, 36);
+    g.filter = 'none';
+});
+
+const keys = painted('cashkeys', 3 * CASH_KEY[0], 2 * CASH_KEY[1], 6);
+for (const row of [0, 1]) for (const place of [0, 1, 2]) at(keys, place * CASH_KEY[0], row * CASH_KEY[1], () => cashKey(keys, place, row === 1));
+const bars = painted('cashbars', CASH_BAR[0], 2 * CASH_BAR[1], 6);
+[['SPIN', SPIN], ['STOP', STOP]].forEach(([words, colors], row) => at(bars, 0, CASH_BAR[1] * row, () => cashBar(bars, words, colors)));
+
+// The meters of Cash Machine, in pixels of its glass from so far down, without what they say
+const [WIDE, FROM, HIGH] = [1160, 440, 146];
+const meters = painted('cashmeters', WIDE, HIGH, 1);
+meters.fillStyle = '#070606';
+meters.fillRect(0, 0, WIDE, HIGH);
+meters.translate(0, -FROM);
+for (const [from, wide, x] of [[0, 400, 88], [400, 210, 735], [610, 336, 958]]) meters.drawImage(CASH_WORDS, from, 0, wide, 46, x, 456, wide * .5, 23);
+meters.fillStyle = '#4d3f39';
+meters.fillRect(0, 512, WIDE, 26);
+for (const [x, wide] of [[54, 330], [628, 270], [928, 180]]) {
+    box(meters, [x, 487, wide, 76], 12, '#120505');
+    ringed(meters, [x, 487, wide, 76], 12, '#5d4b43', 6);
+}
+box(meters, [410, 456, 192, 118], 10, '#c9cbe0');
+ringed(meters, [410, 456, 192, 118], 10, '#5d4b43', 6);
+Object.assign(meters, { font: '900 104px Impact, sans-serif', textAlign: 'center', textBaseline: 'middle', fillStyle: '#fff', shadowColor: '#5a5c80', shadowBlur: 8 });
+meters.fillText('$1', 506, 520);
+
+// The red lights of those meters, a digit each, with room around it for its glow. Which of its seven are lit goes from the top around to the left, and then the middle
+const NUMBER = [56, 76];
+const LIT = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'];
+const numbers = painted('cashnumbers', 10 * NUMBER[0], NUMBER[1], 1);
+const [w, h] = [23.7, 52];
+const BARS = { a: [0, 0, w, 0], b: [w, 0, w, h / 2], c: [w, h / 2, w, h], d: [0, h, w, h], e: [0, h / 2, 0, h], f: [0, 0, 0, h / 2], g: [0, h / 2, w, h / 2] };
+LIT.forEach((lit, digit) => at(numbers, digit * NUMBER[0] + 12, 12, () => {
+    numbers.transform(1, 0, -.09, 1, 5, 0);
+    for (const [name, [x, y, toX, toY]] of Object.entries(BARS).sort(([one], [other]) => lit.includes(one) - lit.includes(other))) {
+        const isLit = lit.includes(name);
+        const [dx, dy] = [Math.sign(toX - x) * 5, Math.sign(toY - y) * 5];
+        Object.assign(numbers, { lineCap: 'round', strokeStyle: isLit ? '#ff3b22' : '#3a0c08', lineWidth: 6, shadowColor: '#ff2a10', shadowBlur: isLit ? 9 : 0 });
+        numbers.beginPath();
+        numbers.moveTo(x + dx, y + dy);
+        numbers.lineTo(toX - dx, toY - dy);
+        numbers.stroke();
+    }
+}));
+
+document.title = 'drawn';
+</script>

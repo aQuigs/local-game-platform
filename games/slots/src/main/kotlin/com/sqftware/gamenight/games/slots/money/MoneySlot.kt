@@ -1,0 +1,100 @@
+package com.sqftware.gamenight.games.slots.money
+
+import com.sqftware.gamenight.games.slots.DeckKey
+import com.sqftware.gamenight.games.slots.Key
+import com.sqftware.gamenight.games.slots.Machine
+import com.sqftware.gamenight.games.slots.Slot
+import com.sqftware.gamenight.games.slots.Slots
+import com.sqftware.gamenight.table.MoneyReels
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.ReelSpin
+import com.sqftware.gamenight.table.TokenSheet
+import kotlin.random.Random
+
+/** What a spin [costs], and how many reels it plays. */
+internal data class Bet(val costs: Int, val reels: Int)
+
+/** A make with reels of nothing but money, which a [MoneyMachine] plays from what it is: its [rings], what can be [bet][bets], and how it is [spun]. */
+internal abstract class MoneySlot(
+    override val name: String,
+    override val cabinet: PrintedBoard,
+    override val screenCell: PilePlace.Cell,
+    val rings: List<String>,
+    val bets: List<Bet>,
+) : Slot {
+    override val smallestBet get() = bets.first().costs
+    override val usualBet get() = bets.last().costs
+
+    /** A place that [reel] may stop at, so many of which there are for each time it is drawn. */
+    abstract fun stop(reel: Int, random: Random): Int
+
+    /** Reels that are [set] to a bet, with a spin of them. */
+    abstract fun spun(set: MoneyReels, random: Random): MoneyReels
+
+    /** One that nobody has spun since it was set to this. */
+    fun standing(bet: Bet, at: List<Int>, credits: Int) = MoneyReels(cabinet, rings, at, bet.reels, bet.costs, credits = credits)
+
+    /** Its bets in [keys], each in a [cell] of its own, and [bar] under them. */
+    protected fun deck(keys: TokenSheet, bar: Map<Key, DeckKey>, cell: (Int) -> PilePlace.Cell): Map<Key, DeckKey> =
+        bets.withIndex().associate { (at, bet) -> Key.Bet(at) to DeckKey(cell(at), "Bet ${bet.costs}", keys.picture(at), lit = keys.picture(bets.size + at)) } + bar
+
+    // Set to all of its reels, as most play it
+    override fun machine(random: Random): Machine = bets.last().let { all -> MoneyMachine(this, all, standing(all, List(all.reels) { stop(it, random) }, credits = 0)) }
+}
+
+/** One machine set to a [wager], whose screen has [gone] for so many ticks since it set off, or null once what that came to is paid. */
+internal data class MoneyMachine(
+    private val slot: MoneySlot,
+    private val wager: Bet,
+    override val screen: MoneyReels,
+    override val rolls: Int = 0,
+    private val gone: Int? = null,
+) : Machine {
+    override val bet: Int get() = wager.costs
+    override val set get() = Key.Bet(slot.bets.indexOf(wager))
+    override val isRunning: Boolean get() = gone != null && gone < rests + Slots.ticks(screen.done - screen.rests)
+    override val isIdle: Boolean get() = gone == null
+    override val owed: Int? get() = screen.pays.takeIf { gone != null && gone >= rests }
+    // Bills that go on growing for long are not to be seen on one so small, which would be drawn all that time
+    override val aside get() = screen.copy(isAside = true, grows = 0)
+    override val isRespun: Boolean get() = screen.spins.size > 1
+
+    private val rests: Int get() = Slots.ticks(screen.rests).coerceAtLeast(1)
+
+    // Nothing is to be stopped until the reels spin again, so that a tap meant for one spin does not stop the next. A long count is over once its player goes on
+    override fun keys(credits: Int): Set<Key> = when {
+        gone != null && gone < rests -> setOfNotNull(Key.Stop.takeIf { under(Slots.millis(gone))?.let { (at, spin) -> at == 0 || spin.from <= Slots.millis(gone) } == true })
+        else -> setOfNotNull(Key.Spin.takeIf { bet <= credits }) + slot.bets.indices.map(Key::Bet) - set
+    }
+
+    override fun pressed(key: Key, credits: Int, random: Random): MoneyMachine = when (key) {
+        is Key.Bet -> copy(wager = slot.bets[key.at]).seating(credits)
+        Key.Spin -> turning(slot.spun(slot.standing(wager, places, credits - bet), random))
+        else -> turning(stopped(Slots.millis(checkNotNull(gone))))
+    }
+
+    private val places: List<Int> get() = screen.spins.lastOrNull()?.at ?: screen.from
+
+    override fun seating(credits: Int): MoneyMachine = copy(screen = slot.standing(wager, places, credits), gone = null)
+
+    /** That sets its screen off anew. */
+    private fun turning(shown: MoneyReels) = copy(screen = shown, rolls = rolls + 1, gone = 0)
+
+    /** The one of its spins that is under way after so many [millis], or next. */
+    private fun under(millis: Int): IndexedValue<ReelSpin>? = screen.spins.withIndex().firstOrNull { (_, spin) -> spin.rests > millis }
+
+    /** With the reels that still turn after so many [millis] stopped at once, and what they lead to as long after that as it would have been. */
+    private fun stopped(millis: Int): MoneyReels {
+        val (at, spin) = checkNotNull(under(millis))
+        val now = spin.copy(from = 0, stops = spin.stops.map { if (it > millis) 0 else ReelSpin.STANDS })
+        val later = screen.spins.drop(at + 1).map { next -> next.copy(from = next.from - spin.rests, stops = next.stops.map { if (it == ReelSpin.STANDS) it else it - spin.rests }) }
+
+        return screen.copy(from = spin.at, spins = listOf(now) + later)
+    }
+
+    override fun ticked(random: Random): MoneyMachine = copy(gone = checkNotNull(gone) + 1)
+
+    // A count that is cut short sets its screen off anew, for it not to be heard on
+    override fun paid(): MoneyMachine = copy(rolls = if (isRunning) rolls + 1 else rolls, gone = null)
+}

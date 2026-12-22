@@ -26,6 +26,13 @@ export const OCEAN_CUES = Object.fromEntries(OCEAN.map((name) => [name, sound(`s
 // Those that are kept going, as the app's `Kept`
 const KEPT = Object.fromEntries(['HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'HELD', 'COUNTING', 'TUNE', 'FREE_TUNE'].map((name) => [name, kept(`slot_${name.toLowerCase()}`)]));
 
+// What a Cash Machine and a Green Machine are heard with, as the app's `MoneyCue`, of which the reels of the first stop with any of four, and those of these that are kept going
+const MONEY = ['CASH_ONE', 'CASH_TWO', 'CASH_FIVE', 'CASH_ZERO', 'CASH_COUNTED', 'GREEN_PRESSED', 'GREEN_STOPPED', 'GREEN_SMALL', 'GREEN_MIDDLE', 'GREEN_LARGE', 'GREEN_COUNTED'];
+const MONEY_CUES = { CASH_STOPPED: sound('cash_stopped', 4), ...Object.fromEntries(MONEY.map((name) => [name, sound(name.toLowerCase(), 1)])) };
+const MONEY_KEPT = ['CASH_TURNING', 'CASH_TEN', 'CASH_WAITING', 'CASH_ZEROS', 'CASH_RED', 'CASH_WIN_2', 'CASH_WIN_5', 'CASH_WIN_15', 'CASH_WIN_20', 'CASH_WIN_25', 'CASH_WIN_99', 'CASH_WIN_199', 'CASH_WIN_499', 'CASH_WIN_ON',
+    'GREEN_TUNE_1', 'GREEN_TUNE_2', 'GREEN_TUNE_3', 'GREEN_TUNE_4', 'GREEN_COUNTING'];
+for (const name of MONEY_KEPT) KEPT[name] = kept(name.toLowerCase());
+
 // So many dice sound like one that is rolled, and more like a handful
 const A_FEW = 2;
 const clack = sound('die', 3);
@@ -33,9 +40,9 @@ const clatter = sound('dice', 3);
 const patter = sound('pigs', 3);
 const rattle = sound('tray', 1);
 const ticking = sound('wheel', 1);
-const BEATS = { ...OCEAN_CUES, PROP_HIT: sound('claves', 1), PIN_PASSED: sound('flapper', 3), BALL_ROLLED: sound('rolling', 1), BALL_STRUCK: sound('ball', 3), BALL_RATTLED: sound('rattle', 3), DIE_POPPED: sound('pop', 1), BUGLE_BLOWN: sound('bugle', 1), GATE_OPENED: sound('bell', 1), HORSES_GALLOPED: sound('hooves', 3), HORSES_SLOWED: sound('hooves_slowed', 1), CROWD_ROARED: sound('crowd', 1), MOTOR_TURNED: sound('tower_motor', 3), MOTOR_STOPPED: sound('tower_motor_stopped', 1), MOTOR_STOPPED_SOON: sound('tower_motor_stopped_soon', 1), ...Object.fromEntries(TUNES.map((tune) => [tune, sound(`tower_${tune.toLowerCase()}`, 1)])) };
+const BEATS = { ...OCEAN_CUES, ...MONEY_CUES, PROP_HIT: sound('claves', 1), PIN_PASSED: sound('flapper', 3), BALL_ROLLED: sound('rolling', 1), BALL_STRUCK: sound('ball', 3), BALL_RATTLED: sound('rattle', 3), DIE_POPPED: sound('pop', 1), BUGLE_BLOWN: sound('bugle', 1), GATE_OPENED: sound('bell', 1), HORSES_GALLOPED: sound('hooves', 3), HORSES_SLOWED: sound('hooves_slowed', 1), CROWD_ROARED: sound('crowd', 1), MOTOR_TURNED: sound('tower_motor', 3), MOTOR_STOPPED: sound('tower_motor_stopped', 1), MOTOR_STOPPED_SOON: sound('tower_motor_stopped_soon', 1), ...Object.fromEntries(TUNES.map((tune) => [tune, sound(`tower_${tune.toLowerCase()}`, 1)])) };
 
-// How long what is kept going takes to fade away once it is over, in so many steps, as in the app's TableCues
+// How long what is kept going takes to fade away once it is over, if it does not say, in so many steps, as in the app's TableCues
 const [FADING, FADES] = [600, 12];
 
 // What each prop keeps going, by where it is
@@ -69,8 +76,7 @@ export function roll(page, places) {
         const shown = JSON.parse(going);
         // Not once it is gone from the page, as when the game ends
         beats(shown).forEach(([cue, after]) => setTimeout(() => prop.isConnected && prop.dataset.prop === going && BEATS[cue](), after));
-        const kept = keptOf(shown);
-        if (kept.length) keep(prop, kept);
+        keep(prop, keptOf(shown));
     }
     if (!props.length) (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : dice.length > A_FEW ? clatter : clack)();
     shake(tray, SHAKES, '4%', SHAKING);
@@ -83,10 +89,11 @@ export function roll(page, places) {
 }
 
 /**
- * Keeps each of `all` going for `prop`, from and until when it says, as the app's `Keeping`: anything it kept before stops, unless it starts that again at once, which
- * goes on. All of it stops once the prop is gone from the page.
+ * Keeps each of `told` going for `prop`, from and until when it says, as the app's `Keeping`: anything it kept before stops, unless it starts that again at once, which
+ * goes on. What would be over before it starts is not heard, and all of it stops once the prop is gone from the page.
  */
-function keep(prop, all) {
+function keep(prop, told) {
+    const all = told.filter(([, from, until]) => until > from);
     const place = prop.dataset.die;
     const { timers = [], on = new Set() } = keeping.get(place) ?? {};
     timers.forEach(clearTimeout);
@@ -100,7 +107,7 @@ function keep(prop, all) {
     const later = (after, then) => setTimeout(() => (prop.isConnected ? then() : [...on].forEach((name) => set(name, 0))), after);
     keeping.set(place, {
         on,
-        timers: all.flatMap(([name, from, until]) => [later(from, () => set(name, 1)), ...Array.from({ length: FADES }, (_, step) => later(until + (step + 1) * FADING / FADES, () => set(name, 1 - (step + 1) / FADES)))]),
+        timers: all.flatMap(([name, from, until, fades = FADING]) => [later(from, () => set(name, 1)), ...Array.from({ length: FADES }, (_, step) => later(until + (step + 1) * fades / FADES, () => set(name, 1 - (step + 1) / FADES)))]),
     });
 }
 

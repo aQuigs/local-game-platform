@@ -469,6 +469,8 @@ class TableWireTest {
                 """{"type":"slotScreen","reels":[{"ring":"LSJF","at":1,"from":"TH"}],"wilds":[0],"lines":[{"line":1,"rows":"0","count":1,"pays":20}],"pays":20,"bet":100,"bubbles":{"rose":[0]}}""",
             SlotScreen(emptyList(), free = SlotScreen.FreeGames(3, 7), bonus = SlotScreen.Bonus(5, listOf(SlotScreen.Hidden(4), SlotScreen.Hidden(0, picks = 2)))) to
                 """{"type":"slotScreen","reels":[],"free":{"played":3,"of":7},"bonus":{"picks":5,"popped":[{"games":4},{"games":0,"picks":2}]}}""",
+            MoneyReels(PrintedBoard.CASH_MACHINE, listOf("-1", "-Z"), from = listOf(0, 0), played = 2, bet = 5, spins = listOf(ReelSpin(listOf(1, 0), stops = listOf(700, 900)), ReelSpin(listOf(1, 1), stops = listOf(ReelSpin.STANDS, 3_400), from = 2_080, isRed = true)), pays = 100, credits = 995, waits = 400, counts = 5_000) to
+                """{"type":"moneyReels","cabinet":"CASH_MACHINE","rings":["-1","-Z"],"from":[0,0],"played":2,"bet":5,"spins":[{"at":[1,0],"stops":[700,900]},{"at":[1,1],"stops":[-1,3400],"from":2080,"isRed":true}],"pays":100,"credits":995,"waits":400,"counts":5000}""",
             PopDie(5, x = -10, y = 0, turn = 2) to """{"type":"popDie","face":5,"x":-10,"y":0,"turn":2}""",
             Tower(from = 6, to = 2) to """{"type":"tower","from":6,"to":2}""",
             Tower(6, picture = TowerPicture.BRIGANDS, digits = "07", isFlashing = true, tune = TowerTune.BEEP, isFast = true) to

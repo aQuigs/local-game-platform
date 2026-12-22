@@ -629,6 +629,12 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     OCEANBETS(5, 2),
     OCEANBOOSTS(5, 2),
     OCEANBARS(1, 2),
+
+    /** The same on that of a [PrintedBoard.CASH_MACHINE] and a [PrintedBoard.GREEN_MACHINE]: what can be bet, each of those lit, and what spins or stops the reels. */
+    CASHKEYS(3, 2),
+    CASHBARS(1, 2),
+    GREENKEYS(5, 2),
+    GREENBARS(1, 2),
     ;
 
     /** How many pictures wide so many are, side by side. */

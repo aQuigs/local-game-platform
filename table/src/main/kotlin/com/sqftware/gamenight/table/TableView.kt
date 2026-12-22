@@ -323,6 +323,10 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** Likewise for Ocean Magic Grand, its logo over a taller screen. */
     OCEAN_MAGIC_GRAND(240, 441, isFramed = false),
+
+    /** Likewise for a Cash Machine and a Green Machine, over the [MoneyReels] of each. */
+    CASH_MACHINE(240, 348, isFramed = false),
+    GREEN_MACHINE(240, 340, isFramed = false),
 }
 
 /** Where something lies on a picture of a board, which shows through. */
