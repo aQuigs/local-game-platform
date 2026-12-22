@@ -317,7 +317,7 @@ function bubbles(pen, look, screen, times, millis) {
         const by = eased(done);
         const bend = Math.sin(by * Math.PI);
         const [x, y] = middle(look, at, isBig);
-        bubble(pen, look, [lerp(horn[0], x, by) + bend * 90, lerp(horn[1], y, by) - bend * 150 * (1 - y / 1200)], isBig);
+        bubble(pen, look, [lerp(horn[0], x, by) + bend * 90, lerp(horn[1], y, by) - bend * 150 * Math.max(0, 1 - y / 1200)], isBig);
     }
 
     if (isBursting) {

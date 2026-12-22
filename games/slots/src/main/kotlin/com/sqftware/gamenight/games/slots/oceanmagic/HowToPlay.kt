@@ -38,7 +38,8 @@ internal fun Ocean.lessons(shown: (SlotScreen) -> TableView): List<Lesson> = wit
 
     listOfNotNull(
         Lesson(
-            "There are ${lines.size} lines across the reels, and every spin plays all of them. Three alike on one from the left win, or two logos.",
+            "There are ${lines.size} lines across the reels, and every spin plays all of them. Three alike on one from the left win, or two logos" +
+                if (pays(isBoosted = false).all { pays -> pays.each.count { it > 0 } > 2 }) "." else ", though starfish need four.",
             title = "Winning",
             shows = listOf(Scene(shown(win), "Three sharks along a line win ${win.lines.first().pays}.")).captioned(),
         ),
@@ -58,7 +59,11 @@ internal fun Ocean.lessons(shown: (SlotScreen) -> TableView): List<Lesson> = wit
                 Scene(shown(seen(quiet, listOf(burst))), "It turns the eight around it wild as well."),
             ).captioned(inOrder = true),
         ),
-        Lesson("Bubble Boost doubles what a spin costs, but not what it wins. On some spins, a horn then blows more bubbles onto the reels. A few wins pay less with it.", title = "Bubble Boost"),
+        Lesson(
+            "Bubble Boost doubles what a spin costs, but not what it wins. On some spins, a horn then blows more bubbles onto the reels." +
+                if (pays(isBoosted = true).map { it.each } == pays(isBoosted = false).map { it.each }) "" else " A few wins pay less with it.",
+            title = "Bubble Boost",
+        ),
         if (!tides.blowsBig) null else Lesson(
             "With Bubble Boost, the horn may also blow one or two big bubbles. A big bubble is wild over all four of its cells, and rises as one.",
             title = "Big bubbles",
@@ -68,7 +73,9 @@ internal fun Ocean.lessons(shown: (SlotScreen) -> TableView): List<Lesson> = wit
             ).captioned(inOrder = true),
         ),
         Lesson(
-            "$CHESTS treasure chests anywhere win free games, and more chests win more. Tap bubbles to see how many games each one hides. Many more bubbles rise in the free games, and three chests there win more games.",
+            "$CHESTS treasure chests anywhere win free games, and more chests win more. Tap bubbles to see how many games each one hides. " +
+                (if (tides.free.comes > tides.plain.comes) "Many more bubbles rise" else "With Bubble Boost, the horn blows far more often") +
+                " in the free games, and three chests there win more games.",
             title = "Free games",
             shows = listOf(
                 Scene(shown(seen(tall("TSCF", "JSLH", "FCRT", "HGSY", "TCRY"))), "Three chests let you pick five bubbles."),

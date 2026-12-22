@@ -537,7 +537,7 @@ private class SlotPen(
             val by = eased(done)
             val bend = sin(by * PI.toFloat())
             val (x, y) = middle(at, isBig)
-            bubble(Offset(lerp(horn.x, x, by) + bend * 90, lerp(horn.y, y, by) - bend * 150 * (1 - y / 1_200)), isBig)
+            bubble(Offset(lerp(horn.x, x, by) + bend * 90, lerp(horn.y, y, by) - bend * 150 * (1 - y / 1_200).coerceAtLeast(0f)), isBig)
         }
 
         if (isBursting) {

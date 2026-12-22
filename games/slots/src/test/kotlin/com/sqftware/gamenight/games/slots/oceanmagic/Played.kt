@@ -21,7 +21,7 @@ internal fun Ocean.played(wager: Wager, spins: Int, seed: Int): Tally {
         with(machine.screen.bubbles) {
             tally.spins++
             if (machine.screen.pays > 0) tally.wins++
-            if (blown.isNotEmpty()) tally.horns++
+            if (blown.isNotEmpty() || big.blown.isNotEmpty()) tally.horns++
             tally.big += big.blown.size
             tally.bubbles += before.count { it >= grid.reels } + rose.size + blown.size
         }

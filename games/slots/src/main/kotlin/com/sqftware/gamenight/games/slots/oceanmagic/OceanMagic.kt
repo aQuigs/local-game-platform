@@ -288,7 +288,7 @@ internal fun Ocean.stopped(reels: List<Reel>, water: Water, seen: Bubbles, wager
 
     return SlotScreen(
         reels,
-        held = windows.indices.filter { chests(windows.take(it)).size >= CHESTS - 1 },
+        held = windows.indices.filter { reel -> windows.take(reel).sumOf { window -> window.count { it == CHEST } } >= CHESTS - 1 },
         land = windows.indices.filter { CHEST in windows[it] },
         wilds = wilds.sorted(),
         lines = wins.take(MOST_LINES),

@@ -24,12 +24,13 @@ internal object OceanMagicGrand : Ocean(
     ),
     grandLines,
     grandPays,
-    // As counted in films, which always play with Bubble Boost: those without it come a little more often, for what it pays back to be as with it
+    // As counted in films, which always play with Bubble Boost, where the horn blew on 19% of spins and 47% of free games, a few times only for a big bubble: those
+    // without it come a little more often, for what it pays back to be as with it
     tides = Tides(
         plain = Tide(0.066),
-        boosted = Tide(0.055, blows = 0.19, mean = 1.75, big = 0.015),
+        boosted = Tide(0.055, blows = 0.184, mean = 1.75, big = 0.015),
         free = Tide(0.025),
-        freeBoosted = Tide(0.025, blows = 0.47, mean = 1.75, big = 0.048),
+        freeBoosted = Tide(0.025, blows = 0.455, mean = 1.75, big = 0.048),
     ),
     wagers = OceanMagic.wagers,
     freeStrips = OceanMagicGrandFree,

@@ -9,7 +9,7 @@ import kotlin.random.Random
 internal data class Tide(val comes: Double, val blows: Double = 0.0, val mean: Double = 1.0, val big: Double = 0.0)
 
 /** The tide of a make in a paid spin and in a free one, each without and with Bubble Boost. */
-internal class Tides(private val plain: Tide, private val boosted: Tide, private val free: Tide, private val freeBoosted: Tide) {
+internal class Tides(val plain: Tide, val boosted: Tide, val free: Tide, val freeBoosted: Tide) {
     val blowsBig get() = boosted.big > 0 || freeBoosted.big > 0
 
     fun of(wager: Wager, isFree: Boolean): Tide = if (isFree) if (wager.isBoosted) freeBoosted else free else if (wager.isBoosted) boosted else plain
