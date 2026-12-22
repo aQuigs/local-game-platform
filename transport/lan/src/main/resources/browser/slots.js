@@ -1,6 +1,6 @@
-import { FAINT, clamp, colored, eased, lerp, mix, mod, spaced, uneven } from './live.js';
+import { FAINT, clamp, colored, eased, lerp, mix, mod, nth, spaced, uneven } from './live.js';
 import { LINE, OPENS, SHOWN, SPEED, WILDS, bubblesOf, gamesOf, lasts, leavesFrom, middleOf, timesOf, whole } from './reels.js';
-import { screens } from './screens.js';
+import { gilt, isStillWanted, screens } from './screens.js';
 import { sound } from './sound.js';
 
 // The screen of an Ocean Magic cabinet, as the app's SlotFace has it: a change to one is a change to both. Lengths are in pixels of IGT's own film of it
@@ -59,8 +59,8 @@ const [STAYS, GOES] = [600, 500];
 const [RISING, EVERY, COME] = [7200, 850, 5100];
 const LANES = [250, 640, 1030, 1420, 1600, 850, 440, 1220];
 
-const [GOLD, WON, WHITE] = [['#fffbd0', '#ffd83a', '#e07a00'], ['#fff3b0', '#ffb62e', '#ff6a00'], ['#fffdf0', '#fff3bf', '#f0cf6a']];
-const [BROWN, RUST, INK] = ['#4a1500', '#7a2500', '#1a1000'];
+const [WON, WHITE] = [['#fff3b0', '#ffb62e', '#ff6a00'], ['#fffdf0', '#fff3bf', '#f0cf6a']];
+const [RUST, INK] = ['#7a2500', '#1a1000'];
 
 /** Where `along` is in a curve through these points, as one from each to the next. */
 const curve = (points, along) => {
@@ -83,7 +83,7 @@ const middle = (look, at, isBig = false) => spot(look, ...middleOf(at, look.acro
 const cellsOfBig = ({ across }, at) => [at - across, at - across + 1, at, at + 1].filter((cell) => cell >= 0);
 const far = ([ax, ay], [bx, by]) => Math.hypot(ax - bx, ay - by);
 
-const { put, propOf, again, screen, going } = screens('.slotScreen canvas', { read: whole, lookOf, lasts, draw, goesOn: (canvas) => isPicking(canvas) });
+const { put, propOf, again, screen, going } = screens('.slotScreen canvas', { read: whole, lookOf, lasts, draw, goesOn: (prop) => (canPick(prop) ? 1 : 0) });
 
 export { screen as slotted, going as spinning };
 
@@ -94,7 +94,7 @@ function symbol(pen, name, [x, y], scale = 1, alpha = 1, isAdded = false) {
     pen.save();
     pen.globalAlpha *= Math.min(alpha, 1);
     if (isAdded) pen.globalCompositeOperation = 'lighter';
-    put(pen, 'slotsymbols', [x - SYMBOL_WIDE * scale / 2, y - SYMBOL_HIGH * scale / 2, SYMBOL_WIDE * scale, SYMBOL_HIGH * scale], ACROSS, DOWN, at % ACROSS, Math.floor(at / ACROSS));
+    put(pen, 'slotsymbols', [x - SYMBOL_WIDE * scale / 2, y - SYMBOL_HIGH * scale / 2, SYMBOL_WIDE * scale, SYMBOL_HIGH * scale], ...nth(ACROSS, DOWN, at));
     pen.restore();
 }
 
@@ -108,16 +108,6 @@ function bubble(pen, { big }, [x, y], isBig, scale = 1, alpha = 1) {
         put(pen, big, [x - wide / 2, y - wide / 2, wide, wide]);
         pen.restore();
     }
-}
-
-/** Letters shaded from their top down, with a dark edge. */
-function gilt(pen, words, x, y, size, { colors = GOLD, edge = BROWN, weight = 900, align = 'center', most } = {}) {
-    if (size < 2) return;
-
-    Object.assign(pen, { font: `${weight} ${size}px Jost`, textAlign: align, textBaseline: 'middle', lineJoin: 'round', lineWidth: size * .14, strokeStyle: edge });
-    pen.fillStyle = colored(pen.createLinearGradient(0, y - size * .4, 0, y + size * .4), ...colors);
-    pen.strokeText(words, x, y + size * .06, most);
-    pen.fillText(words, x, y + size * .06, most);
 }
 
 /** What shows on the reels after so many milliseconds. */
@@ -487,14 +477,7 @@ function spun(pen, look, screen, millis, isAtRest) {
 /** What each canvas has of the bubbles that its player picks: since when they rise, those that are gone, and what they hid, where and since when. */
 const picks = new WeakMap();
 
-// As in How to play, where nothing goes on moving by itself
-const isStillWanted = (canvas) => matchMedia('(prefers-reduced-motion: reduce)').matches || Boolean(canvas.closest('.shows'));
-const canPick = (canvas) => {
-    const { bonus, isAside } = propOf(canvas);
-
-    return bonus && !bonus.isOver && !isAside;
-};
-const isPicking = (canvas) => canPick(canvas) && !isStillWanted(canvas);
+const canPick = ({ bonus, isAside }) => Boolean(bonus) && !bonus.isOver && !isAside;
 
 /** How long bubbles have risen for by now: where nothing is to move, only as others are picked. */
 const riseOf = ({ since, gone }, canvas) => COME + (isStillWanted(canvas) ? EVERY * gone.size : performance.now() - since);
@@ -527,7 +510,7 @@ function pop(canvas, x, y) {
 
 addEventListener('pointerdown', ({ clientX, clientY }) => {
     const canvas = document.elementsFromPoint(clientX, clientY).find((element) => element.matches('.slotScreen canvas'));
-    if (!canvas || !canPick(canvas)) return;
+    if (!canvas || !canPick(propOf(canvas))) return;
 
     const { left, top, width, height } = canvas.getBoundingClientRect();
     const { wide, high } = lookOf(propOf(canvas));

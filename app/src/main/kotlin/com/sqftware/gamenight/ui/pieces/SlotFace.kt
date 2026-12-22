@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.pieces
 
-import android.animation.ValueAnimator
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import androidx.compose.foundation.Canvas
@@ -24,9 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -39,9 +36,6 @@ import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
@@ -155,10 +149,8 @@ private val LANES = listOf(250f, 640f, 1_030f, 1_420f, 1_600f, 850f, 440f, 1_220
 /** What shows less than this is left out, as the page must for Safari, which paints a shade white that is all but clear. */
 private const val FAINT = 0.002f
 
-private val Gold = listOf(Color(0xFFFFFBD0), Color(0xFFFFD83A), Color(0xFFE07A00))
 private val Won = listOf(Color(0xFFFFF3B0), Color(0xFFFFB62E), Color(0xFFFF6A00))
 private val White = listOf(Color(0xFFFFFDF0), Color(0xFFFFF3BF), Color(0xFFF0CF6A))
-private val Brown = Color(0xFF4A1500)
 private val Rust = Color(0xFF7A2500)
 private val MeterInk = Color(0xFF1A1000)
 
@@ -256,7 +248,7 @@ internal fun SlotFace(screen: SlotScreen, left: () -> Float, modifier: Modifier)
     // Of all that is said on it, or each would be measured again with each frame
     val measurer = rememberTextMeasurer(cacheSize = 64)
     val bonus = screen.bonus
-    val isStillWanted = LocalInLesson.current || !ValueAnimator.areAnimatorsEnabled()
+    val isStillWanted = isStillWanted
     val isPicking = bonus != null && !bonus.isOver && !screen.isAside
     val picks = remember(bonus != null) { bonus?.let { Picks(it.popped.size, look) } }
     val hear by rememberUpdatedState(LocalHeard.current)
@@ -330,26 +322,7 @@ private class SlotPen(scope: DrawScope, pixel: Float, images: Map<PictureSheet, 
 
         val cell = SYMBOLS.indexOf(name)
         val box = Rect(at.x - SYMBOL_WIDE * scale / 2, at.y - SYMBOL_HIGH * scale / 2, at.x + SYMBOL_WIDE * scale / 2, at.y + SYMBOL_HIGH * scale / 2)
-        put(symbols, box, cell % ACROSS, cell / ACROSS, alpha.coerceAtMost(1f), if (isAdded) BlendMode.Plus else DrawScope.DefaultBlendMode)
-    }
-
-    /** Letters shaded from their top down, with a dark edge, so far [along] them at [x], and narrower where they would take up more than the [most]. */
-    private fun gilt(words: String, x: Float, y: Float, size: Float, colors: List<Color> = Gold, edge: Color = Brown, weight: Int = 900, along: Float = 0.5f, most: Float = Float.MAX_VALUE, alpha: Float = 1f) = with(scope) {
-        if (size < 2) return@with
-
-        val (layout, middle) = measured(words, TextStyle(fontWeight = FontWeight(weight), fontFamily = Lettering), along)
-        val grown = size / MEASURED
-        val narrowed = minOf(1f, most / (layout.size.width * grown))
-        // Shaded about where it is said to be, which the letters are a little under
-        val shade = Brush.verticalGradient(colors, middle.y - MEASURED * 0.46f, middle.y + MEASURED * 0.34f)
-
-        translate(x, y + size * 0.06f) {
-            scale(grown * narrowed, grown, Offset.Zero) {
-                drawText(layout, edge, -middle, alpha, drawStyle = Stroke(MEASURED * 0.14f, join = StrokeJoin.Round))
-                // Said outright, since a measured layout keeps the stroke it was last drawn with
-                drawText(layout, shade, -middle, alpha, drawStyle = Fill)
-            }
-        }
+        nth(symbols, box, cell, alpha.coerceAtMost(1f), if (isAdded) BlendMode.Plus else DrawScope.DefaultBlendMode)
     }
 
     private fun letterAt(at: Int) = screen.reels[at % across].let { it.ring[(it.at + at / across) % it.ring.length] }

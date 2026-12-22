@@ -120,7 +120,7 @@ internal data object OceanMagic : Ocean(
     Tides(plain = Tide(0.028), boosted = Tide(0.0245, blows = 0.17, mean = 1.75), free = Tide(0.0726), freeBoosted = Tide(0.0726, blows = 0.233, mean = 1.5)),
     // So many times the smallest bet, and the same with Bubble Boost
     wagers = listOf(false, true).flatMap { isBoosted -> listOf(1, 2, 3, 5, 10).map { Wager(it, isBoosted) } },
-    inPlay = 63,
+    inPlay = 7,
 )
 
 /** Where a machine is with a spin, in the order that these come. */
@@ -185,6 +185,7 @@ internal data class OceanMachine(
         Key.Spin -> spinning(screen.copy(credits = credits - bet, won = 0), random)
         Key.Stop -> turning(screen.copy(isHurried = true))
         Key.Bubble -> popped(random)
+        Key.Start, Key.Next -> error("$key is not on its deck")
     }
 
     override fun seating(credits: Int): OceanMachine = copy(screen = ocean.standing(screen.reels.map { it.window }, waters.getValue(wager), wager).copy(credits = credits))

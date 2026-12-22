@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.pieces
 
+import android.animation.ValueAnimator
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -94,8 +95,12 @@ internal val PixelBox.rect get() = Rect(left.toFloat(), top.toFloat(), right.toF
 /** Whether a tower that is out stands on its own base, which is then under its place, rather than over a stone of its own. */
 internal val LocalOnItsBase = staticCompositionLocalOf { false }
 
-/** Whether it is drawn in How to play, where nothing goes on moving by itself, as where animations are off. The page has the same in `.shows`. */
+/** Whether it is drawn in How to play, where nothing goes on moving by itself. The page has the same in `.shows`. */
 internal val LocalInLesson = staticCompositionLocalOf { false }
+
+/** Whether nothing is to go on moving by itself. */
+internal val isStillWanted: Boolean
+    @Composable get() = LocalInLesson.current || !ValueAnimator.areAnimatorsEnabled()
 
 /** How many quarters clockwise the board that a piece lies on is turned, as what is printed on it is. */
 internal val LocalBoardTurned = staticCompositionLocalOf { 0 }

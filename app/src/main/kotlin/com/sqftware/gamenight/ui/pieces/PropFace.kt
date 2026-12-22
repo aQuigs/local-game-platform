@@ -110,7 +110,10 @@ private fun Prop.spoken() = when (this) {
     is SlideBoard -> if (isRunning) "running" else "stopped"
     is SlotScreen -> bonus?.let { "${it.games} free games, ${it.picks - it.popped.size} to pick" }
         ?: listOfNotNull(free?.let { "free game ${it.played} of ${it.of}" }, if (isStill) "${wilds.size} wild" else "$pays won").joinToString()
-    is MoneyReels -> if (spins.isEmpty()) "ready" else "$pays won"
+    is MoneyReels -> free?.takeIf { it.played == 0 }?.let { "${it.of} free games won" } ?: listOfNotNull(
+        free?.takeUnless { it.isOver }?.let { "free game ${it.played} of ${it.of} at ${it.times}x" },
+        if (spins.isNotEmpty() || free?.isOver == true) "$pays won" else "ready".takeIf { free == null },
+    ).joinToString()
 }
 
 /** A [prop] with so much of the time [left], from 1 to 0, that what moves in it takes. */

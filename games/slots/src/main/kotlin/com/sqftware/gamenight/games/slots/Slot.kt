@@ -84,6 +84,10 @@ internal sealed interface Key {
     data object Spin : Key
     data object Stop : Key
 
+    /** Starts the free games that a spin has won, and goes on to what comes after one of them, which costs nothing. */
+    data object Start : Key
+    data object Next : Key
+
     /** On its screen, not on its deck. */
     data object Bubble : Key
 }

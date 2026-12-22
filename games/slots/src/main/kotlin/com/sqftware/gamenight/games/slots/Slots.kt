@@ -4,6 +4,7 @@ import com.sqftware.gamenight.games.slots.money.CashMachine
 import com.sqftware.gamenight.games.slots.money.GreenMachine
 import com.sqftware.gamenight.games.slots.oceanmagic.OceanMagic
 import com.sqftware.gamenight.games.slots.oceanmagic.OceanMagicGrand
+import com.sqftware.gamenight.games.slots.redhot.TripleRedHot
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
@@ -86,7 +87,7 @@ object Slots : GamblingGame<SlotsState> {
     /** How many machines there are more than players. */
     private const val SPARE = 2
 
-    private val slots: List<Slot> = listOf(OceanMagic, OceanMagicGrand, CashMachine, GreenMachine)
+    private val slots: List<Slot> = listOf(OceanMagic, OceanMagicGrand, CashMachine, GreenMachine, TripleRedHot)
 
     internal val slotOption = RuleOption.Pick("slots.slot", "Slot machine", slots.indices.toList(), default = 0, words = slots.indices.associateWith { slots[it].name })
 
@@ -94,11 +95,11 @@ object Slots : GamblingGame<SlotsState> {
     override val players = 1..12
     override val options = listOf(slotOption, buyInOption)
     override val category = GameCategory.GAMBLING
-    override val inPlay = MidGame(deal = 4_617) { slot(it).inPlay }
+    override val inPlay = MidGame(deal = 4_684) { slot(it).inPlay }
     // Each seat's own machine
     override val hasHands = true
     override val takesTurns = false
-    override val wire = 237
+    override val wire = 239
 
     /** How many ticks it takes for so many [millis] to go by, and how many of those go by in so many [ticks]. */
     internal fun ticks(millis: Int): Int = (millis + TICK - 1) / TICK

@@ -635,6 +635,10 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     CASHBARS(1, 2),
     GREENKEYS(5, 2),
     GREENBARS(1, 2),
+
+    /** The same on that of a [PrintedBoard.TRIPLE_RED_HOT], whose bar also starts its free games, and goes on to the next of those. */
+    REDHOTKEYS(5, 2),
+    REDHOTBARS(1, 4),
     ;
 
     /** How many pictures wide so many are, side by side. */

@@ -58,7 +58,7 @@ class SlotsTest : GameContract<SlotsState>(Slots) {
             val won = (1L..60L).map { seed ->
                 val last = Slots.start(1, rules, seed).run { copy(purse = purse.copy(chips = mapOf(ann to smallest))) }
                 val bet = last.pressed(Key.Bet(0)) ?: last
-                val ended = generateSequence(bet.pressed(Key.Spin)) { it.pressed(Key.Bubble) ?: Slots.timeUp(it) }.first { Slots.outcome(it) != null || it.machine(ann).isIdle }
+                val ended = generateSequence(bet.pressed(Key.Spin)) { it.pressed(Key.Bubble) ?: it.pressed(Key.Start) ?: Slots.timeUp(it) }.first { Slots.outcome(it) != null || it.machine(ann).isIdle }
 
                 assertTrue("seed $seed of ${Slots.slot(rules).name} is over while its machine still goes", ended.machine(ann).isIdle)
                 ended.purse.chips.getValue(ann)

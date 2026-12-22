@@ -1,4 +1,4 @@
-import { colored, spaced } from './live.js';
+import { colored, nth, spaced } from './live.js';
 import { BLANK, GROWS_EVERY, ROWS, WORTHS, column, counted, lasts, letter, under } from './money.js';
 
 // The screen of a Green Machine, as the app's GreenFace.kt has it: a change to one is a change to both. Lengths are in pixels of a film of it, squared up, with its meters
@@ -35,7 +35,7 @@ function drawBill(pen, put, bill, x, y, size = 1) {
     const at = BILLS.indexOf(bill);
     pen.save();
     pen.globalCompositeOperation = 'multiply';
-    put(pen, 'greenbills', [x - BILL_WIDE * size / 2, y - BILL_HIGH * size / 2, BILL_WIDE * size, BILL_HIGH * size], BILLS_ACROSS, 3, at % BILLS_ACROSS, Math.floor(at / BILLS_ACROSS));
+    put(pen, 'greenbills', [x - BILL_WIDE * size / 2, y - BILL_HIGH * size / 2, BILL_WIDE * size, BILL_HIGH * size], ...nth(BILLS_ACROSS, 3, at));
     pen.restore();
 }
 
