@@ -16,7 +16,9 @@ internal fun howToPlayAtATable(rules: Rules) = listOf(
     ),
     Lesson(
         "On your turn, put your finger on the table, push your weight up it and let go: it goes the way your finger went, and the faster your finger, the farther it slides. " +
-            "Lift your finger slowly to leave the weight somewhere else across the table first. If your finger is still on it at the foul line, it goes from there.",
+            "Lift your finger slowly to leave the weight somewhere else across the table first. If your finger is still on it at the foul line, it goes from there. " +
+            "Curve your finger's path as you let go to spin the weight: a spinning weight slides farther, curls a little, and spins off what it hits. " +
+            "The table is a little lower in the middle, as real ones are set, so a weight drifts toward the middle as it slows.",
         title = "Sliding a weight",
     ),
     Lesson(

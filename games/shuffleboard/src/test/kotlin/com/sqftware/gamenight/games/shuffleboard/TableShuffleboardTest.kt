@@ -1,9 +1,14 @@
 package com.sqftware.gamenight.games.shuffleboard
 
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.wonBy
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -96,10 +101,78 @@ class TableShuffleboardTest : ShuffleboardContract(TableShuffleboard, behind = M
     }
 
     @Test
+    fun aWeightSlidAlongASideDriftsSomeSixInchesTowardTheMiddleAsItSlows() {
+        val rail = bed.half - bed.radius
+        val slid = rest(Vector(rail, START), FULL)
+
+        assertEquals(6.0, (rail - slid.at.x) / INCH, 0.5)
+        assertTrue("${slid.at}", end - slid.at.y < 0.2)
+        assertEquals(0.0, rest(Vector(0.0, START), FULL).at.x, 1e-9)
+    }
+
+    @Test
+    fun aWeightThatComesToRestOnTheHollowOfTheTableStaysThere() {
+        val lying = rest(Vector(0.2, START), FULL / 2, turns = 2.0)
+
+        assertTrue("${lying.at}", lying.at.x < 0.19)
+        assertEquals(lying, game.glide.slid(listOf(lying)).disks.single())
+    }
+
+    @Test
+    fun aSpinningWeightCurlsTheOtherWayFromItsSpinTheMoreAsItSlows() {
+        // By the model of a disk whose leading edge bears more as it slows, worked out over its face, where nothing else pulls it aside
+        val counterclockwise = slide(Vector(0.0, START), 5.9, turns = 4.0, isFlat = true).toList()
+        val clockwise = rest(Vector(0.0, START), 5.9, turns = -4.0, isFlat = true)
+        val (halfway, last) = counterclockwise.first { it.at.y > counterclockwise.last().at.y / 2 } to counterclockwise.last()
+
+        assertEquals(0.6, last.at.x / INCH, 0.03)
+        assertTrue("${halfway.at.x / INCH}", halfway.at.x < last.at.x / 4)
+        assertEquals(-last.at.x, clockwise.at.x, 1e-9)
+        assertEquals(0.0, last.spins, 0.0)
+    }
+
+    @Test
+    fun noTwistCurlsAWeightMoreThanThreeInchesOverTheTable() {
+        val most = Move.Shoot.radians(Move.Shoot.MOST_TWIST) / (2 * PI)
+
+        assertTrue(abs(rest(Vector(0.0, START), 5.8, turns = most, isFlat = true).at.x) < 3 * INCH)
+    }
+
+    @Test
+    fun aTwistOfTheFingerSpinsTheWeightAndNoMoreThanAFingerCan() {
+        val twisted = push(2_500, twist = Move.Shoot.AROUND)
+
+        assertEquals(-2 * PI, fresh().setOff(twisted).spins - fresh().setOff(twisted.copy(twist = 0)).spins, 1e-9)
+        assertTrue(game.shoot.covers(twisted.copy(twist = -Move.Shoot.MOST_TWIST)))
+        assertFalse(game.shoot.covers(twisted.copy(twist = Move.Shoot.MOST_TWIST + 1)))
+    }
+
+    @Test
     fun aWeightThatHitsAnotherHeadOnStopsAndSendsItOn() {
         val struck = fresh().lying(at(0, end - 4.0)).copy(step = Step.AIM).pushed(push(2_500))
 
         assertTrue(struck.strikes > 0)
         assertTrue("${struck.disks.take(2).map { it.at }}", struck.disks[0].at.y > struck.disks[1].at.y + 0.3)
     }
+
+    /**
+     * A lone weight slid from [at] straight up the table, as fast as goes so far [along] it but for spin, and turning so many [turns] a second, a tick at a time
+     * on the table or a moment at a time as if it were not hollow, until it comes to rest.
+     */
+    private fun slide(at: Vector, along: Double, turns: Double = 0.0, isFlat: Boolean = false): Sequence<Slider> {
+        val glide = game.glide
+        val start = Slider(0, at, Vector(0.0, sqrt(2 * glide.slowing * along)), spins = 2 * PI * turns)
+        val slid = generateSequence(start) { if (isFlat) it.slid(glide.slowing, bed.radius, glide.leans, Vector.NONE) else glide.slid(listOf(it)).disks.single() }
+
+        return slid.take(LONGEST).let { moments -> moments.takeWhile { it.isMoving } + moments.first { !it.isMoving } }
+    }
+
+    private fun rest(at: Vector, along: Double, turns: Double = 0.0, isFlat: Boolean = false) = slide(at, along, turns, isFlat).last()
 }
+
+/** Where a weight starts, at the near end, and as far as one goes that is slid the length of the table. */
+private const val START = 0.03
+private const val FULL = 6.2
+
+/** How many ticks or moments a lone weight is given to come to rest, far more than any takes. */
+private const val LONGEST = 100_000

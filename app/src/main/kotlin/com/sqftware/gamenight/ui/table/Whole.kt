@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -256,13 +257,49 @@ internal suspend fun AwaitPointerEventScope.trailOf(down: PointerInputChange, at
 /** How long the end of a flick is, in milliseconds, which is as fast as the whole of it. */
 internal const val FLICK_END = 90
 
+/** The least a flick is taken to last, in milliseconds, since a finger's last two places can come a moment apart. */
+private const val SHORTEST_FLICK = 12L
+
+/** How far a flick goes before [twisted] reads its twist, in thousandths of the screen's width, since a finger's shake turns a shorter one any way. */
+private const val TWIST_FROM = 40
+
 /** How fast a finger went over the end of a flick, from the times and places on its [trail], in what those are measured in each second. */
 internal fun flicked(trail: List<Pair<Long, Offset>>): Offset {
-    val (until, end) = trail.last()
-    val (since, start) = trail.first { (time) -> until - time < FLICK_END }
+    val end = endOf(trail)
 
-    return (end - start) * (1000f / maxOf(until - since, 12))
+    return (end.last().second - end.first().second) * (1000f / end.lasted)
 }
+
+/**
+ * How fast the way a finger went turned over a flick, from the times and places on its [trail] on a screen [across] wide, in radians a second clockwise as seen:
+ * from the way it went over the first half of its path to the way it went over the second. The flick is where the finger went at least three quarters of its
+ * pace over the end, up to the last of that, since a finger at rest shakes, and one dragged slowly aside before it flicks has not twisted.
+ */
+internal fun twisted(trail: List<Pair<Long, Offset>>, across: Float): Float {
+    val end = endOf(trail)
+    val steps = end.zipWithNext { (_, from), (_, to) -> (to - from).getDistance() }
+    val pace = steps.sum() / end.lasted
+    val isSlow = { step: Int -> steps[step] < pace * 0.75f * (end[step + 1].first - end[step].first) }
+    val lastFast = steps.indices.lastOrNull { steps[it] > 0 && !isSlow(it) } ?: return 0f
+    val begins = (0 until lastFast).lastOrNull(isSlow)?.plus(1) ?: 0
+    val (flick, ways) = end.subList(begins, lastFast + 2) to steps.subList(begins, lastFast + 1)
+    val length = ways.sum()
+    if (length < across * TWIST_FROM / 1000) return 0f
+
+    var gone = 0f
+    var step = 0
+    while (gone + ways[step] < length / 2) gone += ways[step++]
+    val middle = lerp(flick[step].second, flick[step + 1].second, (length / 2 - gone) / ways[step])
+    val (first, second) = middle - flick.first().second to flick.last().second - middle
+
+    return atan2(first.x * second.y - first.y * second.x, first.x * second.x + first.y * second.y) * 2000f / flick.lasted
+}
+
+/** The end of a flick on a [trail], its last [FLICK_END] milliseconds. */
+private fun endOf(trail: List<Pair<Long, Offset>>): List<Pair<Long, Offset>> = trail.last().first.let { until -> trail.dropWhile { (time) -> until - time >= FLICK_END } }
+
+/** How long these times and places took, in milliseconds, as no less than [SHORTEST_FLICK]. */
+private val List<Pair<Long, Offset>>.lasted get() = maxOf(last().first - first().first, SHORTEST_FLICK)
 
 /** What is on its way [to] where it is now from wherever it was, as [between] has it, in so many [millis]. */
 @Composable

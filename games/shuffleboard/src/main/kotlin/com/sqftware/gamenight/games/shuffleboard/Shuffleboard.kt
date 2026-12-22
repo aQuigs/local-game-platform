@@ -99,7 +99,7 @@ data class ShuffleState(
  * so many points, the middle of these [targets] unless chosen. A finger pushes a disk as a hand or a cue does, and lets it go. What all its disks are slid in is a
  * round, which the game may have [called] something else.
  */
-abstract class Shuffleboard(private val glide: Glide, private val push: Push, targets: List<Int>, private val called: String) : Game<ShuffleState> {
+abstract class Shuffleboard(internal val glide: Glide, private val push: Push, targets: List<Int>, private val called: String) : Game<ShuffleState> {
     internal val bed: Lane.Bed = glide.bed
 
     val targetOption by lazy { RuleOption.Pick("${name.lowercase().filter { it != ' ' }}.target", "Points to win", choices = targets, default = targets[targets.size / 2]) }
@@ -234,16 +234,17 @@ internal fun Change<ShuffleState>.scoredBy(seat: Seat): List<Slider> = if (isRou
 
 /**
  * How a finger's push becomes a disk's: one that goes at an ordinary pace sends it off at a [medium] speed, in meters a second, and none faster than the [hardest]. The
- * farther apart fingers are, in how fast and which way they go, the less apart pushes are, as a hand on a real disk is steadier than a finger on glass.
+ * farther apart fingers are, in how fast and which way they go, the less apart pushes are, as a hand on a real disk is steadier than a finger on glass. One
+ * that swings to the right as it lets go turns it clockwise, and one [byHand] spins it besides as fast as the way of the finger turns, which a cue cannot.
  */
-class Push(private val medium: Double, private val hardest: Double) {
+class Push(private val medium: Double, private val hardest: Double, private val byHand: Boolean) {
     fun of(shot: Move.Shoot, disk: Slider): Slider {
         val aside = Move.Shoot.radians(shot.toward).let { if (it > PI) it - 2 * PI else it }
         val toward = (aside * STEADIER).coerceIn(-WIDEST, WIDEST)
         val fast = minOf(medium * (shot.fast / MEDIUM_FINGER).pow(EVENER), hardest)
+        val twisted = if (byHand) Move.Shoot.radians(shot.twist) else 0.0
 
-        // A hand that swings to the right turns it clockwise as it lets go
-        return disk.copy(speed = Vector(sin(toward), cos(toward)) * fast, spins = -toward * fast * TURNS)
+        return disk.copy(speed = Vector(sin(toward), cos(toward)) * fast, spins = -toward * fast * TURNS - twisted)
     }
 
     private companion object {

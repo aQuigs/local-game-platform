@@ -19,7 +19,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Roll -> listOf(emptyList(), move.kept.drop(1)).map { move.copy(kept = it) }.distinct()
         is Move.Flick -> listOf(move.copy(ahead = Move.Flick.SLOWEST), move.copy(aside = -Move.Flick.FASTEST, ahead = Move.Flick.FASTEST))
         is Move.Press -> listOf(move, move.copy(isHard = !move.isHard))
-        is Move.Shoot -> listOf(move.copy(fast = Move.Flick.SLOWEST), move.copy(toward = Move.Shoot.AROUND - 1, fast = Move.Flick.FASTEST, from = move.from?.let { Move.Shoot.ALONG - 1 }))
+        is Move.Shoot -> listOf(move.copy(fast = Move.Flick.SLOWEST), move.copy(toward = Move.Shoot.AROUND - 1, fast = Move.Flick.FASTEST, from = move.from?.let { Move.Shoot.ALONG - 1 }, twist = -Move.Shoot.MOST_TWIST))
         is Move.Tilt -> listOf(move, move.copy(aside = -Move.Tilt.MOST, ahead = Move.Tilt.MOST))
         is Move.Strike -> listOf(move.copy(fast = Move.Flick.SLOWEST), move.copy(x = Move.Strike.FARTHEST, y = Move.Strike.FARTHEST, fast = Move.Flick.FASTEST))
         is Move.Hold -> listOf(move, move.copy(held = view.pile(move.pile)?.pieces?.firstOrNull()))

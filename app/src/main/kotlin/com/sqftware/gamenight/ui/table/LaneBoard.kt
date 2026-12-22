@@ -178,8 +178,8 @@ private data class HeldDisk(val at: Offset, val letGoOn: Lane? = null)
 /**
  * The bed as the newest snapshot has it, seen from behind its near end while someone aims, then after the disk they push, and from its far end, which is seen
  * from over it in a corner until then. While a seat here may push, any finger drags its next disk along with it, up to the limit a push starts from, and
- * lets go of it going up to push it that way, as fast as the finger went, or else leaves it where it is. One that reaches the limit going up lets go of it there,
- * as an arm does at its reach.
+ * lets go of it going up to push it that way, as fast as the finger went and with its twist, or else leaves it where it is. One that reaches the limit going up
+ * lets go of it there, as an arm does at its reach.
  */
 @Composable
 private fun Slid(table: PileView, ui: TableUi, touches: Touches, modifier: Modifier) {
@@ -209,8 +209,11 @@ private fun Slid(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
     val (main, over) = List(2) { rememberTracedPicture(bed.shader) }
 
     val start by rememberUpdatedState(lane.disks.getOrNull(lane.next ?: -1)?.let { Offset(it.x / FINE, it.y / FINE) })
-    val onPush by rememberUpdatedState { at: Offset, toward: Float, fast: Float ->
-        val made = push?.copy(toward = Move.Shoot.toward(toward.toDouble()), fast = fast.roundToInt().coerceAtMost(Flick.FASTEST), from = bed.across(at.x), behind = bed.behind(at.y))?.takeIf(push::covers)
+    val onPush by rememberUpdatedState { at: Offset, toward: Float, fast: Float, twist: Float ->
+        val made = push?.copy(
+            toward = Move.Shoot.toward(toward.toDouble()), fast = fast.roundToInt().coerceAtMost(Flick.FASTEST), from = bed.across(at.x), behind = bed.behind(at.y),
+            twist = Move.Shoot.twist(twist.toDouble()),
+        )?.takeIf(push::covers)
 
         held = HeldDisk(at, letGoOn = lane.takeIf { made != null })
         made?.let { touches.onMove(checkNotNull(seat), it) }
@@ -251,7 +254,7 @@ private fun Slid(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
 
                         if (!isReached) up?.let { trail += it.uptimeMillis to it.position }
                         val flick = flicked(trail) / size.width.toFloat() * 1000f
-                        if (-flick.y >= PUSHES && -flick.y >= abs(flick.x)) onPush(at, camera.along(flick, Aloft(at.x, at.y, 0f)), flick.getDistance())
+                        if (-flick.y >= PUSHES && -flick.y >= abs(flick.x)) onPush(at, camera.along(flick, Aloft(at.x, at.y, 0f)), flick.getDistance(), twisted(trail, size.width.toFloat()))
                     }
                 }
                 .drawBehind {

@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sign
 import kotlin.math.sin
 
@@ -29,10 +30,17 @@ private const val TIPS = 0.9
 private const val LOUD = 0.06
 
 /**
- * What disks are like on a [bed]: how much speed one loses each second, how much of how fast two come together they part with, and how much their rims grip each other for how
- * hard they are pressed together.
+ * What disks are like on a [bed]: how much speed one loses each second, how much of how fast two come together they part with, how much their rims grip each other for how
+ * hard they are pressed together, how high above the bed the middle of a disk's weight is, [heavyAt], and how much lower than its sides the middle of its width lies,
+ * its [hollow], too little to be seen.
  */
-class Glide(val bed: Lane.Bed, val slowing: Double, val springs: Double, val grips: Double)
+class Glide(val bed: Lane.Bed, val slowing: Double, val springs: Double, val grips: Double, heavyAt: Double = bed.tall / 2, private val hollow: Double = 0.0) {
+    /** How much more a disk's leading edge bears than its middle does, as a share, for each meter a second each second that friction slows it, as that tips it forward. */
+    internal val leans = 4 * heavyAt / (GRAVITY * bed.radius)
+
+    /** How the [hollow] pulls a disk sliding [at] a place toward the middle, in meters a second each second, down a bow as deep across the bed. */
+    internal fun downhill(at: Vector) = Vector(-2 * GRAVITY * hollow * at.x / (bed.half * bed.half), 0.0)
+}
 
 /**
  * A disk of a [side], with its middle [at] so far to the right of the middle of the bed and along it, in meters, and its [speed] in meters a second. It [spins] counterclockwise
@@ -49,13 +57,22 @@ data class Slider(
 ) {
     val isMoving: Boolean get() = speed != Vector.NONE || spins != 0.0 || falling != 0.0
 
-    /** This once it has slid for a moment, losing so much speed a second. What slides and spins comes to rest in both at once, as friction has it for a disk. */
-    internal fun slid(slowing: Double, radius: Double): Slider {
-        val fast = speed.length
-        val left = maxOf(fast - slowing * STEP, 0.0)
-        val spinning = if (fast > 0) spins * left / fast else spins - spins.sign * minOf(4 * slowing / (3 * radius) * STEP, abs(spins))
+    /**
+     * This once it has slid for a moment, losing so much speed a second where it does not spin, and [pulled] so much a second as it slides. Friction over its face
+     * slows one that spins less, and as that [leans] it forward, turns it aside, a counterclockwise one to the right, the more as it slows. What slides and spins
+     * comes to rest in both at once, as friction has it for a disk.
+     */
+    internal fun slid(slowing: Double, radius: Double, leans: Double, pulled: Vector): Slider {
+        val (fast, rim) = speed.length to abs(spins) * radius
+        val face = Face.of(if (rim > 0) rim / (rim + fast) else 0.0)
+        val spinning = spins - spins.sign * minOf(2 * slowing * face.turning / radius * STEP, abs(spins))
+        if (fast == 0.0) return copy(spins = spinning, turned = turned + spins * STEP)
 
-        return copy(at = at + speed * STEP, speed = if (left > 0) speed * (left / fast) else Vector.NONE, spins = spinning, turned = turned + spins * STEP)
+        val slows = slowing * face.along
+        val swerved = speed + (speed.turned(-1) * (spins.sign * slowing * slows * leans * face.aside / fast) + pulled) * STEP
+        val left = maxOf(swerved.length - slows * STEP, 0.0)
+
+        return copy(at = at + speed * STEP, speed = if (left > 0) swerved.to(left) else Vector.NONE, spins = spinning, turned = turned + spins * STEP)
     }
 
     /** This once it has fallen beside its [bed] for a moment, or lies there: as clear of the bed as it is down past it, and within the walls of the gutter. */
@@ -89,6 +106,51 @@ data class Slider(
     }
 }
 
+/**
+ * What friction does to a disk sliding on the whole of its face, for how fast its rim turns against how fast it slides: how much of its slowing goes [along] the way it
+ * goes, how much it turns it [aside] for each share more that its leading edge bears, and how much it slows its spin for each of its radius, its [turning]. Each is
+ * an elliptic integral, which a table worked out once over the face gives more cheaply at every step.
+ */
+private class Face(val along: Double, val aside: Double, val turning: Double) {
+    companion object {
+        private const val RINGS = 24
+        private const val SPOKES = 48
+        private const val KNOTS = 32
+
+        private val spokes = List(SPOKES) { (it + 0.5) / SPOKES * 2 * PI }.map { cos(it) to sin(it) }
+        private val knots = List(KNOTS + 1) { worked(it.toDouble() / KNOTS) }
+
+        /** For a rim that turns so great a [share] of how fast it turns and the disk slides together, between the two nearest worked out. */
+        fun of(share: Double): Face {
+            val knot = minOf((share * KNOTS).toInt(), KNOTS - 1)
+            val (a, b) = knots[knot] to knots[knot + 1]
+            val by = share * KNOTS - knot
+
+            return Face(a.along + (b.along - a.along) * by, a.aside + (b.aside - a.aside) * by, a.turning + (b.turning - a.turning) * by)
+        }
+
+        /** Where its rim turns so great a [share] of that and how fast it slides together, from how fast each bit of its face slides, and which way. */
+        private fun worked(share: Double): Face {
+            var (along, aside, turning, whole) = listOf(0.0, 0.0, 0.0, 0.0)
+            for (ring in 0 until RINGS) {
+                val out = (ring + 0.5) / RINGS
+                for ((cos, sin) in spokes) {
+                    // So far ahead of its middle and to its left, and which way it slides over the bed
+                    val (ahead, left) = out * cos to out * sin
+                    val goes = Vector(1 - share - share * left, share * ahead).to(1.0)
+
+                    along += out * goes.x
+                    aside += out * ahead * goes.y
+                    turning += out * (ahead * goes.y - left * goes.x)
+                    whole += out
+                }
+            }
+
+            return Face(along / whole, aside / whole, turning / whole)
+        }
+    }
+}
+
 private fun Lane.Bed.nearest(at: Vector) = Vector(at.x.coerceIn(-half, half), at.y.coerceIn(-beyond, long + beyond))
 
 /** What a tick comes to: the disks, how often two were heard to hit each other, and how often one landed in the gutter. */
@@ -110,7 +172,12 @@ internal fun Glide.slid(disks: List<Slider>): Slide {
         for (i in now.indices) {
             if (!now[i].isMoving) continue
 
-            val slid = now[i].slid(if (now[i].down < bed.deep) slowing else LINING, bed.radius)
+            val disk = now[i]
+            val slid = when {
+                disk.down == 0.0 -> disk.slid(slowing, bed.radius, leans, downhill(disk.at))
+                disk.down < bed.deep -> disk.slid(slowing, bed.radius, 0.0, Vector.NONE)
+                else -> disk.slid(LINING, bed.radius, 0.0, Vector.NONE)
+            }
             now[i] = if (slid.down > 0 || slid.at != bed.nearest(slid.at)) slid.fallen(bed) else slid
             if (slid.down < bed.deep && now[i].down == bed.deep) falls++
         }

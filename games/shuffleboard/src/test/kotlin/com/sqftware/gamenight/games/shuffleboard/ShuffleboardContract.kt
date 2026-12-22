@@ -22,7 +22,7 @@ abstract class ShuffleboardContract(protected val game: Shuffleboard, private va
     /** Ann's side first, and of the bed's first color, with nothing slid yet. */
     protected fun fresh(players: Int = 2) = game.start(players, Rules.DEFAULT, seed = 1).copy(first = 0, opened = 0).let { game.teamed(it, List(players) { seat -> seat % 2 }) }
 
-    protected fun push(fast: Int, toward: Int = 0, from: Int = Move.Shoot.ALONG / 2) = Move.Shoot(game.board, toward, fast, from, behind)
+    protected fun push(fast: Int, toward: Int = 0, from: Int = Move.Shoot.ALONG / 2, twist: Int = 0) = Move.Shoot(game.board, toward, fast, from, behind, twist)
 
     /** Once all that a push set sliding has stopped. */
     protected fun ShuffleState.pushed(move: Move.Shoot, by: Seat = shooter()) = generateSequence(game.play(this, by, move)) { it.takeIf { it.step == Step.SLIDE }?.let(game::onward) }.last()
@@ -32,6 +32,9 @@ abstract class ShuffleboardContract(protected val game: Shuffleboard, private va
 
     /** Once a round in which these lay has been scored. */
     protected fun ShuffleState.scoredWith(vararg disks: Slider) = checkNotNull(game.onward(checkNotNull(game.onward(lying(*disks)))))
+
+    /** The disk just pushed with [move], as it sets off. */
+    protected fun ShuffleState.setOff(move: Move.Shoot) = game.play(this, shooter(), move).last
 
     /** A disk so far [short] of the far end of the bed, and so far [across] from its middle. */
     protected fun at(side: Int, short: Double, across: Double = 0.0) = Slider(side, Vector(across, end - short))

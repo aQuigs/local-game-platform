@@ -35,10 +35,16 @@ internal fun scoring(weights: List<Slider>): List<Slider> {
 }
 
 /** The game on a table, with weights of steel, by the rules of the Table Shuffleboard Association. */
-object TableShuffleboard : Shuffleboard(Glide(Lane.Bed.TABLE, slowing = 0.28, springs = 0.85, grips = 0.12), Push(medium = 1.68, hardest = 3.0), targets = listOf(7, 15, 21), called = "round") {
+object TableShuffleboard : Shuffleboard(
+    // Its makers set a table a hundredth of an inch hollow across, so that a weight slid along a side drifts some 6 inches toward the middle
+    Glide(Lane.Bed.TABLE, slowing = 0.28, springs = 0.85, grips = 0.12, heavyAt = 0.0095, hollow = 0.00025),
+    Push(medium = 1.68, hardest = 3.0, byHand = true),
+    targets = listOf(7, 15, 21),
+    called = "round",
+) {
     override val name = "Table Shuffleboard"
     override val inPlay = MidGame(7, deal = 5)
-    override val wire = 231
+    override val wire = 234
     override val ask = "Push your weight and let go before the foul line"
 
     override fun howToPlay(rules: Rules) = howToPlayAtATable(rules)

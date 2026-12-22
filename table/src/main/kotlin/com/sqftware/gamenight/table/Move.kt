@@ -128,14 +128,15 @@ sealed interface Move {
      * top of the pile, with a finger that goes so [fast] that way, in thousandths of how wide the pile is drawn for each second. Where its player
      * chooses where on the line that shots start from it is put down first, it is [from] so many thousandths of the way along that line, which the
      * pile says, and where they also choose how far short of it, [behind] so many thousandths of the way back from it to as far as the pile allows,
-     * and otherwise it goes from where it lies. It is offered without a way or a speed, and [from] and [behind] 0 where those are chosen, and made with any.
+     * and otherwise it goes from where it lies. Its finger's way turned so fast as it let go, its [twist], in tenths of a degree a second clockwise. It is offered
+     * without a way, a speed or a twist, and [from] and [behind] 0 where those are chosen, and made with any.
      */
     @Serializable
     @SerialName("shoot")
-    data class Shoot(val pile: PileId, val toward: Int = 0, val fast: Int = 0, val from: Int? = null, val behind: Int? = null) : Move {
+    data class Shoot(val pile: PileId, val toward: Int = 0, val fast: Int = 0, val from: Int? = null, val behind: Int? = null, val twist: Int = 0) : Move {
         override fun covers(move: Move): Boolean = move is Shoot && pile == move.pile && (from == null) == (move.from == null) &&
             (behind == null) == (move.behind == null) && move.toward in 0 until AROUND && move.fast in Flick.SLOWEST..Flick.FASTEST &&
-            (move.from ?: 0) in 0 until ALONG && (move.behind ?: 0) in 0 until ALONG
+            (move.from ?: 0) in 0 until ALONG && (move.behind ?: 0) in 0 until ALONG && move.twist in -MOST_TWIST..MOST_TWIST
 
         /** Which way it goes, as long as one, across the pile to the right and up it. */
         val way: Vector get() = radians(toward).let { Vector(sin(it), cos(it)) }
@@ -144,10 +145,16 @@ sealed interface Move {
             const val AROUND = 3600
             const val ALONG = 1000
 
+            /** No finger's way turns faster than five turns a second as it lets go. */
+            const val MOST_TWIST = 5 * AROUND
+
             /** The angle of a [toward], in radians clockwise from the top, and the [toward] of an angle. */
             fun radians(toward: Int): Double = toward * PI / (AROUND / 2)
 
             fun toward(radians: Double): Int = (radians / PI * (AROUND / 2)).roundToInt().mod(AROUND)
+
+            /** The [twist] of a finger's way that turned so many radians a second clockwise, or as near as one can be. */
+            fun twist(radiansPerSecond: Double): Int = (radiansPerSecond / PI * (AROUND / 2)).roundToInt().coerceIn(-MOST_TWIST, MOST_TWIST)
         }
     }
 
