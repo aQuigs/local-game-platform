@@ -55,10 +55,12 @@ data class ChessState(
 }
 
 object Chess : Game<ChessState> {
+    val chess960 = RuleOption.Switch("chess.960", "Chess960", default = false)
+
     override val name = "Chess"
     override val wire = 60
     override val players = 2..2
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(chess960)
     override val category = GameCategory.BOARD
     override val inPlay get() = recorded
     override val hasHands = false
@@ -69,9 +71,14 @@ object Chess : Game<ChessState> {
     /** What a pawn may become, the likeliest last, where the button for it stands out. */
     internal val promotions = listOf(ChessRole.KNIGHT, ChessRole.BISHOP, ChessRole.ROOK, ChessRole.QUEEN).associateWith { Move.Say(it.word) }
 
-    override fun howToPlay(rules: Rules): List<Lesson> = howToPlay
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
-    override fun start(players: Int, rules: Rules, seed: Long) = ChessState(seats(players).random(Random(seed)))
+    override fun start(players: Int, rules: Rules, seed: Long): ChessState {
+        val random = Random(seed)
+        val white = seats(players).random(random)
+
+        return ChessState(white, if (rules[chess960]) Position.shuffled(random) else Position.START)
+    }
 
     override fun choices(state: ChessState, seat: Seat): List<Choice<ChessState>> {
         val talk = state.talk.choices(seat, state.turn, said = { talk, how -> state.copy(talk = talk, said = how) }, agreed = { state.drawn("It's a draw") })
@@ -81,6 +88,13 @@ object Chess : Game<ChessState> {
             state.promoting != null -> promotions.map { (role, say) -> say.then { state.promoted(state.promoting, role) } }
             else -> state.position.legal.map { step -> Move.Play(step.from.pile, listOf(0), step.to.pile).then { state.stepped(step) } } + talk
         }
+    }
+
+    /** A king that castles onto its rook ends elsewhere, which the host shows. */
+    override fun showsAtOnce(move: Move, view: TableView): Boolean {
+        fun man(pile: PileId) = view.pile(pile)?.pieces?.singleOrNull() as? Chessman
+
+        return move !is Move.Play || man(move.to)?.color != man(move.from)?.color
     }
 
     override fun outcome(state: ChessState): Outcome? = wonBy(state.winners)
@@ -122,7 +136,7 @@ object Chess : Game<ChessState> {
         val after = copy(
             position = position.after(step).settled,
             taken = taken.mapIndexed { index, men -> if (index == turn.index) men + listOfNotNull(gone) else men },
-            path = listOf(step.from, step.to),
+            path = position.path(step),
             quiet = if (gone != null || man.role == ChessRole.PAWN) 0 else quiet + 1,
         )
 

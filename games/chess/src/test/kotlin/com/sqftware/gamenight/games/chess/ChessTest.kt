@@ -50,8 +50,24 @@ class ChessTest : GameContract<ChessState>(Chess) {
     }
 
 
+    /** As [position], where castling is written as Chess960 is, by the files of the rooks that may. */
+    private fun shuffled(written: String): Position {
+        val (ranks, turn, castling, passed) = written.split(' ')
+        val unshuffled = position("$ranks $turn - $passed")
+        val unmoved = castling.filter { it != '-' }.flatMap { file ->
+            val row = if (file.isUpperCase()) 0 else 7
+            val king = unshuffled.men.entries.single { (square, man) -> square.row == row && man.role == ChessRole.KING }.key
+
+            listOf(king, Square(file.lowercaseChar() - 'a', row))
+        }
+
+        return unshuffled.copy(unmoved = unmoved.toSet(), isShuffled = true)
+    }
+
     /** With Ann as white. */
     private fun game(written: String) = ChessState(ann, position(written), said = null)
+
+    private fun game960(written: String) = ChessState(ann, shuffled(written), said = null)
 
     private fun ChessState.make(move: Move, seat: Seat = turn) = Chess.making(this, seat, move)
 
@@ -72,14 +88,15 @@ class ChessTest : GameContract<ChessState>(Chess) {
     private val draw = wonBy(setOf(ann, bob))
 
     /** How many ways there are to play on from here for so many moves. */
-    private fun Position.ways(moves: Int): Int = if (moves == 0) 1 else legal.sumOf { step ->
+    private fun Position.ways(moves: Int): Int = legal.sumOf { step ->
         val man = men.getValue(step.from)
-        val after = after(step)
+        val promotes = man.role == ChessRole.PAWN && step.to.row == man.color.lastRow
 
-        if (man.role == ChessRole.PAWN && step.to.row == man.color.lastRow) {
-            Chess.promotions.keys.sumOf { after.copy(men = after.men + (step.to to man.copy(role = it))).ways(moves - 1) }
-        } else {
-            after.ways(moves - 1)
+        when {
+            // The last move need not be made to be counted
+            moves == 1 -> if (promotes) Chess.promotions.size else 1
+            promotes -> after(step).let { after -> Chess.promotions.keys.sumOf { after.copy(men = after.men + (step.to to man.copy(role = it))).ways(moves - 1) } }
+            else -> after(step).ways(moves - 1)
         }
     }
 
@@ -132,6 +149,58 @@ class ChessTest : GameContract<ChessState>(Chess) {
         assertNull(taken.on("d5"))
         assertEquals(listOf(Chessman(ChessRole.PAWN, PieceColor.BLACK)), taken.taken(ann))
         assertEquals(setOf("e6"), passed.go("e1 e2", "e8 e7").steps("e5"))
+    }
+
+    @Test
+    fun thereAreAsManyWaysToPlayOnInChess960AsThereShouldBe() {
+        val known = mapOf(
+            "bqnb1rkr/pp3ppp/3ppn2/2p5/5P2/P2P4/NPP1P1PP/BQ1BNRKR w HFhf -" to listOf(21, 528, 12189),
+            "2nnrbkr/p1qppppp/8/1ppb4/6PP/3PP3/PPP2P2/BQNNRBKR w HEhe -" to listOf(21, 807, 18002),
+            "b1q1rrkb/pppppppp/3nn3/8/P7/1PPP4/4PPPP/BQNNRKRB w GE -" to listOf(20, 479, 10471),
+            "qbbnnrkr/2pp2pp/p7/1p2pp2/8/P3PP2/1PPP1KPP/QBBNNR1R w hf -" to listOf(22, 593, 13440),
+            "1nbbnrkr/p1p1ppp1/3p4/1p3P1p/3Pq2P/8/PPP1P1P1/QNBBNRKR w HFhf -" to listOf(28, 1120),
+            "qnbnr1kr/ppp1b1pp/4p3/3p1p2/8/2NPP3/PPP1BPPP/QNB1R1KR w HEhe -" to listOf(29, 899),
+        )
+
+        for ((written, counts) in known) {
+            assertEquals(written, counts, counts.indices.map { shuffled(written).ways(it + 1) })
+        }
+    }
+
+    @Test
+    fun chess960ShufflesTheMenBehindThePawnsAlikeForBothSides() {
+        val ranks = (1L..300).map { seed ->
+            val men = Chess.start(2, Rules.DEFAULT.with(Chess.chess960, true), seed).position.men
+            val white = (0..7).map { men.getValue(Square(it, 0)).role }
+            val rooks = white.indices.filter { white[it] == ChessRole.ROOK }
+
+            assertEquals(white, (0..7).map { men.getValue(Square(it, 7)).role })
+            assertEquals("a bishop on each color", listOf(0, 1), white.indices.filter { white[it] == ChessRole.BISHOP }.map { it % 2 }.sorted())
+            assertTrue("the king between the rooks", white.indexOf(ChessRole.KING) in rooks.first()..rooks.last())
+            white
+        }
+
+        assertTrue(ranks.toSet().size > 200)
+        assertEquals(Position.START, Chess.start(2, Rules.DEFAULT, seed = 1).position)
+    }
+
+    @Test
+    fun inChess960AKingCastlesOntoItsRookAndBothEndWhereTheyWouldInChess() {
+        val king = Chessman(ChessRole.KING, PieceColor.WHITE)
+        val rook = Chessman(ChessRole.ROOK, PieceColor.WHITE)
+        fun ChessState.row() = (0..7).map { position.men[Square(it, 0)] }
+        val start = game960("4k3/8/8/8/8/8/8/RK5R w AH -")
+
+        assertTrue(start.steps("b1").containsAll(setOf("a1", "h1")))
+        assertEquals(listOf(null, null, king, rook, null, null, null, rook), start.go("b1 a1").row())
+        assertEquals(listOf(rook, null, null, null, null, rook, king, null), start.go("b1 h1").row())
+        assertEquals("a king already where it ends", listOf(rook, null, null, null, null, rook, king, null), game960("4k3/8/8/8/8/8/8/R5KR w AH -").go("g1 h1").row())
+        assertEquals("nothing taken", emptyList<Chessman>(), start.go("b1 a1").taken(ann))
+        assertEquals("where the king went from and to glow", setOf("b1", "c1"), Chess.view(start.go("b1 a1"), ann).piles.filter { it.glow[0] == Glow.MOVED }.mapTo(mutableSetOf()) { it.id.name })
+        assertEquals("a king that stays, its rook", setOf("h1", "f1"), Chess.view(game960("4k3/8/8/8/8/8/8/R5KR w AH -").go("g1 h1"), ann).piles.filter { it.glow[0] == Glow.MOVED }.mapTo(mutableSetOf()) { it.id.name })
+
+        assertEquals("a knight where the king goes", setOf("a2", "b2", "c2"), game960("4k3/8/8/8/8/8/8/RKN4R w AH -").steps("b1"))
+        assertEquals("a square the king crosses is attacked", setOf("a1", "a2", "b2", "c1", "c2"), game960("4kr2/8/8/8/8/8/8/RK5R w AH -").steps("b1"))
     }
 
     @Test
