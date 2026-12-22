@@ -56,6 +56,8 @@ class Card(
     /** What a piece of ice does to a Runner who does not break it, line by line. */
     val subroutines: List<String> = text.split(" / ").filter { it.startsWith(SUBROUTINE) }.map { it.removePrefix(SUBROUTINE) }
 
+    val does: Does by lazy { Does().apply { deeds[id]?.invoke(this) } }
+
     private fun number(name: String): Int? = numbers[name]?.toIntOrNull()
 
     /** For a saved game to be known by its state's text. */

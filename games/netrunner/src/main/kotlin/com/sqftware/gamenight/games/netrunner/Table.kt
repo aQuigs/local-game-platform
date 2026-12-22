@@ -1,0 +1,251 @@
+package com.sqftware.gamenight.games.netrunner
+
+import kotlin.random.Random
+
+/** Where a card in play lies. */
+sealed interface Spot {
+    /** A remote server, or the root of a central one. */
+    data class Root(val server: Int) : Spot
+
+    /** Protecting a server. The last installed is the outermost. */
+    data class Ice(val server: Int) : Spot
+    data object Rig : Spot
+
+    /** Hosted on the card of that number. */
+    data class On(val number: Int) : Spot
+    data class Scored(val by: Side) : Spot
+
+    /** Before the player whose identity it is. */
+    data object Before : Spot
+}
+
+/** The central servers. A remote one has the first number after these that is free. */
+const val HQ = 0
+const val RND = 1
+const val ARCHIVES = 2
+val Int.isRemote: Boolean get() = this > ARCHIVES
+val Int.serverName: String get() = listOf("HQ", "R&D", "Archives").getOrNull(this) ?: "Server ${this - ARCHIVES}"
+
+/** A card in play. It has a new [number] each time it is installed, so what was aimed at it before finds it gone. */
+data class Thing(
+    val number: Int,
+    val card: Card,
+    val at: Spot,
+    /** Whether it is face up, which is what makes it active. */
+    val isUp: Boolean = true,
+    val advanced: Int = 0,
+    /** Its virus, power or agenda counters, of which no card has two kinds. */
+    val counters: Int = 0,
+    /** Those on it to be taken, or to pay for what it says. */
+    val credits: Int = 0,
+    /** The number of the piece of ice that Femme Fatale chose. */
+    val aim: Int? = null,
+    /** What was done to it until the turn ends: strength it was given, and whether it is of every kind of ice. */
+    val lent: Int = 0,
+    /** The number of the turn in which it was scored. */
+    val scoredIn: Int? = null,
+    val isEveryKind: Boolean = false,
+) {
+    val does: Does get() = card.does
+    val isIce: Boolean get() = at is Spot.Ice
+    val isInstalled: Boolean get() = at !is Spot.Scored && at != Spot.Before
+
+    /** Whether its text counts. An agenda that was stolen is only worth its points. */
+    val isActive: Boolean get() = isUp && at != Spot.Scored(Side.RUNNER)
+    val server: Int? get() = when (at) {
+        is Spot.Root -> at.server
+        is Spot.Ice -> at.server
+        else -> null
+    }
+
+    fun isOf(word: String): Boolean = word in card.words || isEveryKind && word in KINDS
+
+    private companion object {
+        val KINDS = setOf("sentry", "code gate", "barrier")
+    }
+}
+
+/** A card in a trash pile. One of the Corp's is face down there if the Runner has not seen it. */
+data class Trashed(val card: Card, val isUp: Boolean = true)
+
+/** What a side has but for its cards in play. */
+data class Player(
+    val credits: Int = 5,
+    val hand: List<Card> = emptyList(),
+    /** The first of it is on top. */
+    val deck: List<Card> = emptyList(),
+    /** The last of it is on top. */
+    val trash: List<Trashed> = emptyList(),
+)
+
+/** What happened in a turn that some card asks about, or does only the first time. */
+enum class Mark { RAN, SUCCEEDED, SUCCEEDED_ON_HQ, SCORED, INSTALLED, NET_HURT }
+
+enum class Phase { BEGINS, ACTS }
+
+data class Turn(val side: Side, val clicks: Int = 0, val phase: Phase = Phase.BEGINS, val marks: Set<Mark> = emptySet(), /** Those of the turn before. */ val before: Set<Mark> = emptySet(), val number: Int = 1)
+
+/** The Runner meeting a piece of [ice]. */
+data class Encounter(
+    val ice: Int,
+    val broken: Set<Int> = emptySet(),
+    /** Strength the ice has gained or lost, and that breakers have gained, until it is over. */
+    val change: Int = 0,
+    val boosts: Map<Int, Int> = emptyMap(),
+    /** Lines that a breaker, by its number, may still break for what was paid. */
+    val spare: Map<Int, Int> = emptyMap(),
+    val used: Set<Int> = emptySet(),
+    /** The line that does what it says now. */
+    val firing: Int? = null,
+    /** Whether the Runner is hurt unless they break all of it. */
+    val bites: Boolean = false,
+)
+
+/** The card the Runner looks at, which is the [thing] of that number if it was installed. */
+data class Access(val card: Card, val thing: Int? = null)
+
+data class Run(
+    val server: Int,
+    /** Money for this run alone. */
+    val credits: Int = 0,
+    /** What the card that began it says of it. */
+    val bypasses: Boolean = false,
+    val more: Int = 0,
+    val trashesAll: Boolean = false,
+    val siphons: Boolean = false,
+    val endsOnHq: Boolean = false,
+    /** The number of the ice the Runner is at, or null at the server itself, and those of the ice still to come, the innermost first. */
+    val at: Int? = null,
+    val ahead: List<Int> = emptyList(),
+    val encounter: Encounter? = null,
+    val boosts: Map<Int, Int> = emptyMap(),
+    /** How much stronger the next piece of ice met is, which then [bites][Encounter.bites]. */
+    val chum: Int = 0,
+    /** What it costs more to steal here by cards that were trashed since. */
+    val herrings: Int = 0,
+    val access: Access? = null,
+    val isOver: Boolean = false,
+    val isSuccessful: Boolean = false,
+)
+
+/** Who won, and how. */
+data class End(val winner: Side, val how: String)
+
+/** Each side's identity, once they picked it, which comes before anything else. */
+data class Opening(val picks: Map<Side, Card> = emptyMap())
+
+data class Table(
+    val corp: Player,
+    val runner: Player,
+    /** In the order they were installed. */
+    val things: List<Thing>,
+    val turn: Turn,
+    val tags: Int = 0,
+    val brain: Int = 0,
+    val badPublicity: Int = 0,
+    /** The event or operation that is doing what it says. */
+    val playing: Card? = null,
+    val run: Run? = null,
+    /** An installed card that is shown to both for a moment. */
+    val exposed: Int? = null,
+    val opening: Opening? = null,
+    val asked: Asked? = null,
+    val end: End? = null,
+    val born: Int,
+    val seed: Long,
+) {
+    operator fun get(side: Side): Player = if (side == Side.CORP) corp else runner
+    operator fun get(number: Int): Thing? = things.firstOrNull { it.number == number }
+
+    fun with(side: Side, change: Player.() -> Player): Table = if (side == Side.CORP) copy(corp = corp.change()) else copy(runner = runner.change())
+    fun with(thing: Thing, change: Thing.() -> Thing): Table = copy(things = things.map { if (it.number == thing.number) it.change() else it })
+
+    // Asked for many times for each view, so each is worked out once
+    val active: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { things.filter { it.isActive } }
+    val servers: List<Int> by lazy(LazyThreadSafetyMode.PUBLICATION) { (listOf(HQ, RND, ARCHIVES) + things.mapNotNull { it.server }).distinct().sorted() }
+
+    fun activeOf(side: Side): List<Thing> = active.filter { it.card.side == side }
+    fun ice(server: Int): List<Thing> = things.filter { it.at == Spot.Ice(server) }
+    fun root(server: Int): List<Thing> = things.filter { it.at == Spot.Root(server) }
+    fun hostedOn(thing: Thing): List<Thing> = things.filter { it.at == Spot.On(thing.number) }
+    fun scored(by: Side): List<Thing> = things.filter { it.at == Spot.Scored(by) }
+    fun points(side: Side): Int = scored(side).sumOf { it.card.points }
+
+    /** Those of it that are up are the Runner's to know too. */
+    val faceDown: List<Thing> get() = things.filter { !it.isUp }
+    val rig: List<Thing> get() = things.filter { it.isInstalled && it.card.side == Side.RUNNER }
+
+    /** Where a new remote server goes. */
+    val nextServer: Int get() = generateSequence(ARCHIVES + 1) { it + 1 }.first { it !in servers }
+
+    // What is printed, and what the cards in play make of it
+
+    val identity: Map<Side, Card> get() = things.filter { it.at == Spot.Before }.associate { it.card.side to it.card }
+
+    private fun changed(how: (Does) -> (Table.(Thing, Thing) -> Int)?, thing: Thing): Int = active.sumOf { by -> how(by.does)?.invoke(this, by, thing) ?: 0 }
+
+    fun strength(thing: Thing): Int {
+        val meeting = run?.encounter
+        val printed = (thing.card.strength ?: 0) + thing.lent
+        if (!thing.isIce) return printed + (run?.boosts?.get(thing.number) ?: 0) + (meeting?.boosts?.get(thing.number) ?: 0) + hostedOn(thing).size
+
+        return printed + (if (thing.does.growsAsAdvanced) thing.advanced else 0) + changed(Does::changesStrength, thing) + (meeting?.takeIf { it.ice == thing.number }?.change ?: 0)
+    }
+
+    fun priceToRez(thing: Thing): Int = maxOf((thing.card.cost ?: 0) + changed(Does::changesRezCost, thing), 0)
+
+    /** How many tokens it takes to score it. */
+    fun requirement(agenda: Thing): Int = maxOf(agenda.card.advance + changed(Does::changesRequirement, agenda), 0)
+
+    /** What is paid to steal an agenda from [server], on top of nothing. */
+    fun priceToSteal(server: Int): Int = root(server).filter { it.isActive }.sumOf { it.does.taxesSteals } + (run?.herrings ?: 0)
+
+    fun canAdvance(thing: Thing): Boolean = thing.server != null && (thing.card.kind == Kind.AGENDA || thing.does.isAdvanced)
+
+    fun handSize(side: Side): Int = HAND + active.filter { it.card.side == side }.sumOf { it.does.handSize } - if (side == Side.RUNNER) brain else 0
+
+    val link: Int get() = active.filter { it.card.side == Side.RUNNER }.sumOf { it.card.link + it.does.link }
+    val memory: Int get() = MEMORY + active.sumOf { it.does.memory }
+
+    /** What the programs in play take up, but for those hosted where theirs does not count. */
+    val memoryUsed: Int get() = rig.filterNot { it.isOnDaemon }.sumOf { it.card.memory }
+    private val Thing.isOnDaemon: Boolean get() = (at as? Spot.On)?.let { this@Table[it.number]?.does?.hosts != null } == true
+
+    /** How much room for programs a [daemon] has. */
+    fun room(daemon: Thing): Int = (daemon.does.hosts ?: 0) - hostedOn(daemon).sumOf { it.card.memory }
+
+    /** All that [side] could pay for that, their own pool last. */
+    fun funds(side: Side, what: Spending): Int = this[side].credits + purses(side, what).sumOf { it.credits } + if (side == Side.RUNNER) run?.credits ?: 0 else 0
+
+    /** The cards whose recurring credits may be spent on that. */
+    fun purses(side: Side, what: Spending): List<Thing> = activeOf(side).filter { it.credits > 0 && it.does.recurring?.pays?.invoke(what) == true }
+
+    /** Whether any card of the Corp's deck is so, which the Runner knows as well, whatever lies face down. */
+    fun corpMayHave(what: (Card) -> Boolean): Boolean = deckOf(identity.getValue(Side.CORP)).any(what)
+
+    fun <T> random(what: (Random) -> T): Pair<T, Table> = Random(seed).let { what(it) to copy(seed = it.nextLong()) }
+
+    companion object {
+        const val WINS_AT = 7
+        const val HAND = 5
+        const val MEMORY = 4
+    }
+}
+
+/** What money is spent on, since some may be spent on little else. */
+sealed interface Spending {
+    data class Installs(val card: Card) : Spending
+    data class Uses(val card: Card) : Spending
+    data object Tags : Spending
+    data object Trace : Spending
+    data object Else : Spending
+}
+
+/** The deck that comes with an [identity]: every card of its faction, and all of its side that are of none. */
+fun deckOf(identity: Card): List<Card> = decks.getValue(identity)
+
+private val decks: Map<Card, List<Card>> by lazy {
+    allCards.filter { it.kind == Kind.IDENTITY }.associateWith { identity ->
+        allCards.filter { it.kind != Kind.IDENTITY && it.side == identity.side && (it.faction == identity.faction || it.faction == Faction.NEUTRAL) }.flatMap { card -> List(card.copies) { card } }
+    }
+}
