@@ -46,102 +46,13 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
 import kotlinx.serialization.json.Json
 
+/** All of the page but its modules, which come in [one answer][scripts]. */
 private val FILES = mapOf(
     "index.html" to ContentType.Text.Html,
     "still.html" to ContentType.Text.Html,
     "style.css" to ContentType.Text.CSS,
-    "main.js" to ContentType.Text.JavaScript,
-    "example.js" to ContentType.Text.JavaScript,
-    "lessons.js" to ContentType.Text.JavaScript,
-    "keyboard.js" to ContentType.Text.JavaScript,
-    "letters.js" to ContentType.Text.JavaScript,
-    "line.js" to ContentType.Text.JavaScript,
-    "pacing.js" to ContentType.Text.JavaScript,
-    "launch.js" to ContentType.Text.JavaScript,
-    "move.js" to ContentType.Text.JavaScript,
-    "back.js" to ContentType.Text.JavaScript,
-    "seal.js" to ContentType.Text.JavaScript,
     "sjcl.js" to ContentType.Text.JavaScript,
-    "offer.js" to ContentType.Text.JavaScript,
-    "opened.js" to ContentType.Text.JavaScript,
-    "outlined.js" to ContentType.Text.JavaScript,
-    "atonce.js" to ContentType.Text.JavaScript,
-    "chain.js" to ContentType.Text.JavaScript,
-    "chips.js" to ContentType.Text.JavaScript,
-    "chat.js" to ContentType.Text.JavaScript,
-    "closeup.js" to ContentType.Text.JavaScript,
-    "dom.js" to ContentType.Text.JavaScript,
-    "drag.js" to ContentType.Text.JavaScript,
-    "draw.js" to ContentType.Text.JavaScript,
-    "fit.js" to ContentType.Text.JavaScript,
-    "fly.js" to ContentType.Text.JavaScript,
-    "fresh.js" to ContentType.Text.JavaScript,
-    "live.js" to ContentType.Text.JavaScript,
-    "marbles.js" to ContentType.Text.JavaScript,
-    "shader.js" to ContentType.Text.JavaScript,
-    "spin.js" to ContentType.Text.JavaScript,
-    "heard.js" to ContentType.Text.JavaScript,
-    "paper.js" to ContentType.Text.JavaScript,
-    "told.js" to ContentType.Text.JavaScript,
-    "tray.js" to ContentType.Text.JavaScript,
-    "tiling.js" to ContentType.Text.JavaScript,
-    "form.js" to ContentType.Text.JavaScript,
-    "draft.js" to ContentType.Text.JavaScript,
-    "tube.js" to ContentType.Text.JavaScript,
-    "springtray.js" to ContentType.Text.JavaScript,
-    "desk.js" to ContentType.Text.JavaScript,
-    "icetray.js" to ContentType.Text.JavaScript,
-    "ring.js" to ContentType.Text.JavaScript,
-    "yard.js" to ContentType.Text.JavaScript,
-    "laid.js" to ContentType.Text.JavaScript,
-    "lenses.js" to ContentType.Text.JavaScript,
-    "alley.js" to ContentType.Text.JavaScript,
-    "lane.js" to ContentType.Text.JavaScript,
-    "traced.js" to ContentType.Text.JavaScript,
-    "mat.js" to ContentType.Text.JavaScript,
-    "hoops.js" to ContentType.Text.JavaScript,
-    "panels.js" to ContentType.Text.JavaScript,
-    "prizewheel.js" to ContentType.Text.JavaScript,
-    "props.js" to ContentType.Text.JavaScript,
-    "racing.js" to ContentType.Text.JavaScript,
-    "reels.js" to ContentType.Text.JavaScript,
-    "screens.js" to ContentType.Text.JavaScript,
-    "slots.js" to ContentType.Text.JavaScript,
-    "track.js" to ContentType.Text.JavaScript,
-    "loom.js" to ContentType.Text.JavaScript,
-    "maze.js" to ContentType.Text.JavaScript,
-    "money.js" to ContentType.Text.JavaScript,
-    "moneyface.js" to ContentType.Text.JavaScript,
-    "cashface.js" to ContentType.Text.JavaScript,
-    "greenface.js" to ContentType.Text.JavaScript,
-    "monkeys.js" to ContentType.Text.JavaScript,
-    "blocktower.js" to ContentType.Text.JavaScript,
-    "stacking.js" to ContentType.Text.JavaScript,
-    "timber.js" to ContentType.Text.JavaScript,
-    "feel.js" to ContentType.Text.JavaScript,
-    "wood.js" to ContentType.Text.JavaScript,
-    "swing.js" to ContentType.Text.JavaScript,
-    "pond.js" to ContentType.Text.JavaScript,
-    "pegs.js" to ContentType.Text.JavaScript,
-    "pieces.js" to ContentType.Text.JavaScript,
-    "rack.js" to ContentType.Text.JavaScript,
-    "rise.js" to ContentType.Text.JavaScript,
-    "zoom.js" to ContentType.Text.JavaScript,
-    "sets.js" to ContentType.Text.JavaScript,
-    "seatrow.js" to ContentType.Text.JavaScript,
-    "roll.js" to ContentType.Text.JavaScript,
-    "sketch.js" to ContentType.Text.JavaScript,
-    "slant.js" to ContentType.Text.JavaScript,
-    "slides.js" to ContentType.Text.JavaScript,
-    "slideboard.js" to ContentType.Text.JavaScript,
     "start.js" to ContentType.Text.JavaScript,
-    "night.js" to ContentType.Text.JavaScript,
-    "stats.js" to ContentType.Text.JavaScript,
-    "strips.js" to ContentType.Text.JavaScript,
-    "sound.js" to ContentType.Text.JavaScript,
-    "table.js" to ContentType.Text.JavaScript,
-    "still.js" to ContentType.Text.JavaScript,
-    "replay.js" to ContentType.Text.JavaScript,
 )
 
 private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccaratadded", "balderdashlogo", "barrel", "bigboard", "blocks", "boobytrap", "cars", "cashdigits", "cashframes", "cashframesred", "cashmeters", "cashnumbers", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "greenbills", "greencell", "greenscreen", "headshots", "hippos", "hoopsfar", "hoopsfront", "hoopsnear", "hoopsparts", "jenga", "kerplunk", "mahjong", "maze", "mazeballs", "monkey", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "racedirt", "racehorses", "racepark", "racestand", "roulettebowl", "roulettewheel", "roulettewheelsingle", "simon", "simonlit", "sleeper", "sleeperbutton", "sleeperup", "slotbadge", "slotbigbubble", "slotgrandreels", "slotgrandreelsfree", "slotgrandsea", "slotmermaids", "slotreels", "slotreelsfree", "slotsea", "slotsymbols", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "tiling", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tuberim", "tubeyellow", "twisterarrow", "twisterhands", "twisterlogo", "twisterspinner", "whammybill", "wheel", "yard", "yardparts") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
@@ -195,7 +106,6 @@ fun Route.page(browsers: Browsers) {
     PICTURES.forEach { sendMedia("$it.webp", ContentType.Image.WEBP) }
     FONTS.forEach { sendMedia(it, ContentType.Font.Ttf) }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
-    WRITTEN.forEach { (file, text) -> send("/$file", ContentType.Text.JavaScript) { text.encodeToByteArray() } }
     send("/scripts", ContentType.Application.Json, ::scripts)
     get("/cards/{set}/{card...}") {
         val path = "${call.parameters["set"]}/${call.parameters.getAll("card").orEmpty().joinToString("/")}"
@@ -219,48 +129,58 @@ fun Route.page(browsers: Browsers) {
 // As CardSet.picture has them
 private val SCANNED = Regex("[a-z0-9_]+(/[a-z0-9_-]+){1,2}\\.webp")
 
-/** The page's modules that are written out here, the same for every browser, by name. */
-internal val WRITTEN = mapOf(
-    "versions.js" to "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n",
-    "links.js" to "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n",
-    "outlines.js" to PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" },
-    "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady} }" },
-    "deeds.js" to deeds,
-    "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.written};\nexport const TUBE_LOOKS = ${Tube.LOOKS.written};\n",
-    "ice.js" to with(IceView) {
-        "export const SHADER = ${Json.encodeToString(IceTray.shader)};\nexport const [BLOCK, ACROSS, SWING] = [${IceTray.BLOCK}, ${IceTray.ACROSS}, ${IceTray.SWING}];\n" +
-            "export const [WIDE, HIGH, MIDDLE_X, MIDDLE_Y, FOCAL, SIN, COS] = [$WIDE, $HIGH, $MIDDLE_X, $MIDDLE_Y, $FOCAL, $SIN, $COS];\nexport const EYE = $EYE;\n"
-    },
-    "lanes.js" to Lane.Bed.entries.joinToString(prefix = "export const [DISKS, FINE] = [${Lane.DISKS}, ${Lane.FINE}];\nexport const BEDS = { ", postfix = " };\n") { bed ->
-        with(bed) {
-            "$name: { shader: ${Json.encodeToString(shader)}, long: $long, half: $half, gutter: $gutter, radius: $radius, tall: $tall, limit: $limit, start: $start, aside: $aside, clear: $clear, sight: ${Json.encodeToString(sight)} }"
-        }
-    },
-    "polyominoes.js" to Polyomino.entries.joinToString(prefix = "export const SHAPES = { ", postfix = " };\n") { shape ->
-        "$shape: { wide: ${shape.wide.toList()}, tall: ${shape.tall.toList()}, lies: ${List(Laid.LIES) { lie -> shape.squares(lie).map { listOf(it.column, it.row) } }} }"
-    },
-    "prints.js" to prints,
-    "bulbs.js" to "export const BULBS = ${Json.encodeToString(LitSum.BULBS)};\n",
-    "tower.js" to "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\nexport const TUNES = [${TowerTune.entries.joinToString { "'$it'" }}];\nexport const GETS_UP = ${Tower.GETS_UP};\nexport const LIES_DOWN = ${Tower.LIES_DOWN};\nexport const AWAY = ${Tower.AWAY};\n",
-)
+/** The page's modules that are written out here, the same for every browser, by name. Not before a browser comes, as it takes long enough for a host to notice. */
+internal val WRITTEN by lazy {
+    mapOf(
+        "versions.js" to "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n",
+        "links.js" to "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n",
+        "outlines.js" to PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" },
+        "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady} }" },
+        "deeds.js" to deeds,
+        "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.written};\nexport const TUBE_LOOKS = ${Tube.LOOKS.written};\n",
+        "ice.js" to with(IceView) {
+            "export const SHADER = ${Json.encodeToString(IceTray.shader)};\nexport const [BLOCK, ACROSS, SWING] = [${IceTray.BLOCK}, ${IceTray.ACROSS}, ${IceTray.SWING}];\n" +
+                "export const [WIDE, HIGH, MIDDLE_X, MIDDLE_Y, FOCAL, SIN, COS] = [$WIDE, $HIGH, $MIDDLE_X, $MIDDLE_Y, $FOCAL, $SIN, $COS];\nexport const EYE = $EYE;\n"
+        },
+        "lanes.js" to Lane.Bed.entries.joinToString(prefix = "export const [DISKS, FINE] = [${Lane.DISKS}, ${Lane.FINE}];\nexport const BEDS = { ", postfix = " };\n") { bed ->
+            with(bed) {
+                "$name: { shader: ${Json.encodeToString(shader)}, long: $long, half: $half, gutter: $gutter, radius: $radius, tall: $tall, limit: $limit, start: $start, aside: $aside, clear: $clear, sight: ${Json.encodeToString(sight)} }"
+            }
+        },
+        "polyominoes.js" to Polyomino.entries.joinToString(prefix = "export const SHAPES = { ", postfix = " };\n") { shape ->
+            "$shape: { wide: ${shape.wide.toList()}, tall: ${shape.tall.toList()}, lies: ${List(Laid.LIES) { lie -> shape.squares(lie).map { listOf(it.column, it.row) } }} }"
+        },
+        "prints.js" to prints,
+        "bulbs.js" to "export const BULBS = ${Json.encodeToString(LitSum.BULBS)};\n",
+        "tower.js" to "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\nexport const TUNES = [${TowerTune.entries.joinToString { "'$it'" }}];\nexport const GETS_UP = ${Tower.GETS_UP};\nexport const LIES_DOWN = ${Tower.LIES_DOWN};\nexport const AWAY = ${Tower.AWAY};\n",
+    )
+}
 
 private val List<MarbleLook>.written get() = joinToString(prefix = "[", postfix = "]") { "{ glass: ${it.glass}, inks: ${it.inks}, isClear: ${it.isClear} }" }
 
-// Run as they are: start.js makes modules of the rest
-private val CLASSIC = setOf("sjcl.js", "start.js")
-
 /**
- * Every module of the page that is the same for every browser, by name, in one answer: one at a time, they would take a round trip
+ * Every module that the page or a picture of a table imports, by name, in one answer: one at a time, they would take a round trip
  * to the host for every few of them, and the host may be far away. All but app.js, which is written for whoever asks.
  */
 private fun scripts(): ByteArray {
-    val modules = FILES.keys.filter { it.endsWith(".js") && it !in CLASSIC }.associateWith { resource("browser/$it").readBytes().decodeToString() } + WRITTEN
+    val modules = mutableMapOf<String, String>()
 
-    return Json.encodeToString(modules.mapValues { (_, source) -> source.replace(NEARBY, "$1 '$2'") }).encodeToByteArray()
+    fun add(name: String) {
+        if (name == "app.js" || name in modules) return
+        val source = WRITTEN[name] ?: resource("browser/$name").readBytes().decodeToString()
+
+        // There already as those it imports are added, which may import it too
+        modules[name] = source
+        modules[name] = source.replace(NEARBY) { nearby -> nearby.groupValues.let { (_, import, other) -> "$import '$other'".also { add(other) } } }
+    }
+    add("main.js")
+    add("still.js")
+
+    return Json.encodeToString<Map<String, String>>(modules).encodeToByteArray()
 }
 
 // An import beside the module, which one made of a blob cannot find: by its name alone, start.js's import map finds it
-private val NEARBY = Regex("""(from|import) '\./([\w-]+\.js)'""")
+internal val NEARBY = Regex("""(from|import) '\./([\w-]+\.js)'""")
 
 /**
  * Every recording in one answer: a line of how long each is, by name, then each in turn. One at a time, they would take up every

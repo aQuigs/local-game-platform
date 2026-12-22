@@ -11,7 +11,9 @@
         .alone :is(.monkeys, .block-tower) canvas { height: 125cqw; }
         .alone .table > :not(.shared), .alone .shared > :is(.notice, .status) { display: none; }
     </style>
-    <script type="module" src="still.js"></script>
+    <!-- From the modules that the page it is in has read already -->
+    <script>document.head.append(Object.assign(document.createElement('script'), { type: 'importmap', textContent: parent.document.querySelector('[type=importmap]').textContent }));</script>
+    <script type="module">import 'still.js';</script>
 </head>
 <body>
     <main id="page"></main>

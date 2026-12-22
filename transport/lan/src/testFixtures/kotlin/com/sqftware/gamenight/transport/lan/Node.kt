@@ -18,7 +18,7 @@ fun TemporaryFolder.node(files: Map<String, String>, vararg arguments: String, s
         val text = WRITTEN[resource.substringAfterLast('/')] ?: checkNotNull(Browsers::class.java.getResource(resource)).readText()
 
         newFile(name).writeText(text)
-        Regex("""from '\./([a-z]+\.js)'""").findAll(text).map { it.groupValues[1] }.filter { it !in files && !File(root, it).exists() }.forEach { write(it, "/browser/$it") }
+        NEARBY.findAll(text).map { it.groupValues[2] }.filter { it !in files && !File(root, it).exists() }.forEach { write(it, "/browser/$it") }
     }
     files.forEach(::write)
 

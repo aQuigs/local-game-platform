@@ -194,12 +194,12 @@ function houseRules({ guide: { rules = [] } = {} }) {
 }
 
 /** A phone's window held upright, which still.html draws a table in where nothing answers a click. */
-function stillFrame(attributes = {}) {
-    const frame = h('iframe', { src: 'still.html', sandbox: 'allow-scripts allow-same-origin', tabindex: '-1', 'aria-hidden': 'true', ...attributes });
+const stillFrame = (attributes = {}) => h('iframe', { src: 'still.html', sandbox: 'allow-scripts allow-same-origin', tabindex: '-1', 'aria-hidden': 'true', ...attributes });
 
-    // What it is to show is sent again once it is there to be told
-    frame.onload = () => frame.contentWindow.postMessage(frame.shown, location.origin);
-    return frame;
+/** Has `frame` show that, at once or, if it is not there yet, as soon as it is. */
+function showIn(frame, shown) {
+    frame.shown = shown;
+    frame.contentWindow.show?.();
 }
 
 /** An example of a table, described as `label`. */
@@ -212,8 +212,7 @@ export const stillToy = (dealt) => h('div', { class: 'toy' }, stillFrame({ loadi
 export function showExample(frame, dealt, look) {
     frame.parentElement.style.setProperty('--scale', frame.parentElement.clientWidth / frame.offsetWidth);
     if (frame.shown?.dealt === dealt) return;
-    frame.shown = { dealt, look };
-    frame.contentWindow.postMessage(frame.shown, location.origin);
+    showIn(frame, { dealt, look });
 }
 
 /** Has the window of a still toy show it, and once that has said where in it that is, only that, as wide as what it is in. */
@@ -229,8 +228,7 @@ function showToy(frame, look) {
     };
     if (frame.seen) frame.onseen(frame.seen);
     if (frame.shown?.toy === frame.dataset.toy) return;
-    frame.shown = { dealt: JSON.parse(frame.dataset.toy), look, toy: frame.dataset.toy };
-    frame.contentWindow.postMessage(frame.shown, location.origin);
+    showIn(frame, { dealt: JSON.parse(frame.dataset.toy), look, toy: frame.dataset.toy });
 }
 
 /** Shows the host's `example` as How to play opens with it, with its `look`, in each still table on the page, and each toy among its lessons. */

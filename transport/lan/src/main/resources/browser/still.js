@@ -19,11 +19,9 @@ function seen() {
     return { left, top, width: right - left, height: bottom - top };
 }
 
-/** Draws each example of a table that the page it is in sends, as the first of its `players` sees it there with the host's `look`, in a phone's window of its own, or only its `toy`. */
-addEventListener('message', async ({ origin, source, data }) => {
-    if (origin !== location.origin || source !== parent || !data) return;
-
-    const { dealt, look, toy } = data;
+/** Draws the example of a table that the page it is in has its frame show, as the first of its `players` sees it there with the host's `look`, in a phone's window of its own, or only its `toy`. */
+window.show = async () => {
+    const { dealt, look, toy } = frameElement.shown;
     const page = document.getElementById('page');
     const drawn = () => h('main', { id: 'page' }, stillOf(dealt));
 
@@ -46,4 +44,5 @@ addEventListener('message', async ({ origin, source, data }) => {
         page.replaceChildren();
         console.error(error);
     }
-});
+};
+if (frameElement.shown) show();
