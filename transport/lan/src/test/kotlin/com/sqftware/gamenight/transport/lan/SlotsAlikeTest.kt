@@ -35,7 +35,7 @@ class SlotsAlikeTest {
             bet = listOf(50, 100, 1_000).random(random),
             free = FreeGames(1, 10, isOver = random.nextInt(8) == 0).takeIf { random.nextInt(4) == 0 },
             bonus = Bonus(5, isOver = random.nextBoolean()).takeIf { random.nextInt(8) == 0 },
-            bubbles = Bubbles(blown = some(3), bursts = some(2)),
+            bubbles = Bubbles(blown = some(7), bursts = some(2)),
             isStill = random.nextInt(8) == 0,
             isHurried = random.nextInt(5) == 0,
         )

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.table
 
+import kotlin.math.roundToInt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -67,6 +68,8 @@ data class SlotScreen(
         val isBoosted: Boolean = false,
     )
 
+    private fun away(at: Int) = length((at % reels.size - HORN_ACROSS) * WIDER, at / reels.size - HORN_DOWN)
+
     /** What it is seen to do, or null while it does nothing or its player picks. */
     val times: Times? by lazy { if (isStill || bonus != null || free?.isOver == true) null else Times(this) }
 
@@ -81,14 +84,15 @@ data class SlotScreen(
     override val countsWins get() = true
 
     /**
-     * When each thing in a spin happens, in milliseconds from its start: the reels [stop][stops], all have [stood] still, what is [wild] turns so and what won lights
-     * up, and what it [pays] is counted until that is [done]. The rules go on by it too, and the page works out the same in `reels.js`.
+     * When each thing in a spin happens, in milliseconds from its start: how long each bubble the horn blows [flies][flights] from [BLOWS] on, longer the farther it
+     * goes, the reels [stop][stops], all have [stood] still, what is [wild] turns so and what won lights up, and what it [pays] is counted until that is [done]. The
+     * rules go on by it too, and the page works out the same in `reels.js`.
      */
     class Times(screen: SlotScreen) {
         val isBig: Boolean = screen.pays > 0 && screen.pays >= BIG * screen.bet
-        val stops: List<Int> = screen.reels.indices.map { reel ->
-            if (screen.isHurried) 0 else (if (screen.bubbles.blown.isEmpty()) FIRST else FIRST_BLOWN) + APART * reel + HELD * screen.held.count { it <= reel }
-        }
+        val flights: List<Int> = screen.bubbles.blown.map { FLIES.first + ((FLIES.last - FLIES.first) * screen.away(it) / screen.away(0)).roundToInt() }
+        private val first = flights.maxOrNull()?.let { BLOWS + it + LANDED } ?: FIRST
+        val stops: List<Int> = screen.reels.indices.map { reel -> if (screen.isHurried) 0 else first + APART * reel + HELD * screen.held.count { it <= reel } }
         val stood: Int = stops.last() + SETTLES
         val wild: Int = stood + if (screen.bubbles.bursts.isEmpty()) 0 else BURSTS
         val pays: Int = wild + if (isBig) HOLDS else 0
@@ -103,16 +107,23 @@ data class SlotScreen(
         /** How many symbols of a reel go by in a second. */
         const val SPEED = 20
 
-        /** When the first reel stops, also where bubbles are blown first, how much later each after it does, and how much longer one that is held takes. */
+        /**
+         * When the first reel stops, or where bubbles are blown how long after the last of them lands, how much later each after it does, and how much longer one that is
+         * held takes.
+         */
         const val FIRST = 1_480
-        const val FIRST_BLOWN = 4_830
+        const val LANDED = 800
         const val APART = 250
         const val HELD = 2_600
 
-        /** When the first bubble is blown, how far apart they come and how long each flies. */
-        const val BLOWS = 1_700
-        const val BETWEEN = 130
-        const val FLIES = 1_150
+        /** When the bubbles that the horn blows leave it, all at once, and how long one flies: beside the horn and to the farthest place from it, as in IGT's films and its game. */
+        const val BLOWS = 2_000
+        private val FLIES = 500..1_200
+
+        /** Where the horn is, in cells across and down from the middle of the first, each so much wider than high. */
+        const val HORN_ACROSS = 3.8
+        const val HORN_DOWN = 3.48
+        private const val WIDER = 1.5
 
         /** How long the reels take to stand still, bubbles to burst and what is wild to turn so, a big win is seen before it is counted, and each line that pays is. */
         const val SETTLES = 250
