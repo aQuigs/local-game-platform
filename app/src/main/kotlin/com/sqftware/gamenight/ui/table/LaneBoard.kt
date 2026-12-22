@@ -249,7 +249,8 @@ private fun Slid(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
                 .drawBehind {
                     val seen = scene()
                     val isStill = isSettled && !isDragged
-                    main.draw(this, seen, isStill) { show(seen.pose.camera(size), seen.disks, seen.discs) }
+                    val whole = size
+                    main.draw(this, seen, isStill) { show(seen.pose.camera(whole), seen.disks, seen.discs) }
                     if (seen.pose.isOverSeen) {
                         val corner = bed.corner(size)
                         val far = seen.disks.filter(bed::isOver)
@@ -284,7 +285,8 @@ internal fun DiscPair(bed: Lane.Bed, wide: Dp, modifier: Modifier = Modifier) {
 
     Box(
         modifier.size(wide, wide / PAIR_WIDE).drawBehind {
-            picture.draw(this, discs, isStill = true) { show(bed.pair(size), disks, discs, isBare = true) }
+            val whole = size
+            picture.draw(this, discs, isStill = true) { show(bed.pair(whole), disks, discs, isBare = true) }
         },
     )
 }
