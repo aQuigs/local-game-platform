@@ -9,7 +9,7 @@ import com.sqftware.gamenight.table.Rules
 /** [TwentyOne] as most know it. */
 object Blackjack : TwentyOne() {
     /** The smallest bets pay 3:2 in whole chips. */
-    override val limits = Limits("blackjack", fewest = 100, smallest = listOf(10, 50, 100, 1_000, 10_000))
+    override val limits = Limits("blackjack", smallest = listOf(10, 50, 100, 1_000, 10_000))
     val decksOption = RuleOption.Pick("blackjack.shoe", "Decks", choices = listOf(1, 2, 4, 6, 8), default = 6)
 
     /** The penetration: in hundredths of the cards. */

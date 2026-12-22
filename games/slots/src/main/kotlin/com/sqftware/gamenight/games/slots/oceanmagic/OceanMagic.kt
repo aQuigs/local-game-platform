@@ -46,7 +46,6 @@ internal abstract class Ocean(
     private val usual = Wager(times = 1, isBoosted = true)
 
     override val smallestBet get() = wagers.first().cost
-    override val usualBet get() = usual.cost
 
     override val worths get() = payWorths()
 

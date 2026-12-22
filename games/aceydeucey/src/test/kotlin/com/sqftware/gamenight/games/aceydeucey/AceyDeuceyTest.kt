@@ -37,7 +37,7 @@ class AceyDeuceyContractTest : CardGameContract<AceyDeuceyState>(AceyDeucey) {
         val takings = AceyDeucey.takings(match.state)
 
         assertTrue(told, match.state.chips.values.all { it >= 0 })
-        assertEquals(told, match.seats.size * checkNotNull(takings.startedWith), takings.each.sum() + match.state.pot)
+        assertEquals(told, match.seats.size * 20, takings.each.sum() + match.state.pot)
     }
 }
 

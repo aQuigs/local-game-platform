@@ -6,13 +6,13 @@ import com.sqftware.gamenight.table.HorseRace.Companion.LANES
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.rack
@@ -26,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HorseRacingTest : GameContract<HorseRacingState>(HorseRacing) {
+    private val low = HorseRacing.limits.lowStakes
     // Every seat may bet on any of some 29 places before every race, which makes for long games
     override val seeds = 1L..2L
 
@@ -40,7 +41,7 @@ class HorseRacingTest : GameContract<HorseRacingState>(HorseRacing) {
     private val ann = Seat(0)
     private val bob = Seat(1)
 
-    private fun game(players: Int = 1) = HorseRacing.start(players, Rules.DEFAULT, seed = 1)
+    private fun game(players: Int = 1) = HorseRacing.start(players, low, seed = 1)
 
     private fun HorseRacingState.moves(seat: Seat = ann) = HorseRacing.legalMoves(this, seat)
 
@@ -254,7 +255,7 @@ class HorseRacingTest : GameContract<HorseRacingState>(HorseRacing) {
     fun noHorseRunsAgainUntilAllHaveAndADeviceRemembersThem() {
         val first = game()
         val drew = HorseRacing.drew(first)
-        val second = HorseRacing.start(1, Rules.DEFAULT, seed = 2, had = drew)
+        val second = HorseRacing.start(1, low, seed = 2, had = drew)
 
         assertEquals(first.horses.size, first.horses.distinct().size)
         assertTrue("${first.horses.size} are few", first.horses.size > 700)

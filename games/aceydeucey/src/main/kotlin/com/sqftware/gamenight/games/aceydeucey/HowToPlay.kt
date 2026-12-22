@@ -20,13 +20,15 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.buyInOption
+import com.sqftware.gamenight.table.dollars
 
 internal fun lessons(rules: Rules): List<Lesson> {
     val paysDouble = rules[AceyDeucey.postPaysDouble]
 
     return listOf(
         Lesson("Bet that the next card falls between your two. Whoever has the most chips after ${rules[AceyDeucey.roundsOption]} rounds wins."),
-        Lesson("Everyone starts with $CHIPS chips and antes $ANTE into the pot, and again whenever it's empty."),
+        Lesson("Everyone buys in for ${rules[buyInOption].dollars}, which is $CHIPS chips, and antes $ANTE into the pot, and again whenever it's empty."),
         Lesson(
             "On your turn, you get two cards face up. Bet from 1 chip up to the whole pot, or pass. Then a third card goes between your two. " +
                 "If you win, you take as much as you bet from the pot. If you lose, your bet goes into the pot. " +

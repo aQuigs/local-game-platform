@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Feature
+import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
@@ -57,7 +58,7 @@ data class Pick(val team: Int? = null, val sitsOut: Boolean = false)
  * of them who sit out, and take no seat until they or the host say or the game changes. [links] are to the seats played on the device,
  * none between games: its own, or on the host's, every seat of a game that is [played there][com.sqftware.gamenight.table.Game.isPlayedOnTheHost].
  * [teams] are those of the game on the table, if it has any, and [picks] the one that each of the [players] is then to be on, or null for any. The [host]
- * may be one of the [watchers].
+ * may be one of the [watchers], and is told who is too [broke] to bet at the game.
  */
 data class Place(
     val game: String,
@@ -78,6 +79,7 @@ data class Place(
     val teams: Teams? = null,
     val picks: List<Int?> = emptyList(),
     val host: String = players.first(),
+    val broke: List<String> = emptyList(),
 ) {
     /** The team that too many picked, which no game is dealt with. */
     val overfull get() = teams?.overfull(picks)
@@ -255,6 +257,17 @@ class Room(
             Candidate(candidate.name, members.indices.filter { candidate.name in members[it].votes }.map(::Seat).toSet(), candidate.category.medium, candidate.players.first, candidate.players.last)
         }
 
+        /** What each member has to buy in with, on a night for money, which starts again once someone has won it. */
+        val purses get() = tonight.unlessWon().purses(names)
+
+        /** Those who have too little to bet with at the game. */
+        val broke: List<String> get() {
+            val least = (game as? GamblingGame<*>)?.leastToPlay(played) ?: return emptyList()
+            val purses = purses ?: return emptyList()
+
+            return names.filterIndexed { seat, _ -> purses[seat] < least }
+        }
+
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }
 
         /** The seat whose moves come in on [line]: none of a game played on the host, which its guests only watch. */
@@ -333,8 +346,8 @@ class Room(
         val links = now.dealt?.match?.run { if (now.game.isPlayedOnTheHost) links else listOf(seat?.let { links[it.index] } ?: watching) }
 
         Place(
-            now.game.name, now.names, seat, links.orEmpty(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.night.goal,
-            now.inLine.map { it.name }, now.free, now.inLine.indexOfFirst { it.isHost }.takeIf { it >= 0 }, now.out, now.teams, now.picks, now.host.name,
+            now.game.name, now.names, seat, links.orEmpty(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.tonight.goal,
+            now.inLine.map { it.name }, now.free, now.inLine.indexOfFirst { it.isHost }.takeIf { it >= 0 }, now.out, now.teams, now.picks, now.host.name, now.broke,
         )
     }.distinctUntilChanged()
 
@@ -352,7 +365,7 @@ class Room(
         keepTable()
     }
 
-    /** Deals a game to everyone still at the table, or answers false when the game does not take that many, or more picked a team than may be on it. */
+    /** Deals a game to everyone still at the table, or answers false when the game does not take that many, more picked a team than may be on it, or someone is too broke to bet. */
     fun deal(): Boolean {
         val before = seating.getAndUpdate { if (canDeal(it)) dealt(it) else it }
         if (!canDeal(before)) return false
@@ -368,13 +381,13 @@ class Room(
 
     /** Nobody plays alone while the others may still be on their way back. */
     private fun canDeal(now: Seating) = now.open && now.gathered().settled().run {
-        members.size in game.players && (members.size > 1 || now.members.size == 1) && teams?.overfull(picks) == null
+        members.size in game.players && (members.size > 1 || now.members.size == 1) && teams?.overfull(picks) == null && broke.isEmpty()
     }
 
     private fun dealt(now: Seating): Seating {
         val (staying, teams) = now.gathered().settled().withoutVotes().withAnotherGame().run { copy(watchers = inLine) }.teamed()
 
-        return staying.copy(dealt = Dealt { saved.keep(stock.deal(now.game, staying.members.size, now.rules, seeds(), teams), staying.kept()) })
+        return staying.copy(dealt = Dealt { saved.keep(stock.deal(now.game, staying.members.size, now.rules, seeds(), teams, staying.purses), staying.kept()) })
     }
 
     /** With everyone in a seat of their team's, and the team of each seat, in a game that has them. */
@@ -448,7 +461,10 @@ class Room(
     fun wear(look: Map<String, String>) = seating.update { it.copy(look = look) }
 
     /** Plays the night for [goal] from then on, with the games already played counted too. */
-    fun playFor(goal: Goal) = seating.update { it.copy(night = it.night.copy(goal = goal)) }
+    fun playFor(goal: Goal) = seating.update { it.copy(night = it.tonight.playedFor(goal)) }
+
+    /** Gives everyone so many dollars more, on a night for money, or for the next once someone has won it. */
+    fun topUp(by: Int) = seating.update { it.copy(night = it.tonight.unlessWon().toppedUp(by)) }
 
     /** Forgets how everyone has done tonight, and what it was played for. */
     fun clearBoard() = seating.update { it.copy(night = Night()) }
@@ -648,7 +664,7 @@ class Room(
                 // An older app would leave a table where nobody plays
                 val names = if (line.wire < HOST_TOLD) now.names.ifEmpty { listOf(now.host.name) } else now.names
                 val seated = FromHost.Seated(
-                    now.game.name, names, Seat(maxOf(seat, 0)), key, now.dealt?.number, now.away, now.guide, now.tonight.standings, now.look, now.ballot, moved, now.night.goal, now.free,
+                    now.game.name, names, Seat(maxOf(seat, 0)), key, now.dealt?.number, now.away, now.guide, now.tonight.standings, now.look, now.ballot, moved, now.tonight.goal, now.free,
                     now.inLine.map { it.name }, watching, now.out, now.teams, now.picks, now.host.name,
                 )
                 line.connection.send(seated.written())

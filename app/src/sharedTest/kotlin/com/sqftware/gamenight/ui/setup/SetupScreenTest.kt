@@ -43,6 +43,7 @@ import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.pig.Pig
+import com.sqftware.gamenight.games.roulette.Roulette
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.war.War
@@ -329,6 +330,16 @@ class SetupScreenTest {
         compose.choose("snap.pace", 1)
 
         assertEquals(listOf("To set Pace to 1, play with 4 or fewer players."), told)
+        assertEquals(emptyList<Screen.Setup>(), changes)
+    }
+
+    @Test
+    fun aSmallestBetTooBigForTheBuyInSaysWhatItNeeds() {
+        show(Screen.Setup(Roulette, players = 2, Rules.DEFAULT))
+
+        compose.choose("roulette.least", 5_000)
+
+        assertEquals(listOf("To set Smallest bet to $5,000, set Buy-in to $50,000 or more."), told)
         assertEquals(emptyList<Screen.Setup>(), changes)
     }
 

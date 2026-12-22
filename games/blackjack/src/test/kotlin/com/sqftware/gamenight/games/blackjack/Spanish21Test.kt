@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.clearBets
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.play
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,8 +34,9 @@ class Spanish21ContractTest : TwentyOneContract(Spanish21) {
 
 /** What differs from [BlackjackTest], where cards are written likewise: here one to the only seat, the one the dealer shows, another to the seat and the hidden one, then those drawn. */
 class Spanish21Test {
+    private val low = Spanish21.limits.lowStakes
     private val a = Seat(0)
-    private val noSides = listOf(Spanish21.matchOption, Spanish21.insuranceOption).fold(Rules.DEFAULT) { rules, option -> rules.with(option, false) }
+    private val noSides = listOf(Spanish21.matchOption, Spanish21.insuranceOption).fold(low) { rules, option -> rules.with(option, false) }
 
     private fun game(cards: String, rules: Rules = noSides) = Spanish21.laidOut(players = 1, cards(cards).reversed(), rules)
 
@@ -115,21 +117,21 @@ class Spanish21Test {
 
     @Test
     fun aBetOnAMatchIsSettledBeforeAnyonePlaysForEachCardWithTheDealersRank() {
-        fun dealt(cards: String, rules: Rules = Rules.DEFAULT) = game(cards, rules).saying(bet(10), match(10))
+        fun dealt(cards: String, rules: Rules = low) = game(cards, rules).saying(bet(10), match(10))
 
         val both = dealt("9C 9C 9D KD")
         assertEquals(90 + 40, both.won)
         assertEquals("A match with the dealer pays", both.said())
         assertEquals(90 + 40 - 10, both.saying(stand).won)
 
-        assertEquals("its bet back too", 120, dealt("9C 9C 8D KD", Rules.DEFAULT.with(Spanish21.decksOption, 8)).won)
+        assertEquals("its bet back too", 120, dealt("9C 9C 8D KD", low.with(Spanish21.decksOption, 8)).won)
         assertEquals(-10, dealt("9C KC 9D 8D").won)
-        assertEquals(0, game("9C 9C 9D KD", Rules.DEFAULT).saying(bet(10), noMatch).won)
+        assertEquals(0, game("9C 9C 9D KD", low).saying(bet(10), noMatch).won)
     }
 
     @Test
     fun aBetOnAMatchIsOfferedOnlyToASeatThatCanAffordIt() {
-        val start = game("9C 9C 9D KD", Rules.DEFAULT)
+        val start = game("9C 9C 9D KD", low)
         fun offered(chips: Int) = start.run { copy(stakes = stakes.copy(chips = mapOf(a to chips))) }.saying(bet(10)).offered()
 
         assertEquals(listOf(noMatch, match(10), clearBets), offered(chips = 20))

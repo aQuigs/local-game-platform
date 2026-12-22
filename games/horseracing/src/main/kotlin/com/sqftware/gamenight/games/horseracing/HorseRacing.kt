@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.horseracing
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.HorseRace
@@ -84,7 +85,7 @@ data class HorseRacingState(
  * Horse racing, as a machine in a casino has it: every seat bets on eight horses that never were, and then they run. The chips are play money, and whoever has the
  * most once all have cashed out wins.
  */
-object HorseRacing : Stocked<HorseRacingState> {
+object HorseRacing : Stocked<HorseRacingState>, GamblingGame<HorseRacingState> {
     internal val limits = Limits("horseracing", smallest = listOf(5, 25, 100, 1_000, 5_000))
 
     override val name = "Horse Racing"
@@ -167,7 +168,11 @@ object HorseRacing : Stocked<HorseRacingState> {
 
     override fun outcome(state: HorseRacingState): Outcome? = if (state.isOver) state.stakes.scores.outcome() else null
 
-    override fun takings(state: HorseRacingState) = state.stakes.takings(startedWith = limits.stack(state.rules))
+    override fun leastToPlay(rules: Rules) = rules[limits.smallestBetOption]
+
+    override fun boughtInto(state: HorseRacingState, has: List<Int>) = state.copy(stakes = state.stakes.within(has))
+
+    override fun takings(state: HorseRacingState) = state.stakes.takings
 
     override val stats: Stats<HorseRacingState> = Stats(
         count("Races won") { seat -> won(seat)?.let { it > 0 } },

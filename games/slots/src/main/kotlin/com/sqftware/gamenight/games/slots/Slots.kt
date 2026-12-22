@@ -7,7 +7,7 @@ import com.sqftware.gamenight.games.slots.oceanmagic.OceanMagicGrand
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.buyIn
+import com.sqftware.gamenight.table.buyInOption
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.grouped
@@ -39,6 +40,7 @@ import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -77,7 +79,7 @@ data class SlotsState internal constructor(
  * Slot machines side by side, each with the odds of a real one: everyone plays their own whenever they like, and may leave it for a free one that looks better.
  * The credits are play money, and whoever has the most once all have cashed out wins.
  */
-object Slots : Game<SlotsState> {
+object Slots : GamblingGame<SlotsState> {
     /** How long a tick is, by which machines go on while any runs. */
     private const val TICK = 250
 
@@ -88,18 +90,15 @@ object Slots : Game<SlotsState> {
 
     internal val slotOption = RuleOption.Pick("slots.slot", "Slot machine", slots.indices.toList(), default = 0, words = slots.indices.associateWith { slots[it].name })
 
-    /** In spins, since what one costs is not alike at any two makes. */
-    internal val creditsOption = listOf(20, 100, 1_000, 10_000).let { spins -> RuleOption.Pick("slots.spins", "Credits to start with", spins, default = 100, words = spins.associateWith { "For ${it.grouped} spins" }) }
-
     override val name = "Slots"
     override val players = 1..12
-    override val options = listOf(slotOption, creditsOption)
+    override val options = listOf(slotOption, buyInOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(deal = 4_617) { slot(it).inPlay }
     // Each seat's own machine
     override val hasHands = true
     override val takesTurns = false
-    override val wire = 236
+    override val wire = 237
 
     /** How many ticks it takes for so many [millis] to go by, and how many of those go by in so many [ticks]. */
     internal fun ticks(millis: Int): Int = (millis + TICK - 1) / TICK
@@ -107,22 +106,27 @@ object Slots : Game<SlotsState> {
 
     internal fun slot(rules: Rules): Slot = slots[rules[slotOption]]
 
-    /** What everyone starts with. */
-    private fun credits(rules: Rules): Int = rules[creditsOption] * slot(rules).usualBet
-
-    override fun howToPlay(rules: Rules) = lessons(slot(rules), credits(rules))
+    override fun howToPlay(rules: Rules) = lessons(slot(rules), rules[buyInOption])
 
     override fun worths(rules: Rules) = slot(rules).worths
 
     override fun start(players: Int, rules: Rules, seed: Long): SlotsState {
         val random = Random(seed)
         val slot = slot(rules)
-        val credits = credits(rules)
         val seats = seats(players)
-        val machines = List(players + SPARE) { at -> slot.machine(random).run { if (at < players) seating(credits) else this } }
+        val machines = List(players + SPARE) { slot.machine(random) }
 
-        return SlotsState(random.nextLong(), rules, machines, at = seats.associateWith { it.index }, Stakes(seats.associateWith { credits }, worths = listOf(slot.smallestBet)))
+        return SlotsState(random.nextLong(), rules, machines, at = seats.associateWith { it.index }, Stakes(seats.associateWith { rules[buyInOption] }, worths = listOf(slot.smallestBet))).seated()
     }
+
+    /** With each seat at the machine it [sits] at, and its credits on that. */
+    private fun SlotsState.seated(sits: Map<Seat, Int> = at) = sits.entries.fold(this) { all, (seat, at) ->
+        all.copy(machines = all.machines.with(at, all.machines[at].seating(all.credits(seat))), at = all.at + (seat to at))
+    }
+
+    override fun leastToPlay(rules: Rules) = slot(rules).smallestBet
+
+    override fun boughtInto(state: SlotsState, has: List<Int>) = state.copy(purse = state.purse.within(has)).seated()
 
     override fun choices(state: SlotsState, seat: Seat): List<Choice<SlotsState>> {
         val machine = state.machine(seat)
@@ -167,8 +171,6 @@ object Slots : Game<SlotsState> {
         )
     }
 
-    private fun List<Machine>.with(at: Int, machine: Machine) = toMutableList().also { it[at] = machine }
-
     /** Everyone is at a machine of their own, and keeps nobody waiting. */
     override fun waitingOn(state: SlotsState, able: Set<Seat>) = emptySet<Seat>()
 
@@ -203,13 +205,12 @@ object Slots : Game<SlotsState> {
         val taken = walks.values.filter { it.left == 0 }.map { it.to }.toSet()
         val got = taken.associateBy { to -> walks.filterValues { it.to == to }.keys.random(random) }
 
-        return got.entries.fold(this) { all, (seat, to) -> all.copy(machines = all.machines.with(to, all.machines[to].seating(all.credits(seat))), at = all.at + (seat to to)) }
-            .copy(walks = walks.filterValues { it.to !in taken })
+        return seated(got).copy(walks = walks.filterValues { it.to !in taken })
     }
 
     override fun outcome(state: SlotsState): Outcome? = if (state.isOver) state.purse.scores.outcome() else null
 
-    override fun takings(state: SlotsState) = state.purse.takings(startedWith = credits(state.rules))
+    override fun takings(state: SlotsState) = state.purse.takings
 
     override val stats: Stats<SlotsState> = Stats(
         count("Spins") { seat -> isSpin(seat) },

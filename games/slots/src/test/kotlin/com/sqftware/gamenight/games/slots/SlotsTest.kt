@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.buyIn
+import com.sqftware.gamenight.table.buyInOption
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
@@ -44,7 +45,7 @@ class SlotsTest : GameContract<SlotsState>(Slots) {
     /** Until its player can spin again, picking all that is to be picked. */
     private fun SlotsState.playedOut(seat: Seat = ann): SlotsState = generateSequence(this) { if (press(Key.Bubble, seat) in it.moves(seat)) it.pressing(Key.Bubble, seat) else Slots.timeUp(it) }.first { it.machine(seat).isIdle }
 
-    private fun spins(count: Int, seed: Long = 1) = generateSequence(Slots.start(1, Rules.DEFAULT.with(Slots.creditsOption, 10_000), seed)) { it.pressing(Key.Spin).playedOut() }.take(count + 1).toList()
+    private fun spins(count: Int, seed: Long = 1) = generateSequence(Slots.start(1, Rules.DEFAULT.with(buyInOption, 1_000_000), seed)) { it.pressing(Key.Spin).playedOut() }.take(count + 1).toList()
 
     private fun shown(state: SlotsState, seat: Seat = ann) = Slots.view(state, seat).pile(Cabinet.screen(seat))!!.pieces.single() as SlotScreen
 

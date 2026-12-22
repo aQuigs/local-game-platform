@@ -201,6 +201,7 @@ class NextGameNearbyTest : PhonesNearby() {
 
         tap("Keep score")
         tap("Money")
+        tap("$5k")
         tap("Play to a target")
         awaitText("First to $300,000 wins the night.")
         shoot("night-money")
@@ -211,8 +212,8 @@ class NextGameNearbyTest : PhonesNearby() {
         playToTheEnd(here = Seat(0), other = bea)
 
         awaitText("First to $1M")
-        compose.onNodeWithText("+$20,000").assertExists()
-        compose.onNodeWithText("$80,000").assertExists()
+        compose.onNodeWithText("+$5,000").assertExists()
+        compose.onNodeWithText("$95,000").assertExists()
         shoot("night-money-over")
     }
 

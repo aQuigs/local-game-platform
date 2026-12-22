@@ -16,6 +16,7 @@ import com.sqftware.gamenight.platform.Goal
 import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.ui.table.marked
 import com.sqftware.gamenight.ui.table.written
 
@@ -25,11 +26,13 @@ val Prize.title get() = when (this) {
     Prize.MONEY -> R.string.prize_money
 }
 
-val Prize.text get() = when (this) {
-    Prize.PLACES -> R.string.prize_places_text
-    Prize.WINS -> R.string.prize_wins_text
-    Prize.MONEY -> R.string.prize_money_text
-}
+/** How it is counted. */
+val Goal.text: String
+    @Composable get() = when (prize) {
+        Prize.PLACES -> stringResource(R.string.prize_places_text)
+        Prize.WINS -> stringResource(R.string.prize_wins_text)
+        Prize.MONEY -> stringResource(R.string.prize_money_text, start.dollars, buyIn.dollars)
+    }
 
 /** What a player has some of. */
 private val Prize.unit get() = when (this) {
