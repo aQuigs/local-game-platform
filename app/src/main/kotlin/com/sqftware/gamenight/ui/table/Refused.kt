@@ -12,10 +12,6 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -95,32 +91,32 @@ internal class Tried(val at: PileId, val on: Snapshot) {
     }
 }
 
-/** Why the host refused a try, said over the [box] on screen of the pile it was made at, each time anew. */
-private class Refused(val box: Rect, val words: String)
+/** Why a try came to nothing, said over a [box] on screen where it was made, each time anew. */
+internal class Why(val box: Rect, val words: String)
 
-/** Says why the host refused the try last made here, if it did, for a while at the pile it was made at. */
+/** Says why the try last made here came to nothing, for a while where it was made: as the host refused it, or as [drawn] has it from a board that tells by itself. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun BoxScope.RefusalTip(tried: Tried?, newest: State<Snapshot?>?, drawn: Drawn) {
     val wording = LocalWording.current
     val touches = LocalTouches.current
     val tip = rememberTooltipState(isPersistent = true)
-    var refused by remember { mutableStateOf<Refused?>(null) }
+    val why = drawn.why
 
     LaunchedEffect(tried) {
         val made = tried ?: return@LaunchedEffect
         val answer = snapshotFlow { newest?.value }.filterNotNull().first { it.answers(made.on) }
-        val why = answer.view.notice?.takeIf { answer.view.isRefused(made.on.view) } ?: return@LaunchedEffect
+        val refused = answer.view.notice?.takeIf { answer.view.isRefused(made.on.view) } ?: return@LaunchedEffect
 
-        drawn.piles[made.at]?.let { refused = Refused(it.box, why.about(null, wording)) }
+        drawn.piles[made.at]?.let { drawn.why = Why(it.box, refused.about(null, wording)) }
     }
 
-    LaunchedEffect(refused) {
-        if (refused == null) return@LaunchedEffect
+    LaunchedEffect(why) {
+        if (why == null) return@LaunchedEffect
 
         tip.showAWhile(touches, REFUSED_MILLIS)
-        refused = null
+        drawn.why = null
     }
 
-    refused?.let { Tip(it.words, tip, over(it.box, drawn), isHeld = false) {} }
+    why?.let { Tip(it.words, tip, over(it.box, drawn), isHeld = false) {} }
 }

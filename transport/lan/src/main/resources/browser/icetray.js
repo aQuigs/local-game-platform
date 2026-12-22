@@ -1,4 +1,4 @@
-import { h } from './dom.js';
+import { h, sayWhy } from './dom.js';
 import { SLOP, coalesced, flicked, follow } from './drag.js';
 import { ACROSS, BLOCK, COS, EYE, FOCAL, HIGH, MIDDLE_X, MIDDLE_Y, SHADER, SIN, SWING, WIDE } from './ice.js';
 import { clamp, live, mix } from './live.js';
@@ -10,7 +10,7 @@ import { tracing } from './traced.js';
 
 const [SWINGS, HALTS, DOWNRIGHT] = [1000, 2000, 4000];
 const [RECENT, STOPPED, SILENT, SHAKES] = [150, 40, 80, 8];
-const REACH = 1.5;
+const [REACH, SWEEP] = [1.5, 100];
 const [RAISED, BACK, LOW, WAITS] = [1.9, .45, .25, 1000];
 const [FARTHEST, AWAY] = [7.5, [9, -5, 5]];
 const [FOLLOWS, LIFTS, BOUNCES] = [3000, 120, .0006];
@@ -177,9 +177,9 @@ function draw(gl) {
 }
 
 /**
- * The frame with its ice. Whoever is to strike has the mallet over the ice, high up, until a pointer takes it: it comes down as that swings, and strikes
- * where the pointer ends, as hard as it went at its fastest. That is always on the block with the rings on it, near its edge if the pointer ends beyond, and only a
- * click picks another, for its player alone.
+ * The frame with its ice. Whoever is to strike has the mallet over the ice, high up, until a pointer takes it, from anywhere above the frame too: it comes
+ * down as that swings, and strikes where the pointer ends, as hard as it went at its fastest. That is always on the block with the rings on it, near its edge
+ * if the pointer ends beyond, and only a click picks another, for its player alone. A swing that strikes nothing says why.
  */
 export function iceTray({ label, pieces: [tray, ...blocks] }, strikes, act) {
     const places = (all) => `${all.map(({ position }) => position)}`;
@@ -205,30 +205,45 @@ const hasStopped = (trail, now) => {
     return now - since >= STOPPED;
 };
 
-/** Has the mallet over a point of the picture, as low as so `fast` a swing has it. */
-function take(at, fast) {
-    held = offered.length ? { at: over(seenAt(at, lie)[1], Math.min(fast / DOWNRIGHT, 1)), times: said.strikes ?? 0 } : undefined;
+/** Has the mallet over a point of the picture, as low as so `fast` a swing has it, but no higher than the picture, past which it would be far off to the side. */
+function take([x, y], fast) {
+    held = offered.length ? { at: over(seenAt([x, Math.max(y, 0)], lie)[1], Math.min(fast / DOWNRIGHT, 1)), times: said.strikes ?? 0 } : undefined;
     redraw();
 }
 
-/** Strikes the block that is picked where a swing ended in the picture, or picks the one that was clicked. */
-function strike(from, at, fast) {
+/**
+ * Strikes the block that is picked where a swing ended in the picture, or picks the one that was clicked, or says why it struck nothing. `isStopped` is
+ * whether it came to rest from a swing before it was let go, and `paged` has where a point of the picture is on the page.
+ */
+function strike(from, at, fast, isStopped, paged) {
     const [on, point] = seenAt(at, lie);
     // None before it may be made, as in the app
     const strikes = offered.filter((each) => here.isLive({ ...each, fast: SLOWEST }));
     const move = strikes.find(({ position }) => position === aimed() && far(lie[position - 1], point) < REACH);
     const onTray = (place) => clamp(Math.round(place * BLOCK), 0, ACROSS * BLOCK);
+    // Over the rings, or where the pointer ended while there are none
+    const tell = (why) => {
+        const block = lie[aimed() - 1];
+        const [left, top] = paged(block ? see(plus(topOf(block), [0, block.half, 0])) : at);
+        sayWhy({ left, top, width: 0 }, why);
+    };
 
     held = undefined;
     redraw();
-    if (fast < SWINGS) {
-        // A pointer may shake as it clicks, but not off its block
-        if (on === seenAt(from, lie)[0] && strikes.some(({ position }) => position === on)) picked = on;
+    if (!strikes.length) return;
+    // A pointer may shake as it clicks, but not off its block
+    if (fast < SWINGS && on && on === seenAt(from, lie)[0]) {
+        if (strikes.some(({ position }) => position === on)) picked = on;
         return;
     }
-    // Shown again that it has to pick one first
-    if (!aimed()) hasSwung = false;
-    if (!move) return;
+    if (fast < SWINGS && Math.hypot(at[0] - from[0], at[1] - from[1]) < SWEEP) return;
+    if (!aimed()) {
+        // Shown again that it has to pick one first
+        hasSwung = false;
+        return tell('Tap a block first');
+    }
+    if (fast < SWINGS) return tell(isStopped ? "Don't stop before you lift" : 'Too slow: swipe faster');
+    if (!move) return tell('Missed: end your swipe on the rings');
 
     const low = { at: over(point, 1), times: said.strikes ?? 0 };
     hasSwung = true;
@@ -240,18 +255,33 @@ function strike(from, at, fast) {
     here.play({ ...move, x: onTray(point[0]), y: onTray(point[1]), fast: Math.min(Math.round(fast), FASTEST) });
 }
 
+/** The picture that a swing from where a pointer came down is at: the one it is on, or on the table under it, where nothing else is to be touched. */
+function pictureFor({ target, clientX, clientY }) {
+    const on = target.closest?.('.ice-tray canvas');
+    if (on || !target.closest?.('.table') || target.closest('button, .over')) return on;
+
+    const canvas = document.querySelector('#page .ice-tray canvas');
+    const { left, right, top } = canvas?.getBoundingClientRect() ?? {};
+    return clientX >= left && clientX <= right && clientY < top ? canvas : undefined;
+}
+
+// Or a browser would scroll by a swing that starts above the picture, and take it away
+addEventListener('touchstart', (event) => isTaken && event.preventDefault(), { passive: false });
+
 addEventListener('pointerdown', (down) => {
-    const canvas = down.target.closest?.('.ice-tray canvas');
-    if (!canvas || !offered.length || down.button || isTaken) return;
+    const canvas = offered.length && !down.button && !isTaken && pictureFor(down);
+    if (!canvas) return;
 
     down.preventDefault();
     const { left, top, width } = canvas.getBoundingClientRect();
     const point = ({ timeStamp, clientX, clientY }) => [timeStamp, (clientX - left) * WIDE / width, (clientY - top) * WIDE / width];
+    const paged = ([x, y]) => [left + x * width / WIDE, top + y * width / WIDE];
     const [, startX, startY] = point(down);
     const trail = [];
     let hasMoved = false;
     let isOver = false;
     let resting;
+    let isStopped = false;
     isTaken = true;
 
     // One that goes up the screen may be drawing back, so only letting go ends that
@@ -267,10 +297,13 @@ addEventListener('pointerdown', (down) => {
         hasMoved ||= Math.hypot(x - startX, y - startY) > SLOP * WIDE / width;
         const [aside, ahead] = hasMoved ? swung(trail, now) : [0, 0];
         const fast = Math.hypot(aside, ahead);
+        const isStill = hasMoved && hasStopped(trail, now);
+        // As it stops, the swing that brought it there is still recent
+        isStopped = isStill && (isStopped || fast >= SWINGS);
 
-        isOver = isUp || (fast >= HALTS && ahead > -Math.abs(aside) && hasStopped(trail, now));
+        isOver = isUp || (fast >= HALTS && ahead > -Math.abs(aside) && isStill);
         if (isOver) {
-            strike([startX, startY], [x, y], fast);
+            strike([startX, startY], [x, y], fast, isStopped, paged);
         } else {
             take([x, y], fast);
             // A pointer that lies still tells of nothing

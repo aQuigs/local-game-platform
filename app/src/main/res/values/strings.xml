@@ -435,6 +435,10 @@
     <string name="table_turn_picked">Tap it again to turn it</string>
     <string name="table_tilt_phone">Tilt your phone to roll the ball</string>
     <string name="table_tilt_press">Press and hold to tilt the board</string>
+    <string name="table_swing_unpicked">Tap a block first</string>
+    <string name="table_swing_slow">Too slow: swipe faster</string>
+    <string name="table_swing_stopped">Don\'t stop before you lift</string>
+    <string name="table_swing_wide">Missed: end your swipe on the rings</string>
     <string name="table_peek">Tap or hold to look</string>
     <string name="table_show">Show hand</string>
     <string name="table_hide">Hide hand</string>
