@@ -29,7 +29,7 @@ class PageTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val browsers = Browsers(pictures = "<svg/>", appId = "com.example.cards", scheme = "cards")
+    private val browsers = Browsers(pictures = "<svg/>", packedMedia, appId = "com.example.cards", scheme = "cards")
 
     private fun hosting(browsers: Browsers?, test: (address: String) -> Unit) = runBlocking(Dispatchers.Default) {
         hostOverLan(Room(Countdown, host = "Ann")::serve, freePort(), browsers) { port -> test(LanAddress("127.0.0.1", port).page) }

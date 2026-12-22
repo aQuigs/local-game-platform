@@ -153,11 +153,16 @@ private val RECORDINGS = listOf("chips", "clack", "balls").flatMap { name -> (1.
     (1..3).map { "tower_motor_$it.ogg" } + listOf("tower_motor_stopped_1.ogg", "tower_motor_stopped_soon_1.ogg") + TowerTune.entries.map { "tower_${it.name.lowercase()}_1.ogg" } +
     OceanCue.entries.map { "slot_${it.name.lowercase()}_1.ogg" } + MoneyCue.entries.flatMap { cue -> (1..cue.takes).map { "${cue.name.lowercase()}_$it.ogg" } }
 
+/** The pictures, fonts and recordings that the page has in common with the app, by the name of their file. */
+fun interface Media {
+    fun read(file: String): ByteArray
+}
+
 /**
- * What the browsers at a table are given: the [pictures] on cards and of games, as SVG, and the Android app they could have instead, its
- * [appId] and the [scheme] of links to it.
+ * What the browsers at a table are given: the [pictures] on cards and of games, as SVG, the [media], and the Android app they could have
+ * instead, its [appId] and the [scheme] of links to it.
  */
-class Browsers(val pictures: String, val appId: String, val scheme: String)
+class Browsers(val pictures: String, val media: Media, val appId: String, val scheme: String)
 
 /** As [hostOverSocket]. Where it takes [browsers], they are served a page to play on. */
 suspend fun <T> hostOverLan(serve: suspend (Connection) -> Unit, port: Int, browsers: Browsers? = null, whileOpen: suspend (port: Int) -> T): T =
@@ -183,12 +188,12 @@ fun Route.page(browsers: Browsers) {
         }
     }
 
-    fun send(file: String, type: ContentType) = send(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file").readBytes() }
+    fun sendMedia(file: String, type: ContentType) = send("/$file", type) { browsers.media.read(file) }
 
-    FILES.forEach { (file, type) -> send(file, type) }
-    send("/recordings", ContentType.Application.OctetStream, ::recordings)
-    PICTURES.forEach { send("$it.webp", ContentType.Image.WEBP) }
-    FONTS.forEach { send(it, ContentType.Font.Ttf) }
+    FILES.forEach { (file, type) -> send(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file").readBytes() } }
+    send("/recordings", ContentType.Application.OctetStream) { recordings(browsers.media) }
+    PICTURES.forEach { sendMedia("$it.webp", ContentType.Image.WEBP) }
+    FONTS.forEach { sendMedia(it, ContentType.Font.Ttf) }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     WRITTEN.forEach { (file, text) -> send("/$file", ContentType.Text.JavaScript) { text.encodeToByteArray() } }
     send("/scripts", ContentType.Application.Json, ::scripts)
@@ -261,8 +266,8 @@ private val NEARBY = Regex("""(from|import) '\./([\w-]+\.js)'""")
  * Every recording in one answer: a line of how long each is, by name, then each in turn. One at a time, they would take up every
  * line a browser opens to a slow host for many seconds, and the pictures of what is dealt meanwhile would wait behind them.
  */
-private fun recordings(): ByteArray {
-    val each = RECORDINGS.associateWith { resource("browser/$it").readBytes() }
+private fun recordings(media: Media): ByteArray {
+    val each = RECORDINGS.associateWith(media::read)
     val lengths = each.entries.joinToString(prefix = "{", postfix = "}\n") { (name, bytes) -> "\"$name\": ${bytes.size}" }
 
     return ByteArrayOutputStream().apply {
