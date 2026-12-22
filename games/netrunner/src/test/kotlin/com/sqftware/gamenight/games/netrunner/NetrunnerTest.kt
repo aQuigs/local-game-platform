@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.leaveToCiWhenQuick
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.next
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -46,7 +47,7 @@ class NetrunnerTest : GameContract<Table>(Netrunner) {
         val results = checkNotNull(game.last().results())
         val told = game.zipWithNext().count { (before, now) -> now.state.won != null && before.state.won == null && now.snapshot(now.seats.first()).view.notice?.sound == Sound.CHEER }
 
-        assertEquals("seed $seed", won.takeIf { it.sum() > 0 }, results.lines.singleOrNull { it.label == "Agendas" }?.numbers)
+        assertEquals("seed $seed", won.takeIf { it.sum() > 0 }, results.line("Agendas"))
         // The last one ends the game, which says so itself
         assertEquals("seed $seed", won.sum() - if (game.last().state.end?.how?.endsWith("points") == true) 1 else 0, told)
         assertEquals("seed $seed", game.last().run { seats.map { state.points(state.side(it)) } }, results.chart?.courses?.sortedBy { it.side.first().index }?.map { it.points.last() })

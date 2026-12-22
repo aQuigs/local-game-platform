@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.netrunner
 
+import com.sqftware.gamenight.table.CardSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -16,7 +17,7 @@ class CardsTest {
     fun everyCardAndBothBacksHaveAPicture() {
         val pictures = allCards.map { it.id } + listOf("back_corp", "back_runner")
 
-        assertEquals(emptyList<String>(), pictures.filter { javaClass.getResource("/cards/netrunner/$it.webp") == null })
+        assertEquals(emptyList<String>(), pictures.filter { javaClass.getResource("/${CardSet.NETRUNNER.picture(it)}") == null })
     }
 
     @Test

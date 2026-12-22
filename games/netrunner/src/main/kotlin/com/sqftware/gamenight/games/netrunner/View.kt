@@ -25,6 +25,8 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.inRows
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.seats
 
 /** The middle of the table is so many cells across and down, each as wide for its height as a card. */
 private const val ACROSS = 96
@@ -233,13 +235,12 @@ private val String.readable: String get() = replace("[click]", "a click").replac
 
 internal fun Table.seen(seat: Seat): TableView {
     val by = side(seat)
-    val other = seat(Side.entries.first { it != by })
 
     return TableView(
-        inMiddle(by) + over(by) + listOf(seat, other).map { PileView(ownPile(it), "", PileLayout.ROW, cardsOf(side(it)).map { thing -> thing.card.piece() } + listOfNotNull(installing?.piece().takeIf { _ -> side(it) == Side.RUNNER }), deck = Deck.RUNNER).with(cardsOf(side(it)), this).copy(glow = emptyMap()) } +
+        inMiddle(by) + over(by) + listOf(seat, seat.other).map { PileView(ownPile(it), "", PileLayout.ROW, cardsOf(side(it)).map { thing -> thing.card.piece() } + listOfNotNull(installing?.piece().takeIf { _ -> side(it) == Side.RUNNER }), deck = Deck.RUNNER).with(cardsOf(side(it)), this).copy(glow = emptyMap()) } +
             PileView(handPile(seat), "", PileLayout.SPREAD, this[by].hand.map { it.piece() }, deck = if (by == Side.CORP) Deck.CORP else Deck.RUNNER),
         notice = said,
-        facts = sides.indices.map(::Seat).flatMap { whose -> factsOf(side(whose), isOwn = whose == seat).map { Fact(it, seats = setOf(whose)) } } + Fact(detail),
+        facts = seats(sides.size).flatMap { whose -> factsOf(side(whose), isOwn = whose == seat).map { Fact(it, seats = setOf(whose)) } } + Fact(detail),
         ask = when {
             end != null -> ""
             opening != null -> "Pick a deck".takeIf { by !in opening }.orEmpty()
