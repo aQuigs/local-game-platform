@@ -269,7 +269,9 @@ function drawDeckCard(pile, card, looks, onclick) {
 
 /** As the app's ScannedFace: its name, until its picture has come. */
 function drawScan(pile, { set, card, name, isWide }, looks, onclick) {
-    return h(onclick ? 'button' : 'div', { class: `card scanned ${isWide ? 'broad' : ''} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) }, h('b', {}, name), h('i', { style: `background-image: url("cards/${set.toLowerCase()}/${card}.webp")` }));
+    const lies = isWide ? 'broad' : pile.kind === 'WIDE_CARD' ? 'broad turned' : '';
+
+    return h(onclick ? 'button' : 'div', { class: `card scanned ${lies} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) }, h('b', {}, name), h('i', { style: `background-image: url("cards/${set.toLowerCase()}/${card}.webp")` }));
 }
 
 /** As the app's `scanOf`. */

@@ -173,7 +173,7 @@ private object WideCardLook : PieceLook(1 / CARD_ASPECT, CARD_CORNER / CARD_ASPE
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val said = (piece as? ScannedCard)?.name?.shown() ?: (null as Card?).spoken()
 
-        CardFrame(isBack = piece == null, width, modifier, said.takeIf { speaks }, dimmed, aspect, corner) { (piece as? ScannedCard)?.let { ScannedFace(it, width) } }
+        CardFrame(isBack = piece == null, width, modifier, said.takeIf { speaks }, dimmed, aspect, corner) { (piece as? ScannedCard)?.let { ScannedFace(it, width, isTurned = !it.isWide) } }
     }
 }
 

@@ -17,9 +17,9 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.isToRead
 
 /** The pile whose cards are laid out over the middle of the table to be read, if any. */
 class Reading {
@@ -45,9 +45,6 @@ internal fun rememberReading(ui: TableUi): Reading {
 
     return reading
 }
-
-/** Whether most of its cards, which have words on them, lie under others. A hand has all the room there is already. */
-internal val PileView.isToRead: Boolean get() = pieces.count { it is ScannedCard } > 1 && layout != PileLayout.SPREAD
 
 /** With the cards of the pile that is [read] laid out over the middle, as those to choose from are, which come before it. The page's `reading` has it the same. */
 internal fun TableView.reading(read: PileId?): TableView {

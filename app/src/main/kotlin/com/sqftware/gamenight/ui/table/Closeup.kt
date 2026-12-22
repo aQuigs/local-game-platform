@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
@@ -201,7 +202,8 @@ internal fun BoxScope.over(box: Rect, drawn: Drawn): Modifier {
 internal fun PieceCloseup(closeup: Closeup, ui: TableUi) {
     val place = closeup.piece ?: return
     val piece = ui.faceAt(place) ?: return
-    val pile = ui.view.piles.first { it.id == place.pile }
+    // One on its side is stood up to be read
+    val pile = ui.view.piles.first { it.id == place.pile }.let { if (piece is ScannedCard && !piece.isWide) it.copy(kind = PieceKind.CARD) else it }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Behind).testTag(CLOSEUP_TAG), Alignment.Center) {
         pile.Face(piece, min(maxWidth * WIDE, maxHeight * HIGH / pile.kind.look.aspect), Modifier, speaks = false, dimmed = false, step = 0)

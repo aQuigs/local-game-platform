@@ -18,9 +18,12 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.WIDE_PLACE
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.capitalized
+import com.sqftware.gamenight.table.inRows
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.sideBySide
 import com.sqftware.gamenight.table.signed
 
 /** The middle of the table is so many cells across and down, each as wide for its height as a card. */
@@ -38,9 +41,6 @@ private const val TELLING = 13
 
 /** How high the room lies under all that where there is one, between its deck and its discard. */
 private const val ROOM = 7
-
-/** How many times as wide as high the place of a wide card is, in cells. */
-internal const val WIDE = 2
 
 /** How high the stack is, over the die. */
 private const val STACKED = 11
@@ -152,22 +152,7 @@ private fun Table.asking(by: Seat): String = when {
 
 // Where all of it lies
 
-/** So many cards side by side, each so [tall] and [broad] times as wide, in the middle of the cells [from] one across [to] another and [high] from the [top]. */
-private fun sideBySide(many: Int, tall: Int, from: Int, to: Int, top: Int, high: Int, broad: Int = 1): List<PilePlace.Cell> =
-    List(many) { bare(from + (to - from - tall * broad * many) / 2 + tall * broad * it, top + (high - tall) / 2, tall * broad, tall) }
-
 private fun inOneRow(many: Int, from: Int, to: Int, top: Int, high: Int) = sideBySide(many, minOf(high, (to - from) / maxOf(many, 1)), from, to, top, high)
-
-/** A cell for each card of these [groups] over all of the middle: each group from a row of its own on, and all as high as they can be, up to so many. Cards that are all wide are as wide as they are printed. */
-private fun inRows(groups: List<List<Laid>>, most: Int, down: Int): List<PilePlace.Cell> {
-    val broad = groups.map { group -> if (group.all { it.piece.isWide }) WIDE else 1 }
-    fun rows(tall: Int) = groups.zip(broad).flatMap { (group, broad) -> group.chunked(ACROSS / (tall * broad)) { it.size to broad } }
-    val tall = (minOf(most, ACROSS / broad.max()) downTo 1).first { rows(it).size * it <= down }
-    val rows = rows(tall)
-    val high = down / rows.size
-
-    return rows.flatMapIndexed { row, (many, broad) -> sideBySide(many, tall, 0, ACROSS, high * row, high, broad) }
-}
 
 private fun Table.inMiddle(by: Seat): List<PileView> {
     val aside = things.filter { it.at == Spot.Aside }
@@ -187,7 +172,7 @@ private fun Table.inMiddle(by: Seat): List<PileView> {
 /** The room everyone is in, in the middle of its deck and its discard. */
 private fun Table.theRoom(by: Seat): List<PileView> {
     if (Stock.ROOMS !in slots) return emptyList()
-    val (deck, room, discard) = List(3) { bare((ACROSS - WIDE * ROOM) / 2 * it, DOWN, WIDE * ROOM, ROOM) }
+    val (deck, room, discard) = List(3) { bare((ACROSS - WIDE_PLACE * ROOM) / 2 * it, DOWN, WIDE_PLACE * ROOM, ROOM) }
 
     return decks(Stock.ROOMS, by, deck, discard) + slotted(Stock.ROOMS, listOf(room))
 }
@@ -200,7 +185,7 @@ private fun Table.over(by: Seat, others: List<PileView>): List<PileView> {
     val laid = telling?.told(others, down) ?: laidOut(by).ifEmpty { return emptyList() }.let { rows ->
         val cards = rows.flatten()
 
-        cards.zip(inRows(rows, most = if (cards.any { it.piece is Die }) SIDE else down, down)).mapIndexed { index, (card, cell) ->
+        cards.zip(inRows(rows.map { it.size }, ACROSS, down, most = if (cards.any { it.piece is Die }) SIDE else down, broad = rows.map { row -> if (row.all { it.piece.isWide }) WIDE_PLACE else 1 })).mapIndexed { index, (card, cell) ->
             lying(laidPile(index), listOf(card.piece), cell.over(), deck = Deck.TREASURE).copy(faded = theOne(card.isFaded), sideways = theOne(card.isSideways), rolls = listOfNotNull(card.thrown))
         }
     }

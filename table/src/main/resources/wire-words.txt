@@ -535,3 +535,5 @@
 236 type ReelSpin moneyReels
 237 PrintedBoard OCEAN_MAGIC_GRAND
 238 Goal buyIn:Int= start:Int=
+239 CardSet NETRUNNER
+239 Deck CORP RUNNER

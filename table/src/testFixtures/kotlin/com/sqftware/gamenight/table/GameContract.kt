@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeFalse
@@ -107,6 +108,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile,
         ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice,
         ::whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry,
+        ::whatLiesOverABoardHidesNothingToTouchAndIsGoneAtTheEnd,
         aWatcherIsShownOnlyWhatEverySeatIs(),
         aWatcherCannotTellWhatASeatCannot(playthrough),
         aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(),
@@ -531,6 +533,19 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
             assertTrue("$told: says nothing of showMoves", showMoves in game.options)
             assertEquals("$told, $seat", emptyList<Move>(), offered.moves.drop(tries.size).filter { it !is Move.Say && it !is Move.Point && it !is Move.Use })
+        }
+    }
+
+    /** While there is something to choose from in the middle of a board, a screen draws nothing else there. */
+    fun whatLiesOverABoardHidesNothingToTouchAndIsGoneAtTheEnd(match: Match<S>, told: String) {
+        for (seen in match.seats.map(match::snapshot) + match.watching) {
+            val (over, under) = seen.view.piles.filter { it.place is PilePlace.Cell }.partition { (it.place as PilePlace.Cell).shade == Shade.CHOICE }
+            if (over.isEmpty()) continue
+            val hidden = under.map { it.id }.toSet()
+
+            assertNull("$told: the board is still covered", match.outcome)
+            assertTrue("$told: the board is covered by nothing", over.any { it.pieces.isNotEmpty() })
+            assertEquals("$told: offered under what covers the board", emptyList<Move>(), seen.moves.filter { move -> move.pieces.any { it.pile in hidden } })
         }
     }
 

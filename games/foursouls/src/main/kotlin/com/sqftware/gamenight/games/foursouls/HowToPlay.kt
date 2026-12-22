@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.WIDE_PLACE
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.captioned
 
@@ -121,7 +122,7 @@ private fun Table.rolling(number: Int): Table = generateSequence(0L) { it + 1 }.
 
 private fun Table.item(id: String): Thing = things.first { it.card.id == id }
 
-private val Card.alone: TableView get() = TableView(listOf(lying(PileId(id), listOf(Copy(this).piece), bare(0, 0, CARD, if (kind == Kind.ROOM) CARD / WIDE else CARD))))
+private val Card.alone: TableView get() = TableView(listOf(lying(PileId(id), listOf(Copy(this).piece), bare(0, 0, CARD, if (kind == Kind.ROOM) CARD / WIDE_PLACE else CARD))))
 
 /** [thing] at a place in a picture, with the health that is left where that is less than it has. */
 private fun Table.shown(thing: Thing, column: Int = 0, row: Int = 0): PileView {

@@ -795,6 +795,15 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M27 56V42H37V56Z"/>
     </symbol>
 
+    <symbol id="Netrunner" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#27466f" stroke="#1e1b16" d="M22 3L42 3Q44 3 44 5L44 27L20 27L20 5Q20 3 22 3Z"/>
+        <path fill="#9fc3ea" stroke="none" d="M32 8A7 7 0 1 1 31.9 8Z"/>
+        <path fill="#27466f" stroke="none" d="M32 12A3 3 0 1 1 31.9 12Z"/>
+        <path fill="#e8f3fb" stroke="#1e1b16" d="M7 27L27 27L23 33L29 37L25 45L7 45Q5 45 5 43L5 29Q5 27 7 27Z"/>
+        <path fill="#e8f3fb" stroke="#1e1b16" d="M37 27L57 27Q59 27 59 29L59 43Q59 45 57 45L39 45L35 38L41 34Z"/>
+        <path fill="none" stroke="#5e97c7" d="M10 32L18 32M10 36L20 36M10 40L17 40M46 32L54 32M44 36L54 36M46 40L54 40"/>
+        <path fill="#d8342b" stroke="#1e1b16" d="M32 29L42 47L36 45L36 61L28 61L28 45L22 47Z"/>
+    </symbol>
     <symbol id="NoccaNocca" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#9fb8b5" stroke="#1e1b16" d="M13 30L51 30Q53 30 53.6 32L60 57Q60.6 60 57.5 60L6.5 60Q3.4 60 4 57L10.4 32Q11 30 13 30Z"/>
         <path fill="none" stroke="#4a5f63" stroke-width="1.4" d="M8.5 44L55.5 44"/>
