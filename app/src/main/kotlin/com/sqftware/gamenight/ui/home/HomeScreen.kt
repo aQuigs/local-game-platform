@@ -1,16 +1,18 @@
 package com.sqftware.gamenight.ui.home
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.OpenTable
@@ -74,13 +76,15 @@ fun HomeScreen(
         },
     ) {
         PausedGames(paused.associateWith { Resumption() }, onResume, onDelete = onDelete)
-        if (rejoinable == null) {
-            Button(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
-        } else {
-            Button(onClick = { onAccept(rejoinable) }, Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_rejoin, LocalResources.current.wordsFor(rejoinable).table), textAlign = TextAlign.Center)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (rejoinable == null) {
+                Button(onClick = onJoin, Modifier.weight(1f)) { Text(stringResource(R.string.home_join)) }
+            } else {
+                OutlinedButton(onClick = onJoin) { Text(stringResource(R.string.home_join)) }
+                Button(onClick = { onAccept(rejoinable) }, Modifier.weight(1f)) {
+                    Text(stringResource(R.string.home_rejoin, LocalResources.current.wordsFor(rejoinable).table), textAlign = TextAlign.Center)
+                }
             }
-            OutlinedButton(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
         }
 
         PlayersFilter(playing, onPlaying)
