@@ -5,8 +5,15 @@ import { length } from './live.js';
 // How many symbols of a reel go by in a second
 export const SPEED = 20;
 
-// When the first reel of each cabinet stops, and how much later each after it does, as measured from films of it
-const STOPS = { OCEAN_MAGIC: [1480, 250], OCEAN_MAGIC_GRAND: [1100, 350] };
+// Each cabinet's screen as IGT's films of it time it: its horn is so many cells across and down from the middle of the first, its first reel stops so long after a spin
+// sets off where nothing is blown, and each after it so much later
+export const MAKES = {
+    OCEAN_MAGIC: { hornAcross: 3.8, hornDown: 3.48, first: 1480, apart: 250 },
+    OCEAN_MAGIC_GRAND: { hornAcross: 3.72, hornDown: 5.52, first: 1100, apart: 350 },
+};
+
+// How much wider than high a cell is
+const WIDER = 1.5;
 
 // Where bubbles are blown, how long after the last of them lands the first reel stops, and how much longer a reel that is held takes
 const [LANDED, HELD] = [800, 2600];
@@ -14,9 +21,6 @@ const [LANDED, HELD] = [800, 2600];
 // When the bubbles that the horn blows leave it, all at once, and how long one flies: beside the horn and to the farthest place from it, as in IGT's films and its game
 export const BLOWS = 2000;
 const FLIES = [500, 1200];
-
-// Where the horn is on the screen of each cabinet, in cells across and down from the middle of the first, each so much wider than high, as measured from IGT's films
-export const HORNS = { OCEAN_MAGIC: [3.8, 3.48, 1.5], OCEAN_MAGIC_GRAND: [3.72, 5.52, 1.5] };
 
 // How long the reels take to stand still, bubbles to burst and what is wild to turn so, a big win is seen before it is counted, and each line that pays is
 const [SETTLES, BURSTS, HOLDS] = [250, 1880, 2000];
@@ -41,28 +45,29 @@ export const whole = (screen) => {
 export const gamesOf = ({ popped = [] }) => popped.reduce((sum, { games }) => sum + games, 0);
 
 /**
- * How long a bubble that the `horn` blows takes to fly to the cell `at` of so many reels `across`, or a big one by the cell of its lower left quarter, longer the farther
- * it goes, as the app's `SlotScreen.Times.flights`.
+ * Of the `bubbles` of a `whole` screen, big ones too, whether any bursts, and those that the horn blows, small ones and then big ones, each with whether it is big, as
+ * the app's `Bubbles.isBursting` and `Bubbles.flown`.
  */
-const flies = (at, across, [hornAcross, hornDown, wider], isBig = false) => {
-    const away = (at, half = 0) => length([(at % across + half - hornAcross) * wider, Math.floor(at / across) - half - hornDown]);
-    return FLIES[0] + Math.round((FLIES[1] - FLIES[0]) * away(at, isBig ? .5 : 0) / away(0));
-};
+export const bubblesOf = ({ blown, bursts, big }) => ({ isBursting: bursts.length > 0 || big.bursts.length > 0, flown: [...blown.map((at) => [at, false]), ...big.blown.map((at) => [at, true])] });
 
 /** When each thing in the spin on a `whole` screen happens, as the app's `SlotScreen.times`, or undefined where it does nothing or its player picks. */
-export function timesOf({ reels, held, wilds, pays, bet, free, bonus, cabinet, bubbles: { blown, bursts, big }, isStill, isHurried }) {
+export function timesOf({ reels, held, wilds, pays, bet, free, bonus, cabinet, bubbles, isStill, isHurried }) {
     if (isStill || bonus || free?.isOver) return undefined;
 
     const isBig = pays > 0 && pays >= BIG * bet;
-    const flights = [...blown.map((at) => flies(at, reels.length, HORNS[cabinet])), ...big.blown.map((at) => flies(at, reels.length, HORNS[cabinet], true))];
-    const [alone, apart] = STOPS[cabinet];
+    const { hornAcross, hornDown, first: alone, apart } = MAKES[cabinet];
+    const { isBursting, flown } = bubblesOf(bubbles);
+    // How far the middle of a cell, or of a big bubble by the cell of its lower left quarter, is from the horn, in cells as high as they are
+    const away = (at, half = 0) => length([(at % reels.length + half - hornAcross) * WIDER, Math.floor(at / reels.length) - half - hornDown]);
+    const farthest = away(0);
+    const flights = flown.map(([at, isBig]) => FLIES[0] + Math.round((FLIES[1] - FLIES[0]) * away(at, isBig ? .5 : 0) / farthest));
     const first = flights.length ? BLOWS + Math.max(...flights) + LANDED : alone;
     const counts = Math.trunc(pays * 1000 / Math.max(bet, 1));
     const [least, most] = isBig ? COUNTS_BIG : COUNTS;
 
     const stops = reels.map((_, reel) => (isHurried ? 0 : first + apart * reel + HELD * held.filter((each) => each <= reel).length));
     const stood = stops.at(-1) + SETTLES;
-    const wild = stood + (bursts.length || big.bursts.length ? BURSTS : 0);
+    const wild = stood + (isBursting ? BURSTS : 0);
     const paying = wild + (isBig ? HOLDS : 0);
     const done = pays ? paying + Math.min(Math.max(isBig ? Math.trunc(counts / 2) : counts, least), most) : wild + (wilds.length ? WILDS : 0);
 
@@ -90,7 +95,7 @@ const [LINGERS, PICKS] = [2000, 60000];
 
 /** What a `whole` screen is heard with as it sets off, as the app's `SlotScreen.heard`, but for what is kept going, and a bubble picked, which `slots.js` has heard at the tap. */
 export function slotHeard(screen) {
-    const { isAside, isStill, bonus, free, isHurried, reels, held, land, lit, wilds, pays, bubbles: { bursts, big } } = screen;
+    const { isAside, isStill, bonus, free, isHurried, reels, held, land, lit, wilds, pays, bubbles } = screen;
     if (isAside || isStill) return [];
     if (bonus) return [...(bonus.popped?.length ? [] : [['OPENED', 0]]), ...(bonus.isOver ? [['SPLASH', SHOWN]] : [])];
 
@@ -98,13 +103,14 @@ export function slotHeard(screen) {
     if (!times) return [['CHORD', 0]];
 
     const chests = [...new Set(land.filter((reel) => !held.includes(reel + 1) && !(reel === reels.length - 1 && lit.length)).map((reel) => times.stops[reel] + LANDS))];
+    const { isBursting } = bubblesOf(bubbles);
 
     return [
         ...(!free || isHurried ? [['PRESSED', 0]] : []),
         ...[...new Set(times.stops)].map((at) => ['STOPPED', at + CLICKS]),
         ...chests.map((at) => ['CHEST', at]),
-        ...(bursts.length || big.bursts.length ? [['BURST', times.stood + BURSTS_HEARD]] : []),
-        ...(wilds.length && !bursts.length && !big.bursts.length ? [['WILD', times.wild]] : []),
+        ...(isBursting ? [['BURST', times.stood + BURSTS_HEARD]] : []),
+        ...(wilds.length && !isBursting ? [['WILD', times.wild]] : []),
         ...(times.isBig || lit.length ? [['CHORD', times.wild]] : []),
         ...(times.isBig ? [['SPLASH', times.pays]] : []),
         ...(pays ? [['COUNTED', times.done]] : []),
@@ -113,18 +119,18 @@ export function slotHeard(screen) {
 
 /** What a `whole` screen keeps going as it sets off, each from and until when, as the app's `SlotScreen.kept`. */
 export function slotKept(screen) {
-    const { isAside, isStill, bonus, free, isHurried, held, pays, bubbles: { blown, big } } = screen;
+    const { isAside, isStill, bonus, free, isHurried, held, pays, bubbles } = screen;
     if (isAside || isStill) return [];
 
     const times = timesOf(screen);
     const tune = free || bonus ? 'FREE_TUNE' : 'TUNE';
     if (!times) return [[tune, 0, bonus ? PICKS : SHOWN + LINGERS]];
 
-    const all = blown.length + big.blown.length;
-    const horn = all >= MANY ? 'HORN_MANY' : all >= SOME ? 'HORN_SOME' : 'HORN_FEW';
+    const blown = bubblesOf(bubbles).flown.length;
+    const horn = blown >= MANY ? 'HORN_MANY' : blown >= SOME ? 'HORN_SOME' : 'HORN_FEW';
     return [
         [tune, 0, times.done + LINGERS],
-        ...(all && !isHurried ? [[horn, HORN, HORN + SOUNDS[horn]]] : []),
+        ...(blown && !isHurried ? [[horn, HORN, HORN + SOUNDS[horn]]] : []),
         ...(pays ? [['COUNTING', times.pays, times.done]] : []),
         ...(isHurried ? [] : held.map((reel) => ['HELD', times.stops[reel - 1] + LANDS, times.stops[reel - 1] + LANDS + RISES])),
     ];

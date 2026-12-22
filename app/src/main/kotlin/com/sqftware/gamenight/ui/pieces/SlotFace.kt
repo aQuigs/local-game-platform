@@ -49,6 +49,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.SlotScreen
+import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bonus
 import com.sqftware.gamenight.table.SlotScreen.Companion.BLOWS
 import com.sqftware.gamenight.table.SlotScreen.Companion.LINE
@@ -71,8 +72,9 @@ import kotlin.math.sin
 // All of this is in `slots.js` too: a change to one is a change to both. Lengths are in pixels of IGT's own film of a cabinet's screen, and times in milliseconds
 
 /**
- * How the screen of a cabinet is drawn, as so many pixels [wide] and [high]: its reels from [left] and [top], in cells so wide and high, seen through a [window], over
- * what is won and bet from [foot] down, with the badge of Bubble Boost [at][badgeAt] a place of its own, and pictures of its own.
+ * How the screen of a cabinet is drawn, as so many pixels [wide] and [high]: its reels from [left] and [top], in cells so wide and high, over what is won and bet from
+ * [foot] down, with the badge of Bubble Boost [at][badgeAt] a place of its own, as the sea of its bonus is [at][seaAt] one, and pictures of its own: its reels when
+ * [paid] and [free], its [sea], and a [big] bubble where it has those.
  */
 private data class SlotLook(
     val wide: Float,
@@ -82,43 +84,38 @@ private data class SlotLook(
     val cellWide: Float,
     val cellHigh: Float,
     val foot: Float,
-    val window: Rect,
     val badgeAt: Rect,
     val seaAt: Rect,
-    val symbols: PictureSheet,
     val paid: PictureSheet,
     val free: PictureSheet,
     val sea: PictureSheet,
-    val mermaids: PictureSheet,
-    val badge: PictureSheet,
-    val big: PictureSheet,
+    val big: PictureSheet? = null,
 ) {
-    val sheets get() = listOf(symbols, paid, free, sea, mermaids, badge, big)
+    val sheets get() = listOfNotNull(symbols, mermaids, badge, paid, free, sea, big)
 }
 
 private val oceanMagic = SlotLook(
-    1_808f, 1_140f, 66f, 44f, 336f, 224f, 962f, Rect(36f, 30f, 1_776f, 944f), Rect(Offset(1_450f, 969f), Size(356f, 169f)), Rect(Offset(-110f, 0f), Size(2_027f, 1_140f)),
-    PictureSheet(R.drawable.slotsymbols, ACROSS, DOWN), PictureSheet(R.drawable.slotreels), PictureSheet(R.drawable.slotreelsfree),
-    PictureSheet(R.drawable.slotsea), PictureSheet(R.drawable.slotmermaids), PictureSheet(R.drawable.slotbadge), PictureSheet(R.drawable.slotbigbubble),
+    1_808f, 1_140f, 66f, 44f, 336f, 224f, 962f, Rect(Offset(1_450f, 969f), Size(356f, 169f)), Rect(Offset(-110f, 0f), Size(1_140f * 16 / 9, 1_140f)),
+    PictureSheet(R.drawable.slotreels), PictureSheet(R.drawable.slotreelsfree), PictureSheet(R.drawable.slotsea),
 )
 
-/** Ocean Magic Grand's is measured from IGT's films of it, with reels and a sea of its own. */
+/** Ocean Magic Grand's is measured from IGT's films of it. */
 private val looks = mapOf(
     PrintedBoard.OCEAN_MAGIC to oceanMagic,
     PrintedBoard.OCEAN_MAGIC_GRAND to oceanMagic.copy(
         high = 1_580f,
         left = 51f,
         foot = 1_416f,
-        window = Rect(21f, 30f, 1_761f, 1_398f),
         badgeAt = Rect(Offset(1_435f, 1_373f), Size(373f, 177f)),
         seaAt = Rect(Offset.Zero, Size(1_808f, 1_580f)),
         paid = PictureSheet(R.drawable.slotgrandreels),
         free = PictureSheet(R.drawable.slotgrandreelsfree),
         sea = PictureSheet(R.drawable.slotgrandsea),
+        big = PictureSheet(R.drawable.slotbigbubble),
     ),
 )
 
-/** What is in the sheet of symbols, each so wide and high: a letter of a reel, or what is drawn over those. */
+/** What is in slotsymbols.webp, each so wide and high: a letter of a reel, or what is drawn over those. */
 private val SYMBOLS = listOf("L", "S", "J", "F", "T", "H", "Y", "R", "G", "C", "WILD", "BUBBLE", "FRAME", "LIT", "PICK")
 private const val ACROSS = 5
 private const val DOWN = 3
@@ -174,6 +171,10 @@ private val White = listOf(Color(0xFFFFFDF0), Color(0xFFFFF3BF), Color(0xFFF0CF6
 private val Brown = Color(0xFF4A1500)
 private val Rust = Color(0xFF7A2500)
 private val MeterInk = Color(0xFF1A1000)
+
+private val symbols = PictureSheet(R.drawable.slotsymbols, ACROSS, DOWN)
+private val mermaids = PictureSheet(R.drawable.slotmermaids)
+private val badge = PictureSheet(R.drawable.slotbadge)
 
 private fun degrees(radians: Float) = radians * 180 / PI.toFloat()
 
@@ -325,17 +326,19 @@ private class SlotPen(
     private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode) =
         scope.putIn(pixel, sheet, images.getValue(sheet), at, column, row, alpha, blendMode)
 
-    private fun middle(at: Int) = Offset(look.left + look.cellWide * (at % across + 0.5f), look.top + look.cellHigh * (at / across + 0.5f))
+    /** The place so many cells [across] and [down] from the middle of the first. */
+    private fun spot(across: Float, down: Float) = Offset(look.left + look.cellWide * (across + 0.5f), look.top + look.cellHigh * (down + 0.5f))
 
-    /** The middle of a big bubble by the cell of its lower left quarter. */
-    private fun middleOfBig(at: Int) = middle(at) + Offset(look.cellWide / 2, -look.cellHigh / 2)
+    private fun middle(at: Int, isBig: Boolean = false) = screen.middle(at, isBig).let { (across, down) -> spot(across.toFloat(), down.toFloat()) }
 
-    /** The cells of a big bubble by that of its lower left quarter, as far as it is on the screen, as the rules have them. */
-    private fun cellsOfBig(at: Int) = listOf(at - across, at - across + 1, at, at + 1).filter { it >= 0 }
+    /** A bubble about its middle, or a [big][isBig] one two cells wide and high. */
+    private fun bubble(at: Offset, isBig: Boolean, alpha: Float = 1f) {
+        val big = look.big
 
-    /** A bubble two cells wide and high about its middle. */
-    private fun bigBubble(at: Offset, alpha: Float = 1f) {
-        if (alpha >= FAINT) put(look.big, Rect(at, BIG_WIDE / 2), alpha = alpha.coerceAtMost(1f))
+        when {
+            !isBig -> symbol("BUBBLE", at, alpha = alpha)
+            big != null && alpha >= FAINT -> put(big, Rect(at, BIG_WIDE / 2), alpha = alpha.coerceAtMost(1f))
+        }
     }
 
     /** One of [SYMBOLS] about its middle, so many times as large as it is, and with what is under it where it [isAdded]. */
@@ -344,7 +347,7 @@ private class SlotPen(
 
         val cell = SYMBOLS.indexOf(name)
         val box = Rect(at.x - SYMBOL_WIDE * scale / 2, at.y - SYMBOL_HIGH * scale / 2, at.x + SYMBOL_WIDE * scale / 2, at.y + SYMBOL_HIGH * scale / 2)
-        put(look.symbols, box, cell % ACROSS, cell / ACROSS, alpha.coerceAtMost(1f), if (isAdded) BlendMode.Plus else DrawScope.DefaultBlendMode)
+        put(symbols, box, cell % ACROSS, cell / ACROSS, alpha.coerceAtMost(1f), if (isAdded) BlendMode.Plus else DrawScope.DefaultBlendMode)
     }
 
     /** Letters shaded from their top down, with a dark edge, so far [along] them at [x], and narrower where they would take up more than the [most]. */
@@ -411,8 +414,8 @@ private class SlotPen(
         scope.drawRect(glow, Offset(x, look.top), Size(look.cellWide, look.foot - look.top - 22), blendMode = BlendMode.Plus)
         for (drop in 0 until 46) {
             val seed = uneven(drop * 91.7)
-            val across = uneven(drop * 37.3)
-            val at = Offset(x + 14 + across * (look.cellWide - 28) + sin(millis / 200 + drop) * 5, look.foot - (millis * (0.55f + seed * 0.6f) + seed * 4_000) % (look.foot - look.top))
+            val lane = uneven(drop * 37.3)
+            val at = Offset(x + 14 + lane * (look.cellWide - 28) + sin(millis / 200 + drop) * 5, look.foot - (millis * (0.55f + seed * 0.6f) + seed * 4_000) % (look.foot - look.top))
 
             scope.drawCircle(rgb(200, 245, 255, 0.25f + seed * 0.5f), 3 + seed * 8, at, blendMode = BlendMode.Plus)
         }
@@ -487,43 +490,34 @@ private class SlotPen(
     /** Bubbles, big ones too, as they rise, are blown, burst and turn wild, or where [times] are null stand still. */
     private fun bubbles(times: Times?, millis: Float) {
         val (before, rose, blown, bursts, next, big) = screen.bubbles
-        fun under(reel: Int) = Offset(middle(reel).x, look.top + look.cellHigh * (down + 0.5f) - PEEKS)
+        fun under(reel: Int) = spot(reel.toFloat(), down.toFloat()) - Offset(0f, PEEKS)
         if (times == null) {
             for (at in screen.wilds) symbol("WILD", middle(at))
             for (reel in next) symbol("BUBBLE", under(reel))
             return
         }
 
-        val horn = screen.horn.let { Offset(look.left + look.cellWide * (it.across.toFloat() + 0.5f), look.top + look.cellHigh * (it.down.toFloat() + 0.5f)) }
+        val horn = screen.make.let { spot(it.hornAcross.toFloat(), it.hornDown.toFloat()) }
         val isHurried = screen.isHurried
         val up = if (isHurried) 1f else eased(millis / RISES)
+        val rise = Offset(0f, look.cellHigh * up)
         val isWild = millis >= times.wild
         val since = millis - times.stood
         // Each logo that a bubble bursts over, and each under a big one that does
-        val logos = bursts + big.bursts.flatMap { at -> cellsOfBig(at).filter { letterAt(it) == LOGO } }
+        val logos = bursts + big.bursts.flatMap { at -> Big.cells(at, across).filter { letterAt(it) == LOGO } }
         val isBursting = logos.isNotEmpty() && since >= 0 && !isWild
         // A bubble over a logo is gone as it bursts
         fun shows(at: Int, isBig: Boolean = false) = !(isBursting && at in if (isBig) big.bursts else bursts)
 
-        // Those that were there are wild until they set off, and what goes off the top is seen a little longer
-        for (at in before) {
-            val place = middle(at) - Offset(0f, look.cellHigh * up)
+        // Those that were there are wild until they set off, and what goes off the top is seen a little longer, big ones as a block
+        for ((at, isBig) in before.map { it to false } + big.before.map { it to true }) {
+            val place = middle(at, isBig) - rise
             if (at < across) {
-                if (!isHurried) symbol("BUBBLE", place, alpha = 1 - eased(millis / 1_500 - 0.2f))
-            } else if (!isWild && shows(at - across)) {
-                symbol("BUBBLE", place)
+                if (!isHurried) bubble(place, isBig, alpha = 1 - eased(millis / 1_500 - 0.2f))
+            } else if (!isWild && shows(at - across, isBig)) {
+                bubble(place, isBig)
             }
-            if (!isHurried && !isWild) symbol("WILD", place, alpha = 1 - eased(millis / 260))
-        }
-        // Big ones likewise, as a block
-        for (at in big.before) {
-            val place = middleOfBig(at) - Offset(0f, look.cellHigh * up)
-            if (at < across) {
-                if (!isHurried) bigBubble(place, 1 - eased(millis / 1_500 - 0.2f))
-            } else if (!isWild && shows(at - across, isBig = true)) {
-                bigBubble(place)
-            }
-            if (!isHurried && !isWild) for (cell in cellsOfBig(at)) symbol("WILD", middle(cell) - Offset(0f, look.cellHigh * up), alpha = 1 - eased(millis / 260))
+            if (!isHurried && !isWild) for (cell in if (isBig) Big.cells(at, across) else listOf(at)) symbol("WILD", middle(cell) - rise, alpha = 1 - eased(millis / 260))
         }
         for (reel in rose) {
             val at = (down - 1) * across + reel
@@ -532,23 +526,23 @@ private class SlotPen(
         for (reel in next) symbol("BUBBLE", under(reel) + Offset(0f, 94 * (1 - eased(since / 500))), alpha = (since / 200).coerceIn(0f, 1f))
 
         // A big one swells at the horn, and then all leave it at once, over and down, each into its own place, as do those two cells wide after them
+        val flown = screen.bubbles.flown
         val swelling = millis - BLOWS + BIG_BUBBLE
-        if ((blown.isNotEmpty() || big.blown.isNotEmpty()) && !isHurried && swelling >= 0 && millis < BLOWS) symbol("BUBBLE", horn, lerp(0.29f, 1f, (swelling / GROWS).coerceAtMost(1f)))
-        for ((index, flown) in (blown.map { it to false } + big.blown.map { it to true }).withIndex()) {
-            val (at, isBig) = flown
+        if (flown.isNotEmpty() && !isHurried && swelling >= 0 && millis < BLOWS) symbol("BUBBLE", horn, lerp(0.29f, 1f, (swelling / GROWS).coerceAtMost(1f)))
+        for ((index, flight) in flown.withIndex()) {
+            val (at, isBig) = flight
             val done = if (isHurried) 1f else ((millis - BLOWS) / times.flights[index]).coerceIn(0f, 1f)
             if (done == 0f || isWild || !shows(at, isBig)) continue
 
             val by = eased(done)
             val bend = sin(by * PI.toFloat())
-            val (x, y) = if (isBig) middleOfBig(at) else middle(at)
-            val place = Offset(lerp(horn.x, x, by) + bend * 90, lerp(horn.y, y, by) - bend * 150 * (1 - y / 1_200))
-            if (isBig) bigBubble(place) else symbol("BUBBLE", place)
+            val (x, y) = middle(at, isBig)
+            bubble(Offset(lerp(horn.x, x, by) + bend * 90, lerp(horn.y, y, by) - bend * 150 * (1 - y / 1_200)), isBig)
         }
 
         if (isBursting) {
             val risenBig = big.before.map { it - across }.filter { it >= 0 }
-            val settled = before.map { it - across } + rose.map { (down - 1) * across + it } + blown + (risenBig + big.blown).flatMap(::cellsOfBig)
+            val settled = before.map { it - across } + rose.map { (down - 1) * across + it } + blown + (risenBig + big.blown).flatMap { Big.cells(it, across) }
             val spread = ((since - SPREADS.first) / (SPREADS.second - SPREADS.first)).coerceIn(0f, 1f)
             val lights = ((since - LIGHTS.first) / (LIGHTS.second - LIGHTS.first)).coerceIn(0f, 1f)
             for (at in logos) {
@@ -651,7 +645,7 @@ private class SlotPen(
         meter("CREDIT", credits.grouped, 24f, 440f)
         meter(line?.let { "LINE ${it.line} PAYS ${it.pays.grouped}" } ?: "WIN", (screen.won + sum).grouped, 482f, right - 482 - 324, isWin = true)
         meter(if (free == null) "TOTAL BET" else "FREE GAMES", free?.let { "${it.played} of ${it.of}" } ?: screen.bet.grouped, right - 306, 306f)
-        if (screen.bubbles.isBoosted) put(look.badge, look.badgeAt)
+        if (screen.bubbles.isBoosted) put(badge, look.badgeAt)
     }
 
     /** The reels after so many [millis], once they are at rest with the best line it won. */
@@ -663,7 +657,7 @@ private class SlotPen(
         val sum = times?.let { counted(it, millis) } ?: 0
 
         put(if (free == null) look.paid else look.free, Rect(0f, 0f, look.wide, look.foot))
-        scope.clipRect(look.window.left, look.window.top, look.window.right, look.window.bottom) {
+        scope.clipRect(look.left - 30, look.top - 14, look.left + 30 + look.cellWide * across, look.foot - 18) {
             val near = if (times?.isBig == true && millis > times.pays) 1 + 0.07f * eased((millis - times.pays) / GOES) * fading(times, millis) else 1f
 
             scale(near, Offset(look.wide / 2, look.foot / 2)) {
@@ -703,7 +697,7 @@ private class SlotPen(
             val wide = 1_500 * lerp(0.7f, 1f, by)
             val high = wide * 492 / 900
 
-            put(look.mermaids, Rect(Offset((look.wide - wide) / 2, (look.high - high) / 2), Size(wide, high)), alpha = by)
+            put(mermaids, Rect(Offset((look.wide - wide) / 2, (look.high - high) / 2), Size(wide, high)), alpha = by)
             gilt("$games", look.wide / 2 - 4, look.high / 2, 205 * wide / 1_500, listOf(Color(0xFFFFE9A0), Color(0xFFFFB62E), Color(0xFFFF7A00)), Color(0xFF6A2500), alpha = by)
         } else {
             for ((bubble, place) in risen(look, rise, picks.gone)) symbol("PICK", place, 1.12f + 0.02f * sin(rise / 260f + bubble))

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.slots.oceanmagic
 
+import com.sqftware.gamenight.table.SlotScreen.Big
 import kotlin.random.Random
 
 /** So many [reels] side by side, of which so many [rows] show. A cell is counted along the rows, from the top left. */
@@ -13,7 +14,7 @@ internal data class Grid(val reels: Int, val rows: Int) {
     fun around(cell: Int): List<Int> = cells.filter { it / reels - cell / reels in -1..1 && it % reels - cell % reels in -1..1 }
 
     /** The cells of a big bubble by that of its lower left quarter, as far as it is on the screen. */
-    fun big(cell: Int): List<Int> = listOf(cell - reels, cell - reels + 1, cell, cell + 1).filter { it >= 0 }
+    fun big(cell: Int): List<Int> = Big.cells(cell, reels)
 
     /** Those of a big bubble, and all beside its sides. */
     fun beside(cell: Int): List<Int> = cells.filter {
@@ -61,8 +62,10 @@ internal class Stop(val ring: String, val at: Int) {
 }
 
 /** A [ring] of symbols by their letters: Logo, Shark, Jellyfish, Fish, Turtle, seaHorse, Yellow, Red and Green star, and Chest. The others are what each spin [fills] anew. It stops at each place as often as [paid] and [free] say. */
-internal class Strip(private val ring: String, paid: String, free: String, private vararg val fills: Fill) {
-    private val stops = listOf(paid, free).map(::Weights)
+internal class Strip(private val ring: String, paid: Weights, free: Weights, private vararg val fills: Fill) {
+    constructor(ring: String, paid: String, free: String, vararg fills: Fill) : this(ring, Weights(paid), Weights(free), *fills)
+
+    private val stops = listOf(paid, free)
 
     fun stop(shared: Int, isFree: Boolean, random: Random): Stop {
         val letters = mutableMapOf<Char, Char>().also { letters -> fills.forEach { it.into(letters, shared, isFree, random) } }

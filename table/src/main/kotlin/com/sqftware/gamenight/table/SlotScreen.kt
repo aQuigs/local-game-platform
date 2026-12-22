@@ -70,22 +70,36 @@ data class SlotScreen(
         val next: List<Int> = emptyList(),
         val big: Big = Big(),
         val isBoosted: Boolean = false,
-    )
+    ) {
+        /** Whether any of them bursts, big ones too. */
+        val isBursting: Boolean get() = bursts.isNotEmpty() || big.bursts.isNotEmpty()
+
+        /** Those that the horn blows, small ones and then big ones as [Times.flights] has them, each with whether it is big. */
+        val flown: List<Pair<Int, Boolean>> get() = blown.map { it to false } + big.blown.map { it to true }
+    }
 
     /** Bubbles two cells wide and high, by the cell of the lower left quarter of each, which is on the screen while any of it is, as only half of one in the top row is. */
     @Serializable
-    data class Big(val before: List<Int> = emptyList(), val blown: List<Int> = emptyList(), val bursts: List<Int> = emptyList())
+    data class Big(val before: List<Int> = emptyList(), val blown: List<Int> = emptyList(), val bursts: List<Int> = emptyList()) {
+        companion object {
+            /** The cells of one by that of its lower left quarter on a screen so many cells [across], as far as it is on the screen. */
+            fun cells(at: Int, across: Int): List<Int> = listOf(at - across, at - across + 1, at, at + 1).filter { it >= 0 }
+        }
+    }
 
-    /** Where the horn is on the screen of a cabinet, in cells [across] and [down] from the middle of the first, each so much [wider] than high. */
-    class Horn(val across: Double, val down: Double, val wider: Double)
+    /**
+     * A cabinet's screen as IGT's films of it time it: its horn is so many cells [across][hornAcross] and [down][hornDown] from the middle of the first, its first reel
+     * stops so long after a spin sets off where nothing is blown ([first]), and each after it so much later ([apart]).
+     */
+    class Make(val hornAcross: Double, val hornDown: Double, val first: Int, val apart: Int)
 
-    val horn: Horn get() = HORNS.getValue(cabinet)
+    val make: Make get() = MAKES.getValue(cabinet)
 
-    /** How far the middle of a cell, or of a [big][isBig] bubble by the cell of its lower left quarter, is from the horn, in cells as high as they are. */
-    private fun away(at: Int, isBig: Boolean = false): Double = with(horn) {
+    /** How many cells across and down the middle of a cell is from that of the first, or of a [big][isBig] bubble by the cell of its lower left quarter. */
+    fun middle(at: Int, isBig: Boolean = false): Pair<Double, Double> {
         val half = if (isBig) 0.5 else 0.0
 
-        length((at % reels.size + half - across) * wider, at / reels.size - half - down)
+        return at % reels.size + half to at / reels.size - half
     }
 
     /** What it is seen to do, or null while it does nothing or its player picks. */
@@ -107,14 +121,19 @@ data class SlotScreen(
      * that is [done]. The rules go on by it too, and the page works out the same in `reels.js`.
      */
     class Times(screen: SlotScreen) {
+        private val make = screen.make
         val isBig: Boolean = screen.pays > 0 && screen.pays >= BIG * screen.bet
-        val flights: List<Int> = with(screen.bubbles) { blown.map { screen.away(it) } + big.blown.map { screen.away(it, isBig = true) } }
-            .map { FLIES.first + ((FLIES.last - FLIES.first) * it / screen.away(0)).roundToInt() }
-        private val pace = STOPS.getValue(screen.cabinet)
-        private val first = flights.maxOrNull()?.let { BLOWS + it + LANDED } ?: pace.first
-        val stops: List<Int> = screen.reels.indices.map { reel -> if (screen.isHurried) 0 else first + pace.second * reel + HELD * screen.held.count { it <= reel } }
+        val flights: List<Int> = run {
+            // How far the middle of a cell, or of a big bubble, is from the horn, in cells as high as they are
+            fun away(at: Int, isBig: Boolean = false) = screen.middle(at, isBig).let { (across, down) -> length((across - make.hornAcross) * WIDER, down - make.hornDown) }
+            val farthest = away(0)
+
+            screen.bubbles.flown.map { (at, isBig) -> FLIES.first + ((FLIES.last - FLIES.first) * away(at, isBig) / farthest).roundToInt() }
+        }
+        private val first = flights.maxOrNull()?.let { BLOWS + it + LANDED } ?: make.first
+        val stops: List<Int> = screen.reels.indices.map { reel -> if (screen.isHurried) 0 else first + make.apart * reel + HELD * screen.held.count { it <= reel } }
         val stood: Int = stops.last() + SETTLES
-        val wild: Int = stood + if (screen.bubbles.run { bursts.isEmpty() && big.bursts.isEmpty() }) 0 else BURSTS
+        val wild: Int = stood + if (screen.bubbles.isBursting) BURSTS else 0
         val pays: Int = wild + if (isBig) HOLDS else 0
         val done: Int = if (screen.pays > 0) {
             pays + (screen.pays * 1_000L / screen.bet.coerceAtLeast(1)).toInt().let { if (isBig) (it / 2).coerceIn(COUNTS_BIG) else it.coerceIn(COUNTS) }
@@ -127,8 +146,14 @@ data class SlotScreen(
         /** How many symbols of a reel go by in a second. */
         const val SPEED = 20
 
-        /** When the first reel of each cabinet stops, and how much later each after it does, as measured from films of it. */
-        private val STOPS = mapOf(PrintedBoard.OCEAN_MAGIC to (1_480 to 250), PrintedBoard.OCEAN_MAGIC_GRAND to (1_100 to 350))
+        /** Each cabinet's, as measured from IGT's films of it. */
+        private val MAKES = mapOf(
+            PrintedBoard.OCEAN_MAGIC to Make(hornAcross = 3.8, hornDown = 3.48, first = 1_480, apart = 250),
+            PrintedBoard.OCEAN_MAGIC_GRAND to Make(hornAcross = 3.72, hornDown = 5.52, first = 1_100, apart = 350),
+        )
+
+        /** How much wider than high a cell is. */
+        private const val WIDER = 1.5
 
         /** Where bubbles are blown, how long after the last of them lands the first reel stops, and how much longer a reel that is held takes. */
         const val LANDED = 800
@@ -137,9 +162,6 @@ data class SlotScreen(
         /** When the bubbles that the horn blows leave it, all at once, and how long one flies: beside the horn and to the farthest place from it, as in IGT's films and its game. */
         const val BLOWS = 2_000
         private val FLIES = 500..1_200
-
-        /** The horn of each cabinet, as measured from IGT's films of it. */
-        private val HORNS = mapOf(PrintedBoard.OCEAN_MAGIC to Horn(3.8, 3.48, 1.5), PrintedBoard.OCEAN_MAGIC_GRAND to Horn(3.72, 5.52, 1.5))
 
         /** How long the reels take to stand still, bubbles to burst and what is wild to turn so, a big win is seen before it is counted, and each line that pays is. */
         const val SETTLES = 250

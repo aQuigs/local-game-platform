@@ -3,16 +3,12 @@ package com.sqftware.gamenight.games.slots.oceanmagic
 import com.sqftware.gamenight.games.slots.Cabinet
 import com.sqftware.gamenight.games.slots.Key
 import com.sqftware.gamenight.games.slots.Machine
-import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.Companion.BLOWS
 import com.sqftware.gamenight.table.SlotScreen.Companion.LANDED
 import com.sqftware.gamenight.table.SlotScreen.Reel
-import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.bare
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,6 +17,9 @@ import org.junit.Test
 /** That big bubbles come, rise, stand for others and burst as Ocean Magic Grand's help has it, on a stand-in for it whose bubbles are known: Ocean Magic in six rows, with big bubbles. */
 class BigBubblesTest {
     private object Grand : Ocean(
+        "Ocean Magic Grand",
+        OceanMagicGrand.cabinet,
+        OceanMagicGrand.screenCell,
         Grid(reels = 5, rows = 6),
         OceanMagic.strips,
         OceanMagic.lines,
@@ -28,13 +27,7 @@ class BigBubblesTest {
         OceanMagic.pays(isBoosted = true),
         Tides(plain = Tide(0.03), boosted = Tide(0.03, blows = 0.2, mean = 1.5, big = 0.3), free = Tide(0.07), freeBoosted = Tide(0.07, blows = 0.2, mean = 1.5, big = 0.3)),
         OceanMagic.wagers,
-    ) {
-        override val name = "Ocean Magic Grand"
-        override val cabinet = PrintedBoard.OCEAN_MAGIC_GRAND
-        override val screenCell = bare(4, 72, 232, 203)
-
-        override fun howToPlay(shown: (SlotScreen) -> TableView) = emptyList<Lesson>()
-    }
+    )
 
     private val plain = Wager(times = 1, isBoosted = false)
 

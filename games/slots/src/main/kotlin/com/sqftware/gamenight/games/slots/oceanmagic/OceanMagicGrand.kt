@@ -9,6 +9,9 @@ import com.sqftware.gamenight.table.bare
  * and pay back 122%. So its reels keep about three in four of those logos, for it to pay back as Ocean Magic does.
  */
 internal object OceanMagicGrand : Ocean(
+    "Ocean Magic Grand",
+    PrintedBoard.OCEAN_MAGIC_GRAND,
+    bare(4, 72, 232, 203),
     Grid(reels = 5, rows = 6),
     Strips(
         // The symbol that the big stacks of all five share
@@ -21,9 +24,8 @@ internal object OceanMagicGrand : Ocean(
     ),
     grandLines,
     grandPays,
-    grandPays,
     // As counted in films, which always play with Bubble Boost: those without it come a little more often, for what it pays back to be as with it
-    Tides(
+    tides = Tides(
         plain = Tide(0.066),
         boosted = Tide(0.055, blows = 0.19, mean = 1.75, big = 0.015),
         free = Tide(0.025),
@@ -32,17 +34,13 @@ internal object OceanMagicGrand : Ocean(
     wagers = OceanMagic.wagers,
     freeStrips = OceanMagicGrandFree,
     freeBubbles = 2,
-) {
-    override val name = "Ocean Magic Grand"
-    override val cabinet = PrintedBoard.OCEAN_MAGIC_GRAND
-    override val screenCell = bare(4, 72, 232, 203)
-}
+)
 
 /** Where the big stacks are, which hold the symbol that all reels share for a spin. */
 private val fill = Fill("X", "S J F T H Y R G")
 
 /** A ring that stops at each place as often, in paid spins and free ones. */
-private fun ring(letters: String, vararg fills: Fill) = List(letters.length) { 1 }.joinToString(" ").let { Strip(letters, it, it, *fills) }
+private fun ring(letters: String, vararg fills: Fill) = Weights(List(letters.length) { 1 }).let { Strip(letters, it, it, *fills) }
 
 /** The row of each reel that each of its 38 lines goes along, numbered as the machine has them. */
 private val grandLines: List<String> = """

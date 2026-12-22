@@ -5,6 +5,7 @@ import com.sqftware.gamenight.games.slots.Key
 import com.sqftware.gamenight.games.slots.Machine
 import com.sqftware.gamenight.games.slots.Slot
 import com.sqftware.gamenight.games.slots.Slots
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.SlotScreen.Big
@@ -19,17 +20,20 @@ import com.sqftware.gamenight.table.bare
 import kotlin.random.Random
 
 /**
- * A make of IGT's Ocean Magic, which an [OceanMachine] plays from what it is: the [grid] of its reels, the [strips] that those stop on, and in free games the
- * [freeStrips], where the first starts with bubbles under so many [freeBubbles] reels, the [lines] that every spin
- * plays and what so many alike along one pay without and with Bubble Boost, from the best down, how its bubbles come in each of its [tides], and the [wagers] it takes,
- * in the order of its deck.
+ * A make of IGT's Ocean Magic, which an [OceanMachine] plays from what it is: its [name], its [cabinet] with the screen at [screenCell] of it, the [grid] of its
+ * reels, the [strips] that those stop on, and in free games the [freeStrips], where the first starts with bubbles under so many [freeBubbles] reels, the [lines] that
+ * every spin plays and what so many alike along one pay without and with Bubble Boost, from the best down, how its bubbles come in each of its [tides], and the
+ * [wagers] it takes, in the order of its deck.
  */
 internal abstract class Ocean(
+    override val name: String,
+    override val cabinet: PrintedBoard,
+    override val screenCell: PilePlace.Cell,
     val grid: Grid,
     val strips: Strips,
     val lines: List<String>,
     private val pays: List<Pays>,
-    private val boostedPays: List<Pays>,
+    private val boostedPays: List<Pays> = pays,
     val tides: Tides,
     val wagers: List<Wager>,
     private val freeStrips: Strips = strips,
@@ -46,7 +50,7 @@ internal abstract class Ocean(
     fun pays(isBoosted: Boolean): List<Pays> = if (isBoosted) boostedPays else pays
 
     /** Its keys, as IGT's are on the deck under its screen, wherever that ends: its bets, those with Bubble Boost under them, and a bar to spin and stop. */
-    override val deck by lazy {
+    override val deck = run {
         val under = screenCell.row + screenCell.rows
 
         wagers.withIndex().associate { (at, wager) ->
@@ -101,6 +105,9 @@ internal abstract class Ocean(
 
 /** IGT's Ocean Magic, by the reels, lines and pays of the real one, whose bubbles come as often as in films of it. */
 internal object OceanMagic : Ocean(
+    "Ocean Magic",
+    PrintedBoard.OCEAN_MAGIC,
+    bare(4, 34, 232, 146),
     Grid(reels = 5, rows = 4),
     oceanMagicStrips,
     oceanMagicLines,
@@ -110,11 +117,7 @@ internal object OceanMagic : Ocean(
     Tides(plain = Tide(0.028), boosted = Tide(0.0245, blows = 0.17, mean = 1.75), free = Tide(0.0726), freeBoosted = Tide(0.0726, blows = 0.233, mean = 1.5)),
     // So many times the smallest bet, and the same with Bubble Boost
     wagers = listOf(false, true).flatMap { isBoosted -> listOf(1, 2, 3, 5, 10).map { Wager(it, isBoosted) } },
-) {
-    override val name = "Ocean Magic"
-    override val cabinet = PrintedBoard.OCEAN_MAGIC
-    override val screenCell = bare(4, 34, 232, 146)
-}
+)
 
 /** Where a machine is with a spin, in the order that these come. */
 internal enum class Stage {

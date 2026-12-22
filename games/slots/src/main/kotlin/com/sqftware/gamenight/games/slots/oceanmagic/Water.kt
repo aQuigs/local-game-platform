@@ -33,7 +33,7 @@ internal data class Water(val bubbles: List<Int> = emptyList(), val next: List<I
     private fun blown(tide: Tide, cells: Int, random: Random): Set<Int> {
         if (random.nextDouble() >= tide.blows) return emptySet()
 
-        val more = generateSequence { random.nextDouble() }.take(MOST_BLOWN - 1).takeWhile { it < 1 - 1 / tide.mean }.count()
+        val more = random.inARow(MOST_BLOWN - 1, 1 - 1 / tide.mean)
 
         return List(1 + more) { random.nextInt(cells) }.toSet()
     }
@@ -43,7 +43,7 @@ internal data class Water(val bubbles: List<Int> = emptyList(), val next: List<I
         // A make without them draws nothing for them, for its games to be as they were
         if (tide.big == 0.0) return emptyList()
 
-        val count = generateSequence { random.nextDouble() }.take(MOST_BIG).takeWhile { it < tide.big }.count()
+        val count = random.inARow(MOST_BIG, tide.big)
 
         return (1..count).fold(emptyList()) { blown, _ ->
             val full = taken + blown.flatMap(grid::big)
@@ -59,6 +59,9 @@ internal data class Water(val bubbles: List<Int> = emptyList(), val next: List<I
         private const val MOST_BIG = 2
     }
 }
+
+/** How many in a row, of at most so many [most], each come with this [chance], drawn until one does not. */
+private fun Random.inARow(most: Int, chance: Double): Int = generateSequence { nextDouble() }.take(most).takeWhile { it < chance }.count()
 
 private val games = Weights("4 8 15 15 4")
 private val extra = Weights("4 1")

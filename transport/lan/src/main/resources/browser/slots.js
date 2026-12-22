@@ -1,30 +1,29 @@
 import { h } from './dom.js';
 import { FAINT, clamp, colored, eased, lerp, live, uneven } from './live.js';
-import { BLOWS, HORNS, LINE, OPENS, SHOWN, SPEED, WILDS, gamesOf, lasts, timesOf, whole } from './reels.js';
+import { BLOWS, LINE, MAKES, OPENS, SHOWN, SPEED, WILDS, bubblesOf, gamesOf, lasts, timesOf, whole } from './reels.js';
 import { sound } from './sound.js';
 
 // The screen of an Ocean Magic cabinet, as the app's SlotFace has it: a change to one is a change to both. Lengths are in pixels of IGT's own film of it
 
-// How the screen of each cabinet is drawn, as so many pixels wide and high: its reels from the left and top, in cells so wide and high, seen through a window, over what
-// is won and bet from its foot down, with the badge of Bubble Boost at a place of its own, each of those two from its left and top, so wide and high, and pictures of its
-// own, with the sea of its bonus where it is. Ocean Magic Grand's is measured from IGT's films of it, with reels and a sea of its own
+// How the screen of each cabinet is drawn, as so many pixels wide and high: its reels from the left and top, in cells so wide and high, over what is won and bet from its
+// foot down, with the badge of Bubble Boost and the sea of its bonus each from its left and top, so wide and high, and pictures of its own: its reels when paid and free,
+// its sea, and a big bubble where it has those. Ocean Magic Grand's is measured from IGT's films of it
 const OCEAN_MAGIC = {
-    wide: 1808, high: 1140, left: 66, top: 44, cellWide: 336, cellHigh: 224, foot: 962, window: [36, 30, 1740, 914], badgeAt: [1450, 969, 356, 169], seaAt: [-110, 0, 2027, 1140],
-    symbols: 'slotsymbols', paid: 'slotreels', free: 'slotreelsfree', sea: 'slotsea', mermaids: 'slotmermaids', badge: 'slotbadge', big: 'slotbigbubble',
+    wide: 1808, high: 1140, left: 66, top: 44, cellWide: 336, cellHigh: 224, foot: 962, badgeAt: [1450, 969, 356, 169], seaAt: [-110, 0, 1140 * 16 / 9, 1140],
+    paid: 'slotreels', free: 'slotreelsfree', sea: 'slotsea',
 };
 const LOOKS = {
     OCEAN_MAGIC,
     OCEAN_MAGIC_GRAND: {
-        ...OCEAN_MAGIC, high: 1580, left: 51, foot: 1416, window: [21, 30, 1740, 1368], badgeAt: [1435, 1373, 373, 177], seaAt: [0, 0, 1808, 1580],
-        paid: 'slotgrandreels', free: 'slotgrandreelsfree', sea: 'slotgrandsea',
+        ...OCEAN_MAGIC, high: 1580, left: 51, foot: 1416, badgeAt: [1435, 1373, 373, 177], seaAt: [0, 0, 1808, 1580],
+        paid: 'slotgrandreels', free: 'slotgrandreelsfree', sea: 'slotgrandsea', big: 'slotbigbubble',
     },
 };
-const SHEETS = ['symbols', 'paid', 'free', 'sea', 'mermaids', 'badge', 'big'];
 
 /** The look of the cabinet of a `whole` screen, with so many reels across and cells down. */
 const lookOf = ({ cabinet, reels }) => ({ ...LOOKS[cabinet], across: reels.length, down: reels[0].from.length });
 
-// What is in the sheet of symbols, each so wide and high: a letter of a reel, or what is drawn over those
+// What is in slotsymbols.webp, each so wide and high: a letter of a reel, or what is drawn over those
 const SYMBOLS = ['L', 'S', 'J', 'F', 'T', 'H', 'Y', 'R', 'G', 'C', 'WILD', 'BUBBLE', 'FRAME', 'LIT', 'PICK'];
 const [ACROSS, DOWN] = [5, 3];
 const [SYMBOL_WIDE, SYMBOL_HIGH] = [448, 336];
@@ -71,15 +70,17 @@ const curve = (points, along) => {
 
     return lerp(value, next, eased((along - from) / (to - from)));
 };
-const middle = ({ left, top, cellWide, cellHigh, across }, at) => [left + cellWide * (at % across + .5), top + cellHigh * (Math.floor(at / across) + .5)];
 
-/** The middle of a big bubble by the cell of its lower left quarter. */
-const middleOfBig = (look, at) => [middle(look, at)[0] + look.cellWide / 2, middle(look, at)[1] - look.cellHigh / 2];
+/** The place so many cells `across` and `down` from the middle of the first. */
+const spot = ({ left, top, cellWide, cellHigh }, across, down) => [left + cellWide * (across + .5), top + cellHigh * (down + .5)];
 
-/** Where the horn is on that screen. */
-const hornOf = ({ left, top, cellWide, cellHigh }, cabinet) => [left + cellWide * (HORNS[cabinet][0] + .5), top + cellHigh * (HORNS[cabinet][1] + .5)];
+/** The middle of a cell, or of a big bubble by the cell of its lower left quarter, as the app's `SlotScreen.middle`. */
+const middle = (look, at, isBig = false) => {
+    const half = isBig ? .5 : 0;
+    return spot(look, at % look.across + half, Math.floor(at / look.across) - half);
+};
 
-/** The cells of a big bubble by that of its lower left quarter, as far as it is on the screen, as the rules have them. */
+/** The cells of a big bubble by that of its lower left quarter, as far as it is on the screen, as the app's `Big.cells`. */
 const cellsOfBig = ({ across }, at) => [at - across, at - across + 1, at, at + 1].filter((cell) => cell >= 0);
 const spaced = (number) => number.toLocaleString('en-US');
 const far = ([ax, ay], [bx, by]) => Math.hypot(ax - bx, ay - by);
@@ -90,25 +91,26 @@ const { picture, put, redraw } = live('.slotScreen canvas', () => {
     if (screens.some((canvas) => canvas.getAnimations().length || isPicking(canvas))) redraw();
 });
 
-function symbol(pen, look, name, [x, y], scale = 1, alpha = 1, isAdded = false) {
+function symbol(pen, name, [x, y], scale = 1, alpha = 1, isAdded = false) {
     if (alpha < FAINT) return;
 
     const at = SYMBOLS.indexOf(name);
     pen.save();
     pen.globalAlpha *= Math.min(alpha, 1);
     if (isAdded) pen.globalCompositeOperation = 'lighter';
-    put(pen, look.symbols, [x - SYMBOL_WIDE * scale / 2, y - SYMBOL_HIGH * scale / 2, SYMBOL_WIDE * scale, SYMBOL_HIGH * scale], ACROSS, DOWN, at % ACROSS, Math.floor(at / ACROSS));
+    put(pen, 'slotsymbols', [x - SYMBOL_WIDE * scale / 2, y - SYMBOL_HIGH * scale / 2, SYMBOL_WIDE * scale, SYMBOL_HIGH * scale], ACROSS, DOWN, at % ACROSS, Math.floor(at / ACROSS));
     pen.restore();
 }
 
-/** A bubble two cells wide and high about its middle. */
-function bigBubble(pen, look, [x, y], alpha = 1) {
-    if (alpha < FAINT) return;
-
-    pen.save();
-    pen.globalAlpha *= Math.min(alpha, 1);
-    put(pen, look.big, [x - BIG_WIDE / 2, y - BIG_WIDE / 2, BIG_WIDE, BIG_WIDE]);
-    pen.restore();
+/** A bubble about its middle, or a big one two cells wide and high. */
+function bubble(pen, { big }, [x, y], isBig, alpha = 1) {
+    if (!isBig) symbol(pen, 'BUBBLE', [x, y], 1, alpha);
+    else if (big && alpha >= FAINT) {
+        pen.save();
+        pen.globalAlpha *= Math.min(alpha, 1);
+        put(pen, big, [x - BIG_WIDE / 2, y - BIG_WIDE / 2, BIG_WIDE, BIG_WIDE]);
+        pen.restore();
+    }
 }
 
 /** Letters shaded from their top down, with a dark edge. */
@@ -141,7 +143,7 @@ function reels(pen, look, { reels: all }, stops, millis) {
     }).filter(([letter]) => letter);
 
     // Those of the logo last, which are larger than their cells
-    for (const isLogo of [false, true]) for (const [letter, place] of shown) if ((letter === 'L') === isLogo) symbol(pen, look, letter, place);
+    for (const isLogo of [false, true]) for (const [letter, place] of shown) if ((letter === 'L') === isLogo) symbol(pen, letter, place);
 }
 
 /** Water streams up a reel that is held for the chest that may come. */
@@ -173,7 +175,7 @@ function lit(pen, look, screen, since) {
         const glow = pen.createRadialGradient(x, y, 20, x, y, 230);
         glow.addColorStop(0, `rgb(255 240 140 / ${.55 + .4 * beat})`);
         glow.addColorStop(1, 'rgb(255 190 40 / 0)');
-        symbol(pen, look, letterAt(screen, at), [x, y], 1.04 + .08 * beat);
+        symbol(pen, letterAt(screen, at), [x, y], 1.04 + .08 * beat);
         pen.save();
         pen.globalCompositeOperation = 'lighter';
         pen.fillStyle = glow;
@@ -248,11 +250,11 @@ function turned(pen, look, at, since, was) {
     const hot = 1 - clamp(since / WILDS, 0, 1);
     const [x, y] = middle(look, at);
 
-    symbol(pen, look, was, [x, y], 1, 1 - done);
-    symbol(pen, look, 'WILD', [x, y], 1, done);
+    symbol(pen, was, [x, y], 1, 1 - done);
+    symbol(pen, 'WILD', [x, y], 1, done);
     if (hot < FAINT) return;
 
-    symbol(pen, look, 'WILD', [x, y], 1.02, hot * done, true);
+    symbol(pen, 'WILD', [x, y], 1.02, hot * done, true);
     pen.save();
     pen.globalCompositeOperation = 'lighter';
     const glow = pen.createRadialGradient(x, y, cellHigh * .2, x, y, cellHigh * .75);
@@ -267,16 +269,21 @@ function turned(pen, look, at, since, was) {
 /** Bubbles as they rise, are blown, burst and turn wild, big ones too. */
 function bubbles(pen, look, screen, times, millis) {
     const { bubbles: { before, rose, blown, bursts, next, big }, wilds, isHurried, cabinet } = screen;
-    const { top, cellHigh, across, down } = look;
-    const under = (reel) => [middle(look, reel)[0], top + cellHigh * (down + .5) - PEEKS];
+    const { cellHigh, across, down } = look;
+    const under = (reel) => {
+        const [x, y] = spot(look, reel, down);
+        return [x, y - PEEKS];
+    };
     if (!times) {
-        for (const at of wilds) symbol(pen, look, 'WILD', middle(look, at));
-        for (const reel of next) symbol(pen, look, 'BUBBLE', under(reel));
+        for (const at of wilds) symbol(pen, 'WILD', middle(look, at));
+        for (const reel of next) symbol(pen, 'BUBBLE', under(reel));
         return;
     }
 
-    const horn = hornOf(look, cabinet);
+    const { hornAcross, hornDown } = MAKES[cabinet];
+    const horn = spot(look, hornAcross, hornDown);
     const up = isHurried ? 1 : eased(millis / RISES);
+    const raised = ([x, y]) => [x, y - cellHigh * up];
     const isWild = millis >= times.wild;
     const since = millis - times.stood;
     // Each logo that a bubble bursts over, and each under a big one that does
@@ -285,42 +292,32 @@ function bubbles(pen, look, screen, times, millis) {
     // A bubble over a logo is gone as it bursts
     const shows = (at, isBig = false) => !(isBursting && (isBig ? big.bursts : bursts).includes(at));
 
-    // Those that were there are wild until they set off, and what goes off the top is seen a little longer
-    for (const at of before) {
-        const [x, y] = middle(look, at);
-        const place = [x, y - cellHigh * up];
+    // Those that were there are wild until they set off, and what goes off the top is seen a little longer, big ones as a block
+    for (const [at, isBig] of [...before.map((at) => [at, false]), ...big.before.map((at) => [at, true])]) {
+        const place = raised(middle(look, at, isBig));
         if (at < across) {
-            if (!isHurried) symbol(pen, look, 'BUBBLE', place, 1, 1 - eased(millis / 1500 - .2));
-        } else if (!isWild && shows(at - across)) symbol(pen, look, 'BUBBLE', place);
-        if (!isHurried && !isWild) symbol(pen, look, 'WILD', place, 1, 1 - eased(millis / 260));
-    }
-    // Big ones likewise, as a block
-    for (const at of big.before) {
-        const [x, y] = middleOfBig(look, at);
-        const place = [x, y - cellHigh * up];
-        if (at < across) {
-            if (!isHurried) bigBubble(pen, look, place, 1 - eased(millis / 1500 - .2));
-        } else if (!isWild && shows(at - across, true)) bigBubble(pen, look, place);
-        if (!isHurried && !isWild) for (const cell of cellsOfBig(look, at)) symbol(pen, look, 'WILD', [middle(look, cell)[0], middle(look, cell)[1] - cellHigh * up], 1, 1 - eased(millis / 260));
+            if (!isHurried) bubble(pen, look, place, isBig, 1 - eased(millis / 1500 - .2));
+        } else if (!isWild && shows(at - across, isBig)) bubble(pen, look, place, isBig);
+        if (!isHurried && !isWild) for (const cell of isBig ? cellsOfBig(look, at) : [at]) symbol(pen, 'WILD', raised(middle(look, cell)), 1, 1 - eased(millis / 260));
     }
     for (const reel of rose) {
         const at = (down - 1) * across + reel;
-        if (!isWild && shows(at)) symbol(pen, look, 'BUBBLE', [middle(look, reel)[0], lerp(under(reel)[1], middle(look, at)[1], up)]);
+        if (!isWild && shows(at)) symbol(pen, 'BUBBLE', [middle(look, reel)[0], lerp(under(reel)[1], middle(look, at)[1], up)]);
     }
-    for (const reel of next) symbol(pen, look, 'BUBBLE', [under(reel)[0], under(reel)[1] + 94 * (1 - eased((millis - times.stood) / 500))], 1, clamp((millis - times.stood) / 200, 0, 1));
+    for (const reel of next) symbol(pen, 'BUBBLE', [under(reel)[0], under(reel)[1] + 94 * (1 - eased((millis - times.stood) / 500))], 1, clamp((millis - times.stood) / 200, 0, 1));
 
     // A big one swells at the horn, and then all leave it at once, over and down, each into its own place, as do those two cells wide after them
+    const { flown } = bubblesOf(screen.bubbles);
     const swelling = millis - BLOWS + BIG_BUBBLE;
-    if ((blown.length || big.blown.length) && !isHurried && swelling >= 0 && millis < BLOWS) symbol(pen, look, 'BUBBLE', horn, lerp(.29, 1, Math.min(swelling / GROWS, 1)));
-    for (const [index, [at, isBig]] of [...blown.map((at) => [at, false]), ...big.blown.map((at) => [at, true])].entries()) {
+    if (flown.length && !isHurried && swelling >= 0 && millis < BLOWS) symbol(pen, 'BUBBLE', horn, lerp(.29, 1, Math.min(swelling / GROWS, 1)));
+    for (const [index, [at, isBig]] of flown.entries()) {
         const done = isHurried ? 1 : clamp((millis - BLOWS) / times.flights[index], 0, 1);
         if (!done || isWild || !shows(at, isBig)) continue;
 
         const by = eased(done);
         const bend = Math.sin(by * Math.PI);
-        const [x, y] = isBig ? middleOfBig(look, at) : middle(look, at);
-        const place = [lerp(horn[0], x, by) + bend * 90, lerp(horn[1], y, by) - bend * 150 * (1 - y / 1200)];
-        if (isBig) bigBubble(pen, look, place); else symbol(pen, look, 'BUBBLE', place);
+        const [x, y] = middle(look, at, isBig);
+        bubble(pen, look, [lerp(horn[0], x, by) + bend * 90, lerp(horn[1], y, by) - bend * 150 * (1 - y / 1200)], isBig);
     }
 
     if (isBursting) {
@@ -337,8 +334,8 @@ function bubbles(pen, look, screen, times, millis) {
             pen.save();
             pen.translate(...middle(look, at));
             pen.rotate(-.12 * (swells - 1));
-            symbol(pen, look, 'L', [0, 0], swells, 1 - lights);
-            symbol(pen, look, 'LIT', [0, 0], swells, lights);
+            symbol(pen, 'L', [0, 0], swells, 1 - lights);
+            symbol(pen, 'LIT', [0, 0], swells, lights);
             pen.restore();
         }
         // Each comes out of the nearest that burst, over what is under it
@@ -347,7 +344,7 @@ function bubbles(pen, look, screen, times, millis) {
             const to = middle(look, at);
             const from = middle(look, logos.reduce((near, each) => (far(middle(look, each), to) < far(middle(look, near), to) ? each : near)));
             const by = .35 + .65 * eased(spread);
-            symbol(pen, look, 'BUBBLE', [lerp(from[0], to[0], by), lerp(from[1], to[1], by)], lerp(.8, 1, spread), .15 + .85 * spread ** 2);
+            symbol(pen, 'BUBBLE', [lerp(from[0], to[0], by), lerp(from[1], to[1], by)], lerp(.8, 1, spread), .15 + .85 * spread ** 2);
         }
     }
     if (isWild) for (const at of wilds) turned(pen, look, at, millis - times.wild, logos.includes(at) ? 'LIT' : 'BUBBLE');
@@ -360,11 +357,11 @@ function won(pen, look, screen, { rows, count }, beat) {
     for (const at of cells) {
         if (screen.wilds.includes(at)) continue;
         const letter = letterAt(screen, at) === 'L' ? 'LIT' : letterAt(screen, at);
-        symbol(pen, look, letter, middle(look, at), 1 + .06 * beat);
-        if (letter !== 'LIT') symbol(pen, look, letter, middle(look, at), 1 + .06 * beat, .45 * beat, true);
+        symbol(pen, letter, middle(look, at), 1 + .06 * beat);
+        if (letter !== 'LIT') symbol(pen, letter, middle(look, at), 1 + .06 * beat, .45 * beat, true);
     }
-    for (const at of [...cells].reverse()) symbol(pen, look, 'FRAME', middle(look, at));
-    for (const at of cells) if (screen.wilds.includes(at)) symbol(pen, look, 'WILD', middle(look, at), 1 + .05 * beat);
+    for (const at of [...cells].reverse()) symbol(pen, 'FRAME', middle(look, at));
+    for (const at of cells) if (screen.wilds.includes(at)) symbol(pen, 'WILD', middle(look, at), 1 + .05 * beat);
 }
 
 /** Coins come up from below and down again. */
@@ -419,7 +416,7 @@ function bigWin(pen, look, { pays, bet }, times, millis) {
 const counted = (pays, times, millis) => Math.round(pays * clamp((millis - times.pays) / Math.max(times.done - times.pays, 1), 0, 1));
 
 /** Its player's credits, what this spin or these free games have won, and what is bet, with the badge of the horn over them. */
-function meters(pen, { wide: width, high, foot, badge, badgeAt }, { credits, won: before, bet, free, bubbles: { isBoosted } }, sum, line) {
+function meters(pen, { wide: width, high, foot, badgeAt }, { credits, won: before, bet, free, bubbles: { isBoosted } }, sum, line) {
     pen.fillStyle = colored(pen.createLinearGradient(0, foot, 0, high), ...(free ? ['#5a3208', '#241002'] : ['#2b1150', '#0d0630']));
     pen.fillRect(0, foot, width, high - foot);
 
@@ -439,12 +436,12 @@ function meters(pen, { wide: width, high, foot, badge, badgeAt }, { credits, won
         gilt(pen, value, x + wide / 2, foot + 68, isWin ? 104 : 80, { colors: WHITE, edge: INK, most: wide - 30 });
         gilt(pen, words, x + wide / 2, foot + 134, 42, { colors: ['#ffe9a0', '#ffd45a'], edge: INK, weight: 700, most: wide - 20 });
     });
-    if (isBoosted) put(pen, badge, badgeAt);
+    if (isBoosted) put(pen, 'slotbadge', badgeAt);
 }
 
 /** The reels after so many `millis`, once they are at rest with the best line it won. */
 function spun(pen, look, screen, millis, isAtRest) {
-    const { wide, foot } = look;
+    const { wide, left, top, cellWide, across, foot } = look;
     const { free, lines, credits, won: before } = screen;
     const times = timesOf(screen);
     const since = times ? millis - times.wild : -1;
@@ -454,7 +451,7 @@ function spun(pen, look, screen, millis, isAtRest) {
     put(pen, free ? look.free : look.paid, [0, 0, wide, foot]);
     pen.save();
     pen.beginPath();
-    pen.rect(...look.window);
+    pen.rect(left - 30, top - 14, cellWide * across + 60, foot - top - 4);
     pen.clip();
     if (times?.isBig && millis > times.pays) {
         const near = 1 + .07 * eased((millis - times.pays) / GOES) * fading(times, millis);
@@ -568,12 +565,12 @@ function picking(pen, look, canvas, { bonus, isAside }, millis) {
         const wide = 1500 * lerp(.7, 1, by);
         const tall = wide * 492 / 900;
         pen.globalAlpha = by;
-        put(pen, look.mermaids, [(all - wide) / 2, (high - tall) / 2, wide, tall]);
+        put(pen, 'slotmermaids', [(all - wide) / 2, (high - tall) / 2, wide, tall]);
         gilt(pen, `${games}`, all / 2 - 4, high / 2, 205 * wide / 1500, { edge: '#6a2500', colors: ['#ffe9a0', '#ffb62e', '#ff7a00'] });
         pen.globalAlpha = 1;
     } else {
         const rise = isAside ? COME : riseOf(seen, canvas);
-        for (const [bubble, place] of risen(look, rise, seen.gone)) symbol(pen, look, 'PICK', place, 1.12 + .02 * Math.sin(rise / 260 + bubble));
+        for (const [bubble, place] of risen(look, rise, seen.gone)) symbol(pen, 'PICK', place, 1.12 + .02 * Math.sin(rise / 260 + bubble));
         seen.told.forEach((told, at) => {
             const by = told && (performance.now() - told.since) / SHOWN;
             if (!told || by > 1 || isAside) return;
@@ -592,11 +589,13 @@ const drawn = new WeakMap();
 
 function draw(canvas) {
     const [going] = canvas.getAnimations();
-    const screen = whole(propOf(canvas));
-    const look = lookOf(screen);
-    const key = `${SHEETS.filter((sheet) => picture(look[sheet])).length} ${canvas.width} ${canvas.parentElement.dataset.prop}`;
+    const { paid, free, sea, big } = LOOKS[propOf(canvas).cabinet ?? 'OCEAN_MAGIC'];
+    const sheets = ['slotsymbols', 'slotmermaids', 'slotbadge', paid, free, sea, big].filter((sheet) => sheet && picture(sheet));
+    const key = `${sheets.length} ${canvas.width} ${canvas.parentElement.dataset.prop}`;
     if (!going && !isPicking(canvas) && drawn.get(canvas) === key) return;
 
+    const screen = whole(propOf(canvas));
+    const look = lookOf(screen);
     const all = lasts(screen);
     const millis = going ? going.effect.getComputedTiming().progress * all : all;
     const pen = canvas.getContext('2d');
