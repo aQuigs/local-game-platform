@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.written
 
 internal fun howToPlayAtATable(rules: Rules) = listOf(
     Lesson(
@@ -30,19 +31,68 @@ internal fun howToPlayAtATable(rules: Rules) = listOf(
     ),
 )
 
+/** The far end of a bed once a round is scored as the game scores it, with [laid] there, of the side that went first and is of the bed's first color and then the other. */
+private fun Shuffleboard.scored(laid: List<Slider>, caption: String): Scene {
+    val fresh = start(2, Rules.DEFAULT, seed = 1).copy(first = 0, opened = 0)
+    // With the rest of the round's where they wait, out of play
+    val scored = checkNotNull(onward(fresh.lying(laid + fresh.disks.drop(laid.size), Step.STOPPED)))
+
+    return Scene(TableView(view(scored, Seat(0)).piles), caption)
+}
+
 private val scoring: Illustration get() {
-    val game = TableShuffleboard
-    val fresh = game.start(2, Rules.DEFAULT, seed = 1)
-    val end = game.bed.long
+    val end = TableShuffleboard.bed.long
     // Three weights, and then one more that hangs over the end
     val lying = listOf(Slider(0, Vector(-0.07, end - 0.09)), Slider(1, Vector(0.12, end - 0.24)), Slider(0, Vector(0.04, end - 0.9)))
     val hung = lying + Slider(1, Vector(-0.12, end - 0.01))
 
-    fun shown(weights: List<Slider>) = Scene(TableView(game.view(fresh.copy(disks = weights + fresh.disks.drop(weights.size), slid = weights.size, step = Step.SCORED, along = end), Seat(0)).piles), "${scoring(weights).sumOf(::worth)} points")
+    fun shown(weights: List<Slider>) = TableShuffleboard.scored(weights, "${scoring(weights).sumOf(::worth)} points")
 
     return Illustration(
         listOf(shown(lying), shown(hung)),
         "The far end of the table, with its zones worth 3, 2 and 1. One side has weights on the 3 and the 1, the other one on the 2: only the weight on the 3 scores, " +
             "for ${scoring(lying).sumOf(::worth)}. Then the other side's hanger lies nearest the end, and scores ${scoring(hung).sumOf(::worth)} alone, since its weight on the 2 lies behind the 3.",
+    )
+}
+
+internal fun howToPlayOnACourt(rules: Rules) = listOf(
+    Lesson(
+        "Score ${rules[DeckShuffleboard.targetOption]} points to win, with more than the other side. Each side has four discs, yellow or black, and you take turns pushing them down the " +
+            "court with a cue, yellow first, all eight from one end in a frame and from the other end in the next. With three or four players, partners stand at opposite ends, " +
+            "so that one of each side shoots a frame.",
+    ),
+    Lesson(
+        "On your turn, put your finger on your disc in the kitchen, push it up the court and let go: it goes the way your finger went, and the faster your finger, the farther it " +
+            "slides. Lift your finger slowly to leave the disc somewhere else first. If your finger is still on it five feet up the court, it goes from there.",
+        title = "Pushing a disc",
+    ),
+    Lesson(
+        "A disc scores the zone it lies wholly in, touching no line: 10, 8 or 7, or 10 off the score of its side in the kitchen behind them. The triangle that parts the kitchen " +
+            "does not count as a line. Both sides score every frame, and a disc may knock any other out of where it lies.",
+        title = "Scoring",
+        shows = courtScoring,
+    ),
+    Lesson(
+        "A disc that stops short of the far dead line comes off at once, as does one that falls into the alley or slides past the far baseline. One that touches the dead line stays.",
+        title = "Dead discs",
+    ),
+    Lesson(
+        "Once all eight are shot, the frame is scored, and the next is shot from the other end. The side that goes first changes every frame, or every two with partners, so " +
+            "that the last disc, the hammer, goes to each in turn. A tie at ${rules[DeckShuffleboard.targetOption]} or more is played on for two more frames, or four with partners.",
+        title = "The frame",
+    ),
+)
+
+private val courtScoring: Illustration get() {
+    val game = DeckShuffleboard
+    val end = game.bed.long
+    // Yellow on the 10 and a 7, black on an 8, in the kitchen, and on the line between the 8s and the 7s
+    val lying = listOf(Slider(0, Vector(0.05, end - 2.6)), Slider(1, Vector(-0.2, end - 1.8)), Slider(0, Vector(0.32, end - 0.9)), Slider(1, Vector(-0.5, end - 0.25)), Slider(1, Vector(0.25, end - 1.37)))
+    val (yellow, black) = listOf(0, 1).map { side -> lying.filter { it.side == side }.sumOf(game::worth).written }
+
+    return Illustration(
+        listOf(game.scored(lying, "Yellow $yellow, black $black")),
+        "The far end of the court, with its zones. Yellow scores $yellow, for its discs on the 10 and a 7. Black scores ${game.worth(lying[1])} for its disc on an 8 " +
+            "and ${game.worth(lying[3]).written} for the one in the kitchen, for $black, and nothing for the one on the line between the 8 and the 7.",
     )
 }

@@ -67,7 +67,7 @@ data class Slider(
         val clear = maxOf((at - edge).length, bed.radius * lower / bed.deep)
         val back = maxOf(-(speed dot off), 0.0)
         val (x, across) = off(edge.x + off.x * clear, speed.x + off.x * back, -bed.half - bed.gutter + bed.radius, bed.half + bed.gutter - bed.radius)
-        val (y, along) = off(edge.y + off.y * clear, speed.y + off.y * back, -bed.gutter + bed.radius, bed.long + bed.gutter - bed.radius)
+        val (y, along) = off(edge.y + off.y * clear, speed.y + off.y * back, -bed.beyond - bed.gutter + bed.radius, bed.long + bed.beyond + bed.gutter - bed.radius)
 
         return copy(at = Vector(x, y), speed = Vector(across, along), down = lower, falling = if (lower < bed.deep) fast else 0.0)
     }
@@ -89,7 +89,7 @@ data class Slider(
     }
 }
 
-private fun Lane.Bed.nearest(at: Vector) = Vector(at.x.coerceIn(-half, half), at.y.coerceIn(0.0, long))
+private fun Lane.Bed.nearest(at: Vector) = Vector(at.x.coerceIn(-half, half), at.y.coerceIn(-beyond, long + beyond))
 
 /** What a tick comes to: the disks, how often two were heard to hit each other, and how often one landed in the gutter. */
 internal class Slide(val disks: List<Slider>, val strikes: Int, val falls: Int)

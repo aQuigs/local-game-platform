@@ -71,6 +71,8 @@ const CUES = {
     WALL_HIT: sound('wall_tick', 1),
     WEIGHTS_MET: sound('weights', 1),
     WEIGHT_FELL: sound('gutter', 1),
+    DISCS_MET: sound('disc_hit', 1),
+    DISC_FELL: sound('alley_drop', 1),
     HOLE_DROP: sound('hole_drop', 1),
     HOOK_CAUGHT: sound('hook', 1),
     MONKEY_LANDED: sound('clatter', 1),
@@ -106,6 +108,7 @@ const KEPT = {
     ROLLING: keptGoing('steel_roll'),
     PAPER_SLIDING: keptGoing('paper_slide', false),
     WEIGHT_SLIDING: keptGoing('weight_slide', false),
+    DISC_SLIDING: keptGoing('disc_slide', false),
 };
 
 const OVER = sound('game_over');

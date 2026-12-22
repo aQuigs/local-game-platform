@@ -82,7 +82,7 @@ enum class BlockSet(@get:StringRes val title: Int) {
     GOLD(R.string.blocks_gold),
 }
 
-/** The disks of the two sides that are slid down a lane, as its shader counts them. */
+/** The disks of the two sides that are slid down a lane, as its shader counts them. Classic ones are as each bed's are sold, and the rest alike on every bed. */
 enum class DiscSet(@get:StringRes val title: Int) {
     CLASSIC(R.string.discs_classic),
     WOOD(R.string.discs_wood),

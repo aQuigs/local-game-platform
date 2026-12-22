@@ -48,10 +48,12 @@ import com.sqftware.gamenight.table.spinBetween
 import com.sqftware.gamenight.table.spunBetween
 import com.sqftware.gamenight.ui.theme.DiscSet
 import com.sqftware.gamenight.ui.theme.LocalTableColors
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.tan
 
 // All as in the page's lane.js, in meters to the right of the middle of a bed, along it from its near end, and up
 
@@ -120,7 +122,12 @@ private fun Lane.Bed.over(size: Size): CourtCamera {
     return CourtCamera(Aloft(0f, middle, HIGH), Aloft(0f, middle, 0f), degrees, size, up = Aloft(0f, 1f, 0f))
 }
 
-private fun Lane.Bed.pair(size: Size) = CourtCamera(PairEye * radius.toFloat(), PairTarget * radius.toFloat(), PAIR_DEGREES, size)
+/** The two disks of a scoreboard or a swatch as wide in a picture of any height, of which a lower one crops what is above and below them. */
+private fun Lane.Bed.pair(size: Size): CourtCamera {
+    val degrees = 2 * atan(tan(PAIR_DEGREES / 2 * PI.toFloat() / 180) * size.height * PAIR_WIDE / size.width) * 180 / PI.toFloat()
+
+    return CourtCamera(PairEye * radius.toFloat(), PairTarget * radius.toFloat(), degrees, size)
+}
 
 /** Whether the corner over the far end of a bed shows a disk there, or its shadow. */
 private fun Lane.Bed.isOver(disk: Lane.Disk) = disk.y / FINE > long - sight.over.back - radius * 4
@@ -144,8 +151,8 @@ private fun between(from: Lane, to: Lane, by: Float): Lane {
     )
 }
 
-/** All the uniforms of the shader of lane.glsl: its camera, the [disks], and their look. Only the disks are drawn where it [isBare]. */
-private fun RuntimeShader.show(camera: CourtCamera, disks: List<Lane.Disk>, discs: DiscSet, isBare: Boolean = false) {
+/** All the uniforms of the shader of lane.glsl: its camera, the [disks], their look, and which of them is [aimed]. Only the disks are drawn where it [isBare]. */
+private fun RuntimeShader.show(camera: CourtCamera, disks: List<Lane.Disk>, discs: DiscSet, isBare: Boolean = false, aimed: Int? = null) {
     fun put(name: String, at: Aloft) = setFloatUniform(name, at.x, at.y, at.z)
 
     put("eye", camera.eye)
@@ -159,10 +166,11 @@ private fun RuntimeShader.show(camera: CourtCamera, disks: List<Lane.Disk>, disc
     setFloatUniform("turn", List(Lane.DISKS) { disks.getOrNull(it)?.turned?.let { (w, x, y, z) -> listOf(x, y, z, w).map { each -> each / 1000f } } ?: listOf(0f, 0f, 0f, 1f) }.flatten().toFloatArray())
     setFloatUniform("look", discs.ordinal.toFloat())
     setFloatUniform("isBare", if (isBare) 1f else 0f)
+    disks.getOrNull(aimed ?: -1)?.at()?.let { (x, y, z) -> setFloatUniform("aimed", x, y, z, 1f) } ?: setFloatUniform("aimed", 0f, 0f, 0f, -1f)
 }
 
 /** All the main picture shows at a moment, and the corner over the far end. */
-private data class LaneScene(val pose: LanePose, val disks: List<Lane.Disk>, val discs: DiscSet)
+private data class LaneScene(val pose: LanePose, val disks: List<Lane.Disk>, val discs: DiscSet, val aimed: Int?)
 
 /** The next disk of a seat here, put down [at] a place on the bed, or let go there on the lane as it was then, [letGoOn], and shown there until its host has it pushed. */
 private data class HeldDisk(val at: Offset, val letGoOn: Lane? = null)
@@ -193,7 +201,7 @@ private fun Slid(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
     val scene = {
         val lying = now()
         val placed = held?.takeIf { (it.letGoOn == null && canPush) || it.letGoOn == said }
-        LaneScene(pose(), lying.disks.mapIndexed { index, disk -> placed?.takeIf { index == lying.next }?.let { disk.placed(it.at) } ?: disk }, discs)
+        LaneScene(pose(), lying.disks.mapIndexed { index, disk -> placed?.takeIf { index == lying.next }?.let { disk.placed(it.at) } ?: disk }, discs, lying.next)
     }
     val isSettled by settled(scene)
     // What a finger holds is drawn with less detail, or each move would wait on all of it
@@ -250,7 +258,7 @@ private fun Slid(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
                     val seen = scene()
                     val isStill = isSettled && !isDragged
                     val whole = size
-                    main.draw(this, seen, isStill) { show(seen.pose.camera(whole), seen.disks, seen.discs) }
+                    main.draw(this, seen, isStill) { show(seen.pose.camera(whole), seen.disks, seen.discs, aimed = seen.aimed) }
                     if (seen.pose.isOverSeen) {
                         val corner = bed.corner(size)
                         val far = seen.disks.filter(bed::isOver)
@@ -276,25 +284,25 @@ private fun Scoreboard(bed: Lane.Bed, scores: List<Int>, modifier: Modifier) {
     }
 }
 
-/** A disk of each side of a [bed], in the look of the table, side by side and by itself, so [wide]. */
+/** A disk of each side of a [bed], in the look of the table, side by side and by itself, so [wide] and [high]. */
 @Composable
-internal fun DiscPair(bed: Lane.Bed, wide: Dp, modifier: Modifier = Modifier) {
+internal fun DiscPair(bed: Lane.Bed, wide: Dp, modifier: Modifier = Modifier, high: Dp = wide / PAIR_WIDE) {
     val picture = rememberTracedPicture(bed.shader)
     val discs = LocalTableColors.current.discs
     val disks = Pair.mapIndexed { side, x -> Lane.Disk(side, (x * bed.radius * FINE).roundToInt(), 0) }
 
     Box(
-        modifier.size(wide, wide / PAIR_WIDE).drawBehind {
+        modifier.size(wide, high).drawBehind {
             val whole = size
             picture.draw(this, discs, isStill = true) { show(bed.pair(whole), disks, discs, isBare = true) }
         },
     )
 }
 
-/** Where a finger holds a disk at [point]: on the bed, and short of its limit. */
-private fun Lane.Bed.holding(point: Offset) = Offset(point.x.coerceIn(-(half - radius).toFloat(), (half - radius).toFloat()), point.y.coerceIn(radius.toFloat(), limit.toFloat()))
+/** Where a finger holds a disk at [point]: on the bed, from where a push may start to its limit. */
+private fun Lane.Bed.holding(point: Offset) = Offset(point.x.coerceIn(-(half - radius).toFloat(), (half - radius).toFloat()), point.y.coerceIn(start.toFloat(), limit.toFloat()))
 
 /** How far across from its left, and how far short of the limit, a push starts there, as [Lane.Bed.letGo] has it. */
 private fun Lane.Bed.across(x: Float) = thousandths(x + (half - radius).toFloat(), 2 * (half - radius).toFloat())
 
-private fun Lane.Bed.behind(y: Float) = thousandths(limit.toFloat() - y, (limit - radius).toFloat())
+private fun Lane.Bed.behind(y: Float) = thousandths(limit.toFloat() - y, (limit - start).toFloat())

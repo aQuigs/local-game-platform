@@ -520,3 +520,4 @@
 231 PieceKind LANE
 231 lane along:Int= bed:LaneBed disks:list<LaneDisk> falls:Int= next:Int?= scores:list<Int>= strikes:Int=
 231 type LaneDisk lane
+232 LaneBed COURT

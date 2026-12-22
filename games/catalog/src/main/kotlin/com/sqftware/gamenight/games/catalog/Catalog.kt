@@ -96,6 +96,7 @@ import com.sqftware.gamenight.games.rebound.Rebound
 import com.sqftware.gamenight.games.resistance.Resistance
 import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.ringer.Ringer
+import com.sqftware.gamenight.games.shuffleboard.DeckShuffleboard
 import com.sqftware.gamenight.games.shuffleboard.TableShuffleboard
 import com.sqftware.gamenight.games.risk.Risk
 import com.sqftware.gamenight.games.roulette.Roulette
@@ -169,6 +170,7 @@ val Catalog: List<Game<*>> = listOf(
     Cribbage,
     DarkTower,
     DealOrNoDeal,
+    DeckShuffleboard,
     DiceJiuJitsu,
     Dominoes,
     DontBreakTheIce,
