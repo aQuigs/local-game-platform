@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.playable
 import com.sqftware.gamenight.cards.playing
+import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.cards.sayable
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
@@ -20,8 +21,11 @@ import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.prompt
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.settled
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -373,5 +377,99 @@ class EuchreTest {
         val settled = settling(three, ours = 9)
         assertEquals(seats(4), settled.enders())
         assertEquals(outcomeOf(partners, tied = emptySet()), Euchre.outcome(Euchre.making(settled, a, quickEnd)))
+    }
+
+    /** The first seat holds three 9s and 10s, and the second seat does too. */
+    private val farmers = listOf("9C 10C 9S AH KH", "9D 10D 10S JC QC", "KC JS QS KS QD", "KD AD JH JD QH")
+
+    private val withFarmers = Rules.DEFAULT.with(Euchre.farmersHand, true)
+
+    private fun EuchreState.swaps(seat: Seat) = Euchre.legalMoves(this, seat).filterIsInstance<Move.Play>().map { it.positions.map(held(seat)::get) }
+
+    private fun EuchreState.swapping(seat: Seat, text: String) =
+        Euchre.making(this, seat, Move.Play(Tricks.hand(seat), held(seat).positionsOf(cards(text)), Tricks.undealt, word = "Swap"))
+
+    @Test
+    fun aFarmerSwapsThreeNinesAndTensForTheKittyBeforeSaying() {
+        val dealt = dealt(farmers, rules = withFarmers)
+        assertEquals(listOf(cards("9C 10C 9S")), dealt.swaps(a))
+        assertEquals("not before its turn", emptyList<List<Any>>(), dealt.swaps(b))
+        assertEquals("three of any four", 4, dealt(listOf("9C 10C 9S 10S AH", "9D 10D JC QC KH", "KC JS QS KS QD", "KD AD JH JD QH"), rules = withFarmers).swaps(a).size)
+
+        val swapped = dealt.swapping(a, "9C 10C 9S")
+        assertEquals(cards("AH KH AC AS 10H").toSet(), swapped.held(a).toSet())
+        assertEquals(cards("9C 10C 9S").toSet(), swapped.tricks.table[Tricks.undealt].toSet())
+        assertEquals(cards("9H"), swapped.tricks.table[Tricks.turnedUp])
+        assertEquals(Notice("swaps three for the kitty", a), Euchre.notice(swapped, b))
+        swapped.assertSays(a, "Order up", "Pass")
+        assertEquals("only one farmer a hand", emptyList<List<Any>>(), swapped.passing(1).swaps(b))
+    }
+
+    @Test
+    fun aFarmerWhoPassesItUpLeavesTheSwapToTheNext() {
+        assertEquals(listOf(cards("9D 10D 10S")), dealt(farmers, rules = withFarmers).passing(1).swaps(b))
+        assertEquals("not once the card is turned down", emptyList<List<Any>>(), dealt(farmers, rules = withFarmers).passing(5).swaps(b))
+        assertEquals("not without the rule", emptyList<List<Any>>(), dealt(farmers).swaps(a))
+    }
+
+    private val withStealing = Rules.DEFAULT.with(Euchre.stealing, true)
+
+    private val deal = Move.Say("Deal")
+    private val callOut = Move.Say("Call it out")
+
+    private fun EuchreState.callers() = seats(4).filter { callOut in Euchre.legalMoves(this, it) }
+
+    /** The hand the fourth seat dealt is over, so the first is to deal. */
+    private val overForStealing get() = marched(a, before = dealt(rules = withStealing))
+
+    @Test
+    fun anyoneMayDealTheNextHandAndTheFirstToDoesWhereADealMayBeStolen() {
+        val over = overForStealing
+        assertEquals(List(4) { listOf(deal) }, seats(4).map { Euchre.legalMoves(over, it) })
+        assertNotNull("seats race to deal", Euchre.prompt(over, b, deal))
+
+        val stolen = Euchre.play(over, b, deal)
+        assertEquals(b, stolen.dealer)
+        assertEquals(Notice("deals", b), Euchre.notice(stolen, a))
+        assertEquals(List(4) { 0 }, seats(4).map { stolen.held(it).size })
+
+        val packets = generateSequence(stolen) { Euchre.onward(it) }.map { state -> seats(4).map { state.held(it).size } }.toList()
+        assertEquals(listOf(listOf(0, 0, 3, 0), listOf(0, 0, 3, 2), listOf(3, 0, 3, 2), listOf(3, 2, 3, 2)), packets.subList(1, 5))
+        assertEquals(List(4) { 5 }, packets.last())
+
+        val out = Euchre.settled(stolen)
+        assertEquals(1, out.tricks.table[Tricks.turnedUp].size)
+        out.saying(c, "Pass").assertSays(d, "Order up", "Pass")
+    }
+
+    @Test
+    fun theDealersOpponentsMayCallOutADealOutOfTurnUntilTheFirstSeatSpeaks() {
+        val stolen = Euchre.play(overForStealing, b, deal)
+        assertEquals("while it goes out", listOf(a, c), stolen.callers())
+        assertEquals(setOf(c), Euchre.waitingOn(Euchre.settled(stolen), setOf(a, c)))
+        assertEquals(listOf(a, c), Euchre.settled(stolen).callers())
+        assertEquals(emptyList<Seat>(), Euchre.settled(stolen).saying(c, "Pass").callers())
+
+        val caught = Euchre.making(stolen, a, callOut)
+        assertEquals(a, caught.dealer)
+        assertEquals(List(4) { 5 }, seats(4).map { caught.held(it).size })
+        assertEquals(Notice("catches a deal out of turn", a), Euchre.notice(caught, c))
+
+        // The call is there whether or not the deal was out of turn
+        assertEquals(listOf(b, d), caught.callers())
+        val stands = Euchre.making(caught, d, callOut)
+        assertEquals(a, stands.dealer)
+        assertEquals(Notice("calls it out, but the deal was in turn", d), Euchre.notice(stands, b))
+        assertEquals(emptyList<Seat>(), stands.callers())
+        stands.assertSays(b, "Order up", "Pass")
+    }
+
+    @Test
+    fun aStolenDealThatStandsPassesTheDealOnFromTheThief() {
+        val stood = Euchre.making(overForStealing, b, deal).saying(c, "Pass")
+        assertEquals(b, stood.dealer)
+
+        val next = Euchre.making(stood.copy(calledOff = true), a, deal)
+        assertEquals("the seat after the thief", c, next.due)
     }
 }

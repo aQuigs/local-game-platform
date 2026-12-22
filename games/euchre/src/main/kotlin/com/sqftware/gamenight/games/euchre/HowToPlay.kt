@@ -22,6 +22,10 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
             if (rules[Euchre.stickTheDealer]) "If it comes back to the dealer, they have to name one." else "If everyone passes again, the next dealer deals a new hand.",
         title = "Naming trump",
     ),
+    Lesson(
+        "On your turn to order up or pass, if you hold three or more 9s and 10s, you can first swap three of them for three of the kitty's face-down cards. Only one player can do this each hand.",
+        title = "Farmer's hand",
+    ).takeIf { rules[Euchre.farmersHand] },
     trumps(rules),
     Lesson(
         "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. The highest trump wins the trick, or if there is none, the highest card of the suit led. The winner leads the next trick.",
@@ -37,6 +41,11 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     ),
     Lesson("The side that named trump needs three tricks to score 1 point, or all $HAND to score 2. If they fall short, the other side scores 2.", title = "Scoring"),
     Lesson("Whoever named trump can play alone, without their partner. Then taking all $HAND tricks scores 4.", title = "Playing alone").takeIf { rules[Euchre.aloneOption] },
+    Lesson(
+        "After each hand, anyone can tap Deal, and whoever is first deals, even out of turn. Until the first player speaks, the dealer's opponents can call it out. " +
+            "If the deal was out of turn, whoever should have dealt deals again.",
+        title = "Stealing the deal",
+    ).takeIf { rules[Euchre.stealing] },
 )
 
 private fun trumps(rules: Rules): Lesson {
