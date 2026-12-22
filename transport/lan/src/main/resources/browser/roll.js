@@ -21,10 +21,10 @@ const SHAKING = 1430;
 const SHAKES = 20;
 
 // What a slot machine is heard with, as the app's `OceanCue`
-const OCEAN = ['PRESSED', 'BOOSTED', 'HORN', 'STOPPED', 'CHEST', 'HELD', 'BURST', 'WILD', 'CHORD', 'COUNTING', 'COUNTED', 'SPLASH', 'OPENED', 'POPPED', 'TUNE', 'FREE_TUNE'];
+const OCEAN = ['PRESSED', 'BOOSTED', 'HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'STOPPED', 'CHEST', 'HELD', 'BURST', 'WILD', 'CHORD', 'COUNTING', 'COUNTED', 'SPLASH', 'OPENED', 'POPPED', 'TUNE', 'FREE_TUNE'];
 export const OCEAN_CUES = Object.fromEntries(OCEAN.map((name) => [name, sound(`slot_${name.toLowerCase()}`, 1)]));
 // Those that are kept going, as the app's `Kept`
-const KEPT = Object.fromEntries(['HORN', 'HELD', 'COUNTING', 'TUNE', 'FREE_TUNE'].map((name) => [name, kept(`slot_${name.toLowerCase()}`)]));
+const KEPT = Object.fromEntries(['HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'HELD', 'COUNTING', 'TUNE', 'FREE_TUNE'].map((name) => [name, kept(`slot_${name.toLowerCase()}`)]));
 
 // So many dice sound like one that is rolled, and more like a handful
 const A_FEW = 2;

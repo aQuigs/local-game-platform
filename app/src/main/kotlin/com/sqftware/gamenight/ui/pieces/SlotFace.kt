@@ -49,9 +49,9 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.SlotScreen.Bonus
-import com.sqftware.gamenight.table.SlotScreen.Companion.BETWEEN
 import com.sqftware.gamenight.table.SlotScreen.Companion.BLOWS
-import com.sqftware.gamenight.table.SlotScreen.Companion.FLIES
+import com.sqftware.gamenight.table.SlotScreen.Companion.HORN_ACROSS
+import com.sqftware.gamenight.table.SlotScreen.Companion.HORN_DOWN
 import com.sqftware.gamenight.table.SlotScreen.Companion.LINE
 import com.sqftware.gamenight.table.SlotScreen.Companion.OPENS
 import com.sqftware.gamenight.table.SlotScreen.Companion.SHOWN
@@ -91,10 +91,15 @@ private const val SYMBOL_WIDE = 448f
 private const val SYMBOL_HIGH = 336f
 private const val LOGO = 'L'
 
-/** How long bubbles take to go up a row, how far a bubble shows that is about to rise into the reels, and where the horn is that blows more. */
+/**
+ * How long bubbles take to go up a row, how far a bubble shows that is about to rise into the reels, where the horn is that blows more, how long before its bubbles leave
+ * it a big one swells there, and how long that takes to grow.
+ */
 private const val RISES = 900f
 private const val PEEKS = 34f
-private val HORN = Offset(1_512f, 935f)
+private val HORN = Offset(LEFT + CELL_WIDE * (HORN_ACROSS.toFloat() + 0.5f), TOP + CELL_HIGH * (HORN_DOWN.toFloat() + 0.5f))
+private const val BIG_BUBBLE = 420
+private const val GROWS = 250f
 
 /** How far a reel goes past where it stops, in cells, and how long it takes to come back. */
 private const val OVERSHOOTS = 0.12f
@@ -460,15 +465,17 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
         }
         for (reel in next) symbol("BUBBLE", under(reel) + Offset(0f, 94 * (1 - eased(since / 500))), alpha = (since / 200).coerceIn(0f, 1f))
 
-        // From the horn, over and down, each into its own place
-        blown.forEachIndexed { index, at ->
-            val done = if (isHurried) 1f else ((millis - BLOWS - BETWEEN * index) / FLIES).coerceIn(0f, 1f)
-            if (done == 0f || isWild || !shows(at)) return@forEachIndexed
+        // A big one swells at the horn, and then all leave it at once, over and down, each into its own place
+        val swelling = millis - BLOWS + BIG_BUBBLE
+        if (blown.isNotEmpty() && !isHurried && swelling >= 0 && millis < BLOWS) symbol("BUBBLE", HORN, lerp(0.29f, 1f, (swelling / GROWS).coerceAtMost(1f)))
+        for ((index, at) in blown.withIndex()) {
+            val done = if (isHurried) 1f else ((millis - BLOWS) / times.flights[index]).coerceIn(0f, 1f)
+            if (done == 0f || isWild || !shows(at)) continue
 
             val by = eased(done)
             val bend = sin(by * PI.toFloat())
             val (x, y) = middle(at)
-            symbol("BUBBLE", Offset(lerp(HORN.x, x, by) + bend * 90, lerp(HORN.y, y, by) - bend * 150 * (1 - y / 1_200)), lerp(0.25f, 1f, (by * 1.5f).coerceIn(0f, 1f)))
+            symbol("BUBBLE", Offset(lerp(HORN.x, x, by) + bend * 90, lerp(HORN.y, y, by) - bend * 150 * (1 - y / 1_200)))
         }
 
         if (isBursting) {

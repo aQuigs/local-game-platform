@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { FAINT, clamp, colored, eased, lerp, live, uneven } from './live.js';
-import { BETWEEN, BLOWS, FLIES, LINE, OPENS, SHOWN, SPEED, WILDS, gamesOf, lasts, timesOf, whole } from './reels.js';
+import { BLOWS, HORN_ACROSS, HORN_DOWN, LINE, OPENS, SHOWN, SPEED, WILDS, gamesOf, lasts, timesOf, whole } from './reels.js';
 import { sound } from './sound.js';
 
 // The screen of Ocean Magic, as the app's SlotFace has it: a change to one is a change to both. Lengths are in pixels of IGT's own film of it, of which the screen is so
@@ -20,8 +20,11 @@ const [SYMBOL_WIDE, SYMBOL_HIGH] = [448, 336];
 // The pixels of its canvas to one of these, for a player's own and for a small one of another machine
 const [FINE, FINE_ASIDE] = [.7, .28];
 
-// How long bubbles take to go up a row, how far a bubble shows that is about to rise into the reels, and where the horn is that blows more
-const RISES = 900;
+// How long bubbles take to go up a row, how far a bubble shows that is about to rise into the reels, where the horn is that blows more, how long before its bubbles
+// leave it a big one swells there, and how long that takes to grow
+const [RISES, PEEKS] = [900, 34];
+const HORN = [LEFT + CELL_WIDE * (HORN_ACROSS + .5), TOP + CELL_HIGH * (HORN_DOWN + .5)];
+const [BIG_BUBBLE, GROWS] = [420, 250];
 
 // How far a reel goes past where it stops, in cells, and how long it takes to come back
 const [OVERSHOOTS, BOUNCES] = [.12, 140];
@@ -33,8 +36,6 @@ const SHINES = [[0, 0], [130, .6], [210, 1.6], [545, 1.6], [630, 1.1], [710, 0]]
 const FLASHES = [[800, 0], [880, .6], [960, 1], [1300, .85], [1880, .7]];
 const SPREADS = [880, 1300];
 const LIGHTS = [1050, 1300];
-const PEEKS = 34;
-const HORN = [1512, 935];
 
 // How long a big win stays once it is counted, and how long it goes away for. It ends with the first of its lines
 const [STAYS, GOES] = [600, 500];
@@ -260,16 +261,18 @@ function bubbles(pen, { bubbles: { before, rose, blown, bursts, next }, wilds, i
     }
     for (const reel of next) symbol(pen, 'BUBBLE', [under(reel)[0], under(reel)[1] + 94 * (1 - eased((millis - times.stood) / 500))], 1, clamp((millis - times.stood) / 200, 0, 1));
 
-    // From the horn, over and down, each into its own place
-    blown.forEach((at, index) => {
-        const done = isHurried ? 1 : clamp((millis - BLOWS - BETWEEN * index) / FLIES, 0, 1);
-        if (!done || isWild || !shows(at)) return;
+    // A big one swells at the horn, and then all leave it at once, over and down, each into its own place
+    const swelling = millis - BLOWS + BIG_BUBBLE;
+    if (blown.length && !isHurried && swelling >= 0 && millis < BLOWS) symbol(pen, 'BUBBLE', HORN, lerp(.29, 1, Math.min(swelling / GROWS, 1)));
+    for (const [index, at] of blown.entries()) {
+        const done = isHurried ? 1 : clamp((millis - BLOWS) / times.flights[index], 0, 1);
+        if (!done || isWild || !shows(at)) continue;
 
         const by = eased(done);
         const bend = Math.sin(by * Math.PI);
         const [x, y] = middle(at);
-        symbol(pen, 'BUBBLE', [lerp(HORN[0], x, by) + bend * 90, lerp(HORN[1], y, by) - bend * 150 * (1 - y / 1200)], lerp(.25, 1, clamp(by * 1.5, 0, 1)));
-    });
+        symbol(pen, 'BUBBLE', [lerp(HORN[0], x, by) + bend * 90, lerp(HORN[1], y, by) - bend * 150 * (1 - y / 1200)]);
+    }
 
     if (isBursting) {
         const settled = new Set([...before.map((at) => at - REELS), ...rose.map((reel) => (ROWS - 1) * REELS + reel), ...blown]);
