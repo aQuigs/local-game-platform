@@ -1,13 +1,10 @@
 package com.sqftware.gamenight.games.foursouls
 
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Questions
 import com.sqftware.gamenight.table.Seat
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.EmptyCoroutineContext
+import com.sqftware.gamenight.table.finishes
 import kotlin.coroutines.RestrictsSuspension
-import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
-import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
-import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 
 /**
  * What [seat] is to pick one of [options] for. [silence] is what saying nothing comes to, for a question that they may decline or whose answer matters little:
@@ -36,41 +33,24 @@ data class Asked(val question: Question, val act: Act, val from: Table, val said
 /** The table once [act] is over, or as it is when that comes to something not yet [said]. */
 fun Table.run(act: Act, said: List<Said> = emptyList()): Table {
     val doing = Doing(this, act.cause, said)
-    val all: suspend Doing.() -> Unit = { happens(act) }
-    val isAsking = all.startCoroutineUninterceptedOrReturn(doing, NeverResumed) == COROUTINE_SUSPENDED
 
-    return if (isAsking) doing.table.copy(asked = Asked(checkNotNull(doing.question), act, this, said)) else doing.table
-}
-
-/** An effect that asks is begun again with the answer, and never gone on with, since a table may be answered in more than one way. */
-private object NeverResumed : Continuation<Unit> {
-    override val context = EmptyCoroutineContext
-
-    override fun resumeWith(result: Result<Unit>) = error("An effect was gone on with")
+    return if (doing.finishes { happens(act) }) doing.table else doing.table.copy(asked = Asked(checkNotNull(doing.question), act, this, said))
 }
 
 /** The [table] while something happens to it, and all that a card can do. */
 @RestrictsSuspension
-class Doing(override var table: Table, cause: Cause, private val said: List<Said> = emptyList()) : Scope(table, cause) {
-    private var heard = 0
+class Doing(override var table: Table, cause: Cause, said: List<Said> = emptyList()) : Scope(table, cause) {
+    private val questions = Questions<Question, Said>(said)
+    val question: Question? get() = questions.open
 
     /** How much was paid for it, where that was up to its player. */
     var paid: Int? = null
 
-    /** What it has got to, and has yet to hear the answer of. */
-    var question: Question? = null
-        private set
-
     suspend fun ask(question: Question): Target {
         while (true) {
-            when (val next = said.getOrNull(heard++)) {
+            when (val next = questions.ask { question.copy(silence = question.silence.takeIf { question.seat != table.active }, about = question.about ?: cardHere) }) {
                 is Said.Answered -> return next.with
                 is Said.Meanwhile -> table = table.after(next)
-
-                null -> suspendCoroutineUninterceptedOrReturn<Unit> {
-                    this.question = question.copy(silence = question.silence.takeIf { question.seat != table.active }, about = question.about ?: cardHere)
-                    COROUTINE_SUSPENDED
-                }
             }
         }
     }
