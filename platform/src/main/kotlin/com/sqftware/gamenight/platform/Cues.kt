@@ -145,6 +145,11 @@ enum class Cue : Heard {
     /** A puck rolls along an alley on its steel ball, kept going as loud and as quick as the fastest rolls. */
     PUCK_ROLLING,
 
+    /** A weight slides down a shuffleboard table, kept going as loud and as quick as the fastest slides, has hit another, or has fallen into the gutter. */
+    WEIGHT_SLIDING,
+    WEIGHTS_MET,
+    WEIGHT_FELL,
+
     /** The hook at the end of a chain of monkeys has caught an arm, a monkey has come down on the felt, or their barrel is poured out. */
     HOOK_CAUGHT,
     MONKEY_LANDED,

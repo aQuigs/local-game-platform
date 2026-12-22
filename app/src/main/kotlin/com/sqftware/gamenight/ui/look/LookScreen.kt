@@ -30,6 +30,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
@@ -40,9 +41,11 @@ import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.pieces.BlockFace
 import com.sqftware.gamenight.ui.pieces.DieFace
 import com.sqftware.gamenight.ui.pieces.PlayingCard
+import com.sqftware.gamenight.ui.table.DiscPair
 import com.sqftware.gamenight.ui.theme.BlockSet
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.DiceSet
+import com.sqftware.gamenight.ui.theme.DiscSet
 import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -90,6 +93,12 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
                         BlockFace(Block(color), width = 36.dp)
                     }
                 }
+            }
+        }
+
+        Choices(R.string.look_discs, DiscSet.entries, look.discs, DiscSet::title, onChoose = { onChange(look.copy(discs = it)) }) { discs ->
+            CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(discs = discs)) {
+                DiscPair(Lane.Bed.TABLE, wide = 96.dp)
             }
         }
 

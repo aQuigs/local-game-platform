@@ -1,16 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.BlendMode
-import android.graphics.Paint
 import android.graphics.RuntimeShader
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.layer.CompositingStrategy
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.unit.IntSize
 import com.sqftware.gamenight.table.IceBlock
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.IceView.COS
@@ -23,7 +14,6 @@ import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Vector3
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 // Seen as IceView has it, as is the page's icetray.js
 
@@ -85,73 +75,12 @@ private const val BACK = 0.45f
  */
 internal data class IceScene(val blocks: List<Floe>, val aimed: Int?, val mallet: Aloft?, val mark: Aloft, val finger: Offset, val shown: Float)
 
-/** How much of its detail the picture has while it moves, and once this phone has shown so many frames in a row that took so long. */
-private const val MOVING = 0.7f
-private const val SLOWLY = 0.45f
-private const val LATE = 6
-private val Late = 24_000_000L..200_000_000L
-
-private const val MAIN = """
-uniform float across;
-uniform vec2 shift;
-uniform float share;
-
-half4 main(vec2 pixel) { return half4(traced((pixel + shift) * 1000.0 / across) * share); }
-"""
-
-/** Draws a tray with the shader that the page has too, and only once something in it has changed, since that is a lot of work. */
-internal class IcePicture {
-    private val shader = RuntimeShader(IceTray.shader + MAIN)
-    private val paint = Paint()
-    private var detail = MOVING
-    private var drawnAt = 0L
-    private var late = 0
-    private var drawn: Any? = null
-
-    /** Smoothly once it [isStill], or in a frame's time while it moves, with less detail, on a [layer] that keeps it. */
-    fun draw(scope: DrawScope, scene: IceScene, isStill: Boolean, layer: GraphicsLayer) = with(scope) {
-        val all = Triple(scene, isStill, size)
-
-        if (all != drawn) {
-            drawn = all
-            show(scene)
-            if (!isStill) pace()
-            val share = if (isStill) 1f else detail
-            layer.compositingStrategy = CompositingStrategy.Offscreen
-            layer.record(IntSize((size.width * share).roundToInt(), (size.height * share).roundToInt())) {
-                if (isStill) {
-                    for (x in listOf(-0.25f, 0.25f)) for (y in listOf(-0.25f, 0.25f)) pass(x, y, share = 0.25f)
-                } else {
-                    pass()
-                }
-            }
-        }
-        scale(size.width / layer.size.width, Offset.Zero) { drawLayer(layer) }
-    }
-
-    private fun DrawScope.pass(x: Float = 0f, y: Float = 0f, share: Float = 1f) {
-        shader.setFloatUniform("across", size.width)
-        shader.setFloatUniform("shift", x, y)
-        shader.setFloatUniform("share", share)
-        paint.shader = shader
-        paint.blendMode = if (share < 1) BlendMode.PLUS else BlendMode.SRC_OVER
-        drawContext.canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint)
-    }
-
-    private fun show(scene: IceScene) = with(scene) {
-        shader.setFloatUniform("at", blocks.flatMap { it.middle.run { listOf(x, y, z, it.half) } }.toFloatArray())
-        shader.setFloatUniform("turn", blocks.flatMap { it.turn.run { listOf(i, j, k, w) } }.toFloatArray())
-        shader.setFloatUniform("aimed", (aimed ?: 0) - 1f)
-        mallet?.run { shader.setFloatUniform("mallet", x, y, z, BACK * (z / MALLET_HIGH).coerceIn(0f, 1f)) } ?: shader.setFloatUniform("mallet", 0f, 0f, 0f, -1f)
-        shader.setFloatUniform("mark", mark.x, mark.y, mark.z)
-        shader.setFloatUniform("finger", finger.x, finger.y, shown)
-    }
-
-    private fun pace() {
-        val now = System.nanoTime()
-
-        late = if (now - drawnAt in Late) late + 1 else 0
-        drawnAt = now
-        if (late > LATE) detail = SLOWLY
-    }
+/** All the uniforms of the shader of icetray.glsl, for [scene]. */
+internal fun RuntimeShader.show(scene: IceScene) {
+    setFloatUniform("at", scene.blocks.flatMap { it.middle.run { listOf(x, y, z, it.half) } }.toFloatArray())
+    setFloatUniform("turn", scene.blocks.flatMap { it.turn.run { listOf(i, j, k, w) } }.toFloatArray())
+    setFloatUniform("aimed", (scene.aimed ?: 0) - 1f)
+    scene.mallet?.run { setFloatUniform("mallet", x, y, z, BACK * (z / MALLET_HIGH).coerceIn(0f, 1f)) } ?: setFloatUniform("mallet", 0f, 0f, 0f, -1f)
+    setFloatUniform("mark", scene.mark.x, scene.mark.y, scene.mark.z)
+    setFloatUniform("finger", scene.finger.x, scene.finger.y, scene.shown)
 }

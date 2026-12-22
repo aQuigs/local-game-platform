@@ -25,7 +25,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,7 +42,6 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -92,9 +90,6 @@ private const val FADES = 0.9f
 private const val LESSON = 2_600
 private const val STROKE = 280f
 private val Example = Aloft(4.5f, 1.5f, 0f)
-
-/** How long nothing has moved once it is drawn in all its detail. */
-private const val SETTLED = 100L
 
 internal val IceTrayBoard = Whole(IceView.HIGH / IceView.WIDE) { pile, ui, touches, modifier -> Iced(pile, ui, touches, modifier) }
 
@@ -325,16 +320,11 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
 /** Draws what [scene] has, in all its detail once that no longer changes. */
 @Composable
 private fun Modifier.iced(scene: State<IceScene>): Modifier {
-    val picture = remember { IcePicture() }
-    val layer = rememberGraphicsLayer()
-    var isStill by remember { mutableStateOf(false) }
+    val picture = rememberTracedPicture(IceTray.shader)
+    val isStill by settled { scene.value }
 
-    LaunchedEffect(Unit) {
-        snapshotFlow { scene.value }.collectLatest {
-            isStill = false
-            delay(SETTLED)
-            isStill = true
-        }
+    return drawBehind {
+        val seen = scene.value
+        picture.draw(this, seen, isStill, units = IceView.WIDE) { show(seen) }
     }
-    return drawBehind { picture.draw(this, scene.value, isStill, layer) }
 }

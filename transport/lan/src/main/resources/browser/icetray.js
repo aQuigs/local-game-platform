@@ -3,8 +3,8 @@ import { SLOP, coalesced, flicked, follow } from './drag.js';
 import { ACROSS, BLOCK, COS, EYE, FOCAL, HIGH, MIDDLE_X, MIDDLE_Y, SHADER, SIN, SWING, WIDE } from './ice.js';
 import { clamp, live, mix } from './live.js';
 import { FASTEST, SLOWEST } from './offer.js';
-import { painter } from './shader.js';
 import { about, after, turned } from './spin.js';
+import { tracing } from './traced.js';
 
 // All as in the app's IceTrayBoard.kt and IcePicture.kt, which say why, and seen as IceView has it
 
@@ -16,18 +16,6 @@ const [FARTHEST, AWAY] = [7.5, [9, -5, 5]];
 const [FOLLOWS, LIFTS, BOUNCES] = [3000, 120, .0006];
 const [LASTS, FADES] = [700, 900];
 const [LESSON, STROKE, EXAMPLE] = [2600, 280, [4.5, 1.5, 0]];
-const [SETTLED, MOVING, SLOWLY, LATE] = [100, .7, .45, 6];
-// How many pixels wide it is drawn at the most
-const FINEST = 1600;
-
-const MAIN = `
-uniform vec2 size;
-uniform vec2 shift;
-uniform float share;
-
-void main() { gl_FragColor = traced((vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) + shift) * 1000.0 / size.x) * share; }
-`;
-
 const plus = (a, b, by = 1) => a.map((each, index) => each + by * b[index]);
 const dot = (a, b) => a.reduce((sum, each, index) => sum + each * b[index], 0);
 
@@ -91,14 +79,11 @@ let held;
 let hasSwung = false;
 let shownSince;
 
-// How wide it is drawn, with how much of its detail while it moves, when it was drawn last and last moved, and how many times in a row that came late
-let wide = WIDE;
-let detail = MOVING;
+// When it was drawn last, which its mallet swings on from
 let drawnAt = 0;
-let movedAt = 0;
-let late = 0;
 
 const { gliding, redraw } = live('.ice-tray canvas', draw, undefined, (canvas) => canvas.getContext('webgl', { antialias: false, depth: false }));
+const picture = tracing(redraw, [WIDE, HIGH]);
 const way = gliding((from, to, by) => (from.length !== to.length ? to : to.map((block, index) => toward(from[index], block, by))));
 
 const aimed = () => picked ?? said.target;
@@ -166,7 +151,7 @@ function swings(now, seconds, shown) {
 }
 
 // How many numbers each uniform of the shader takes
-const TAKES = { at: 4, turn: 4, mallet: 4, aimed: 1, mark: 3, finger: 3, size: 2, shift: 2, share: 1 };
+const TAKES = { at: 4, turn: 4, mallet: 4, aimed: 1, mark: 3, finger: 3 };
 
 /** Draws it all: smoothly once it lies still, or in a frame's time while it moves, with less detail. */
 function draw(gl) {
@@ -175,46 +160,21 @@ function draw(gl) {
     const shown = lesson(now);
     const fresh = clamp(1 - (now - mark.since - LASTS) / FADES, 0, 1);
 
-    if ([swings(now, Math.min(gap, 50) / 1000, shown), way.isMoving(), shown, fresh > 0].some(Boolean)) movedAt = now;
+    const isMoving = [swings(now, Math.min(gap, 50) / 1000, shown), way.isMoving(), shown, fresh > 0].some(Boolean);
     drawnAt = now;
-    const isStill = now - movedAt >= SETTLED;
-    if (movedAt === now) redraw();
-    else if (!isStill) setTimeout(redraw, SETTLED);
-    late = !isStill && gap > 24 && gap < 200 ? late + 1 : 0;
-    if (late > LATE) detail = SLOWLY;
-
-    const { canvas } = gl;
-    const fine = Math.min(Math.round(canvas.clientWidth * devicePixelRatio), FINEST);
-    wide = isStill ? fine : Math.round(fine * detail);
-    if (canvas.width !== wide) [canvas.width, canvas.height] = [wide, tall()];
+    const [wide, high, isStill] = picture.sized(gl.canvas, isMoving, HIGH / WIDE);
 
     const blocks = way.now();
     const scene = {
-        size: [canvas.width, canvas.height],
         at: blocks.flatMap(({ middle, half }) => [...middle, half]),
         turn: blocks.flatMap(({ way: [w, ...axis] }) => [...axis, w]),
         aimed: [(aimed() ?? 0) - 1],
         mallet: [...foot, foot === AWAY ? -1 : BACK * clamp(foot[2] / RAISED, 0, 1)],
         mark: [...mark.at, fresh],
         finger: [...(shown?.at ?? [0, 0]), shown?.shown ?? 0],
-        share: [isStill ? .25 : 1],
     };
-    const by = painter(gl, SHADER + MAIN, TAKES, redraw);
-    const all = JSON.stringify(scene);
-    // What is drawn stays, and is a lot of work
-    if (all === by.drawn) return;
-
-    by.drawn = all;
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    for (const [name, values] of Object.entries(scene)) by.put[name](values);
-    for (const shift of isStill ? [[-.25, -.25], [.25, -.25], [-.25, .25], [.25, .25]] : [[0, 0]]) {
-        by.put.shift(shift);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
+    picture.paint(gl, SHADER, TAKES, [[[0, 0, wide, high], scene]], isStill, WIDE);
 }
-
-const tall = () => Math.round(wide * HIGH / WIDE);
 
 /**
  * The frame with its ice. Whoever is to strike has the mallet over the ice, high up, until a pointer takes it: it comes down as that swings, and strikes
@@ -232,7 +192,7 @@ export function iceTray({ label, pieces: [tray, ...blocks] }, strikes, act) {
     way.glide(lie);
     redraw();
 
-    return h('div', { class: 'ice-tray live', role: 'img', 'aria-label': label }, h('canvas', { width: wide, height: tall() }));
+    return h('div', { class: 'ice-tray live', role: 'img', 'aria-label': label }, h('canvas', { width: picture.size[0], height: picture.size[1] }));
 }
 
 /** The fastest a pointer went lately along its `trail`, as of a moment. */

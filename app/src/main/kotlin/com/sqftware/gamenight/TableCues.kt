@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.BlockTower
 import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.Hoops
+import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.HorseRace
 import com.sqftware.gamenight.table.HorseRace.Companion.GATE
 import com.sqftware.gamenight.table.HorseRace.Companion.SLOWS
@@ -87,13 +88,14 @@ private const val ROLLED = 10
 
 /**
  * How far each goes from one view to the next to be heard as loud and as quick as it was recorded, in tenths of a millimeter, as in `heard.js`: a puck
- * pushed at medium speed as it sets off, a marble shot so, a folded sheet flicked softly, and a steel ball that has rolled a
- * hand's width down a board.
+ * pushed at medium speed as it sets off, a marble shot so, a folded sheet flicked softly, a steel ball that has rolled a
+ * hand's width down a board, and a weight pushed at medium speed down a shuffleboard table as it sets off.
  */
 private const val PUSHED = 1_320.0
 private const val SHOT = 950.0
 private const val FLICKED = 500.0
 private const val TILTED = 125.0
+private const val SLID = 1_110.0
 
 /** Halfway through the glide from one view to the next, which is as near as a view tells when in its tick something hit something, as in `heard.js`. */
 private const val HALFWAY = GLIDE_MILLIS / 2
@@ -191,7 +193,7 @@ internal fun later(was: TableView, shown: TableView, offered: List<Move> = empty
     val (before, now) = comparable(was, shown).toList().map { view -> view.copy(piles = view.piles.filterNot { it.id in held }) }
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
-    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set)
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set) + glided(before, now, Lane::heard)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }, (Cue.PIECE_TURNED to ADDED_MILLIS).takeIf { addings(before, now).isNotEmpty() }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
@@ -274,6 +276,9 @@ private fun boards(before: TableView, now: TableView, seat: Seat?): List<Triple<
 private fun mazes(before: TableView, now: TableView, seat: Seat?): List<Pair<Heard, Int>> =
     boards(before, now, seat).flatMap { (then, maze, loud) -> maze.heard(then).map { (cue, after) -> (if (loud < 100) Softly(cue, loud) else cue) to after } }
 
+/** What is heard of a lane as it glides, as `laneHeard` in `heard.js` has it: weights that hit each other, and one that falls into the gutter, each [HALFWAY]. */
+private fun Lane.heard(then: Lane): List<Pair<Cue, Int>> = listOfNotNull(Cue.WEIGHTS_MET.takeIf { strikes > then.strikes }, Cue.WEIGHT_FELL.takeIf { falls > then.falls }).map { it to HALFWAY }
+
 /**
  * What is heard of a board as it glides, as `mazeHeard` in `heard.js` has it: its ball as it drops into a hole, which is drawn at once, and as it hits a wall [HALFWAY], but for one that is lost in its fall.
  */
@@ -311,6 +316,7 @@ internal fun rolling(was: TableView, shown: TableView, seat: Seat? = null): Map<
         fastest<Alley>(before, now, Cue.PUCK_ROLLING) { then -> gone(then) / PUSHED },
         fastest<Ring>(before, now, Cue.MARBLE_ROLLING) { then -> gone(then) / SHOT },
         fastest<Desk>(before, now, Cue.PAPER_SLIDING) { then -> gone(then) / FLICKED },
+        fastest<Lane>(before, now, Cue.WEIGHT_SLIDING) { then -> gone(then) / SLID },
         fastest<Hoops>(before, now, Cue.CHUTE_ROLLING) { then -> if (isRolling && this != then) 1.0 else 0.0 },
     ).associate { (heard, fast) -> heard to heardAt(heard, fast) }
     // Shown again as they were, as someone tilts one between two ticks, boards say nothing of their balls
@@ -338,6 +344,9 @@ private fun Maze.gone(then: Maze): Double = if (hole == null && round == then.ro
 
 /** How far the ball has slid, but for one in the air, or laid down for whoever's turn it now is. */
 private fun Desk.gone(then: Desk): Double = if (near == then.near && ball.isFlat && then.ball.isFlat) farthest(listOf(ball.x - then.ball.x to ball.y - then.ball.y)) else 0.0
+
+/** How far the fastest weight has slid, but for one that falls, and the one that was to be slid, which goes at once from where it waited to where it was let go. */
+private fun Lane.gone(then: Lane): Double = farthest(disks.zip(then.disks).filterIndexed { index, (at, from) -> at.z == 0 && from.z == 0 && index != then.next }.map { (at, from) -> at.x - from.x to at.y - from.y })
 
 private fun farthest(gone: List<Pair<Int, Int>>): Double = gone.maxOfOrNull { (x, y) -> hypot(x.toDouble(), y.toDouble()) }?.takeIf { it > ROLLED } ?: 0.0
 
@@ -425,7 +434,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TILING, PieceKind.FORM, PieceKind.KEY, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.TILING, PieceKind.FORM, PieceKind.KEY, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {

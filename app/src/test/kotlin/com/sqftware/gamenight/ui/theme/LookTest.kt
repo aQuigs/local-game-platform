@@ -13,7 +13,7 @@ class LookTest {
     @Test
     fun theLookChosenIsTheOneKept() {
         val store = TestStore()
-        val chosen = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL, DiceSet.RUBY, BlockSet.MAPLE)
+        val chosen = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL, DiceSet.RUBY, BlockSet.MAPLE, DiscSet.NEON)
         assertEquals(Look(Felt.GREEN, CardBack.LATTICE, FaceStyle.STORYBOOK, DiceSet.IVORY, BlockSet.WHITE), SavedLook(store).current)
 
         SavedLook(store).current = chosen
@@ -29,7 +29,7 @@ class LookTest {
     @Test
     fun aGuestWearsTheHostsLookButForWhatItsOwnAppDoesNotOffer() {
         val own = Look(Felt.PURPLE, CardBack.DOTS)
-        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.ONYX, BlockSet.GOLD)
+        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.ONYX, BlockSet.GOLD, DiscSet.WOOD)
 
         assertEquals(hosts, own.with(hosts.written::get))
         assertEquals(hosts.copy(felt = Felt.PURPLE), own.with((hosts.written + ("felt" to "PLAID"))::get))
@@ -48,8 +48,9 @@ class LookTest {
         val dice = DiceSet.entries.map { "[data-dice=${it.name}] { --die-light: ${it.light.css()}; --die-dark: ${it.dark.css()}; --die-edge: ${it.edge.css()}; --die-spot: ${it.spot.css()}; }" }
 
         val blocks = BlockSet.entries.map { "[data-blocks=${it.name}] { --blocks: ${it.ordinal}; }" }
+        val discs = DiscSet.entries.map { "[data-discs=${it.name}] { --discs: ${it.ordinal}; }" }
 
-        for (rule in felts + backs + dice + blocks) {
+        for (rule in felts + backs + dice + blocks + discs) {
             assertTrue("$rule is not in the browser's stylesheet", rule in style)
         }
     }

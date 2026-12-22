@@ -11,3 +11,6 @@ fun List<Boolean>.longestRun(): Int = runningFold(0) { run, isOne -> if (isOne) 
 
 /** As they are said: "a, b and c". */
 fun List<String>.listed(): String = if (size < 2) joinToString() else "${dropLast(1).joinToString()} and ${last()}"
+
+/** The same, with [each] in place of the one [at] that index. */
+fun <T> List<T>.with(at: Int, each: T): List<T> = mapIndexed { index, it -> if (index == at) each else it }

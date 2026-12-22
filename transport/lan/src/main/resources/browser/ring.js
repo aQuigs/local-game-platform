@@ -112,14 +112,6 @@ function courtCamera({ at, toward, lens: { back, up, ahead, fov } }) {
             return depth(point) > NEAR && across >= ACROSS * clear && across <= ACROSS * (1 - clear) && down >= HIGH * clear && down <= HIGH * (1 - clear);
         },
 
-        /** Which way over the court a pointer goes that is seen to go `[x, y]` from `at`, as the app's `along`. */
-        along([x, y], at) {
-            const from = see(at);
-            const [[eastX, eastY], [northX, northY]] = [[.001, 0, 0], [0, .001, 0]].map((way) => minus(see(plus(at, way)), from));
-            const over = eastX * northY - eastY * northX;
-            return Math.atan2((x * northY - y * northX) / over, (eastX * y - eastY * x) / over);
-        },
-
         /** Of a flat shape, what is in front of the camera, as it is seen. */
         outline(points) {
             const kept = points.flatMap((one, index) => {

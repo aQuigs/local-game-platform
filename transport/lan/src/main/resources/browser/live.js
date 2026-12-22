@@ -45,16 +45,25 @@ export function tilt(degrees) {
     };
 }
 
-/** Looks from `eye` at `target` onto a picture `wide` and `high`, which sees `fov` degrees from top to bottom, with its sides upright, as the app's `CourtCamera`. */
-export function camera(eye, target, fov, [wide, high]) {
+/** Looks from `eye` at `target` onto a picture `wide` and `high`, which sees `fov` degrees from top to bottom, with its sides upright, and what it looks at in its `middle`, as the app's `CourtCamera`. Straight down, its top is `up` that way. */
+export function camera(eye, target, fov, [wide, high], middle = [wide / 2, high / 2], up = [0, 0, 1]) {
     const forward = unit(minus(target, eye));
-    const right = unit(cross(forward, [0, 0, 1]));
+    const right = unit(cross(forward, up));
     const upward = cross(right, forward);
     const focal = high / 2 / Math.tan(fov / 2 * Math.PI / 180);
     const depth = (point) => dot(minus(point, eye), forward);
+    const see = (point) => {
+        const from = minus(point, eye);
+        return [middle[0] + focal * dot(from, right) / depth(point), middle[1] - focal * dot(from, upward) / depth(point)];
+    };
 
     return {
         eye,
+        forward,
+        right,
+        upward,
+        focal,
+        middle,
         depth,
         /** Where a point is in a WebGL picture, as a row for each of how far right, up, ahead and how near it is there. */
         get matrix() {
@@ -65,12 +74,22 @@ export function camera(eye, target, fov, [wide, high]) {
             return [0, 1, 2, 3].flatMap((column) => rows.map((each) => each[column]));
         },
         /** The way it looks at a point of the picture. */
-        toward: ([x, y]) => unit(plus(times(forward, focal), plus(times(right, x - wide / 2), times(upward, high / 2 - y)))),
+        toward: ([x, y]) => unit(plus(times(forward, focal), plus(times(right, x - middle[0]), times(upward, middle[1] - y)))),
         across: 2 * Math.atan(wide / 2 / focal),
         scale: (point) => focal / depth(point),
-        see: (point) => {
-            const from = minus(point, eye);
-            return [wide / 2 + focal * dot(from, right) / depth(point), high / 2 - focal * dot(from, upward) / depth(point)];
+        see,
+        /** Which way over the floor a pointer goes that is seen to go `[x, y]` from `at`, in radians clockwise from away, as the app's `along`. */
+        along([x, y], at) {
+            const from = see(at);
+            const [[eastX, eastY], [northX, northY]] = [[.001, 0, 0], [0, .001, 0]].map((way) => minus(see(plus(at, way)), from));
+            const over = eastX * northY - eastY * northX;
+            return Math.atan2((x * northY - y * northX) / over, (eastX * y - eastY * x) / over);
+        },
+        /** Where on the floor a point of the picture is seen, as the app's `onFloor`. */
+        onFloor(point) {
+            const ray = this.toward(point);
+            const far = ray[2] < -.001 ? -eye[2] / ray[2] : 100;
+            return [eye[0] + ray[0] * far, eye[1] + ray[1] * far];
         },
         faces: (point, out) => dot(minus(eye, point), out) > 0,
         straightOn: (point) => {

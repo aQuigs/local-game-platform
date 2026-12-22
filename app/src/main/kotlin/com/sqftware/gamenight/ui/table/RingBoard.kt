@@ -204,16 +204,6 @@ private fun CourtCamera.outline(points: List<Aloft>): Path? {
     }
 }
 
-/** Which way over the court a finger goes that is seen to go so from [at], in radians clockwise from the north. */
-internal fun CourtCamera.along(way: Offset, at: Aloft): Float {
-    val from = see(at)
-    val east = see(at + Aloft(0.001f, 0f, 0f)) - from
-    val north = see(at + Aloft(0f, 0.001f, 0f)) - from
-    val over = east.x * north.y - east.y * north.x
-
-    return atan2((way.x * north.y - way.y * north.x) / over, (east.x * way.y - east.y * way.x) / over)
-}
-
 /** Whether [at] is in the picture, [clear] of its edges by such a share of it. */
 internal fun CourtCamera.shows(at: Aloft, clear: Float = EDGE) = depth(at) > NEAR && see(at).let { (x, y) -> x in size.width * clear..size.width * (1 - clear) && y in size.height * clear..size.height * (1 - clear) }
 

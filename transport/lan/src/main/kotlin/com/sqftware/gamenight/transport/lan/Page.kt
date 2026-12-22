@@ -9,6 +9,7 @@ import com.sqftware.gamenight.platform.WEB_ADDRESS
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.IceView
+import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.MarbleLook
 import com.sqftware.gamenight.table.Outline
@@ -94,6 +95,8 @@ private val FILES = mapOf(
     "laid.js" to ContentType.Text.JavaScript,
     "lenses.js" to ContentType.Text.JavaScript,
     "alley.js" to ContentType.Text.JavaScript,
+    "lane.js" to ContentType.Text.JavaScript,
+    "traced.js" to ContentType.Text.JavaScript,
     "mat.js" to ContentType.Text.JavaScript,
     "hoops.js" to ContentType.Text.JavaScript,
     "panels.js" to ContentType.Text.JavaScript,
@@ -140,7 +143,7 @@ private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccara
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
 private val RECORDINGS = listOf("chips", "clack", "balls").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + listOf("tile", "chomp").flatMap { name -> (1..4).map { "${name}_$it.ogg" } } +
-    listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped", "ball", "rattle", "flapper", "die", "dice", "hooves").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("paper_slide_1.ogg", "coin_1.ogg", "tray_1.ogg", "wheel_1.ogg", "claves_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "buzzer_1.ogg", "click_1.ogg", "twang_1.ogg", "gem_1.ogg", "marble_1.ogg", "rolling_1.ogg", "pull_1.ogg", "drop_1.ogg", "pour_1.ogg", "loose_1.ogg", "held_1.ogg", "sprung_1.ogg", "press_1.ogg", "flip_1.ogg", "flick_1.ogg", "slide_1.ogg", "land_1.ogg", "shot_1.ogg", "roll_1.ogg", "glass_1.ogg", "border_1.ogg", "pickup_1.ogg", "pin_1.ogg", "pop_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "tick_1.ogg", "clockwork_1.ogg", "steel_roll_1.ogg", "puck_roll_1.ogg", "wall_tick_1.ogg", "hole_drop_1.ogg", "hook_1.ogg", "clatter_1.ogg", "spill_1.ogg", "razz_1.ogg", "tap_1.ogg", "block_1.ogg", "block_slide_1.ogg", "stuck_1.ogg", "cube_1.ogg", "crash_1.ogg", "snap_1.ogg", "rim_1.ogg", "rim_2.ogg", "cage_1.ogg", "bounce_1.ogg", "bounce_soft_1.ogg", "chute_roll_1.ogg", "bugle_1.ogg", "bell_1.ogg", "hooves_slowed_1.ogg", "crowd_1.ogg", "game_over.ogg") + LensTone.entries.map { "lens_${it.name.lowercase()}_1.ogg" } +
+    listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped", "ball", "rattle", "flapper", "die", "dice", "hooves").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("paper_slide_1.ogg", "coin_1.ogg", "tray_1.ogg", "wheel_1.ogg", "claves_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "buzzer_1.ogg", "click_1.ogg", "twang_1.ogg", "gem_1.ogg", "marble_1.ogg", "rolling_1.ogg", "pull_1.ogg", "drop_1.ogg", "pour_1.ogg", "loose_1.ogg", "held_1.ogg", "sprung_1.ogg", "press_1.ogg", "flip_1.ogg", "flick_1.ogg", "slide_1.ogg", "land_1.ogg", "shot_1.ogg", "roll_1.ogg", "glass_1.ogg", "border_1.ogg", "pickup_1.ogg", "pin_1.ogg", "pop_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "tick_1.ogg", "clockwork_1.ogg", "steel_roll_1.ogg", "puck_roll_1.ogg", "weight_slide_1.ogg", "weights_1.ogg", "gutter_1.ogg", "wall_tick_1.ogg", "hole_drop_1.ogg", "hook_1.ogg", "clatter_1.ogg", "spill_1.ogg", "razz_1.ogg", "tap_1.ogg", "block_1.ogg", "block_slide_1.ogg", "stuck_1.ogg", "cube_1.ogg", "crash_1.ogg", "snap_1.ogg", "rim_1.ogg", "rim_2.ogg", "cage_1.ogg", "bounce_1.ogg", "bounce_soft_1.ogg", "chute_roll_1.ogg", "bugle_1.ogg", "bell_1.ogg", "hooves_slowed_1.ogg", "crowd_1.ogg", "game_over.ogg") + LensTone.entries.map { "lens_${it.name.lowercase()}_1.ogg" } +
     (1..3).map { "tower_motor_$it.ogg" } + listOf("tower_motor_stopped_1.ogg", "tower_motor_stopped_soon_1.ogg") + TowerTune.entries.map { "tower_${it.name.lowercase()}_1.ogg" } +
     OceanCue.entries.map { "slot_${it.name.lowercase()}_1.ogg" }
 
@@ -216,6 +219,11 @@ internal val WRITTEN = mapOf(
     "ice.js" to with(IceView) {
         "export const SHADER = ${Json.encodeToString(IceTray.shader)};\nexport const [BLOCK, ACROSS, SWING] = [${IceTray.BLOCK}, ${IceTray.ACROSS}, ${IceTray.SWING}];\n" +
             "export const [WIDE, HIGH, MIDDLE_X, MIDDLE_Y, FOCAL, SIN, COS] = [$WIDE, $HIGH, $MIDDLE_X, $MIDDLE_Y, $FOCAL, $SIN, $COS];\nexport const EYE = $EYE;\n"
+    },
+    "lanes.js" to Lane.Bed.entries.joinToString(prefix = "export const [DISKS, FINE] = [${Lane.DISKS}, ${Lane.FINE}];\nexport const BEDS = { ", postfix = " };\n") { bed ->
+        with(bed) {
+            "$name: { shader: ${Json.encodeToString(shader)}, long: $long, half: $half, gutter: $gutter, radius: $radius, tall: $tall, limit: $limit, sight: ${Json.encodeToString(sight)} }"
+        }
     },
     "polyominoes.js" to Polyomino.entries.joinToString(prefix = "export const SHAPES = { ", postfix = " };\n") { shape ->
         "$shape: { wide: ${shape.wide.toList()}, tall: ${shape.tall.toList()}, lies: ${List(Laid.LIES) { lie -> shape.squares(lie).map { listOf(it.column, it.row) } }} }"

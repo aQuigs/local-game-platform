@@ -85,6 +85,7 @@
     <string name="look_back">Card back</string>
     <string name="look_dice">Dice and dominoes</string>
     <string name="look_blocks">Blocks</string>
+    <string name="look_discs">Shuffleboard</string>
     <string name="look_censored">Censored mode</string>
     <string name="look_censored_text">Cleans up rude game names, like Poophead for Sh*thead, on this phone only.</string>
     <string name="felt_green">Green</string>
@@ -107,6 +108,11 @@
     <string name="blocks_maple">Maple and walnut</string>
     <string name="blocks_ruby">Ruby and sapphire</string>
     <string name="blocks_gold">Gold and jade</string>
+    <string name="discs_classic">Red and blue</string>
+    <string name="discs_wood">Cherry and walnut</string>
+    <string name="discs_marble">Marble</string>
+    <string name="discs_neon">Neon</string>
+    <string name="discs_gold">Gold and black</string>
 
     <string name="sound_title">Settings</string>
     <string name="sound_sounds">Sound effects</string>
