@@ -34,10 +34,8 @@ sealed interface Phase {
     /** The trap goes off, which nobody is told the end of before they see it. */
     data class Launched(val reaction: ChainReaction, val catches: Boolean) : Phase
 
-    /** The cage is down over these mice, for it to pick up, as the [reaction] left it. */
-    data class Caught(val mice: Set<Seat>, val reaction: ChainReaction) : Phase
-
-    data object Over : Phase
+    /** The cage is down over the mice under it, for it to pick up, as the [reaction] left it. */
+    data class Caught(val reaction: ChainReaction) : Phase
 }
 
 data class MouseTrapState(
@@ -53,7 +51,6 @@ data class MouseTrapState(
     val phase: Phase = Phase.Roll,
     val face: Int = 1,
     val rolls: Int = 0,
-    val launches: Int = 0,
     val said: Notice,
 ) {
     internal val rivals: Set<Seat> get() = contenders.stillIn - turn

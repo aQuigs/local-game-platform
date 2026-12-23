@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { SLOP, follow } from './drag.js';
-import { AHEAD, clamp, live, minus, mix, plus, times } from './live.js';
+import { rubbed } from './heard.js';
+import { AHEAD, clamp, lerp, live, minus, mix, mod, outline, plus, times } from './live.js';
 import { PLAN } from './contraptionplan.js';
 import { TOKENS } from './prints.js';
 
@@ -20,13 +21,15 @@ const TURN = 2 * Math.PI;
 // How fast what is in sight goes to where it is wanted, how often the host is told, how the pace of the crank is evened out, how fast it may be turned, in
 // turns a second, how much a turn a second more than that jolts the board, and how near its axle no finger turns it
 const [FOLLOWS, SAYS, EVENS, STEADY, JOLTS, NEAREST] = [8, 100, .2, 1.2, 500, 1.2];
+// How fast a marble rolls down the gutter to be heard as recorded, in centimeters a second
+const ROLLS = 30;
 const TICK = 1000 / 60;
 
 const AXES = { right: 0, up: 1, near: 2 };
 
 const { redraw, picture, gliding } = live('.contraption canvas', paint);
 const lying = gliding((from, to, by) => ({
-    turned: from.turned + (to.turned - from.turned) * by,
+    turned: lerp(from.turned, to.turned, by),
     lies: Object.fromEntries(Object.entries(to.lies).map(([piece, at]) => [piece, from.lies[piece] ? mix(from.lies[piece], at, by) : at])),
 }));
 
@@ -34,6 +37,9 @@ const lying = gliding((from, to, by) => ({
 let shows;
 let going;
 let since;
+// How what this page alone moves is heard, and which game it is of
+let act;
+let played;
 let mice = [];
 
 // How to say what becomes of it while its seat is offered to hold it, it as this page moves it by itself, and which of its pieces or its crank its player has turned to
@@ -49,6 +55,9 @@ let pace = 0;
 // What is in sight: of which look, around where and how much of it, and when it was last seen
 let sight;
 let seenAt = 0;
+
+// How many frames ago it went off
+const frame = () => (performance.now() - since) * FRAMES / 1000;
 
 const trapOf = () => own ?? shows;
 const missing = (trap) => PIECES.find((piece) => !trap.lies?.[piece]);
@@ -67,12 +76,13 @@ function turned({ right, up, near }, plane, angle) {
     const [one, two] = { LEAN: [right, up], TIP: [up, times(near, -1)], TURN: [near, right] }[plane];
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
     const [a, b] = [plus(times(one, cos), times(two, sin)), minus(times(two, cos), times(one, sin))];
-    const over = one[0] * two[1] - two[0] * one[1];
 
-    return [
-        ...[0, 1].map((at) => (a[at] * two[1] - b[at] * one[1]) / over),
-        ...[0, 1].map((at) => (b[at] * one[0] - a[at] * two[0]) / over),
-    ];
+    // Where a step to the right of the picture and one down it come to
+    return [[1, 0], [0, 1]].flatMap((step) => {
+        const [x, y] = solved([one, two], step);
+
+        return plus(times(a, x), times(b, y));
+    });
 }
 
 /** Where each part that moves is, and how it is turned, by its name. One that is in no place is left out. */
@@ -90,10 +100,7 @@ function poses() {
     const [right, up, near, tip] = all.BUCKET;
     all.MARBLE = [right, up + .4 * Math.cos(tip) - .4 * Math.sin(clamp(tip, 0, 1.6)), near - .4 * Math.sin(tip), 0, 0];
 
-    if (going) {
-        const frame = (performance.now() - since) * FRAMES / 1000;
-        for (const [part, way] of Object.entries(going.ways)) all[part] = along(way, frame - way.from);
-    }
+    for (const [part, way] of Object.entries(going?.ways ?? {})) all[part] = along(way, frame() - way.from);
 
     const spin = (axle, lean) => [...axle, 0, lean];
     const [x, y, z] = turns.CRANK;
@@ -112,9 +119,23 @@ function poses() {
 function along(way, frame) {
     const at = clamp(frame, 0, way.frames - 1);
     const [before, by] = [Math.floor(at), at % 1];
-    const one = (numbers) => { const now = numbers[Math.min(before, numbers.length - 1)]; return now + (numbers[Math.min(before + 1, numbers.length - 1)] - now) * by; };
+    const one = (numbers) => lerp(...[before, before + 1].map((each) => numbers[Math.min(each, numbers.length - 1)]), by);
 
     return [one(way.right) / 100, one(way.up) / 100, one(way.near) / 100, one(way.tip) / FINE, one(way.lean) / FINE];
+}
+
+/** How fast what rolls down a chute goes, in centimeters a second. */
+const rolling = () => Math.max(...Object.values(going.ways).map((way) => {
+    const [first, last] = way.rolls ?? [];
+    const at = frame() - way.from;
+
+    return at >= first + 1 && at <= last ? Math.hypot(...minus(along(way, at).slice(0, 3), along(way, at - 1).slice(0, 3))) * FRAMES : 0;
+}));
+
+/** Keeps something heard, as loud and as quick as it goes so much of as fast as it was recorded. */
+function keep(cue, fast) {
+    const part = Math.min(fast, 1);
+    act.keep(cue, part, rubbed(part));
 }
 
 /** What there is to see: whatever is in hand, or else is missing, or the crank once nothing is, and as it goes off what that has come to. */
@@ -124,8 +145,7 @@ function framed(at) {
         return trap.held ?? turnedTo ?? missing(trap) ?? CRANK;
     }
 
-    const frame = (performance.now() - since) * FRAMES / 1000;
-    const goes = (part) => going.ways[part]?.from <= frame;
+    const goes = (part) => going.ways[part]?.from <= frame();
     if (goes('CAGE')) return 'DROP';
     if (goes('SECOND_MARBLE') && at.SECOND_MARBLE[1] > 22) return 'TOWER';
     if (goes('SECOND_MARBLE') || goes('DIVER')) return 'DIVE';
@@ -152,9 +172,7 @@ function look(name, at) {
 
 /** The one of the `keys` that a part turned so far is drawn from, and how much further than that it is turned. */
 function nearest(keys, angle) {
-    const off = (key) => { const by = (angle - key.angle) % TURN; return by > Math.PI ? by - TURN : by < -Math.PI ? by + TURN : by; };
-
-    return keys.map((key) => [key, off(key)]).reduce((best, each) => (Math.abs(each[1]) < Math.abs(best[1]) ? each : best));
+    return keys.map((key) => [key, mod(angle - key.angle + Math.PI, TURN) - Math.PI]).reduce((best, each) => (Math.abs(each[1]) < Math.abs(best[1]) ? each : best));
 }
 
 /** Where the tray is that `piece` waits in, in the picture, and where the point of it is that it is held by. */
@@ -184,9 +202,14 @@ function put(pen, images, part, pose, hide, held) {
     };
     if (held || !hide?.cut) return lay(pen);
 
+    // As much of the canvas as the part may take up, since this costs as much as it is large
+    const { a: large, e: right, f: down } = pen.getTransform();
+    const far = Math.ceil((key.cut[2] + key.cut[3]) * large);
+    const box = [Math.round(x * large + right) - far, Math.round(y * large + down) - far, 2 * far, 2 * far];
+
     const apart = scratch.getContext('2d');
     apart.setTransform(1, 0, 0, 1, 0, 0);
-    apart.clearRect(0, 0, WIDE, HIGH);
+    apart.clearRect(...box);
     apart.setTransform(pen.getTransform());
     lay(apart);
     apart.globalCompositeOperation = 'destination-out';
@@ -194,7 +217,7 @@ function put(pen, images, part, pose, hide, held) {
     apart.globalCompositeOperation = 'source-over';
     pen.save();
     pen.setTransform(1, 0, 0, 1, 0, 0);
-    pen.drawImage(scratch, 0, 0);
+    pen.drawImage(scratch, ...box, ...box);
     pen.restore();
 }
 
@@ -238,7 +261,8 @@ function paint(pen) {
     }
     if (name === CRANK && offer && (trapOf().turned ?? 0) < 90) arrow(pen, large);
 
-    if (!isThere || (going && performance.now() - since < lasts(going)) || finger) redraw();
+    if (going) keep('GUTTER_ROLLING', rolling() / ROLLS);
+    if (!isThere || (going && frame() < lasts(going)) || finger) redraw();
 }
 
 /** Which way the crank goes. */
@@ -255,14 +279,12 @@ function arrow(pen, large) {
     pen.stroke();
     const [end, before] = [way.at(-1), way.at(-3)];
     const on = times(minus(end, before), 44 / large / Math.hypot(...minus(end, before)));
-    pen.beginPath();
-    pen.moveTo(...plus(end, on));
-    pen.lineTo(end[0] - on[1] * .7, end[1] + on[0] * .7);
-    pen.lineTo(end[0] + on[1] * .7, end[1] - on[0] * .7);
-    pen.fill();
+    const aside = [-on[1] * .7, on[0] * .7];
+    pen.fill(outline([plus(end, on), plus(end, aside), minus(end, aside)]));
 }
 
-const lasts = ({ ways }) => Math.max(...Object.values(ways).map(({ from, frames }) => from + frames)) * 1000 / FRAMES;
+/** How many frames it takes to go off. */
+const lasts = ({ ways }) => Math.max(...Object.values(ways).map(({ from, frames }) => from + frames));
 
 /** Draws the trap as it now is, on its way there in so many milliseconds. */
 function show(taking) {
@@ -325,11 +347,11 @@ function crank(seconds) {
     const [was, now] = [finger.was, finger.at].map((at) => solved([right, up], minus(at, axle)));
     finger.was = finger.at;
     const isNear = [was, now].some(([x, y]) => Math.hypot(x, y) < NEAREST);
-    const by = isNear ? 0 : Math.atan2(now[0] * was[1] - was[0] * now[1], was[0] * now[0] + was[1] * now[1]) / TURN;
+    const by = isNear ? 0 : Math.max(Math.atan2(now[0] * was[1] - was[0] * now[1], was[0] * now[0] + was[1] * now[1]) / TURN, 0);
 
-    pace += (Math.max(by, 0) / seconds - pace) * EVENS;
+    pace += (by / seconds - pace) * (1 - (1 - EVENS) ** (seconds * 60));
     const jolt = clamp(Math.round((pace - STEADY) * JOLTS), 0, WORST);
-    const degrees = Math.min((own.turned ?? 0) + Math.max(by, 0) * 360, SNAPS);
+    const degrees = Math.min((own.turned ?? 0) + by * 360, SNAPS);
     own = { ...own, turned: degrees, jolt: Math.max(own.jolt ?? 0, jolt) };
 }
 
@@ -340,11 +362,11 @@ function say() {
     const now = { ...own, turned: Math.floor(own.turned ?? 0) };
     if (!offer || written(now) === said) return;
 
+    const before = [own, said];
     const told = (own.told ?? 0) + 1;
-    if (!offer.play({ ...offer.hold, held: { ...now, told } })) return;
-
-    said = written(now);
-    own = { ...own, told };
+    // Already told as the table is drawn anew for it, or what the host shows would be taken for its answer
+    [own, said] = [{ ...own, told }, written(now)];
+    if (!act.play({ ...offer, held: { ...now, told } })) [own, said] = before;
 }
 
 let ticking;
@@ -355,7 +377,10 @@ function tick() {
     const now = performance.now();
     if (!finger || !own || !offer) return stop();
 
-    if (finger.piece === CRANK) crank(Math.max(now - ticked, TICK) / 1000);
+    if (finger.piece === CRANK) {
+        crank(Math.max(now - ticked, TICK) / 1000);
+        keep('CRANK_TURNING', pace);
+    }
     ticked = now;
     const isSnapped = own.turned >= SNAPS;
     if (isSnapped || now - saidAt > SAYS) {
@@ -390,6 +415,7 @@ function letGo() {
     stop();
     own = { ...own, held: undefined };
     say();
+    if (isIn) act.hear('PART_SET');
     // On to the next that is missing, once this one is seen to stay
     if (isNew && isIn) setTimeout(() => { if (turnedTo === piece) turnedTo = undefined; redraw(); }, AHEAD / 2);
     const { told } = own;
@@ -406,15 +432,17 @@ function letGo() {
  * The trap by itself, as its pile has it: how it goes off, if it does, seen here from when it comes, or else once it has. While `hold` is offered, this page moves its
  * pieces and its crank by itself, and tells the host. The row of those keeps its place while it is not, for the trap to stay where it is.
  */
-export function contraptionBoard({ label, pieces: [piece, ...beside] }, hold, play) {
+export function contraptionBoard({ label, pieces: [piece, ...beside] }, hold, acts, match) {
+    if (match !== played) shows = going = own = finger = turnedTo = undefined;
+    [act, played] = [acts, match];
     const reaction = beside.find(({ type }) => type === 'chainReaction');
     // Seen from its start only by those who saw the trap before it
     if (!reaction) going = undefined;
-    else if (!going) [going, since] = [reaction, shows && document.querySelector('.contraption') ? performance.now() : performance.now() - lasts(reaction)];
+    else if (JSON.stringify(reaction) !== JSON.stringify(going)) [going, since] = [reaction, shows && document.querySelector('.contraption') ? performance.now() : performance.now() - lasts(reaction) * 1000 / FRAMES];
 
     shows = piece;
     mice = beside.filter(({ type }) => type === 'token').map(({ picture: mouse }) => mouse % TOKENS.room);
-    offer = hold && { hold, play };
+    offer = hold;
     if (!hold) own = finger = turnedTo = undefined;
     else take(piece);
     show(!own ? undefined : finger ? TICK : 200);

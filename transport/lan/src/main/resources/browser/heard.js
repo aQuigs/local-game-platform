@@ -21,6 +21,7 @@ const MOVED = {
     STONE_MOVED: ['STONE'],
     MARBLE_MOVED: ['MARBLE', 'OPAQUE_MARBLE'],
     CHIPS_MOVED: ['CHIP'],
+    PART_SET: ['PART'],
     PEN_USED: ['PAPER', 'INK'],
 };
 
@@ -142,6 +143,8 @@ function hasMoved(of, before, now) {
     // A pen passed on makes no sound, only what it draws
     const [were, are] = [before, now].map((view) => ({ ...view, piles: view.piles.filter((pile) => pile.kind === of && (of !== 'INK' || isOnBoard(pile))) }));
     if (lying(were) === lying(are)) return false;
+    // Nor does a part as it comes up, or as it is part of what it was put on
+    if (of === 'PART') return are.piles.some((part) => were.piles.some((it) => write(it.pieces) === write(part.pieces) && write(it.id) !== write(part.id)));
 
     const traveled = travels(were, are);
 
@@ -227,12 +230,11 @@ export function beats(prop) {
 
 /**
  * What is heard of the marbles of a tube, of chips that bets were paid, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz, each with when, and with how many percent as loud as it was recorded if not all of that, as the app's `later`.
- * But nothing of a pile that its seat was `offered` to hold, whose own screen moves it and is heard as it does.
+ * But nothing of a pile that its seat was `offered` to hold, whose own screen moves it and is heard as it does, unless that goes off by itself.
  */
 export function later(was, shown, offered = [], seat = undefined) {
-    const held = offered.filter(({ type }) => type === 'hold').map(({ pile }) => write(pile));
-    const [before, now] = comparable(was, shown).map((view) => ({ ...view, piles: view.piles.filter(({ id }) => !held.includes(write(id))) }));
-    const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
+    const [before, now] = without(offered, comparable(was, shown));
+    const [were, are] = [before, now].map((view) => piecesOf('tube', view));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
     const glided = (type, heard) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it));
@@ -242,7 +244,8 @@ export function later(was, shown, offered = [], seat = undefined) {
 
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...(addings(before, now).length > 0 ? [['PIECE_TURNED', ADDED]] : []),
         ...new Map(gliding.map((it) => [it.join(), it])).values(),
-        ...wholes('lenses', before, now).filter(([then, lenses]) => lenses.isBuzzing && !then.isBuzzing).map(() => ['RAZZ', 0])];
+        ...wholes('lenses', before, now).filter(([then, lenses]) => lenses.isBuzzing && !then.isBuzzing).map(() => ['RAZZ', 0]),
+        ...wholes('contraption', before, now).flatMap(([then, trap]) => trapHandled(then, trap)), ...trapSprung(was, shown)];
 }
 
 /** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as the app's `ticking`. One wound up by hand sounds like clockwork, and a light that jumps as it ticks clicks. */
@@ -273,6 +276,36 @@ function wholes(type, before, now) {
     const [were, are] = [before, now].map(({ piles }) => piles.map(({ pieces }) => pieces[0]).filter((piece) => piece?.type === type));
 
     return are.flatMap((it, at) => (were[at] ? [[were[at], it]] : []));
+}
+
+const piecesOf = (type, { piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === type);
+
+/** What is heard of a trap, as the app's `heard` of one: a piece that falls as it is let go of. */
+const trapHeard = (then, trap) => ((trap.falls ?? 0) > (then.falls ?? 0) ? ['PART_FELL'] : []);
+
+/** What is heard of a trap as someone else handles it, as the app's `handled`: a loose piece put in place. */
+const trapHandled = (then, trap) => (then.held && !trap.held && trap.lies?.[then.held] ? [['PART_SET', 0]] : []);
+
+const CLACKS = {
+    SNAP: 'SIGN_SNAPPED', KICK: 'BUCKET_KICKED', TIP: 'BUCKET_TIPPED', STEP: 'STAIR_KNOCKED', TUB: 'BATHTUB_HIT', BOARD: 'BOARD_SLAPPED', DIVE: 'DIVER_LANDED', TOOTH: 'TOOTH_CAUGHT', CAGE: 'CAGE_LANDED',
+    FALL: 'PART_FELL',
+};
+
+/** What is heard of a trap as it goes off, from when it is seen to, as the app's `sprung`. Whoever did not see it by itself before sees only how it ended. */
+function trapSprung(before, now) {
+    if (!before.piles.some((pile) => pile.kind === 'CONTRAPTION' && !isOnBoard(pile))) return [];
+
+    const were = piecesOf('chainReaction', before).map(write);
+
+    return piecesOf('chainReaction', now).filter((it) => !were.includes(write(it))).flatMap(({ heard: clacks = [] }) => clacks).map(({ clack, at, loud = 100 }) => [CLACKS[clack], at, loud]);
+}
+
+/** Both views without any pile that a seat here was `offered` to hold, as the app's `without`. */
+function without(offered, views) {
+    const held = offered.filter(({ type }) => type === 'hold').map(({ pile }) => write(pile));
+    if (!held.length) return views;
+
+    return views.map((view) => ({ ...view, piles: view.piles.filter(({ id }) => !held.includes(write(id))) }));
 }
 
 /** What is heard of two quilts, as the app's `heard` of them: a patch sewn on, a time token that goes, or buttons that come in. */
@@ -388,6 +421,9 @@ export function towerHeard(then, tower) {
 // down a shuffleboard table as it sets off, and a disc so down a court
 const [PUSHED, SHOT, FLICKED, TILTED, SLID, CUED] = [1320, 950, 500, 125, 1110, 2110];
 
+// How many degrees a crank turned once a second goes from one view to the next, which is heard as loud and as quick as recorded, as in the app's TableCues
+const CRANKED = 36;
+
 // What disks on each bed are heard as, as the app's `sliding`: sliding, as loud and as quick as recorded where one goes so far from one view to the next, as two meet,
 // and as one falls beside it
 const LANES = {
@@ -423,10 +459,11 @@ const diskGone = (then, { disks, next }) => (next == null && then.next == null ?
 /**
  * How loud and how quick what rolls or slides on a board is heard as a table shown as one view comes to be shown as another, by what it is heard as, as the
  * app's `rolling` has it: as fast as it is seen to go, and a ball on a board that is not `seat`'s from across the table. A ball in a chute is as loud and as
- * quick as recorded all the way, as on the toy, but not while the table stands still, shown again as it was.
+ * quick as recorded all the way, as on the toy, but not while the table stands still, shown again as it was. A crank that its seat was `offered` to turn is
+ * heard as it does.
  */
-export function rolling(was, shown, seat = undefined) {
-    const [before, now] = comparable(was, shown);
+export function rolling(was, shown, seat = undefined, offered = []) {
+    const [before, now] = without(offered, comparable(was, shown));
     const isSame = ([then, it]) => write(then) === write(it);
     const fastest = (type, cue, fast) => {
         const all = wholes(type, before, now).map(([then, it]) => fast(then, it));
@@ -448,6 +485,7 @@ export function rolling(was, shown, seat = undefined) {
         ...fastest('desk', 'PAPER_SLIDING', (then, desk) => paperGone(then, desk) / FLICKED),
         ...(sliding ? [[sliding[0], heardAt(...sliding)]] : []),
         ...fastest('hoops', 'CHUTE_ROLLING', (then, hoops) => (hoops.isRolling && !isSame([then, hoops]) ? 1 : 0)),
+        ...fastest('contraption', 'CRANK_TURNING', (then, trap) => Math.max((trap.turned ?? 0) - (then.turned ?? 0), 0) / CRANKED),
         ...(loudest ? [['ROLLING', loudest]] : []),
     ]);
 }
@@ -473,5 +511,6 @@ export function heard(was, shown, seat) {
         ...wholes('springTray', before, now).flatMap(([then, tray]) => trayHeard(then, tray) ?? []),
         ...wholes('yard', before, now).flatMap(([then, yard]) => yardHeard(then, yard, seat)),
         ...wholes('hoops', before, now).flatMap(([then, hoops]) => hoopsSnapped(then, hoops, seat)),
-        ...wholes('quilting', before, now).flatMap(([then, quilting]) => quiltingHeard(then, quilting))])];
+        ...wholes('quilting', before, now).flatMap(([then, quilting]) => quiltingHeard(then, quilting)),
+        ...wholes('contraption', before, now).flatMap(([then, trap]) => trapHeard(then, trap))])];
 }

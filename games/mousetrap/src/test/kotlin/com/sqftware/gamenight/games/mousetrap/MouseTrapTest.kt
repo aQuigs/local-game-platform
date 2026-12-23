@@ -39,14 +39,18 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
 
     private fun MouseTrapState.making(move: Move) = MouseTrap.play(this, turn, move).settling()
 
+    /** What the hand of whoever is at the crank has it as, once it has done so to it. */
+    private fun MouseTrapState.reporting(change: Contraption.() -> Contraption) = Move.Hold(MouseTrap.trap, trap.change().copy(told = trap.told + 1))
+
     /** Once Ann has put on a loose piece so, and let go of it. */
-    private fun MouseTrapState.putting(piece: LoosePiece, lying: Placement = piece.set): MouseTrapState {
-        val held = trap.copy(held = piece, lies = trap.lies + (piece to lying), told = trap.told + 1)
+    private fun MouseTrapState.putting(piece: LoosePiece, lying: Placement = piece.set) =
+        making(reporting { copy(held = piece, lies = lies + (piece to lying)) }).let { it.making(it.reporting { copy(held = null) }) }
 
-        return making(Move.Hold(MouseTrap.trap, held)).let { it.making(Move.Hold(MouseTrap.trap, it.trap.copy(held = null, told = it.trap.told + 1))) }
-    }
+    private fun MouseTrapState.allSet() = LoosePiece.entries.filter { it !in trap.lies }.fold(this) { state, piece -> state.putting(piece) }
 
-    private fun MouseTrapState.cranking(jolt: Int = 100) = making(Move.Hold(MouseTrap.trap, trap.copy(turned = Contraption.SNAPS, jolt = jolt, told = trap.told + 1)))
+    private fun cranked(jolt: Int): Contraption.() -> Contraption = { copy(turned = Contraption.SNAPS, jolt = jolt) }
+
+    private fun MouseTrapState.cranking(jolt: Int = 100) = making(reporting(cranked(jolt)))
 
     /** With Ann on Turn Crank and the others where they are. */
     private fun atTheCrank(vararg rivals: Int, cheese: List<Int> = List(rivals.size + 1) { 0 }) = state(listOf(CRANK) + rivals.toList(), cheese, whole).copy(phase = Phase.Cranking())
@@ -141,9 +145,8 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
     /** Or the second of two that end the same would not be seen. */
     @Test
     fun everyLaunchIsPlayedOnItsOwn() {
-        fun again(state: MouseTrapState) = LoosePiece.entries.filter { it !in state.trap.lies }.fold(state) { before, piece -> before.putting(piece) }
-        val first = again(atTheCrank(WHEEL)).cranking(jolt = 1_800)
-        val second = again(first.copy(turn = ann, spaces = listOf(CRANK, WHEEL), phase = Phase.Cranking())).cranking(jolt = 1_800)
+        val first = atTheCrank(WHEEL).allSet().cranking(jolt = 1_800)
+        val second = first.copy(turn = ann, spaces = listOf(CRANK, WHEEL), phase = Phase.Cranking()).allSet().cranking(jolt = 1_800)
 
         assertTrue(second.trap.told > first.trap.told)
     }
@@ -178,16 +181,35 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
         assertFalse(LoosePiece.CAGE in loose.putting(LoosePiece.CAGE, Placement(950)).trap.lies)
         assertFalse(LoosePiece.DIVER in loose.putting(LoosePiece.DIVER, Placement(5_000)).trap.lies)
         assertFalse(LoosePiece.BUCKET in loose.putting(LoosePiece.BUCKET, Placement(700)).trap.lies)
+        assertEquals("as it is heard to", listOf(0, 1), listOf(LoosePiece.CAGE.set, Placement(950)).map { loose.putting(LoosePiece.CAGE, it).trap.falls })
     }
 
     @Test
     fun aPieceSetTooQuicklyToBeSeenInHandStaysLikeAnyOther() {
-        fun MouseTrapState.flicking(vararg set: Pair<LoosePiece, Placement>) = making(Move.Hold(MouseTrap.trap, trap.copy(lies = trap.lies + set, told = trap.told + 1))).trap.lies.keys
+        fun MouseTrapState.flicking(vararg set: Pair<LoosePiece, Placement>) = making(reporting { copy(lies = lies + set) }).trap.lies.keys
         val loose = atTheCrank(WHEEL)
 
         assertEquals(setOf(LoosePiece.CAGE), loose.flicking(LoosePiece.CAGE to LoosePiece.CAGE.set))
         assertEquals(emptySet<LoosePiece>(), loose.flicking(LoosePiece.CAGE to Placement(950)))
         assertEquals("a hand holds one at a time", emptySet<LoosePiece>(), loose.flicking(LoosePiece.CAGE to LoosePiece.CAGE.set, LoosePiece.BOOT to LoosePiece.BOOT.set))
+    }
+
+    @Test
+    fun aRivalTouchedByMistakeIsLeftAloneOnceTouchedAgain() {
+        val before = atTheCrank(WHEEL, 5, cheese = listOf(2, 0, 0))
+        val touched = before.making(Move.Point(cy))
+
+        assertEquals(Phase.Cranking(cy), touched.phase)
+        assertEquals(before, touched.making(Move.Point(cy)))
+    }
+
+    @Test
+    fun noReportCountsSoFarOnThatNoneCanFollow() {
+        val loose = atTheCrank(WHEEL)
+        fun told(so: Int) = loose.making(Move.Hold(MouseTrap.trap, loose.trap.copy(lies = mapOf(LoosePiece.CAGE to LoosePiece.CAGE.set), told = so))).trap.lies.keys
+
+        assertEquals(setOf(LoosePiece.CAGE), told(so = loose.trap.told + 900))
+        assertEquals(emptySet<LoosePiece>(), told(so = Int.MAX_VALUE - 1))
     }
 
     @Test
@@ -199,9 +221,10 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
 
     @Test
     fun aCageOverAMouseWinsItsCheese() {
-        val caught = LoosePiece.entries.fold(atTheCrank(WHEEL, 3, cheese = listOf(1, 5, 0))) { state, piece -> state.putting(piece) }.cranking()
+        val caught = atTheCrank(WHEEL, 3, cheese = listOf(1, 5, 0)).allSet().cranking()
 
-        assertEquals(setOf(bob), (caught.phase as Phase.Caught).mice)
+        assertTrue(caught.phase is Phase.Caught)
+        assertEquals(setOf(bob), caught.underCage)
         assertEquals(setOf(LoosePiece.BOOT), caught.trap.lies.keys)
 
         val won = caught.making(MouseTrap.pickUp)
@@ -212,16 +235,15 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
 
     @Test
     fun aTrapThatStallsLetsEveryMouseUnderItRunToSafety() {
-        val jerked = LoosePiece.entries.fold(atTheCrank(WHEEL, WHEEL)) { state, piece -> state.putting(piece) }.cranking(jolt = 1_800)
+        val jerked = atTheCrank(WHEEL, WHEEL).allSet().cranking(jolt = 1_800)
 
         assertEquals(listOf(CRANK, SAFE, SAFE), jerked.spaces)
         assertEquals("with nobody left to catch or move", bob, jerked.turn)
-        assertEquals(1, jerked.launches)
     }
 
     @Test
     fun theLastMouseLeftWins() {
-        val over = LoosePiece.entries.fold(atTheCrank(WHEEL)) { state, piece -> state.putting(piece) }.cranking().making(MouseTrap.pickUp)
+        val over = atTheCrank(WHEEL).allSet().cranking().making(MouseTrap.pickUp)
 
         assertEquals(listOf(setOf(ann), setOf(bob)), MouseTrap.outcome(over)?.places)
     }
@@ -229,9 +251,8 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
     /** Nobody is to read the end of a launch in anything but the launch itself. */
     @Test
     fun aLaunchTellsNothingOfHowItEndsBeforeItHas() {
-        fun told(jolt: Int) = LoosePiece.entries.fold(atTheCrank(WHEEL)) { state, piece -> state.putting(piece) }.let {
-            MouseTrap.play(it, ann, Move.Hold(MouseTrap.trap, it.trap.copy(turned = Contraption.SNAPS, jolt = jolt, told = it.trap.told + 1)))
-        }.let { MouseTrap.view(it, bob) }.let { view -> view.copy(piles = view.piles.map { it.copy(pieces = emptyList()) }) }
+        val set = atTheCrank(WHEEL).allSet()
+        fun told(jolt: Int) = MouseTrap.view(MouseTrap.play(set, ann, set.reporting(cranked(jolt))), bob).let { view -> view.copy(piles = view.piles.map { it.copy(pieces = emptyList()) }) }
 
         assertEquals(told(jolt = 100), told(jolt = 1_800))
     }

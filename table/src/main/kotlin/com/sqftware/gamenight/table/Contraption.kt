@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.table
 
+import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -7,8 +8,8 @@ import kotlinx.serialization.Serializable
 /**
  * A machine of [PARTS] parts, of which so many are [built] yet, and which sets itself off one part after another once its crank is turned. Its [LoosePiece]s are
  * set in it by hand, and how each that is in place lies is in [lies]. Any other is beside the machine. [held] is the one in the hand of whoever has the
- * machine, wherever that is. Where the crank [turns], it has [turned] so many degrees, and its worst jerk was so much of a [jolt] to the board, in tenths of a
- * millimeter a second. What [is told][told] is counted, so that nothing told late counts.
+ * machine, wherever that is. Its crank has [turned] so many degrees, and its worst jerk was so much of a [jolt] to the board, in tenths of a millimeter a
+ * second. What [is told][told] is counted, so that nothing told late counts, and so are the pieces that [fell][falls] as a hand let go of them.
  */
 @Serializable
 @SerialName("contraption")
@@ -16,10 +17,10 @@ data class Contraption(
     val built: Int = 0,
     val lies: Map<LoosePiece, Placement> = emptyMap(),
     val held: LoosePiece? = null,
-    val turns: Boolean = false,
     val turned: Int = 0,
     val jolt: Int = 0,
     val told: Int = 0,
+    val falls: Int = 0,
 ) : Piece {
     val isBuilt: Boolean get() = built == PARTS
 
@@ -33,9 +34,9 @@ data class Contraption(
      * It as the [report] of whoever has it says it is now, or null where that cannot have come of it: one told before, or that has moved another piece than the
      * one in hand, or turned the crank back or before the machine was set.
      */
-    fun after(report: Contraption): Contraption? = report.copy(built = built, turns = turns).takeIf {
-        report.told > told && report.jolt in jolt..WORST && report.turned in turned..SNAPS &&
-            (report.turned == turned && report.jolt == jolt || turns && isSet && report.isSet) &&
+    fun after(report: Contraption): Contraption? = report.copy(built = built, falls = falls).takeIf {
+        report.told in told + 1..told + UNTOLD && report.jolt in jolt..WORST && report.turned in turned..SNAPS &&
+            (report.turned == turned && report.jolt == jolt || isSet && report.isSet) &&
             movedBy(report).all { it == report.held || it == letGoBy(report) } && (report.held == null || report.held in report.lies) &&
             report.lies.values.all { lying -> lying.along in -FAR..FAR && lying.aside in -FAR..FAR }
     }
@@ -57,8 +58,7 @@ data class Contraption(
         return when {
             held != null -> next.copy(held = null)
             missing != null -> next.copy(held = missing, lies = lies + (missing to missing.set.near(random)))
-            turns -> next.copy(turned = (turned + random.nextInt(60, 200)).coerceAtMost(SNAPS), jolt = maxOf(jolt, random.nextInt(CAREFUL)))
-            else -> next
+            else -> next.copy(turned = (turned + random.nextInt(60, 200)).coerceAtMost(SNAPS), jolt = maxOf(jolt, random.nextInt(CAREFUL)))
         }
     }
 
@@ -75,6 +75,9 @@ data class Contraption(
 
         /** How far off its place a piece in hand may be. */
         private const val FAR = 20_000
+
+        /** How many reports may have gone missing before one that comes. Any further on would leave no numbers for whoever has it next. */
+        private const val UNTOLD = 1_000
 
         private const val CAREFUL = 1_100
         private const val UNSURE = 150
@@ -112,14 +115,55 @@ enum class LoosePiece(val set: Placement) {
 @Serializable
 enum class MovingPart { SIGN, BOOT, BUCKET, MARBLE, SECOND_MARBLE, BOARD, DIVER, CAGE }
 
+/** What is heard of a [Contraption] as one thing in it hits another. */
+@Serializable
+enum class Clack {
+    /** The stop sign springs into the boot. */
+    SNAP,
+
+    /** The boot kicks the bucket. */
+    KICK,
+
+    /** The bucket comes down on the top stair. */
+    TIP,
+
+    /** A marble comes down on a stair, or on what is as hard. */
+    STEP,
+
+    /** One bounces on the floor of the bathtub. */
+    TUB,
+
+    /** One comes down on the end of the diving board, which slaps down under it. */
+    BOARD,
+
+    /** The diver comes down in the washtub. */
+    DIVE,
+
+    /** The ring of the cage catches on a tooth of its post on the way down. */
+    TOOTH,
+
+    /** The cage lands on the board. */
+    CAGE,
+
+    /** A loose piece falls onto the board. */
+    FALL,
+}
+
+/** That a [clack] is heard so many milliseconds after the crank snapped, so many percent as [loud] as at its hardest. */
+@Serializable
+data class Clacked(val clack: Clack, val at: Int, val loud: Int = 100)
+
 /**
- * A [Contraption] as it goes off, from when its crank snapped: the [ways] of the parts that move, as they are seen from then on, [FRAMES] a second. It is settled
- * before it starts, for every screen to show the same. What the machine beside it was [told][Contraption.told] sets it apart from another just like it.
+ * A [Contraption] as it goes off, from when its crank snapped: the [ways] of the parts that move, as they are seen from then on, [FRAMES] a second, and what is
+ * [heard] of them, but for how a marble rolls, which goes by how it is seen to. It is settled before it starts, for every screen to show the same. What the machine beside it was [told][Contraption.told] sets it apart from another just like it.
  */
 @Serializable
 @SerialName("chainReaction")
-data class ChainReaction(val ways: Map<MovingPart, Way>) : Piece {
+data class ChainReaction(val ways: Map<MovingPart, Way>, val heard: List<Clacked> = emptyList()) : Piece {
     val millis: Int get() = (ways.values.maxOfOrNull { it.from + it.frames } ?: 0) * 1000 / FRAMES
+
+    /** How fast what rolls down a chute goes, so many frames after it was set off, in centimeters a second. */
+    fun rolling(frame: Float): Float = ways.values.maxOf { it.rolling(frame - it.from) }
 
     companion object {
         const val FRAMES = 30
@@ -129,10 +173,19 @@ data class ChainReaction(val ways: Map<MovingPart, Way>) : Piece {
 /**
  * How a part moves over so many [frames], the first of which is number [from]: where the point is that it turns about, in hundredths of a centimeter to the
  * [right], [up] and [near] from the far left corner of the board, and how it is turned, in thousandths of a radian: [lean] to the left as its player sees it, and
- * then [tip] away from them. Each has a number a frame, or one where it stays the same.
+ * then [tip] away from them. Each has a number a frame, or one where it stays the same. A marble [rolls] down a chute from the first of two frames to the last.
  */
 @Serializable
-data class Way(val from: Int, val frames: Int, val right: List<Int>, val up: List<Int>, val near: List<Int>, val tip: List<Int>, val lean: List<Int>) {
+data class Way(val from: Int, val frames: Int, val right: List<Int>, val up: List<Int>, val near: List<Int>, val tip: List<Int>, val lean: List<Int>, val rolls: List<Int> = emptyList()) {
+    /** How fast it rolls down a chute so many frames after its first, in centimeters a second, or 0 while it does not. */
+    fun rolling(frame: Float): Float {
+        val (first, last) = rolls.ifEmpty { return 0f }
+        if (frame < first + 1 || frame > last) return 0f
+        val (right, up, near) = at(frame).zip(at(frame - 1)) { now, before -> now - before }
+
+        return sqrt(right * right + up * up + near * near) * ChainReaction.FRAMES
+    }
+
     /** Where it is so many frames after its first, in centimeters and radians, as a [ContraptionPlan] has a place. It waits in its first and stays in its last. */
     fun at(frame: Float): List<Float> {
         val within = frame.coerceIn(0f, frames - 1f)

@@ -9,14 +9,17 @@ import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.BlockTower
+import com.sqftware.gamenight.table.ChainReaction
+import com.sqftware.gamenight.table.Clack
+import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.Hoops
-import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.HorseRace
 import com.sqftware.gamenight.table.HorseRace.Companion.GATE
 import com.sqftware.gamenight.table.HorseRace.Companion.SLOWS
 import com.sqftware.gamenight.table.HorseRace.Companion.WIRE
 import com.sqftware.gamenight.table.IceTray
+import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.MoneyReels
@@ -57,6 +60,7 @@ import com.sqftware.gamenight.ui.table.gains
 import com.sqftware.gamenight.ui.table.isHollow
 import com.sqftware.gamenight.ui.table.isTaken
 import com.sqftware.gamenight.ui.table.isUpright
+import com.sqftware.gamenight.ui.table.isWhole
 import com.sqftware.gamenight.ui.table.paid
 import com.sqftware.gamenight.ui.table.rolled
 import com.sqftware.gamenight.ui.table.travels
@@ -99,6 +103,9 @@ private const val FLICKED = 500.0
 private const val TILTED = 125.0
 private const val SLID = 1_110.0
 private const val CUED = 2_110.0
+
+/** How many degrees a crank turned once a second goes from one view to the next, which is heard as loud and as quick as recorded, as in `heard.js`. */
+private const val CRANKED = 36.0
 
 /** Halfway through the glide from one view to the next, which is as near as a view tells when in its tick something hit something, as in `heard.js`. */
 private const val HALFWAY = GLIDE_MILLIS / 2
@@ -190,17 +197,26 @@ private fun motor(left: Int) = when {
 /**
  * What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, of chips that bets were paid as they go on to
  * whoever bet them, of a die as what is added to it turns it, of what a board that glides from one view to the next is seen to do as it glides, and
- * of lenses as they start to buzz. But nothing of a pile that a seat here was [offered] to hold, whose own screen moves it and is heard as it does.
+ * of lenses as they start to buzz. But nothing of a pile that a seat here was [offered] to hold, whose own screen moves it and is heard as it does, unless that
+ * goes off by itself.
  */
 internal fun later(was: TableView, shown: TableView, offered: List<Move> = emptyList(), seat: Seat? = null): List<Pair<Heard, Int>> {
-    val held = offered.filterIsInstance<Move.Hold>().map { it.pile }
-    val (before, now) = comparable(was, shown).toList().map { view -> view.copy(piles = view.piles.filterNot { it.id in held }) }
+    val (before, now) = comparable(was, shown).without(offered)
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
     val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set) + glided(before, now, MoneyReels::set) + glided(before, now, Lane::heard)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }, (Cue.PIECE_TURNED to ADDED_MILLIS).takeIf { addings(before, now).isNotEmpty() }) + gliding.distinct() +
-        wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
+        wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 } +
+        wholes<Contraption>(before, now).flatMap { (then, trap) -> trap.handled(then) } + sprung(was, shown)
+}
+
+/** Both without any pile that a seat here was [offered] to hold. */
+private fun Pair<TableView, TableView>.without(offered: List<Move>): Pair<TableView, TableView> {
+    val held = offered.filterIsInstance<Move.Hold>().map { it.pile }
+    fun TableView.others() = copy(piles = piles.filterNot { it.id in held })
+
+    return first.others() to second.others()
 }
 
 /** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as `ticking` in `heard.js` has it. One wound up by hand sounds like clockwork, and a light that jumps as it ticks clicks. */
@@ -232,8 +248,35 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
         Cue.TILE_MOVED.takeIf { wholes<Tiling>(before, now).any { (then, tiling) -> tiling.laid.size > then.laid.size } },
         wholes<SpringTray>(before, now).firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
     ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Hoops>(before, now).mapNotNull { (then, hoops) -> hoops.snapped(then, seat) } +
-        wholes<Quilting>(before, now).flatMap { (then, quilting) -> quilting.heard(then) }
+        wholes<Quilting>(before, now).flatMap { (then, quilting) -> quilting.heard(then) } + wholes<Contraption>(before, now).flatMap { (then, trap) -> trap.heard(then) }
 }
+
+/** What is heard of a trap as someone else handles it, as `trapHandled` in `heard.js` has it: a loose piece put in place. */
+private fun Contraption.handled(then: Contraption): List<Pair<Cue, Int>> = listOfNotNull((Cue.PART_SET to 0).takeIf { held == null && then.held in lies })
+
+/** What is heard of a trap as it goes off, from when it is seen to, as `trapSprung` in `heard.js` has it. Whoever did not see it by itself before sees only how it ended. */
+private fun sprung(before: TableView, now: TableView): List<Pair<Heard, Int>> {
+    if (before.piles.none { it.kind == PieceKind.CONTRAPTION && it.isWhole }) return emptyList()
+    val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<ChainReaction>() }
+
+    return (are - were.toSet()).flatMap { it.heard }.map { (clack, at, loud) -> Softly(clack.cue, loud) to at }
+}
+
+private val Clack.cue get() = when (this) {
+    Clack.SNAP -> Cue.SIGN_SNAPPED
+    Clack.KICK -> Cue.BUCKET_KICKED
+    Clack.TIP -> Cue.BUCKET_TIPPED
+    Clack.STEP -> Cue.STAIR_KNOCKED
+    Clack.TUB -> Cue.BATHTUB_HIT
+    Clack.BOARD -> Cue.BOARD_SLAPPED
+    Clack.DIVE -> Cue.DIVER_LANDED
+    Clack.TOOTH -> Cue.TOOTH_CAUGHT
+    Clack.CAGE -> Cue.CAGE_LANDED
+    Clack.FALL -> Cue.PART_FELL
+}
+
+/** What is heard of a trap, as `trapHeard` in `heard.js` has it: a piece that falls as it is let go of. */
+private fun Contraption.heard(then: Contraption): List<Cue> = listOfNotNull(Cue.PART_FELL.takeIf { falls > then.falls })
 
 /** Each [T] that a pile is drawn as a whole of, as it was [before] and is [now]. */
 private inline fun <reified T : Piece> wholes(before: TableView, now: TableView) =
@@ -313,16 +356,17 @@ private fun IceTray.heard(then: IceTray): List<Pair<Cue, Int>> = listOfNotNull((
 /**
  * How loud and how quick what rolls or slides on a board is heard as [was] comes to be shown as [shown], by what it is heard as, as `rolling` in `heard.js` has
  * it: as [fast as it is seen to go][heardAt], and a ball on a board that is not [seat]'s from across the table. A ball in a chute is as loud and as quick as
- * recorded all the way, as on the toy.
+ * recorded all the way, as on the toy. A crank that a seat here was [offered] to turn is heard as it does.
  */
-internal fun rolling(was: TableView, shown: TableView, seat: Seat? = null): Map<Cue, Pair<Double, Double>> {
-    val (before, now) = comparable(was, shown)
+internal fun rolling(was: TableView, shown: TableView, seat: Seat? = null, offered: List<Move> = emptyList()): Map<Cue, Pair<Double, Double>> {
+    val (before, now) = comparable(was, shown).without(offered)
     val fastest = listOfNotNull(
         fastest<Alley>(before, now, Cue.PUCK_ROLLING) { then -> gone(then) / PUSHED },
         fastest<Ring>(before, now, Cue.MARBLE_ROLLING) { then -> gone(then) / SHOT },
         fastest<Desk>(before, now, Cue.PAPER_SLIDING) { then -> gone(then) / FLICKED },
         wholes<Lane>(before, now).map { (then, lane) -> lane.bed.sliding.run { heard to lane.gone(then) / slid } }.maxByOrNull { (_, fast) -> fast },
         fastest<Hoops>(before, now, Cue.CHUTE_ROLLING) { then -> if (isRolling && this != then) 1.0 else 0.0 },
+        fastest<Contraption>(before, now, Cue.CRANK_TURNING) { then -> (turned - then.turned).coerceAtLeast(0) / CRANKED },
     ).associate { (heard, fast) -> heard to heardAt(heard, fast) }
     // Shown again as they were, as someone tilts one between two ticks, boards say nothing of their balls
     val tilted = if (wholes<Maze>(before, now).all { (then, it) -> then == it }) emptyList() else boards(before, now, seat).map { (then, maze, loud) -> heardAt(Cue.ROLLING, maze.gone(then) / TILTED).let { (volume, pace) -> volume * loud / 100 to pace } }
@@ -408,6 +452,9 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
     // What glows makes no sound, nor does what only one seat sees, how a piece would lie if played there, a space that is listed only to be in reach or a pen passed on, and chips make their own
     val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() && (kind != PieceKind.INK || it.place is PilePlace.Cell) }.map { it.copy(glow = emptyMap(), chips = emptyList(), theirs = emptyList(), secret = emptyList(), paid = 0, turned = emptyMap()) }) }
 
+    // Nor does a part as it comes up, or as it is part of what it was put on
+    if (kind == PieceKind.PART) return are.piles.any { part -> were.piles.any { it.pieces == part.pieces && it.id != part.id } }
+
     return if (kind.isRolled) rolled(before, now).any { are.pile(it.pile) != null } else were.solid != are.solid && !isHeardOtherwise(were, are)
 }
 
@@ -431,6 +478,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIN, PieceKind.MODEL -> Cue.PIN_MOVED
     PieceKind.PAPER, PieceKind.PAD, PieceKind.INK -> Cue.PEN_USED
     PieceKind.STONE -> Cue.STONE_MOVED
+    PieceKind.PART -> Cue.PART_SET
     PieceKind.MARBLE, PieceKind.OPAQUE_MARBLE -> Cue.MARBLE_MOVED
     PieceKind.CHIP, PieceKind.CASINO_CHIP -> Cue.CHIPS_MOVED
     PieceKind.DIE -> if (dice <= A_FEW) Cue.DIE_ROLLED else Cue.DICE_ROLLED
@@ -555,7 +603,7 @@ class TableCues(private val settings: () -> CueSettings) {
                         keeping.getOrPut(pile) { Keeping(cues) }.start(prop.keeps, this, setsOff)
                     }
                     later(was.view, now.view, was.moves + offeredElsewhere, own).forEach { (heard, after) -> hearLater(after) { cues.give(heard) } }
-                    rolling(was.view, now.view, own).forEach { (heard, sound) -> hearLater(after = 0) { moving.keep(heard, sound.first, sound.second) } }
+                    rolling(was.view, now.view, own, was.moves + offeredElsewhere).forEach { (heard, sound) -> hearLater(after = 0) { moving.keep(heard, sound.first, sound.second) } }
                 }
                 offeredElsewhere = elsewhere.flatMap { it.value.toList().flatten() }
             }

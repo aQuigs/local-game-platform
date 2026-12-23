@@ -118,7 +118,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.HEADSHOT -> HeadshotLook
     PieceKind.PHRASE -> PosterLook
     PieceKind.SLIP -> SlipLook
-    PieceKind.TOKEN -> TokenLook
+    PieceKind.TOKEN, PieceKind.PART -> TokenLook
     PieceKind.MODEL -> ModelLook
     PieceKind.PICTURE_CARD -> PictureCardLook
     PieceKind.BADGE -> BadgeLook

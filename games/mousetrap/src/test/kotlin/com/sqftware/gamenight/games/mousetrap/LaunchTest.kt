@@ -1,8 +1,12 @@
 package com.sqftware.gamenight.games.mousetrap
 
+import com.sqftware.gamenight.table.ChainReaction
+import com.sqftware.gamenight.table.Clack
 import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.MovingPart
+import com.sqftware.gamenight.table.Way
 import java.util.Random
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,10 +16,13 @@ class LaunchTest {
     private val good = Setting(boot = -0.12, bootAside = 0.0, bucket = 0.03, marble = 0.4, marbleAside = 0.0, diver = 0.5, diverAside = 0.0, cage = 0.5)
 
     /** From one end of what a hand can do to the other. */
-    private fun Setting.sweeping(from: Double, to: Double, setting: Setting.(Double) -> Setting): List<Pair<Double, Stall?>> =
-        (0..20).map { from + (to - from) * it / 20 }.map { it to launch(setting(it), CALM).stalled }
+    private fun sweeping(from: Double, to: Double, setting: Setting.(Double) -> Setting): List<Stall?> = (0..20)
+        .map { launch(good.setting(from + (to - from) * it / 20), CALM).stalled }
+        .fold(emptyList()) { seen, stall -> if (seen.isNotEmpty() && seen.last() == stall) seen else seen + stall }
 
-    private fun Film.seconds(part: MovingPart) = tracks.getValue(part).poses.size.toDouble() / Film.FRAMES_A_SECOND
+    private fun ChainReaction.seconds(part: MovingPart) = ways.getValue(part).frames.toDouble() / ChainReaction.FRAMES
+
+    private fun Way.places() = List(frames) { at(it.toFloat()) }.map { (right, up, near) -> at(right.toDouble(), up.toDouble(), near.toDouble()) }
 
     @Test
     fun aWellSetTrapTakesAsLongAsTheRealOne() {
@@ -23,22 +30,20 @@ class LaunchTest {
 
         assertEquals(null, launch.stalled)
         assertEquals(setOf(LoosePiece.BUCKET, LoosePiece.MARBLE, LoosePiece.DIVER, LoosePiece.CAGE), launch.down)
-        assertEquals(6.5, launch.film.tracks.getValue(MovingPart.CAGE).let { it.from + it.poses.size }.toDouble() / Film.FRAMES_A_SECOND, 0.7)
-        assertEquals(4.3, launch.film.seconds(MovingPart.MARBLE), 0.5)
-        assertEquals(0.6, launch.film.seconds(MovingPart.CAGE), 0.3)
+        assertEquals(6.5, launch.reaction.ways.getValue(MovingPart.CAGE).run { from + frames }.toDouble() / ChainReaction.FRAMES, 0.7)
+        assertEquals(4.3, launch.reaction.seconds(MovingPart.MARBLE), 0.5)
+        assertEquals(0.6, launch.reaction.seconds(MovingPart.CAGE), 0.3)
     }
 
     @Test
     fun eachPieceStallsWhereItSitsTooFirmAndFallsWhereItSitsTooLightly() {
-        fun reasons(of: List<Pair<Double, Stall?>>) = of.map { it.second }.fold(emptyList<Stall?>()) { seen, stall -> if (seen.isNotEmpty() && seen.last() == stall) seen else seen + stall }
-
-        assertEquals(listOf(null, Stall.KICK), reasons(good.sweeping(-0.27, 0.36) { copy(boot = it) }))
-        assertEquals(listOf(Stall.EARLY, Stall.KICK, null, Stall.KICK), reasons(good.sweeping(-1.3, 1.1) { copy(bootAside = it) }))
-        assertEquals(listOf(Stall.KICK, null, Stall.EARLY), reasons(good.sweeping(-0.5, 0.4) { copy(bucket = it) }))
-        assertEquals(listOf(Stall.HAND, null, Stall.EARLY), reasons(good.sweeping(-1.0, 1.0) { copy(marble = it) }))
-        assertEquals(listOf(Stall.EARLY, null, Stall.EARLY), reasons(good.sweeping(0.0, 1.0) { copy(diver = it) }))
-        assertEquals(listOf(Stall.EARLY, Stall.DIVE, null, Stall.DIVE, Stall.EARLY), reasons(good.sweeping(-1.4, 1.4) { copy(diverAside = it) }))
-        assertEquals(listOf(Stall.EARLY, null, Stall.CAGE, null, Stall.EARLY), reasons(good.sweeping(-1.0, 1.0) { copy(cage = it) }))
+        assertEquals(listOf(null, Stall.KICK), sweeping(-0.27, 0.36) { copy(boot = it) })
+        assertEquals(listOf(Stall.EARLY, Stall.KICK, null, Stall.KICK), sweeping(-1.3, 1.1) { copy(bootAside = it) })
+        assertEquals(listOf(Stall.KICK, null, Stall.EARLY), sweeping(-0.5, 0.4) { copy(bucket = it) })
+        assertEquals(listOf(Stall.HAND, null, Stall.EARLY), sweeping(-1.0, 1.0) { copy(marble = it) })
+        assertEquals(listOf(Stall.EARLY, null, Stall.EARLY), sweeping(0.0, 1.0) { copy(diver = it) })
+        assertEquals(listOf(Stall.EARLY, Stall.DIVE, null, Stall.DIVE, Stall.EARLY), sweeping(-1.4, 1.4) { copy(diverAside = it) })
+        assertEquals(listOf(Stall.EARLY, null, Stall.CAGE, null, Stall.EARLY), sweeping(-1.0, 1.0) { copy(cage = it) })
     }
 
     @Test
@@ -53,17 +58,58 @@ class LaunchTest {
     @Test
     fun theTrapWorksAsOftenAsItIsSetWithCare() {
         val careless = caught(Hand(boot = -0.05, bucket = -0.08, marble = 0.1, cage = 0.15, unsure = 0.4, jolt = 4.0))
-        val careful = caught(Hand(boot = -0.12, bucket = 0.03, marble = 0.4, cage = 0.5, unsure = 0.3, jolt = 3.0))
+        val careful = caught(ORDINARY)
         val practiced = caught(Hand(boot = -0.12, bucket = 0.03, marble = 0.4, cage = 0.5, unsure = 0.18, jolt = 2.0))
 
         assertTrue("careless $careless, careful $careful, practiced $practiced", careless in 0.15..0.4 && careful in 0.55..0.8 && practiced in 0.85..0.98)
     }
 
     @Test
-    fun aLaunchIsAlwaysTheSame() {
-        val (one, other) = List(2) { launch(good, CALM).film.tracks.mapValues { (_, track) -> track.from to track.poses } }
+    fun aLaunchIsHeardAsTheRealOneIs() {
+        val reaction = launch(good, CALM).reaction
 
-        assertEquals(one, other)
+        assertEquals(Clack.entries - Clack.FALL, reaction.heard.map { it.clack }.distinct())
+        assertEquals("a marble rolls down the gutter for", 1.3, reaction.ways.getValue(MovingPart.MARBLE).rolls.let { (first, last) -> last - first }.toDouble() / ChainReaction.FRAMES, 0.4)
+        assertTrue("in turn", reaction.heard.zipWithNext().all { (one, next) -> one.at <= next.at })
+        assertTrue("none after it is over", reaction.heard.last().at < reaction.millis)
+    }
+
+    @Test
+    fun aPieceThatIsShakenOffIsHeardFalling() {
+        val early = (0..20).map { launch(good, it.toDouble()) }.filter { it.stalled == Stall.EARLY }
+
+        assertTrue(early.isNotEmpty() && early.all { it.reaction.heard.isNotEmpty() })
+    }
+
+    /** Or the next to set the trap, who sees only what fell, would have it spoiled by what they cannot see. */
+    @Test
+    fun whateverIsStillInPlaceAfterALaunchStaysThere() {
+        val random = Random(7)
+
+        for (jolt in 0..20) {
+            for (set in listOf(good) + List(40) { ORDINARY.set(random) }) {
+                val launch = launch(set, jolt.toDouble())
+
+                assertEquals("after a jolt of $jolt to $set", emptySet<LoosePiece>(), launch.after.knocked().second - launch.down)
+            }
+        }
+    }
+
+    @Test
+    fun aLaunchIsAlwaysTheSame() {
+        assertEquals(launch(good, CALM).reaction, launch(good, CALM).reaction)
+    }
+
+    /** The board is struck and stops within a frame, and would else be seen so from the start. */
+    @Test
+    fun everythingWaitsAsItWasSetUntilItIsItsTurn() {
+        val set = good.knocked(CALM).first
+
+        for ((part, way) in launch(good, CALM).reaction.ways - MovingPart.SIGN) {
+            val waits = set.pose(part).run { listOf(at.x, at.z, -at.y, tip, lean) }
+
+            assertTrue("$part waits at ${way.at(0f)}, and was set at $waits", way.at(0f).zip(waits).all { (one, other) -> abs(one - other) < 0.2 })
+        }
     }
 
     @Test
@@ -73,15 +119,15 @@ class LaunchTest {
 
         for (given in settings) {
             val set = given.knocked(CALM).first
-            val film = launch(given, CALM).film
-            for ((part, track) in film.tracks) {
-                val poses = listOf(set.pose(part)).takeIf { part != MovingPart.SIGN }.orEmpty() + track.poses
-                val farthest = poses.zipWithNext { one, next -> (next.at - one.at).length }.max()
-                assertTrue("$part jumps $farthest cm", farthest < FASTEST / Film.FRAMES_A_SECOND)
+            val ways = launch(given, CALM).reaction.ways
+            for ((part, way) in ways) {
+                val places = listOf(set.pose(part).at).takeIf { part != MovingPart.SIGN }.orEmpty() + way.places()
+                val farthest = places.zipWithNext { one, next -> (next - one).length }.max()
+                assertTrue("$part jumps $farthest cm", farthest < FASTEST / ChainReaction.FRAMES)
             }
 
             val solid = stairs() + Gutter
-            val deepest = film.tracks[MovingPart.MARBLE]?.poses.orEmpty().filter { it.at.z > 2 }.flatMap { pose -> solid.flatMap { it.touches(pose.at) } }.maxOfOrNull { it.deep } ?: 0.0
+            val deepest = ways[MovingPart.MARBLE]?.places().orEmpty().filter { it.z > 2 }.flatMap { place -> solid.flatMap { it.touches(place) } }.maxOfOrNull { it.deep } ?: 0.0
             assertTrue("a marble is $deepest cm deep", deepest < DEEPEST)
         }
     }
@@ -94,7 +140,7 @@ class LaunchTest {
             Setting(
                 near(boot, 0.35), near(0.0, 1.1), near(bucket, 0.35), near(marble, 0.9), near(0.0, 0.8), near(0.5, 0.5), near(0.0, 1.2), near(cage, 0.8),
             )
-        }.first { it.knocked().second == null }
+        }.first { it.knocked().second.isEmpty() }
     }
 
     private fun caught(hand: Hand): Double {

@@ -63,6 +63,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     TOKEN,
 
+    /** Goes to become a part of what it is put on: a [Token] that is heard as it is put there, and not as it comes up or is part of that. */
+    PART,
+
     /** Molded, and as large as its place on a board whatever the shape of that, as a ship: a [Token] whose picture fills that place, and which clicks into holes there. */
     MODEL,
 

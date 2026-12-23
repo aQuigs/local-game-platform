@@ -548,13 +548,16 @@
 241 quilting hasLeather:Boolean= quilts:list<Quilt> ring:list<Patch>= turn:Int?=
 241 type Quilt quilting
 242 mat landing:list<Seat>?= turn:Seat?
+244 Clack BOARD CAGE DIVE FALL KICK SNAP STEP TIP TOOTH TUB
+244 Clacked at:Int clack:Clack loud:Int=
 244 LoosePiece BOOT BUCKET CAGE DIVER MARBLE
 244 MovingPart BOARD BOOT BUCKET CAGE DIVER MARBLE SECOND_MARBLE SIGN
 244 PieceKind CONTRAPTION
+244 PieceKind PART
 244 Placement along:Int aside:Int=
 244 PrintedBoard MOUSETRAP
-244 Way frames:Int from:Int lean:list<Int> near:list<Int> right:list<Int> tip:list<Int> up:list<Int>
-244 chainReaction ways:map<MovingPart,Way>
-244 contraption built:Int= held:LoosePiece?= jolt:Int= lies:map<LoosePiece,Placement>= told:Int= turned:Int= turns:Boolean=
+244 Way frames:Int from:Int lean:list<Int> near:list<Int> right:list<Int> rolls:list<Int>= tip:list<Int> up:list<Int>
+244 chainReaction heard:list<Clacked>= ways:map<MovingPart,Way>
+244 contraption built:Int= falls:Int= held:LoosePiece?= jolt:Int= lies:map<LoosePiece,Placement>= told:Int= turned:Int=
 244 token.picture 48000 48001 48002 48003 48004 49000 49001 49002 49003 49004 49005 49006 49007 49008 49009 49010 49011 49012 49013 49014 49015 49016 49017 49018 49019 49020 49021 49022 49023
-244 type Placement Way chainReaction contraption
+244 type Clacked Placement Way chainReaction contraption

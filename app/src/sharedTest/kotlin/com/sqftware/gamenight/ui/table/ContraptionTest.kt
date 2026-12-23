@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,12 +8,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.change
+import com.sqftware.gamenight.platform.Cue
+import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.LoosePiece
@@ -41,13 +46,15 @@ class ContraptionTest {
 
     private val ann = Seat(0)
     private val pile = PileId("trap")
-    private val whole = Contraption(Contraption.PARTS, turns = true)
+    private val whole = Contraption(Contraption.PARTS)
     private val set = whole.copy(lies = LoosePiece.entries.associateWith { it.set })
 
     /** What the host shows, which is what it is told where it [answers], and what it has been told. */
     private var trap by mutableStateOf(whole)
     private var answers = true
     private val told = mutableListOf<Contraption>()
+    private val heard = mutableListOf<Heard>()
+    private val kept = mutableListOf<Pair<Heard, Float>>()
     private val board get() = compose.onNodeWithTag(pileTag(pile))
 
     private fun view(trap: Contraption) = TableView(listOf(PileView(pile, "The trap", PileLayout.STACK, listOf(trap), kind = PieceKind.CONTRAPTION)), holdsTaps = false)
@@ -58,10 +65,12 @@ class ContraptionTest {
 
         trap = shown
         compose.show {
-            GameTable(TableUi(view(shown), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to listOf(Move.Hold(pile))), newest = newest), onMove = { _, move ->
-                told += (move as Move.Hold).held as Contraption
-                if (answers) trap = told.last()
-            })
+            CompositionLocalProvider(LocalHeard provides { heard += it }, LocalKept provides { cue, part, _ -> kept += cue to part }) {
+                GameTable(TableUi(view(shown), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to listOf(Move.Hold(pile))), newest = newest), onMove = { _, move ->
+                    told += (move as Move.Hold).held as Contraption
+                    if (answers) trap = told.last()
+                })
+            }
         }
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
@@ -135,9 +144,11 @@ class ContraptionTest {
 
         drag(LoosePiece.MARBLE, by = 0.4f)
         assertEquals(emptyList<Contraption>(), told)
+        assertEquals(emptyList<Heard>(), heard)
 
         drag(LoosePiece.MARBLE)
         assertTrue(trap.isSet)
+        assertEquals(listOf<Heard>(Cue.PART_SET), heard)
     }
 
     @Test
@@ -163,6 +174,10 @@ class ContraptionTest {
         crank(turns = 1.2, pace = 1.0)
         assertTrue(trap.hasSnapped)
         assertEquals("steadily", 0, trap.jolt)
+
+        val crank = kept.filter { (cue) -> cue == Cue.CRANK_TURNING }.map { (_, part) -> part }
+        assertTrue("as loud as ${crank.max()}", crank.max() > 0.9f)
+        assertEquals("silent once it has", 0f, crank.last())
     }
 
     @Test
@@ -173,6 +188,23 @@ class ContraptionTest {
 
         crank(turns = 1.0, pace = 2.5)
         assertTrue("${trap.jolt}", trap.jolt > 500)
+    }
+
+    @Test
+    fun theCrankIsAsQuickHoweverOftenAScreenIsDrawn() {
+        val paces = listOf(60, 90, 120).map { often -> (1..often / 2).fold(0f) { pace, _ -> evened(pace, 4f / often, 1f / often) } }
+
+        for (pace in paces) assertEquals("$paces", 4f, pace, 0.02f)
+    }
+
+    @Test
+    fun aPieceThatWasInPlaceAndIsSetAnewStaysInSight() {
+        show(set)
+        compose.onNodeWithText("Bucket").performClick()
+        after(300)
+        drag(LoosePiece.BUCKET, by = 0.5f)
+
+        compose.onNodeWithText("Bucket").assertIsSelected()
     }
 
     @Test

@@ -58,7 +58,7 @@ const stadium = (length, width, y, n = 24) => Array.from({ length: 2 * n + 3 }, 
 });
 
 // Where things are that move or are met
-const at = { bucket: V(10.6, 11.9, 34.5), boot: V(10.6, 18, 39.3), seat: V(36.8, 25.1, 26), hole: V(38.4, 23.7, 19.8), bath: V(40, 15.6, 15.7), drain: V(40, 15.6, 12.9), dives: V(31.05, 1.9, 11.33), falls: V(40, 3.2, 12.8), tub: V(22.6, .9, 10.7), post: V(10.6, 0, 10.2), foot: V(13, 2.4, 10.2), tip: 22.6, ring: 6.4, floor: .65, crank: V(36.6, 6, 41.6) };
+const at = { bucket: V(10.6, 11.9, 34.5), boot: V(10.6, 18, 39.3), seat: V(36.8, 25.1, 26), hole: V(38.4, 23.7, 19.8), bath: V(40, 15.6, 15.7), tub: V(22.6, .9, 10.7), post: V(10.6, 0, 10.2), tip: 22.6, crank: V(36.6, 6, 41.6) };
 const R = .8;
 
 const TURNS = [[14.2, 4.1, 18.2], [15.3, 3.95, 16.2], [17.4, 3.8, 14.7], [19.5, 3.6, 15.9], [19.5, 3.35, 18.6], [18.4, 3.1, 21.4], [18.6, 2.9, 24], [20.6, 2.7, 25.7], [23, 2.5, 25], [25.2, 2.35, 23.4], [27.6, 2.2, 22.6], [30.4, 2.05, 23], [33, 1.9, 24.5], [35.2, 1.75, 26.3]];
@@ -103,10 +103,9 @@ function fixed(scene, board) {
   const plate = new THREE.Shape(); plate.moveTo(-1.7, 3.4); plate.lineTo(1.7, 3.4); plate.lineTo(1.7, -6.4); plate.absarc(0, -6.4, 1.7, 0, -Math.PI, true); plate.lineTo(-1.7, 3.4);
   const gap = new THREE.Path(); gap.absarc(0, -6.3, 1.25, 0, Math.PI * 2); plate.holes.push(gap);
   const seatHole = new THREE.Path(); seatHole.absarc(0, 0, .45, 0, Math.PI * 2); plate.holes.push(seatHole);
-  const chute = mesh(new THREE.ExtrudeGeometry(plate, { depth: .25, bevelEnabled: false, curveSegments: 20 }), RED); chute.rotation.x = Math.PI / 2;
+  const chute = mesh(new THREE.ExtrudeGeometry(plate, { depth: .25, bevelEnabled: false, curveSegments: 20 }), RED); chute.rotation.x = -Math.PI / 2; chute.scale.set(1, -1, 1);
   const thing = group([at.seat.x, at.seat.y - R - .26, at.seat.z], chute, box(.22, .8, 9.6, RED, [-1.75, .25, -1.6]), box(.22, .8, 9.6, RED, [1.75, .25, -1.6]), box(3.5, 1.2, .25, RED, [0, .3, 3.4]));
-  chute.scale.y = -1; chute.rotation.x = -Math.PI / 2; chute.scale.y = 1; thing.rotation.order = 'YXZ'; thing.rotation.y = -Math.atan2(at.hole.x - at.seat.x, at.seat.z - at.hole.z); thing.rotation.x = -Math.atan2(1.4, 6.4);
-  chute.scale.set(1, -1, 1);
+  thing.rotation.order = 'YXZ'; thing.rotation.y = -Math.atan2(at.hole.x - at.seat.x, at.seat.z - at.hole.z); thing.rotation.x = -Math.atan2(1.4, 6.4);
   add(16, thing);
 
   // Bathtub
@@ -119,7 +118,7 @@ function fixed(scene, board) {
   add(22, barrel); add(21, cyl(4, 4.1, .7, RED, [at.tub.x, .4, at.tub.z], 40), sweep(new THREE.CatmullRomCurve3([V(19, .3, 10.6), V(12.6, .3, 10.2)]), [[-1.3, -.3], [-1.3, -.08], [1.3, -.08], [1.3, -.3]], RED), cyl(.62, .8, 2.6, RED, [13, 1.3, 10.2]));
   const post = group([at.post.x, 0, at.post.z], tube([[2.4, 2.4, 0], [2.3, 4, 0], [.3, 5.6, 0], [0, 7.4, 0], [0, 14, 0], [0, at.tip, 0]], .3, YELLOW, .3)); for (let y = 7.6; y < at.tip - 1.5; y += .75) post.add(box(1.15, .22, .3, YELLOW, [0, y, 0]));
   add(23, post);
-  return { post, tub, wash: barrel, thing, parts };
+  return parts;
 }
 
 const mouse = color => {
@@ -174,8 +173,8 @@ const sun = new THREE.DirectionalLight(0xfff6e8, 2); sun.position.set(4, 62, 52)
 Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 5, far: 130 }); sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = .05; scene.add(sun, sun.target);
 
 const art = await new THREE.TextureLoader().loadAsync('board.png'); art.colorSpace = THREE.SRGBColorSpace; art.anisotropy = 8;
-const still = fixed(scene, art), it = moving(scene);
-const numbered = { ...still.parts, ...Object.fromEntries(Object.entries(it.numbers).map(([name, number]) => [number, it[name]])) };
+const standing = fixed(scene, art), it = moving(scene);
+const numbered = { ...standing, ...Object.fromEntries(Object.entries(it.numbers).map(([name, number]) => [number, it[name]])) };
 
 /** What [camera] sees of [shown] alone, so many pixels wide and high, clear where there is nothing. */
 function seen(shown, camera, w, h) {
@@ -219,7 +218,7 @@ function wedge() {
   return group([25, 0, 25], m);
 }
 
-// ---- The trap in play: three pictures of all that stands still, without perspective, and what moves cut out by itself, to be laid over them
+// ---- The trap in play: five pictures of all that stands still, without perspective, and what moves cut out by itself, to be laid over them
 
 /** From where each looks, the middle of what it shows, how wide and high that is, and how many pixels a centimeter has. */
 const LOOKS = {
@@ -311,7 +310,7 @@ function above(plan, cuts) {
 let FILM;
 
 async function trap() {
-    const films = Object.values(await (await fetch('films.json')).json()).map(f => f.frames), standing = Object.values(still.parts);
+    const films = Object.values(await (await fetch('films.json')).json()).map(f => f.frames), still = Object.values(standing);
     FILM = films[0][0];
     const clipped = halves.map(h => new THREE.Plane()); renderer.localClippingEnabled = true;
     it.cage.visible = false; it.mice.forEach(m => { m.visible = false; }); it.hand.position.y = 0;
@@ -329,7 +328,7 @@ async function trap() {
         halves.forEach(half => half.traverse(m => { if (m.isMesh) { m.material = RED.clone(); m.material.clippingPlanes = [clipped[halves.indexOf(half)]]; } }));
         const cutAt = f => halves.forEach((half, i) => { const n = facing.clone().multiplyScalar(i ? -1 : 1); clipped[i].setFromNormalAndCoplanarPoint(n, V(f[0], 0, f[2])); });
 
-        const background = [...standing, it.hand, ...(name === 'crank' ? [] : [it.crank, it.gear, it.flat])];
+        const background = [...still, it.hand, ...(name === 'crank' ? [] : [it.crank, it.gear, it.flat])];
         only(background); drawn[name] = await url(seen(background, camera, w, h));
 
         const target = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter });

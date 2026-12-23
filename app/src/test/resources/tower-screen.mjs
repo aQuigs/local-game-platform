@@ -32,7 +32,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     let place;
     let showing;
 
-    const show = (piece) => blockTowerBoard({ label: '', pieces: [showing = piece] }, finger && { type: 'hold' }, { hear() {}, slide: (volume) => (loud = volume), play: ({ held }) => show({ ...showing, ...held }) });
+    const show = (piece) => blockTowerBoard({ label: '', pieces: [showing = piece] }, finger && { type: 'hold' }, { hear() {}, keep: (cue, volume) => (loud = volume), play: ({ held }) => show({ ...showing, ...held }) });
     const touch = (type) => listening[type].filter(({ signal }) => !signal?.aborted).forEach(({ does }) => does({ type, clientX: place[0], clientY: place[1], pointerId: 1, button: 0, target: canvas, preventDefault() {} }));
 
     for (let frame = 0; frame < frames; frame++) {

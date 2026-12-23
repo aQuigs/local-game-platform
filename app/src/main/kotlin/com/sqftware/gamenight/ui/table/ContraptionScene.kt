@@ -6,20 +6,25 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.ChainReaction
@@ -31,12 +36,21 @@ import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.ui.pieces.TrapSprites
+import com.sqftware.gamenight.ui.pieces.outline
+import java.lang.ref.WeakReference
 import kotlin.math.PI
 import kotlin.math.IEEErem
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 // With ContraptionBoard.kt, all as in the page's contraption.js, in centimeters to the right, up and near from the far left corner of the board, and in pixels of its pictures
 
@@ -166,17 +180,16 @@ internal class TrapScene(stance: Stance, private val going: ChainReaction?, priv
 
 /** What is in sight of a [look], in the pixels of its picture: so much [across], around its [middle]. */
 internal data class TrapSight(val look: String, val middle: Offset, val across: Float) {
-    private val corner get() = middle - Offset(across, across * SIGHT_ASPECT) / 2f
+    val box get() = Size(across, across * SIGHT_ASPECT).let { Rect(middle - it.center, it) }
 
-    /** On its way to a [goal] for so many [seconds], or there at once from another look. */
-    fun toward(goal: TrapSight, seconds: Float): TrapSight = (1 - exp(-seconds * FOLLOWS)).let { by ->
-        if (look == goal.look) goal.copy(middle = lerp(middle, goal.middle, by), across = lerp(across, goal.across, by)) else goal
-    }
+    /** On its way to a [goal] in the same look for so many [seconds]. */
+    fun toward(goal: TrapSight, seconds: Float): TrapSight =
+        (1 - exp(-seconds * FOLLOWS)).let { by -> goal.copy(middle = lerp(middle, goal.middle, by), across = lerp(across, goal.across, by)) }
 
     fun isAt(goal: TrapSight) = look == goal.look && (middle - goal.middle).getDistance() < THERE && abs(across - goal.across) < THERE
 
     /** Where a finger is in the picture, that is at [finger] on a board so [wide]. */
-    fun pointed(finger: Offset, wide: Float) = corner + finger * (across / wide)
+    fun pointed(finger: Offset, wide: Float) = box.topLeft + finger * (across / wide)
 
     /** The tray that a loose [piece] waits in, and where the point is that it is held by there. */
     fun tray(piece: LoosePiece): Pair<Rect, Offset> {
@@ -184,7 +197,7 @@ internal data class TrapSight(val look: String, val middle: Offset, val across: 
         val (key) = plan.looks.getValue(look).sprites.getValue(plan.loose.getValue(piece).part.name).nearest(0f)
         val within = PADDING * unit
         val size = Size(key.cut[2] + 2 * within, key.cut[3] + 2 * within)
-        val box = Rect(corner + Offset(across, across * SIGHT_ASPECT) - Offset(MARGIN, MARGIN) * unit - Offset(size.width, size.height), size)
+        val box = Rect(this.box.bottomRight - Offset(MARGIN, MARGIN) * unit - Offset(size.width, size.height), size)
 
         return box to box.topLeft + Offset(within, within) + key.hold.offset
     }
@@ -230,32 +243,45 @@ private fun Look.turned(plane: Plane, angle: Float): Matrix {
     }
 }
 
-/** The pictures of the trap from each side, less what moves, and the shapes of what stands in front of that. They are too large to keep once it is out of sight. */
-internal class TrapPictures(resources: Resources) {
-    private fun read(resources: Resources, @DrawableRes id: Int) = ImageBitmap.imageResource(resources, id)
+/** The pictures of the trap from each side, less what moves, and the shapes of what stands in front of that. */
+internal class TrapPictures private constructor(val sprites: ImageBitmap, val masks: ImageBitmap, val looks: Map<String, ImageBitmap>) {
+    companion object {
+        private val files = mapOf(
+            "side" to R.drawable.mousetrapside,
+            "run" to R.drawable.mousetraprun,
+            "tower" to R.drawable.mousetraptower,
+            "front" to R.drawable.mousetrapfront,
+            "crank" to R.drawable.mousetrapcrank,
+        )
+        private val reading = Mutex()
 
-    val sprites = TrapSprites.read(resources)
-    val masks = read(resources, R.drawable.mousetrapmasks)
-    val looks = mapOf(
-        "side" to R.drawable.mousetrapside,
-        "run" to R.drawable.mousetraprun,
-        "tower" to R.drawable.mousetraptower,
-        "front" to R.drawable.mousetrapfront,
-        "crank" to R.drawable.mousetrapcrank,
-    ).mapValues { (_, id) -> read(resources, id) }
+        /** Over 40 MB, so every trap in sight shows the same, and they are let go with the last of those. */
+        private var last = WeakReference<TrapPictures>(null)
+
+        val shown: TrapPictures? get() = last.get()
+
+        /** Off the main thread, since they take longer than a frame. */
+        suspend fun read(resources: Resources): TrapPictures = withContext(Dispatchers.IO) {
+            fun CoroutineScope.reading(@DrawableRes id: Int) = async { ImageBitmap.imageResource(resources, id) }
+
+            reading.withLock {
+                shown ?: coroutineScope {
+                    val masks = reading(R.drawable.mousetrapmasks)
+                    val looks = files.mapValues { (_, id) -> reading(id) }
+
+                    TrapPictures(TrapSprites.read(resources), masks.await(), looks.mapValues { (_, look) -> look.await() })
+                }.also { last = WeakReference(it) }
+            }
+        }
+    }
 }
 
 /** Draws what is in [sight] of a [scene], with a [loose] piece that is in no place in its tray or [afloat] in the hand, and which way the crank goes if that [isAsked]. */
 internal fun DrawScope.trap(scene: TrapScene, sight: TrapSight, pictures: TrapPictures, loose: LoosePiece?, afloat: Offset?, isAsked: Boolean) {
     val look = plan.looks.getValue(sight.look)
-    val large = size.width / sight.across
     val unit = sight.across / UNITS
 
-    withTransform({
-        clipRect()
-        translate(size.width / 2 - sight.middle.x * large, size.height / 2 - sight.middle.y * large)
-        scale(large, large, Offset.Zero)
-    }) {
+    clipRect { inPicture(sight.box) {
         drawImage(pictures.looks.getValue(sight.look))
         for ((part, pose, hide) in scene.seenIn(look)) put(look, pictures, part, look.seen(pose), if (look.sprites.getValue(part).plane == Plane.TIP) pose[TIP] else pose[LEAN], hide)
 
@@ -267,7 +293,7 @@ internal fun DrawScope.trap(scene: TrapScene, sight: TrapSight, pictures: TrapPi
             for (part in if (loose == LoosePiece.CAGE) listOf("CAGE", "CAGE_FRONT") else listOf(plan.loose.getValue(loose).part.name)) put(look, pictures, part, afloat ?: waits)
         }
         if (isAsked) arrow(look, unit)
-    }
+    } }
 }
 
 /** Lays one part over the picture, held [at] there, less what stands in front of it. */
@@ -285,12 +311,18 @@ private fun DrawScope.put(look: Look, pictures: TrapPictures, part: String, at: 
 
     if (hide == null || hide.cut.isEmpty()) return lay()
 
-    val canvas = drawContext.canvas
+    // Only what lies behind goes through a layer, which costs as much as it is large
     val (left, top, breadth, height) = hide.cut
-    canvas.saveLayer(Rect(at, wide + high.toFloat()), Paint())
-    lay()
-    drawImage(pictures.masks, IntOffset(left, top), IntSize(breadth, height), IntOffset(hide.at[0], hide.at[1]), blendMode = BlendMode.DstOut)
-    canvas.restore()
+    val corner = IntOffset(hide.at[0], hide.at[1])
+    val behind = IntRect(corner, IntSize(breadth, height)).toRect()
+
+    clipRect(behind.left, behind.top, behind.right, behind.bottom, ClipOp.Difference) { lay() }
+    clipRect(behind.left, behind.top, behind.right, behind.bottom) {
+        drawContext.canvas.saveLayer(behind, Paint())
+        lay()
+        drawImage(pictures.masks, IntOffset(left, top), IntSize(breadth, height), corner, blendMode = BlendMode.DstOut)
+        drawContext.canvas.restore()
+    }
 }
 
 /** Which way the crank goes. */
@@ -300,15 +332,7 @@ private fun DrawScope.arrow(look: Look, unit: Float) {
     val end = way.last()
     val on = (end - way[way.lastIndex - 2]).let { it * (44 * unit / it.getDistance()) }
     val aside = Offset(-on.y, on.x) * 0.7f
-    val path = Path().apply {
-        moveTo(way[0].x, way[0].y)
-        for (point in way.drop(1)) lineTo(point.x, point.y)
-    }
-    val head = Path().apply {
-        for ((index, point) in listOf(end + on, end + aside, end - aside).withIndex()) if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
-        close()
-    }
 
-    drawPath(path, Color.White, style = Stroke(14 * unit, cap = StrokeCap.Round))
-    drawPath(head, Color.White)
+    drawPoints(way, PointMode.Polygon, Color.White, 14 * unit, StrokeCap.Round)
+    drawPath(outline(listOf(end + on, end + aside, end - aside)), Color.White)
 }

@@ -68,17 +68,17 @@ object MouseTrap : Game<MouseTrapState> {
             is Phase.Building -> listOf(build.then { copy(phase = Phase.Placed(phase.parts, phase.cheese)) })
             is Phase.Robbing -> phase.rivals.map { rival -> Move.Point(rival).then { robbed(rival, phase.pieces).next() } }
             is Phase.Cranking -> cranking(phase)
-            is Phase.Caught -> listOf(pickUp.then { pickedUp(phase.mice) })
+            is Phase.Caught -> listOf(pickUp.then { pickedUp() })
             else -> emptyList()
         }
     }
 
-    /** With a mouse under the cage, there is every reason to go on, so nobody is done by a slip. */
+    /** With a mouse under the cage, there is every reason to go on, so nobody is done by a slip. A rival touched again is left alone after all. */
     private fun MouseTrapState.cranking(phase: Phase.Cranking): List<Choice<MouseTrapState>> = listOfNotNull(
         done.then { next() }.takeIf { underCage.isEmpty() },
         phase.move?.let { rival -> roll.then { copy(cheese = cheese.with(turn, cheese[turn.index] - 1)).rolled(rival) } },
         hold.then { made -> handled(made.held as? Contraption) }.takeIf { underCage.isNotEmpty() },
-    ) + movable.filter { it != phase.move }.map { rival -> Move.Point(rival).then { copy(phase = Phase.Cranking(rival)) } }
+    ) + movable.map { rival -> Move.Point(rival).then { copy(phase = Phase.Cranking(rival.takeIf { it != phase.move })) } }
 
     override fun premoves(state: MouseTrapState, seat: Seat): List<Premove> = if (seat == state.turn || seat !in state.contenders.stillIn) emptyList() else listOf(Premove(roll))
 
@@ -90,7 +90,7 @@ object MouseTrap : Game<MouseTrapState> {
             is Phase.Walking -> stepped(phase)
             is Phase.Sent -> copy(spaces = spaces.with(turn, phase.to)).next()
             is Phase.Placed -> built(phase)
-            is Phase.Launched -> if (phase.catches) copy(phase = Phase.Caught(underCage, phase.reaction), said = Notice("catches ${underCage.toList().named}!", turn)) else escaped()
+            is Phase.Launched -> if (phase.catches) copy(phase = Phase.Caught(phase.reaction), said = Notice("catches ${underCage.named}!", turn)) else escaped()
             else -> null
         }
     }
@@ -108,8 +108,8 @@ object MouseTrap : Game<MouseTrapState> {
     override fun outcome(state: MouseTrapState) = state.contenders.outcome
 
     override val stats: Stats<MouseTrapState> = Stats(
-        count("Mice caught") { seat -> seat == before.turn && before.phase is Phase.Caught && after.contenders != before.contenders },
-        count("Times the trap was set off") { seat -> seat == after.turn && after.launches > before.launches },
+        sum("Mice caught") { seat -> if (seat == before.turn) -added { it.contenders.stillIn.size } else 0 },
+        count("Times the trap was set off") { seat -> seat == after.turn && starts { it.phase is Phase.Launched } },
         count("Times it stalled") { seat -> seat == before.turn && (before.phase as? Phase.Launched)?.catches == false },
         sum("Cheese taken") { seat -> added { it.cheese[seat.index] }.coerceAtLeast(0) },
     )
@@ -182,38 +182,35 @@ object MouseTrap : Game<MouseTrapState> {
 
     /** The trap as whoever has it in hand moved it. A piece let go of stays only if it lies well enough to. */
     private fun MouseTrapState.handled(report: Contraption?): MouseTrapState {
-        val told = report?.let(ready()::after) ?: return copy(trap = ready())
-        val left = trap.letGoBy(told)
-        val set = if (left == null) told else told.settled(left)
+        val told = report?.let(trap::after) ?: return this
+        val set = trap.letGoBy(told)?.let(told::settled) ?: told
         if (!set.hasSnapped) return copy(trap = set)
 
         val launch = launch(set.setting(), set.jolt / JOLTS)
 
         return copy(
             trap = set.with(launch.after).run { copy(lies = lies - launch.down, turned = 0, jolt = 0, told = set.told + 1) },
-            launches = launches + 1,
-            phase = Phase.Launched(launch.film.told(), catches = launch.stalled == null),
+            phase = Phase.Launched(launch.reaction, catches = launch.stalled == null),
             said = Notice("turns the crank…", turn, isPassing = true),
         )
     }
 
-    /** The crank turns while there is a mouse to catch. */
-    private fun MouseTrapState.ready() = trap.copy(turns = underCage.isNotEmpty())
-
     /** A miss lets every mouse under the cage run to safety. */
     private fun MouseTrapState.escaped() = copy(spaces = spaces.mapIndexed { mouse, space -> if (Seat(mouse) in underCage) SAFE else space })
-        .atTheCrank(Notice("misses, and ${underCage.toList().named} ${if (underCage.size == 1) "runs" else "run"} to safety", turn))
+        .atTheCrank(Notice("misses, and ${underCage.named} ${if (underCage.size == 1) "runs" else "run"} to safety", turn))
 
-    private fun MouseTrapState.pickedUp(mice: Set<Seat>): MouseTrapState {
+    private fun MouseTrapState.pickedUp(): MouseTrapState {
+        val mice = underCage
         val won = mice.sumOf { cheese[it.index] }
         val without = contenders.without(mice)
-        val left = copy(contenders = without, cheese = cheese.mapIndexed { index, had -> if (Seat(index) in mice) 0 else if (index == turn.index) had + won else had })
-
-        return if (without.outcome != null) {
-            left.copy(phase = Phase.Over, said = Notice("has the last mouse left!", turn))
-        } else {
-            left.atTheCrank(Notice(if (won > 0) "takes ${mice.toList().named}'s ${cheeses(won)}" else "has caught ${mice.toList().named}", turn))
+        val said = when {
+            without.outcome != null -> "has the last mouse left!"
+            won > 0 -> "takes ${mice.named}'s ${cheeses(won)}"
+            else -> "has caught ${mice.named}"
         }
+
+        return copy(contenders = without, cheese = cheese.mapIndexed { index, had -> if (Seat(index) in mice) 0 else if (index == turn.index) had + won else had })
+            .atTheCrank(Notice(said, turn))
     }
 
     private fun MouseTrapState.next(said: Notice = this.said) = copy(turn = contenders.stillIn.inTurnAfter(turn).first(), phase = Phase.Roll, said = said)

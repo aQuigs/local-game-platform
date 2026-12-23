@@ -26,10 +26,10 @@ internal data class Setting(
     val cage: Double,
 ) {
     /**
-     * Once the board is knocked so hard, in centimeters a second, or only let be: what sits lightly shifts, and the first piece that did not stay falls. A
+     * Once the board is knocked so hard, in centimeters a second, or only let be: what sits lightly shifts, and every piece that did not stay falls. A
      * hand that lets go of a piece finds out in the same way whether it stays.
      */
-    fun knocked(hard: Double = 0.0): Pair<Setting, LoosePiece?> {
+    fun knocked(hard: Double = 0.0): Pair<Setting, Set<LoosePiece>> {
         val tipped = creep(bucket, hard * 0.22, Bucket.HOLD, { it > 0.5 || it < Bucket.BACK }) { at, _ -> Bucket.TIPS * sin(at) }
         val rolled = creep(marble, hard * 0.22, Seat.DRAG, { it > Seat.rim(marbleAside) }) { _, _ -> 0.0 }
         val slid = creep(cage, hard * 0.55 * if (cage < 0) -1 else 1, Ring.GRIP, { abs(it) > 1 }) { at, _ -> Ring.SLIDES * at }
@@ -43,14 +43,13 @@ internal data class Setting(
             cage = slid.at,
         )
 
-        val fallen = when {
-            tipped.at > 0 && tipped.hasSlipped -> LoosePiece.BUCKET
-            rolled.hasSlipped || abs(marbleAside) > Seat.WIDE -> LoosePiece.MARBLE
-            diver !in 0.1 + hard * 0.012..0.93 - hard * 0.012 || abs(diverAside) > 1.25 - hard * 0.024 -> LoosePiece.DIVER
-            slid.hasSlipped -> LoosePiece.CAGE
-            bootAside < hard * 0.02 - Boot.ASIDE -> LoosePiece.BOOT
-            else -> null
-        }
+        val fallen = setOfNotNull(
+            LoosePiece.BUCKET.takeIf { tipped.at > 0 && tipped.hasSlipped },
+            LoosePiece.MARBLE.takeIf { rolled.hasSlipped || abs(marbleAside) > Seat.WIDE },
+            LoosePiece.DIVER.takeIf { diver !in 0.1 + hard * 0.012..0.93 - hard * 0.012 || abs(diverAside) > 1.25 - hard * 0.024 },
+            LoosePiece.CAGE.takeIf { slid.hasSlipped },
+            LoosePiece.BOOT.takeIf { bootAside < hard * 0.02 - Boot.ASIDE },
+        )
 
         return shifted to fallen
     }
@@ -71,6 +70,14 @@ internal data class Setting(
 /** Something that friction holds until it is pushed hard enough, once it has come to rest or has slipped off: where, how fast, and by what way. */
 internal class Crept(val at: Double, val speed: Double, val hasSlipped: Boolean, val way: List<Double>)
 
+/** How fast something goes a step later that is [pushed] along what it lies on, whose [grip] holds it until the push is stronger, and slows it once it slides. */
+internal fun dragged(speed: Double, pushed: Double, grip: Double): Double {
+    if (speed == 0.0 && abs(pushed) <= grip) return 0.0
+    val next = speed + (pushed - sign(if (speed == 0.0) pushed else speed) * grip) * STEP
+
+    return if (speed * next < 0) 0.0 else next
+}
+
 /**
  * Lets something creep from where it lies, at a [speed] it was knocked to, with a [push] at each place and time against the [grip] of what it lies on, all by
  * its own weight, until it lies still or is so far that it has [slipped][slips].
@@ -81,16 +88,10 @@ internal fun creep(from: Double, speed: Double, grip: Double, slips: (Double) ->
     val way = mutableListOf(at)
 
     for (step in 0 until LONGEST) {
-        val pushed = push(at, step * STEP)
+        val next = dragged(going, push(at, step * STEP), grip)
+        if (going == 0.0 && next == 0.0 && step * STEP > SHAKEN) break
 
-        if (going == 0.0 && abs(pushed) <= grip) {
-            if (step * STEP > SHAKEN) break
-        } else {
-            val was = going
-            going += (pushed - sign(if (going == 0.0) pushed else going) * grip) * STEP
-            if (was * going < 0) going = 0.0
-        }
-
+        going = next
         at += going * STEP
         way += at
         if (slips(at)) return Crept(at, going, true, way)

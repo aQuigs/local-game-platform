@@ -7,10 +7,15 @@ import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.BlockTower
+import com.sqftware.gamenight.table.ChainReaction
+import com.sqftware.gamenight.table.Clack
+import com.sqftware.gamenight.table.Clacked
+import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Lane
+import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Monkeys
@@ -20,6 +25,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
@@ -32,6 +38,8 @@ import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.Reel
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.transport.lan.answers
@@ -140,6 +148,24 @@ class HeardAlikeTest {
         assertAlike()
     }
 
+    /** Which random play never gets to, as a trap is hardly built in so few steps. */
+    @Test
+    fun ofATrapAsItIsSetCrankedAndGoesOff() {
+        val pile = PileId("trap")
+        fun view(trap: Contraption, vararg beside: Piece) = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(trap) + beside, kind = PieceKind.CONTRAPTION)))
+        val held = Contraption(3, lies = mapOf(LoosePiece.BOOT to Placement(0)), held = LoosePiece.BOOT, turned = 90)
+        val goes = ChainReaction(emptyMap(), Clack.entries.mapIndexed { at, clack -> Clacked(clack, at * 100, 100 - at) })
+
+        fun building(at: String) = view(held).run { copy(piles = piles + listOf("box", "place").map { PileView(PileId(it), "", PileLayout.STACK, listOfNotNull(Token(TokenSheet.MOUSETRAPPARTS.picture(3), "Part").takeIf { _ -> it == at }), kind = PieceKind.PART) }) }
+
+        for ((was, shown) in listOf(building("box"), building("place"), view(held)).zipWithNext()) ask("$was, then $shown", null, Seat(0), was, shown)
+        for (shown in listOf(view(held.copy(held = null)), view(Contraption(3, falls = 1)), view(held.copy(turned = 117)), view(held.copy(turned = 0), goes))) {
+            for (offered in listOf(emptyList(), listOf(Move.Hold(pile)))) ask("$held, then $shown, offered $offered", null, Seat(0), view(held), shown, offered)
+        }
+
+        assertAlike()
+    }
+
     /** Each of which random play may miss, for the few steps that it takes of a game. */
     @Test
     fun ofWhateverAToyCounts() {
@@ -234,7 +260,7 @@ class HeardAlikeTest {
         val kept = shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.keeps }.map { (heard, from, until) -> "$heard kept $from $until" }
         val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.sum} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
         val ticking = listOfNotNull(shown.ticking?.let { (cue, every) -> "$cue every $every" })
-        val rolls = rolling(was, shown, seat).map { (cue, sound) -> "$cue at %.3f, %.3f".format(Locale.ROOT, sound.first, sound.second) }
+        val rolls = rolling(was, shown, seat, offered).map { (cue, sound) -> "$cue at %.3f, %.3f".format(Locale.ROOT, sound.first, sound.second) }
         val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + kept + won + ticking + rolls).joinToString(",")
         asking.appendLine("${buildJsonArray { add(asked); add(seat.index); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) }; add(Json.encodeToJsonElement(ListSerializer(Move.serializer()), offered)) }}")
     }

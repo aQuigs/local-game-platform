@@ -58,7 +58,7 @@ class ContraptionPlan(
     @Serializable
     class Loose(val part: MovingPart, val number: Int, val at: List<Float>, val along: List<Float>, val aside: List<Float>? = null, val drags: List<List<Float>>, val reach: List<List<Float>>, val swings: Boolean = false, val waits: Float? = null) {
         /** Where its part is as it lies so, by the two numbers of a [Placement] in whole ones. */
-        fun lying(first: Float, second: Float = 0f): List<Float> = at.indices.map { at[it] + along[it] * first + (aside?.get(it) ?: 0f) * second }
+        fun lying(first: Float, second: Float): List<Float> = at.indices.map { at[it] + along[it] * first + (aside?.get(it) ?: 0f) * second }
     }
 
     /** What the crank turns, and about where. It has an [arm] so long, and [pulls] the stop sign back so far by a [lever] so long. */
@@ -67,7 +67,10 @@ class ContraptionPlan(
 
     /** The [parts] from straight above, by their numbers from 1, so many pixels to a centimeter, and those that lie loose where they have [fallen]. */
     @Serializable
-    class Above(val fine: Float, val parts: List<Cut>, val fallen: Map<Int, Cut>)
+    class Above(val fine: Float, val parts: List<Cut>, val fallen: Map<Int, Cut>) {
+        /** Where the middle of the part of that [number] is, so far from the left and the far edge. */
+        fun middle(number: Int): List<Float> = parts[number - 1].let { part -> part.at.zip(part.cut.takeLast(2)) { corner, long -> corner + long / fine / 2 } }
+    }
 
     /** So [high] over the board, with its corner so far from the left and the far edge. */
     @Serializable

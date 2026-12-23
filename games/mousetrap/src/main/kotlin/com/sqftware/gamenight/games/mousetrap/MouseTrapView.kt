@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.mousetrap
 
 import com.sqftware.gamenight.table.Contraption
+import com.sqftware.gamenight.table.ContraptionPlan
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Foot
@@ -26,19 +27,14 @@ private val MICE = Pawns(PrintedBoard.MOUSETRAP, TokenSheet.MOUSETRAPMICE, size 
 
 private val cheese = Token(TokenSheet.MOUSETRAPMICE.picture(4), "Cheese")
 
-/** The parts of the trap by their numbers, as the sheet of 1994 has them, and where each goes: so many centimeters from the left and from the far edge of the board. */
+/** The parts of the trap by their numbers, as the sheet of 1994 has them. */
 private val PARTS = listOf(
-    "base A" to (28.0 to 37.3), "gear stand" to (36.6 to 41.0), "red gear" to (36.6 to 40.4), "crank" to (36.6 to 43.0), "yellow gear" to (35.0 to 36.3),
-    "stop sign" to (22.0 to 40.0), "lamp post" to (17.0 to 37.8), "boot" to (10.6 to 39.3), "stairs" to (11.5 to 26.0), "bucket" to (10.6 to 34.5),
-    "metal marble" to (10.6 to 34.5), "base B" to (37.0 to 15.0), "rain gutter" to (24.0 to 22.0), "plumbing" to (40.0 to 20.0), "helping hand" to (36.3 to 28.5),
-    "thing-a-ma-jig" to (37.6 to 23.0), "bathtub" to (40.0 to 15.7), "second metal marble" to (36.8 to 26.0), "diving board" to (36.0 to 12.0), "diver" to (31.0 to 11.3),
-    "base C" to (20.0 to 10.6), "washtub" to (22.6 to 10.7), "cage post" to (10.6 to 10.2), "cage" to (10.6 to 10.2),
+    "base A", "gear stand", "red gear", "crank", "yellow gear", "stop sign", "lamp post", "boot", "stairs", "bucket", "metal marble", "base B",
+    "rain gutter", "plumbing", "helping hand", "thing-a-ma-jig", "bathtub", "second metal marble", "diving board", "diver", "base C", "washtub", "cage post", "cage",
 )
 
-private fun partName(number: Int) = PARTS[number - 1].first
-
 /** It as it is spoken of. A base goes by its letter. */
-internal fun thePart(number: Int) = partName(number).let { if (it.startsWith("base")) it else "the $it" }
+internal fun thePart(number: Int) = PARTS[number - 1].let { if (it.startsWith("base")) it else "the $it" }
 
 /** The middle of each space, in tenths of a cell from the left and from the far edge, traced from the board. */
 private val MIDDLES = listOf(
@@ -60,10 +56,9 @@ private val wholeBoard = bare(0, 0, SIDE, SIDE)
 
 /** Where the part of that number goes. */
 private fun placeOf(number: Int): PilePlace.Cell {
-    val (right, down) = PARTS[number - 1].second
-    fun from(middle: Double) = (middle * CELLS - PLACE / 2).roundToInt().coerceIn(0, SIDE - PLACE)
+    val (right, down) = ContraptionPlan.drawn.above.middle(number).map { (it * CELLS - PLACE / 2).roundToInt().coerceIn(0, SIDE - PLACE) }
 
-    return bare(from(right), from(down), PLACE, PLACE)
+    return bare(right, down, PLACE, PLACE)
 }
 
 private const val PLACE = 20
@@ -94,19 +89,20 @@ private fun MouseTrapState.trapAlone(): PileView {
         else -> null
     }
 
-    return PileView(MouseTrap.trap, "The trap", PileLayout.STACK, listOfNotNull(trap.copy(turns = phase is Phase.Cranking), going) + underCage.map(MICE::pawn), kind = PieceKind.CONTRAPTION)
+    return PileView(MouseTrap.trap, "The trap", PileLayout.STACK, listOfNotNull(trap, going) + underCage.map(MICE::pawn), kind = PieceKind.CONTRAPTION)
 }
 
 private fun MouseTrapState.board(): List<PileView> {
-    val next = trap.built + 1
-    val part = Token(TokenSheet.MOUSETRAPPARTS.picture(trap.built), if (trap.isBuilt) "" else partName(next))
     val isPlaced = phase is Phase.Placed
     val building = if (!isPlaced && phase !is Phase.Building) {
         emptyList()
     } else {
+        val next = trap.built + 1
+        val part = Token(TokenSheet.MOUSETRAPPARTS.picture(trap.built), PARTS[trap.built])
+
         listOf(
-            PileView(MouseTrap.box, "Box", PileLayout.STACK, listOfNotNull(part.takeUnless { isPlaced }), boxPlace, kind = PieceKind.TOKEN),
-            PileView(MouseTrap.place, "Place for ${thePart(next)}", PileLayout.STACK, listOfNotNull(part.takeIf { isPlaced }), placeOf(next), kind = PieceKind.TOKEN),
+            PileView(MouseTrap.box, "Box", PileLayout.STACK, listOfNotNull(part.takeUnless { isPlaced }), boxPlace, kind = PieceKind.PART),
+            PileView(MouseTrap.place, "Place for ${thePart(next)}", PileLayout.STACK, listOfNotNull(part.takeIf { isPlaced }), placeOf(next), kind = PieceKind.PART),
         )
     }
     val mice = MICE.piles(contenders.seats.map { foot(spaces[it.index]) }) { seat -> "space ${spaces[seat.index]}" }
@@ -115,12 +111,12 @@ private fun MouseTrapState.board(): List<PileView> {
         PileView(MouseTrap.trap, "The trap, ${trap.built} parts of it", PileLayout.STACK, listOf(trap), wholeBoard, kind = PieceKind.CONTRAPTION),
         PileView(MouseTrap.die, "Die", PileLayout.STACK, listOf(Die(face)), diePlace, kind = PieceKind.DIE, rolls = listOf(rolls)),
         cheesePile(PileId("cheese"), pile).copy(place = cheesePlace),
-    ) + building + contenders.stillIn.sortedBy { it.index }.map { mice[it.index] }
+    ) + building + contenders.stillIn.map { mice[it.index] }
 }
 
-private fun MouseTrapState.cheeses() = contenders.stillIn.sortedBy { it.index }.map { cheesePile(PileId("cheese", it), cheese[it.index]) }
+private fun MouseTrapState.cheeses() = contenders.stillIn.map { cheesePile(PileId("cheese", it), cheese[it.index]) }
 
-private fun cheesePile(id: PileId, pieces: Int) = PileView(id, "Cheese", PileLayout.STACK, listOfNotNull(cheese.takeIf { pieces > 0 }), kind = PieceKind.TOKEN, counts = listOf(pieces).filter { it > 0 })
+private fun cheesePile(id: PileId, pieces: Int) = PileView(id, "", PileLayout.STACK, listOfNotNull(cheese.takeIf { pieces > 0 }), kind = PieceKind.TOKEN, counts = listOf(pieces).filter { it > 0 })
 
 private fun MouseTrapState.ask() = when (phase) {
     is Phase.Building -> "Place ${thePart(trap.built + 1)}"

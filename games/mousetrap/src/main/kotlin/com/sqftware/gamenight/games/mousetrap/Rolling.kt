@@ -1,10 +1,10 @@
 package com.sqftware.gamenight.games.mousetrap
 
+import com.sqftware.gamenight.table.Round
 import com.sqftware.gamenight.table.Vector3
 import java.lang.StrictMath.cos
 import java.lang.StrictMath.sin
 import kotlin.math.abs
-import kotlin.math.min
 import kotlin.math.sqrt
 
 // In centimeters, grams and seconds. Its sines are StrictMath's, which are the same to the last digit on every device, as kotlin.math's need not be
@@ -42,6 +42,8 @@ internal fun interface Surface {
     fun touches(at: Vector3): List<Touch>
 }
 
+private val ball = Round(RADIUS)
+
 internal data class Marble(val at: Vector3, val going: Vector3, val spinning: Vector3 = Vector3.NONE) {
     /** After one step under its own weight, in which it bounces off, rubs against and rolls on whatever it touches. */
     fun rolled(on: List<Surface>): Marble {
@@ -58,13 +60,10 @@ internal data class Marble(val at: Vector3, val going: Vector3, val spinning: Ve
             going += touch.out * push
 
             // Where it touches, it slips until friction has it rolling
-            val arm = touch.out * -RADIUS
-            val slip = (going + (spinning cross arm)).let { it - touch.out * (it dot touch.out) }
-            if (slip.length > 0) {
-                val rub = slip * -min(GRIP * push / slip.length, 2.0 / 7)
-                going += rub
-                spinning += (arm cross rub) * (INERTIA / (RADIUS * RADIUS))
-            }
+            val toward = touch.out * -1.0
+            val spun = ball.spunBy(toward, ball.surface(toward, going, spinning), GRIP * push)
+            going += ball.spedBy(toward, spun)
+            spinning += spun
 
             val slowed = RESISTANCE * push * INERTIA / RADIUS
             spinning = if (spinning.length > slowed) spinning * (1 - slowed / spinning.length) else Vector3.NONE
@@ -141,20 +140,30 @@ internal object Gutter : Surface {
         }
     } + turns.last()
 
+    /** From each point of the line to the next. */
+    private val ways = line.zipWithNext { from, to -> to - from }
+
     override fun touches(at: Vector3): List<Touch> {
         if (at.z > 7 || at.x < 12) return emptyList()
 
-        val (from, along) = line.indices.drop(1).map { it - 1 to along(it - 1, at) }.minBy { (from, along) ->
-            val off = at - point(from, along.coerceIn(0.0, 1.0))
-            off.x * off.x + off.y * off.y
+        // As a marble rolls, nearly all the time goes into this, so it makes nothing
+        var from = 0
+        var nearest = Double.MAX_VALUE
+        for (piece in ways.indices) {
+            val far = apart(piece, at)
+            if (far < nearest) {
+                nearest = far
+                from = piece
+            }
         }
+        val along = along(from, at)
         if (from == 0 && along < -0.2 || from == line.size - 2 && along > 1.05) return emptyList()
 
         // Square to the way it runs, which goes down, so that a marble feels its slope
-        val way = line[from + 1] - line[from]
+        val way = ways[from]
         val side = Vector3(way.y, -way.x, 0.0).let { it * (1 / it.length) }
         val up = (side cross way).let { it * (1 / it.length) }
-        val off = at - point(from, along.coerceIn(0.0, 1.0))
+        val off = at - (line[from] + way * along.coerceIn(0.0, 1.0))
         val (aside, high) = (off dot side) to (off dot up)
         fun out(aside: Double, high: Double, deep: Double) = Touch((side * aside + up * high).let { it * (1 / it.length) }, deep)
 
@@ -168,13 +177,20 @@ internal object Gutter : Surface {
         }
     }
 
-    private fun point(from: Int, along: Double) = line[from] + (line[from + 1] - line[from]) * along
-
     /** How far along the piece of the line that starts at a point a place is, seen from above, which may be before or past it. */
     private fun along(from: Int, at: Vector3): Double {
-        val way = line[from + 1] - line[from]
-        val off = at - line[from]
+        val start = line[from]
+        val way = ways[from]
 
-        return (off.x * way.x + off.y * way.y) / (way.x * way.x + way.y * way.y)
+        return ((at.x - start.x) * way.x + (at.y - start.y) * way.y) / (way.x * way.x + way.y * way.y)
+    }
+
+    /** How far from that piece it is, seen from above, squared. */
+    private fun apart(from: Int, at: Vector3): Double {
+        val along = along(from, at).coerceIn(0.0, 1.0)
+        val right = at.x - (line[from].x + ways[from].x * along)
+        val away = at.y - (line[from].y + ways[from].y * along)
+
+        return right * right + away * away
     }
 }

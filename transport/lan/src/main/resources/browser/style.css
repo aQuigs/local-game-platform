@@ -1271,8 +1271,8 @@ button.slideboard { cursor: pointer; }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
-    /* With a pile of cheese for each, which says itself what it is */
-    &:has(.mousetrap) { --rest: 346px; .pile > small { display: none; } }
+    /* With a pile of cheese for each */
+    &:has(.mousetrap) { --rest: 346px; }
     /* As tall as where a rival can be touched, for the board to stay where it is */
     &:has(.mousetrap) .far > .seat { flex-basis: auto; & > .name.name { min-height: 44px; white-space: nowrap; } }
     /* Whose hands grow and shrink all the time, as Catan's */
@@ -2466,7 +2466,6 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 /* As tall to its width as the canvas in contraption.js, over the pieces and the crank to turn to */
 .contraption canvas { width: min(100cqw, (100cqh - 5.6rem) / 1.2); cursor: grab; }
 .contraption .tabs { justify-content: center; margin-top: 6px; &.idle { visibility: hidden; } }
-.table:has(.contraption) .pile > small { display: none; }
 /* As tall as there is room, and as much wider as leaves the tower as large */
 .block-tower canvas { width: min(100cqw, 100cqh); height: calc(100cqh - 2.4rem); border-radius: 12px; cursor: grab; }
 /* As tall to its width as the board in hoops.js, whose canvas reaches over what is above for a ball that flies high, and lets a pointer through to it */

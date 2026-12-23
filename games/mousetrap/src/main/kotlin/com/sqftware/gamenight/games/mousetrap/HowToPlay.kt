@@ -100,7 +100,7 @@ private const val STEADY = 3.0
 private val caught: Illustration get() = Illustration(
     later {
         val set = cranking()
-        val caught = Phase.Caught(setOf(rival), launch(set.trap.setting(), jolt = 0.0).film.told())
+        val caught = Phase.Caught(launch(set.trap.setting(), jolt = 0.0).reaction)
 
         listOf(Scene(set.copy(phase = caught).view(you).toy))
     },
