@@ -102,11 +102,11 @@ object Makuta : Game<MakutaState> {
             )
             is Phase.Fighting -> listOf(Move.Roll(Makuta.die).then { fought(phase.back, rahi.strength) })
             is Phase.Losing -> heldBy(turn).indices.map { at -> Move.Play(tokens(turn), listOf(at), pile(here), word = "Put it under the Rahi").then { lost(at, phase.back) } }
-            Phase.AtGate -> if (here in opened) {
-                listOfNotNull(challenge.takeIf { opens(turn, here) }?.then { challenging() }, endTurn.then { turnOver() })
-            } else {
-                listOf(Move.Flip(pile(here), pile(here), "Turn it over").then { copy(opened = opened + here) })
-            }
+            Phase.AtGate -> listOfNotNull(
+                Move.Flip(pile(here), pile(here), "Turn it over").takeIf { here !in opened }?.then { copy(opened = opened + here) },
+                challenge.takeIf { opens(turn, here) }?.then { challenging() },
+                endTurn.then { turnOver() },
+            )
             Phase.Turning -> listOf(Move.Roll(Makuta.die).then { turned() })
             is Phase.Challenging -> listOf(Move.Roll(Makuta.die).then { fought(null, phase.power) })
             Phase.Defeated -> heldBy(turn).indices.map { at -> Move.Play(tokens(turn), listOf(at), Makuta.returned, word = "Take it to the start").then { forfeited(at).copy(phase = Phase.Placing) } }

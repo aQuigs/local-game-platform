@@ -33,7 +33,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 
 ## Product decisions
 
-- The rules are enforced: the app deals, keeps the turns, allows only legal moves and names the winner. A table without rules is just another game (Open Table).
+- The rules are enforced: the app deals, keeps the turns, allows only legal moves and names the winner. It never holds back one that the published rules allow because another is wiser, as rolling on in Pig with enough to win, but for folding in Indian Poker before anyone has bet. Where they differ on it, it is a house rule. A table without rules is just another game (Open Table).
 - Where seeing a move is part of the strategy, as in Kings in the Corner, Reversi, dominoes or rummy, the table doesn't tell its players what they can do, unless its setup shows possible moves (off): a wrong try comes back, saying no more than why (`Game.tries`), and in a race only in a player's first game of it. Everywhere else, as in Sorry!, Hearts, chess or backgammon, where the skill is in which move and not in seeing it, the table shows what can be played and where it can go, with no setting for it.
 - A game looks as it does in person: its cards, board and pieces are drawn to match photos of the real ones, in the app and on the page, never to a design of our own.
 - A game sounds as it does in person: each sound is a recording that the owner picked by ear.

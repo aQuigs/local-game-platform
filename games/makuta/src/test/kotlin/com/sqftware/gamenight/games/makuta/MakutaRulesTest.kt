@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.watched
 import org.junit.Assert.assertEquals
@@ -68,6 +69,19 @@ class MakutaRulesTest {
         val locked = laid.on.keys.filter { it.hex == lair }
 
         assertEquals(listOf(portal), locked.map { laid.island.across(it) })
+    }
+
+    @Test
+    fun aToaMayLeaveALockFaceDown() {
+        val portal = start(0, -2)
+        val laying = started.copy(at = listOf(portal, landing), phase = Phase.Laying(Section.MAKUTA, started.island.turns(portal, Section.MAKUTA)))
+        val laid = Makuta.play(laying, ann, Makuta.lay)
+        val gate = laid.on.keys.single { it.hex == laid.lair }
+
+        val arrived = laid.copy(turn = ann, at = listOf(gate, landing), phase = Phase.AtGate)
+        val left = Makuta.play(arrived, ann, endTurn)
+
+        assertEquals(emptySet<Spot>() to Seat(1), left.opened to left.turn)
     }
 
     // No path leaves the portal at Le-Koro's lower left but to the key beside it

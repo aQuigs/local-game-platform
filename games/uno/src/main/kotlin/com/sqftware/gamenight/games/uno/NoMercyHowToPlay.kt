@@ -32,7 +32,7 @@ internal fun mercilessLessons(rules: Rules): List<Lesson> {
     return listOfNotNull(
         Lesson(if (isOneHand) aim else "Be the first to reach ${rules[target]} points. You score by winning a hand. To win it: ${aim.replaceFirstChar(Char::lowercase)}"),
         Lesson(
-            "Play a card that matches the last one's color, number or symbol. A wild goes on anything. If you can't play, draw until you can, and play that card.",
+            "Play a card that matches the last one's color, number or symbol. A wild goes on anything. If you can't play, or don't want to, draw until you play a card.",
             title = "Your turn",
             shows = UnoNoMercy.matches(roulette),
         ),

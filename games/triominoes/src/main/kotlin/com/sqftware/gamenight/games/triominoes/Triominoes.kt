@@ -110,7 +110,7 @@ object Triominoes : Game<TriominoesState> {
         state.turn == null -> if (state.hands.getValue(seat).isEmpty()) listOf(Move.Flip(pool, hand(seat), "Draw ${state.each} tiles").then { state.taking(seat, state.each).begun() }) else emptyList()
         seat != state.turn -> emptyList()
         else -> state.fits(seat).map { fit -> Move.Play(hand(seat), listOf(fit.position), pile(fit.place)).then { state.played(seat, fit) } }
-            .ifEmpty { listOf(state.givingUp(seat)) }
+            .let { plays -> if (plays.isEmpty() || state.canDrawAnyway) plays + state.givingUp(seat) else plays }
     }
 
     override fun tries(state: TriominoesState, seat: Seat): List<Try> {
@@ -215,9 +215,12 @@ object Triominoes : Game<TriominoesState> {
 
     private fun TriominoesState.scoring(seat: Seat, points: Int) = copy(scores = scores.adding { if (seat in it) points else 0 })
 
+    /** Whether who can play may draw instead, but for the tile that starts the round. */
+    private val TriominoesState.canDrawAnyway get() = laid.isNotEmpty() && pool.isNotEmpty() && drawn < MOST_DRAWN
+
     private fun TriominoesState.givingUp(seat: Seat): Choice<TriominoesState> = if (pool.isEmpty()) pass.then { passedOn(Notice("passes", seat)) } else draw(seat)
 
-    private fun TriominoesState.draw(seat: Seat): Choice<TriominoesState> = Move.Flip(Triominoes.pool, hand(seat), "Nothing fits: draw for −$DRAWN").then {
+    private fun TriominoesState.draw(seat: Seat): Choice<TriominoesState> = Move.Flip(Triominoes.pool, hand(seat), "Draw for −$DRAWN").then {
         val drew = taking(seat, 1).copy(drawn = drawn + 1).scoring(seat, -DRAWN)
 
         if (drew.drawn < MOST_DRAWN || drew.fits(seat).isNotEmpty()) {

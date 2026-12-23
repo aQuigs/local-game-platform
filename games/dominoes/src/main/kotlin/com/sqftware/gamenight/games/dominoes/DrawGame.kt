@@ -62,6 +62,9 @@ data class DominoesState(
 abstract class DrawGame : Game<DominoesState> {
     abstract val targetOption: RuleOption<Int>
 
+    /** Whether a seat may draw with a tile that fits. */
+    abstract val anywayOption: RuleOption.Switch
+
     /** How many tiles each of so many [players] is dealt. */
     protected abstract fun handOf(players: Int): Int
 
@@ -121,7 +124,7 @@ abstract class DrawGame : Game<DominoesState> {
     override fun choices(state: DominoesState, seat: Seat): List<Choice<DominoesState>> = state.copy(before = state.scores).run {
         when (turn) {
             null -> listOf(nextHand.together { dealtAgain() })
-            seat -> plays(seat).ifEmpty { listOf(givingUp(seat)) }
+            seat -> plays(seat).let { plays -> if (plays.isEmpty() || canDrawAnyway) plays + givingUp(seat) else plays }
             else -> emptyList()
         }
     }
@@ -164,6 +167,9 @@ abstract class DrawGame : Game<DominoesState> {
     private val DominoesState.everyone get() = seats(hands.size)
 
     private val DominoesState.canDraw get() = leftLying(rules).let { it != null && boneyard.size > it }
+
+    /** Whether a seat may draw with a tile that fits, though not in place of the one that starts the line. */
+    private val DominoesState.canDrawAnyway get() = rules[anywayOption] && canDraw && line.first != null
 
     /** Who starts a hand with any tile, if anyone does, after one that [winner] won. */
     private fun leading(winner: Seat?) = winner.takeIf { winnerLeads }

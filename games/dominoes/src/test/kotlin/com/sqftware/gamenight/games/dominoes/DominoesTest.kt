@@ -111,6 +111,19 @@ class DominoesTest : DrawGameContract(Dominoes) {
     }
 
     @Test
+    fun whoCanPlayMayDrawFirstWhereThatIsAllowed() {
+        val anyway = Rules.DEFAULT.with(Dominoes.anywayOption, true)
+        val state = turn("6-4", "4-1", "5-5 6-5", undrawn = "0-0 1-0 2-0", rules = anyway)
+        assertEquals(listOf(goingOut(ann, RIGHT), drawing(ann)), state.moves(ann))
+
+        val drawn = state.make(ann, drawing(ann))
+        assertEquals(listOf(playing(ann, 0, RIGHT)), drawn.moves(ann))
+
+        val opening = deal("6-6 1-0", "5-5", undrawn = "0-0 2-0 3-0", rules = anyway)
+        assertEquals(listOf(playing(ann, 0, START)), opening.moves(ann))
+    }
+
+    @Test
     fun theLastTwoTilesAreNeverDrawn() {
         val state = turn("6-4", "1-1", "5-5 6-5", undrawn = "6-1 6-2")
         assertEquals(listOf(Dominoes.pass), state.moves(ann))

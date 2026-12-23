@@ -45,7 +45,7 @@ internal val lessons = listOf(
         ),
     ),
     Lesson(
-        "On a gate of Makuta's lair, turn its lock over. You may go on to challenge Makuta if you carry three keys that match the three symbols on the lock.",
+        "On a gate of Makuta's lair, you may turn its lock over, for everyone to see. If you carry three keys that match the three symbols on it, you may go on to challenge Makuta.",
         title = "Opening the lair",
         shows = Illustration(
             listOf(

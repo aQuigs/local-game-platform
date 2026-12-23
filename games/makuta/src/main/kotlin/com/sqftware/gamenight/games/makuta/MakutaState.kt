@@ -47,7 +47,7 @@ sealed interface Phase {
     /** It lost to a Rahi it came to from [back], and the seat on its left puts one of its tokens under it. */
     data class Losing(val back: Spot) : Phase
 
-    /** It stands on a gate, whose lock it turns over first. */
+    /** It stands on a gate, whose lock it may turn over first. */
     data object AtGate : Phase
 
     /** It challenges Makuta from its gate: it turns the temple with the white die, and then rolls against his [Challenging.power]. */
