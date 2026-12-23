@@ -13,7 +13,7 @@ import kotlin.random.Random
 internal const val STICKS = 30
 
 /** How many columns a stick comes out from right across at most, which leaves no room for a marble beside them all. */
-private const val ASIDE = 11
+private const val ASIDE = 9
 
 /** How far sticks are from touching, between their middles. */
 private const val CLEAR = 2 * Stick.THICK + 0.02
