@@ -122,6 +122,7 @@ import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.stratego.Stratego
 import com.sqftware.gamenight.games.tens.Tens
+import com.sqftware.gamenight.games.thinice.ThinIce
 import com.sqftware.gamenight.games.threecardpoker.ThreeCardPoker
 import com.sqftware.gamenight.games.tictactoe3d.TicTacToe3D
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
@@ -262,6 +263,7 @@ val Catalog: List<Game<*>> = listOf(
     Spoons,
     TableShuffleboard,
     Tens,
+    ThinIce,
     ThreeCardPoker,
     TicTacToe3D,
     Triominoes,

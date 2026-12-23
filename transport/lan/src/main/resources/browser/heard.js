@@ -230,7 +230,7 @@ export function beats(prop) {
 
 /**
  * What is heard of the marbles of a tube, of chips that bets were paid, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz, each with when, and with how many percent as loud as it was recorded if not all of that, as the app's `later`.
- * But nothing of a pile that its seat was `offered` to hold, whose own screen moves it and is heard as it does, unless that goes off by itself.
+ * But nothing of the piece on top of a pile that its seat was `offered` to hold, whose own screen moves it and is heard as it does.
  */
 export function later(was, shown, offered = [], seat = undefined) {
     const [before, now] = without(offered, comparable(was, shown));
@@ -240,7 +240,7 @@ export function later(was, shown, offered = [], seat = undefined) {
     const glided = (type, heard) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it));
     const mazes = boards(before, now, seat).flatMap(([then, maze, loud]) => mazeHeard(then, maze).map((beat) => (loud < 100 ? [...beat, loud] : beat)));
     const gliding = [...glided('alley', alleyHeard), ...glided('ring', ringHeard), ...mazes,
-        ...Object.entries({ pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard, blockTower: towerHeard, lane: laneHeard, slotScreen: (then, it) => slotSet(whole(then), whole(it)), moneyReels: (then, it) => moneySet(settled(then), settled(it)) }).flatMap(([type, heard]) => glided(type, heard))];
+        ...Object.entries({ pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard, blockTower: towerHeard, lane: laneHeard, tissueHoop: tissueHeard, tweezers: tweezersHeard, slotScreen: (then, it) => slotSet(whole(then), whole(it)), moneyReels: (then, it) => moneySet(settled(then), settled(it)) }).flatMap(([type, heard]) => glided(type, heard))];
 
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...(addings(before, now).length > 0 ? [['PIECE_TURNED', ADDED]] : []),
         ...new Map(gliding.map((it) => [it.join(), it])).values(),
@@ -271,9 +271,9 @@ function yardHeard(then, yard, seat) {
 // How far anything goes from one view to the next, in tenths of a millimeter, for it to be heard rolling or sliding, as in the app's TableCues
 const ROLLED = 10;
 
-/** Each whole of `type` that a pile is drawn as, as it was `before` and is `now`, as the app's `wholes`. */
+/** Each whole of `type` that a pile is drawn as, or holds, as it was `before` and is `now`, as the app's `wholes`. */
 function wholes(type, before, now) {
-    const [were, are] = [before, now].map(({ piles }) => piles.map(({ pieces }) => pieces[0]).filter((piece) => piece?.type === type));
+    const [were, are] = [before, now].map(({ piles }) => piles.map(({ pieces }) => pieces.find((piece) => piece?.type === type)).filter(Boolean));
 
     return are.flatMap((it, at) => (were[at] ? [[were[at], it]] : []));
 }
@@ -300,12 +300,12 @@ function trapSprung(before, now) {
     return piecesOf('chainReaction', now).filter((it) => !were.includes(write(it))).flatMap(({ heard: clacks = [] }) => clacks).map(({ clack, at, loud = 100 }) => [CLACKS[clack], at, loud]);
 }
 
-/** Both views without any pile that a seat here was `offered` to hold, as the app's `without`. */
+/** Both views without what lies on top of any pile that a seat here was `offered` to hold, as the app's `without`. */
 function without(offered, views) {
     const held = offered.filter(({ type }) => type === 'hold').map(({ pile }) => write(pile));
     if (!held.length) return views;
 
-    return views.map((view) => ({ ...view, piles: view.piles.filter(({ id }) => !held.includes(write(id))) }));
+    return views.map((view) => ({ ...view, piles: view.piles.map((pile) => (held.includes(write(pile.id)) ? { ...pile, pieces: pile.pieces.slice(1) } : pile)) }));
 }
 
 /** What is heard of two quilts, as the app's `heard` of them: a patch sewn on, a time token that goes, or buttons that come in. */
@@ -416,6 +416,19 @@ export function towerHeard(then, tower) {
     return [['BLOCK_STUCK', 0, more('stuck')], ['BLOCK_KNOCKED', tower.stage === 'FELL' ? 0 : GLIDE, more('knocked')]].filter(([, , loud]) => loud > 0);
 }
 
+// How loud a marble knocks on another on a tissue at most, in percent of how loud they knock in a pond, as the app's ON_TISSUE
+const KNOCKED_ON_TISSUE = 20;
+
+/** What is heard of a tissue in a hoop that has gone on a tick, or had a marble set down, as the app's `heard` of one: each knock of a marble on another, each crackle of a tear and each marble landing on the base, as loud as that was, when it was in the tick. */
+function tissueHeard(then, hoop) {
+    if ((hoop.tick ?? 0) === (then.tick ?? 0) && (hoop.marbles ?? []).length === (then.marbles ?? []).length && (hoop.tissues ?? 0) === (then.tissues ?? 0)) return [];
+
+    return [...(hoop.knocks ?? []).map(({ at = 0, loud = 0 }) => ['MARBLES_MET', at, Math.max(1, Math.trunc((KNOCKED_ON_TISSUE * loud) / 100))]), ...(hoop.rips ?? []).map((at) => ['TISSUE_TORE', at]), ...(hoop.clatter ?? []).map(({ at = 0, loud = 0 }) => ['MARBLE_LANDED', at, loud])];
+}
+
+/** Tweezers that have gripped a marble, as the app's `heard` of them. A marble set down on the tissue is heard only as it knocks others there. */
+const tweezersHeard = (then, tweezers) => ((tweezers.grips ?? 0) > (then.grips ?? 0) ? [['TWEEZERS_GRIPPED', 0]] : []);
+
 // How far each goes from one view to the next to be heard as loud and as quick as it was recorded, in tenths of a millimeter, as in the app's TableCues: a puck pushed at
 // medium speed as it sets off, a marble shot so, a folded sheet flicked softly, a steel ball that has rolled a hand's width down a board, a weight pushed at medium speed
 // down a shuffleboard table as it sets off, and a disc so down a court
@@ -445,6 +458,15 @@ function marbleGone(then, { marbles }) {
 
     return farthest(marbles.filter(({ number = 0 }) => were.has(number)).map((marble) => apart(marble, were.get(marble.number ?? 0))));
 }
+
+/** How far the fastest marble has rolled on the base, as the app's `TissueHoop.gone`. */
+function baseGone(then, { marbles = [] }) {
+    const were = new Map((then.marbles ?? []).filter(({ z }) => z < ON_BASE).map((marble) => [marble.number, marble]));
+
+    return farthest(marbles.filter(({ number, z }) => z < ON_BASE && were.has(number)).map((marble) => apart(marble, were.get(marble.number))));
+}
+
+const ON_BASE = 500;
 
 const steelGone = (then, maze) => (maze.hole === undefined && (maze.round ?? 0) === (then.round ?? 0) ? farthest([apart(maze, then)]) : 0);
 
@@ -482,6 +504,7 @@ export function rolling(was, shown, seat = undefined, offered = []) {
     return Object.fromEntries([
         ...fastest('alley', 'PUCK_ROLLING', (then, alley) => puckGone(then, alley) / PUSHED),
         ...fastest('ring', 'MARBLE_ROLLING', (then, ring) => marbleGone(then, ring) / SHOT),
+        ...fastest('tissueHoop', 'MARBLE_ROLLING', (then, hoop) => baseGone(then, hoop) / SHOT),
         ...fastest('desk', 'PAPER_SLIDING', (then, desk) => paperGone(then, desk) / FLICKED),
         ...(sliding ? [[sliding[0], heardAt(...sliding)]] : []),
         ...fastest('hoops', 'CHUTE_ROLLING', (then, hoops) => (hoops.isRolling && !isSame([then, hoops]) ? 1 : 0)),

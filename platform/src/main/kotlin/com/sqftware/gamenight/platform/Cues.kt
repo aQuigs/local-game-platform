@@ -285,6 +285,11 @@ enum class Cue : Heard {
     ICE_LANDED,
     FIGURE_FELL,
 
+    /** Plastic tweezers have gripped a marble, tissue paper tears a little further, and a marble has landed on hard plastic. */
+    TWEEZERS_GRIPPED,
+    TISSUE_TORE,
+    MARBLE_LANDED,
+
     KNOCK,
     BUST,
     BLAST,

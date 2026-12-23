@@ -34,7 +34,9 @@ import com.sqftware.gamenight.ui.ListTab
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PlayersFilter
+import com.sqftware.gamenight.ui.Surprise
 import com.sqftware.gamenight.ui.chat.ChatButton
+import com.sqftware.gamenight.ui.checkable
 
 /** The [games] a host can have its table play next, those of one [category] at a time and for as many players as its filter says, if it says. Any that takes fewer than are there is played by those the host says. */
 @Composable
@@ -45,6 +47,8 @@ fun ChangeGameScreen(
     onCategory: (GameCategory) -> Unit,
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
+    leftOut: Set<String>,
+    onLeaveOut: (Game<*>, Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     var playing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -53,6 +57,7 @@ fun ChangeGameScreen(
     KeepScreenOn()
 
     Page(stringResource(R.string.change_game), onBack) {
+        Surprise(games, playing, { playing = it }, leftOut, onLeaveOut, onPick)
         PlayersFilter(playing) { playing = it }
         GameList(shown, favorites, category, onCategory, onPick, onFavorite)
     }

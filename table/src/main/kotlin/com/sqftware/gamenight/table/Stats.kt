@@ -42,6 +42,10 @@ fun <S> most(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(Sea
 
 fun <S> fewest(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(Seat) -> Int?): Stat<S> = Stat(label, measure) { changes, seat -> changes.mapNotNull { it.of(seat) }.minOrNull() }
 
+/** As [fewest], where what a change comes to may turn on those [earlier], as how long a seat had passed something on before it went. */
+fun <S> fewestRemembering(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(seat: Seat, earlier: List<Change<S>>) -> Int?): Stat<S> =
+    Stat(label, measure) { changes, seat -> changes.indices.mapNotNull { changes[it].of(seat, changes.subList(0, it)) }.minOrNull() }
+
 /** The most changes in a row that [are] one for a seat, until one that is not, where null is neither. */
 fun <S> mostInARow(label: String, are: Change<S>.(Seat) -> Boolean?): Stat<S> = Stat(label, Measure.COUNT) { changes, seat ->
     changes.mapNotNull { it.are(seat) }.longestRun()

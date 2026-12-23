@@ -28,6 +28,7 @@ import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageButton
 import com.sqftware.gamenight.ui.PausedGames
 import com.sqftware.gamenight.ui.PlayersFilter
+import com.sqftware.gamenight.ui.Surprise
 import com.sqftware.gamenight.wordsFor
 
 /**
@@ -48,6 +49,8 @@ fun HomeScreen(
     onPlaying: (Int?) -> Unit,
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
+    leftOut: Set<String>,
+    onLeaveOut: (Game<*>, Boolean) -> Unit,
     rejoinable: OpenTable?,
     paused: List<KeptGame>,
     onResume: (KeptGame) -> Unit,
@@ -86,6 +89,8 @@ fun HomeScreen(
                 }
             }
         }
+
+        Surprise(games, playing, onPlaying, leftOut, onLeaveOut, onPick)
 
         PlayersFilter(playing, onPlaying)
 

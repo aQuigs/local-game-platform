@@ -2455,6 +2455,10 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .ring-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); }
 /* As tall to its width as the picture in icetray.js */
 .ice-tray canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.28); }
+/* As tall to its width as the picture in tissuehoop.js, whose canvas goes on above and beside it, and lets a pointer through to what is there */
+.tissue-hoop { --wide: min(100cqw, (100cqh - 2.4rem) / 1.2); display: flow-root; width: fit-content; margin: 0 auto; touch-action: none; }
+.tissue-hoop canvas { position: relative; width: calc(var(--wide) * 1.2); margin: calc(var(--wide) * -.5) calc(var(--wide) * -.1) 0; pointer-events: none; }
+.table:has(.tissue-hoop) { overflow-x: clip; }
 /* As tall to its width as the canvas in lane.js, with the scores under the scoreboard's disks, where lane.js puts them, and the plate they lie on, as the app's */
 .lane-board { position: relative; width: fit-content; margin: 0 auto; background: #1b1410; }
 .lane-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.9); aspect-ratio: 1 / 1.9; cursor: grab; }

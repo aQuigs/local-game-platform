@@ -548,6 +548,12 @@
 241 quilting hasLeather:Boolean= quilts:list<Quilt> ring:list<Patch>= turn:Int?=
 241 type Quilt quilting
 242 mat landing:list<Seat>?= turn:Seat?
+243 PieceKind TISSUE_HOOP
+243 TissueHit at:Int loud:Int
+243 TissueMarble number:Int x:Int y:Int z:Int
+243 tissueHoop clatter:list<TissueHit>= knocks:list<TissueHit>= marbles:list<TissueMarble>= rips:list<Int>= sag:String tick:Int= tissues:Int= torn:list<Int>= wet:String
+243 tweezers drop:Int?= grips:Int= marble:Int?= seat:Seat x:Int= y:Int= z:Int=
+243 type TissueHit TissueMarble tissueHoop tweezers
 244 Clack BOARD CAGE DIVE FALL KICK SNAP STEP TIP TOOTH TUB
 244 Clacked at:Int clack:Clack loud:Int=
 244 LoosePiece BOOT BUCKET CAGE DIVER MARBLE
