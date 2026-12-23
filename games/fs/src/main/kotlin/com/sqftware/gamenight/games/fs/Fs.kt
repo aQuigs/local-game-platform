@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -61,6 +62,9 @@ data class Claim(val seat: Seat, val group: Group, val card: Piece, val caught: 
 /** The [cards] that [seat] let the others glimpse as it drew them: the first to peek sees them, unless they are [hidden] by then. */
 data class Exposed(val seat: Seat, val cards: List<Piece>, val hidden: Boolean = false, val seenBy: Seat? = null)
 
+/** The [call] that [seat] has just made. */
+data class Calling(val seat: Seat, val call: Move.Say)
+
 /** What a call has [seat] do. */
 sealed interface Due {
     val seat: Seat
@@ -82,6 +86,8 @@ data class FsState(
     val players: Int,
     val turn: Seat,
     val step: Step,
+    /** A call that everyone sees for a moment before what it comes to. */
+    val calling: Calling?,
     /** What comes before the [step] goes on. */
     val settling: Settling?,
     /** The last word on a fished card, while it can be called. */
@@ -200,7 +206,7 @@ object Fs : DeckGame<FsState, Piece> {
         }
 
         return FsState(
-            TableOf(piles), hands.size, everyone.first(), Step.Asking(), settling = null, claim = null, slippery = emptySet(), exposed = null, lastAsks = emptyMap(), undrawn = emptyMap(),
+            TableOf(piles), hands.size, everyone.first(), Step.Asking(), calling = null, settling = null, claim = null, slippery = emptySet(), exposed = null, lastAsks = emptyMap(), undrawn = emptyMap(),
             setsLaid = 0, returned = emptyMap(), notice = null, rules, seed,
         )
     }
@@ -226,10 +232,12 @@ object Fs : DeckGame<FsState, Piece> {
 
     override fun choices(state: FsState, seat: Seat): List<Choice<FsState>> {
         if (state.isBurying) return state.burials(seat)
+        // Whoever hid or peeked just before they saw the call has not lost that race by it
+        if (state.calling != null) return listOfNotNull(state.hidingOrPeeking(seat))
 
         val ofTurn = if (seat == state.toAct) state.settling?.let { listOf(state.settles(it)) } ?: state.ofTurn() else emptyList()
         // To be made before anyone else does, and before it is too late to, but not while another call or a wrong word has yet to be paid for
-        val call = state.claim?.takeIf { it.seat != seat && state.settling == null && state.step !is Step.Closing }?.let { callDraw.then(prompt = it) { state.drawCalled(caller = seat) } }
+        val call = state.claim?.takeIf { it.seat != seat && state.settling == null && state.step !is Step.Closing }?.let { callDraw.then(prompt = it) { call -> state.called(seat, call) } }
 
         return ofTurn + listOfNotNull(call, state.hidingOrPeeking(seat))
     }
@@ -237,7 +245,7 @@ object Fs : DeckGame<FsState, Piece> {
     // Cards given or buried end face down, even for whoever moved them, where cards said to be all that are left go turns on cards nobody sees, and a joker comes back for the card swapped in
     override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.word !in setOf("Give", "Bury", REST_BURIED, SWAP)
 
-    override fun onward(state: FsState): FsState? = with(state) { buryingOne() ?: if (setsGoBack && !isOver) returningSets() ?: drawingAnew() else null }
+    override fun onward(state: FsState): FsState? = with(state) { calling?.let { comingOf(it) } ?: buryingOne() ?: if (setsGoBack && !isOver) returningSets() ?: drawingAnew() else null }
 
     /** The cards buried at random go one at a time, for everyone to see that they do. */
     private fun FsState.buryingOne(): FsState? {
@@ -266,7 +274,13 @@ object Fs : DeckGame<FsState, Piece> {
 
     override fun pause(state: FsState) = if (state.buryingOne() != null) 400.milliseconds else 1200.milliseconds
 
-    override fun waitingOn(state: FsState, able: Set<Seat>) = if (state.isBurying) able else able intersect setOf(state.toAct)
+    override fun canBeStopped(state: FsState) = state.calling != null
+
+    override fun waitingOn(state: FsState, able: Set<Seat>) = when {
+        state.isBurying -> able
+        state.calling != null -> emptySet()
+        else -> able intersect setOf(state.toAct)
+    }
 
     override fun outcome(state: FsState): Outcome? = if (state.isOver) placedByHighest(state.players) { state.halves(it) } else null
 
@@ -342,7 +356,7 @@ object Fs : DeckGame<FsState, Piece> {
         is Step.Weighing -> {
             val accepting = if (step.given > 0) listOf(keep) else listOfNotNull(Move.Flip(deck, hand(turn)).takeIf { table[deck].isNotEmpty() }, goFish)
 
-            listOfNotNull(callAnswer.then { answerCalled(step) }.takeIf { step.ask.asked != null }) + accepting.map { it.then { accepted(step) } }
+            listOfNotNull(callAnswer.then { called(turn, it) }.takeIf { step.ask.asked != null }) + accepting.map { it.then { accepted(step) } }
         }
         is Step.Telling -> {
             // A caller wins a card that was denied, so it must still be in the hand
@@ -383,7 +397,7 @@ object Fs : DeckGame<FsState, Piece> {
 
         val paid = "hid it in time and ${if (table[deck].isEmpty()) "scores half a point" else "draws one"}"
         // What the same seat said of the draw stays on show while it can be called
-        val said = if (claim == null) paid else "${notice?.text}, $paid"
+        val said = if (claim == null || calling != null) paid else "${notice?.text}, $paid"
 
         return drawing(drawn.seat, 1).copy(exposed = null, notice = if (step is Step.Answering) notice else Notice(said, drawn.seat))
     }
@@ -412,7 +426,7 @@ object Fs : DeckGame<FsState, Piece> {
         val held = table[from].positionsOf(step.ask.group)
         val tooLateToCall = copy(claim = null)
 
-        val call = callAsk.then { tooLateToCall.askCalled(step) }
+        val call = callAsk.then { tooLateToCall.called(toAct, it) }
         // It never lies, so the other player can only let it answer
         if (from == dummy) return listOfNotNull(call.takeIf { !step.called }, letItAnswer.then { tooLateToCall.answered(step.ask, held) })
 
@@ -501,9 +515,9 @@ object Fs : DeckGame<FsState, Piece> {
     /** What [seat] alone is told, of its own part in the turn. */
     private fun FsState.toldOnly(seat: Seat): Notice? = when {
         isBurying -> Notice("Bury $BURIED of your cards").takeIf { buries(seat) }
-        seat != toAct || settling != null -> null
+        seat != toAct || calling != null || settling != null -> null
         step is Step.Asking && step.group != null -> Notice("Tap the player${if (dummy in table.ids) " or the dummy hand" else ""} to ask for ${step.group.plural}")
-        step is Step.Answering && !step.called -> Notice("asks ${if (step.ask.from == dummy) "the dummy hand" else "you"} for ${step.ask.group.plural}", turn)
+        step is Step.Answering && !step.called -> askSaid(step.ask, "you".takeIf { step.ask.asked != null })
         step is Step.Telling -> Notice("drew ${step.card}${if (step.card in seen?.cards.orEmpty()) ", and someone peeked" else ""}", turn)
         step is Step.Closing -> Notice("Lay down your ${step.group.plural}${if (setsGoBack) "" else " to end the game"}")
         else -> null
@@ -511,11 +525,14 @@ object Fs : DeckGame<FsState, Piece> {
 
     private fun FsState.settlingOn(group: Group) = if (askable.size > 1) copy(step = Step.Asking(group)) else asking(Ask(askable.single(), group))
 
+    /** What is said of an [ask] of [whom], or else of the dummy hand. */
+    private fun FsState.askSaid(ask: Ask, whom: String?) = Notice("asks ${whom ?: "the dummy hand"} for ${ask.group.plural}", turn)
+
     /** A seat that goes again cannot outrun a call by asking fast: its draw can be called until it is answered. */
     private fun FsState.asking(ask: Ask): FsState {
         val callable = claim?.takeIf { it.seat == turn }
 
-        return copy(claim = callable, exposed = seen, step = Step.Answering(ask), lastAsks = lastAsks + (turn to ask), notice = Notice("asks for ${ask.group.plural}", turn))
+        return copy(claim = callable, exposed = seen, step = Step.Answering(ask), lastAsks = lastAsks + (turn to ask), notice = askSaid(ask, ask.asked?.named))
     }
 
     private fun FsState.answered(ask: Ask, positions: List<Int>): FsState {
@@ -538,6 +555,16 @@ object Fs : DeckGame<FsState, Piece> {
         val said = "says they ${if (caught) "drew" else "didn't draw"} ${step.group.counted(1)}"
 
         return copy(claim = Claim(turn, step.group, step.card, caught), notice = Notice(said, turn)).turnTo(if (caught) turn else next)
+    }
+
+    private fun FsState.called(seat: Seat, call: Move.Say) = copy(calling = Calling(seat, call), notice = Notice("calls ${call.word}", seat))
+
+    private fun FsState.comingOf(made: Calling): FsState = with(copy(calling = null)) {
+        when {
+            made.call == callDraw -> drawCalled(caller = made.seat)
+            step is Step.Answering -> askCalled(step)
+            else -> answerCalled(step as Step.Weighing)
+        }
     }
 
     private fun FsState.askCalled(step: Step.Answering): FsState {

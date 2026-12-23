@@ -139,7 +139,8 @@ private class Calls(private val rules: Rules) {
     /** What comes of a [call] of yours when the other player holds this, once the game [stands] so. */
     private fun scene(held: List<Piece>, says: String, call: Move, stands: FsState.() -> FsState): Scene {
         val state = Fs.deal(hands = listOf(without, held), deck = pack.cards - held.toSet(), rules.with(buriedCards, buriedCards.default)).stands()
-        val due = Fs.choices(state, you).single { it.move == call }.effect(call).settling?.dues?.first()
+        val called = Fs.choices(state, you).single { it.move == call }.effect(call)
+        val due = checkNotNull(Fs.onward(called)).settling?.dues?.first()
 
         return Scene(row(held), says, isAllowed = if (due is Due.Giving) due.to == you else due?.seat == you)
     }
