@@ -1,0 +1,69 @@
+package com.sqftware.gamenight.platform
+
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+private val TRY_AGAIN = 1.seconds
+
+// Longer than a guest waits between tries, so that a search too slow for one is over by the next
+private val LOOKS_ON_FOR = 3.seconds
+
+/**
+ * The ways to a [table] elsewhere: over the [internet], or in the [neighborhood], where it may be found once this device has joined its host's
+ * network, whose router may not let it in by an invite. It is looked for in [scope], while there is no line to it.
+ */
+internal class Anywhere(private val table: () -> OpenTable, private val internet: Route, private val neighborhood: Neighborhood, scope: CoroutineScope) {
+    private val nearby: SharedFlow<OpenTable> = neighborhood.search()
+        .mapNotNull { found -> found.firstOrNull { table().isAlso(it) } }
+        .shareIn(scope, SharingStarted.WhileSubscribed(LOOKS_ON_FOR.inWholeMilliseconds, replayExpirationMillis = 0), replay = 1)
+
+    /** As [Route.visit], over whichever line is had first. The table nearby is tried for again until the invite has come to nothing. */
+    suspend fun visit(visit: suspend (Connection) -> Unit) = coroutineScope {
+        val isReached = AtomicBoolean()
+        // Held while a line nearby is made, which is let finish though the invite has come to nothing
+        val making = Mutex()
+        lateinit var elsewhere: Job
+
+        suspend fun Route.tryFor(table: OpenTable, other: Job) = visit(table) { line ->
+            if (isReached.compareAndSet(false, true)) {
+                other.cancel()
+                visit(line)
+            }
+        }
+
+        val here = launch(start = CoroutineStart.LAZY) {
+            while (!isReached.get()) {
+                val found = nearby.first()
+
+                try {
+                    making.withLock { neighborhood.tryFor(found, other = elsewhere) }
+                } catch (unreachable: IOException) {
+                    delay(TRY_AGAIN)
+                }
+            }
+        }
+        elsewhere = launch {
+            try {
+                internet.tryFor(table(), other = here)
+            } catch (unreachable: IOException) {
+                making.withLock { here.cancel() }
+                if (!isReached.get()) throw unreachable
+            }
+        }
+        here.start()
+    }
+}

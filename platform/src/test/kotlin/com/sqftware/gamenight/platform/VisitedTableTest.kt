@@ -57,7 +57,7 @@ class VisitedTableTest {
 
     private suspend fun TestScope.visit(table: OpenTable? = null, over: Route = neighborhood): Visiting {
         val visited = visits.to(table ?: found())
-        val job = backgroundScope.launch { visited.stay("Bea", 30.seconds, over, kept) }
+        val job = backgroundScope.launch { visited.stay("Bea", 30.seconds, over, over as? Neighborhood ?: neighborhood, kept) }
         runCurrent()
 
         return Visiting(visited, job)
@@ -122,7 +122,9 @@ class VisitedTableTest {
         advanceTimeBy(31.seconds)
         assertEquals(Parting.LOST, bea.now.parted)
 
-        assertEquals("a seat is not lost by asking for it too soon", Parting.LOST, visit().now.parted)
+        val tooSoon = visit()
+        advanceTimeBy(7.seconds)
+        assertEquals("a seat is not lost by asking for it too soon", Parting.LOST, tooSoon.now.parted)
         neighborhood.cannotReach = false
     }
 
@@ -147,18 +149,133 @@ class VisitedTableTest {
         ann.deal()
         runCurrent()
         val key = checkNotNull(bea.now.key)
-        backgroundScope.launch { ann.invite(internet) }
-        runCurrent()
-        val invite = (ann.invitation.value as Invitation.Open).code
 
         losesTheTable()
-        val far = visit(internet.tableAt(invite)!!, over = internet)
+        val far = visitByInvite(ann, internet)
         assertEquals(key, far.now.key)
 
         far.job.cancelAndJoin()
         val near = visit()
         assertEquals(key, near.now.key)
         assertEquals(found(), near.table.table)
+    }
+
+    private suspend fun TestScope.visitByInvite(table: HostedTable, internet: TestInternet): Visiting {
+        backgroundScope.launch { table.invite(internet) }
+        runCurrent()
+
+        return visit(internet.tableAt((table.invitation.value as Invitation.Open).code)!!, over = internet)
+    }
+
+    /** Bea plays by an invite, which no longer leads to the table once she is on its host's own Wi-Fi, and comes [back]. */
+    private fun joinsTheHostsWifi(back: suspend TestScope.(Visiting, TestInternet) -> Visiting) = atAnnsTable {
+        val internet = TestInternet()
+        val bea = visitByInvite(ann, internet)
+        seatCy()
+        ann.deal()
+        runCurrent()
+        val key = bea.now.key
+        internet.goOutOfRange()
+        runCurrent()
+
+        val seated = back(bea, internet).now
+
+        assertEquals(listOf(key, Seat(1), false), seated.run { listOf(this.key, place?.seat, returning) })
+    }
+
+    private fun neverAnswered(internet: TestInternet) = object : Route by internet {
+        override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T = awaitCancellation()
+    }
+
+    @Test
+    fun aGuestFromElsewhereWhoJoinsTheHostsWifiIsBackByItself() = joinsTheHostsWifi { bea, _ ->
+        advanceTimeBy(5.seconds)
+        bea
+    }
+
+    @Test
+    fun aGuestFromElsewhereWhoJoinsTheHostsWifiGetsItsSeatBackByRejoining() = joinsTheHostsWifi { bea, internet ->
+        reopens(bea)
+        visit(visits.rejoinable.first(), over = internet).also { advanceTimeBy(3.seconds) }
+    }
+
+    @Test
+    fun aGuestIsBackNearbyAtOnceWhereItsInviteIsNeverAnswered() = joinsTheHostsWifi { bea, internet ->
+        bea.job.cancelAndJoin()
+        visit(visits.rejoinable.first(), over = neverAnswered(internet))
+    }
+
+    @Test
+    fun aGuestIsBackNearbyByItsSecondTryThereWhileItsInviteIsNeverAnswered() = joinsTheHostsWifi { bea, internet ->
+        bea.job.cancelAndJoin()
+        neighborhood.cannotReach = true
+        visit(visits.rejoinable.first(), over = neverAnswered(internet)).also {
+            neighborhood.cannotReach = false
+            advanceTimeBy(2.seconds)
+        }
+    }
+
+    @Test
+    fun aGuestWithASeatAtOneTableGetsBackTheOneItHasAtAnotherByTypingItsAddress() = atAnnsTable {
+        val bob = HostedTable(Countdown, "Bob", Rules.DEFAULT, seeds = { 0 })
+        val bea = visit(typed())
+        seatCy()
+        ann.deal()
+        runCurrent()
+        bea.job.cancelAndJoin()
+        open(bob)
+        visit(neighborhood.tables.first().last())
+        bob.deal()
+        runCurrent()
+
+        assertEquals(bea.now.key, visit(typed()).now.key)
+    }
+
+    @Test
+    fun aGuestWithNoSeatIsNotLedByAnInviteToAnotherTableOfThatHostsName() = atAnnsTable {
+        val invite = OpenTable("invite", Sign("Ann"), far = true)
+
+        val bea = visit(invite, over = TestInternet())
+        advanceTimeBy(7.seconds)
+
+        assertEquals(Parting.UNREACHABLE, bea.now.parted)
+    }
+
+    @Test
+    fun aGuestFromElsewhereWhoJoinsTheHostsWifiGetsItsSeatBackByFindingTheTable() = joinsTheHostsWifi { bea, _ ->
+        bea.job.cancelAndJoin()
+        visit()
+    }
+
+    @Test
+    fun aGuestFromElsewhereWhoJoinsTheHostsWifiGetsItsSeatBackByTyping() = joinsTheHostsWifi { bea, _ ->
+        bea.job.cancelAndJoin()
+        visit(typed())
+    }
+
+    @Test
+    fun aGuestIsKnownNearbyByTheLastSeatItsHostGaveItNotAnEarlierOneAtThatAddress() = atAnnsTable {
+        val address = found().at
+        visit()
+        ann.leave()
+        runCurrent()
+
+        val again = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 })
+        open(again)
+        val bea = visitByInvite(again, TestInternet())
+        seatCy()
+        again.deal()
+        runCurrent()
+        bea.job.cancelAndJoin()
+
+        now += Duration.ofMinutes(1)
+
+        assertEquals(bea.now.key, visit(found().copy(at = address)).now.key)
+
+        now += Duration.ofMinutes(1)
+        again.gather()
+        runCurrent()
+        assertNull("back in the lobby", visits.rejoinable.first())
     }
 
     /** The pass that led here goes stale once its guest has been seated anew, where the key does not. */
@@ -340,7 +457,10 @@ class VisitedTableTest {
     fun aTableNeverSatAtIsUnreachable() = atAnnsTable {
         neighborhood.cannotReach = true
 
-        assertEquals(Parting.UNREACHABLE, visit().now.parted)
+        val bea = visit()
+        advanceTimeBy(7.seconds)
+
+        assertEquals(Parting.UNREACHABLE, bea.now.parted)
         assertEquals(emptyList<Stay>(), kept.stays)
     }
 

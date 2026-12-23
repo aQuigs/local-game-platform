@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import kotlin.time.Duration
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -29,16 +30,26 @@ class VisitedTable internal constructor(asked: OpenTable, private val held: Stri
     /** As [Guest.example]. */
     suspend fun example(): Example? = guest.example()
 
-    /** Sits at the table as [name] until parted from it, asking for a seat whose line drops for as long as [patience]. */
-    suspend fun stay(name: String, patience: Duration, route: Route, presence: Presence) =
+    /**
+     * Sits at the table as [name] until parted from it, asking for a seat whose line drops for as long as [patience]. One elsewhere
+     * is reached over the [internet], and its seat got back in the [neighborhood] too, as this device may since have joined its host's network.
+     */
+    suspend fun stay(name: String, patience: Duration, internet: Route, neighborhood: Neighborhood, presence: Presence) =
         presence.during(Stay.Visiting(asked)) {
             coroutineScope {
-                val following = launch { visit.collect { onChange(this@VisitedTable) } }
+                launch { visit.collect { onChange(this@VisitedTable) } }
+                val route = if (asked.far) internet else neighborhood
+                val anywhere = Anywhere(::table, internet, neighborhood, scope = this)
 
                 try {
-                    guest.stay(name, held, patience, follows = { invite -> goTo(route.tableAt(invite)) }) { route.visit(asked, it) }
+                    guest.stay(name, held, patience, follows = { invite -> goTo(route.tableAt(invite)) }) {
+                        // One with no seat to get back could be led to another host of that name
+                        val isComingBack = visit.value.run { if (place == null) held != null else returning }
+
+                        if (asked.far && isComingBack) anywhere.visit(it) else route.visit(asked, it)
+                    }
                 } finally {
-                    following.cancel()
+                    coroutineContext.cancelChildren()
                     onChange(this@VisitedTable)
                 }
             }

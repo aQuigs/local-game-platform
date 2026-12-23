@@ -29,33 +29,37 @@ class Visits(private val store: KeyValueStore, private val now: () -> Instant = 
     private var seats = listOfNotNull(inGame.value)
 
     /** The table where a game may be holding a seat for this device's player, until the night is over. */
-    val rejoinable: Flow<OpenTable?> = inGame.map { seat -> seat?.takeUnless { it.closed || Instant.ofEpochMilli(it.heardAt).isAnotherNight(now()) }?.table }
+    val rejoinable: Flow<OpenTable?> = inGame.map { seat -> seat?.takeIf { it.mayBeHeld }?.table }
+
+    private val LastSeat.mayBeHeld get() = !closed && !Instant.ofEpochMilli(heardAt).isAnotherNight(now())
 
     fun to(table: OpenTable): VisitedTable {
         val last = seats.find { it.isAt(table) }
         // An invite used before leads to wherever it has moved since. A table found again may have moved, as when its host changes networks
         val latest = last?.table?.takeIf { table.far && it.far && table.id in last.ids } ?: table
 
-        // A guest who left the Wi-Fi comes back by an invite, which looks like another table
-        val sameHosts = inGame.value?.takeIf { table.sign != null && it.table.sign?.host == table.sign.host }
+        // A guest who joins or leaves the Wi-Fi comes back another way, which looks like another table. One only typed may be any host's
+        val host = (table.sign ?: last?.table?.sign)?.host
+        val current = inGame.value?.takeIf { if (host == null) it.mayBeHeld else it.table.sign?.host == host }
+        val key = listOfNotNull(current, last).maxByOrNull { it.heardAt }?.key
 
-        return VisitedTable(latest.copy(pass = table.pass), (last ?: sameHosts)?.key) { follow(it, table.id) }
+        return VisitedTable(latest.copy(pass = table.pass), key) { follow(it, table.id) }
     }
 
     /** Remembers how [visited] stands at its table, which was asked for by [id]. */
     private fun follow(visited: VisitedTable, id: String) {
         val (place, key, parted) = visited.visit.value
         val table = visited.table
-        val last = seats.find { it.isAt(table) || it.key == key }
+        val (before, others) = seats.partition { it.isAt(table) || it.key == key }
         val mayReturn = parted == null || parted == Parting.LOST
 
         if (place != null && key != null) {
-            val seat = LastSeat(last?.ids.orEmpty() + id + table.id, table, key, now().toEpochMilli(), closed = parted == Parting.ENDED)
-            seats = seats.filter { it != last } + seat
+            val seat = LastSeat(before.flatMapTo(mutableSetOf(id, table.id)) { it.ids }, table, key, now().toEpochMilli(), closed = parted == Parting.ENDED)
+            seats = others + seat
             if ((mayReturn || seat.closed) && place.match != null) return keep(seat)
         }
         // One who could not reach the table may still have the seat
-        if ((place != null || !mayReturn) && last == inGame.value) keep(null)
+        if ((place != null || !mayReturn) && inGame.value in before) keep(null)
     }
 
     private fun keep(seat: LastSeat?) {

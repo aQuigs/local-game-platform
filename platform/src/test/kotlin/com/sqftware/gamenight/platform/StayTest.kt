@@ -266,13 +266,22 @@ class StayTest {
     }
 
     @Test
-    fun aGuestThatWasNeverSeatedAsksOnlyOnce() = runTest {
+    fun aGuestThatCannotJoinAtFirstTriesAgainForAFewSeconds() = runTest {
         val staying = stay { _, _ -> throw IOException("out of range") }
 
         staying.join()
 
         assertEquals(Visit(parted = Parting.UNREACHABLE), now)
-        assertEquals(1, asked.size)
+        assertEquals(listOf(0L, 2_000L, 4_000L), asked)
+    }
+
+    @Test
+    fun aGuestWhoseNetworkFailsTheFirstTryIsSeatedByTheNext() = runTest {
+        stay { times, visit -> if (times == 1) throw IOException("only just joined") else reachTheRoom(visit) }
+
+        advanceTimeBy(3.seconds)
+
+        assertEquals(Seat(1), now.place?.seat)
     }
 
     @Test

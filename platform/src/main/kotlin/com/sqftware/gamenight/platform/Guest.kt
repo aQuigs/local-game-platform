@@ -48,6 +48,9 @@ import kotlinx.coroutines.launch
 private val ASK_EVERY = 2.seconds
 private val ANSWERED_WITHIN = 5.seconds
 
+// How long a guest goes on trying to join after a first try that comes to nothing, as one can on a network just joined
+private val JOINS_WITHIN = 6.seconds
+
 // How much of a drawing is sent at once, which is well under the most that a host takes
 private const val MOST_DRAWN = 500
 
@@ -245,6 +248,9 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
     val visit: StateFlow<Visit> = standing.asStateFlow()
 
+    /** Whether this guest is still to be given a seat, or given it back. */
+    private val isWaiting get() = standing.value.run { parted == null && (place == null || returning) }
+
     /**
      * Asks over [line] for a seat, or with [key] for the seat it had, then follows the table until the host says goodbye or
      * the line goes down. Call this or [stay], once.
@@ -287,26 +293,28 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             }
         }
 
-        visit()
-
-        while (standing.value.run { place != null && parted == null && !returning }) {
-            standing.update { it.copy(returning = true) }
-
-            unlessStillReturningAfter(patience) {
-                while (standing.value.returning) {
-                    delay(ASK_EVERY)
-                    unlessStillReturningAfter(ANSWERED_WITHIN) { visit() }
-                }
+        suspend fun askAgain(within: Duration) = unlessStillWaitingAfter(within) {
+            while (isWaiting) {
+                delay(ASK_EVERY)
+                unlessStillWaitingAfter(ANSWERED_WITHIN) { visit() }
             }
+        }
+
+        visit()
+        askAgain(minOf(patience, JOINS_WITHIN))
+
+        while (standing.value.parted == null && !isWaiting) {
+            standing.update { it.copy(returning = true) }
+            askAgain(patience)
         }
     }
 
-    /** Runs [attempt] to its end, unless [wait] goes by without this guest getting its seat back. */
-    private suspend fun unlessStillReturningAfter(wait: Duration, attempt: suspend () -> Unit) = coroutineScope {
+    /** Runs [attempt] to its end, unless [wait] goes by without this guest getting a seat. */
+    private suspend fun unlessStillWaitingAfter(wait: Duration, attempt: suspend () -> Unit) = coroutineScope {
         val attempting = launch { attempt() }
         val waiting = launch {
             delay(wait)
-            if (standing.value.returning) attempting.cancel()
+            if (isWaiting) attempting.cancel()
         }
 
         attempting.join()
