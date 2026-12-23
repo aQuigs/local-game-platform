@@ -23,7 +23,7 @@ class GripsTest {
 
         override fun isOn(at: Offset, spot: Int) = kotlin.math.abs(at.x - spot) < 1f && at.y == 0f
     }
-    private val grips = Grips(board, dots, slop = 0.15f)
+    private val grips = Grips(board, setOf(ann, bea), dots, slop = 0.15f)
 
     private fun on(dot: Int) = Offset(dot.toFloat(), 0f)
 
@@ -32,12 +32,12 @@ class GripsTest {
 
     /** What every seat may make on [mat]: the dots of its color that are free for the seat whose turn it is, and letting go of any of its own but that one. */
     private fun live(mat: Mat, isCalled: Boolean): Map<Seat, List<Move>> = listOf(ann, bea).associateWith { seat ->
-        val downs = if (isCalled && seat == mat.turn) mat.held.indices.filter { Mat.colorOf(it) == mat.call.dye && mat.held[it] == null }.map { Move.Touch(board, it) } else emptyList()
-        val lifts = mat.held.indices.filter { mat.held[it]?.seat == seat && mat.held[it] != mat.called }.map { Move.Touch(board, it, isDown = false) }
+        val downs = if (isCalled && mat.called.any { it.seat == seat }) mat.held.indices.filter { Mat.colorOf(it) == mat.call.dye && mat.held[it] == null }.map { Move.Touch(board, it) } else emptyList()
+        val lifts = mat.held.indices.filter { mat.held[it]?.seat == seat && mat.held[it] !in mat.called }.map { Move.Touch(board, it, isDown = false) }
         downs + lifts
     }
 
-    private fun moves(mat: Mat, now: Long, isCalled: Boolean = true) = grips.moves(mat, live(mat, isCalled), now)
+    private fun moves(mat: Mat, now: Long, isCalled: Boolean = true, isHolding: Boolean = false) = grips.moves(mat, spins = 1, if (isHolding) emptyMap() else live(mat, isCalled), now, isHolding)
 
     private val green = 3
     private val otherGreen = 7
@@ -201,5 +201,76 @@ class GripsTest {
         grips.down(3, on(0), now = 200)
         grips.down(4, on(1), now = 200)
         assertEquals(emptyList<Any>(), moves(mat, now = 100 + Grips.GRACE))
+    }
+
+    @Test
+    fun everyFingerHasAWhileToComeBackOnceAGameThatHeldGoesOn() {
+        val mat = mat(0 to Fingertip(bea, Finger.INDEX), 1 to Fingertip(bea, Finger.MIDDLE))
+        moves(mat, now = 0)
+        grips.down(1, on(0), now = 0)
+        grips.down(2, on(1), now = 0)
+        moves(mat, now = 0)
+
+        assertEquals(emptyList<Any>(), moves(mat, now = 10, isHolding = true))
+        grips.up(listOf(1), now = 20)
+        assertEquals(emptyList<Any>(), moves(mat, now = 9_000, isHolding = true))
+        assertEquals(emptyList<Any>(), moves(mat, now = 10_000))
+        assertEquals("only the one that was never put back", listOf(bea to Move.Touch(board, 0, isDown = false)), moves(mat, now = 10_000 + Grips.GRACE))
+    }
+
+    /** Those of Ann alone, called with Bea, who plays the same mat on a phone of her own. */
+    private val anns = Grips(board, setOf(ann), dots, slop = 0.15f)
+
+    private fun annsMoves(vararg held: Pair<Int, Fingertip>, now: Long, landing: Set<Seat> = setOf(ann, bea), spins: Int = 1): List<Move> {
+        val mat = Mat(List(Mat.DOTS, held.toMap()::get), turn = null, Call(Finger.RING, Dye.GREEN), degrees = 0, landing)
+
+        return anns.moves(mat, spins, live(mat, isCalled = true).filterKeys { it == ann }, now).map { (seat, move) -> move.also { assertEquals(ann, seat) } }
+    }
+
+    private val beasRing = Fingertip(bea, Finger.RING)
+
+    @Test
+    fun aFingerBeatenToItsDotIsToldSoAndLandsOnAnother() {
+        annsMoves(now = 0)
+        anns.down(1, on(green), now = 10)
+        assertEquals(listOf(Move.Touch(board, green)), annsMoves(now = 10))
+        assertEquals("nobody has it yet", null, anns.taken)
+
+        assertEquals(emptyList<Move>(), annsMoves(green to beasRing, now = 50, landing = setOf(ann)))
+        assertEquals(green, anns.taken)
+
+        anns.up(listOf(1), now = 60)
+        annsMoves(green to beasRing, now = 60, landing = setOf(ann))
+        assertEquals("lit until it goes elsewhere, however soon it was lifted", green, anns.taken)
+
+        anns.down(2, on(otherGreen), now = 70)
+        assertEquals("though another landed since the arrow was spun", listOf(Move.Touch(board, otherGreen)), annsMoves(green to beasRing, now = 70, landing = setOf(ann)))
+        assertEquals(null, anns.taken)
+    }
+
+    @Test
+    fun aDotTakenBeforeLightsUpWhereAFingerRestsButNotOneItSlidesOver() {
+        annsMoves(green to beasRing, now = 0, landing = setOf(ann))
+        anns.down(1, on(5), now = 10)
+        anns.moved(1, on(green), now = 20)
+        annsMoves(green to beasRing, now = 20, landing = setOf(ann))
+        assertEquals(null to 20 + Grips.STOP, anns.taken to anns.due)
+
+        annsMoves(green to beasRing, now = 20 + Grips.STOP, landing = setOf(ann))
+        assertEquals(green, anns.taken)
+
+        annsMoves(green to beasRing, now = 500, spins = 2)
+        assertEquals("not at the next call, whose finger is yet to come down", null, anns.taken)
+    }
+
+    @Test
+    fun aThumbOnATakenDotKeepsNoFingerFromLandingAndOneThatHasLandedLightsNothing() {
+        annsMoves(green to beasRing, now = 0, landing = setOf(ann))
+        anns.down(1, on(green), now = 10)
+        anns.down(2, on(otherGreen), now = 10)
+
+        assertEquals(listOf(Move.Touch(board, otherGreen)), annsMoves(green to beasRing, now = 10, landing = setOf(ann)))
+        annsMoves(green to beasRing, otherGreen to Fingertip(ann, Finger.RING), now = 20, landing = emptySet())
+        assertEquals(null, anns.taken)
     }
 }

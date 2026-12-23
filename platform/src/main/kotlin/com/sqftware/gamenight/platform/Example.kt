@@ -13,7 +13,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.nearestTo
 import com.sqftware.gamenight.table.played
+import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.replayed
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
@@ -75,10 +77,13 @@ fun Game<*>.example(rules: Rules, players: Int = EXAMPLE_SEATS): Example? = when
     lessons = howToPlay(rules).onEach { it.shows?.scenes?.size },
 )
 
-/** The rules and seats that How to play shows the game with, at a table of these: a recording's own, and the usual ones for a [Stocked] game, for what is [drewForExample] to be known. */
+/**
+ * The rules and seats that How to play shows the game with, at a table of these: a recording's own, and the usual ones for a [Stocked] game, for what is
+ * [drewForExample] to be known. With as many seats as [players], or as near as the rules are for.
+ */
 private fun Game<*>.shownBy(rules: Rules, players: Int): Pair<Rules, Int> = when (val shown = inPlay) {
     is Recording -> Rules.DEFAULT to shown.seats
-    is MidGame -> if (this is Stocked<*>) Rules.DEFAULT to EXAMPLE_SEATS.coerceIn(this.players) else rules to players.coerceIn(this.players)
+    is MidGame -> if (this is Stocked<*>) Rules.DEFAULT to EXAMPLE_SEATS.coerceIn(this.players) else rules to (this.players.filter { rules.playedBy(this, it) == rules }.nearestTo(players) ?: players.coerceIn(this.players))
 }
 
 /** What its [example] was dealt, by the names of [Stocked.drew], none of which is new to a player who has read How to play. */

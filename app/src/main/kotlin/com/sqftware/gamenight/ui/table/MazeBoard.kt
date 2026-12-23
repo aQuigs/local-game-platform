@@ -111,10 +111,8 @@ internal fun mazes(count: Int, hasOwn: Boolean): Whole {
 
 @Composable
 private fun Mazes(ui: TableUi, touches: Touches, across: Int, modifier: Modifier) = BoxWithConstraints(modifier) {
-    val near = ui.seats.firstOrNull { it.here }
-    val here = near?.seat
-    val inTurn = (near?.let(ui.seats::inTurnFrom) ?: ui.seats).map { it.seat }
-    val piles = ui.view.piles.filter { it.kind == PieceKind.MAZE }.sortedBy { inTurn.indexOf(it.id.seat) }.map { it.latest(ui.newest) }
+    val here = ui.seats.firstOrNull { it.here }?.seat
+    val piles = ui.ofEach(PieceKind.MAZE)
     val own = piles.firstOrNull { it.id.seat == here }
     val small = (maxWidth - Gap * (across - 1)) / across
 

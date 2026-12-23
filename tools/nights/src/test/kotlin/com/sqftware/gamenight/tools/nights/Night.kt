@@ -292,6 +292,8 @@ internal class Night(private val seed: Long, private val world: World, private v
             lines != live.size + lurkers.count { it.isActive } -> return "$lines lines are served, for $live and the lurkers"
         }
 
+        val isOnTheHost = game.isPlayedOnTheHost(rules.playedBy(game, place.players.size))
+
         for (sitting in live) {
             val at = sitting.visit.place ?: return "$sitting is neither seated nor turned away"
             val name = at.me
@@ -308,7 +310,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
             if (deal != null) {
                 val screen = sitting.screen?.takeIf { it.link === at.link } ?: return "$sitting shows no game"
-                val real = at.seat?.takeUnless { game.isPlayedOnTheHost }?.let { deal.snapshot(deal.latest, it) } ?: deal.watching(deal.latest)
+                val real = at.seat?.takeUnless { isOnTheHost }?.let { deal.snapshot(deal.latest, it) } ?: deal.watching(deal.latest)
                 if (!screen.now.saysWhat(real)) return "$sitting shows ${screen.now.version} when the table is at ${real?.version}"
             }
         }
@@ -316,7 +318,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         val everyone = live.map { it.visit.place!! } + place
         val taken = everyone.mapNotNull { it.seat?.index }
         val watching = everyone.filter { it.seat == null }.map { it.me }
-        val away = if (game.isPlayedOnTheHost) emptySet() else place.players.indices.minus(taken).map(::Seat).toSet()
+        val away = if (isOnTheHost) emptySet() else place.players.indices.minus(taken).map(::Seat).toSet()
         when {
             place.players.size > game.players.last -> return "${place.players} are too many"
             place.watchingGuests.size > MOST_WATCHERS -> return "${place.watchers} are too many to watch"

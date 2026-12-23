@@ -93,6 +93,13 @@ internal suspend fun everyTick(nanos: Long, times: LongRange, next: suspend () -
 /** This pile as the [newest] snapshot has it. */
 internal fun PileView.latest(newest: State<Snapshot?>?): PileView = newest?.value?.view?.piles?.firstOrNull { it.id == id } ?: this
 
+/** Those of a [kind] of which every seat may have one, each as it last is: one that is everyone's first, and then in turn from the one who is here, as the names over them are. */
+internal fun TableUi.ofEach(kind: PieceKind): List<PileView> {
+    val inTurn = (seats.firstOrNull { it.here }?.let(seats::inTurnFrom) ?: seats).map { it.seat }
+
+    return view.piles.filter { it.kind == kind }.sortedBy { inTurn.indexOf(it.id.seat) }.map { it.latest(newest) }
+}
+
 /** To the right, away from whoever looks, and up, from wherever a board is measured. */
 internal data class Aloft(val x: Float, val y: Float, val z: Float) {
     /** Counterclockwise as seen from above. */
@@ -339,13 +346,16 @@ internal fun <T : Any> rememberHeld(isLetGo: (T) -> Boolean): MutableState<T?> {
     return held
 }
 
+/** The kinds of which every seat may have one of its own, all drawn as one. */
+private val AsOne = setOf(PieceKind.PAD, PieceKind.MAZE, PieceKind.MAT)
+
 /**
  * How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another.
  * A seat played [here] has its own maze drawn larger.
  */
 internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here: Seat?) {
     // The first of them has the others with it
-    private val piles = all.distinctBy { if (it.kind == PieceKind.PAD || it.kind == PieceKind.MAZE) it.kind else it.id }
+    private val piles = all.distinctBy { if (it.kind in AsOne) it.kind else it.id }
     private val areAbreast = piles.size > 1 && width > high * 1.4f
     private val room = (high - Gap * piles.size).coerceAtLeast(0.dp)
 

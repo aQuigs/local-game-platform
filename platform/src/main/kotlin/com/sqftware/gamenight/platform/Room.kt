@@ -236,13 +236,15 @@ class Room(
         val tonight get() = night.among((members + inLine).filterNot { it.isHost }.map { it.name })
 
         /** Never a seat played on the host, which no line holds up. */
-        val away get() = if (game.isPlayedOnTheHost) emptySet() else members.indices.filterNot { members[it].here }.map(::Seat).toSet()
+        val away get() = if (isPlayedOnTheHost) emptySet() else members.indices.filterNot { members[it].here }.map(::Seat).toSet()
 
         /** Those here whose app cannot show the game, and those in line who cannot watch it or would be more watching than may. */
         val turnedAway get() = ((members + inLine).filterNot { it.canShow(game) } + inLine.filterNot { it.canWatch } + watchingGuests.drop(MOST_WATCHERS)).distinct()
 
         /** Its [rules], as they are played by as many as are at the table. */
         val played get() = rules.playedBy(game, members.size)
+
+        val isPlayedOnTheHost by lazy { game.isPlayedOnTheHost(played) }
 
         val guide by lazy { game.guide(played) }
 
@@ -271,7 +273,7 @@ class Room(
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }
 
         /** The seat whose moves come in on [line]: none of a game played on the host, which its guests only watch. */
-        fun playedBy(line: Line) = seatOf(line).takeIf { it >= 0 && !game.isPlayedOnTheHost }?.let(::Seat)
+        fun playedBy(line: Line) = seatOf(line).takeIf { it >= 0 && !isPlayedOnTheHost }?.let(::Seat)
 
         /** Whoever is on [line], with a seat or without. */
         fun memberOn(line: Line) = (members + watchers).firstOrNull { it.line === line }
@@ -343,7 +345,7 @@ class Room(
     /** Where the host's own player stands. */
     val place: Flow<Place> = seating.map { now ->
         val seat = now.hostSeat.takeIf { it >= 0 }?.let(::Seat)
-        val links = now.dealt?.match?.run { if (now.game.isPlayedOnTheHost) links else listOf(seat?.let { links[it.index] } ?: watching) }
+        val links = now.dealt?.match?.run { if (now.isPlayedOnTheHost) links else listOf(seat?.let { links[it.index] } ?: watching) }
 
         Place(
             now.game.name, now.names, seat, links.orEmpty(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.tonight.goal,
