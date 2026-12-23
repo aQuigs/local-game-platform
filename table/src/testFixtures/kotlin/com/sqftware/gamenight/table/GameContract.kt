@@ -743,7 +743,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 continue
             }
 
-            if (match.toAct.isEmpty() && match.timer == null) {
+            if (match.toAct.isEmpty() && match.timer == null && !match.goesOnward) {
                 throw AssertionError("$description: not over, yet it waits on nobody at version ${match.version}")
             }
 
