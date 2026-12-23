@@ -24,6 +24,9 @@ android {
         getByName("androidTest").kotlin.directories.add("src/sharedTest/kotlin")
     }
 
+    // The app speaks English alone, but its libraries bring their words in some 70 other languages
+    androidResources.localeFilters += "en"
+
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
