@@ -158,9 +158,9 @@ class HeardAlikeTest {
         val held = Contraption(3, lies = mapOf(LoosePiece.BOOT to Placement(0)), held = LoosePiece.BOOT, turned = 90)
         val goes = ChainReaction(emptyMap(), Clack.entries.mapIndexed { at, clack -> Clacked(clack, at * 100, 100 - at) })
 
-        fun building(at: String) = view(held).run { copy(piles = piles + listOf("box", "place").map { PileView(PileId(it), "", PileLayout.STACK, listOfNotNull(Token(TokenSheet.MOUSETRAPPARTS.picture(3), "Part").takeIf { _ -> it == at }), kind = PieceKind.PART) }) }
+        fun building(at: String, part: Int = 3) = view(held).run { copy(piles = piles + listOf("box", "place").map { PileView(PileId(it), "", PileLayout.STACK, listOfNotNull(Token(TokenSheet.MOUSETRAPPARTS.picture(part), "Part").takeIf { _ -> it == at }), kind = PieceKind.PART) }) }
 
-        for ((was, shown) in listOf(building("box"), building("place"), view(held)).zipWithNext()) ask("$was, then $shown", null, Seat(0), was, shown)
+        for ((was, shown) in listOf(building("box"), building("place"), building("box", part = 4), building("place", part = 4), view(held)).zipWithNext()) ask("$was, then $shown", null, Seat(0), was, shown)
         for (shown in listOf(view(held.copy(held = null)), view(Contraption(3, falls = 1)), view(held.copy(turned = 117)), view(held.copy(turned = 0), goes))) {
             for (offered in listOf(emptyList(), listOf(Move.Hold(pile)))) ask("$held, then $shown, offered $offered", null, Seat(0), view(held), shown, offered)
         }

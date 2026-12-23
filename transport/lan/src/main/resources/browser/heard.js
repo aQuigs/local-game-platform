@@ -144,7 +144,7 @@ function hasMoved(of, before, now) {
     const [were, are] = [before, now].map((view) => ({ ...view, piles: view.piles.filter((pile) => pile.kind === of && (of !== 'INK' || isOnBoard(pile))) }));
     if (lying(were) === lying(are)) return false;
     // Nor does a part as it comes up, or as it is part of what it was put on
-    if (of === 'PART') return are.piles.some((part) => were.piles.some((it) => write(it.pieces) === write(part.pieces) && write(it.id) !== write(part.id)));
+    if (of === 'PART') return are.piles.some((part) => part.pieces.length > 0 && were.piles.some((it) => write(it.pieces) === write(part.pieces) && write(it.id) !== write(part.id)));
 
     const traveled = travels(were, are);
 

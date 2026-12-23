@@ -387,8 +387,8 @@ function tick() {
         saidAt = now;
         say();
     }
-    if (isSnapped) finger = undefined;
-    show(TICK);
+    if (isSnapped) letGo();
+    else show(TICK);
 }
 
 function stop() {
