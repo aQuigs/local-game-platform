@@ -233,12 +233,15 @@ tap_below() {
   adb shell input tap ${=AT}
 }
 
+# Lets an app reach what is near without Android 17 asking first
+allow_local_network() {
+  (( $(adb shell getprop ro.build.version.sdk) < 37 )) || adb shell pm grant $1 android.permission.ACCESS_LOCAL_NETWORK || fail "the local network could not be allowed to $1"
+}
+
 # The app as it is before its first launch, already allowed all it would stop to ask for
 clear_app() {
   adb shell pm clear $APP > /dev/null
-  if (( $(adb shell getprop ro.build.version.sdk) >= 37 )); then
-    adb shell pm grant $APP android.permission.ACCESS_LOCAL_NETWORK || fail "the local network could not be allowed" || return
-  fi
+  allow_local_network $APP || return
   adb shell pm grant $APP android.permission.POST_NOTIFICATIONS || fail "notifications could not be allowed"
 }
 
@@ -479,6 +482,7 @@ visit() {
 }
 
 open_in_chrome() {
+  allow_local_network $CHROME || return
   # Without the questions of a browser opened for the first time. It reads its flags only as the app being debugged
   adb shell "echo 'chrome --disable-fre --no-first-run' > $CHROME_FLAGS"
   adb shell am set-debug-app --persistent $CHROME
