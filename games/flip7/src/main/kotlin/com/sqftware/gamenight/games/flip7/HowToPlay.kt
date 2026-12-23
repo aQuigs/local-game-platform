@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.games.flip7
 
+import com.sqftware.gamenight.games.flip7.Flip7.chances
+import com.sqftware.gamenight.games.flip7.Flip7.playOn
 import com.sqftware.gamenight.games.flip7.Flip7.targetOption
 import com.sqftware.gamenight.games.flip7.Flip7.vengeance
 import com.sqftware.gamenight.table.CardSign
@@ -23,7 +25,8 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
         "There's one 1 in the deck, two 2s, and so on up to ${if (rules[vengeance]) "thirteen 13s" else "twelve 12s"}, so the bigger a number is, the likelier it comes up again. There's one 0.",
     ),
     Lesson(
-        "If you get seven different numbers, the round ends at once, with $BONUS extra points for you${if (rules.isBrutal) " or, if you like, taken from someone else instead" else ""}. Otherwise it ends when nobody is still in.",
+        "If you get seven different numbers, ${if (rules[playOn]) "you" else "the round ends at once and you"} get $BONUS extra points${if (rules.isBrutal) " or, if you like, take them from someone else" else ""}. " +
+            if (rules[playOn]) "You can still flip more, but if you bust, you lose those too. The round ends when nobody is still in." else "Otherwise it ends when nobody is still in.",
         title = "Seven numbers",
         shows = seven(rules),
     ),
@@ -31,7 +34,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("+2 to +10 add to your score, and ×2 doubles your numbers first. Neither counts toward seven.", title = "Extra points", shows = extras(rules)),
     Lesson(
         "Give a Freeze or a Flip Three to anyone still in, even yourself. Any Freeze or Flip Three among the three cards flipped waits until all three are. " +
-            "Keep a Second Chance, but if you get another, give it to someone without one.",
+            if (rules[chances]) "Keep every Second Chance you get: each saves you once." else "Keep a Second Chance, but if you get another, give it to someone without one.",
         title = "Action cards",
         shows = cards(
             action(CardSign.FREEZE) to "The player you give it to keeps their points and is out of the round.",
@@ -47,7 +50,7 @@ private fun vengeful(rules: Rules) = listOf(
         "Three of the numbers do more than score.",
         title = "Special numbers",
         shows = cards(
-            number(0) to "You score nothing unless you get seven, and can't stay.",
+            number(0) to "You score nothing and can't stay until you get seven.",
             action(CardSign.UNLUCKY, 7) to "You lose all your other cards.",
             action(CardSign.LUCKY, 13) to "You can have another 13, and both count toward seven.",
         ),

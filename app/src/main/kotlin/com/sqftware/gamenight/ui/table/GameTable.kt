@@ -334,7 +334,7 @@ private fun OpenTable(
         BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = Margin, top = Margin, end = Margin, bottom = Gap)) {
             if (beside) {
                 // A hand needs all the width that a board leaves it
-                val side = max(if (plan.isTiled) BesideTrays else max(maxWidth * 2 / 5, Narrow), if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 4 - plan.board.width(maxHeight))
+                val side = max(if (plan.isLaidOn) BesideTrays else max(maxWidth * 2 / 5, Narrow), if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 4 - plan.board.width(maxHeight))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap * 4)) {
                     if (!plan.isBoardBeside) {
@@ -577,7 +577,7 @@ fun AmongTheCards(tallyAbove: Boolean = false, content: @Composable () -> Unit) 
 }
 
 /** As text among the cards is drawn, following the font scale only so far. */
-private fun Density.amongTheCards() = Density(density, min(fontScale, 1.3f))
+internal fun Density.amongTheCards() = Density(density, min(fontScale, 1.3f))
 
 /** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line, and what [isShort] of room shrinks to fit on it. */
 @Composable

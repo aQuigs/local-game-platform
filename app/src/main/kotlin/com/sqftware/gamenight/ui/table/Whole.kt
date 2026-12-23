@@ -47,6 +47,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Quaternion
+import com.sqftware.gamenight.table.Quilting
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Spun
@@ -63,7 +64,7 @@ import kotlinx.coroutines.delay
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height, and one [abreast] of others so much of it. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val abreast: Float = 0.6f, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.TILING, PieceKind.FORM, PieceKind.TRAY, PieceKind.TISSUE_HOOP)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.TILING, PieceKind.QUILTING, PieceKind.TISSUE_HOOP, PieceKind.FORM, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this in Live
@@ -91,6 +92,13 @@ internal suspend fun everyTick(nanos: Long, times: LongRange, next: suspend () -
 
 /** This pile as the [newest] snapshot has it. */
 internal fun PileView.latest(newest: State<Snapshot?>?): PileView = newest?.value?.view?.piles?.firstOrNull { it.id == id } ?: this
+
+/** Those of a [kind] of which every seat may have one, each as it last is: one that is everyone's first, and then in turn from the one who is here, as the names over them are. */
+internal fun TableUi.ofEach(kind: PieceKind): List<PileView> {
+    val inTurn = (seats.firstOrNull { it.here }?.let(seats::inTurnFrom) ?: seats).map { it.seat }
+
+    return view.piles.filter { it.kind == kind }.sortedBy { inTurn.indexOf(it.id.seat) }.map { it.latest(newest) }
+}
 
 /** To the right, away from whoever looks, and up, from wherever a board is measured. */
 internal data class Aloft(val x: Float, val y: Float, val z: Float) {
@@ -338,13 +346,16 @@ internal fun <T : Any> rememberHeld(isLetGo: (T) -> Boolean): MutableState<T?> {
     return held
 }
 
+/** The kinds of which every seat may have one of its own, all drawn as one. */
+private val AsOne = setOf(PieceKind.PAD, PieceKind.MAZE, PieceKind.MAT)
+
 /**
  * How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another.
  * A seat played [here] has its own maze drawn larger.
  */
 internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here: Seat?) {
     // The first of them has the others with it
-    private val piles = all.distinctBy { if (it.kind == PieceKind.PAD || it.kind == PieceKind.MAZE) it.kind else it.id }
+    private val piles = all.distinctBy { if (it.kind in AsOne) it.kind else it.id }
     private val areAbreast = piles.size > 1 && width > high * 1.4f
     private val room = (high - Gap * piles.size).coerceAtLeast(0.dp)
 
@@ -374,6 +385,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         PieceKind.LANE -> LaneBoard
         PieceKind.TISSUE_HOOP -> TissueHoopBoard
         PieceKind.TILING -> tilingBoard(pieces.first() as Tiling)
+        PieceKind.QUILTING -> quiltingBoard(pieces.first() as Quilting)
         PieceKind.FORM -> FormSheet
         PieceKind.PAD -> pads
         PieceKind.WORD_CARD -> WordCardWhole

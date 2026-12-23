@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.Quilting
 import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.RouletteWheel.Companion.HOP
@@ -233,12 +234,22 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
         Cue.MARBLES_PICKED_UP.takeIf { wholes<Ring>(before, now).any { (then, ring) -> ring.marbles.count { it.seat == null } < then.marbles.count { it.seat == null } } },
         Cue.TILE_MOVED.takeIf { wholes<Tiling>(before, now).any { (then, tiling) -> tiling.laid.size > then.laid.size } },
         wholes<SpringTray>(before, now).firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
-    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Hoops>(before, now).mapNotNull { (then, hoops) -> hoops.snapped(then, seat) }
+    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Hoops>(before, now).mapNotNull { (then, hoops) -> hoops.snapped(then, seat) } +
+        wholes<Quilting>(before, now).flatMap { (then, quilting) -> quilting.heard(then) }
 }
 
 /** Each [T] that a pile is drawn as a whole of, or holds, as it was [before] and is [now]. */
 private inline fun <reified T : Piece> wholes(before: TableView, now: TableView) =
     listOf(before, now).map { view -> view.piles.mapNotNull { pile -> pile.pieces.firstNotNullOfOrNull { it as? T } } }.let { (was, are) -> was.zip(are) }
+
+/** What is heard of two quilts, as `quiltingHeard` in `heard.js` has it: a patch sewn on, a time token that goes, or buttons that come in. */
+private fun Quilting.heard(then: Quilting): List<Cue> = then.quilts.zip(quilts).let { quilts ->
+    listOfNotNull(
+        Cue.TILE_MOVED.takeIf { quilts.any { (was, quilt) -> quilt.laid.size > was.laid.size } },
+        Cue.CHECKER_MOVED.takeIf { quilts.any { (was, quilt) -> quilt.at > was.at } },
+        Cue.CHIPS_MOVED.takeIf { quilts.any { (was, quilt) -> quilt.buttons > was.buttons } },
+    )
+}
 
 /** What is [heard] of each [T] as it glides from how it was [before] to how it is [now]. */
 private inline fun <reified T : Piece> glided(before: TableView, now: TableView, heard: T.(T) -> List<Pair<Heard, Int>>) =
@@ -453,7 +464,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.TILING, PieceKind.FORM, PieceKind.KEY, PieceKind.PROP, PieceKind.WHEEL, PieceKind.TISSUE_HOOP -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.TILING, PieceKind.QUILTING, PieceKind.TISSUE_HOOP, PieceKind.FORM, PieceKind.KEY, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {

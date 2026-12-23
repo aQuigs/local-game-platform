@@ -133,6 +133,9 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
         return shuffle(id, random) to random.nextLong()
     }
 
+    /** [id] with its cards by their [height], the lowest at the bottom, for where they are played in the order they lie. */
+    fun sorted(id: PileId, height: (C) -> Int): TableOf<C> = TableOf(piles + (id to pile(id).copy(cards = this[id].sortedBy(height))))
+
     /** Every card on the table squared up in [into], as before a game deals again. */
     fun gathered(into: PileId): TableOf<C> = (ids - into).fold(this) { table, id -> table.moveAll(id, into) }
 

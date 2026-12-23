@@ -489,7 +489,7 @@ function drawHeadshot(pile, position, looks = '', onclick = undefined) {
     const longest = Math.max(...(traits ?? '').split('\n').map(({ length }) => length));
 
     return h(onclick ? 'button' : 'div', { class: `card headshot ${isSpace ? 'space' : ''} ${name ? '' : 'faceless'} ${aside ? 'told' : ''} ${looks}`, onclick, 'aria-label': onclick && (name ?? 'face-down card') },
-        h('i', { style: name && `--picture: ${pictureAt(picture, 5, 4)}` }, !name && '?'),
+        h('i', { style: name && `--picture: ${pictureAt(picture, 5, 4)}` }, !name && h('b', {}, 'WHOSIT?')),
         name && h('div', {}, h('b', { style: `--size: ${Math.min(.14, 1.6 / name.length)}` }, name), aside && h('small', {}, isSpace ? aside : `(${aside})`)),
         traits && h('span', { style: `--size: ${Math.min(.09, 1.6 / longest)}` }, traits),
     );
@@ -722,6 +722,7 @@ export const LOOKS = {
     HOOPS: { pile: '' },
     LANE: { pile: '' },
     TILING: { pile: '' },
+    QUILTING: { pile: '' },
     FORM: { pile: '' },
     PAPER: { pile: '' },
     PAD: { pile: '' },

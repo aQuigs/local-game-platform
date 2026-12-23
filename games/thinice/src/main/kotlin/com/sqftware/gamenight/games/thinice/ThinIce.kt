@@ -85,7 +85,7 @@ object ThinIce : Game<ThinIceState> {
     val board = PileId("board")
 
     override val name = "Thin Ice"
-    override val wire = 242
+    override val wire = 243
     override val players = 2..8
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.MARBLES

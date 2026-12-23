@@ -82,6 +82,7 @@ import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.paperfootball.PaperFootball
 import com.sqftware.gamenight.games.parcheesi.Parcheesi
+import com.sqftware.gamenight.games.patchwork.Patchwork
 import com.sqftware.gamenight.games.perfection.Perfection
 import com.sqftware.gamenight.games.phase10.Phase10
 import com.sqftware.gamenight.games.pickup.Pickup
@@ -119,6 +120,7 @@ import com.sqftware.gamenight.games.spades.Spades
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.stratego.Stratego
+import com.sqftware.gamenight.games.tens.Tens
 import com.sqftware.gamenight.games.thinice.ThinIce
 import com.sqftware.gamenight.games.threecardpoker.ThreeCardPoker
 import com.sqftware.gamenight.games.tictactoe3d.TicTacToe3D
@@ -221,6 +223,7 @@ val Catalog: List<Game<*>> = listOf(
     PaperFootball,
     Parcheesi,
     PassThePigs,
+    Patchwork,
     Perfection,
     Phase10,
     Pickup,
@@ -257,6 +260,7 @@ val Catalog: List<Game<*>> = listOf(
     Speed,
     Spoons,
     TableShuffleboard,
+    Tens,
     ThinIce,
     ThreeCardPoker,
     TicTacToe3D,

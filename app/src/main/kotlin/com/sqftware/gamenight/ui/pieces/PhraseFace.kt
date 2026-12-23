@@ -55,7 +55,7 @@ private const val LONGEST = 120
 internal fun Phrase.lines(): List<String> = listOf(lead, words).map { LocalWording.current.of(it).cutToShow(LONGEST) }
 
 private val BackInk = Color(0xFFDCD016)
-private val PosterInk = Color(0xFF1F35C4)
+internal val PosterInk = Color(0xFF1F35C4)
 
 /** Narrow for how fat it is. */
 private val Poster = TextStyle(fontWeight = FontWeight.Black, fontFamily = Lettering, lineHeight = 1.em, letterSpacing = 0.03.em, lineBreak = LineBreak.Heading, textGeometricTransform = TextGeometricTransform(scaleX = 0.74f))
@@ -129,10 +129,10 @@ internal fun PosterText(words: String, size: Dp, color: Color) {
     Text(words.uppercase(), outlined, onTextLayout = { layout = it }, style = Poster.copy(color, with(LocalDensity.current) { size.toSp() }))
 }
 
-/** As a marquee: between two rows of light bulbs, a question mark. */
+/** As a marquee: [words] between two rows of light bulbs. */
 @Composable
-internal fun BoxScope.MarqueeBack(width: Dp) {
-    val print = Modifier.matchParentSize().background(Color.White).padding(width * 0.07f).background(BackInk, RoundedCornerShape(width * 0.1f)).drawBehind {
+internal fun BoxScope.MarqueeBack(width: Dp, words: String = "?", ink: Color = BackInk) {
+    val print = Modifier.matchParentSize().background(Color.White).padding(width * 0.07f).background(ink, RoundedCornerShape(width * 0.1f)).drawBehind {
         for ((row, line) in listOf(0.14f to 0.26f, 0.86f to 0.74f)) {
             for (bulb in 0 until BULBS) {
                 drawCircle(Color.White, size.width * 0.07f, Offset(size.width * (bulb + 0.5f) / BULBS, size.height * row))
@@ -141,5 +141,5 @@ internal fun BoxScope.MarqueeBack(width: Dp) {
         }
     }
 
-    Box(print, Alignment.Center) { PosterText("?", width * 0.42f, Color.White) }
+    Box(print, Alignment.Center) { PosterText(words, width * minOf(0.42f, 1.4f / words.length), Color.White) }
 }

@@ -16,8 +16,11 @@ private const val GRIP = 0.35
 private const val DRAG = 0.995
 private const val ROUNDS = 6
 
-/** A marble that gets no further than this in a tick stays where it is, or those at rest would creep until they fell in someone's turn. */
+/** A marble that gets no further than this in a tick comes to rest, and one at rest stays where it is, or those at rest would creep until they fell in someone's turn. */
 private const val STILL = 0.02
+
+/** The same for one that is on its way back already, or many more would be pushed to and fro by those beside them until patience ends. */
+private const val BACK = 0.1
 
 /** How much faster or slower a marble is at once, in radii a second, for what it hit to be heard. */
 private const val HARD = 12
@@ -54,8 +57,8 @@ internal val Stick.rod: Rod get() {
 
 private val Ball = Round(1.0)
 
-/** A marble on its way through the tube, or at rest in it. Friction turns it wherever it touches anything, but what that does to its path is in how it is held back. */
-private class Body(marble: Marble) {
+/** A marble on its way through the tube, or at rest in it. It rolls over whatever it touches, so hardly anything but a hollow holds it. */
+private class Body(private val marble: Marble) {
     var at = marble.at
     var speed = marble.speed
     var spins = marble.spins
@@ -71,16 +74,15 @@ private class Body(marble: Marble) {
     /** How fast its surface goes on the side that faces [toward]. */
     fun surface(toward: Vector3) = Ball.surface(toward, (at - was) * (1 / STEP), spins)
 
-    /** Out of what is [deep] in its way, the way that leads [off] it, which also holds it back along that, and turns it if its surface is [sliding] over that. */
+    /** Out of what is [deep] in its way, the way that leads [off] it, which grips it if its surface is [sliding] over that. */
     fun push(off: Vector3, deep: Double, sliding: Vector3?) {
         at += off * deep
+        if (sliding == null) return
 
-        val moved = at - was
-        val along = moved - off * (moved dot off)
-        val far = along.length
-        if (far > 0) at -= along * minOf(1.0, GRIP * deep / far)
-
-        if (sliding != null) spins += Ball.spunBy(off * -1.0, sliding, GRIP * deep / STEP)
+        val toward = off * -1.0
+        val spun = Ball.spunBy(toward, sliding, GRIP * deep / STEP)
+        spins += spun
+        at += Ball.spedBy(toward, spun) * STEP
     }
 
     /** Whether it has hit something hard. */
@@ -91,6 +93,18 @@ private class Body(marble: Marble) {
         turned = turned.turned(spins * STEP)
 
         return (speed - fell).length > HARD
+    }
+
+    /** What has become of the [marble] by the end of the tick. */
+    fun now(): Marble {
+        val moved = at - marble.at
+        val rests = moved.length < if (moved dot speed > 0) STILL else BACK
+
+        return when {
+            !rests -> marble.copy(at = at, speed = speed, spins = spins, turned = turned)
+            marble.speed == Vector3.NONE -> marble
+            else -> marble.copy(at = at, speed = Vector3.NONE, spins = Vector3.NONE, turned = turned)
+        }
     }
 }
 
@@ -116,15 +130,7 @@ internal fun List<Marble>.fallen(sticks: List<Stick>): Fall {
         bodies.map { it.land() }.any { it }
     }
 
-    val marbles = zip(all) { marble, body ->
-        when {
-            body == null -> marble
-            (body.at - marble.at).length < STILL -> marble.copy(speed = Vector3.NONE, spins = Vector3.NONE)
-            else -> marble.copy(at = body.at, speed = body.speed, spins = body.spins, turned = body.turned)
-        }
-    }
-
-    return Fall(marbles, hits.map { (it * STEP * 1_000).toInt() })
+    return Fall(zip(all) { marble, body -> body?.now() ?: marble }, hits.map { (it * STEP * 1_000).toInt() })
 }
 
 private fun Body.heldBy(rods: List<Rod>, turns: Boolean) {

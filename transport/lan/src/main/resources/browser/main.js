@@ -181,6 +181,8 @@ let ticker;
 let tried = null;
 
 const act = {
+    show: () => show(),
+
     join(name) {
         localStorage.setItem('name', name);
         sessionStorage.setItem('joined', name);
@@ -199,13 +201,15 @@ const act = {
         }
     },
 
-    /** Whether `move` may be made by now: none while one shows ahead of the host. */
-    isLive(move) {
+    /** From when `move` may be made: never while one shows ahead of the host. */
+    liveFrom(move) {
         const { showing } = line.state;
         const from = showing.moves.find((offer) => covers(offer, move));
 
-        return !showing.unsure && live.get(JSON.stringify(from)) <= performance.now();
+        return showing.unsure ? Infinity : live.get(JSON.stringify(from)) ?? Infinity;
     },
+
+    isLive: (move) => act.liveFrom(move) <= performance.now(),
 
     /** Sends `move` where it is live, and says so with true, never false, which would cancel the click it is the onclick of. */
     play(move) {
@@ -368,6 +372,7 @@ const act = {
     },
 
     putAway() {
+        if (!popped) return;
         popped = null;
         show();
     },
@@ -672,8 +677,8 @@ function show(news = { won: [] }) {
     // The next vote starts from as many as are seated then
     if (!place?.ballot) browsing.playing = undefined;
     picked = now?.pick ?? null;
-    // What is held over a tiling is kept as it waits for its turn, and for the host to say that it lies there
-    chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' ? chosen : null);
+    // What is held over a board is kept as it waits for its turn, and until the host says that it lies there
+    chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' && (now?.held || showing?.unsure) ? chosen : null);
     Object.assign(document.documentElement.dataset, pageLooks(place?.look, showing?.view, place?.seat));
     const piles = showing?.view.piles ?? [];
     const form = piles.find(({ kind }) => kind === 'FORM');

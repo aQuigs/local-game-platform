@@ -29,6 +29,7 @@ import { slideBoard } from './slideboard.js';
 import { stats } from './stats.js';
 import { springTray } from './springtray.js';
 import { strips } from './strips.js';
+import { quiltingBoard } from './quilting.js';
 import { tilingBoard } from './tiling.js';
 import { tissueHoop } from './tissuehoop.js';
 import { letterTray, timed } from './tray.js';
@@ -37,7 +38,7 @@ import { deskBoard } from './desk.js';
 import { iceTray } from './icetray.js';
 import { yard } from './yard.js';
 import { alleyBoard } from './alley.js';
-import { matBoard } from './mat.js';
+import { matBoard, matOf } from './mat.js';
 import { hoopsBoard } from './hoops.js';
 import { laneBoard } from './lane.js';
 import { ringBoard } from './ring.js';
@@ -46,6 +47,9 @@ const PLACES = ['1st', '2nd', '3rd'];
 
 // The most seats across the table in each of several rows, as in TablePlan.kt
 const MOST_ABREAST = 5;
+
+// So many piles that everyone plays to make a row, as there
+const ROW_OF_PILES = 4;
 
 // How many of a row of them that scrolls are in view, as there
 const IN_VIEW = 3.4;
@@ -525,6 +529,14 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     const group = (piles, looks = '') => piles.length > 0 && h('div', { class: `group ${looks}` }, piles.map(wheel));
 
+    /** What everyone plays to, under what only lies there. Enough to make a row lie in rows, each beside the last with the room for it. */
+    function playedTo(piles, beside) {
+        if (!beside.length || piles.length < ROW_OF_PILES) return [inMiddle(beside), group(piles, 'middle')];
+        const rows = Array.from({ length: Math.ceil(piles.length / ROW_OF_PILES) }, (_, row) => piles.slice(row * ROW_OF_PILES, (row + 1) * ROW_OF_PILES));
+
+        return h('div', { class: 'group middle' }, h('div', { class: 'beside' }, inMiddle(beside)), rows.map((row) => group(row)));
+    }
+
     /** Everyone's piles, and those of one owner together, over one name. */
     function inMiddle(piles) {
         const whose = (pile) => pile.place?.seat;
@@ -583,6 +595,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         if (secrets) return secrets;
         if (near.toAct && isHidden && !showing.moves.length) return 'Peek to choose';
         if (offer.turn) return 'Click it again to turn it';
+        // Which brings back what else there is to do, as what it asks for says
+        if (offer.withheld.length) return 'Click its place to put it back';
         if (near.toAct && view.ask) return named(view.ask);
         if (offer.tilt) return 'Press and hold to tilt the board';
         if (offer.ready.size > 1 || [...offer.ready].some(([key, { word }]) => isCell(key) && !word)) return 'Click where it goes';
@@ -654,7 +668,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     }
 
     function buttons() {
-        const lesser = view.silence || offer.sources.size || offer.bid || offer.write || offer.lay || view.hasKeyboard ? '' : 'main';
+        const lesser = view.silence || offer.sources.size || offer.bid || offer.write || offer.lay.size || view.hasKeyboard ? '' : 'main';
         const pressed = (words, onclick, looks, isSaid, marks) => (looming ? wordButton(words, onclick, isSaid) : h('button', { class: looks, onclick, ...marks }, words));
         const button = (words, move, looks = 'main', marks = {}) => pressed(words, () => act.play(move), looks, move.type === 'say', marks);
         const called = (id) => pileAt(id)?.label.toLowerCase() ?? '';
@@ -748,11 +762,13 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     }
 
     // How a pile that is drawn as one thing is
-    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, touch(pile)[1]), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), WORD_CARD: ({ pieces: [top] }) => wordCard(top, view.deck), STRIP: (pile) => strips(pile, (position) => touch(pile, position)), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]), TUBE: (pile) => tubeBoard(pile, near.seat, (position) => touch(pile, position)), SPRING_TRAY: (pile) => springTray(pile, (position) => touch(pile, position)), DESK: (pile) => deskBoard(pile, near.seat, offer.flick && ((aside, ahead) => act.play({ ...offer.flick, aside, ahead }))), YARD: (pile) => yard(pile, place.players, place.seat, offer.press, act), LENSES: (pile) => lenses(pile, place.seat, offer.presses, act), RING: (pile) => ringBoard(pile, near.seat, offer.shoot, act.play), ALLEY: (pile) => alleyBoard(pile, offer.shoot, act.play), LANE: (pile) => laneBoard(pile, offer.shoot, act.play), ICE_TRAY: (pile) => iceTray(pile, offer.strikes, act), MAT: (pile) => matBoard(pile, place.players, showing.timer), MONKEYS: (pile) => monkeysBoard(pile, offer.hold, act.play, act.hear), TISSUE_HOOP: (pile) => tissueHoop(pile, place.seat, place.players, offer.hold, act), BLOCK_TOWER: (pile) => blockTowerBoard(pile, offer.hold, act), HOOPS: (pile) => hoopsBoard(pile, near.seat, offer.pull, act, showing.match), TILING: (pile) => tilingBoard(pile, place.seat, offer, act), FORM: (pile) => formSheet(pile, draft, showing.timer, offer.fill && act.line), MAZE: (pile) => pile === mazes[0] && mazeBoards(mazes, place.players, place.seat, offer.tilt && ((aside, ahead) => act.play({ ...offer.tilt, ...(aside && { aside }), ...(ahead && { ahead }) }))) };
+    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, touch(pile)[1]), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), WORD_CARD: ({ pieces: [top] }) => wordCard(top, view.deck), STRIP: (pile) => strips(pile, (position) => touch(pile, position)), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]), TUBE: (pile) => tubeBoard(pile, near.seat, (position) => touch(pile, position)), SPRING_TRAY: (pile) => springTray(pile, (position) => touch(pile, position)), DESK: (pile) => deskBoard(pile, near.seat, offer.flick && ((aside, ahead) => act.play({ ...offer.flick, aside, ahead }))), YARD: (pile) => yard(pile, place.players, place.seat, offer.press, act), LENSES: (pile) => lenses(pile, place.seat, offer.presses, act), RING: (pile) => ringBoard(pile, near.seat, offer.shoot, act.play), ALLEY: (pile) => alleyBoard(pile, offer.shoot, act.play), LANE: (pile) => laneBoard(pile, offer.shoot, act.play), ICE_TRAY: (pile) => iceTray(pile, offer.strikes, act), MAT: (pile) => pile === mats[0] && matBoard(mats, place.players, place.seat, showing, offer.spots, act), MONKEYS: (pile) => monkeysBoard(pile, offer.hold, act.play, act.hear), TISSUE_HOOP: (pile) => tissueHoop(pile, place.seat, place.players, offer.hold, act), BLOCK_TOWER: (pile) => blockTowerBoard(pile, offer.hold, act), HOOPS: (pile) => hoopsBoard(pile, near.seat, offer.pull, act, showing.match), TILING: (pile) => tilingBoard(pile, place.seat, offer, act), QUILTING: (pile) => quiltingBoard(pile, place.seat, offer, act), FORM: (pile) => formSheet(pile, draft, showing.timer, offer.fill && act.line), MAZE: (pile) => pile === mazes[0] && mazeBoards(mazes, place.players, place.seat, offer.tilt && ((aside, ahead) => act.play({ ...offer.tilt, ...(aside && { aside }), ...(ahead && { ahead }) }))) };
     const wholes = view.piles.filter(({ kind, layout }) => kind in whole && layout !== 'ASIDE');
     const sheets = wholes.filter(({ kind }) => kind === 'PAD');
-    // In turn from this seat's, as the names over them are
-    const mazes = [near, ...far].flatMap(({ seat }) => wholes.filter(({ kind, id }) => kind === 'MAZE' && id.seat === seat));
+    const turns = [near, ...far].map(({ seat }) => seat);
+    // Those of a kind of which every seat may have one: one that is everyone's first, and then in turn from this seat's, as the names over them are
+    const ofEach = (which) => wholes.filter(({ kind }) => kind === which).sort((one, other) => turns.indexOf(one.id.seat) - turns.indexOf(other.id.seat));
+    const [mazes, mats] = [ofEach('MAZE'), ofEach('MAT')];
     const stripCount = wholes.filter(({ kind }) => kind === 'STRIP').reduce((sum, { pieces }) => sum + pieces.length, 0);
     const shared = pilesOf(undefined, ['seat', 'middle', 'owned']);
     const across = ({ layout, pieces }) => (layout === 'STACK' ? 1 : layout === 'HEAP' ? HEAP : 1 + CLOSE * Math.max(pieces.length - 1, 0));
@@ -798,9 +814,9 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''}`, 'data-match': showing.match, style: Boolean(view.ticks) && style({ ticks: `${view.ticks}ms` }) },
         header,
-        view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: style({ seats: scrolls ? IN_VIEW : far.length, abreast: Math.ceil(far.length / Math.ceil(far.length / MOST_ABREAST)) }) },
+        view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : !matOf(mats, place.seat) && h('section', { class: 'far', style: style({ seats: scrolls ? IN_VIEW : far.length, abreast: Math.ceil(far.length / Math.ceil(far.length / MOST_ABREAST)) }) },
             scrolls ? h('div', { class: 'seat-row', 'data-to': lookedAt === undefined ? undefined : far.findIndex(({ seat }) => seat === lookedAt) }, farSeats) : farSeats),
-        h('section', { class: `shared ${view.piles.length && view.piles.every(({ kind }) => kind === 'STRIP') ? 'all-strips' : ''}`, style: style({ length: Math.max(length, 1), strips: stripCount }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), inMiddle(beside), group(amid, 'middle'), watching && !showing.places && !view.piles.length && h('p', { class: 'status' }, 'Everyone is looking at their own screen'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said, isRead && h('small', {}, factsOf())), h('small', {}, aside.join(' · '))),
+        h('section', { class: `shared ${view.piles.length && view.piles.every(({ kind }) => kind === 'STRIP') ? 'all-strips' : ''}`, style: style({ length: Math.max(length, 1), strips: stripCount }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), playedTo(amid, beside), watching && !showing.places && !view.piles.length && h('p', { class: 'status' }, 'Everyone is looking at their own screen'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said, isRead && h('small', {}, factsOf())), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
             view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
             group(pilesOf(near.seat, ['seat'])),

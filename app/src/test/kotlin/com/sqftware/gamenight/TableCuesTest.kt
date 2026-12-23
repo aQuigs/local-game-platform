@@ -41,6 +41,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
+import com.sqftware.gamenight.table.Patch
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.PictureCard
 import com.sqftware.gamenight.table.Piece
@@ -54,6 +55,8 @@ import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.Quilt
+import com.sqftware.gamenight.table.Quilting
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.ReelSpin
 import com.sqftware.gamenight.table.Ring
@@ -372,11 +375,22 @@ class CueTest {
 
     @Test
     fun aPieceIsHeardAsItIsLaidOnATilingAndNotAsAColorIsPassedOver() {
-        val start = Tiling(size = 5, List(2) { TileSet(Dye.BLUE, Seat(it), Polyomino.entries) }, turn = 0)
+        val start = Tiling(size = 5, List(2) { TileSet(Dye.BLUE, Seat(it), Polyomino.inTray) }, turn = 0)
         fun tiled(tiling: Tiling) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(tiling), kind = PieceKind.TILING))))
 
         assertCues(tiled(start), tiled(start.laying(Laid(0, Polyomino.I1))), Cue.TILE_MOVED)
         assertCues(tiled(start), tiled(start.copy(turn = 1)))
+    }
+
+    @Test
+    fun aQuiltIsHeardAsAPatchIsSewnOnATimeTokenGoesAndButtonsComeIn() {
+        val start = Quilting(List(2) { Quilt(5) }, listOf(Patch.HEARTS), turn = 0)
+        fun quilted(quilting: Quilting) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(quilting), kind = PieceKind.QUILTING))))
+
+        assertCues(quilted(start), quilted(start.laying(Laid(Patch.HEARTS.ordinal, Patch.HEARTS.shape))), Cue.TILE_MOVED)
+        assertCues(quilted(start), quilted(start.with(Quilt(5, at = 2))), Cue.CHECKER_MOVED)
+        assertCues(quilted(start), quilted(start.with(Quilt(6))), Cue.CHIPS_MOVED)
+        assertCues(quilted(start), quilted(start.copy(turn = 1)))
     }
 
     @Test

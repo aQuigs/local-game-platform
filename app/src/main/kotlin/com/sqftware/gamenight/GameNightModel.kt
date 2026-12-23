@@ -38,7 +38,9 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.nearestTo
 import com.sqftware.gamenight.table.playedBy
+import com.sqftware.gamenight.table.sharers
 import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.chat.ChatState
@@ -88,7 +90,7 @@ sealed interface Screen {
         val sharers: Int? get() = players.takeIf { sharing }
 
         /** What is played by, where the [rules] chosen are not enough for those sharing this phone. */
-        val played: Rules get() = rules.playedBy(game, sharers)
+        val played: Rules get() = rules.playedBy(game, sharers, sharing)
     }
 
     /** The [game] under way on this phone, with a link for each seat played here. */
@@ -389,7 +391,9 @@ class GameNightModel(
     /** A phone is shared by two at least. */
     fun setUp(game: Game<*>, players: Int = maxOf(2, game.players.first), rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames, sharing: Boolean = false) {
         seatNames = names
-        show(Screen.Setup(game, players, rules, names, sharing))
+        // A game that friends had a phone each for may have had more than one phone is for
+        val seated = game.sharers.nearestTo(players).takeIf { sharing } ?: players
+        show(Screen.Setup(game, seated, rules, names, sharing))
     }
 
     /** Deals a game with every seat played on this phone. */
@@ -399,7 +403,7 @@ class GameNightModel(
         houseRules[setup.game] = setup.rules
         // Two taps on Deal would leave a game that nobody paused
         (screen as? Screen.Playing)?.let { saved.end(it.game) }
-        play(setup, saved.keep(stock.deal(setup.game, setup.players, setup.rules, seeds()), setup.names))
+        play(setup, saved.keep(stock.deal(setup.game, setup.players, setup.played, seeds()), setup.names))
     }
 
     private fun play(setup: Screen.Setup, live: LiveGame) {

@@ -479,6 +479,20 @@ class TablePlanTest {
         }
     }
 
+    @Test
+    fun pilesThatEveryonePlaysToLieInRowsOfFourOrInOneWithTheRoomForIt() {
+        fun lines(piles: Int, width: Int, height: Int = 400) = plan(stack("deck"), *Array(piles) { stack("pile$it").copy(place = PilePlace.InMiddle) }).shared.run {
+            lines(groups.single(), fit(width.dp, height.dp, name = 16.dp, TableCard).lines).map { it.spots.size }
+        }
+
+        for (width in listOf(296, 336)) {
+            assertEquals("at $width", listOf(1, 4), lines(piles = 4, width))
+            assertEquals("at $width", listOf(1, 4, 4), lines(piles = 8, width))
+        }
+        assertEquals(listOf(9), lines(piles = 8, width = 700))
+        assertEquals("with the deck beside them where there is little height", listOf(5, 4), lines(piles = 8, width = 336, height = 200))
+    }
+
     /** What a phone of 360 by 640 leaves of its height for the cards on the table, under five names and over a hand. */
     @Test
     fun cardsInTheMiddleAreTheLargestOnTheTableHoweverSmallThePhone() {

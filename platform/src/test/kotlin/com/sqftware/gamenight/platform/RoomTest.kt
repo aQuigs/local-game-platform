@@ -1182,7 +1182,7 @@ class RoomTest {
     @Test
     fun theHostHoldsEverySeatOfAGamePlayedOnItsScreenWhileAGuestOnlyWatchesItsOwn() = runTest {
         val onTheHost = object : Game<Countdown.State> by Countdown {
-            override val isPlayedOnTheHost = true
+            override fun isPlayedOnTheHost(rules: Rules) = true
         }
         // Bea's turn first
         val room = Room(onTheHost, host = "Ann", seeds = { 1 })

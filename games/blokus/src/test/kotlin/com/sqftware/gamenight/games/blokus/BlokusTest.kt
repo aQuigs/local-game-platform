@@ -180,7 +180,7 @@ class BlokusTest : GameContract<BlokusState>(Blokus) {
     }
 
     /** Every piece of [set] but those [left], wherever they lie, with [last] on top. */
-    private fun allBut(set: Int, vararg left: Polyomino, last: Polyomino = I2) = (Polyomino.entries - left.toSet() - last + last).map { Laid(set, it) }
+    private fun allBut(set: Int, vararg left: Polyomino, last: Polyomino = I2) = (Polyomino.inTray - left.toSet() - last + last).map { Laid(set, it) }
 
     private val booklet = allBut(BLUE, last = I1) + allBut(YELLOW, I5, I3) + allBut(RED, I5, L5, F, T5, I4) + allBut(GREEN, I5, L5, F, T5)
 
@@ -230,7 +230,7 @@ class BlokusTest : GameContract<BlokusState>(Blokus) {
     @Test
     fun nothingTellsAPlayerWhereThereIsRoom() {
         assertEquals("Lay a blue piece", view(game()).ask)
-        assertEquals(Move.Lay(board, BLUE, Polyomino.entries), Blokus.tries(game(), ann).single().move)
+        assertEquals(Move.Lay(board, BLUE, Polyomino.inTray), Blokus.tries(game(), ann).single().move)
     }
 
     @Test

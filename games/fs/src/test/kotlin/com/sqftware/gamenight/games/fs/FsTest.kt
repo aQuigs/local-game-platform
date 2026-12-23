@@ -19,7 +19,10 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.outcomeOf
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -126,7 +129,7 @@ class FsTest {
         val asked = three().asking(b, "7s")
 
         assertEquals(Notice("asks you for 7s", a), Fs.notice(asked, b))
-        assertEquals(Notice("asks for 7s", a), Fs.notice(asked, c))
+        for (seat in listOf(a, c)) assertEquals(Notice("asks ${b.named} for 7s", a), Fs.notice(asked, seat))
     }
 
     @Test
@@ -138,6 +141,9 @@ class FsTest {
         assertEquals(listOf(askOf(b), askOf(c)), since.saying(a, "7s").asksOffered())
 
         assertFalse("7s" in game("7C KC", "7D 7H 9C").saying(a, "7s").giving(b, "7D").saying(a, "Keep").words(a))
+
+        val another = three().asking(c, "7s").saying(c, "Go fish").saying(a, "Go fish").saying(a, "I didn't").saying(b, "7s")
+        assertTrue("one seat's ask does not hold the next one back", Move.Take(Fs.hand(c), Fs.hand(b)) in Fs.legalMoves(another, b))
     }
 
     @Test
@@ -189,6 +195,23 @@ class FsTest {
         nothing.assertPile("7C KC", Fs.hand(a))
         nothing.assertPile("QC JC 5C 4C", Fs.hand(c))
         nothing.assertTurn(b)
+    }
+
+    @Test
+    fun everyoneSeesWhoCallsBeforeWhatItComesTo() {
+        val asked = three().asking(b, "7s")
+
+        for ((before, caller, call) in listOf(
+            Triple(asked, b, Fs.callAsk),
+            Triple(asked.giving(b, "7D"), a, Fs.callAnswer),
+            Triple(fishedForKings().saying(a, "I drew a king"), c, Fs.callDraw),
+        )) {
+            val called = Fs.play(before, caller, call)
+
+            assertEquals(before.table, called.table)
+            assertEquals(List(3) { Notice("calls ${call.word}", caller) }, seats(3).map { Fs.notice(called, it) })
+            assertEquals(before.making(caller, call), Fs.onward(called))
+        }
     }
 
     @Test
@@ -492,6 +515,23 @@ class FsTest {
     }
 
     @Test
+    fun aDrawHiddenOrPeekedAtJustBeforeItsSeatSawItCalledIsStill() {
+        val told = Fs.matchFrom(drewShortLine().saying(a, "I didn't"), players = 3)
+        val called = checkNotNull(told.play(c, Fs.callDraw, told.version))
+        fun Match<FsState>.saying(seat: Seat, word: String) = checkNotNull(play(seat, Move.Say(word), told.version)) { "$seat is too late to $word" }
+
+        val hidden = called.saying(a, "Hide it")
+        val peeked = called.saying(b, "Peek at it")
+        for (match in listOf(called, hidden, peeked)) assertEquals(Notice("calls FS on the draw", c), match.snapshot(c).view.notice)
+        for (match in listOf(hidden, peeked)) assertEquals(called.settled().snapshot(c).view.notice, match.settled().snapshot(c).view.notice)
+
+        assertEquals(listOf(Fact("You saw", "Short Line", setOf(a))), peeked.settled().state.saw(b))
+        val late = hidden.saying(b, "Peek at it")
+        assertEquals(Notice("hid it in time and draws one", a), late.snapshot(c).view.notice)
+        assertEquals(emptyList<Fact>(), late.settled().state.saw(b))
+    }
+
+    @Test
     fun whatWasSeenIsForgottenOnceItsSeatMayHaveGivenIt() {
         val peeked = drewShortLine().saying(c, "Peek at it").saying(a, "I didn't").saying(b, "railroads").making(b, Move.Take(Fs.hand(a), Fs.hand(b)))
         assertEquals(1, peeked.saying(a, "Go fish").saw(c).size)
@@ -726,7 +766,7 @@ class FsTest {
 
         val answering = asked.making(a, askOfDummy)
         assertEquals(setOf("FS on the ask", "Let it answer"), answering.words(b).toSet())
-        assertEquals(Notice("asks the dummy hand for 7s", a), Fs.notice(answering, b))
+        for (seat in listOf(a, b)) assertEquals(Notice("asks the dummy hand for 7s", a), Fs.notice(answering, seat))
 
         val given = answering.saying(b, "Let it answer")
         given.assertPile("7C KC 7D 7H", Fs.hand(a))

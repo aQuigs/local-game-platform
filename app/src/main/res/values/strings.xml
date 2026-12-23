@@ -136,6 +136,7 @@
     <string name="setup_pass_text">Everyone shares this phone, passing it around.</string>
     <string name="setup_players">Players</string>
     <string name="setup_too_much">To set %1$s to %2$s, set %3$s to %4$s or more.</string>
+    <string name="setup_apart">To set %1$s to %2$s, host a game, with a phone for each player.</string>
     <plurals name="setup_too_many">
         <item quantity="one">To set %2$s to %3$s, play with %1$d player.</item>
         <item quantity="other">To set %2$s to %3$s, play with %1$d or fewer players.</item>
@@ -407,7 +408,9 @@
     <string name="table_flip_piece">Flip</string>
     <string name="table_place_piece">Place</string>
     <string name="table_held_at">%1$s, row %2$d, column %3$d</string>
+    <string name="table_patch">%1$s, price %2$d, time %3$d</string>
     <string name="table_put_back">Put back</string>
+    <string name="table_held">Tap its place to put it back</string>
     <string name="table_to_left">Left</string>
     <string name="table_to_right">Right</string>
     <string name="table_up">Up</string>
@@ -421,6 +424,8 @@
     <string name="table_point">Tap a player</string>
     <string name="table_your_turn">Your turn</string>
     <string name="table_spin">%1$s\'s spin</string>
+    <string name="table_spin_for_all">Everyone\'s spin</string>
+    <string name="table_taken">%1$s has it!</string>
     <string name="table_pick">Pick cards</string>
     <string name="table_pick_die">Pick a die</string>
     <string name="table_pick_tile">Pick a tile</string>

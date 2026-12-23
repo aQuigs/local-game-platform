@@ -283,6 +283,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     // Where every seat has a table of its own, one that watches is shown none
                     apart = own == null && !over && shown.view.piles.isEmpty(),
                     unsure = shown.unsure.orEmpty(),
+                    isAhead = shown.isAhead,
                     premoves = premoves,
                 ),
                 onMove = { seat, move ->

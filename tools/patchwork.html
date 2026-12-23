@@ -1,0 +1,229 @@
+<!doctype html>
+<!--
+Lays out the pictures of Patchwork from flat scans of the 2014 edition, those of the Tabletop Simulator mod "Patchwork (High Quality + Scripted)", all in the
+folder named by ?art= under the names they have there. Open this from a server at the root of the repo, with #patches, #patchbacks, #quilts, #timeboard or #quiltparts, and
+save the canvas, with a clear background, as the file of that name in app/src/main/res/drawable-nodpi. Where each patch goes, and how it lies there, is read
+from Patch.kt and Tiling.kt.
+-->
+<meta charset="utf-8">
+<style>
+body { margin: 0; }
+canvas { display: block; }
+</style>
+<script type="module">
+const art = new URLSearchParams(location.search).get('art') ?? 'art';
+const TABLE = '/table/src/main/kotlin/com/sqftware/gamenight/table';
+
+// The scan of each patch, how many quarters its tag is turned there from having its hole at the bottom, and where its fold is
+const SCANS = {
+    MEDALLIONS: ['z9qIGcv', 2, 525, 370], SQUARES: ['BI724nu', 2, 632, 505], OGEES: ['18uYjju', 3, 517, 508], VINES: ['1HGW4G3', 2, 348, 418],
+    PLAID: ['ElvuLC3', 2, 92, 330], TRELLIS: ['b4UuhdO', 2, 264, 388], SUNFLOWERS: ['F7gUpnw', 3, 590, 275], LILACS: ['jB46jDM', 2, 514, 501],
+    PINSTRIPES: ['nVq0WsS', 3, 165, 247], WAVES: ['MY10vPS', 3, 250, 110], DAISIES: ['SFjYUxy', 3, 252, 105], SCALES: ['FPMW5t6', 2, 97, 161],
+    ROSETTES: ['VLc46Lb', 1, 433, 505], BUTTERCUPS: ['xu13YTU', 2, 255, 182], LINEN: ['ouQKJU7', 2, 96, 258], ARGYLE: ['hfCOY7O', 0, 305, 158],
+    VALENTINES: ['RHjKwin', 1, 178, 329], CANDY_STRIPES: ['axouC8X', 1, 253, 253], PEACHES: ['wnV3R9i', 3, 323, 176], SNOWFLAKES: ['4PezmnJ', 0, 578, 339],
+    PETALS: ['2Y5RCLU', 1, 529, 588], POLKA_DOTS: ['48Q0Ylv', 1, 510, 517], PINWHEELS: ['CC1QpAG', 2, 432, 671], CIRCLES: ['wG0eJeF', 2, 206, 238],
+    LILIES: ['HVBlm5O', 2, 560, 512], TILES: ['QtKsMcI', 0, 595, 344], SPECKLES: ['WG7sSza', 1, 512, 594], RINGS: ['bgiXYN4', 0, 305, 247],
+    RIBBONS: ['JQBzqEH', 3, 273, 311], DIAMONDS: ['bBbBigV', 0, 497, 259], MOSS: ['YDHg4d9', 0, 515, 244], HEARTS: ['IIDL8rr', 0, 264, 158],
+    LEAVES: ['UMKbkEc', 0, 248, 237], LEATHER: ['JJl8wlW'],
+};
+
+const [SQUARE, ACROSS, DOWN] = [96, 19, 14];
+
+// A tag from its fold, hole down: the rows with anything written, how far its middle is to the right at each end of those, and half its width
+const [TOP, BOTTOM, LEAN, SHEAR, HALF] = [-89, 95, -17.7, 4.3, 41];
+
+const read = async (name, kind = 'png') => {
+    const image = Object.assign(new Image(), { src: `${art}/${name}.${kind}` });
+    await image.decode();
+    return image;
+};
+const canvas = (wide, high) => Object.assign(document.createElement('canvas'), { width: wide, height: high }).getContext('2d');
+
+/** The scan with what its tag says mirrored, to read as it should once all of it is. */
+function backOf(image, [, quarters, x, y]) {
+    const pen = canvas(image.width, image.height);
+    const tag = canvas(2 * HALF, BOTTOM - TOP);
+
+    pen.drawImage(image, 0, 0);
+    for (let row = TOP; row < BOTTOM; row++) {
+        const middle = row < 0 ? row / TOP * LEAN : row / BOTTOM * SHEAR;
+
+        // Each row of the tag about its own middle, as it bends
+        tag.canvas.width = 2 * HALF;
+        tag.translate(HALF - middle, -row);
+        tag.rotate(-quarters * Math.PI / 2);
+        tag.drawImage(image, -x, -y);
+        pen.save();
+        pen.translate(x, y);
+        pen.rotate(quarters * Math.PI / 2);
+        pen.translate(middle, row);
+        pen.scale(-1, 1);
+        pen.drawImage(tag.canvas, 0, 0, 2 * HALF, 1, -HALF, 0, 2 * HALF, 1.4);
+        pen.restore();
+    }
+    return pen.canvas;
+}
+
+/** The squares of a picture so many `columns` and `rows` large in its `box`, as a shape is drawn. */
+function squaresOf(image) {
+    const pen = canvas(image.width, image.height);
+    pen.drawImage(image, 0, 0);
+    const { data } = pen.getImageData(0, 0, image.width, image.height);
+    const isThere = (x, y) => data[(Math.floor(y) * image.width + Math.floor(x)) * 4 + 3] > 128;
+    const across = [...Array(image.width).keys()].filter((x) => [...Array(image.height).keys()].some((y) => isThere(x, y)));
+    const down = [...Array(image.height).keys()].filter((y) => across.some((x) => isThere(x, y)));
+    const [left, top, wide, high] = [across[0], down[0], across.length, down.length];
+    const [columns, rows] = [wide, high].map((long) => Math.round(long / 157));
+    const drawn = [...Array(rows).keys()].map((row) => [...Array(columns).keys()].map((column) => (isThere(left + (column + .5) * wide / columns, top + (row + .5) * high / rows) ? '#' : '.')).join(''));
+
+    return { box: [left, top, wide, high], drawn };
+}
+
+const turned = (drawn) => [...drawn[0]].map((_, column) => drawn.map((row) => row[column]).reverse().join(''));
+const mirrored = (drawn) => drawn.map((row) => [...row].reverse().join(''));
+const lying = (drawn, { isOver, quarters }) => [...Array(quarters)].reduce(turned, isOver ? mirrored(drawn) : drawn);
+
+async function patches(isBack) {
+    const [tiling, all] = await Promise.all(['Tiling', 'Patch'].map(async (name) => (await fetch(`${TABLE}/${name}.kt`)).text()));
+    const drawings = Object.fromEntries([...tiling.matchAll(/^ {4}(\w+)\("([#./]+)"/gm)].map(([, name, drawn]) => [name, drawn.split('/')]));
+    const pen = canvas(ACROSS * SQUARE, DOWN * SQUARE);
+
+    for (const [, name, shape, column, row] of all.matchAll(/^ {4}(\w+)\(Polyomino\.(\w+), .*?(\d+) to (\d+)\)/gm)) {
+        const scan = SCANS[name];
+        const image = await read(scan[0]);
+        const { box: [left, top, wide, high], drawn } = squaresOf(image);
+        const goal = drawings[shape];
+        const ways = [false, true].flatMap((isOver) => [0, 1, 2, 3].map((quarters) => ({ isOver, quarters })));
+        const { isOver, quarters } = ways.find((way) => lying(drawn, way).join() === goal.join());
+
+        const [x, y] = [column * SQUARE, row * SQUARE];
+        const [across, down] = [goal[0].length * SQUARE, goal.length * SQUARE];
+        const cut = new Path2D();
+
+        // The back as it is once turned over from left to right
+        goal.forEach((squares, at) => [...squares].forEach((square, along) => square === '#' && cut.rect(x + (isBack ? goal[0].length - 1 - along : along) * SQUARE, y + at * SQUARE, SQUARE, SQUARE)));
+        pen.save();
+        pen.clip(cut);
+        pen.translate(x + across / 2, y + down / 2);
+        if (isBack) pen.scale(-1, 1);
+        pen.rotate(quarters * Math.PI / 2);
+        if (isOver) pen.scale(-1, 1);
+        const [long, tall] = quarters % 2 ? [down, across] : [across, down];
+        // A little less than all of it, without the white of the cardboard's edge
+        const trim = 3;
+        pen.imageSmoothingQuality = 'high';
+        pen.drawImage(isBack !== isOver && scan.length > 1 ? backOf(image, scan) : image, left + trim, top + trim, wide - 2 * trim, high - 2 * trim, -long / 2, -tall / 2, long, tall);
+        pen.restore();
+    }
+    return pen;
+}
+
+// Each quilt board by its scan and the box of its squares there, and how much of its picture is around those
+const QUILTS = [['ddqeCDO', 37, 38, 1778, 1783], ['2QVnZ3u', 28, 43, 2033, 2040]];
+const [QUILT, RIM] = [640, .0125];
+
+async function quilts() {
+    const pen = canvas(QUILTS.length * QUILT, QUILT);
+
+    pen.imageSmoothingQuality = 'high';
+    for (const [at, [scan, left, top, wide, high]] of QUILTS.entries()) {
+        const [rim, side] = [QUILT * RIM, QUILT * (1 - 2 * RIM)];
+
+        pen.drawImage(await read(scan, 'jpg'), left - rim * wide / side, top - rim * high / side, wide * QUILT / side, high * QUILT / side, at * QUILT, 0, QUILT, QUILT);
+    }
+    return pen;
+}
+
+async function timeboard() {
+    const [pen, side] = [canvas(900, 900), 900];
+
+    // The scan is upside down
+    pen.translate(side, side);
+    pen.rotate(Math.PI);
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(await read('W5O7SDQ', 'jpg'), 0, 0, side, side);
+    return pen;
+}
+
+const PART = 160;
+
+/** A flat wooden disk seen from above and a little from its front, as the time tokens. */
+function disk(pen, light, plain, dark) {
+    const [middle, wide] = [PART / 2, 62];
+    const circle = (down, radius) => {
+        pen.beginPath();
+        pen.arc(middle, middle + down, radius, 0, 2 * Math.PI);
+    };
+    const face = pen.createLinearGradient(40, 20, 120, 140);
+
+    face.addColorStop(0, light);
+    face.addColorStop(.45, plain);
+    face.addColorStop(1, plain);
+    Object.assign(pen, { fillStyle: dark, strokeStyle: '#20160a', lineWidth: 6 });
+    circle(10, wide);
+    pen.fill();
+    pen.stroke();
+    circle(-8, wide);
+    pen.stroke();
+    pen.fillStyle = dark;
+    pen.fillRect(middle - wide, middle - 8, 2 * wide, 18);
+    pen.fillStyle = face;
+    circle(-8, wide);
+    pen.fill();
+    Object.assign(pen, { strokeStyle: light, lineWidth: 4 });
+    circle(-8, wide - 3);
+    pen.stroke();
+}
+
+/** The wooden pawn, as in photos of it standing: a ball on a waisted body. */
+function pawn(pen) {
+    const [middle, wood] = [PART / 2, pen.createLinearGradient(40, 0, 122, 0)];
+
+    ['#f3dcb0', '#e3c088', '#c4965a', '#8f6432'].forEach((color, at) => wood.addColorStop([0, .35, .75, 1][at], color));
+    Object.assign(pen, { fillStyle: wood, strokeStyle: '#5b3c1a', lineWidth: 3 });
+    pen.beginPath();
+    pen.moveTo(middle - 17, 66);
+    pen.bezierCurveTo(middle - 15, 100, middle - 38, 105, middle - 39, 138);
+    pen.bezierCurveTo(middle - 36, 157, middle + 36, 157, middle + 39, 138);
+    pen.bezierCurveTo(middle + 38, 105, middle + 15, 100, middle + 17, 66);
+    pen.closePath();
+    pen.fill();
+    pen.stroke();
+
+    const ball = pen.createRadialGradient(middle - 12, 28, 4, middle, 40, 40);
+    ['#fff3d6', '#e8c892', '#a87a42'].forEach((color, at) => ball.addColorStop(at / 2, color));
+    pen.fillStyle = ball;
+    pen.beginPath();
+    pen.arc(middle, 40, 35, 0, 2 * Math.PI);
+    pen.fill();
+    pen.stroke();
+}
+
+/** The pawn, the time tokens of the quilts, a button, and the special tile. */
+async function quiltparts() {
+    const pen = canvas(5 * PART, PART);
+    const parts = [
+        pawn,
+        () => disk(pen, '#d8f08a', '#8cc63f', '#4d7d1c'),
+        () => disk(pen, '#ffe98a', '#f7b518', '#b06a06'),
+        (at, button) => at.drawImage(button, 4, 4, PART - 8, PART - 8),
+        (at, button, tile) => at.drawImage(tile, 6, (PART - (PART - 12) * tile.height / tile.width) / 2, PART - 12, (PART - 12) * tile.height / tile.width),
+    ];
+    const [button, tile] = [await read('QYtVZaI'), await read('lVui7MD', 'jpg')];
+
+    pen.imageSmoothingQuality = 'high';
+    parts.forEach((part, at) => {
+        pen.save();
+        pen.translate(at * PART, 0);
+        part(pen, button, tile);
+        pen.restore();
+    });
+    return pen;
+}
+
+const SHEETS = { patches: () => patches(false), patchbacks: () => patches(true), quilts, timeboard, quiltparts };
+
+const pen = await SHEETS[location.hash.slice(1)]();
+document.body.append(pen.canvas);
+document.title = 'done';
+</script>

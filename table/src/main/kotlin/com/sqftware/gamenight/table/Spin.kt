@@ -144,4 +144,7 @@ class Round(private val radius: Double) {
 
         return if (fast == 0.0) Vector3.NONE else across * (minOf(fast * SOLID / (1 + SOLID), most) / (fast * SOLID * radius))
     }
+
+    /** How much faster its middle goes for the friction that has it [spun] so much more by what lies [toward] it. */
+    fun spedBy(toward: Vector3, spun: Vector3): Vector3 = (spun cross toward) * (SOLID * radius)
 }

@@ -3,15 +3,11 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -21,29 +17,19 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Laid
-import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.Seat
@@ -52,7 +38,6 @@ import com.sqftware.gamenight.table.Tiling
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.put
 import com.sqftware.gamenight.ui.theme.LocalTableColors
-import kotlin.math.roundToInt
 
 // All as in the page's tiling.js
 
@@ -65,8 +50,6 @@ private val Pale = Color(0xFFECEEF1)
 private val Floor = Color(0xFFEEF0F3)
 private val Rim = Color(0xFFFDFDFE)
 private val Groove = Color(0xFFC4C8D0)
-private val Shade = Color(0x47000000)
-private val Soft = Color(0x18000000)
 private val Ink = Color(0xFF1E1B16)
 private val Gone = Color(0x8C3C465A)
 
@@ -80,11 +63,7 @@ private const val BESIDE = 0.12f
 /** The least of the width that the tray under one's hand has beside a board. */
 private const val LEAST = 0.2f
 
-/** How far over a finger a piece from a tray is held, so that it shows where it would lie. */
-private val AboveFinger = 40.dp
-
 private val Between = 7.dp
-private val Raised = 5.dp
 private val Margin = 8.dp
 private val SmallMargin = 4.dp
 
@@ -125,22 +104,17 @@ internal class Tray(val box: Rect, margin: Float) {
     fun at(finger: Offset, shapes: Collection<Polyomino>): Polyomino? = shapes.map { it to it.boxed(lie, corner(it), unit).distanceTo(finger) }.filter { it.second < unit * 1.5f }.minByOrNull { it.second }?.first
 }
 
-private fun Polyomino.boxed(lie: Int, corner: Offset, unit: Float) = squares(lie).let { squares -> Rect(corner, Size((squares.maxOf { it.column } + 1) * unit, (squares.maxOf { it.row } + 1) * unit)) }
-
-private fun Rect.distanceTo(point: Offset) = (point - Offset(point.x.coerceIn(left, right), point.y.coerceIn(top, bottom))).getDistance()
-
 /**
  * Where all of a [tiling] goes in a [room]: the board in the middle, the trays of the others over it, or to its left where that is wider than high, and in what
  * is left the one of the set that is [near], as large as that allows. The others lie in turn from the set at [home] there, as the names over them do, and that
  * in place of any that is looked at.
  */
-internal class TilingPlan(val tiling: Tiling, val near: Int, home: Int, room: Size, density: Density) {
+internal class TilingPlan(private val tiling: Tiling, val near: Int, home: Int, room: Size, density: Density) : LayingPlan {
     private val gap = with(density) { Between.toPx() }
     private val margin = with(density) { Margin.toPx() }
     private val smallMargin = with(density) { SmallMargin.toPx() }
-    private val aboveFinger = with(density) { AboveFinger.toPx() }
 
-    val board: Rect
+    override val grid: LayingGrid
     val trays: List<Tray>
 
     init {
@@ -157,27 +131,16 @@ internal class TilingPlan(val tiling: Tiling, val near: Int, home: Int, room: Si
 
         val start = if (tiling.hasTrays) small else 0f
 
-        board = strip(start, start + side, (across - side) / 2, (across + side) / 2)
+        grid = LayingGrid(strip(start, start + side, (across - side) / 2, (across + side) / 2), side * RIM, tiling.size, density)
         trays = if (!tiling.hasTrays) emptyList() else tiling.sets.indices.map { set ->
             if (set == near) Tray(strip(start + side + gap, along), margin) else far.indexOf(set).let { Tray(strip(0f, small - gap, it * (each + gap), it * (each + gap) + each), smallMargin) }
         }
     }
 
-    private val rim = board.width * RIM
-    val floor = board.deflate(rim)
-    val unit = floor.width / tiling.size
+    override fun at(finger: Offset): Laid? = trays.getOrNull(near)?.takeIf { it.box.contains(finger) }?.run { at(finger, tiling.sets[near].left)?.let { Laid(near, it, lie) } }
 
-    fun corner(x: Int, y: Int) = floor.topLeft + Offset(x * unit, y * unit)
-
-    /** Where a finger holds what it brings from a tray: over it, so that it shows. */
-    fun over(finger: Offset, laid: Laid): Laid = around(finger - Offset(0f, aboveFinger + laid.rows / 2f * unit), laid)
-
-    fun around(finger: Offset, laid: Laid): Laid = ((finger - floor.topLeft) / unit).let { laid.copy(x = (it.x - laid.columns / 2f).roundToInt(), y = (it.y - laid.rows / 2f).roundToInt()).on(tiling.size) }
-
-    fun moved(laid: Laid, by: Offset): Laid = laid.copy(x = laid.x + (by.x / unit).roundToInt(), y = laid.y + (by.y / unit).roundToInt()).on(tiling.size)
-
-    /** Whether a finger is on it, or close by. */
-    fun touches(finger: Offset, laid: Laid) = laid.shape.boxed(laid.lie, corner(laid.x, laid.y), unit).distanceTo(finger) < unit / 2
+    /** Whose tray is there, if any. */
+    fun trayAt(finger: Offset): Int? = trays.indexOfFirst { it.box.contains(finger) }.takeIf { it >= 0 }
 }
 
 /**
@@ -192,16 +155,14 @@ private fun Tiled(pile: PileView, tiling: Tiling, ui: TableUi, touches: Touches,
     // Of the seat nearest, whoever's turn it is at one phone
     val home = tiling.sets.indexOfFirst { it.seat == (ui.here ?: Seat(0)) }.coerceAtLeast(0)
     val near = lookedAt ?: next ?: home
-    val holder = touches.offers.entries.firstOrNull { it.value.held != null }
-    val held = holder?.value?.held?.laid
-    val open = touches.offers.values.firstNotNullOfOrNull { offer -> offer.lay?.takeIf { it.room.isNotEmpty() } }
+    val held = touches.offers.values.firstNotNullOfOrNull { it.held }?.laid
+    val open = touches.offers.values.firstNotNullOfOrNull { offer -> offer.lay.values.firstOrNull { it.room.isNotEmpty() } }
 
     val image = tiles.read(LocalResources.current)
     val playable = LocalTableColors.current.playable
 
     val lying = remember { Animatable(tiling.laid.size.toFloat()) }
-    // What a seat here lays was there already
-    val lastHeld = remember { arrayOfNulls<Laid>(1) }.also { if (held != null) it[0] = held }[0]
+    val lastHeld = rememberLast(held)
 
     LaunchedEffect(tiling.laid.size) {
         val all = tiling.laid.size.toFloat()
@@ -209,70 +170,20 @@ private fun Tiled(pile: PileView, tiling: Tiling, ui: TableUi, touches: Touches,
         if (all > lying.value && tiling.laid.last() != lastHeld) lying.animateTo(all, tween(LAYING)) else lying.snapTo(all)
     }
 
-    val holds by rememberUpdatedState(held)
-    val hold by rememberUpdatedState { laid: Laid? ->
-        (laid ?: held)?.let { of -> touches.onChoose(tiling.sets[of.set].seat, laid?.let { Move.Lay(pile.id, it.set, laid = it) }) }
-        Unit
-    }
-    val turnHeld by rememberUpdatedState { holder?.let { (seat, offer) -> touches.onChoose(seat, offer.holding(Laid::turned)) } }
-    val planned by rememberUpdatedState { room: Size, density: Density -> TilingPlan(tiling, near, home, room, density) }
-    val own by rememberUpdatedState(next)
-    val look by rememberUpdatedState { set: Int -> lookedAt = set }
+    val planned = { room: Size, density: Density -> TilingPlan(tiling, near, home, room, density) }
 
-    val handling = Modifier.pointerInput(Unit) {
-        awaitEachGesture {
-            val down = awaitFirstDown()
-            val plan = planned(Size(size.width.toFloat(), size.height.toFloat()), this)
-            val on = plan.trays.indexOfFirst { it.box.contains(down.position) }
-            val before = holds
-            val touched = plan.trays.getOrNull(on)?.takeIf { on == plan.near && on == own }?.run { at(down.position, plan.tiling.sets[on].left)?.let { Laid(on, it, lie) } }
-            val isNew = touched != null && (before?.shape != touched.shape || before.set != on)
-            val moved = if (isNew) touched else before
-
-            if (on >= 0 && on != plan.near) return@awaitEachGesture look(on)
-            if (moved == null || touched == null && !plan.board.contains(down.position)) return@awaitEachGesture
-
-            if (isNew) hold(plan.over(down.position, moved))
-            down.consume()
-
-            var isDragged = false
-            do {
-                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
-
-                isDragged = isDragged || (change.position - down.position).getDistance() > viewConfiguration.touchSlop
-                if (isDragged) {
-                    // Another finger may have turned it since
-                    val now = holds?.takeIf { it.set == moved.set && it.shape == moved.shape } ?: moved
-
-                    hold(if (touched == null) plan.moved(moved.lying(now.lie), change.position - down.position) else plan.over(change.position, now))
-                }
-                change.consume()
-            } while (change.pressed)
-
-            if (isDragged || isNew) return@awaitEachGesture
-            if (touched == null && plan.touches(down.position, moved)) turnHeld() else hold(if (touched == null) plan.around(down.position, moved) else null)
-        }
-    }
-
-    val heldAt = held?.run { stringResource(R.string.table_held_at, shape.name, y + 1, x + 1) }
-    val names = listOf(R.string.table_to_left, R.string.table_to_right, R.string.table_up, R.string.table_down, R.string.table_put_back).map { stringResource(it) }
+    val there = if (next == null) emptyMap() else tiling.sets[next].left.associate { it.name to Laid(next, it) }
 
     Canvas(
         modifier
             .testTag(pileTag(pile.id))
-            .semantics {
-                contentDescription = pile.label.shown()
-                if (heldAt != null) stateDescription = heldAt
-                customActions = when {
-                    held != null -> names.zip(listOf(held.copy(x = held.x - 1), held.copy(x = held.x + 1), held.copy(y = held.y - 1), held.copy(y = held.y + 1), null)) { name, to -> doing(name) { hold(to?.on(tiling.size)) } }
-                    next != null -> tiling.sets[next].left.map { doing(it.name) { hold(Laid(next, it).run { copy(x = (tiling.size - columns) / 2, y = (tiling.size - rows) / 2) }) } }
-                    else -> emptyList()
-                }
-            }
-            .systemGestureExclusion()
-            .then(if (ui.isExample) Modifier else handling),
+            .semantics { contentDescription = pile.label.shown() }
+            .laying(pile, tiling, ui, touches, held, there, of = { tiling.sets[it.set].seat }, planned) { finger ->
+                trayAt(finger)?.takeIf { it != near }?.also { lookedAt = it } != null
+            },
     ) {
         val plan = planned(size, this)
+        val grid = plan.grid
 
         fun dye(set: Int) = Dyes.indexOf(tiling.sets[set].dye).coerceAtLeast(0)
 
@@ -287,9 +198,9 @@ private fun Tiled(pile: PileView, tiling: Tiling, ui: TableUi, touches: Touches,
             }
         }
 
-        floor(plan, tiling.size)
+        floor(grid, tiling.size)
         open?.room?.forEachIndexed { y, row ->
-            row.forEachIndexed { x, square -> if (square == Laid.START) drawCircle(Gone, plan.unit / 5, plan.corner(x, y) + Offset(plan.unit, plan.unit) / 2f) }
+            row.forEachIndexed { x, square -> if (square == Laid.START) drawCircle(Gone, grid.unit / 5, grid.corner(x, y) + Offset(grid.unit, grid.unit) / 2f) }
         }
 
         val flying = lying.value
@@ -299,73 +210,42 @@ private fun Tiled(pile: PileView, tiling: Tiling, ui: TableUi, touches: Touches,
             val lies = laid.shape.squares(laid.lie)
 
             if (by == 1f || tray == null) {
-                squares(image, dye(laid.set), lies, plan.corner(laid.x, laid.y), plan.unit, isLast = index == tiling.laid.lastIndex)
+                squares(image, dye(laid.set), lies, grid.corner(laid), grid.unit, isLast = index == tiling.laid.lastIndex)
             } else {
-                squares(image, dye(laid.set), lies, lerp(tray.corner(laid.shape), plan.corner(laid.x, laid.y), by), lerp(tray.unit, plan.unit, by), raised = Raised.toPx())
+                squares(image, dye(laid.set), lies, lerp(tray.corner(laid.shape), grid.corner(laid), by), lerp(tray.unit, grid.unit, by), isRaised = true)
             }
         }
 
-        if (held != null) squares(image, dye(held.set), held.shape.squares(held.lie), plan.corner(held.x, held.y), plan.unit, raised = Raised.toPx())
+        if (held != null) squares(image, dye(held.set), held.shape.squares(held.lie), grid.corner(held), grid.unit, isRaised = true)
     }
 }
 
-private fun doing(name: String, action: () -> Unit) = CustomAccessibilityAction(name) {
-    action()
-    true
-}
-
 private fun DrawScope.panel(box: Rect, ring: Color?) {
-    val round = CornerRadius(8.dp.toPx())
-
-    drawRoundRect(Shade, box.topLeft + Offset(0f, 2.dp.toPx()), box.size, round)
-    drawRoundRect(Pale, box.topLeft, box.size, round)
-    if (ring != null) drawRoundRect(ring, box.topLeft, box.size, round, Stroke(2.dp.toPx()))
+    slab(box, Pale, round = 8.dp, down = 2.dp)
+    if (ring != null) drawRoundRect(ring, box.topLeft, box.size, CornerRadius(8.dp.toPx()), Stroke(2.dp.toPx()))
 }
 
 /** The board: a floor sunk within its rim, with a raised line on every side of each square, lit from the left and from above. */
-private fun DrawScope.floor(plan: TilingPlan, size: Int) {
+private fun DrawScope.floor(grid: LayingGrid, size: Int) {
     val line = 1.dp.toPx()
-    val round = CornerRadius((plan.board.width - plan.floor.width) / 2)
 
-    drawRoundRect(Shade, plan.board.topLeft + Offset(0f, 3.dp.toPx()), plan.board.size, round)
-    drawRoundRect(Rim, plan.board.topLeft, plan.board.size, round)
-    drawRect(Floor, plan.floor.topLeft, plan.floor.size)
+    slab(grid.board, Rim, round = ((grid.board.width - grid.floor.width) / 2).toDp())
+    drawRect(Floor, grid.floor.topLeft, grid.floor.size)
     for ((color, aside) in listOf(Groove to line * 0.9f, Color.White to 0f)) {
         for (at in 0..size) {
-            val along = at * plan.unit + aside
+            val along = at * grid.unit + aside
 
-            drawLine(color, plan.floor.topLeft + Offset(along, 0f), plan.floor.bottomLeft + Offset(along, 0f), line)
-            drawLine(color, plan.floor.topLeft + Offset(0f, along), plan.floor.topRight + Offset(0f, along), line)
+            drawLine(color, grid.floor.topLeft + Offset(along, 0f), grid.floor.bottomLeft + Offset(along, 0f), line)
+            drawLine(color, grid.floor.topLeft + Offset(0f, along), grid.floor.topRight + Offset(0f, along), line)
         }
     }
 }
 
-/** Those [squares] of a piece from its [corner], or only their place where it [isGone] from there. It is outlined if it was the last laid, and white where it is [raised]. */
-private fun DrawScope.squares(image: ImageBitmap, dye: Int, squares: List<Square>, corner: Offset, unit: Float, isGone: Boolean = false, isLast: Boolean = false, raised: Float = 0f, alpha: Float = 1f) {
-    fun at(square: Square) = Rect(corner + Offset(square.column * unit, square.row * unit), Size(unit, unit))
+/** Those [squares] of a piece from its [corner], or only their place where it [isGone] from there. It is outlined if it was the last laid, and white where it [isRaised]. */
+private fun DrawScope.squares(image: ImageBitmap, dye: Int, squares: List<Square>, corner: Offset, unit: Float, isGone: Boolean = false, isLast: Boolean = false, isRaised: Boolean = false, alpha: Float = 1f) {
+    if (isGone) return outlined(squares, corner, unit, Gone, 1.dp, dashes())
 
-    fun shade(aside: Offset, wider: Float, color: Color) = drawPath(Path().apply { for (square in squares) addRect(at(square).translate(aside).inflate(wider)) }, color, alpha)
-
-    fun outline(color: Color, width: Dp, dashes: PathEffect? = null) = drawPath(edges(squares, corner, unit), color, style = Stroke(width.toPx(), cap = StrokeCap.Square, pathEffect = dashes))
-
-    if (isGone) return outline(Gone, 1.dp, PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())))
-
-    if (raised == 0f) shade(Offset(unit * 0.03f, unit * 0.08f), 0f, Shade) else for (soft in 0..5) shade(Offset(raised / 2, raised), raised * soft / 5, Soft)
-    for (square in squares) put(tiles, image, at(square), column = dye, alpha = alpha)
-    if (raised > 0) outline(Color.White, 2.dp) else if (isLast) outline(Ink, 1.5.dp)
-}
-
-/** All around [squares], and none of what is between two of them. */
-private fun edges(squares: List<Square>, corner: Offset, unit: Float) = Path().apply {
-    fun line(square: Square, from: Offset, to: Offset) = (corner + Offset(square.column * unit, square.row * unit)).let {
-        moveTo(it.x + from.x * unit, it.y + from.y * unit)
-        lineTo(it.x + to.x * unit, it.y + to.y * unit)
-    }
-
-    for (square in squares) {
-        if (square.copy(row = square.row - 1) !in squares) line(square, Offset(0f, 0f), Offset(1f, 0f))
-        if (square.copy(row = square.row + 1) !in squares) line(square, Offset(0f, 1f), Offset(1f, 1f))
-        if (square.copy(column = square.column - 1) !in squares) line(square, Offset(0f, 0f), Offset(0f, 1f))
-        if (square.copy(column = square.column + 1) !in squares) line(square, Offset(1f, 0f), Offset(1f, 1f))
-    }
+    shaded(squares, corner, unit, isRaised, alpha)
+    for (square in squares) put(tiles, image, Rect(corner + Offset(square.column * unit, square.row * unit), Size(unit, unit)), column = dye, alpha = alpha)
+    if (isRaised) outlined(squares, corner, unit, Color.White, 2.dp) else if (isLast) outlined(squares, corner, unit, Ink, 1.5.dp)
 }

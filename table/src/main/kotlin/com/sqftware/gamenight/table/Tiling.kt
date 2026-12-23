@@ -5,11 +5,13 @@ import kotlinx.serialization.Serializable
 
 private const val QUARTERS = 4
 
+private val ASIDE = 0f to 0f
+
 /**
- * One to five squares joined side to side, as [drawn]: rows from the top down, with a `#` for each square. A tray holds one of each, and is [wide] or
+ * Squares joined side to side, as [drawn]: rows from the top down, with a `#` for each square. A tray holds one of each of up to five of them, and is [wide] or
  * [tall] to fit where it goes: each lies there so many squares from its left and its top.
  */
-enum class Polyomino(drawn: String, val wide: Pair<Float, Float>, val tall: Pair<Float, Float>) {
+enum class Polyomino(drawn: String, val wide: Pair<Float, Float> = ASIDE, val tall: Pair<Float, Float> = ASIDE) {
     I5("#####", 0f to 0f, 0f to 0f),
     L5("####/#...", 0f to 1.6f, 0f to 1.6f),
     F(".##/##./.#.", 5.8f to 0.3f, 5.7f to 0.3f),
@@ -31,6 +33,19 @@ enum class Polyomino(drawn: String, val wide: Pair<Float, Float>, val tall: Pair
     V3("#./##", 26f to 4.9f, 17.5f to 8.9f),
     I2("##", 4.7f to 4.2f, 4.7f to 4.2f),
     I1("#", 7.7f to 4.2f, 7.7f to 4.2f),
+    F6("..#./####/.#.."),
+    M6(".##./####"),
+    P6("####/..##"),
+    S6("###./.###"),
+    T6("#.../####/#..."),
+    U6("#..#/####"),
+    W6("##./##./.##"),
+    X6(".#../####/.#.."),
+    Y6(".##/##./.##"),
+    Z6("#.../####/...#"),
+    H7("#.#/###/#.#"),
+    X7("..#../#####/..#.."),
+    X8(".##./####/.##."),
     ;
 
     val rows: List<String> = drawn.split('/')
@@ -49,6 +64,13 @@ enum class Polyomino(drawn: String, val wide: Pair<Float, Float>, val tall: Pair
 
     /** From the top left corner of the least that holds them all. */
     fun squares(lie: Int): List<Square> = lies[lie]
+
+    companion object {
+        private const val MOST_IN_TRAY = 5
+
+        /** Those that a tray holds. */
+        val inTray: List<Polyomino> = entries.filter { it.size <= MOST_IN_TRAY }
+    }
 }
 
 private fun List<Square>.cornered(): List<Square> = minOf { it.column }.let { left -> minOf { it.row }.let { top -> map { Square(it.column - left, it.row - top) } } }
@@ -94,18 +116,34 @@ data class Laid(val set: Int, val shape: Polyomino, val lie: Int = 0, val x: Int
     }
 }
 
+/** A board that shapes are laid on, each held over it first. */
+sealed interface LayingBoard : Piece {
+    /** How many squares it has each way. */
+    val size: Int
+
+    /** Whether there is a [piece] like that left to lay. */
+    fun has(piece: Laid): Boolean
+
+    /** Once this has been laid. */
+    fun laying(piece: Laid): LayingBoard
+
+    /** [piece] where it can be held, no farther than onto the board, if there is one. */
+    fun holding(piece: Laid): Laid? = piece.takeIf(::has)?.on(size)
+}
+
 /**
  * A board of [size] squares each way that [sets] of polyominoes are laid on, each in a tray beside it, in the order they are played in, and what has been
  * [laid] there, the last of it last. The set numbered [turn] is to play, if any is.
  */
 @Serializable
 @SerialName("tiling")
-data class Tiling(val size: Int, val sets: List<TileSet>, val laid: List<Laid> = emptyList(), val turn: Int? = null) : Piece {
+data class Tiling(override val size: Int, val sets: List<TileSet>, val laid: List<Laid> = emptyList(), val turn: Int? = null) : LayingBoard {
     /** The set that one of these [seats] lays from next, if they have any that can still play. */
     fun next(seats: Set<Seat>): Int? = turn?.let { turn -> sets.indices.map { (turn + it) % sets.size }.firstOrNull { sets[it].seat in seats && !sets[it].isOut } }
 
-    /** Once this has been [laid]. */
-    fun laying(piece: Laid): Tiling = copy(sets = sets.mapIndexed { at, set -> if (at == piece.set) set.copy(left = set.left - piece.shape) else set }, laid = laid + piece)
+    override fun has(piece: Laid): Boolean = sets.getOrNull(piece.set)?.run { !isOut && piece.shape in left } == true
+
+    override fun laying(piece: Laid): Tiling = copy(sets = sets.mapIndexed { at, set -> if (at == piece.set) set.copy(left = set.left - piece.shape) else set }, laid = laid + piece)
 }
 
 /** What is [left] to lay of the set of one [dye], which [seat] lays next. One that [isOut] lays no more. */
@@ -121,5 +159,8 @@ fun room(size: Int, taken: Set<Square>, starts: Set<Square>): List<String> = Lis
 fun Polyomino.placed(set: Int, room: List<String>): Sequence<Laid> {
     val starts = room.flatMapIndexed { row, squares -> squares.indices.filter { squares[it] == Laid.START }.map { Square(it, row) } }
 
-    return ways.asSequence().flatMap { lie -> starts.flatMap { start -> squares(lie).map { Laid(set, this, lie, start.column - it.column, start.row - it.row) } } }.filter { it.fits(room) }
+    // Where only starts are free, the first of its squares finds every way by itself
+    val anchors = if (room.any { Laid.OPEN in it }) size else 1
+
+    return ways.asSequence().flatMap { lie -> starts.flatMap { start -> squares(lie).take(anchors).map { Laid(set, this, lie, start.column - it.column, start.row - it.row) } } }.filter { it.fits(room) }
 }

@@ -27,7 +27,7 @@ internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val se
 }
 
 /** One game dealt, and every state the table has been in since, for a test to hold what the phones are told against. */
-internal class Deal<S>(val game: Game<S>, players: Int) {
+internal class Deal<S>(val game: Game<S>, players: Int, rules: Rules) {
     private val steps = ConcurrentHashMap<Int, Step<S>>()
     private val watchedAt = Checkpointed<TableView> { version, before -> watched(seats.map { seen(version, it) }, before) }
 
@@ -58,7 +58,7 @@ internal class Deal<S>(val game: Game<S>, players: Int) {
 
     val seats = seats(players)
     val hasHands get() = game.hasHands
-    val isPlayedOnTheHost get() = game.isPlayedOnTheHost
+    val isPlayedOnTheHost = game.isPlayedOnTheHost(rules)
 
     /** Lets go of what can be worked out again once the next is dealt, as every deal of a night on a big board would not fit. */
     @Synchronized
@@ -170,7 +170,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override val isPassedAround: Boolean get() = game.isPassedAround
     override val isPeeked: Boolean get() = game.isPeeked
     override val hasChoices: Boolean get() = game.hasChoices
-    override val isPlayedOnTheHost: Boolean get() = game.isPlayedOnTheHost
+    override fun isPlayedOnTheHost(rules: Rules) = game.isPlayedOnTheHost(rules)
     override val wire: Int get() = game.wire
     override val inPlay: InPlay get() = game.inPlay
 
@@ -178,7 +178,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
 
     override fun start(players: Int, rules: Rules, seed: Long): Step<S> {
         deal?.putAway()
-        val deal = Deal(game, players).also { this.deal = it }
+        val deal = Deal(game, players, rules).also { this.deal = it }
 
         return Step(deal, version = 0, game.start(players, rules, seed), seat = null, move = null, before = null)
     }
