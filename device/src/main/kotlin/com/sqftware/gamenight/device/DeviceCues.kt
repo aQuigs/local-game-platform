@@ -36,6 +36,9 @@ private val TWICE = VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300)
 // For a player who has left their phone for good: after this, reminders come only when something else wakes it
 private val AWAKE = 10.minutes
 
+// So many sounds at a time, since a SoundPool with 128 still to decode holds up whoever has it load another, and that is the app as it opens
+private const val LOADING = 32
+
 /**
  * Recorded sounds, at the volume of music and games, which the volume keys set and a phone on vibrate still plays, the
  * vibration of a notification, and [turnNotice] while the app's [window] is out of sight.
@@ -55,9 +58,15 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         .setMaxStreams(32)
         .setAudioAttributes(gameAudio(AudioAttributes.CONTENT_TYPE_SONIFICATION))
         .build()
-        .apply { setOnLoadCompleteListener { _, sound, status -> if (status != 0) Log.w(TAG, "Sound $sound is not heard: $status") } }
+        .apply {
+            setOnLoadCompleteListener { _, sound, status ->
+                if (status != 0) Log.w(TAG, "Sound $sound is not heard: $status")
+                loadNext()
+            }
+        }
 
-    private val sounds = (Cue.entries + TowerTune.entries.map(::Tune) + LensTone.entries + OceanCue.entries + MoneyCue.entries).associateWith { heard -> recordings(heard).map { pool.load(window.context, it, 1) } }
+    private val unloaded = ArrayDeque((Cue.entries + TowerTune.entries.map(::Tune) + LensTone.entries + OceanCue.entries + MoneyCue.entries).flatMap { heard -> recordings(heard).map { heard to it } })
+    private val sounds = mutableMapOf<Heard, MutableList<Int>>()
 
     /** The stream of each sound that is kept going. */
     private val kept = mutableMapOf<Heard, Int>()
@@ -74,7 +83,17 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
 
     init {
         window.viewTreeObserver.addOnWindowVisibilityChangeListener(hidden)
+        repeat(LOADING) { loadNext() }
     }
+
+    private fun loadNext() {
+        val (heard, recording) = unloaded.removeFirstOrNull() ?: return
+
+        sounds.getOrPut(heard) { mutableListOf() } += pool.load(window.context, recording, 1)
+    }
+
+    /** 0, which plays nothing, for one whose turn to load has not come. */
+    private fun soundOf(heard: Heard) = sounds[heard]?.random() ?: 0
 
     // Out of sight, the app speaks up only for what its player may want to come back to
     private fun isHeardNow(heard: Heard) = !heard.isSoundOfPlay || isInSight
@@ -90,7 +109,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         // No two blocks sound quite alike, and a fall has a hundred of them
         val pace = if (heard == Cue.BLOCK_KNOCKED) Random.nextDouble(0.92, 1.08).toFloat() else 1f
 
-        pool.play(sounds.getValue(heard).random(), volume, volume, 1, 0, pace)
+        pool.play(soundOf(heard), volume, volume, 1, 0, pace)
     }
 
     override fun keep(heard: Heard, volume: Float, pace: Float) {
@@ -100,7 +119,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
             kept -= heard
         } else if (stream == null) {
             // One not loaded yet plays nothing, and is tried again as it is kept going
-            pool.play(sounds.getValue(heard).random(), volume, volume, 1, -1, pace).takeIf { it != 0 }?.let { kept[heard] = it }
+            pool.play(soundOf(heard), volume, volume, 1, -1, pace).takeIf { it != 0 }?.let { kept[heard] = it }
         } else {
             pool.setVolume(stream, volume, volume)
             pool.setRate(stream, pace)
@@ -135,7 +154,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
             // Nothing plays until it has been loaded
             while (unheard == 0) {
                 // Of a higher priority than any sound, so that none takes its place
-                unheard = pool.play(sounds.getValue(Cue.YOUR_TURN).first(), 0f, 0f, 2, -1, 1f)
+                unheard = pool.play(soundOf(Cue.YOUR_TURN), 0f, 0f, 2, -1, 1f)
                 delay(100.milliseconds)
             }
             awaitCancellation()
