@@ -34,8 +34,8 @@ internal fun howToPlayAtATable(rules: Rules) = listOf(
 )
 
 /** The far end of a bed once a round is scored as the game scores it, with [laid] there, of the side that went first and is of the bed's first color and then the other. */
-private fun Shuffleboard.scored(laid: List<Slider>, caption: String): Scene {
-    val fresh = start(2, Rules.DEFAULT, seed = 1).copy(first = 0, opened = 0)
+private fun Shuffleboard.scored(laid: List<Slider>, caption: String, rules: Rules = Rules.DEFAULT): Scene {
+    val fresh = start(2, rules, seed = 1).copy(first = 0, opened = 0)
     // With the rest of the round's where they wait, out of play
     val scored = checkNotNull(onward(fresh.lying(laid + fresh.disks.drop(laid.size), Step.STOPPED)))
 
@@ -70,10 +70,10 @@ internal fun howToPlayOnACourt(rules: Rules) = listOf(
         title = "Pushing a disc",
     ),
     Lesson(
-        "A disc scores the zone it lies wholly in, touching no line: 10, 8 or 7, or 10 off the score of its side in the kitchen behind them. The triangle that parts the kitchen " +
-            "does not count as a line. Both sides score every frame, and a disc may knock any other out of where it lies.",
+        "A disc scores the zone it lies in: 10, 8 or 7, or 10 off the score of its side in the kitchen behind them. ${rules.onALine.tells} " +
+            "Both sides score every frame, and a disc may knock any other out of where it lies.",
         title = "Scoring",
-        shows = courtScoring,
+        shows = courtScoring(rules),
     ),
     Lesson(
         "A disc that stops short of the far dead line comes off at once, as does one that falls into the alley or slides past the far baseline. One that touches the dead line stays.",
@@ -86,16 +86,18 @@ internal fun howToPlayOnACourt(rules: Rules) = listOf(
     ),
 )
 
-private val courtScoring: Illustration get() {
+private fun courtScoring(rules: Rules): Illustration {
     val game = DeckShuffleboard
     val end = game.bed.long
-    // Yellow on the 10 and a 7, black on an 8, in the kitchen, and on the line between the 8s and the 7s
-    val lying = listOf(Slider(0, Vector(0.05, end - 2.6)), Slider(1, Vector(-0.2, end - 1.8)), Slider(0, Vector(0.32, end - 0.9)), Slider(1, Vector(-0.5, end - 0.25)), Slider(1, Vector(0.25, end - 1.37)))
-    val (yellow, black) = listOf(0, 1).map { side -> lying.filter { it.side == side }.sumOf(game::worth).written }
+    // Yellow on the 10 and a 7, black on an 8, in the kitchen, and on the line between the 8s and the 7s, with its middle in the 8
+    val lying = listOf(Slider(0, Vector(0.05, end - 2.6)), Slider(1, Vector(-0.2, end - 1.8)), Slider(0, Vector(0.32, end - 0.9)), Slider(1, Vector(-0.5, end - 0.25)), Slider(1, Vector(0.25, end - 1.42)))
+    val worth = { disc: Slider -> game.worth(disc, rules.onALine) }
+    val (yellow, black) = listOf(0, 1).map { side -> lying.filter { it.side == side }.sumOf(worth).written }
+    val line = worth(lying[4])
 
     return Illustration(
-        listOf(game.scored(lying, "Yellow $yellow, black $black")),
-        "The far end of the court, with its zones. Yellow scores $yellow, for its discs on the 10 and a 7. Black scores ${game.worth(lying[1])} for its disc on an 8 " +
-            "and ${game.worth(lying[3]).written} for the one in the kitchen, for $black, and nothing for the one on the line between the 8 and the 7.",
+        listOf(game.scored(lying, "Yellow $yellow, black $black", rules)),
+        "The far end of the court, with its zones. Yellow scores $yellow, for its discs on the 10 and a 7. Black scores ${worth(lying[1])} for its disc on an 8, ${worth(lying[3]).written} for the one " +
+            "in the kitchen and ${if (line == 0) "nothing" else line.written} for the one on the line between the 8 and the 7, for $black.",
     )
 }

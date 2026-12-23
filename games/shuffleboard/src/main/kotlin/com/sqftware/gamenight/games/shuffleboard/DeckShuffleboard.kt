@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Stat
 import com.sqftware.gamenight.table.Vector
@@ -39,6 +40,18 @@ private fun inFromSide(across: Double, back: Double): Double {
     return (slope * (TIP - back) - across) / hypot(1.0, slope)
 }
 
+/** What a disc that touches a line scores, by how far inside a zone its middle must be for it to score there, in times as far as a line must be clear of it to touch none, and what How to play [tells] of it. */
+enum class OnALine(val word: String, val inside: Int, val tells: String) {
+    /** By the rules of the National Shuffleboard Association. */
+    NOTHING("Doesn't count", 1, "It must touch no line, though the triangle that parts the kitchen does not count as one."),
+
+    /** The lowest zone it touches, as in table shuffleboard. */
+    ALWAYS("Always counts", -1, "One on a line scores the lowest zone it touches."),
+    MIDDLE("Middle decides", 0, "One on a line scores the zone its middle lies in."),
+}
+
+internal val Rules.onALine get() = OnALine.entries[this[DeckShuffleboard.lineOption]]
+
 /** The game on a court, with discs of plastic pushed by a cue, by the rules of the National Shuffleboard Association. */
 object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, springs = 0.8, grips = 0.12), Push(medium = 3.2, hardest = 7.0, byHand = false), targets = listOf(50, 75, 100), called = "frame") {
     override val name = "Deck Shuffleboard"
@@ -46,26 +59,33 @@ object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, spr
     override val wire = 235
     override val ask = "Push your disc with the cue and let go"
 
+    val lineOption = RuleOption.Pick("deckshuffleboard.line", "Disc on a line", OnALine.entries.indices.toList(), default = 0, words = OnALine.entries.associate { it.ordinal to it.word })
+
+    override val options by lazy { super.options + lineOption }
+
     override fun howToPlay(rules: Rules) = howToPlayOnACourt(rules)
 
     /** How far from the far baseline a disc lies, and how far clear of it a line must be for it to touch none. */
     private val Slider.back get() = bed.long - at.y
     internal val clear = bed.radius + LINE / 2
 
-    /** What a disc is worth where it lies: the zone it is wholly in, touching no line but the triangle in the kitchen, which only parts the sides' discs before they are shot. */
-    internal fun worth(disc: Slider): Int {
-        val zone = COURT_ZONES.indexOfFirst { (_, reach) -> disc.back < reach }
-        if (disc.down > 0 || zone < 0) return 0
+    /** What a disc is worth where it lies: the lowest zone its middle is far enough inside for what one [on] a line scores. The triangle in the kitchen is no line, since it only parts the sides' discs before they are shot. */
+    internal fun worth(disc: Slider, on: OnALine): Int {
+        if (disc.down > 0) return 0
 
-        val (points, reach) = COURT_ZONES[zone]
-        val from = COURT_ZONES.getOrNull(zone - 1)?.second ?: 0.0
+        val inside = on.inside * clear
         val across = abs(disc.at.x)
-        // The 7s and 8s lie each side of the center line
-        val isSplit = points == 7 || points == 8
-        val fits = disc.back - from > clear && reach - disc.back > clear && inFromSide(across, disc.back) > clear && (!isSplit || across > clear)
 
-        return if (fits) points else 0
+        return COURT_ZONES.mapIndexedNotNull { zone, (points, reach) ->
+            val from = COURT_ZONES.getOrNull(zone - 1)?.second ?: 0.0
+            // The 7s and 8s lie each side of the center line
+            val isSplit = points == 7 || points == 8
+
+            points.takeIf { disc.back - from > inside && reach - disc.back > inside && inFromSide(across, disc.back) > inside && (!isSplit || across >= inside) }
+        }.minOrNull() ?: 0
     }
+
+    private fun ShuffleState.worth(disc: Slider) = worth(disc, rules.onALine)
 
     /** Whether a disc is dead, to be taken off as it stops: one in the alley, one not touching the far dead line, or one wholly past the far baseline. */
     internal fun isDead(disc: Slider) = disc.down > 0 || disc.isShort || disc.isPast
@@ -128,7 +148,7 @@ object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, spr
     }
 
     override fun ShuffleState.scored(): ShuffleState {
-        val points = sides.indices.map { side -> disks.filter { it.side == side }.map(::worth).filter { it != 0 } }
+        val points = sides.indices.map { side -> disks.filter { it.side == side }.map { worth(it) }.filter { it != 0 } }
         val now = scores.adding { side -> points[sides.indexOf(side)].sum() }
         val tie = now.tieAt(goal, if (lead > 1) "four frames" else "two frames")
         val after = copy(scores = now, first = leads(round + 1), tied = tied ?: round.takeIf { tie != null })
@@ -140,7 +160,7 @@ object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, spr
     override fun outcome(state: ShuffleState): Outcome? = state.takeIf { it.step == Step.SCORED && it.mayEnd }?.run { scores.outcomeAt(goal) }
 
     override val counted = listOf<Stat<ShuffleState>>(
-        sum("Discs on the 10") { seat -> scoredBy(seat).count { worth(it) == 10 } },
-        sum("Discs in the 10 off") { seat -> scoredBy(seat).count { worth(it) == -10 } },
+        sum("Discs on the 10") { seat -> scoredBy(seat).count { after.worth(it) == 10 } },
+        sum("Discs in the 10 off") { seat -> scoredBy(seat).count { after.worth(it) == -10 } },
     )
 }
