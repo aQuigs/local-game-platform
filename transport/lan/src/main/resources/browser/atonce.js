@@ -120,8 +120,18 @@ export function atOnce(view, move) {
     if (move.type === 'swap') return swapped(view, move);
     if (move.type === 'press') return halted(view, move);
     if (move.type === 'lay') return laid(view, move);
+    if (move.type === 'point') return handed(view, move.seat);
 
     return undefined;
+}
+
+/** Tweezers go to whoever they are passed to, as the app's `handed`. */
+function handed(view, seat) {
+    const pile = view.piles.find(({ pieces }) => pieces[0]?.type === 'tweezers');
+    if (!pile) return undefined;
+    const { grips } = pile.pieces[0];
+
+    return { view: { ...view, piles: view.piles.map((each) => (each === pile ? { ...each, pieces: [{ type: 'tweezers', seat, ...(grips && { grips }) }, ...each.pieces.slice(1)] } : each)) }, unsure: [] };
 }
 
 /** What `showing` shows on making `move` against the version numbered `seen`, until the host answers, or undefined where that is not shown at once, or the host would not take it against `seen`. */

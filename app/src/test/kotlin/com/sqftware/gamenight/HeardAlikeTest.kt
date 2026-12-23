@@ -32,6 +32,8 @@ import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.Reel
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.TissueHoop
+import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.transport.lan.answers
@@ -136,6 +138,26 @@ class HeardAlikeTest {
         for (shown in listOf(tower, tower.copy(rubs = 50), tower.copy(stuck = 40, knocked = 250), tower.copy(stage = BlockTower.Stage.FELL, knocked = 20), BlockTower(knocked = 10, turn = 2))) {
             for (offered in listOf(emptyList(), listOf(Move.Hold(pile)))) ask("$tower, then $shown, offered $offered", null, Seat(0), view(tower), view(shown), offered)
         }
+
+        assertAlike()
+    }
+
+    /** Whoever holds the tweezers hears nothing of them from the views, but all of the tissue under them. */
+    @Test
+    fun ofATissueAsItTearsAndMarblesKnockAndLandButNotOfTheTweezersItsSeatHolds() {
+        val pile = PileId("board")
+        fun view(tweezers: Tweezers, hoop: TissueHoop) = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(tweezers, hoop), kind = PieceKind.TISSUE_HOOP)))
+        val hoop = TissueHoop("", "", tick = 4)
+        val tweezers = Tweezers(Seat(0), 300, 200, 1800, marble = 3, grips = 1)
+        val ways = listOf(
+            tweezers to hoop.copy(tick = 5, knocks = listOf(16, 33), rips = listOf(66), clatter = listOf(TissueHoop.Hit(20, 92), TissueHoop.Hit(41, 100))),
+            tweezers to hoop.copy(knocks = listOf(16)),
+            tweezers.copy(drop = 0) to hoop,
+            tweezers.copy(x = 1500, drop = 0) to hoop,
+            tweezers.copy(marble = 4, grips = 2) to hoop.copy(tick = 5),
+        )
+
+        for ((held, shown) in ways) for (offered in listOf(emptyList(), listOf(Move.Hold(pile)))) ask("$held, $shown, offered $offered", null, Seat(0), view(tweezers, hoop), view(held, shown), offered)
 
         assertAlike()
     }

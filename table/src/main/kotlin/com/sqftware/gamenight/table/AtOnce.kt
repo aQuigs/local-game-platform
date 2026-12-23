@@ -14,9 +14,10 @@ fun TableView.atOnce(move: Move): AtOnce? = when (move) {
     is Move.Swap -> swapped(move)
     // Made as one of its plays
     is Move.Arrange -> null
-    is Move.Flip, is Move.Say, is Move.Roll, is Move.Flick, is Move.Shoot, is Move.Strike, is Move.Pull, is Move.Score, is Move.Point, is Move.PointAt, is Move.Write, is Move.Use -> null
+    is Move.Flip, is Move.Say, is Move.Roll, is Move.Flick, is Move.Shoot, is Move.Strike, is Move.Pull, is Move.Score, is Move.PointAt, is Move.Write, is Move.Use -> null
     // Its seat's own screen has it already, as that typed it
     is Move.Fill -> null
+    is Move.Point -> handed(move.seat)
     is Move.Press -> stopped(move)
     is Move.Lay -> laid(move)
     // Its board leans by its player's own hand alone, which would only lag the host's answer if it were shown ahead of that
@@ -25,6 +26,14 @@ fun TableView.atOnce(move: Move): AtOnce? = when (move) {
     is Move.Touch -> null
     // Its holder's own screen moves what is held, and shows that by itself
     is Move.Hold -> null
+}
+
+/** Tweezers go to whoever they are passed to, as one hand gives them to another. Pointing at a seat does nothing else that a gesture shows. */
+private fun TableView.handed(seat: Seat): AtOnce? {
+    val pile = piles.firstOrNull { it.pieces.firstOrNull() is Tweezers } ?: return null
+    val held = pile.pieces.first() as Tweezers
+
+    return AtOnce(copy(piles = piles.map { if (it == pile) it.copy(pieces = listOf(Tweezers(seat, grips = held.grips)) + it.pieces.drop(1)) else it }), emptySet())
 }
 
 /** Only what runs stops at once: any other button does what its rules say. */

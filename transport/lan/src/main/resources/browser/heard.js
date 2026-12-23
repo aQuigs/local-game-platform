@@ -227,18 +227,18 @@ export function beats(prop) {
 
 /**
  * What is heard of the marbles of a tube, of chips that bets were paid, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz, each with when, and with how many percent as loud as it was recorded if not all of that, as the app's `later`.
- * But nothing of a pile that its seat was `offered` to hold, whose own screen moves it and is heard as it does.
+ * But nothing of the piece on top of a pile that its seat was `offered` to hold, whose own screen moves it and is heard as it does.
  */
 export function later(was, shown, offered = [], seat = undefined) {
     const held = offered.filter(({ type }) => type === 'hold').map(({ pile }) => write(pile));
-    const [before, now] = comparable(was, shown).map((view) => ({ ...view, piles: view.piles.filter(({ id }) => !held.includes(write(id))) }));
+    const [before, now] = comparable(was, shown).map((view) => ({ ...view, piles: view.piles.map((pile) => (held.includes(write(pile.id)) ? { ...pile, pieces: pile.pieces.slice(1) } : pile)) }));
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
     const glided = (type, heard) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it));
     const mazes = boards(before, now, seat).flatMap(([then, maze, loud]) => mazeHeard(then, maze).map((beat) => (loud < 100 ? [...beat, loud] : beat)));
     const gliding = [...glided('alley', alleyHeard), ...glided('ring', ringHeard), ...mazes,
-        ...Object.entries({ pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard, blockTower: towerHeard, lane: laneHeard, slotScreen: (then, it) => slotSet(whole(then), whole(it)), moneyReels: (then, it) => moneySet(settled(then), settled(it)) }).flatMap(([type, heard]) => glided(type, heard))];
+        ...Object.entries({ pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard, blockTower: towerHeard, lane: laneHeard, tissueHoop: tissueHeard, tweezers: tweezersHeard, slotScreen: (then, it) => slotSet(whole(then), whole(it)), moneyReels: (then, it) => moneySet(settled(then), settled(it)) }).flatMap(([type, heard]) => glided(type, heard))];
 
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...(addings(before, now).length > 0 ? [['PIECE_TURNED', ADDED]] : []),
         ...new Map(gliding.map((it) => [it.join(), it])).values(),
@@ -268,9 +268,9 @@ function yardHeard(then, yard, seat) {
 // How far anything goes from one view to the next, in tenths of a millimeter, for it to be heard rolling or sliding, as in the app's TableCues
 const ROLLED = 10;
 
-/** Each whole of `type` that a pile is drawn as, as it was `before` and is `now`, as the app's `wholes`. */
+/** Each whole of `type` that a pile is drawn as, or holds, as it was `before` and is `now`, as the app's `wholes`. */
 function wholes(type, before, now) {
-    const [were, are] = [before, now].map(({ piles }) => piles.map(({ pieces }) => pieces[0]).filter((piece) => piece?.type === type));
+    const [were, are] = [before, now].map(({ piles }) => piles.map(({ pieces }) => pieces.find((piece) => piece?.type === type)).filter(Boolean));
 
     return are.flatMap((it, at) => (were[at] ? [[were[at], it]] : []));
 }
@@ -373,6 +373,30 @@ export function towerHeard(then, tower) {
     const more = (count) => Math.min((tower[count] ?? 0) - ((tower.turn ?? 0) === (then.turn ?? 0) ? then[count] ?? 0 : 0), 100);
 
     return [['BLOCK_STUCK', 0, more('stuck')], ['BLOCK_KNOCKED', tower.stage === 'FELL' ? 0 : GLIDE, more('knocked')]].filter(([, , loud]) => loud > 0);
+}
+
+// How loud a marble knocks on another on a tissue, in percent of how loud they knock in a pond, and how far from the middle one may lie on it, in tenths of a millimeter, as the
+// app's ON_TISSUE and TissueHoop.ON_TISSUE
+const KNOCKED_ON_TISSUE = 20;
+const ON_TISSUE = 922;
+
+/** What is heard of a tissue in a hoop that has gone on a tick, as the app's `heard` of one: each knock of a marble on another, each crackle of a tear and each marble landing on the base, as loud as that was, when it was in the tick. */
+function tissueHeard(then, hoop) {
+    if ((hoop.tick ?? 0) === (then.tick ?? 0) && (hoop.tissues ?? 0) === (then.tissues ?? 0)) return [];
+
+    return [...(hoop.knocks ?? []).map((at) => ['MARBLES_MET', at, KNOCKED_ON_TISSUE]), ...(hoop.rips ?? []).map((at) => ['TISSUE_TORE', at]), ...(hoop.clatter ?? []).map(({ at = 0, loud = 0 }) => ['MARBLE_LANDED', at, loud])];
+}
+
+/** How loud a marble set down so hard is heard, as the app's `setDownLoud`: as loud as one dropped from the tweezers as hard as any, and one lowered onto the tissue hardly at all. */
+export const setDownLoud = (drop) => Math.max(HARDLY, Math.trunc((100 * drop) / HARD));
+
+const [HARDLY, HARD] = [6, 1000];
+
+/** Tweezers that have gripped a marble, or set one down on the tissue rather than let go of it over the water, as the app's `heard` of them. */
+function tweezersHeard(then, tweezers) {
+    const isSetDown = tweezers.drop != null && then.drop == null && Math.hypot(tweezers.x ?? 0, tweezers.y ?? 0) <= ON_TISSUE;
+
+    return [(tweezers.grips ?? 0) > (then.grips ?? 0) && ['TWEEZERS_GRIPPED', 0], isSetDown && ['MARBLE_SET_DOWN', 0, setDownLoud(tweezers.drop)]].filter(Boolean);
 }
 
 // How far each goes from one view to the next to be heard as loud and as quick as it was recorded, in tenths of a millimeter, as in the app's TableCues: a puck pushed at

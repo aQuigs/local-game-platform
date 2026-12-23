@@ -541,3 +541,9 @@
 240 PrintedBoard TRIPLE_RED_HOT
 240 moneyReels free:FreeGames?= lines:list<LineWin>= won:Int=
 240 token.picture 46000 46001 46002 46003 46004 46005 46006 46007 46008 46009 47000 47001 47002 47003
+242 PieceKind TISSUE_HOOP
+242 TissueHit at:Int loud:Int
+242 TissueMarble number:Int x:Int y:Int z:Int
+242 tissueHoop clatter:list<TissueHit>= knocks:list<Int>= marbles:list<TissueMarble>= placed:Int= rips:list<Int>= sag:String tick:Int= tissues:Int= torn:list<Int>= wet:String
+242 tweezers drop:Int?= grips:Int= marble:Int?= seat:Seat tick:Int= x:Int= y:Int= z:Int=
+242 type TissueHit TissueMarble tissueHoop tweezers

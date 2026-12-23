@@ -19,11 +19,14 @@ import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.Spots
 import com.sqftware.gamenight.table.StandingTower
+import com.sqftware.gamenight.table.TissueHoop
+import com.sqftware.gamenight.table.TissueView
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
@@ -139,6 +142,9 @@ internal val WRITTEN by lazy {
             "export const SHADER = ${Json.encodeToString(IceTray.shader)};\nexport const [BLOCK, ACROSS, SWING] = [${IceTray.BLOCK}, ${IceTray.ACROSS}, ${IceTray.SWING}];\n" +
                 "export const [WIDE, HIGH, MIDDLE_X, MIDDLE_Y, FOCAL, SIN, COS] = [$WIDE, $HIGH, $MIDDLE_X, $MIDDLE_Y, $FOCAL, $SIN, $COS];\nexport const EYE = $EYE;\n"
         },
+        "tissue.js" to with(TissueView) { "export const [WIDE, HIGH, MIDDLE_X, MIDDLE_Y, FOCAL, PITCH, DISTANT, AIM] = [$WIDE, $HIGH, $MIDDLE_X, $MIDDLE_Y, $FOCAL, $PITCH, $DISTANT, $AIM];\n" } +
+            with(TissueHoop) { "export const [FINE, ALL, ACROSS, FINER, HOOP, RIM, HELD, MARBLE, CHANNEL, ON_TISSUE] = [$FINE, $ALL, $ACROSS, $FINER, $HOOP, $RIM, $HELD, $MARBLE, $CHANNEL, $ON_TISSUE];\nexport const [DIGITS, COLORS] = ['$DIGITS', '$COLORS'];\n" } +
+            "export const HARD = ${Tweezers.HARD};\n",
         "lanes.js" to Lane.Bed.entries.joinToString(prefix = "export const [DISKS, FINE] = [${Lane.DISKS}, ${Lane.FINE}];\nexport const BEDS = { ", postfix = " };\n") { bed ->
             with(bed) {
                 "$name: { shader: ${Json.encodeToString(shader)}, long: $long, half: $half, gutter: $gutter, radius: $radius, tall: $tall, limit: $limit, start: $start, aside: $aside, clear: $clear, sight: ${Json.encodeToString(sight)} }"

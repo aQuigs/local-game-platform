@@ -51,6 +51,7 @@ class TurnsTest {
         PieceKind.ALLEY to "a puck lies flat and is alike all around",
         PieceKind.DESK to "its football says how it is turned, tipped and rolled",
         PieceKind.ICE_TRAY to "its blocks say how they lean, tip and turn",
+        PieceKind.TISSUE_HOOP to "so do its marbles",
         PieceKind.MONKEYS to "a monkey says how it hangs",
         PieceKind.PROP to "the Dark Tower only lights up as often as that",
     )
