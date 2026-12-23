@@ -80,6 +80,9 @@ internal const val ROWS_APART = 0.12f
 /** More than this that are to choose from in the middle lie in rows of at most so many. */
 private const val MOST_TO_CHOOSE = 8
 
+/** So many piles that everyone plays to make a row, and more lie in rows of no fewer. */
+private const val ROW_OF_PILES = 4
+
 /** How long a player's card is that pieces lie on, in widths of those at its seat. */
 private const val ON_CARD = 4f
 
@@ -303,21 +306,30 @@ data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean =
     /**
      * On so many lines, with those of one owner on the same, unless there are chains among them: those lie on one of their own, so that
      * nothing moves aside as they grow. So does each of several rows of pieces that lie clear of each other, which would look like one,
-     * what lies loose at a seat, under its cards, and what everyone plays to in the middle, under what only lies there.
+     * what lies loose at a seat, under its cards, and what everyone plays to in the middle, under what only lies there, or beside it
+     * where those are enough to make a row and there is no line to spare.
      */
     fun inLines(count: Int, clear: Boolean): List<Line> {
         val (chained, others) = spots.partition { it.chains.isNotEmpty() }
         val lines = when {
             chained.isNotEmpty() -> listOf(chained, others).filter { it.isNotEmpty() }
             seat != null && spots.any { it.loose } -> spots.partition { !it.loose }.toList().filter { it.isNotEmpty() }
-            seat == null && spots.any { it.pile.place == PilePlace.InMiddle } -> spots.partition { it.pile.place != PilePlace.InMiddle }.toList().filter { it.isNotEmpty() }
+            seat == null && spots.any { it.pile.place == PilePlace.InMiddle } -> {
+                val (amid, beside) = spots.partition { it.pile.place == PilePlace.InMiddle }
+                val rows = amid.onLines(count, ROW_OF_PILES)
+                val hasLineToSpare = amid.size < ROW_OF_PILES || rows.size < count
+
+                if (hasLineToSpare) listOf(beside).filter { it.isNotEmpty() } + rows else listOf(beside + rows.first()) + rows.drop(1)
+            }
             spots.all { it.isAllFace && it.pile.layout == PileLayout.ROW } -> spots.map(::listOf)
-            else -> spots.byOwner.run { chunked(maxOf(ceil(size / count.toFloat()).toInt(), 1)) }.map { it.flatten() }
+            else -> spots.byOwner.onLines(count).map { it.flatten() }
         }
 
         return lines.map { Line(it, joined, clear, roomy = seat == null) }
     }
 }
+
+private fun <T> List<T>.onLines(count: Int, fewest: Int = 1): List<List<T>> = chunked(maxOf(ceil(size / count.toFloat()).toInt(), fewest))
 
 private val List<Group>.hasCards get() = any { group -> group.spots.any { it.pile.kind.isCard } }
 

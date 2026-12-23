@@ -46,6 +46,9 @@ const PLACES = ['1st', '2nd', '3rd'];
 // The most seats across the table in each of several rows, as in TablePlan.kt
 const MOST_ABREAST = 5;
 
+// So many piles that everyone plays to make a row, as there
+const ROW_OF_PILES = 4;
+
 // How many of a row of them that scrolls are in view, as there
 const IN_VIEW = 3.4;
 
@@ -524,6 +527,14 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     const group = (piles, looks = '') => piles.length > 0 && h('div', { class: `group ${looks}` }, piles.map(wheel));
 
+    /** What everyone plays to, under what only lies there. Enough to make a row lie in rows, each beside the last with the room for it. */
+    function playedTo(piles, beside) {
+        if (!beside.length || piles.length < ROW_OF_PILES) return [inMiddle(beside), group(piles, 'middle')];
+        const rows = Array.from({ length: Math.ceil(piles.length / ROW_OF_PILES) }, (_, row) => piles.slice(row * ROW_OF_PILES, (row + 1) * ROW_OF_PILES));
+
+        return h('div', { class: 'group middle' }, h('div', { class: 'beside' }, inMiddle(beside)), rows.map((row) => group(row)));
+    }
+
     /** Everyone's piles, and those of one owner together, over one name. */
     function inMiddle(piles) {
         const whose = (pile) => pile.place?.seat;
@@ -799,7 +810,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         header,
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: style({ seats: scrolls ? IN_VIEW : far.length, abreast: Math.ceil(far.length / Math.ceil(far.length / MOST_ABREAST)) }) },
             scrolls ? h('div', { class: 'seat-row', 'data-to': lookedAt === undefined ? undefined : far.findIndex(({ seat }) => seat === lookedAt) }, farSeats) : farSeats),
-        h('section', { class: `shared ${view.piles.length && view.piles.every(({ kind }) => kind === 'STRIP') ? 'all-strips' : ''}`, style: style({ length: Math.max(length, 1), strips: stripCount }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), inMiddle(beside), group(amid, 'middle'), watching && !showing.places && !view.piles.length && h('p', { class: 'status' }, 'Everyone is looking at their own screen'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said, isRead && h('small', {}, factsOf())), h('small', {}, aside.join(' · '))),
+        h('section', { class: `shared ${view.piles.length && view.piles.every(({ kind }) => kind === 'STRIP') ? 'all-strips' : ''}`, style: style({ length: Math.max(length, 1), strips: stripCount }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), playedTo(amid, beside), watching && !showing.places && !view.piles.length && h('p', { class: 'status' }, 'Everyone is looking at their own screen'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said, isRead && h('small', {}, factsOf())), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
             view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
             group(pilesOf(near.seat, ['seat'])),

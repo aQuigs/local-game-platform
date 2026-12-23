@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -112,7 +113,7 @@ object Tens : CardGame<TensState> {
     internal fun deal(hands: List<List<Card>>, stacks: List<List<Card>>, deck: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT, seed: Long = 0): TensState {
         val everyone = seats(hands.size)
         val piles = buildMap {
-            stacks.forEachIndexed { index, cards -> put(PileId("pile$index"), Pile(cards, Faces.UP, label = "")) }
+            stacks.forEachIndexed { index, cards -> put(PileId("pile$index"), Pile(cards, Faces.UP, label = "", place = PilePlace.InMiddle)) }
             put(Tens.deck, Pile(deck, Faces.DOWN, "Deck"))
             for (seat in everyone) put(hand(seat), Pile(hands[seat.index].sortedBy { it.worth }, Faces.OWNER, "Hand", PileLayout.SPREAD))
         }
