@@ -60,18 +60,27 @@ object NoccaNocca : Game<NoccaState> {
     const val RANDOM = 1
     const val OWN = 2
 
-    val setupOption = RuleOption.Pick("nocca.setup", "Setup", choices = listOf(USUAL, RANDOM, OWN), default = USUAL, words = mapOf(USUAL to "Usual", RANDOM to "Random", OWN to "Your own"))
     val tallOption = RuleOption.Pick("nocca.tall", "Tall blocks each", choices = heights.indices.toList(), default = 0, words = mapOf(0 to "None"))
     val highestOption = RuleOption.Pick("nocca.highest", "Highest stack", choices = listOf(2, 3, 4), default = 3)
     val higherOption = RuleOption.Pick("nocca.higher", "Blocks each that go one higher", choices = listOf(0, 1, 2), default = 0, words = mapOf(0 to "None"))
     val lowerOption = RuleOption.Pick("nocca.lower", "Blocks each that go one lower", choices = listOf(0, 1, 2), default = 0, words = mapOf(0 to "None"))
+
+    // Five blocks fill the row, so where each starts matters only if they are not all alike
+    val setupOption = RuleOption.Pick(
+        "nocca.setup",
+        "Setup",
+        choices = listOf(USUAL, RANDOM, OWN),
+        default = USUAL,
+        words = mapOf(USUAL to "Usual", RANDOM to "Random", OWN to "Your own"),
+        onlyWith = { rules -> listOf(tallOption, higherOption, lowerOption).any { rules[it] > 0 } },
+    )
 
     // Fewer than there are columns, or they could close off the board
     val wallsOption = RuleOption.Pick("nocca.walls", "Walls", choices = listOf(0, 2, 4), default = 0, words = mapOf(0 to "None"))
 
     override val name = "Nocca Nocca"
     override val players = 2..2
-    override val options = listOf(setupOption, tallOption, highestOption, higherOption, lowerOption, wallsOption)
+    override val options = listOf(tallOption, highestOption, higherOption, lowerOption, setupOption, wallsOption)
     override val category = GameCategory.BOARD
     override val inPlay = MidGame(10)
     override val hasHands = false
@@ -82,6 +91,8 @@ object NoccaNocca : Game<NoccaState> {
     /** What a seat is yet to place. */
     internal fun supply(seat: Seat) = PileId("blocks", seat)
 
+    internal fun setup(rules: Rules): Int = if (setupOption.onlyWith(rules)) rules[setupOption] else USUAL
+
     override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): NoccaState {
@@ -89,15 +100,15 @@ object NoccaNocca : Game<NoccaState> {
         val white = seats(players).random(random)
         val blocks = blocks(rules[tallOption], rules[higherOption], rules[lowerOption], rules[highestOption])
         val walls = walls(rules[wallsOption] / 2, rules[highestOption], random)
-        val home = field.filter { home(it) == Seat(0) && it !in walls }
+        val row = field.filter { home(it) == Seat(0) }
 
         fun begun(squares: List<Square>) =
             NoccaState(white, Position((walls + squares.zip(blocks) { square, block -> square to listOf(block) }).mirrored(), white, rules[highestOption]))
 
-        return when (rules[setupOption]) {
-            RANDOM -> begun(home.shuffled(random))
+        return when (setup(rules)) {
+            RANDOM -> begun(row.shuffled(random))
             OWN -> begun(emptyList()).copy(left = blocks.sortedBy { it.levels }.flatMap { block -> listOf(white.other, white).map { block.copy(seat = it) } })
-            else -> begun(home)
+            else -> begun(row)
         }
     }
 
@@ -134,13 +145,7 @@ object NoccaNocca : Game<NoccaState> {
         fun shade(owner: Seat) = if (owner == state.white) Shade.LIGHT else Shade.DARK
 
         val squares = field.map { square ->
-            val shade = when (square.row) {
-                1 -> shade(Seat(0))
-                ROWS - 2 -> shade(Seat(1))
-                else -> Shade.SHEET
-            }
-
-            state.shown(square, board.cell(square, isTurned, shade))
+            state.shown(square, board.cell(square, isTurned, home(square)?.let(::shade) ?: Shade.SHEET))
         }
         val goals = seats(2).map { state.shown(goal(it), board.cell(goal(it), isTurned, shade(it)).copy(column = 0, columns = COLUMNS)).copy(label = "Goal") }
         // Which are whose is not for words to say, since what color they are is up to the look of the table
@@ -152,7 +157,7 @@ object NoccaNocca : Game<NoccaState> {
             PileView(id, "", PileLayout.ROW, shown.map { state.block(it) }, kind = PieceKind.BLOCK)
         }
 
-        return TableView(squares + goals + colors, state.said, ask = if (state.left.isEmpty() || state.talk.isOffered) "" else "Place a block in your two rows")
+        return TableView(squares + goals + colors, state.said, ask = if (state.left.isEmpty() || state.talk.isOffered) "" else "Place a block in your row")
     }
 
     private fun NoccaState.shown(square: Square, place: PilePlace.Cell): PileView {

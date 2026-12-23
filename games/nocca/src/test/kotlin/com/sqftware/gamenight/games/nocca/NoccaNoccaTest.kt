@@ -170,7 +170,7 @@ class NoccaNoccaTest : GameContract<NoccaState>(NoccaNocca) {
     }
 
     @Test
-    fun aRandomSetupIsInTheNearestTwoRowsAndTheSameForBoth() {
+    fun aRandomSetupIsTheNearestRowInAnyOrderAndTheSameForBoth() {
         val starts = starts(NoccaNocca.setupOption to NoccaNocca.RANDOM, NoccaNocca.tallOption to 2, NoccaNocca.wallsOption to 4)
 
         for (start in starts) {
@@ -178,9 +178,9 @@ class NoccaNoccaTest : GameContract<NoccaState>(NoccaNocca) {
 
             assertEquals(start.seenBy(ann), start.seenBy(bob))
             assertEquals(listOf(1, 1, 1, 2, 2), own.values.map { it.single().levels }.sorted())
-            assertTrue(own.keys.all { it.row in 1..2 })
+            assertEquals((0..4).map { Square(it, 1) }.toSet(), own.keys)
         }
-        assertTrue(starts.map { it.seenBy(ann) }.distinct().size > 40)
+        assertEquals(10, starts.map { start -> (0..4).map { start.position.towers.getValue(Square(it, 1)).single().levels } }.distinct().size)
     }
 
     @Test
@@ -206,9 +206,9 @@ class NoccaNoccaTest : GameContract<NoccaState>(NoccaNocca) {
         val (first, second) = start.white to start.white.other
         fun NoccaState.places() = NoccaNocca.legalMoves(this, turn).filterIsInstance<Move.Play>()
 
-        assertEquals(10, start.places().size)
+        assertEquals((0..4).map { Square(it, if (first == ann) 1 else 6).name }.toSet(), start.places().mapTo(mutableSetOf()) { it.to.name })
         assertEquals(setOf(NoccaNocca.supply(first)), start.places().mapTo(mutableSetOf()) { it.from })
-        assertEquals("Place a block in your two rows", NoccaNocca.view(start, first).ask)
+        assertEquals("Place a block in your row", NoccaNocca.view(start, first).ask)
         assertEquals("", NoccaNocca.view(start.make(EarlyEnd.DRAW.ask), second).ask)
 
         val placed = generateSequence(start) { state -> state.places().first().let { state.make(it) } }.take(11).toList()

@@ -27,9 +27,9 @@ internal fun lessons(rules: Rules): List<Lesson> {
 
     return listOfNotNull(
         Lesson("Get one of your blocks into the goal past the far side of the board."),
-        when (rules[NoccaNocca.setupOption]) {
-            NoccaNocca.RANDOM -> "Your five blocks start at random in the two rows nearest you, and the other player's are set up the same way."
-            NoccaNocca.OWN -> "First take turns placing your five blocks, each on an empty square in the two rows nearest you."
+        when (NoccaNocca.setup(rules)) {
+            NoccaNocca.RANDOM -> "Your five blocks start in a random order in the row nearest you, and the other player's are set up the same way."
+            NoccaNocca.OWN -> "First take turns placing your five blocks, each on an empty square in the row nearest you."
             else -> null
         }?.let { Lesson(it) },
         Lesson("Move one block a turn, to any square next to it, even backward or diagonally. Tap it and then where it goes, or drag it there.", title = "Your turn", shows = steps(highest)),
