@@ -22,7 +22,14 @@ class TestCues : Cues {
     /** Each time a sound was kept going, or stopped at a volume of 0. */
     val kept = mutableListOf<Kept>()
 
+    /** Each time some were to be ready first. */
+    val readied = mutableListOf<List<Heard>>()
+
     data class Kept(val heard: Heard, val volume: Float, val pace: Float)
+
+    override fun ready(all: List<Heard>) {
+        readied += all
+    }
 
     override fun sound(heard: Heard, volume: Float) {
         this.heard += heard
