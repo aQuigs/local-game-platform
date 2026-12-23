@@ -48,7 +48,7 @@ private const val DRAWN = 600
 private const val OUT = 2400
 
 /** How many ticks are waited at most for all to lie still. */
-internal const val PATIENCE = 200
+internal const val PATIENCE = 100
 
 /** How many marbles in one turn have everyone shout. */
 private const val PLUNK = 5
@@ -154,8 +154,8 @@ object KerPlunk : Game<KerPlunkState> {
 
     private fun KerPlunkState.ticked(): KerPlunkState {
         val random = Random(seed + ticks)
-        // With other sticks, should a marble have found a way between these every time it went in
-        if (isFilling && ticks >= PATIENCE) return filled(random)
+        // With other sticks, should a marble have found a way between these every time it went in, and another seed, or the pour after that would be this one again
+        if (isFilling && ticks >= PATIENCE) return copy(seed = random.nextLong()).filled(random)
 
         val left = sticks.filter { it.out < OUT }.map { if (it.out > 0) it.copy(out = it.out + DRAWN) else it }
         val waited = marbles.map { if (it.wait == 1) Marble.poured(random).copy(turned = it.turned) else it.copy(wait = maxOf(it.wait - 1, 0)) }

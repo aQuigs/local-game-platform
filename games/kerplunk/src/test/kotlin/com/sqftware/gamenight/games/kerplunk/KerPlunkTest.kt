@@ -17,7 +17,6 @@ import com.sqftware.gamenight.table.wonBy
 import kotlin.math.hypot
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -53,6 +52,18 @@ class KerPlunkTest : GameContract<KerPlunkState>(KerPlunk) {
         val dropped = spare.pulled(bob, 0)
         assertEquals(listOf(0, 1), listOf(ann, bob).map(dropped::score))
         assertEquals("drops a marble" to bob, dropped.said?.run { text to seat })
+    }
+
+    @Test
+    fun aMarbleRollsOffALoneStickUnlessTheWallHoldsItThere() {
+        val middle = Stick(Hole(0, 2), Hole(20, 2), Dye.YELLOW)
+        val side = Stick(Hole(5, 2), Hole(15, 2), Dye.YELLOW)
+
+        fun left(stick: Stick, vararg at: Vector3) = KerPlunk.settled(tube(listOf(stick), *at).copy(isMoving = true)).marbles.count { it.tray == null }
+
+        assertEquals("beside its top", 0, left(middle, Vector3(1.0, 0.2, 3.7)))
+        assertEquals("one on another", 0, left(middle, Vector3(-1.0, 0.1, 3.7), Vector3(-1.0, 0.1, 5.7)))
+        assertEquals("against the wall", 1, left(side, Vector3(0.0, 4.3, 3.7)))
     }
 
     @Test
@@ -142,16 +153,19 @@ class KerPlunkTest : GameContract<KerPlunkState>(KerPlunk) {
     fun theMarblesAreSoonPouredIn() {
         val ticks = (1L..40L).map { seed -> generateSequence(KerPlunk.start(2, Rules.DEFAULT, seed)) { KerPlunk.onward(it) }.count() }
 
-        // Of 66 milliseconds each
-        assertTrue("$ticks", ticks.max() < 100)
+        // Of 66 milliseconds each, but for the few pours that start over, once at most
+        assertTrue("$ticks", ticks.count { it >= PATIENCE } <= 2)
+        assertTrue("$ticks", ticks.max() < 2 * PATIENCE)
     }
 
     @Test
     fun aPourThatDoesNotEndStartsOverWithOtherSticks() {
-        val long = KerPlunk.start(2, Rules.DEFAULT, seed = 1).let { start -> checkNotNull(KerPlunk.onward(start)).copy(ticks = PATIENCE) }
-        val again = checkNotNull(KerPlunk.onward(long))
+        fun KerPlunkState.over() = checkNotNull(KerPlunk.onward(copy(ticks = PATIENCE)))
 
-        assertNotEquals(long.sticks, again.sticks)
+        val first = KerPlunk.start(2, Rules.DEFAULT, seed = 1)
+        val again = first.over()
+
+        assertEquals(3, listOf(first, again, again.over()).map { it.sticks }.distinct().size)
         assertTrue(again.marbles.none { it.isLoose })
         assertEquals(emptyList<Marble>(), KerPlunk.settled(again).marbles.filterNot { it.isLoose })
     }

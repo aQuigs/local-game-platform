@@ -66,4 +66,21 @@ class SpinTest {
         assertEquals("as a wheel that rolls to the right", 140.0, spins.y, 1e-6)
         assertEquals(0.0, ball.surface(down, speed, spins).length, 1e-9)
     }
+
+    @Test
+    fun aBallThatSlidesIsSlowedByWhatTurnsItToFiveSeventhsOfItsSpeed() {
+        val ball = Round(0.01)
+        val down = Vector3(0.0, 0.0, -1.0)
+        var speed = Vector3(1.4, 0.0, 0.0)
+        var spins = Vector3.NONE
+
+        repeat(100) {
+            val spun = ball.spunBy(down, ball.surface(down, speed, spins), most = 0.01)
+            spins += spun
+            speed += ball.spedBy(down, spun)
+        }
+
+        assertEquals(1.0, speed.x, 1e-6)
+        assertEquals(100.0, spins.y, 1e-6)
+    }
 }
