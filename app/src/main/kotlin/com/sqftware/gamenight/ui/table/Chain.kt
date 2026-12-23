@@ -16,11 +16,11 @@ private const val REACH = 5.75f
 /** Between one domino and the next. */
 internal const val BETWEEN = 0.08f
 
-/** From one row to the next, where dominoes that lie across both are still clear of each other. */
-private const val ROW = 2 + 2 * BETWEEN
-
 internal const val ALONG = 2f
 private const val ACROSS = 1f
+
+/** How far a corner's middle is below its row, so that doubles in the next row are clear of those in this one. */
+private const val LOWERED = ACROSS / 2 + BETWEEN
 
 /** Where a domino has its middle, and how far it is turned clockwise, in degrees, from standing with its first half up. */
 data class Laid(val middle: Offset, val turn: Float) {
@@ -46,28 +46,43 @@ data class Chain(val pile: PileView, private val direction: Direction) {
 }
 
 /**
- * Dominoes of which some are doubles, to the right of one that lies across. A double lies across too. One with too little room left
- * after it for the next stands on end, half of it below the row, and the next lies under it as the start of a row that goes back the other way.
+ * Dominoes of which some are doubles, to the right of one that lies across. Every double stands across the middle of its row, with the
+ * next one straight off it. So another goes along the row only where a double would still have room after it. If not, it stands on end as
+ * the corner, half of it below the row, and the next one under it starts a row that goes back the other way. Right after a double it
+ * starts that row itself, under the end of the double.
  */
 private fun chainedToTheRight(doubles: List<Boolean>): List<Laid> {
+    val laid = mutableListOf<Laid>()
     var end = ACROSS / 2 + BETWEEN
     var row = 0f
     var way = 1
-    var turning = false
+    var isCorner = false
 
-    return doubles.map { isDouble ->
-        val length = if (isDouble && !turning) ACROSS else ALONG
+    fun hasRoomForADoubleAfterNext(): Boolean {
+        val double = Laid(Offset(end + way * (ALONG + BETWEEN + ACROSS / 2), row), turn = 0f).bounds
+        // The chain on the other side may have doubles too, which reach down to a row this close under theirs
+        val back = if (row > 0 && row < ALONG) (ACROSS + BETWEEN) / 2 else -REACH
 
-        if (turning || end * way + length + BETWEEN + ACROSS <= REACH) {
-            turning = false
-            Laid(Offset(end + way * length / 2, row), if (length == ACROSS) 0f else -90f * way).also { end += way * (length + BETWEEN) }
-        } else {
-            turning = true
-            Laid(Offset(end + way * ACROSS / 2, row + (ROW - 1) / 2), turn = 0f).also {
-                end += way * ACROSS
-                row += ROW
-                way = -way
-            }
-        }
+        return double.left >= back && double.right <= REACH && laid.none { it.bounds.overlaps(double.inflate(BETWEEN / 2)) }
     }
+
+    doubles.forEachIndexed { index, isDouble ->
+        val goesOn = isDouble || hasRoomForADoubleAfterNext()
+
+        if (isCorner || !goesOn && doubles.getOrElse(index - 1) { false }) {
+            val above = laid.last().bounds
+            end = if (way > 0) above.right else above.left
+            row = above.bottom + BETWEEN + (if (isDouble) ALONG else ACROSS) / 2
+            way = -way
+            isCorner = false
+        } else {
+            isCorner = !goesOn
+        }
+
+        val length = if (isDouble || isCorner) ACROSS else ALONG
+        laid += Laid(Offset(end + way * length / 2, if (isCorner) row + LOWERED else row), if (length == ACROSS) 0f else -90f * way)
+        end += way * (length + BETWEEN)
+    }
+
+    return laid
 }

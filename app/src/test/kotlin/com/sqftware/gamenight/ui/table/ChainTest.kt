@@ -20,13 +20,13 @@ import org.junit.Test
 class ChainTest {
     private val middle = centered(Offset.Zero, Size(1f, 2f))
 
-    /** A chain to each side of a double six, of so many dominoes that match, and all the others. */
+    /** A chain to each side of a double six, of so many dominoes that match, and all the others. No set has two doubles that match. */
     private fun chains(seed: Long): List<Chain> {
         val random = Random(seed)
         val sizes = random.nextInt(28).let { listOf(it, 27 - it) }
 
         return listOf(Direction.LEFT, Direction.RIGHT).zip(sizes) { direction, size ->
-            val tiles = generateSequence(Domino(6, random.nextInt(7))) { Domino(it.second, random.nextInt(7)) }
+            val tiles = generateSequence(Domino(6, random.nextInt(6))) { Domino(it.second, (0..6).filter { end -> !it.isDouble || end != it.second }.random(random)) }
             chain(direction, tiles.take(size).toList())
         }
     }
@@ -40,6 +40,8 @@ class ChainTest {
 
         return middle + if (first) up else -up
     }
+
+    private val Laid.stands get() = turn % 180 == 0f
 
     private fun Rect.gapTo(other: Rect) = maxOf(left - other.right, other.left - right, top - other.bottom, other.top - bottom)
 
@@ -65,6 +67,20 @@ class ChainTest {
                     assertTrue("$seed: $one $next", between < 1.7f)
                     assertTrue("$seed: $one $next", between <= (one.half(first = true) - next.half(first = false)).getDistance() + 0.01f)
                 }
+            }
+        }
+    }
+
+    @Test
+    fun aDoubleStandsAcrossTheMiddleOfItsRowAndTheNextLiesAcrossIt() {
+        for (chain in (1L..500).flatMap(::chains)) {
+            chain.laid.forEachIndexed { index, double ->
+                if (!(chain.pile.pieces[index] as Domino).isDouble) return@forEachIndexed
+                val (before, after) = listOf(index - 1, index + 1).map(chain.laid::getOrNull)
+
+                assertTrue("$before $double $after", double.stands && after?.stands != true)
+                // Under a corner, it starts a row
+                assertTrue("$before $double $after", listOfNotNull(before, after).any { it.middle.y == double.middle.y } || before == null || before.stands && after == null)
             }
         }
     }
