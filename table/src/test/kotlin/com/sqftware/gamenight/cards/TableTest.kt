@@ -103,6 +103,14 @@ class TableTest {
     }
 
     @Test
+    fun sortingPutsTheLowestOfOnePileAtTheBottomAndLeavesThoseAlikeInOrder() {
+        val sorted = table.move(discard, listOf(0), hand).move(deck, listOf(2, 0), hand).move(deck, listOf(0), hand).sorted(hand) { it.rank.aceLow / 2 }
+
+        assertEquals(cards("2C 3C 4C 9H KS QS"), sorted[hand])
+        assertEquals(cards("5C"), sorted[deck])
+    }
+
+    @Test
     fun gatheringSquaresEveryCardUpInOnePile() {
         val gathered = table.gathered(deck)
 
