@@ -33,7 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FsContractTest : DeckGameContract<FsState, Piece>(Fs) {
-    override fun pack(players: Int, rules: Rules) = rules.pack.cards
+    override fun pack(players: Int, rules: Rules) = rules.cards
 
     /** One that plays at random gives all it is asked for or nothing, where this one also gives some. */
     override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
@@ -57,7 +57,9 @@ class FsTest {
     private fun FsState.calls(seat: Seat, what: String) = saying(seat, "FS on the $what")
 
     /** As it is once everyone has given and drawn what they are to by it, too. */
-    private fun FsState.calling(seat: Seat, what: String) = generateSequence(calls(seat, what)) { it.settled() }.last()
+    private fun FsState.calling(seat: Seat, what: String) = calls(seat, what).allSettled()
+
+    private fun FsState.allSettled() = generateSequence(this) { it.settled() }.last()
 
     private fun FsState.settled() = settling?.dues?.first()?.let { making(it.seat, Fs.legalMoves(this, it.seat).first()) }
 
@@ -111,7 +113,7 @@ class FsTest {
 
         val settled = three().saying(a, "7s").saying(a, "aces")
         assertEquals(listOf(askOf(b), askOf(c)), settled.asksOffered())
-        assertEquals(Step.Answering(Ask(c, Rank.ACE)), settled.making(a, askOf(c)).step)
+        assertEquals(Step.Answering(Ask(Fs.hand(c), Rank.ACE)), settled.making(a, askOf(c)).step)
     }
 
     @Test
@@ -534,6 +536,7 @@ class FsTest {
 
     private val playersChoose = Rules.DEFAULT.with(Fs.buriedCards, Fs.PLAYERS_CHOOSE)
     private val atRandom = Rules.DEFAULT.with(Fs.buriedCards, Fs.RANDOM)
+    private val short = atRandom.with(Fs.shortSets, true)
 
     private fun FsState.burying(seat: Seat, text: String) = playing(seat, text, Fs.buried(seat))
 
@@ -589,6 +592,242 @@ class FsTest {
         buried.assertPile("2C", Fs.deck)
 
         assertEquals(cards("6S 5S 4S 3S AS"), buried.saying(a, "7s").giving(b, "7D").saying(a, "Keep").seen(b, Fs.buried()))
+    }
+
+    /** Once 5 cards are buried at random, with [deck] left of it. */
+    private fun buriedFrom(vararg hands: String, deck: String = "", rules: Rules = short) = Fs.settled(game(*hands, deck = "$deck AS 3S 4S 5S 6S".trim(), rules = rules))
+
+    private fun FsState.claimable(seat: Seat) = setsToLay(seat).filter { it.word == Fs.REST_BURIED }.map { play -> play.positions.map { table[Fs.hand(seat)][it] } }
+
+    @Test
+    fun allOfARankShortOfASetIsLaidDownForTheWordThatTheRestAreBuriedWhereNeitherTheOtherNorTheDeckHasAny() {
+        val dealt = buriedFrom("7C 7D KC", "9C", deck = "2C")
+        assertEquals(listOf(cards("7C 7D"), cards("KC")), dealt.claimable(a))
+
+        val laid = dealt.laying(a, "7C 7D")
+        laid.assertPile("7C 7D", Fs.sets(a))
+        laid.assertTurn(a)
+        assertEquals(listOf("2", "0"), laid.points())
+        assertEquals(Notice("lays down two 7s: the rest are buried", a), Fs.notice(laid, b))
+    }
+
+    @Test
+    fun whoeverIsWrongThatTheRestAreBuriedGivesTheCardsToTheOther() {
+        val wrong = buriedFrom("7C 7D KC", "7H 9C").laying(a, "7C 7D")
+        assertEquals(Notice("was wrong that the other 7s are buried", a), Fs.notice(wrong, b))
+        assertEquals(listOf("Give two 7s"), wrong.words(a))
+
+        val given = wrong.allSettled()
+        given.assertPile("7H 9C 7C 7D", Fs.hand(b))
+        given.assertPile("", Fs.sets(a))
+        given.assertTurn(a)
+
+        buriedFrom("7C 7D KC", "9C", deck = "7S").laying(a, "7C 7D").allSettled().assertPile("9C 7C 7D", Fs.hand(b))
+    }
+
+    @Test
+    fun aDrawIsCalledOnlyOnceAWrongWordIsPaidFor() {
+        val denied = Claim(a, Rank.KING, cards("KS").single(), caught = false)
+        val wrong = buriedFrom("7H KS", "7C 7D 9C").copy(turn = b, claim = denied).laying(b, "7C 7D")
+        assertFalse(Fs.callDraw.word in wrong.words(b))
+
+        val paid = wrong.allSettled()
+        paid.assertPile("7H KS 7C 7D", Fs.hand(a))
+        assertTrue(Fs.callDraw.word in paid.words(b))
+    }
+
+    @Test
+    fun theRestAreSaidToBeBuriedOnlyWhereShortSetsAreLaidAndShortOfASet() {
+        assertEquals(emptyList<List<Piece>>(), buriedFrom("7C 7D KC", "9C", rules = atRandom).claimable(a))
+        assertEquals(listOf(cards("KC")), buriedFrom("7C 7D 7H 7S KC", "9C").claimable(a))
+        assertEquals(listOf(cards("KC")), buriedFrom("7C 7D 7H KC", "9C", rules = short.with(Fs.setOption, 2)).claimable(a))
+        assertEquals("nor while answered", emptyList<List<Piece>>(), buriedFrom("7C 7D", "9C").saying(a, "7s").claimable(a))
+    }
+
+    @Test
+    fun twoWhoEachHoldARankTheOtherHasNoneOfEndTheGameByLayingThemDown() {
+        val fished = buriedFrom("7C 7D", "JC").saying(a, "7s").saying(b, "Go fish").saying(a, "Go fish")
+        assertNull("asking gets nowhere", Fs.outcome(fished))
+        fished.assertTurn(b)
+
+        val over = fished.laying(b, "JC")
+        assertNotNull(Fs.outcome(over))
+        assertEquals(listOf("½", "1"), over.points())
+    }
+
+    @Test
+    fun theOtherLaysFirstTheSetThatAWrongWordWithTheLastCardsCompletes() {
+        val closing = buriedFrom("7C 7D", "7H 7S 9C").laying(a, "7C 7D").allSettled()
+        assertEquals(Step.Closing(b, Rank.SEVEN, 1), closing.step)
+        assertNull(Fs.outcome(closing))
+
+        val over = closing.laying(b, "7H 7S 7C 7D")
+        assertNotNull(Fs.outcome(over))
+        assertEquals(listOf("0", "4"), over.points())
+    }
+
+    @Test
+    fun aSetIsCountedAsLaidOnlyWhereTheWordThatTheRestAreBuriedIsRight() {
+        val start = buriedFrom("7C 7D KC", "7H 9C")
+        fun claim(state: FsState, text: String) = a to state.setsToLay(a).single { it.positions == state.table[Fs.hand(a)].positionsOf(cards(text)) }
+        val laid = Fs.results(start, players = 2, claim(start, "KC"), claim(start.laying(a, "KC"), "7C 7D"), a to Move.Say("Give two 7s"), rules = short)
+
+        assertEquals(listOf(1, 0), laid.line("Sets laid"))
+    }
+
+    private val threePairs = Rules.DEFAULT.with(Fs.setOption, 2).with(Fs.endsAfter, 3)
+
+    @Test
+    fun aSetGoesBackIntoTheDeckOnceItScoresAndTheGameIsOverAfterSoManyOfAnyones() {
+        val one = game("7C 7D 8C 8D KC", "9C 9D QC", deck = "2C", rules = threePairs).laying(a, "7C 7D")
+        assertEquals(cards("7C 7D 2C").toSet(), one.table[Fs.deck].toSet())
+        assertEquals(listOf("2", "0"), one.points())
+        assertTrue(Fact("Sets", "1 of 3") in Fs.facts(one, a))
+
+        val two = one.laying(a, "8C 8D")
+        assertNull(Fs.outcome(two))
+
+        val over = two.copy(turn = b).laying(b, "9C 9D")
+        assertNotNull(Fs.outcome(over))
+        assertEquals(listOf("4", "2"), over.points())
+    }
+
+    @Test
+    fun whoeverRunsOutWhereSetsGoBackDrawsANewHand() {
+        val drawn = game("7C 7D", "9C QC", deck = "2C 3C 4C 5C 6C 8C", rules = threePairs).laying(a, "7C 7D")
+        assertEquals(listOf(7, 1), listOf(Fs.hand(a), Fs.deck).map { drawn.table[it].size })
+        assertNull(Fs.outcome(drawn))
+
+        val called = game("7C KC", "7D", deck = "2C", rules = threePairs).saying(a, "7s").giving(b, "7D")
+        assertEquals("not while what it gave can be called", emptyList<Piece>(), called.table[Fs.hand(b)])
+        called.saying(a, "Keep").assertPile("2C", Fs.hand(b))
+    }
+
+    @Test
+    fun aSeenCardThatGoesBackIntoTheDeckIsNotKnownOnceDrawnAgain() {
+        val seen = game("7C 7H", "9C QC", deck = "", rules = threePairs.with(Fs.hiding, true)).copy(exposed = Exposed(a, cards("7H"), seenBy = b))
+        assertTrue(Fact("You saw", "7♥", setOf(a)) in Fs.facts(seen, b))
+
+        val drawn = seen.laying(a, "7C 7H")
+        drawn.assertHolds("7H", Fs.hand(a))
+        assertEquals(emptyList<Fact>(), Fs.facts(drawn, b).filter { it.label == "You saw" })
+    }
+
+    private fun FsState.assertHolds(card: String, pile: PileId) = assertTrue(cards(card).single() in table[pile])
+
+    private fun withDummy(vararg hands: String, dummy: String) = Fs.deal(hands.map(::cards), cards("2C 3C 4C 5C"), Rules.DEFAULT.with(Fs.dummyHand, 1), cards(dummy))
+
+    private val askOfDummy = Move.Take(Fs.dummy, Fs.hand(a), "Ask the dummy")
+
+    @Test
+    fun theDummyHandGivesAllItHasOnceTheOtherPlayerLetsIt() {
+        val asked = withDummy("7C KC", "9C", dummy = "7D QC 7H").saying(a, "7s")
+        assertEquals(listOf(askOf(b), askOfDummy), asked.asksOffered())
+
+        val answering = asked.making(a, askOfDummy)
+        assertEquals(setOf("FS on the ask", "Let it answer"), answering.words(b).toSet())
+        assertEquals(Notice("asks the dummy hand for 7s", a), Fs.notice(answering, b))
+
+        val given = answering.saying(b, "Let it answer")
+        given.assertPile("7C KC 7D 7H", Fs.hand(a))
+        assertEquals(Notice("The dummy hand gives two 7s"), Fs.notice(given, b))
+        assertEquals("it never lies", listOf("Keep"), given.words(a))
+
+        val fishing = withDummy("7C KC", "9C", dummy = "QC").saying(a, "7s").making(a, askOfDummy).saying(b, "Let it answer")
+        assertEquals(Notice("The dummy hand has no 7s: go fish!"), Fs.notice(fishing, b))
+    }
+
+    @Test
+    fun theOtherPlayerCallsALieToTheDummyHand() {
+        val lied = withDummy("7C KC", "9C", dummy = "QC").saying(a, "queens").making(a, askOfDummy).calling(b, "ask")
+        lied.assertPile("9C 5C 4C", Fs.hand(b))
+        lied.assertPile("QC", Fs.dummy)
+        lied.assertTurn(b)
+
+        val held = withDummy("7C KC", "9C", dummy = "7D").saying(a, "7s").making(a, askOfDummy).calling(b, "ask")
+        held.assertPile("7C KC 5C 4C", Fs.hand(a))
+        assertEquals("it still answers", listOf("Let it answer"), held.words(b))
+    }
+
+    @Test
+    fun theGameGoesOnOnceTheDummyHandIsEmptyAndOnlyTheOtherPlayerIsAsked() {
+        val empty = withDummy("7C KC", "9C", dummy = "7D").saying(a, "7s").making(a, askOfDummy).saying(b, "Let it answer").saying(a, "Keep")
+        assertNull(Fs.outcome(empty))
+        assertEquals(Step.Answering(Ask(Fs.hand(b), Rank.KING)), empty.saying(a, "kings").step)
+    }
+
+    @Test
+    fun theDummyHandHasSomeOfWhatIsSaidToBeBuried() {
+        val start = Fs.settled(Fs.deal(listOf("7C KC", "9C").map(::cards), cards("AS 3S 4S 5S 6S"), short.with(Fs.dummyHand, 1), cards("7D")))
+        start.laying(a, "7C").allSettled().assertPile("9C 7C", Fs.hand(b))
+    }
+
+    private val jokers = Rules.DEFAULT.with(Fs.jokers, true)
+
+    @Test
+    fun thereAreAsManyJokersAsBuriedCardsOrTwo() {
+        fun jokers(rules: Rules) = Fs.start(2, rules.with(Fs.jokers, true), seed = 1).table.cards.count { it.group == Rank.JOKER }
+
+        assertEquals(listOf(2, 4, 5), listOf(Rules.DEFAULT, playersChoose, atRandom).map(::jokers))
+        assertFalse("jokers" in game("7C *H", "9C", rules = jokers).words(a))
+    }
+
+    @Test
+    fun jokersStandForAnyCardsOfASetWithARealOne() {
+        val dealt = game("7C 7D *H *S KC", "9C", rules = jokers)
+        assertEquals(listOf(listOf(0, 1, 2, 3)), dealt.setsToLay(a).map { (it as Move.Play).positions })
+
+        val laid = dealt.laying(a, "7C 7D *H *S")
+        assertEquals(listOf("4", "0"), laid.points())
+        assertTrue(Fact("Jokers for", "7s", setOf(a)) in Fs.facts(laid, b))
+        assertEquals("three jokers and a real card", 1, game("7C *H *S *H", "9C", rules = jokers).setsToLay(a).size)
+    }
+
+    @Test
+    fun theRealCardIsSwappedForAJokerInAnyLaidSet() {
+        val laid = game("7C 7D *H 7S KC", "7H 9C", rules = jokers).laying(a, "7C 7D *H 7S").copy(turn = b)
+        val swapped = laid.playing(b, "7H", Fs.sets(a))
+
+        swapped.assertPile("7H 7C 7D 7S", Fs.sets(a))
+        swapped.assertPile("*H 9C", Fs.hand(b))
+        assertEquals(listOf("4", "0"), swapped.points())
+        assertEquals("no joker is left there", emptyList<Move>(), swapped.setsToLay(a) + swapped.copy(turn = b).setsToLay(b))
+    }
+
+    @Test
+    fun noJokerIsTakenFromASetAboutToGoBackIntoTheDeck() {
+        val laid = Fs.choices(game("7C *H 7D KC", "9C", rules = jokers.with(Fs.setOption, 2).with(Fs.endsAfter, 3)), a).first { (it.move as? Move.Play)?.positions == listOf(0, 1) }
+            .let { it.effect(it.move) }
+
+        assertFalse(Fs.SWAP in laid.words(a))
+    }
+
+    @Test
+    fun aSetThatJokersCompleteWithAnothersLastCardIsLaidBeforeTheGameIsOver() {
+        val closing = game("7C 7D *H KC", "7H", rules = jokers).saying(a, "7s").giving(b, "7H").saying(a, "Keep")
+        assertNull(Fs.outcome(closing))
+
+        val over = closing.playing(a, "7C 7D 7H *H", Fs.sets(a))
+        assertNotNull(Fs.outcome(over))
+        assertEquals(listOf("4", "0"), over.points())
+    }
+
+    @Test
+    fun theGameIsOverOnceOnlyJokersAreLeftOfTheSetsToLayLast() {
+        val closing = game("*H *S KC", "7C 7D", rules = jokers.with(Fs.setOption, 2)).saying(a, "7s").giving(b, "7C 7D").saying(a, "Keep")
+        assertNull(Fs.outcome(closing))
+        assertNotNull(Fs.outcome(closing.laying(a, "7C 7D")))
+    }
+
+    @Test
+    fun aCardThatAJokerStandsForIsSwappedInAndNeverSaidToBeTheLast() {
+        val laid = buriedFrom("7C *H 7D KC", "9C", rules = short.with(Fs.setOption, 2).with(Fs.jokers, true)).laying(a, "7C *H")
+        assertEquals(listOf(cards("KC")), laid.claimable(a))
+    }
+
+    @Test
+    fun aHandOfNothingButJokersIsAsGoodAsEmpty() {
+        assertNotNull(Fs.outcome(game("7C 7D 7H 7S *H", "9C", rules = jokers).laying(a, "7C 7D 7H 7S")))
     }
 
     @Test

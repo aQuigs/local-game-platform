@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.fs
 
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Group
@@ -11,6 +12,7 @@ import com.sqftware.gamenight.table.Rules
 /** What FS is played with, and all that turns on it. */
 internal interface Pack {
     val cards: List<Piece>
+    val groups: List<Group>
     val kind: PieceKind
 
     fun handSize(players: Int): Int
@@ -33,10 +35,24 @@ private val playingCards = Fs.setOption.choices.associateWith(::PlayingCards)
 
 internal val Rules.pack: Pack get() = if (this[Fs.properties]) Properties else playingCards.getValue(this[Fs.setOption])
 
+/** The pack, with as many jokers as cards are buried, or two, where they are wild. */
+internal val Rules.cards: List<Piece> get() {
+    if (this[Fs.properties] || !this[Fs.jokers]) return pack.cards
+
+    val count = when (this[Fs.buriedCards]) {
+        Fs.PLAYERS_CHOOSE -> 2 * Fs.BURIED
+        Fs.RANDOM -> pack.buried
+        else -> 2
+    }
+
+    return pack.cards + List(count) { twoJokers[it % 2] }
+}
+
 internal val Piece.group: Group get() = if (this is Deed) group else (this as Card).rank
 
 private class PlayingCards(private val setSize: Int) : Pack {
     override val cards = standardDeck()
+    override val groups = cards.map { it.group }.distinct()
     override val kind = PieceKind.CARD
 
     override fun handSize(players: Int) = if (players <= 3) 7 else 5
@@ -56,6 +72,7 @@ private class PlayingCards(private val setSize: Int) : Pack {
 
 private object Properties : Pack {
     override val cards = Deed.all
+    override val groups = cards.map { it.group }.distinct()
     override val kind = PieceKind.DEED
 
     override fun handSize(players: Int) = if (players <= 3) 5 else 4
