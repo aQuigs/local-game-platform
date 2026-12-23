@@ -17,7 +17,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     ),
     Lesson("On your turn, play one or more cards that add up to exactly the top card of a stack. An ace is 1.", title = "Playing cards", shows = sums),
     Lesson("The highest card you play goes on top, and that's what the next cards on that stack have to add up to.", title = "The new top card", shows = tops),
-    Lesson("If you can't play, or don't want to, draw a card. You can then play right away, or end your turn. Once the deck is empty, you pass instead.", title = "Drawing and passing"),
+    Lesson("If you can't play, or don't want to, draw a card, which ends your turn. Once the deck is empty, you pass instead.", title = "Drawing and passing"),
     Lesson("A round ends when someone runs out of cards, or when everyone passes in a row. Everyone then scores what their cards add up to.", title = "Scoring", shows = score),
     Lesson(
         "You're out of the game once you reach ${rules[Tens.limitOption]} points. If a round puts out everyone who was left, the lowest score among them wins. " +

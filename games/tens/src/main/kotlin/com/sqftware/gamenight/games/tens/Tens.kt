@@ -29,7 +29,6 @@ import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
-import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.listed
@@ -55,8 +54,6 @@ data class TensState(
     val round: Int = 1,
     /** The round in which each seat that is out went out. */
     val outIn: Map<Seat, Int> = emptyMap(),
-    /** Whether the seat in turn has drawn its card. */
-    val drew: Boolean = false,
     /** How many seats in a row have passed. */
     val passes: Int = 0,
     val isRoundOver: Boolean = false,
@@ -207,7 +204,7 @@ object Tens : CardGame<TensState> {
         val hands = order.map(::hand)
         val held = hands.fold(shuffled.dealt(deck, hands, each)) { table, hand -> table.sorted(hand) { it.worth } }
 
-        return copy(table = held, turn = order.first(), seed = next, passes = 0, drew = false, notice = Notice("starts", order.first()))
+        return copy(table = held, turn = order.first(), seed = next, passes = 0, notice = Notice("starts", order.first()))
     }
 
     private fun TensState.plays(): List<Choice<TensState>> = stacks.flatMap { stack ->
@@ -222,11 +219,7 @@ object Tens : CardGame<TensState> {
     }
 
     /** What the seat in turn may do rather than play. */
-    private fun TensState.otherwise(): Choice<TensState> = when {
-        drew -> endTurn.then { copy(notice = Notice("keeps it", turn)).ended() }
-        table[deck].isNotEmpty() -> draw.then { drawn() }
-        else -> pass.then { passed() }
-    }
+    private fun TensState.otherwise(): Choice<TensState> = if (table[deck].isNotEmpty()) draw.then { drawn() } else pass.then { passed() }
 
     /** Hands lie from low to high, so the highest ends on top. */
     private fun TensState.played(positions: List<Int>, stack: PileId): TensState {
@@ -236,7 +229,7 @@ object Tens : CardGame<TensState> {
         return if (laid.table[hand(turn)].isEmpty()) laid.copy(notice = Notice("is out of cards!", turn, Sound.CHEER)).scored() else laid.ended()
     }
 
-    private fun TensState.drawn() = copy(table = table.moveTop(deck, 1, hand(turn)).sorted(hand(turn)) { it.worth }, drew = true, notice = Notice("draws a card", turn))
+    private fun TensState.drawn() = copy(table = table.moveTop(deck, 1, hand(turn)).sorted(hand(turn)) { it.worth }, notice = Notice("draws a card", turn)).ended()
 
     private fun TensState.passed(): TensState {
         val passed = copy(passes = passes + 1, notice = Notice("passes", turn))
@@ -244,7 +237,7 @@ object Tens : CardGame<TensState> {
         return if (passed.passes == playing.size) passed.copy(notice = Notice("Everyone passed, so the round is over")).scored() else passed.ended()
     }
 
-    private fun TensState.ended() = copy(turn = after(turn), drew = false)
+    private fun TensState.ended() = copy(turn = after(turn))
 
     private fun TensState.scored(): TensState {
         val scored = scores.adding { side -> held(side.single()) }
