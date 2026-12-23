@@ -795,10 +795,14 @@ enum class Person {
     val word = capitalized(name)
 }
 
-/** In a hole of one of the three tracks of a board: 0 and -1 are where it starts, and 121 ends every track. */
+/** In a hole of one of the three tracks of a board: 0 and -1 are where it starts, and [LAST] ends every track. */
 @Serializable
 @SerialName("peg")
-data class Peg(val track: Int, val hole: Int) : Piece
+data class Peg(val track: Int, val hole: Int) : Piece {
+    companion object {
+        const val LAST = 121
+    }
+}
 
 /** A line of handwriting, in which each `_` is a blank to fill in. One that [isCrossed] has a line through it. */
 @Serializable

@@ -42,6 +42,7 @@ import com.sqftware.gamenight.games.dotsandboxes.DotsAndBoxes
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.familyfeud.FamilyFeud
 import com.sqftware.gamenight.games.farkle.Farkle
+import com.sqftware.gamenight.games.fivesandthrees.FivesAndThrees
 import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.foursouls.FourSouls
@@ -208,7 +209,7 @@ class CatalogTest {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
         assertEquals(listOf(TicTacToe3D, Abalone, AceyDeucey, Backgammon, BarrelOfMonkeys, Blackjack, Blokus, BoobyTrap, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, Concentration, DeckShuffleboard, DontBreakTheIce, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, Jenga, KerPlunk, Mancala, MouseTrap, NoccaNocca, PaperFootball, Parcheesi, Patchwork, Rebound, Reversi, Ringer, Simon, Sorry, Spanish21, TableShuffleboard, ThinIce, PopParade, Twister, UltimateTicTacToe, War), open)
-        assertEquals(listOf(Battleship, Makuta, Bridge, Bunco, Catan, CatchPhrase, Clue, Cribbage, DarkTower, DealOrNoDeal, DiceJiuJitsu, Dominoes, Euchre, Farkle, Flip7, GinRummy, GoFish, GuessWho, HandsAndFeet, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Life, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Risk, Rummikub, Rummy, Scrabble, Sequence, Shithead, ShutTheBox, SkipBo, Spades, Stratego, Tens, PriceIsRight, Triominoes, WheelOfFortune, Whosit, Yahtzee), passed)
+        assertEquals(listOf(Battleship, Makuta, Bridge, Bunco, Catan, CatchPhrase, Clue, Cribbage, DarkTower, DealOrNoDeal, DiceJiuJitsu, Dominoes, Euchre, Farkle, FivesAndThrees, Flip7, GinRummy, GoFish, GuessWho, HandsAndFeet, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Life, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Risk, Rummikub, Rummy, Scrabble, Sequence, Shithead, ShutTheBox, SkipBo, Spades, Stratego, Tens, PriceIsRight, Triominoes, WheelOfFortune, Whosit, Yahtzee), passed)
     }
 
     @Test

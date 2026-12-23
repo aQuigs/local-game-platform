@@ -30,7 +30,7 @@ private const val HIGH = 11f
 
 private const val FIRST = 4.4f
 private const val STEP = 0.7f
-private const val HOLES = 120
+private const val HOLES = Peg.LAST - 1
 
 private const val PEG_MILLIS = 450
 

@@ -9,12 +9,12 @@ import com.sqftware.gamenight.games.cribbage.Cribbage.deck
 import com.sqftware.gamenight.games.cribbage.Cribbage.go
 import com.sqftware.gamenight.games.cribbage.Cribbage.hand
 import com.sqftware.gamenight.games.cribbage.Cribbage.nothing
-import com.sqftware.gamenight.games.cribbage.Cribbage.peg
 import com.sqftware.gamenight.games.cribbage.Cribbage.played
 import com.sqftware.gamenight.games.cribbage.Cribbage.starter
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Pegboard.Companion.peg
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -54,7 +54,7 @@ class CribbageTest {
             step = Step.STARTER,
             turn = b,
             kept = seats(hands.size).associateWith { held.table[hand(it)] },
-            pegs = if (scores == null) held.pegs else held.pegs.keys.zip(scores) { side, score -> side to listOf(0, score) }.toMap(),
+            board = if (scores == null) held.board else held.board.copy(pegs = held.scores.keys.zip(scores) { side, score -> side to listOf(0, score) }.toMap()),
         )
     }
 
@@ -98,7 +98,7 @@ class CribbageTest {
 
         assertEquals(listOf(listOf(peg(2)), emptyList()), seats(2).map { turned.offered(it) })
         // The peg behind has jumped the one ahead
-        assertEquals(listOf(12, 10), turned.pegging().pegs.getValue(setOf(a)))
+        assertEquals(listOf(12, 10), turned.pegging().board.pegs.getValue(setOf(a)))
     }
 
     @Test
