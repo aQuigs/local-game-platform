@@ -41,6 +41,51 @@ internal fun lessons(rules: Rules) = listOfNotNull(
     ),
 )
 
+internal fun allFives(rules: Rules) = listOf(
+    Lesson(
+        "Be the first to reach ${rules[AllFives.targetOption]} points, which ends the game at once. You score each time your tile leaves the open ends of the line adding up to a multiple of 5, and again for winning a hand. " +
+            "With four players, you play in teams of two, and your partner sits across from you.",
+    ),
+    Lesson(
+        "Whoever has the highest double starts the first hand with it. After that, whoever won the last hand starts with any tile, or after a tie, the highest double starts again. Then everyone adds a tile to an end of the line in turn. The halves that touch have to match. " +
+            "If your tile fits more than one end, tap the one you want.",
+        title = "Your turn",
+        shows = matching,
+    ),
+    Lesson(
+        "After you play a tile, add up the open ends of the line. If they come to 5, 10, 15 or any other multiple of 5, you score that many points right away. A double at an end counts both of its halves.",
+        title = "Scoring",
+        shows = scoring,
+    ),
+    Lesson(
+        "The first double anyone plays is the spinner. Once there is a tile on both its left and its right, you can also play off its top and its bottom, so the line can have four ends. " +
+            "From then on the spinner itself no longer counts, and its top and its bottom count only once there is a tile on them. Other doubles have only two sides to play on.",
+        title = "The spinner",
+        shows = spinner,
+    ),
+    Lesson("If you can't play, draw from the boneyard until you can. Once it is empty, you pass instead.", title = "Drawing"),
+    Lesson(
+        "Whoever plays their last tile wins the hand, and scores the dots on the tiles that the others still hold, rounded to the nearest 5. A partner's tiles don't count. " +
+            "If nobody can play, whoever has the fewest dots wins the hand, or the team with the fewest between them. Of that team, whoever has fewer dots starts the next hand. If there's a tie for the fewest, nobody scores.",
+        title = "The end of a hand",
+    ),
+)
+
+private val scoring: Illustration get() {
+    fun line(first: Domino, second: Domino): Scene {
+        val line = DominoLine(first).adding(second, DominoLine.RIGHT)
+        val scores = AllFives.pointsFor(line) > 0
+        val halves = line.ends.flatMap { end -> List(if (end.dots > end.number) 2 else 1) { end.number } }
+
+        return Scene(endToEnd(line.tiles), "${halves.joinToString(" + ")} = ${line.open}" + if (scores) "" else ", no points", isAllowed = scores)
+    }
+
+    return Illustration(
+        listOf(line(Domino(4, 2), Domino(2, 1)), line(Domino(2, 4), Domino(4, 4)), line(Domino(6, 2), Domino(2, 1))),
+        "Three lines. The ends of the first are a 4 and a 1, which make 5, so it scores. The second ends in a 2 and a double 4, which make 10, so it scores too. The ends of the third are a 6 and a 1, which make 7, so it scores nothing.",
+    )
+}
+
 private val matching: Illustration get() {
     val line = listOf(Domino(6, 6), Domino(6, 4))
 

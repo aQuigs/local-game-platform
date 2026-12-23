@@ -50,6 +50,9 @@ enum class PileLayout {
     ASIDE,
 }
 
+/** These as the table tells them to [seat]: what it shares with its [partners] is said once, of the seat. [TableView.factsWithPartners] undoes that. */
+fun List<Fact>.saidOnce(seat: Seat, partners: Set<Seat>): List<Fact> = map { if (seat in it.seats) it.copy(seats = it.seats - partners) else it }
+
 /** Which way one pile lies from another: so far to the right and so far down. */
 enum class Direction(val x: Int, val y: Int) {
     UP(0, -1),
