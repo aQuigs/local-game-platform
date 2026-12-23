@@ -544,6 +544,6 @@
 242 PieceKind TISSUE_HOOP
 242 TissueHit at:Int loud:Int
 242 TissueMarble number:Int x:Int y:Int z:Int
-242 tissueHoop clatter:list<TissueHit>= knocks:list<Int>= marbles:list<TissueMarble>= placed:Int= rips:list<Int>= sag:String tick:Int= tissues:Int= torn:list<Int>= wet:String
-242 tweezers drop:Int?= grips:Int= marble:Int?= seat:Seat tick:Int= x:Int= y:Int= z:Int=
+242 tissueHoop clatter:list<TissueHit>= knocks:list<TissueHit>= marbles:list<TissueMarble>= placed:Int= rips:list<Int>= sag:String tick:Int= tissues:Int= torn:list<Int>= wet:String
+242 tweezers drop:Int?= grips:Int= marble:Int?= seat:Seat x:Int= y:Int= z:Int=
 242 type TissueHit TissueMarble tissueHoop tweezers

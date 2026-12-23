@@ -38,7 +38,7 @@ internal val howToPlay = listOf(
 )
 
 /** How many marbles lie on the tissue in the pictures, how many ticks each turn has, and how long the last one's are watched. */
-internal const val ON_IT = 21
+internal const val ON_IT = 22
 private const val TURN = 30
 private const val WATCHED = 20
 
@@ -57,7 +57,7 @@ private fun ThinIceState.setDown(number: Int, at: Vector, drop: Int): ThinIceSta
     val slot = TissueHoop.slot(number)
     val gripped = Tweezers(holds, fine(slot.x), fine(slot.y), fine(TissueHoop.MARBLE), number, grips = tweezers.grips + 1)
 
-    return listOf(gripped, gripped.copy(x = fine(at.x), y = fine(at.y), z = fine(TissueHoop.HELD), drop = drop, tick = tick)).fold(this) { state, held ->
+    return listOf(gripped, gripped.copy(x = fine(at.x), y = fine(at.y), z = fine(TissueHoop.HELD), drop = drop)).fold(this) { state, held ->
         Move.Hold(ThinIce.board, held).let { made -> ThinIce.choices(state, state.holds).single { it.move.covers(made) }.effect(made) }
     }
 }

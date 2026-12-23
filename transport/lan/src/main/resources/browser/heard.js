@@ -375,29 +375,18 @@ export function towerHeard(then, tower) {
     return [['BLOCK_STUCK', 0, more('stuck')], ['BLOCK_KNOCKED', tower.stage === 'FELL' ? 0 : GLIDE, more('knocked')]].filter(([, , loud]) => loud > 0);
 }
 
-// How loud a marble knocks on another on a tissue, in percent of how loud they knock in a pond, and how far from the middle one may lie on it, in tenths of a millimeter, as the
-// app's ON_TISSUE and TissueHoop.ON_TISSUE
+// How loud a marble knocks on another on a tissue at most, in percent of how loud they knock in a pond, as the app's ON_TISSUE
 const KNOCKED_ON_TISSUE = 20;
-const ON_TISSUE = 922;
 
-/** What is heard of a tissue in a hoop that has gone on a tick, as the app's `heard` of one: each knock of a marble on another, each crackle of a tear and each marble landing on the base, as loud as that was, when it was in the tick. */
+/** What is heard of a tissue in a hoop that has gone on a tick, or had a marble set down, as the app's `heard` of one: each knock of a marble on another, each crackle of a tear and each marble landing on the base, as loud as that was, when it was in the tick. */
 function tissueHeard(then, hoop) {
-    if ((hoop.tick ?? 0) === (then.tick ?? 0) && (hoop.tissues ?? 0) === (then.tissues ?? 0)) return [];
+    if ((hoop.tick ?? 0) === (then.tick ?? 0) && (hoop.placed ?? 0) === (then.placed ?? 0) && (hoop.tissues ?? 0) === (then.tissues ?? 0)) return [];
 
-    return [...(hoop.knocks ?? []).map((at) => ['MARBLES_MET', at, KNOCKED_ON_TISSUE]), ...(hoop.rips ?? []).map((at) => ['TISSUE_TORE', at]), ...(hoop.clatter ?? []).map(({ at = 0, loud = 0 }) => ['MARBLE_LANDED', at, loud])];
+    return [...(hoop.knocks ?? []).map(({ at = 0, loud = 0 }) => ['MARBLES_MET', at, Math.max(1, Math.trunc((KNOCKED_ON_TISSUE * loud) / 100))]), ...(hoop.rips ?? []).map((at) => ['TISSUE_TORE', at]), ...(hoop.clatter ?? []).map(({ at = 0, loud = 0 }) => ['MARBLE_LANDED', at, loud])];
 }
 
-/** How loud a marble set down so hard is heard, as the app's `setDownLoud`: as loud as one dropped from the tweezers as hard as any, and one lowered onto the tissue hardly at all. */
-export const setDownLoud = (drop) => Math.max(HARDLY, Math.trunc((100 * drop) / HARD));
-
-const [HARDLY, HARD] = [6, 1000];
-
-/** Tweezers that have gripped a marble, or set one down on the tissue rather than let go of it over the water, as the app's `heard` of them. */
-function tweezersHeard(then, tweezers) {
-    const isSetDown = tweezers.drop != null && then.drop == null && Math.hypot(tweezers.x ?? 0, tweezers.y ?? 0) <= ON_TISSUE;
-
-    return [(tweezers.grips ?? 0) > (then.grips ?? 0) && ['TWEEZERS_GRIPPED', 0], isSetDown && ['MARBLE_SET_DOWN', 0, setDownLoud(tweezers.drop)]].filter(Boolean);
-}
+/** Tweezers that have gripped a marble, as the app's `heard` of them. A marble set down on the tissue is heard only as it knocks others there. */
+const tweezersHeard = (then, tweezers) => ((tweezers.grips ?? 0) > (then.grips ?? 0) ? [['TWEEZERS_GRIPPED', 0]] : []);
 
 // How far each goes from one view to the next to be heard as loud and as quick as it was recorded, in tenths of a millimeter, as in the app's TableCues: a puck pushed at
 // medium speed as it sets off, a marble shot so, a folded sheet flicked softly, a steel ball that has rolled a hand's width down a board, a weight pushed at medium speed
@@ -425,6 +414,15 @@ function marbleGone(then, { marbles }) {
 
     return farthest(marbles.filter(({ number = 0 }) => were.has(number)).map((marble) => apart(marble, were.get(marble.number ?? 0))));
 }
+
+/** How far the fastest marble has rolled on the base, as the app's `TissueHoop.gone`. */
+function baseGone(then, { marbles = [] }) {
+    const were = new Map((then.marbles ?? []).filter(({ z }) => z < ON_BASE).map((marble) => [marble.number, marble]));
+
+    return farthest(marbles.filter(({ number, z }) => z < ON_BASE && were.has(number)).map((marble) => apart(marble, were.get(marble.number))));
+}
+
+const ON_BASE = 500;
 
 const steelGone = (then, maze) => (maze.hole === undefined && (maze.round ?? 0) === (then.round ?? 0) ? farthest([apart(maze, then)]) : 0);
 
@@ -461,6 +459,7 @@ export function rolling(was, shown, seat = undefined) {
     return Object.fromEntries([
         ...fastest('alley', 'PUCK_ROLLING', (then, alley) => puckGone(then, alley) / PUSHED),
         ...fastest('ring', 'MARBLE_ROLLING', (then, ring) => marbleGone(then, ring) / SHOT),
+        ...fastest('tissueHoop', 'MARBLE_ROLLING', (then, hoop) => baseGone(then, hoop) / SHOT),
         ...fastest('desk', 'PAPER_SLIDING', (then, desk) => paperGone(then, desk) / FLICKED),
         ...(sliding ? [[sliding[0], heardAt(...sliding)]] : []),
         ...fastest('hoops', 'CHUTE_ROLLING', (then, hoops) => (hoops.isRolling && !isSame([then, hoops]) ? 1 : 0)),

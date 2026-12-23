@@ -232,7 +232,7 @@ private fun Tweezers.carried(hoop: TissueHoop, random: Random): Tweezers {
     val next = if ((spot - at).length <= PER_REPORT) spot else at + (spot - at).to(PER_REPORT)
     val drop = if ((spot - at).length > PER_REPORT) null else if (random.nextInt(DROPPED) == 0) random.nextInt(Tweezers.HARD / 2, Tweezers.HARD + 1) else random.nextInt(Tweezers.HARD / 3)
 
-    return copy(x = fine(next.x), y = fine(next.y), z = fine(TissueHoop.HELD + 2 * TissueHoop.MARBLE), drop = drop, tick = hoop.tick)
+    return copy(x = fine(next.x), y = fine(next.y), z = fine(TissueHoop.HELD + 2 * TissueHoop.MARBLE), drop = drop)
 }
 
 private fun fine(centimeters: Double) = (centimeters * TissueHoop.FINE).roundToInt()

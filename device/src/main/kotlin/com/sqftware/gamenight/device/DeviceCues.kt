@@ -239,7 +239,6 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.ICE_LANDED -> listOf(R.raw.cube_1)
         Cue.FIGURE_FELL -> listOf(R.raw.crash_1)
         Cue.TWEEZERS_GRIPPED -> listOf(R.raw.grip_1)
-        Cue.MARBLE_SET_DOWN -> listOf(R.raw.set_down_1)
         // One crackle each, cut from one recording of a tear
         Cue.TISSUE_TORE -> listOf(R.raw.tear_1, R.raw.tear_2, R.raw.tear_3, R.raw.tear_4, R.raw.tear_5)
         // A fall has dozens of them

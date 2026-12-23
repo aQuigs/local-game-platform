@@ -87,7 +87,6 @@ const CUES = {
     ICE_LANDED: sound('cube', 1),
     FIGURE_FELL: sound('crash', 1),
     TWEEZERS_GRIPPED: sound('grip', 1),
-    MARBLE_SET_DOWN: sound('set_down', 1),
     TISSUE_TORE: sound('tear', 5),
     MARBLE_LANDED: sound('base', 5),
     BLOCK_STUCK: sound('stuck', 1),

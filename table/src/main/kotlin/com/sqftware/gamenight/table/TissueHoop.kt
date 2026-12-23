@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
  * dry to soaked through, in one each in [wet]. The points of a grid twice as fine, [FINER] a side, that have [torn] are told by their number in it. The
  * [marbles] are all that are out of the channel but the one in the [Tweezers], each in the [slot] of its number until then. This is the [tick] of that
  * number of the tissue, of which there were [tissues] before it, and so many marbles have been [placed] on it. Its [knocks] of one marble on another
- * and [rips] of the tissue were each so many milliseconds into the tick, as was each marble's [clatter] on the base.
+ * there and [rips] of the tissue were each so many milliseconds into the tick, as was each marble's [clatter] on the base.
  */
 @Serializable
 @SerialName("tissueHoop")
@@ -27,7 +27,7 @@ data class TissueHoop(
     val tick: Int = 0,
     val tissues: Int = 0,
     val placed: Int = 0,
-    val knocks: List<Int> = emptyList(),
+    val knocks: List<Hit> = emptyList(),
     val clatter: List<Hit> = emptyList(),
     val rips: List<Int> = emptyList(),
 ) : Piece {
@@ -36,7 +36,7 @@ data class TissueHoop(
     @SerialName("TissueMarble")
     data class Marble(val number: Int, val x: Int, val y: Int, val z: Int)
 
-    /** A marble that landed so many milliseconds [at] into the tick, so [loud], from 1 to 100, by how fast it came down. */
+    /** A marble that met something so many milliseconds [at] into the tick, so [loud], from 1 to 100, by how fast it did. */
     @Serializable
     @SerialName("TissueHit")
     data class Hit(val at: Int, val loud: Int)
@@ -86,12 +86,11 @@ data class TissueHoop(
 /**
  * Long flat tweezers of plastic that pick up one marble at a time, held by the player at [seat], whose own screen moves them: their tips are at [x], [y] and
  * [z], as a [TissueHoop] tells it, around the marble of that number, if any, or else they lie beside the toy. One just let go of is still told, with how
- * hard it was [dropped][drop], from 0 for one set down still to [HARD], and which [tick] of the tissue its screen showed then. Its holders have picked up
- * marbles with them so many times ([grips]).
+ * hard it was [dropped][drop], from 0 for one set down still to [HARD]. Its holders have picked up marbles with them so many times ([grips]).
  */
 @Serializable
 @SerialName("tweezers")
-data class Tweezers(val seat: Seat, val x: Int = 0, val y: Int = 0, val z: Int = 0, val marble: Int? = null, val drop: Int? = null, val tick: Int = 0, val grips: Int = 0) : Piece {
+data class Tweezers(val seat: Seat, val x: Int = 0, val y: Int = 0, val z: Int = 0, val marble: Int? = null, val drop: Int? = null, val grips: Int = 0) : Piece {
     val isCarrying: Boolean get() = marble != null && drop == null
 
     /** Whether a marble let go of here lies on the tissue, rather than goes back into the water. */

@@ -142,7 +142,7 @@ class HeardAlikeTest {
         assertAlike()
     }
 
-    /** Whoever holds the tweezers hears nothing of them from the views, but all of the tissue under them. */
+    /** Whoever holds the tweezers hears nothing of them from the views, but all of the tissue under them, a marble set down on it only as it knocks others. */
     @Test
     fun ofATissueAsItTearsAndMarblesKnockAndLandButNotOfTheTweezersItsSeatHolds() {
         val pile = PileId("board")
@@ -150,9 +150,10 @@ class HeardAlikeTest {
         val hoop = TissueHoop("", "", tick = 4)
         val tweezers = Tweezers(Seat(0), 300, 200, 1800, marble = 3, grips = 1)
         val ways = listOf(
-            tweezers to hoop.copy(tick = 5, knocks = listOf(16, 33), rips = listOf(66), clatter = listOf(TissueHoop.Hit(20, 92), TissueHoop.Hit(41, 100))),
-            tweezers to hoop.copy(knocks = listOf(16)),
-            tweezers.copy(drop = 0) to hoop,
+            tweezers to hoop.copy(tick = 5, knocks = listOf(TissueHoop.Hit(16, 100), TissueHoop.Hit(33, 3)), rips = listOf(66), clatter = listOf(TissueHoop.Hit(20, 92), TissueHoop.Hit(41, 100))),
+            tweezers to hoop.copy(knocks = listOf(TissueHoop.Hit(16, 50))),
+            tweezers.copy(drop = 0) to hoop.copy(placed = 1, knocks = listOf(TissueHoop.Hit(0, 17)), marbles = listOf(TissueHoop.Marble(3, 300, 200, 1600))),
+            tweezers.copy(drop = 0) to hoop.copy(placed = 1, marbles = listOf(TissueHoop.Marble(3, 300, 200, 1600))),
             tweezers.copy(x = 1500, drop = 0) to hoop,
             tweezers.copy(marble = 4, grips = 2) to hoop.copy(tick = 5),
         )
@@ -187,6 +188,7 @@ class HeardAlikeTest {
         val still = Ring.Marble(0, 0, number = 1)
         val court = Ring(listOf(rolling, still))
         val desk = Desk(Seat(0), Desk.Football(100, 700, 33))
+        val hoop = TissueHoop("", "", marbles = listOf(TissueHoop.Marble(0, 0, 0, 190), TissueHoop.Marble(1, 300, 0, 1700)))
 
         val ways = listOf(
             court to court.copy(marbles = listOf(rolling.copy(x = 350, y = -14_200), still)),
@@ -197,6 +199,8 @@ class HeardAlikeTest {
             desk to desk.copy(ball = Desk.Football(180, 1_600, 400)),
             desk to desk.copy(ball = Desk.Football(180, 1_600, -200)),
             desk to Desk(Seat(1), Desk.Football(0, 900, 33)),
+            hoop to hoop.copy(marbles = listOf(TissueHoop.Marble(0, 0, 80, 190), TissueHoop.Marble(1, 300, 0, 1700))),
+            hoop to hoop.copy(marbles = listOf(TissueHoop.Marble(0, 0, 0, 190), TissueHoop.Marble(1, 300, 600, 190))),
         )
 
         for ((was, shown) in ways) ask("$was, then $shown", null, Seat(0), view(was), view(shown))

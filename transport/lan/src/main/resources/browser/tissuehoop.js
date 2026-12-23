@@ -1,16 +1,18 @@
 import { h } from './dom.js';
 import { coalesced, flicked, follow } from './drag.js';
-import { setDownLoud } from './heard.js';
 import { live, mix } from './live.js';
 import { programmed } from './shader.js';
 import { ACROSS, AIM, ALL, CHANNEL, COLORS, DIGITS, DISTANT, FINE, FINER, FOCAL, HARD, HELD, HIGH, HOOP, MARBLE, MIDDLE_X, MIDDLE_Y, ON_TISSUE, PITCH, RIM, WIDE } from './tissue.js';
 
 // All as in the app's TissueHoopBoard.kt, which says why, in centimeters from the middle of the base, to the right, away and up, and in units of the picture as TissueView has it
 
-const [TEAL_DARK, TEAL, TEAL_LIT, TEAL_TOP] = ['#294a48', '#325f60', '#3d6b6e', '#4b7476'];
-const [WHITE, WHITE_LIT, WHITE_SHADE, MORTAR, WATER, CREASE] = ['#fbe7d5', '#fff4de', '#dccbc2', 'rgba(150, 140, 125, .55)', '#d3d5cf', 'rgba(140, 127, 115, .3)'];
-const GLASS = { B: ['#45547d', '#2e3d71', '#16224a'], G: ['#5b8d63', '#4c8256', '#203f24'], Y: ['#faba5e', '#f1a54b', '#8c5218'] };
-const [DRY, SOAKED, SHOWS_THROUGH] = [[245, 220, 200], [178, 153, 132], .15];
+const [TEAL_DARK, TEAL, TEAL_LIT, TEAL_TOP] = ['#2e646a', '#468c92', '#60aaae', '#78bec0'];
+const [WHITE, WHITE_LIT, WHITE_SHADE, MORTAR, WATER, CREASE] = ['#f0efeb', '#fbfaf7', '#cdcdc9', 'rgba(120, 124, 128, .45)', '#c9d4d6', 'rgba(140, 140, 138, .3)'];
+const GLASS = { B: ['#5c78d6', '#2a4aae', '#111e5c'], G: ['#79be7e', '#3e8a4e', '#173f1f'], Y: ['#fad86a', '#ebb43e', '#8f6114'] };
+const [DRY, SOAKED, SHOWS_THROUGH] = [[247, 246, 242], [150, 152, 148], .12];
+const [SLIT, CURL, CURLED] = [.5, .35, .72];
+const [RIDGES, FROM, RIDGE_STEP, LENGTH, RIDGE, RIDGED] = [56, 1.5, .25, 40, [[50, 52, 50], [244, 244, 240]], [.14, .2]];
+const UNDER = 'rgba(20, 28, 28, .55)';
 const [LIGHT, SHADED, LIT] = [[-.3, -.55, .78], .66, .4];
 const [BASE, BASE_UP, WATER_FROM, WATER_UP, WALL_UP, PICTURE, PICTURE_UP] = [14.4, .9, 9.4, .5, 3, 7, 1.2];
 const LEGS = [90, 210, 330].map((degrees) => degrees * Math.PI / 180);
@@ -72,23 +74,51 @@ const nearest = (x, y) => {
     const near = (at) => Math.min(Math.max(Math.round((at + HOOP) / (2 * HOOP) * (FINER - 1)), 0), FINER - 1);
     return near(y) * FINER + near(x);
 };
-const surface = ({ sag }, x, y) => HELD - sag[nearest(x, y)];
+/** How high the tissue is at a point, between the four points of the finer grid around it, as the app's `surface`. */
+function surface({ sag }, x, y) {
+    const grid = (at) => Math.min(Math.max((at + HOOP) / (2 * HOOP) * (FINER - 1), 0), FINER - 1.001);
+    const [across, up] = [grid(x), grid(y)];
+    const point = Math.floor(up) * FINER + Math.floor(across);
+    const [u, v] = [across % 1, up % 1];
+    const lerp = (from, to, by) => from + (to - from) * by;
+
+    return HELD - lerp(lerp(sag[point], sag[point + 1], u), lerp(sag[point + FINER], sag[point + FINER + 1], u), v);
+}
 
 const eased = (by) => by * by * (3 - 2 * by);
+
+/** How soaked tissue looks with so much water, as the app's `damp`. */
+const damp = (wet) => eased(Math.min(Math.max((wet - .03) / .17, 0), 1));
 const isIn = Array.from({ length: FINER * FINER }, (_, point) => Math.hypot(-HOOP + (point % FINER) * 2 * HOOP / (FINER - 1), -HOOP + Math.floor(point / FINER) * 2 * HOOP / (FINER - 1)) < HOOP - .05);
 
 const { glide, gliding, picture, redraw } = live('.tissue-hoop canvas', paint, between);
 const rest = gliding((from, to, by) => mix(from, to, eased(by)), PASSES);
 const tip = gliding((from, to, by) => (from && to ? mix(from, to, by) : to));
 
-// The hoop as its host shows it, the tweezers as they are shown or as this page's player holds them, the tissue before a fresh one and since when, and
-// how to say and hear what this page's player does with them
+// The hoop as its host shows it, the tweezers as they are shown or as this page's player holds them, the tissue before a fresh one and since when, a
+// marble going back into the water from where the tweezers had it, and how to say and hear what this page's player does with them
 let shows;
 let tweezers;
 let held;
 let gone;
 let since = 0;
+let back;
 let offer;
+
+const carriedBy = ({ marble, drop }) => (marble != null && drop == null ? marble : undefined);
+const isOverTissue = ({ x = 0, y = 0 }) => Math.hypot(x, y) <= ON_TISSUE * FINE;
+
+/** A number from 0 to 1 for each `number`, as the app's `chance`. */
+const chance = (number) => (Math.imul(number, 0x9e3779b1) >>> 22) / 1024;
+
+/** Tweezers as they are now, which put back into the water a marble they no longer carry, but one set down on the tissue, as the app's board does. */
+function lay(now) {
+    const was = tweezers && carriedBy(tweezers);
+    if (was !== undefined && carriedBy(now) !== was && !(now.drop != null && isOverTissue(now)) && !(shows.marbles ?? []).some(({ number }) => number === was)) {
+        back = [was, tip.now() ?? rest.now(), performance.now()];
+    }
+    tweezers = now;
+}
 
 function paint(pen, sheet) {
     if (!sheet || !shows) return;
@@ -97,10 +127,16 @@ function paint(pen, sheet) {
 
     pen.setTransform(pen.canvas.width / WIDE, 0, 0, pen.canvas.width / WIDE, 0, 0);
     pen.clearRect(0, 0, WIDE, HIGH);
-    toy(pen, sheet, fresh);
+    const by = back ? Math.min((performance.now() - back[2]) / GATHER, 1) : 1;
+    if (by < 1) redraw();
+    else back = undefined;
+    // A marble just set down here lies on the tissue until the host has it there too, as the app's
+    const setDown = tweezers.drop != null && isOverTissue(tweezers) && !(shows.marbles ?? []).some(({ number }) => number === tweezers.marble);
+    const [x, y] = [(tweezers.x ?? 0) / FINE, (tweezers.y ?? 0) / FINE];
+    const laid = setDown ? { ...sheet, marbles: { ...sheet.marbles, [tweezers.marble]: [x, y, surface(sheet, x, y) + MARBLE] } } : sheet;
+    toy(pen, laid, fresh, back && [...back.slice(0, 2), by]);
     hoopFront(pen);
-    const carried = tweezers.marble != null && tweezers.drop == null ? tweezers.marble : undefined;
-    drawTweezers(pen, tip.now() ?? rest.now(), rest.now(), carried);
+    drawTweezers(pen, tip.now() ?? rest.now(), rest.now(), carriedBy(tweezers));
 }
 
 /** Draws a path through the points, closed if it is a shape, and fills it, as the app's `shape`. */
@@ -123,7 +159,11 @@ const BACK = [0, Math.PI];
 
 function marble(pen, number, [x, y, z]) {
     const [sx, sy, k] = see(x, y, z);
-    const radius = MARBLE * k;
+    glass(pen, number, [sx, sy], MARBLE * k);
+}
+
+/** A marble so big where it is seen, as the app's `glass`. */
+function glass(pen, number, [sx, sy], radius) {
     const [lit, glass, shade] = GLASS[COLORS[number]];
     const light = pen.createRadialGradient(sx - radius * .35, sy - radius * .4, 0, sx - radius * .35, sy - radius * .4, radius * 1.25);
 
@@ -138,15 +178,15 @@ function marble(pen, number, [x, y, z]) {
     pen.fill();
 }
 
-function toy(pen, sheet, fresh) {
+function toy(pen, sheet, fresh, returning) {
     const by = eased(fresh);
     const gathering = Object.fromEntries(Object.entries(gone?.marbles ?? {}).map(([number, [x, y, z]]) => {
         const [toX, toY, toZ] = inWater(+number);
         return [number, [x + (toX - x) * by, y + (toY - y) * by, z + (toZ - z) * by + Math.sin(by * Math.PI) * 4]];
     }));
     const out = { ...gathering, ...sheet.marbles };
-    const carried = tweezers.marble != null && tweezers.drop == null ? tweezers.marble : undefined;
-    const water = Object.fromEntries(Array.from({ length: ALL }, (_, number) => number).filter((number) => !(number in out) && number !== carried).map((number) => [number, inWater(number)]));
+    const carried = carriedBy(tweezers);
+    const water = Object.fromEntries(Array.from({ length: ALL }, (_, number) => number).filter((number) => !(number in out) && number !== carried && number !== returning?.[0]).map((number) => [number, inWater(number)]));
     const all = Object.entries({ ...out, ...water }).map(([number, at]) => [+number, at]);
     const low = all.filter(([, [, , z]]) => z < WALL_UP + 2 * MARBLE);
     const high = all.filter(([, [, , z]]) => z >= WALL_UP + 2 * MARBLE);
@@ -196,6 +236,7 @@ function toy(pen, sheet, fresh) {
     drawn(low.filter((each) => each[1][1] <= 0 && inChannel(each)));
 
     leg(pen, LEGS[0]);
+    shaded(pen);
     drawn(under);
     leg(pen, LEGS[1]);
     leg(pen, LEGS[2]);
@@ -210,6 +251,12 @@ function toy(pen, sheet, fresh) {
         pen.fill();
     }
     drawn(over);
+    if (returning) {
+        const [number, [fromX, fromY], by] = returning;
+        const [toX, toY, k] = see(...inWater(number));
+        const along = eased(by);
+        glass(pen, number, [fromX + (toX - fromX) * along, fromY + (toY - fromY) * along - Math.sin(by * Math.PI) * 60], MARBLE * k);
+    }
 }
 
 function leg(pen, angle) {
@@ -234,6 +281,55 @@ function hoopFront(pen) {
     band(pen, RIM, HELD - .5, HELD - .3, FRONT, TEAL_DARK);
     // The white tab that hangs from the front of the hoop
     shape(pen, [see(-1.5, -RIM, HELD - .5), see(1.5, -RIM, HELD - .5), see(1, -RIM + .3, HELD - 2), see(-1, -RIM + .3, HELD - 2)], WHITE_SHADE);
+}
+
+/** The shade of the tissue over all that is seen through it, as the app's `shaded`. */
+const shaded = (pen) => shape(pen, ring(HOOP, HELD), UNDER);
+
+/** The ridges of a soaked tissue, so `shown`, as bands between the rays on either side, as the app's `ridges`: points, their tints and the triangles between them. */
+function ridges(sheet, shown) {
+    const apart = 2 * HOOP / (FINER - 1);
+    let [wet, x, y] = [0, 0, 0];
+    for (let point = 0; point < FINER * FINER; point++) {
+        if (!isIn[point]) continue;
+        wet += sheet.wet[point];
+        x += sheet.wet[point] * (-HOOP + (point % FINER) * apart);
+        y += sheet.wet[point] * (-HOOP + Math.floor(point / FINER) * apart);
+    }
+    if (wet < 1 || shown <= 0) return;
+
+    const rays = Array.from({ length: RIDGES }, (_, ray) => Array.from({ length: LENGTH + 1 }, (_, step) => {
+        const far = FROM + step * RIDGE_STEP;
+        const angle = 2 * Math.PI * (ray + .4 * chance(ray + 97 * sheet.tissues)) / RIDGES + .06 * Math.sin(far * .9 + ray);
+        const [along, aside] = [x / wet + far * Math.cos(angle), y / wet + far * Math.sin(angle)];
+        const point = nearest(along, aside);
+        const strength = Math.min(Math.max((damp(sheet.wet[point]) - .3) / .7, 0), 1) * Math.min(Math.max((far - FROM) / FROM, 0), 1) * (.6 + .4 * Math.sin(far * .7 + 5 * chance(ray)));
+
+        return Math.hypot(along, aside) < HOOP - .3 && !sheet.torn.has(point) ? [see(along, aside, surface(sheet, along, aside) + .02), strength] : undefined;
+    }));
+    const [spots, tints, triangles] = [new Float32Array(2 * 3 * RIDGES * (LENGTH + 1)), new Float32Array(4 * 3 * RIDGES * (LENGTH + 1)), []];
+    let count = 0;
+
+    for (let ridge = 0; ridge < RIDGES; ridge++) {
+        const first = count;
+        const spot = (side, step) => first + (side + 1) * (LENGTH + 1) + step;
+        const ray = (side) => rays[(ridge + side + RIDGES) % RIDGES];
+        for (const side of [-1, 0, 1]) {
+            for (let step = 0; step <= LENGTH; step++) {
+                const [at, strength] = ray(side)[step] ?? [[0, 0], 0];
+                spots.set(at.slice(0, 2), 2 * count);
+                tints.set([...RIDGE[ridge % 2].map((part) => part / 255), side === 0 ? RIDGED[ridge % 2] * strength * shown : 0], 4 * count++);
+            }
+        }
+        for (const side of [-1, 1]) {
+            for (let step = 0; step < LENGTH; step++) {
+                if ([ray(0)[step], ray(0)[step + 1], ray(side)[step], ray(side)[step + 1]].some((each) => !each)) continue;
+                const quad = [spot(0, step), spot(side, step), spot(side, step + 1), spot(0, step + 1)];
+                triangles.push(...[0, 1, 2, 0, 2, 3].map((corner) => quad[corner]));
+            }
+        }
+    }
+    return { spots, tints, triangles };
 }
 
 /** The two folds the tissue came with, as the app's `creases`. */
@@ -283,40 +379,84 @@ const mesh = () => {
         }, redraw);
 };
 
-/** The two triangles of each square of the mesh, split one way or the other here and there, so a tear's edge runs ragged rather than along the grid. */
+/** The two triangles of each whole square of the mesh, split one way or the other here and there, so its light does not run in lines. */
 const HALVES = [[0, 1, 2, 0, 2, 3], [0, 1, 3, 1, 2, 3]];
 
-/** The tissue from the far side to the near one, lit by how it slopes, darker and more see-through where wet, with none where torn, so `shown`, as the app's `tissue`. */
+// Where a tear crosses the side of a square of the mesh, and the middle of its edge in a square, are points of their own after the grid's, as the app's
+const SIDES = FINER * FINER;
+const MIDDLES = SIDES + 2 * FINER * (FINER - 1);
+const POINTS = MIDDLES + (FINER - 1) * (FINER - 1);
+
+/** The tissue from the far side to the near one, lit by how it slopes, gray and see-through where wet, with ragged holes where torn, so `shown`, as the app's `tissue`. */
 function tissue(pen, sheet, shown) {
     const drawn = shown > 0 && mesh();
     if (!drawn) return;
     const { gl, spots, tints, triangles, size } = drawn;
     const apart = 2 * HOOP / (FINER - 1);
     const high = (across, up) => (across >= 0 && across < FINER && up >= 0 && up < FINER && isIn[up * FINER + across] ? HELD - sheet.sag[up * FINER + across] : HELD);
-    const [seen, colors] = [new Float32Array(2 * FINER * FINER), new Float32Array(4 * FINER * FINER)];
+    const [seen, colors, points] = [new Float32Array(2 * POINTS), new Float32Array(4 * POINTS), new Float64Array(3 * POINTS)];
+    const place = (point, x, y, z, tint) => {
+        points.set([x, y, z], 3 * point);
+        seen.set(see(x, y, z).slice(0, 2), 2 * point);
+        colors.set(tint, 4 * point);
+    };
+    const at = (point) => points.subarray(3 * point, 3 * point + 3);
 
     for (let point = 0; point < FINER * FINER; point++) {
         const [across, up] = [point % FINER, Math.floor(point / FINER)];
         const [x, y] = [-HOOP + across * apart, -HOOP + up * apart];
         const out = Math.hypot(x, y);
-        seen.set((isIn[point] ? see(x, y, high(across, up)) : see(x * HOOP / out, y * HOOP / out, HELD)).slice(0, 2), 2 * point);
-
         const slope = [(high(across + 1, up) - high(across - 1, up)) / (2 * apart), (high(across, up + 1) - high(across, up - 1)) / (2 * apart)];
         const lit = (-slope[0] * LIGHT[0] - slope[1] * LIGHT[1] + LIGHT[2]) / Math.hypot(slope[0], slope[1], 1);
-        const wet = Math.min(1, sheet.wet[point] * 1.4);
+        const wet = damp(sheet.wet[point]);
         const light = SHADED + LIT * Math.max(0, lit);
-        colors.set([...DRY.map((dry, at) => Math.min(1, (dry + (SOAKED[at] - dry) * wet) / 255 * light)), (1 - SHOWS_THROUGH * wet) * shown], 4 * point);
+        const tint = [...DRY.map((dry, at) => Math.min(1, (dry + (SOAKED[at] - dry) * wet) / 255 * light)), (1 - SHOWS_THROUGH * wet) * shown];
+        if (isIn[point]) place(point, x, y, high(across, up), tint);
+        else place(point, x * HOOP / out, y * HOOP / out, HELD, tint);
     }
+
+    // Where the tear crosses the side from one point to the other, placed alike from either square it bounds, curled down and darker
+    const side = (one, other) => {
+        const [low, top] = [Math.min(one, other), Math.max(one, other)];
+        const point = SIDES + (top - low === 1 ? Math.floor(low / FINER) * (FINER - 1) + (low % FINER) : FINER * (FINER - 1) + low);
+        const kept = sheet.torn.has(low) ? top : low;
+        const cut = SLIT + (1 - SLIT) * .9 * chance(point);
+        const by = kept === low ? cut : 1 - cut;
+        const [from, to] = [at(low), at(top)];
+        const tint = colors.slice(4 * kept, 4 * kept + 4).map((part, index) => (index < 3 ? part * CURLED : part));
+
+        place(point, ...[0, 1, 2].map((axis) => from[axis] + (to[axis] - from[axis]) * by - (axis === 2 ? CURL : 0)), tint);
+        return point;
+    };
 
     const corners = [];
     for (let up = FINER - 2; up >= 0; up--) {
         for (let across = 0; across < FINER - 1; across++) {
             const four = [up * FINER + across, up * FINER + across + 1, (up + 1) * FINER + across + 1, (up + 1) * FINER + across];
             if (!four.some((point) => isIn[point])) continue;
-            const halves = HALVES[(across * 31 + up * 17) % 3 === 0 ? 1 : 0];
-            for (const half of [halves.slice(0, 3), halves.slice(3)]) {
-                const three = half.map((corner) => four[corner]);
-                if (!three.some((point) => sheet.torn.has(point))) corners.push(...three);
+            const kept = four.map((point) => !sheet.torn.has(point));
+            const keeps = kept.filter(Boolean).length;
+            const next = (corner) => (corner + 1) % 4;
+
+            if (keeps === 4) {
+                const halves = HALVES[(across * 31 + up * 17) % 3 === 0 ? 1 : 0];
+                corners.push(...halves.map((corner) => four[corner]));
+            } else if (keeps === 2 && kept[0] === kept[2]) {
+                // Torn across one way, kept across the other: the slit goes on between the kept corners
+                for (let corner = 0; corner < 4; corner++) if (kept[corner]) corners.push(four[corner], side(four[corner], four[next(corner)]), side(four[(corner + 3) % 4], four[corner]));
+            } else if (keeps > 0) {
+                const from = [0, 1, 2, 3].find((corner) => !kept[corner] && kept[next(corner)]);
+                const ring = [side(four[from], four[next(from)])];
+                let corner = next(from);
+                for (; kept[corner]; corner = next(corner)) ring.push(four[corner]);
+                ring.push(side(four[(corner + 3) % 4], four[corner]));
+
+                const [one, other] = [at(ring[0]), at(ring.at(-1))];
+                const [dx, dy] = [other[0] - one[0], other[1] - one[1]];
+                const push = (chance(four[0] + 7) - .5) * .6;
+                const middle = MIDDLES + up * (FINER - 1) + across;
+                place(middle, (one[0] + other[0]) / 2 - dy * push, (one[1] + other[1]) / 2 + dx * push, (one[2] + other[2]) / 2, colors.slice(4 * ring[0], 4 * ring[0] + 4));
+                for (let each = 0; each < ring.length - 1; each++) corners.push(middle, ring[each], ring[each + 1]);
             }
         }
     }
@@ -333,6 +473,16 @@ function tissue(pen, sheet, shown) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(corners), gl.DYNAMIC_DRAW);
     gl.drawElements(gl.TRIANGLES, corners.length, gl.UNSIGNED_SHORT, 0);
+    const ridged = ridges(sheet, shown);
+    if (ridged?.triangles.length) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, spots);
+        gl.bufferData(gl.ARRAY_BUFFER, ridged.spots, gl.DYNAMIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, tints);
+        gl.bufferData(gl.ARRAY_BUFFER, ridged.tints, gl.DYNAMIC_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ridged.triangles), gl.DYNAMIC_DRAW);
+        gl.drawElements(gl.TRIANGLES, ridged.triangles.length, gl.UNSIGNED_SHORT, 0);
+    }
 
     pen.save();
     pen.setTransform(1, 0, 0, 1, 0, 0);
@@ -347,15 +497,7 @@ function drawTweezers(pen, [x, y], restAt, carried) {
     const open = carried === undefined ? SHUT : 2 * across;
     const sticker = picture('thinice_sticker');
 
-    if (carried !== undefined) {
-        const [lit, glass, shade] = GLASS[COLORS[carried]];
-        const light = pen.createRadialGradient(x - across * .35, y - across * .4, 0, x - across * .35, y - across * .4, across * 1.25);
-        [[0, lit], [.45, glass], [1, shade]].forEach(([at, color]) => light.addColorStop(at, color));
-        pen.fillStyle = light;
-        pen.beginPath();
-        pen.arc(x, y, across, 0, 2 * Math.PI);
-        pen.fill();
-    }
+    if (carried !== undefined) glass(pen, carried, [x, y], across);
     pen.save();
     pen.translate(x, y);
     pen.rotate(angle);
@@ -369,7 +511,7 @@ function drawTweezers(pen, [x, y], restAt, carried) {
         pen.save();
         pen.translate(-6, side * (open / 2 + ARM_WIDE / 2));
         pen.rotate(-Math.atan2(side * open / 2, ARM));
-        pen.fillStyle = side < 0 ? '#f8f6f0' : '#e6e1d6';
+        pen.fillStyle = side < 0 ? '#f8f8f6' : '#e2e2de';
         pen.beginPath();
         pen.roundRect(0, -ARM_WIDE / 2, ARM, ARM_WIDE, 13);
         pen.fill();
@@ -392,8 +534,7 @@ function restOf(holder, seat, players) {
 }
 
 function show() {
-    const carrying = tweezers.marble != null && tweezers.drop == null;
-    tip.glide(carrying ? see((tweezers.x ?? 0) / FINE, (tweezers.y ?? 0) / FINE, (tweezers.z ?? 0) / FINE).slice(0, 2) : undefined, held ? 0 : 2 * 66);
+    tip.glide(carriedBy(tweezers) !== undefined ? see((tweezers.x ?? 0) / FINE, (tweezers.y ?? 0) / FINE, (tweezers.z ?? 0) / FINE).slice(0, 2) : undefined, held ? 0 : 2 * 66);
     redraw();
 }
 
@@ -405,7 +546,9 @@ export function tissueHoop({ label, pieces: [said, hoop] }, seat, players, hold,
     if (shows && (hoop.tissues ?? 0) !== (shows.tissues ?? 0)) [gone, since] = [sheetOf(shows), performance.now()];
     if (performance.now() - since > GATHER) gone = undefined;
     shows = hoop;
-    tweezers = held ?? said;
+    // Nothing is held once its offer is gone, as when the tissue tears under a marble being carried
+    if (!hold) held = undefined;
+    lay(held ?? said);
     offer = hold && { hold, act, said };
     rest.glide(restOf(said.seat ?? 0, seat, players));
     glide(sheetOf(hoop));
@@ -416,7 +559,8 @@ export function tissueHoop({ label, pieces: [said, hoop] }, seat, players, hold,
 
 addEventListener('pointerdown', (down) => {
     const canvas = down.target.closest?.('.tissue-hoop canvas');
-    if (!canvas || !offer || down.button) return;
+    // One marble a turn: the one just set down is on its way to the host
+    if (!canvas || !offer || down.button || (held?.drop != null && isOverTissue(held))) return;
 
     const { left, top, width } = canvas.getBoundingClientRect();
     const at = ({ clientX, clientY }) => [(clientX - left) * WIDE / width, (clientY - top) * WIDE / width];
@@ -435,7 +579,8 @@ addEventListener('pointerdown', (down) => {
         return { ...gripped, x: Math.round(cx * FINE), y: Math.round(cy * FINE), z: Math.round(high * FINE) };
     };
     const hand = (now) => {
-        held = tweezers = now;
+        held = now;
+        lay(now);
         show();
     };
     const trail = [[down.timeStamp, ...at(down)]];
@@ -444,7 +589,9 @@ addEventListener('pointerdown', (down) => {
     hand(gripped);
     act.hear('TWEEZERS_GRIPPED');
     act.play({ ...hold, held: gripped });
+    // A gesture whose offer went away while it lasted, as when the tissue tore under its marble, does nothing more
     follow(down, (move) => {
+        if (!held) return;
         for (const each of coalesced(move)) trail.push([each.timeStamp, ...at(each)]);
         hand(carried(at(move), move.timeStamp));
         if (move.timeStamp - told >= REPORTS) {
@@ -452,14 +599,14 @@ addEventListener('pointerdown', (down) => {
             told = move.timeStamp;
         }
     }, (up) => {
+        if (!held) return;
         // A pointer that rests tells of nothing until it is lifted, and so sets its marble down still
         const [, ...point] = trail.at(-1);
         trail.push([up.timeStamp, ...point]);
         const drop = up.type === 'pointerup' ? Math.min(Math.max(Math.round(Math.hypot(...flicked(trail)) / HARDEST * HARD), 0), HARD) : 0;
-        const letGo = { ...carried(point, up.timeStamp), drop, tick: shows.tick ?? 0 };
+        const letGo = { ...carried(point, up.timeStamp), drop };
 
         hand(letGo);
-        if (Math.hypot(letGo.x, letGo.y) <= ON_TISSUE * FINE) act.hear('MARBLE_SET_DOWN', setDownLoud(drop));
         act.play({ ...hold, held: letGo });
         setTimeout(() => {
             if (held === letGo) held = undefined;

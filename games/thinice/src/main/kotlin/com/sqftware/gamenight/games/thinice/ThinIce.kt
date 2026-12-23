@@ -37,11 +37,7 @@ import kotlin.time.Duration.Companion.seconds
 /** The letters a seat gets, one for each tissue that tears while it has the tweezers, which put it out once it has them all. */
 private const val ICE = "ICE"
 
-/** How many ticks a marble set down presses on the tissue, before its tweezers can be passed, and the most a set-down is told late, as long as a host waits to hear a seat out. */
-private const val PRESSING = 3
-private const val LATEST = 45
-
-/** How far from the middle a marble can be set on the tissue, and the farthest and highest the tips of the tweezers reach, in centimeters. */
+/** The farthest from the middle and highest the tips of the tweezers reach, in centimeters. */
 private const val REACH = 16
 private const val HIGHEST = 26
 
@@ -71,7 +67,8 @@ data class ThinIceState(
     /** Whether the holder has no marble left to set down. */
     val isDry: Boolean get() = placed == null && laid.numbers.size == ALL
 
-    val isPressing: Boolean get() = placed != null && tick < placed + PRESSING
+    /** Whether the marble the holder set down still presses on the tissue, as the tweezers cannot be passed until it stops. */
+    val isPressing: Boolean get() = placed != null && paper.isPressing
 
     val isOver: Boolean get() = left.size == 1 && isStill
 
@@ -130,35 +127,44 @@ object ThinIce : Game<ThinIceState> {
     /** As the tissue is at its tick: still or not, and torn, which gives its holder a letter. */
     private fun ThinIceState.seen(): ThinIceState = (if (tornAt == null && paper.isTorn) torn(tick) else this).copy(isStill = paper.isStill)
 
+    /** As the tissue tore at that tick, while its holder puts the tweezers down, a marble they carried going back into the water. */
     private fun ThinIceState.torn(at: Int): ThinIceState {
         val letters = letters.with(holds, letters[holds.index] + 1)
 
-        return copy(tornAt = at, letters = letters, out = if (letters[holds.index] == ICE.length) out + holds else out)
+        return copy(tornAt = at, letters = letters, out = if (letters[holds.index] == ICE.length) out + holds else out, tweezers = Tweezers(holds, grips = tweezers.grips))
     }
 
     /**
      * As the holder says the tweezers are, where those can have come of how they were: picking up a marble from the water, carrying it, or letting go of it,
-     * on the tissue as their screen showed it then, from which it goes on to now, or off it, back into the water.
+     * on the tissue as it is when that comes here, or anywhere off it, back into the water. A set-down is not laid at the tick its screen showed: what
+     * comes of it runs from when it comes, so that a tear is as far from it, and the tweezers as soon passed, whoever has them and however slow their line.
      */
     private fun ThinIceState.held(held: Tweezers?): ThinIceState {
         if (held == null || !follows(held)) return this
         val (number, drop) = held.marble to held.drop
-        if (number == null || drop == null || !held.isOverTissue) return copy(tweezers = held)
+        if (number == null || drop == null) return copy(tweezers = held)
+        if (!held.isOverTissue) return copy(tweezers = Tweezers(holds, grips = held.grips))
 
-        val at = held.tick.coerceIn(maxOf(laid.tick, tick - LATEST), tick)
-        val next = copy(tweezers = held, laid = Laid(seed, tissue, laid, at - laid.tick, number, held.x, held.y, drop), ticks = tick - at, placed = at)
-        val tore = (1..next.ticks).firstOrNull { next.laid.at(it).isTorn }
-
-        return (if (tore == null) next else next.torn(at + tore)).copy(isStill = next.paper.isStill)
+        val next = copy(tweezers = held, laid = Laid(seed, tissue, laid, ticks, number, held.x, held.y, drop), ticks = 0, placed = tick)
+        return next.copy(isStill = next.paper.isStill)
     }
 
-    /** Whether its holder can have moved the tweezers so, within reach: the same marble until they let go of it, or once they have, none or one more from the water. */
-    private fun ThinIceState.follows(held: Tweezers): Boolean = held.seat == holds && hypot(held.x.toDouble(), held.y.toDouble()) <= REACH * FINE && held.z in 0..HIGHEST * FINE &&
-        (held.drop == null || held.marble != null && held.drop in 0..Tweezers.HARD) && when {
+    /**
+     * Whether its holder can have moved the tweezers so: carrying a marble within reach, the one they picked up until they let go of it anywhere, and one
+     * from the water once they have, or in place of it, as after a let-go that never came.
+     */
+    private fun ThinIceState.follows(held: Tweezers): Boolean {
+        val isInReach = held.drop != null || hypot(held.x.toDouble(), held.y.toDouble()) <= REACH * FINE && held.z in 0..HIGHEST * FINE
+
+        return held.seat == holds && isInReach && (held.drop == null || held.marble != null && held.drop in 0..Tweezers.HARD) && (held.marble == null || held.marble in 0 until ALL) && when {
+            held.grips == tweezers.grips + 1 -> held.marble != null && held.marble !in laid.numbers
             tweezers.isCarrying -> held.marble == tweezers.marble && held.grips == tweezers.grips
-            held.marble == null -> held.grips == tweezers.grips
-            else -> held.marble !in laid.numbers && held.grips == tweezers.grips + 1
+            else -> held.marble == null && held.grips == tweezers.grips
         }
+    }
+
+    /** A marble that was being carried as the game was cut short goes back into the water: its let-go never comes. */
+    override fun resumed(state: ThinIceState) = if (state.tweezers.isCarrying) state.copy(tweezers = Tweezers(state.holds, grips = state.tweezers.grips)) else state
 
     override fun view(state: ThinIceState, seat: Seat): TableView {
         val label = if (state.tornAt == null) "${state.laid.numbers.size} on the tissue" else "The tissue tore"
@@ -171,7 +177,8 @@ object ThinIce : Game<ThinIceState> {
                 state.tick == 0 && state.laid.numbers.isEmpty() -> Notice("has the tweezers", state.holds)
                 else -> null
             },
-            facts = seats(state.letters.size).filter { state.letters[it.index] > 0 }.map { Fact(spelled(state.letters[it.index]), if (it in state.out) "out" else "", setOf(it)) },
+            // As Spoons tells the rounds lost
+            facts = seats(state.letters.size).filter { state.letters[it.index] > 0 }.map { if (it in state.out) Fact("Out", seats = setOf(it)) else Fact("Letters", spelled(state.letters[it.index]), setOf(it)) },
             holdsTaps = false,
             ask = when {
                 seat != state.holds || state.tornAt != null || state.isPressing || state.isDry -> ""

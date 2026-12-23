@@ -302,26 +302,18 @@ private fun Pond.heard(then: Pond): List<Pair<Cue, Int>> =
 private fun IceTray.heard(then: IceTray): List<Pair<Cue, Int>> = listOfNotNull((Cue.ICE_STRUCK to IceTray.SWING).takeIf { strikes > then.strikes }) +
     if (landed > then.landed) listOfNotNull(crash?.let { Cue.FIGURE_FELL to it }) + hits.map { Cue.ICE_LANDED to it } else emptyList()
 
-/** How loud a marble knocks on another on a tissue, in percent of how loud they knock in a pond: the tissue takes up most of it. */
+/** How loud a marble knocks on another on a tissue at most, in percent of how loud they knock in a pond: the tissue takes up most of it. */
 private const val ON_TISSUE = 20
 
 /**
- * What is heard of a tissue in a hoop that has gone on a tick, as `tissueHeard` in `heard.js` has it: each knock of a marble on another, each crackle of
- * a tear and each marble landing on the base, as loud as that was, when it was in the tick.
+ * What is heard of a tissue in a hoop that has gone on a tick, or had a marble set down, as `tissueHeard` in `heard.js` has it: each knock of a marble on
+ * another, as one set down does on those it touches, each crackle of a tear and each marble landing on the base, as loud as that was, when it was in the tick.
  */
-private fun TissueHoop.heard(then: TissueHoop): List<Pair<Heard, Int>> = if (tick == then.tick && tissues == then.tissues) emptyList() else
-    knocks.map { Softly(Cue.MARBLES_MET, ON_TISSUE) to it } + rips.map { Cue.TISSUE_TORE to it } + clatter.map { Softly(Cue.MARBLE_LANDED, it.loud) to it.at }
+private fun TissueHoop.heard(then: TissueHoop): List<Pair<Heard, Int>> = if (tick == then.tick && placed == then.placed && tissues == then.tissues) emptyList() else
+    knocks.map { Softly(Cue.MARBLES_MET, maxOf(1, ON_TISSUE * it.loud / 100)) to it.at } + rips.map { Cue.TISSUE_TORE to it } + clatter.map { Softly(Cue.MARBLE_LANDED, it.loud) to it.at }
 
-/** How loud a marble set down so hard is heard: as loud as one dropped from the tweezers as hard as any, and one lowered onto the tissue hardly at all, as in films of the toy. */
-internal fun setDownLoud(drop: Int): Int = maxOf(HARDLY, 100 * drop / Tweezers.HARD)
-
-private const val HARDLY = 6
-
-/** Tweezers that have gripped a marble, or set one down on the tissue rather than let go of it over the water, as `tweezersHeard` in `heard.js` has it. */
-private fun Tweezers.heard(then: Tweezers): List<Pair<Heard, Int>> = listOfNotNull(
-    (Cue.TWEEZERS_GRIPPED to 0).takeIf { grips > then.grips },
-    drop?.takeIf { then.drop == null && isOverTissue }?.let { Softly(Cue.MARBLE_SET_DOWN, setDownLoud(it)) to 0 },
-)
+/** Tweezers that have gripped a marble, as `tweezersHeard` in `heard.js` has it. A marble set down on the tissue is heard only as it knocks others there. */
+private fun Tweezers.heard(then: Tweezers): List<Pair<Heard, Int>> = listOfNotNull((Cue.TWEEZERS_GRIPPED to 0).takeIf { grips > then.grips })
 
 /**
  * How loud and how quick what rolls or slides on a board is heard as [was] comes to be shown as [shown], by what it is heard as, as `rolling` in `heard.js` has
@@ -333,6 +325,7 @@ internal fun rolling(was: TableView, shown: TableView, seat: Seat? = null): Map<
     val fastest = listOfNotNull(
         fastest<Alley>(before, now, Cue.PUCK_ROLLING) { then -> gone(then) / PUSHED },
         fastest<Ring>(before, now, Cue.MARBLE_ROLLING) { then -> gone(then) / SHOT },
+        fastest<TissueHoop>(before, now, Cue.MARBLE_ROLLING) { then -> gone(then) / SHOT },
         fastest<Desk>(before, now, Cue.PAPER_SLIDING) { then -> gone(then) / FLICKED },
         wholes<Lane>(before, now).map { (then, lane) -> lane.bed.sliding.run { heard to lane.gone(then) / slid } }.maxByOrNull { (_, fast) -> fast },
         fastest<Hoops>(before, now, Cue.CHUTE_ROLLING) { then -> if (isRolling && this != then) 1.0 else 0.0 },
@@ -356,6 +349,16 @@ private fun Ring.gone(then: Ring): Double {
 
     return farthest(marbles.mapNotNull { at -> were[at.number]?.let { at.x - it.x to at.y - it.y } })
 }
+
+/** How far the fastest marble has rolled on the base, but for one that has only now come down on it. */
+private fun TissueHoop.gone(then: TissueHoop): Double {
+    val were = then.marbles.filter { it.z < ON_BASE }.associateBy { it.number }
+
+    return farthest(marbles.filter { it.z < ON_BASE }.mapNotNull { at -> were[at.number]?.let { at.x - it.x to at.y - it.y } })
+}
+
+/** How high a marble is at most on the base, on top of the igloo's wall too, in hundredths of a centimeter as a tissue hoop tells it: far under the tissue. */
+private const val ON_BASE = 500
 
 /** How far the ball has gone, but for one that has fallen, or was set at the start. */
 private fun Maze.gone(then: Maze): Double = if (hole == null && round == then.round) farthest(listOf(x - then.x to y - then.y)) else 0.0
