@@ -116,14 +116,15 @@ class WhositTest : GameContract<WhositState>(Whosit) {
     }
 
     @Test
-    fun aYesIsSeenByAllAndItsAskerDrawsAndMayGoOn() {
+    fun aYesIsSeenByAllAndItsAskerDrawsAndAsksOnOrGuesses() {
         val drawn = start.asking(Question.BLACK, bea).making(Whosit.yes, bea)
 
         assertEquals(setOf(Question.BLACK), drawn.yesesOf(bea))
         assertEquals(listOf("black"), Whosit.view(drawn, cy).facts.filter { bea in it.seats }.map { it.label })
         assertEquals(7, drawn.hand.size)
         assertEquals(ann, drawn.turn)
-        assertTrue(drawn.moves(ann).containsAll(listOf(Whosit.guess, endTurn)))
+        assertEquals(setOf(Whosit.guess), drawn.moves(ann).filterNot { it is Move.Play }.toSet())
+        assertTrue(drawn.moves(ann).any { it is Move.Play })
     }
 
     @Test
@@ -137,7 +138,7 @@ class WhositTest : GameContract<WhositState>(Whosit) {
     }
 
     @Test
-    fun aTurnCannotEndBeforeAnythingIsAskedUnlessThereIsNothingToAsk() {
+    fun aTurnCannotEndBeforeANoUnlessThereIsNothingToAsk() {
         assertFalse(endTurn in start.moves(ann))
         assertEquals(listOf(Whosit.guess, endTurn), table(Role.VAMPIRE, Role.JUDGE, Role.WAITER, hand = emptyList(), deck = emptyList()).moves(ann))
     }

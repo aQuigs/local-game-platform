@@ -10,7 +10,7 @@ import com.sqftware.gamenight.table.laid
 internal val howToPlay = listOf(
     Lesson("You are each secretly one of the ${Role.entries.size} characters on the board. Be the first to work out who everybody else is."),
     Lesson(
-        "On your turn, pick a question and tap the player to ask. They look at their own character, and answer yes or no. If it's yes, you can ask again. If it's no, your turn is over. What each player has said yes to is written by their name.",
+        "On your turn, pick a question and tap the player to ask. They look at their own character, and answer yes or no. If it's yes, you ask again, the same player or another. If it's no, your turn is over. What each player has said yes to is written by their name.",
         title = "Asking",
     ),
     Lesson(
