@@ -30,11 +30,13 @@ const UNANSWERED = 5_000;
 /**
  * The line to the host. Its `state` is how this browser stands with the table: `place` and `showing` are what the host
  * last said of the table and of the game dealt there (with no `seat` in the first while it watches), `parted` why it is no longer at the table, and `returning` since
- * when it has been asking for its seat back. Its `remarks` are the latest of what has been said at the table, once the host has told it.
+ * when it has been asking for its seat back. Its `remarks` are the latest of what has been said at the table, and its `confidences` of what its seat has
+ * heard in private in that game, each once the host has told it.
  */
 export class Line {
     state = {};
     remarks;
+    confidences;
     // What the host says is drawn, and what this browser has drawn itself, as the app's Guest has them
     #heard = {};
     #own = {};
@@ -142,6 +144,13 @@ export class Line {
         this.#send({ type: 'say', text });
     }
 
+    /** Says `text` to those alone whom this seat confides in, as the app's `SeatLink.confide`. */
+    confide(text) {
+        const { match, view } = this.state.showing;
+
+        this.#send({ type: 'confide', match, text, to: view.confides });
+    }
+
     leave() {
         this.#hangUp();
         this.#become({});
@@ -199,7 +208,7 @@ export class Line {
         if (message.type === 'seated') {
             const sameGame = place?.key === message.key && showing?.match === message.match;
 
-            if (!sameGame) [this.#heard, this.#own] = [{}, {}];
+            if (!sameGame) [this.#heard, this.#own, this.confidences] = [{}, {}, undefined];
             localStorage.setItem('key', message.key);
             // A watcher is sent the first seat, which it watches from
             this.#become({ place: message.watching == null ? message : { ...message, seat: undefined }, showing: sameGame ? showing : undefined });
@@ -221,6 +230,9 @@ export class Line {
             this.#sendDrawing();
         } else if (message.type === 'said') {
             this.remarks = message.remarks;
+            this.#onChange();
+        } else if (message.type === 'confided') {
+            this.confidences = message.confidences;
             this.#onChange();
         } else if (message.type === 'drawn') {
             this.#draws(message);

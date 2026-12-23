@@ -97,7 +97,12 @@ internal class Deal<S>(val game: Game<S>, players: Int, rules: Rules) {
         Snapshot(version, seen, offered, offeredAt.at(version).getValue(seat).since, toAct, outcome, promptedSince, atOnce = atOnce, premoves = premoves)
     }
 
-    private fun seen(version: Int, seat: Seat) = steps.getValue(version).state.let { game.view(it, seat).copy(bankrolls = bankrolls(it)) }
+    private fun seen(version: Int, seat: Seat) = steps.getValue(version).let { view(it, seat).copy(bankrolls = bankrolls(it.state)) }
+
+    /** What the game shows [seat] at [step], but that the first two talk in private for eight versions in every sixteen, as chance hardly ever brings a game to where any do. */
+    fun view(step: Step<S>, seat: Seat): TableView = game.view(step.state, seat).let { seen ->
+        if (seats.size > 1 && seat.index < 2 && step.version / 8 % 2 == 1) seen.copy(confides = setOf(Seat(1 - seat.index))) else seen
+    }
 
     private fun toAct(version: Int) = game.waitingOn(steps.getValue(version).state, able = seats.filterTo(mutableSetOf()) { offered(version, it).isNotEmpty() })
 
@@ -225,7 +230,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
 
     override fun timeUp(state: Step<S>) = Step(state.deal, state.version + 1, game.timeUp(state.state), seat = null, move = null, before = state)
 
-    override fun view(state: Step<S>, seat: Seat): TableView = game.view(state.state, seat)
+    override fun view(state: Step<S>, seat: Seat): TableView = state.deal.view(state, seat)
 
     override fun outcome(state: Step<S>) = game.outcome(state.state)
 

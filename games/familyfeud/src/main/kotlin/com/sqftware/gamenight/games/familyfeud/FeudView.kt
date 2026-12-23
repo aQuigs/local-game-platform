@@ -18,7 +18,7 @@ private const val TOP = 15
 
 private val FeudState.isFast: Boolean get() = phase >= Phase.PAIRING && ahead != null
 
-/** The same to every seat but for what it is asked and whether it types, so whatever is nobody's to know yet is in none of it. */
+/** The same to every seat but for what it is asked, whether it types and who it talks to, so whatever is nobody's to know yet is in none of it. */
 internal fun FeudState.view(seat: Seat): TableView = TableView(
     // The frame is behind the answers, and the strikes are over them
     listOfNotNull(
@@ -39,7 +39,11 @@ internal fun FeudState.view(seat: Seat): TableView = TableView(
     },
     hasKeyboard = isTyping(seat),
     signs = FamilyFeud.answer.signs,
+    confides = if (isHuddling(seat)) lines.getValue(familyOf(seat)).toSet() - seat else emptySet(),
 )
+
+/** Whether the family of [seat] may soon steal, or may now. */
+private fun FeudState.isHuddling(seat: Seat) = round.strikes >= STRIKES - 1 && phase < Phase.OPENING && familyOf(seat) != round.playing
 
 private fun FeudState.question(): String = when (phase) {
     Phase.MEETING -> FamilyFeud.name

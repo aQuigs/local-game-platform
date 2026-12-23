@@ -48,11 +48,11 @@ class UsedFeaturesTest {
 
     /** Whether the chat is still open once [text] is said in it. */
     private fun remark(text: String): Boolean {
-        compose.runOnIdle { chat.isOpen = true }
+        compose.runOnIdle { chat.open() }
         compose.onNodeWithTag(REMARK_TAG).performTextInput(text)
         compose.onNodeWithTag(REMARK_TAG).performImeAction()
 
-        return compose.runOnIdle { chat.isOpen }
+        return compose.runOnIdle { chat.open != null }
     }
 
     @Test

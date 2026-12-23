@@ -25,7 +25,7 @@ const MANY = 6;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
 export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
-    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read));
+    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, chatting, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read));
     const fresh = drawn();
 
     const [rise, zoom] = [rising, zooming].map((motion) => motion(page, fresh));

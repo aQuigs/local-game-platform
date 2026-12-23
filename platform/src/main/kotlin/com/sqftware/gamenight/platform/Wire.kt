@@ -103,6 +103,11 @@ internal sealed interface FromGuest {
     @SerialName("say")
     data class Say(val text: String) : FromGuest
 
+    /** Says [text] [to] those alone whom its seat confides in, as [SeatLink.confide]. Apart from [Say], which an older host would take it for and tell everyone. */
+    @Serializable
+    @SerialName("confide")
+    data class Confide(val match: Int, val text: String, val to: Set<Seat>) : FromGuest
+
     /** Answers a [FromHost.Call], once every move made up to its moment has been sent. */
     @Serializable
     @SerialName("heard")
@@ -209,6 +214,11 @@ internal sealed interface FromHost {
     @Serializable
     @SerialName("said")
     data class Said(val remarks: List<Remark>) : FromHost
+
+    /** As [Said], of what the guest's seat and those it confides in have said in this match. */
+    @Serializable
+    @SerialName("confided")
+    data class Confided(val confidences: List<Confidence>) : FromHost
 
     @Serializable
     @SerialName("parted")

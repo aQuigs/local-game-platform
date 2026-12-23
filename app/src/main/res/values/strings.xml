@@ -288,8 +288,15 @@
 
     <string name="chat">Chat</string>
     <string name="chat_unread">Chat, %1$d unread</string>
+    <string name="chat_unread_here">%1$d unread</string>
     <string name="chat_empty">Nobody has said anything yet.</string>
     <string name="chat_hint">Message everyone</string>
+    <string name="chat_hint_only">Message %1$s only</string>
+    <string name="chat_everyone">Everyone</string>
+    <string name="chat_only">%1$s only</string>
+    <string name="chat_talk">Talk to %1$s</string>
+    <string name="chat_to">%1$s, to %2$s only</string>
+    <string name="chat_to_you">you</string>
     <string name="chat_send">Send</string>
     <string name="chat_watching">%1$s is watching</string>
     <string name="pop_up_dismiss">Dismiss</string>

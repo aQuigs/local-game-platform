@@ -214,7 +214,7 @@ class IceTrayTest {
         show(target = at(1, 0), chat = chat)
         compose.onNodeWithContentDescription("Chat").performTouchInput { click(centerRight - Offset(1f, 0f)) }
 
-        compose.runOnIdle { assertTrue(chat.isOpen) }
+        compose.runOnIdle { assertTrue(chat.open != null) }
     }
 
     /** Had it been taken to lie there until just before it is heard of again, it would seem to have gone the whole way at once. */

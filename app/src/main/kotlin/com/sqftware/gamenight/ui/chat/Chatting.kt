@@ -3,8 +3,10 @@ package com.sqftware.gamenight.ui.chat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -22,7 +24,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -41,10 +45,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -52,7 +60,9 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Chat
@@ -66,6 +76,7 @@ import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.PopUp
 import com.sqftware.gamenight.ui.Words
 import com.sqftware.gamenight.ui.readable
+import com.sqftware.gamenight.ui.table.allOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -75,17 +86,44 @@ const val REMARK_TAG = "remark"
 private const val ECHO_MILLIS = 500L
 
 /**
- * A table's [chat], as its player here has left it: what they have [typed] and not sent, the number of the last remark they have [read], how many are [unread], and up to which any have been [announced], which those said before they came are not.
- * Likewise, those [watching] have been told of, once each. A remark [closesIt] where saying anything is a move of the game, so that what comes of it shows.
+ * A [chat] as its player here has left it: what they have [typed] and not sent, the number of the last remark they have [read], how many are [unread], and up to which any have been [announced], which those said before they came are not.
  */
-class ChatState(val chat: Chat) {
-    var isOpen by mutableStateOf(false)
-    var closesIt = false
+class Talk(val chat: Chat) {
     var typed by mutableStateOf("")
     var read by mutableIntStateOf(0)
     var unread by mutableIntStateOf(0)
     var announced: Int? = null
+
+    /** The others who alone hear it, by name, or nobody where everyone does. */
+    var only by mutableStateOf(emptyList<String>())
+}
+
+/**
+ * What is said at a table: by everyone in its [chat], and for as long as the seat here is [confiding] in some, among them alone. The talk that is [open] is on screen.
+ * Anyone [watching] has been told of, once each. A remark [closesIt] where saying anything is a move of the game, so that what comes of it shows.
+ */
+class ChatState(chat: Chat) {
+    val everyone = Talk(chat)
+    var confiding: Talk? by mutableStateOf(null)
+        private set
+    var open: Talk? by mutableStateOf(null)
+    var closesIt = false
     var watching: Set<String>? = null
+
+    /** Each a tab, of which the first opens by itself, since what is meant for a few is not to be typed to everyone by mistake. */
+    val talks get() = listOfNotNull(confiding, everyone)
+    val unread get() = talks.sumOf { it.unread }
+
+    /** Has the seat here say what it does in private in [talk], or nothing more, which closes the chat where it is open at that and drops what was not sent. */
+    fun confide(talk: Talk?) {
+        if (open != everyone && open != talk) open = null
+        if (talk == null) confiding?.typed = ""
+        confiding = talk
+    }
+
+    fun open() {
+        open = talks.first()
+    }
 }
 
 /** The chat of the table on screen, if it has one. */
@@ -97,69 +135,95 @@ val LocalChat = staticCompositionLocalOf<ChatState?> { null }
  */
 @Composable
 fun Chatting(state: ChatState, me: String, returning: Boolean = false, watchers: List<String> = emptyList(), content: @Composable () -> Unit) {
-    val heard by state.chat.remarks.collectAsState()
-    val remarks = heard.orEmpty()
-    val last = remarks.lastOrNull()?.number ?: 0
-    // A table that has begun afresh numbers from 1 again
-    val read = if (state.isOpen) last else minOf(state.read, last)
-    val unread = remarks.filter { it.number > read && it.by != me }
-
-    SideEffect {
-        state.read = read
-        state.unread = unread.size
-    }
-
     Box {
         CompositionLocalProvider(LocalChat provides state, content)
-        Arrivals(state, unread, last.takeIf { heard != null }, watchers - me)
+        for (talk in state.talks) key(talk) { Remarks(state, talk, me) }
+        Watchers(state, watchers - me)
     }
 
-    if (state.isOpen) {
-        ChatSheet(state, remarks, me, returning)
+    state.open?.let { ChatSheet(state, it, me, returning) }
+}
+
+/** Counts what is unread of [talk], and pops up the last remark in it for a moment as it comes while the chat is closed, which a touch opens it at. */
+@Composable
+private fun Remarks(state: ChatState, talk: Talk, me: String) {
+    val host = LocalPopUps.current
+    val heard by talk.chat.remarks.collectAsState()
+    val last = heard?.run { lastOrNull()?.number ?: 0 }
+    // A table that has begun afresh numbers from 1 again
+    val read = if (last == null) talk.read else if (state.open == talk) last else minOf(talk.read, last)
+    val unread = heard.orEmpty().filter { it.number > read && it.by != me }
+    val newest = unread.lastOrNull()?.takeIf { it.number == last && state.open == null }?.let { PopUp(talk.titled(it.by), it.text, { state.open = talk.takeIf(state.talks::contains) }) }
+
+    SideEffect {
+        talk.read = read
+        talk.unread = unread.size
+    }
+
+    LaunchedEffect(last, state.open) {
+        val isNews = talk.announced.let { it != null && it != last }
+
+        talk.announced = last
+        newest?.takeIf { isNews }?.let { host?.showSnackbar(it) }
     }
 }
 
-/** Pops up the [last] remark for a moment as it comes, if it is [unread], and the name of anyone new among the [watchers], either of which a touch opens the chat at. */
+/** Who said something in this, and to whom, unless that was everyone. */
 @Composable
-private fun Arrivals(state: ChatState, unread: List<Remark>, last: Int?, watchers: List<String>) {
+private fun Talk.titled(by: String) = if (only.isEmpty()) by else stringResource(R.string.chat_to, by, allOf(listOf(stringResource(R.string.chat_to_you)) + (only - by)))
+
+/** Pops up the name of anyone new among the [watchers], which a touch opens the chat at. */
+@Composable
+private fun Watchers(state: ChatState, watchers: List<String>) {
     val host = LocalPopUps.current
-    val open = { state.isOpen = true }
     val told = state.watching
     val watching = watchers.filter { told != null && it !in told }.map { stringResource(R.string.chat_watching, it) }
     // Not cut short as another comes, which waits its turn
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(last, state.isOpen) {
-        val isNews = state.announced.let { it != null && it != last }
-
-        state.announced = last
-        unread.lastOrNull()?.takeIf { isNews && it.number == last }?.let { host?.showSnackbar(PopUp(it.by, it.text, open)) }
-    }
-
     LaunchedEffect(watchers) {
         state.watching = told.orEmpty() + watchers
-        watching.forEach { scope.launch { host?.showSnackbar(PopUp(title = null, it, open)) } }
+        watching.forEach { scope.launch { host?.showSnackbar(PopUp(title = null, it, state::open)) } }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChatSheet(state: ChatState, remarks: List<Remark>, me: String, returning: Boolean) {
-    ModalBottomSheet(onDismissRequest = { state.isOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surface) {
+private fun ChatSheet(state: ChatState, open: Talk, me: String, returning: Boolean) {
+    ModalBottomSheet(onDismissRequest = { state.open = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.readable().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
-            if (remarks.isEmpty()) {
-                Caption(stringResource(R.string.chat_empty))
-            }
+            if (state.talks.size > 1) Tabs(state, open)
 
-            // From the foot up, so that the latest stay in view as more come
-            LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(remarks.asReversed()) {
-                    // So that a link being pressed is not another's once more is said. A key of the list's own would hold it where it is.
-                    key(it.number) { Said(it, mine = it.by == me) }
+            // Each with a field of its own, or what a keyboard has yet to commit to one would go in the other
+            key(open) {
+                val remarks = open.chat.remarks.collectAsState().value.orEmpty()
+
+                if (remarks.isEmpty()) {
+                    Caption(stringResource(R.string.chat_empty))
                 }
-            }
 
-            Saying(state, returning)
+                // From the foot up, so that the latest stay in view as more come, and no higher in a private one than leaves what it is about in view over it
+                LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = if (state.confiding == null) Dp.Unspecified else 160.dp).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(remarks.asReversed()) {
+                        // So that a link being pressed is not another's once more is said. A key of the list's own would hold it where it is.
+                        key(it.number) { Said(it, mine = it.by == me) }
+                    }
+                }
+
+                Saying(state, open, returning)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tabs(state: ChatState, open: Talk) = PrimaryTabRow(state.talks.indexOf(open), containerColor = Color.Transparent) {
+    for (talk in state.talks) {
+        Tab(talk == open, onClick = { state.open = talk }, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
+            Row(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Text(if (talk.only.isEmpty()) stringResource(R.string.chat_everyone) else stringResource(R.string.chat_only, allOf(talk.only)), Modifier.weight(1f, fill = false), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+                if (talk.unread > 0) Unread { Text("${talk.unread}") }
+            }
         }
     }
 }
@@ -184,15 +248,15 @@ private fun String.linked(): AnnotatedString {
 }
 
 @Composable
-private fun Saying(state: ChatState, returning: Boolean) {
+private fun Saying(state: ChatState, talk: Talk, returning: Boolean) {
     var sent by remember { mutableStateOf("") }
-    val canSend = !returning && state.typed.isNotBlank()
+    val canSend = !returning && talk.typed.isNotBlank()
     val send = {
         if (canSend) {
-            state.chat.say(state.typed)
-            sent = state.typed
-            state.typed = ""
-            if (state.closesIt) state.isOpen = false
+            talk.chat.say(talk.typed)
+            sent = talk.typed
+            talk.typed = ""
+            if (state.closesIt) state.open = null
         }
     }
 
@@ -202,10 +266,10 @@ private fun Saying(state: ChatState, returning: Boolean) {
     }
 
     OutlinedTextField(
-        value = state.typed,
-        onValueChange = { if (state.typed.isNotEmpty() || !it.isEchoOf(sent)) state.typed = it.cutToShow(LONGEST_REMARK) },
+        value = talk.typed,
+        onValueChange = { if (talk.typed.isNotEmpty() || !it.isEchoOf(sent)) talk.typed = it.cutToShow(LONGEST_REMARK) },
         modifier = Modifier.fillMaxWidth().testTag(REMARK_TAG),
-        placeholder = { Text(stringResource(if (returning) R.string.reconnecting else R.string.chat_hint)) },
+        placeholder = { Text(if (returning) stringResource(R.string.reconnecting) else if (talk.only.isEmpty()) stringResource(R.string.chat_hint) else stringResource(R.string.chat_hint_only, allOf(talk.only))) },
         trailingIcon = { IconButton(onClick = send, enabled = canSend) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.chat_send)) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
@@ -221,7 +285,7 @@ private fun String.isEchoOf(sent: String) = listOf(this, removePrefix(sent)).any
 fun ChatButton() {
     val chat = LocalChat.current ?: return
 
-    TextButton(onClick = { chat.isOpen = true }) {
+    TextButton(chat::open) {
         Text(stringResource(R.string.chat))
         if (chat.unread > 0) {
             Unread(Modifier.padding(start = 6.dp)) { Text("${chat.unread}") }
@@ -235,7 +299,21 @@ fun ChatMark(chat: ChatState, modifier: Modifier) {
     val described = if (chat.unread == 0) stringResource(R.string.chat) else stringResource(R.string.chat_unread, chat.unread)
 
     BadgedBox(badge = { if (chat.unread > 0) Unread(Modifier.offset((-2).dp, 2.dp)) }, modifier) {
-        Mark(described, R.drawable.ic_chat, { chat.isOpen = true })
+        Mark(described, R.drawable.ic_chat, chat::open)
+    }
+}
+
+/** Marks a button into a talk where so [many] are unread by a dot on its corner, which takes no room. */
+@Composable
+internal fun Modifier.unread(many: Int): Modifier {
+    if (many == 0) return this
+
+    val dot = MaterialTheme.colorScheme.primary
+    val told = stringResource(R.string.chat_unread_here, many)
+
+    return semantics { stateDescription = told }.drawWithContent {
+        drawContent()
+        drawCircle(dot, radius = 6.dp.toPx(), center = Offset(size.width - 10.dp.toPx(), 8.dp.toPx()))
     }
 }
 

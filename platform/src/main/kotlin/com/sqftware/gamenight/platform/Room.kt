@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
@@ -587,6 +588,7 @@ class Room(
                 when (message) {
                     is FromGuest.Play -> inMatch(line, message.match) { play(it, message.move, message.seen, message.after) }
                     is FromGuest.Draw -> inMatch(line, message.match) { draw(it, message.sketch, message.from, message.more) }
+                    is FromGuest.Confide -> inMatch(line, message.match) { confide(it, message.text, message.to) }
                     is FromGuest.Use -> inMatch(line, message.match) { use(it, message.feature, message.after) }
                     is FromGuest.Vote -> seating.update { it.voted(it.seatOf(line), message.game, message.isFor) }
                     is FromGuest.Picks -> seating.update { it.asked(line, message) }
@@ -649,7 +651,7 @@ class Room(
         return now.copy(watchers = now.watchers + Member(join.name.shown().toldFrom(now.names + now.watchers.map { it.name }), fresh, line))
     }
 
-    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat and what is drawn is sent on its line. */
+    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat, what is said in private and what is drawn is sent on its line. */
     private suspend fun follow(line: Line, moved: Flow<String?>) {
         // The game and version last shown on this line, since one shown again, as whenever the table changes or a hold ends, is no news
         var shown: Pair<HostedMatch, Int>? = null
@@ -680,6 +682,7 @@ class Room(
 
                     coroutineScope {
                         var drawings: Job? = null
+                        launch { relayConfidences(line, link) }
                         link.snapshots.collect { seen ->
                             val last = shown?.takeIf { it.first === match }?.second
                             val made = match.madeAt(seen)?.takeIf { last != null && seen.version > last }?.minus(opened)
@@ -722,6 +725,12 @@ class Room(
                 }
             }
         }
+    }
+
+    /** Keeps a line up with what its seat hears in private. */
+    private suspend fun relayConfidences(line: Line, link: SeatLink) = link.confidences.filterNotNull().conflate().collect {
+        line.connection.send(FromHost.Confided(it).written())
+        delay(BETWEEN_REMARKS)
     }
 
     // What is for another match or is not legal changes nothing: the snapshots say what is true

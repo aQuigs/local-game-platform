@@ -23,6 +23,9 @@ export const style = (values) => Object.entries(values).map(([name, value]) => `
 /** A row of a table, with each of `columns` in a `cell`. */
 export const row = (cell, ...columns) => h('tr', {}, columns.map((words) => h(cell, {}, `${words}`)));
 
+/** `names` as a sentence lists them. */
+export const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names);
+
 /** Says `words` over a `box` of the page for so many milliseconds, or until the pointer goes down first, and gives what puts it away sooner. Clicks go through it, and the first goes where it was meant. */
 export function tip({ left, top, width }, words, lasts) {
     const said = h('div', { class: 'tip', role: 'status', style: `left: clamp(${EDGE}px, ${left + width / 2}px, calc(100vw - ${EDGE}px)); top: ${top - ABOVE}px` }, words);

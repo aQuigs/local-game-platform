@@ -93,6 +93,8 @@ internal class HostedMatch(
     private val holding get() = state.value.hold
     // Apart from the match, which is sent whole each time it changes, as a drawing does many times a second
     private val drawn = MutableStateFlow(changes.drawn)
+    // By all who hear it. In no journal and no log, for nobody else ever to read it
+    private val confided = MutableStateFlow(emptyMap<Set<Seat>, List<Confidence>>())
     private val lock = Any()
     private val time = MatchTime(clock)
     // How long each version had lasted when the match was cut short, which a race counts
@@ -121,6 +123,8 @@ internal class HostedMatch(
             override fun use(feature: Feature) = use(seat, feature)
 
             override fun draw(sketch: Int, more: List<Int>) = draw(seat, sketch, drawn.value[sketch]?.sizeBy(seat.index) ?: 0, more)
+
+            override fun confide(text: String, to: Set<Seat>) = confide(seat, text, to)
         }
     }
 
@@ -128,6 +132,8 @@ internal class HostedMatch(
     val watching: SeatLink = link(seat = null, Match<*>::watching)
 
     private fun link(seat: Seat?, snapshot: (Match<*>) -> Snapshot) = object : SeatLink {
+        private val views = state.map { it.match }.distinctUntilChanged().map { snapshot(it).view }
+
         override val seat = seat
         override val log = changes.lines
         override val snapshots = state.map { (match, hold, results) ->
@@ -136,7 +142,9 @@ internal class HostedMatch(
             match.isRace to seen.held(hold)
         }.distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }.onEach { if (seat != null) sent[seat] = it.version }
 
-        override val drawings = state.map { it.match }.distinctUntilChanged().map { snapshot(it).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }.distinctUntilChanged()
+        override val drawings = views.map { it.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }.distinctUntilChanged()
+
+        override val confidences = views.map { it.confides }.distinctUntilChanged().combine(confided) { others, all -> if (others.isEmpty()) null else all[others + listOfNotNull(seat)].orEmpty() }.distinctUntilChanged()
 
         override fun play(move: Move, seen: Int) = Unit
     }
@@ -246,6 +254,11 @@ internal class HostedMatch(
 
         drawn.update { it + (sketch to (it[sketch] ?: Drawing()).with(from, more, hand = if (view.isByAll(sketch)) seat.index else Drawing.ALONE)) }
         changes.keep(drawn.value)
+    }
+
+    /** As [SeatLink.confide]. */
+    fun confide(seat: Seat, text: String, to: Set<Seat>) = synchronized(lock) {
+        if (to.isNotEmpty() && to == playing.snapshot(seat).view.confides) confided.update { it + (to + seat).let { heard -> heard to it[heard].orEmpty().saying(seat, text) } }
     }
 
     /** What this stops, if anything, runs by the match's timer, and so for no longer than that has. A line that is slow makes it less, by however much. */

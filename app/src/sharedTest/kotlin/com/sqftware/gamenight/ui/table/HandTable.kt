@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.platform.Confidence
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Feature
@@ -105,7 +106,7 @@ fun TableView.withGaps(pile: PileId, vararg gaps: Int) = copy(piles = piles.map 
 
 /**
  * [seat]'s link to a table that shows [view] and offers [moves], changed only by a test writing to [snapshots]. What its
- * player plays is kept in [played], since nothing answers it.
+ * player plays is kept in [played], since nothing answers it, and what they say in private in [confided].
  */
 class WrittenLink(
     override val seat: Seat,
@@ -118,6 +119,12 @@ class WrittenLink(
     override val snapshots = MutableStateFlow(Snapshot(version = 0, view, moves, offeredSince = 0, toAct, outcome, results = results))
     val played = mutableListOf<Move>()
     val used = mutableListOf<Feature>()
+    val confided = mutableListOf<Pair<String, Set<Seat>>>()
+    override val confidences = MutableStateFlow<List<Confidence>?>(null)
+
+    override fun confide(text: String, to: Set<Seat>) {
+        confided += text to to
+    }
 
     override fun play(move: Move, seen: Int) {
         played += move

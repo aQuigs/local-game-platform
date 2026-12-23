@@ -3,7 +3,7 @@ import './move.js';
 import { holdBack } from './back.js';
 import { lookClosely, tipHold } from './closeup.js';
 import { me } from './chat.js';
-import { sayWhy } from './dom.js';
+import { listed, sayWhy } from './dom.js';
 import { telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
 import { showCombed } from './filings.js';
@@ -18,7 +18,7 @@ import { arrange, shuffle } from './rack.js';
 import { SLOT_CUES, roll, rolled, shake } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
 import { kept, keptGoing, sound } from './sound.js';
-import { isOpen, isWide, listed, paysToRead, spoken } from './table.js';
+import { isOpen, isWide, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
 
@@ -143,11 +143,12 @@ let opened = null;
 let wasAsked = false;
 // Whether all of the board is seen in place of the part of it to look at closely, until that is another
 let isWhole = false;
-let chatting = false;
-// The number of the last remark that has been read
-let read = 0;
-// That of the last one there was, once what was said before has been told
-let newest;
+// What everyone says at the table, and what this seat and the `only` ones it now confides in, if any, do: the number of the last of its remarks that has been read, and
+// that of the `newest` there was, once what was said before has been told
+const everyone = { only: [], read: 0, say: (text) => act.say(text) };
+const confiding = { only: [], read: 0, say: (text) => line.confide(text) };
+// The one of them that is open
+let chatting = null;
 // Those watching who have been told of, once the table has said who watches
 let watched;
 // What pops up, and the timer for as long as it does
@@ -371,11 +372,15 @@ const act = {
         show();
     },
 
-    chat() {
-        chatting = !chatting;
+    /** Opens the chat at `to`, or with none closes it. */
+    talk(to) {
+        chatting = to;
         popped = null;
         show();
     },
+
+    // At what is said in private, where that is open, as in the app
+    chat: () => act.talk(chatting ? null : confiding.only.length ? confiding : everyone),
 
     putAway() {
         if (!popped) return;
@@ -387,7 +392,7 @@ const act = {
     say(text) {
         line.say(text);
         if (offer()?.uses.has('CHAT')) {
-            chatting = false;
+            chatting = null;
             show();
         }
     },
@@ -586,19 +591,41 @@ const isAtTable = () => line.state.place && !line.state.parted;
 
 const isTyped = () => line.state.showing?.view.hasKeyboard || offer()?.typed;
 
-function chat() {
-    const { remarks, state: { place } } = line;
+/** Counts what is unread of a `talk`, once the host has told what was said in it, and pops up the last of it as it comes, to be opened at by a click. */
+function follow(talk, mine) {
+    const { only, remarks } = talk;
     const last = remarks?.at(-1)?.number ?? 0;
 
     // Another table begins again at 1
-    read = chatting ? last : Math.min(read, last);
+    if (remarks) talk.read = chatting === talk ? last : Math.min(talk.read, last);
 
+    const unread = (remarks ?? []).filter(({ number, by }) => number > talk.read && by !== mine);
+    const { by, text } = unread.find(({ number }) => number === last) ?? {};
+
+    if (by && !chatting && talk.newest !== undefined && talk.newest !== last) {
+        popUp({ by: only.length ? `${by}, to ${listed(['you', ...only.filter((name) => name !== by)])} only` : by, text, talk, open: () => act.talk(talk) });
+    }
+    talk.newest = remarks && last;
+    talk.unread = unread.length;
+}
+
+function chat() {
+    const { remarks, confidences, state: { place, showing } } = line;
     const mine = place && me(place);
-    const unread = (remarks ?? []).filter(({ number, by }) => number > read && by !== mine);
-    const arrival = unread.find(({ number }) => number === last);
+    const named = (seat) => place?.players[seat];
+
+    everyone.remarks = remarks;
+    confiding.remarks = confidences?.map((said) => ({ ...said, by: named(said.by) }));
+    confiding.only = (showing?.view.confides ?? []).map(named);
+    const talks = confiding.only.length ? [confiding, everyone] : [everyone];
+
+    // The chat closes with what is said in private where it is open at that, rather than go on to what everyone hears, as the app's `ChatState.confide`
+    if (!talks.includes(chatting)) chatting = null;
+    if (popped?.talk && !talks.includes(popped.talk)) popped = null;
+    talks.forEach((talk) => follow(talk, mine));
+
     const comers = watched ? (place?.watchers ?? []).filter((name) => !watched.includes(name) && name !== mine) : [];
 
-    if (arrival && newest !== undefined && newest !== last) popUp(arrival);
     if (comers.length) popUp({ text: `${listed(comers)} ${comers.length > 1 ? 'are' : 'is'} watching` });
     // Not under the chat, where it would go unseen
     if (goalDue && !chatting) {
@@ -606,10 +633,9 @@ function chat() {
         popUp(goalDue);
         goalDue = null;
     }
-    if (remarks) newest = last;
     watched = place && [...new Set([...watched ?? [], ...place.watchers ?? []])];
 
-    return { remarks: remarks ?? [], unread: unread.length, arrival: !chatting && popped };
+    return { everyone, confiding: talks.find((talk) => talk === confiding), unread: talks.reduce((sum, { unread }) => sum + unread, 0), arrival: !chatting && popped };
 }
 
 /** Pops up `what` for a moment, or until it is put away if it `stays`. Nothing takes the place of that, and what is said meanwhile is left to the chat's count of what is unread, where the app's waits its turn. */
