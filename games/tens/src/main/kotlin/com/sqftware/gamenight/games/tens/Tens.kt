@@ -66,6 +66,9 @@ data class TensState(
 
     /** Those dealt into this round, which may since have put them out. */
     val playing: List<Seat> = seats(scores.size).filter { (outIn[it] ?: round) == round }
+
+    /** Whether the cards of the last round are back in the deck, to be dealt again. */
+    val isGathered: Boolean get() = !isRoundOver && playing.all { table[Tens.hand(it)].isEmpty() }
 }
 
 /**
@@ -104,9 +107,9 @@ object Tens : CardGame<TensState> {
     override fun start(players: Int, rules: Rules, seed: Long): TensState {
         val random = Random(seed)
         val cards = pack(decks = if (players > MOST_WITH_ONE_PACK) 2 else 1).filter { it.worth <= Rank.TEN.aceLow }
-        val stacks = cards.filter { it.rank == Rank.TEN }.map { emptyList<Card>() }
+        val (tens, rest) = cards.partition { it.rank == Rank.TEN }
 
-        return deal(List(players) { emptyList() }, stacks, cards, rules, random.nextLong()).copy(dealer = seats(players).random(random)).dealt()
+        return deal(List(players) { emptyList() }, tens.map(::listOf), rest, rules, random.nextLong()).copy(dealer = seats(players).random(random)).dealt()
     }
 
     /** A round under way from cards as given, bottom card first, for [start] and for tests that need to know every card. The last seat has dealt. */
@@ -145,14 +148,14 @@ object Tens : CardGame<TensState> {
 
     override fun choices(state: TensState, seat: Seat): List<Choice<TensState>> = with(state) {
         when {
-            isRoundOver -> listOf(nextRound.together { copy(round = round + 1, dealer = after(dealer)).dealt() }).filter { seat in playing }
-            seat != turn -> emptyList()
+            isRoundOver -> listOf(nextRound.together { gathered() }).filter { seat in playing }
+            isGathered || seat != turn -> emptyList()
             else -> plays() + otherwise()
         }
     }
 
     override fun tries(state: TensState, seat: Seat): List<Try> = with(state) {
-        if (isRoundOver) return emptyList()
+        if (isRoundOver || isGathered) return emptyList()
         val held = table[hand(seat)]
 
         stacks.map { stack ->
@@ -161,6 +164,8 @@ object Tens : CardGame<TensState> {
             tryAny(hand(seat), held.size, stack, most = sum) { positions -> "That adds up to ${positions.sumOf { held[it].worth }}, not $sum" }
         }
     }
+
+    override fun onward(state: TensState): TensState? = if (state.isGathered) state.dealt() else null
 
     override fun outcome(state: TensState): Outcome? = with(state) {
         if (stillIn.size > 1) null else placedByHighest(scores.size, Tiebreaker("lower score") { -scores.getValue(setOf(it)) }) { outIn[it] ?: Int.MAX_VALUE }
@@ -182,16 +187,27 @@ object Tens : CardGame<TensState> {
 
     private fun TensState.after(seat: Seat) = stillIn.inTurnAfter(seat).first()
 
+    /** All go back to the deck but the 10 at the bottom of each stack. Were they dealt at once, a card that had been seen could look as if it went to someone. */
+    private fun TensState.gathered(): TensState {
+        val swept = stacks.fold(table) { table, stack -> table.move(stack, table[stack].indices.drop(1), deck) }
+        val squared = playing.fold(swept) { table, seat -> table.moveAll(hand(seat), deck).turned(hand(seat), Faces.OWNER, PileLayout.SPREAD) }
+
+        return copy(table = squared, round = round + 1, dealer = after(dealer), isRoundOver = false, notice = Notice("deals", after(dealer)))
+    }
+
     private fun TensState.dealt(): TensState {
         val order = stillIn.inTurnAfter(dealer)
-        val stacked = stacks.fold(table.gathered(deck)) { table, stack -> table.move(deck, listOf(table[deck].indexOfFirst { it.rank == Rank.TEN }), stack) }
-        val (shuffled, next) = stacked.shuffled(deck, seed)
-        // One fewer where that many would not leave everyone a card to draw
-        val each = if ((HAND + 1) * order.size <= shuffled[deck].size) HAND else HAND - 1
+        val (shuffled, next) = table.shuffled(deck, seed)
+        // One fewer where that many would not leave everyone a card to draw, and two at a full table, where even that would use up both packs
+        val each = when {
+            (HAND + 1) * order.size <= shuffled[deck].size -> HAND
+            order.size < players.last -> HAND - 1
+            else -> HAND - 2
+        }
         val hands = order.map(::hand)
-        val held = hands.fold(shuffled.dealt(deck, hands, each)) { table, hand -> table.turned(hand, Faces.OWNER, PileLayout.SPREAD).sorted(hand) { it.worth } }
+        val held = hands.fold(shuffled.dealt(deck, hands, each)) { table, hand -> table.sorted(hand) { it.worth } }
 
-        return copy(table = held, turn = order.first(), seed = next, passes = 0, drew = false, isRoundOver = false, notice = Notice("starts", order.first()))
+        return copy(table = held, turn = order.first(), seed = next, passes = 0, drew = false, notice = Notice("starts", order.first()))
     }
 
     private fun TensState.plays(): List<Choice<TensState>> = stacks.flatMap { stack ->
