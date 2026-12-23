@@ -197,6 +197,10 @@ class GameNightModel(
     var favorites: Set<String> by mutableStateOf(savedFavorites.current)
         private set
 
+    /** The names of the games the player never wants drawn at random. */
+    var leftOut: Set<String> by mutableStateOf(savedFavorites.leftOut)
+        private set
+
     /** Which games the player last looked through, to go on from there after a look at one of them, or a search. */
     var category: GameCategory by mutableStateOf(GameCategory.CARDS)
 
@@ -356,6 +360,11 @@ class GameNightModel(
     fun favorite(game: Game<*>, isFavorite: Boolean) {
         favorites = if (isFavorite) favorites + game.name else favorites - game.name
         savedFavorites.current = favorites
+    }
+
+    fun leaveOut(game: Game<*>, isOut: Boolean) {
+        leftOut = if (isOut) leftOut + game.name else leftOut - game.name
+        savedFavorites.leftOut = leftOut
     }
 
     fun changeSound() = show(Screen.Sound)

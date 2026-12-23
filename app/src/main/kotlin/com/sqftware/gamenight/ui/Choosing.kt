@@ -41,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -67,6 +69,10 @@ fun SwitchRow(label: String, on: Boolean, tag: String, enabled: Boolean = true, 
 /** Switched [on] or off by a touch anywhere on it, and read out as a switch, tagged [tag]. */
 private fun Modifier.switching(on: Boolean, tag: String, enabled: Boolean = true, onSwitch: (Boolean) -> Unit) =
     heightIn(min = 48.dp).testTag(tag).toggleable(on, enabled, Role.Switch, onValueChange = onSwitch)
+
+/** A card that is checked as a whole, with a checkbox on it that shows whether it [isChecked]. */
+fun Modifier.checkable(isChecked: Boolean, shape: Shape, enabled: Boolean = true, onCheck: (Boolean) -> Unit) =
+    clip(shape).toggleable(isChecked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheck)
 
 /** A [ChoiceMenu] beside its [label]. */
 @Composable
