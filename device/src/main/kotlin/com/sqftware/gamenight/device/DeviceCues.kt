@@ -243,6 +243,8 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.MONKEYS_POURED -> listOf(R.raw.spill_1)
         Cue.BLOCK_SLIDING -> listOf(R.raw.block_slide_1)
         Cue.PAPER_SLIDING -> listOf(R.raw.paper_slide_1)
+        Cue.FILINGS_DRAGGED -> listOf(R.raw.filings_drag_1)
+        Cue.FILINGS_SHAKEN -> listOf(R.raw.filings_shake_1)
         Cue.BLOCK_STUCK -> listOf(R.raw.stuck_1)
         Cue.BLOCK_KNOCKED -> listOf(R.raw.block_1)
         Cue.LEVER_SNAPPED -> listOf(R.raw.snap_1)
@@ -261,6 +263,11 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.ICE_STRUCK -> listOf(R.raw.tap_1)
         Cue.ICE_LANDED -> listOf(R.raw.cube_1)
         Cue.FIGURE_FELL -> listOf(R.raw.crash_1)
+        Cue.TWEEZERS_GRIPPED -> listOf(R.raw.grip_1)
+        // One crackle each, cut from one recording of a tear
+        Cue.TISSUE_TORE -> listOf(R.raw.tear_1, R.raw.tear_2, R.raw.tear_3, R.raw.tear_4, R.raw.tear_5)
+        // A fall has dozens of them
+        Cue.MARBLE_LANDED -> listOf(R.raw.base_1, R.raw.base_2, R.raw.base_3, R.raw.base_4, R.raw.base_5)
         Cue.TIME_UP -> listOf(R.raw.time_up_1)
         Cue.BUZZER -> listOf(R.raw.buzzer_1)
         Cue.CLICK -> listOf(R.raw.click_1)

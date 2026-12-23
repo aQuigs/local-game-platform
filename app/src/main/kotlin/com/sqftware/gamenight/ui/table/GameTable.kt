@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Offer
@@ -161,7 +162,7 @@ fun GameTable(
     val reading = rememberReading(shown)
     val ui = shown.copy(view = shown.view.reading(reading.pile))
 
-    CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks, LocalPremoves provides ui.premoves, LocalReading provides reading) {
+    CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat, ui.handled), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks, LocalPremoves provides ui.premoves, LocalReading provides reading) {
         val rising = rememberRising(ui, animated)
         val past = toRail()
         val tables = listOfNotNull(rising.before, ui)
@@ -216,7 +217,7 @@ private fun OpenTable(
     seesWhole: Boolean,
 ) {
     val drawn = LocalFlight.current.drawn
-    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole)
+    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled)
     var tried by remember { mutableStateOf<Tried?>(null) }
     val touches = rememberTouches(ui) { seat, move ->
         // Not what is picked once the move is answered, which may be the next already. One only set aside has yet to leave
@@ -227,11 +228,14 @@ private fun OpenTable(
         onMove(seat, move)
     }
     val rack = plan.hand?.takeIf { it.look.rack != null }
+    val handling = plan.hand?.handling
     val closeup = remember { Closeup() }
     // One for either layout, so that what is drawn whole goes on as it was as the phone is turned
     val wholeBoards = remember { movableContentOf { wholes: Wholes, table: TableUi, touched: Touches, place: Modifier -> wholes.Draw(table, touched, place) } }
 
     fun arrange(positions: List<Int>) = rack?.run { racks[plan.near.seat] = positions.map { RackPlace(pile.pieces[it], it) } } ?: Unit
+
+    fun handle(change: (Handling) -> Handling) = ui.onHandle(plan.near.seat, change)
 
     SideEffect { if (rack == null) racks.clear() else racks[plan.near.seat] = rack.onRack }
 
@@ -292,7 +296,10 @@ private fun OpenTable(
             if (rack?.look?.isShuffled == true) {
                 Mark(stringResource(R.string.table_shuffle), R.drawable.shuffle, { racks[plan.near.seat] = racks[plan.near.seat].shuffled() })
             }
-            if (plan.hand?.look?.isSorted == true && plan.hand.deck !in Print.sheets && plan.hand.pile.pieces.haveOrders && onOrder != null) {
+            handling?.let { lies ->
+                Mark(stringResource(if (lies.isClosed) R.string.table_open_fan else R.string.table_close_fan), if (lies.isClosed) R.drawable.ic_fan_open else R.drawable.ic_fan_closed, { handle { it.copy(isClosed = !it.isClosed) } })
+            }
+            if (plan.hand?.look?.isSorted == true && handling == null && plan.hand.deck !in Print.sheets && plan.hand.pile.pieces.haveOrders && onOrder != null) {
                 val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
 
                 OrderMark(order.other, colors) { by ->
@@ -319,14 +326,26 @@ private fun OpenTable(
                 if (plan.isBesideHand) {
                     Band(plan.nearTable, touches.piles, name = 0.dp, TableCard, Modifier.size(BesideHand, card * it.look.aspect), Alignment.BottomCenter)
                 }
-                Hand(it, plan.near, touches.piles[it.pile.id], card, room)
+                Hand(it, plan.near, touches.piles[it.pile.id], card, room, handling?.numbers?.let { numbers -> { position -> handle { lies -> numbers[position].let { lies.put(up = if (it in lies.up) lies.up - it else lies.up + it) } } } })
             }
         }
     }
 
     val next = plan.sets.firstOrNull { it.pieces.isEmpty() }?.id
     val goals = ui.view.piles.filter { (touches.piles[it.id] as? Touch.Whole)?.takesPick == true }
-    val dragged = rack?.let { Modifier.dragging(drawn.drag, RackGround(it, (plan.sets + plan.board?.cells?.values.orEmpty() + goals).distinct(), next, touches.piles, drawn, ::arrange), touches.piles) } ?: Modifier
+    val dragged = (rack ?: plan.hand?.takeIf { handling != null })?.let { hand ->
+        val ground = RackGround(hand, (plan.sets + plan.board?.cells?.values.orEmpty() + goals).distinct(), next, touches.piles, drawn) { positions, raised ->
+            handling?.numbers?.let { numbers -> handle { it.put(positions.map(numbers::get), it.up + raised.map(numbers::get)) } } ?: arrange(positions)
+        }
+
+        Modifier.dragging(drawn.drag, ground, touches.piles)
+    } ?: Modifier
+
+    handling?.numbers?.let { numbers ->
+        val pick = touches.offers[plan.near.seat]?.pick?.takeIf { it.from == plan.hand?.pile?.id }
+
+        LiftPicked(pick?.positions.orEmpty().mapTo(mutableSetOf(), numbers::get), ::handle)
+    }
 
     BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, drawn).then(dragged).followingStrays(drawn), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)

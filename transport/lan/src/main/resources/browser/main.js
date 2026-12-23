@@ -3,21 +3,23 @@ import './move.js';
 import { holdBack } from './back.js';
 import { lookClosely, tipHold } from './closeup.js';
 import { me } from './chat.js';
-import { sayWhy } from './dom.js';
+import { listed, sayWhy } from './dom.js';
 import { telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
+import { showCombed } from './filings.js';
 import { FRESH, marking, seeing } from './fresh.js';
+import { handledBy, numbersOf, put } from './handling.js';
 import { addings, comparable, gains, heard, later, rolling, ticking, wins } from './heard.js';
 import { launch, stayed } from './launch.js';
 import { Line } from './line.js';
-import { Offer, covers, isWorded, keyOf, piecesOf } from './offer.js';
+import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { SLOT_CUES, roll, rolled, shake } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
 import { kept, keptGoing, sound } from './sound.js';
-import { isOpen, isWide, listed, paysToRead, spoken } from './table.js';
+import { isOpen, isWide, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
 
@@ -86,6 +88,9 @@ const CUES = {
     ICE_STRUCK: sound('tap', 1),
     ICE_LANDED: sound('cube', 1),
     FIGURE_FELL: sound('crash', 1),
+    TWEEZERS_GRIPPED: sound('grip', 1),
+    TISSUE_TORE: sound('tear', 5),
+    MARBLE_LANDED: sound('base', 5),
     BLOCK_STUCK: sound('stuck', 1),
     // No two blocks sound quite alike, and a fall has a hundred of them
     BLOCK_KNOCKED: sound('block', 1, { varies: .08 }),
@@ -95,6 +100,7 @@ const CUES = {
     // Of the same bounce, 5 dB under a ball's knock into a tray, as on the toy
     BALL_BOUNCED: sound('bounce_soft', 1),
     TRAY_KNOCKED: sound('bounce', 1),
+    FILINGS_SHAKEN: sound('filings_shake', 1),
 };
 
 // What is kept going for as long as something rolls or slides on a board, by what it is heard as. A slide starts as its flick or push, and a puck as it always has
@@ -111,6 +117,7 @@ const KEPT = {
 const OVER = sound('game_over');
 
 const BLOCK_SLIDING = keptGoing('block_slide');
+const FILINGS_DRAGGED = keptGoing('filings_drag');
 
 // What each lens is heard with while it is lit, as the app's `LensTone`
 const TONES = ['green', 'red', 'yellow', 'blue'].map((name) => kept(`lens_${name}`));
@@ -126,6 +133,8 @@ const line = new Line(changed, drawn);
 let picked = null;
 // Whether that has been played. Where there are always more of it, as of a color of peg, it would otherwise stay picked
 let spent = false;
+// What is picked of the hand that is handled here, by number
+let raised = [];
 let chosen = null;
 // What is read over the table, if anything: the guide, or what has been told
 let reading = null;
@@ -137,11 +146,12 @@ let opened = null;
 let wasAsked = false;
 // Whether all of the board is seen in place of the part of it to look at closely, until that is another
 let isWhole = false;
-let chatting = false;
-// The number of the last remark that has been read
-let read = 0;
-// That of the last one there was, once what was said before has been told
-let newest;
+// What everyone says at the table, and what this seat and the `only` ones it now confides in, if any, do: the number of the last of its remarks that has been read, and
+// that of the `newest` there was, once what was said before has been told
+const everyone = { only: [], read: 0, say: (text) => act.say(text) };
+const confiding = { only: [], read: 0, say: (text) => line.confide(text) };
+// The one of them that is open
+let chatting = null;
 // Those watching who have been told of, once the table has said who watches
 let watched;
 // What pops up, and the timer for as long as it does
@@ -241,6 +251,9 @@ const act = {
     // And of wood as it slides on wood, as loud and as quick as its board has it now
     slide: BLOCK_SLIDING,
 
+    // And of iron filings as magnets drag them
+    comb: FILINGS_DRAGGED,
+
     // Only where it is offered, which a host that knows no such move never does
     use(feature) {
         if (offer()?.uses.has(feature)) line.use(feature);
@@ -264,7 +277,8 @@ const act = {
         const now = offer();
         const made = now.swap(pile, position) ?? now.turning(pile, position) ?? now.playing(pile, position);
 
-        if (made) act.play(made);
+        // One that is dragged is only picked: where it is dropped says whether it goes
+        if (made && !(made.type === 'play' && document.querySelector('.dragged'))) act.play(made);
         else picked = now.touch(pile, position);
         show();
     },
@@ -322,6 +336,8 @@ const act = {
         show();
     },
 
+    handle: (change) => line.handle(change),
+
     peek() {
         peeking = !peeking;
         show();
@@ -362,11 +378,15 @@ const act = {
         show();
     },
 
-    chat() {
-        chatting = !chatting;
+    /** Opens the chat at `to`, or with none closes it. */
+    talk(to) {
+        chatting = to;
         popped = null;
         show();
     },
+
+    // At what is said in private, where that is open, as in the app
+    chat: () => act.talk(chatting ? null : confiding.only.length ? confiding : everyone),
 
     putAway() {
         if (!popped) return;
@@ -378,7 +398,7 @@ const act = {
     say(text) {
         line.say(text);
         if (offer()?.uses.has('CHAT')) {
-            chatting = false;
+            chatting = null;
             show();
         }
     },
@@ -393,6 +413,7 @@ function drawn(drawings) {
     if (now > lines) CUES.PEN_USED();
     lines = now;
     showDrawings(drawings);
+    showCombed(drawings);
 }
 
 function putDown() {
@@ -576,19 +597,41 @@ const isAtTable = () => line.state.place && !line.state.parted;
 
 const isTyped = () => line.state.showing?.view.hasKeyboard || offer()?.typed;
 
-function chat() {
-    const { remarks, state: { place } } = line;
+/** Counts what is unread of a `talk`, once the host has told what was said in it, and pops up the last of it as it comes, to be opened at by a click. */
+function follow(talk, mine) {
+    const { only, remarks } = talk;
     const last = remarks?.at(-1)?.number ?? 0;
 
     // Another table begins again at 1
-    read = chatting ? last : Math.min(read, last);
+    if (remarks) talk.read = chatting === talk ? last : Math.min(talk.read, last);
 
+    const unread = (remarks ?? []).filter(({ number, by }) => number > talk.read && by !== mine);
+    const { by, text } = unread.find(({ number }) => number === last) ?? {};
+
+    if (by && !chatting && talk.newest !== undefined && talk.newest !== last) {
+        popUp({ by: only.length ? `${by}, to ${listed(['you', ...only.filter((name) => name !== by)])} only` : by, text, talk, open: () => act.talk(talk) });
+    }
+    talk.newest = remarks && last;
+    talk.unread = unread.length;
+}
+
+function chat() {
+    const { remarks, confidences, state: { place, showing } } = line;
     const mine = place && me(place);
-    const unread = (remarks ?? []).filter(({ number, by }) => number > read && by !== mine);
-    const arrival = unread.find(({ number }) => number === last);
+    const named = (seat) => place?.players[seat];
+
+    everyone.remarks = remarks;
+    confiding.remarks = confidences?.map((said) => ({ ...said, by: named(said.by) }));
+    confiding.only = (showing?.view.confides ?? []).map(named);
+    const talks = confiding.only.length ? [confiding, everyone] : [everyone];
+
+    // The chat closes with what is said in private where it is open at that, rather than go on to what everyone hears, as the app's `ChatState.confide`
+    if (!talks.includes(chatting)) chatting = null;
+    if (popped?.talk && !talks.includes(popped.talk)) popped = null;
+    talks.forEach((talk) => follow(talk, mine));
+
     const comers = watched ? (place?.watchers ?? []).filter((name) => !watched.includes(name) && name !== mine) : [];
 
-    if (arrival && newest !== undefined && newest !== last) popUp(arrival);
     if (comers.length) popUp({ text: `${listed(comers)} ${comers.length > 1 ? 'are' : 'is'} watching` });
     // Not under the chat, where it would go unseen
     if (goalDue && !chatting) {
@@ -596,10 +639,9 @@ function chat() {
         popUp(goalDue);
         goalDue = null;
     }
-    if (remarks) newest = last;
     watched = place && [...new Set([...watched ?? [], ...place.watchers ?? []])];
 
-    return { remarks: remarks ?? [], unread: unread.length, arrival: !chatting && popped };
+    return { everyone, confiding: talks.find((talk) => talk === confiding), unread: talks.reduce((sum, { unread }) => sum + unread, 0), arrival: !chatting && popped };
 }
 
 /** Pops up `what` for a moment, or until it is put away if it `stays`. Nothing takes the place of that, and what is said meanwhile is left to the chat's count of what is unread, where the app's waits its turn. */
@@ -695,6 +737,19 @@ function show(news = { won: [] }) {
     }
     tell();
     dispatchEvent(new Event('drawn'));
+    liftPicked();
+}
+
+/** What is picked of the hand that is handled here is up for everyone to see for as long as it is picked, as the app's `LiftPicked` has it. */
+function liftPicked() {
+    const { place, showing } = line.state;
+    const lies = showing?.handled?.[place.seat];
+    const now = lies && picked && picked.from === keyOf(handledBy(showing.view, place.seat).id) ? picked.positions.map((at) => numbersOf(lies)[at]) : [];
+    if (isSame(now, raised)) return;
+
+    const were = raised;
+    raised = now;
+    line.handle((lying) => put(lying, { up: [...(lying.up ?? []).filter((card) => !were.includes(card)), ...now] }));
 }
 
 await keepPictures();
@@ -735,7 +790,7 @@ addEventListener('keydown', (event) => {
 // A piece that cannot be played now shakes at a click that does nothing else, with a knock heard here alone, but for one that only a peek shows, though nothing is
 // sent: but on a board. As the app's `refusing`, with its swings, how far and for how long
 addEventListener('click', ({ target }) => {
-    const piece = target.closest('#page .card.dim[data-pile]:not(.cell *)');
+    const piece = target.closest('#page .card.dim[data-pile]:not(.cell *, .handled *)');
     const { pile, position } = piece?.dataset ?? {};
     const now = piece && offer();
     if (!now?.sources.has(pile) || now.canPlay(pile, Number(position)) || now.canTouch(pile, Number(position))) return;
@@ -744,8 +799,12 @@ addEventListener('click', ({ target }) => {
     if (!line.state.showing.view.piles.some(({ id, secret }) => secret && keyOf(id) === pile)) SAID.KNOCK();
 });
 
-addEventListener('arrange', ({ detail }) => {
-    arrange(detail);
+addEventListener('arrange', ({ detail: { order, raised } }) => {
+    if (line.state.showing?.handled?.[line.state.place.seat]) {
+        line.handle((now) => put(now, { order, up: [...now.up ?? [], ...raised] }));
+        return;
+    }
+    arrange(order);
     show();
 });
 

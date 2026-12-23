@@ -62,6 +62,7 @@ import com.sqftware.gamenight.games.indianpoker.IndianPoker
 import com.sqftware.gamenight.games.jenga.Jenga
 import com.sqftware.gamenight.games.jeopardy.Jeopardy
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
+import com.sqftware.gamenight.games.kemps.Kemps
 import com.sqftware.gamenight.games.kerplunk.KerPlunk
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.labyrinth.Labyrinth
@@ -121,6 +122,7 @@ import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.stratego.Stratego
 import com.sqftware.gamenight.games.tens.Tens
+import com.sqftware.gamenight.games.thinice.ThinIce
 import com.sqftware.gamenight.games.threecardpoker.ThreeCardPoker
 import com.sqftware.gamenight.games.tictactoe3d.TicTacToe3D
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
@@ -133,6 +135,7 @@ import com.sqftware.gamenight.games.werewolf.Werewolf
 import com.sqftware.gamenight.games.wheeloffortune.WheelOfFortune
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.whosit.Whosit
+import com.sqftware.gamenight.games.woolywilly.WoolyWilly
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.table.Game
 
@@ -202,6 +205,7 @@ val Catalog: List<Game<*>> = listOf(
     IndianPoker,
     Jenga,
     Jeopardy,
+    Kemps,
     KerPlunk,
     Kings,
     Labyrinth,
@@ -260,6 +264,7 @@ val Catalog: List<Game<*>> = listOf(
     Spoons,
     TableShuffleboard,
     Tens,
+    ThinIce,
     ThreeCardPoker,
     TicTacToe3D,
     Triominoes,
@@ -273,5 +278,6 @@ val Catalog: List<Game<*>> = listOf(
     WheelOfFortune,
     Whist,
     Whosit,
+    WoolyWilly,
     Yahtzee,
 ).sortedBy { it.name } + OpenPlay

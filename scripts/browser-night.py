@@ -674,6 +674,81 @@ def form(browser):
         assert (last["text"], said) == ("ROPYROW", done), made
 
 
+def confiding(browser):
+    """A game made up here that has Bea and Cy talk in private for a while: what she types for him is never sent to everyone, even as it closes."""
+    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea", "Cy"], "seat": 1, "key": "k", "match": 1}
+    versions = itertools.count()
+    lines, sent = [], []
+
+    def opened(line):
+        lines.append(line)
+        line.on_message(lambda text: sent.append(json.loads(text)))
+
+    def tell(**message):
+        lines[-1].send(json.dumps(message))
+
+    def confides(*seats):
+        view = {"piles": [pile("hand", "Hand", [None] * 3, seat=1)], "confides": seats}
+        tell(type="showing", match=1, version=next(versions), offeredSince=0, toAct=[0], places=None, view=view, moves=[])
+
+    def said():
+        page.wait_for_timeout(100)
+        return [(message["type"], message["text"]) for message in sent if message["type"] in ("say", "confide")]
+
+    with hosting("war", 1) as (address, _):
+        page = window(browser, PHONE)
+        page.route_web_socket("**/table", opened)
+        join(page, address, "Bea")
+        page.wait_for_timeout(500)
+        tell(**seated)
+        tell(type="said", remarks=[])
+        talk, only, everyone = page.get_by_role("button", name="Talk to Cy"), page.get_by_label("Message Cy only"), page.get_by_label("Message everyone")
+        confides()
+        expect(talk).to_have_count(0)
+
+        confides(2)
+        tell(type="confided", confidences=[])
+        tell(type="confided", confidences=[{"number": 1, "by": 2, "text": "Psst"}])
+        arrival = page.get_by_role("status").get_by_role("button").first
+        expect(arrival).to_contain_text("Cy, to you only")
+        expect(page.get_by_role("button", name="Talk to Cy, 1 unread")).to_be_visible()
+        shot(page, "confided")
+        arrival.click()
+        expect(only).to_be_visible()
+        expect(everyone).to_be_hidden()
+
+        only.fill("What?")
+        only.press("Enter")
+        only.fill("Just for you")
+        page.get_by_role("tab", name="Everyone").click()
+        expect(everyone).to_have_value("")
+        everyone.fill("Hi all")
+        shot(page, "confiding-everyone")
+        page.get_by_role("tab", name="Cy only").click()
+        expect(only).to_have_value("Just for you")
+        shot(page, "confiding")
+        assert said() == [("confide", "What?")], sent
+
+        only.focus()
+        confides()
+        expect(page.locator(".chat")).to_have_count(0)
+        expect(talk).to_have_count(0)
+        page.keyboard.type("!")
+        page.keyboard.press("Enter")
+        page.get_by_role("button", name="Chat").click()
+        expect(everyone).to_have_value("")
+        expect(page.get_by_role("tab")).to_have_count(0)
+
+        confides(2)
+        everyone.fill("Hi all")
+        expect(page.get_by_role("tab", name="Cy only")).to_be_visible()
+        everyone.press("Enter")
+        assert said() == [("confide", "What?"), ("say", "Hi all")], sent
+        page.get_by_role("button", name="Close").click()
+        talk.click()
+        expect(page.locator(".chat li:visible")).to_have_text(["CyPsst"])
+
+
 def still(browser):
     """What moves by itself, where motion is to be reduced: it stays where it was until its time is up, and only then shows where it came to."""
     seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea"], "seat": 1, "key": "k", "match": 1}
@@ -704,6 +779,109 @@ def still(browser):
             assert moves.bounding_box() == start, f"{prop['type']} was seen to move"
             page.wait_for_timeout(1_000)
             assert moves.bounding_box() != start, f"{prop['type']} never came to where it goes"
+
+
+def handled(browser):
+    """Two hands made up here that everyone sees their players handle: this one lies as it is put, whatever its host has yet to hear of that, and the other goes to where it is put, with every lift seen."""
+    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea"], "seat": 1, "key": "k", "match": 1}
+    hand = [{"rank": rank, "suit": "SPADES"} for rank in ("NINE", "TWO", "KING", "FIVE", "SIX")]
+    plays = [{"type": "play", "from": {"name": "hand", "seat": 1}, "positions": [0], "to": {"name": name}} for name in ("left", "right")]
+    lines, sent = [], []
+
+    def opened(line):
+        lines.append(line)
+        line.on_message(lambda text: sent.append(json.loads(text)))
+
+    def show(version, held, mine, theirs, moves=()):
+        piles = [pile("hand", "Hand", held, "SPREAD", 1, isHandled=True), pile("hand", "Hand", [None] * 4, "SPREAD", 0, isHandled=True), *(pile(name, name, [hand[0]]) for name in ("left", "right"))]
+        lines[-1].send(json.dumps({"type": "showing", "match": 1, "version": version, "offeredSince": version, "toAct": [1], "places": None, "view": {"piles": piles}, "moves": [*moves], "handled": {0: theirs, 1: mine}}))
+        settle(page)
+
+    def lies(order, up=()):
+        page.wait_for_timeout(400)
+        cards = page.locator(".hand .slot").evaluate_all("(slots) => slots.map((slot) => [Number(slot.dataset.number), slot.matches('.up')])")
+        assert cards == [[card, card in up] for card in order], cards
+
+    def puts(order, up=(), isClosed=False):
+        """Whether that is how the hand here lies now, and what was last said of it."""
+        lies(order, up)
+        said = [message for message in sent if message["type"] == "handle"][-1]
+        assert said == {"type": "handle", "match": 1, "handling": {"order": order, "up": [*up], "isClosed": isClosed}}, said
+
+    def drag(card, by_x, by_y, meanwhile=lambda: None):
+        box = page.locator(f".hand .slot[data-number='{card}'] .card").bounding_box()
+        x, y = box["x"] + 12, box["y"] + 30
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + by_x, y + by_y, steps=4)
+        meanwhile()
+        page.mouse.up()
+
+    with hosting("war", 1) as (address, _):
+        page = window(browser, PHONE)
+        page.route_web_socket("**/table", opened)
+        join(page, address, "Bea")
+        page.wait_for_timeout(500)
+        lines[-1].send(json.dumps(seated))
+        mine, theirs = {"order": [7, 8, 9, 10]}, {"order": [3, 4, 5, 6]}
+        show(1, hand[:4], mine, theirs)
+
+        card = page.locator(".hand .slot[data-number='8'] .card")
+        card.click()
+        puts([7, 8, 9, 10], up=[8])
+        card.click()
+        puts([7, 8, 9, 10])
+        drag(8, 0, -40)
+        puts([7, 8, 9, 10], up=[8])
+        drag(7, 110, 0)
+        puts([8, 9, 7, 10], up=[8])
+        page.get_by_role("button", name="Close fan").click()
+        puts([8, 9, 7, 10], up=[8], isClosed=True)
+        shot(page, "handled")
+
+        # One card has gone and another come since, as the host has it, which had not heard of the rest
+        show(2, [hand[0], *hand[2:]], {"order": [7, 9, 10, 11]}, theirs, plays)
+        puts([9, 7, 10, 11], isClosed=True)
+        page.get_by_role("button", name="Open fan").click()
+        page.locator(".hand .slot[data-number='7'] .card").click()
+        puts([9, 7, 10, 11], up=[7])
+        page.locator(".hand .slot[data-number='7'] .card").click()
+        puts([9, 7, 10, 11])
+
+        other = page.locator(".far .slot")
+        [first, _, _, last] = [slot.bounding_box() for slot in other.all()]
+        show(2, [hand[0], *hand[2:]], {"order": [7, 9, 10, 11]}, {"order": [6, 4, 5, 3], "up": [6]}, plays)
+        assert other.first.get_attribute("data-number") == "6" and other.first.bounding_box()["y"] < first["y"] and other.last.bounding_box()["x"] == last["x"]
+        shot(page, "handled-far")
+
+        page.evaluate("""() => {
+            const card = document.querySelector('.far .slot:last-child .card');
+            const down = card.getBoundingClientRect().y;
+            window.most = 0;
+            window.watching = setInterval(() => window.most = Math.max(window.most, down - document.querySelector('.far .slot:last-child .card').getBoundingClientRect().y), 10);
+        }""")
+        for up in ([3], []):
+            lines[-1].send(json.dumps({"type": "showing", "match": 1, "version": 2, "offeredSince": 2, "toAct": [1], "places": None, "view": {"piles": [pile("hand", "Hand", [None] * 4, "SPREAD", 0, isHandled=True)]}, "moves": [], "handled": {0: {"order": [6, 4, 5, 3], "up": up}}}))
+            page.wait_for_timeout(60)
+        page.wait_for_timeout(900)
+        most = page.evaluate("(clearInterval(watching), most)")
+        assert most > .3 * last["width"], most
+        shown = other.last.bounding_box()
+        assert abs(shown["y"] - other.nth(1).bounding_box()["y"]) < 1, "a card that was put down is still up"
+
+        # A card is dragged on as another goes, and only until it goes itself
+        show(3, [hand[0], *hand[2:]], {"order": [7, 9, 10, 11]}, theirs)
+        drag(10, 0, -40, lambda: show(4, hand[2:], {"order": [9, 10, 11]}, theirs))
+        puts([9, 10, 11], up=[10])
+        drag(9, 0, -40, lambda: show(5, hand[3:], {"order": [10, 11], "up": [10]}, theirs))
+        lies([10, 11], up=[10])
+
+        # A new one may go by the number of one that has gone, but not lie as that did
+        drag(11, 0, -40)
+        puts([10, 11], up=[10, 11])
+        show(6, hand[3:4], {"order": [10], "up": [10]}, theirs)
+        show(7, [hand[3], hand[0]], {"order": [10, 11], "up": [10]}, theirs)
+        lies([10, 11], up=[10])
 
 
 def dice(browser):
@@ -748,7 +926,7 @@ def main(*address):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for scenario in (visit,) if address else (scripted, form, still, dice, yahtzee, shithead, war):
+        for scenario in (visit,) if address else (scripted, form, confiding, still, handled, dice, yahtzee, shithead, war):
             scenario(browser, *address)
             print(f"{scenario.__name__}: passed")
         browser.close()

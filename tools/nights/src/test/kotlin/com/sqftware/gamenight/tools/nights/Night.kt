@@ -23,10 +23,12 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.hasGoneHome
 import com.sqftware.gamenight.table.held
+import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.table.isIdle
 import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.sizes
 import java.io.IOException
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -275,6 +277,9 @@ internal class Night(private val seed: Long, private val world: World, private v
         demand(::complaint)
     }
 
+    /** Whatever the host was waiting to do, it does now. */
+    private fun waited() = repeat(timers.size) { timers.remove()() }
+
     private fun demand(complaint: () -> String?) {
         world.settle { faults.peek() ?: complaint() }?.let { throw AssertionError(it) }
     }
@@ -312,7 +317,13 @@ internal class Night(private val seed: Long, private val world: World, private v
                 val screen = sitting.screen?.takeIf { it.link === at.link } ?: return "$sitting shows no game"
                 val real = at.seat?.takeUnless { isOnTheHost }?.let { deal.snapshot(deal.latest, it) } ?: deal.watching(deal.latest)
                 if (!screen.now.saysWhat(real)) return "$sitting shows ${screen.now.version} when the table is at ${real?.version}"
+                if (screen.now.run { handled.keys != view.piles.filter { it.isHandled }.mapNotNull { it.holder }.toSet() }) return "$sitting sees ${screen.now.handled} in ${screen.now.view}"
             }
+        }
+        live.mapNotNull { sitting -> sitting.screen?.now?.handled.takeIf { deal != null } }.distinct().takeIf { it.size > 1 }?.let {
+            // The host tells of them only so often, and may be waiting to
+            waited()
+            return "hands lie one way to some and another to others: $it"
         }
 
         val everyone = live.map { it.visit.place!! } + place
@@ -346,7 +357,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 
     /** Nobody is told of a version that changed nothing for them, and while the game holds, they are offered nothing. */
-    private fun Snapshot.saysWhat(real: Snapshot?) = real != null && copy(version = real.version) == real.held(hold)
+    private fun Snapshot.saysWhat(real: Snapshot?) = real != null && copy(version = real.version, handled = emptyMap()) == real.held(hold)
 
     private fun wrong() = ends.firstNotNullOfOrNull { it.wrong(deals, named.keys) }
 
@@ -435,7 +446,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 
     private fun fillTheTable() {
-        val wanted = game.players.random(random)
+        val wanted = game.sizes.random(random)
 
         repeat(50) {
             if (random.nextDouble() < troubled) trouble()
@@ -463,7 +474,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         }
         say("the host deals: $dealt")
 
-        if (quiet && dealt != (seated in game.players && !isWaited)) throw AssertionError("$here are here, and dealing said $dealt")
+        if (quiet && dealt != (game.isFor(seated) && !isWaited)) throw AssertionError("$here are here, and dealing said $dealt")
         if (quiet && dealt && place.players.size != seated) throw AssertionError("$here are here, and ${place.players} were dealt in")
 
         oldLinks += before
@@ -534,8 +545,15 @@ internal class Night(private val seed: Long, private val world: World, private v
         }
     }
 
+    /** Some of those who may speak in private do, saying whom it is for, which [HostEnd] holds the host to. */
+    private fun someConfide() = screens().forEach { (seat, screen) ->
+        val confides = screen.now.view.confides
+        if (confides.isNotEmpty() && random.nextInt(4) == 0) screen.link.confide((confides + seat!!).joinToString(" ") { "${it.index}" }, confides)
+    }
+
     /** Everyone with a move to make makes one, or most do. Answers whether anyone had one. */
     private fun everyonePlays(): Boolean {
+        someConfide()
         val able = screens().filter { (_, screen) -> screen.now.moves.isNotEmpty() && !screen.now.hasGoneHome }.shuffled(random)
 
         for ((seat, screen) in able) {
@@ -545,7 +563,10 @@ internal class Night(private val seed: Long, private val world: World, private v
             if (troubled > 0 && random.nextInt(10) == 0) ask(screen.link, move, screen.now.version)
             if (hasty == 0) world.pass(random.nextInt(30))
         }
-        if (random.nextBoolean()) repeat(timers.size) { timers.remove()() }
+        for ((seat, screen) in screens()) {
+            if (seat in screen.now.handled && random.nextBoolean()) screen.link.handle { lies -> lies.put(lies.order.shuffled(random), lies.order.filterTo(mutableSetOf()) { random.nextBoolean() }) }
+        }
+        if (random.nextBoolean()) waited()
         world.pass(if (hasty == 1) random.nextInt(60) else 10_000)
 
         return able.isNotEmpty()

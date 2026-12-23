@@ -26,6 +26,8 @@ private const val DROPPED_MILLIS = 1_000L
 
 /** The pieces being dragged, if any are: those at [positions] in [pile], of which that [held] is under the finger, so far [by] now. */
 class Drag {
+    /** The piece that a finger came down on, wherever that lies by now, or none once it has gone. */
+    var under: PiecePlace? = null
     var pile: PileId? by mutableStateOf(null)
         private set
     var held: Int = 0
@@ -49,6 +51,15 @@ class Drag {
     }
 
     fun putBack() = pickUp(null)
+
+    /** Goes on with the same pieces of [pile] as others come and go from it, each of which lies [now] at another position, or nowhere. */
+    fun follow(pile: PileId, now: (position: Int) -> Int?) {
+        under = under?.let { if (it.pile == pile) now(it.position)?.let { at -> PiecePlace(pile, at) } else it }
+        if (this.pile != pile) return
+
+        held = now(held) ?: return putBack()
+        positions = positions.mapNotNull(now)
+    }
 }
 
 /** Where pieces lie that can be dragged. */
@@ -70,8 +81,8 @@ interface DragGround {
     /** Whether a piece can be moved about its own pile, whatever its player may do. */
     fun canArrange(piece: PiecePlace): Boolean = false
 
-    /** Moves the pieces at [positions] of such a pile to where they are dropped. */
-    fun arrange(positions: List<Int>, at: Offset) = Unit
+    /** Moves the pieces at [positions] of such a pile, of which the one at [held] was dragged so far [by]. */
+    fun arrange(positions: List<Int>, held: Int, by: Offset) = Unit
 }
 
 /** What is picked from any of these. */
@@ -115,9 +126,9 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
     return pointerInput(drag) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            val from = lies.pieceAt(down.position) ?: return@awaitEachGesture
-            val canArrange = lies.canArrange(from)
-            fun touch() = (now[from.pile] as? Touch.Pieces)?.takeIf { it.offer.canTouch(from.pile, from.position) }
+            drag.under = lies.pieceAt(down.position)
+            val canArrange = lies.canArrange(drag.under ?: return@awaitEachGesture)
+            fun touch() = drag.under?.let { from -> (now[from.pile] as? Touch.Pieces)?.takeIf { it.offer.canTouch(from.pile, from.position) } }
 
             // Until it can be, it may still be too soon
             var last = awaitTouchSlopOrCancellation(down.id) { change, _ -> if (canArrange || touch() != null) change.consume() } ?: return@awaitEachGesture
@@ -127,7 +138,8 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             var farthest = off()
 
             fun pick() {
-                if (isTouched) return
+                val from = drag.under
+                if (isTouched || from == null) return
                 val touch = touch() ?: return now.unpick(canGoTo = from.pile)
 
                 isTouched = true
@@ -138,7 +150,7 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
                 if (hasPicked) touch.onTouch(from.position)
             }
 
-            drag.pickUp(from)
+            drag.pickUp(drag.under ?: return@awaitEachGesture)
             drag.by = last.position - down.position + lies.lift
             pick()
 
@@ -148,13 +160,14 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
                     drag.by += change.positionChange()
                     last = change
                     farthest = maxOf(farthest, off())
-                    drag.over = lies.pileAt(last.position, from, drag.by)?.takeIf { isTouched && (now[it] as? Touch.Whole)?.takesPick == true }
+                    drag.over = drag.under?.let { lies.pileAt(last.position, it, drag.by) }?.takeIf { isTouched && (now[it] as? Touch.Whole)?.takesPick == true }
                     change.consume()
                 }
             } catch (cancelled: CancellationException) {
                 drag.putBack()
                 throw cancelled
             }
+            val from = drag.under ?: return@awaitEachGesture
             // Where a finger is lifted may be well past where it was last seen to move
             val end = currentEvent.changes.firstOrNull { it.id == last.id }?.position ?: last.position
             val hasSlid = farthest < viewConfiguration.minimumTouchTargetSize.width.toPx() / 2
@@ -168,10 +181,10 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             }
 
             if (to == null) {
-                if (canArrange && on == from.pile) lies.arrange(drag.positions, end)
-                drag.putBack()
+                if (canArrange && on == from.pile) lies.arrange(drag.positions, from.position, drag.by + end - last.position)
                 // Dropped where it was, it was only touched
                 if (hasPicked && (canArrange || on != from.pile)) touch()?.onTouch?.invoke(from.position)
+                drag.putBack()
             } else {
                 drag.isDropped = true
                 to()

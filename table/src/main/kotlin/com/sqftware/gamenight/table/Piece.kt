@@ -21,7 +21,7 @@ sealed interface Piece {
             is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard, is ScannedCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
             is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is CasinoChip, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
-            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is IceTray, is IceBlock, is Mat, is Monkeys, is BlockTower, is Lenses, is Hoops, is Lane, is Panel, is Prop, is Tiling, is Quilting, is Form -> true
+            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is IceTray, is IceBlock, is Mat, is Monkeys, is BlockTower, is Lenses, is Hoops, is Lane, is Panel, is Prop, is Tiling, is Quilting, is Form, is TissueHoop, is Tweezers, is Filings -> true
         }
 }
 
@@ -155,6 +155,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** A long table or court to slide disks down, drawn by itself, as a desk is. */
     LANE,
 
+    /** A toy of its own, drawn by itself: a face to give hair, with a magnet for each player. */
+    FILINGS,
+
     /** Of plastic, with holes for pegs in its roof. */
     CAR,
 
@@ -193,6 +196,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** A sheet to fill in with a keyboard, drawn by itself. */
     FORM,
+
+    /** A toy of its own, drawn by itself: a tissue in a hoop over a channel of marbles, and the tweezers that put them on it. */
+    TISSUE_HOOP,
 }
 
 @Serializable
@@ -823,7 +829,24 @@ data class Initial(val seat: Seat) : Piece
 /** A sheet of a pad that is bound in a [color], by its [number] among all that the game has used. It is drawn on with [pens] to choose from, of which the first is in hand to begin with, or else with a pencil. What is on it is a [Drawing], which is sent apart from the view. */
 @Serializable
 @SerialName("sketch")
-data class Sketch(val number: Int, val color: PieceColor? = null, val pens: List<Dye> = emptyList()) : Piece
+data class Sketch(override val number: Int, val color: PieceColor? = null, val pens: List<Dye> = emptyList()) : Piece, DrawnOn
+
+/**
+ * Iron filings under the clear lid of a card with a bald man's face, by its [number] among all that the game has used, which everyone draws on at once with
+ * a magnet of their own. What the magnets do is a [Drawing], which is sent apart from the view, and [Grooming] works out where it leaves the filings.
+ */
+@Serializable
+@SerialName("filings")
+data class Filings(override val number: Int) : Piece, DrawnOn {
+    override val isByAll: Boolean get() = true
+}
+
+/** What a [Drawing] is on, by its [number]: the only one there is that seats draw on alone, or one that [isByAll] of them at once. */
+interface DrawnOn {
+    val number: Int
+
+    val isByAll: Boolean get() = false
+}
 
 /** A card of words to choose from, each on a line of its own, of which the one to use is [at] that place, if any is yet. */
 @Serializable

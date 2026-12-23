@@ -28,6 +28,8 @@ data class Snapshot(
     /** The one of them that its player has set aside, which no device but their own is told. */
     val queued: Premove? = null,
     val hold: Hold? = null,
+    /** How each seat's hand lies that [PileView.isHandled], alike for everyone. */
+    val handled: Map<Seat, Handling> = emptyMap(),
 ) {
     /** The moves that seats race to make, each with the version that prompted it. */
     val prompted: Map<Move, Int> get() = moves.zip(promptedSince).mapNotNull { (move, since) -> since?.let { move to it } }.toMap()
@@ -47,7 +49,10 @@ data class Snapshot(
 
         val made = view.atOnce(move) ?: return null
 
-        return copy(view = made.view, moves = moves.filter { it.pieces.isEmpty() && it !is Move.Arrange }, atOnce = emptyList(), unsure = made.unsure, premoves = emptyList())
+        return copy(
+            view = made.view, moves = moves.filter { it.pieces.isEmpty() && it !is Move.Arrange }, atOnce = emptyList(), unsure = made.unsure, premoves = emptyList(),
+            handled = handled.mapValues { (seat, lies) -> lies.after(view.handledBy(seat)?.pieces.orEmpty(), made.view.handledBy(seat)?.pieces.orEmpty()) },
+        )
     }
 
     /** The version from which the time taken over [move] is counted. */
@@ -304,8 +309,11 @@ class Match<S> private constructor(
         return then(clocked, mover = seat.takeUnless { move.isOngoing }, refusals = others, by = seat to move)
     }
 
-    /** How it went, once it is over, where each version [lasted] so long before the next. Without those nothing is timed. */
-    fun results(lasted: List<Duration> = emptyList()): Results? {
+    /** Whether [results] may take long to work out. */
+    val areResultsSlow: Boolean get() = game.stats.readsDrawings
+
+    /** How it went, once it is over, where each version [lasted] so long before the next, and that was [drawn] on its sketches. Without the first nothing is timed. */
+    fun results(lasted: List<Duration> = emptyList(), drawn: Map<Int, Drawing> = emptyMap()): Results? {
         if (outcome == null || !game.stats.areAny) return null
 
         val all = generateSequence(past) { it.earlier }.map { it.change }.toList().asReversed()
@@ -316,7 +324,7 @@ class Match<S> private constructor(
             if (change.isNothing) null else change.after(since).also { since = Duration.ZERO }
         }
 
-        return if (changes.isEmpty()) null else game.stats.of(changes, seats, hasTurns = game.takesTurns && game.hasChoices)
+        return if (changes.isEmpty()) null else game.stats.of(Past(changes, drawn), seats, hasTurns = game.takesTurns && game.hasChoices)
     }
 
     /** Whether [play] would. A move it would not accept now, it will never accept. */

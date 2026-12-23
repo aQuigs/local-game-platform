@@ -1,7 +1,9 @@
 import { ahead } from './atonce.js';
+import { doneBy, handOf } from './drawing.js';
 import { tablesOf } from './example.js';
+import { over } from './handling.js';
 import { moveTo } from './move.js';
-import { covers, isResigning } from './offer.js';
+import { covers, isResigning, isSame } from './offer.js';
 import { invite, seat } from './opened.js';
 import { pacing } from './pacing.js';
 import { SealedSocket } from './seal.js';
@@ -29,11 +31,13 @@ const UNANSWERED = 5_000;
 /**
  * The line to the host. Its `state` is how this browser stands with the table: `place` and `showing` are what the host
  * last said of the table and of the game dealt there (with no `seat` in the first while it watches), `parted` why it is no longer at the table, and `returning` since
- * when it has been asking for its seat back. Its `remarks` are the latest of what has been said at the table, once the host has told it.
+ * when it has been asking for its seat back. Its `remarks` are the latest of what has been said at the table, and its `confidences` of what its seat has
+ * heard in private in that game, each once the host has told it.
  */
 export class Line {
     state = {};
     remarks;
+    confidences;
     // What the host says is drawn, and what this browser has drawn itself, as the app's Guest has them
     #heard = {};
     #own = {};
@@ -51,6 +55,8 @@ export class Line {
     // What the host says, heard in order, so that all after a view held back for its turn waits behind it
     #hearing = Promise.resolve();
     #made;
+    // How this seat last put its hand, whatever the host has yet to hear of that
+    #put;
     // The example of the table last asked for, by the number it was asked under and what it was of
     #example = { asked: 0 };
 
@@ -90,19 +96,48 @@ export class Line {
     /** Shows the host's last view again, without what was made here and is not yet answered. */
     #takeBack() {
         this.#made = undefined;
-        if (this.state.showing?.unsure) this.#become({ ...this.state, showing: this.#showing });
+        if (this.state.showing?.unsure) this.#become({ ...this.state, showing: this.#ahead() });
+    }
+
+    /** Has the hand that this seat handles, if it does now, lie as `change` makes of how it lies, for everyone to see. */
+    handle(change) {
+        const { place, showing } = this.state;
+        const lies = showing?.handled?.[place.seat];
+        if (!lies) return;
+
+        this.#put = change(lies);
+        this.#become({ ...this.state, showing: this.#ahead() });
+        this.#sendHandling();
+    }
+
+    /** Sends how this seat's hand lies, or `ifOther` only where the host has it otherwise, as where it heard of that only once a card had come or gone. */
+    #sendHandling(ifOther) {
+        const theirs = this.#showing.handled?.[this.state.place.seat];
+        const handling = this.#put && theirs && over(this.#put, theirs);
+
+        if (handling && !(ifOther && isSame(handling, over(theirs, theirs)))) this.#send({ type: 'handle', match: this.#showing.match, handling });
     }
 
     draw(sketch, more) {
-        this.#own = { sketch, sent: this.#own.sketch === sketch ? this.#own.sent : 0, done: [...this.drawings[sketch] ?? [], ...more] };
+        const { sent, done } = this.#own.sketch === sketch ? this.#own : { sent: 0, done: [] };
+        const heard = this.#heardOf(sketch);
+
+        this.#own = { sketch, sent, done: [...(done.length < heard.length ? heard : done), ...more] };
         this.#sendDrawing();
         this.#onDrawn(this.drawings);
     }
 
-    /** What is drawn on each sketch, as the app's Drawing has it. */
+    /** What the host is known to have of what was drawn here. */
+    #heardOf(sketch) {
+        return (this.#heard[sketch] ?? []).filter((entry) => handOf(entry) < 0 || handOf(entry) === this.state.place.seat).map(doneBy);
+    }
+
+    /** What is drawn on each sketch, as the app's Drawing has it: what is drawn here at once, but on one that everyone draws on at once only as the host has it. */
     get drawings() {
         const { sketch, done = [] } = this.#own;
-        const isAhead = sketch === this.state.showing?.view.draws && done.length > (this.#heard[sketch]?.length ?? 0);
+        const { view } = this.state.showing ?? {};
+        const isByAll = view?.piles.some(({ pieces }) => pieces.some((piece) => piece?.type === 'filings' && piece.number === sketch));
+        const isAhead = sketch === view?.draws && !isByAll && done.length > this.#heardOf(sketch).length;
 
         return isAhead ? { ...this.#heard, [sketch]: done } : this.#heard;
     }
@@ -129,6 +164,13 @@ export class Line {
 
     say(text) {
         this.#send({ type: 'say', text });
+    }
+
+    /** Says `text` to those alone whom this seat confides in, as the app's `SeatLink.confide`. */
+    confide(text) {
+        const { match, view } = this.state.showing;
+
+        this.#send({ type: 'confide', match, text, to: view.confides });
     }
 
     leave() {
@@ -188,7 +230,7 @@ export class Line {
         if (message.type === 'seated') {
             const sameGame = place?.key === message.key && showing?.match === message.match;
 
-            if (!sameGame) [this.#heard, this.#own] = [{}, {}];
+            if (!sameGame) [this.#heard, this.#own, this.confidences] = [{}, {}, undefined];
             localStorage.setItem('key', message.key);
             // A watcher is sent the first seat, which it watches from
             this.#become({ place: message.watching == null ? message : { ...message, seat: undefined }, showing: sameGame ? showing : undefined });
@@ -206,10 +248,17 @@ export class Line {
             // The host took nothing for a sheet after it was no longer this seat's to draw on, which it may be again
             if (message.view.draws !== showing?.view.draws) this.#own.sent = 0;
             this.#showing = message;
+            // What it put of a card is forgotten with that, whose number may be the next one's
+            const theirs = message.match === showing?.match && message.handled?.[place.seat];
+            this.#put &&= theirs ? over(this.#put, theirs) : undefined;
             this.#become({ place, showing: this.#ahead() });
             this.#sendDrawing();
+            this.#sendHandling(true);
         } else if (message.type === 'said') {
             this.remarks = message.remarks;
+            this.#onChange();
+        } else if (message.type === 'confided') {
+            this.confidences = message.confidences;
             this.#onChange();
         } else if (message.type === 'drawn') {
             this.#draws(message);
@@ -232,12 +281,15 @@ export class Line {
         return type === 'showing' && match === this.#showing?.match ? toWait(made, came, moves?.some((move) => !isResigning(move))) : 0;
     }
 
-    /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten. */
+    /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten, with this seat's own hand as it was last put. */
     #ahead() {
         const shown = this.#made?.match === this.#showing?.match && ahead(this.#showing, this.#made.move, this.#made.seen);
 
         if (!shown) this.#made = undefined;
-        return shown || this.#showing;
+        const now = shown || this.#showing;
+        const [lies, { seat }] = [this.#put, this.state.place];
+
+        return lies && now?.handled?.[seat] ? { ...now, handled: { ...now.handled, [seat]: over(lies, now.handled[seat]) } } : now;
     }
 
     /** Told apart from the rest, which is not to be drawn again with every stroke. */
@@ -250,7 +302,7 @@ export class Line {
     /** Sends what the host lacks of what was drawn here, once it has what was sent before. */
     #sendDrawing() {
         const { sketch, sent, done = [] } = this.#own;
-        const from = this.#heard[sketch]?.length ?? 0;
+        const from = this.#heardOf(sketch).length;
 
         if (sketch === this.state.showing?.view.draws && from >= sent && from < done.length) {
             const more = done.slice(from, from + MOST_DRAWN);

@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Peg
@@ -29,6 +30,7 @@ import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.next
+import com.sqftware.gamenight.table.numbered
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.Wording
@@ -106,6 +108,16 @@ class TablePlanTest {
         assertFalse("with bets on each", scrolls(down(bea, count = 1), stack("deck"), PileView(PileId("chips", bea), "", PileLayout.STACK, emptyList(), chips = listOf(5))))
         assertFalse("a role each, of which the player holds theirs", scrolls(down(bea, count = 1), hand(ann, seven)))
         assertFalse("over a board", scrolls(hand(bea, null, null), stack("space").copy(place = PilePlace.Cell(0, 0, Shade.PLAIN))))
+        assertFalse("each handled for the rest to see", scrolls(hand(bea, null, null).copy(isHandled = true)))
+    }
+
+    @Test
+    fun aHandThatIsHandledLiesAsItIsPutUnlessThatIsOfOtherCards() {
+        fun shown(lies: Handling) = TablePlan(TableView(listOf(hand(ann, seven, null, seven).copy(isHandled = true))), listOf(SeatUi(ann, "Ann", toAct = false, here = true)), handled = mapOf(ann to lies)).hand?.run { shown to handling }
+
+        val lies = Handling(listOf(5, 3, 4), up = setOf(3))
+        assertEquals(listOf(2, 0, 1) to lies, shown(lies))
+        assertNull(shown(numbered(2, from = 3))?.second)
     }
 
     @Test

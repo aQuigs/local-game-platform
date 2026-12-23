@@ -1,11 +1,11 @@
 package com.sqftware.gamenight.ui.lobby
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -38,11 +37,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -52,7 +49,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -91,6 +87,7 @@ import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.ui.RuleRow
 import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.chat.ChatButton
+import com.sqftware.gamenight.ui.checkable
 import com.sqftware.gamenight.ui.copy
 import com.sqftware.gamenight.ui.playersOf
 import com.sqftware.gamenight.ui.qr.QrCode
@@ -178,7 +175,7 @@ fun HostLobby(
                     OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
                     OutlinedButton(onClick = onVote, enabled = !isAlone) { Text(stringResource(R.string.lobby_vote)) }
                 }
-                Button(onClick = onDeal, enabled = seated in takes && place.overfull == null && place.broke.isEmpty()) { Text(startOf(game)) }
+                Button(onClick = onDeal, enabled = seated in takes && place.overfull == null && place.leftOver == 0 && place.broke.isEmpty()) { Text(startOf(game)) }
             }
         },
     ) {
@@ -439,6 +436,7 @@ private fun Seated(place: Place, heading: String, empty: Int = 0, picking: (play
         }
         repeat(empty) { EmptySeat() }
         place.teams?.run { overfull(place.picks)?.let { Caption(stringResource(R.string.lobby_team_full, it, most), error = true) } }
+        place.leftOver.takeIf { it > 0 }?.let { Caption(pluralStringResource(R.plurals.lobby_left_over, it, it), error = true) }
         if (place.broke.isNotEmpty()) Caption(stringResource(R.string.lobby_broke, allOf(place.broke)), error = true)
     }
 
@@ -524,10 +522,6 @@ private fun TeamOf(player: String, pick: Pick, teams: Teams, enabled: Boolean, o
         Text(title(pick), style = MaterialTheme.typography.labelLarge)
     }
 }
-
-/** A card that is checked as a whole, with a [Checkbox] on it that shows whether it [isChecked]. */
-internal fun Modifier.checkable(isChecked: Boolean, shape: Shape, enabled: Boolean = true, onCheck: (Boolean) -> Unit) =
-    clip(shape).toggleable(isChecked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheck)
 
 /** A seat nobody has taken yet, as wide and tall as one somebody has, but only outlined in dashes. */
 @Composable

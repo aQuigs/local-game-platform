@@ -92,6 +92,7 @@ import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
 import com.sqftware.gamenight.games.whosit.Whosit
+import com.sqftware.gamenight.games.woolywilly.WoolyWilly
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.platform.Deal
 import com.sqftware.gamenight.platform.KeptGame
@@ -132,6 +133,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Portrait
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sleeper
@@ -474,7 +476,7 @@ class TableShots {
         compose.activity.setContent {
             GameNightTheme {
                 DeviceConfigurationOverride(window?.let { DeviceConfigurationOverride.ForcedSize(it) then DeviceConfigurationOverride.FontScale(1.3f) } ?: DeviceConfigurationOverride { it() }) {
-                    HomeScreen(Catalog, favorites = setOf("Hearts", "War"), GameCategory.CARDS, playing = null, asksName = false, offersUpdate = false, onRename = {}, onCategory = {}, onPlaying = {}, onPick = {}, onFavorite = { _, _ -> }, rejoinable = null, paused, onResume = {}, onDelete = {}, onJoin = {}, considered = null, onAccept = {}, onConsidered = {}, opened = null, onPutOff = {}, onCloseOffer = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {})
+                    HomeScreen(Catalog, favorites = setOf("Hearts", "War"), GameCategory.CARDS, playing = null, asksName = false, offersUpdate = false, onRename = {}, onCategory = {}, onPlaying = {}, onPick = {}, onFavorite = { _, _ -> }, leftOut = emptySet(), onLeaveOut = { _, _ -> }, rejoinable = null, paused, onResume = {}, onDelete = {}, onJoin = {}, considered = null, onAccept = {}, onConsidered = {}, opened = null, onPutOff = {}, onCloseOffer = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {})
                 }
             }
         }
@@ -1054,6 +1056,32 @@ class TableShots {
         shoot("behind-small", listOf(behind, done))
         shoot("wide-small", listOf(Tiles(letterTilesOf("QUIET"), grid("COUNTERCLOCKWISELY")), done), picked = 2)
         window = null
+    }
+
+    @Test
+    fun aFaceForWoolyWilly() {
+        val recording = WoolyWilly.inPlay as Recording
+        val links = Match.start(WoolyWilly, recording.seats, Rules.DEFAULT, recording.seed).hosted()
+        fun shoot(stage: String) {
+            show(HandTable(recording.seats), listOf(links.first()), host, game = WoolyWilly)
+            compose.shoot("woolywilly-$stage")
+        }
+
+        shoot("start")
+        // All of it, whose last magnet is still down
+        val (card, all) = recording.moves.last { it.drawings.isNotEmpty() }.drawings.entries.single()
+        fun draw(entries: List<Int>) = entries.forEach { links[Drawing.handOf(it)].draw(card, listOf(Drawing.doneBy(it))) }
+        draw(all.done.dropLast(8))
+        shoot("drawing")
+        draw(all.done.takeLast(8))
+        shoot("drawn")
+        shootTurned("woolywilly-drawn")
+        window = DpSize(360.dp, 640.dp)
+        shoot("small")
+        window = null
+
+        links.forEach { it.play(imDone, runBlocking { it.snapshots.first() }.version) }
+        shoot("hello")
     }
 
     @Test

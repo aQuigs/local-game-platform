@@ -238,8 +238,11 @@ a { color: var(--gold); }
 .arrivals b { align-self: flex-end; color: var(--gold); }
 .tip { position: fixed; z-index: 4; max-width: min(280px, calc(100vw - 24px)); padding: 6px 10px; border-radius: 6px; background: var(--cream); color: var(--ink); font-size: .9rem; translate: -50% -100%; pointer-events: none; animation: appear .2s; }
 .chat { position: fixed; right: 12px; bottom: 12px; z-index: 4; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 24px)); height: min(440px, 60vh); height: min(440px, 60dvh); padding: 14px; border-radius: 20px; background: var(--felt-raised); box-shadow: 0 12px 40px #000a; overflow-wrap: anywhere; }
-.chat header { display: flex; align-items: center; justify-content: space-between; }
-.chat > div { display: flex; flex: 1; flex-direction: column-reverse; min-height: 0; overflow-y: auto; }
+.chat header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.chat .tabs { flex: 1 0 100%; overflow: visible; }
+.chat .tabs button { flex: 1; padding: 8px 6px; font-size: 1rem; white-space: normal; }
+.chat section:not([hidden]) { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; }
+.chat section > div { display: flex; flex: 1; flex-direction: column-reverse; min-height: 0; overflow-y: auto; }
 .chat ol { display: flex; flex-direction: column; gap: 6px; margin-bottom: auto; }
 .chat li { display: flex; flex-direction: column; align-self: flex-start; max-width: 85%; padding: 6px 12px; border-radius: 14px; background: var(--felt); }
 .chat .mine { align-self: flex-end; background: var(--felt-highest); }
@@ -407,6 +410,15 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 /* A fan of backs beside other piles has room for three of them */
 .fanned .slot { width: calc(var(--card) * .35); }
 .group:has(> :nth-child(2)) > .fanned .cards { max-width: calc(var(--card) * 1.7); }
+/* A hand that everyone sees its player handle: what is up stands out enough to be seen across the table, still among the rest */
+.handled .slot { --up: calc(var(--card) * -.35); position: relative; z-index: 0; }
+.handled .slot.up:not(:has(> .picked)) { translate: 0 var(--up); }
+/* On its own player's page, as far as one that is picked */
+.hand .handled .slot { --up: -12px; }
+.handled .slot:has(> .card[style*=translate]) { z-index: 1; }
+.table:has(.handled) .far .seat { gap: calc(var(--card) * .35); }
+.handled.closed .slot:not(:last-child) { width: calc(var(--card) * .25); min-width: 0; }
+.fanned.closed .slot:not(:last-child) { width: calc(var(--card) * .12); }
 /* A hand has only the room of its seat, however many cards that is for */
 .fanned .slot, .far .row .slot { min-width: 0; }
 .cards .slot:last-child { flex-shrink: 0; width: var(--card); }
@@ -1820,7 +1832,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .racked.triominoes { --high: .866; --back: #30261d; --shelf: #4a3a2c; --lip: #75685c; }
 .card.tile, .racked .card.empty { height: calc(var(--card) * var(--high, 1.36)); border-radius: calc(var(--card) * .1); }
 .card.tile { flex: none; border: 0; background: linear-gradient(#fbf6e6, #efe6cc); box-shadow: inset 0 calc(var(--card) * -.06) #c9bc98, inset 0 0 0 max(1px, calc(var(--card) * .02)) #c9bc98, 0 2px 3px #0007; color: #1d1d1f; font: 900 calc(var(--card) * .66)/1 "Arial Rounded MT Bold", ui-sans-serif, system-ui, sans-serif; }
-:is(.hand, .sets) .racked .card { touch-action: none; cursor: grab; }
+:is(.hand, .sets) .racked .card, .hand .handled .card { touch-action: none; cursor: grab; }
 .tile.RED { color: #c8141e; }
 .tile.BLUE { color: #1767b8; }
 .tile.ORANGE { color: #f07a12; }
@@ -1838,6 +1850,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 @media (max-width: 480px) {
     .controls:has(+ .hand .racked) .name { flex: 0 1 auto; min-width: 0; margin: 0 -4px; padding: 0 4px; overflow: hidden; }
     .controls:has(.buttons > :nth-child(2)):has(+ .hand .racked:not(.wooden)) :is(.sort, .hint) { display: none; }
+    .controls:has(.buttons > :nth-child(2)):has(+ .hand .handled) .hint { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
     .table:has(.sets) { display: grid; grid: auto auto 1fr / minmax(0, 1.1fr) minmax(0, 1fr); gap: 6px 16px; }
@@ -2134,8 +2147,8 @@ button.card.can:hover { transform: translateY(-4px); }
     .table:not(:has(.hand, .dice)):has(.stacks > *) .far:has(> :nth-child(5)) { --card: min(9vh, calc((100vw - 40px) / 7.2)); }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 22%; }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name { font-size: .85rem; }
-    /* More than seven wrap whatever lies there, in rows as even as the app's */
-    .table:not(:has(.board.unframed, .far .dice)) .far:has(> :nth-child(8)) {
+    /* More than seven wrap whatever lies there, in rows as even as the app's, and more than five where their hands are to be watched */
+    :is(.table:not(:has(.board.unframed, .far .dice)) .far:has(> :nth-child(8)), .table:has(.handled) .far:has(> :nth-child(6))) {
         flex-wrap: wrap;
         gap: 8px;
         font-size: .9rem;
@@ -2451,6 +2464,10 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .ring-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); }
 /* As tall to its width as the picture in icetray.js */
 .ice-tray canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.28); }
+/* As tall to its width as the picture in tissuehoop.js, whose canvas goes on above and beside it, and lets a pointer through to what is there */
+.tissue-hoop { --wide: min(100cqw, (100cqh - 2.4rem) / 1.2); display: flow-root; width: fit-content; margin: 0 auto; touch-action: none; }
+.tissue-hoop canvas { position: relative; width: calc(var(--wide) * 1.2); margin: calc(var(--wide) * -.5) calc(var(--wide) * -.1) 0; pointer-events: none; }
+.table:has(.tissue-hoop) { overflow-x: clip; }
 /* As tall to its width as the canvas in lane.js, with the scores under the scoreboard's disks, where lane.js puts them, and the plate they lie on, as the app's */
 .lane-board { position: relative; width: fit-content; margin: 0 auto; background: #1b1410; }
 .lane-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.9); aspect-ratio: 1 / 1.9; cursor: grab; }
@@ -2461,6 +2478,8 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .monkeys canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); height: calc(100cqh - 2.4rem); cursor: grab; }
 /* As tall as there is room, and as much wider as leaves the tower as large */
 .block-tower canvas { width: min(100cqw, 100cqh); height: calc(100cqh - 2.4rem); border-radius: 12px; cursor: grab; }
+/* As tall to its width as the canvas in filings.js */
+.filings canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.591); border-radius: 12px; box-shadow: 0 4px 12px #0008; cursor: grab; }
 /* As tall to its width as the board in hoops.js, whose canvas reaches over what is above for a ball that flies high, and lets a pointer through to it */
 .hoops { --wide: min(100cqw, (100cqh - 2.4rem) * 600 / 1080); display: flow-root; cursor: grab; }
 .hoops canvas { position: relative; width: var(--wide); margin-top: calc(var(--wide) * -120 / 620); pointer-events: none; }

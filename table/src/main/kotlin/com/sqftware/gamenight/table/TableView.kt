@@ -365,6 +365,7 @@ enum class Glow {
  * [picked] are the positions that start out picked for whoever can play them, who may put back any but the last.
  * [sideways] are the positions of the cards that lie turned a quarter in their places, as those that have been used, and [counters] how many counters lie on those that have any.
  * [sources] are the piles that what comes to it is seen to come from, though they keep what they have: a piece like its own, or what they say, as "+1", which goes on to its die and turns that into another.
+ * Where it [isHandled], it is a hand of cards that lies as its holder puts it, which everyone sees them do, as [Snapshot.handled] says.
  */
 @Serializable
 data class PileView(
@@ -394,7 +395,11 @@ data class PileView(
     val sideways: Set<Int> = emptySet(),
     val counters: Map<Int, Int> = emptyMap(),
     val sources: List<PileId> = emptyList(),
+    val isHandled: Boolean = false,
 ) {
+    /** Whose it is, also while it is held out for another to choose from. */
+    val holder: Seat? get() = id.seat ?: (place as? PilePlace.Owned)?.seat
+
     /** The place along a row of each piece in turn: of a row with [spaces], the first of those free that is printed as it looks from behind, or else past them all. */
     val places: List<Int> get() = if (spaces.isEmpty()) filledPlaces(pieces.size, gaps) else spacedPlaces(pieces, spaces)
 
@@ -506,7 +511,7 @@ data class SheetLine(val label: String, val marks: List<String>, val sum: Boolea
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, or [inPennies], which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. Its timer [ticks] every so many milliseconds, for all to hear and none to see the end of. [bankrolls] are what each seat in turn has in chips where those are played for, with all that it has bet: as one grows, its seat is seen to win. What is printed on its board, with the outlines of that, is [turned] so many quarters clockwise about the middle of the square at its foot, for the cells to lie as they are told. Of that board, the part that is looked at [closely] fills all of its place for as long as it is the same, unless its player would rather see the whole. In a game where saying nothing may be an answer, [silence] is the word of the one it comes to, and is told all along, but for a question that has to be answered. */
+/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, or [inPennies], which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. Its timer [ticks] every so many milliseconds, for all to hear and none to see the end of. [bankrolls] are what each seat in turn has in chips where those are played for, with all that it has bet: as one grows, its seat is seen to win. What is printed on its board, with the outlines of that, is [turned] so many quarters clockwise about the middle of the square at its foot, for the cells to lie as they are told. Of that board, the part that is looked at [closely] fills all of its place for as long as it is the same, unless its player would rather see the whole. In a game where saying nothing may be an answer, [silence] is the word of the one it comes to, and is told all along, but for a question that has to be answered. The other seats it [confides] in alone hear what its player says in a private chat, which there is while there are any: each of them confides in all the rest. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -536,6 +541,7 @@ data class TableView(
     val closely: PilePlace.Cell? = null,
     val silence: String = "",
     val inPennies: Boolean = false,
+    val confides: Set<Seat> = emptySet(),
 ) {
     internal val sortedPiles by lazy { SortedPiles(piles) }
 
@@ -551,7 +557,12 @@ data class TableView(
     val countsWins: Boolean get() = piles.any { pile -> pile.pieces.any { (it as? Prop)?.countsWins == true } }
 
     /** The numbers of the sketches that its seat sees. */
-    val sketches: Set<Int> get() = piles.flatMap { it.pieces }.filterIsInstance<Sketch>().mapTo(mutableSetOf()) { it.number }
+    val sketches: Set<Int> get() = drawnOn.mapTo(mutableSetOf()) { it.number }
+
+    /** Whether everyone draws on that [sketch] at once. */
+    fun isByAll(sketch: Int): Boolean = drawnOn.any { it.number == sketch && it.isByAll }
+
+    private val drawnOn get() = piles.flatMap { it.pieces }.filterIsInstance<DrawnOn>()
 
     /** What the cards of [pile] are of. */
     fun deckOf(pile: PileView): Deck = pile.deck ?: deck
@@ -581,6 +592,9 @@ data class TableView(
     fun isSecret(move: Move): Boolean = (move as? Move.Play)?.from in secrets
 
     fun pile(id: PileId): PileView? = piles.firstOrNull { it.id == id }
+
+    /** The hand that [seat] handles where everyone can see, if it has one now. */
+    fun handledBy(seat: Seat): PileView? = piles.firstOrNull { it.isHandled && it.holder == seat }
 
     operator fun get(place: PiecePlace): Piece? = pile(place.pile)?.pieces?.getOrNull(place.position)
 }

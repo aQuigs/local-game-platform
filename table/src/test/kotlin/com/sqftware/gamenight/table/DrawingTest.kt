@@ -50,7 +50,7 @@ class DrawingTest {
     }
 
     @Test
-    fun aDrawingStopsGrowing() = assertEquals(Drawing(List(20_000) { 1 }), Drawing() + List(30_000) { 1 })
+    fun aDrawingStopsGrowing() = assertEquals(Drawing(List(100_000) { 1 }), Drawing() + List(110_000) { 1 })
 
     @Test
     fun aPointIsWhereItWasPut() {

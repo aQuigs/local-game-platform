@@ -107,6 +107,8 @@ import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.isNamed
 import com.sqftware.gamenight.table.pieces
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.chat.LocalChat
+import com.sqftware.gamenight.ui.chat.unread
 import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.pieces.left
 import com.sqftware.gamenight.ui.pieces.look
@@ -142,14 +144,14 @@ internal fun Modifier.tagged(color: Color) = drawBehind {
 /** A name shrinks to this before it is cut short. */
 private val SmallestName = 11.sp
 
-/** A seat played elsewhere, by name, kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others. Where it is [crowded], its tag alone says that it is a partner. It is touched to point at it, if it can be. */
+/** A seat played elsewhere, by name, kept [clear] of the table's corner, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others. Where it is [crowded], its tag alone says that it is a partner, unless it is waited on as others are. It is touched to point at it, if it can be. */
 @Composable
 fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, crowded: Boolean, clear: Modifier, onPoint: (() -> Unit)?, modifier: Modifier) {
     val away = stringResource(R.string.table_away)
     val partner = stringResource(R.string.table_partner)
 
     fun isPartner(of: SeatUi) = of.seat in ui.view.partners
-    fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) && !crowded }) + ui.view.factsOf(of.seat)
+    fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) && (!crowded || of.toAct && ui.seats.count { it.toAct } > 1) }) + ui.view.factsOf(of.seat)
 
     Column(modifier.testTag(seatTag(seat.seat)).pointing(onPoint), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(clear.ringed(isPointedAt = onPoint != null)) { SeatName(seat, isPartner(seat)) }
@@ -245,12 +247,14 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null || offer.lay.isNotEmpty()), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
         val turns = turns(offer, onChoose)
         val others = (if (narrow) emptyList() else turns) + presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
-        // Ahead of the rest, which stay where they are as it comes and goes
-        val turn = listOfNotNull(offer.turn?.let { Press(ui.view.turning(it), offer, it, onMove) })
+        val chat = LocalChat.current
+        val talk = chat?.confiding?.let { Press(stringResource(R.string.chat_talk, allOf(it.only)), lesser = true, unread = it.unread) { chat.open = it } }
+        // Ahead of the rest, which stay where they are as these come and go
+        val first = listOfNotNull(talk, offer.turn?.let { Press(ui.view.turning(it), offer, it, onMove) })
         // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
         val keepsHeight = shared || bidding != null || ui.view.hasSecrets
         val resign = resigning(offer, onMove)
-        val inline = !narrow && fits(listOfNotNull(resign) + turn + says + others, line, least = if (keepsHeight) LeastButton else 0.dp)
+        val inline = !narrow && fits(listOfNotNull(resign) + first + says + others, line, least = if (keepsHeight) LeastButton else 0.dp)
         var paged by remember { mutableStateOf(false) }
         // Over words in pages, they would be as far from the name as those pages are high
         val byName = paged && reserve != null && !narrow && !inline
@@ -298,7 +302,7 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                         }
                     }
                     if (controlled) {
-                        val beside = turn + if (inline) says + others else others
+                        val beside = first + if (inline) says + others else others
 
                         // Farthest from the buttons pressed most, whose room it leaves as they go, for no tap meant for one of them to land on it
                         if (resign == null) Buttons(beside, line) else Buttons(listOf(resign) + lastBeside(beside), line)
@@ -471,8 +475,8 @@ private fun Modifier.keepingHeight(kept: Boolean, during: Any): Modifier {
     }
 }
 
-/** A button that does something, which may be the [lesser] choice. One that is to [say] a word may have a color, or look like a key, and one that says itself once a [timer] is up drains as that runs. */
-private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val move: Move? = null, val timer: Timer? = null, val isOnlyRoom: Boolean = false, val onClick: () -> Unit) {
+/** A button that does something, which may be the [lesser] choice. One that is to [say] a word may have a color, or look like a key, and one that says itself once a [timer] is up drains as that runs. One into a talk tells of so much [unread] there. */
+private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val move: Move? = null, val timer: Timer? = null, val isOnlyRoom: Boolean = false, val unread: Int = 0, val onClick: () -> Unit) {
     constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false, timer: Timer? = null) : this(words, lesser, buttonTag(move), offer.isLive(move), move, timer, onClick = { onMove(move) })
 
     val say = move as? Move.Say
@@ -582,7 +586,7 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
             }
 
             // As much of the line as its words need of it, so that all of them shrink alike
-            val fit = Modifier.testTag(press.tag).weight((words + margin * 2).value, fill = false).widthIn(min = ButtonWidth).draining(press.timer)
+            val fit = Modifier.testTag(press.tag).unread(press.unread).weight((words + margin * 2).value, fill = false).widthIn(min = ButtonWidth).draining(press.timer)
             val margins = PaddingValues(horizontal = margin)
             val label: @Composable RowScope.() -> Unit = { Text(press.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest)) }
 

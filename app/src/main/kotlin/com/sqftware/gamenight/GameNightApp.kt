@@ -168,6 +168,8 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
                 onPlaying = { model.playing = it },
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
                 onFavorite = model::favorite,
+                model.leftOut,
+                onLeaveOut = model::leaveOut,
                 rejoinable = rejoinable,
                 paused = model.paused,
                 onResume = { kept -> if (kept.host == null) model.resume(kept) else nearby { noticed { model.resume(kept) } } },
@@ -347,6 +349,8 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onCategory = { model.category = it },
             onPick = change,
             onFavorite = model::favorite,
+            model.leftOut,
+            onLeaveOut = model::leaveOut,
             onBack = { screen.changing = false },
         )
 

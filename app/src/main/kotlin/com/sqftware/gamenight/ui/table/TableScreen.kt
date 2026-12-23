@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -48,8 +49,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.Premoving
+import com.sqftware.gamenight.platform.Remark
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Hold
@@ -71,13 +74,18 @@ import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.PopUp
 import com.sqftware.gamenight.ui.appVersion
 import com.sqftware.gamenight.ui.chat.ChatButton
+import com.sqftware.gamenight.ui.chat.ChatState
 import com.sqftware.gamenight.ui.chat.LocalChat
+import com.sqftware.gamenight.ui.chat.Talk
 import com.sqftware.gamenight.ui.pieces.left
 import com.sqftware.gamenight.ui.pieces.seconds
 import com.sqftware.gamenight.ui.share
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class Player(val seat: Seat, val name: String, val away: Boolean = false)
@@ -225,6 +233,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         onDispose { chat?.closesIt = false }
     }
 
+    Confiding(chat, links.first(), players, shown?.view?.confides.orEmpty())
+
     val readingIsAMove = readingIsAMove(shown?.moves?.takeIf { own != null })
     if (readingIsAMove == false) guide.goal?.let { FirstGame(game, it, onFirst = { isFirstGame = true }) { reading = true } }
 
@@ -285,6 +295,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     unsure = shown.unsure.orEmpty(),
                     isAhead = shown.isAhead,
                     premoves = premoves,
+                    handled = shown.handled,
+                    onHandle = { seat, change -> links.first { it.seat == seat }.handle(change) },
                 ),
                 onMove = { seat, move ->
                     val link = links.first { it.seat == seat }
@@ -351,6 +363,23 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     }
 }
 
+/** Has the seat here talk to those of the [players] it [confides] in over its [link], for as long as it does. What they have said is of this game alone. */
+@Composable
+private fun Confiding(chat: ChatState?, link: SeatLink, players: List<Player>, confides: Set<Seat>) {
+    val scope = rememberCoroutineScope()
+    val names = players.associate { it.seat to it.name }
+    val to by rememberUpdatedState(confides)
+    val talk = remember {
+        Talk(Chat(link.confidences.map { said -> said?.map { Remark(it.number, names[it.by].orEmpty(), it.text) } }.stateIn(scope, SharingStarted.Eagerly, null)) { link.confide(it, to) })
+    }
+
+    DisposableEffect(chat, confides) {
+        talk.only = confides.mapNotNull(names::get)
+        chat?.confide(talk.takeIf { confides.isNotEmpty() })
+        onDispose { chat?.confide(null) }
+    }
+}
+
 /** Whether reading how to play is a move of the seat here, as in Mao, which the first [moves] it is offered tell, and null until then. */
 @Composable
 private fun readingIsAMove(moves: List<Move>?): Boolean? {
@@ -373,7 +402,7 @@ private fun FirstGame(game: String, goal: String, onFirst: () -> Unit, onRead: (
 
     LaunchedEffect(Unit) {
         // Not under the chat, where it would go unseen
-        snapshotFlow { chat?.isOpen == true }.first { !it }
+        snapshotFlow { chat?.open }.first { it == null }
         if (firstTime("goal.$game")) {
             onFirst()
             popUps.showSnackbar(PopUp(title, wording.of(goal), onRead, mostLines = 3, actionLabel = action, duration = SnackbarDuration.Indefinite))

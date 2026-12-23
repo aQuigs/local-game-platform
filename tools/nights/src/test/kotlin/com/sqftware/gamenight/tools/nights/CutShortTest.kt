@@ -69,6 +69,6 @@ class CutShortTest {
         if (again != null) assertEquals(told, links.first().log?.last(), log[log.lastIndex - if (wentOn) 1 else 0])
     }
 
-    // A timer starts over
-    private fun SeatLink.now(): Snapshot = runBlocking { snapshots.first() }.copy(timer = null)
+    // A timer starts over, and so does how a hand lies that is handled
+    private fun SeatLink.now(): Snapshot = runBlocking { snapshots.first() }.copy(timer = null, handled = emptyMap())
 }

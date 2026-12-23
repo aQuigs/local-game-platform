@@ -24,7 +24,7 @@ class LateWordTest {
     val compose = createComposeRule()
 
     private val said = mutableListOf<String>()
-    private val state = ChatState(Chat(MutableStateFlow(emptyList())) { said += it }).apply { isOpen = true }
+    private val state = ChatState(Chat(MutableStateFlow(emptyList())) { said += it }).apply { open() }
 
     private lateinit var keyboard: InputConnection
 
@@ -38,7 +38,7 @@ class LateWordTest {
             commitText("see you ", 1)
             setComposingText("there", 1)
         }
-        assertEquals("see you there", state.typed)
+        assertEquals("see you there", state.everyone.typed)
     }
 
     private fun connect() {
@@ -61,16 +61,16 @@ class LateWordTest {
     fun aLateWordStaysOutOfTheFieldAndTheNextRemarkGoesIn() {
         touchSend()
         keyboard { commitText("there", 1) }
-        assertEquals("", state.typed)
+        assertEquals("", state.everyone.typed)
 
         connect()
         keyboard { commitText("there ", 1) }
-        assertEquals("", state.typed)
+        assertEquals("", state.everyone.typed)
 
         connect()
         keyboard { commitText("t", 1) }
         keyboard { commitText("here", 1) }
-        assertEquals("there", state.typed)
+        assertEquals("there", state.everyone.typed)
         assertEquals(listOf("see you there"), said)
     }
 
@@ -81,7 +81,7 @@ class LateWordTest {
             commitText("there ", 1)
         }
 
-        assertEquals("", state.typed)
+        assertEquals("", state.everyone.typed)
         assertEquals(listOf("see you there"), said)
     }
 
@@ -92,6 +92,6 @@ class LateWordTest {
         connect()
         keyboard { commitText("there", 1) }
 
-        assertEquals("there", state.typed)
+        assertEquals("there", state.everyone.typed)
     }
 }

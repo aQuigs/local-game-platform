@@ -66,6 +66,7 @@ private val PieceKind.sounding: Sounding get() = when (this) {
     PieceKind.DIE -> Sounding(Cue.DIE_ROLLED, many = Cue.DICE_ROLLED)
     PieceKind.PIG -> Sounding(Cue.PIGS_ROLLED)
     PieceKind.LETTER_DIE -> Sounding(Cue.TRAY_SHAKEN)
+    PieceKind.FILINGS -> Sounding(Cue.FILINGS_SHAKEN, listOf(Cue.FILINGS_DRAGGED))
     PieceKind.SPINNER, PieceKind.MAT -> Sounding(Cue.WHEEL_SPUN)
     PieceKind.POND -> board(Cue.HEAD_SENT, Cue.DROP, Cue.MARBLES_MET)
     PieceKind.TUBE -> board(Cue.MARBLE_STRUCK)
@@ -83,6 +84,7 @@ private val PieceKind.sounding: Sounding get() = when (this) {
     PieceKind.LANE -> board(Cue.WEIGHT_SLIDING, Cue.WEIGHTS_MET, Cue.WEIGHT_FELL, Cue.DISC_SLIDING, Cue.DISCS_MET, Cue.DISC_FELL)
     PieceKind.TILING -> board(Cue.TILE_MOVED)
     PieceKind.QUILTING -> board(Cue.TILE_MOVED, Cue.CHECKER_MOVED)
+    PieceKind.TISSUE_HOOP -> board(Cue.TWEEZERS_GRIPPED, Cue.MARBLES_MET, Cue.TISSUE_TORE, Cue.MARBLE_LANDED, Cue.MARBLE_ROLLING)
     // A prop says for itself, and the rest are never heard
     PieceKind.PROP, PieceKind.DISC, PieceKind.FORM, PieceKind.KEY, PieceKind.WHEEL -> board()
 }

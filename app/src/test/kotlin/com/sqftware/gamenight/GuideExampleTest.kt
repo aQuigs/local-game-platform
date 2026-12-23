@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.nearestTo
 import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.replayed
+import com.sqftware.gamenight.table.sizes
 import com.sqftware.gamenight.transport.socket.LARGEST_MESSAGE
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -37,7 +38,7 @@ class GuideExampleTest {
             }
 
             // The usual rules may be for fewer than the game is
-            val usual = game.players.filter { Rules.DEFAULT.playedBy(game, it) == Rules.DEFAULT }.nearestTo(4)
+            val usual = game.sizes.filter { Rules.DEFAULT.playedBy(game, it) == Rules.DEFAULT }.nearestTo(4)
             assertEquals("${game.name}: a name for each seat", (game.inPlay as? Recording)?.seats ?: usual, example.players.toSet().size)
         }
     }

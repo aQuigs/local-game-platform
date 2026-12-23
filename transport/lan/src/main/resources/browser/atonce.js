@@ -1,6 +1,7 @@
 // What a guest's own move shows at once, worked out as the app's `TableView.atOnce` and `Snapshot.ahead` do: a change to one is a change to both
 
 import { WORTHS, fewest, isToBetOn, sum } from './chips.js';
+import { after, handledBy } from './handling.js';
 import { covers, isSame, keyOf, piecesOf } from './offer.js';
 import { laying } from './layingboards.js';
 import { isRunning, stopped } from './slides.js';
@@ -119,17 +120,32 @@ export function atOnce(view, move) {
     if (move.type === 'swap') return swapped(view, move);
     if (move.type === 'press') return halted(view, move);
     if (move.type === 'lay') return laid(view, move);
+    if (move.type === 'point') return handed(view, move.seat);
 
     return undefined;
 }
 
+/** Tweezers go to whoever they are passed to, as the app's `handed`. */
+function handed(view, seat) {
+    const pile = view.piles.find(({ pieces }) => pieces[0]?.type === 'tweezers');
+    if (!pile) return undefined;
+    const { grips } = pile.pieces[0];
+
+    return { view: { ...view, piles: view.piles.map((each) => (each === pile ? { ...each, pieces: [{ type: 'tweezers', seat, ...(grips && { grips }) }, ...each.pieces.slice(1)] } : each)) }, unsure: [] };
+}
+
 /** What `showing` shows on making `move` against the version numbered `seen`, until the host answers, or undefined where that is not shown at once, or the host would not take it against `seen`. */
 export function ahead(showing, move, seen) {
-    const { version, moves, offeredSince, atOnce: shown = [] } = showing;
+    const { version, moves, offeredSince, atOnce: shown = [], handled = {} } = showing;
     if (seen < offeredSince || seen > version || !shown.includes(moves.findIndex((offer) => covers(offer, move)))) return undefined;
 
     const made = atOnce(showing.view, move);
     if (!made) return undefined;
 
-    return { ...showing, view: made.view, moves: moves.filter((each) => !piecesOf(each).length && each.type !== 'arrange'), atOnce: [], unsure: made.unsure };
+    const handOf = (view, seat) => handledBy(view, Number(seat))?.pieces ?? [];
+
+    return {
+        ...showing, view: made.view, moves: moves.filter((each) => !piecesOf(each).length && each.type !== 'arrange'), atOnce: [], unsure: made.unsure,
+        handled: Object.fromEntries(Object.entries(handled).map(([seat, lies]) => [seat, after(lies, handOf(showing.view, seat), handOf(made.view, seat))])),
+    };
 }
