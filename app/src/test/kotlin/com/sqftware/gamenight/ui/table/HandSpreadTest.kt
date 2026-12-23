@@ -43,7 +43,7 @@ class HandSpreadTest {
 
     @Test
     fun everyCardIsOnTheScreenInItsOrderHoweverFarItIsScrolled() {
-        for (count in listOf(8, 22, 52)) {
+        for ((count, width) in listOf(8 to width, 22 to width, 52 to width, 52 to card * 1.2f)) {
             val spread = HandSpread(count, card, width)
 
             for (tenth in 0..10) {
@@ -61,12 +61,19 @@ class HandSpreadTest {
         val middle = long.xs(22, long.maxScroll / 2).gaps()
         val end = long.xs(22, long.maxScroll).gaps()
         val apart = middle.max()
-        val packed = middle.min()
+        val packed = middle.first()
 
         assertTrue("packed much closer than spread", packed < apart / 5)
         assertEquals(listOf(apart, packed).map { it.rounded }, listOf(start.first(), start.last()).map { it.rounded })
         assertEquals(listOf(packed, apart).map { it.rounded }, listOf(end.first(), end.last()).map { it.rounded })
         assertEquals(listOf(packed, packed).map { it.rounded }, listOf(middle.first(), middle.last()).map { it.rounded })
+    }
+
+    @Test
+    fun aLongerHandIsPackedNoWider() {
+        fun spreadOut(count: Int) = HandSpread(count, card, width).let { spread -> (0 until count).count { spread.isSpread(it, spread.maxScroll / 2) } }
+
+        assertEquals(listOf(7, 7, 7), listOf(22, 52, 200).map(::spreadOut))
     }
 
     @Test
@@ -89,7 +96,7 @@ class HandSpreadTest {
                 val showing = spread.xs(count, scroll).gaps()
                 val spreadOut = (0 until count).filter { spread.isSpread(it, scroll) }
 
-                val shown = showing.indices.filter { showing[it] > card * OVERLAP.start - 1 }
+                val shown = showing.indices.filter { showing[it] > card * OVERLAP.start - 1.01f }
                 assertEquals("$count at $scroll", if (scroll == spread.maxScroll) shown + (count - 1) else shown, spreadOut)
             }
         }

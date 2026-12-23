@@ -492,7 +492,7 @@ class PickAndPlayTest {
     }
 
     @Test
-    fun aHandTooLongToFitPacksItsCardsAtTheSideThatMoreLieOnAndAllOfThemShow() {
+    fun aHandTooLongToFitPacksItsCardsAtTheSideThatMoreLieOnAndNoneLeavesTheScreen() {
         show(emptyList(), long, toAct = setOf(bea))
         val (first, second) = leftToRight
         val nextToLast = leftToRight[20]
