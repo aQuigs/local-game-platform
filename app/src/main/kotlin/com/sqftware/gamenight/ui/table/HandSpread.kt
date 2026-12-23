@@ -19,22 +19,25 @@ internal val HANDLED = 0f..OVERLAP.endInclusive
 /** Backs, which there is nothing to read on, lie as close as they have to. */
 internal val FANNED = 0f..PEEK
 
-/** How much of the screen the cards packed at its sides may take between them. */
-private const val PACKED = 0.4f
+/** How much of a card packed at a side shows, in card widths: its edge. */
+private const val EDGE = 0.035f
+
+/** How many edges show at a side. More would leave less room for the cards that are spread. */
+private const val EDGES = 6
 
 /** How wide the cards are in a hand of [count] across [width]: as wide as leaves them all spread, or so far [apart], within these bounds. */
 fun handCard(count: Int, width: Dp, smallest: Dp, largest: Dp, apart: Float = OVERLAP.start): Dp = min(largest, max(smallest, width / (1 + apart * (count - 1))))
 
 /**
  * Where a hand of [count] cards, each [card] wide, lies across a screen [width] wide. Too many to fit are spread in its
- * middle and packed at each side that more of them lie on, so that all of them are always on the screen.
- * Each lies [overlap] of a card from the next.
+ * middle and packed at each side that more of them lie on, where only the outermost show an edge, so that a longer hand
+ * leaves as many spread. Each lies [overlap] of a card from the next.
  */
 data class HandSpread(private val count: Int, private val card: Float, private val width: Float, private val overlap: ClosedFloatingPointRange<Float> = OVERLAP) {
     private val reach = max(width - card, 0f)
     private val step = (reach / max(count - 1, 1)).coerceIn(card * overlap.start, card * overlap.endInclusive)
     private val slack = reach - step * (count - 1)
-    private val tight = reach * PACKED / max(count, 1)
+    private val edge = min(card * EDGE, reach / (EDGES * 3))
 
     /** Less than a pixel is only rounding. */
     val maxScroll: Float = if (slack < -1) -slack else 0f
@@ -55,5 +58,5 @@ data class HandSpread(private val count: Int, private val card: Float, private v
     private fun flat(index: Int, scroll: Float) = max(slack, 0f) / 2 + index * step - scroll
 
     /** How far left and right the card at [index] goes, with those before and after it packed against the sides. */
-    private fun packed(index: Int) = index * tight..reach - (count - 1 - index) * tight
+    private fun packed(index: Int) = min(index, EDGES) * edge..reach - min(count - 1 - index, EDGES) * edge
 }
