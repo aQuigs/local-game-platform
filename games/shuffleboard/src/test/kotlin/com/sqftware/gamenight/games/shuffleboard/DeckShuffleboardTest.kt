@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.shuffleboard
 
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.wonBy
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
@@ -9,6 +10,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeckShuffleboardTest : ShuffleboardContract(DeckShuffleboard, behind = 0) {
+    /** What a disc so far from the far baseline and the middle is worth, by what one [on] a line scores. */
+    private fun worth(back: Double, across: Double, on: OnALine = OnALine.NOTHING) = DeckShuffleboard.worth(at(0, back, across), on)
+
     /** These, and then discs that score nothing and lie out of the way, for a whole frame. */
     private fun frame(vararg laid: Slider) = (laid.toList() + (laid.size until 8).map { at(it % 2, DEAD_LINE - 0.2 - it * 0.2, 0.6) }).toTypedArray()
 
@@ -53,10 +57,26 @@ class DeckShuffleboardTest : ShuffleboardContract(DeckShuffleboard, behind = 0) 
         val clear = DeckShuffleboard.clear + 0.001
         val lying = listOf(0.25 to 0.2, 0.9 to 0.2, 1.8 to 0.2, 2.6 to 0.0, 1.5 * FOOT + clear to 0.2, 1.5 * FOOT + clear - 0.002 to 0.2, 4.5 * FOOT to 0.2, 3.4 to 0.0, 0.05 to 0.2)
 
-        assertEquals(listOf(-10, 7, 8, 10, 7, 0, 0, 0, 0), lying.map { (back, across) -> DeckShuffleboard.worth(at(0, back, across)) })
-        assertEquals("on the center line", 0, DeckShuffleboard.worth(at(0, 0.9, 0.05)))
-        assertEquals("over the side of the triangle", 0, DeckShuffleboard.worth(at(0, 2.6, 0.12)))
-        assertEquals("the kitchen's triangle is no line", -10, DeckShuffleboard.worth(at(0, 0.25, 0.0)))
+        assertEquals(listOf(-10, 7, 8, 10, 7, 0, 0, 0, 0), lying.map { (back, across) -> worth(back, across) })
+        assertEquals("on the center line", 0, worth(0.9, 0.05))
+        assertEquals("over the side of the triangle", 0, worth(2.6, 0.12))
+        assertEquals("the kitchen's triangle is no line", -10, worth(0.25, 0.0))
+    }
+
+    @Test
+    fun aHouseRuleCountsADiscOnALineForTheLowestZoneItTouchesOrTheOneItsMiddleIsIn() {
+        val clear = DeckShuffleboard.clear
+        // Between the 8 and the 7 with its middle in the 8, between the 7 and the kitchen with its middle in the 7, over the side of the 10 and the center line of a 7
+        val lying = listOf(4.5 * FOOT + clear / 2 to 0.2, 1.5 * FOOT + clear / 2 to 0.2, 2.6 to 0.12, 0.9 to 0.05)
+
+        assertEquals(listOf(0, 0, 0, 0), lying.map { (back, across) -> worth(back, across, OnALine.NOTHING) })
+        assertEquals(listOf(7, -10, 10, 7), lying.map { (back, across) -> worth(back, across, OnALine.ALWAYS) })
+        assertEquals(listOf(8, 7, 10, 7), lying.map { (back, across) -> worth(back, across, OnALine.MIDDLE) })
+        assertEquals("wholly beside the triangle", listOf(0, 0), listOf(OnALine.ALWAYS, OnALine.MIDDLE).map { worth(1.8, 0.62, it) })
+
+        val always = Rules.DEFAULT.with(DeckShuffleboard.lineOption, OnALine.ALWAYS.ordinal)
+        val scored = fresh().copy(rules = always).scoredWith(*frame(at(0, 4.5 * FOOT + clear / 2, 0.2), at(1, 1.5 * FOOT + clear / 2, -0.2)))
+        assertEquals(listOf(7, -10), scored.sides.map(scored.scores::getValue))
     }
 
     @Test
@@ -78,7 +98,7 @@ class DeckShuffleboardTest : ShuffleboardContract(DeckShuffleboard, behind = 0) 
         val painted = Regex("""const float (\w+) = ([\d.]+) \* FT;""").findAll(bed.shader).associate { it.groupValues[1] to it.groupValues[2].toDouble() * FOOT }
         val (kitchen, tip, side) = listOf("KITCHEN", "TIP", "SIDE").map(painted::getValue)
         val off = DeckShuffleboard.clear + 0.002
-        fun scores(back: Double, across: Double) = DeckShuffleboard.worth(at(0, back, across)) != 0
+        fun scores(back: Double, across: Double) = worth(back, across) != 0
 
         for (line in listOf("KITCHEN", "BACK8", "TOP8").map(painted::getValue)) assertEquals(listOf(true, false, true), listOf(line - off, line, line + off).map { scores(it, 0.12) })
 
