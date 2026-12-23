@@ -35,6 +35,7 @@ class DeviceSoundsTest {
             pool.notifyResourceLoaded(sound, true)
         }
 
+        assertEquals(listOf("your_turn", "tick_1", "game_over"), loaded.take(3))
         assertEquals(recordings().map { it.nameWithoutExtension }.toSet(), loaded)
     }
 }

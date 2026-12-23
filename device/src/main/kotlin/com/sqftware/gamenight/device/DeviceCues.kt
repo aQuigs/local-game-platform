@@ -65,7 +65,8 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
             }
         }
 
-    private val unloaded = ArrayDeque((Cue.entries + TowerTune.entries.map(::Tune) + LensTone.entries + OceanCue.entries + MoneyCue.entries).flatMap { heard -> recordings(heard).map { heard to it } })
+    // First those a player misses most, as one back at a game at once
+    private val unloaded = ArrayDeque((listOf(Cue.YOUR_TURN, Cue.TICK, Cue.GAME_OVER) + Cue.entries + TowerTune.entries.map(::Tune) + LensTone.entries + OceanCue.entries + MoneyCue.entries).distinct().flatMap { heard -> recordings(heard).map { heard to it } })
     private val sounds = mutableMapOf<Heard, MutableList<Int>>()
 
     /** The stream of each sound that is kept going. */
