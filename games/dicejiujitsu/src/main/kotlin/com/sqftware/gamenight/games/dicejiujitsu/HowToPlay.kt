@@ -13,9 +13,9 @@ import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules) = listOf(
-    Lesson("Win all the dice. You each start with the same ${rules[DiceJiuJitsu.diceOption]} odd dice in a hat."),
+    Lesson("Win all the dice. Everyone starts with the same ${rules[DiceJiuJitsu.diceOption]} odd dice in a hat."),
     Lesson(
-        "In each bout, you both pick a die in secret and then throw them. The higher number wins both dice, which go to the winner's graveyard. When your hat is empty, your graveyard goes into it.",
+        "In each bout, everyone picks a die in secret and then throws it. The higher number wins, and the winner takes the dice, which go to their graveyard. When your hat is empty, your graveyard goes into it.",
         title = "A bout",
         shows = shown(
             bout(Sort.TWENTY to "14", Sort.EIGHT to "6", "14 beats 6."),
@@ -24,8 +24,16 @@ internal fun lessons(rules: Rules) = listOf(
         ),
     ),
     Lesson(
-        "In a war, you each throw another die, and the winner takes all the dice that were thrown. If a player has run out of dice to throw, the other wins." +
-            if (rules[DiceJiuJitsu.executionOption]) " Instead of taking the other player's dice from a war, the winner can execute them. Then they leave the game." else "",
+        "With more than two players, the dealer's die meets the next one clockwise, and the die that wins meets the next, all the way around. " +
+            "The last die standing takes every die thrown in the bout, and the next player deals. When you have no dice left, you're out. The last player with dice wins.",
+        title = "More players",
+        shows = shown(chain(listOf(Sort.TWELVE to "9", Sort.EIGHT to "6", Sort.TWENTY to "17"), "From the dealer's, 9 beats 6, and then 17 beats 9.")),
+    ),
+    Lesson(
+        "In a war, the two of you each throw another die, and the higher one wins. If you've run out of dice to throw, you lose. " +
+            "With more players, the winner goes on with the die that ${if (rules[DiceJiuJitsu.goesOnOption] == DiceJiuJitsu.WINNING) "won" else "tied"}." +
+            (if (rules[DiceJiuJitsu.surrenderOption]) " Instead of throwing another die, you can surrender, and the other player wins the war." else "") +
+            if (rules[DiceJiuJitsu.executionOption]) " Instead of taking the other players' dice from a bout with a war, its winner can execute them. Then they leave the game." else "",
         title = "War",
     ),
     Lesson(
@@ -50,7 +58,7 @@ internal fun lessons(rules: Rules) = listOf(
     ),
     Lesson(
         "On a card die, an ace is ${number("A")}, a jack ${number("J")}, a queen ${number("Q")} and a king ${number("K")}. If a jack, queen or king wins, but not in a war, it also does what is shown here. " +
-            "When a jack has the graveyard thrown, a letter or a color counts as the lowest die.",
+            "With more players, you pick which player who lost the bout is the loser. When a jack has the graveyard thrown, a letter or a color counts as the lowest die.",
         title = "The card die",
         shows = shown(
             card("J", "Jack: the loser's graveyard is thrown, and you take the lowest die."),
@@ -59,11 +67,11 @@ internal fun lessons(rules: Rules) = listOf(
         ),
     ),
     Lesson(
-        "An ace beats any other card and, but not in a war, lets you swap hats or graveyards with the other player. If both dice are cards, the winner gets what both of them do. " +
+        "An ace beats any other card and, but not in a war, lets you swap hats or graveyards with the loser. If both dice are cards, the winner gets what both of them do. " +
             "With two aces, you each call what the dice in the other's hat will show, one die at a time, and keep those you get right.",
     ),
     Lesson(
-        "After a queen wins, the loser's graveyard goes into their hat. You both pick a die from that hat, and whoever wins that throw gets both dice. If you both pick the only die of its kind, nobody gets it. " +
+        "After a queen wins, the loser's graveyard goes into their hat. You both pick a die from that hat, and whoever wins that throw gets both dice. Nobody else plays in it. If you both pick the only die of its kind, nobody gets it. " +
             "Whoever throws a letter throws another die too, and with a vowel so does the other player. " +
             "If the hat has only card dice, one is thrown. If it shows a queen, there is a square-off from the other player's hat instead. If not, nobody gets anything. " +
             if (rules[DiceJiuJitsu.cardsOption]) "Card dice only count as their number here." else "Card dice can't be picked here.",
@@ -73,11 +81,22 @@ internal fun lessons(rules: Rules) = listOf(
 
 private fun shown(vararg scenes: Scene) = scenes.toList().captioned()
 
-/** These dice, as they show, thrown against each other, with the one that loses dimmed. */
-private fun bout(one: Pair<Sort, String>, other: Pair<Sort, String>, says: String): Scene {
-    val dice = listOf(one, other).mapIndexed { index, (sort, face) -> Thrown(sort, face, Seat(index)) }
-    val winner = (verdict(dice[0], dice[1], inSquareOff = false) as? Verdict.Won)?.die
-    val faded = if (winner == null) emptySet() else setOf(1 - dice.indexOf(winner))
+private fun bout(one: Pair<Sort, String>, other: Pair<Sort, String>, says: String) = chain(listOf(one, other), says)
+
+/** These dice, as they show, thrown in turn from the first, each against the one that stands, with each that loses dimmed. */
+private fun chain(shown: List<Pair<Sort, String>>, says: String): Scene {
+    val dice = shown.mapIndexed { index, (sort, face) -> Thrown(sort, face, Seat(index)) }
+    val faded = mutableSetOf<Int>()
+    var stands = 0
+    for (next in 1 until dice.size) {
+        val winner = (verdict(dice[stands], dice[next], inSquareOff = false) as? Verdict.Won)?.die ?: continue
+        if (winner == dice[next]) {
+            faded += stands
+            stands = next
+        } else {
+            faded += next
+        }
+    }
 
     return Scene(TableView(listOf(PileView(PileId("bout"), "", PileLayout.ROW, dice.map { it.sort.showing(it.face) }, kind = PieceKind.DIE, faded = faded))), says)
 }
