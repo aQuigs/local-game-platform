@@ -114,6 +114,12 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             if (sketch != null && sketch == now.view.draws && !now.view.isByAll(sketch) && mine.size > (heard[sketch]?.size ?: 0)) heard + (sketch to mine) else heard
         }
 
+        override val confidences = combine(confided, latest) { all, now -> all.takeIf { now.view.confides.isNotEmpty() } }.distinctUntilChanged()
+
+        override fun confide(text: String, to: Set<Seat>) {
+            outbox.trySend(FromGuest.Confide(match, text, to).written())
+        }
+
         override fun draw(sketch: Int, more: List<Int>) {
             own.update { last ->
                 val mine = if (last.sketch == sketch) last else Own(sketch)
@@ -195,6 +201,9 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
     // What the host says is drawn in the match it has dealt
     private val drawn = MutableStateFlow(emptyMap<Int, Drawing>())
+
+    // And what it says this seat has heard in private there, kept while it hears no more, for that not to be news once it does
+    private val confided = MutableStateFlow<List<Confidence>?>(null)
 
     // A move is made from a screen, which cannot wait on the line, so it is queued for the one coroutine that sends
     private val outbox = Channel<String>(Channel.UNLIMITED)
@@ -366,7 +375,10 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
                 val players = message.players.map { it.shown() }
                 val same = before.key == message.key && before.place?.players?.size == players.size
                 link = link?.takeIf { same && it.match == message.match && it.seat == seat }
-                if (link == null) drawn.value = emptyMap()
+                if (link == null) {
+                    drawn.value = emptyMap()
+                    confided.value = null
+                }
                 // An older host numbers the games at its own table alone, and a key is to one seat at one table
                 val match = message.match?.let { "${message.key} $it" }
                 val place = Place(
@@ -394,6 +406,8 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             }
 
             is FromHost.Said -> said.value = message.remarks.shown()
+
+            is FromHost.Confided -> confided.value = message.confidences.shown()
 
             is FromHost.Drawn -> {
                 // As the host has it from there on, which was cut short if it lacks any that was told before

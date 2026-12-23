@@ -674,6 +674,81 @@ def form(browser):
         assert (last["text"], said) == ("ROPYROW", done), made
 
 
+def confiding(browser):
+    """A game made up here that has Bea and Cy talk in private for a while: what she types for him is never sent to everyone, even as it closes."""
+    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea", "Cy"], "seat": 1, "key": "k", "match": 1}
+    versions = itertools.count()
+    lines, sent = [], []
+
+    def opened(line):
+        lines.append(line)
+        line.on_message(lambda text: sent.append(json.loads(text)))
+
+    def tell(**message):
+        lines[-1].send(json.dumps(message))
+
+    def confides(*seats):
+        view = {"piles": [pile("hand", "Hand", [None] * 3, seat=1)], "confides": seats}
+        tell(type="showing", match=1, version=next(versions), offeredSince=0, toAct=[0], places=None, view=view, moves=[])
+
+    def said():
+        page.wait_for_timeout(100)
+        return [(message["type"], message["text"]) for message in sent if message["type"] in ("say", "confide")]
+
+    with hosting("war", 1) as (address, _):
+        page = window(browser, PHONE)
+        page.route_web_socket("**/table", opened)
+        join(page, address, "Bea")
+        page.wait_for_timeout(500)
+        tell(**seated)
+        tell(type="said", remarks=[])
+        talk, only, everyone = page.get_by_role("button", name="Talk to Cy"), page.get_by_label("Message Cy only"), page.get_by_label("Message everyone")
+        confides()
+        expect(talk).to_have_count(0)
+
+        confides(2)
+        tell(type="confided", confidences=[])
+        tell(type="confided", confidences=[{"number": 1, "by": 2, "text": "Psst"}])
+        arrival = page.get_by_role("status").get_by_role("button").first
+        expect(arrival).to_contain_text("Cy, to you only")
+        expect(page.get_by_role("button", name="Talk to Cy, 1 unread")).to_be_visible()
+        shot(page, "confided")
+        arrival.click()
+        expect(only).to_be_visible()
+        expect(everyone).to_be_hidden()
+
+        only.fill("What?")
+        only.press("Enter")
+        only.fill("Just for you")
+        page.get_by_role("tab", name="Everyone").click()
+        expect(everyone).to_have_value("")
+        everyone.fill("Hi all")
+        shot(page, "confiding-everyone")
+        page.get_by_role("tab", name="Cy only").click()
+        expect(only).to_have_value("Just for you")
+        shot(page, "confiding")
+        assert said() == [("confide", "What?")], sent
+
+        only.focus()
+        confides()
+        expect(page.locator(".chat")).to_have_count(0)
+        expect(talk).to_have_count(0)
+        page.keyboard.type("!")
+        page.keyboard.press("Enter")
+        page.get_by_role("button", name="Chat").click()
+        expect(everyone).to_have_value("")
+        expect(page.get_by_role("tab")).to_have_count(0)
+
+        confides(2)
+        everyone.fill("Hi all")
+        expect(page.get_by_role("tab", name="Cy only")).to_be_visible()
+        everyone.press("Enter")
+        assert said() == [("confide", "What?"), ("say", "Hi all")], sent
+        page.get_by_role("button", name="Close").click()
+        talk.click()
+        expect(page.locator(".chat li:visible")).to_have_text(["CyPsst"])
+
+
 def still(browser):
     """What moves by itself, where motion is to be reduced: it stays where it was until its time is up, and only then shows where it came to."""
     seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea"], "seat": 1, "key": "k", "match": 1}
@@ -748,7 +823,7 @@ def main(*address):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for scenario in (visit,) if address else (scripted, form, still, dice, yahtzee, shithead, war):
+        for scenario in (visit,) if address else (scripted, form, confiding, still, dice, yahtzee, shithead, war):
             scenario(browser, *address)
             print(f"{scenario.__name__}: passed")
         browser.close()

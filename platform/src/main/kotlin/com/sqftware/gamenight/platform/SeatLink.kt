@@ -34,4 +34,10 @@ interface SeatLink {
 
     /** Does [more] of the drawing on [sketch], which is refused unless it is this seat's to draw on. */
     fun draw(sketch: Int, more: List<Int>) = Unit
+
+    /** What this seat and those it now confides in have said to each other in this match, or null while it confides in nobody or the host has yet to tell. */
+    val confidences: Flow<List<Confidence>?> get() = flowOf(null)
+
+    /** Says [text] [to] those this seat confides in, as its player saw who they are, and to nobody at all once those are no longer the ones. */
+    fun confide(text: String, to: Set<Seat>) = Unit
 }

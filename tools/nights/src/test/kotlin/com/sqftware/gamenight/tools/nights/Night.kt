@@ -534,8 +534,15 @@ internal class Night(private val seed: Long, private val world: World, private v
         }
     }
 
+    /** Some of those who may speak in private do, saying whom it is for, which [HostEnd] holds the host to. */
+    private fun someConfide() = screens().forEach { (seat, screen) ->
+        val confides = screen.now.view.confides
+        if (confides.isNotEmpty() && random.nextInt(4) == 0) screen.link.confide((confides + seat!!).joinToString(" ") { "${it.index}" }, confides)
+    }
+
     /** Everyone with a move to make makes one, or most do. Answers whether anyone had one. */
     private fun everyonePlays(): Boolean {
+        someConfide()
         val able = screens().filter { (_, screen) -> screen.now.moves.isNotEmpty() && !screen.now.hasGoneHome }.shuffled(random)
 
         for ((seat, screen) in able) {

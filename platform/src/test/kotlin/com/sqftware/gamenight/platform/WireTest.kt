@@ -164,6 +164,12 @@ class WireTest {
     }
 
     @Test
+    fun whatIsSaidInPrivateCrossesLikeThisAsNothingAnOlderAppTakesForTheChat() {
+        assertEquals("""{"type":"confide","match":2,"text":"Psst","to":[1]}""", FromGuest.Confide(match = 2, "Psst", setOf(Seat(1))).written())
+        assertEquals("""{"type":"confided","confidences":[{"number":1,"by":0,"text":"Psst"}]}""", FromHost.Confided(listOf(Confidence(1, Seat(0), "Psst"))).written())
+    }
+
+    @Test
     fun aMessageFromALaterVersionIsReadForWhatThisOneKnows() {
         assertEquals(FromHost.Parted(Parting.ENDED), readFromHost("""{"type":"parted","why":"ENDED","until":"tomorrow"}"""))
 

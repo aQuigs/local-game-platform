@@ -558,3 +558,8 @@
 244 Scene drawings:map<Int,Drawing>=
 244 filings number:Int
 244 type filings
+245 Confidence by:Seat number:Int text:String
+245 FromGuest.confide match:Int text:String to:list<Seat>
+245 FromHost.confided confidences:list<Confidence>
+245 TableView confides:list<Seat>=
+245 type Confidence FromGuest.confide FromHost.confided

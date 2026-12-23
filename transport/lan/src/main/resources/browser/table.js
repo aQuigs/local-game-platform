@@ -2,10 +2,10 @@ import { placesOf } from './atonce.js';
 import { blockTowerBoard } from './blocktower.js';
 import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
-import { chatButton, me } from './chat.js';
+import { chatButton, me, talkButton } from './chat.js';
 import { wordPages } from './fit.js';
 import { isToBetOn } from './chips.js';
-import { h, overAll, style } from './dom.js';
+import { h, listed, overAll, style } from './dom.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
 import { filingsBoard } from './filings.js';
 import { formSheet } from './form.js';
@@ -125,8 +125,6 @@ const placeOf = (pile) => pile.place?.type ?? 'seat';
 
 /** Only a place for chips, as a pot is. */
 const isForChips = ({ layout, label, pieces }) => layout === 'STACK' && !label && !pieces.length;
-
-export const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names);
 
 /** Which of a row's cards lies in each place along it, with none where one has left a gap. */
 function alongRow(positions, gaps = []) {
@@ -688,7 +686,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
         const beside = [
             isAside && pressed('Show the result', () => act.setAside(false)),
-            // Ahead of the rest, which stay where they are as it comes and goes
+            // Ahead of the rest, which stay where they are as these come and go
+            chat.confiding && talkButton(chat.confiding, act),
             offer.turn && button(named(offer.turn.word), offer.turn),
             offer.pressed.map((take) => button(named(take.word) ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${called(take.from)}`, take, lesser)),
             // Which fit.js may lay out in pages

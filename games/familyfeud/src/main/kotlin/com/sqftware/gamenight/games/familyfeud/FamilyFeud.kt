@@ -153,7 +153,7 @@ object FamilyFeud : Stocked<FeudState> {
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS
     override val inPlay get() = recorded
-    override val wire = 67
+    override val wire = 245
     override val hasHands = false
     override val takesTurns = false
 

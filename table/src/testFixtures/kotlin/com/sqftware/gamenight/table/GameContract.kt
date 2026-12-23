@@ -109,6 +109,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice,
         ::whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry,
         ::whatLiesOverABoardHidesNothingToTouchAndIsGoneAtTheEnd,
+        ::whoeverIsConfidedInConfidesInAllTheRestAndNobodyWhoWatchesIs,
         aWatcherIsShownOnlyWhatEverySeatIs(),
         aWatcherCannotTellWhatASeatCannot(playthrough),
         aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(),
@@ -547,6 +548,14 @@ abstract class GameContract<S>(private val game: Game<S>) {
             assertTrue("$told: the board is covered by nothing", over.any { it.pieces.isNotEmpty() })
             assertEquals("$told: offered under what covers the board", emptyList<Move>(), seen.moves.filter { move -> move.pieces.any { it.pile in hidden } })
         }
+    }
+
+    /** Or one of them would hear what they cannot answer, or be heard by someone they do not know of. */
+    fun whoeverIsConfidedInConfidesInAllTheRestAndNobodyWhoWatchesIs(match: Match<S>, told: String) {
+        val confides = match.seats.associateWith { match.snapshot(it).view.confides }
+
+        for ((seat, others) in confides) assertTrue("$told: $confides", seat !in others && others.all { confides[it] == others + seat - it })
+        assertEquals(told, emptySet<Seat>(), match.watching.view.confides)
     }
 
     /**

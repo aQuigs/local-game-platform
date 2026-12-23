@@ -130,11 +130,11 @@ class FirstTimeTest {
 
     @Test
     fun aGamesGoalWaitsForTheChatToClose() {
-        val chat = ChatState(Chat(MutableStateFlow(emptyList())) {}).apply { isOpen = true }
+        val chat = ChatState(Chat(MutableStateFlow(emptyList())) {}).apply { open() }
         showOnce { Chatting(chat, "Ann", content = hearts) }
 
         compose.onNodeWithText("First time playing Hearts?").assertDoesNotExist()
-        compose.change { chat.isOpen = false }
+        compose.change { chat.open = null }
         compose.onNodeWithText("First time playing Hearts?").assertIsDisplayed()
     }
 
