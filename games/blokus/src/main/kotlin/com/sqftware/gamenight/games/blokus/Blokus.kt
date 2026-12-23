@@ -72,7 +72,7 @@ data class BlokusState(
     internal val room: List<String> by lazy { turn?.let { laid.room(it) }.orEmpty() }
     internal val shapes: List<Polyomino> by lazy { turn?.let { set -> left(set).filter { it.placed(set, room).any() } }.orEmpty() }
 
-    internal fun left(set: Int): List<Polyomino> = Polyomino.entries - laid.filter { it.set == set }.map { it.shape }.toSet()
+    internal fun left(set: Int): List<Polyomino> = Polyomino.inTray - laid.filter { it.set == set }.map { it.shape }.toSet()
 
     /** The color that three players take turns with, which counts for none of them. */
     internal val shared get() = DYES.lastIndex.takeIf { players == 3 }

@@ -2,6 +2,7 @@
 
 import { WORTHS, fewest, isToBetOn, sum } from './chips.js';
 import { covers, isSame, keyOf, piecesOf } from './offer.js';
+import { laying } from './layingboards.js';
 import { isRunning, stopped } from './slides.js';
 
 const pileOf = (view, id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(id) && !pile.secret?.length);
@@ -106,11 +107,9 @@ function halted(view, { pile: id, after = 0 }) {
 function laid(view, { pile: id, laid: piece }) {
     const pile = pileOf(view, id);
     const [board] = pile?.pieces ?? [];
-    if (board?.type !== 'tiling' || !piece) return undefined;
+    const once = piece && laying(board, piece);
 
-    const sets = board.sets.map((set, at) => (at === piece.set ? { ...set, left: set.left.filter((shape) => shape !== piece.shape) } : set));
-
-    return { view: { ...view, piles: view.piles.map((each) => (each === pile ? { ...pile, pieces: [{ ...board, sets, laid: [...board.laid ?? [], piece] }] } : each)) }, unsure: [] };
+    return once && { view: { ...view, piles: view.piles.map((each) => (each === pile ? { ...pile, pieces: [once] } : each)) }, unsure: [] };
 }
 
 /** The table as `move` leaves it at once, with the places of the pieces it moved, or undefined where only the rules can tell what it does. */

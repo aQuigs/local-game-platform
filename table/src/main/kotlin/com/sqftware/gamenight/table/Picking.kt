@@ -141,24 +141,31 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val tilt: Move.Tilt? = tilts.firstOrNull()
     val hold: Move.Hold? = holds.firstOrNull()
     val pull: Move.Pull? = pulls.firstOrNull()
-    val lay: Move.Lay? = lays.firstOrNull()
+
+    /** What can be laid of each set. */
+    val lay: Map<Int, Move.Lay> = lays.associateBy { it.set }
     val fill: Move.Fill? = fills.firstOrNull()
 
     /**
-     * What is held over a [Tiling] to be laid, for as long as it is still in its tray, even while its seat waits: where to lay it may be thought out before its
+     * What is held over a [LayingBoard] to be laid, for as long as it is still there to be, even while its seat waits: where to lay it may be thought out before its
      * turn. One turned past an edge shows on the board, but is back where it was as it is turned on.
      */
     val held: Move.Lay? = (chosen as? Move.Lay)?.let { lay ->
-        val tiling = piles[lay.pile]?.singleOrNull() as? Tiling ?: return@let null
+        val board = piles[lay.pile]?.singleOrNull() as? LayingBoard
 
-        lay.laid?.takeIf { tiling.sets.getOrNull(it.set)?.run { !isOut && it.shape in left } == true }?.let { lay.with(it.on(tiling.size)) }
+        lay.laid?.let { board?.holding(it) }?.let(lay::with)
     }
 
     /** That, once it has [changed]. */
     fun holding(changed: Laid.() -> Laid): Move.Lay? = held?.let { (chosen as Move.Lay).run { laid?.let { with(it.changed()) } } }
 
+    private val buttons = said.filter { it.bid == null && it !in keys.values && it !in inPlace.values }
+
     /** What there are buttons to say. While something is [held] there are none, as what turns it is tapped again and again, and a slip would lose a turn. */
-    val says: List<Move.Say> = if (held == null) said.filter { it.bid == null && it !in keys.values && it !in inPlace.values } else emptyList()
+    val says: List<Move.Say> = if (held == null) buttons else emptyList()
+
+    /** What there would be if nothing were held. */
+    val withheld: List<Move.Say> = buttons - says.toSet()
 
     /** That to resign, which has a button ahead of all others. */
     val resign: Move.Say? = EarlyEnd.RESIGNING.ask.takeIf { it in moves }

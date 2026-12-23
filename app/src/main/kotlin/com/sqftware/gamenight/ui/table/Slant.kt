@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -137,7 +136,7 @@ internal fun Modifier.printed(cell: PilePlace.Cell, far: Boolean): Modifier = dr
 
 private fun DrawScope.drawSquare() = inset(size.width * APART) {
     val ways = with(size.toRect()) { listOf(centerLeft to centerRight, topCenter to bottomCenter, topLeft to bottomRight, bottomLeft to topRight) }
-    val dashes = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
+    val dashes = dashes()
 
     drawRect(Ink, alpha = 0.75f, style = Stroke(1.2.dp.toPx()))
     for ((from, to) in ways) {

@@ -68,7 +68,7 @@ class TilingBoardTest {
 
     private fun TilingPlan.inTray(set: Int) = trays[set].run { corner(tiling.sets[set].left.first()) + Offset(unit, unit) / 2f }
 
-    private fun TilingPlan.middleOf(x: Int, y: Int) = corner(x, y) + Offset(unit, unit) / 2f
+    private fun TilingPlan.middleOf(x: Int, y: Int) = grid.corner(x, y) + Offset(grid.unit, grid.unit) / 2f
 
     /** Where what is held would go, once it is placed. */
     private fun placed(): Laid = tap("Place").let { checkNotNull((played.removeLast() as Move.Lay).laid) }
@@ -106,7 +106,7 @@ class TilingBoardTest {
 
         touch {
             down(it.middleOf(5, 5))
-            moveBy(Offset(it.unit * 4, it.unit * 3))
+            moveBy(Offset(it.grid.unit * 4, it.grid.unit * 3))
             up()
         }
         assertEquals(held.turned().turned().flipped().run { copy(x = x + 4, y = y + 3) }, placed())
@@ -121,14 +121,14 @@ class TilingBoardTest {
 
         touch {
             down(0, it.middleOf(5, 5))
-            moveBy(0, Offset(it.unit * 4, 0f))
+            moveBy(0, Offset(it.grid.unit * 4, 0f))
         }
         compose.onNodeWithText("Turn").performSemanticsAction(SemanticsActions.OnClick)
         touch {
-            moveBy(0, Offset(it.unit * 2, 0f))
+            moveBy(0, Offset(it.grid.unit * 2, 0f))
             down(1, it.middleOf(15, 15))
             up(0)
-            moveBy(1, Offset(it.unit * 2, 0f))
+            moveBy(1, Offset(it.grid.unit * 2, 0f))
             up(1)
         }
         assertEquals(held.turned().run { copy(x = x + 6) }, placed())

@@ -242,7 +242,7 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val line = (width - if (ui.peek == null) 0.dp else PeekSize) * 4 / 5
         val wording = LocalWording.current
         val bidding = offer.bids[offer.bid]
-        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null || offer.lay != null), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
+        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null || offer.lay.isNotEmpty()), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
         val turns = turns(offer, onChoose)
         val others = (if (narrow) emptyList() else turns) + presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
         // Ahead of the rest, which stay where they are as it comes and goes
@@ -265,7 +265,7 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                 // Over the row, whose foot stays where it is: a finger may be holding the button there that brings these up
                 when {
                     // On a line kept from the start, so that the board stays as it is when a piece is picked up
-                    narrow && ui.view.piles.any { it.kind == PieceKind.TILING } -> Box(Modifier.height(48.dp)) {
+                    narrow && ui.view.piles.any { it.isLaidOn } -> Box(Modifier.height(48.dp)) {
                         Buttons(says + turns, width, Modifier.fillMaxWidth())
                     }
                     narrow -> says.chunkedFromLast(NARROW_WORDS).forEach { Buttons(it, width, Modifier.fillMaxWidth()) }
@@ -432,6 +432,8 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         ui.premoves.areOffered && (offer.ready.isEmpty() || offer.played != null) -> waitingWords(waitingOn)
         seat.toAct && ui.peek?.isOpen == false && moves.isEmpty() -> stringResource(R.string.table_peek)
         offer.turn != null -> stringResource(R.string.table_turn_picked)
+        // Which brings back what else there is to do, as what it asks for says
+        offer.withheld.isNotEmpty() -> stringResource(R.string.table_held)
         seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)
         // As the board is tilted on this phone, which a phone that cannot tell how it is held leaves to a finger
         offer.tilt != null -> stringResource(if (LocalGravity.current?.up != null) R.string.table_tilt_phone else R.string.table_tilt_press)

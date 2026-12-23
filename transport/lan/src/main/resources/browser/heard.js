@@ -275,6 +275,14 @@ function wholes(type, before, now) {
     return are.flatMap((it, at) => (were[at] ? [[were[at], it]] : []));
 }
 
+/** What is heard of two quilts, as the app's `heard` of them: a patch sewn on, a time token that goes, or buttons that come in. */
+function quiltingHeard(then, { quilts }) {
+    const isMore = (count) => quilts.some((quilt, seat) => count(quilt) > count(then.quilts[seat]));
+    const heard = { TILE_MOVED: isMore(({ laid = [] }) => laid.length), CHECKER_MOVED: isMore(({ at = 0 }) => at), CHIPS_MOVED: isMore(({ buttons }) => buttons) };
+
+    return Object.keys(heard).filter((cue) => heard[cue]);
+}
+
 // A mark of the ruler, as SpringTray.TICK
 const TICK = 806;
 
@@ -464,5 +472,6 @@ export function heard(was, shown, seat) {
     return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]),
         ...wholes('springTray', before, now).flatMap(([then, tray]) => trayHeard(then, tray) ?? []),
         ...wholes('yard', before, now).flatMap(([then, yard]) => yardHeard(then, yard, seat)),
-        ...wholes('hoops', before, now).flatMap(([then, hoops]) => hoopsSnapped(then, hoops, seat))])];
+        ...wholes('hoops', before, now).flatMap(([then, hoops]) => hoopsSnapped(then, hoops, seat)),
+        ...wholes('quilting', before, now).flatMap(([then, quilting]) => quiltingHeard(then, quilting))])];
 }

@@ -1,6 +1,6 @@
 import { SHAPES } from './polyominoes.js';
 
-// A piece as it lies on a tiling, as the app's `Laid`: a change to one is a change to both. It imports only what needs no page, since OfferedAlikeTest runs it without one
+// A piece as it lies on a board, as the app's `Laid`: a change to one is a change to both. It imports only what needs no page, since OfferedAlikeTest runs it without one
 
 const QUARTERS = 4;
 const LIES = 2 * QUARTERS;

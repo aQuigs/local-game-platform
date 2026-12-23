@@ -35,7 +35,7 @@ private fun TableView.stopped(press: Move.Press): AtOnce? {
 }
 
 private fun TableView.laid(lay: Move.Lay): AtOnce? {
-    val board = pile(lay.pile)?.pieces?.singleOrNull() as? Tiling ?: return null
+    val board = pile(lay.pile)?.pieces?.singleOrNull() as? LayingBoard ?: return null
     val laid = lay.laid ?: return null
 
     return AtOnce(copy(piles = piles.map { if (it.id == lay.pile) it.copy(pieces = listOf(board.laying(laid))) else it }), emptySet())
