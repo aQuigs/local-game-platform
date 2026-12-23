@@ -42,6 +42,7 @@ import com.sqftware.gamenight.games.dotsandboxes.DotsAndBoxes
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.familyfeud.FamilyFeud
 import com.sqftware.gamenight.games.farkle.Farkle
+import com.sqftware.gamenight.games.fivesandthrees.FivesAndThrees
 import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.foursouls.FourSouls
@@ -187,6 +188,7 @@ val Catalog: List<Game<*>> = listOf(
     Euchre,
     FamilyFeud,
     Farkle,
+    FivesAndThrees,
     Flip7,
     FourInARow,
     FourSouls,

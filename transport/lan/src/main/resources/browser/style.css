@@ -2000,7 +2000,7 @@ button.strewn .card { pointer-events: auto; }
 .track:disabled { cursor: default; }
 .track .chips { z-index: 1; left: 0; bottom: 0; }
 /* Dominoes of a chain are turned themselves, and not what they lie in, so that they fly straight */
-.chains { --card: min(var(--base), calc((100vw - 40px) / (var(--left) + var(--right))), max(24px, calc((71vh - 230px) / (var(--up) + var(--down))))); }
+.chains { --card: min(var(--base), calc((100vw - 40px) / (var(--left) + var(--right))), max(24px, calc((71vh - 230px - var(--pegs, 0px)) / (var(--up) + var(--down))))); }
 .chains { margin-bottom: calc(var(--card) * .4); }
 .chains > div { transform: translate(-50%, -50%); }
 .chains .card { rotate: calc(var(--turn) * 1deg); }
@@ -2219,7 +2219,9 @@ button.card.can:hover { transform: translateY(-4px); }
     .shared .group:has(> .owned:nth-child(5)) { --card: 32px; }
 }
 
-.peg-board, .peg-board:hover { display: block; width: min(100%, 560px, 21vh * 3.27); padding: 0; border: 0; border-radius: 10px; background: linear-gradient(#ebcf9c, #d3ac6e); box-shadow: 0 3px 8px #0008; }
+/* As high as leaves the hand in sight, under a line of dominoes too */
+.table:has(.chains):has(.peg-board) { --pegs: 15vh; }
+.peg-board, .peg-board:hover { display: block; width: min(100%, 560px, var(--pegs, 21vh) * 3.27); padding: 0; border: 0; border-radius: 10px; background: linear-gradient(#ebcf9c, #d3ac6e); box-shadow: 0 3px 8px #0008; }
 .peg-board:disabled { cursor: default; }
 .peg-board svg { display: block; overflow: visible; fill: none; }
 .peg-board .on-0 { stroke: #c8372d; }

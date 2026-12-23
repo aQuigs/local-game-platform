@@ -94,6 +94,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::theEndPlacesEverySeatOnceAndLeavesNoMoves,
         ::aPlaceAheadOfOneThatCameToTheSameNamesItsTiebreaker,
         thoseWhoWinTogetherCouldPickTo(playthrough),
+        partnersAreShownAsSuch(playthrough),
         ::aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith,
         ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver,
         ::everySeatSeesTheSameCardsInAGameWithoutHands,
@@ -210,6 +211,13 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val hasSides = match.outcome?.run { places.withIndex().any { (place, seats) -> seats.size > 1 && place !in tied } } == true
 
         assertTrue("$told: has sides that Game.teams says nothing of", !hasSides || hasSecretSides || game.teams(match.seats.size, playthrough.rules) != null)
+    }
+
+    /** Where they sit across from each other, since who is with whom is not told by where they sit alone. */
+    private fun partnersAreShownAsSuch(playthrough: Playthrough<S>): MatchCheck<S> = { match, told ->
+        if (game.teams(match.seats.size, playthrough.rules)?.across == true) {
+            for (seat in match.seats) assertTrue("$told: $seat is not told who its partner is", match.snapshot(seat).view.partners.isNotEmpty())
+        }
     }
 
     /** With as many together as may be, for each team to be of other seats than where nobody picks. */

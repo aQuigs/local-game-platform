@@ -14,12 +14,10 @@ import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.Peg
-import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.Pegboard
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rounds
@@ -35,7 +33,6 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -54,8 +51,7 @@ data class CribbageState(
     val rules: Rules,
     /** Feeds each shuffle and moves on with every use, so a replay shuffles the same way. */
     val seed: Long,
-    /** The holes that each side's two pegs are in, of which the farther is its score. */
-    val pegs: Map<Set<Seat>, List<Int>>,
+    val board: Pegboard,
     val step: Step = Step.CUT,
     val dealer: Seat = Seat(0),
     /** The four cards each seat kept, which are counted once they have all been played. */
@@ -68,9 +64,9 @@ data class CribbageState(
     val toCount: List<PileId> = emptyList(),
     val said: Notice? = null,
 ) {
-    val seats: List<Seat> get() = pegs.keys.flatten().sortedBy { it.index }
+    val seats: List<Seat> get() = scores.keys.flatten().sortedBy { it.index }
 
-    val scores: Scores get() = pegs.mapValues { it.value.max() }
+    val scores: Scores get() = board.scores
 }
 
 /** Cribbage: cards are played to a count of 31, and then counted as hands, for points that each side pegs on a board. */
@@ -89,8 +85,6 @@ object Cribbage : CardGame<CribbageState> {
     /** A side this far short of the end is skunked. */
     internal const val SKUNK = 30
 
-    private val tracks = listOf("Red", "Blue", "Green")
-
     override fun howToPlay(rules: Rules) = lessons(rules)
 
     fun hand(seat: Seat) = PileId("hand", seat)
@@ -108,17 +102,12 @@ object Cribbage : CardGame<CribbageState> {
     val played = PileId("played")
     val spent = PileId("spent")
 
-    val board = PileId("board")
-
     val deal = Move.Say("Deal")
     val go = Move.Say("Go")
     val nothing = Move.Say("No points")
 
-    fun peg(points: Int) = Move.Say("Peg $points", listOf(board))
-
     override fun start(players: Int, rules: Rules, seed: Long): CribbageState {
         val random = Random(seed)
-        val sides = if (players == 4) partners else seats(players).map { setOf(it) }
         val piles = buildMap {
             for (seat in seats(players)) {
                 put(hand(seat), Pile(emptyList(), Faces.OWNER, "Hand", PileLayout.SPREAD))
@@ -131,14 +120,14 @@ object Cribbage : CardGame<CribbageState> {
             put(played, Pile(emptyList(), Faces.UP, "Count", PileLayout.ROW, PilePlace.InMiddle))
         }
 
-        return CribbageState(Table(piles), rules, random.nextLong(), pegs = sides.associateWith { listOf(-1, 0) })
+        return CribbageState(Table(piles), rules, random.nextLong(), board = Pegboard(rules[targetOption], players))
     }
 
     override fun table(state: CribbageState) = state.table
 
     override fun teams(players: Int, rules: Rules) = if (players == 4) teamsAcross(2, each = 2) else null
 
-    override fun teams(state: CribbageState) = state.pegs.keys.filter { it.size > 1 }
+    override fun teams(state: CribbageState) = state.scores.keys.filter { it.size > 1 }
 
     override fun hasLowAces(state: CribbageState) = true
 
@@ -156,9 +145,8 @@ object Cribbage : CardGame<CribbageState> {
             Step.DEAL, Step.SHOW -> emptyList()
         }
         val piles = whole.piles.filter { it.pieces.isNotEmpty() || it.id in kept }.map { if (it.id == played && state.count > 0) it.copy(tally = "${state.count}") else it }
-        val pegs = state.pegs.values.flatMapIndexed { track, holes -> holes.map { Peg(track, it) } }
 
-        return whole.copy(piles = piles + PileView(board, "Board", PileLayout.ROW, pegs, kind = PieceKind.PEG))
+        return whole.copy(piles = piles + state.board.view())
     }
 
     override fun notice(state: CribbageState, seat: Seat): Notice? = outcome(state)?.let { state.lastWord(it) } ?: state.said ?: when (state.step) {
@@ -168,14 +156,14 @@ object Cribbage : CardGame<CribbageState> {
     }
 
     override fun facts(state: CribbageState, seat: Seat): List<Fact> = buildList {
-        state.scores.entries.forEachIndexed { track, (side, score) -> add(Fact(tracks[track], "$score", side)) }
+        addAll(state.board.facts())
         if (state.step != Step.CUT) {
             add(Fact("Dealer", seats = setOf(state.dealer)))
         }
     }
 
     override fun choices(state: CribbageState, seat: Seat): List<Choice<CribbageState>> = when {
-        state.due != null -> if (seat == state.due.seat) listOf((if (state.due.points == 0) nothing else peg(state.due.points)).then { state.pegged() }) else emptyList()
+        state.due != null -> if (seat == state.due.seat) listOf((if (state.due.points == 0) nothing else Pegboard.peg(state.due.points)).then { state.pegged() }) else emptyList()
         state.step == Step.CUT -> if (state.table[cut(seat)].isEmpty()) listOf(Move.Flip(deck, cut(seat), "Cut").then { state.cutting(seat) }) else emptyList()
         state.step == Step.DEAL -> if (seat == state.dealer) listOf(deal.then { state.dealt() }) else emptyList()
         state.step == Step.LAY_AWAY -> state.layings(seat)
@@ -307,14 +295,9 @@ object Cribbage : CardGame<CribbageState> {
         return if (points.isEmpty()) this else copy(due = Due(seat, points.sumOf { it.points }), said = Notice("gets $what", seat))
     }
 
-    /** The peg behind jumps over the one ahead. */
     private fun CribbageState.pegged(): CribbageState {
         val (seat, points) = checkNotNull(due)
-        val side = pegs.keys.first { seat in it }
-        val holes = pegs.getValue(side)
-        val ahead = minOf(holes.max() + points, rules[targetOption])
-        val moved = if (points == 0) holes else holes.map { if (it == holes.min()) ahead else it }
-        val pegged = copy(pegs = pegs + (side to moved), due = null)
+        val pegged = copy(board = board.pegging(seat, points), due = null)
 
         return when {
             outcome(pegged) != null -> pegged

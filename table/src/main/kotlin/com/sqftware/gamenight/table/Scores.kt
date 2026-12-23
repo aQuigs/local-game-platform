@@ -20,6 +20,9 @@ val endTurn = Move.Say("End turn")
 val imDone = Move.Say("I'm done")
 val notDone = Move.Say("I'm not done")
 
+/** The seat's own, with its partners if it has any. */
+fun Scores.sideOf(seat: Seat): Set<Seat> = keys.first { seat in it }
+
 fun Scores.adding(points: (side: Set<Seat>) -> Int): Scores = mapValues { (side, score) -> score + points(side) }
 
 fun Scores.facts(label: String = "Score"): List<Fact> = map { (side, score) -> Fact(label, "$score", side) }

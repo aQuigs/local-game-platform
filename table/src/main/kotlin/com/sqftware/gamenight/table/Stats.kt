@@ -74,7 +74,7 @@ fun <S> mostScored(label: String, scores: (S) -> Scores): Stat<S> = most(label) 
 
 /** What this added to the score of [seat], or of its side. */
 fun <S> Change<S>.gained(seat: Seat, scores: (S) -> Scores): Int {
-    val side = scores(after).keys.first { seat in it }
+    val side = scores(after).sideOf(seat)
 
     return added { scores(it).getValue(side) }
 }
