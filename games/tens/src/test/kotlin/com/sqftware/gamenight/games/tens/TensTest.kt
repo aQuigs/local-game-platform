@@ -74,11 +74,11 @@ class TensTest {
     }
 
     @Test
-    fun everyoneIsDealtTenCardsOrNineWithFourSevenOrEight() {
+    fun everyoneIsDealtTenCardsOrNineWithFourOrSevenOrEightWithEight() {
         val dealt = Tens.players.associateWith { Tens.start(it, Rules.DEFAULT, seed = 1) }
 
-        assertEquals(listOf(10, 10, 9, 10, 10, 9, 9), dealt.map { (players, state) -> seats(players).map { state.table[hand(it)].size }.distinct().single() })
-        assertEquals(listOf(16, 6, 0, 22, 12, 9, 0), dealt.values.map { it.table[deck].size })
+        assertEquals(listOf(10, 10, 9, 10, 10, 9, 8), dealt.map { (players, state) -> seats(players).map { state.table[hand(it)].size }.distinct().single() })
+        assertEquals(listOf(16, 6, 0, 22, 12, 9, 8), dealt.values.map { it.table[deck].size })
     }
 
     @Test

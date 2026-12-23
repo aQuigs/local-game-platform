@@ -186,8 +186,12 @@ object Tens : CardGame<TensState> {
         val order = stillIn.inTurnAfter(dealer)
         val stacked = stacks.fold(table.gathered(deck)) { table, stack -> table.move(deck, listOf(table[deck].indexOfFirst { it.rank == Rank.TEN }), stack) }
         val (shuffled, next) = stacked.shuffled(deck, seed)
-        // One fewer where that many would not leave everyone a card to draw
-        val each = if ((HAND + 1) * order.size <= shuffled[deck].size) HAND else HAND - 1
+        // One fewer where that many would not leave everyone a card to draw, and two at a full table, where even that would use up both packs
+        val each = when {
+            (HAND + 1) * order.size <= shuffled[deck].size -> HAND
+            order.size < players.last -> HAND - 1
+            else -> HAND - 2
+        }
         val hands = order.map(::hand)
         val held = hands.fold(shuffled.dealt(deck, hands, each)) { table, hand -> table.turned(hand, Faces.OWNER, PileLayout.SPREAD).sorted(hand) { it.worth } }
 
