@@ -1,4 +1,5 @@
 import { ahead } from './atonce.js';
+import { doneBy, handOf } from './drawing.js';
 import { tablesOf } from './example.js';
 import { moveTo } from './move.js';
 import { covers, isResigning } from './offer.js';
@@ -94,15 +95,25 @@ export class Line {
     }
 
     draw(sketch, more) {
-        this.#own = { sketch, sent: this.#own.sketch === sketch ? this.#own.sent : 0, done: [...this.drawings[sketch] ?? [], ...more] };
+        const { sent, done } = this.#own.sketch === sketch ? this.#own : { sent: 0, done: [] };
+        const heard = this.#heardOf(sketch);
+
+        this.#own = { sketch, sent, done: [...(done.length < heard.length ? heard : done), ...more] };
         this.#sendDrawing();
         this.#onDrawn(this.drawings);
     }
 
-    /** What is drawn on each sketch, as the app's Drawing has it. */
+    /** What the host is known to have of what was drawn here. */
+    #heardOf(sketch) {
+        return (this.#heard[sketch] ?? []).filter((entry) => handOf(entry) < 0 || handOf(entry) === this.state.place.seat).map(doneBy);
+    }
+
+    /** What is drawn on each sketch, as the app's Drawing has it: what is drawn here at once, but on one that everyone draws on at once only as the host has it. */
     get drawings() {
         const { sketch, done = [] } = this.#own;
-        const isAhead = sketch === this.state.showing?.view.draws && done.length > (this.#heard[sketch]?.length ?? 0);
+        const { view } = this.state.showing ?? {};
+        const isByAll = view?.piles.some(({ pieces }) => pieces.some((piece) => piece?.type === 'filings' && piece.number === sketch));
+        const isAhead = sketch === view?.draws && !isByAll && done.length > this.#heardOf(sketch).length;
 
         return isAhead ? { ...this.#heard, [sketch]: done } : this.#heard;
     }
@@ -250,7 +261,7 @@ export class Line {
     /** Sends what the host lacks of what was drawn here, once it has what was sent before. */
     #sendDrawing() {
         const { sketch, sent, done = [] } = this.#own;
-        const from = this.#heard[sketch]?.length ?? 0;
+        const from = this.#heardOf(sketch).length;
 
         if (sketch === this.state.showing?.view.draws && from >= sent && from < done.length) {
             const more = done.slice(from, from + MOST_DRAWN);

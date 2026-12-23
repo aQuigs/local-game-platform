@@ -554,3 +554,7 @@
 243 tissueHoop clatter:list<TissueHit>= knocks:list<TissueHit>= marbles:list<TissueMarble>= rips:list<Int>= sag:String tick:Int= tissues:Int= torn:list<Int>= wet:String
 243 tweezers drop:Int?= grips:Int= marble:Int?= seat:Seat x:Int= y:Int= z:Int=
 243 type TissueHit TissueMarble tissueHoop tweezers
+244 PieceKind FILINGS
+244 Scene drawings:map<Int,Drawing>=
+244 filings number:Int
+244 type filings

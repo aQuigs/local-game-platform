@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Drawing
+import com.sqftware.gamenight.table.Filings
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.PieceKind
@@ -27,6 +28,13 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Test
+
+/** Where every seat draws at once, on the same sheet all along. */
+internal val combed = object : Game<Countdown.State> by Countdown {
+    override fun view(state: Countdown.State, seat: Seat) = Countdown.view(state, seat).run {
+        copy(piles = piles + PileView(PileId("card"), "Card", PileLayout.STACK, listOf(Filings(1)), kind = PieceKind.FILINGS), draws = 1)
+    }
+}
 
 class DrawingsTest {
     /** Where the first seat draws, on another sheet with every move. */
@@ -59,6 +67,56 @@ class DrawingsTest {
         first.draw(9, listOf(1))
 
         assertEquals(emptyMap<Int, Drawing>(), first.drawings.first())
+    }
+
+    @Test
+    fun whereEveryoneDrawsAtOnceItIsAllOneDrawingInTheOrderItCame() = runBlocking {
+        val (first, second) = Match.start(combed, players = 2, Rules.DEFAULT, seed = 0).hosted()
+
+        first.draw(1, listOf(5, 6))
+        second.draw(1, listOf(7))
+        first.draw(1, listOf(Drawing.LIFT))
+
+        for (link in listOf(first, second)) link.sees(1, Drawing.byHand(0, 5), Drawing.byHand(0, 6), Drawing.byHand(1, 7), Drawing.byHand(0, Drawing.LIFT))
+    }
+
+    @Test
+    fun aGuestDrawsAlongWithTheHostAndGoesOnFromWhereItWasOnceItIsBack() = runBlocking {
+        val room = Room(combed, "Ann", seeds = { 0 })
+        val bea = join(room, "Bea")
+        bea.place()
+        room.deal()
+
+        val ann = room.hostLink()
+        bea.link().draw(1, listOf(7, 8))
+        ann.sees(1, Drawing.byHand(1, 7), Drawing.byHand(1, 8))
+        ann.draw(1, listOf(5))
+        val all = intArrayOf(Drawing.byHand(1, 7), Drawing.byHand(1, 8), Drawing.byHand(0, 5))
+        bea.link().sees(1, *all)
+
+        val key = bea.guest.visit.value.key
+        bea.guestEnd.close()
+        bea.serving.join()
+        val back = join(room, "Bea", key)
+        back.link().sees(1, *all)
+        back.link().draw(1, listOf(9))
+        for (link in listOf(ann, back.link())) link.sees(1, *all, Drawing.byHand(1, 9))
+
+        coroutineContext.cancelChildren()
+    }
+
+    @Test
+    fun aLongDrawingComesInParts() = runBlocking {
+        val room = Room(combed, "Ann", seeds = { 0 })
+        val bea = join(room, "Bea")
+        bea.place()
+        room.deal()
+
+        val long = List(45_000) { it }
+        room.hostLink().draw(1, long)
+        bea.link().sees(1, *long.map { Drawing.byHand(0, it) }.toIntArray())
+
+        coroutineContext.cancelChildren()
     }
 
     @Test

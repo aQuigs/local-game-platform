@@ -6,6 +6,7 @@ import { me } from './chat.js';
 import { sayWhy } from './dom.js';
 import { telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
+import { showCombed } from './filings.js';
 import { FRESH, marking, seeing } from './fresh.js';
 import { addings, comparable, gains, heard, later, rolling, ticking, wins } from './heard.js';
 import { launch, stayed } from './launch.js';
@@ -98,6 +99,7 @@ const CUES = {
     // Of the same bounce, 5 dB under a ball's knock into a tray, as on the toy
     BALL_BOUNCED: sound('bounce_soft', 1),
     TRAY_KNOCKED: sound('bounce', 1),
+    FILINGS_SHAKEN: sound('filings_shake', 1),
 };
 
 // What is kept going for as long as something rolls or slides on a board, by what it is heard as. A slide starts as its flick or push, and a puck as it always has
@@ -114,6 +116,7 @@ const KEPT = {
 const OVER = sound('game_over');
 
 const BLOCK_SLIDING = keptGoing('block_slide');
+const FILINGS_DRAGGED = keptGoing('filings_drag');
 
 // What each lens is heard with while it is lit, as the app's `LensTone`
 const TONES = ['green', 'red', 'yellow', 'blue'].map((name) => kept(`lens_${name}`));
@@ -243,6 +246,9 @@ const act = {
 
     // And of wood as it slides on wood, as loud and as quick as its board has it now
     slide: BLOCK_SLIDING,
+
+    // And of iron filings as magnets drag them
+    comb: FILINGS_DRAGGED,
 
     // Only where it is offered, which a host that knows no such move never does
     use(feature) {
@@ -396,6 +402,7 @@ function drawn(drawings) {
     if (now > lines) CUES.PEN_USED();
     lines = now;
     showDrawings(drawings);
+    showCombed(drawings);
 }
 
 function putDown() {

@@ -551,7 +551,12 @@ data class TableView(
     val countsWins: Boolean get() = piles.any { pile -> pile.pieces.any { (it as? Prop)?.countsWins == true } }
 
     /** The numbers of the sketches that its seat sees. */
-    val sketches: Set<Int> get() = piles.flatMap { it.pieces }.filterIsInstance<Sketch>().mapTo(mutableSetOf()) { it.number }
+    val sketches: Set<Int> get() = drawnOn.mapTo(mutableSetOf()) { it.number }
+
+    /** Whether everyone draws on that [sketch] at once. */
+    fun isByAll(sketch: Int): Boolean = drawnOn.any { it.number == sketch && it.isByAll }
+
+    private val drawnOn get() = piles.flatMap { it.pieces }.filterIsInstance<DrawnOn>()
 
     /** What the cards of [pile] are of. */
     fun deckOf(pile: PileView): Deck = pile.deck ?: deck

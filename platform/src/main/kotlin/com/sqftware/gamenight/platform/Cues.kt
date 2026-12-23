@@ -237,6 +237,10 @@ enum class Cue : Heard {
     /** Folded paper slides on wood, kept going as loud and as quick as it does. */
     PAPER_SLIDING,
 
+    /** A magnet drags iron filings along under a plastic lid, kept going as loud and as quick as it does, or their card is shaken. */
+    FILINGS_DRAGGED,
+    FILINGS_SHAKEN,
+
     /**
      * A lever has snapped up, a light hollow ball has knocked on a rim or into the funnel under it, has hit a cage or a backboard, has landed on a
      * court, or rolling out from a chute has knocked into a tray.

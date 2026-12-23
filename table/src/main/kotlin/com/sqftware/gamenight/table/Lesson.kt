@@ -32,11 +32,11 @@ fun List<Scene>.captioned(first: String = "", inOrder: Boolean = false) =
 /**
  * A small [table] as the table screen draws one, with an arrow to the table that comes of it [next], if any: its board, if any pile has a place
  * on one, or only the part of that to look at closely, or its toy, and the others beside it. What is played can go to those it [goes] to, and
- * [takes] what is at others. Its [caption] is marked for whether the rules allow what it shows, where [isAllowed] says. A game has its own rules
+ * [takes] what is at others. What is drawn on its sketches is in [drawings], by their numbers. Its [caption] is marked for whether the rules allow what it shows, where [isAllowed] says. A game has its own rules
  * work all of this out, so that no scene can be wrong.
  */
 @Serializable
-data class Scene(val table: TableView, val caption: String = "", val next: TableView? = null, val goes: Set<PileId> = emptySet(), val takes: Set<PileId> = emptySet(), val isAllowed: Boolean? = null)
+data class Scene(val table: TableView, val caption: String = "", val next: TableView? = null, val goes: Set<PileId> = emptySet(), val takes: Set<PileId> = emptySet(), val isAllowed: Boolean? = null, val drawings: Map<Int, Drawing> = emptyMap())
 
 /** These [pieces] for a [Scene]: side by side, or each on the one before in a [PileLayout.FAN]. With none, it is where some would lie. */
 fun laid(pieces: List<Piece?>, layout: PileLayout = PileLayout.ROW, kind: PieceKind = PieceKind.CARD, deck: Deck = Deck.PLAYING) =

@@ -85,8 +85,8 @@ internal class HostedMatch(
         }
     }
 
-    // The match and what it holds for, as one, so that neither is shown without the other
-    private data class State(val match: Match<*>, val hold: Hold? = null)
+    // The match, what it holds for and how it went, as one, so that none is shown without the others
+    private data class State(val match: Match<*>, val hold: Hold? = null, val results: Results? = null)
 
     private val state = MutableStateFlow(State(match))
     private val playing get() = state.value.match
@@ -114,17 +114,13 @@ internal class HostedMatch(
     // Who started the time that runs, by a move that left them the same moves, so needing nothing from here to make the next
     private var starter: Seat? = null
 
-    // Set before the match it is of is shown
-    @Volatile
-    private var results: Results? = null
-
     val links: List<SeatLink> = match.seats.map { seat ->
         object : SeatLink by link(seat, { it.snapshot(seat) }) {
             override fun play(move: Move, seen: Int) = play(seat, move, seen, after = null)
 
             override fun use(feature: Feature) = use(seat, feature)
 
-            override fun draw(sketch: Int, more: List<Int>) = draw(seat, sketch, drawn.value[sketch]?.size ?: 0, more)
+            override fun draw(sketch: Int, more: List<Int>) = draw(seat, sketch, drawn.value[sketch]?.sizeBy(seat.index) ?: 0, more)
         }
     }
 
@@ -134,8 +130,8 @@ internal class HostedMatch(
     private fun link(seat: Seat?, snapshot: (Match<*>) -> Snapshot) = object : SeatLink {
         override val seat = seat
         override val log = changes.lines
-        override val snapshots = state.map { (match, hold) ->
-            val seen = snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null })
+        override val snapshots = state.map { (match, hold, results) ->
+            val seen = snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results)
 
             match.isRace to seen.held(hold)
         }.distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }.onEach { if (seat != null) sent[seat] = it.version }
@@ -178,8 +174,8 @@ internal class HostedMatch(
         reconsider()
     }
 
-    /** Shows [match], holding while a seat it waits on is away. */
-    private fun reconsider(match: Match<*> = playing) {
+    /** Shows [match], and its [results] once it is over, holding while a seat it waits on is away. */
+    private fun reconsider(match: Match<*> = playing, results: Results? = state.value.results) {
         val gone = away()
         excused = excused intersect gone
         val awaiting = (gone - excused) intersect match.toAct
@@ -193,13 +189,14 @@ internal class HostedMatch(
                 before == null || before.goesOn != null -> before
                 else -> Hold(emptySet(), Timer(COUNTDOWN, clock.markNow() + COUNTDOWN))
             },
+            results,
         )
     }
 
-    /** Shows [match] and [hold] in one, so that neither is shown without the other. */
-    private fun show(match: Match<*>, hold: Hold?) {
+    /** Shows [match], [hold] and [results] in one, so that none is shown without the others. */
+    private fun show(match: Match<*>, hold: Hold?, results: Results? = null) {
         val before = holding
-        state.value = State(match, hold)
+        state.value = State(match, hold, results)
         if (hold == before) return
 
         if (before == null) time.stop() else if (hold == null) time.go()
@@ -244,7 +241,11 @@ internal class HostedMatch(
 
     /** As [SeatLink.draw], after the first [from] of what is done, as [Drawing.with]. */
     fun draw(seat: Seat, sketch: Int, from: Int, more: List<Int>) = synchronized(lock) {
-        if (playing.snapshot(seat).view.draws == sketch) drawn.update { it + (sketch to (it[sketch] ?: Drawing()).with(from, more)) }
+        val view = playing.snapshot(seat).view
+        if (view.draws != sketch) return@synchronized
+
+        drawn.update { it + (sketch to (it[sketch] ?: Drawing()).with(from, more, hand = if (view.isByAll(sketch)) seat.index else Drawing.ALONE)) }
+        changes.keep(drawn.value)
     }
 
     /** What this stops, if anything, runs by the match's timer, and so for no longer than that has. A line that is slow makes it less, by however much. */
@@ -299,9 +300,15 @@ internal class HostedMatch(
         changes.add(step, next, after = now - shown.last(), drawn.value)
         shown += now
         made += clock.markNow().takeIf { !next.isRace && (step !is Step.Made || next.able.isEmpty()) }
-        // Whatever is wrong with the numbers of a game, it can end without them
-        if (next.outcome != null) results = runCatching { next.results(changes.lasted) }.getOrNull()
-        reconsider(next)
+        val isOver = next.outcome != null
+        reconsider(next, if (isOver && !next.areResultsSlow) resultsOf(next) else null)
+        // They belong to no one line, and the game is over without them
+        if (isOver && next.areResultsSlow) {
+            CoroutineScope(Dispatchers.Default).launch {
+                val results = resultsOf(next)
+                synchronized(lock) { state.value = state.value.copy(results = results) }
+            }
+        }
         // Before the next comes, for what it holds for anyone watching to be there whether or not they are yet, and once the seats need not wait on it
         next.watching
         // What has gone stale is not to keep its seat from moving
@@ -318,6 +325,9 @@ internal class HostedMatch(
             done.late.forEach { (seat, move, seen) -> play(seat, move, seen, after = null) }
         }
     }
+
+    /** Whatever is wrong with the numbers of a game, it can end without them. */
+    private fun resultsOf(over: Match<*>) = runCatching { over.results(changes.lasted, drawn.value) }.getOrNull()
 
     /** Counts down all of the time from now, or once it [isBack] from a hold, what was left of it. */
     private fun runTimer(isBack: Boolean = false) {

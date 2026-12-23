@@ -111,13 +111,13 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         // Seen here at once, however long the line is
         override val drawings: Flow<Map<Int, Drawing>> = combine(drawn, own, latest) { all, (sketch, mine), now ->
             val heard = all.filterKeys { it in now.view.sketches }
-            if (sketch != null && sketch == now.view.draws && mine.size > (heard[sketch]?.size ?: 0)) heard + (sketch to mine) else heard
+            if (sketch != null && sketch == now.view.draws && !now.view.isByAll(sketch) && mine.size > (heard[sketch]?.size ?: 0)) heard + (sketch to mine) else heard
         }
 
         override fun draw(sketch: Int, more: List<Int>) {
             own.update { last ->
                 val mine = if (last.sketch == sketch) last else Own(sketch)
-                mine.copy(drawing = maxOf(mine.drawing, heard(sketch), compareBy { it.size }) + more)
+                mine.copy(drawing = maxOf(mine.drawing, heard(sketch).by(checkNotNull(seat).index), compareBy { it.size }) + more)
             }
             sendDrawing()
         }
@@ -125,7 +125,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         /** Sends what the host lacks of it, once it has what was sent before: a slow line is sent less often, and no more at once than it takes. */
         fun sendDrawing() {
             val (sketch, mine, sent) = own.value
-            val from = heard(sketch ?: return).size
+            val from = heard(sketch ?: return).sizeBy(checkNotNull(seat).index)
 
             if (sketch == latest.value.view.draws && from in sent until mine.size) {
                 val more = mine.done.subList(from, minOf(from + MOST_DRAWN, mine.size))
@@ -396,7 +396,8 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             is FromHost.Said -> said.value = message.remarks.shown()
 
             is FromHost.Drawn -> {
-                drawn.update { it + (message.sketch to (it[message.sketch] ?: Drawing()).with(message.from, message.more)) }
+                // As the host has it from there on, which was cut short if it lacks any that was told before
+                drawn.update { it + (message.sketch to Drawing(it[message.sketch]?.done.orEmpty().take(maxOf(message.from, 0))) + message.more) }
                 link?.sendDrawing()
             }
 

@@ -304,8 +304,11 @@ class Match<S> private constructor(
         return then(clocked, mover = seat.takeUnless { move.isOngoing }, refusals = others, by = seat to move)
     }
 
-    /** How it went, once it is over, where each version [lasted] so long before the next. Without those nothing is timed. */
-    fun results(lasted: List<Duration> = emptyList()): Results? {
+    /** Whether [results] may take long to work out. */
+    val areResultsSlow: Boolean get() = game.stats.readsDrawings
+
+    /** How it went, once it is over, where each version [lasted] so long before the next, and that was [drawn] on its sketches. Without the first nothing is timed. */
+    fun results(lasted: List<Duration> = emptyList(), drawn: Map<Int, Drawing> = emptyMap()): Results? {
         if (outcome == null || !game.stats.areAny) return null
 
         val all = generateSequence(past) { it.earlier }.map { it.change }.toList().asReversed()
@@ -316,7 +319,7 @@ class Match<S> private constructor(
             if (change.isNothing) null else change.after(since).also { since = Duration.ZERO }
         }
 
-        return if (changes.isEmpty()) null else game.stats.of(changes, seats, hasTurns = game.takesTurns && game.hasChoices)
+        return if (changes.isEmpty()) null else game.stats.of(Past(changes, drawn), seats, hasTurns = game.takesTurns && game.hasChoices)
     }
 
     /** Whether [play] would. A move it would not accept now, it will never accept. */
