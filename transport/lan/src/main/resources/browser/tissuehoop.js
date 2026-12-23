@@ -18,8 +18,8 @@ const [BASE, BASE_UP, WATER_FROM, WATER_UP, WALL_UP, PICTURE, PICTURE_UP] = [14.
 const [AFLOAT, BAND] = [WATER_UP + MARBLE * .8, .5];
 const [ARM, ARM_WIDE, SHUT, MINE_AT_REST, OTHERS_AT_REST] = [815, 35, 10, [WIDE / 2 - 330, HIGH - 45], 40];
 const [PASSES, GATHER] = [340, 700];
-// How far above the picture the tweezers of a player there may reach, where the canvas goes on over what is above the board as the app draws there
-const ABOVE = 500;
+// How far the canvas goes on past the picture, as the app draws there: over what is above it for the tweezers of a player there, and beside it for the shadow
+const [ABOVE, BESIDE] = [500, 100];
 const [CARRIED, RISES] = [2.4, 200];
 const [HARDEST, PICKS, REPORTS] = [4000, 45, 2 * GLIDE];
 
@@ -128,9 +128,8 @@ function paint(pen, sheet) {
     if (fresh < 1) redraw();
     else gone = undefined;
 
-    const unit = pen.canvas.width / WIDE;
-    pen.setTransform(unit, 0, 0, unit, 0, ABOVE * unit);
-    pen.clearRect(0, -ABOVE, WIDE, ABOVE + HIGH);
+    pen.setTransform(1, 0, 0, 1, BESIDE, ABOVE);
+    pen.clearRect(-BESIDE, -ABOVE, pen.canvas.width, pen.canvas.height);
     const by = back ? Math.min((performance.now() - back[2]) / GATHER, 1) : 1;
     if (by < 1) redraw();
     else back = undefined;
@@ -395,7 +394,7 @@ function creases(pen, sheet) {
 }
 
 // The tissue is drawn by the graphics card as one sheet of triangles, as the app's drawVertices draws it, on a canvas of its own laid over the picture
-const sheetCanvas = document.createElement('canvas');
+const sheetCanvas = Object.assign(document.createElement('canvas'), { width: WIDE, height: HIGH });
 const mesh = () => {
     const gl = sheetCanvas.getContext('webgl', { premultipliedAlpha: true });
     return gl && programmed(gl,
@@ -507,15 +506,13 @@ function tissue(pen, sheet, shown) {
         }
     }
 
-    if (sheetCanvas.width !== pen.canvas.width) [sheetCanvas.width, sheetCanvas.height] = [pen.canvas.width, pen.canvas.width * HIGH / WIDE];
-    gl.viewport(0, 0, sheetCanvas.width, sheetCanvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(size, WIDE, HIGH);
     drawMesh(drawn, seen, colors, corners);
     ridges(drawn, sheet, shown);
 
-    pen.drawImage(sheetCanvas, 0, 0, WIDE, HIGH);
+    pen.drawImage(sheetCanvas, 0, 0);
 }
 
 function drawTweezers(pen, [x, y], restAt, carried) {
@@ -581,17 +578,16 @@ export function tissueHoop({ label, pieces: [said, hoop] }, seat, players, hold,
     glide(sheetOf(hoop));
     show();
 
-    return h('div', { class: 'tissue-hoop live', role: 'img', 'aria-label': label }, h('canvas', { width: WIDE, height: ABOVE + HIGH }));
+    return h('div', { class: 'tissue-hoop live', role: 'img', 'aria-label': label }, h('canvas', { width: WIDE + 2 * BESIDE, height: ABOVE + HIGH }));
 }
 
-// On the board under the canvas, which lets a pointer through to what it reaches over above it
 addEventListener('pointerdown', (down) => {
-    const canvas = down.target.closest?.('.tissue-hoop')?.querySelector('canvas');
+    const board = down.target.closest?.('.tissue-hoop');
     // One marble a turn: the one just set down is on its way to the host
-    if (!canvas || !offer || down.button || (held?.drop != null && isOverTissue(held))) return;
+    if (!board || !offer || down.button || (held?.drop != null && isOverTissue(held))) return;
 
-    const { left, top, width } = canvas.getBoundingClientRect();
-    const at = ({ clientX, clientY }) => [(clientX - left) * WIDE / width, (clientY - top) * WIDE / width - ABOVE];
+    const { left, top, width } = board.getBoundingClientRect();
+    const at = ({ clientX, clientY }) => [(clientX - left) * WIDE / width, (clientY - top) * WIDE / width];
     const inHand = new Set((shows.marbles ?? []).map(({ number }) => number));
     const distance = (number) => Math.hypot(...minus(see(...inWater(number)), at(down)));
     const near = Array.from({ length: ALL }, (_, number) => number).filter((number) => !inHand.has(number)).sort((a, b) => distance(a) - distance(b))[0];
