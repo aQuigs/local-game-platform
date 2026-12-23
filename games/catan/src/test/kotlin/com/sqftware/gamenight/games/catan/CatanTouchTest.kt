@@ -119,6 +119,7 @@ private class Finger(private val seat: Seat) {
             is Move.Say -> Made(from).takeIf { move in offer.says || move == offer.resign }
             is Move.Point -> Made(from).takeIf { offer.points[move.seat] == move }
             is Move.Roll -> Made(from).takeIf { offer.rolling != null }
+            is Move.PointAt -> offer.touch(move.pile, move.position).let { held -> Made(held).takeIf { move in offer(shown, held).wanted } }
             else -> null
         }
     }

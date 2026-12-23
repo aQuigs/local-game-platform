@@ -241,9 +241,9 @@ class EventsRulesTest {
     fun aRoadBuildingCardRepairsOneOfItsTwoRoads() {
         val free = quake.holding(me, emptyList()).playing(Print.ROAD_BUILDING)
 
-        assertEquals(listOf(repair(quake.damaged(me)!!)), free.moves())
+        assertEquals(listOf(repair(quake.damaged(me)!!), Say.done), free.moves())
 
-        val one = free.plays(free.moves().single())
+        val one = free.plays(free.moves().first())
         assertEquals(Phase.RoadBuilding(1), one.phase)
         assertEquals(Phase.Playing, one.plays(one.moves().first()).phase)
     }

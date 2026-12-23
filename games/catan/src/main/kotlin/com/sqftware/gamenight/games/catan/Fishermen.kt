@@ -78,13 +78,13 @@ data class Fishery(val grounds: Map<Corner, Int>, val lakes: Map<Hex, Set<Int>>,
 
     /** To spend fish, and to give the boot to anyone with at least as many points that all can see. */
     override fun choices(state: CatanState): List<Choice<CatanState>> = with(state) {
-        if (!hasRolled || onlyBuilds) return emptyList()
+        if (onlyBuilds) return emptyList()
 
         Favor.entries.filter { isInReach(it, turn) }.map { favor -> Piles.favor(favor).touched.then { granted(favor) } } +
             heirs(state).map { seat -> Move.Play(Piles.boot(turn), listOf(0), Piles.hand(seat)).then { copy(own = copy(boot = seat), notice = Notice("gives ${seat.named} the old boot", turn)) } }
     }
 
-    private fun heirs(state: CatanState) = if (boot == state.turn) state.others.filter { state.publicPoints(it) >= state.publicPoints(state.turn) } else emptyList()
+    private fun heirs(state: CatanState) = if (boot == state.turn && state.hasRolled) state.others.filter { state.publicPoints(it) >= state.publicPoints(state.turn) } else emptyList()
 
     override fun ask(state: CatanState) = if (heirs(state).isEmpty()) "" else "You may give the old boot away"
 }
