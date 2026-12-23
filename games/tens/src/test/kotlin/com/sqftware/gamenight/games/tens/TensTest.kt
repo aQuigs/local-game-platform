@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.matchFrom
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcomeOf
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
@@ -161,6 +162,15 @@ class TensTest {
 
         assertEquals(listOf(0, 99, 100), over.points())
         assertEquals(listOf(a, b), over.stillIn)
+    }
+
+    @Test
+    fun allButThe10sGoBackToTheDeckBeforeTheNextDeal() {
+        val gathered = Tens.play(puttingOutB(players = 3), a, nextRound)
+
+        assertEquals(List(4) { listOf(Rank.TEN) }, gathered.stacks.map { stack -> gathered.table[stack].map { it.rank } })
+        assertEquals(36, gathered.table[deck].size)
+        assertEquals("nobody has a move until they are dealt", emptyList<Move>(), seats(3).flatMap { Tens.legalMoves(gathered, it) })
     }
 
     @Test
