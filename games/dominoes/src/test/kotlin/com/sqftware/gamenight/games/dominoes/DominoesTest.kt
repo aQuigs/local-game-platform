@@ -3,23 +3,16 @@ package com.sqftware.gamenight.games.dominoes
 import com.sqftware.gamenight.games.dominoes.Dominoes.boneyard
 import com.sqftware.gamenight.games.dominoes.Dominoes.hand
 import com.sqftware.gamenight.table.Domino
-import com.sqftware.gamenight.table.DominoLine
 import com.sqftware.gamenight.table.DominoLine.Companion.DOWN
 import com.sqftware.gamenight.table.DominoLine.Companion.LEFT
 import com.sqftware.gamenight.table.DominoLine.Companion.RIGHT
 import com.sqftware.gamenight.table.DominoLine.Companion.START
 import com.sqftware.gamenight.table.DominoLine.Companion.UP
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.GameContract
-import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.counted
 import com.sqftware.gamenight.table.dominoes
-import com.sqftware.gamenight.table.legalMoves
-import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcomeOf
@@ -27,11 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class DominoesTest : GameContract<DominoesState>(Dominoes) {
-    private val ann = Seat(0)
-    private val bob = Seat(1)
-    private val cat = Seat(2)
-
+class DominoesTest : DrawGameContract(Dominoes) {
     private val block = Rules.DEFAULT.with(Dominoes.drawOption, false)
     private val spinning = Rules.DEFAULT.with(Dominoes.spinnerOption, true)
 
@@ -40,36 +29,6 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
     /** Ann's turn, at a double six with [line] to the right of it. */
     private fun turn(line: String, vararg hands: String, undrawn: String = "", rules: Rules = Rules.DEFAULT) =
         deal(*hands, undrawn = undrawn, rules = rules).let { it.copy(line = it.line.copy(first = Domino(6, 6), right = dominoes(line)), turn = ann) }
-
-    private fun DominoesState.moves(seat: Seat) = Dominoes.legalMoves(this, seat)
-
-    private fun DominoesState.make(seat: Seat, move: Move) = Dominoes.making(this, seat, move)
-
-    private fun DominoesState.play(seat: Seat, position: Int, to: PileId) = make(seat, playing(seat, position, to))
-
-    private fun DominoesState.score(seat: Seat) = scores.getValue(setOf(seat))
-
-    private fun playing(seat: Seat, position: Int, to: PileId, word: String? = null) = Move.Play(hand(seat), listOf(position), to, word = word)
-
-    private fun goingOut(seat: Seat, to: PileId) = playing(seat, 0, to, word = "Domino!")
-
-    private fun drawing(seat: Seat) = Move.Flip(boneyard, hand(seat), "Draw a tile")
-
-    private fun DominoesState.allTiles() = hands.values.flatten() + boneyard + line.tiles
-
-    @Test
-    fun theTableAlwaysHoldsExactlyTheSet() = everyMatch { match, told -> assertEquals(told, Domino.set(6).counted(), match.state.allTiles().counted()) }
-
-    @Test
-    fun theHalvesThatTouchAlwaysMatch() = everyMatch { match, told ->
-        val line = match.state.line
-        val first = line.first ?: return@everyMatch
-
-        for ((half, side) in listOf(first.first to line.left, first.second to line.right, first.first to line.up, first.first to line.down)) {
-            val touching = side.fold(listOf(half)) { halves, tile -> halves + tile.first + tile.second }.chunked(2).filter { it.size == 2 }
-            assertTrue("$told: $touching", touching.all { (one, other) -> one == other })
-        }
-    }
 
     @Test
     fun everyoneGetsSevenTilesOrSixWhereFourPlay() {
@@ -102,7 +61,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
     fun aTileIsTurnedToTouchWhatItMatchesAndLeavesItsOtherHalfOpen() {
         val state = turn("6-4", "1-6 2-4 5-0", "1-3 2-5").play(ann, 0, LEFT)
         assertEquals(dominoes("6-1"), state.line[LEFT])
-        assertEquals(Notice("plays 6-1", ann), state.notice)
+        assertEquals(Notice("plays 1-6", ann), state.notice)
 
         assertEquals(listOf(playing(bob, 0, LEFT)), state.moves(bob))
         assertEquals(dominoes("6-1 1-3"), state.play(bob, 0, LEFT).line[LEFT])
@@ -186,7 +145,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
     fun aTieForTheFewestDotsScoresNothing() {
         val tied = turn("6-4", "4-1 5-0", "3-2", "5-5", rules = block).play(ann, 0, RIGHT)
 
-        assertEquals(Notice("Nobody can play, and nobody scores: it's a tie"), tied.notice)
+        assertEquals(Notice("Nobody can play, and it's a tie for the fewest dots"), tied.notice)
         assertEquals(setOf(0), tied.scores.values.toSet())
     }
 

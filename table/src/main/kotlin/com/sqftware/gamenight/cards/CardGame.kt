@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SideScore
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.saidOnce
 
 /** Said by whoever won the cards lying in [piles], to take them: until then they lie there for all to see. */
 fun collect(piles: List<PileId>) = Move.Say("Collect", piles)
@@ -50,9 +51,7 @@ interface DeckGame<S, C : Piece> : Game<S> {
 
     override fun view(state: S, seat: Seat): TableView {
         val partners = teams(state).firstOrNull { seat in it }.orEmpty() - seat
-        // What a seat shares with its partners is said once, of the seat
-        val facts = facts(state, seat).map { if (seat in it.seats) it.copy(seats = it.seats - partners) else it }
 
-        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts, partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices, acesLow = hasLowAces(state), bySuit = isSortedBySuit, deck = playedWith)
+        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts(state, seat).saidOnce(seat, partners), partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices, acesLow = hasLowAces(state), bySuit = isSortedBySuit, deck = playedWith)
     }
 }
