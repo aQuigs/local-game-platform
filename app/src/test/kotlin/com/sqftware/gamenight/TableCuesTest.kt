@@ -343,7 +343,7 @@ class CueTest {
         assertCues(building(3, "place", part = 3), trap(Contraption(4)))
         assertCues(trap(held), trap(Contraption(3, falls = 1)), Cue.PART_FELL)
         assertHeardGliding(trap(held), trap(held.copy(held = null)), Cue.PART_SET to 0)
-        assertHeardGliding(trap(held), trap(Contraption(3, falls = 1)))
+        assertEquals("only as it falls", emptyList<Pair<Heard, Int>>(), later(trap(held).view, trap(Contraption(3, falls = 1)).view))
         assertEquals("on their own screen", emptyList<Pair<Heard, Int>>(), later(trap(held).view, trap(held.copy(held = null)).view, listOf(Move.Hold(trap))))
     }
 

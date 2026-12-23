@@ -155,7 +155,8 @@ data class Clacked(val clack: Clack, val at: Int, val loud: Int = 100)
 
 /**
  * A [Contraption] as it goes off, from when its crank snapped: the [ways] of the parts that move, as they are seen from then on, [FRAMES] a second, and what is
- * [heard] of them, but for how a marble rolls, which goes by how it is seen to. It is settled before it starts, for every screen to show the same. What the machine beside it was [told][Contraption.told] sets it apart from another just like it.
+ * [heard] of them, but for how a marble rolls, which goes by how it is seen to. It is settled before it starts, for every screen to show the same. What the
+ * machine beside it was [told][Contraption.told] sets it apart from another just like it.
  */
 @Serializable
 @SerialName("chainReaction")
