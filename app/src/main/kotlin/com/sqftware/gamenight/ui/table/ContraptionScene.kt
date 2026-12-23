@@ -71,8 +71,8 @@ private const val THERE = 0.5f
 
 private const val TURN = 2 * PI.toFloat()
 
-/** How far the crank has gone, in degrees, when it begins to pull the stop sign back. */
-private const val PULLS_FROM = 360
+/** How far the crank has gone, in degrees, when its lug meets the lever and begins to pull the stop sign back. */
+private const val PULLS_FROM = 510
 
 /** How far the marble in the bucket is from what that tips about. */
 private const val IN_BUCKET = 0.4f
@@ -137,11 +137,19 @@ internal class TrapScene(stance: Stance, private val going: ChainReaction?, priv
 
         with(plan.turns) {
             val (x, y, z) = CRANK
+            // Where something so far from the middle of a gear is, by how far it has gone around: from the top of the red one, and from the near side of the yellow one, where they mesh
+            fun onGear(far: Float, around: Float) = GEAR.let { (x, y, z) -> listOf(x + far * sin(around), y + far * cos(around), z, 0f, 0f) }
+            fun onFlat(far: Float, around: Float, lean: Float = 0f) = FLAT.let { (x, y, z) -> listOf(x - far * sin(around), y, z + far * cos(around), 0f, lean) }
 
             put("CRANK", spun(CRANK, -angle))
             put("HANDLE", listOf(x + arm * sin(angle), y + arm * cos(angle), z, 0f, 0f))
             put("GEAR", spun(GEAR, -angle))
-            put("FLAT", spun(FLAT, angle))
+            put("FLAT", spun(FLAT, -angle))
+            put("LUG", onFlat(lug, angle - behind, behind - angle))
+            repeat(pegs) { peg ->
+                put("GEAR_PEG_$peg", onGear(reach, angle + peg * TURN / pegs))
+                put("FLAT_PEG_$peg", onFlat(reach, angle + (peg + 0.5f) * TURN / pegs))
+            }
             put("BAR", spun(BAR, (this@buildMap.getValue(MovingPart.SIGN.name)[2] - sign[2]) / lever))
         }
         get(MovingPart.CAGE.name)?.let { put("CAGE_FRONT", it) }
@@ -220,7 +228,7 @@ internal fun solved(one: Offset, two: Offset, to: Offset): Offset {
 }
 
 /** The picture of a part that is turned the least from this [angle], and how much further than in that it is. */
-private fun ContraptionPlan.Sprite.nearest(angle: Float) = keys.map { it to (angle - it.angle).IEEErem(TURN) }.minBy { (_, off) -> abs(off) }
+private fun ContraptionPlan.Sprite.nearest(angle: Float) = keys.map { it to (angle - it.angle).IEEErem(every) }.minBy { (_, off) -> abs(off) }
 
 /** The turn of a flat shape in its [plane], as a picture of this look has it. */
 private fun Look.turned(plane: Plane, angle: Float): Matrix {
@@ -311,10 +319,11 @@ private fun DrawScope.put(look: Look, pictures: TrapPictures, part: String, at: 
 
     if (hide == null || hide.cut.isEmpty()) return lay()
 
-    // Only what lies behind goes through a layer, which costs as much as it is large
+    // Only as much as the part may take up of what lies behind goes through a layer, which costs as much as it is large
     val (left, top, breadth, height) = hide.cut
     val corner = IntOffset(hide.at[0], hide.at[1])
-    val behind = IntRect(corner, IntSize(breadth, height)).toRect()
+    val behind = IntRect(corner, IntSize(breadth, height)).toRect().intersect(Rect(at, (wide + high).toFloat()))
+    if (behind.width <= 0 || behind.height <= 0) return lay()
 
     clipRect(behind.left, behind.top, behind.right, behind.bottom, ClipOp.Difference) { lay() }
     clipRect(behind.left, behind.top, behind.right, behind.bottom) {

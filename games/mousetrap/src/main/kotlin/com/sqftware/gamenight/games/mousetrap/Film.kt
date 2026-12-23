@@ -22,7 +22,7 @@ internal class Reel {
     private val takes = EnumMap<MovingPart, Take>(MovingPart::class.java)
     private val heard = mutableListOf<Clacked>()
 
-    /** Shows a [part] at a [step], where it has stood since the last, and as it [rolls] down a chute. */
+    /** Shows a [part] at a [step], where it has stood since the last, and as it [rolls] on something. */
     fun show(part: MovingPart, step: Int, pose: Pose, rolls: Boolean = false) {
         val take = takes.getOrPut(part) { Take(step) }
         while (take.from + take.poses.size < step) take.poses += take.poses.last()

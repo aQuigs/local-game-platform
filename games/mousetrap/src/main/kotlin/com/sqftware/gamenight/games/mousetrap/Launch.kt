@@ -230,9 +230,10 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
         var was = marble.at
         var isInGutter = false
         while (now - from < ROLLING) {
+            val before = marble
             marble = marble.heardRolling(under)
             isInGutter = isInGutter || marble.at.y > STAIRS_END
-            reel.show(MovingPart.MARBLE, now++, Pose(marble.at), rolls = isInGutter)
+            reel.show(MovingPart.MARBLE, now++, Pose(marble.at), rolls = marble.pushed(before) > TOUCHED)
 
             val off = marble.at - rod
             if (off.x * off.x + off.y * off.y < (RADIUS + ROD) * (RADIUS + ROD) && marble.at.z < 4) return Roll(null, marble.going.length)
@@ -481,9 +482,12 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
 
     /** It a step later, heard where it knocks into something, but not as it only rolls on over it. */
     private fun Marble.heardRolling(on: List<Surface>, step: Int = now, soft: Double = 1.0): Marble = rolled(on).also { then ->
-        val knock = (then.going - going + Vector3(0.0, 0.0, GRAVITY * STEP)).length
+        val knock = then.pushed(this)
         if (knock > KNOCKS) reel.hear(Clack.STEP, step, soft * min(knock / HARD, 1.0))
     }
+
+    /** How much whatever it touched changed its speed in the step since it was as [before]. */
+    private fun Marble.pushed(before: Marble) = (going - before.going + Vector3(0.0, 0.0, GRAVITY * STEP)).length
 
     private fun sign(ahead: Double) = set.pose(MovingPart.SIGN).let { it.copy(at = it.at + Vector3(0.0, ahead, 0.0)) }
 
@@ -494,6 +498,9 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
         /** How much of its speed, in centimeters a second, a marble loses at once to be heard knocking, and as it is heard loudest. */
         const val KNOCKS = 8.0
         const val HARD = 60.0
+
+        /** Less than this is no push, but numbers being rounded. */
+        const val TOUCHED = 1e-6
 
         /** How fast the second marble drops into the bathtub, and the boot comes at the bucket, to be heard loudest. */
         const val DROPS = 90.0

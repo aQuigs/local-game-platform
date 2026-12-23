@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.table
 
+import kotlin.math.PI
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -27,9 +28,9 @@ class ContraptionPlan(
     @Serializable
     class Look(val size: List<Int>, val fine: Float, val right: List<Float>, val up: List<Float>, val near: List<Float>, val at: List<Float>, val away: List<Float>, val sprites: Map<String, Sprite>)
 
-    /** A part cut out as it is turned by a few angles, and what stands in front of it, by the first of the [hides] that is for where it is. It turns flat in its [plane]. */
+    /** A part cut out as it is turned by a few angles, and what stands in front of it, by the first of the [hides] that is for where it is. It turns flat in its [plane], and looks the same turned [every] so far. */
     @Serializable
-    class Sprite(val plane: Plane, val keys: List<Key>, val hides: List<Hide> = emptyList())
+    class Sprite(val plane: Plane, val every: Float = 2 * PI.toFloat(), val keys: List<Key>, val hides: List<Hide> = emptyList())
 
     enum class Plane { LEAN, TIP, TURN, NONE }
 
@@ -61,9 +62,15 @@ class ContraptionPlan(
         fun lying(first: Float, second: Float): List<Float> = at.indices.map { at[it] + along[it] * first + (aside?.get(it) ?: 0f) * second }
     }
 
-    /** What the crank turns, and about where. It has an [arm] so long, and [pulls] the stop sign back so far by a [lever] so long. */
+    /**
+     * What the crank turns, and about where. It has an [arm] so long, and each gear so many [pegs] that [reach] so far from its middle. The flat one has a [lug] so
+     * far from its, which starts so far [behind] the near side in radians, and at last [pulls] the stop sign back so far by a [lever] so long.
+     */
     @Serializable
-    class Turns(val CRANK: List<Float>, val GEAR: List<Float>, val FLAT: List<Float>, val BAR: List<Float>, val arm: Float, val pulls: Float, val lever: Float)
+    class Turns(
+        val CRANK: List<Float>, val GEAR: List<Float>, val FLAT: List<Float>, val BAR: List<Float>,
+        val arm: Float, val pegs: Int, val reach: Float, val lug: Float, val behind: Float, val pulls: Float, val lever: Float,
+    )
 
     /** The [parts] from straight above, by their numbers from 1, so many pixels to a centimeter, and those that lie loose where they have [fallen]. */
     @Serializable

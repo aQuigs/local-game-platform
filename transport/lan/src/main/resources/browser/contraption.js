@@ -17,12 +17,14 @@ const [MARGIN, PADDING, CORNER] = [16, 18, 26];
 
 const [FINE, FRAMES, SNAPS, WORST] = [1000, 30, 540, 2000];
 const TURN = 2 * Math.PI;
+// How far the crank has gone, in degrees, when its lug meets the lever and begins to pull the stop sign back
+const PULLS_FROM = 510;
 
 // How fast what is in sight goes to where it is wanted, how often the host is told, how the pace of the crank is evened out, how fast it may be turned, in
 // turns a second, how much a turn a second more than that jolts the board, and how near its axle no finger turns it
 const [FOLLOWS, SAYS, EVENS, STEADY, JOLTS, NEAREST] = [8, 100, .2, 1.2, 500, 1.2];
-// How fast a marble rolls down the gutter to be heard as recorded, in centimeters a second
-const ROLLS = 30;
+// How fast a marble rolls to be heard as recorded, in centimeters a second
+const ROLLS = 15;
 const TICK = 1000 / 60;
 
 const AXES = { right: 0, up: 1, near: 2 };
@@ -89,7 +91,7 @@ function turned({ right, up, near }, plane, angle) {
 function poses() {
     const { turned: degrees, lies: at } = lying.now();
     const angle = degrees * TURN / 360;
-    const pulled = going ? 0 : clamp((degrees - 360) / (SNAPS - 360), 0, 1) * turns.pulls;
+    const pulled = going ? 0 : clamp((degrees - PULLS_FROM) / (SNAPS - PULLS_FROM), 0, 1) * turns.pulls;
     const all = { ...rests, SIGN: plus(rests.SIGN, [0, 0, pulled, 0, 0]) };
 
     for (const [piece, one] of Object.entries(loose)) {
@@ -104,8 +106,17 @@ function poses() {
 
     const spin = (axle, lean) => [...axle, 0, lean];
     const [x, y, z] = turns.CRANK;
+    // Where something so far from the middle of a gear is, by how far it has gone around: from the top of the red one, and from the near side of the yellow one, where they mesh
+    const onGear = (far, around) => [...plus(turns.GEAR, [far * Math.sin(around), far * Math.cos(around), 0]), 0, 0];
+    const onFlat = (far, around, lean = 0) => [...plus(turns.FLAT, [-far * Math.sin(around), 0, far * Math.cos(around)]), 0, lean];
+    const pegs = Array.from({ length: turns.pegs }, (_, peg) => [
+        [`GEAR_PEG_${peg}`, onGear(turns.reach, angle + peg * TURN / turns.pegs)],
+        [`FLAT_PEG_${peg}`, onFlat(turns.reach, angle + (peg + .5) * TURN / turns.pegs)],
+    ]);
     Object.assign(all, {
-        CRANK: spin(turns.CRANK, -angle), GEAR: spin(turns.GEAR, -angle), FLAT: spin(turns.FLAT, angle),
+        CRANK: spin(turns.CRANK, -angle), GEAR: spin(turns.GEAR, -angle), FLAT: spin(turns.FLAT, -angle),
+        LUG: onFlat(turns.lug, angle - turns.behind, turns.behind - angle),
+        ...Object.fromEntries(pegs.flat()),
         HANDLE: [x + turns.arm * Math.sin(angle), y + turns.arm * Math.cos(angle), z, 0, 0],
         BAR: spin(turns.BAR, (all.SIGN[2] - rests.SIGN[2]) / turns.lever),
         CAGE_FRONT: all.CAGE,
@@ -124,7 +135,7 @@ function along(way, frame) {
     return [one(way.right) / 100, one(way.up) / 100, one(way.near) / 100, one(way.tip) / FINE, one(way.lean) / FINE];
 }
 
-/** How fast what rolls down a chute goes, in centimeters a second. */
+/** How fast what rolls on something goes, in centimeters a second. */
 const rolling = () => Math.max(...Object.values(going.ways).map((way) => {
     const [first, last] = way.rolls ?? [];
     const at = frame() - way.from;
@@ -170,15 +181,15 @@ function look(name, at) {
     return sight.now.every((each, which) => Math.abs(each - goal[which]) < .5);
 }
 
-/** The one of the `keys` that a part turned so far is drawn from, and how much further than that it is turned. */
-function nearest(keys, angle) {
-    return keys.map((key) => [key, mod(angle - key.angle + Math.PI, TURN) - Math.PI]).reduce((best, each) => (Math.abs(each[1]) < Math.abs(best[1]) ? each : best));
+/** The one of its `keys` that a part turned so far is drawn from, and how much further than that it is turned. */
+function nearest({ keys, every = TURN }, angle) {
+    return keys.map((key) => [key, mod(angle - key.angle + every / 2, every) - every / 2]).reduce((best, each) => (Math.abs(each[1]) < Math.abs(best[1]) ? each : best));
 }
 
 /** Where the tray is that `piece` waits in, in the picture, and where the point of it is that it is held by. */
 function tray(piece) {
     const { sprites } = looks[sight.from];
-    const [{ hold, cut: [, , wide, high] }] = nearest(sprites[loose[piece].part].keys, 0);
+    const [{ hold, cut: [, , wide, high] }] = nearest(sprites[loose[piece].part], 0);
     const [x, y, across] = sight.now;
     const pixel = across / WIDE;
     const [right, bottom] = [x + across / 2 - MARGIN * pixel, y + across * HIGH / WIDE / 2 - MARGIN * pixel];
@@ -190,13 +201,13 @@ function tray(piece) {
 /** Lays one part over the picture, less what stands in front of it. One at `held` is there in the picture, in front of everything. */
 function put(pen, images, part, pose, hide, held) {
     const from = looks[sight.from];
-    const { plane, keys } = from.sprites[part];
-    const angle = held ? 0 : plane === 'TIP' ? pose[3] : pose[4];
-    const [key, off] = nearest(keys, angle);
+    const sprite = from.sprites[part];
+    const angle = held ? 0 : sprite.plane === 'TIP' ? pose[3] : pose[4];
+    const [key, off] = nearest(sprite, angle);
     const [x, y] = held ?? seen(from, pose);
     const lay = (onto) => {
         onto.save();
-        onto.transform(...turned(from, plane, off), x, y);
+        onto.transform(...turned(from, sprite.plane, off), x, y);
         onto.drawImage(images.sprites, ...key.cut, -key.hold[0], -key.hold[1], key.cut[2], key.cut[3]);
         onto.restore();
     };

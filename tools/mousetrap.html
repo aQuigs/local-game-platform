@@ -18,7 +18,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const plastic = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: .32, metalness: 0, side: THREE.DoubleSide, ...more });
-const BLUE = plastic(0x0a76cc), RED = plastic(0xcf1520), YELLOW = plastic(0xf7b60c), GREEN = plastic(0x0c7a38), STEEL = plastic(0xc9ced4, { metalness: 1, roughness: .16 });
+const BLUE = plastic(0x0a76cc), RED = plastic(0xcf1520), YELLOW = plastic(0xf7b60c), GREEN = plastic(0x0c7a38), STEEL = plastic(0xc9ced4, { metalness: 1, roughness: .16 }), HOLE = plastic(0x5a3a08, { roughness: 1 });
 /** The grain of the wood that the stairs are molded as. */
 const WOOD = plastic(0x0a76cc, { bumpScale: 5, bumpMap: (() => {
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#999'; g.fillRect(0, 0, 256, 256);
@@ -58,8 +58,10 @@ const stadium = (length, width, y, n = 24) => Array.from({ length: 2 * n + 3 }, 
 });
 
 // Where things are that move or are met
-const at = { bucket: V(10.6, 11.9, 34.5), boot: V(10.6, 18, 39.3), seat: V(36.8, 25.1, 26), hole: V(38.4, 23.7, 19.8), bath: V(40, 15.6, 15.7), tub: V(22.6, .9, 10.7), post: V(10.6, 0, 10.2), tip: 22.6, crank: V(36.6, 6, 41.6) };
+const at = { bucket: V(10.6, 11.9, 34.5), boot: V(10.6, 18, 39.3), seat: V(36.8, 25.1, 26), hole: V(38.4, 23.7, 19.8), bath: V(40, 15.6, 15.7), tub: V(22.6, .9, 10.7), post: V(10.6, 0, 10.2), tip: 22.6, crank: V(36.6, 6, 42.2) };
 const R = .8;
+/** How many pegs a gear has, how far they are from its middle, how far the lug of the yellow one is, and where around it from the near side, for it to have pulled the stop sign all the way back as that is let go. */
+const PEGS = 10, REACH = 2.8, LUG = 3.7, BEHIND = 130 / 180 * Math.PI;
 
 const TURNS = [[14.2, 4.1, 18.2], [15.3, 3.95, 16.2], [17.4, 3.8, 14.7], [19.5, 3.6, 15.9], [19.5, 3.35, 18.6], [18.4, 3.1, 21.4], [18.6, 2.9, 24], [20.6, 2.7, 25.7], [23, 2.5, 25], [25.2, 2.35, 23.4], [27.6, 2.2, 22.6], [30.4, 2.05, 23], [33, 1.9, 24.5], [35.2, 1.75, 26.3]];
 const gutter = new THREE.CatmullRomCurve3(TURNS.map(p => V(...p)), false, 'catmullrom', .5), TILT = .1, PITCH = -.16;
@@ -91,7 +93,7 @@ function fixed(scene, board) {
   add(1, rod([23.5, .6, 37.6], [23.5, 5, 36.6], .35, YELLOW), cyl(.35, .45, 1.1, YELLOW, [22.5, .7, 40]));
   // The stand, a housing that narrows toward the axle, open at its front
   add(2, slab([[-2.9, 0], [2.9, 0], [2.6, 1], [1.2, 6.4], [-1.2, 6.4], [-2.6, 1]], .5, BLUE, [36.6, 0, 40.95]), box(5.8, .7, 2, BLUE, [36.6, .35, 41.9]));
-  for (const way of [-1, 1]) { const side = slab([[-.8, 0], [1, 0], [1, .8], [-.4, 5.6], [-.8, 5.6]], .3, BLUE, [36.6 + way * 2, .3, 41.9]); side.rotation.set(0, -Math.PI / 2, way * .27, 'ZYX'); add(2, side); }
+  for (const way of [-1, 1]) { const side = slab([[-.8, 0], [1, 0], [1, .6], [-.1, 1.4], [-.4, 5.6], [-.8, 5.6]], .3, BLUE, [36.6 + way * 2, .3, 41.9]); side.rotation.set(0, -Math.PI / 2, way * .27, 'ZYX'); add(2, side); }
 
   // Base B and the plumbing over it
   add(12, sweep(new THREE.CatmullRomCurve3([[30.6, .4, 11.2], [35, .4, 12], [40.6, .4, 13.6], [40.8, .4, 20], [39.2, .4, 26.4], [35.6, .4, 27.4]].map(p => V(...p)), false, 'catmullrom', .1), [[-1.3, -.4], [-1.3, .5], [1.3, .5], [1.3, -.4]], YELLOW), cyl(1.5, 1.6, 1.3, YELLOW, [30.2, .65, 11.2], 20), box(.5, 1.3, 2.6, YELLOW, [36, 1.45, 12.1]));
@@ -140,12 +142,15 @@ function moving(scene) {
   it.boot = group(at.boot.toArray(), rod([0, -.3, 0], [0, -3.6, 0], .25, GREEN), cyl(.5, .5, 1.2, GREEN, [0, 0, 0]), boot()); it.boot.children[1].rotation.z = Math.PI / 2;
   // The lever turns level about its pin, with the stop sign up at one end
   const sign = cyl(2.6, 2.6, .3, RED, [-11.9, 11.8, 1.7], 6); sign.rotation.set(Math.PI / 2, Math.PI / 6, 0);
-  it.lever = group([22.5, 1.6, 40], box(23, .6, .7, RED, [-1, 0, 0]), box(.6, 9.8, .3, RED, [-12.9, 4.8, 1.5]), box(.6, 9.8, .3, RED, [-10.9, 4.8, 1.5]), box(2.6, .6, 2.1, RED, [-11.9, 0, .75]), sign);
-  it.flat = group([35, 2.2, 36.3], cyl(3.4, 3.4, .7, YELLOW, null, 8)); it.gear = group([36.6, 6, 40.4], cyl(3.1, 3.1, .5, RED, null, 7)); it.gear.children[0].rotation.x = Math.PI / 2;
-  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, peg = cyl(.12, .24, 1.4, RED, [Math.cos(a) * 2.6, Math.sin(a) * 2.6, -.75], 10); peg.rotation.x = -Math.PI / 2; it.gear.add(peg); it.flat.add(cyl(.12, .24, 1.5, YELLOW, [Math.cos(a) * 2.8, .9, Math.sin(a) * 2.8], 10)); }
-  it.gear.add(cyl(.5, .5, .5, RED, [0, 0, .2])); it.gear.children.at(-1).rotation.x = Math.PI / 2; it.flat.add(cyl(.55, .6, .5, YELLOW, [0, .4, 0]));
-  it.flat.add(box(1.6, .5, .7, YELLOW, [3.9, 0, 0]));
-  it.crank = group([at.crank.x, at.crank.y, at.crank.z], slab([[-.7, -.6], [.7, -.6], [.8, 0], [.5, 4.9], [-.5, 4.9], [-.8, 0]], .55, GREEN, null, .14), cyl(.42, .5, 2.6, GREEN, [0, 4.4, 1.4]), cyl(.75, .75, .5, GREEN, [0, 0, .3])); it.crank.children[1].rotation.x = it.crank.children[2].rotation.x = Math.PI / 2;
+  it.lever = group([22.5, 1.6, 40], box(23.4, .6, .7, RED, [-.8, 0, 0]), box(.6, 9.8, .3, RED, [-12.9, 4.8, 1.5]), box(.6, 9.8, .3, RED, [-10.9, 4.8, 1.5]), box(2.6, .6, 2.1, RED, [-11.9, 0, .75]), sign);
+  // Each gear is an octagon with a rim, a hub and ten pegs, those of the red one away from whoever turns it, and those of the yellow one half a step on, to go between them
+  const gear = (color, pegs) => group(null, mesh(new THREE.LatheGeometry([[0, -.05], [3.1, -.05], [3.1, -.25], [3.4, -.25], [3.4, .3], [3.3, .4], [0, .4]].map(p => new THREE.Vector2(...p)), 8, BEHIND + Math.PI / 8), plastic(color.color, { flatShading: true })), group(null, cyl(.6, .6, .3, color, [0, -.1, 0]), cyl(.24, .24, .02, HOLE, [0, .4, 0])), ...pegs);
+  const peg = (color, at) => group(at, cyl(.13, .25, 1.2, color, [0, .95, 0], 12), ball(.13, color, [0, 1.55, 0]));
+  const pegs = (color, from) => Array.from({ length: PEGS }, (_, i) => (from + i) / PEGS * Math.PI * 2).map(a => peg(color, [Math.sin(a) * REACH, 0, Math.cos(a) * REACH]));
+  const lug = box(.7, .5, 1.2, YELLOW, [LUG * Math.sin(BEHIND), 0, LUG * Math.cos(BEHIND)]); lug.rotation.y = BEHIND;
+  it.flat = group([35, 2.2, 36.3], gear(YELLOW, pegs(YELLOW, .5)), lug);
+  it.gear = group([36.6, 6, 40.4], gear(RED, pegs(RED, 0))); it.gear.children[0].rotation.x = -Math.PI / 2;
+  it.crank = group([at.crank.x, at.crank.y, at.crank.z], slab([[-.7, -.6], [.7, -.6], [.8, 0], [.5, 4.9], [-.5, 4.9], [-.8, 0]], .55, GREEN, null, .14), cyl(.42, .5, 2.6, GREEN, [0, 4.4, 1.4]), group(null, cyl(.75, .75, .5, GREEN, [0, .3, 0]), cyl(.45, .45, 1.2, GREEN, [0, -.5, 0]))); it.crank.children[1].rotation.x = it.crank.children[2].rotation.x = Math.PI / 2;
   it.hand = group([36.3, 0, 27.3], rod([0, 1.9, 0], [0, 23, 0], .24, BLUE), box(1.7, .6, 2, GREEN, [0, 23.2, .9])); for (let i = 0; i < 4; i++) it.hand.add(box(.34, .5, 1.5, GREEN, [-.66 + i * .44, 23.3, 2.6]));
   it.board = group([36, 2.5, 12.1], box(10, .3, 2.5, BLUE)); it.board.rotation.y = -.155;
   const g = GREEN, limb = (...p) => tube(p, .3, g);
@@ -199,7 +204,7 @@ const sheet = (columns, rows, w, h, draw) => { const c = new OffscreenCanvas(col
 
 const PICTURES = {
     board() { const c = new OffscreenCanvas(1320, 1632), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(art.image, 0, 0, 1320, 1320); return c; },
-    parts: () => sheet(6, 4, 200, 200, i => { const o = numbered[i + 1]; return seen([o], framing([o], TOWARD[i + 1] || V(.5, -.8, -1), 1), 200, 200); }),
+    parts() { mended(); return sheet(6, 4, 200, 200, i => { const o = numbered[i + 1]; return seen([o], framing([o], TOWARD[i + 1] || V(.5, -.8, -1), 1), 200, 200); }); },
     mice() {
         const cheese = wedge(); scene.add(cheese); it.mice.forEach(m => { m.position.set(25, 0, 25); m.rotation.set(0, 0, 0); });
         return sheet(5, 1, 176, 220, i => { const o = it.mice[i] || cheese; return seen([o], framing([o], i < 4 ? V(0, -1, 0) : V(.25, -1, -.5), .8, i < 4 ? V(0, 0, -1) : V(0, 1, 0), i < 4 ? 1.04 : 1.12), 176, 220); });
@@ -241,31 +246,41 @@ const TUMMY = V(0, 2.7, 0), RING = V(0, 6.4, 0), NOWHERE = [500, 0, 0];
 
 /** The cage in two halves, for its post and the mice to be between them. */
 const halves = [-1, 1].map(near => { const g = new THREE.Group(); g.add(it.cage.clone()); scene.add(g); g.near = near; return g; });
-const [arm, handle, hub] = it.crank.children, crankArm = group([36.6, 6, 41.6], arm.clone(), hub.clone()), crankHandle = group(null, handle.clone()); crankHandle.children[0].position.set(0, 0, 1.4); scene.add(crankArm, crankHandle);
+const [arm, handle, hub] = it.crank.children, crankArm = group([36.6, 6, 42.2], arm.clone(), hub.clone()), crankHandle = group(null, handle.clone()); crankHandle.children[0].position.set(0, 0, 1.4); scene.add(crankArm, crankHandle);
+/** Each gear without its pegs, and one peg of each. */
+const cogs = [it.gear, it.flat].map(({ children: [gear] }) => {
+    const [bare, peg] = [gear.clone(), gear.children[2].clone()], [disc, one] = [bare, group(null, peg)].map(o => { o.rotation.copy(gear.rotation); return group(null, o); });
+    bare.children.splice(2); peg.position.set(0, 0, 0); scene.add(disc, one); return [disc, one];
+}), lug = group(null, it.flat.children[1].clone()); lug.children[0].position.set(0, 0, 0); lug.children[0].rotation.set(0, 0, 0); scene.add(lug);
 /** The lever's sign with what holds it up, which goes by the middle of the sign, and what the lever turns about. */
 const signpost = group(null, ...it.lever.children.splice(1).map(part => part.clone())), PIN = [22.5, 1.6, 40]; signpost.children.forEach(part => { part.position.sub(V(-11.9, 11.8, 1.7)); }); scene.add(signpost);
+/** Puts the lever back together, as it comes out of the box. */
+const mended = () => { place(it.lever, PIN); it.lever.add(...signpost.clone().children.map(part => { part.position.add(V(-11.9, 11.8, 1.7)); return part; })); };
 
 /**
  * What moves: its shape, the plane it turns in, the angles it is drawn at in each picture, how it is put where a film has it, and the stages of its way, each
- * while it is over so much along an axis, in which other things
- * stand in front of it, or it is so far [back] among what else moves, as in its bucket. The cage is [around] its post, whose front half nothing hides.
+ * while it is over so much along an axis, in which other things stand in front of it, or it is so far [back] among what else moves, as in its bucket, which it
+ * may be in all of a picture. Turned [every] so far it looks the same, and there may be [many] alike. The cage is [around] its post, whose front half nothing hides.
  */
 const EIGHTHS = Array.from({ length: 8 }, (_, i) => i * Math.PI / 4), swung = f => -(41.7 - f[2]) / 11.9;
-const AROUND = Array.from({ length: 36 }, (_, i) => i * Math.PI / 18);
+const AROUND = Array.from({ length: 180 }, (_, i) => i * Math.PI / 90), TENS = AROUND.filter((_, i) => i % 5 === 0), EIGHTH = Array.from({ length: 9 }, (_, i) => i * Math.PI / 36);
 const MOVES = {
-    CRANK: { shape: crankArm, plane: 'LEAN', at: { crank: [0] }, put: f => place(crankArm, f), ways: AROUND.map(a => [36.6, 6, 41.6, 0, a]) },
-    HANDLE: { shape: crankHandle, plane: 'NONE', at: { crank: [0] }, put: f => place(crankHandle, f), ways: AROUND.map(a => [36.6 - 4.4 * Math.sin(a), 6 + 4.4 * Math.cos(a), 41.6, 0, 0]) },
-    GEAR: { shape: it.gear, plane: 'LEAN', at: { crank: [0] }, put: f => place(it.gear, f), ways: AROUND.map(a => [36.6, 6, 40.4, 0, a]) },
-    FLAT: { shape: it.flat, plane: 'TURN', at: { crank: [0] }, put: f => place(it.flat, f, null, f[4]), ways: AROUND.map(a => [35, 2.2, 36.3, 0, a]) },
+    CRANK: { shape: crankArm, plane: 'LEAN', at: { crank: TENS }, put: f => place(crankArm, f), ways: AROUND.map(a => [36.6, 6, 42.2, 0, a]) },
+    HANDLE: { shape: crankHandle, plane: 'NONE', back: { crank: -3 }, at: { crank: [0] }, put: f => place(crankHandle, f), ways: AROUND.map(a => [36.6 - 4.4 * Math.sin(a), 6 + 4.4 * Math.cos(a), 42.2, 0, 0]) },
+    GEAR: { shape: cogs[0][0], plane: 'LEAN', every: Math.PI / 4, at: { crank: EIGHTH }, put: f => place(cogs[0][0], f), ways: AROUND.map(a => [36.6, 6, 40.4, 0, a]) },
+    GEAR_PEG: { shape: cogs[0][1], plane: 'NONE', many: PEGS, back: { crank: 1.5 }, at: { crank: [0] }, put: f => place(cogs[0][1], f), ways: AROUND.map(a => [36.6 + REACH * Math.sin(a), 6 + REACH * Math.cos(a), 40.4, 0, 0]) },
+    FLAT: { shape: cogs[1][0], plane: 'TURN', every: Math.PI / 4, back: { crank: 2.7 }, at: { crank: EIGHTH }, put: f => place(cogs[1][0], f.slice(0, 3), null, f[4]), ways: AROUND.map(a => [35, 2.2, 36.3, 0, a]) },
+    FLAT_PEG: { shape: cogs[1][1], plane: 'NONE', many: PEGS, at: { crank: [0] }, put: f => place(cogs[1][1], f), ways: AROUND.map(a => [35 + REACH * Math.sin(a), 2.2, 36.3 + REACH * Math.cos(a), 0, 0]) },
+    LUG: { shape: lug, plane: 'TURN', every: Math.PI, at: { crank: TENS.slice(0, 18) }, put: f => place(lug, f.slice(0, 3), null, f[4]), ways: AROUND.map(a => [35 + LUG * Math.sin(a), 2.2, 36.3 + LUG * Math.cos(a), 0, a]) },
     SIGN: { shape: signpost, plane: 'NONE', at: { side: [0], run: [0] }, put: f => place(signpost, f) },
-    BAR: { of: 'SIGN', shape: it.lever, plane: 'TURN', at: { side: [0], run: [0], crank: [0] }, put: f => place(it.lever, PIN, null, swung(f)), pivot: PIN, turns: true },
+    BAR: { of: 'SIGN', shape: it.lever, plane: 'TURN', back: { crank: 5 }, at: { side: [0], run: [0], crank: [0] }, put: f => place(it.lever, PIN, null, swung(f)), pivot: PIN, turns: true },
     BOOT: { shape: it.boot, plane: 'TIP', at: { side: [-.45, 0, .45], run: [-.45, 0, .45] }, put: f => place(it.boot, f) },
     BUCKET: { shape: it.bucket, plane: 'TIP', at: { side: [-.3, 0, .3, .6, .9, 1.25, 1.6], run: [0, .4, .8, 1.2, 1.6] }, put: f => place(it.bucket, f) },
     MARBLE: { shape: it.one, plane: 'NONE', at: { side: [0], run: [0] }, put: f => place(it.one, f), stages: [['near', 33.3, 3], ['up', 5.3]] },
     SECOND_MARBLE: { shape: it.two, plane: 'NONE', at: { tower: [0], front: [0], run: [0] }, put: f => place(it.two, f), stages: [['up', 23.6], ['up', 16]] },
     BOARD: { shape: it.board, plane: 'LEAN', at: { front: [0], run: [0] }, put: f => { place(it.board, f); it.board.rotation.set(0, -.155, f[4]); } },
     DIVER: { shape: it.diver, plane: 'LEAN', at: { front: EIGHTHS, run: [0] }, put: f => place(it.diver, f, TUMMY), stages: [['right', 27], ['up', 9.5]] },
-    CAGE: { shape: halves[0], plane: 'LEAN', back: 5, at: { front: [0], run: [0] }, put: f => place(halves[0], f, RING) },
+    CAGE: { shape: halves[0], plane: 'LEAN', back: { front: 5, run: 5 }, at: { front: [0], run: [0] }, put: f => place(halves[0], f, RING) },
     CAGE_FRONT: { of: 'CAGE', shape: halves[1], plane: 'LEAN', around: true, at: { front: [0], run: [0] }, put: f => place(halves[1], f, RING) },
 };
 /** What is seen of it, and where: a picture, the middle of what is in sight and how many centimeters are across it. The marble that runs is followed. */
@@ -287,9 +302,9 @@ const LOOSE = {
     CAGE: { part: 'CAGE', number: 24, at: [10.6, 22.6, 10.2, 0, 0], along: [.55, 0, 0, 0, -.12], drags: [[2.6, 0, 0], [0, 1, 0]], reach: [[-1.15, 1.15], [-1.4, 1.4]] },
 };
 
-/** Where what else moves is while the trap waits, and what the crank turns, with how long its arm is, how far it pulls the stop sign back and how long the lever of that is. */
+/** Where what else moves is while the trap waits, and what the crank turns, with how long its arm is, how its gears are made, how far it pulls the stop sign back and how long the lever of that is. */
 const RESTS = { SIGN: [10.6, 13.4, 41.7, 0, 0], BOARD: [36, 2.5, 12.1, 0, .15] };
-const CRANKS = { CRANK: [36.6, 6, 41.6], GEAR: [36.6, 6, 40.4], FLAT: [35, 2.2, 36.3], BAR: [22.5, 1.6, 40], arm: 4.4, pulls: 2.04, lever: 11.9 };
+const CRANKS = { CRANK: [36.6, 6, 42.2], GEAR: [36.6, 6, 40.4], FLAT: [35, 2.2, 36.3], BAR: [22.5, 1.6, 40], arm: 4.4, pegs: PEGS, reach: REACH, lug: LUG, behind: BEHIND, pulls: 2.04, lever: 11.9 };
 
 /** Where up to three mice stand on the Cheese Wheel under the cage, and how each is turned. */
 const UNDER = [[8.9, 10.6, .5], [11.8, 11.6, -.7], [10.7, 8, 2.1]];
@@ -302,7 +317,7 @@ function above(plan, cuts) {
     const FINE = 28, camera = new THREE.OrthographicCamera(0, 50, 0, -50, 1, 300); camera.up.set(0, 0, -1); camera.position.set(0, 100, 0); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
     const cut = o => { const box = new THREE.Box3(); o.updateWorldMatrix(true, true); box.expandByObject(o, true); const [l, u] = [box.min.x - .1, box.min.z - .1], [w, h] = [Math.ceil((box.max.x - l + .1) * FINE), Math.ceil((box.max.z - u + .1) * FINE)]; const close = camera.clone(); Object.assign(close, { left: l, right: l + w / FINE, top: -u, bottom: -u - h / FINE }); close.updateProjectionMatrix(); const key = { at: [l, u], high: box.max.y }; cuts.push([seen([o], close, w, h), key]); return key; };
     const f = FILM;
-    place(it.lever, PIN); it.lever.add(...signpost.clone().children.map(part => { part.position.add(V(-11.9, 11.8, 1.7)); return part; })); for (const part of ['BOOT', 'BUCKET', 'MARBLE', 'SECOND_MARBLE', 'BOARD', 'DIVER']) MOVES[part].put(f[part]); place(it.cage, f.CAGE, RING); it.cage.visible = true;
+    mended(); for (const part of ['BOOT', 'BUCKET', 'MARBLE', 'SECOND_MARBLE', 'BOARD', 'DIVER']) MOVES[part].put(f[part]); place(it.cage, f.CAGE, RING); it.cage.visible = true;
     plan.above = { fine: FINE, parts: Object.keys(numbered).filter(Number).map(n => cut(numbered[n])), fallen: {} };
     for (const [n, put] of Object.entries(FALLEN)) { put(); plan.above.fallen[n] = cut(numbered[n]); }
     it.cage.visible = false;
@@ -341,7 +356,7 @@ async function trap() {
 
         for (const [part, move] of Object.entries(MOVES)) {
             if (!move.at[name]) continue;
-            const of = move.of || part, base = [...(move.ways ?? [films[0][0][of]])[0]]; sprites[part] = { plane: move.plane, keys: [] };
+            const of = move.of || part, base = [...(move.ways ?? [films[0][0][of]])[0]]; sprites[part] = { plane: move.plane, every: move.every, keys: [] };
             for (const angle of move.at[name]) {
                 const f = [...base]; if (move.turns) place(it.lever, PIN); else { f[3] = move.plane === 'TIP' ? angle : 0; f[4] = move.plane === 'LEAN' || move.plane === 'TURN' && move.ways ? angle : 0; cutAt(f); move.put(f); }
                 const { picture, hold } = cut(move.shape, move.pivot || f); const key = { angle, hold }; cuts.push([picture, key]); sprites[part].keys.push(key);
@@ -359,12 +374,15 @@ async function trap() {
             }
             sprites[part].hides = [];
             counts.forEach(([front, behind], n) => {
-                const box = [w, h, 0, 0], hides = {}; let torn = 0, hidden = 0; if (stages[n][0]) Object.assign(hides, { axis: stages[n][0], over: stages[n][1] }); const back = stages[n][2] ?? move.back; if (back) hides.back = back; sprites[part].hides.push(hides);
-                for (let i = 0; i < w * h; i++) if (front[i]) { hidden++; if (behind[i]) torn++; if (front[i] >= behind[i]) { const x = i % w, y = Math.floor(i / w); box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x + 1); box[3] = Math.max(box[3], y + 1); } }
+                const box = [w, h, 0, 0], hides = {}; let torn = 0, hidden = 0; if (stages[n][0]) Object.assign(hides, { axis: stages[n][0], over: stages[n][1] }); const back = stages[n][2] ?? move.back?.[name]; if (back) hides.back = back; sprites[part].hides.push(hides);
+                // And a pixel around that where the part is never seen, since its edges are soft
+                const isHidden = i => front[i] && front[i] >= behind[i], isMasked = i => isHidden(i) || !front[i] && !behind[i] && [-1, 1, -w, w].some(j => isHidden(i + j));
+                for (let i = 0; i < w * h; i++) { if (front[i]) { hidden++; if (behind[i]) torn++; } if (isMasked(i)) { const x = i % w, y = Math.floor(i / w); box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x + 1); box[3] = Math.max(box[3], y + 1); } }
                 notes[`${name} ${part} ${n}`] = `${hidden} pixels hidden, ${torn} of them only at times`; if (box[2] <= box[0]) return;
-                const [x, y, r, b] = box, c = new OffscreenCanvas(r - x, b - y), g = c.getContext('2d'), d = g.createImageData(r - x, b - y); for (let j = y; j < b; j++) for (let i = x; i < r; i++) d.data[((j - y) * (r - x) + i - x) * 4 + 3] = front[j * w + i] && front[j * w + i] >= behind[j * w + i] ? 255 : 0;
+                const [x, y, r, b] = box, c = new OffscreenCanvas(r - x, b - y), g = c.getContext('2d'), d = g.createImageData(r - x, b - y); for (let j = y; j < b; j++) for (let i = x; i < r; i++) d.data[((j - y) * (r - x) + i - x) * 4 + 3] = isMasked(j * w + i) ? 255 : 0;
                 g.putImageData(d, 0, 0); hides.at = [x, y]; masks.push([c, hides]);
             });
+            if (move.many) { for (let i = 0; i < move.many; i++) sprites[`${part}_${i}`] = sprites[part]; delete sprites[part]; }
         }
         if (name === 'front' || name === 'run') it.mice.forEach((mouse, color) => { mouse.visible = true; UNDER.forEach(([x, z, turn], spot) => { place(mouse, [x, .05, z], null, turn); const { picture, hold } = cut(mouse, [x, 0, z]), key = { angle: spot, hold }; cuts.push([picture, key]); (sprites[`MOUSE_${color}`] ??= { plane: 'NONE', keys: [] }).keys.push(key); }); mouse.visible = false; });
         target.dispose();
@@ -373,11 +391,14 @@ async function trap() {
     return drawn;
 }
 
-/** All of [pictures] on one sheet, in rows from the tallest down, each told where it has been [cut][cut]. */
+/** All of [pictures] on one sheet, from the tallest down, each in the first room left that it fits in and told where it has been [cut][cut]. */
 function packed(pictures, wide) {
-    let x = 0, y = 0, high = 0;
-    for (const [c, key] of [...pictures].sort((a, b) => b[0].height - a[0].height)) { if (x + c.width > wide) { x = 0; y += high + 2; high = 0; } key.cut = [x, y, c.width, c.height]; x += c.width + 2; high = Math.max(high, c.height); }
-    const sheet = new OffscreenCanvas(wide, y + high), g = sheet.getContext('2d'); for (const [c, { cut: [a, b] }] of pictures) g.drawImage(c, a, b); return sheet;
+    const rooms = [[0, 0, wide, Infinity]]; let high = 0;
+    for (const [c, key] of [...pictures].sort((a, b) => b[0].height - a[0].height)) {
+        const i = rooms.findIndex(([, , w, h]) => c.width <= w && c.height <= h), [x, y, w, h] = rooms[i];
+        rooms.splice(i, 1, [x + c.width + 2, y, w - c.width - 2, c.height], [x, y + c.height + 2, w, h - c.height - 2]); key.cut = [x, y, c.width, c.height]; high = Math.max(high, y + c.height);
+    }
+    const sheet = new OffscreenCanvas(wide, high), g = sheet.getContext('2d'); for (const [c, { cut: [a, b] }] of pictures) g.drawImage(c, a, b); return sheet;
 }
 
 const url = async c => { const blob = await c.convertToBlob({ type: 'image/png' }); return new Promise(done => { const f = new FileReader(); f.onload = () => done(f.result); f.readAsDataURL(blob); }); };

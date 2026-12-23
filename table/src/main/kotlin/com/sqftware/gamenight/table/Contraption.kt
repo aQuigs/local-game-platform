@@ -163,7 +163,7 @@ data class Clacked(val clack: Clack, val at: Int, val loud: Int = 100)
 data class ChainReaction(val ways: Map<MovingPart, Way>, val heard: List<Clacked> = emptyList()) : Piece {
     val millis: Int get() = (ways.values.maxOfOrNull { it.from + it.frames } ?: 0) * 1000 / FRAMES
 
-    /** How fast what rolls down a chute goes, so many frames after it was set off, in centimeters a second. */
+    /** How fast what rolls on something goes, so many frames after it was set off, in centimeters a second. */
     fun rolling(frame: Float): Float = ways.values.maxOf { it.rolling(frame - it.from) }
 
     companion object {
@@ -174,11 +174,11 @@ data class ChainReaction(val ways: Map<MovingPart, Way>, val heard: List<Clacked
 /**
  * How a part moves over so many [frames], the first of which is number [from]: where the point is that it turns about, in hundredths of a centimeter to the
  * [right], [up] and [near] from the far left corner of the board, and how it is turned, in thousandths of a radian: [lean] to the left as its player sees it, and
- * then [tip] away from them. Each has a number a frame, or one where it stays the same. A marble [rolls] down a chute from the first of two frames to the last.
+ * then [tip] away from them. Each has a number a frame, or one where it stays the same. A marble [rolls] on something from the first of two frames to the last.
  */
 @Serializable
 data class Way(val from: Int, val frames: Int, val right: List<Int>, val up: List<Int>, val near: List<Int>, val tip: List<Int>, val lean: List<Int>, val rolls: List<Int> = emptyList()) {
-    /** How fast it rolls down a chute so many frames after its first, in centimeters a second, or 0 while it does not. */
+    /** How fast it rolls on something so many frames after its first, in centimeters a second, or 0 while it does not. */
     fun rolling(frame: Float): Float {
         val (first, last) = rolls.ifEmpty { return 0f }
         if (frame < first + 1 || frame > last) return 0f

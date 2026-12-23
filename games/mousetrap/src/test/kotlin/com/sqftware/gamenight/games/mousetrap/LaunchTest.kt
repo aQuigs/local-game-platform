@@ -69,7 +69,11 @@ class LaunchTest {
         val reaction = launch(good, CALM).reaction
 
         assertEquals(Clack.entries - Clack.FALL, reaction.heard.map { it.clack }.distinct())
-        assertEquals("a marble rolls down the gutter for", 1.3, reaction.ways.getValue(MovingPart.MARBLE).rolls.let { (first, last) -> last - first }.toDouble() / ChainReaction.FRAMES, 0.4)
+        val marble = reaction.ways.getValue(MovingPart.MARBLE)
+        val (first, last) = marble.rolls
+        val gutter = marble.near.indexOfFirst { it < 1900 }
+        assertEquals("a marble rolls down the stairs for", 2.8, (gutter - first).toDouble() / ChainReaction.FRAMES, 0.6)
+        assertEquals("and down the gutter for", 1.3, (last - gutter).toDouble() / ChainReaction.FRAMES, 0.4)
         assertTrue("in turn", reaction.heard.zipWithNext().all { (one, next) -> one.at <= next.at })
         assertTrue("none after it is over", reaction.heard.last().at < reaction.millis)
     }

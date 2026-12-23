@@ -78,8 +78,8 @@ private const val STEADY = 1.2f
 private const val JOLTS = 500
 private const val NEAREST = 1.2f
 
-/** How fast a marble rolls down the gutter, in centimeters a second, to be heard as loud and as quick as recorded. */
-private const val ROLLS = 30f
+/** How fast a marble rolls, in centimeters a second, to be heard as loud and as quick as recorded. */
+private const val ROLLS = 15f
 
 /** How high the row under what is in sight is. */
 private val RowHigh = 48.dp
