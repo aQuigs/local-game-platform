@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -171,6 +172,19 @@ class GameNightAppTest : PhonesNearby() {
         star("War")
         star("Hearts")
         compose.onNodeWithText("Favorites").assertDoesNotExist()
+    }
+
+    @Test
+    fun aGameLeftOutOfTheDrawStaysOutTheNextTimeTheAppRuns() {
+        val favorites = SavedFavorites(TestStore())
+        fun war() = compose.onNode(hasText("War") and isToggleable())
+        show(phone("Ann", favorites = favorites))
+
+        tap("Surprise me")
+        war().assertIsOn().scrollIntoView().performClick()
+        show(phone("Ann", favorites = favorites))
+
+        war().assertIsOff()
     }
 
     @Test
