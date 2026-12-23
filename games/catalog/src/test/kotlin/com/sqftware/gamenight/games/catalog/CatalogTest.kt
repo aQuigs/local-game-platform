@@ -77,6 +77,7 @@ import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.millionaire.Millionaire
 import com.sqftware.gamenight.games.mole.TheMole
 import com.sqftware.gamenight.games.monopoly.Monopoly
+import com.sqftware.gamenight.games.mousetrap.MouseTrap
 import com.sqftware.gamenight.games.netrunner.Netrunner
 import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.oldmaid.OldMaid
@@ -206,7 +207,7 @@ class CatalogTest {
     fun aGameOfTurnsIsPlayedOnOnePhonePassedAroundWhereSeatsHaveSecretsOrASheetToWriteOn() {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
-        assertEquals(listOf(TicTacToe3D, Abalone, AceyDeucey, Backgammon, BarrelOfMonkeys, Blackjack, Blokus, BoobyTrap, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, Concentration, DeckShuffleboard, DontBreakTheIce, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, Jenga, KerPlunk, Mancala, NoccaNocca, PaperFootball, Parcheesi, Patchwork, Rebound, Reversi, Ringer, Simon, Sorry, Spanish21, TableShuffleboard, ThinIce, PopParade, Twister, UltimateTicTacToe, War), open)
+        assertEquals(listOf(TicTacToe3D, Abalone, AceyDeucey, Backgammon, BarrelOfMonkeys, Blackjack, Blokus, BoobyTrap, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, Concentration, DeckShuffleboard, DontBreakTheIce, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, Jenga, KerPlunk, Mancala, MouseTrap, NoccaNocca, PaperFootball, Parcheesi, Patchwork, Rebound, Reversi, Ringer, Simon, Sorry, Spanish21, TableShuffleboard, ThinIce, PopParade, Twister, UltimateTicTacToe, War), open)
         assertEquals(listOf(Battleship, Makuta, Bridge, Bunco, Catan, CatchPhrase, Clue, Cribbage, DarkTower, DealOrNoDeal, DiceJiuJitsu, Dominoes, Euchre, Farkle, Flip7, GinRummy, GoFish, GuessWho, HandsAndFeet, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Life, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Risk, Rummikub, Rummy, Scrabble, Sequence, Shithead, ShutTheBox, SkipBo, Spades, Stratego, Tens, PriceIsRight, Triominoes, WheelOfFortune, Whosit, Yahtzee), passed)
     }
 
@@ -231,7 +232,7 @@ class CatalogTest {
 
         val premoved = setOf(
             Backgammon, Battleship, Blackjack, Bridge, Bunco, CandyLand, Catan, ChutesAndLadders, Clue, Cribbage, DiceJiuJitsu, DontWakeDaddy, Euchre, Farkle, Hearts, Life, Makuta,
-            MexicanTrain, Monopoly, Parcheesi, PassThePigs, Pig, PopParade, PressYourLuck, Sequence, Shithead, ShutTheBox, Sorry, Spades, Spanish21, WheelOfFortune, Whist, Yahtzee,
+            MexicanTrain, Monopoly, MouseTrap, Parcheesi, PassThePigs, Pig, PopParade, PressYourLuck, Sequence, Shithead, ShutTheBox, Sorry, Spades, Spanish21, WheelOfFortune, Whist, Yahtzee,
         )
 
         assertEquals(premoved, Catalog.parallelStream().filter { it.offersPremoves() }.toList().toSet())

@@ -61,6 +61,7 @@ private val PieceKind.sounding: Sounding get() = when (this) {
     PieceKind.PIN, PieceKind.MODEL -> Sounding(Cue.PIN_MOVED)
     PieceKind.PAPER, PieceKind.PAD, PieceKind.INK -> Sounding(Cue.PEN_USED)
     PieceKind.STONE -> Sounding(Cue.STONE_MOVED)
+    PieceKind.PART -> Sounding(Cue.PART_SET)
     PieceKind.MARBLE, PieceKind.OPAQUE_MARBLE -> Sounding(Cue.MARBLE_MOVED)
     PieceKind.CHIP, PieceKind.CASINO_CHIP -> Sounding(Cue.CHIPS_MOVED)
     PieceKind.DIE -> Sounding(Cue.DIE_ROLLED, many = Cue.DICE_ROLLED)
@@ -85,6 +86,7 @@ private val PieceKind.sounding: Sounding get() = when (this) {
     PieceKind.TILING -> board(Cue.TILE_MOVED)
     PieceKind.QUILTING -> board(Cue.TILE_MOVED, Cue.CHECKER_MOVED)
     PieceKind.TISSUE_HOOP -> board(Cue.TWEEZERS_GRIPPED, Cue.MARBLES_MET, Cue.TISSUE_TORE, Cue.MARBLE_LANDED, Cue.MARBLE_ROLLING)
+    PieceKind.CONTRAPTION -> board(Cue.PART_SET, Cue.PART_FELL, Cue.CRANK_TURNING, Cue.SIGN_SNAPPED, Cue.BUCKET_KICKED, Cue.BUCKET_TIPPED, Cue.STAIR_KNOCKED, Cue.GUTTER_ROLLING, Cue.BATHTUB_HIT, Cue.BOARD_SLAPPED, Cue.DIVER_LANDED, Cue.TOOTH_CAUGHT, Cue.CAGE_LANDED)
     // A prop says for itself, and the rest are never heard
     PieceKind.PROP, PieceKind.DISC, PieceKind.FORM, PieceKind.KEY, PieceKind.WHEEL -> board()
 }

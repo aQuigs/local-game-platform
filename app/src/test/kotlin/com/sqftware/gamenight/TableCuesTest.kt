@@ -20,9 +20,13 @@ import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.BlockTower
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.ChainReaction
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.ChipDrop
+import com.sqftware.gamenight.table.Clack
+import com.sqftware.gamenight.table.Clacked
 import com.sqftware.gamenight.table.Climb
+import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Domino
@@ -33,6 +37,7 @@ import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Lenses
+import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.MoneyReels
 import com.sqftware.gamenight.table.Monkeys
@@ -51,6 +56,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrintedBoard
@@ -318,6 +324,50 @@ class CueTest {
         assertHeardGliding(tower(), tower(knocked = 300, stage = BlockTower.Stage.FELL), Softly(Cue.BLOCK_KNOCKED, 100) to 0)
         assertHeardGliding(tower(stuck = 90, knocked = 60), tower(turn = 2, knocked = 20), Softly(Cue.BLOCK_KNOCKED, 20) to 66)
         assertHeardGliding(tower(knocked = 90), tower(turn = 2))
+    }
+
+    private val trap = PileId("trap")
+
+    private fun trap(of: Contraption, vararg beside: Piece) = shown().copy(view = TableView(listOf(PileView(trap, "", PileLayout.STACK, listOf(of) + beside, kind = PieceKind.CONTRAPTION))))
+
+    @Test
+    fun aTrapIsHeardAsAPartIsPutOnAPieceFallsAndSomeoneElseSetsOne() {
+        val held = Contraption(3, lies = mapOf(LoosePiece.BOOT to Placement(0)), held = LoosePiece.BOOT)
+
+        fun building(built: Int, at: String, part: Int) = trap(Contraption(built)).run {
+            copy(view = view.copy(piles = view.piles + listOf("box", "place").map { PileView(PileId(it), "", PileLayout.STACK, listOfNotNull(Token(TokenSheet.MOUSETRAPPARTS.picture(part), "Part").takeIf { _ -> it == at }), kind = PieceKind.PART) }))
+        }
+
+        assertCues(building(3, "box", part = 3), building(3, "place", part = 3), Cue.PART_SET)
+        assertCues(building(3, "place", part = 3), building(4, "box", part = 4))
+        assertCues(building(3, "place", part = 3), trap(Contraption(4)))
+        assertCues(trap(held), trap(Contraption(3, falls = 1)), Cue.PART_FELL)
+        assertHeardGliding(trap(held), trap(held.copy(held = null)), Cue.PART_SET to 0)
+        assertEquals("only as it falls", emptyList<Pair<Heard, Int>>(), later(trap(held).view, trap(Contraption(3, falls = 1)).view))
+        assertEquals("on their own screen", emptyList<Pair<Heard, Int>>(), later(trap(held).view, trap(held.copy(held = null)).view, listOf(Move.Hold(trap))))
+    }
+
+    @Test
+    fun aTrapThatGoesOffIsHeardAsItIsSeenToByWhoeverTurnedItsCrankToo() {
+        val goes = ChainReaction(emptyMap(), listOf(Clacked(Clack.KICK, 60), Clacked(Clack.STEP, 310, 81), Clacked(Clack.TOOTH, 6_000)))
+        val (was, now) = trap(Contraption(turned = 500)) to trap(Contraption(), goes)
+
+        assertHeardGliding(was, now, Softly(Cue.BUCKET_KICKED, 100) to 60, Softly(Cue.STAIR_KNOCKED, 81) to 310, Softly(Cue.TOOTH_CAUGHT, 100) to 6_000)
+        assertEquals(3, later(was.view, now.view, listOf(Move.Hold(trap))).size)
+        assertHeardGliding(now, now)
+        assertHeardGliding(now, trap(Contraption()))
+        assertEquals("to whoever was away as it was set", emptyList<Pair<Heard, Int>>(), later(TableView(emptyList()), now.view))
+    }
+
+    @Test
+    fun aCrankIsHeardAsFastAsSomeoneElseTurnsIt() {
+        fun turning(from: Int, to: Int, vararg offered: Move) = rolling(trap(Contraption(turned = from)).view, trap(Contraption(turned = to)).view, offered = offered.toList())[Cue.CRANK_TURNING]
+
+        assertEquals(1.0 to rubbed(1.0), turning(90, 126))
+        assertEquals(0.5 to rubbed(0.5), turning(90, 108))
+        assertEquals(0.0, turning(90, 90)!!.first, 0.0)
+        assertEquals("as it goes off", 0.0, turning(500, 0)!!.first, 0.0)
+        assertEquals("on their own screen", null, turning(90, 126, Move.Hold(trap)))
     }
 
     @Test

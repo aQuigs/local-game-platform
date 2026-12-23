@@ -7,10 +7,15 @@ import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.BlockTower
+import com.sqftware.gamenight.table.ChainReaction
+import com.sqftware.gamenight.table.Clack
+import com.sqftware.gamenight.table.Clacked
+import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Lane
+import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Monkeys
@@ -20,6 +25,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
@@ -33,6 +39,8 @@ import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.Reel
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.TissueHoop
+import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.sensibleMove
@@ -137,6 +145,24 @@ class HeardAlikeTest {
 
         for (shown in listOf(tower, tower.copy(rubs = 50), tower.copy(stuck = 40, knocked = 250), tower.copy(stage = BlockTower.Stage.FELL, knocked = 20), BlockTower(knocked = 10, turn = 2))) {
             for (offered in listOf(emptyList(), listOf(Move.Hold(pile)))) ask("$tower, then $shown, offered $offered", null, Seat(0), view(tower), view(shown), offered)
+        }
+
+        assertAlike()
+    }
+
+    /** Which random play never gets to, as a trap is hardly built in so few steps. */
+    @Test
+    fun ofATrapAsItIsSetCrankedAndGoesOff() {
+        val pile = PileId("trap")
+        fun view(trap: Contraption, vararg beside: Piece) = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(trap) + beside, kind = PieceKind.CONTRAPTION)))
+        val held = Contraption(3, lies = mapOf(LoosePiece.BOOT to Placement(0)), held = LoosePiece.BOOT, turned = 90)
+        val goes = ChainReaction(emptyMap(), Clack.entries.mapIndexed { at, clack -> Clacked(clack, at * 100, 100 - at) })
+
+        fun building(at: String, part: Int = 3) = view(held).run { copy(piles = piles + listOf("box", "place").map { PileView(PileId(it), "", PileLayout.STACK, listOfNotNull(Token(TokenSheet.MOUSETRAPPARTS.picture(part), "Part").takeIf { _ -> it == at }), kind = PieceKind.PART) }) }
+
+        for ((was, shown) in listOf(building("box"), building("place"), building("box", part = 4), building("place", part = 4), view(held)).zipWithNext()) ask("$was, then $shown", null, Seat(0), was, shown)
+        for (shown in listOf(view(held.copy(held = null)), view(Contraption(3, falls = 1)), view(held.copy(turned = 117)), view(held.copy(turned = 0), goes))) {
+            for (offered in listOf(emptyList(), listOf(Move.Hold(pile)))) ask("$held, then $shown, offered $offered", null, Seat(0), view(held), shown, offered)
         }
 
         assertAlike()
@@ -272,7 +298,7 @@ class HeardAlikeTest {
         val props = shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>()
         val timed = props.flatMap { it.beats } + later(was, shown, offered, seat)
         val going = props.flatMap { it.keeps }
-        val rolled = rolling(was, shown, seat)
+        val rolled = rolling(was, shown, seat, offered)
         val all = heard + timed.map { it.first } + going.map { it.heard } + rolled.keys + listOfNotNull(shown.ticking?.first)
         val unready = all.map { if (it is Softly) it.what else it }.toSet() - (was.sounds + shown.sounds).toSet()
         if (unready.isNotEmpty()) late += "$asked: is heard with $unready, which its table does not have ready"

@@ -254,6 +254,24 @@ enum class Cue : Heard {
     /** A ball rolls down a chute and out from it to a tray, kept going as loud and as quick as recorded. */
     CHUTE_ROLLING,
 
+    /**
+     * A machine of plastic: its crank turned, kept going as loud and as quick as it is, a boot that kicks its bucket over, a marble on a stair, down a gutter, kept
+     * going as it goes, into a bathtub and onto a diving board, a diver in a washtub and a cage down its post, and a part put on or a loose piece that falls.
+     */
+    CRANK_TURNING,
+    SIGN_SNAPPED,
+    BUCKET_KICKED,
+    BUCKET_TIPPED,
+    STAIR_KNOCKED,
+    GUTTER_ROLLING,
+    BATHTUB_HIT,
+    BOARD_SLAPPED,
+    DIVER_LANDED,
+    TOOTH_CAUGHT,
+    CAGE_LANDED,
+    PART_SET,
+    PART_FELL,
+
     /** A disc has been lifted out of a spring tray, which was loose or held tight, or the tray's bar has jumped a mark or more, as it slams or springs. */
     LOOSE_ONE_TAKEN,
     HELD_ONE_TAKEN,

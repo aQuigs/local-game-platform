@@ -4,6 +4,7 @@ import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.WEB_ADDRESS
+import com.sqftware.gamenight.table.ContraptionPlan
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.IceView
@@ -161,6 +162,7 @@ internal val WRITTEN by lazy {
             with(patch) { "{ name: '$name', shape: '$shape', price: $price, time: $time, buttons: $buttons, at: ${at.toList()} }" }
         },
         "prints.js" to prints,
+        "contraptionplan.js" to "export const PLAN = ${ContraptionPlan.written};\n",
         "bulbs.js" to "export const BULBS = ${Json.encodeToString(LitSum.BULBS)};\n",
         "tower.js" to "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\nexport const TUNES = [${TowerTune.entries.joinToString { "'$it'" }}];\nexport const GETS_UP = ${Tower.GETS_UP};\nexport const LIES_DOWN = ${Tower.LIES_DOWN};\nexport const AWAY = ${Tower.AWAY};\n",
     )

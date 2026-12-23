@@ -256,7 +256,7 @@ export function blockTowerBoard({ label, pieces: [piece] }, hold, act) {
     // Nothing slides as a board opens, or as the same is shown once more, as after a line was down
     if (isNew) coming = 0;
     else if (count !== (shows.told ?? 0) || turn !== (shows.turn ?? 0)) coming = GLIDES;
-    [shows, hear, keep, offer] = [piece, act.hear, act.slide, hold && { hold, play: act.play }];
+    [shows, hear, keep, offer] = [piece, act.hear, (volume, pace) => act.keep('BLOCK_SLIDING', volume, pace), hold && { hold, play: act.play }];
 
     if (!hold && stage !== 'FELL') own = undefined;
     else if (!own || turn !== own.turn || count > own.told) begin(piece);

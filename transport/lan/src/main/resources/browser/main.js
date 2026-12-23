@@ -100,6 +100,17 @@ const CUES = {
     // Of the same bounce, 5 dB under a ball's knock into a tray, as on the toy
     BALL_BOUNCED: sound('bounce_soft', 1),
     TRAY_KNOCKED: sound('bounce', 1),
+    SIGN_SNAPPED: sound('trap_snap', 1),
+    BUCKET_KICKED: sound('trap_kick', 1),
+    BUCKET_TIPPED: sound('trap_tip', 1),
+    STAIR_KNOCKED: sound('trap_step', 4),
+    BATHTUB_HIT: sound('trap_tub', 1),
+    BOARD_SLAPPED: sound('trap_board', 1),
+    DIVER_LANDED: sound('trap_diver', 1),
+    TOOTH_CAUGHT: sound('trap_tooth', 3),
+    CAGE_LANDED: sound('trap_cage', 1),
+    PART_SET: sound('trap_part', 1),
+    PART_FELL: sound('trap_fall', 1),
     FILINGS_SHAKEN: sound('filings_shake', 1),
 };
 
@@ -112,11 +123,13 @@ const KEPT = {
     PAPER_SLIDING: keptGoing('paper_slide', false),
     WEIGHT_SLIDING: keptGoing('weight_slide', false),
     DISC_SLIDING: keptGoing('disc_slide', false),
+    BLOCK_SLIDING: keptGoing('block_slide'),
+    CRANK_TURNING: keptGoing('trap_crank'),
+    GUTTER_ROLLING: keptGoing('trap_gutter'),
 };
 
 const OVER = sound('game_over');
 
-const BLOCK_SLIDING = keptGoing('block_slide');
 const FILINGS_DRAGGED = keptGoing('filings_drag');
 
 // What each lens is heard with while it is lit, as the app's `LensTone`
@@ -248,8 +261,8 @@ const act = {
         return () => TONES[lens](0);
     },
 
-    // And of wood as it slides on wood, as loud and as quick as its board has it now
-    slide: BLOCK_SLIDING,
+    // And of what goes on and on, as wood that slides on wood, as loud and as quick as its board has it now
+    keep: (cue, volume, pace) => KEPT[cue](volume, pace),
 
     // And of iron filings as magnets drag them
     comb: FILINGS_DRAGGED,
@@ -474,14 +487,15 @@ function changed() {
         ];
         added = addings(...comparable(last.view, showing.view));
         for (const cue of heard(last.view, showing.view, line.state.place.seat)) CUES[cue]();
-        for (const [cue, after, percent] of later(last.view, showing.view, last.moves, line.state.place.seat)) setTimeout(CUES[cue], after, percent);
+        // Not once the game is gone from the page
+        for (const [cue, after, percent] of later(last.view, showing.view, last.moves, line.state.place.seat)) setTimeout(() => line.state.showing?.match === showing.match && CUES[cue](percent), after);
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
     const before = last?.match === showing?.match ? last : null;
     // The line changes as it is waited on, or as someone speaks, with the same view
     if (showing !== last && before && showing) {
-        for (const [cue, [volume, pace]] of Object.entries(rolling(before.view, showing.view, line.state.place.seat))) KEPT[cue](volume, pace);
+        for (const [cue, [volume, pace]] of Object.entries(rolling(before.view, showing.view, line.state.place.seat, before.moves))) KEPT[cue](volume, pace);
     }
     if (!before) {
         told = [];
