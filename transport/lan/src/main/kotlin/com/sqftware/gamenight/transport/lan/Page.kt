@@ -52,9 +52,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPOutputStream
 import kotlinx.serialization.json.Json
 
-/** All of the page but its modules, which come in [one answer][scripts]. */
+/** All that the page asks for but its modules, which come in [one answer][scripts]. */
 private val FILES = mapOf(
-    "index.html" to ContentType.Text.Html,
     "still.html" to ContentType.Text.Html,
     "style.css" to ContentType.Text.CSS,
     "sjcl.js" to ContentType.Text.JavaScript,
@@ -93,7 +92,14 @@ fun Route.page(browsers: Browsers) {
         answer(path) { respondZipped(zipped, type) }
     }
 
-    FILES.forEach { (file, type) -> send(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file").readBytes() } }
+    FILES.forEach { (file, type) -> send("/$file", type) { resource("browser/$file").readBytes() } }
+    val whole by lazy { resource("browser/index.html").readBytes().zipped() }
+    val ask by lazy { resource("browser/ask.html").readText() }
+    // Chrome opens an app unasked only within 15 s of the tap on a link, and over a slow line the whole page takes longer than that
+    answer("/") {
+        if (opensAppsUnasked && "stayed" !in request.queryParameters) respondText(ask.replace("INTENT", intentTo(browsers)), ContentType.Text.Html)
+        else respondZipped(whole, ContentType.Text.Html)
+    }
     send("/recordings", ContentType.Application.OctetStream) { recordings(browsers.media) }
     val zippedMedia = ConcurrentHashMap<String, ByteArray?>()
     answer("/{file}") {
@@ -117,7 +123,6 @@ fun Route.page(browsers: Browsers) {
         """
         export const appLink = '${linkToApp(browsers).orEmpty()}';
         export const inviteIntent = '${if (isAndroid) intentTo(browsers) else ""}';
-        export const opensAppsUnasked = $opensAppsUnasked;
         """.trimIndent()
     }
 
@@ -233,13 +238,14 @@ private val deeds get() = Property.entries.joinToString("\n", "export const DEED
 private fun ApplicationCall.linkToApp(browsers: Browsers): String? {
     val here = request.headers[HttpHeaders.Host]?.let(LanAddress::read)?.takeIf { isAndroid } ?: return null
 
-    return "intent://${here.typed}#${intentTo(browsers)};S.browser_fallback_url=${here.page.encodeURLParameter()};end"
+    return "intent://${here.typed}#${intentTo(browsers)};S.browser_fallback_url=${"${here.page}/?stayed".encodeURLParameter()};end"
 }
 
-private fun intentTo(browsers: Browsers) = "Intent;scheme=${browsers.scheme};package=${browsers.appId}"
+// Without the app, Firefox takes one that names it to the Play Store rather than to the page
+private fun ApplicationCall.intentTo(browsers: Browsers) = "Intent;scheme=${browsers.scheme}" + if ("Firefox/" in userAgent) "" else ";package=${browsers.appId}"
 
-// Chrome and those built on it. A page another app shows inside itself says it is Chrome too, and fails at such a link.
-private val ApplicationCall.opensAppsUnasked get() = "Chrome/" in userAgent && "; wv)" !in userAgent
+// A page another app shows inside itself fails at such a link
+private val ApplicationCall.opensAppsUnasked get() = isAndroid && "; wv)" !in userAgent
 
 private val ApplicationCall.isAndroid get() = "Android" in userAgent
 

@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -137,16 +138,17 @@ class PageTest {
     private fun sentOnTo(answer: String) = answer.lines().also { assertTrue(answer, " 302 " in it.first()) }.single { it.startsWith("Location: ") }.substringAfter(": ")
 
     @Test
-    fun aScannedCodeOpensTheAppFromChromeOnAndroidWithThePageToFallBackOn() = hosting(browsers) { address ->
-        val link = "intent://192.168.1.20.4000#Intent;scheme=cards;package=com.example.cards;S.browser_fallback_url=http%3A%2F%2F192.168.1.20%3A4000;end"
+    fun aScannedCodeOpensTheAppOnAndroidWithThePageToFallBackOn() = hosting(browsers) { address ->
+        val link = "intent://192.168.1.20.4000#Intent;scheme=cards;package=com.example.cards;S.browser_fallback_url=http%3A%2F%2F192.168.1.20%3A4000%2F%3Fstayed;end"
 
         assertEquals(link, sentOnTo(ask(address, "/join", ANDROID_CHROME)))
+        assertEquals("which Firefox would take to the Play Store, were it named", link.replace("package=com.example.cards;", ""), sentOnTo(ask(address, "/join", ANDROID_FIREFOX)))
         assertTrue("and by a tap on the page", link in ask(address, "/app.js", ANDROID_CHROME))
     }
 
     @Test
     fun aScannedCodeOpensThePageInAnyOtherBrowser() = hosting(browsers) { address ->
-        listOf(IPHONE, DESKTOP_CHROME, ANDROID_FIREFOX, ANDROID_WEBVIEW, "").forEach { assertEquals(it, "/", sentOnTo(ask(address, "/join", it))) }
+        listOf(IPHONE, DESKTOP_CHROME, ANDROID_WEBVIEW, "").forEach { assertEquals(it, "/", sentOnTo(ask(address, "/join", it))) }
 
         assertEquals("where the app could not be told to go", "/", sentOnTo(ask(address, "/join", ANDROID_CHROME, host = "ann.example")))
     }
@@ -162,8 +164,38 @@ class PageTest {
     fun aPageOpenedByInviteOffersTheAppOnAndroidAlone() = hosting(browsers) { address ->
         fun intent(userAgent: String) = ask(address, "/app.js", userAgent, host = "203.0.113.7:29453").substringAfter("inviteIntent = '").substringBefore("'")
 
-        assertEquals("Intent;scheme=cards;package=com.example.cards", intent(ANDROID_FIREFOX))
+        assertEquals("Intent;scheme=cards;package=com.example.cards", intent(ANDROID_CHROME))
+        assertEquals("Intent;scheme=cards", intent(ANDROID_FIREFOX))
         listOf(IPHONE, DESKTOP_CHROME).forEach { assertEquals("", intent(it)) }
+    }
+
+    private fun page(at: String, userAgent: String) = get(at).apply { setRequestProperty("User-Agent", userAgent) }.text()
+
+    private fun String.loadsMore() = Regex("""(?:src|href)="(?!data:)""").containsMatchIn(this)
+
+    @Test
+    fun aBrowserOnAndroidIsHadToAskForTheAppBeforeItLoadsThePage() = hosting(browsers) { address ->
+        for (browser in listOf(ANDROID_CHROME, ANDROID_FIREFOX)) {
+            val asking = page(address, browser)
+
+            assertTrue(asking, "#Intent;scheme=cards;" in asking)
+            assertFalse("$browser has nothing to wait for", asking.loadsMore())
+            listOf("stayed", "stayed=1").forEach { assertTrue("$browser gets the page if its player stays", page("$address/?$it", browser).loadsMore()) }
+        }
+        listOf(IPHONE, DESKTOP_CHROME, ANDROID_WEBVIEW).forEach { assertTrue("$it gets the page at once", page(address, it).loadsMore()) }
+    }
+
+    @Test
+    fun aPlayerWhoseTableMovesIsNotAskedForTheApp() = hosting(browsers) { address ->
+        val moving = """
+            for (const store of ['localStorage', 'sessionStorage']) Object.defineProperty(globalThis, store, { value: [] });
+            globalThis.location = { href: 'http://203.0.113.7:1/', host: '203.0.113.7:1', replace: (to) => console.log(to) };
+            (await import('./move.js')).moveTo('$address/#gamenight:abc');
+        """.trimIndent()
+        val there = folder.node(mapOf("move.js" to "/browser/move.js"), "--input-type=module", "--eval", moving).inputStream.reader().readText()
+
+        assertTrue(there, there.substringAfter("#").startsWith("gamenight:abc&kept="))
+        assertTrue(there, page(there.substringBefore("#"), ANDROID_CHROME).loadsMore())
     }
 
     @Test

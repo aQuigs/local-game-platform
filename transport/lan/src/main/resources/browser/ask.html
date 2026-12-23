@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Game Night</title>
+    <!-- Nothing here is sent for, so that the app is asked for at once -->
+    <link rel="icon" href="data:,">
+    <style>
+        html { background: #14432e; color: #fbf7ec; font: 18px system-ui, sans-serif; text-align: center; }
+        button { padding: 14px 28px; border: 0; border-radius: 99px; background: #e6b95c; color: #1e1b16; font: inherit; font-weight: 600; }
+    </style>
+    <script>
+        // As opened.js reads it
+        const invite = location.hash.match(/gamenight:([\w-]+(?:&seat=[\w-]+)?)/)?.[1];
+
+        // Loaded again, or gone back to, this is the page
+        history.replaceState(null, '', `/?stayed${location.hash}`);
+
+        // Where the app does not open, the page is at another address, as going to the one a browser is at loads nothing
+        if (invite && !sessionStorage.getItem('joined')) location.href = `intent:${invite}#INTENT;S.browser_fallback_url=${encodeURIComponent(`${location.origin}/?stayed=1${location.hash}`)};end`;
+        else location.reload();
+    </script>
+</head>
+<body>
+    <noscript>Game Night needs JavaScript turned on.</noscript>
+    <h1>Game Night</h1>
+    <button onclick="location.reload()">Play in the browser</button>
+</body>
+</html>

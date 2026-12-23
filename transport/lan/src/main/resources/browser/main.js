@@ -10,7 +10,7 @@ import { showCombed } from './filings.js';
 import { FRESH, marking, seeing } from './fresh.js';
 import { handledBy, numbersOf, put } from './handling.js';
 import { addings, comparable, gains, heard, later, rolling, ticking, wins } from './heard.js';
-import { launch, stayed } from './launch.js';
+import { stayed } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
@@ -767,8 +767,6 @@ function liftPicked() {
 }
 
 await keepPictures();
-// Before the first draw sends for the recordings, which asking for the app would stop
-await launch();
 
 // Another invite to the same home is to another table
 addEventListener('hashchange', () => location.href !== stayed && location.reload());
