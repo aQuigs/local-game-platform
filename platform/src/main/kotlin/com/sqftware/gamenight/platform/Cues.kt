@@ -305,6 +305,9 @@ enum class Cue : Heard {
 
 /** Lets this device's player hear a cue, or feel it. */
 interface Cues {
+    /** Has [all] of these, in this order, ready to be heard before any other that is not yet. */
+    fun ready(all: List<Heard>)
+
     /** At [volume], of which 1 is as loud as the device is set to. */
     fun sound(heard: Heard, volume: Float)
 

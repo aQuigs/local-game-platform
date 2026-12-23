@@ -745,6 +745,18 @@ class TableCuesTest {
     }
 
     @Test
+    fun whatIsOnTheTableIsReadyToBeHeardAsItIsFirstSeen() = runTest {
+        fun at(machine: PrintedBoard) = set(MoneyReels(machine, listOf("-"), listOf(0, 0, 0), played = 3, bet = 10), times = 0)
+        val link = WrittenLink(at(PrintedBoard.CASH_MACHINE))
+        val turning = setOf(MoneyCue.CASH_TURNING, MoneyCue.REDHOT_TURNING)
+        follow(link)
+        assertEquals(setOf<Heard>(MoneyCue.CASH_TURNING), cues.readied.last() intersect turning)
+
+        show(link, at(PrintedBoard.TRIPLE_RED_HOT))
+        assertEquals(setOf<Heard>(MoneyCue.REDHOT_TURNING), cues.readied.last() intersect turning)
+    }
+
+    @Test
     fun whatAMachineKeepsGoingStopsAsItSetsOffAnewThoughThatKeepsNothing() = runTest {
         fun machine(rolls: Int, vararg stops: Int) =
             set(MoneyReels(PrintedBoard.CASH_MACHINE, listOf("-"), listOf(0, 0, 0), played = 3, bet = 10, spins = listOf(ReelSpin(listOf(0, 0, 0), stops.toList()))), rolls)
