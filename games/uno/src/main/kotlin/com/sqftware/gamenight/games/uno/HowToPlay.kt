@@ -32,7 +32,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson("Play a card that matches the last one's color, number or symbol. A wild goes on anything.", title = "Your turn", shows = Uno.matches(wild)),
     Lesson(
         if (rules[drawUntil]) {
-            "If you can't play, draw until you can, and play that card."
+            "If you can't play, or don't want to, draw until you play a card."
         } else {
             "If you can't play, or don't want to, draw a card. If it can be played, you can play it right away or keep it. If not, your turn is over."
         },

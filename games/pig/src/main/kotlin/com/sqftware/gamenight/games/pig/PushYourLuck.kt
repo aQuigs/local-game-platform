@@ -95,7 +95,6 @@ abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: Stri
         return when {
             seat != state.turn -> emptyList()
             state.points == 0 -> listOf(roll)
-            state.isEnough -> listOf(held)
             else -> listOf(held, roll)
         }
     }
@@ -129,8 +128,6 @@ abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: Stri
     private val LuckState.target get() = rules[targetOption]
 
     private val LuckState.score get() = scores.getValue(setOf(turn))
-
-    private val LuckState.isEnough get() = score + points >= target
 
     private fun LuckState.rolled(): LuckState {
         val random = Random(seed)

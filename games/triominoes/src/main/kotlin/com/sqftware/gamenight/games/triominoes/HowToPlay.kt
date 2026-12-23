@@ -21,7 +21,7 @@ internal fun lessons(rules: Rules) = listOf(
     ),
     Lesson(
         "Lay a tile against one on the table. The numbers have to match at every corner that touches. You score the three numbers on your tile. " +
-            "If nothing fits, draw a tile and lose ${Triominoes.DRAWN} points, up to three times. If the third doesn't fit either, lose ${Triominoes.STUCK} more, and your turn is over.",
+            "If nothing fits, or you don't want to play, draw a tile and lose ${Triominoes.DRAWN} points, up to three times. If the third doesn't fit either, lose ${Triominoes.STUCK} more, and your turn is over.",
         title = "Your turn",
         shows = matching,
     ),

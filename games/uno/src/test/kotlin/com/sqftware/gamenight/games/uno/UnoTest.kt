@@ -211,18 +211,18 @@ class UnoTest : UnoGameTest(Uno) {
     }
 
     @Test
-    fun aSeatDrawsUntilItCanPlayUnderThatRuleAndThenPlaysThat() {
+    fun aSeatDrawsUntilItPlaysUnderThatRule() {
         fun start(deck: String, pile: String = "R5") = game("B6 B7 B8", "R2 R3", deck = deck, pile = pile, rules = with(Uno.drawUntil, true))
 
         val one = start("R1 R9 G1").saying("Draw")
         assertEquals("one at a time", listOf(a to cards("B6 B7 B8 G1"), a to listOf("Draw")), listOf(one.turn to one.held(a), one.turn to one.words()))
 
         val drew = one.saying("Draw")
-        assertEquals(cards("R9") to emptyList<String>(), drew.playable() to drew.words())
+        assertEquals(cards("R9") to listOf("Draw"), drew.playable() to drew.words())
         drew.assertTold("draws a card", a)
         assertEquals("from the discards too", cards("R9"), start("G1", pile = "R9 R5").saying("Draw").saying("Draw").playable())
         assertEquals("or until there are none", listOf("Pass"), start("G2 G1").saying("Draw").saying("Draw").words())
-        assertEquals("but not with one to play already", emptyList<String>(), start("G1").copy(named = CardColor.BLUE).words())
+        assertEquals("even with one to play already", listOf("Draw"), start("G1").copy(named = CardColor.BLUE).words())
     }
 
     @Test

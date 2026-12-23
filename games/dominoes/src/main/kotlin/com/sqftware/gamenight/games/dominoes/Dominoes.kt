@@ -17,11 +17,12 @@ import com.sqftware.gamenight.table.sum
 /** The Draw game, or without drawing Block, where only the end of a hand scores. */
 object Dominoes : DrawGame() {
     val drawOption = RuleOption.Switch("dominoes.draw", "Draw when you can't play", default = true)
+    override val anywayOption = RuleOption.Switch("dominoes.drawAnyway", "Draw even when you can play", default = false, onlyWith = { it[drawOption] })
     val spinnerOption = RuleOption.Switch("dominoes.spinner", "Spinner", default = false)
     override val targetOption = RuleOption.Pick("dominoes.target", "Points that win the game", choices = listOf(50, 100, 200), default = 100)
 
     override val name = "Dominoes"
-    override val options = listOf(drawOption, spinnerOption, targetOption, showMoves)
+    override val options = listOf(drawOption, anywayOption, spinnerOption, targetOption, showMoves)
     override val inPlay = MidGame(25)
 
     override fun handOf(players: Int) = if (players == 4) 6 else 7

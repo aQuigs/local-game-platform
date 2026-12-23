@@ -98,9 +98,9 @@ class PigTest : GameContract<LuckState>(Pig) {
     }
 
     @Test
-    fun aSeatWithEnoughToWinHasOnlyToHold() {
+    fun aSeatWithEnoughToWinHoldsOrRollsOn() {
         val enough = turn(points = 25, anns = 80, bobs = 90)
-        assertEquals(listOf(Pig.hold), Pig.legalMoves(enough, ann))
+        assertEquals(listOf(Pig.hold, roll), Pig.legalMoves(enough, ann))
 
         assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Pig.outcome(Pig.making(enough, ann, Pig.hold)))
     }

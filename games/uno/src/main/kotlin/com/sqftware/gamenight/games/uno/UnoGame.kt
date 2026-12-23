@@ -273,7 +273,7 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
         Stage.ANSWER -> plays() + listOfNotNull(bluff?.let { challenge.then { challenged() } }) + drawOrPass("Draw ($penalty to go)") { taking() }
         Stage.DREW -> plays() + Move.Say("Keep").then { passing("keeps it") }
         Stage.REVEAL -> listOf(draw("Turn one over") { revealing() })
-        else -> plays().let { plays -> if (plays.isNotEmpty() && house.drawsUntil) plays else plays + drawOrPass("Draw") { drawn() } }
+        else -> plays() + drawOrPass("Draw") { drawn() }
     }
 
     private fun UnoState.drawOrPass(word: String, effect: () -> UnoState) = if (table[deck].isEmpty()) Move.Say("Pass").then { passing("passes") } else draw(word, effect)

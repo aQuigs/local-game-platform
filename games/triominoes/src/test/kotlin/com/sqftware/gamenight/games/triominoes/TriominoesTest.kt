@@ -49,7 +49,9 @@ class TriominoesTest : GameContract<TriominoesState>(Triominoes) {
 
     private fun TriominoesState.make(move: Move, seat: Seat = ann) = Triominoes.making(this, seat, move)
 
-    private fun TriominoesState.draw() = make(Move.Flip(Triominoes.pool, hand(ann), "Nothing fits: draw for −5"))
+    private val drawing = Move.Flip(Triominoes.pool, hand(ann), "Draw for −5")
+
+    private fun TriominoesState.draw() = make(drawing)
 
     private fun TriominoesState.score(seat: Seat = ann) = scores.getValue(setOf(seat))
 
@@ -109,7 +111,7 @@ class TriominoesTest : GameContract<TriominoesState>(Triominoes) {
     @Test
     fun aTileTurnsToMatchTheSideItIsLaidAgainst() {
         // Below 1-2-3 is the side from 3, at its left, to 2
-        assertEquals(setOf(playing(0, Place(0, 1))), turn("324 144").moves().toSet())
+        assertEquals(setOf(playing(0, Place(0, 1)), drawing), turn("324 144").moves().toSet())
         assertEquals(tile("324").copy(isUp = false), turn("432 144").make(playing(0, Place(0, 1))).laid[Place(0, 1)])
         assertFalse("not turned over", turn("234 144").moves().any { it is Move.Play })
     }
@@ -167,7 +169,15 @@ class TriominoesTest : GameContract<TriominoesState>(Triominoes) {
         val drew = turn("444", others = "000", pool = "555 324").draw()
         assertEquals(-5, drew.score())
         assertEquals(ann, drew.turn)
-        assertEquals(listOf(playing(1, Place(0, 1))), drew.moves())
+        assertEquals(listOf(playing(1, Place(0, 1)), drawing), drew.moves())
+    }
+
+    @Test
+    fun whoCanPlayMayDrawUpToThreeFirst() {
+        val drew = turn("324", others = "000", pool = "555 044 045 055")
+        val moves = generateSequence(drew) { it.draw() }.take(4).map { it.moves() }.toList()
+
+        assertEquals(List(3) { listOf(playing(0, Place(0, 1)), drawing) } + listOf(listOf(playing(0, Place(0, 1)))), moves)
     }
 
     @Test

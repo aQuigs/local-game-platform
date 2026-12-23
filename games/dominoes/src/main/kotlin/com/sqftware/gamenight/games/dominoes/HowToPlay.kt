@@ -29,7 +29,8 @@ internal fun lessons(rules: Rules) = listOfNotNull(
     ).takeIf { rules[Dominoes.spinnerOption] },
     Lesson(
         if (rules[Dominoes.drawOption]) {
-            "If you can't play, draw from the boneyard until you can. The last two tiles there are never drawn. Once only they are left, you pass instead."
+            "If you can't play, draw from the boneyard until you can. The last two tiles there are never drawn. Once only they are left, you pass instead." +
+                rules.drawingAnyway(Dominoes)
         } else {
             "If you can't play, you pass. Tiles that weren't dealt stay out of the hand."
         },
@@ -63,13 +64,15 @@ internal fun allFives(rules: Rules) = listOf(
         title = "The spinner",
         shows = spinner,
     ),
-    Lesson("If you can't play, draw from the boneyard until you can. Once it is empty, you pass instead.", title = "Drawing"),
+    Lesson("If you can't play, draw from the boneyard until you can. Once it is empty, you pass instead." + rules.drawingAnyway(AllFives), title = "Drawing"),
     Lesson(
         "Whoever plays their last tile wins the hand, and scores the dots on the tiles that the others still hold, rounded to the nearest 5. A partner's tiles don't count. " +
             "If nobody can play, whoever has the fewest dots wins the hand, or the team with the fewest between them. Of that team, whoever has fewer dots starts the next hand. If there's a tie for the fewest, nobody scores.",
         title = "The end of a hand",
     ),
 )
+
+private fun Rules.drawingAnyway(game: DrawGame) = if (this[game.anywayOption]) " Even if you can play, you may draw first, as many tiles as you like." else ""
 
 private val scoring: Illustration get() {
     fun line(first: Domino, second: Domino): Scene {

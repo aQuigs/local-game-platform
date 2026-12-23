@@ -70,11 +70,11 @@ class UnoNoMercyTest : UnoGameTest(UnoNoMercy) {
     }
 
     @Test
-    fun aSeatDrawsUntilItCanPlayAndThenHasTo() {
-        val drew = game("B6 B7 B8", "R2 R3", deck = "R9 G1").saying("Draw")
+    fun aSeatDrawsUntilItPlays() {
+        val drew = game("B6 B7 B8", "R2 R3", deck = "G2 R9 G1").saying("Draw")
         assertEquals(a to listOf("Draw"), drew.turn to drew.words())
 
-        assertEquals(cards("R9") to emptyList<String>(), drew.saying("Draw").run { playable() to words() })
+        assertEquals(cards("R9") to listOf("Draw"), drew.saying("Draw").run { playable() to words() })
     }
 
     @Test
@@ -283,7 +283,7 @@ class UnoNoMercyTest : UnoGameTest(UnoNoMercy) {
     fun aSeatThatGoesOnAndDrawsHasToSayUnoAgain() {
         val drew = game("RA B1", "R2 R3", "R6 R7", deck = "G1 R9").playing("RA").saying("Uno!").saying("Draw")
 
-        assertEquals(cards("R9") to listOf("Uno!"), drew.playable() to drew.words())
+        assertEquals(cards("R9") to listOf("Uno!", "Draw"), drew.playable() to drew.words())
         assertEquals(a, drew.playing("R9").silent)
     }
 

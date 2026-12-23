@@ -24,10 +24,11 @@ private const val FIVE = 5
 
 /** All Fives, to many in the US the standard game of dominoes: the first double is a spinner, and a tile that leaves the open ends at a multiple of five scores that at once. */
 object AllFives : DrawGame() {
+    override val anywayOption = RuleOption.Switch("allfives.drawAnyway", "Draw even when you can play", default = false)
     override val targetOption = RuleOption.Pick("allfives.target", "Points that win the game", choices = listOf(100, 150, 200, 250), default = 150)
 
     override val name = "All Fives"
-    override val options = listOf(targetOption, showMoves)
+    override val options = listOf(anywayOption, targetOption, showMoves)
     override val inPlay = MidGame(12)
 
     override fun teams(players: Int, rules: Rules) = if (players == 4) teamsAcross(2, each = 2) else null

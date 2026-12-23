@@ -172,7 +172,7 @@ private fun MakutaState.ask(viewer: Seat): String {
         is Phase.Laying -> if (phase.turns.size > 1) "Turn the board as you like, then lay it" else "Lay the board"
         is Phase.Fighting -> "Roll to challenge the Rahi"
         is Phase.Losing -> "Put one of $whose's tokens under the Rahi"
-        Phase.AtGate -> if (here !in opened) "Turn the lock over" else if (opens(turn, here)) "Challenge Makuta, or end your turn" else "Your keys don't open this lock"
+        Phase.AtGate -> if (here !in opened) "Turn the lock over, or end your turn" else if (opens(turn, here)) "Challenge Makuta, or end your turn" else "Your keys don't open this lock"
         Phase.Turning -> "Roll the white die to turn the temple"
         is Phase.Challenging -> "Roll to challenge Makuta"
         Phase.Defeated -> "Take one of $whose's tokens to the start"

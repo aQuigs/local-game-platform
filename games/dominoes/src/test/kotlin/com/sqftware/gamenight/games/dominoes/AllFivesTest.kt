@@ -52,6 +52,16 @@ class AllFivesTest : DrawGameContract(AllFives) {
     }
 
     @Test
+    fun whoCanPlayMayDrawFirstWhereThatIsAllowed() {
+        val anyway = Rules.DEFAULT.with(AllFives.anywayOption, true)
+        val state = turn("4-2", "2-1 0-0", "6-6", undrawn = "3-0", rules = anyway)
+        assertEquals(listOf(playing(ann, 0, RIGHT), drawing(ann)), state.moves(ann))
+        assertEquals("until none are left", listOf(playing(ann, 0, RIGHT)), state.make(ann, drawing(ann)).moves(ann))
+
+        assertEquals("not in place of the first tile", listOf(goingOut(ann, START)), turn("", "2-1", "6-6", undrawn = "3-0", rules = anyway).moves(ann))
+    }
+
+    @Test
     fun aTileScoresTheOpenEndsOnlyWhereTheyAreAMultipleOfFive() {
         val state = turn("4-2", "2-1 3-2", "6-6", undrawn = "0-0")
 
