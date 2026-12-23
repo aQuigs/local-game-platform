@@ -62,6 +62,14 @@ class WatchedTest {
     }
 
     @Test
+    fun aHandledHandThatIsHeldOutToOneSeatLiesAsTheRestSeeIt() {
+        val inHand = PileView(hand, "Hand", PileLayout.SPREAD, listOf(null, null), isHandled = true)
+        val heldOut = inHand.copy(id = PileId("offered"), layout = PileLayout.ROW, place = PilePlace.Owned(Seat(0)))
+
+        assertEquals(listOf(inHand), watched(listOf(table(inHand.copy(pieces = cards("7H KS"))), table(heldOut)), before = null).piles)
+    }
+
+    @Test
     fun aPileThatLoomsForSomeSeatsLiesWhereTheOthersSeeIt() {
         val lit = Tower(3, picture = TowerPicture.GOLD_KEY, isOut = true)
         val out = PileView(pile, "Tower", PileLayout.STACK, listOf(lit), PilePlace.Looming, kind = PieceKind.PROP)

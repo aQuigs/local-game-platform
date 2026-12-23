@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Feature
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.held
+import com.sqftware.gamenight.table.numbered
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.AbstractLongTimeSource
 import kotlin.time.ComparableTimeMark
@@ -42,6 +44,9 @@ internal val LONGEST_CLOSE = 3.seconds
 
 /** How long a match that held goes on holding once it need not, for everyone to look back at it. */
 internal val COUNTDOWN = 3.seconds
+
+/** More than any hand has, for no card to go by the number of one in an earlier hand that its player last put. */
+private const val MOST_IN_HAND = 1_000
 
 /**
  * [after] milliseconds from when version [since] of a match was shown, which on each device is a time of its own: a seat
@@ -85,8 +90,13 @@ internal class HostedMatch(
         }
     }
 
-    // The match, what it holds for and how it went, as one, so that none is shown without the others
-    private data class State(val match: Match<*>, val hold: Hold? = null, val results: Results? = null)
+    // The match, what it holds for, how it went and how the hands in it lie, as one, so that none is shown without the others. Of those hands, only a hand's own player
+    // sees at once what the rest are shown a little later
+    private data class State(
+        val match: Match<*>, val hold: Hold? = null, val results: Results? = null, val handled: Map<Seat, Handling> = emptyMap(), val told: Map<Seat, Handling> = handled,
+    ) {
+        fun handledFor(seat: Seat?) = told + handled.filterKeys { it == seat }
+    }
 
     private val state = MutableStateFlow(State(match))
     private val playing get() = state.value.match
@@ -109,6 +119,9 @@ internal class HostedMatch(
     private var excused = emptySet<Seat>()
     private var holds = 0
     private var overdue: Overdue? = null
+    // When everyone was last told how hands lie, and whether they are to be told again
+    private var toldAt: ComparableTimeMark? = null
+    private var isToTell = false
     // The last version each seat was sent, which is the last its own clock can be asked about, where nothing it sees changed since
     private val sent = ConcurrentHashMap<Seat, Int>()
     // When each seat that came back did last, before which its line showed it nothing. Only under the lock
@@ -121,6 +134,8 @@ internal class HostedMatch(
             override fun play(move: Move, seen: Int) = play(seat, move, seen, after = null)
 
             override fun use(feature: Feature) = use(seat, feature)
+
+            override fun handle(change: (Handling) -> Handling) = synchronized(lock) { state.value.handled[seat]?.let { handle(seat, change(it)) } ?: Unit }
 
             override fun draw(sketch: Int, more: List<Int>) = draw(seat, sketch, drawn.value[sketch]?.sizeBy(seat.index) ?: 0, more)
 
@@ -136,8 +151,9 @@ internal class HostedMatch(
 
         override val seat = seat
         override val log = changes.lines
-        override val snapshots = state.map { (match, hold, results) ->
-            val seen = snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results)
+        override val snapshots = state.map { now ->
+            val (match, hold, results) = now
+            val seen = snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results, handled = now.handledFor(seat))
 
             match.isRace to seen.held(hold)
         }.distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }.onEach { if (seat != null) sent[seat] = it.version }
@@ -204,7 +220,7 @@ internal class HostedMatch(
     /** Shows [match], [hold] and [results] in one, so that none is shown without the others. */
     private fun show(match: Match<*>, hold: Hold?, results: Results? = null) {
         val before = holding
-        state.value = State(match, hold, results)
+        state.value = State(match, hold, results, handledIn(match))
         if (hold == before) return
 
         if (before == null) time.stop() else if (hold == null) time.go()
@@ -220,6 +236,19 @@ internal class HostedMatch(
                 show(playing, null)
             }
         }
+    }
+
+    /** How each hand lies that is handled in [match]: as it did, but for the cards that have come and gone since, or untouched. */
+    private fun handledIn(match: Match<*>): Map<Seat, Handling> {
+        if (match.snapshot(match.seats.first()).view.piles.none { it.isHandled }) return emptyMap()
+
+        fun Match<*>.hand(seat: Seat) = snapshot(seat).view.handledBy(seat)?.pieces
+
+        return match.seats.mapNotNull { seat ->
+            val hand = match.hand(seat) ?: return@mapNotNull null
+
+            seat to (state.value.handled[seat]?.after(playing.hand(seat).orEmpty(), hand) ?: numbered(hand.size, from = match.version * MOST_IN_HAND))
+        }.toMap()
     }
 
     /** As [SeatLink.play], for a move that another device says took [after] milliseconds. One it says nothing of is made as it gets here. */
@@ -245,6 +274,28 @@ internal class HostedMatch(
         val use = Move.Use(feature)
 
         if (use in match.snapshot(seat).moves) play(seat, use, match.version, after)
+    }
+
+    /**
+     * As [SeatLink.handle], refused unless it is of the cards that hand has. The rest are told no oftener than a line is sent a drawing, or hands that never rest would
+     * cut off a slow one, and all of them alike, or the host's own player would see a signal first.
+     */
+    fun handle(seat: Seat, handling: Handling): Unit = synchronized(lock) {
+        val lying = state.value
+        if (lying.handled[seat]?.let(handling::isOf) != true) return
+
+        state.value = lying.copy(handled = lying.handled + (seat to handling))
+        if (isToTell) return
+
+        val wait = toldAt?.let { BETWEEN_STROKES - it.elapsedNow() } ?: Duration.ZERO
+        isToTell = true
+        if (wait.isPositive()) pace.after(wait, ::tellHandled) else tellHandled()
+    }
+
+    private fun tellHandled() = synchronized(lock) {
+        isToTell = false
+        toldAt = clock.markNow()
+        state.update { it.copy(told = it.handled) }
     }
 
     /** As [SeatLink.draw], after the first [from] of what is done, as [Drawing.with]. */

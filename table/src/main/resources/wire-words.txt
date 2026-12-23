@@ -563,3 +563,8 @@
 245 FromHost.confided confidences:list<Confidence>
 245 TableView confides:list<Seat>=
 245 type Confidence FromGuest.confide FromHost.confided
+246 FromGuest.handle handling:Handling match:Int
+246 FromHost.showing handled:map<Seat,Handling>=
+246 Handling isClosed:Boolean= order:list<Int> up:list<Int>=
+246 PileView isHandled:Boolean=
+246 type FromGuest.handle Handling

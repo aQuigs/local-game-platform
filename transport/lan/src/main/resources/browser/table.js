@@ -9,6 +9,7 @@ import { h, listed, overAll, style } from './dom.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
 import { filingsBoard } from './filings.js';
 import { formSheet } from './form.js';
+import { handlingOf, numbersOf, positionsOf, put } from './handling.js';
 import { flipped, turned } from './laid.js';
 import { lenses } from './lenses.js';
 import { loom, wordButton } from './loom.js';
@@ -316,6 +317,17 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // The next is another
     if (!hand && !act.isExample) onRack([], [], order);
 
+    const lies = hand && handlingOf(hand, showing.handled);
+
+    /** Clicked where nothing else is, a card of the hand that is handled here is lifted, or put down. */
+    function lifting(pile, position) {
+        if (pile !== hand || !lies) return undefined;
+
+        const card = numbersOf(lies)[position];
+
+        return () => act.handle((now) => put(now, { up: now.up?.includes(card) ? now.up.filter((each) => each !== card) : [...now.up ?? [], card] }));
+    }
+
     /** A pile where it lies, under any that lies over it. */
     function spot(pile) {
         const over = covers.get(keyOf(pile.id));
@@ -328,17 +340,22 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const stacked = pile.layout === 'STACK';
         const isLoose = pile.layout === 'LOOSE';
         const fanned = isFanned(pile);
+        const handling = handlingOf(pile, showing.handled);
         const by = (position) => (pile.pieces[position]?.type !== 'scan' ? ORDERS[order](pile.pieces[position], view.acesLow) : 0);
         const all = [...pile.pieces.keys()];
-        const shown = isLoose ? all.slice(-LOOSE) : stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? inHand(pile, all.sort((a, b) => by(a) - by(b))) : all;
+        const shown = handling ? positionsOf(handling) : isLoose ? all.slice(-LOOSE) : stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? inHand(pile, all.sort((a, b) => by(a) - by(b))) : all;
         // Touched whole, it takes a click anywhere along its row, as in the app: between its pieces, and where one has gone since the click began
         const pressed = pile.layout === 'ROW' && !over && looks?.startsWith('whole') ? press : undefined;
         const gap = () => pressed && h('button', { class: 'card empty gone', onclick: pressed, tabindex: -1, 'aria-hidden': 'true' });
         const lower = pile.spaces?.length ? onSpaces(pile) : alongRow(shown, pile.gaps);
         const upper = over ? alongRow([...over.pieces.keys()], over.gaps) : [];
         const card = cardOf(pile);
-        const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: `slot ${pile.glow?.[lower[place]]?.toLowerCase() ?? ''}`, 'data-place': place, style: card ? card.at(place) : lean(pile, lower[place]) },
-            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : pile.spaces?.length ? null : !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
+        const reach = (position) => {
+            const [looks, onclick = lifting(pile, position)] = touch(clicked, position);
+            return [looks, onclick];
+        };
+        const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: `slot ${pile.glow?.[lower[place]]?.toLowerCase() ?? ''} ${handling?.up?.includes(handling.order[place]) ? 'up' : ''}`, 'data-place': place, 'data-number': handling?.order[place], style: card ? card.at(place) : lean(pile, lower[place]) },
+            lower[place] !== undefined ? drawPiece(pile, lower[place], ...reach(lower[place])) : pile.spaces?.length ? null : !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
             counters(pile, lower[place]),
@@ -347,7 +364,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // As of a bid
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips(pile) ? 'for-chips' : ''}`, 'data-at': keyOf(pile.id), ...(isForChips(pile) && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips(pile) ? 'for-chips' : ''} ${handling ? 'handled' : ''} ${handling?.isClosed ? 'closed' : ''}`, 'data-at': keyOf(pile.id), ...(isForChips(pile) && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
             h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside && !card ? 'deep' : ''} ${card ? 'on-card' : ''}`, style: card?.picture, ...(pressed ? { onclick: ({ target }) => target.closest('button') || pressed() } : opening(pile)), 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             isForChips(pile) ? drawStacks(pile.chips) : drawChips(pile.chips),
@@ -805,7 +822,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const isDeck = (pile) => pile.id.seat === undefined && pile.layout === 'STACK' && lookOf(pile).isCard;
     const isToTellApart = (pile) => isHand(pile) || covers.has(keyOf(pile.id)) || (pile.layout === 'ROW' && lookOf(pile).isCard && view.piles.some(isDeck));
     const theirs = view.piles.filter(({ id }) => far.some(({ seat }) => seat === id.seat));
-    const scrolls = far.length > MOST_ABREAST && !wholes.length && !view.piles.some((pile) => placeOf(pile) === 'cell' || (pile.id.seat !== undefined && isForChips(pile) && pile.chips?.length > 0)) && !theirs.some((pile) => placeOf(pile) === 'middle') && theirs.some(isToTellApart);
+    const scrolls = far.length > MOST_ABREAST && !wholes.length && !view.piles.some((pile) => placeOf(pile) === 'cell' || (pile.id.seat !== undefined && isForChips(pile) && pile.chips?.length > 0)) && !theirs.some((pile) => placeOf(pile) === 'middle') && !view.piles.some(({ isHandled }) => isHandled) && theirs.some(isToTellApart);
     const [up, ...others] = seats.filter(({ toAct }) => toAct);
     const lookedAt = up && !others.length ? up.seat : view.notice?.seat;
     const farSeats = far.map((seat) => h('div', { class: `seat ${seat === up && !others.length ? 'up' : ''}` }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')));
@@ -823,7 +840,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             h('div', { class: 'controls' },
                 seatName(near),
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
-                hand?.pieces.length > 1 && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && haveOrders(hand) && h('button', { class: 'sort order', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
+                lies && h('button', { class: 'sort', onclick: () => act.handle((now) => ({ ...now, isClosed: !now.isClosed })) }, `${lies.isClosed ? 'Open' : 'Close'} fan`),
+                hand?.pieces.length > 1 && !lies && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && haveOrders(hand) && h('button', { class: 'sort order', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
                 hand && lookOf(hand).isShuffled && h('button', { class: 'sort', onclick: act.shuffle }, 'Shuffle'),
                 h('span', { class: `hint ${secrets ? 'secret' : ''} ${near.toAct && view.ask ? 'asked' : ''}`, 'aria-live': secrets ? 'off' : 'polite' }, hint()),
                 offer.bid && bidder(),

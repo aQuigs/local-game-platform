@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
@@ -138,6 +139,26 @@ class Drawn(var view: TableView? = null) {
 
     /** What the last move was made with, until it is seen. */
     var played: Set<PiecePlace> = emptySet()
+
+    /** How the hands in [view] lay that are handled. */
+    var handled: Map<Seat, Handling> = emptyMap()
+
+    /** The places of the cards that have left those, by how they lie [now], as everyone sees which one goes. */
+    fun gone(now: Map<Seat, Handling>): Set<PiecePlace> = handled.flatMapTo(mutableSetOf()) { (seat, lay) ->
+        val pile = view?.handledBy(seat)?.id
+        val stay = now[seat]?.order
+
+        if (pile == null || stay == null) emptyList() else lay.numbers.indices.filter { lay.numbers[it] !in stay }.map { PiecePlace(pile, it) }
+    }
+
+    /** Has a finger go on dragging the same cards of those, by how they lie [now]. */
+    fun follow(now: Map<Seat, Handling>) {
+        for ((seat, lay) in handled) {
+            val numbers = now[seat]?.numbers.orEmpty()
+
+            if (numbers != lay.numbers) drag.follow(view?.handledBy(seat)?.id ?: continue) { position -> numbers.indexOf(lay.numbers.getOrNull(position)).takeIf { it >= 0 } }
+        }
+    }
 
     /** Why the last try here came to nothing, while that is said. */
     internal var why: Why? by mutableStateOf(null)
@@ -259,13 +280,13 @@ private val Pictured = Flight(Drawn(), emptyList())
 val LocalFlight = compositionLocalOf { Pictured }
 
 @Composable
-fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Flight {
+fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null, handled: Map<Seat, Handling> = emptyMap()): Flight {
     val drawn = remember { Drawn() }
     val throwing = rememberCoroutineScope()
     val latest = remember(view) { drawn.view?.let { comparable(it, view) } }
     val since = latest?.takeIf { animated }
     // Of the piles alone: what is said or marked meanwhile does not cut it short
-    val flight = remember(view.piles.map { it.unmarked }) { since?.let { (was, now) -> flight(drawn, was, now) } ?: still(drawn, latest) }
+    val flight = remember(view.piles.map { it.unmarked }) { since?.let { (was, now) -> flight(drawn, was, now, drawn.played + drawn.gone(handled)) } ?: still(drawn, latest) }
     val thrown = remember(since) { since?.let { (was, now) -> thrown(drawn, was, now, own) }.orEmpty() }
 
     SideEffect {
@@ -273,7 +294,9 @@ fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Fligh
             drawn.played = emptySet()
             if (drawn.drag.isDropped) drawn.drag.putBack()
         }
+        drawn.follow(handled)
         drawn.view = view
+        drawn.handled = handled
         drawn.flight = flight
     }
     LaunchedEffect(thrown) {
@@ -303,9 +326,9 @@ private fun still(drawn: Drawn, latest: Pair<TableView, TableView>?): Flight {
     return Flight(drawn, emptyList(), props + going.keys.map { (place, _) -> place }, isAnimated = false).apply { tumbles += going }
 }
 
-private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
+private fun flight(drawn: Drawn, before: TableView, now: TableView, left: Set<PiecePlace>): Flight {
     val inked = newInk(before, now)
-    val travels = travels(before, now, drawn.played) - inked
+    val travels = travels(before, now, left) - inked
     val faces = facesOnTheWay(before, now, travels)
     val dropped = travels.keys.filterTo(mutableSetOf()) { now.isUpright(it.pile) }
     val (thrownUp, moved) = (travels - dropped).entries.partition { (to, _) -> now.isThrownTo(to.pile) }

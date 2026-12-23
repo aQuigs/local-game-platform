@@ -295,6 +295,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     unsure = shown.unsure.orEmpty(),
                     isAhead = shown.isAhead,
                     premoves = premoves,
+                    handled = shown.handled,
+                    onHandle = { seat, change -> links.first { it.seat == seat }.handle(change) },
                 ),
                 onMove = { seat, move ->
                     val link = links.first { it.seat == seat }

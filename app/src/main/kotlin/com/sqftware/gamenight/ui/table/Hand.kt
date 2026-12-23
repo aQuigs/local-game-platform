@@ -22,9 +22,9 @@ import kotlinx.coroutines.launch
 /** At each side of a hand, for the ring of a picked card, which a hand that scrolls would cut off. */
 internal val HandMargin = Ring * 2
 
-/** The cards a seat holds. At the start of its turn, one that can be played is brought to where they are spread. */
+/** The cards a seat holds. At the start of its turn, one that can be played is brought to where they are spread. One that is handled here is touched to [onLift] a card, or put it down. */
 @Composable
-fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp) {
+fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp, onLift: ((position: Int) -> Unit)? = null) {
     val margin = spot.margin
     val density = LocalDensity.current
     val spread = with(density) { spreadOf(spot, card, width) }
@@ -60,11 +60,11 @@ fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp) {
     val length = width - margin * 2 + with(density) { spread.maxScroll.toDp() }
     val place = Modifier.width(width).then(scrolls).padding(horizontal = margin).size(length, card * spot.look.aspect)
 
-    PilePieces(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, at = { Offset(x(it), 0f) })
+    PilePieces(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, handling = spot.handling, onLift = onLift, at = { Offset(x(it), 0f) })
 }
 
 private val Spot.margin get() = if (fanned) 0.dp else HandMargin
 
 /** How a hand's cards lie in so much [width], within its margins. */
 fun Density.spreadOf(spot: Spot, card: Dp, width: Dp) =
-    HandSpread(spot.shown.size, card.toPx(), (width - spot.margin * 2).toPx(), if (spot.fanned) FANNED else if (spot.isAllFace) SIDE_BY_SIDE else OVERLAP)
+    HandSpread(spot.shown.size, card.toPx(), (width - spot.margin * 2).toPx(), if (spot.fanned) FANNED else if (spot.isAllFace) SIDE_BY_SIDE else if (spot.handling != null) HANDLED else OVERLAP)

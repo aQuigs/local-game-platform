@@ -79,10 +79,13 @@ internal class Shuffled(private val random: Random) : World {
             return null
         }
 
-        // A table that is closing gives its lines a moment
+        // A table that is closing gives its lines a moment, and a complaint may have to be heard for what is behind it to be done
         repeat(5) {
             scheduler.advanceTimeBy(1_000)
             pass(BUSY)
+            if (complaint() == null) {
+                return null
+            }
         }
 
         return complaint()

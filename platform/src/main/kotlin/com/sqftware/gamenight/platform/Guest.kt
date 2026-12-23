@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Feature
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.LONGEST_GAME_NAME
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
@@ -76,6 +77,8 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         private val shown = ConcurrentSkipListMap<Int, TimeMark>()
         private val own = MutableStateFlow(Own())
         private val made = MutableStateFlow<Made?>(null)
+        // How this seat last put its hand, whatever the host has yet to hear of that
+        private val put = MutableStateFlow<Handling?>(null)
         private var heldSince: TimeMark? = null
 
         init {
@@ -84,10 +87,10 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
         // What this seat made shows at once, until what the host shows answers it. Only the latest is of use to a screen that falls behind
         override val snapshots: Flow<Snapshot> = channelFlow {
-            combine(latest, made, ::Pair).collectLatest { (now, mine) ->
+            combine(latest, made, put, ::Triple).collectLatest { (now, mine, put) ->
                 val ahead = mine?.let { now.ahead(it.move, it.seen) }
 
-                send(ahead ?: now)
+                send((ahead ?: now).with(put))
                 // Forgotten once answered, as on the page, or before long, as for a move lost on the way, which is not to keep its seat from playing on
                 if (ahead != null) delay(UNANSWERED - mine.at.elapsedNow())
                 made.compareAndSet(mine, null)
@@ -107,6 +110,19 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
             if (use in latest.value.moves) outbox.trySend(FromGuest.Use(match, feature, shownFor(latest.value.timedFrom(use))?.inWholeMilliseconds).written())
         }
+
+        override fun handle(change: (Handling) -> Handling) {
+            val now = latest.value
+            val shown = made.value?.let { now.ahead(it.move, it.seen) } ?: now
+
+            put.value = change(shown.with(put.value).handled[seat] ?: return)
+            now.with(put.value).handled[seat]?.let(::sendHandling)
+        }
+
+        private fun sendHandling(lies: Handling) = outbox.trySend(FromGuest.Handle(match, lies).written())
+
+        /** With this seat's own hand as it was last [put]. */
+        private fun Snapshot.with(put: Handling?) = if (put == null) this else copy(handled = handled.mapValues { (whose, lies) -> if (whose == seat) put.over(lies) else lies })
 
         // Seen here at once, however long the line is
         override val drawings: Flow<Map<Int, Drawing>> = combine(drawn, own, latest) { all, (sketch, mine), now ->
@@ -150,6 +166,10 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             if (snapshot.view.draws != latest.value.view.draws) own.update { it.copy(sent = 0) }
             latest.value = snapshot
             sendDrawing()
+            // What it put of a card is forgotten with that, whose number may be the next one's
+            put.update { mine -> snapshot.handled[seat]?.let { mine?.over(it) } }
+            // As where the host heard of it only once a card had come or gone
+            put.value?.takeIf { it != snapshot.handled[seat] }?.let(::sendHandling)
         }
 
         /** Time stands still while the game holds, as it does for the host, so a version shown before then is as if shown that much later. */

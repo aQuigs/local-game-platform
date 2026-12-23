@@ -3,6 +3,7 @@ import { h, overAll, row, style, update } from './dom.js';
 import { watch } from './replay.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
+import { handling } from './handling.js';
 import { toApp } from './launch.js';
 import { lesson, longestWord } from './lessons.js';
 import { goalText, nightScores } from './night.js';
@@ -28,7 +29,7 @@ export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
     const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, chatting, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read));
     const fresh = drawn();
 
-    const [rise, zoom] = [rising, zooming].map((motion) => motion(page, fresh));
+    const [rise, zoom, handle] = [rising, zooming, handling].map((motion) => motion(page, fresh));
 
     flying(page, () => {
         update(page, fresh);
@@ -43,6 +44,7 @@ export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
     }, mine);
     rise();
     zoom();
+    handle();
 }
 
 function screen(state, offer, mine, browsing, act) {

@@ -110,6 +110,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry,
         ::whatLiesOverABoardHidesNothingToTouchAndIsGoneAtTheEnd,
         ::whoeverIsConfidedInConfidesInAllTheRestAndNobodyWhoWatchesIs,
+        aHandIsHandledForEveryoneAndLiesAsItDidButForWhatCameAndWent(),
         aWatcherIsShownOnlyWhatEverySeatIs(),
         aWatcherCannotTellWhatASeatCannot(playthrough),
         aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(),
@@ -426,6 +427,20 @@ abstract class GameContract<S>(private val game: Game<S>) {
         assertEquals(told, places.distinct(), places)
     }
 
+    /** One that was shuffled meanwhile would tell everyone where each of its cards went. */
+    private fun aHandIsHandledForEveryoneAndLiesAsItDidButForWhatCameAndWent(): MatchCheck<S> {
+        var before = emptyMap<Seat, List<Piece?>>()
+
+        return { match, told ->
+            val handled = match.seats.associateWith { seat -> match.snapshot(seat).view.piles.filter { it.isHandled }.map { it.holder to it.pieces.size }.toSet() }
+            val hands = match.seats.mapNotNull { seat -> match.snapshot(seat).view.handledBy(seat)?.let { seat to it.pieces } }.toMap()
+
+            for ((seat, seen) in handled) assertEquals("$told, $seat", hands.map { (holder, pieces) -> holder to pieces.size }.toSet(), seen)
+            for ((seat, now) in hands) before[seat]?.let { was -> assertEquals("$told, $seat", was.filter { it in now }, now.takeWhile { it in was }) }
+            before = hands
+        }
+    }
+
     /** The page draws none that is not. */
     fun everyPlaceOnAPrintedBoardIsWithinIt(match: Match<S>, told: String) {
         for (view in match.able.map { match.snapshot(it).view }) {
@@ -574,7 +589,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 val seen = match.seats.map { seat -> match.snapshot(seat).view.run { copy(facts = factsWithPartners(seat)) } }
                 val held = before?.piles.orEmpty().associateBy { it.id }
                 // Told in words only then, which would take longer than all of the rest
-                watched.piles.firstOrNull { pile -> held[pile.id] != pile && !pile.isShownIn(seen.map { it.pile(pile.id) }) }?.let { fail("$told: ${it.id} is $it") }
+                watched.piles.firstOrNull { pile -> held[pile.id] != pile && !pile.isShownIn(seen.map { it.pile(pile.id) ?: pile.holder?.let(it::handledBy) }) }?.let { fail("$told: ${it.id} is $it") }
                 watched.notice?.let { notice -> assertTrue("$told: $notice", notice == before?.notice || seen.all { it.notice != null && wire(notice) partOf wire(it.notice) }) }
                 watched.facts.forEach { fact -> assertTrue("$told: $fact", !fact.isSecret && (fact in before?.facts.orEmpty() || seen.all { fact in it.facts })) }
 

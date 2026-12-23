@@ -66,6 +66,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
@@ -92,7 +93,7 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 internal val Lift = 10.dp
 
 /** How far a piece so wide is lifted: no more than a part of itself, for a small one on a board to stay clear of what is above it. */
-private fun liftOf(width: Dp) = minOf(Lift, width * 0.2f)
+internal fun liftOf(width: Dp) = minOf(Lift, width * 0.2f)
 
 /** The ring around what can be touched, drawn twice as heavy around a card that is picked. */
 internal val Ring = 2.dp
@@ -150,7 +151,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
         // Several dice, or two large ones, leave a tally no room at their side
         val tallyAbove = card > TableCard || LocalTallyAbove.current
 
-        PilePieces(pile, positions, owner, touches[pile.id], piece, modifier.size(size), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, at = { at(it) }) {
+        PilePieces(pile, positions, owner, touches[pile.id], piece, modifier.size(size), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, handling = spot.handling.takeIf { pile == spot.pile }, at = { at(it) }) {
             if (spots != null) pile.on?.let {
                 // Clipped once it is turned, or that would be to where it lay
                 val turned = if (spot.isUpright) Modifier.requiredSize(size.height, size.width).rotate(-90f) else Modifier
@@ -239,12 +240,15 @@ private fun Chains(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card
 internal fun Modifier.slot(pile: PileView, card: Dp): Modifier =
     if (pile.pieces.isEmpty() && pile.spaces.isEmpty() && (pile.label.isNotEmpty() || pile.layout == PileLayout.CHAIN)) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
 
-/** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on, over what is printed [under] them. */
+/**
+ * A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on, over what is printed [under] them. Those of a
+ * hand that is handled go to where its [handling] has them, and a touch that does nothing else with one here is to [onLift] it.
+ */
 @Composable
-fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, tallyAbove: Boolean = false, turn: (Int) -> Float = { 0f }, at: Density.(Int) -> Offset, under: @Composable () -> Unit = {}) {
+fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, tallyAbove: Boolean = false, turn: (Int) -> Float = { 0f }, handling: Handling? = null, onLift: ((position: Int) -> Unit)? = null, at: Density.(Int) -> Offset, under: @Composable () -> Unit = {}) {
     Box(modifier.pile(pile, owner, touch, card)) {
         under()
-        positions.forEachIndexed { index, position ->
+        if (handling != null) HandledPieces(pile, handling, touch, card, onLift, at) else positions.forEachIndexed { index, position ->
             // As large as ever, even where there is only room for it turned
             PilePiece(pile, position, if (pile.layout == PileLayout.LOOSE) card * LOOSE_WIDTH else card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)))
             pile.counts.getOrNull(position)?.let { count ->
@@ -426,7 +430,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
         modifier
             .offset(width * lean, width * lean * -0.8f - lift)
             .then(sideways(position in pile.sideways))
-            .then(if (unplayable && !canTouch && pile.place !is PilePlace.Cell && !pile.isToRead) Modifier.refusing(PiecePlace(pile.id, position), pile.secret.isNotEmpty()) else Modifier)
+            .then(if (unplayable && !canTouch && pile.place !is PilePlace.Cell && !pile.isToRead && !pile.isHandled) Modifier.refusing(PiecePlace(pile.id, position), pile.secret.isNotEmpty()) else Modifier)
             .drawnAs(PiecePlace(pile.id, position))
             .testTag(pieceTag(pile.id, position))
             .then(if (isAside || isCarried && !offer.isPicked(pile.id, position)) Modifier.ringed(Ring * 2, if (isAside) Ahead else touchable, width * pile.kind.look.corner) else Modifier)

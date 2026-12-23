@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileLayout
@@ -109,7 +110,7 @@ private const val MOST_OVER_DRAWING_OR_HAND = 7
 
 /**
  * A pile where it lies, under any that lies [over] it and amid those [around] it or in [chains] from it. A pile [fanned] is a hand whose cards
- * this device may not see. It lies in so many [rows]. One in the middle that is its [owner]'s is over that name. The card its pieces lie [PileView.on] is on its side, unless it [isUpright].
+ * this device may not see, and one that is handled lies as its [handling] says. It lies in so many [rows]. One in the middle that is its [owner]'s is over that name. The card its pieces lie [PileView.on] is on its side, unless it [isUpright].
  */
 data class Spot(
     val pile: PileView,
@@ -125,6 +126,7 @@ data class Spot(
     private val kept: List<RackPlace> = emptyList(),
     private val played: Set<PiecePlace> = emptySet(),
     val isUpright: Boolean = false,
+    val handling: Handling? = null,
 ) {
     val look: PieceLook get() = pile.kind.look
 
@@ -145,8 +147,9 @@ data class Spot(
     /** The places of a hand on a rack, as its player has [kept] them, now that what was [played] has left. */
     val onRack: List<RackPlace> = if (!held || look.rack == null) emptyList() else kept.holding(pile.pieces, isLaying = pile.gaps.isNotEmpty(), refills = look.isShuffled) { PiecePlace(pile.id, it) in played }
 
-    /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in, but one on a rack is as its player has it there. */
+    /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in, but one on a rack, or that is handled, is as its player has it there. */
     val shown: List<Int> = when {
+        handling != null -> handling.positions
         loose -> pile.pieces.indices.toList().takeLast(LOOSE)
         stacked -> pile.pieces.indices.toList().takeLast(1)
         heaped -> pile.pieces.indices.toList().takeLast(LEANS.size)
@@ -337,7 +340,7 @@ private val List<Group>.hasCards get() = any { group -> group.spots.any { it.pil
  * Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. A device that
  * only watches sees it from the first seat, whose piles lie as a far seat's do, its hand among them. Its board is seen whole where it [seesWhole].
  */
-class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet(), seesWhole: Boolean = false) {
+class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet(), seesWhole: Boolean = false, private val handled: Map<Seat, Handling> = emptyMap()) {
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.inTurnFrom(near).drop(1)
 
@@ -370,7 +373,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** In turn from the one that is near. */
     val seats: List<SeatUi> = listOf(near) + far
 
-    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand && near.here }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it), kept = racks[near.seat], played = played) }
+    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand && near.here }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it), kept = racks[near.seat], played = played, handling = handling(it)) }
 
     /** Whether there is no height to spare, for a board and a hand. */
     val isTight: Boolean = board != null && hand != null
@@ -398,9 +401,9 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
     /**
      * Whether they are in one row that scrolls, as several would leave their cards too small to tell apart: those they hold, lay one over another, or
-     * add to from a deck. Not where all have to be seen at once, as those who all play to the middle, or bet on what each has.
+     * add to from a deck. Not where all have to be seen at once, as those who all play to the middle, bet on what each has or see how each handles their hand.
      */
-    val scrolls: Boolean = across.size > MOST_ABREAST && board == null && wholes.isEmpty() && !isForChips && across.none { it.here } &&
+    val scrolls: Boolean = across.size > MOST_ABREAST && board == null && wholes.isEmpty() && !isForChips && across.none { it.here } && piles.none { it.isHandled } &&
         piles.filter { pile -> across.any { it.seat == pile.id.seat } }.run { none { it.place == PilePlace.InMiddle } && any { it.isHand || it.id in covers || it.layout == PileLayout.ROW && it.kind.isCard && hasDeck } }
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
@@ -450,6 +453,8 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** The height [strips] take with cards in the middle [card] wide. */
     fun height(width: Dp, name: Dp, card: Dp, strips: List<Strip> = this.strips): Dp = strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) }
 
+    private fun handling(pile: PileView) = handled[pile.holder]?.takeIf { pile.isHandled && it.isOf(pile) }
+
     private fun isFanned(seat: SeatUi?, pile: PileView) = seat?.here == false && pile.isHand && pile.pieces.all { it == null }
 
     /** Where seats play for chips, what else they have is all there is to see, and is as large as the rest if that fits. */
@@ -476,7 +481,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
         val owner = (pile.place as? PilePlace.Owned)?.let { place -> seats.firstOrNull { it.seat == place.seat } }
 
-        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction) }, owner = owner, deck = view.deckOf(pile))
+        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction) }, owner = owner, deck = view.deckOf(pile), handling = handling(pile))
     }
 }
 
