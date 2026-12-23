@@ -21,7 +21,7 @@ sealed interface Piece {
             is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard, is ScannedCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
             is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is CasinoChip, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
-            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is IceTray, is IceBlock, is Mat, is Monkeys, is BlockTower, is Lenses, is Hoops, is Lane, is Panel, is Prop, is Tiling, is Form -> true
+            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is IceTray, is IceBlock, is Mat, is Monkeys, is BlockTower, is Lenses, is Hoops, is Lane, is Panel, is Prop, is Tiling, is Quilting, is Form -> true
         }
 }
 
@@ -187,6 +187,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** A board of squares with all that is laid on it and yet to be, drawn by itself. */
     TILING,
+
+    /** Quilts sewn from patches out of a ring, and the board that says whose turn it is, drawn by itself. */
+    QUILTING,
 
     /** A sheet to fill in with a keyboard, drawn by itself. */
     FORM,

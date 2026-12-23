@@ -564,7 +564,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .table .board:is(.tray, .cardboard, .painted:not(.pits), .dot-paper) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
     .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
     .table:has(.shared .desk, .clues-card, .live, .all-strips) { grid-template-columns: 56% minmax(0, 1fr); }
-    .table:has(.shared .tiling) { grid-template-columns: 64% minmax(0, 1fr); }
+    .table:has(.shared .laid-on) { grid-template-columns: 64% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
     .table:has(.desk, .clues-card, .live, .all-strips, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
     .table:has(.desk, .clues-card, .live, .all-strips, .laid) header { flex-wrap: wrap; gap: 2px 8px; }
@@ -2412,7 +2412,7 @@ button.card.can:hover { transform: translateY(-4px); }
 button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; }
 .lenses canvas { width: min(100cqw, 100cqh - 2.4rem); background: url(simon.webp) 0 0 / 100%; cursor: pointer; touch-action: none; }
 /* As tall as there is room, or for a board alone as tall to its width as that is */
-.tiling canvas { width: 100cqw; height: min(100cqh - 2.4rem, 100cqw * var(--aspect)); }
+.laid-on canvas { width: 100cqw; height: min(100cqh - 2.4rem, 100cqw * var(--aspect)); }
 /* All that a form looks like is in these, and how it is laid out in the rest */
 .form {
     --sheet: #fffdf6; --edge: #c9c2b0; --rule: #cfc9bc; --heading: #c63f31; --on-heading: #fff; --active: #ffe89a;
@@ -2443,7 +2443,7 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .shared:has(.notice:is(:empty, :has(> button:empty))) .form.written { height: min(100cqh, 100cqw * 1.4); }
 @media (max-width: 600px) { .table:has(.form, .all-strips) .far:has(> :nth-child(5)) { gap: 2px; & > .seat { flex: 0 0 calc(20% - 2px); } } }
 /* For the hint to have room beside all three */
-@media (max-width: 480px) { .table:has(.tiling) .buttons button { padding-inline: 10px; } }
+@media (max-width: 480px) { .table:has(.laid-on) .buttons button { padding-inline: 10px; } }
 .desk-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.18); }
 /* As tall to its width as the canvas in ring.js */
 .ring-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); }

@@ -353,11 +353,11 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     private val piles = view.piles.filter { it.layout != PileLayout.ASIDE && it !in wholes } - lanes.flatMap { listOfNotNull(it.chain, it.hand?.pile) }.toSet() - sets.toSet()
     val board: Board? = piles.cells.ifEmpty { null }?.let { Board(it, view.board, view.turned, view.closely.takeUnless { seesWhole }) }
 
-    /** Whether it has a board drawn whole with its trays. */
-    val isTiled: Boolean = wholes.any { it.kind == PieceKind.TILING }
+    /** Whether it has a board drawn whole with what there is to lay on it. */
+    val isLaidOn: Boolean = wholes.any { it.isLaidOn }
 
     /** Whether that, or a form, is made of parts small enough to need all the room there is. */
-    val isFine: Boolean = isTiled || wholes.any { it.kind == PieceKind.FORM }
+    val isFine: Boolean = isLaidOn || wholes.any { it.kind == PieceKind.FORM }
 
     /** Whether strips to read, one under another, are all there is. */
     private val isAllStrips = view.piles.isNotEmpty() && view.piles.all { it.kind == PieceKind.STRIP }

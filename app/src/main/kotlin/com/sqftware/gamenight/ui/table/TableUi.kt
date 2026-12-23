@@ -33,7 +33,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * are [live], the version they were last [offered] at, the [peek] it takes to see its hand, the [timer] that is running, if any, what is drawn, and whether it [isRace] to move. The [newest] snapshot may
  * be newer than [view], for a pile that changes too often for the whole table to be drawn again. A touch on what the game says is an [onNotice].
  * A device with no seat here is [watching], which says what next, and is told when the seats are [apart], each at a table of its own that it is shown none of.
- * Pieces that a move here has put where the host has yet to confirm are [unsure].
+ * Pieces that a move here has put where the host has yet to confirm are [unsure], and all of what is shown [isAhead] of it until then.
  * The [moves] of a seat that waits are those it may set aside for its next turn, as its [premoves] say.
  * One that [isExample] is of a game that nobody here plays, whichever seat it is seen from.
  */
@@ -53,6 +53,7 @@ data class TableUi(
     val watching: String? = null,
     val apart: Boolean = false,
     val unsure: Set<PiecePlace> = emptySet(),
+    val isAhead: Boolean = false,
     val premoves: Premoves = Premoves(),
     val isExample: Boolean = false,
 )
@@ -120,8 +121,9 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
         offers.forEach { (seat, offer) ->
             val kept = offer.pick.takeUnless { isGone(seat) }
             if (kept == null) picked.remove(seat) else if (seat in picked && picked[seat] != kept) picked[seat] = kept
-            // What is held to be laid is kept as it waits for its turn, and for the host to say that it lies there
-            if (chosen[seat] !is Move.Lay && chosen[seat] !in ui.moves[seat].orEmpty() + offer.typed && ui.peek?.isOpen != false) chosen.remove(seat)
+            // What is held to be laid is kept as it waits for its turn, and until the host says that it lies there
+            val isKept = if (chosen[seat] is Move.Lay) offer.held != null || ui.isAhead else chosen[seat] in ui.moves[seat].orEmpty() + offer.typed || ui.peek?.isOpen == false
+            if (!isKept) chosen.remove(seat)
         }
     }
 

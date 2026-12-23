@@ -11,14 +11,18 @@ import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.MarbleLook
 import com.sqftware.gamenight.table.Outline
+import com.sqftware.gamenight.table.Patch
 import com.sqftware.gamenight.table.LitSum
 import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
+import com.sqftware.gamenight.table.Quilt
+import com.sqftware.gamenight.table.Quilting
 import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.Spots
 import com.sqftware.gamenight.table.StandingTower
+import com.sqftware.gamenight.table.TimeBoard
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
@@ -146,6 +150,9 @@ internal val WRITTEN by lazy {
         },
         "polyominoes.js" to Polyomino.entries.joinToString(prefix = "export const SHAPES = { ", postfix = " };\n") { shape ->
             "$shape: { wide: ${shape.wide.toList()}, tall: ${shape.tall.toList()}, lies: ${List(Laid.LIES) { lie -> shape.squares(lie).map { listOf(it.column, it.row) } }} }"
+        },
+        "patches.js" to Patch.entries.joinToString(prefix = "export const PATCHES = [", postfix = "];\nexport const SPOTS = ${TimeBoard.spots.map { it.toList() }};\nexport const LEATHER = ${Patch.LEATHER.ordinal};\nexport const LEATHERS = ${TimeBoard.leathers};\nexport const [SIZE, OFFERED, END, STEP] = [${Quilt.SIZE}, ${Quilting.OFFERED}, ${TimeBoard.END}, ${TimeBoard.STEP}];\n") { patch ->
+            with(patch) { "{ name: '$name', shape: '$shape', price: $price, time: $time, buttons: $buttons, at: ${at.toList()} }" }
         },
         "prints.js" to prints,
         "bulbs.js" to "export const BULBS = ${Json.encodeToString(LitSum.BULBS)};\n",

@@ -1,4 +1,5 @@
-import { fits, on } from './laid.js';
+import { holding } from './layingboards.js';
+import { fits } from './laid.js';
 
 // What a seat can do, worked out as the app's `Offer` does: a change to one is a change to both
 
@@ -114,7 +115,7 @@ const playsOf = ({ pieces, to }) => pieces.flatMap(({ pile: from, position }) =>
  * thing is as it is, over again: a change to either is a change to both. A pick is cards at `positions` of the pile with
  * the key `from`, which then held all of `among`, or with no positions the whole of a pile that `lifts`,
  * and is for what was then `offered`.
- * `chosen` is the bid or the score last chosen, what has been typed, or what is held over a tiling, if any.
+ * `chosen` is the bid or the score last chosen, what has been typed, or what is held over a board, if any.
  */
 export class Offer {
     #cards;
@@ -166,14 +167,16 @@ export class Offer {
         this.spots = kind('touch');
         [this.hold] = kind('hold');
         [this.pull] = kind('pull');
-        [this.lay] = kind('lay');
+        // What can be laid of each set, by its number
+        this.lay = new Map(kind('lay').map((lay) => [lay.set, lay]));
         [this.fill] = kind('fill');
-        const tiling = chosen?.type === 'lay' && view.piles.find(({ id }) => keyOf(id) === keyOf(chosen.pile))?.pieces[0];
-        const tray = tiling?.sets?.[chosen.laid.set];
+        const laid = chosen?.type === 'lay' && holding(view.piles.find(({ id }) => keyOf(id) === keyOf(chosen.pile))?.pieces[0], chosen.laid);
         this.#chosen = chosen;
-        this.held = tray && !tray.isOut && tray.left.includes(chosen.laid.shape) ? { ...chosen, laid: on(tiling.size, chosen.laid) } : undefined;
-        this.says = this.held ? [] : words.filter((say) => ![...this.inPlace.values()].includes(say));
-        this.canLay = Boolean(this.lay && this.held && covers(this.lay, this.held));
+        this.held = laid ? { ...chosen, laid } : undefined;
+        const buttons = words.filter((say) => ![...this.inPlace.values()].includes(say));
+        this.says = this.held ? [] : buttons;
+        this.withheld = this.held ? buttons : [];
+        this.canLay = Boolean(this.held && this.lay.has(this.held.set) && covers(this.lay.get(this.held.set), this.held));
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
         this.typed = typed && { ...typed, text: typed.text ?? '' };
         const written = typed && { ...this.typed, text: this.typed.text.trimEnd() };
@@ -239,7 +242,7 @@ export class Offer {
         return this.bids.filter((say) => bidOn(say.bid) === bidOn(kind)).sort((a, b) => off(a) - off(b))[0];
     }
 
-    /** What is held over a tiling once it has `changed`. One that was turned past an edge goes on from there, and not from where it shows on its board. */
+    /** What is held over a board once it has `changed`. One that was turned past an edge goes on from there, and not from where it shows on its board. */
     holding(changed) {
         return this.held && { ...this.held, laid: changed(this.#chosen.laid) };
     }

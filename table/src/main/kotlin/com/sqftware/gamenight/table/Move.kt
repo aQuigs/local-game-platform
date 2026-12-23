@@ -221,7 +221,7 @@ sealed interface Move {
     }
 
     /**
-     * Lays a piece of the [set] numbered so on the [Tiling] of [pile]. It is offered with the [shapes] that can go somewhere and the [room] there is for them,
+     * Lays a piece of the [set] numbered so on the [LayingBoard] of [pile]. It is offered with the [shapes] that can go somewhere and the [room] there is for them,
      * or where moves are hidden with every shape left and no room said, and made with one as it is [laid].
      */
     @Serializable

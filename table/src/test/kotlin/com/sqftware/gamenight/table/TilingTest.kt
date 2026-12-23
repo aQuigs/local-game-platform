@@ -17,17 +17,17 @@ class TilingTest {
 
     @Test
     fun aSetHasEveryShapeOfOneToFiveSquaresOnceIn91Ways() {
-        assertEquals(mapOf(1 to 1, 2 to 1, 3 to 2, 4 to 5, 5 to 12), Polyomino.entries.groupingBy { it.size }.eachCount())
-        assertEquals("no two are the same shape", 91, Polyomino.entries.flatMap { shape -> shape.ways.map { shape.squares(it).toSet() } }.distinct().size)
+        assertEquals(mapOf(1 to 1, 2 to 1, 3 to 2, 4 to 5, 5 to 12), Polyomino.inTray.groupingBy { it.size }.eachCount())
+        assertEquals("no two are the same shape", 91, Polyomino.inTray.flatMap { shape -> shape.ways.map { shape.squares(it).toSet() } }.distinct().size)
 
         val ways = "I1 1, I2 2, I3 2, V3 4, I4 2, O4 1, T4 4, S4 4, L4 8, F 8, I5 2, L5 8, N 8, P 8, T5 4, U 4, V5 4, W 4, X 1, Y 8, Z5 4"
-        assertEquals(ways.split(", ").associate { it.substringBefore(' ') to it.substringAfter(' ').toInt() }, Polyomino.entries.associate { it.name to it.ways.size })
+        assertEquals(ways.split(", ").associate { it.substringBefore(' ') to it.substringAfter(' ').toInt() }, Polyomino.inTray.associate { it.name to it.ways.size })
     }
 
     @Test
     fun noTwoShapesTouchInEitherTray() {
         for (place in listOf(Polyomino::wide, Polyomino::tall)) {
-            val covered = Polyomino.entries.associateWith { shape -> shape.squares(0).map { it.column + place(shape).first to it.row + place(shape).second } }
+            val covered = Polyomino.inTray.associateWith { shape -> shape.squares(0).map { it.column + place(shape).first to it.row + place(shape).second } }
 
             for ((one, its) in covered) for ((other, others) in covered) {
                 if (one != other) assertTrue("$one and $other", its.all { (x, y) -> others.all { (across, down) -> maxOf(abs(x - across), abs(y - down)) > 1.05f } })

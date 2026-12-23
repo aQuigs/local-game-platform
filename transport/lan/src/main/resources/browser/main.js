@@ -669,8 +669,8 @@ function show(news = { won: [] }) {
     // The next vote starts from as many as are seated then
     if (!place?.ballot) browsing.playing = undefined;
     picked = now?.pick ?? null;
-    // What is held over a tiling is kept as it waits for its turn, and for the host to say that it lies there
-    chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' ? chosen : null);
+    // What is held over a board is kept as it waits for its turn, and until the host says that it lies there
+    chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' && (now?.held || showing?.unsure) ? chosen : null);
     Object.assign(document.documentElement.dataset, pageLooks(place?.look, showing?.view, place?.seat));
     const piles = showing?.view.piles ?? [];
     const form = piles.find(({ kind }) => kind === 'FORM');

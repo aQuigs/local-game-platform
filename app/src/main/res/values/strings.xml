@@ -407,7 +407,9 @@
     <string name="table_flip_piece">Flip</string>
     <string name="table_place_piece">Place</string>
     <string name="table_held_at">%1$s, row %2$d, column %3$d</string>
+    <string name="table_patch">%1$s, price %2$d, time %3$d</string>
     <string name="table_put_back">Put back</string>
+    <string name="table_held">Tap its place to put it back</string>
     <string name="table_to_left">Left</string>
     <string name="table_to_right">Right</string>
     <string name="table_up">Up</string>

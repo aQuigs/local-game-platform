@@ -133,7 +133,8 @@ class OfferedAlikeTest {
         }
     }
 
-    private fun Random.laid(set: Int) = Laid(set, Polyomino.entries.random(this), nextInt(Laid.LIES), nextInt(-2, 22), nextInt(-2, 22))
+    /** Any shape at all, or one that can be laid. */
+    private fun Random.laid(lay: Move.Lay) = Laid(lay.set, (if (nextBoolean()) lay.shapes else Polyomino.entries).ifEmpty { Polyomino.entries }.random(this), nextInt(Laid.LIES), nextInt(-2, 22), nextInt(-2, 22))
 
     private fun <S> play(game: Game<S>, players: Int, seed: Long, steps: Int) {
         val random = Random(seed)
@@ -179,7 +180,7 @@ class OfferedAlikeTest {
             val playable = now.picking.flatMap { pile -> pieces.getValue(pile).filter { now.canTouch(pile, it) && now.swap(pile, it) == null && now.playing(pile, it) == null }.map { pile to it } }
             val touches = playable.map { (pile, at) -> mapOf("touch" to listOf(pile, at)) to { picked = now.touch(pile, at) } } +
                 now.lifting.map { pile -> mapOf("lift" to pile) to { picked = now.lift(pile) } } +
-                (now.bids.values + now.scores.values + now.typed?.touched.orEmpty().values + listOfNotNull(now.lay?.let { it.with(random.laid(it.set)) })).map { move -> mapOf("choose" to move) to { chosen = move } } +
+                (now.bids.values + now.scores.values + now.typed?.touched.orEmpty().values + now.lay.values.map { it.with(random.laid(it)) }).map { move -> mapOf("choose" to move) to { chosen = move } } +
                 (if (now.typed == null) emptyMap() else KEYS).map { (named, key) -> mapOf("type" to named) to { chosen = now.type(key) } }
             val (question, touch) = touches.randomOrNull(random) ?: return
 
@@ -213,10 +214,11 @@ class OfferedAlikeTest {
             "spots" to spots,
             "hold" to hold,
             "pull" to pull,
-            "lay" to lay,
+            "lay" to lay.values,
+            "withheld" to withheld,
             "fill" to fill,
             "held" to held,
-            "canLay" to (lay != null && held?.let(::isLive) == true),
+            "canLay" to (held?.let { it.set in lay && isLive(it) } == true),
             "holding" to listOf(Laid::turned, Laid::flipped).map { holding(it) },
             "pressed" to pressed,
             "bid" to bids[bid],

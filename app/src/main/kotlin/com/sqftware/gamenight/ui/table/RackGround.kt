@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
@@ -74,8 +73,6 @@ class RackGround(
     }
 
     private val Offset.inRoot get() = this + drawn.corner
-
-    private fun Rect.distanceTo(at: Offset) = (at - Offset(at.x.coerceIn(left, right), at.y.coerceIn(top, bottom))).getDistance()
 
     override fun pieceAt(at: Offset): PiecePlace? =
         (held + others.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }).lastOrNull { drawn[it]?.box?.contains(at.inRoot) == true }

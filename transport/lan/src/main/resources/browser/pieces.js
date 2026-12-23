@@ -721,6 +721,7 @@ export const LOOKS = {
     HOOPS: { pile: '' },
     LANE: { pile: '' },
     TILING: { pile: '' },
+    QUILTING: { pile: '' },
     FORM: { pile: '' },
     PAPER: { pile: '' },
     PAD: { pile: '' },

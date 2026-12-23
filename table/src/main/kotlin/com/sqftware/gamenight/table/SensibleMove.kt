@@ -70,7 +70,12 @@ private fun Snapshot.sensible(random: Random): Move? {
         return settled.random(random)
     }
 
-    moves.firstNotNullOfOrNull { it as? Move.Lay }?.let { return laying(it, random) }
+    val lays = moves.filterIsInstance<Move.Lay>()
+    if (lays.isNotEmpty()) {
+        val others = moves.filter { it is Move.Say && it !in endings }
+
+        return if (others.isNotEmpty() && random.nextInt(6) == 0) others.random(random) else laying(lays.singleOrNull() ?: lays.random(random), random)
+    }
     moves.filter { it is Move.Touch && it.isDown }.randomOrNull(random)?.let { return it }
 
     if (view.isRead) return reading(random)
@@ -222,7 +227,7 @@ private fun BlockTower.stacked(random: Random): BlockTower {
     return if (held == null && random.nextBoolean()) drawn(block, if (random.nextBoolean()) HALF_OUT else -HALF_OUT) else if (random.nextInt(TOPPLED) == 0) toppled(block) else topped(block)
 }
 
-/** Where moves are hidden, it tries where nothing lies and only a corner of the piece touches others of its own, or the first in a corner of the board. */
+/** Where moves are hidden, as only a [Tiling] hides them, it tries where nothing lies and only a corner of the piece touches others of its own, or the first in a corner of the board. */
 private fun Snapshot.laying(lay: Move.Lay, random: Random): Move.Lay {
     val room = lay.room.ifEmpty {
         val (size, _, laid) = view.pile(lay.pile)?.pieces?.single() as Tiling
@@ -232,8 +237,16 @@ private fun Snapshot.laying(lay: Move.Lay, random: Random): Move.Lay {
         room(size, taken = laid.flatMap { it.squares } union own.flatMap { it.beside }, starts = own.flatMap { it.around }.ifEmpty { ends.flatMap { end -> ends.map { Square(end, it) } } }.toSet())
     }
 
-    return lay.with(lay.shapes.shuffled(random).sortedByDescending { it.size }.firstNotNullOf { it.placed(lay.set, room).toList().randomOrNull(random) })
+    return lay.with(lay.shapes.shuffled(random).sortedByDescending { it.size }.firstNotNullOf { shape ->
+        val places = shape.placed(lay.set, room).toList()
+
+        // Where it may go anywhere, it goes where it leaves the fewest gaps
+        if (room.any { Laid.OPEN in it }) places.randomOrNull(random) else places.shuffled(random).maxByOrNull { it.closeness(room) }
+    })
 }
+
+/** On how many of their sides its squares have something else or the edge of the board. */
+private fun Laid.closeness(room: List<String>) = squares.sumOf { square -> square.beside.count { room.getOrNull(it.row)?.getOrNull(it.column) != Laid.START } }
 
 /** Mostly a piece of its hand, beside one that lies on the table if any does, and now and then one to a pile off the table. */
 private fun Snapshot.laying(arrange: Move.Arrange, random: Random): Move.Play {
