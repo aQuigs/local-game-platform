@@ -52,7 +52,7 @@ internal object HeadshotLook : PieceLook(aspect = 1.4f, corner = 0.05f, R.plural
         if (shot != null && shot.traits == null) {
             Space(shot, width, modifier.clearAndSetSemantics { if (said != null) contentDescription = said })
         } else {
-            CardFrame(isBack = false, width, modifier, said, dimmed, aspect, corner) { if (shot == null) MarqueeBack(width) else HeadshotCard(shot, width) }
+            CardFrame(isBack = false, width, modifier, said, dimmed, aspect, corner) { if (shot == null) MarqueeBack(width, "Whosit?", PosterInk) else HeadshotCard(shot, width) }
         }
     }
 }
