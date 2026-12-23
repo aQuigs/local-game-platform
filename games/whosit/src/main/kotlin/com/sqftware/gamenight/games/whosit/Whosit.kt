@@ -145,7 +145,7 @@ object Whosit : Game<WhositState> {
 
         when (phase) {
             is Phase.Answering -> characterOf(seat).answersTo(phase.asked.question).map { isYes -> (if (isYes) yes else no).then { answered(phase, isYes) } }
-            is Phase.Asking -> asks() + guessing() + listOfNotNull(ending().takeIf { phase.yes != null || hand.isEmpty() })
+            is Phase.Asking -> asks() + guessing() + listOfNotNull(ending().takeIf { hand.isEmpty() })
             is Phase.Choosing -> Questions.map { question -> Move.Take(choice(question), asked).then { copy(phase = Phase.Answering(phase.whom, Asked(Question.ANY, question))) } }
             is Phase.Refused -> listOf(guessing(), ending())
             is Phase.Guessing -> names(phase) + back.then { copy(phase = phase.before) }

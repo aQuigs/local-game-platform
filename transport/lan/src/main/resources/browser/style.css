@@ -817,6 +817,8 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .card.headshot { --shot: calc(var(--card) * .88); display: flex; flex-direction: column; align-items: center; border-radius: calc(var(--card) * .04); background: #fff; box-shadow: var(--ring, 0 1px 3px #0006); color: #131118; font: 500 calc(var(--card) * .115)/1.2 Jost, sans-serif; }
 .headshot:not(.faceless) i { position: relative; flex: none; overflow: hidden; width: var(--shot); height: calc(var(--card) * .8); margin-top: calc(var(--card) * .06); border-radius: calc(var(--card) * .08); }
 .headshot:not(.faceless) i::before { content: ""; position: absolute; top: 0; left: calc((100% - var(--shot)) / 2); width: var(--shot); height: var(--shot); background: url(headshots.webp) var(--picture) / 500% 400%; }
+.headshot.faceless i { --marquee: #1f35c4; grid-template-columns: 100%; font-size: calc(var(--card) * .2); }
+.headshot.faceless b { font-weight: inherit; -webkit-text-stroke: .045em; scale: .74 1; }
 .headshot div { white-space: nowrap; }
 .headshot b { font-weight: inherit; }
 .headshot small { margin-left: .4em; color: inherit; font: italic 700 calc(var(--card) * .058)/1 ui-sans-serif, system-ui, sans-serif; }
@@ -1662,7 +1664,7 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 .phrase span { position: absolute; inset: 0 -14% 0 7%; display: flex; flex-direction: column; justify-content: center; transform: scaleX(.8); transform-origin: left; }
 .phrase small { color: inherit; font-size: inherit; text-wrap: balance; }
 .phrase b { font-size: calc(var(--card) * var(--size)); font-weight: inherit; }
-.faceless i { --bulbs: radial-gradient(circle closest-side, #fff 60%, #0000 65%); --line: linear-gradient(#fff, #fff); position: absolute; inset: 7%; display: grid; place-items: center; border-radius: calc(var(--card) * .1); background: var(--bulbs) 0 4% / 25% 22% repeat-x, var(--bulbs) 0 96% / 25% 22% repeat-x, var(--line) 0 27% / 100% 2% no-repeat, var(--line) 0 73% / 100% 2% no-repeat, #dcd016; color: #fff; font: 900 calc(var(--card) * .42)/1 Jost, sans-serif; }
+.faceless i { --bulbs: radial-gradient(circle closest-side, #fff 60%, #0000 65%); --line: linear-gradient(#fff, #fff); position: absolute; inset: 7%; display: grid; place-items: center; border-radius: calc(var(--card) * .1); background: var(--bulbs) 0 4% / 25% 22% repeat-x, var(--bulbs) 0 96% / 25% 22% repeat-x, var(--line) 0 27% / 100% 2% no-repeat, var(--line) 0 73% / 100% 2% no-repeat, var(--marquee, #dcd016); color: #fff; font: 900 calc(var(--card) * .42)/1 Jost, sans-serif; }
 .poster .printed .phrase { --card: calc(var(--space) * .95); }
 .hand .phrases { --card: min(76px, 7.5vmax, calc(100cqw / var(--count) - var(--gap) - 1px)); }
 
