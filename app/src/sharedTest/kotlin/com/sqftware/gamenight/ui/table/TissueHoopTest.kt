@@ -84,6 +84,21 @@ class TissueHoopTest {
         assertEquals(setOf(36), match.state.laid.numbers)
     }
 
+    /** As a phone too slow to tell of its way there. */
+    @Test
+    fun aMarbleIsSetDownWhereTheFingerIsLifted() {
+        show(holder)
+        compose.onNodeWithTag(pileTag(board.id)).performTouchInput {
+            down(inWater(36) * width.toFloat())
+            updatePointerTo(0, tissueSeenAt(0.0, 0.0, TissueHoop.HELD + 3) * width.toFloat())
+            advanceEventTime(300)
+            up()
+        }
+        compose.waitForIdle()
+
+        assertEquals(setOf(36), match.state.laid.numbers)
+    }
+
     @Test
     fun nobodyElseCanPickUpAMarble() {
         show(Seat(1 - holder.index))

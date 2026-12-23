@@ -300,9 +300,8 @@ private fun Hooped(table: PileView, ui: TableUi, touches: Touches, modifier: Mod
                 held.value = carried(change.position * unit, change.uptimeMillis).also { if (change.uptimeMillis - told >= REPORTS) onHold(it).also { told = change.uptimeMillis } }
             }
             // A finger that rests tells of nothing until it is lifted, and so sets its marble down still
-            val end = trail.last().second
-            val lifted = currentEvent.changes.firstOrNull { it.id == down.id }?.uptimeMillis ?: trail.last().first
-            trail += lifted to end
+            currentEvent.changes.firstOrNull { it.id == down.id }?.let { trail += it.uptimeMillis to it.position * unit }
+            val (lifted, end) = trail.last()
             // One taken away by the system, as when the app goes out of sight, is let go of where it was, gently
             val letGo = carried(end, lifted).copy(drop = if (isLifted) (flicked(trail).getDistance() / HARDEST * Tweezers.HARD).roundToInt().coerceIn(0, Tweezers.HARD) else 0)
 

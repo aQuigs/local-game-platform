@@ -627,8 +627,8 @@ addEventListener('pointerdown', (down) => {
     }, (up) => {
         if (!held) return;
         // A pointer that rests tells of nothing until it is lifted, and so sets its marble down still
+        if (up.type === 'pointerup') trail.push([up.timeStamp, ...at(up)]);
         const [, ...point] = trail.at(-1);
-        trail.push([up.timeStamp, ...point]);
         const drop = up.type === 'pointerup' ? clamp(Math.round(Math.hypot(...flicked(trail)) / HARDEST * HARD), 0, HARD) : 0;
         const letGo = { ...carried(point, up.timeStamp), drop };
 
