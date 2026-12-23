@@ -240,6 +240,8 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.MONKEYS_POURED -> listOf(R.raw.spill_1)
         Cue.BLOCK_SLIDING -> listOf(R.raw.block_slide_1)
         Cue.PAPER_SLIDING -> listOf(R.raw.paper_slide_1)
+        Cue.FILINGS_DRAGGED -> listOf(R.raw.filings_drag_1)
+        Cue.FILINGS_SHAKEN -> listOf(R.raw.filings_shake_1)
         Cue.BLOCK_STUCK -> listOf(R.raw.stuck_1)
         Cue.BLOCK_KNOCKED -> listOf(R.raw.block_1)
         Cue.LEVER_SNAPPED -> listOf(R.raw.snap_1)

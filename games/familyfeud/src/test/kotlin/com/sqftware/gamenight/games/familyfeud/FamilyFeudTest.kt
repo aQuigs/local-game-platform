@@ -175,6 +175,17 @@ class FamilyFeudTest : GameContract<FeudState>(FamilyFeud) {
     }
 
     @Test
+    fun theFamilyThatMayStealTalksInPrivateFromTheSecondStrikeUntilTheStealIsJudged() {
+        fun FeudState.confidants() = listOf(ann, bob, cat, dan).map { FamilyFeud.view(this, it).confides }
+        val twice = playing.said(cat, "COW").said(ann, "BIRD")
+        val heard = FamilyFeud.play(stealing, dan, answer.copy(text = "CAT"))
+        val judged = checkNotNull(FamilyFeud.onward(heard))
+
+        for (open in listOf(twice, stealing, heard, judged)) assertEquals("${open.phase}", listOf(emptySet(), setOf(dan), emptySet(), setOf(bob)), open.confidants())
+        for (closed in listOf(playing.said(cat, "COW"), checkNotNull(FamilyFeud.onward(judged)), twice.said(cat, "CAT").said(ann, "FISH"))) assertEquals("${closed.phase}", List(4) { emptySet<Seat>() }, closed.confidants())
+    }
+
+    @Test
     fun laterRoundsCountTwiceAndThreeTimes() {
         val found = listOf(0, 1, 2, 3).map { number -> playing.copy(number = number).said(cat, "CAT") }
 

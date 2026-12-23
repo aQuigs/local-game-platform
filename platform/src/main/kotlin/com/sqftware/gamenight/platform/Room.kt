@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
@@ -43,7 +44,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 
 private val BETWEEN_REMARKS = 250.milliseconds
-private val BETWEEN_STROKES = 60.milliseconds
+internal val BETWEEN_STROKES = 60.milliseconds
+
+/** The most of a drawing in one message, which a line takes even where everyone has drawn for long. */
+private const val MOST_TOLD = 20_000
 
 /** What a player is to be in the next game: on the [team] of that number, or on any where it has none, or one who [sitsOut]. */
 @Serializable
@@ -83,6 +87,9 @@ data class Place(
 ) {
     /** The team that too many picked, which no game is dealt with. */
     val overfull get() = teams?.overfull(picks)
+
+    /** How many have to sit out before a game can be dealt, since the teams have no place for them. */
+    val leftOver: Int get() = teams?.leftOver(players.size) ?: 0
 
     /** To its own seat. */
     val link get() = links.firstOrNull { it.seat == seat }
@@ -383,7 +390,9 @@ class Room(
 
     /** Nobody plays alone while the others may still be on their way back. */
     private fun canDeal(now: Seating) = now.open && now.gathered().settled().run {
-        members.size in game.players && (members.size > 1 || now.members.size == 1) && teams?.overfull(picks) == null && broke.isEmpty()
+        val isTeamedUp = teams?.overfull(picks) == null && (teams?.leftOver(members.size) ?: 0) == 0
+
+        members.size in game.players && (members.size > 1 || now.members.size == 1) && isTeamedUp && broke.isEmpty()
     }
 
     private fun dealt(now: Seating): Seating {
@@ -584,6 +593,8 @@ class Room(
                 when (message) {
                     is FromGuest.Play -> inMatch(line, message.match) { play(it, message.move, message.seen, message.after) }
                     is FromGuest.Draw -> inMatch(line, message.match) { draw(it, message.sketch, message.from, message.more) }
+                    is FromGuest.Confide -> inMatch(line, message.match) { confide(it, message.text, message.to) }
+                    is FromGuest.Handle -> inMatch(line, message.match) { handle(it, message.handling) }
                     is FromGuest.Use -> inMatch(line, message.match) { use(it, message.feature, message.after) }
                     is FromGuest.Vote -> seating.update { it.voted(it.seatOf(line), message.game, message.isFor) }
                     is FromGuest.Picks -> seating.update { it.asked(line, message) }
@@ -646,10 +657,12 @@ class Room(
         return now.copy(watchers = now.watchers + Member(join.name.shown().toldFrom(now.names + now.watchers.map { it.name }), fresh, line))
     }
 
-    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat and what is drawn is sent on its line. */
+    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat, what is said in private and what is drawn is sent on its line. */
     private suspend fun follow(line: Line, moved: Flow<String?>) {
         // The game and version last shown on this line, since one shown again, as whenever the table changes or a hold ends, is no news
         var shown: Pair<HostedMatch, Int>? = null
+        // As much of each drawing as was sent on this line, which a guest keeps for as long as it has the same place in the same game
+        var told: Pair<SeatLink, MutableMap<Int, Int>>? = null
 
         seating.combine(moved, ::Pair).collectLatest { (now, moved) ->
             val seat = now.seatOf(line)
@@ -674,13 +687,20 @@ class Room(
                     val link = now.playedBy(line)?.let { match.links[it.index] } ?: match.watching
 
                     coroutineScope {
-                        launch { relayDrawings(line, link) }
+                        var drawings: Job? = null
+                        launch { relayConfidences(line, link) }
                         link.snapshots.collect { seen ->
                             val last = shown?.takeIf { it.first === match }?.second
                             val made = match.madeAt(seen)?.takeIf { last != null && seen.version > last }?.minus(opened)
                             if (line.canShow(seen)) line.connection.send(seen.showing(number, made, isFirst = last == null).written()) else line.connection.part(Parting.OTHER_VERSION)
                             // Not until it is sent, which a change of the table may cut short
                             shown = match to seen.version
+
+                            // Only now, as a guest that was yet to be shown the game would drop what was drawn in it once the table changes
+                            if (drawings == null) {
+                                val sent = told?.takeIf { it.first === link } ?: (link to mutableMapOf<Int, Int>()).also { told = it }
+                                drawings = launch { relayDrawings(line, link, sent.second) }
+                            }
                         }
                     }
                 }
@@ -698,18 +718,25 @@ class Room(
         }
     }
 
-    /** Keeps a line up with what is drawn, from the start of it on a line that is new. */
-    private suspend fun relayDrawings(line: Line, link: SeatLink) {
-        val sent = mutableMapOf<Int, Int>()
-
+    /** Keeps a line up with what is drawn, after as much of each drawing as was [sent] on it. */
+    private suspend fun relayDrawings(line: Line, link: SeatLink, sent: MutableMap<Int, Int>) {
         link.drawings.conflate().collect { drawings ->
             for ((sketch, drawing) in drawings) {
-                val from = sent.put(sketch, drawing.size) ?: 0
-                if (from < drawing.size) line.connection.send(FromHost.Drawn(sketch, from, drawing.done.drop(from)).written())
+                for (from in (sent[sketch] ?: 0) until drawing.size step MOST_TOLD) {
+                    val more = drawing.done.subList(from, minOf(from + MOST_TOLD, drawing.size))
+                    line.connection.send(FromHost.Drawn(sketch, from, more).written())
+                    sent[sketch] = from + more.size
+                    // Or a pencil would send more messages than a slow line can carry, and so cut it off
+                    delay(BETWEEN_STROKES)
+                }
             }
-            // Or a pencil would send more messages than a slow line can carry, and so cut it off
-            delay(BETWEEN_STROKES)
         }
+    }
+
+    /** Keeps a line up with what its seat hears in private. */
+    private suspend fun relayConfidences(line: Line, link: SeatLink) = link.confidences.filterNotNull().conflate().collect {
+        line.connection.send(FromHost.Confided(it).written())
+        delay(BETWEEN_REMARKS)
     }
 
     // What is for another match or is not legal changes nothing: the snapshots say what is true

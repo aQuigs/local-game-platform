@@ -1,4 +1,4 @@
-import { h, style } from './dom.js';
+import { h, listed, style } from './dom.js';
 import { WEB_ADDRESS } from './links.js';
 
 // The longest remark a table shows
@@ -15,9 +15,12 @@ const linked = (text) => text.split(WEB_ADDRESS).map((part, index) => index % 2
 /** The name this browser is at the table by, as the app's `Place.me`. */
 export const me = ({ players, seat, watchers, watching }) => (seat === undefined ? watchers[watching] : players[seat]);
 
-export function chatButton({ unread }, act) {
-    return h('button', { class: 'door', onclick: act.chat, 'data-unread': unread || undefined, 'aria-label': unread ? `Chat, ${unread} unread` : 'Chat' }, 'Chat');
-}
+const door = (words, unread, onclick, more) => h('button', { class: 'door', onclick, 'data-unread': unread || undefined, 'aria-label': unread ? `${words}, ${unread} unread` : words, ...more }, words);
+
+export const chatButton = ({ unread }, act) => door('Chat', unread, act.chat);
+
+/** Into a `talk` with those this seat confides in. What pops up may be missed, as while a newcomer is told of the game. */
+export const talkButton = (talk, act) => door(`Talk to ${listed(talk.only)}`, talk.unread, () => act.talk(talk));
 
 /** What someone else has just said, who has come to watch, or anything else that pops up while the chat is closed, which a click opens the chat at unless it `open`s something else, and its close button puts away. Always on the page, for what comes into it to be read out. */
 export function arrivals({ arrival }, act) {
@@ -41,27 +44,40 @@ function clear(field) {
     setTimeout(() => field.removeEventListener('input', wipe), ECHO);
 }
 
-/** What everyone says to each other, beside whatever else is on the page. */
-export function chatPanel({ place, chat: { remarks }, returning }, act) {
+/** What everyone says to each other, and those this seat confides in among themselves, beside whatever else is on the page, with the talk that is `open` in view. */
+export function chatPanel({ place, chat: { everyone, confiding }, returning }, open, act) {
     const mine = me(place);
 
-    const send = (event) => {
-        const { remark } = event.target.elements;
+    const tab = (talk) => door(talk.only.length ? `${listed(talk.only)} only` : 'Everyone', talk.unread, () => act.talk(talk), { role: 'tab', 'aria-selected': `${talk === open}` });
 
-        event.preventDefault();
-        if (returning || !remark.value.trim()) return;
+    function talking(talk) {
+        const { only, remarks = [], say } = talk;
+        const hint = only.length ? `Message ${listed(only)} only` : 'Message everyone';
 
-        act.say(remark.value);
-        clear(remark);
-    };
+        const send = (event) => {
+            const { remark } = event.target.elements;
+
+            event.preventDefault();
+            if (returning || !remark.value.trim()) return;
+
+            say(remark.value);
+            clear(remark);
+        };
+
+        return h('section', { hidden: talk !== open && '' },
+            // Turned upside down by style.css, which keeps it scrolled to what was said last
+            h('div', {}, h('ol', { 'aria-live': 'polite' }, remarks.map(({ by, text }) => h('li', { class: by === mine ? 'mine' : '' }, h('small', {}, by === mine ? 'You' : by), h('span', {}, linked(text)))))),
+            h('form', { onsubmit: send },
+                h('input', { name: 'remark', maxlength: LONGEST, placeholder: returning ? 'Reconnecting…' : hint, 'aria-label': hint, autocomplete: 'off', enterkeyhint: 'send' }),
+                h('button', { class: 'main' }, 'Send'),
+            ),
+        );
+    }
 
     return h('aside', { class: 'chat' },
-        h('header', {}, h('strong', {}, 'Chat'), h('button', { onclick: act.chat }, 'Close')),
-        // Turned upside down by style.css, which keeps it scrolled to what was said last
-        h('div', {}, h('ol', { 'aria-live': 'polite' }, remarks.map(({ by, text }) => h('li', { class: by === mine ? 'mine' : '' }, h('small', {}, by === mine ? 'You' : by), h('span', {}, linked(text)))))),
-        h('form', { onsubmit: send },
-            h('input', { name: 'remark', maxlength: LONGEST, placeholder: returning ? 'Reconnecting…' : 'Message everyone', 'aria-label': 'Message everyone', autocomplete: 'off', enterkeyhint: 'send' }),
-            h('button', { class: 'main' }, 'Send'),
-        ),
+        h('header', {}, h('strong', {}, 'Chat'), h('button', { onclick: act.chat }, 'Close'), confiding && h('div', { class: 'tabs', role: 'tablist' }, tab(confiding), tab(everyone))),
+        // Each keeps its place and so its field, or what is typed for a few would be left in the one for everyone as `update` makes that of it
+        talking(everyone),
+        confiding && talking(confiding),
     );
 }

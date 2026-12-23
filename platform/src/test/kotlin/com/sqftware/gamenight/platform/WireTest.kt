@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
@@ -158,9 +159,23 @@ class WireTest {
     }
 
     @Test
+    fun aHandThatIsPutOtherwiseCrossesLikeThis() {
+        val lies = Handling(listOf(7, 5, 6), up = setOf(7), isClosed = true)
+
+        assertEquals("""{"type":"handle","match":2,"handling":{"order":[7,5,6],"up":[7],"isClosed":true}}""", FromGuest.Handle(match = 2, lies).written())
+        assertTrue(""""handled":{"0":{"order":[7,5,6],"up":[7],"isClosed":true}}""" in playing.copy(handled = mapOf(Seat(0) to lies)).showing(match = 2).written())
+    }
+
+    @Test
     fun aDrawingCrossesLikeThis() {
         assertEquals("""{"type":"draw","match":2,"sketch":5,"from":3,"more":[1001,-1]}""", FromGuest.Draw(match = 2, sketch = 5, from = 3, listOf(1001, -1)).written())
         assertEquals("""{"type":"drawn","sketch":5,"from":3,"more":[1001,-1]}""", FromHost.Drawn(sketch = 5, from = 3, listOf(1001, -1)).written())
+    }
+
+    @Test
+    fun whatIsSaidInPrivateCrossesLikeThisAsNothingAnOlderAppTakesForTheChat() {
+        assertEquals("""{"type":"confide","match":2,"text":"Psst","to":[1]}""", FromGuest.Confide(match = 2, "Psst", setOf(Seat(1))).written())
+        assertEquals("""{"type":"confided","confidences":[{"number":1,"by":0,"text":"Psst"}]}""", FromHost.Confided(listOf(Confidence(1, Seat(0), "Psst"))).written())
     }
 
     @Test

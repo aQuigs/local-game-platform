@@ -106,16 +106,16 @@ function roomOf({ table, next }) {
 }
 
 /** What a scene shows, and after an arrow what comes of it, with a mark where a piece goes and on what it takes. */
-const drawn = ({ table, next, goes = [], takes = [] }, players) => h('div', { class: 'drawn' }, laid(table, players, goes, takes), next && [arrow(), ...laid(next, players)]);
+const drawn = ({ table, next, goes = [], takes = [], drawings }, players) => h('div', { class: 'drawn' }, laid(table, players, goes, takes, drawings), next && [arrow(), ...laid(next, players)]);
 
-function laid({ deck = '', ...table }, players, goes = [], takes = []) {
+function laid({ deck = '', ...table }, players, goes = [], takes = [], drawings = undefined) {
     // Not of the deck at the table under this
     const piles = table.piles.map((pile) => ({ ...pile, deck: pile.deck ?? deck }));
     const [cells, toys, loose] = partsOf({ piles });
 
     return [
         // A page draws only one toy of a kind, so each has a window to itself
-        ...(toys.length ? [stillToy({ view: { ...table, deck, piles: toys }, players: seated(players, toys) })] : []),
+        ...(toys.length ? [stillToy({ view: { ...table, deck, piles: toys }, players: seated(players, toys), drawings })] : []),
         ...(cells.length ? [unfound(boardOf({ ...table, piles: cells }, players, goes, takes))] : []),
         ...loose.map((pile) => unfound(h('span', { class: 'pieces', style: style({ step: stepOf(pile) }) }, pile.pieces.length ? pile.pieces.map((_, position) => drawPiece(pile, position, pile.glow?.[position]?.toLowerCase())) : h('div', { class: 'card empty' })))),
     ];

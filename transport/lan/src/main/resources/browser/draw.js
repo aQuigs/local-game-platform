@@ -3,6 +3,7 @@ import { h, overAll, row, style, update } from './dom.js';
 import { watch } from './replay.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
+import { handling } from './handling.js';
 import { toApp } from './launch.js';
 import { lesson, longestWord } from './lessons.js';
 import { goalText, nightScores } from './night.js';
@@ -25,10 +26,10 @@ const MANY = 6;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
 export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
-    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read));
+    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, chatting, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read));
     const fresh = drawn();
 
-    const [rise, zoom] = [rising, zooming].map((motion) => motion(page, fresh));
+    const [rise, zoom, handle] = [rising, zooming, handling].map((motion) => motion(page, fresh));
 
     flying(page, () => {
         update(page, fresh);
@@ -43,6 +44,7 @@ export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
     }, mine);
     rise();
     zoom();
+    handle();
 }
 
 function screen(state, offer, mine, browsing, act) {
@@ -95,11 +97,15 @@ function lobby(state, act) {
     );
 }
 
-/** What too many are on one team for, as the app's `Teams.overfull` has it. */
-function crowded({ teams, picks = [] }) {
+/** What too many are on one team for, or on all of them, as the app's `Teams.overfull` and `leftOver` have it. */
+function crowded({ teams, players, picks = [] }) {
     const team = teams?.names.find((_, at) => picks.filter((pick) => pick === at).length > teams.most);
+    const left = teams ? players.length - teams.names.length * teams.most : 0;
 
-    return team && h('p', { class: 'wrong' }, `${team} can have only ${teams.most} players.`);
+    return [
+        team && `${team} can have only ${teams.most} players.`,
+        left > 0 && `The teams come out even once ${left} player${left === 1 ? ' sits' : 's sit'} out.`,
+    ].filter(Boolean).map((why) => h('p', { class: 'wrong' }, why));
 }
 
 /** A line of buttons after what they are for, each with its words, whether it is the one chosen, and what a touch does. */

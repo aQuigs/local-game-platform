@@ -175,7 +175,7 @@ fun HostLobby(
                     OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
                     OutlinedButton(onClick = onVote, enabled = !isAlone) { Text(stringResource(R.string.lobby_vote)) }
                 }
-                Button(onClick = onDeal, enabled = seated in takes && place.overfull == null && place.broke.isEmpty()) { Text(startOf(game)) }
+                Button(onClick = onDeal, enabled = seated in takes && place.overfull == null && place.leftOver == 0 && place.broke.isEmpty()) { Text(startOf(game)) }
             }
         },
     ) {
@@ -436,6 +436,7 @@ private fun Seated(place: Place, heading: String, empty: Int = 0, picking: (play
         }
         repeat(empty) { EmptySeat() }
         place.teams?.run { overfull(place.picks)?.let { Caption(stringResource(R.string.lobby_team_full, it, most), error = true) } }
+        place.leftOver.takeIf { it > 0 }?.let { Caption(pluralStringResource(R.plurals.lobby_left_over, it, it), error = true) }
         if (place.broke.isNotEmpty()) Caption(stringResource(R.string.lobby_broke, allOf(place.broke)), error = true)
     }
 

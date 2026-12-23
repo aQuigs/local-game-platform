@@ -1,12 +1,7 @@
 import { h, style } from './dom.js';
 import { follow } from './drag.js';
+import { CLEAR, LIFT, SIDE, UNDO, handOf } from './drawing.js';
 import { sandTimer } from './tray.js';
-
-// As the app's Drawing: how many places a sheet has across and down, and what a pencil or a pen does besides go to one of them
-const SIDE = 1000;
-const LIFT = -1;
-const UNDO = -2;
-const CLEAR = -3;
 
 /** Takes up the pen at that place among those of its sketch. The other way around, the place of the pen that this takes up. */
 const penAt = (place) => CLEAR - 1 - place;
@@ -26,6 +21,8 @@ function linesOf(done = []) {
     let isDown = false;
 
     for (const each of done) {
+        // What many hands did at once is no line to see
+        if (handOf(each) >= 0) continue;
         if (each === UNDO) lines.pop();
         // As a line with nothing to it, for that to be taken back too
         else if (each === CLEAR) lines.push(...(lines.at(-1)?.points.length ? [{ points: [] }] : []));

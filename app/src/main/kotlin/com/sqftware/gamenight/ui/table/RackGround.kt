@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
+import kotlin.math.abs
 
 /** How far from a pile something is still dropped on it, in heights of a piece. */
 private const val NEAR = 0.37f
@@ -53,14 +54,20 @@ fun List<RackPlace>.holding(hand: List<Piece?>, isLaying: Boolean = false, refil
     return if (isLaying) all else all.filter { it.position != null }
 }
 
-/** A [hand] on a rack, about which its pieces can be moved, and the [others] they go to, as they are [drawn]. What is dropped on none of those is for [elsewhere]. */
+/** How far up a piece is dragged to be raised, in heights of it. */
+private const val RAISED_BY = 0.2f
+
+/**
+ * A [hand] on a rack, or one that is handled, about which its pieces can be moved, and the [others] they go to, as they are [drawn]. What is dropped on
+ * none of those is for [elsewhere]. What it is arranged to says too which of them were raised as they were moved.
+ */
 class RackGround(
     private val hand: Spot,
     private val others: List<PileView>,
     private val elsewhere: PileId?,
     private val touches: Map<PileId, Touch>,
     private val drawn: Drawn,
-    private val onArrange: (positions: List<Int>) -> Unit,
+    private val onArrange: (positions: List<Int>, raised: List<Int>) -> Unit,
 ) : DragGround {
     private val held = hand.shown.map { PiecePlace(hand.pile.id, it) }
 
@@ -94,18 +101,21 @@ class RackGround(
         val near = lies.keys.filter { far(it) < NEAR }.sortedWith(compareBy(::far, { (lies.getValue(it).middle - point - lift).getDistance() }))
 
         // Between two, it is for the one it can join
-        return near.firstOrNull { touches[it] is Touch.Whole } ?: near.firstOrNull() ?: elsewhere ?: hand.pile.id.takeIf { from !in held }
+        return near.firstOrNull { touches[it] is Touch.Whole } ?: near.firstOrNull() ?: elsewhere ?: hand.pile.id.takeIf { hand.handling != null || from !in held }
     }
 
     override fun inOrder(pile: PileId, positions: Set<Int>): List<Int> = if (pile == hand.pile.id) hand.shown.filter(positions::contains) else positions.sorted()
 
     override fun canArrange(piece: PiecePlace): Boolean = piece in held
 
-    override fun arrange(positions: List<Int>, at: Offset) {
-        val (moved, others) = held.partition { it.position in positions }
-        val (nearest, lie) = others.mapNotNull { place -> drawn[place]?.let { place to it } }.minByOrNull { (_, lie) -> (lie.middle - at.inRoot).getDistance() } ?: return
-        val index = others.indexOf(nearest) + if (at.inRoot.x > lie.middle.x) 1 else 0
+    /** To the place that the one that was dragged is nearest to. */
+    override fun arrange(positions: List<Int>, held: Int, by: Offset) {
+        val (moved, others) = this.held.partition { it.position in positions }
+        val dragged = PiecePlace(hand.pile.id, held)
+        val was = drawn[dragged].takeIf { dragged in this.held } ?: return
+        val nearest = this.held.indices.minBy { place -> drawn[this.held[place]]?.let { abs(it.middle.x - was.middle.x - by.x) } ?: Float.MAX_VALUE }
+        val index = (nearest - moved.indexOf(dragged)).coerceAtLeast(0)
 
-        onArrange((others.take(index) + moved + others.drop(index)).map { it.position })
+        onArrange((others.take(index) + moved + others.drop(index)).map { it.position }, positions.takeIf { by.y - lift.y < -was.high * RAISED_BY }.orEmpty())
     }
 }

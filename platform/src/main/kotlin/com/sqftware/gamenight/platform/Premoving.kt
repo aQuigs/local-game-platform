@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -57,7 +58,7 @@ class Premoving(private val link: SeatLink, scope: CoroutineScope, private val s
     init {
         scope.launch {
             // Each thing the host says, once: what is shown ahead of it is this phone's guess, which may go back to what was there
-            newest.filterNotNull().filterNot { it.isAhead || it.hold != null }.distinctUntilChanged().collectLatest { snapshot ->
+            newest.filterNotNull().filterNot { it.isAhead || it.hold != null }.map { it.copy(handled = emptyMap()) }.distinctUntilChanged().collectLatest { snapshot ->
                 val set = aside.value ?: return@collectLatest
                 val isOffered = snapshot.raced.isEmpty() && snapshot.offers(set.next)
                 val mayYetBe = when {

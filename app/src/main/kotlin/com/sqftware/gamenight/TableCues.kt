@@ -79,6 +79,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningFold
@@ -510,6 +511,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.DIE -> if (dice <= A_FEW) Cue.DIE_ROLLED else Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
+    PieceKind.FILINGS -> Cue.FILINGS_SHAKEN
     PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
     PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.TILING, PieceKind.QUILTING, PieceKind.TISSUE_HOOP, PieceKind.FORM, PieceKind.CONTRAPTION, PieceKind.KEY, PieceKind.PROP, PieceKind.WHEEL -> null
 }
@@ -702,8 +704,8 @@ class TableCues(private val settings: () -> CueSettings) {
     private suspend fun remind(link: SeatLink, seat: Seat, cues: Cues) {
         // The wait starts again when the seat is offered moves afresh or a prop does more, which its player watches, and not whenever another seat moves. One that plays alone has its turn all along, also while it can only watch
         val waitedOnSince = link.snapshots.map { now -> (now.offeredSince to now.view.goings).takeIf { now.isTurnOf(seat) && now.moves.isNotEmpty() && now.hold == null } }.distinctUntilChanged()
-        // As it does whenever what the seat holds moves, which is its player at play
-        val held = link.snapshots.map { now -> now.moves.filterIsInstance<Move.Hold>().map { now.view.pile(it.pile)?.pieces } }.distinctUntilChanged()
+        // As it does whenever what the seat holds moves or it draws more, which is its player at play
+        val held = link.snapshots.combine(link.drawings) { now, drawn -> now.moves.filterIsInstance<Move.Hold>().map { now.view.pile(it.pile)?.pieces } to now.view.draws?.let { drawn[it]?.sizeBy(seat.index) } }.distinctUntilChanged()
 
         waitedOnSince.collectLatest { since ->
             val interval = settings().reminder

@@ -725,6 +725,7 @@ export const LOOKS = {
     BLOCK_TOWER: { pile: '' },
     HOOPS: { pile: '' },
     LANE: { pile: '' },
+    FILINGS: { pile: '' },
     TILING: { pile: '' },
     QUILTING: { pile: '' },
     FORM: { pile: '' },

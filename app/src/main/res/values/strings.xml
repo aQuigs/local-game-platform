@@ -239,6 +239,10 @@
     <string name="lobby_sit_out">Sit out</string>
     <string name="lobby_random">Random</string>
     <string name="lobby_team_full">%1$s can have only %2$d players.</string>
+    <plurals name="lobby_left_over">
+        <item quantity="one">The teams come out even once %1$d player sits out.</item>
+        <item quantity="other">The teams come out even once %1$d players sit out.</item>
+    </plurals>
     <plurals name="lobby_will_watch">
         <item quantity="one">%1$s takes %2$d player, so you will watch.</item>
         <item quantity="other">%1$s takes %2$d players, so you will watch.</item>
@@ -288,8 +292,15 @@
 
     <string name="chat">Chat</string>
     <string name="chat_unread">Chat, %1$d unread</string>
+    <string name="chat_unread_here">%1$d unread</string>
     <string name="chat_empty">Nobody has said anything yet.</string>
     <string name="chat_hint">Message everyone</string>
+    <string name="chat_hint_only">Message %1$s only</string>
+    <string name="chat_everyone">Everyone</string>
+    <string name="chat_only">%1$s only</string>
+    <string name="chat_talk">Talk to %1$s</string>
+    <string name="chat_to">%1$s, to %2$s only</string>
+    <string name="chat_to_you">you</string>
     <string name="chat_send">Send</string>
     <string name="chat_watching">%1$s is watching</string>
     <string name="pop_up_dismiss">Dismiss</string>
@@ -458,6 +469,8 @@
     <string name="table_see_whole">See all of the board</string>
     <string name="table_back_to_play">Back to where play is</string>
     <string name="table_shuffle">Shuffle</string>
+    <string name="table_close_fan">Close your hand</string>
+    <string name="table_open_fan">Fan out your hand</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>
     <string name="table_by_number">Sort by number</string>
@@ -466,6 +479,9 @@
     <string name="piece_picked">Picked</string>
     <string name="piece_pick">pick</string>
     <string name="piece_put_back">put back</string>
+    <string name="card_up">Lifted</string>
+    <string name="card_down">In hand</string>
+    <string name="card_lift">lift</string>
     <string name="race_put_down">Put the phone down between you. First to tap their name wins.</string>
     <string name="race_go">Go!</string>
     <string name="share_log">Share game log</string>

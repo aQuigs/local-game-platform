@@ -23,6 +23,7 @@ const MOVED = {
     CHIPS_MOVED: ['CHIP'],
     PART_SET: ['PART'],
     PEN_USED: ['PAPER', 'INK'],
+    FILINGS_SHAKEN: ['FILINGS'],
 };
 
 // What can be taken off a board

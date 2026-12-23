@@ -16,6 +16,9 @@ class TeamsTest {
     }
 
     @Test
+    fun whoeverNoTeamHasAPlaceForIsLeftOver() = assertEquals(listOf(0, 0, 1, 3), listOf(3, 4, 5, 7).map(pairs::leftOver))
+
+    @Test
     fun whoeverPicksNoTeamGoesWhereTheFewestAre() {
         for (seed in 1..20) {
             assertEquals(listOf(0, 1, 0, 1), pairs.drawn(listOf(0, null, 0, null), Random(seed)))

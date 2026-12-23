@@ -55,7 +55,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     }
 
     /** The table sizes at which [rules] other than the [usual] are played: every one, but where games are long, as few as show all that they change. Another buy-in alone changes little but the sums. */
-    protected open fun sizes(rules: Rules): Iterable<Int> = if (rules.with(buyInOption, usual[buyInOption]) == usual) listOf(game.players.last) else game.players
+    protected open fun sizes(rules: Rules): Iterable<Int> = if (rules.with(buyInOption, usual[buyInOption]) == usual) listOf(game.sizes.last()) else game.sizes
 
     /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
     protected open val beyondRandomPlay: Set<String> = emptySet()
@@ -109,6 +109,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice,
         ::whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry,
         ::whatLiesOverABoardHidesNothingToTouchAndIsGoneAtTheEnd,
+        ::whoeverIsConfidedInConfidesInAllTheRestAndNobodyWhoWatchesIs,
+        aHandIsHandledForEveryoneAndLiesAsItDidButForWhatCameAndWent(),
         aWatcherIsShownOnlyWhatEverySeatIs(),
         aWatcherCannotTellWhatASeatCannot(playthrough),
         aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(),
@@ -213,7 +215,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** With as many together as may be, for each team to be of other seats than where nobody picks. */
     @Test
     fun playersEndInOnePlaceWithTheTeamTheyPicked() {
-        for (players in game.players) {
+        for (players in game.sizes) {
             for ((ruleName, rules) in ruleChoices().distinctBy { (_, rules) -> game.teams(players, rules) }) {
                 val teams = game.teams(players, rules) ?: continue
                 val drawn = teams.drawn(List(players) { if (it < teams.most) teams.names.lastIndex else null }, Random(players))
@@ -314,7 +316,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val shown = game.inPlay as? MidGame ?: return
         // It shows moves by any rules
         val others = ruleChoices().filterNot { (_, rules) -> rules == usual || rules[showMoves] }
-        val tables = game.players.map { Triple("$it players", it, usual) } + others.map { (ruleName, rules) -> Triple(ruleName, game.players.last, rules) }
+        val tables = game.sizes.map { Triple("$it players", it, usual) } + others.map { (ruleName, rules) -> Triple(ruleName, game.players.last, rules) }
 
         for ((told, players, rules) in tables) {
             val dealt = game.settledDeal(players, rules.with(showMoves, true), shown.seed).snapshot(Seat(0)).view
@@ -336,7 +338,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     fun aHouseRuleOfferedOnlyWithAnothersChoiceChangesNothingWithoutIt() {
         val busy = game.options.flatMap { option ->
             val without = usualWhere(option, isOffered = false) ?: return@flatMap emptyList()
-            val players = game.players.filterNot { option.onlyWith(without.fitted(game.options, it)) }
+            val players = game.sizes.filterNot { option.onlyWith(without.fitted(game.options, it)) }
 
             // Nor may the guide tell of a rule that cannot be seen or changed
             option.otherChoices(without).filterNot { (_, rules) -> playAlike(rules, without, players) && game.howToPlay(rules) == game.howToPlay(without) }
@@ -352,7 +354,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** All that a match has of its rules, so it goes on as another that starts alike. */
     private fun dealt(players: Int, rules: Rules, seed: Long) = Match.start(game, players, rules, seed).state to rules[showMoves]
 
-    private fun playAlike(some: Rules, others: Rules, among: Iterable<Int> = game.players) = among.all { players ->
+    private fun playAlike(some: Rules, others: Rules, among: Iterable<Int> = game.sizes) = among.all { players ->
         seeds.all { seed ->
             if (dealt(players, some, seed) == dealt(players, others, seed)) return@all true
 
@@ -423,6 +425,20 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val places = match.snapshot(match.seats.first()).view.piles.map { it.place }.filterIsInstance<PilePlace.Cell>()
 
         assertEquals(told, places.distinct(), places)
+    }
+
+    /** One that was shuffled meanwhile would tell everyone where each of its cards went. */
+    private fun aHandIsHandledForEveryoneAndLiesAsItDidButForWhatCameAndWent(): MatchCheck<S> {
+        var before = emptyMap<Seat, List<Piece?>>()
+
+        return { match, told ->
+            val handled = match.seats.associateWith { seat -> match.snapshot(seat).view.piles.filter { it.isHandled }.map { it.holder to it.pieces.size }.toSet() }
+            val hands = match.seats.mapNotNull { seat -> match.snapshot(seat).view.handledBy(seat)?.let { seat to it.pieces } }.toMap()
+
+            for ((seat, seen) in handled) assertEquals("$told, $seat", hands.map { (holder, pieces) -> holder to pieces.size }.toSet(), seen)
+            for ((seat, now) in hands) before[seat]?.let { was -> assertEquals("$told, $seat", was.filter { it in now }, now.takeWhile { it in was }) }
+            before = hands
+        }
     }
 
     /** The page draws none that is not. */
@@ -549,6 +565,14 @@ abstract class GameContract<S>(private val game: Game<S>) {
         }
     }
 
+    /** Or one of them would hear what they cannot answer, or be heard by someone they do not know of. */
+    fun whoeverIsConfidedInConfidesInAllTheRestAndNobodyWhoWatchesIs(match: Match<S>, told: String) {
+        val confides = match.seats.associateWith { match.snapshot(it).view.confides }
+
+        for ((seat, others) in confides) assertTrue("$told: $confides", seat !in others && others.all { confides[it] == others + seat - it })
+        assertEquals(told, emptySet<Seat>(), match.watching.view.confides)
+    }
+
     /**
      * Or someone in the room sees what a player cannot: every pile, fact and field a watcher is shown is the one it was shown a move before, or
      * every seat was shown it, a piece face up for one seat being face up for all. Told over what goes on the line, so a field added later is checked too.
@@ -565,7 +589,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 val seen = match.seats.map { seat -> match.snapshot(seat).view.run { copy(facts = factsWithPartners(seat)) } }
                 val held = before?.piles.orEmpty().associateBy { it.id }
                 // Told in words only then, which would take longer than all of the rest
-                watched.piles.firstOrNull { pile -> held[pile.id] != pile && !pile.isShownIn(seen.map { it.pile(pile.id) }) }?.let { fail("$told: ${it.id} is $it") }
+                watched.piles.firstOrNull { pile -> held[pile.id] != pile && !pile.isShownIn(seen.map { it.pile(pile.id) ?: pile.holder?.let(it::handledBy) }) }?.let { fail("$told: ${it.id} is $it") }
                 watched.notice?.let { notice -> assertTrue("$told: $notice", notice == before?.notice || seen.all { it.notice != null && wire(notice) partOf wire(it.notice) }) }
                 watched.facts.forEach { fact -> assertTrue("$told: $fact", !fact.isSecret && (fact in before?.facts.orEmpty() || seen.all { fact in it.facts })) }
 
@@ -688,7 +712,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     fun whoeverCanShowTheGameKnowsWhatItIsListedUnder() = game.category.medium.let { assertTrue("$it", WIRE_WORDS.getValue("PieceKind.$it").since <= game.wire) }
 
     protected fun playthroughs(): List<Playthrough<S>> = buildList {
-        for (players in game.players) {
+        for (players in game.sizes) {
             val fitted = ruleChoices().map { (name, rules) -> name to rules.fitted(game.options, players) }.filter { (_, rules) -> rules == usual.fitted(game.options, players) || players in sizes(rules) }
 
             // Choices that are not enough for so many give way to the same one, and one that does nothing for so many starts, and so goes on, as another

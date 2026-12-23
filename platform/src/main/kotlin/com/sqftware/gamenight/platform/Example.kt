@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.nearestTo
 import com.sqftware.gamenight.table.played
 import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.replayed
+import com.sqftware.gamenight.table.sizes
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -83,7 +84,7 @@ fun Game<*>.example(rules: Rules, players: Int = EXAMPLE_SEATS): Example? = when
  */
 private fun Game<*>.shownBy(rules: Rules, players: Int): Pair<Rules, Int> = when (val shown = inPlay) {
     is Recording -> Rules.DEFAULT to shown.seats
-    is MidGame -> if (this is Stocked<*>) Rules.DEFAULT to EXAMPLE_SEATS.coerceIn(this.players) else rules to (this.players.filter { rules.playedBy(this, it) == rules }.nearestTo(players) ?: players.coerceIn(this.players))
+    is MidGame -> if (this is Stocked<*>) Rules.DEFAULT to EXAMPLE_SEATS.coerceIn(this.players) else rules to (sizes.filter { rules.playedBy(this, it) == rules }.nearestTo(players) ?: players.coerceIn(this.players))
 }
 
 /** What its [example] was dealt, by the names of [Stocked.drew], none of which is new to a player who has read How to play. */

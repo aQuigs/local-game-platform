@@ -15,6 +15,9 @@ const SCANT = '.board:is(.printed, .triangular)';
 // How far from a set something is still dropped on it, in heights of a piece, as the app's RackGround has it
 const NEAR = .37;
 
+// How far up a card is dragged to be raised, in heights of it, as the app's RackGround has it
+const RAISED_BY = .2;
+
 /** The piece of a cell that moves: its top one, unless it is spread out. */
 const moverOf = (cell) => cell.querySelector('.card.picked') ?? cell.querySelector('.card:is(.can, .untold)') ?? cell.querySelector('.slot:last-child > .card');
 
@@ -59,7 +62,7 @@ const cellsAt = (x, y) => document.elementsFromPoint(x, y).map((node) => node.cl
 // A board's piece lies in a button, and one on a rack is one. Where what else is picked can go, a click would be for that
 const LIVE = ':is(button, button *):is(.picked, :is(.can, .untold):not(.whole))';
 
-const piecesOf = ({ own, piece }) => [...own.querySelectorAll('.slot > .card')].filter((card) => card === piece() || piece().matches('.picked') && card.matches('.picked, .carried'));
+const piecesOf = ({ own, piece }) => [...own.querySelectorAll('.slot > .card')].filter((card) => card === piece() || piece()?.matches('.picked') && card.matches('.picked, .carried'));
 
 /** The nearest of the `spaces` of a `board`, if it is near enough. */
 function nearTo(board, x, y, spaces = 'button.goal') {
@@ -115,15 +118,21 @@ function onBoard(cell) {
     };
 }
 
-/** A tile of a rack, of a set, or on a board that they go to. One can be moved about a rack, and what is dropped where no set is starts one. */
+/**
+ * A tile of a rack, of a set, or on a board that they go to, or a card of a hand that is handled. One can be moved about a rack, or such a hand, where it may be raised too.
+ * What is dropped where no set is starts one.
+ */
 function onRack(tile, isTouch) {
     const held = tile.closest('.hand');
     const own = tile.closest('.pile, .cell');
     const slotOf = (card) => [...own.querySelectorAll('.slot')].indexOf(card.parentElement);
     const at = slotOf(tile);
+    // Of a card of a hand that is handled, which others may leave, or it itself, while it is dragged
+    const { number } = tile.parentElement.dataset;
     // Looked up each time, since the page may have been drawn anew
-    const slot = () => own.querySelectorAll('.slot')[at];
-    const piece = () => slot()?.querySelector('.card') ?? tile;
+    const slot = () => (number ? own.querySelector(`[data-number="${number}"]`) : own.querySelectorAll('.slot')[at]);
+    const piece = () => slot()?.querySelector('.card') ?? (number ? undefined : tile);
+    const nameOf = (card) => (number ? Number(card.parentElement.dataset.number) : slotOf(card));
     const isHome = ({ clientX, clientY }) => slot() && !farFrom(slot(), clientX, clientY);
 
     // Held over a finger, for it to be seen on a board, whose cells are smaller than that, if there is room under the board
@@ -144,15 +153,18 @@ function onRack(tile, isTouch) {
         return farFrom(tiles, x, y) / tiles.offsetHeight;
     }
 
-    /** The places of the rack in the order they would be in if it were dropped here. */
-    function arranged(up) {
+    /** The places of the rack, or the numbers of the cards, in the order they would be in if it were dropped here, at the place it is nearest to, whether that is another, and those raised by that. */
+    function arranged(up, down) {
+        const cards = [...own.querySelectorAll('.slot > .card')];
         const moved = piecesOf({ own, piece });
-        const others = [...own.querySelectorAll('.slot > .card')].filter((card) => !moved.includes(card));
-        const away = (card) => Math.hypot(middleOf(card)[0] - up.clientX, middleOf(card)[1] - up.clientY);
-        const nearest = others.toSorted((a, b) => away(a) - away(b))[0];
+        const others = cards.filter((card) => !moved.includes(card));
+        const { offsetLeft: left, offsetTop: top } = slot() ?? tile.parentElement;
+        const [byX, byY] = [up.clientX - down.clientX, up.clientY - down.clientY];
+        const away = ({ parentElement: place }) => Math.hypot(place.offsetLeft - left - byX, place.offsetTop - top - byY);
+        const [nearest] = cards.toSorted((a, b) => away(a) - away(b));
 
-        if (nearest) others.splice(others.indexOf(nearest) + (up.clientX > middleOf(nearest)[0] ? 1 : 0), 0, ...moved);
-        return others.map(slotOf);
+        others.splice(Math.max(cards.indexOf(nearest) - moved.indexOf(piece()), 0), 0, ...moved);
+        return { order: others.map(nameOf), isMoved: others.some((card, at) => card !== cards[at]), raised: byY < -tile.offsetHeight * RAISED_BY ? moved.map(nameOf) : [] };
     }
 
     return {
@@ -172,11 +184,20 @@ function onRack(tile, isTouch) {
             return [to[0] - from[0], to[1] - from[1], cell.offsetWidth / tile.offsetWidth];
         },
 
-        drop(up) {
+        drop(up, down) {
             const cell = cellAt(up) ?? endAt(up);
             if (cell) return { to: cell };
             // A slip is no drag
             if (!held && isHome(up)) return { stays: true };
+
+            const taking = (pile) => pile?.querySelector('button.whole');
+            const laid = held && arranged(up, down);
+
+            if (own.matches('.handled')) {
+                const over = document.elementsFromPoint(up.clientX, up.clientY - lift).map((node) => node.closest('.pile')).find((pile) => pile && pile !== own);
+
+                return { to: taking(over), stays: !laid.raised.length && !laid.isMoved, laid };
+            }
 
             const rack = document.querySelector('.hand .pile');
             // Or a little over it, by a hand that was only to move along it
@@ -184,12 +205,11 @@ function onRack(tile, isTouch) {
             const isOverRack = up.clientX > left && up.clientX < right && up.clientY > top - tile.offsetHeight / 2;
             const sets = [...document.querySelectorAll('.sets .pile')];
             const near = sets.filter((set) => far(set, up) < NEAR).sort((a, b) => far(a, up) - far(b, up));
-            const taking = (set) => set?.querySelector('button.whole');
             const isOffBoard = own.matches('.cell') && !cellsAt(up.clientX, up.clientY - lift).length;
             // Between two sets, it is for the one it can join
             const pile = isOverRack || isOffBoard ? rack : near.find(taking) ?? near[0] ?? sets.find((set) => set.querySelector('.card.empty'));
 
-            return { to: taking(pile), stays: pile === own && !held, places: isOverRack && held && arranged(up) };
+            return { to: taking(pile), stays: pile === own && !held, laid: isOverRack && laid };
         },
     };
 }
@@ -274,7 +294,7 @@ addEventListener('pointerdown', (down) => {
     // By all of it, even where it stands over the outline of somewhere else
     const standing = down.target.closest?.('.space') && cellsAt(down.clientX, down.clientY).find((each) => moverOf(each)?.matches(LIVE));
     const cell = standing ?? down.target.closest?.('button.cell');
-    const tile = down.target.closest?.(':is(.hand, .sets) .racked .card:not(.empty), .table:has(.hand .racked) .cell .card');
+    const tile = down.target.closest?.(':is(.hand, .sets) .racked .card:not(.empty), .hand .handled .card, .table:has(.hand .racked) .cell .card');
     const apart = down.target.closest?.('div.cell button.card');
     const held = tile ? onRack(tile, down.pointerType === 'touch') : apart ? onItsOwn(apart) : cell && onBoard(cell);
     const isLive = () => held.piece()?.matches(LIVE);
@@ -293,6 +313,9 @@ addEventListener('pointerdown', (down) => {
         if (!isDragged && farthest < SLOP) return;
 
         isDragged = true;
+        if (!held.piece()) return;
+        // Again each time, since the page may have been drawn anew
+        held.own.classList.add('dragged');
         // Where what else is picked could go, this can only be picked without it
         if (!isTouched && held.canArrange && held.piece()?.matches('.whole')) document.querySelector(':is(.cell, .sets) .picked')?.click();
         if (!isTouched && isLive()) {
@@ -300,8 +323,6 @@ addEventListener('pointerdown', (down) => {
             hasPicked = !held.piece().matches('.picked');
             if (hasPicked) held.piece().click();
         }
-        // Again each time, since the page may have been drawn anew
-        held.own.classList.add('dragged');
         const [toX, toY, size] = isTouched && held.shownAt?.(move, x, y) || [x, y];
         const pieces = piecesOf(held);
         if (held.own.matches('.fan')) {
@@ -318,23 +339,23 @@ addEventListener('pointerdown', (down) => {
     function drop(up) {
         if (!isDragged) return;
 
-        // It is not one of the two
-        swallowClick();
+        const { to, stays, laid } = up.type === 'pointerup' && held.piece() ? held.drop(up, down, farthest) : {};
+        // It is not one of the two, but for a slip where nothing was picked
+        if (isTouched || !stays) swallowClick();
 
-        const { to, stays, places } = up.type === 'pointerup' ? held.drop(up, down, farthest) : {};
         // What else is picked is not what was dragged
         const goes = isTouched && to;
-        const laid = piecesOf(held);
+        const pieces = piecesOf(held);
 
-        held.own.classList.remove('dragged');
         setTimeout(() => {
-            laid.forEach((piece) => lay(piece, 0, 0));
+            pieces.forEach((piece) => lay(piece, 0, 0));
             document.querySelector('.aimed')?.classList.remove('aimed');
         }, goes ? DROPPED : 0);
         if (goes) goes.click();
         // Dropped where it was, it was only touched
         else if (hasPicked && !stays) held.piece()?.click();
-        if (!goes && places?.length) dispatchEvent(new CustomEvent('arrange', { detail: places }));
+        held.own.classList.remove('dragged');
+        if (!goes && !stays && laid) dispatchEvent(new CustomEvent('arrange', { detail: laid }));
     }
 
     const signal = follow(down, drag, drop);

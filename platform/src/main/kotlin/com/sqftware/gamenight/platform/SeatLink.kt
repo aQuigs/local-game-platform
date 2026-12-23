@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Feature
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Seat
@@ -26,7 +27,10 @@ interface SeatLink {
     /** Sets [premove] aside for this seat's next turn, or with null takes back the one that was. Only a line that is [Premoving] keeps any. */
     fun premove(premove: Premove?) = Unit
 
-    /** What is drawn on each sketch that this seat sees, by its number, as it is drawn. */
+    /** Has the hand that this seat handles, if it does now, lie as [change] makes of how it lies, for everyone to see. */
+    fun handle(change: (Handling) -> Handling) = Unit
+
+    /** What is drawn on each sketch that this seat sees, by its number, as it is drawn: what it draws itself at once, but on one that everyone draws on at once only as the host has it. */
     val drawings: Flow<Map<Int, Drawing>> get() = flowOf(emptyMap())
 
     /** Every state of the game so far, with what each seat has hidden. Null but on the device that runs it. */
@@ -34,4 +38,10 @@ interface SeatLink {
 
     /** Does [more] of the drawing on [sketch], which is refused unless it is this seat's to draw on. */
     fun draw(sketch: Int, more: List<Int>) = Unit
+
+    /** What this seat and those it now confides in have said to each other in this match, or null while it confides in nobody or the host has yet to tell. */
+    val confidences: Flow<List<Confidence>?> get() = flowOf(null)
+
+    /** Says [text] [to] those this seat confides in, as its player saw who they are, and to nobody at all once those are no longer the ones. */
+    fun confide(text: String, to: Set<Seat>) = Unit
 }

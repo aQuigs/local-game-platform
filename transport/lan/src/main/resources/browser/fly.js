@@ -44,17 +44,17 @@ const FIRST_LANDS = .6;
 const THROWN_UP = 1.8;
 const SPIN = 900;
 
-/** The cards drawn of each pile, as they lie in it, and how many it holds, by its key. */
+/** The cards drawn of each pile, as they lie in it, or by number in a hand that is handled, and how many it holds, by its key. */
 function look(page, played = []) {
     const piles = new Map();
 
     for (const node of page.querySelectorAll('[data-pile]:not(.preview *)')) {
         const { pile, count, face, of, position } = node.dataset;
-        const { place } = node.parentElement.dataset;
+        const { place, number = place } = node.parentElement.dataset;
 
         if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, cards: [] });
         const cell = node.closest('.cell');
-        piles.get(pile).cards.push({ node, place, face, position: Number(position), isPlayed: played.includes(`${pile}@${position}`), box: node.getBoundingClientRect(), cell, html: cell && node.outerHTML });
+        piles.get(pile).cards.push({ node, place: number, face, position: Number(position), isPlayed: played.includes(`${pile}@${position}`), box: node.getBoundingClientRect(), cell, html: cell && node.outerHTML });
     }
 
     return piles;

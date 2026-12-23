@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Feature
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.LATEST_WIRE
 import com.sqftware.gamenight.table.Move
@@ -83,6 +84,11 @@ internal sealed interface FromGuest {
     @SerialName("draw")
     data class Draw(val match: Int, val sketch: Int, val from: Int, val more: List<Int>) : FromGuest
 
+    /** Has moved the cards of its hand, which now lies like this. */
+    @Serializable
+    @SerialName("handle")
+    data class Handle(val match: Int, val handling: Handling) : FromGuest
+
     /** Uses a [feature] of the table, which the host makes the move of at the version it shows, [after] milliseconds as [Play] has it. */
     @Serializable
     @SerialName("use")
@@ -102,6 +108,11 @@ internal sealed interface FromGuest {
     @Serializable
     @SerialName("say")
     data class Say(val text: String) : FromGuest
+
+    /** Says [text] [to] those alone whom its seat confides in, as [SeatLink.confide]. Apart from [Say], which an older host would take it for and tell everyone. */
+    @Serializable
+    @SerialName("confide")
+    data class Confide(val match: Int, val text: String, val to: Set<Seat>) : FromGuest
 
     /** Answers a [FromHost.Call], once every move made up to its moment has been sent. */
     @Serializable
@@ -186,12 +197,14 @@ internal sealed interface FromHost {
         val made: Long? = null,
         /** Whether it is the first of its match on this line, for its seat to time whatever came up before from it too, as the host does. */
         val isFirst: Boolean = false,
+        val handled: Map<Seat, Handling> = emptyMap(),
     ) : FromHost {
         /** Read as it is shown, which is when the time that is left is counted from, by the [clock] of whoever reads it. */
         @OptIn(Relayed::class)
         fun snapshot(clock: TimeSource.WithComparableMarks = TimeSource.Monotonic) = Snapshot(
             version, view, moves, offeredSince, toAct, places?.let { Outcome.relayed(it, tiebreaks.mapValues { (_, name) -> name.shown(Results.LONGEST_LABEL) }, tied) }, promptedSince,
             timer?.timer(if (hold == null) clock else STOPPED), results?.shown(), atOnce, premoves = premoves, hold = hold?.let { Hold(it.awaiting, it.goesOn?.timer(clock)) },
+            handled = handled.filter { (seat, lies) -> lies.isOf(view.handledBy(seat)) },
         )
     }
 
@@ -209,6 +222,11 @@ internal sealed interface FromHost {
     @Serializable
     @SerialName("said")
     data class Said(val remarks: List<Remark>) : FromHost
+
+    /** As [Said], of what the guest's seat and those it confides in have said in this match. */
+    @Serializable
+    @SerialName("confided")
+    data class Confided(val confidences: List<Confidence>) : FromHost
 
     @Serializable
     @SerialName("parted")
@@ -246,5 +264,5 @@ internal fun isShowing(text: String): Boolean = runCatching { format.parseToJson
 /** As shown by the host, [made] so long into its own time where it came by itself or nobody can act on it. */
 internal fun Snapshot.showing(match: Int, made: Duration? = null, isFirst: Boolean = false) = FromHost.Showing(
     match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.left(), results, outcome?.tiebreaks.orEmpty(), atOnce, premoves, outcome?.tied.orEmpty(),
-    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, made = made?.inWholeMilliseconds, isFirst = isFirst,
+    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, made = made?.inWholeMilliseconds, isFirst = isFirst, handled = handled,
 )
