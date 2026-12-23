@@ -29,11 +29,14 @@ internal val WAITS = mapOf(
     Cue.GAME_OVER to ("game_over" to 240),
 )
 
+/** All but the music. */
+internal fun recordings(): List<File> = File("../sounds/raw").listFiles().orEmpty().filterNot { it.name.startsWith("music") }
+
 class RecordingsTest {
     @Test
     fun aMoveIsHeardAsItIsMade() {
         val waits = WAITS.values.toMap()
-        val silences = File("../sounds/raw").listFiles { file -> !file.name.startsWith("music") }.orEmpty().associate { it.nameWithoutExtension to silence(it) }
+        val silences = recordings().associate { it.nameWithoutExtension to silence(it) }
 
         assertTrue(silences.isNotEmpty())
         assertEquals("starts late", emptyMap<String, Int>(), silences.filter { (name, silence) -> silence > (waits[name.replace(Regex("_\\d+$"), "")] ?: PACKET_MILLIS) })

@@ -64,6 +64,8 @@ class HomeScreenTest {
             onPlaying = { playing = it },
             onPick = { picked += it },
             onFavorite = { _, _ -> },
+            leftOut = emptySet(),
+            onLeaveOut = { _, _ -> },
             rejoinable = rejoinable,
             paused = emptyList(),
             onResume = {},
