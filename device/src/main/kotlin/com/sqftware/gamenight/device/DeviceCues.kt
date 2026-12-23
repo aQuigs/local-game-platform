@@ -36,8 +36,9 @@ private val TWICE = VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300)
 // For a player who has left their phone for good: after this, reminders come only when something else wakes it
 private val AWAKE = 10.minutes
 
-// So many sounds at a time, since a SoundPool with 128 still to decode holds up whoever has it load another, and that is the app as it opens
-private const val LOADING = 32
+// So many sounds at a time, since a SoundPool with 128 still to decode holds up whoever has it load another, and that is the app as it opens. Few, for
+// those that are to be ready first to wait for no more
+private const val LOADING = 8
 
 /**
  * Recorded sounds, at the volume of music and games, which the volume keys set and a phone on vibrate still plays, the
@@ -92,6 +93,8 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
 
         sounds.getOrPut(heard) { mutableListOf() } += pool.load(window.context, recording, 1)
     }
+
+    override fun ready(all: List<Heard>) = unloaded.sortBy { (heard) -> if (heard in all) all.indexOf(heard) else all.size }
 
     /** 0, which plays nothing, for one whose turn to load has not come. */
     private fun soundOf(heard: Heard) = sounds[heard]?.random() ?: 0

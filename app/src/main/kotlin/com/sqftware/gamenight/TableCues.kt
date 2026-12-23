@@ -82,9 +82,6 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** So many dice sound like one that is rolled, and more like a handful. */
-private const val A_FEW = 2
-
 /** How far anything goes from one view to the next, in tenths of a millimeter, for it to be heard rolling or sliding, as in `heard.js`. */
 private const val ROLLED = 10
 
@@ -419,28 +416,7 @@ private val TableView.goings get() = piles.filter { it.kind == PieceKind.PROP }.
 
 private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() || it.theirs.isNotEmpty() }.associate { it.id to (it.chips to it.theirs) }
 
-/** What is heard as a piece comes to another pile, or so many [dice] are rolled. */
-private fun PieceKind.heard(dice: Int): Cue? = when (this) {
-    PieceKind.CARD, PieceKind.WIDE_CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.SLIP, PieceKind.STRIP, PieceKind.WORD_CARD, PieceKind.PICTURE_CARD, PieceKind.BADGE -> Cue.CARD_MOVED
-    PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.SOLDIER, PieceKind.TOKEN, PieceKind.CAR -> Cue.CHECKER_MOVED
-    PieceKind.FLAP, PieceKind.PORTRAIT, PieceKind.TRAY -> Cue.FLAP_MOVED
-    PieceKind.DOMINO, PieceKind.NUMBER_TILE, PieceKind.MAHJONG_TILE, PieceKind.LETTER_TILE, PieceKind.IVORY_TILE, PieceKind.TRIOMINO, PieceKind.PANEL, PieceKind.SECTION -> Cue.TILE_MOVED
-    PieceKind.BAG, PieceKind.POUCH -> Cue.BAG_USED
-    PieceKind.COIN, PieceKind.SPOON -> Cue.COIN_MOVED
-    PieceKind.GEM -> Cue.GEM_MOVED
-    PieceKind.PIN, PieceKind.MODEL -> Cue.PIN_MOVED
-    PieceKind.PAPER, PieceKind.PAD, PieceKind.INK -> Cue.PEN_USED
-    PieceKind.STONE -> Cue.STONE_MOVED
-    PieceKind.MARBLE, PieceKind.OPAQUE_MARBLE -> Cue.MARBLE_MOVED
-    PieceKind.CHIP, PieceKind.CASINO_CHIP -> Cue.CHIPS_MOVED
-    PieceKind.DIE -> if (dice <= A_FEW) Cue.DIE_ROLLED else Cue.DICE_ROLLED
-    PieceKind.PIG -> Cue.PIGS_ROLLED
-    PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
-    PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.TILING, PieceKind.QUILTING, PieceKind.FORM, PieceKind.KEY, PieceKind.PROP, PieceKind.WHEEL -> null
-}
-
-private val Sound.cue: Cue get() = when (this) {
+internal val Sound.cue: Cue get() = when (this) {
     Sound.KNOCK -> Cue.KNOCK
     Sound.BUST -> Cue.BUST
     Sound.BLAST -> Cue.BLAST
@@ -570,6 +546,7 @@ class TableCues(private val settings: () -> CueSettings) {
             launch { remind(link, own, cues) }
         }
 
+        launch { link.snapshots.map { it.view.sounds }.distinctUntilChanged().collect(cues::ready) }
         launch { tick(link, cues) }
         launch { moving.stopWhenOver() }
     }

@@ -194,7 +194,19 @@ class HeardAlikeTest {
         assertAlike()
     }
 
-    private fun view(piece: Piece) = TableView(listOf(PileView(PileId("toy"), "", PileLayout.STACK, listOf(piece))))
+    private fun view(piece: Piece): TableView {
+        val kind = when (piece) {
+            is Ring -> PieceKind.RING
+            is Alley -> PieceKind.ALLEY
+            is Lane -> PieceKind.LANE
+            is Pond -> PieceKind.POND
+            is Hoops -> PieceKind.HOOPS
+            is Desk -> PieceKind.DESK
+            else -> PieceKind.PROP
+        }
+
+        return TableView(listOf(PileView(PileId("toy"), "", PileLayout.STACK, listOf(piece), kind = kind)))
+    }
 
     private fun assertAlike() {
         asking.close()
@@ -230,11 +242,19 @@ class HeardAlikeTest {
         val heard = moves(was, shown, seat).toSet()
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
-        val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown, offered, seat)).map { (heard, after) -> if (heard is Softly) "${heard.what} $after ${heard.percent}" else "${(heard as? Tune)?.tune ?: heard} $after" }
-        val kept = shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.keeps }.map { (heard, from, until) -> "$heard kept $from $until" }
+        val props = shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>()
+        val timed = props.flatMap { it.beats } + later(was, shown, offered, seat)
+        val going = props.flatMap { it.keeps }
+        val rolled = rolling(was, shown, seat)
+        val all = heard + timed.map { it.first } + going.map { it.heard } + rolled.keys + listOfNotNull(shown.ticking?.first)
+        val unready = all.map { if (it is Softly) it.what else it }.toSet() - (was.sounds + shown.sounds).toSet()
+        if (unready.isNotEmpty()) late += "$asked: is heard with $unready, which its table does not have ready"
+
+        val beats = timed.map { (heard, after) -> if (heard is Softly) "${heard.what} $after ${heard.percent}" else "${(heard as? Tune)?.tune ?: heard} $after" }
+        val kept = going.map { (heard, from, until) -> "$heard kept $from $until" }
         val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.sum} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
         val ticking = listOfNotNull(shown.ticking?.let { (cue, every) -> "$cue every $every" })
-        val rolls = rolling(was, shown, seat).map { (cue, sound) -> "$cue at %.3f, %.3f".format(Locale.ROOT, sound.first, sound.second) }
+        val rolls = rolled.map { (cue, sound) -> "$cue at %.3f, %.3f".format(Locale.ROOT, sound.first, sound.second) }
         val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + kept + won + ticking + rolls).joinToString(",")
         asking.appendLine("${buildJsonArray { add(asked); add(seat.index); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) }; add(Json.encodeToJsonElement(ListSerializer(Move.serializer()), offered)) }}")
     }
