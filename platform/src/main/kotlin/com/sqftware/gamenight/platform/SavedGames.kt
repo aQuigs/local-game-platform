@@ -86,6 +86,11 @@ class SavedGames(private val journals: Journals? = null, private val games: List
     @SerialName("came")
     private data class Came(val step: Step, val state: Int, val after: Long = 0, val drew: Map<Int, List<Int>> = emptyMap()) : Line
 
+    /** What was [drew]n on each sketch without another state, since a line last told of any. */
+    @Serializable
+    @SerialName("drew")
+    private data class Drew(val drew: Map<Int, List<Int>>) : Line
+
     private val writers = mutableMapOf<String, Writer>()
 
     /** Writes down the game called [id] until another does, since a game may run on for a moment after it was left. */
@@ -138,9 +143,8 @@ class SavedGames(private val journals: Journals? = null, private val games: List
         return runCatching {
             val lines = read(kept.id)
             val dealt = format.decodeFromString<Dealt>(lines.first())
-            val steps = lines.drop(1).map { format.decodeFromString<Line>(it) }.filterIsInstance<Came>()
 
-            Deal(kept.game, kept.players, kept.rules, dealt.seed, dealt.had, dealt.teams, dealt.purses).live(kept, writer, steps)
+            Deal(kept.game, kept.players, kept.rules, dealt.seed, dealt.had, dealt.teams, dealt.purses).live(kept, writer, lines.drop(1).map { format.decodeFromString<Line>(it) })
         }.onFailure { writer.end() }.getOrNull()
     }
 
@@ -158,14 +162,21 @@ class SavedGames(private val journals: Journals? = null, private val games: List
         return KeptGame(id, game, dealt.players, game.rules(dealt.rules::get), names, table, lastPlayed)
     }
 
-    /** Goes through the [steps] it has come already. */
-    private fun Deal<*>.live(kept: KeptGame, writer: Writer, steps: List<Came> = emptyList()): LiveGame {
+    /** Goes through the steps it has come already, by the [lines] that tell of it. */
+    private fun Deal<*>.live(kept: KeptGame, writer: Writer, lines: List<Line> = emptyList()): LiveGame {
         val start: Match<*> = if (kept.table == null) match.onOnePhone() else match
-        val log = GameLog(start) { step, match, after, drew ->
+        val steps = lines.filterIsInstance<Came>()
+        val log = GameLog(start, keepDrawn = { writer.add(Drew(it)) }) { step, match, after, drew ->
             if (match.outcome != null) writer.end() else writer.add(Came(step, match.fingerprint, after.inWholeMilliseconds, drew))
         }
         // Watched all along, as whoever watches it now would have been shown what every seat was shown alike before
-        val now = steps.fold(start.also { it.watching }) { match, (step, _, after, drew) -> checkNotNull(step.from(match)).also { it.watching; log.note(step, it, after.milliseconds, drew) } }
+        val now = lines.fold(start.also { it.watching }) { match, line ->
+            when (line) {
+                is Came -> checkNotNull(line.step.from(match)).also { it.watching; log.note(line.step, it, line.after.milliseconds, line.drew) }
+                is Drew -> match.also { log.note(line.drew) }
+                is Seated -> match
+            }
+        }
 
         check(steps.isEmpty() || steps.last().state == now.fingerprint)
         // Kept as any other step, for the game to come to the same when it is resumed again

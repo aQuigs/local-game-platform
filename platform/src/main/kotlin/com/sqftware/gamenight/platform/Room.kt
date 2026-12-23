@@ -45,6 +45,9 @@ import kotlinx.serialization.Serializable
 private val BETWEEN_REMARKS = 250.milliseconds
 private val BETWEEN_STROKES = 60.milliseconds
 
+/** The most of a drawing in one message, which a line takes even where everyone has drawn for long. */
+private const val MOST_TOLD = 20_000
+
 /** What a player is to be in the next game: on the [team] of that number, or on any where it has none, or one who [sitsOut]. */
 @Serializable
 data class Pick(val team: Int? = null, val sitsOut: Boolean = false)
@@ -650,6 +653,8 @@ class Room(
     private suspend fun follow(line: Line, moved: Flow<String?>) {
         // The game and version last shown on this line, since one shown again, as whenever the table changes or a hold ends, is no news
         var shown: Pair<HostedMatch, Int>? = null
+        // As much of each drawing as was sent on this line, which a guest keeps for as long as it has the same place in the same game
+        var told: Pair<SeatLink, MutableMap<Int, Int>>? = null
 
         seating.combine(moved, ::Pair).collectLatest { (now, moved) ->
             val seat = now.seatOf(line)
@@ -674,13 +679,19 @@ class Room(
                     val link = now.playedBy(line)?.let { match.links[it.index] } ?: match.watching
 
                     coroutineScope {
-                        launch { relayDrawings(line, link) }
+                        var drawings: Job? = null
                         link.snapshots.collect { seen ->
                             val last = shown?.takeIf { it.first === match }?.second
                             val made = match.madeAt(seen)?.takeIf { last != null && seen.version > last }?.minus(opened)
                             if (line.canShow(seen)) line.connection.send(seen.showing(number, made, isFirst = last == null).written()) else line.connection.part(Parting.OTHER_VERSION)
                             // Not until it is sent, which a change of the table may cut short
                             shown = match to seen.version
+
+                            // Only now, as a guest that was yet to be shown the game would drop what was drawn in it once the table changes
+                            if (drawings == null) {
+                                val sent = told?.takeIf { it.first === link } ?: (link to mutableMapOf<Int, Int>()).also { told = it }
+                                drawings = launch { relayDrawings(line, link, sent.second) }
+                            }
                         }
                     }
                 }
@@ -698,17 +709,18 @@ class Room(
         }
     }
 
-    /** Keeps a line up with what is drawn, from the start of it on a line that is new. */
-    private suspend fun relayDrawings(line: Line, link: SeatLink) {
-        val sent = mutableMapOf<Int, Int>()
-
+    /** Keeps a line up with what is drawn, after as much of each drawing as was [sent] on it. */
+    private suspend fun relayDrawings(line: Line, link: SeatLink, sent: MutableMap<Int, Int>) {
         link.drawings.conflate().collect { drawings ->
             for ((sketch, drawing) in drawings) {
-                val from = sent.put(sketch, drawing.size) ?: 0
-                if (from < drawing.size) line.connection.send(FromHost.Drawn(sketch, from, drawing.done.drop(from)).written())
+                for (from in (sent[sketch] ?: 0) until drawing.size step MOST_TOLD) {
+                    val more = drawing.done.subList(from, minOf(from + MOST_TOLD, drawing.size))
+                    line.connection.send(FromHost.Drawn(sketch, from, more).written())
+                    sent[sketch] = from + more.size
+                    // Or a pencil would send more messages than a slow line can carry, and so cut it off
+                    delay(BETWEEN_STROKES)
+                }
             }
-            // Or a pencil would send more messages than a slow line can carry, and so cut it off
-            delay(BETWEEN_STROKES)
         }
     }
 

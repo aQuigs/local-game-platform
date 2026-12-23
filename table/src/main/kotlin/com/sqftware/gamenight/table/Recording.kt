@@ -17,9 +17,12 @@ class Recording(val seats: Int, override val seed: Long, val still: Int, val sai
 
 /**
  * A move of a [Recording], as [seat] made it, with what is [said] of it to whoever watches: what happens, and why where a rule decides it, or nothing where what was said last still holds.
- * With it comes what has been drawn by then on each [Sketch], by its number.
+ * With it comes what has been drawn by then on each [Sketch], by its number, which may be all there is to it.
  */
-data class Recorded(val seat: Seat, val move: Move, val said: String, val drawings: Map<Int, Drawing> = emptyMap())
+data class Recorded(val seat: Seat, val move: Move?, val said: String, val drawings: Map<Int, Drawing> = emptyMap())
+
+/** What has been [drawn] by then on each [Sketch], by its number, without a move. */
+fun drew(seat: Int, said: String, drawings: Map<Int, Drawing>) = Recorded(Seat(seat), null, said, drawings)
 
 /** A [Recorded] move, written as devices write it. */
 fun moved(seat: Int, move: String, said: String, drawings: Map<Int, Drawing> = emptyMap()) = Recorded(Seat(seat), Json.decodeFromString(Move.serializer(), move), said, drawings)
@@ -40,7 +43,7 @@ fun <S> Game<S>.replayed(recording: Recording): List<Pair<Match<S>, Recorded?>>?
     var match = settledDeal(recording.seats, Rules.DEFAULT, recording.seed)
 
     return listOf(match to null) + recording.moves.flatMap { recorded ->
-        val made = match.play(recorded.seat, recorded.move, match.version)?.takeUnless { it.wasTried } ?: return null
+        val made = if (recorded.move == null) match else match.play(recorded.seat, recorded.move, match.version)?.takeUnless { it.wasTried } ?: return null
         val onwards = generateSequence(made) { it.byItself() }.take(MOST_ONWARD).toList()
         match = onwards.last()
 

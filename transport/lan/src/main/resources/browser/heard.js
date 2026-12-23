@@ -22,6 +22,7 @@ const MOVED = {
     MARBLE_MOVED: ['MARBLE', 'OPAQUE_MARBLE'],
     CHIPS_MOVED: ['CHIP'],
     PEN_USED: ['PAPER', 'INK'],
+    FILINGS_SHAKEN: ['FILINGS'],
 };
 
 // What can be taken off a board

@@ -25,8 +25,13 @@ class Change<S>(val before: S, val after: S, val seat: Seat?, val move: Move?, i
 /** What a number is of, which is how a screen writes it. */
 enum class Measure { COUNT, SECONDS, MILLIS, DOLLARS }
 
-/** A number for each seat under a [label], worked out [of] all the changes of a game, or null where there is none for it. */
-class Stat<S> internal constructor(val label: String, internal val measure: Measure, internal val of: (changes: List<Change<S>>, seat: Seat) -> Int?)
+/** All that a game was: its [changes], and what was [drawn] on each of its sketches, by its number. */
+internal data class Past<S>(val changes: List<Change<S>>, val drawn: Map<Int, Drawing>)
+
+/** A number for each seat under a [label], worked out [of] all that a game was, or null where there is none for it. It may take long where it [readsDrawings]. */
+class Stat<S> internal constructor(val label: String, internal val measure: Measure, internal val readsDrawings: Boolean, internal val of: (Past<S>) -> (Seat) -> Int?) {
+    internal constructor(label: String, measure: Measure, of: (List<Change<S>>, Seat) -> Int?) : this(label, measure, readsDrawings = false, { (changes) -> { seat -> of(changes, seat) } })
+}
 
 /** How many changes [are] one for a seat, which null is not. */
 fun <S> count(label: String, are: Change<S>.(Seat) -> Boolean?): Stat<S> = sum(label) { if (are(it) == true) 1 else 0 }
@@ -53,6 +58,10 @@ fun <S> mostInARow(label: String, are: Change<S>.(Seat) -> Boolean?): Stat<S> = 
 
 /** What a seat has of it as the game ends. */
 fun <S> atTheEnd(label: String, measure: Measure = Measure.COUNT, of: S.(Seat) -> Int): Stat<S> = Stat(label, measure) { changes, seat -> changes.last().after.of(seat) }
+
+/** What each seat did [of] all that was drawn, on each sketch by its number, in a game that was over at the [last] state. */
+fun <S> ofDrawings(label: String, of: (last: S, drawn: Map<Int, Drawing>) -> (Seat) -> Int?): Stat<S> =
+    Stat(label, Measure.COUNT, readsDrawings = true) { (changes, drawn) -> of(changes.last().after, drawn) }
 
 /** How often a seat chose the top card of [pile], in a game where that is a move of its own. A new deal takes cards from there too, which nobody drew. */
 fun <S> drawsFrom(pile: PileId, label: String): Stat<S> = count(label) { seat -> (moveOf(seat) as? Move.Flip)?.from == pile }
@@ -87,7 +96,11 @@ class Stats<S>(vararg val own: Stat<S>, val rounds: Rounds<S>? = null, val total
 
     internal val areAny: Boolean get() = own.isNotEmpty() || rounds != null || totals.isNotEmpty() || race != null
 
-    internal fun of(changes: List<Change<S>>, seats: List<Seat>, hasTurns: Boolean): Results {
+    /** Whether working it out may take long, as it does to go through whatever was drawn. */
+    val readsDrawings: Boolean get() = own.any { it.readsDrawings }
+
+    internal fun of(past: Past<S>, seats: List<Seat>, hasTurns: Boolean): Results {
+        val changes = past.changes
         // A game of one round is played in turns, and there is only the score to chart, which the result says
         val ended = rounds?.let { rounds -> changes.filter(rounds.ends) }?.takeIf { it.size > 1 }
         val isInTurns = hasTurns && seats.size > 1
@@ -96,7 +109,7 @@ class Stats<S>(vararg val own: Stat<S>, val rounds: Rounds<S>? = null, val total
 
         val played = if (ended != null) Count(ended.size, rounds.one, rounds.many) else turns?.let { Count(it.sum(), "turn", "turns") }
         val counted = listOfNotNull(played) + totals.map { total -> Count(changes.sumOf(total.of), total.one, total.many) }
-        val lines = listOfNotNull(turns?.takeIf { it.distinct().size > 1 }?.let { ResultLine("Turns", it) }) + own.map { stat -> ResultLine(stat.label, seats.map { stat.of(changes, it) }, stat.measure) } + listOfNotNull(took)
+        val lines = listOfNotNull(turns?.takeIf { it.distinct().size > 1 }?.let { ResultLine("Turns", it) }) + own.map { stat -> ResultLine(stat.label, seats.map(stat.of(past)), stat.measure) } + listOfNotNull(took)
 
         return Results(
             counted.filter { it.count > 0 },

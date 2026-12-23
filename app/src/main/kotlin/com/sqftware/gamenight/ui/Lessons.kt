@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PileId
@@ -50,6 +52,7 @@ import com.sqftware.gamenight.ui.pieces.LocalInLesson
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.table.Board
 import com.sqftware.gamenight.ui.table.BoardCells
+import com.sqftware.gamenight.ui.table.Drawings
 import com.sqftware.gamenight.ui.table.PilePieces
 import com.sqftware.gamenight.ui.table.TableUi
 import com.sqftware.gamenight.ui.table.Touches
@@ -187,7 +190,7 @@ private fun Arrow(modifier: Modifier = Modifier) =
 /** What a [scene] shows, and after an arrow what comes of it, each piece as wide as [each] allows. */
 @Composable
 private fun Drawn(scene: Scene, each: Dp) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap)) {
-    Laid(scene.table, each, scene.goes, scene.takes)
+    Laid(scene.table, each, scene.goes, scene.takes, scene.drawings)
     scene.next?.let {
         Arrow()
         Laid(it, each)
@@ -230,13 +233,13 @@ private val PileView.step: Float get() = when (layout) {
 
 /** The board or the toy of a [table], with a mark where a piece [goes] and on what it [takes], and its other piles beside it, each piece as wide as [each] allows. */
 @Composable
-private fun Laid(table: TableView, each: Dp, goes: Set<PileId> = emptySet(), takes: Set<PileId> = emptySet()) = CompositionLocalProvider(LocalDeck provides table.deck, LocalInLesson provides true) {
+private fun Laid(table: TableView, each: Dp, goes: Set<PileId> = emptySet(), takes: Set<PileId> = emptySet(), drawings: Map<Int, Drawing> = emptyMap()) = CompositionLocalProvider(LocalDeck provides table.deck, LocalInLesson provides true) {
     val width = if (table.isWide) minOf(each * WIDE, Widest) else minOf(each, SquareWidth) * table.columns
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap)) {
         if (table.toys.isNotEmpty()) {
             Box {
-                Wholes(table.toys, width, Tallest, here = null).Draw(TableUi(table, seats = emptyList(), moves = emptyMap(), isExample = true), untouched)
+                Wholes(table.toys, width, Tallest, here = null).Draw(TableUi(table, seats = emptyList(), moves = emptyMap(), drawings = remember(drawings) { Drawings(mutableStateOf(drawings)) }, isExample = true), untouched)
                 // Or a finger that starts on it would play with it rather than scroll the page
                 Box(Modifier.matchParentSize().pointerInput(Unit) {})
             }

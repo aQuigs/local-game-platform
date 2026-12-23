@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Drawing
+import com.sqftware.gamenight.table.Filings
 import com.sqftware.gamenight.table.Dwindling
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.PieceKind
@@ -77,6 +78,19 @@ class SavedGamesTest {
         again.draw(0, listOf(4))
         again.take(1, seen = 2)
         assertEquals(mapOf(0 to Drawing(listOf(1, 2, 3, 4))), checkNotNull(resumed(saved(sketched))).hosted().first().drawings.first())
+    }
+
+    @Test
+    fun whatIsDrawnForLongWithoutAMoveIsStillThere() = runBlocking {
+        val (first, second) = deal(combed)
+        repeat(25) { at ->
+            first.draw(1, listOf(at))
+            second.draw(1, listOf(at))
+        }
+
+        val kept = checkNotNull(resumed(saved(combed))).hosted().first().drawings.first().getValue(1)
+        assertEquals("all but what came in the last moment", first.drawings.first().getValue(1).done.take(kept.size), kept.done)
+        assertEquals(30, kept.size)
     }
 
     @Test
