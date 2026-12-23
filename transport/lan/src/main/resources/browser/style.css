@@ -388,6 +388,9 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .group.middle { min-height: calc(var(--card) * 1.4); }
 /* One of the pieces spread there is not to cover what lies over them as it is picked */
 .shared > .group + .group.middle:has(.spread) { margin-top: 12px; }
+/* On a line of its own, but for a phone on its side, which has no height for one */
+.group > .beside { flex: 0 0 100%; }
+@media (orientation: landscape) and (max-height: 480px) { .group > .beside { flex: none; } }
 .pile { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
 .pile > small { white-space: nowrap; font-size: .75rem; }
 .owned { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; }
