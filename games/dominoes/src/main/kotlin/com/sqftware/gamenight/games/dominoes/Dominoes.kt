@@ -2,8 +2,8 @@ package com.sqftware.gamenight.games.dominoes
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.DominoLine
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Lesson
@@ -14,7 +14,6 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -30,6 +29,7 @@ import com.sqftware.gamenight.table.dots
 import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.goingOut
+import com.sqftware.gamenight.table.hands
 import com.sqftware.gamenight.table.handsWon
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
@@ -48,8 +48,8 @@ import kotlin.random.Random
 data class DominoesState(
     val hands: Map<Seat, List<Domino>>,
     val boneyard: List<Domino>,
-    /** The double it starts with, if it has started, and those to the left and right of that, each nearest first. */
-    val line: Map<PileId, List<Domino>>,
+    /** It starts with a double. */
+    val line: DominoLine,
     /** Null once the hand is over. */
     val turn: Seat?,
     /** What the last move was, or how the hand ended. */
@@ -82,11 +82,6 @@ object Dominoes : Game<DominoesState> {
     internal val pass = Move.Say("Pass")
 
     val boneyard = PileId("boneyard")
-    val start = PileId("start")
-    val left = PileId("left")
-    val right = PileId("right")
-
-    private val directions = mapOf(left to Direction.LEFT, right to Direction.RIGHT)
 
     fun hand(seat: Seat) = PileId("hand", seat)
 
@@ -102,7 +97,7 @@ object Dominoes : Game<DominoesState> {
         return DominoesState(
             held,
             boneyard,
-            listOf(start, left, right).associateWith { emptyList() },
+            DominoLine(),
             turn = starter,
             notice = starter?.let { Notice("has the highest double and starts", it) },
             scores = everyone.associate { setOf(it) to 0 },
@@ -121,9 +116,8 @@ object Dominoes : Game<DominoesState> {
         if (seat != state.turn) return emptyList()
 
         val held = state.hands.getValue(seat)
-        val isFirst = state.line.getValue(start).isEmpty()
-        val ends = if (isFirst) listOf(start) else listOf(left, right)
-        val plays = ends.map { tryAny(hand(seat), held.size, it, word = held.goingOut) { if (isFirst) "The highest double goes first" else "That doesn't match" } }
+        val refusal = if (state.line.first == null) "The highest double goes first" else "That doesn't match"
+        val plays = state.line.places.map { tryAny(hand(seat), held.size, it, word = held.goingOut) { refusal } }
 
         return plays + Try(state.givingUp(seat).move) { "You have a tile that fits" }
     }
@@ -141,17 +135,14 @@ object Dominoes : Game<DominoesState> {
 
     private val Change<DominoesState>.isHandOver get() = starts { it.turn == null }
 
-    // Past the first, a tile is turned to match where it goes, which the table does not say
-    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || move.to == start
+    override fun showsAtOnce(move: Move, view: TableView) = DominoLine.showsAtOnce(move)
 
     override fun view(state: DominoesState, seat: Seat): TableView {
         val isOver = state.turn == null
-        val started = dominoPile(start, "", PileLayout.STACK, state.line.getValue(start))
-        val arms = directions.map { (arm, direction) -> dominoPile(arm, "", PileLayout.CHAIN, state.line.getValue(arm), PilePlace.Around(start, direction)) }
         val undrawn = dominoPile(boneyard, "Boneyard", if (state.rules[drawOption]) PileLayout.STACK else PileLayout.ASIDE, state.boneyard.map { null })
 
         return TableView(
-            state.hands.views(PieceKind.DOMINO, seat, isOver) + started + arms + undrawn,
+            state.hands.views(PieceKind.DOMINO, seat, isOver) + state.line.views() + undrawn,
             outcome(state)?.lastWord() ?: state.notice,
             state.scores.facts() + if (isOver) state.hands.facts() else emptyList(),
         )
@@ -166,31 +157,31 @@ object Dominoes : Game<DominoesState> {
 
     private fun DominoesState.dealtAgain(): DominoesState {
         val random = Random(seed)
-        val dealt = scores.size * if (scores.size == 4) 6 else 7
+        val each = if (scores.size == 4) 6 else 7
+        val dealt = scores.size * each
         // Now and then nobody has a double to start with
         val tiles = generateSequence { Domino.set(6).shuffled(random) }.first { tiles -> tiles.take(dealt).any { it.isDouble } }
-        val hands = tiles.take(dealt).chunked(dealt / scores.size) { hand -> hand.sortedWith(compareBy({ it.first }, { it.second })) }
 
-        return deal(hands, tiles.drop(dealt), rules, random.nextLong()).copy(scores = scores)
+        return deal(tiles.hands(scores.size, each), tiles.drop(dealt), rules, random.nextLong()).copy(scores = scores)
     }
 
     private fun DominoesState.plays(seat: Seat): List<Choice<DominoesState>> {
         val held = hands.getValue(seat)
 
-        fun laying(position: Int, to: PileId, tile: Domino) = Move.Play(hand(seat), listOf(position), to, word = held.goingOut).then { played(seat, position, to, tile) }
+        fun laying(position: Int, to: PileId) = Move.Play(hand(seat), listOf(position), to, word = held.goingOut).then { played(seat, position, to) }
 
-        val first = line.getValue(start).singleOrNull() ?: return listOfNotNull(opening(hands.values)).filter { it in held }.map { laying(held.indexOf(it), start, it) }
+        if (line.first == null) return listOfNotNull(opening(hands.values)).filter { it in held }.map { laying(held.indexOf(it), DominoLine.START) }
         // Between ends that are alike there is nothing to choose, so where they are shown a tile goes to the shorter side
-        val ends = listOf(left, right).sortedBy { line.getValue(it).size }.map { it to (line.getValue(it).lastOrNull() ?: first).second }.distinctBy { (arm, end) -> if (rules[showMoves]) end else arm }
+        val ends = if (rules[showMoves]) line.ends.sortedBy { line[it.pile].size }.distinctBy { it.number } else line.ends
 
-        return held.flatMapIndexed { position, tile -> ends.mapNotNull { (arm, end) -> tile.from(end)?.let { laying(position, arm, it) } } }
+        return held.flatMapIndexed { position, tile -> ends.filter { tile.from(it.number) != null }.map { laying(position, it.pile) } }
     }
 
-    private fun DominoesState.played(seat: Seat, position: Int, to: PileId, tile: Domino): DominoesState {
-        val kept = hands.getValue(seat).filterIndexed { at, _ -> at != position }
-        val played = copy(hands = hands + (seat to kept), line = line + (to to line.getValue(to) + tile))
+    private fun DominoesState.played(seat: Seat, position: Int, to: PileId): DominoesState {
+        val held = hands.getValue(seat)
+        val played = copy(hands = hands + (seat to held - held[position]), line = line.adding(held[position], to))
 
-        return if (kept.isEmpty()) played.wonBy(seat, "goes out") else played.passedOn(Notice("plays $tile", seat))
+        return if (held.size == 1) played.wonBy(seat, "goes out") else played.passedOn(Notice("plays ${played.line[to].last()}", seat))
     }
 
     private fun DominoesState.givingUp(seat: Seat): Choice<DominoesState> = if (canDraw) draw(seat) else pass.then { passedOn(Notice("passes", seat)) }

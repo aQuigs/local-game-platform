@@ -151,7 +151,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
         // Several dice, or two large ones, leave a tally no room at their side
         val tallyAbove = card > TableCard || LocalTallyAbove.current
 
-        PilePieces(pile, positions, owner, touches[pile.id], piece, modifier.size(size), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, handling = spot.handling.takeIf { pile == spot.pile }, at = { at(it) }) {
+        PilePieces(pile, positions, owner, touches[pile.id], piece, modifier.size(size), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, turn = { spot.turn }, handling = spot.handling.takeIf { pile == spot.pile }, at = { at(it) }) {
             if (spots != null) pile.on?.let {
                 // Clipped once it is turned, or that would be to where it lay
                 val turned = if (spot.isUpright) Modifier.requiredSize(size.height, size.width).rotate(-90f) else Modifier

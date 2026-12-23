@@ -18,7 +18,8 @@ data class WireWord(val since: Int, val shape: String)
 /**
  * All that devices can say to each other. A line of the file has a version, a kind of thing, and what came with that version of its fields
  * and values. A field is declared again when its shape changes, and a board when its places move or what it shows takes another time, as an
- * older app has them otherwise: only the last counts. Pictures that go by number are declared by it.
+ * older app has them otherwise: only the last counts. Pictures that go by number are declared by it. A line with neither is for a new way to
+ * lay out what was there before, which only a game that comes to it asks for by its [Game.wire].
  */
 val WIRE_WORDS: Map<String, WireWord> by lazy {
     declared.flatMap { line ->

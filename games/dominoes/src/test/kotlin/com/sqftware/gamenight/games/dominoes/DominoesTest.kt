@@ -2,10 +2,11 @@ package com.sqftware.gamenight.games.dominoes
 
 import com.sqftware.gamenight.games.dominoes.Dominoes.boneyard
 import com.sqftware.gamenight.games.dominoes.Dominoes.hand
-import com.sqftware.gamenight.games.dominoes.Dominoes.left
-import com.sqftware.gamenight.games.dominoes.Dominoes.right
-import com.sqftware.gamenight.games.dominoes.Dominoes.start
 import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.DominoLine
+import com.sqftware.gamenight.table.DominoLine.Companion.LEFT
+import com.sqftware.gamenight.table.DominoLine.Companion.RIGHT
+import com.sqftware.gamenight.table.DominoLine.Companion.START
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
@@ -35,7 +36,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
 
     /** Ann's turn, at a double six with [line] to the right of it. */
     private fun turn(line: String, vararg hands: String, undrawn: String = "", rules: Rules = Rules.DEFAULT) =
-        deal(*hands, undrawn = undrawn, rules = rules).let { it.copy(line = it.line + mapOf(start to dominoes("6-6"), right to dominoes(line)), turn = ann) }
+        deal(*hands, undrawn = undrawn, rules = rules).let { it.copy(line = DominoLine(Domino(6, 6), right = dominoes(line)), turn = ann) }
 
     private fun DominoesState.moves(seat: Seat) = Dominoes.legalMoves(this, seat)
 
@@ -51,17 +52,18 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
 
     private fun drawing(seat: Seat) = Move.Flip(boneyard, hand(seat), "Draw a tile")
 
-    private fun DominoesState.allTiles() = hands.values.flatten() + boneyard + line.values.flatten()
+    private fun DominoesState.allTiles() = hands.values.flatten() + boneyard + line.tiles
 
     @Test
     fun theTableAlwaysHoldsExactlyTheSet() = everyMatch { match, told -> assertEquals(told, Domino.set(6).counted(), match.state.allTiles().counted()) }
 
     @Test
     fun theHalvesThatTouchAlwaysMatch() = everyMatch { match, told ->
-        val first = match.state.line.getValue(start).singleOrNull() ?: return@everyMatch
+        val line = match.state.line
+        val first = line.first ?: return@everyMatch
 
-        for ((arm, half) in mapOf(left to first.first, right to first.second)) {
-            val touching = match.state.line.getValue(arm).fold(listOf(half)) { halves, tile -> halves + tile.first + tile.second }.chunked(2).filter { it.size == 2 }
+        for ((half, side) in listOf(first.first to line.left, first.second to line.right)) {
+            val touching = side.fold(listOf(half)) { halves, tile -> halves + tile.first + tile.second }.chunked(2).filter { it.size == 2 }
             assertTrue("$told: $touching", touching.all { (one, other) -> one == other })
         }
     }
@@ -79,8 +81,8 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
         val state = deal("6-5 1-1", "4-4 6-4", "2-2 3-0")
 
         assertEquals(Notice("has the highest double and starts", bob), state.notice)
-        assertEquals(listOf(emptyList(), listOf(playing(bob, 0, start)), emptyList()), listOf(ann, bob, cat).map { state.moves(it) })
-        assertEquals(cat, state.play(bob, 0, start).turn)
+        assertEquals(listOf(emptyList(), listOf(playing(bob, 0, START)), emptyList()), listOf(ann, bob, cat).map { state.moves(it) })
+        assertEquals(cat, state.play(bob, 0, START).turn)
     }
 
     @Test
@@ -90,28 +92,28 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
     fun aTileGoesOnEitherEndItMatches() {
         val state = turn("6-4", "6-1 4-2 6-4 3-3", "5-5")
 
-        assertEquals(listOf(playing(ann, 0, left), playing(ann, 1, right), playing(ann, 2, left), playing(ann, 2, right)), state.moves(ann))
+        assertEquals(listOf(playing(ann, 0, LEFT), playing(ann, 1, RIGHT), playing(ann, 2, LEFT), playing(ann, 2, RIGHT)), state.moves(ann))
     }
 
     @Test
     fun aTileIsTurnedToTouchWhatItMatchesAndLeavesItsOtherHalfOpen() {
-        val state = turn("6-4", "1-6 2-4 5-0", "1-3 2-5").play(ann, 0, left)
-        assertEquals(dominoes("6-1"), state.line[left])
+        val state = turn("6-4", "1-6 2-4 5-0", "1-3 2-5").play(ann, 0, LEFT)
+        assertEquals(dominoes("6-1"), state.line[LEFT])
         assertEquals(Notice("plays 6-1", ann), state.notice)
 
-        assertEquals(listOf(playing(bob, 0, left)), state.moves(bob))
-        assertEquals(dominoes("6-1 1-3"), state.play(bob, 0, left).line[left])
+        assertEquals(listOf(playing(bob, 0, LEFT)), state.moves(bob))
+        assertEquals(dominoes("6-1 1-3"), state.play(bob, 0, LEFT).line[LEFT])
     }
 
     @Test
     fun betweenEndsThatAreAlikeATileGoesToTheShorterSideUnlessItsPlayerHasToFindThem() {
-        assertEquals(listOf(playing(ann, 0, left)), turn("6-4 4-6", "6-1 3-3", "5-5", rules = movesShown).moves(ann))
-        assertEquals(listOf(playing(ann, 0, left)), turn("", "6-1 3-3", "5-5", rules = movesShown).moves(ann))
-        assertEquals(listOf(playing(ann, 0, left), playing(ann, 0, right)), turn("", "6-1 3-3", "5-5").moves(ann))
+        assertEquals(listOf(playing(ann, 0, LEFT)), turn("6-4 4-6", "6-1 3-3", "5-5", rules = movesShown).moves(ann))
+        assertEquals(listOf(playing(ann, 0, LEFT)), turn("", "6-1 3-3", "5-5", rules = movesShown).moves(ann))
+        assertEquals(listOf(playing(ann, 0, LEFT), playing(ann, 0, RIGHT)), turn("", "6-1 3-3", "5-5").moves(ann))
     }
 
     @Test
-    fun whoCanPlayHasTo() = assertEquals(listOf(playing(ann, 0, right)), turn("6-4", "4-1 2-2", "5-5", undrawn = "0-0 1-0 2-0").moves(ann))
+    fun whoCanPlayHasTo() = assertEquals(listOf(playing(ann, 0, RIGHT)), turn("6-4", "4-1 2-2", "5-5", undrawn = "0-0 1-0 2-0").moves(ann))
 
     @Test
     fun whoCannotPlayDrawsOneByOneUntilTheyCan() {
@@ -122,7 +124,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
         assertEquals(dominoes("1-1 2-0"), once.hands[ann])
         assertEquals(listOf(drawing(ann)), once.moves(ann))
 
-        assertEquals(listOf(playing(ann, 2, left)), once.make(ann, drawing(ann)).moves(ann))
+        assertEquals(listOf(playing(ann, 2, LEFT)), once.make(ann, drawing(ann)).moves(ann))
     }
 
     @Test
@@ -139,7 +141,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
 
     @Test
     fun whoGoesOutScoresTheDotsTheOthersHold() {
-        val out = turn("6-4", "4-1", "5-5 6-5", "1-0").make(ann, goingOut(ann, right))
+        val out = turn("6-4", "4-1", "5-5 6-5", "1-0").make(ann, goingOut(ann, RIGHT))
 
         assertEquals(null to Notice("goes out and scores 22", ann), out.turn to out.notice)
         assertEquals(listOf(22, 0, 0), listOf(ann, bob, cat).map { out.score(it) })
@@ -147,7 +149,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
 
     @Test
     fun onceNobodyCanPlayTheFewestDotsScoreTheOthersLessTheirOwn() {
-        val blocked = turn("6-4", "4-1 3-3", "5-5", "2-0", rules = block).play(ann, 0, right)
+        val blocked = turn("6-4", "4-1 3-3", "5-5", "2-0", rules = block).play(ann, 0, RIGHT)
 
         assertEquals(null to Notice("has the fewest dots and scores 14", cat), blocked.turn to blocked.notice)
         assertEquals(listOf(0, 0, 14), listOf(ann, bob, cat).map { blocked.score(it) })
@@ -158,7 +160,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
 
     @Test
     fun aTieForTheFewestDotsScoresNothing() {
-        val tied = turn("6-4", "4-1 5-0", "3-2", "5-5", rules = block).play(ann, 0, right)
+        val tied = turn("6-4", "4-1 5-0", "3-2", "5-5", rules = block).play(ann, 0, RIGHT)
 
         assertEquals(Notice("Nobody can play, and nobody scores: it's a tie"), tied.notice)
         assertEquals(setOf(0), tied.scores.values.toSet())
@@ -171,12 +173,12 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
         val state = turn("6-4", "4-1", "5-5 6-5", undrawn = "0-0")
         assertEquals(listOf(listOf(null), dominoes("5-5 6-5"), listOf(null)), state.seen(bob))
 
-        assertEquals(listOf(emptyList(), dominoes("5-5 6-5"), listOf(null)), state.make(ann, goingOut(ann, right)).seen(ann))
+        assertEquals(listOf(emptyList(), dominoes("5-5 6-5"), listOf(null)), state.make(ann, goingOut(ann, RIGHT)).seen(ann))
     }
 
     @Test
     fun onceTheHandIsOverEveryoneSeesTheSameTilesAndAllAreCounted() {
-        val over = turn("6-4", "4-1", "5-5 6-5").make(ann, goingOut(ann, right))
+        val over = turn("6-4", "4-1", "5-5 6-5").make(ann, goingOut(ann, RIGHT))
         val view = Dominoes.view(over, ann)
 
         // Where they are the same piles too, or a phone that is passed around would go on hiding them
@@ -186,20 +188,20 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
 
     @Test
     fun anyoneDealsTheNextHandAndTheScoresStand() {
-        val over = turn("6-4", "4-1", "5-5 6-5").make(ann, goingOut(ann, right))
+        val over = turn("6-4", "4-1", "5-5 6-5").make(ann, goingOut(ann, RIGHT))
         val next = over.make(bob, nextHand)
 
         assertEquals(listOf(7, 7), next.hands.values.map { it.size })
-        assertEquals(21 to 0, next.score(ann) to next.line.values.sumOf { it.size })
+        assertEquals(21 to 0, next.score(ann) to next.line.tiles.size)
     }
 
     @Test
     fun theFirstToReachTheTargetWins() {
         val state = turn("6-4", "4-1", "5-5 6-5").let { it.copy(scores = mapOf(setOf(ann) to 79, setOf(bob) to 90)) }
-        val won = state.make(ann, goingOut(ann, right))
+        val won = state.make(ann, goingOut(ann, RIGHT))
 
         assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Dominoes.outcome(won))
         assertEquals(Notice("wins the game", ann), Dominoes.view(won, bob).notice)
-        assertEquals(null, Dominoes.outcome(state.copy(scores = mapOf(setOf(ann) to 78, setOf(bob) to 90)).make(ann, goingOut(ann, right))))
+        assertEquals(null, Dominoes.outcome(state.copy(scores = mapOf(setOf(ann) to 78, setOf(bob) to 90)).make(ann, goingOut(ann, RIGHT))))
     }
 }

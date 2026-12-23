@@ -2,11 +2,10 @@ package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Domino
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
-import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.dominoPile
 import com.sqftware.gamenight.transport.lan.answers
 import kotlin.random.Random
 import kotlinx.serialization.json.Json
@@ -24,13 +23,14 @@ class ChainAlikeTest {
     @Test
     fun forLinesOfAnyDominoes() {
         val random = Random(1)
-        val chains = List(20_000) {
+        val lines = List(20_000) {
+            val middle = Domino(random.nextInt(5, 7), 6)
             val direction = listOf(Direction.LEFT, Direction.RIGHT).random(random)
-            val tiles = generateSequence(Domino(6, random.nextInt(6))) { Domino(it.second, random.nextInt(7)) }.take(random.nextInt(1, 20)).toList()
 
-            Chain(PileView(PileId("line"), "", PileLayout.CHAIN, tiles, PilePlace.Around(PileId("start"), direction), kind = PieceKind.DOMINO), direction)
+            middle to dominoPile(PileId("line"), "", PileLayout.CHAIN, middle.line(random).take(random.nextInt(1, 20)).toList(), PilePlace.Around(PileId("start"), direction))
         }
-        val questions = folder.newFile().apply { writeText(chains.joinToString("") { Json.encodeToString(it.pile) + "\n" }) }
+        val chains = lines.map { (middle, pile) -> Chain(pile, (pile.place as PilePlace.Around).direction, middle) }
+        val questions = folder.newFile().apply { writeText(lines.joinToString("") { (middle, pile) -> "[${Json.encodeToString(pile)},${Json.encodeToString(middle)}]\n" }) }
         val answers = folder.answers(questions, mapOf("chain.js" to "/browser/chain.js", "chain-alike.mjs" to "/chain-alike.mjs"), "chain-alike.mjs").readLines()
 
         assertEquals(chains.size, answers.size)

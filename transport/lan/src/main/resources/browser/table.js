@@ -2,7 +2,7 @@ import { placesOf } from './atonce.js';
 import { blockTowerBoard } from './blocktower.js';
 import { contraptionBoard } from './contraption.js';
 import { PRINTED } from './boards.js';
-import { REACH, chained } from './chain.js';
+import { REACH, chained, isAcross } from './chain.js';
 import { chatButton, me, talkButton } from './chat.js';
 import { wordPages } from './fit.js';
 import { isToBetOn } from './chips.js';
@@ -393,7 +393,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     /** A domino with the chains that go out from it. Any of a chain's dominoes is clicked for all of it. */
     function chains(pile, around) {
-        const tiles = around.flatMap((chain) => chained(chain).map((lies, position) => ({ chain, position, ...lies })));
+        const first = pile.pieces.at(-1);
+        const tiles = around.flatMap((chain) => chained(chain, first).map((lies, position) => ({ chain, position, ...lies })));
         const reach = (way) => Math.max(1, ...tiles.map(({ y, turn }) => way * y + (turn % 180 ? .5 : 1)));
         const room = { left: REACH, right: REACH, up: reach(-1), down: reach(1) };
 
@@ -404,7 +405,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             return drawn && h('div', { style: style({ x, y, turn }) }, drawn);
         }
 
-        return h('div', { class: 'wheel chains dominoes', style: style(room) }, h('div', { style: style({ x: 0, y: 0, turn: 0 }) }, spot(pile)), tiles.map(tile));
+        return h('div', { class: 'wheel chains dominoes', style: style(room) }, h('div', { style: style({ x: 0, y: 0, turn: isAcross(first) ? 0 : -90 }) }, spot(pile)), tiles.map(tile));
     }
 
     /** What is said by a token, with its word for a screen reader, and on a `tab` where that is not what is printed there. */

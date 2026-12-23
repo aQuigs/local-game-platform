@@ -32,9 +32,10 @@ data class Laid(val middle: Offset, val turn: Float) {
 
 /**
  * A pile of dominoes end to end, measured in widths of one from the middle of the one it lies to the left or right of. The chains
- * on both sides of that one never meet, since the one on the right turns back below it, and the one on the left above.
+ * on both sides of that one never meet, since the one on the right turns back below it, and the one on the left above. That one, the
+ * [middle], lies across them as a double does, or else along them.
  */
-data class Chain(val pile: PileView, private val direction: Direction) {
+data class Chain(val pile: PileView, private val direction: Direction, private val middle: Domino?) {
     val laid: List<Laid> = chained(pile.pieces.map { (it as? Domino)?.isDouble == true })
 
     /** Where its first domino goes. */
@@ -42,18 +43,21 @@ data class Chain(val pile: PileView, private val direction: Direction) {
 
     val bounds: Rect get() = laid.map { it.bounds }.fold(centered(Offset.Zero, Size(2 * REACH, ALONG)), Rect::around)
 
-    private fun chained(doubles: List<Boolean>) = chainedToTheRight(doubles).map { if (direction == Direction.LEFT) it.opposite() else it }
+    private fun chained(doubles: List<Boolean>) = chainedToTheRight(doubles, start = (if (middle.isAcross) ACROSS else ALONG) / 2 + BETWEEN).map { if (direction == Direction.LEFT) it.opposite() else it }
 }
 
+/** Whether it lies across a chain, as the place for the first one does too. */
+internal val Domino?.isAcross: Boolean get() = this == null || isDouble
+
 /**
- * Dominoes of which some are doubles, to the right of one that lies across. Every double stands across the middle of its row, with the
+ * Dominoes of which some are doubles, from [start] on to the right. Every double stands across the middle of its row, with the
  * next one straight off it. So another goes along the row only where a double would still have room after it. If not, it stands on end as
  * the corner, half of it below the row, and the next one under it starts a row that goes back the other way. Right after a double it
  * starts that row itself, under the end of the double.
  */
-private fun chainedToTheRight(doubles: List<Boolean>): List<Laid> {
+private fun chainedToTheRight(doubles: List<Boolean>, start: Float): List<Laid> {
     val laid = mutableListOf<Laid>()
-    var end = ACROSS / 2 + BETWEEN
+    var end = start
     var row = 0f
     var way = 1
     var isCorner = false
