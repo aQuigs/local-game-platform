@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.layout
@@ -86,12 +88,33 @@ fun toRail(): ToRail {
     return ToRail(inside.calculateLeftPadding(Ltr) - Rail, inside.calculateTopPadding() - Rail, inside.calculateRightPadding(Ltr) - Rail, inside.calculateBottomPadding() - Rail)
 }
 
-/** Reaches [past] what is [insideRail] as far as the rail, but not at the top, where the system may tell the time. */
-fun Modifier.outToRail(past: ToRail): Modifier = layout { measurable, constraints ->
-    val (left, right, bottom) = listOf(past.left, past.right, past.bottom).map { it.roundToPx() }
-    val placeable = measurable.measure(constraints.offset(left + right, bottom))
+/** Reaches [past] what is [insideRail] as far as the rail, but at the [top] only so far, where the system may tell the time. */
+fun Modifier.outToRail(past: ToRail, top: Dp = 0.dp): Modifier = layout { measurable, constraints ->
+    val (left, above, right, bottom) = listOf(past.left, top, past.right, past.bottom).map { it.roundToPx() }
+    val placeable = measurable.measure(constraints.offset(left + right, above + bottom))
 
-    layout(placeable.width - left - right, placeable.height - bottom) { placeable.place(-left, 0) }
+    layout(placeable.width - left - right, placeable.height - above - bottom) { placeable.place(-left, -above) }
+}
+
+/** Lights the inlay of the rail, and the felt beside it by so much [light], from a box [insideRail]. */
+@Composable
+fun LitRail(light: () -> Float) {
+    val past = toRail()
+    val bright = lerp(LocalTableColors.current.playable, Color.White, 0.2f)
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .outToRail(past, past.top)
+            // The inlay is all lit long before the felt is
+            .graphicsLayer { alpha = (light() * 3).coerceAtMost(1f) }
+            .border(InlayWidth * 3, bright, RailShape)
+            .graphicsLayer {
+                alpha = light()
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+            .innerShadow(RailShape, Shadow(radius = 40.dp, color = bright)),
+    )
 }
 
 /** Cuts off what is drawn farther [past] what is [insideRail] than that. */

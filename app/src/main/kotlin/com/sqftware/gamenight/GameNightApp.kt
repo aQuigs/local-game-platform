@@ -322,7 +322,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onPause = table::pause, onEnd = table::gather, onVote = takeVote, onGoOn = table::goOnWithout, next = place.nextForWatchers(), watching = watching)
 
             WithSettings(model, cues) {
-                TableScreen(place.seated(), links, role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
+                TableScreen(place.seated(), links, role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves, turnSign = model.cues.turnSign) { model.notebooks[place.match, it] }
             }
             if (isInviting) {
                 val ways = waysIn(screen, model)
@@ -429,7 +429,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
                         } else {
                             val role = Role.Guest(place.host, visit.returning, place.watchingNow(), onLeave = model::home)
 
-                            TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
+                            TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves, turnSign = model.cues.turnSign) { model.notebooks[place.match, it] }
                         }
                     }
                 }

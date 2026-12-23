@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.theme
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -56,6 +57,17 @@ internal fun Felt.scheme() = darkColorScheme(
     // Around an outlined button, where anything fainter is lost against the cloth
     outlineVariant = outline,
 )
+
+/** What lies on gold, in ink where it would be cream or gold. */
+private val OnGold = darkColorScheme(primary = Ink, onPrimary = Gold, secondaryContainer = Ink, onSecondaryContainer = Gold, onSurface = Ink, onSurfaceVariant = Ink, outlineVariant = Ink)
+
+/** [content] in the colors for what lies on gold while it is [onGold], and in those around it otherwise. */
+@Composable
+fun Gilded(onGold: Boolean, content: @Composable () -> Unit) {
+    MaterialTheme(if (onGold) OnGold else MaterialTheme.colorScheme) {
+        CompositionLocalProvider(LocalContentColor provides if (onGold) Ink else LocalContentColor.current, content)
+    }
+}
 
 private fun Look.colors() = TableColors(
     cardFace = Cream,
