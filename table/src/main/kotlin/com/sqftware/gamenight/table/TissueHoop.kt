@@ -14,8 +14,8 @@ import kotlinx.serialization.Serializable
  * point of a grid [ACROSS] points a side, a centimeter apart, by rows from the near left, in two of the [DIGITS] each in [sag], and is so wet there, from
  * dry to soaked through, in one each in [wet]. The points of a grid twice as fine, [FINER] a side, that have [torn] are told by their number in it. The
  * [marbles] are all that are out of the channel but the one in the [Tweezers], each in the [slot] of its number until then. This is the [tick] of that
- * number of the tissue, of which there were [tissues] before it, and so many marbles have been [placed] on it. Its [knocks] of one marble on another
- * there and [rips] of the tissue were each so many milliseconds into the tick, as was each marble's [clatter] on the base.
+ * number of the tissue, of which there were [tissues] before it. Its [knocks] of one marble on another there and [rips] of the tissue were
+ * each so many milliseconds into the tick, as was each marble's [clatter] on the base.
  */
 @Serializable
 @SerialName("tissueHoop")
@@ -26,7 +26,6 @@ data class TissueHoop(
     val marbles: List<Marble> = emptyList(),
     val tick: Int = 0,
     val tissues: Int = 0,
-    val placed: Int = 0,
     val knocks: List<Hit> = emptyList(),
     val clatter: List<Hit> = emptyList(),
     val rips: List<Int> = emptyList(),
@@ -71,12 +70,15 @@ data class TissueHoop(
         /** Blue, green or yellow, as each marble by its number is, in a mix as at the table. */
         const val COLORS = "BYBGGYGGBYGBYGBYBYBBYYBBGYBBGGBGYYGGYYGBBYGYGGYB"
 
+        /** So many centimeters, as all is told. */
+        fun fine(centimeters: Double): Int = (centimeters * FINE).roundToInt()
+
         /** Where the marble of that number lies in the channel, in centimeters to the right and away. */
         fun slot(number: Int): Vector = (2 * PI * number / ALL).let { Vector(CHANNEL * cos(it), CHANNEL * sin(it)) }
 
         /** So many centimeters down at each point, and how wet, from 0 to 1, as a tissue hoop tells them. */
         fun sagged(down: DoubleArray): String = buildString {
-            for (each in down) (each * FINE).roundToInt().coerceIn(0, DIGITS.length * DIGITS.length - 1).let { append(DIGITS[it / DIGITS.length]).append(DIGITS[it % DIGITS.length]) }
+            for (each in down) fine(each).coerceIn(0, DIGITS.length * DIGITS.length - 1).let { append(DIGITS[it / DIGITS.length]).append(DIGITS[it % DIGITS.length]) }
         }
 
         fun soaked(wet: DoubleArray): String = buildString { for (each in wet) append(DIGITS[(each * (DIGITS.length - 1)).roundToInt().coerceIn(0, DIGITS.length - 1)]) }
@@ -95,6 +97,12 @@ data class Tweezers(val seat: Seat, val x: Int = 0, val y: Int = 0, val z: Int =
 
     /** Whether a marble let go of here lies on the tissue, rather than goes back into the water. */
     val isOverTissue: Boolean get() = hypot(x.toDouble(), y.toDouble()) <= TissueHoop.ON_TISSUE * TissueHoop.FINE
+
+    /** As they pick up the marble of that [number] from the water. */
+    fun gripping(number: Int): Tweezers = TissueHoop.slot(number).let { copy(x = TissueHoop.fine(it.x), y = TissueHoop.fine(it.y), z = TissueHoop.fine(TissueHoop.MARBLE), marble = number, drop = null, grips = grips + 1) }
+
+    /** As they are put down, by the player at [seat], if they are handed to another. */
+    fun laidDown(seat: Seat = this.seat): Tweezers = Tweezers(seat, grips = grips)
 
     companion object {
         const val HARD = 1000

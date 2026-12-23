@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.TissueHoop.Companion.HELD
 import com.sqftware.gamenight.table.TissueHoop.Companion.HOOP
 import com.sqftware.gamenight.table.TissueHoop.Companion.MARBLE
 import com.sqftware.gamenight.table.TissueHoop.Companion.ON_TISSUE
+import com.sqftware.gamenight.table.TissueHoop.Companion.fine
 import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.strike
@@ -26,7 +27,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
-// All in centimeters and seconds, where a marble weighs 1, as the mockup in tools/thinice.html has them, which was matched to films of the toy
+// All in centimeters and seconds, where a marble weighs 1, matched to films of the toy
 
 /** How long a tick is, in how many steps marbles move in it, and how many times the tissue is evened out in it, each going so far past where it would settle. */
 internal const val TICK_MILLIS = 66
@@ -118,12 +119,13 @@ private const val RIMMED = 11.8
 private const val BACK = -0.4
 
 /**
- * How fast a marble meets another on the tissue to be heard, and to be heard as loud as recorded, and how fast one set down meets one it touches, or all
- * but, lowered still in the tweezers and dropped from their tips as hard as any. Only that is heard of a marble set down: the tissue takes up the rest.
+ * How fast a marble meets another on the tissue to be heard, and to be heard as loud as recorded, how near the middles are of two that touch, or all but,
+ * and how fast one set down then meets the other, lowered still in the tweezers and dropped from their tips as hard as any. Only that is heard of a marble
+ * set down: the tissue takes up the rest.
  */
 private const val HEARD = 4.0
 private const val KNOCKED = 30.0
-private const val TOUCHES = 0.1
+private const val TOUCHING = 2 * MARBLE + 0.1
 private const val LOWERED = 5.0
 private const val THROWN = 70.0
 
@@ -144,6 +146,9 @@ private const val RIPS = 4
 private const val AS_ONE = 20
 
 private enum class Where { CHANNEL, TISSUE, FALLING, BASE }
+
+/** The points beside, before and behind one of the tissue's grid. */
+private val Neighbors = intArrayOf(-1, 1, -ACROSS, ACROSS)
 
 private val inside = BooleanArray(ACROSS * ACROSS) { isIn(it % ACROSS, it / ACROSS, APART) }
 private val insideFinely = BooleanArray(FINER * FINER) { isIn(it % FINER, it / FINER, FINELY) }
@@ -177,7 +182,6 @@ internal class Paper private constructor(
     private val carries: DoubleArray,
     private val crack: MutableList<End>,
     private var flow: Double,
-    val placed: Int,
 ) {
     private class End(var across: Double, var up: Double, var way: Double, var isLive: Boolean = true)
 
@@ -188,17 +192,23 @@ internal class Paper private constructor(
     private val clatter = mutableListOf<TissueHoop.Hit>()
     private val rips = mutableListOf<Int>()
 
+    /** The marbles on it. */
+    private val on: List<Int> get() = where.indices.filter { where[it] == Where.TISSUE }
+
+    /** How many marbles have been set down on it. */
+    val placed: Int get() = where.count { it != Where.CHANNEL }
+
     val isTorn: Boolean get() = crack.isNotEmpty()
 
-    /** Whether nothing moves or falls, nor would tear a whole tissue: that is still only once every marble on it has given up its water. */
+    /** Whether nothing moves or falls, and it tears no further, nor would start to: a whole one is still only once every marble on it has given up its water. */
     val isStill: Boolean get() = where.indices.none {
         where[it] == Where.FALLING || where[it] == Where.TISSUE && (press[it] > 0 || marbles[it].roll.length > STILL || !isTorn && carries[it] > DRIED)
-    } && (isTorn || flow < SETTLED)
+    } && if (isTorn) crack.none { it.isLive } else flow < SETTLED
 
     fun isInWater(number: Int) = where[number] == Where.CHANNEL
 
     /** Whether a marble set down still presses on it. */
-    val isPressing: Boolean get() = where.indices.any { where[it] == Where.TISSUE && press[it] > 0 }
+    val isPressing: Boolean get() = on.any { press[it] > 0 }
 
     /** What every screen is shown of it. */
     val hoop: TissueHoop by lazy { shown() }
@@ -210,25 +220,24 @@ internal class Paper private constructor(
         marbles = where.indices.filter { where[it] != Where.CHANNEL }.map { TissueHoop.Marble(it, fine(marbles[it].at.x), fine(marbles[it].at.y), fine(z[it])) },
         tick = tick,
         tissues = tissue,
-        placed = placed,
         knocks = knocks.toList(),
         clatter = clatter.toList(),
         rips = rips.toList(),
     )
 
-    private fun copy(placed: Int = this.placed) = Paper(
+    private fun copy() = Paper(
         seed, tissue, tick, sag.copyOf(), water.copyOf(), torn.copyOf(), stretch, marbles.toMutableList(), where.copyOf(), z.copyOf(), falls.copyOf(),
-        press.copyOf(), carries.copyOf(), crack.mapTo(mutableListOf()) { End(it.across, it.up, it.way, it.isLive) }, flow, placed,
+        press.copyOf(), carries.copyOf(), crack.mapTo(mutableListOf()) { End(it.across, it.up, it.way, it.isLive) }, flow,
     )
 
     /** With the marble of that [number] set down at [x] and [y], as a [TissueHoop] tells them, [dropped][Tweezers.drop] so hard. */
-    fun placed(number: Int, x: Int, y: Int, dropped: Int): Paper = copy(placed = placed + 1).apply {
-        marbles[number] = Marble(Vector(x / FINE.toDouble(), y / FINE.toDouble()), Vector(0.0, 0.0))
+    fun placed(number: Int, x: Int, y: Int, dropped: Int): Paper = copy().apply {
+        marbles[number] = Marble(Vector(x / FINE.toDouble(), y / FINE.toDouble()), Vector.NONE)
         where[number] = Where.TISSUE
         carries[number] = WATER
         press[number] = PRESS + HARDER * dropped / Tweezers.HARD
         z[number] = surface(marbles[number].at) + MARBLE
-        val touches = where.indices.any { it != number && where[it] == Where.TISSUE && (marbles[it].at - marbles[number].at).length < 2 * MARBLE + TOUCHES }
+        val touches = on.any { it != number && (marbles[it].at - marbles[number].at).length < TOUCHING }
         if (touches) knocks.hear(0, knock(LOWERED + (THROWN - LOWERED) * dropped / Tweezers.HARD))
     }
 
@@ -240,30 +249,30 @@ internal class Paper private constructor(
         clatter.clear()
         rips.clear()
         val random = Random(seed + tissue * 1_000_003L + tick)
-        val on = where.indices.filter { where[it] == Where.TISSUE }
 
-        evenOut(on)
+        evenOut()
         for (step in 1..STEPS) {
             val millis = step * TICK_MILLIS / STEPS
 
-            roll(on, millis)
+            roll(millis)
             if (isTorn) tearOn(random, millis)
             for (each in where.indices) if (where[each] == Where.FALLING) fall(each, random, millis)
             if (where.any { it == Where.FALLING }) scatter(where.indices.filter { where[it] == Where.BASE || where[it] == Where.FALLING && z[it] < LOW }, millis)
         }
-        soak(on)
+        soak()
         if (!isTorn) tearFirst(random)
         tick++
     }
 
-    private fun taut() = TAUT + STRETCHES * stretch
+    /** How hard it is pulled where it is so wet. */
+    private fun tension(water: Float) = (TAUT + STRETCHES * stretch) * (1 - SLACK * min(1f, water))
 
     /** The tissue as each point is pulled by its neighbors and pressed by the marbles on it, by guesses that each go so far past where it would settle. Torn paper drops away. */
-    private fun evenOut(on: List<Int>) {
+    private fun evenOut() {
         val load = DoubleArray(ACROSS * ACROSS)
         for (each in on) spread(load, inside, ACROSS, APART, marbles[each].at, 1 + press[each])
         val loose = BooleanArray(ACROSS * ACROSS) { isTorn && isTornAround(it % ACROSS, it / ACROSS) }
-        val tensions = DoubleArray(ACROSS * ACROSS) { if (loose[it]) LOOSE else taut() * (1 - SLACK * min(1f, water[finely(it % ACROSS * 2, it / ACROSS * 2)])) }
+        val tensions = DoubleArray(ACROSS * ACROSS) { if (loose[it]) LOOSE else tension(water[finely(it % ACROSS * 2, it / ACROSS * 2)]) }
 
         repeat(SWEEPS) {
             for (point in sag.indices) {
@@ -271,15 +280,11 @@ internal class Paper private constructor(
 
                 var sum = 0.0
                 var weight = 0.0
-                fun pulled(by: Int) {
-                    val pull = (tensions[point] + tensions[by]) / 2
-                    if (inside[by]) sum += pull * sag[by]
+                for (by in Neighbors) {
+                    val pull = (tensions[point] + tensions[point + by]) / 2
+                    if (inside[point + by]) sum += pull * sag[point + by]
                     weight += pull
                 }
-                pulled(point - 1)
-                pulled(point + 1)
-                pulled(point - ACROSS)
-                pulled(point + ACROSS)
                 sag[point] += (PAST * ((sum + load[point]) / weight - sag[point])).toFloat()
             }
         }
@@ -293,9 +298,14 @@ internal class Paper private constructor(
 
     private fun stretched(): Double {
         fun at(point: Int) = if (inside[point]) sag[point].toDouble() else 0.0
-        val slopes = sag.indices.filter { inside[it] }.map { Vector(at(it + 1) - at(it - 1), at(it + ACROSS) - at(it - ACROSS)) * (1 / (2 * APART)) }
+        var sum = 0.0
+        for (point in sag.indices) if (inside[point]) {
+            val aside = (at(point + 1) - at(point - 1)) * (1 / (2 * APART))
+            val ahead = (at(point + ACROSS) - at(point - ACROSS)) * (1 / (2 * APART))
+            sum += (aside * aside + ahead * ahead) / 2
+        }
 
-        return slopes.sumOf { (it dot it) / 2 } / slopes.size
+        return sum / inside.count { it }
     }
 
     private fun surface(at: Vector) = HELD - sample(sag, ACROSS, APART, at)
@@ -304,18 +314,21 @@ internal class Paper private constructor(
      * The marbles on the tissue a step on: downhill but where they stick, off each other and the hoop, and down with it. One resting against another
      * is held up by it, as glass is, rather than pulled into it over and over, which would rattle for ever.
      */
-    private fun roll(placed: List<Int>, millis: Int) {
-        val on = placed.filter { where[it] == Where.TISSUE }
+    private fun roll(millis: Int) {
+        val on = this.on
         for (each in on) {
             val (at, roll) = marbles[each]
             fun down(aside: Vector) = sample(sag, ACROSS, APART, at + aside) - sample(sag, ACROSS, APART, at - aside)
             val slope = on.fold(Vector(down(Vector(APART / 4, 0.0)), down(Vector(0.0, APART / 4))) * (2 / APART)) { slope, other ->
-                val toward = marbles[other].at - at
-                if (other == each || toward.length >= 2 * MARBLE + TOUCHES || slope dot toward <= 0) slope else slope - toward * ((slope dot toward) / (toward dot toward))
+                val near = marbles[other].at
+                if (other == each || abs(near.x - at.x) >= TOUCHING || abs(near.y - at.y) >= TOUCHING) return@fold slope
+
+                val toward = near - at
+                if (toward.length >= TOUCHING || slope dot toward <= 0) slope else slope - toward * ((slope dot toward) / (toward dot toward))
             }
 
             val rolled = roll + (slope * ROLLS - roll * SLOWS) * STEP
-            marbles[each] = Marble(at, if (press[each] > 0 || roll.length < STUCK && slope.length < STICKS) Vector(0.0, 0.0) else rolled.to(maxOf(0.0, rolled.length - STICKS * ROLLS * STEP)))
+            marbles[each] = Marble(at, if (press[each] > 0 || roll.length < STUCK && slope.length < STICKS) Vector.NONE else rolled.to(maxOf(0.0, rolled.length - STICKS * ROLLS * STEP)))
             press[each] = maxOf(0.0, press[each] - STEP * EASES)
         }
         repeat(3) {
@@ -379,7 +392,7 @@ internal class Paper private constructor(
     }
 
     /** A marble landing on the base so [fast], or in the water of the channel where [isWet]. */
-    private fun heard(millis: Int, fast: Double, isWet: Boolean = false) = clatter.hear(millis, (100 * (fast / LOUDEST).pow(2) * (if (isWet) WATERED else 1.0)).roundToInt())
+    private fun heard(millis: Int, fast: Double, isWet: Boolean) = clatter.hear(millis, (100 * (fast / LOUDEST).pow(2) * (if (isWet) WATERED else 1.0)).roundToInt())
 
     /** How loud a marble meeting another on the tissue so fast is heard. */
     private fun knock(fast: Double) = (100 * fast / KNOCKED).roundToInt()
@@ -393,9 +406,8 @@ internal class Paper private constructor(
     }
 
     /** The water the marbles on it give up where they are, and all that spreading. */
-    private fun soak(on: List<Int>) {
+    private fun soak() {
         for (each in on) {
-            if (where[each] != Where.TISSUE) continue
             val given = carries[each] * GIVES * TICK
             carries[each] -= given
             spread(water, insideFinely, FINER, FINELY, marbles[each].at, given)
@@ -424,9 +436,9 @@ internal class Paper private constructor(
     }
 
     /** How much weight is on each point of the finer grid, and how hard it is pulled there with that. */
-    private fun loads() = DoubleArray(FINER * FINER).also { load -> for (each in where.indices) if (where[each] == Where.TISSUE) spread(load, insideFinely, FINER, FINELY, marbles[each].at, 1 + press[each]) }
+    private fun loads() = DoubleArray(FINER * FINER).also { load -> for (each in on) spread(load, insideFinely, FINER, FINELY, marbles[each].at, 1 + press[each]) }
 
-    private fun stress(point: Int, load: DoubleArray) = (if (torn[point]) LOOSE else taut() * (1 - SLACK * min(1f, water[point]))) * (1 + load[point])
+    private fun stress(point: Int, load: DoubleArray) = (if (torn[point]) LOOSE else tension(water[point])) * (1 + load[point])
 
     /** The first point, if any, where it gives way, from which a slit sets off both ways. Only one that bears a marble can. */
     private fun tearFirst(random: Random) {
@@ -443,7 +455,6 @@ internal class Paper private constructor(
     private fun tearOn(random: Random, millis: Int) {
         val load = loads()
         val was = torn.count { it }
-        var tore = 0
         for (end in crack.filter { it.isLive }) {
             end.way += (random.nextDouble() - 0.5) * WANDERS
             end.across += cos(end.way)
@@ -454,7 +465,7 @@ internal class Paper private constructor(
             when {
                 across !in 0 until FINER || up !in 0 until FINER || !insideFinely[point] -> end.isLive = false
                 torn[point] -> Unit
-                TIP * stress(point, load) > strength(water[point]) -> torn[point] = true.also { tore++ }
+                TIP * stress(point, load) > strength(water[point]) -> torn[point] = true
                 else -> end.isLive = false
             }
         }
@@ -463,9 +474,9 @@ internal class Paper private constructor(
                 EDGE * stress(point, load) > strength(water[point])
         }
         for (point in giving) torn[point] = true
-        if ((was + tore + giving.size) / CRACKLE > was / CRACKLE && rips.size < RIPS) rips += millis
+        if (torn.count { it } / CRACKLE > was / CRACKLE && rips.size < RIPS) rips += millis
 
-        for (each in where.indices) if (where[each] == Where.TISSUE && isHoleUnder(marbles[each].at)) {
+        for (each in on) if (isHoleUnder(marbles[each].at)) {
             where[each] = Where.FALLING
             falls[each] = -THROUGH
         }
@@ -474,20 +485,18 @@ internal class Paper private constructor(
     private fun isHoleUnder(at: Vector): Boolean {
         val (across, up) = floor((at.x + HOOP) / FINELY).toInt() to floor((at.y + HOOP) / FINELY).toInt()
 
-        return (across..across + 1).any { a -> (up..up + 1).any { b -> a in 0 until FINER && b in 0 until FINER && torn[finely(a, b)] } }
+        return (across..across + 1).any { a -> (up..up + 1).any { b -> torn[finely(a, b)] } }
     }
 
     companion object {
         fun fresh(seed: Long, tissue: Int) = Paper(
-            seed, tissue, 0, FloatArray(ACROSS * ACROSS), FloatArray(FINER * FINER), BooleanArray(FINER * FINER), 0.0, MutableList(ALL) { Marble(TissueHoop.slot(it), Vector(0.0, 0.0)) },
-            Array(ALL) { Where.CHANNEL }, DoubleArray(ALL) { CHANNEL_UP + MARBLE }, DoubleArray(ALL), DoubleArray(ALL), DoubleArray(ALL), mutableListOf(), 0.0, 0,
+            seed, tissue, 0, FloatArray(ACROSS * ACROSS), FloatArray(FINER * FINER), BooleanArray(FINER * FINER), 0.0, MutableList(ALL) { Marble(TissueHoop.slot(it), Vector.NONE) },
+            Array(ALL) { Where.CHANNEL }, DoubleArray(ALL) { CHANNEL_UP + MARBLE }, DoubleArray(ALL), DoubleArray(ALL), DoubleArray(ALL), mutableListOf(), 0.0,
         )
     }
 }
 
 private fun finely(across: Int, up: Int) = up * FINER + across
-
-private fun fine(centimeters: Double) = (centimeters * FINE).roundToInt()
 
 /** What a field of a grid so many points a side, so far apart, is at a point, as the four around it have it. */
 private fun sample(field: FloatArray, side: Int, apart: Double, at: Vector): Double {
@@ -511,13 +520,10 @@ private fun shared(side: Int, apart: Double, at: Vector, put: (point: Int, share
     val (a, b) = floor(across).toInt() to floor(up).toInt()
     val (u, v) = across - a to up - b
 
-    fun put(across: Int, up: Int, share: Double) {
-        if (across in 0 until side && up in 0 until side) put(up * side + across, share)
-    }
-    put(a, b, (1 - u) * (1 - v))
-    put(a + 1, b, u * (1 - v))
-    put(a, b + 1, (1 - u) * v)
-    put(a + 1, b + 1, u * v)
+    put(b * side + a, (1 - u) * (1 - v))
+    put(b * side + a + 1, u * (1 - v))
+    put((b + 1) * side + a, (1 - u) * v)
+    put((b + 1) * side + a + 1, u * v)
 }
 
 /** How many papers worked out are kept, for the next few asked for, and how many of every so many ticks, so that none is ever worked out from far back. */
@@ -540,7 +546,7 @@ data class Laid(val seed: Long, val tissue: Int, val before: Laid? = null, val a
     /** The paper so many [ticks] after it was laid. */
     internal fun at(ticks: Int): Paper = synchronized(worked) {
         worked[this to ticks] ?: run {
-            var paper = (worked.entries + marks.entries).filter { it.key.first == this && it.key.second < ticks }.maxByOrNull { it.key.second }?.value ?: laid
+            var paper = worked[this to ticks - 1] ?: (worked.entries + marks.entries).filter { it.key.first == this && it.key.second < ticks }.maxByOrNull { it.key.second }?.value ?: laid
             while (paper.tick < tick + ticks) {
                 paper = paper.ticked(minOf(tick + ticks, (paper.tick - tick) / MARK * MARK + MARK + tick) - paper.tick)
                 if ((paper.tick - tick) % MARK == 0) marks[this to paper.tick - tick] = paper

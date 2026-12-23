@@ -388,7 +388,7 @@ const KNOCKED_ON_TISSUE = 20;
 
 /** What is heard of a tissue in a hoop that has gone on a tick, or had a marble set down, as the app's `heard` of one: each knock of a marble on another, each crackle of a tear and each marble landing on the base, as loud as that was, when it was in the tick. */
 function tissueHeard(then, hoop) {
-    if ((hoop.tick ?? 0) === (then.tick ?? 0) && (hoop.placed ?? 0) === (then.placed ?? 0) && (hoop.tissues ?? 0) === (then.tissues ?? 0)) return [];
+    if ((hoop.tick ?? 0) === (then.tick ?? 0) && (hoop.marbles ?? []).length === (then.marbles ?? []).length && (hoop.tissues ?? 0) === (then.tissues ?? 0)) return [];
 
     return [...(hoop.knocks ?? []).map(({ at = 0, loud = 0 }) => ['MARBLES_MET', at, Math.max(1, Math.trunc((KNOCKED_ON_TISSUE * loud) / 100))]), ...(hoop.rips ?? []).map((at) => ['TISSUE_TORE', at]), ...(hoop.clatter ?? []).map(({ at = 0, loud = 0 }) => ['MARBLE_LANDED', at, loud])];
 }

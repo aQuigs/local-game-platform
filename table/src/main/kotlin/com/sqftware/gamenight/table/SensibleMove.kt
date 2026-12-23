@@ -5,7 +5,6 @@ import com.sqftware.gamenight.words.WordList
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random
 
@@ -227,20 +226,15 @@ private const val DROPPED = 6
 
 /** Tweezers as a hand moves them a report at a time: onto a marble in the water, then toward a spot of its own on the tissue, where it lets go, gently but now and then hard. */
 private fun Tweezers.carried(hoop: TissueHoop, random: Random): Tweezers {
-    val number = marble?.takeIf { drop == null } ?: (0 until TissueHoop.ALL).filter { it !in hoop.marbles.map(TissueHoop.Marble::number) }.randomOrNull(random)?.let { new ->
-        val slot = TissueHoop.slot(new)
+    if (!isCarrying) return (0 until TissueHoop.ALL).filter { number -> hoop.marbles.none { it.number == number } }.randomOrNull(random)?.let(::gripping) ?: this
 
-        return copy(x = fine(slot.x), y = fine(slot.y), z = fine(TissueHoop.MARBLE), marble = new, drop = null, grips = grips + 1)
-    } ?: return this
-    val spot = Random(number + TissueHoop.ALL * hoop.placed).let { Vector(SET_WITHIN * sqrt(it.nextDouble()), 0.0).spun(2 * PI * it.nextDouble()) }
+    val spot = Random(checkNotNull(marble) + TissueHoop.ALL * hoop.marbles.size).let { Vector(SET_WITHIN * sqrt(it.nextDouble()), 0.0).spun(2 * PI * it.nextDouble()) }
     val at = Vector(x / TissueHoop.FINE.toDouble(), y / TissueHoop.FINE.toDouble())
     val next = if ((spot - at).length <= PER_REPORT) spot else at + (spot - at).to(PER_REPORT)
     val drop = if ((spot - at).length > PER_REPORT) null else if (random.nextInt(DROPPED) == 0) random.nextInt(Tweezers.HARD / 2, Tweezers.HARD + 1) else random.nextInt(Tweezers.HARD / 3)
 
-    return copy(x = fine(next.x), y = fine(next.y), z = fine(TissueHoop.HELD + 2 * TissueHoop.MARBLE), drop = drop)
+    return copy(x = TissueHoop.fine(next.x), y = TissueHoop.fine(next.y), z = TissueHoop.fine(TissueHoop.HELD + 2 * TissueHoop.MARBLE), drop = drop)
 }
-
-private fun fine(centimeters: Double) = (centimeters * TissueHoop.FINE).roundToInt()
 
 /** Once in so many turns a hand knocks a tower over, and how far out one draws a block at first, in millimeters. */
 private const val TOPPLED = 25

@@ -33,7 +33,7 @@ private fun TableView.handed(seat: Seat): AtOnce? {
     val pile = piles.firstOrNull { it.pieces.firstOrNull() is Tweezers } ?: return null
     val held = pile.pieces.first() as Tweezers
 
-    return AtOnce(copy(piles = piles.map { if (it == pile) it.copy(pieces = listOf(Tweezers(seat, grips = held.grips)) + it.pieces.drop(1)) else it }), emptySet())
+    return AtOnce(copy(piles = piles.map { if (it == pile) it.copy(pieces = listOf(held.laidDown(seat)) + it.pieces.drop(1)) else it }), emptySet())
 }
 
 /** Only what runs stops at once: any other button does what its rules say. */

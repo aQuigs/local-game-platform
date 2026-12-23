@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,7 +29,8 @@ class TissueHoopTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val match = Match.start(ThinIce, 2, Rules.DEFAULT, 1)
+    /** As the host has it, which answers each move as it comes. */
+    private var match by mutableStateOf(Match.start(ThinIce, 2, Rules.DEFAULT, 1))
     private val holder = match.state.holds
     private val board: PileView = match.snapshot(holder).view.piles.single { it.pieces.firstOrNull() is Tweezers }
     private val played = mutableListOf<Tweezers>()
@@ -35,13 +39,17 @@ class TissueHoopTest {
         val snapshot = match.snapshot(here)
         val seats = listOf(Seat(0) to "Ann", Seat(1) to "Bob").map { (seat, name) -> SeatUi(seat, name, toAct = seat == holder, here = seat == here) }
 
-        GameTable(TableUi(snapshot.view, seats, mapOf(here to snapshot.moves)), onMove = { _, move -> played += (move as Move.Hold).held as Tweezers })
+        GameTable(TableUi(snapshot.view, seats, mapOf(here to snapshot.moves)), onMove = { seat, move ->
+            played += (move as Move.Hold).held as Tweezers
+            match = match.play(seat, move, match.version) ?: match
+        })
     }
+
+    private fun inWater(number: Int) = TissueHoop.slot(number).let { tissueSeenAt(it.x, it.y, 1.0) }
 
     /** A finger that comes down on the marble of that [number] in the water, carries it over the middle of the tissue, and rests there before it is lifted. */
     private fun carry(number: Int) = compose.onNodeWithTag(pileTag(board.id)).performTouchInput {
-        val slot = TissueHoop.slot(number)
-        val from = tissueSeenAt(slot.x, slot.y, 1.0) * width.toFloat()
+        val from = inWater(number) * width.toFloat()
         val to = tissueSeenAt(0.0, 0.0, TissueHoop.HELD + 3) * width.toFloat()
 
         down(from)
@@ -60,6 +68,20 @@ class TissueHoopTest {
         assertNull(played.first().drop)
         val letGo = played.last()
         assertTrue("$letGo", letGo.isOverTissue && letGo.drop!! < Tweezers.HARD / 10)
+    }
+
+    @Test
+    fun aMarbleIsSetDownAfterAnotherWasOnlyTappedAndSoPutBack() {
+        show(holder)
+        compose.onNodeWithTag(pileTag(board.id)).performTouchInput {
+            down(inWater(30) * width.toFloat())
+            up()
+        }
+        compose.waitForIdle()
+        carry(36)
+        compose.waitForIdle()
+
+        assertEquals(setOf(36), match.state.laid.numbers)
     }
 
     @Test

@@ -152,8 +152,8 @@ class HeardAlikeTest {
         val ways = listOf(
             tweezers to hoop.copy(tick = 5, knocks = listOf(TissueHoop.Hit(16, 100), TissueHoop.Hit(33, 3)), rips = listOf(66), clatter = listOf(TissueHoop.Hit(20, 92), TissueHoop.Hit(41, 100))),
             tweezers to hoop.copy(knocks = listOf(TissueHoop.Hit(16, 50))),
-            tweezers.copy(drop = 0) to hoop.copy(placed = 1, knocks = listOf(TissueHoop.Hit(0, 17)), marbles = listOf(TissueHoop.Marble(3, 300, 200, 1600))),
-            tweezers.copy(drop = 0) to hoop.copy(placed = 1, marbles = listOf(TissueHoop.Marble(3, 300, 200, 1600))),
+            tweezers.copy(drop = 0) to hoop.copy(knocks = listOf(TissueHoop.Hit(0, 17)), marbles = listOf(TissueHoop.Marble(3, 300, 200, 1600))),
+            tweezers.copy(drop = 0) to hoop.copy(marbles = listOf(TissueHoop.Marble(3, 300, 200, 1600))),
             tweezers.copy(x = 1500, drop = 0) to hoop,
             tweezers.copy(marble = 4, grips = 2) to hoop.copy(tick = 5),
         )

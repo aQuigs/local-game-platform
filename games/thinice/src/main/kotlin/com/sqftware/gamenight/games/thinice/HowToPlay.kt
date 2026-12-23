@@ -7,10 +7,10 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.TissueHoop
+import com.sqftware.gamenight.table.TissueHoop.Companion.fine
 import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.later
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 internal val howToPlay = listOf(
@@ -45,7 +45,7 @@ private const val WATCHED = 20
 /** The tissue as two players have set so many marbles on it, each gently at a spot of its own. */
 internal fun soaked(marbles: Int = ON_IT): ThinIceState = (0 until marbles).fold(ThinIce.start(2, Rules.DEFAULT, seed = 1)) { state, number ->
     val spot = Vector(sqrt((number * 7 % 10 + 0.5) / 10) * 5.5, 0.0).spun(number * 2.4)
-    val played = state.setDown(number, spot, drop = 100).waited(TURN)
+    val played = state.setDown(number, spot).waited(TURN)
 
     ThinIce.choices(played, played.holds).first().let { it.effect(it.move) }
 }
@@ -53,17 +53,13 @@ internal fun soaked(marbles: Int = ON_IT): ThinIceState = (0 until marbles).fold
 /** A marble more set down in the middle, gently or as hard as any, and all it comes to. */
 internal fun ThinIceState.played(gently: Boolean): ThinIceState = setDown(ON_IT, Vector(0.4, -0.3), if (gently) 0 else Tweezers.HARD).waited(WATCHED)
 
-private fun ThinIceState.setDown(number: Int, at: Vector, drop: Int): ThinIceState {
-    val slot = TissueHoop.slot(number)
-    val gripped = Tweezers(holds, fine(slot.x), fine(slot.y), fine(TissueHoop.MARBLE), number, grips = tweezers.grips + 1)
+/** As its holder says the tweezers are. */
+internal fun ThinIceState.hold(held: Tweezers): ThinIceState = Move.Hold(ThinIce.board, held).let { made -> ThinIce.choices(this, holds).single { it.move.covers(made) }.effect(made) }
 
-    return listOf(gripped, gripped.copy(x = fine(at.x), y = fine(at.y), z = fine(TissueHoop.HELD), drop = drop)).fold(this) { state, held ->
-        Move.Hold(ThinIce.board, held).let { made -> ThinIce.choices(state, state.holds).single { it.move.covers(made) }.effect(made) }
-    }
-}
+/** The holder's marble of that [number] set down at [at], so hard. */
+internal fun ThinIceState.setDown(number: Int, at: Vector = Vector(0.0, 0.0), drop: Int = 100): ThinIceState =
+    tweezers.gripping(number).let { hold(it).hold(it.copy(x = fine(at.x), y = fine(at.y), z = fine(TissueHoop.HELD), drop = drop)) }
 
-private fun ThinIceState.waited(ticks: Int): ThinIceState = (1..ticks).fold(this) { state, _ -> if (state.isStill) state else ThinIce.timeUp(state) }
-
-private fun fine(centimeters: Double) = (centimeters * TissueHoop.FINE).roundToInt()
+internal fun ThinIceState.waited(ticks: Int): ThinIceState = (1..ticks).fold(this) { state, _ -> if (state.isStill) state else ThinIce.timeUp(state) }
 
 private fun ThinIceState.shown(caption: String) = Scene(TableView(ThinIce.view(this, holds).piles), caption)

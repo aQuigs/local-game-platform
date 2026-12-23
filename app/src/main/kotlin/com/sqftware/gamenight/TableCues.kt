@@ -320,7 +320,7 @@ private const val ON_TISSUE = 20
  * What is heard of a tissue in a hoop that has gone on a tick, or had a marble set down, as `tissueHeard` in `heard.js` has it: each knock of a marble on
  * another, as one set down does on those it touches, each crackle of a tear and each marble landing on the base, as loud as that was, when it was in the tick.
  */
-private fun TissueHoop.heard(then: TissueHoop): List<Pair<Heard, Int>> = if (tick == then.tick && placed == then.placed && tissues == then.tissues) emptyList() else
+private fun TissueHoop.heard(then: TissueHoop): List<Pair<Heard, Int>> = if (tick == then.tick && marbles.size == then.marbles.size && tissues == then.tissues) emptyList() else
     knocks.map { Softly(Cue.MARBLES_MET, maxOf(1, ON_TISSUE * it.loud / 100)) to it.at } + rips.map { Cue.TISSUE_TORE to it } + clatter.map { Softly(Cue.MARBLE_LANDED, it.loud) to it.at }
 
 /** Tweezers that have gripped a marble, as `tweezersHeard` in `heard.js` has it. A marble set down on the tissue is heard only as it knocks others there. */

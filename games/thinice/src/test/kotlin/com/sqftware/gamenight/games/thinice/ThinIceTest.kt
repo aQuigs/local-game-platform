@@ -8,13 +8,13 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TissueHoop
 import com.sqftware.gamenight.table.TissueHoop.Companion.ALL
+import com.sqftware.gamenight.table.TissueHoop.Companion.fine
 import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.matchFrom
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.math.PI
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlin.system.measureNanoTime
@@ -31,6 +31,9 @@ private const val TURN = 30
 
 private const val MINUTE = 60_000 / TICK_MILLIS
 
+/** Over the base, as only a marble still on the tissue is. */
+private const val HIGH = 500
+
 class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
     private val ann = Seat(0)
     private val bob = Seat(1)
@@ -42,21 +45,9 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
     /** Tweezers that are offered are yet to be moved. */
     override fun choose(snapshot: Snapshot, random: Random) = snapshot.sensibleMove(random)
 
-    private fun game(players: Int = 3, seed: Long = 1) = ThinIce.start(players, Rules.DEFAULT, seed).copy(holds = ann, tweezers = Tweezers(ann))
-
-    private fun ThinIceState.hold(held: Tweezers): ThinIceState = Move.Hold(ThinIce.board, held).let { made -> ThinIce.choices(this, holds).single { it.move.covers(made) }.effect(made) }
-
-    /** The holder's marble of that [number] set down at [at], so hard. */
-    private fun ThinIceState.setDown(number: Int, at: Vector = Vector(0.0, 0.0), drop: Int = 100): ThinIceState = gripped(number).let { hold(it).hold(it.copy(x = fine(at.x), y = fine(at.y), z = 1800, drop = drop)) }
-
-    /** The holder's tweezers as they pick up the marble of that [number] from the water. */
-    private fun ThinIceState.gripped(number: Int) = TissueHoop.slot(number).let { Tweezers(holds, fine(it.x), fine(it.y), 68, number, grips = tweezers.grips + 1) }
+    private fun game(players: Int = 3, seed: Long = 1) = ThinIce.start(players, Rules.DEFAULT, seed).copy(tweezers = Tweezers(ann))
 
     private fun ThinIceState.passed(to: Seat): ThinIceState = ThinIce.choices(this, holds).single { it.move == Move.Point(to) }.let { it.effect(it.move) }
-
-    private fun ThinIceState.waited(ticks: Int): ThinIceState = (1..ticks).fold(this) { state, _ -> if (state.isStill) state else ThinIce.timeUp(state) }
-
-    private fun fine(centimeters: Double) = (centimeters * TissueHoop.FINE).roundToInt()
 
     /** Where a hand sets the marble of that number down at random, within so far of the middle. */
     private fun spot(random: Random, within: Double = 6.5) = Vector(within * sqrt(random.nextDouble()), 0.0).spun(2 * PI * random.nextDouble())
@@ -76,9 +67,9 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
 
     @Test
     fun aTapThatLiftsAMarbleWhereItLayOrALetGoAnywhereOffTheTissuePutsTheMarbleBack() {
-        val gripped = game().gripped(40)
+        val gripped = game().tweezers.gripping(40)
 
-        for (letGo in listOf(gripped.copy(z = 1800, drop = 0), gripped.copy(x = 0, y = fine(-37.0), z = 1800, drop = 0), gripped.copy(x = Int.MAX_VALUE, y = Int.MIN_VALUE, drop = 0))) {
+        for (letGo in listOf(gripped.copy(z = 1800, drop = 0), gripped.copy(x = fine(9.5), y = 0, z = 1800, drop = 0), gripped.copy(x = 0, y = fine(-37.0), z = 1800, drop = 0), gripped.copy(x = Int.MAX_VALUE, y = Int.MIN_VALUE, drop = 0))) {
             val back = game().hold(gripped).hold(letGo)
 
             assertEquals(Tweezers(ann, grips = 1), back.tweezers)
@@ -89,8 +80,8 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
 
     @Test
     fun aNewGripWhileCarryingAsAfterALetGoThatNeverCamePutsTheCarriedMarbleBack() {
-        val carrying = game().hold(game().gripped(40))
-        val again = carrying.hold(carrying.gripped(41))
+        val carrying = game().hold(game().tweezers.gripping(40))
+        val again = carrying.hold(carrying.tweezers.gripping(41))
 
         assertEquals(41, again.tweezers.marble)
         assertEquals(2, again.tweezers.grips)
@@ -99,7 +90,7 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
 
     @Test
     fun aGameResumedWhileAMarbleWasCarriedPutsItBackAndTakesTheNextGrip() {
-        val carrying = game().hold(game().gripped(40))
+        val carrying = game().hold(game().tweezers.gripping(40))
         val resumed = ThinIce.resumed(carrying)
 
         assertEquals(Tweezers(ann, grips = 1), resumed.tweezers)
@@ -109,13 +100,13 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
 
     @Test
     fun aForgedReportIsRefused() {
-        val carrying = game().hold(game().gripped(40))
+        val carrying = game().hold(game().tweezers.gripping(40))
         val down = game().setDown(0)
         val forged = listOf(
-            game() to game().gripped(40).copy(marble = ALL),
-            game() to game().gripped(40).copy(marble = -1),
-            game() to game().gripped(40).copy(marble = 999, drop = 0),
-            game() to game().gripped(40).copy(grips = 5),
+            game() to game().tweezers.gripping(40).copy(marble = ALL),
+            game() to game().tweezers.gripping(40).copy(marble = -1),
+            game() to game().tweezers.gripping(40).copy(marble = 999, drop = 0),
+            game() to game().tweezers.gripping(40).copy(grips = 5),
             down.waited(3).passed(bob) to Tweezers(bob, marble = 0, grips = 2),
             carrying to carrying.tweezers.copy(x = Int.MAX_VALUE),
             carrying to carrying.tweezers.copy(y = Int.MIN_VALUE),
@@ -127,25 +118,6 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
         )
 
         for ((state, held) in forged) assertEquals("$held", state, state.hold(held))
-    }
-
-    @Test
-    fun aMarbleLetGoOffTheTissueGoesBackToTheWaterAndTheHolderStillSetsOneDown() {
-        val back = game().setDown(5, Vector(9.5, 0.0))
-
-        assertNull(back.placed)
-        assertEquals(0, back.laid.numbers.size)
-        assertTrue(ThinIce.choices(back, ann).single().move is Move.Hold)
-        assertEquals(1, back.setDown(5).laid.numbers.size)
-    }
-
-    @Test
-    fun onlyAMarbleFromTheWaterIsPickedUpAndOnlyItsHolderMovesTheTweezers() {
-        val down = game().setDown(0).waited(3).passed(bob)
-
-        assertEquals(down, down.hold(Tweezers(bob, marble = 0, grips = 2)))
-        assertEquals(down, down.hold(Tweezers(ann, marble = 1, grips = 2)))
-        assertEquals(1, down.hold(Tweezers(bob, marble = 1, grips = 2)).tweezers.marble)
     }
 
     @Test
@@ -163,7 +135,7 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
     @Test
     fun aTearUnderAMarbleBeingCarriedPutsDownTheTweezersAndTheMarbleBackInTheWater() {
         val tearing = beforeTearing(game())
-        val carrying = tearing.copy(holds = bob, tweezers = Tweezers(bob, 0, 0, 2000, ALL - 1, grips = 7), placed = null)
+        val carrying = tearing.copy(tweezers = Tweezers(bob, 0, 0, 2000, ALL - 1, grips = 7))
         val torn = ThinIce.timeUp(carrying)
 
         assertEquals(listOf(0, 1, 0), torn.letters)
@@ -188,15 +160,15 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
         assertEquals(bob, next.holds)
         assertEquals(listOf(Move.Point(cy)), ThinIce.choices(next.setDown(0).waited(3), bob).map { it.move })
 
-        val over = tornOn(next.copy(letters = listOf(3, 0, 2), out = listOf(ann), holds = cy, tweezers = Tweezers(cy)), cy).waited(100)
+        val over = tornOn(next.copy(letters = listOf(3, 0, 2), out = listOf(ann), tweezers = Tweezers(cy)), cy).waited(100)
         assertEquals(listOf(setOf(bob), setOf(cy), setOf(ann)), ThinIce.outcome(over)?.places)
     }
 
     /** Set-downs in the middle by that seat, so hard, one after another, until the tissue tears under its next tick. */
     private fun beforeTearing(state: ThinIceState, seat: Seat = state.holds, drop: Int = Tweezers.HARD): ThinIceState {
-        var at = state.copy(holds = seat, tweezers = Tweezers(seat, grips = state.tweezers.grips))
+        var at = state.copy(tweezers = state.tweezers.laidDown(seat))
         for (number in 0 until TissueHoop.ALL) {
-            at = at.copy(placed = null).setDown(number, Vector(0.3 * (number % 3), 0.0), drop)
+            at = at.copy(tweezers = at.tweezers.laidDown()).setDown(number, Vector(0.3 * (number % 3), 0.0), drop)
             repeat(TURN) { if (at.laid.at(at.ticks + 1).isTorn) return at else if (!at.isStill) at = ThinIce.timeUp(at) }
         }
         throw AssertionError("It never tore")
@@ -210,7 +182,6 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
         val late = passed.waited(6)
         val down = late.setDown(10)
 
-        assertEquals(late.tick, down.placed)
         assertEquals(late.tick, down.tick)
         assertEquals(late.laid, down.laid.before)
         assertEquals(late.ticks, down.laid.after)
@@ -223,7 +194,34 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
         for (each in tearing) assertEquals(!each.isPressing, ThinIce.isDeadline(each))
         assertTrue(tearing.any { ThinIce.isDeadline(it) })
         assertFalse(ThinIce.isDeadline(game().setDown(0, drop = Tweezers.HARD)))
-        assertFalse(ThinIce.isDeadline(tearing.first().copy(placed = null)))
+        assertFalse(ThinIce.isDeadline(tearing.first().run { copy(tweezers = tweezers.laidDown()) }))
+    }
+
+    @Test
+    fun theTissueWaitsForWhoeverIsPassedTheTweezersToSeeThemSoASlowLineHasItNoLongerUnderItsMarble() {
+        val passed = game().setDown(0).waited(3).passed(bob)
+
+        assertTrue(ThinIce.isDeadline(passed))
+        assertTrue(ThinIce.isDeadline(passed.hold(passed.tweezers.gripping(1))))
+        assertFalse(ThinIce.isDeadline(ThinIce.timeUp(passed)))
+    }
+
+    /** Whether by a press or by itself long after one: the paper goes on until the slit has run, though its marbles hardly moved as it started. */
+    @Test
+    fun aTearRunsUntilTheMarblesFallThroughHoweverGentlyItStarts() {
+        val left = (1L..40L).associateWith { seed ->
+            val random = Random(seed)
+            var paper = Paper.fresh(seed, 0)
+            while (!paper.isTorn) {
+                spot(random).let { paper = paper.placed(paper.placed, fine(it.x), fine(it.y), random.nextInt(300)) }
+                repeat(TURN) { if (!paper.isTorn) paper = paper.ticked() }
+            }
+            val torn = generateSequence(paper) { it.ticked() }.take(MINUTE).first { it.isStill }
+
+            torn.hoop.marbles.count { it.z > HIGH } to torn.placed
+        }
+
+        assertTrue("$left", left.values.all { (over, all) -> over < all / 2 })
     }
 
     @Test
@@ -266,13 +264,6 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
     }
 
     @Test
-    fun withTwoPlayersTheFirstToSpellIceLoses() {
-        val over = tornOn(ThinIce.start(2, Rules.DEFAULT, 1).copy(letters = listOf(0, 2)), bob).waited(100)
-
-        assertEquals(listOf(setOf(ann), setOf(bob)), ThinIce.outcome(over)?.places)
-    }
-
-    @Test
     fun aGentleSetDownHoldsWhereAHardOneTears() {
         assertNull(soaked().played(gently = true).tornAt)
         assertNotNull(soaked().played(gently = false).tornAt)
@@ -294,10 +285,9 @@ class ThinIceTest : GameContract<ThinIceState>(ThinIce) {
             match = checkNotNull(match.play(seat, move, match.version)) { "$seat cannot make $move" }
         }
         fun setDown(number: Int, drop: Int) {
-            val holding = match.state.tweezers
-            val gripped = Tweezers(holding.seat, fine(TissueHoop.slot(number).x), fine(TissueHoop.slot(number).y), 68, number, grips = holding.grips + 1)
-            play(holding.seat, Move.Hold(ThinIce.board, gripped))
-            play(holding.seat, Move.Hold(ThinIce.board, gripped.copy(x = 50, y = 50, z = 1800, drop = drop)))
+            val gripped = match.state.tweezers.gripping(number)
+            play(gripped.seat, Move.Hold(ThinIce.board, gripped))
+            play(gripped.seat, Move.Hold(ThinIce.board, gripped.copy(x = 50, y = 50, z = 1800, drop = drop)))
         }
 
         setDown(ON_IT, drop = 0)

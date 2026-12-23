@@ -42,33 +42,36 @@ private const val REACH = 16
 private const val HIGHEST = 26
 
 /**
- * The tissue as it was [laid], so many [ticks] on, which [torn][tornAt] at that tick of it or not, and [isStill] or not, as at that tick. The seat
- * that [holds] the tweezers has them as it says, and set its marble down at that tick of the tissue, if it has yet. Each seat has so many [letters],
- * and those [out] have all of them, in that order.
+ * The tissue as it was [laid], so many [ticks] on, which [tore][tornAt] at that tick of it or not, and [isStill] or not, as at that tick. The seat that
+ * [holds] the [tweezers] has them as it says, and was [passed] them at that tick of the tissue. Each seat has so many [letters], and those [out] have
+ * all of them, in that order.
  */
 data class ThinIceState(
     val letters: List<Int>,
-    val seed: Long,
-    val holds: Seat,
-    val tweezers: Tweezers = Tweezers(holds),
-    val laid: Laid = Laid(seed, 0),
+    val tweezers: Tweezers,
+    val laid: Laid,
     val ticks: Int = 0,
-    val placed: Int? = null,
+    val passed: Int = 0,
     val tornAt: Int? = null,
     val isStill: Boolean = true,
     val out: List<Seat> = emptyList(),
 ) {
+    val holds: Seat get() = tweezers.seat
+
     val tick: Int get() = laid.tick + ticks
 
     val tissue: Int get() = laid.tissue
 
     val left: List<Seat> get() = seats(letters.size) - out.toSet()
 
+    /** Whether the holder has set a marble down on the tissue, and so is to pass the tweezers. */
+    val hasSetDown: Boolean get() = tweezers.drop != null
+
     /** Whether the holder has no marble left to set down. */
-    val isDry: Boolean get() = placed == null && laid.numbers.size == ALL
+    val isDry: Boolean get() = !hasSetDown && laid.numbers.size == ALL
 
     /** Whether the marble the holder set down still presses on the tissue, as the tweezers cannot be passed until it stops. */
-    val isPressing: Boolean get() = placed != null && paper.isPressing
+    val isPressing: Boolean get() = hasSetDown && paper.isPressing
 
     val isOver: Boolean get() = left.size == 1 && isStill
 
@@ -94,12 +97,12 @@ object ThinIce : Game<ThinIceState> {
 
     override fun howToPlay(rules: Rules) = howToPlay
 
-    override fun start(players: Int, rules: Rules, seed: Long) = ThinIceState(List(players) { 0 }, seed, Seat(Random(seed).nextInt(players)))
+    override fun start(players: Int, rules: Rules, seed: Long) = ThinIceState(List(players) { 0 }, Tweezers(Seat(Random(seed).nextInt(players))), Laid(seed, 0))
 
     override fun choices(state: ThinIceState, seat: Seat): List<Choice<ThinIceState>> = when {
         seat != state.holds || state.tornAt != null || state.isPressing || state.isDry -> emptyList()
-        state.placed == null -> listOf(Move.Hold(board).then { state.held(it.held as? Tweezers) })
-        else -> state.left.filter { it != seat }.map { to -> Move.Point(to).then { state.copy(holds = to, tweezers = Tweezers(to, grips = state.tweezers.grips), placed = null) } }
+        !state.hasSetDown -> listOf(Move.Hold(board).then { state.held(it.held as? Tweezers) })
+        else -> state.left.filter { it != seat }.map { to -> Move.Point(to).then { state.copy(tweezers = state.tweezers.laidDown(to), passed = state.tick) } }
     }
 
     /** Only one that has the tissue to itself is waited on. */
@@ -110,7 +113,7 @@ object ThinIce : Game<ThinIceState> {
         if (!state.isStill || state.isOver || state.tornAt == null && !state.isDry) return null
         val holds = state.holds.takeIf { it in state.left } ?: state.left.inTurnAfter(state.holds).first()
 
-        return state.copy(holds = holds, tweezers = Tweezers(holds, grips = state.tweezers.grips), laid = Laid(state.seed, state.tissue + 1), ticks = 0, placed = null, tornAt = null)
+        return state.copy(tweezers = state.tweezers.laidDown(holds), laid = Laid(state.laid.seed, state.tissue + 1), ticks = 0, passed = 0, tornAt = null)
     }
 
     override fun pause(state: ThinIceState) = 3.seconds
@@ -119,19 +122,22 @@ object ThinIce : Game<ThinIceState> {
 
     override fun showsTimer(state: ThinIceState) = false
 
-    /** Only a tick that tears the tissue, and only where the holder could have passed the tweezers just before. */
-    override fun isDeadline(state: ThinIceState) = state.tornAt == null && state.placed != null && !state.isPressing && state.laid.at(state.ticks + 1).isTorn
+    /**
+     * A tick that tears the tissue, where the holder could have passed the tweezers just before, and the first since they were passed: the tissue waits
+     * there until its holder's screen has shown them, or it would go on under a marble yet to be set down for longer the slower their line.
+     */
+    override fun isDeadline(state: ThinIceState) = state.tornAt == null && if (!state.hasSetDown) state.tick == state.passed else !state.isPressing && state.laid.at(state.ticks + 1).isTorn
 
     override fun timeUp(state: ThinIceState) = state.copy(ticks = state.ticks + 1).seen()
 
     /** As the tissue is at its tick: still or not, and torn, which gives its holder a letter. */
-    private fun ThinIceState.seen(): ThinIceState = (if (tornAt == null && paper.isTorn) torn(tick) else this).copy(isStill = paper.isStill)
+    private fun ThinIceState.seen(): ThinIceState = (if (tornAt == null && paper.isTorn) torn() else this).copy(isStill = paper.isStill)
 
-    /** As the tissue tore at that tick, while its holder puts the tweezers down, a marble they carried going back into the water. */
-    private fun ThinIceState.torn(at: Int): ThinIceState {
+    /** As the tissue tears now, while its holder puts the tweezers down, a marble they carried going back into the water. */
+    private fun ThinIceState.torn(): ThinIceState {
         val letters = letters.with(holds, letters[holds.index] + 1)
 
-        return copy(tornAt = at, letters = letters, out = if (letters[holds.index] == ICE.length) out + holds else out, tweezers = Tweezers(holds, grips = tweezers.grips))
+        return copy(tornAt = tick, letters = letters, out = if (letters[holds.index] == ICE.length) out + holds else out, tweezers = tweezers.laidDown())
     }
 
     /**
@@ -143,9 +149,9 @@ object ThinIce : Game<ThinIceState> {
         if (held == null || !follows(held)) return this
         val (number, drop) = held.marble to held.drop
         if (number == null || drop == null) return copy(tweezers = held)
-        if (!held.isOverTissue) return copy(tweezers = Tweezers(holds, grips = held.grips))
+        if (!held.isOverTissue) return copy(tweezers = held.laidDown())
 
-        val next = copy(tweezers = held, laid = Laid(seed, tissue, laid, ticks, number, held.x, held.y, drop), ticks = 0, placed = tick)
+        val next = copy(tweezers = held, laid = Laid(laid.seed, tissue, laid, ticks, number, held.x, held.y, drop), ticks = 0)
         return next.copy(isStill = next.paper.isStill)
     }
 
@@ -164,7 +170,7 @@ object ThinIce : Game<ThinIceState> {
     }
 
     /** A marble that was being carried as the game was cut short goes back into the water: its let-go never comes. */
-    override fun resumed(state: ThinIceState) = if (state.tweezers.isCarrying) state.copy(tweezers = Tweezers(state.holds, grips = state.tweezers.grips)) else state
+    override fun resumed(state: ThinIceState) = if (state.tweezers.isCarrying) state.copy(tweezers = state.tweezers.laidDown()) else state
 
     override fun view(state: ThinIceState, seat: Seat): TableView {
         val label = if (state.tornAt == null) "${state.laid.numbers.size} on the tissue" else "The tissue tore"
@@ -180,11 +186,10 @@ object ThinIce : Game<ThinIceState> {
             // As Spoons tells the rounds lost
             facts = seats(state.letters.size).filter { state.letters[it.index] > 0 }.map { if (it in state.out) Fact("Out", seats = setOf(it)) else Fact("Letters", spelled(state.letters[it.index]), setOf(it)) },
             holdsTaps = false,
-            ask = when {
-                seat != state.holds || state.tornAt != null || state.isPressing || state.isDry -> ""
-                state.placed != null -> "Pass the tweezers: tap a player"
-                state.tweezers.isCarrying -> "Set the marble down on the tissue"
-                else -> "Pick up a marble from the water"
+            ask = when (choices(state, seat).firstOrNull()?.move) {
+                null -> ""
+                is Move.Point -> "Pass the tweezers: tap a player"
+                else -> if (state.tweezers.isCarrying) "Set the marble down on the tissue" else "Pick up a marble from the water"
             },
         )
     }
@@ -194,7 +199,7 @@ object ThinIce : Game<ThinIceState> {
     override fun outcome(state: ThinIceState): Outcome? = if (state.isOver) placedByHighest(state.letters.size) { state.out.indexOf(it).takeIf { at -> at >= 0 } ?: state.out.size } else null
 
     override val stats: Stats<ThinIceState> = Stats(
-        count("Marbles set down") { seat -> before.holds == seat && before.placed == null && after.placed != null },
+        count("Marbles set down") { seat -> before.holds == seat && !before.hasSetDown && after.hasSetDown },
         fewestRemembering("Closest escape", Measure.MILLIS) { seat, earlier ->
             val tore = after.tornAt.takeIf { before.tornAt == null } ?: return@fewestRemembering null
             earlier.lastOrNull { it.move is Move.Point }?.takeIf { it.seat == seat && it.after.tissue == after.tissue }?.let { (tore - it.after.tick) * TICK_MILLIS }
