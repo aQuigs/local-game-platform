@@ -482,7 +482,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
         for ((pile, place) in around) {
             val lies = piles.any { it.id == place.pile && it.id.seat == pile.id.seat && it.place == PilePlace.AtSeat && it.layout == PileLayout.STACK }
-            val chained = pile.layout == PileLayout.CHAIN && place.direction in setOf(Direction.LEFT, Direction.RIGHT)
+            val chained = pile.layout == PileLayout.CHAIN && place.direction in setOf(Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN)
             assertTrue("$told: ${pile.id} around ${place.pile}", lies && (pile.layout == PileLayout.ROW || chained))
         }
         assertEquals(told, around.size, around.distinctBy { (_, place) -> place }.size)

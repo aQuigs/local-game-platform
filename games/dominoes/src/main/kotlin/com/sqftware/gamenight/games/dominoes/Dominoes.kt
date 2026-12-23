@@ -60,15 +60,17 @@ data class DominoesState(
     val seed: Long,
 )
 
-/** Draw dominoes, or without drawing Block: be rid of every tile, by matching either end of one line. */
+/** Draw dominoes, or without drawing Block: be rid of every tile, by matching either end of one line, or with a spinner any of the four that go out from it. */
 object Dominoes : Game<DominoesState> {
     val drawOption = RuleOption.Switch("dominoes.draw", "Draw when you can't play", default = true)
     val targetOption = RuleOption.Pick("dominoes.target", "Points that win the game", choices = listOf(50, 100, 200), default = 100)
 
+    val spinnerOption = RuleOption.Switch("dominoes.spinner", "Spinner", default = false)
+
     override val name = "Dominoes"
-    override val wire = 60
+    override val wire = 249
     override val players = 2..4
-    override val options = listOf(drawOption, targetOption, showMoves)
+    override val options = listOf(drawOption, spinnerOption, targetOption, showMoves)
     override val category = GameCategory.TILES
     override val inPlay = MidGame(25)
     override val hasHands = true
@@ -97,7 +99,7 @@ object Dominoes : Game<DominoesState> {
         return DominoesState(
             held,
             boneyard,
-            DominoLine(),
+            DominoLine(spins = rules[spinnerOption]),
             turn = starter,
             notice = starter?.let { Notice("has the highest double and starts", it) },
             scores = everyone.associate { setOf(it) to 0 },
@@ -171,11 +173,13 @@ object Dominoes : Game<DominoesState> {
         fun laying(position: Int, to: PileId) = Move.Play(hand(seat), listOf(position), to, word = held.goingOut).then { played(seat, position, to) }
 
         if (line.first == null) return listOfNotNull(opening(hands.values)).filter { it in held }.map { laying(held.indexOf(it), DominoLine.START) }
-        // Between ends that are alike there is nothing to choose, so where they are shown a tile goes to the shorter side
-        val ends = if (rules[showMoves]) line.ends.sortedBy { line[it.pile].size }.distinctBy { it.number } else line.ends
+        // Between ends where a tile leaves the same to match there is nothing to choose, so where they are shown it goes to the shorter side
+        fun places(tile: Domino) = line.placesFor(tile).let { all -> if (rules[showMoves]) all.sortedBy { line[it].size }.distinctBy { line.adding(tile, it).numbers } else all }
 
-        return held.flatMapIndexed { position, tile -> ends.filter { tile.from(it.number) != null }.map { laying(position, it.pile) } }
+        return held.flatMapIndexed { position, tile -> places(tile).map { laying(position, it) } }
     }
+
+    private val DominoLine.numbers get() = ends.map { it.number }.sorted()
 
     private fun DominoesState.played(seat: Seat, position: Int, to: PileId): DominoesState {
         val held = hands.getValue(seat)

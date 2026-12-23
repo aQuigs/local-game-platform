@@ -293,10 +293,13 @@ data class Domino(val first: Int, val second: Int) : Piece {
     val isDouble: Boolean get() = first == second
     val dots: Int get() = first + second
 
+    /** End to end. */
+    val turned: Domino get() = Domino(second, first)
+
     /** As it lies with [half] first, if it has one. */
     fun from(half: Int): Domino? = when (half) {
         first -> this
-        second -> Domino(second, first)
+        second -> turned
         else -> null
     }
 

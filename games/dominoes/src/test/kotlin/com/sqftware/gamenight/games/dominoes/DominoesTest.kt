@@ -4,9 +4,11 @@ import com.sqftware.gamenight.games.dominoes.Dominoes.boneyard
 import com.sqftware.gamenight.games.dominoes.Dominoes.hand
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DominoLine
+import com.sqftware.gamenight.table.DominoLine.Companion.DOWN
 import com.sqftware.gamenight.table.DominoLine.Companion.LEFT
 import com.sqftware.gamenight.table.DominoLine.Companion.RIGHT
 import com.sqftware.gamenight.table.DominoLine.Companion.START
+import com.sqftware.gamenight.table.DominoLine.Companion.UP
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
@@ -31,12 +33,13 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
     private val cat = Seat(2)
 
     private val block = Rules.DEFAULT.with(Dominoes.drawOption, false)
+    private val spinning = Rules.DEFAULT.with(Dominoes.spinnerOption, true)
 
     private fun deal(vararg hands: String, undrawn: String = "", rules: Rules = Rules.DEFAULT) = Dominoes.deal(hands.map(::dominoes), dominoes(undrawn), rules)
 
     /** Ann's turn, at a double six with [line] to the right of it. */
     private fun turn(line: String, vararg hands: String, undrawn: String = "", rules: Rules = Rules.DEFAULT) =
-        deal(*hands, undrawn = undrawn, rules = rules).let { it.copy(line = DominoLine(Domino(6, 6), right = dominoes(line)), turn = ann) }
+        deal(*hands, undrawn = undrawn, rules = rules).let { it.copy(line = it.line.copy(first = Domino(6, 6), right = dominoes(line)), turn = ann) }
 
     private fun DominoesState.moves(seat: Seat) = Dominoes.legalMoves(this, seat)
 
@@ -62,7 +65,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
         val line = match.state.line
         val first = line.first ?: return@everyMatch
 
-        for ((half, side) in listOf(first.first to line.left, first.second to line.right)) {
+        for ((half, side) in listOf(first.first to line.left, first.second to line.right, first.first to line.up, first.first to line.down)) {
             val touching = side.fold(listOf(half)) { halves, tile -> halves + tile.first + tile.second }.chunked(2).filter { it.size == 2 }
             assertTrue("$told: $touching", touching.all { (one, other) -> one == other })
         }
@@ -110,6 +113,27 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
         assertEquals(listOf(playing(ann, 0, LEFT)), turn("6-4 4-6", "6-1 3-3", "5-5", rules = movesShown).moves(ann))
         assertEquals(listOf(playing(ann, 0, LEFT)), turn("", "6-1 3-3", "5-5", rules = movesShown).moves(ann))
         assertEquals(listOf(playing(ann, 0, LEFT), playing(ann, 0, RIGHT)), turn("", "6-1 3-3", "5-5").moves(ann))
+    }
+
+    @Test
+    fun aSpinnerIsPlayedOnAboveAndBelowOnceItsSidesAreCovered() {
+        val state = turn("6-4", "6-1 6-2 5-5", "6-3 6-5", "3-3", rules = spinning)
+        assertEquals(listOf(playing(ann, 0, LEFT), playing(ann, 1, LEFT)), state.moves(ann))
+
+        val covered = state.play(ann, 0, LEFT)
+        assertEquals(listOf(playing(bob, 0, UP), playing(bob, 0, DOWN), playing(bob, 1, UP), playing(bob, 1, DOWN)), covered.moves(bob))
+        assertEquals(dominoes("6-3"), covered.play(bob, 0, DOWN).line.down)
+    }
+
+    @Test
+    fun onlyADoubleThatIsASpinnerIsPlayedOnAboveAndBelow() = assertEquals(listOf(Dominoes.pass), turn("6-4", "6-1 4-2", "6-3", rules = block).play(ann, 0, LEFT).moves(bob))
+
+    @Test
+    fun whereMovesAreShownASideThatOpensTheSpinnerIsNotLikeAnotherWithTheSameNumber() {
+        fun shown(line: String) = turn(line, "6-1 3-3", "5-5", rules = movesShown.with(Dominoes.spinnerOption, true)).moves(ann)
+
+        assertEquals(listOf(playing(ann, 0, LEFT)), shown(""))
+        assertEquals(listOf(playing(ann, 0, LEFT), playing(ann, 0, RIGHT)), shown("6-4 4-6"))
     }
 
     @Test

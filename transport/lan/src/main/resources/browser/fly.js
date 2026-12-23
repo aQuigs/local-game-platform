@@ -212,7 +212,8 @@ function moved(before, now) {
         return at < 0 ? undefined : were.splice(at, 1)[0];
     };
 
-    const come = seen(now).filter(({ key, face }) => !take((card) => card.key === key && card.face === face));
+    // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another
+    const come = seen(now).filter(({ key, face, node, position }) => !take((card) => card.key === key && card.face === face && (card.position === position || !node.closest('.chains'))));
 
     const copied = ({ key, cell, face }) => (before.has(key) ? undefined : sourcesOf(cell).flatMap((source) => before.get(source)?.cards ?? []).find((card) => card.face === face));
 

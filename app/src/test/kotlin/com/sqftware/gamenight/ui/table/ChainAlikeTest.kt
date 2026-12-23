@@ -25,12 +25,17 @@ class ChainAlikeTest {
         val random = Random(1)
         val lines = List(20_000) {
             val middle = Domino(random.nextInt(5, 7), 6)
-            val direction = listOf(Direction.LEFT, Direction.RIGHT).random(random)
+            val directions = if (middle.isDouble) listOf(Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN) else listOf(Direction.LEFT, Direction.RIGHT)
 
-            middle to dominoPile(PileId("line"), "", PileLayout.CHAIN, middle.line(random).take(random.nextInt(1, 20)).toList(), PilePlace.Around(PileId("start"), direction))
+            middle to dominoPile(PileId("line"), "", PileLayout.CHAIN, middle.line(random).take(random.nextInt(1, 20)).toList(), PilePlace.Around(PileId("start"), directions.random(random)))
         }
-        val chains = lines.map { (middle, pile) -> Chain(pile, (pile.place as PilePlace.Around).direction, middle) }
-        val questions = folder.newFile().apply { writeText(lines.joinToString("") { (middle, pile) -> "[${Json.encodeToString(pile)},${Json.encodeToString(middle)}]\n" }) }
+        val (chains, asked) = lines.map { (middle, pile) ->
+            val direction = (pile.place as PilePlace.Around).direction
+            val amongFour = direction.isUpright || middle.isDouble && random.nextBoolean()
+
+            Chain(pile, direction, middle, amongFour) to "[${Json.encodeToString(pile)},${Json.encodeToString(middle)},$amongFour]\n"
+        }.unzip()
+        val questions = folder.newFile().apply { writeText(asked.joinToString("")) }
         val answers = folder.answers(questions, mapOf("chain.js" to "/browser/chain.js", "chain-alike.mjs" to "/chain-alike.mjs"), "chain-alike.mjs").readLines()
 
         assertEquals(chains.size, answers.size)
