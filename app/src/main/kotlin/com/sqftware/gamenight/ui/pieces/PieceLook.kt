@@ -142,6 +142,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.SPINNER -> SpinnerLook
     PieceKind.PANEL, PieceKind.WHEEL -> ShowLook
     PieceKind.PROP -> PropLook
+    PieceKind.CONTRAPTION -> ContraptionLook
     PieceKind.SECTION, PieceKind.KEY -> SectionLook
 }
 
@@ -263,6 +264,7 @@ private object DiscLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces
 private val WholeLook = NoLook()
 private val ShowLook = NoLook(R.plurals.panels_described, isFilling = true)
 private val PropLook = NoLook(R.plurals.panels_described, isFilling = true, isBuiltIn = true)
+private val ContraptionLook = NoLook(R.plurals.pieces_described, isFilling = true, isBuiltIn = true)
 
 /** Of a pile that is drawn whole, or takes up all of its place on a board. */
 private class NoLook(described: Int = R.plurals.pieces_described, override val isFilling: Boolean = false, override val isBuiltIn: Boolean = false) : PieceLook(aspect = 1f, corner = 0f, described) {

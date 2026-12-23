@@ -330,6 +330,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** Likewise for Triple Red Hot 7s. */
     TRIPLE_RED_HOT(240, 344, isFramed = false),
+
+    /** A track around the plan of a [Contraption], with bare table under it for the die, the next part and a pile of cheese. */
+    MOUSETRAP(110, 136, isFramed = false, abreast = 10),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

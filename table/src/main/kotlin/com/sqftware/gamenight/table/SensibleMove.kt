@@ -133,6 +133,7 @@ private fun Snapshot.sensible(random: Random): Move? {
             held = when (val toy = view.pile(move.pile)?.pieces?.firstOrNull()) {
                 is Monkeys -> toy.carried(random)
                 is BlockTower -> toy.stacked(random)
+                is Contraption -> toy.handled(random)
                 else -> null
             },
         )

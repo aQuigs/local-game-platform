@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.games.mousetrap
 
+import com.sqftware.gamenight.table.LoosePiece
+import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Vector3
 import java.lang.StrictMath.exp
 import java.lang.StrictMath.sin
@@ -34,7 +36,7 @@ internal enum class Stall {
 }
 
 /** What came of a turn of the crank: where it [stalled], or null if the cage came down, how what is still in place lies then and what is [down], and how it went. */
-internal class Launch(val stalled: Stall?, val after: Setting, val down: Set<Loose>, val film: Film)
+internal class Launch(val stalled: Stall?, val after: Setting, val down: Set<LoosePiece>, val film: Film)
 
 /** Turns the crank on a trap that is [set] so, with a [jolt] of the board at its worst, in centimeters a second. There is no luck in it. */
 internal fun launch(set: Setting, jolt: Double): Launch = Chain(set, jolt.coerceIn(0.0, HARDEST)).launched()
@@ -84,8 +86,8 @@ private const val RATTLES = 0.62
 /** One launch as it goes through the trap, each part set off by the one before. */
 private class Chain(set: Setting, private val jolt: Double) {
     private val reel = Reel()
-    private val down = EnumSet.noneOf(Loose::class.java)
-    private val fallen: Loose?
+    private val down = EnumSet.noneOf(LoosePiece::class.java)
+    private val fallen: LoosePiece?
     private var set: Setting
 
     /** The step that the launch has come to. */
@@ -125,7 +127,7 @@ private class Chain(set: Setting, private val jolt: Double) {
         while (signs >= 0 && sign < Boot.back(set.boot)) {
             signs -= BAND * BAND * sign * STEP
             sign += signs * STEP
-            reel.show(Part.SIGN, now++, sign(sign))
+            reel.show(MovingPart.SIGN, now++, sign(sign))
         }
 
         val struck = signs > 0
@@ -180,18 +182,18 @@ private class Chain(set: Setting, private val jolt: Double) {
                 signs = min(signs, 0.0)
             }
 
-            reel.show(Part.SIGN, now, sign(sign))
-            reel.show(Part.BOOT, now, Boot.pose(boot, set.bootAside))
+            reel.show(MovingPart.SIGN, now, sign(sign))
+            reel.show(MovingPart.BOOT, now, Boot.pose(boot, set.bootAside))
             if (isKicking) {
-                reel.show(Part.BUCKET, now, Pose(Bucket.pivot, tip = bucket))
-                reel.show(Part.MARBLE, now, Pose(Bucket.marble(bucket)))
+                reel.show(MovingPart.BUCKET, now, Pose(Bucket.pivot, tip = bucket))
+                reel.show(MovingPart.MARBLE, now, Pose(Bucket.marble(bucket)))
             }
             now++
         }
 
         set = set.copy(boot = boot.coerceIn(Boot.BACK, Boot.HANGS), bucket = bucket)
         if (tipped == null) return null
-        down += Loose.BUCKET
+        down += LoosePiece.BUCKET
         now = tipped + 1
 
         return tips
@@ -206,7 +208,7 @@ private class Chain(set: Setting, private val jolt: Double) {
         while (along < IN_BUCKET) {
             speed += ROLLS * GRAVITY * 0.178 * STEP
             along += speed * STEP
-            reel.show(Part.MARBLE, now++, Pose(lying + (mouth - lying) * (along / IN_BUCKET).coerceAtMost(1.0)))
+            reel.show(MovingPart.MARBLE, now++, Pose(lying + (mouth - lying) * (along / IN_BUCKET).coerceAtMost(1.0)))
         }
 
         return speed
@@ -223,7 +225,7 @@ private class Chain(set: Setting, private val jolt: Double) {
         var was = marble.at
         while (now - from < ROLLING) {
             marble = marble.rolled(steps + Gutter + floor)
-            reel.show(Part.MARBLE, now++, Pose(marble.at))
+            reel.show(MovingPart.MARBLE, now++, Pose(marble.at))
 
             val off = marble.at - rod
             if (off.x * off.x + off.y * off.y < (RADIUS + ROD) * (RADIUS + ROD) && marble.at.z < 4) return Roll(null, marble.going.length)
@@ -235,7 +237,7 @@ private class Chain(set: Setting, private val jolt: Double) {
         }
 
         // Fallen off, it rolls on over the board
-        if (marble.at.z < 2 * RADIUS && marble.at.y < -28) free(Part.MARBLE, now, marble)
+        if (marble.at.z < 2 * RADIUS && marble.at.y < -28) free(MovingPart.MARBLE, now, marble)
 
         return Roll(if (marble.at.y < -19) Stall.STAIRS else Stall.GUTTER, 0.0)
     }
@@ -256,7 +258,7 @@ private class Chain(set: Setting, private val jolt: Double) {
                 up = 0.0
                 rising = 0.0
             }
-            reel.show(Part.HAND, now + step, Pose(set.pose(Part.HAND).at + Vector3(0.0, 0.0, up)))
+            reel.show(MovingPart.HAND, now + step, Pose(set.pose(MovingPart.HAND).at + Vector3(0.0, 0.0, up)))
         }
 
         val left = rises * rises - 2 * GRAVITY * UNDER
@@ -264,11 +266,11 @@ private class Chain(set: Setting, private val jolt: Double) {
         now += (UNDER / rises / STEP).toInt()
         for (step in 0 until (0.5 / STEP).toInt()) {
             val time = step * STEP
-            reel.show(Part.THING, now + step, Pose(Seat.place, tip = -0.02 * sin(40 * time) * exp(-8 * time)))
+            reel.show(MovingPart.THING, now + step, Pose(Seat.place, tip = -0.02 * sin(40 * time) * exp(-8 * time)))
         }
 
         val crept = creep(set.marble, NUDGES * sqrt(left), Seat.DRAG, { it > Seat.rim(set.marbleAside) }) { _, _ -> 0.0 }
-        for (along in crept.way) reel.show(Part.SECOND_MARBLE, now++, Seat.pose(along, set.marbleAside))
+        for (along in crept.way) reel.show(MovingPart.SECOND_MARBLE, now++, Seat.pose(along, set.marbleAside))
         set = set.copy(marble = crept.at)
 
         return crept.speed.takeIf { crept.hasSlipped }
@@ -276,13 +278,13 @@ private class Chain(set: Setting, private val jolt: Double) {
 
     /** The second marble rolls down the chute, falls into the bathtub and out of its drain, onto the end of the board. How fast it hits that. */
     private fun drain(speed: Double): Double {
-        down += Loose.MARBLE
+        down += LoosePiece.MARBLE
         var along = set.marble
         var going = speed
         while (along < Seat.HOLE) {
             going += ROLLS * GRAVITY * Seat.SLOPE * STEP
             along += going * STEP
-            reel.show(Part.SECOND_MARBLE, now++, Seat.pose(along, set.marbleAside))
+            reel.show(MovingPart.SECOND_MARBLE, now++, Seat.pose(along, set.marbleAside))
         }
 
         var at = Seat.pose(along, set.marbleAside).at.let { it.copy(x = it.x - 0.72 * set.marbleAside) }
@@ -309,7 +311,7 @@ private class Chain(set: Setting, private val jolt: Double) {
             }
             if (at.z < 20.3) fast += Vector3((-240 * (at.x - drain.x) - 4 * fast.x) * STEP, 0.0, 0.0)
 
-            reel.show(Part.SECOND_MARBLE, now++, Pose(at))
+            reel.show(MovingPart.SECOND_MARBLE, now++, Pose(at))
             if (at.y > drain.y - 0.15 && at.z < floor + 0.3) break
         }
 
@@ -317,22 +319,22 @@ private class Chain(set: Setting, private val jolt: Double) {
         while (at.z > 3.2 + RADIUS) {
             falling += GRAVITY * STEP
             at = Vector3(at.x, drain.y, at.z - falling * STEP)
-            reel.show(Part.SECOND_MARBLE, now++, Pose(at))
+            reel.show(MovingPart.SECOND_MARBLE, now++, Pose(at))
         }
-        free(Part.SECOND_MARBLE, now, Marble(at, Vector3(55.0, -25.0, 90.0)))
+        free(MovingPart.SECOND_MARBLE, now, Marble(at, Vector3(55.0, -25.0, 90.0)))
 
         return falling
     }
 
     /** The board turns under the marble and throws the diver, by as much of their foot as is on it. What they bring to the washtub, or null if they miss it. */
     private fun dive(hits: Double): Double? {
-        down += Loose.DIVER
+        down += LoosePiece.DIVER
         val off = (1 - set.diver) * Diver.FOOT
         val arm = 4.95 - 1.2 * set.diver
         val lifted = 1 / (1 / Diver.HEAVY + (off * off + 0.25 * set.diverAside * set.diverAside) / Diver.INERTIA)
         val turns = STRUCK * MARBLE * hits * Board.REACH / (Board.INERTIA + lifted * arm * arm + MARBLE * Board.REACH * Board.REACH)
         for (step in 0..((Board.TILT - Board.STRUCK) / turns / STEP).toInt() + 1) {
-            reel.show(Part.BOARD, now + step, Pose(Board.pivot, lean = (Board.TILT - turns * step * STEP).coerceAtLeast(Board.STRUCK)))
+            reel.show(MovingPart.BOARD, now + step, Pose(Board.pivot, lean = (Board.TILT - turns * step * STEP).coerceAtLeast(Board.STRUCK)))
         }
 
         val push = SPRINGS * lifted * turns * arm
@@ -349,7 +351,7 @@ private class Chain(set: Setting, private val jolt: Double) {
             at += going * STEP
             lean += spins * STEP
             tip -= rolls * STEP
-            reel.show(Part.DIVER, now++, Pose(at, tip, lean))
+            reel.show(MovingPart.DIVER, now++, Pose(at, tip, lean))
 
             val aside = (at - tub).copy(z = 0.0)
             if (going.z < 0 && at.z < tub.z + 2.9 && aside.length < OUTSIDE) {
@@ -378,7 +380,7 @@ private class Chain(set: Setting, private val jolt: Double) {
             val sinks = (step * STEP / 0.09).coerceAtMost(1.0)
             val turns = (step * STEP / 0.03).coerceAtMost(1.0)
             val at = from + (to - from).copy(z = 0.0) * turns + Vector3(0.0, 0.0, (to.z - from.z) * sinks)
-            reel.show(Part.DIVER, now + step - 1, Pose(at, tip * (1 - turns), lean + (upsideDown - lean) * turns))
+            reel.show(MovingPart.DIVER, now + step - 1, Pose(at, tip * (1 - turns), lean + (upsideDown - lean) * turns))
         }
     }
 
@@ -397,7 +399,7 @@ private class Chain(set: Setting, private val jolt: Double) {
                 going = Vector3(going.x * 0.99, going.y * 0.99, 0.0)
             }
             turned += (flat - turned) * 0.01
-            reel.show(Part.DIVER, now++, Pose(at, tip * exp(-0.01 * step), turned))
+            reel.show(MovingPart.DIVER, now++, Pose(at, tip * exp(-0.01 * step), turned))
         }
     }
 
@@ -405,12 +407,12 @@ private class Chain(set: Setting, private val jolt: Double) {
     private fun shake(brings: Double): Boolean {
         val far = SHAKES * brings
         for (step in 0 until (0.8 / STEP).toInt()) {
-            reel.show(Part.POST, now + step, Pose(Ring.foot, lean = 0.012 * sin(QUICK * step * STEP) * exp(-FADES * step * STEP)))
+            reel.show(MovingPart.POST, now + step, Pose(Ring.foot, lean = 0.012 * sin(QUICK * step * STEP) * exp(-FADES * step * STEP)))
         }
 
         // The blow sets the post going at once, so the ring lags behind it
         val crept = creep(set.cage, -far * QUICK, Ring.GRIP, { abs(it) > 1 }) { at, time -> Ring.SLIDES * at + far * QUICK * QUICK * sin(QUICK * time) * exp(-FADES * time) }
-        for (aside in crept.way) reel.show(Part.CAGE, now++, Ring.pose(aside))
+        for (aside in crept.way) reel.show(MovingPart.CAGE, now++, Ring.pose(aside))
         set = set.copy(cage = crept.at)
 
         return crept.hasSlipped
@@ -418,7 +420,7 @@ private class Chain(set: Setting, private val jolt: Double) {
 
     /** The cage rattles down its post, from tooth to tooth, to the board or to where it [jams]. */
     private fun drop(jams: Double = 0.0) {
-        down += Loose.CAGE
+        down += LoosePiece.CAGE
         val far = Ring.HANGS - Ring.DOWN
         var left = far
         var falling = 0.0
@@ -433,16 +435,16 @@ private class Chain(set: Setting, private val jolt: Double) {
             }
             val fallen = 1 - left.coerceAtLeast(jams) / far
             val rocks = 0.1 * sin(left * 2 * PI / (2 * TOOTH)) * min(1.0, 8 * min(fallen, 1 - fallen))
-            reel.show(Part.CAGE, now++, Ring.pose(set.cage * (1 - 8 * fallen).coerceAtLeast(0.0), Ring.DOWN + left.coerceAtLeast(jams), rocks))
+            reel.show(MovingPart.CAGE, now++, Ring.pose(set.cage * (1 - 8 * fallen).coerceAtLeast(0.0), Ring.DOWN + left.coerceAtLeast(jams), rocks))
         }
     }
 
     /** A piece that a jolt knocks off before its time does nothing for the trap. */
-    private fun fall(piece: Loose) {
+    private fun fall(piece: LoosePiece) {
         down += piece
 
         when (piece) {
-            Loose.BOOT -> {
+            LoosePiece.BOOT -> {
                 var at = Boot.pose(set.boot, set.bootAside).at
                 var going = Vector3(-45.0, 0.0, 0.0)
                 var tip = -set.boot
@@ -450,35 +452,35 @@ private class Chain(set: Setting, private val jolt: Double) {
                     if (at.x < 8.9) going = Vector3(going.x * 0.99, 0.0, going.z - GRAVITY * STEP)
                     if (going.z < 0) tip -= (PI / 2 + tip) * 0.03
                     at += going * STEP
-                    reel.show(Part.BOOT, now++, Pose(at, tip))
+                    reel.show(MovingPart.BOOT, now++, Pose(at, tip))
                 }
             }
 
-            Loose.BUCKET -> {
+            LoosePiece.BUCKET -> {
                 val seconds = 0.25
                 for (step in 0..(seconds / STEP).toInt()) {
                     val tips = set.bucket + (Bucket.DOWN - set.bucket) * (step * STEP / seconds).let { it * it }
-                    reel.show(Part.BUCKET, now, Pose(Bucket.pivot, tip = tips))
-                    reel.show(Part.MARBLE, now++, Pose(Bucket.marble(tips)))
+                    reel.show(MovingPart.BUCKET, now, Pose(Bucket.pivot, tip = tips))
+                    reel.show(MovingPart.MARBLE, now++, Pose(Bucket.marble(tips)))
                 }
-                free(Part.MARBLE, now, Marble(mouth, Vector3(-60.0, pour(tips = 0.0), 20.0)))
+                free(MovingPart.MARBLE, now, Marble(mouth, Vector3(-60.0, pour(tips = 0.0), 20.0)))
             }
 
-            Loose.MARBLE -> free(Part.SECOND_MARBLE, now, Marble(Seat.pose(set.marble, set.marbleAside).at, Vector3(25.0, 0.0, 60.0)))
+            LoosePiece.MARBLE -> free(MovingPart.SECOND_MARBLE, now, Marble(Seat.pose(set.marble, set.marbleAside).at, Vector3(25.0, 0.0, 60.0)))
 
-            Loose.DIVER -> sprawl(Diver.standing(set.diver, set.diverAside), Vector3(0.0, -28.0, 90.0), 0.0, Board.TILT)
+            LoosePiece.DIVER -> sprawl(Diver.standing(set.diver, set.diverAside), Vector3(0.0, -28.0, 90.0), 0.0, Board.TILT)
 
-            Loose.CAGE -> drop(jams = 6 * TOOTH)
+            LoosePiece.CAGE -> drop(jams = 6 * TOOTH)
         }
     }
 
     /** What is off the trap for good rolls away over the board. */
-    private fun free(part: Part, from: Int, marble: Marble) {
+    private fun free(part: MovingPart, from: Int, marble: Marble) {
         val ground = listOf(floor)
         generateSequence(marble) { it.rolled(ground) }.take((1.6 / STEP).toInt()).forEachIndexed { step, at -> reel.show(part, from + step, Pose(at.at)) }
     }
 
-    private fun sign(ahead: Double) = set.pose(Part.SIGN).let { it.copy(at = it.at + Vector3(0.0, ahead, 0.0)) }
+    private fun sign(ahead: Double) = set.pose(MovingPart.SIGN).let { it.copy(at = it.at + Vector3(0.0, ahead, 0.0)) }
 
     private companion object {
         /** How long the boot swings, a marble may roll, and it takes to see that one has stopped, in steps; and how far it rolls inside the bucket. */

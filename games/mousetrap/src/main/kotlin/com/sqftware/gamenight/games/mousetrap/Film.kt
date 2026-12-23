@@ -1,10 +1,9 @@
 package com.sqftware.gamenight.games.mousetrap
 
+import com.sqftware.gamenight.table.ChainReaction
+import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Vector3
 import java.util.EnumMap
-
-/** The parts of the trap that move in a launch, in the order that they first do. The helping hand stands on the rod that knocks it up. */
-internal enum class Part { SIGN, BOOT, BUCKET, MARBLE, HAND, THING, SECOND_MARBLE, BOARD, DIVER, POST, CAGE }
 
 /**
  * Where a part has the point it turns about, and how it is turned from standing straight, in radians: first leaned to the left as its player sees it, then
@@ -18,11 +17,11 @@ internal class Track(val from: Int, val poses: List<Pose>) {
 }
 
 /** A launch as it is watched, with only what moves in it. */
-internal class Film(val tracks: Map<Part, Track>) {
+internal class Film(val tracks: Map<MovingPart, Track>) {
     val frames = tracks.values.maxOfOrNull { it.from + it.poses.size } ?: 0
 
     companion object {
-        const val FRAMES_A_SECOND = 30
+        const val FRAMES_A_SECOND = ChainReaction.FRAMES
     }
 }
 
@@ -30,10 +29,10 @@ internal class Film(val tracks: Map<Part, Track>) {
 internal class Reel {
     private class Take(val from: Int, val poses: MutableList<Pose> = mutableListOf())
 
-    private val takes = EnumMap<Part, Take>(Part::class.java)
+    private val takes = EnumMap<MovingPart, Take>(MovingPart::class.java)
 
     /** Shows a [part] at a [step], where it has stood since the last. */
-    fun show(part: Part, step: Int, pose: Pose) {
+    fun show(part: MovingPart, step: Int, pose: Pose) {
         val take = takes.getOrPut(part) { Take(step) }
         while (take.from + take.poses.size < step) take.poses += take.poses.last()
         take.poses += pose

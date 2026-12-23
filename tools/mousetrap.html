@@ -1,0 +1,222 @@
+<!doctype html>
+<!--
+Models the Mouse Trap that Milton Bradley sold in 1994, after films and photos of real ones, in centimeters: x to the right, y up and z toward the player,
+from the far left corner of the board. The rules' own marbles roll on the same shapes, so what stands here is where games/mousetrap has it.
+Serve this folder with board.png beside it, a photo of the empty board from straight above, 1100 pixels wide, and open this with a hash:
+#board, #parts and #mice each leave a picture in window.drawn, for app/src/main/res/drawable-nodpi: the board over bare table, the parts as they
+come out of the box, in the order of their numbers, and the four mice from above with a cheese.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #14462f; } canvas { display: block; }</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const plastic = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: .32, metalness: 0, side: THREE.DoubleSide, ...more });
+const BLUE = plastic(0x0f62c4), RED = plastic(0xcf1520), YELLOW = plastic(0xf7b60c), GREEN = plastic(0x0c7a38), STEEL = plastic(0xc9ced4, { metalness: 1, roughness: .16 });
+/** The grain of the wood that the stairs are molded as. */
+const WOOD = plastic(0x0f62c4, { bumpScale: 5, bumpMap: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#999'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 46; i++) { const y = i * 5.6 + 3 * Math.sin(i * 7.1); g.strokeStyle = i % 3 ? '#777' : '#333'; g.lineWidth = i % 5 ? 1.2 : 2.4; g.beginPath(); for (let x = 0; x <= 256; x += 8) g.lineTo(x, y + 2.6 * Math.sin(x / 41 + i) + 1.4 * Math.sin(x / 13 + i * 3)); g.stroke(); }
+    const m = new THREE.CanvasTexture(c); m.wrapS = m.wrapT = THREE.RepeatWrapping; return m;
+})() });
+
+const mesh = (geometry, material, at) => { const m = new THREE.Mesh(geometry, material); m.castShadow = m.receiveShadow = true; if (at) m.position.set(...at); return m; };
+const box = (w, h, d, material, at) => mesh(new THREE.BoxGeometry(w, h, d), material, at);
+const cyl = (r1, r2, h, material, at, n = 20, open = false) => mesh(new THREE.CylinderGeometry(r1, r2, h, n, 1, open), material, at);
+const ball = (r, material, at) => mesh(new THREE.SphereGeometry(r, 24, 16), material, at);
+const tube = (points, r, material, smooth = .5) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p => V(...p)), false, 'catmullrom', smooth), points.length * 8, r, 8), material);
+const rod = (a, b, r, material) => { const p = V(...a), q = V(...b), m = cyl(r, r, p.distanceTo(q), material, null, 10); m.position.copy(p).lerp(q, .5); m.quaternion.setFromUnitVectors(V(0, 1, 0), q.sub(p).normalize()); return m; };
+// A flat shape by its corners, so thick, with its edges a little rounded
+const slab = (corners, thick, material, at, soft = .08) => { const s = new THREE.Shape(corners.map(([x, y]) => new THREE.Vector2(x, y))), g = new THREE.ExtrudeGeometry(s, { depth: thick - 2 * soft, bevelSize: soft, bevelOffset: -soft, bevelThickness: soft, bevelSegments: 3 }); g.translate(0, 0, soft - thick / 2); return mesh(g, material, at); };
+const group = (at, ...parts) => { const g = new THREE.Group(); if (parts.length) g.add(...parts); if (at) g.position.set(...at); return g; };
+
+// A skin over rows of points, each row as long as the next
+function skin(rows, material) {
+  const n = rows[0].length, at = [], index = [];
+  rows.forEach(row => row.forEach(p => at.push(p.x, p.y, p.z)));
+  for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j + 1 < n; j++) { const a = i * n + j; index.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(index); g.computeVertexNormals();
+  return mesh(g, material);
+}
+function sweep(curve, profile, material, n = 90) {
+  return skin(Array.from({ length: n + 1 }, (_, i) => {
+    const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), right = V(-t.z, 0, t.x).normalize();
+    return profile.map(([x, y]) => V(p.x + right.x * x, p.y + y, p.z + right.z * x));
+  }), material);
+}
+// A long tub's outline: two half circles and what joins them
+const stadium = (length, width, y, n = 24) => Array.from({ length: 2 * n + 3 }, (_, i) => {
+  const far = i <= n, k = far ? i : i === 2 * n + 2 ? 0 : i - n - 1, a = Math.PI * k / n + (far || i === 2 * n + 2 ? 0 : Math.PI), end = (length - width) / 2 * (far || i === 2 * n + 2 ? 1 : -1);
+  return V(Math.cos(a) * width / 2, y, end + Math.sin(a) * width / 2);
+});
+
+// Where things are that move or are met
+const at = { bucket: V(10.6, 11.9, 34.5), boot: V(10.6, 18, 39.3), seat: V(36.8, 25.1, 26), hole: V(38.4, 23.7, 19.8), bath: V(40, 15.6, 15.7), drain: V(40, 15.6, 12.9), dives: V(31.05, 1.9, 11.33), falls: V(40, 3.2, 12.8), tub: V(22.6, .9, 10.7), post: V(10.6, 0, 10.2), foot: V(13, 2.4, 10.2), tip: 22.6, ring: 6.4, floor: .65, crank: V(36.6, 6, 41.6) };
+const R = .8;
+
+const TURNS = [[14.2, 4.1, 18.2], [15.3, 3.95, 16.2], [17.4, 3.8, 14.7], [19.5, 3.6, 15.9], [19.5, 3.35, 18.6], [18.4, 3.1, 21.4], [18.6, 2.9, 24], [20.6, 2.7, 25.7], [23, 2.5, 25], [25.2, 2.35, 23.4], [27.6, 2.2, 22.6], [30.4, 2.05, 23], [33, 1.9, 24.5], [35.2, 1.75, 26.3]];
+const gutter = new THREE.CatmullRomCurve3(TURNS.map(p => V(...p)), false, 'catmullrom', .5), TILT = .1, PITCH = -.16;
+const stairs = Array.from({ length: 6 }, (_, i) => ({ x: 10.8 + i * .3, y: 9.5 - i * .86, z: 31.1 - i * 2.15, way: i % 2 ? 1 : -1 }));
+
+function fixed(scene, board) {
+  const parts = {}, add = (n, ...of) => { if (!parts[n]) scene.add(parts[n] = new THREE.Group()); parts[n].add(...of); };
+  const top = mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ map: board, roughness: .8 }), [25, 0, 25]); top.rotation.x = -Math.PI / 2; top.castShadow = false;
+  add(0, top, box(50.6, .5, 50.6, plastic(0x15171c), [25, -.27, 25]));
+
+  // Stairs, each with a lip at its front that leads the marble to one end
+  stairs.forEach(({ x, y, z, way }) => {
+    const step = group([x, y, z], box(6.9, 1.7, 2.5, WOOD, [0, -.85, 0]), box(4.7, .7, .3, WOOD, [-way * 1.1, .2, -1.15]), box(.3, .8, 2.3, WOOD, [way * 3.35, .2, 0]));
+    step.rotation.order = 'ZYX'; step.rotation.set(PITCH, 0, -way * TILT); add(9, step);
+  });
+  for (const x of [7.9, 13.9]) add(9, box(.8, 9.4, .8, BLUE, [x < 10 ? 7.7 : 13.5, 4.7, 33.6]), box(.3, 3.4, .9, BLUE, [x < 10 ? 8.15 : 13.05, 10.7, 34.5]), box(.75, .6, 1.6, BLUE, [x < 10 ? 7.9 : 13.3, 9.2, 34.1]), box(.75, .6, 2.2, BLUE, [x < 10 ? 7.8 : 13.4, 8.9, 32.9]));
+  for (const x of [9.3, 15.2]) add(9, box(.7, 4.4, .7, BLUE, [x, 2.2, 20]));
+  add(9, box(6, .7, .5, BLUE, [10.9, 3.4, 32.6]));
+
+  // Rain gutter
+  add(13, sweep(gutter, [[-1.25, .95], ...Array.from({ length: 13 }, (_, i) => { const a = (i - 6) / 6 * 1.3; return [1.22 * Math.sin(a), .78 - 1.22 * Math.cos(a)]; }), [1.25, .95]], RED));
+  for (const p of [[15.2, 18], [17.6, 14.7]]) add(13, cyl(.45, .45, 3.3, RED, [p[0], 1.65, p[1]]));
+
+  // Base A, lamp post and gear stand
+  add(1, sweep(new THREE.CatmullRomCurve3([[15, .3, 37.6], [19.6, .3, 37.5], [24, .3, 37.6], [28, .3, 37.4], [32, .3, 37]].map(p => V(...p))), [[-1, -.4], [-1, .5], [1, .5], [1, -.4]], YELLOW));
+  add(1, cyl(3.7, 3.9, 1.2, YELLOW, [35, .6, 36.3], 8), cyl(1, 1, .7, YELLOW, [35, 1.5, 36.3])); add(7, cyl(.6, 1.4, 3, YELLOW, [19.6, 1.8, 37.5]), rod([19.6, 2, 37.5], [19.6, 19, 37.5], .27, YELLOW), ...[6.5, 10.5, 14.5].map(y => cyl(.4, .4, .3, YELLOW, [19.6, y, 37.5])), ball(.55, YELLOW, [19.6, 19.2, 37.5]), rod([21.6, 18, 37.1], [9, 18, 39.6], .3, YELLOW));
+  add(7, tube([[19.4, 14.4, 37.6], [18.3, 14.2, 37.7], [17.7, 15.2, 37.8], [18.2, 16.1, 37.8], [18.9, 15.6, 37.7], [18.4, 15.1, 37.7]], .13, YELLOW), tube([[18.6, 17.8, 37.7], [17.5, 17.5, 37.9], [16.8, 16.5, 38], [15.9, 16.2, 38.2], [15.4, 16.9, 38.3], [15.9, 17.4, 38.2]], .13, YELLOW));
+  add(7, rod([14.4, 18, 38.5], [14.4, 16.7, 38.5], .1, YELLOW), mesh(new THREE.LatheGeometry([[0, 0], [.3, .1], [.62, .45], [.72, 1], [.55, 1.5], [.25, 1.7], [.2, 1.95], [0, 2]].map(p => new THREE.Vector2(...p)), 16), YELLOW, [14.4, 14.8, 38.5]));
+  add(1, rod([23.5, .6, 37.6], [23.5, 5, 36.6], .35, YELLOW), cyl(.35, .45, 1.1, YELLOW, [22.5, .7, 40]));
+  // The stand, a housing that narrows toward the axle, open at its front
+  add(2, slab([[-2.9, 0], [2.9, 0], [2.6, 1], [1.2, 6.4], [-1.2, 6.4], [-2.6, 1]], .5, BLUE, [36.6, 0, 40.95]), box(5.8, .7, 2, BLUE, [36.6, .35, 41.9]));
+  for (const way of [-1, 1]) { const side = slab([[-.8, 0], [1, 0], [1, .8], [-.4, 5.6], [-.8, 5.6]], .3, BLUE, [36.6 + way * 2, .3, 41.9]); side.rotation.set(0, -Math.PI / 2, way * .27, 'ZYX'); add(2, side); }
+
+  // Base B and the plumbing over it
+  add(12, sweep(new THREE.CatmullRomCurve3([[30.6, .4, 11.2], [35, .4, 12], [40.6, .4, 13.6], [40.8, .4, 20], [39.2, .4, 26.4], [35.6, .4, 27.4]].map(p => V(...p)), false, 'catmullrom', .1), [[-1.3, -.4], [-1.3, .5], [1.3, .5], [1.3, -.4]], YELLOW), cyl(1.5, 1.6, 1.3, YELLOW, [30.2, .65, 11.2], 20), box(.5, 1.3, 2.6, YELLOW, [36, 1.45, 12.1]));
+  add(14, tube([[41.6, .5, 16], [41.6, 8, 16], [41.2, 12.4, 16], [40.1, 14.2, 16], [40, 15.4, 16]], .33, BLUE), tube([[39.6, .5, 24], [39.6, 5, 24], [40.4, 8, 21], [40.6, 12, 20.4], [39.8, 15.6, 22], [38.8, 19, 23.6], [38.6, 24.2, 24]], .33, BLUE));
+  for (const [a, b] of [[[41.6, 5, 16], [39.8, 5.4, 23.6]], [[41.6, 9.6, 16], [40.5, 9.6, 20.6]], [[41, 13, 16], [40.4, 13.2, 20.8]]]) add(14, rod(a, b, .28, BLUE));
+  for (const y of [6.5, 13, 20]) add(14, rod([39.4, y, 23.8], [36.68, y, 26.87], .25, BLUE), (() => { const g = mesh(new THREE.TorusGeometry(.55, .17, 8, 24), BLUE, [36.3, y, 27.3]); g.rotation.x = Math.PI / 2; return g; })());
+
+  // Thing-a-ma-jig: a chute from the marble's seat down to its hole
+  const plate = new THREE.Shape(); plate.moveTo(-1.7, 3.4); plate.lineTo(1.7, 3.4); plate.lineTo(1.7, -6.4); plate.absarc(0, -6.4, 1.7, 0, -Math.PI, true); plate.lineTo(-1.7, 3.4);
+  const gap = new THREE.Path(); gap.absarc(0, -6.3, 1.25, 0, Math.PI * 2); plate.holes.push(gap);
+  const seatHole = new THREE.Path(); seatHole.absarc(0, 0, .45, 0, Math.PI * 2); plate.holes.push(seatHole);
+  const chute = mesh(new THREE.ExtrudeGeometry(plate, { depth: .25, bevelEnabled: false, curveSegments: 20 }), RED); chute.rotation.x = Math.PI / 2;
+  const thing = group([at.seat.x, at.seat.y - R - .26, at.seat.z], chute, box(.22, .8, 9.6, RED, [-1.75, .25, -1.6]), box(.22, .8, 9.6, RED, [1.75, .25, -1.6]), box(3.5, 1.2, .25, RED, [0, .3, 3.4]));
+  chute.scale.y = -1; chute.rotation.x = -Math.PI / 2; chute.scale.y = 1; thing.rotation.order = 'YXZ'; thing.rotation.y = -Math.atan2(at.hole.x - at.seat.x, at.seat.z - at.hole.z); thing.rotation.x = -Math.atan2(1.4, 6.4);
+  chute.scale.set(1, -1, 1);
+  add(16, thing);
+
+  // Bathtub
+  const bottom = new THREE.Shape(stadium(8, 2.6, 0).slice(0, -1).map(p => new THREE.Vector2(p.x, p.z))), hole = new THREE.Path(); hole.absarc(0, -2.8, .98, 0, Math.PI * 2); bottom.holes.push(hole);
+  const floor = mesh(new THREE.ShapeGeometry(bottom, 20), RED), drain = mesh(new THREE.TorusGeometry(1.15, .16, 8, 28), RED, [0, -.12, -2.8]); floor.rotation.x = drain.rotation.x = Math.PI / 2;
+  const tub = group(at.bath.toArray(), skin([stadium(8, 2.6, 0), stadium(9.6, 3.6, 1.2), stadium(11.2, 4.4, 3.7), stadium(12, 5.1, 3.9), stadium(12, 5.1, 3.6)], RED), floor, drain); add(17, tub);
+
+  // Washtub, its base and the cage's post
+  const barrel = mesh(new THREE.LatheGeometry([[0, .3], [3.5, .3], [3.9, 4.8], [4.15, 4.9], [4.05, 5.1], [3.75, 4.9], [3.35, .1], [3.35, -.2]].map(p => new THREE.Vector2(...p)), 40), YELLOW, [at.tub.x, at.tub.y, at.tub.z]);
+  add(22, barrel); add(21, cyl(4, 4.1, .7, RED, [at.tub.x, .4, at.tub.z], 40), sweep(new THREE.CatmullRomCurve3([V(19, .3, 10.6), V(12.6, .3, 10.2)]), [[-1.3, -.3], [-1.3, -.08], [1.3, -.08], [1.3, -.3]], RED), cyl(.62, .8, 2.6, RED, [13, 1.3, 10.2]));
+  const post = group([at.post.x, 0, at.post.z], tube([[2.4, 2.4, 0], [2.3, 4, 0], [.3, 5.6, 0], [0, 7.4, 0], [0, 14, 0], [0, at.tip, 0]], .3, YELLOW, .3)); for (let y = 7.6; y < at.tip - 1.5; y += .75) post.add(box(1.15, .22, .3, YELLOW, [0, y, 0]));
+  add(23, post);
+  return { post, tub, wash: barrel, thing, parts };
+}
+
+const mouse = color => {
+  const m = plastic(color), body = mesh(new THREE.LatheGeometry([[0, -2.1], [.12, -2.08], [.3, -1.8], [.62, -1.1], [.95, -.2], [1.08, .5], [1, 1.1], [.66, 1.6], [0, 1.8]].map(p => new THREE.Vector2(...p)), 28), m, [0, .85, 0]); body.rotation.x = Math.PI / 2; body.scale.z = .82;
+  const ear = way => { const e = ball(.52, m, [way * .62, 1.55, -.45]); e.scale.set(1, .95, .32); e.rotation.set(-.5, way * .35, 0); return e; };
+  return group(null, body, ear(-1), ear(1), ball(.17, m, [0, .87, -2.1]), ball(.11, m, [-.33, 1.2, -1.35]), ball(.11, m, [.33, 1.2, -1.35]), tube([[0, .6, 1.6], [.5, .4, 2.3], [1.15, .3, 2.5], [1.5, .3, 1.8], [1.2, .3, .9]], .13, m)); };
+
+// Seen from its side: a rolled top, a shaft, a round toe, and a heel under it
+function boot() {
+  const s = new THREE.Shape(); s.moveTo(.72, -3.3); s.lineTo(-.5, -3.3); s.quadraticCurveTo(-.62, -3.45, -.48, -3.6); s.bezierCurveTo(-.4, -4.3, -.5, -4.5, -.85, -4.62); s.bezierCurveTo(-1.3, -4.75, -1.25, -5.15, -1.2, -5.36); s.lineTo(.1, -5.36); s.lineTo(.12, -5.52); s.lineTo(.74, -5.52); s.lineTo(.7, -4.6); s.lineTo(.66, -3.6); s.quadraticCurveTo(.8, -3.45, .72, -3.3);
+  const g = new THREE.ExtrudeGeometry(s, { depth: .8, bevelSize: .16, bevelOffset: -.16, bevelThickness: .3, bevelSegments: 5, curveSegments: 10 }); g.translate(0, 0, -.4); g.rotateY(-Math.PI / 2);
+  return mesh(g, GREEN);
+}
+
+function moving(scene) {
+  const it = {};
+  // The bucket turns on pins under its middle; its mouth is toward the stairs once it has tipped
+  it.bucket = group([at.bucket.x, at.bucket.y, at.bucket.z], mesh(new THREE.LatheGeometry([[0, -.6], [1.25, -.6], [1.65, 2.1], [1.8, 2.15], [1.75, 2.3], [1.5, 2.1], [1.1, -.4], [0, -.4]].map(p => new THREE.Vector2(...p)), 28), YELLOW), rod([-2.7, .1, 0], [-1.4, .1, 0], .22, YELLOW), rod([1.4, .1, 0], [2.7, .1, 0], .22, YELLOW));
+  it.boot = group(at.boot.toArray(), rod([0, -.3, 0], [0, -3.6, 0], .25, GREEN), cyl(.5, .5, 1.2, GREEN, [0, 0, 0]), boot()); it.boot.children[1].rotation.z = Math.PI / 2;
+  // The lever turns level about its pin, with the stop sign up at one end
+  const sign = cyl(2.6, 2.6, .3, RED, [-11.9, 11.8, 1.7], 6); sign.rotation.set(Math.PI / 2, Math.PI / 6, 0);
+  it.lever = group([22.5, 1.6, 40], box(23, .6, .7, RED, [-1, 0, 0]), box(.6, 9.8, .3, RED, [-12.9, 4.8, 1.5]), box(.6, 9.8, .3, RED, [-10.9, 4.8, 1.5]), box(2.6, .6, 2.1, RED, [-11.9, 0, .75]), sign);
+  it.flat = group([35, 2.2, 36.3], cyl(3.4, 3.4, .7, YELLOW, null, 8)); it.gear = group([36.6, 6, 40.4], cyl(3.1, 3.1, .5, RED, null, 7)); it.gear.children[0].rotation.x = Math.PI / 2;
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, peg = cyl(.12, .24, 1.4, RED, [Math.cos(a) * 2.6, Math.sin(a) * 2.6, -.75], 10); peg.rotation.x = -Math.PI / 2; it.gear.add(peg); it.flat.add(cyl(.12, .24, 1.5, YELLOW, [Math.cos(a) * 2.8, .9, Math.sin(a) * 2.8], 10)); }
+  it.gear.add(cyl(.5, .5, .5, RED, [0, 0, .2])); it.gear.children.at(-1).rotation.x = Math.PI / 2; it.flat.add(cyl(.55, .6, .5, YELLOW, [0, .4, 0]));
+  it.flat.add(box(1.6, .5, .7, YELLOW, [3.9, 0, 0]));
+  it.crank = group([at.crank.x, at.crank.y, at.crank.z], slab([[-.7, -.6], [.7, -.6], [.8, 0], [.5, 4.9], [-.5, 4.9], [-.8, 0]], .55, GREEN, null, .14), cyl(.42, .5, 2.6, GREEN, [0, 4.4, 1.4]), cyl(.75, .75, .5, GREEN, [0, 0, .3])); it.crank.children[1].rotation.x = it.crank.children[2].rotation.x = Math.PI / 2;
+  it.hand = group([36.3, 0, 27.3], rod([0, 1.9, 0], [0, 23, 0], .24, BLUE), box(1.7, .6, 2, GREEN, [0, 23.2, .9])); for (let i = 0; i < 4; i++) it.hand.add(box(.34, .5, 1.5, GREEN, [-.66 + i * .44, 23.3, 2.6]));
+  it.board = group([36, 2.5, 12.1], box(10, .3, 2.5, BLUE)); it.board.rotation.y = -.155;
+  const g = GREEN, limb = (...p) => tube(p, .3, g);
+  it.diver = group(null, cyl(1.15, 1.2, .35, g, [0, .18, 0]), limb([-.35, .3, .4], [.55, 1.3, .45], [-.1, 2.5, .3]), limb([-.35, .3, -.4], [.55, 1.3, -.45], [-.1, 2.5, -.3]), ball(.75, g, [.1, 3.3, 0]), limb([0, 4, .5], [.5, 3.6, 1.5], [.9, 4.2, .4]), limb([0, 4, -.5], [.5, 3.6, -1.5], [.9, 4.2, -.4]), ball(.55, g, [.15, 5.1, 0])); it.diver.children[3].scale.set(.8, 1.35, 1);
+  it.cage = group(null); const bars = [[1.15, 6.4], [2.2, 5.9], [3.1, 3.6], [3.85, .2]];
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; it.cage.add(tube(bars.map(([r, y]) => [Math.cos(a) * r, y, Math.sin(a) * r]), .22, RED)); }
+  for (const [r, y, t] of [[3.15, 3.4, .2], [1.2, 6.4, .25]]) { const ring = mesh(new THREE.TorusGeometry(r, t, 8, 40), RED, [0, y, 0]); ring.rotation.x = Math.PI / 2; it.cage.add(ring); }
+  it.cage.add(mesh(new THREE.LatheGeometry([[3.66, -.2], [4.1, -.2], [4.05, .55], [3.72, .55], [3.66, -.2]].map(p => new THREE.Vector2(...p)), 48), RED));
+  it.one = ball(R, STEEL); it.two = ball(R, STEEL);
+  it.mice = [0x2456c8, 0xe0a800, 0x1c9a50, 0xc8202c].map(mouse);
+  [[10.6, 10.2, .6], [3.9, 11.4, -.4], [4.3, 30.4, 3.1], [7, 6.8, 2.2]].forEach(([x, z, a], i) => { it.mice[i].position.set(x, .05, z); it.mice[i].rotation.y = a; });
+  scene.add(...['bucket', 'boot', 'lever', 'flat', 'gear', 'crank', 'hand', 'board', 'diver', 'cage', 'one', 'two'].map(k => it[k]), ...it.mice);
+  it.numbers = { boot: 8, bucket: 10, lever: 6, flat: 5, gear: 3, crank: 4, hand: 15, board: 19, diver: 20, cage: 24, one: 11, two: 18 };
+  return it;
+}
+
+// ---- Pictures of it
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping;
+document.body.append(renderer.domElement);
+
+const scene = new THREE.Scene(); scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .5;
+const sun = new THREE.DirectionalLight(0xfff6e8, 2); sun.position.set(4, 62, 52); sun.target.position.set(25, 0, 24); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 5, far: 130 }); sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = .05; scene.add(sun, sun.target);
+
+const art = await new THREE.TextureLoader().loadAsync('board.png'); art.colorSpace = THREE.SRGBColorSpace; art.anisotropy = 8;
+const still = fixed(scene, art), it = moving(scene);
+const numbered = { ...still.parts, ...Object.fromEntries(Object.entries(it.numbers).map(([name, number]) => [number, it[name]])) };
+
+/** What [camera] sees of [shown] alone, so many pixels wide and high, clear where there is nothing. */
+function seen(shown, camera, w, h) {
+    const all = [...scene.children].filter(o => !o.isLight && o !== sun.target), were = all.map(o => o.visible);
+    all.forEach(o => { o.visible = shown.includes(o); }); renderer.setSize(w * 2, h * 2, false); renderer.render(scene, camera); all.forEach((o, i) => { o.visible = were[i]; });
+    const c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(renderer.domElement, 0, 0, w, h);
+    return c;
+}
+
+/** A camera without perspective that looks along [toward] at the whole of [shown], with some room around it, in a picture so many times as wide as high. */
+function framing(shown, toward, aspect, up = V(0, 1, 0), room = 1.06) {
+    const box = new THREE.Box3(); shown.forEach(o => { o.updateWorldMatrix(true, true); box.expandByObject(o, true); });
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 400), middle = box.getCenter(V(0, 0, 0));
+    camera.up.copy(up); camera.position.copy(middle).addScaledVector(toward.clone().normalize(), -150); camera.lookAt(middle); camera.updateMatrixWorld();
+    const flat = new THREE.Box2(); shown.forEach(o => o.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const q = V(0, 0, 0).fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).applyMatrix4(camera.matrixWorldInverse); flat.expandByPoint(q); } }));
+    const size = flat.getSize(new THREE.Vector2()), c = flat.getCenter(new THREE.Vector2()), half = Math.max(size.y, size.x / aspect) / 2 * room;
+    Object.assign(camera, { left: c.x - half * aspect, right: c.x + half * aspect, top: c.y + half, bottom: c.y - half }); camera.updateProjectionMatrix();
+    return camera;
+}
+
+const sheet = (columns, rows, w, h, draw) => { const c = new OffscreenCanvas(columns * w, rows * h), g = c.getContext('2d'); for (let i = 0; i < columns * rows; i++) { const p = draw(i); if (p) g.drawImage(p, i % columns * w, Math.floor(i / columns) * h); } return c; };
+
+const PICTURES = {
+    board() { const c = new OffscreenCanvas(1320, 1632), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(art.image, 0, 0, 1320, 1320); return c; },
+    parts: () => sheet(6, 4, 200, 200, i => { const o = numbered[i + 1]; return seen([o], framing([o], TOWARD[i + 1] || V(.5, -.8, -1), 1), 200, 200); }),
+    mice() {
+        const cheese = wedge(); scene.add(cheese); it.mice.forEach(m => { m.position.set(25, 0, 25); m.rotation.set(0, 0, 0); });
+        return sheet(5, 1, 176, 220, i => { const o = it.mice[i] || cheese; return seen([o], framing([o], i < 4 ? V(0, -1, 0) : V(.25, -1, -.5), .8, i < 4 ? V(0, 0, -1) : V(0, 1, 0), i < 4 ? 1.04 : 1.12), 176, 220); });
+    },
+};
+/** From where some parts are seen best. */
+const TOWARD = { 9: V(.6, -.9, -.9), 13: V(.2, -1, -.8), 6: V(.3, -.5, -1), 5: V(.3, -1, -.7) };
+
+/** A piece of cheese, a triangle of cardboard with its holes printed on it. */
+function wedge() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#f2c60e'; g.fillRect(0, 0, 256, 256);
+  for (const [x, y, r] of [[92, 186, 19], [166, 198, 15], [128, 138, 16], [56, 226, 12], [200, 230, 13], [122, 78, 11], [138, 224, 9]]) { const h = g.createRadialGradient(x - r * .3, y - r * .3, 1, x, y, r); h.addColorStop(0, '#e8621c'); h.addColorStop(.75, '#f79a1e'); h.addColorStop(1, '#f2c60e'); g.fillStyle = h; g.beginPath(); g.ellipse(x, y, r, r * .85, .4, 0, 7); g.fill(); }
+  const print = new THREE.CanvasTexture(c); print.colorSpace = THREE.SRGBColorSpace; print.repeat.set(1 / 2.6, 1 / 2.6); print.offset.set(.5, .4); print.wrapS = print.wrapT = THREE.RepeatWrapping;
+  const s = new THREE.Shape(); s.moveTo(-1.2, -1); s.lineTo(1.2, -1); s.lineTo(0, 1.25); s.closePath();
+  const m = mesh(new THREE.ExtrudeGeometry(s, { depth: .16, bevelEnabled: false }), [new THREE.MeshStandardMaterial({ map: print, roughness: .7 }), plastic(0xb9b7ae, { roughness: .9 })]); m.rotation.x = -Math.PI / 2;
+  return group([25, 0, 25], m);
+}
+
+const url = async c => { const blob = await c.convertToBlob({ type: 'image/png' }); return new Promise(done => { const f = new FileReader(); f.onload = () => done(f.result); f.readAsDataURL(blob); }); };
+const picture = PICTURES[location.hash.slice(1)]?.();
+if (picture) { renderer.domElement.remove(); const c = document.createElement('canvas'); Object.assign(c, { width: picture.width, height: picture.height }); c.getContext('2d').drawImage(picture, 0, 0); document.body.append(c); window.drawn = await url(picture); }
+</script>

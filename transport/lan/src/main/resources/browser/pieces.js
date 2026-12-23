@@ -718,6 +718,7 @@ export const LOOKS = {
     LENSES: { pile: '' },
     MONKEYS: { pile: '' },
     BLOCK_TOWER: { pile: '' },
+    CONTRAPTION: { pile: '' },
     HOOPS: { pile: '' },
     LANE: { pile: '' },
     TILING: { pile: '' },

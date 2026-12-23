@@ -1,14 +1,13 @@
 package com.sqftware.gamenight.games.mousetrap
 
+import com.sqftware.gamenight.table.LoosePiece
+import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Vector3
 import java.lang.StrictMath.cos
 import java.lang.StrictMath.sin
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sign
-
-/** The pieces that lie loose in the trap, which its players set by hand, in the order that they go off. The bucket has the first marble in it. */
-internal enum class Loose { BOOT, BUCKET, MARBLE, DIVER, CAGE }
 
 /** How each loose piece lies, in centimeters and radians from where it sits square. */
 internal data class Setting(
@@ -30,7 +29,7 @@ internal data class Setting(
      * Once the board is knocked so hard, in centimeters a second, or only let be: what sits lightly shifts, and the first piece that did not stay falls. A
      * hand that lets go of a piece finds out in the same way whether it stays.
      */
-    fun knocked(hard: Double = 0.0): Pair<Setting, Loose?> {
+    fun knocked(hard: Double = 0.0): Pair<Setting, LoosePiece?> {
         val tipped = creep(bucket, hard * 0.22, Bucket.HOLD, { it > 0.5 || it < Bucket.BACK }) { at, _ -> Bucket.TIPS * sin(at) }
         val rolled = creep(marble, hard * 0.22, Seat.DRAG, { it > Seat.rim(marbleAside) }) { _, _ -> 0.0 }
         val slid = creep(cage, hard * 0.55 * if (cage < 0) -1 else 1, Ring.GRIP, { abs(it) > 1 }) { at, _ -> Ring.SLIDES * at }
@@ -45,11 +44,11 @@ internal data class Setting(
         )
 
         val fallen = when {
-            tipped.at > 0 && tipped.hasSlipped -> Loose.BUCKET
-            rolled.hasSlipped || abs(marbleAside) > Seat.WIDE -> Loose.MARBLE
-            diver !in 0.1 + hard * 0.012..0.93 - hard * 0.012 || abs(diverAside) > 1.25 - hard * 0.024 -> Loose.DIVER
-            slid.hasSlipped -> Loose.CAGE
-            bootAside < hard * 0.02 - Boot.ASIDE -> Loose.BOOT
+            tipped.at > 0 && tipped.hasSlipped -> LoosePiece.BUCKET
+            rolled.hasSlipped || abs(marbleAside) > Seat.WIDE -> LoosePiece.MARBLE
+            diver !in 0.1 + hard * 0.012..0.93 - hard * 0.012 || abs(diverAside) > 1.25 - hard * 0.024 -> LoosePiece.DIVER
+            slid.hasSlipped -> LoosePiece.CAGE
+            bootAside < hard * 0.02 - Boot.ASIDE -> LoosePiece.BOOT
             else -> null
         }
 
@@ -57,18 +56,18 @@ internal data class Setting(
     }
 
     /** How a part of the trap stands while it waits to go off. */
-    fun pose(part: Part): Pose = when (part) {
-        Part.SIGN -> Pose(at(10.6, 13.4, 41.7))
-        Part.BOOT -> Boot.pose(boot, bootAside)
-        Part.BUCKET -> Pose(Bucket.pivot, tip = bucket)
-        Part.MARBLE -> Pose(Bucket.marble(bucket))
-        Part.HAND -> Pose(at(36.3, 0.0, 27.3))
-        Part.THING -> Pose(Seat.place)
-        Part.SECOND_MARBLE -> Seat.pose(marble, marbleAside)
-        Part.BOARD -> Pose(Board.pivot, lean = Board.TILT)
-        Part.DIVER -> Pose(Diver.standing(diver, diverAside), lean = Board.TILT)
-        Part.POST -> Pose(Ring.foot)
-        Part.CAGE -> Ring.pose(cage)
+    fun pose(part: MovingPart): Pose = when (part) {
+        MovingPart.SIGN -> Pose(at(10.6, 13.4, 41.7))
+        MovingPart.BOOT -> Boot.pose(boot, bootAside)
+        MovingPart.BUCKET -> Pose(Bucket.pivot, tip = bucket)
+        MovingPart.MARBLE -> Pose(Bucket.marble(bucket))
+        MovingPart.HAND -> Pose(at(36.3, 0.0, 27.3))
+        MovingPart.THING -> Pose(Seat.place)
+        MovingPart.SECOND_MARBLE -> Seat.pose(marble, marbleAside)
+        MovingPart.BOARD -> Pose(Board.pivot, lean = Board.TILT)
+        MovingPart.DIVER -> Pose(Diver.standing(diver, diverAside), lean = Board.TILT)
+        MovingPart.POST -> Pose(Ring.foot)
+        MovingPart.CAGE -> Ring.pose(cage)
     }
 }
 

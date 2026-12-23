@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.games.mousetrap
 
+import com.sqftware.gamenight.table.LoosePiece
+import com.sqftware.gamenight.table.MovingPart
 import java.util.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -13,17 +15,17 @@ class LaunchTest {
     private fun Setting.sweeping(from: Double, to: Double, setting: Setting.(Double) -> Setting): List<Pair<Double, Stall?>> =
         (0..20).map { from + (to - from) * it / 20 }.map { it to launch(setting(it), CALM).stalled }
 
-    private fun Film.seconds(part: Part) = tracks.getValue(part).poses.size.toDouble() / Film.FRAMES_A_SECOND
+    private fun Film.seconds(part: MovingPart) = tracks.getValue(part).poses.size.toDouble() / Film.FRAMES_A_SECOND
 
     @Test
     fun aWellSetTrapTakesAsLongAsTheRealOne() {
         val launch = launch(good, CALM)
 
         assertEquals(null, launch.stalled)
-        assertEquals(setOf(Loose.BUCKET, Loose.MARBLE, Loose.DIVER, Loose.CAGE), launch.down)
-        assertEquals(6.5, launch.film.tracks.getValue(Part.CAGE).let { it.from + it.poses.size }.toDouble() / Film.FRAMES_A_SECOND, 0.7)
-        assertEquals(4.3, launch.film.seconds(Part.MARBLE), 0.5)
-        assertEquals(0.6, launch.film.seconds(Part.CAGE), 0.3)
+        assertEquals(setOf(LoosePiece.BUCKET, LoosePiece.MARBLE, LoosePiece.DIVER, LoosePiece.CAGE), launch.down)
+        assertEquals(6.5, launch.film.tracks.getValue(MovingPart.CAGE).let { it.from + it.poses.size }.toDouble() / Film.FRAMES_A_SECOND, 0.7)
+        assertEquals(4.3, launch.film.seconds(MovingPart.MARBLE), 0.5)
+        assertEquals(0.6, launch.film.seconds(MovingPart.CAGE), 0.3)
     }
 
     @Test
@@ -73,13 +75,13 @@ class LaunchTest {
             val set = given.knocked(CALM).first
             val film = launch(given, CALM).film
             for ((part, track) in film.tracks) {
-                val poses = listOf(set.pose(part)).takeIf { part != Part.SIGN }.orEmpty() + track.poses
+                val poses = listOf(set.pose(part)).takeIf { part != MovingPart.SIGN }.orEmpty() + track.poses
                 val farthest = poses.zipWithNext { one, next -> (next.at - one.at).length }.max()
                 assertTrue("$part jumps $farthest cm", farthest < FASTEST / Film.FRAMES_A_SECOND)
             }
 
             val solid = stairs() + Gutter
-            val deepest = film.tracks[Part.MARBLE]?.poses.orEmpty().filter { it.at.z > 2 }.flatMap { pose -> solid.flatMap { it.touches(pose.at) } }.maxOfOrNull { it.deep } ?: 0.0
+            val deepest = film.tracks[MovingPart.MARBLE]?.poses.orEmpty().filter { it.at.z > 2 }.flatMap { pose -> solid.flatMap { it.touches(pose.at) } }.maxOfOrNull { it.deep } ?: 0.0
             assertTrue("a marble is $deepest cm deep", deepest < DEEPEST)
         }
     }

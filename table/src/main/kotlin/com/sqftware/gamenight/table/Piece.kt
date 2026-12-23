@@ -21,7 +21,7 @@ sealed interface Piece {
             is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard, is ScannedCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
             is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is CasinoChip, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
-            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is IceTray, is IceBlock, is Mat, is Monkeys, is BlockTower, is Lenses, is Hoops, is Lane, is Panel, is Prop, is Tiling, is Quilting, is Form -> true
+            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is IceTray, is IceBlock, is Mat, is Monkeys, is BlockTower, is Lenses, is Hoops, is Lane, is Panel, is Prop, is Tiling, is Quilting, is Form, is Contraption, is ChainReaction -> true
         }
 }
 
@@ -193,6 +193,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** A sheet to fill in with a keyboard, drawn by itself. */
     FORM,
+
+    /** A machine that is set by hand and then goes off, drawn by itself, or in a cell of a board, as it is seen from above. */
+    CONTRAPTION,
 }
 
 @Serializable
@@ -642,6 +645,12 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     /** The same on that of a [PrintedBoard.TRIPLE_RED_HOT], whose bar also starts its free games, and goes on to the next of those. */
     REDHOTKEYS(5, 2),
     REDHOTBARS(1, 4),
+
+    /** A mouse in each color of a [PrintedBoard.MOUSETRAP], seen from above, and then a cheese. */
+    MOUSETRAPMICE(5, breadth = 0.8f),
+
+    /** The parts of its [Contraption] as they come out of the box, by their numbers. */
+    MOUSETRAPPARTS(6, 4),
     ;
 
     /** How many pictures wide so many are, side by side. */
