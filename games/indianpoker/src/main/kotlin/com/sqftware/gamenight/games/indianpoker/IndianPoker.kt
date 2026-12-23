@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
@@ -69,12 +70,11 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
     /** How many hands an endless game goes before its ante goes up, so that it does end. */
     internal const val ANTE_RISES = 10
 
-    private const val SMALLEST_RAISE = 1
     private const val USUAL_RAISE = 5
 
     val handsOption = RuleOption.Pick("indianpoker.hands", "Hands", choices = listOf(10, 20, ENDLESS), default = 10, words = mapOf(ENDLESS to "No limit"))
     val chipsOption = RuleOption.Pick("indianpoker.chips", "Chips to start with", choices = listOf(10, 20, 50), default = 20)
-    val raiseOption = RuleOption.Pick("indianpoker.raise", "Biggest raise", choices = listOf(SMALLEST_RAISE, 2, USUAL_RAISE, NO_LIMIT), default = USUAL_RAISE, words = mapOf(NO_LIMIT to "No limit"))
+    val raiseOption = RuleOption.Pick("indianpoker.raise", "Biggest raise", choices = listOf(1, 2, USUAL_RAISE, NO_LIMIT), default = USUAL_RAISE, words = mapOf(NO_LIMIT to "No limit"))
 
     override val name = "Indian Poker"
     override val players = 2..10
@@ -93,8 +93,6 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
     override fun leastToPlay(rules: Rules) = chip(rules) * ANTE
 
     override fun boughtInto(state: IndianPokerState, has: List<Int>) = state.copy(chips = state.chips.within(has, chip(state.rules)))
-
-    internal fun raises(rules: Rules) = setOf(SMALLEST_RAISE, minOf(rules[raiseOption], USUAL_RAISE))
 
     fun card(seat: Seat) = PileId("forehead", seat)
 
@@ -245,7 +243,7 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
             if (left <= 0 && owed > 0) add(allIn.then { answered(seat, owed + left, Notice("is all in", seat)) })
             if (rivals.isNotEmpty() && left in 1..rules[raiseOption]) add(raising(allIn, left, "goes all in"))
             if (owed > 0) add(fold.then { folding(seat) })
-            if (rivals.isNotEmpty()) raises(rules).filter { it < left }.asReversed().mapTo(this) { raising(Move.Say("$verb $it"), it, "${verb.lowercase()}s $it") }
+            if (rivals.isNotEmpty()) (1..minOf(rules[raiseOption], left - 1)).mapTo(this) { raising(Move.Say("$verb $it", bid = Bid(it)), it, "${verb.lowercase()}s $it") }
             if (owed == 0) add(check.then { answered(seat, 0, Notice("checks", seat, Sound.KNOCK)) })
             if (owed > 0 && left > 0) add(Move.Say("Call $owed").then { answered(seat, owed, Notice("calls", seat)) })
         }

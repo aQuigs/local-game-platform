@@ -144,14 +144,40 @@ class MexicanTrainTest : GameContract<MexicanTrainState>(MexicanTrain) {
         assertTrue(Fact("Cover the", "4-4") in MexicanTrain.view(opened, bob).facts)
 
         val covered = opened.play(bob, 0, train(ann))
-        assertEquals(cat to null, covered.turn to covered.uncovered)
+        assertEquals(cat to emptyList<PileId>(), covered.turn to covered.uncovered)
     }
 
     @Test
     fun aDoubleNobodyCanEverCoverNeedNotBe() {
         val state = turn("4-4 12-2", "0-0", trains = mapOf(train(ann) to "12-4")).play(ann, 0, train(ann))
 
-        assertEquals(bob to null, state.turn to state.uncovered)
+        assertEquals(bob to emptyList<PileId>(), state.turn to state.uncovered)
+    }
+
+    @Test
+    fun theTileAfterADoubleGoesAnywhereWhereThatIsAllowedAndTheNextPlayerCoversWhatIsLeft() {
+        val rules = Rules.DEFAULT.with(MexicanTrain.anywhereOption, true)
+        val state = turn("4-4 12-12 4-1 12-2 0-0", "4-3 4-5 12-3", "0-1", trains = mapOf(train(ann) to "12-4", train(cat) to "12-4"), rules = rules).copy(open = setOf(cat))
+
+        val again = state.play(ann, 0, train(ann))
+        assertEquals(ann to Notice("plays 4-4 and goes again", ann), again.turn to again.notice)
+        assertEquals("on the double, or wherever else", setOf(train(ann), train(cat), mexicanTrain), again.moves(ann).map { (it as Move.Play).to }.toSet())
+
+        val twice = again.play(ann, 0, mexicanTrain)
+        assertEquals("a second double is one more to play for", ann, twice.turn)
+
+        val left = twice.play(ann, 0, train(cat))
+        assertEquals(bob to listOf(train(ann), mexicanTrain), left.turn to left.uncovered)
+        assertEquals("the first is covered first, by its own number", setOf(train(ann)), left.moves(bob).map { (it as Move.Play).to }.toSet())
+        assertEquals(cat to listOf(mexicanTrain), left.play(bob, 0, train(ann)).run { turn to uncovered })
+    }
+
+    @Test
+    fun aDoubleThatTheTileAfterItLeavesNobodyToCoverNeedNotBe() {
+        val rules = Rules.DEFAULT.with(MexicanTrain.anywhereOption, true)
+        val state = turn("4-4 4-1 0-0", "12-2", trains = mapOf(train(ann) to "12-4", mexicanTrain to "12-4"), rules = rules).play(ann, 0, train(ann)).play(ann, 0, mexicanTrain)
+
+        assertEquals(bob to emptyList<PileId>(), state.turn to state.uncovered)
     }
 
     @Test

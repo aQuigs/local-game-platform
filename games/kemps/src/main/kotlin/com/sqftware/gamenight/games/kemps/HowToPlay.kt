@@ -19,7 +19,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
         shows = signals(),
     ),
     Lesson(
-        "There are no turns. Take any card from the middle, then put one of yours in its place. When you want none of the four, press Pass. Once everyone has passed, four new cards take their place.",
+        "There are no turns. Take any card from the middle, then put one of yours in its place. You can also take several and then put as many back. When you want none of the four, press Pass. Once everyone has passed, four new cards take their place.",
         title = "Trading cards",
     ),
     Lesson(

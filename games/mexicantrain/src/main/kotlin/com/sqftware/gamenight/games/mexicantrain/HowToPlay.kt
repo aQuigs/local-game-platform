@@ -32,7 +32,9 @@ internal fun lessons(rules: Rules) = listOfNotNull(
         shows = trains,
     ),
     Lesson(
-        "If you play a double, you have to cover it with another tile right away. If you can't, the next player has to, and nothing else can be played until someone does.",
+        "If you play a double, you have to " +
+            (if (rules[MexicanTrain.anywhereOption]) "play another tile right away, on it or on any train you can. If you leave it uncovered" else "cover it with another tile right away. If you can't") +
+            ", the next player has to cover it, and nothing else can be played until someone does.",
         title = "Doubles",
         shows = double,
     ).takeIf { rules[MexicanTrain.doublesOption] },
