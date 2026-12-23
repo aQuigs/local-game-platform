@@ -52,7 +52,7 @@ internal fun HandledPieces(pile: PileView, lies: Handling, touch: Touch?, card: 
             val isUp = number in lies.up
             val way = Modifier.handled(index, lies.order.lastIndex, isUp && offer?.isPicked(pile.id, position) != true, number in moved, lies.isClosed, isOwn = onLift != null, card, at)
 
-            PilePiece(pile, position, card, touch, if (onLift == null || offer?.canTouch(pile.id, position) == true) way else way.lifting(isUp) { onLift(position) })
+            PilePiece(pile, position, card, touch, if (onLift == null || pile.playsAtTouch || offer?.canTouch(pile.id, position) == true) way else way.lifting(isUp) { onLift(position) })
         }
     }
 }

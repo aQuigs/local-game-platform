@@ -239,6 +239,10 @@
     <string name="lobby_sit_out">Sit out</string>
     <string name="lobby_random">Random</string>
     <string name="lobby_team_full">%1$s can have only %2$d players.</string>
+    <plurals name="lobby_left_over">
+        <item quantity="one">The teams come out even once %1$d player sits out.</item>
+        <item quantity="other">The teams come out even once %1$d players sit out.</item>
+    </plurals>
     <plurals name="lobby_will_watch">
         <item quantity="one">%1$s takes %2$d player, so you will watch.</item>
         <item quantity="other">%1$s takes %2$d players, so you will watch.</item>

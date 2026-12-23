@@ -44,12 +44,12 @@ class HandledHandTest {
 
     private fun hand(seat: Seat) = PileId("hand", seat)
 
-    private fun show(vararg moves: Move) {
+    private fun show(vararg moves: Move, playsAtTouch: Boolean = false) {
         val others = listOf(PileView(hand(bea), "Hand", PileLayout.SPREAD, List(4) { null }, isHandled = true), PileView(middle, "Middle", PileLayout.STACK, cards("3C")))
         val seats = listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(bea, "Bea", toAct = false, here = false))
 
         compose.show {
-            val view = TableView(others + PileView(hand(ann), "Hand", PileLayout.SPREAD, held, isHandled = true))
+            val view = TableView(others + PileView(hand(ann), "Hand", PileLayout.SPREAD, held, isHandled = true, playsAtTouch = playsAtTouch))
 
             GameTable(TableUi(view, seats, mapOf(ann to moves.toList()), handled = handled, onHandle = { seat, change -> handled += seat to change(handled.getValue(seat)) }), onMove = { _, move -> played += move })
         }
@@ -139,6 +139,30 @@ class HandledHandTest {
 
         compose.drag(lies(ann, 3).center, compose.onNodeWithTag(pileTag(middle)).fetchSemanticsNode().boundsInRoot.center)
         assertEquals(listOf(plays[3]), played)
+    }
+
+    @Test
+    fun aCardThatATouchPlaysIsOnlyMovedWhereItIsDraggedAlongTheHand() {
+        show(*plays.toTypedArray(), playsAtTouch = true)
+
+        compose.drag(lies(ann, 0).center, lies(ann, 2).center + Offset(5f, 0f))
+        compose.waitForIdle()
+        assertEquals(numbered(4, from = 7).put(order = listOf(8, 9, 7, 10)), handled[ann])
+        assertEquals(emptyList<Move>(), played)
+
+        compose.drag(lies(ann, 3).center, compose.onNodeWithTag(pileTag(middle)).fetchSemanticsNode().boundsInRoot.center)
+        assertEquals(listOf(plays[3]), played)
+
+        card(ann, 1).performClick()
+        assertEquals(listOf(plays[3], plays[1]), played)
+    }
+
+    @Test
+    fun aCardTouchedTooSoonToPlayItIsNotLiftedInstead() {
+        show(playsAtTouch = true)
+
+        card(ann, 1).performClick()
+        assertEquals(numbered(4, from = 7), handled[ann])
     }
 
     private fun lose(position: Int) {

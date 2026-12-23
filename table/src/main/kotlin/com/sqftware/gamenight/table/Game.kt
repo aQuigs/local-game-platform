@@ -102,7 +102,10 @@ const val LONGEST_GAME_NAME = 40
 
 /** The rules of one game, as pure functions over a state [S]. */
 /** Whether it is played by so many [players], or by any number where that is not said. */
-fun Game<*>.isFor(players: Int?): Boolean = players == null || players in this.players
+fun Game<*>.isFor(players: Int?): Boolean = players == null || players in this.players && (teams(players, Rules.DEFAULT)?.leftOver(players) ?: 0) == 0
+
+/** How many may play it, each of which it [isFor]. */
+val Game<*>.sizes: List<Int> get() = players.filter(::isFor)
 
 /** Its house rules that make a difference with [rules], by each one's [RuleOption.onlyWith]. Only these can be changed, and the guide tells only of these. */
 fun Game<*>.offered(rules: Rules): List<RuleOption<*>> = options.filter { it.onlyWith(rules) }

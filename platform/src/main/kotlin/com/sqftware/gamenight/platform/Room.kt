@@ -88,6 +88,9 @@ data class Place(
     /** The team that too many picked, which no game is dealt with. */
     val overfull get() = teams?.overfull(picks)
 
+    /** How many have to sit out before a game can be dealt, since the teams have no place for them. */
+    val leftOver: Int get() = teams?.leftOver(players.size) ?: 0
+
     /** To its own seat. */
     val link get() = links.firstOrNull { it.seat == seat }
 
@@ -387,7 +390,9 @@ class Room(
 
     /** Nobody plays alone while the others may still be on their way back. */
     private fun canDeal(now: Seating) = now.open && now.gathered().settled().run {
-        members.size in game.players && (members.size > 1 || now.members.size == 1) && teams?.overfull(picks) == null && broke.isEmpty()
+        val isTeamedUp = teams?.overfull(picks) == null && (teams?.leftOver(members.size) ?: 0) == 0
+
+        members.size in game.players && (members.size > 1 || now.members.size == 1) && isTeamedUp && broke.isEmpty()
     }
 
     private fun dealt(now: Seating): Seating {

@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.sizes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,7 +52,7 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
 
     @Test
     fun anotherSeedDealsOtherCards() {
-        for (players in game.players) {
+        for (players in game.sizes) {
             val deals = (1L..2L).map { game.table(Match.start(game, players, Rules.DEFAULT, it).state) }
 
             assertTrue("${game.name}, $players players: every seed dealt the same cards", deals.distinct().size > 1)
