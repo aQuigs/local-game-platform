@@ -143,21 +143,31 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
     fun everyLaunchIsPlayedOnItsOwn() {
         fun again(state: MouseTrapState) = LoosePiece.entries.filter { it !in state.trap.lies }.fold(state) { before, piece -> before.putting(piece) }
         val first = again(atTheCrank(WHEEL)).cranking(jolt = 1_800)
-        val second = again(first.copy(spaces = listOf(CRANK, WHEEL))).cranking(jolt = 1_800)
+        val second = again(first.copy(turn = ann, spaces = listOf(CRANK, WHEEL), phase = Phase.Cranking())).cranking(jolt = 1_800)
 
         assertTrue(second.trap.told > first.trap.told)
     }
 
     @Test
     fun aCheeseRollsForARivalWhoDoesNothingWhereTheyComeTo() {
-        val aimed = atTheCrank(41, SAFE, cheese = listOf(1, 0, 0)).making(Move.Point(bob))
+        val aimed = atTheCrank(41, SAFE, cheese = listOf(2, 0, 0)).making(Move.Point(bob))
         assertTrue(MouseTrap.choices(aimed, ann).none { it.move == Move.Point(cy) })
 
         val rolled = aimed.making(MouseTrap.roll)
-        assertEquals(0, rolled.cheese[0])
+        assertEquals(1, rolled.cheese[0])
         assertEquals(generateSequence(41, ::next).elementAt(rolled.face), rolled.spaces[1])
         assertEquals(ann, rolled.turn)
         assertEquals(bob, atTheCrank(41).making(MouseTrap.done).turn)
+    }
+
+    @Test
+    fun aTurnAtTheCrankWithNobodyToCatchOrMoveIsOver() {
+        fun after(rival: Int, cheese: Int) = state(listOf(CRANK - 1, rival), listOf(cheese, 0), whole).rolling(1).turn
+
+        assertEquals("a mouse on Safe is not to be moved", bob, after(SAFE, cheese = 5))
+        assertEquals("nor is any without cheese", bob, after(41, cheese = 0))
+        assertEquals(ann, after(41, cheese = 5))
+        assertEquals(ann, after(WHEEL, cheese = 0))
     }
 
     @Test
@@ -205,7 +215,7 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
         val jerked = LoosePiece.entries.fold(atTheCrank(WHEEL, WHEEL)) { state, piece -> state.putting(piece) }.cranking(jolt = 1_800)
 
         assertEquals(listOf(CRANK, SAFE, SAFE), jerked.spaces)
-        assertEquals(Phase.Cranking(), jerked.phase)
+        assertEquals("with nobody left to catch or move", bob, jerked.turn)
         assertEquals(1, jerked.launches)
     }
 

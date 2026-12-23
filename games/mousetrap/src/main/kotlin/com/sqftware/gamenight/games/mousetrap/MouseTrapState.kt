@@ -62,6 +62,9 @@ data class MouseTrapState(
     /** The rivals whose mice are under the cage. */
     internal val underCage: Set<Seat> get() = rivals.filterTo(mutableSetOf()) { spaces[it.index] == WHEEL }
 
+    /** Whose mice cheese can move. */
+    internal val movable: List<Seat> get() = if (cheese[turn.index] == 0) emptyList() else rivals.filter { spaces[it.index] != SAFE && spaces[it.index] != WHEEL }
+
     internal val space: Space get() = TRACK[spaces[turn.index]]
 }
 

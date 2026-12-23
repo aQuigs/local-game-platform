@@ -106,7 +106,7 @@ private fun MouseTrapState.board(): List<PileView> {
     } else {
         listOf(
             PileView(MouseTrap.box, "Box", PileLayout.STACK, listOfNotNull(part.takeUnless { isPlaced }), boxPlace, kind = PieceKind.TOKEN),
-            PileView(MouseTrap.place, "Place $next", PileLayout.STACK, listOfNotNull(part.takeIf { isPlaced }), placeOf(next), kind = PieceKind.TOKEN),
+            PileView(MouseTrap.place, "Place for ${thePart(next)}", PileLayout.STACK, listOfNotNull(part.takeIf { isPlaced }), placeOf(next), kind = PieceKind.TOKEN),
         )
     }
     val mice = MICE.piles(contenders.seats.map { foot(spaces[it.index]) }) { seat -> "space ${spaces[seat.index]}" }
@@ -127,7 +127,7 @@ private fun MouseTrapState.ask() = when (phase) {
     is Phase.Robbing -> "Take cheese from whom?"
     is Phase.Cranking -> when {
         phase.move != null -> "1 cheese a roll"
-        underCage.isEmpty() -> if (cheese[turn.index] > 0) "Move whose mouse?" else ""
+        underCage.isEmpty() -> "Move whose mouse?"
         trap.isSet -> "Turn the crank, slowly"
         else -> "Set each loose piece"
     }

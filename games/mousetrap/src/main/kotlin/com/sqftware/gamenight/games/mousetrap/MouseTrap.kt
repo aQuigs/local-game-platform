@@ -74,15 +74,11 @@ object MouseTrap : Game<MouseTrapState> {
     }
 
     /** With a mouse under the cage, there is every reason to go on, so nobody is done by a slip. */
-    private fun MouseTrapState.cranking(phase: Phase.Cranking): List<Choice<MouseTrapState>> {
-        val movable = if (cheese[turn.index] == 0) emptySet() else rivals.filter { spaces[it.index] != SAFE && spaces[it.index] != WHEEL }
-
-        return listOfNotNull(
-            done.then { next() }.takeIf { underCage.isEmpty() },
-            phase.move?.let { rival -> roll.then { copy(cheese = cheese.with(turn, cheese[turn.index] - 1)).rolled(rival) } },
-            hold.then { made -> handled(made.held as? Contraption) }.takeIf { underCage.isNotEmpty() },
-        ) + movable.filter { it != phase.move }.map { rival -> Move.Point(rival).then { copy(phase = Phase.Cranking(rival)) } }
-    }
+    private fun MouseTrapState.cranking(phase: Phase.Cranking): List<Choice<MouseTrapState>> = listOfNotNull(
+        done.then { next() }.takeIf { underCage.isEmpty() },
+        phase.move?.let { rival -> roll.then { copy(cheese = cheese.with(turn, cheese[turn.index] - 1)).rolled(rival) } },
+        hold.then { made -> handled(made.held as? Contraption) }.takeIf { underCage.isNotEmpty() },
+    ) + movable.filter { it != phase.move }.map { rival -> Move.Point(rival).then { copy(phase = Phase.Cranking(rival)) } }
 
     override fun premoves(state: MouseTrapState, seat: Seat): List<Premove> = if (seat == state.turn || seat !in state.contenders.stillIn) emptyList() else listOf(Premove(roll))
 
@@ -140,7 +136,9 @@ object MouseTrap : Game<MouseTrapState> {
         Space.Safe, Space.Nothing -> next()
     }
 
-    private fun MouseTrapState.atTheCrank() = copy(phase = Phase.Cranking(), said = if (underCage.isEmpty()) said else Notice("sets the trap", turn))
+    /** A turn at the crank goes on while there is a mouse to catch, or one to move. */
+    private fun MouseTrapState.atTheCrank(said: Notice = if (underCage.isEmpty()) this.said else Notice("sets the trap", turn)) =
+        if (underCage.isEmpty() && movable.isEmpty()) next(said) else copy(phase = Phase.Cranking(), said = said)
 
     /** It loses so many cheeses, or all it has, to the pile. */
     private fun MouseTrapState.losing(pieces: Int): MouseTrapState {
@@ -203,11 +201,8 @@ object MouseTrap : Game<MouseTrapState> {
     private fun MouseTrapState.ready() = trap.copy(turns = underCage.isNotEmpty())
 
     /** A miss lets every mouse under the cage run to safety. */
-    private fun MouseTrapState.escaped() = copy(
-        spaces = spaces.mapIndexed { mouse, space -> if (Seat(mouse) in underCage) SAFE else space },
-        phase = Phase.Cranking(),
-        said = Notice("misses, and ${underCage.toList().named} ${if (underCage.size == 1) "runs" else "run"} to safety", turn),
-    )
+    private fun MouseTrapState.escaped() = copy(spaces = spaces.mapIndexed { mouse, space -> if (Seat(mouse) in underCage) SAFE else space })
+        .atTheCrank(Notice("misses, and ${underCage.toList().named} ${if (underCage.size == 1) "runs" else "run"} to safety", turn))
 
     private fun MouseTrapState.pickedUp(mice: Set<Seat>): MouseTrapState {
         val won = mice.sumOf { cheese[it.index] }
@@ -217,7 +212,7 @@ object MouseTrap : Game<MouseTrapState> {
         return if (without.outcome != null) {
             left.copy(phase = Phase.Over, said = Notice("has the last mouse left!", turn))
         } else {
-            left.copy(phase = Phase.Cranking(), said = Notice(if (won > 0) "takes ${mice.toList().named}'s ${cheeses(won)}" else "has caught ${mice.toList().named}", turn))
+            left.atTheCrank(Notice(if (won > 0) "takes ${mice.toList().named}'s ${cheeses(won)}" else "has caught ${mice.toList().named}", turn))
         }
     }
 
