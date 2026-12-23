@@ -74,6 +74,8 @@ data class Flip7State(
     val scores: Scores,
     /** The next one first. */
     val tasks: List<Task> = emptyList(),
+    /** In Brutal Mode, whom each seat with seven has given or taken the points for it, itself or someone else. */
+    val rewarded: Map<Seat, Seat> = emptyMap(),
     /** What each seat scored, once the round is over. */
     val won: Map<Seat, Int>? = null,
     val notice: Notice? = null,
@@ -84,11 +86,13 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     val targetOption = RuleOption.Pick("flip7.target", "Points that win the game", choices = listOf(100, 200), default = 200)
     val vengeance = RuleOption.Switch("flip7.vengeance", "With a Vengeance", default = false)
     val brutal = RuleOption.Switch("flip7.brutal", "Brutal Mode", default = false, onlyWith = { it[vengeance] })
+    val playOn = RuleOption.Switch("flip7.playOn", "Play on past seven", default = false)
+    val chances = RuleOption.Switch("flip7.chances", "Keep every Second Chance", default = false, onlyWith = { !it[vengeance] })
 
     override val name = "Flip 7"
     override val players = 3..12
     override val playedWith = Deck.DECO
-    override val options = listOf(targetOption, vengeance, brutal)
+    override val options = listOf(targetOption, playOn, chances, vengeance, brutal)
     override val inPlay = MidGame(20, deal = 2)
     override val hasHands = false
 
@@ -185,11 +189,12 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
         when {
             won != null -> null
             clashing != null -> clashed(clashing)
-            seven != null -> if (rules.isBrutal) null else scored(Notice("flips seven for $BONUS extra!", seven, Sound.CHEER))
+            seven != null && rules.isBrutal -> null
+            seven != null && !rules[playOn] -> scored(Notice("flips seven for $BONUS extra!", seven, Sound.CHEER))
             task is Act -> byItself(task)
+            isPlayedOut -> scored(Notice(if (stillIn.isEmpty()) "The round is over" else "No cards are left, so the round is over"))
             table[deck].isEmpty() -> restocked()
             task is Flips && task.isDealt -> flipping(task)
-            task == null && stillIn.isEmpty() -> scored(Notice("The round is over"))
             else -> null
         }
     }
@@ -205,7 +210,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
         count("Busts") { seat -> starts { seat in it.bust } },
         count("Second chances") { seat -> before.clashing == seat && seat !in after.bust },
         count("Times frozen") { seat -> starts { it.standings[seat] == Standing.FROZEN } },
-        count("Sevens flipped") { seat -> isRoundOver && after.seven == seat },
+        count("Sevens flipped") { seat -> isRoundOver && after.table[line(seat)].areSeven },
         mostScored("Best round", Flip7State::scores),
         rounds = Rounds("round", points = Flip7State::scores) { isRoundOver },
     )
@@ -220,7 +225,11 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
 
     private val Flip7State.clashing get() = everyone.firstOrNull { table[line(it)].clash != null }
 
-    private val Flip7State.seven get() = everyone.firstOrNull { table[line(it)].areSeven }
+    /** Whether nobody can flip another card, for want of anyone still in or of cards. */
+    private val Flip7State.isPlayedOut get() = tasks.firstOrNull() !is Act && (tasks.isEmpty() && stillIn.isEmpty() || table[deck].isEmpty() && table[discard].isEmpty())
+
+    /** Whose seven is yet to be rewarded, which waits for the end of a round that plays on. */
+    private val Flip7State.seven get() = everyone.firstOrNull { it !in rewarded && table[line(it)].areSeven }.takeIf { isPlayedOut || !rules[playOn] }
 
     private fun Flip7State.hasChance(seat: Seat) = table[above(seat)].any { it.sign == CardSign.HEART }
 
@@ -303,8 +312,10 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     private fun Flip7State.used(act: Act, did: String) = done(act, discard, did, act.seat)
 
     private fun Flip7State.rewards(seat: Seat) =
-        listOf(reward.then { scored(Notice("takes $BONUS extra for seven", seat)) }) +
-            (everyone - seat).map { from -> Move.Take(front(from), line(seat)).then { scored(Notice("loses $BONUS", from), from) } }
+        listOf(reward.then { rewarding(seat, on = seat, Notice("takes $BONUS extra for seven", seat)) }) +
+            (everyone - seat).map { from -> Move.Take(front(from), line(seat)).then { rewarding(seat, from, Notice("loses $BONUS", from)) } }
+
+    private fun Flip7State.rewarding(seat: Seat, on: Seat, said: Notice) = copy(rewarded = rewarded + (seat to on)).run { if (seven == null) scored(said) else this }
 
     /** What comes of [act] if that is not up to its seat. */
     private fun Flip7State.byItself(act: Act): Flip7State? {
@@ -315,11 +326,11 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
 
     private fun Flip7State.question(seat: Seat): Notice? {
         val act = tasks.firstOrNull() as? Act
-        val rewarded = seven.takeIf { won == null && rules.isBrutal }
+        val choosing = seven.takeIf { won == null && rules.isBrutal }
 
         return when {
-            rewarded == seat -> Notice("Seven! Score $BONUS extra or take $BONUS from someone", sound = Sound.CHEER)
-            rewarded != null -> Notice("flips seven!", rewarded, Sound.CHEER)
+            choosing == seat -> Notice("Seven! Score $BONUS extra or take $BONUS from someone", sound = Sound.CHEER)
+            choosing != null -> Notice("has seven!", choosing, Sound.CHEER)
             act?.seat != seat || onward(this) != null -> null
             act.card.sign == CardSign.SWAP -> Notice("Swap any two players' cards")
             act.card.sign == CardSign.STEAL && isGivenAway(act) -> Notice("Who has to steal?")
@@ -334,6 +345,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     private fun Flip7State.cleared() = copy(
         table = (table.ids - deck - discard).fold(table) { left, id -> left.moveAll(id, discard) },
         standings = standings.mapValues { Standing.IN },
+        rewarded = emptyMap(),
         won = null,
     )
 
@@ -347,7 +359,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
         val card = table[deck].last()
         val acts = when (card.sign) {
             CardSign.PLUS, CardSign.TIMES -> false
-            CardSign.HEART -> hasChance(seat)
+            CardSign.HEART -> hasChance(seat) && !rules[chances]
             else -> !card.isNumber
         }
         val act = listOf(Act(seat, card)).filter { acts }
@@ -363,14 +375,16 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
             numbers.clash != null && !hasChance(seat) -> flipped.withoutActs(seat)
             else -> flipped
         }
+        val isSeventh = rules[playOn] && card.isNumber && numbers.size == 7 && numbers.areSeven
         val also = when {
             card.sign == CardSign.UNLUCKY && loot(seat).isNotEmpty() -> " and loses all else"
+            isSeventh -> ": that's seven!"
             flips.left > 1 -> ", ${flips.left - 1} to go"
             card.isNumber && numbers.size == 6 && numbers.clash == null -> ": one more for seven!"
             else -> ""
         }
 
-        return after.copy(notice = Notice("${if (flips.isDealt) "is dealt" else "flips"} ${card.said}$also", seat))
+        return after.copy(notice = Notice("${if (flips.isDealt) "is dealt" else "flips"} ${card.said}$also", seat, Sound.CHEER.takeIf { isSeventh }))
     }
 
     private fun Flip7State.given(act: Act, to: Seat): Flip7State {
@@ -420,9 +434,10 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     private fun Flip7State.out(seat: Seat, standing: Standing, did: String = "", sound: Sound? = null) =
         copy(standings = standings + (seat to standing), tasks = tasks.filterNot { it is Flips && it.seat == seat }, notice = Notice(did, seat, sound))
 
-    /** The points for seven are lost by [robbed], if it is anyone, rather than won. */
-    private fun Flip7State.scored(said: Notice, robbed: Seat? = null): Flip7State {
-        val won = everyone.associateWith { points(it) - if (robbed != null && (it == robbed || it == seven)) BONUS else 0 }
+    /** The points for a seven are lost by someone else rather than won, if its seat said so. */
+    private fun Flip7State.scored(said: Notice): Flip7State {
+        val taken = rewarded.filter { (seat, on) -> on != seat }
+        val won = everyone.associateWith { points(it) - BONUS * taken.count { (seat, on) -> it == seat || it == on } }
 
         return copy(won = won, scores = scores.adding { won.getValue(it.single()) }, tasks = emptyList(), notice = said)
     }

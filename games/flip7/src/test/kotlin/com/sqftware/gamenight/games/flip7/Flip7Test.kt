@@ -30,6 +30,8 @@ class Flip7ContractTest : DeckGameContract<Flip7State, ColorCard>(Flip7) {
 }
 
 class Flip7Test : Flip7Tests(Rules.DEFAULT) {
+    private val playingOn = Rules.DEFAULT.with(Flip7.playOn, true)
+
     @Test
     fun thereAreAsManyOfEachNumberAsItSaysAndOneZero() {
         val pack = packFor(Rules.DEFAULT)
@@ -139,6 +141,44 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
         over.assertScores(21 + 8 + 15, 8, 16)
 
         assertNull(Flip7.onward(over))
+    }
+
+    @Test
+    fun aRoundThatPlaysOnGoesPastSevenForMore() {
+        val seven = game("0 1 2 3 4 5", "8", "9", next = "6 7 2", rules = playingOn).hits(a)
+        assertEquals(Notice("flips a 6: that's seven!", a, Sound.CHEER), Flip7.notice(seven, b))
+        assertEquals("36", Flip7.view(seven, b).piles.single { it.id == line(a) }.tally)
+
+        val turn = seven.stays(b).stays(c)
+        assertEquals(listOf(stay, hit), turn.moves(a))
+
+        val eight = turn.hits(a)
+        eight.assertTold("flips a 7", a)
+
+        val over = eight.stays(a)
+        over.assertTold("The round is over", null)
+        over.assertScores(28 + 15, 8, 9)
+    }
+
+    @Test
+    fun aBustPastSevenLosesTheBonusToo() {
+        game("0 1 2 3 4 5", "8", "9", next = "6 3 2", rules = playingOn).hits(a).stays(b).stays(c).hits(a).assertScores(0, 8, 9)
+    }
+
+    @Test
+    fun aFlipThreeGoesOnPastSevenInARoundThatPlaysOn() {
+        val done = game("5", "8", "0 1 2 3 4 5", next = "flip3 6 9 7 1", rules = playingOn).hits(a).gives(a, to = c).flips(c, 3, 2, 1)
+
+        done.assertCards("0 1 2 3 4 5 flip3 6 9 7", c)
+        assertEquals(listOf(stay, hit), done.moves(b))
+    }
+
+    @Test
+    fun theRoundIsOverOnceNoCardsAreLeftToFlip() {
+        val over = game("5", "8", "9", next = "1").hits(a)
+
+        over.assertTold("No cards are left, so the round is over", null)
+        over.assertScores(6, 8, 9)
     }
 
     @Test
@@ -273,6 +313,20 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
         val spare = game("5 secondchance", "8 secondchance", "9 secondchance", next = "secondchance 1").hits(a)
         spare.assertTold("has no use for the Second Chance", a)
         spare.assertPile("secondchance", discard)
+    }
+
+    @Test
+    fun everySecondChanceIsKeptIfTheRulesSaySoAndSavesOnce() {
+        val kept = game("5 secondchance", "8", "9", next = "secondchance 5 5 5 1", rules = Rules.DEFAULT.with(Flip7.chances, true)).hits(a).stays(b).stays(c)
+        kept.assertCards("5 secondchance secondchance", a)
+
+        val saved = kept.hits(a)
+        saved.assertCards("5 secondchance", a)
+
+        val again = saved.hits(a)
+        again.assertCards("5", a)
+        assertEquals(listOf(stay, hit), again.moves(a))
+        assertEquals(Standing.BUST, again.hits(a).standings[a])
     }
 
     @Test

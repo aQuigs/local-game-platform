@@ -264,4 +264,24 @@ class VengeanceTest : Flip7Tests(vengeful) {
         seven.making(a, reward).assertScores(28 + 15, 8, 9)
         seven.making(a, Move.Take(line(b), line(a))).assertScores(28, 8 - 15, 9)
     }
+
+    @Test
+    fun withAZeroSevenIsEnoughToStayInARoundThatPlaysOn() {
+        val seven = game("0 1 2 3 4 5", "8", "9", next = "6 1", rules = vengeful.with(Flip7.playOn, true)).hits(a).stays(b).stays(c)
+
+        assertEquals(listOf(stay, hit), seven.moves(a))
+        seven.stays(a).assertScores(36, 8, 9)
+    }
+
+    @Test
+    fun brutallyEachSevenIsRewardedOnceARoundThatPlaysOnIsOver() {
+        val sevens = game("1 2 3 4 5 6", "1 2 3 4 5 6", "9", next = "7 8 1", rules = brutal.with(Flip7.playOn, true)).hits(a).hits(b)
+        assertEquals(listOf(stay, hit), sevens.moves(c))
+
+        val over = sevens.allStay()
+        assertEquals(listOf(reward, Move.Take(line(b), line(a)), Move.Take(line(c), line(a))), over.moves(a))
+        assertEquals(emptyList<Move>(), over.moves(b))
+
+        over.making(a, Move.Take(line(c), line(a))).making(b, reward).assertScores(28, 29 + 15, 9 - 15)
+    }
 }

@@ -36,15 +36,15 @@ internal val List<ColorCard>.clash: Int? get() {
 
 internal val List<ColorCard>.areSeven get() = size >= 7 && clash == null
 
-/** Whether these numbers score nothing unless there are seven. */
-internal fun List<ColorCard>.areZeroed(rules: Rules) = rules[vengeance] && number(0) in this
+/** Whether these numbers score nothing for want of seven. */
+internal fun List<ColorCard>.areZeroed(rules: Rules) = rules[vengeance] && number(0) in this && !areSeven
 
 /** What a seat's [numbers] and its [others] come to. */
 internal fun points(numbers: List<ColorCard>, others: List<ColorCard>, rules: Rules): Int {
     fun factor(sign: CardSign) = if (others.any { it.sign == sign }) 2 else 1
     fun total(sign: CardSign) = others.filter { it.sign == sign }.sumOf { it.number }
 
-    val sum = if (numbers.areZeroed(rules) && !numbers.areSeven) 0 else numbers.sumOf { it.number }
+    val sum = if (numbers.areZeroed(rules)) 0 else numbers.sumOf { it.number }
     val points = sum * factor(CardSign.TIMES) / factor(CardSign.DIVIDE) + total(CardSign.PLUS) - total(CardSign.MINUS)
 
     return (if (rules.isBrutal) points else maxOf(points, 0)) + if (numbers.areSeven) BONUS else 0
