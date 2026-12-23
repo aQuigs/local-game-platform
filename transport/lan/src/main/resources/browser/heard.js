@@ -90,7 +90,7 @@ export function comparable(before, now) {
     return [[before, now], [now, before]].map(([view, other]) => ({ ...view, piles: view.piles.filter((pile) => !isOnBoard(pile) || isIn(other, pile)) }));
 }
 
-/** Each piece that has come to another pile, with where it lay, as the app's `travels`. */
+/** Each piece that has come to another pile, with where it lay, as the app's `travels`, but for dominoes that a line turns, which sound alike wherever they come from. */
 function travels({ piles: before }, { piles: now, deck: table }) {
     const [were, are] = [before, now].map(placesOf);
     const pair = (isSame) => [...are].flatMap((to) => {

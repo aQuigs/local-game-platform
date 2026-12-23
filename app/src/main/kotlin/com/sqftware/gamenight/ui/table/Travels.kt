@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
@@ -111,7 +112,9 @@ fun travels(before: TableView, now: TableView, played: Set<PiecePlace> = emptySe
     // A face seen for the first time can only have come from where none was seen
     val unknown = arrived.sortedBy { now[it] == null }.groupBy { now.sortOf(it) }.flatMap { (sort, places) -> places.zip(gone.filter { before.sortOf(it) == sort }.sortedBy { before[it] != null }) }
 
-    val moved = (known + unknown).filter { (to, from) -> to.pile != from.pile }.toMap()
+    // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another
+    val chains = now.piles.filter { it.layout == PileLayout.CHAIN && it.place is PilePlace.Around }.map { it.id }
+    val moved = (known + unknown).filter { (to, from) -> to.pile != from.pile || to != from && to.pile in chains }.toMap()
     return moved + copied(before, now).filterKeys { it !in moved }
 }
 
@@ -215,6 +218,12 @@ private fun TableView.kindOf(place: PiecePlace): PieceKind? = piles.firstOrNull 
 /** What anyone could see at [place], even while its player peeked. */
 fun TableView.inSight(place: PiecePlace): Piece? = this[place].takeIf { piles.none { it.id == place.pile && it.secret.isNotEmpty() } }
 
-private fun TableView.seen(places: List<PiecePlace>): Map<Piece?, List<PiecePlace>> = places.filter { this[it] != null }.groupBy { this[it] }
+private fun TableView.seen(places: List<PiecePlace>): Map<Piece?, List<PiecePlace>> = places.filter { this[it] != null }.groupBy { this[it].eitherWay }
+
+/** A domino whichever way it is turned, as it is when it joins a line. */
+private val Piece?.eitherWay: Piece? get() = if (this is Domino && first > second) turned else this
+
+/** Whether [other] is this domino turned end to end. */
+fun Piece?.isTurnedFrom(other: Piece?): Boolean = this is Domino && !isDouble && turned == other
 
 private fun TableView.places(): List<PiecePlace> = travelPiles.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }

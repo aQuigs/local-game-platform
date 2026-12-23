@@ -3,6 +3,8 @@ package com.sqftware.gamenight.ui.table
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.DominoLine
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.Piece
@@ -18,6 +20,8 @@ import com.sqftware.gamenight.table.Soldier
 import com.sqftware.gamenight.table.SoldierRole
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.dominoPile
+import com.sqftware.gamenight.table.dominoes
 import com.sqftware.gamenight.ui.pieces.bills
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -249,4 +253,20 @@ class TravelsTest {
         ("hand" at 1) to ("pile" at 0),
         ("hand" at 2) to ("pile" at 1),
     )
+
+    @Test
+    fun theLineTravelsWhereItsFirstDoubleIsToBeInTheMiddle() {
+        val line = DominoLine(Domino(6, 4), left = dominoes("6-1"), right = dominoes("4-2 2-5"), spins = true)
+        fun view(line: DominoLine, held: String) = TableView(line.views() + dominoPile(PileId("hand"), "", PileLayout.SPREAD, dominoes(held)))
+
+        assertTravels(
+            view(line, "5-5"),
+            view(line.adding(Domino(5, 5), DominoLine.RIGHT), ""),
+            ("start" at 0) to ("hand" at 0),
+            ("left" at 0) to ("right" at 1),
+            ("left" at 1) to ("right" at 0),
+            ("left" at 2) to ("start" at 0),
+            ("left" at 3) to ("left" at 0),
+        )
+    }
 }

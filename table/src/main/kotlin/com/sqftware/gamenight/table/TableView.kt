@@ -32,8 +32,8 @@ enum class PileLayout {
     SUPPLY,
 
     /**
-     * End to end, as dominoes lie. To the left or right of a domino, which lies across if it is a double, it turns back at the table's edge. Otherwise it
-     * is the only one its owner has, and lies straight in a row with them, where what shows is how it ends.
+     * End to end, as dominoes lie. To the left or right of a domino, which lies across if it is a double, it turns back at the table's edge, as it does up
+     * or down from one with others on both sides. Otherwise it is the only one its owner has, and lies straight in a row with them, where what shows is how it ends.
      */
     CHAIN,
 
@@ -59,7 +59,10 @@ enum class Direction(val x: Int, val y: Int) {
     DOWN(0, 1),
     DOWN_LEFT(-1, 1),
     LEFT(-1, 0),
-    UP_LEFT(-1, -1),
+    UP_LEFT(-1, -1);
+
+    /** Straight up or down. */
+    val isUpright: Boolean get() = x == 0
 }
 
 /** Where a seat's pile lies. One nobody owns lies in the middle of the table, whether or not this says so. */

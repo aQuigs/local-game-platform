@@ -343,7 +343,10 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView, left: Set<Pi
     fun legs(some: List<Map.Entry<PiecePlace, PiecePlace>>, span: ClosedFloatingPointRange<Float>) = some.map { (to, from) ->
         val quickly = if (longest == null || to in glides) span else 0f..(FLIGHT_MILLIS.toFloat() / longest).coerceAtMost(1f)
 
-        Leg(faces[to], drawn[from], to, quickly, raised = if (now.isOnBoard(to.pile) && to !in glides) RAISED else 0f, via = glides[to]?.via.orEmpty())
+        // Drawn as it now is, so one turned end to end sets out the other way up, to look as it did
+        val lay = drawn[from]?.let { if (now[to].isTurnedFrom(before[from])) it.copy(turn = it.turn + 180) else it }
+
+        Leg(faces[to], lay, to, quickly, raised = if (now.isOnBoard(to.pile) && to !in glides) RAISED else 0f, via = glides[to]?.via.orEmpty())
     }
 
     // Each lands a little after the one before, spinning the other way

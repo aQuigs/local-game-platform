@@ -485,7 +485,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
         val owner = (pile.place as? PilePlace.Owned)?.let { place -> seats.firstOrNull { it.seat == place.seat } }
 
-        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction, pile.pieces.lastOrNull() as? Domino) }, owner = owner, deck = view.deckOf(pile), handling = handling(pile))
+        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction, pile.pieces.lastOrNull() as? Domino, amongFour = chains.any { (_, direction) -> direction.isUpright }) }, owner = owner, deck = view.deckOf(pile), handling = handling(pile))
     }
 }
 
