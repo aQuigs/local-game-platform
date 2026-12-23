@@ -30,6 +30,7 @@ import com.sqftware.gamenight.table.dots
 import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.goingOut
+import com.sqftware.gamenight.table.hands
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
@@ -200,10 +201,8 @@ object MexicanTrain : Game<MexicanTrainState> {
             else -> 10
         }
         val tiles = (Domino.set(HIGHEST) - engine).shuffled(random)
-        val dealt = each * everyone.size
-        val hands = tiles.take(dealt).chunked(each) { hand -> hand.sortedWith(compareBy({ it.first }, { it.second })) }
 
-        return deal(engine, hands, tiles.drop(dealt), starter, rules, random.nextLong()).copy(scores = scores, notice = Notice(if (round == 1) "goes first, picked at random" else "is next to go first", starter))
+        return deal(engine, tiles.hands(everyone.size, each), tiles.drop(everyone.size * each), starter, rules, random.nextLong()).copy(scores = scores, notice = Notice(if (round == 1) "goes first, picked at random" else "is next to go first", starter))
     }
 
     private fun MexicanTrainState.plays(seat: Seat): List<Choice<MexicanTrainState>> {

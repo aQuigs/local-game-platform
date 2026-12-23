@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
@@ -194,6 +195,9 @@ data class Spot(
 
     /** As it lies at one of several seats across the table. */
     fun crowded() = copy(rows = if (!isAllFace || shown.size <= MOST_IN_ROW) 1 else if (isAllFaceCards) rowsOf(MOST_IN_ROW) else 2)
+
+    /** How far its own piece is turned, which between chains may lie along them. */
+    val turn: Float get() = if (chains.isEmpty() || (pile.pieces.lastOrNull() as? Domino).isAcross) 0f else -90f
 
     /** Whether its pieces lie apart for one to be chosen. */
     val isToChoose: Boolean get() = pile.layout == PileLayout.SPREAD && !held
@@ -481,7 +485,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
         val owner = (pile.place as? PilePlace.Owned)?.let { place -> seats.firstOrNull { it.seat == place.seat } }
 
-        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction) }, owner = owner, deck = view.deckOf(pile), handling = handling(pile))
+        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction, pile.pieces.lastOrNull() as? Domino) }, owner = owner, deck = view.deckOf(pile), handling = handling(pile))
     }
 }
 

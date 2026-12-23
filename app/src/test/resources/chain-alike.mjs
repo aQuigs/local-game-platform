@@ -4,5 +4,5 @@ import { createInterface } from 'node:readline';
 import { chained } from './chain.js';
 
 for await (const line of createInterface({ input: process.stdin })) {
-    console.log(JSON.stringify(chained(JSON.parse(line)).flatMap(({ x, y, turn }) => [x, y, turn])));
+    console.log(JSON.stringify(chained(...JSON.parse(line)).flatMap(({ x, y, turn }) => [x, y, turn])));
 }
