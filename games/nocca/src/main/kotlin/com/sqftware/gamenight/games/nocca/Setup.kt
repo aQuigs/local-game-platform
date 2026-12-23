@@ -20,10 +20,10 @@ internal fun blocks(tall: Int, higher: Int, lower: Int, highest: Int): List<Cube
     return heights[tall].mapIndexed { index, levels -> Cube(Seat(0), levels, limits[index]) }
 }
 
-/** The seat in whose two nearest rows [square] is, if any, which is where its blocks may start. */
+/** The seat in whose nearest row [square] is, if any, which is where its blocks start. */
 internal fun home(square: Square): Seat? = when (square.row) {
-    1, 2 -> Seat(0)
-    ROWS - 3, ROWS - 2 -> Seat(1)
+    1 -> Seat(0)
+    ROWS - 2 -> Seat(1)
     else -> null
 }
 
