@@ -321,7 +321,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     /** Clicked where nothing else is, a card of the hand that is handled here is lifted, or put down. */
     function lifting(pile, position) {
-        if (pile !== hand || !lies) return undefined;
+        // One too soon to play it is not to signal instead
+        if (pile !== hand || !lies || pile.playsAtTouch) return undefined;
 
         const card = numbersOf(lies)[position];
 
@@ -334,7 +335,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // With nothing yet over it, it is clicked for both
         const clicked = over?.pieces.length === 0 && offer.touches.has(keyOf(over.id)) ? over : pile;
         const [looks, press] = touch(clicked);
-        if (!pile.pieces.length && !pile.chips?.length && placeOf(pile) === 'middle' && !looks) return null;
+        if (!pile.pieces.length && !pile.chips?.length && !pile.gaps?.length && placeOf(pile) === 'middle' && !looks) return null;
 
         const { pile: kind, isOne } = lookOf(pile);
         const stacked = pile.layout === 'STACK';
@@ -355,7 +356,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             return [looks, onclick];
         };
         const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: `slot ${pile.glow?.[lower[place]]?.toLowerCase() ?? ''} ${handling?.up?.includes(handling.order[place]) ? 'up' : ''}`, 'data-place': place, 'data-number': handling?.order[place], style: card ? card.at(place) : lean(pile, lower[place]) },
-            lower[place] !== undefined ? drawPiece(pile, lower[place], ...reach(lower[place])) : pile.spaces?.length ? null : !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
+            lower[place] !== undefined ? drawPiece(pile, lower[place], ...reach(lower[place])) : pile.spaces?.length ? null : stacked || !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
             counters(pile, lower[place]),

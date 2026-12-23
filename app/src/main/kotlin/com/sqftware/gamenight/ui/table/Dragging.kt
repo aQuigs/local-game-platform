@@ -182,9 +182,9 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
 
             if (to == null) {
                 if (canArrange && on == from.pile) lies.arrange(drag.positions, from.position, drag.by + end - last.position)
-                drag.putBack()
                 // Dropped where it was, it was only touched
                 if (hasPicked && (canArrange || on != from.pile)) touch()?.onTouch?.invoke(from.position)
+                drag.putBack()
             } else {
                 drag.isDropped = true
                 to()

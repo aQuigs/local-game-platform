@@ -97,11 +97,15 @@ function lobby(state, act) {
     );
 }
 
-/** What too many are on one team for, as the app's `Teams.overfull` has it. */
-function crowded({ teams, picks = [] }) {
+/** What too many are on one team for, or on all of them, as the app's `Teams.overfull` and `leftOver` have it. */
+function crowded({ teams, players, picks = [] }) {
     const team = teams?.names.find((_, at) => picks.filter((pick) => pick === at).length > teams.most);
+    const left = teams ? players.length - teams.names.length * teams.most : 0;
 
-    return team && h('p', { class: 'wrong' }, `${team} can have only ${teams.most} players.`);
+    return [
+        team && `${team} can have only ${teams.most} players.`,
+        left > 0 && `The teams come out even once ${left} player${left === 1 ? ' sits' : 's sit'} out.`,
+    ].filter(Boolean).map((why) => h('p', { class: 'wrong' }, why));
 }
 
 /** A line of buttons after what they are for, each with its words, whether it is the one chosen, and what a touch does. */

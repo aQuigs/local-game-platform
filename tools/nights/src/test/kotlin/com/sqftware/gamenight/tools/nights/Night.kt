@@ -23,10 +23,12 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.hasGoneHome
 import com.sqftware.gamenight.table.held
+import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.table.isIdle
 import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.sizes
 import java.io.IOException
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -444,7 +446,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 
     private fun fillTheTable() {
-        val wanted = game.players.random(random)
+        val wanted = game.sizes.random(random)
 
         repeat(50) {
             if (random.nextDouble() < troubled) trouble()
@@ -472,7 +474,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         }
         say("the host deals: $dealt")
 
-        if (quiet && dealt != (seated in game.players && !isWaited)) throw AssertionError("$here are here, and dealing said $dealt")
+        if (quiet && dealt != (game.isFor(seated) && !isWaited)) throw AssertionError("$here are here, and dealing said $dealt")
         if (quiet && dealt && place.players.size != seated) throw AssertionError("$here are here, and ${place.players} were dealt in")
 
         oldLinks += before

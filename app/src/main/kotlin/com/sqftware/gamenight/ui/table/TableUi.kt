@@ -111,6 +111,7 @@ class Touches(
 fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     val picked = remember { mutableStateMapOf<Seat, Pick>() }
     val chosen = remember { mutableStateMapOf<Seat, Move>() }
+    val drag = LocalFlight.current.drawn.drag
     // The table each seat last played a pick on, which is gone on the next, or once its moves are offered anew: a try refused again changes nothing else.
     // Where there are always more of it, as of a color of peg, it would otherwise stay picked
     val spent = remember { mutableMapOf<Seat, Pair<TableView, Int?>>() }
@@ -152,7 +153,8 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
 
                 when {
                     aside == null -> offer(seat).run {
-                        val made = swap(pile, position) ?: turning(pile, position) ?: playing(pile, position)
+                        // One that is dragged is only picked: where it is dropped says whether it goes
+                        val made = swap(pile, position) ?: turning(pile, position) ?: playing(pile, position).takeUnless { it is Move.Play && drag.pile == pile && !drag.isDropped }
                         if (made == null) pick(seat) { touch(pile, position) } else if (isLive(made)) make(seat, made)
                     }
                     // Touched again, a piece that is set aside is put back, until its turn has come: then that makes its move, as the button for it does

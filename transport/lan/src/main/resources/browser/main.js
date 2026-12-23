@@ -277,7 +277,8 @@ const act = {
         const now = offer();
         const made = now.swap(pile, position) ?? now.turning(pile, position) ?? now.playing(pile, position);
 
-        if (made) act.play(made);
+        // One that is dragged is only picked: where it is dropped says whether it goes
+        if (made && !(made.type === 'play' && document.querySelector('.dragged'))) act.play(made);
         else picked = now.touch(pile, position);
         show();
     },

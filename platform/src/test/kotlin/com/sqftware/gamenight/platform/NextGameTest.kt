@@ -212,6 +212,24 @@ class NextGameTest {
     }
 
     @Test
+    fun noGameIsDealtUntilAsManySitOutAsTheTeamsHaveNoPlaceFor() = runTest {
+        val even = object : Game<Countdown.State> by Countdown {
+            override val name = "Even"
+            override val players = 4..5
+
+            override fun teams(players: Int, rules: Rules) = teamsAcross(2, each = 2)
+        }
+        for (name in listOf("Bea", "Cy", "Dee", "Eve")) seated(name)
+        room.change(even, Rules.DEFAULT)
+
+        assertFalse(room.deal())
+        assertEquals(1, room.place.first().leftOver)
+
+        room.pick("Eve", Pick(sitsOut = true))
+        assertTrue(room.deal())
+    }
+
+    @Test
     fun noGameIsDealtWhileMorePickATeamThanMayBeOnIt() = runTest {
         for (name in listOf("Bea", "Cy", "Dee")) seated(name)
         room.change(Pairs(), Rules.DEFAULT)

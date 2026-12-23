@@ -314,6 +314,8 @@ addEventListener('pointerdown', (down) => {
 
         isDragged = true;
         if (!held.piece()) return;
+        // Again each time, since the page may have been drawn anew
+        held.own.classList.add('dragged');
         // Where what else is picked could go, this can only be picked without it
         if (!isTouched && held.canArrange && held.piece()?.matches('.whole')) document.querySelector(':is(.cell, .sets) .picked')?.click();
         if (!isTouched && isLive()) {
@@ -321,8 +323,6 @@ addEventListener('pointerdown', (down) => {
             hasPicked = !held.piece().matches('.picked');
             if (hasPicked) held.piece().click();
         }
-        // Again each time, since the page may have been drawn anew
-        held.own.classList.add('dragged');
         const [toX, toY, size] = isTouched && held.shownAt?.(move, x, y) || [x, y];
         const pieces = piecesOf(held);
         if (held.own.matches('.fan')) {
@@ -347,7 +347,6 @@ addEventListener('pointerdown', (down) => {
         const goes = isTouched && to;
         const pieces = piecesOf(held);
 
-        held.own.classList.remove('dragged');
         setTimeout(() => {
             pieces.forEach((piece) => lay(piece, 0, 0));
             document.querySelector('.aimed')?.classList.remove('aimed');
@@ -355,6 +354,7 @@ addEventListener('pointerdown', (down) => {
         if (goes) goes.click();
         // Dropped where it was, it was only touched
         else if (hasPicked && !stays) held.piece()?.click();
+        held.own.classList.remove('dragged');
         if (!goes && !stays && laid) dispatchEvent(new CustomEvent('arrange', { detail: laid }));
     }
 

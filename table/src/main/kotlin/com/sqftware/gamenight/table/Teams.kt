@@ -12,6 +12,9 @@ data class Teams(val names: List<String>, val most: Int, val across: Boolean = f
     /** The first team that more of [picks] are for than may be on it, if any. A pick is a team's place in [names], or null for whichever. */
     fun overfull(picks: List<Int?>): String? = names.filterIndexed { team, _ -> picks.count { it == team } > most }.firstOrNull()
 
+    /** How many of so many [players] there is no place for on any team, and so have to sit out. */
+    fun leftOver(players: Int): Int = (players - names.size * most).coerceAtLeast(0)
+
     /** The team of each player, as they pick or else at random, wherever the fewest are. */
     fun drawn(picks: List<Int?>, random: Random): List<Int> =
         picks.indices.filter { picks[it] == null }.shuffled(random).fold(picks) { drawn, player ->

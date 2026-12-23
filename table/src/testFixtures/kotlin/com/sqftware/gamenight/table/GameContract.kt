@@ -55,7 +55,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     }
 
     /** The table sizes at which [rules] other than the [usual] are played: every one, but where games are long, as few as show all that they change. Another buy-in alone changes little but the sums. */
-    protected open fun sizes(rules: Rules): Iterable<Int> = if (rules.with(buyInOption, usual[buyInOption]) == usual) listOf(game.players.last) else game.players
+    protected open fun sizes(rules: Rules): Iterable<Int> = if (rules.with(buyInOption, usual[buyInOption]) == usual) listOf(game.sizes.last()) else game.sizes
 
     /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
     protected open val beyondRandomPlay: Set<String> = emptySet()
@@ -215,7 +215,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** With as many together as may be, for each team to be of other seats than where nobody picks. */
     @Test
     fun playersEndInOnePlaceWithTheTeamTheyPicked() {
-        for (players in game.players) {
+        for (players in game.sizes) {
             for ((ruleName, rules) in ruleChoices().distinctBy { (_, rules) -> game.teams(players, rules) }) {
                 val teams = game.teams(players, rules) ?: continue
                 val drawn = teams.drawn(List(players) { if (it < teams.most) teams.names.lastIndex else null }, Random(players))
@@ -316,7 +316,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val shown = game.inPlay as? MidGame ?: return
         // It shows moves by any rules
         val others = ruleChoices().filterNot { (_, rules) -> rules == usual || rules[showMoves] }
-        val tables = game.players.map { Triple("$it players", it, usual) } + others.map { (ruleName, rules) -> Triple(ruleName, game.players.last, rules) }
+        val tables = game.sizes.map { Triple("$it players", it, usual) } + others.map { (ruleName, rules) -> Triple(ruleName, game.players.last, rules) }
 
         for ((told, players, rules) in tables) {
             val dealt = game.settledDeal(players, rules.with(showMoves, true), shown.seed).snapshot(Seat(0)).view
@@ -338,7 +338,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     fun aHouseRuleOfferedOnlyWithAnothersChoiceChangesNothingWithoutIt() {
         val busy = game.options.flatMap { option ->
             val without = usualWhere(option, isOffered = false) ?: return@flatMap emptyList()
-            val players = game.players.filterNot { option.onlyWith(without.fitted(game.options, it)) }
+            val players = game.sizes.filterNot { option.onlyWith(without.fitted(game.options, it)) }
 
             // Nor may the guide tell of a rule that cannot be seen or changed
             option.otherChoices(without).filterNot { (_, rules) -> playAlike(rules, without, players) && game.howToPlay(rules) == game.howToPlay(without) }
@@ -354,7 +354,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** All that a match has of its rules, so it goes on as another that starts alike. */
     private fun dealt(players: Int, rules: Rules, seed: Long) = Match.start(game, players, rules, seed).state to rules[showMoves]
 
-    private fun playAlike(some: Rules, others: Rules, among: Iterable<Int> = game.players) = among.all { players ->
+    private fun playAlike(some: Rules, others: Rules, among: Iterable<Int> = game.sizes) = among.all { players ->
         seeds.all { seed ->
             if (dealt(players, some, seed) == dealt(players, others, seed)) return@all true
 
@@ -712,7 +712,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     fun whoeverCanShowTheGameKnowsWhatItIsListedUnder() = game.category.medium.let { assertTrue("$it", WIRE_WORDS.getValue("PieceKind.$it").since <= game.wire) }
 
     protected fun playthroughs(): List<Playthrough<S>> = buildList {
-        for (players in game.players) {
+        for (players in game.sizes) {
             val fitted = ruleChoices().map { (name, rules) -> name to rules.fitted(game.options, players) }.filter { (_, rules) -> rules == usual.fitted(game.options, players) || players in sizes(rules) }
 
             // Choices that are not enough for so many give way to the same one, and one that does nothing for so many starts, and so goes on, as another

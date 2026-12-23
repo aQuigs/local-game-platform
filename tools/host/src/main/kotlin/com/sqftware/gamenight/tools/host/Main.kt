@@ -8,6 +8,7 @@ import com.sqftware.gamenight.platform.rules
 import com.sqftware.gamenight.table.BoardPictures
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.OpenedByHand
 import com.sqftware.gamenight.transport.lan.Browsers
@@ -35,7 +36,7 @@ fun main(args: Array<String>) {
     val players = args.getOrNull(1)?.toIntOrNull() ?: game?.players?.first
     val port = (args.getOrNull(2) ?: "$DEFAULT_PORT").toIntOrNull()?.takeIf { it in 1..65535 }
     val seed = args.getOrNull(3)?.toLongOrNull()
-    if (args.size !in 1..5 || game == null || players == null || players !in game.players || port == null || (args.size >= 4 && seed == null)) {
+    if (args.size !in 1..5 || game == null || players == null || !game.isFor(players) || port == null || (args.size >= 4 && seed == null)) {
         System.err.println("Usage: <name> [players] [port] [seed] [${GAMES.keys.joinToString(" or ")}]")
         exitProcess(1)
     }
