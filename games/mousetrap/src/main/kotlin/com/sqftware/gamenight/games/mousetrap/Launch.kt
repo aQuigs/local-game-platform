@@ -53,7 +53,7 @@ private const val SIGN = 8.0
 private const val LEFT = 0.51
 
 /** How much of a kick a boot loses for each centimeter it hangs aside, squared, as the sign strikes it off its middle. */
-private const val ASKEW = 0.75
+private const val ASKEW = 0.5
 
 /** How well plastic bounces off plastic, as the sign off the boot and the boot off the bucket. */
 private const val STRIKES = 1.4
@@ -61,7 +61,7 @@ private const val KICKS = 1.3
 
 /** How far under the plate the hand waits, and how much of the speed of the rod it knocks into the marble, through the plate. */
 private const val UNDER = 0.4
-private const val NUDGES = 0.132
+private const val NUDGES = 0.145
 
 /** How much of what a marble brings to the diving board goes on into the diver. */
 private const val STRUCK = 1.15
@@ -73,7 +73,7 @@ private const val INSIDE = 2.9
 private const val OUTSIDE = 4.6
 
 /** How far a dive shakes the tip of the cage's post for each unit of what the diver brings, how fast it shakes, and how fast that dies down. */
-private const val SHAKES = 0.00036
+private const val SHAKES = 0.0004
 private const val QUICK = 56.0
 private const val FADES = 5.0
 
