@@ -1,30 +1,43 @@
 // How a chain of dominoes lies, in widths of one. The app's `Chain` has why each thing is as it is
 export const REACH = 5.75;
 const BETWEEN = .08;
-const ROW = 2 + 2 * BETWEEN;
+const LOWERED = .5 + BETWEEN;
+
+const boundsOf = ({ x, y, turn }) => (turn ? { left: x - 1, right: x + 1, top: y - .5, bottom: y + .5 } : { left: x - .5, right: x + .5, top: y - 1, bottom: y + 1 });
+const touch = (one, other) => Math.max(one.left - other.right, other.left - one.right, one.top - other.bottom, other.top - one.bottom) < BETWEEN / 2;
 
 function chainedToTheRight(doubles) {
-    let [end, row, way, turning] = [.5 + BETWEEN, 0, 1, false];
+    const laid = [];
+    let [end, row, way, isCorner] = [.5 + BETWEEN, 0, 1, false];
 
-    return doubles.map((isDouble) => {
-        const length = isDouble && !turning ? 1 : 2;
+    function hasRoomForADoubleAfterNext() {
+        const double = boundsOf({ x: end + way * (2 + BETWEEN + .5), y: row, turn: 0 });
+        const back = row > 0 && row < 2 ? (1 + BETWEEN) / 2 : -REACH;
 
-        if (turning || end * way + length + BETWEEN + 1 <= REACH) {
-            const laid = { x: end + way * length / 2, y: row, turn: length === 1 ? 0 : -90 * way };
+        return double.left >= back && double.right <= REACH && !laid.some((one) => touch(boundsOf(one), double));
+    }
 
-            turning = false;
-            end += way * (length + BETWEEN);
-            return laid;
+    doubles.forEach((isDouble, index) => {
+        const goesOn = isDouble || hasRoomForADoubleAfterNext();
+
+        if (isCorner || !goesOn && doubles[index - 1]) {
+            const above = boundsOf(laid.at(-1));
+
+            end = way > 0 ? above.right : above.left;
+            row = above.bottom + BETWEEN + (isDouble ? 1 : .5);
+            way = -way;
+            isCorner = false;
+        } else {
+            isCorner = !goesOn;
         }
 
-        const laid = { x: end + way / 2, y: row + (ROW - 1) / 2, turn: 0 };
+        const length = isDouble || isCorner ? 1 : 2;
 
-        turning = true;
-        end += way;
-        row += ROW;
-        way = -way;
-        return laid;
+        laid.push({ x: end + way * length / 2, y: isCorner ? row + LOWERED : row, turn: length === 1 ? 0 : -90 * way });
+        end += way * (length + BETWEEN);
     });
+
+    return laid;
 }
 
 /** Where each domino of a pile has its middle, and how far it is turned clockwise. Of an empty one, where its first goes. */
