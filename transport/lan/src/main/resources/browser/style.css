@@ -317,6 +317,18 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .near { padding-bottom: 14px; }
 .near > .group:not(.middle) { --card: max(30px, var(--base) * .9); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: min(100%, 760px); min-height: 48px; }
+/* A bar of gold past both ends of the row, on which what would be gold or cream is in ink. It comes out from the name */
+.controls.turn { --bar: var(--gold); position: relative; isolation: isolate; }
+.controls.turn::after { content: ""; position: absolute; z-index: -1; inset: -3px -8px; border-radius: 12px; background: var(--bar); }
+@media (prefers-reduced-motion: no-preference) { .controls.turn::after { animation: come-out .25s ease-out; } }
+@keyframes come-out { from { right: 100%; } }
+.controls.turn > :not(.keyboard) { --gold: var(--ink); --soft: var(--ink); --outline: var(--ink); color: var(--ink); }
+.controls.turn button.main, .controls.turn [data-unread]::after { color: var(--bar); }
+.controls.turn button.main:hover { background: #3d3729; }
+.controls.turn .name.to-act span { box-shadow: none; background: none; white-space: nowrap; }
+/* The keys keep to the cloth, and over a board they still lie on it */
+.controls.turn:has(> .keyboard) { z-index: 5; }
+.controls.turn > .keyboard { background: var(--felt); box-shadow: 0 0 0 8px var(--felt); }
 .hint { color: var(--soft); }
 /* Across the foot of the page, where a seat's cards and buttons would be, and under a replay */
 .watching, .replay .bar { min-height: 56px; padding: 0 16px; border-top: 1px solid #ffffff1f; background: var(--felt-raised); font-size: 1.1rem; }

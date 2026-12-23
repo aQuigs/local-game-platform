@@ -8,6 +8,7 @@ private const val SOUND = "sound"
 private const val SOUND_VOLUME = "soundVolume"
 private const val MUSIC = "music"
 private const val MUSIC_VOLUME = "musicVolume"
+private const val TURN_SIGN = "turnSign"
 private const val TURN_SOUND = "turnSound"
 private const val VIBRATION = "vibration"
 private const val REMINDER = "reminder"
@@ -347,8 +348,11 @@ interface Cues {
     suspend fun stayAwake(wait: suspend () -> Unit)
 }
 
+/** How a player is shown that it is their turn, besides the tag on the name of everyone the table waits on. The page, which has no settings, has the [BAR]. */
+enum class TurnSign { BAR, RIM, TAG }
+
 /**
- * Which cues a player wants, and whether [music] with them. Of the sounds, the one for their turn also takes [turnSound].
+ * Which cues a player wants, and whether [music] with them. Of the sounds, the one for their turn also takes [turnSound], and they see it by the [turnSign].
  * One kept waiting on is reminded each time another [reminder] goes by, unless that is null.
  */
 data class CueSettings(
@@ -359,6 +363,7 @@ data class CueSettings(
     val music: Boolean = true,
     val soundVolume: Float = 1f,
     val musicVolume: Float = 0.5f,
+    val turnSign: TurnSign = TurnSign.BAR,
 ) {
     fun isHeard(heard: Heard): Boolean = sound && (turnSound || heard != Cue.YOUR_TURN)
 
@@ -382,6 +387,7 @@ class SavedCueSettings(private val store: KeyValueStore) {
             music = (store[MUSIC] ?: store[SOUND])?.toBooleanStrictOrNull() ?: true,
             soundVolume = volume(SOUND_VOLUME) ?: CueSettings().soundVolume,
             musicVolume = volume(MUSIC_VOLUME) ?: CueSettings().musicVolume,
+            turnSign = TurnSign.entries.find { it.name == store[TURN_SIGN] } ?: CueSettings().turnSign,
         )
         set(chosen) {
             store[SOUND] = chosen.sound.toString()
@@ -391,6 +397,7 @@ class SavedCueSettings(private val store: KeyValueStore) {
             store[REMINDER] = chosen.reminder?.inWholeSeconds?.toString() ?: NO_REMINDER
             store[SOUND_VOLUME] = chosen.soundVolume.toString()
             store[MUSIC_VOLUME] = chosen.musicVolume.toString()
+            store[TURN_SIGN] = chosen.turnSign.name
         }
 
     private fun reminder() = when (val kept = store[REMINDER]) {

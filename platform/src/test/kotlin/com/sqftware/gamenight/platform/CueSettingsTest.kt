@@ -7,13 +7,13 @@ import org.junit.Test
 class CueSettingsTest {
     @Test
     fun cuesAreHeardAndFeltAndAPlayerIsRemindedUntilTheySayOtherwise() =
-        assertEquals(CueSettings(sound = true, turnSound = true, vibration = true, reminder = 45.seconds, music = true, soundVolume = 1f, musicVolume = 0.5f), SavedCueSettings(TestStore()).current)
+        assertEquals(CueSettings(sound = true, turnSound = true, vibration = true, reminder = 45.seconds, music = true, soundVolume = 1f, musicVolume = 0.5f, TurnSign.BAR), SavedCueSettings(TestStore()).current)
 
     @Test
     fun whatAPlayerChoseIsStillThereTheNextTimeTheAppRuns() {
         for (reminder in CueSettings.reminders) {
             val store = TestStore()
-            val chosen = CueSettings(sound = false, turnSound = false, vibration = false, reminder, music = true, soundVolume = 0.3f, musicVolume = 0.8f)
+            val chosen = CueSettings(sound = false, turnSound = false, vibration = false, reminder, music = true, soundVolume = 0.3f, musicVolume = 0.8f, TurnSign.RIM)
 
             SavedCueSettings(store).current = chosen
 

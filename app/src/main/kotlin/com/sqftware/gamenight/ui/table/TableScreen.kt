@@ -49,11 +49,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.isTurnOf
 import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.Premoving
 import com.sqftware.gamenight.platform.Remark
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.TurnSign
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Move
@@ -133,7 +135,7 @@ private const val BOARD_MILLIS = 2_500L
  * A game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
  * sorted if [orders] keep how, what the game has [told] read again, and a notebook written in with the [pencil] of its seat. Cards that [onlookers] may not see lie face down until their player peeks at them.
  * The result says the [scores] of the night, if there are any. Its menu names any [watchers], who are at the table without a seat.
- * A seat with a screen of its own sets a move aside for its next turn while it waits, if its player wants [premoves].
+ * A seat with a screen of its own sets a move aside for its next turn while it waits, if its player wants [premoves], and is shown its turn by the [turnSign].
  */
 @Composable
 fun TableScreen(
@@ -148,6 +150,7 @@ fun TableScreen(
     scores: @Composable () -> Unit = {},
     watchers: List<String> = emptyList(),
     premoves: Boolean = false,
+    turnSign: TurnSign = TurnSign.BAR,
     pencil: ((Seat) -> Pencil)? = null,
 ) {
     // A new game brings new links, and what follows one game's links must not outlive them
@@ -155,7 +158,7 @@ fun TableScreen(
         CompositionLocalProvider(LocalWording provides LocalWording.current.copy(names = players.map { it.name })) {
             val setsAside = premoves && role !is Role.OnePhone
 
-            LinkedTable(players, if (setsAside) premoving(links) else links, role, game, guide, orders, onlookers, told, scores, watchers, setsAside, pencil)
+            LinkedTable(players, if (setsAside) premoving(links) else links, role, game, guide, orders, onlookers, told, scores, watchers, setsAside, turnSign, pencil)
         }
     }
 }
@@ -169,9 +172,11 @@ private fun premoving(links: List<SeatLink>): List<SeatLink> {
 }
 
 @Composable
-private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, scores: @Composable () -> Unit, watchers: List<String>, setsAside: Boolean, pencil: ((Seat) -> Pencil)?) {
+private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, scores: @Composable () -> Unit, watchers: List<String>, setsAside: Boolean, turnSign: TurnSign, pencil: ((Seat) -> Pencil)?) {
     // None for a link that only watches, from the first seat
     val own = links.first().seat
+    // No one seat is the player of a phone that is shared, even while it shows one seat's view
+    val mine = own.takeIf { role !is Role.OnePhone && links.size == 1 }
     var isFirstGame by rememberSaveable { mutableStateOf(false) }
     val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }.mapValues { (_, now) ->
         remember(now) { derivedStateOf { now.value?.run { if (isFirstGame) this else hushed() } } }
@@ -295,6 +300,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     unsure = shown.unsure.orEmpty(),
                     isAhead = shown.isAhead,
                     premoves = premoves,
+                    turn = turnSign.takeIf { mine != null && players.size > 1 && hold == null && !returning && shown.isTurnOf(mine) },
                     handled = shown.handled,
                     onHandle = { seat, change -> links.first { it.seat == seat }.handle(change) },
                 ),
@@ -335,8 +341,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
             // Below the way out of the game, which it comes before
             BackHandler(enabled = isResultAside) { isResultAside = false }
             shown.outcome?.takeIf { resultDue && !isResultAside }?.let { outcome ->
-                // No one seat is the player of a phone that is shared, even while it shows one seat's view
-                GameOver(outcome, players, mine = if (role is Role.OnePhone || settled.size > 1) emptySet() else settled.keys, shown.view, scores) { WhatNext(role, isAlone = players.size + watchers.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
+                GameOver(outcome, players, mine = setOfNotNull(mine), shown.view, scores) { WhatNext(role, isAlone = players.size + watchers.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
             }
         }
     }

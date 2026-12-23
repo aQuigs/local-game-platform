@@ -126,6 +126,10 @@
     <string name="sound_vibration">Vibration</string>
     <string name="premoves">Premoves</string>
     <string name="premoves_caption">While others play, tap your next move, in games where it fits. It plays when your turn comes, if it still can.</string>
+    <string name="turn_sign">Show it\'s my turn with</string>
+    <string name="turn_bar">Gold bar</string>
+    <string name="turn_rim">Glowing rim</string>
+    <string name="turn_tag">Name tag</string>
     <string name="sound_reminder">Remind me it\'s my turn after</string>
     <string name="sound_reminder_off">Off</string>
     <string name="sound_reminder_seconds">%1$d sec</string>

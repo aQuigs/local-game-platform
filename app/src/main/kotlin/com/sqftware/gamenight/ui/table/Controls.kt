@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.TurnSign
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.ColorCard
@@ -114,17 +115,20 @@ import com.sqftware.gamenight.ui.pieces.left
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
-/** A seat's name, in so many [lines], on a tag while the table waits on it. A [partner]'s is always on one. */
+/** A seat's name, or [words] in place of it, in so many [lines], on a tag while the table waits on it. A [partner]'s is always on one. */
 @Composable
-fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1) {
-    val waiting = if (seat.toAct) waitingWords(listOf(seat)) else null
+fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1, words: String? = null) {
+    val waiting = if (seat.toAct && words == null) waitingWords(listOf(seat)) else null
     val tag = if (seat.toAct) LocalTableColors.current.playable else if (partner) MaterialTheme.colorScheme.secondary else null
     val shown = if (seat.away) 0.7f else 1f
 
     Text(
-        seat.name,
+        words ?: seat.name,
         // The tag fades by its color, since what is drawn within alpha() is cut off at the name's edges
-        (if (tag == null) Modifier else Modifier.tagged(tag.copy(alpha = shown))).alpha(shown).semantics { if (waiting != null) contentDescription = waiting },
+        (if (tag == null) Modifier else Modifier.tagged(tag.copy(alpha = shown))).alpha(shown).semantics {
+            if (waiting != null) contentDescription = waiting
+            if (words != null) liveRegion = LiveRegionMode.Polite
+        },
         color = if (tag == null) Color.Unspecified else LocalTableColors.current.cardInk,
         style = MaterialTheme.typography.seatName,
         fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
@@ -134,11 +138,11 @@ fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1) {
     )
 }
 
-/** On a tag that reaches past it on both sides, rather than take room from a name at a crowded table or move those beside it. */
-internal fun Modifier.tagged(color: Color) = drawBehind {
+/** On a tag, or as large a [share] of one from its start, that reaches past it on both sides, rather than take room from a name at a crowded table or move those beside it. */
+internal fun Modifier.tagged(color: Color, corner: Dp = Gap, share: () -> Float = { 1f }) = drawBehind {
     val past = Gap.toPx()
 
-    drawRoundRect(color, Offset(-past, 0f), Size(size.width + 2 * past, size.height), CornerRadius(past))
+    drawRoundRect(color, Offset(-past, 0f), Size((size.width + 2 * past) * share(), size.height), CornerRadius(corner.toPx()))
 }
 
 /** A name shrinks to this before it is cut short. */
@@ -163,7 +167,7 @@ fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, crowded: Boolea
 private fun Modifier.pointing(onPoint: (() -> Unit)?) = if (onPoint == null) this else clickable(onClick = onPoint)
 
 @Composable
-private fun Modifier.ringed(isPointedAt: Boolean) = if (isPointedAt) ringed(Ring, LocalTableColors.current.playable, corner = 12.dp, inset = 1.dp).padding(horizontal = 5.dp) else this
+private fun Modifier.ringed(isPointedAt: Boolean) = if (isPointedAt) ringed(Ring, MaterialTheme.colorScheme.primary, corner = 12.dp, inset = 1.dp).padding(horizontal = 5.dp) else this
 
 /** The room of so many [lines], kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks, to more lines than that, before it is cut short, and so do those [beside] it. */
 @Composable
@@ -236,6 +240,8 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
     // One only watched has nothing to do
     val controlled = seat.here && (!shared || !offer.onlyTurns || ui.view.hasBoard && !offer.isEmpty || ui.wayOut(seat) != null)
 
+    val isOnBar = ui.turn == TurnSign.BAR
+
     // What names a move set aside is taller than the hint's line, so it is drawn over the card that the move lifts from the hand below
     BoxWithConstraints(modifier.fillMaxWidth().zIndex(if (ui.premoves.queued == null) 0f else 1f)) {
         val width = maxWidth
@@ -280,12 +286,12 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                 if (ui.view.hasKeyboard) Keyboard(offer, ui.view.signs, onKey, isOver = ui.view.hasBoard) else if (ui.view.piles.any { it.kind == PieceKind.LETTER_DIE }) TypedLine(offer.typed)
                 if (hasFacts && byName) Facts()
 
-                Row(Modifier.height(56.dp), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
+                BarRow(isOnBar) {
                     ui.peek?.let { key(it.presses) { PeekButton(it, Modifier.align(Alignment.Bottom)) } }
                     Column(Modifier.weight(1f).testTag(seatTag(seat.seat)).pointing(onPoint)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Gap), verticalAlignment = Alignment.CenterVertically) {
                             mark()
-                            Box(Modifier.ringed(isPointedAt = onPoint != null)) { SeatName(seat, lines = if (onlyNamed) 2 else 1) }
+                            Box(Modifier.ringed(isPointedAt = onPoint != null)) { SeatName(seat, lines = if (onlyNamed) 2 else 1, words = if (isOnBar && seat.seat !in offer.points) stringResource(R.string.table_your_turn) else null) }
                         }
                         if (controlled && !onlyNamed) {
                             val aside = ui.premoves.queued
@@ -451,7 +457,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         seat.toAct && offer.turns.isNotEmpty() && turn != null -> stringResource(turn)
         seat.toAct && offer.turns.isNotEmpty() && null !in offer.turns -> stringResource(R.string.table_tap_named, oneOf(offer.turns.filterNotNull()))
         seat.toAct && choice != null -> stringResource(choice)
-        seat.toAct && !offer.isEmpty -> stringResource(if (touchesPiles || offer.turns.isNotEmpty()) R.string.table_tap_pile else R.string.table_your_turn)
+        seat.toAct && !offer.isEmpty -> if (touchesPiles || offer.turns.isNotEmpty()) stringResource(R.string.table_tap_pile) else if (ui.turn == TurnSign.BAR) "" else stringResource(R.string.table_your_turn)
         // A seat to act is waited on itself, even in the moment before what it is offered can be touched
         seat.toAct || waitingOn.isEmpty() -> ""
         else -> waitingWords(waitingOn)
