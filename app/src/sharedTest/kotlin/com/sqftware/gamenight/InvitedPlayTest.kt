@@ -2,6 +2,7 @@ package com.sqftware.gamenight
 
 import android.content.Context
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,6 +11,7 @@ import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.copiedText
 import com.sqftware.gamenight.ui.visit.INVITE_TAG
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -119,6 +121,27 @@ class InvitedPlayTest : PhonesNearby() {
         val tablet = phone("Cy's tablet")
         tablet.does { visit(checkNotNull(tableAt(message.lines().last()))) }
         await("Cy's seat") { tablet.link()?.seat == Seat(2) }
+    }
+
+    @Test
+    fun aGuestByInviteWhoJoinsTheHostsWifiMidGameRejoinsFromHome() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        ann.hostsWar()
+        val invite = ann.invites()
+        bea.does { visit(checkNotNull(tableAt(invite))) }
+        await("Bea at the table") { bea.visit().place != null }
+        ann.deals()
+        await("Bea's cards") { bea.link() != null }
+
+        bea.does { home() }
+        runBlocking { internet.goOutOfRange() }
+        show(bea)
+        awaitText("Rejoin Ann's table")
+        compose.onNodeWithText("Join Ann's table?").assertDoesNotExist()
+        tap("Rejoin Ann's table")
+
+        await("Bea's seat") { bea.link()?.seat == Seat(1) }
     }
 
     @Test

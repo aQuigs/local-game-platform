@@ -32,11 +32,12 @@ private val ANSWER_WAIT = 5.seconds
 
 /**
  * Tables announced as DNS-SD services, which Android looks after. From Android 17 the player must first have allowed the
- * app onto the local network: until then announcing fails, and looking has Android put its own chooser of devices over
- * the app.
+ * app onto the local network: until then announcing fails, and so does looking, for which Android would put its own chooser
+ * of devices over the app.
  */
 class NsdDirectory(context: Context) : TableDirectory {
     private val nsd = context.getSystemService(NsdManager::class.java)
+    private val access = context.localNetworkAccess()
 
     // Counts those holding it. Without it the Wi-Fi radio drops the packets tables are announced and asked after in
     // whenever the app is not in front.
@@ -80,6 +81,8 @@ class NsdDirectory(context: Context) : TableDirectory {
     }
 
     override val sightings: Flow<Sighting> = callbackFlow {
+        access.missing()?.let { throw IOException("Tables could not be looked for without $it") }
+
         val listener = object : NsdManager.DiscoveryListener {
             override fun onServiceFound(found: NsdServiceInfo) {
                 trySend(Sighting.Found(found.serviceName) { resolved(found)?.listing() })

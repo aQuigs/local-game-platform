@@ -3,6 +3,7 @@ package com.sqftware.gamenight.transport.internet
 import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Room
+import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.Visits
@@ -132,7 +133,7 @@ class PinggyTest {
 
         val visits = Visits(TestStore())
         val bea = visits.to(internet.tableAt(invite)!!)
-        val visiting = launch { bea.stay("Bea", Duration.ZERO, internet, TestPresence()) }
+        val visiting = launch { bea.stay("Bea", Duration.ZERO, internet, TestNeighborhood(), TestPresence()) }
         val key = bea.visit.first { it.place != null }.key
         ann.deal()
 

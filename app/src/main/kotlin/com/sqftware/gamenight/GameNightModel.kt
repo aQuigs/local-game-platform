@@ -262,7 +262,7 @@ class GameNightModel(
      * of theirs, which home offers already. Looked for only while this is collected.
      */
     val opened: Flow<OpenTable?> = combine(neighborhood.search(), settled, closed, rejoinable) { found, settled, closed, held ->
-        found.firstOrNull { it.id !in settled && it.id !in closed && it.at != held?.at }
+        found.firstOrNull { it.id !in settled && it.id !in closed && held?.isAlso(it) != true }
     }
 
     fun putOff(table: OpenTable) = settled.update { it + table.id }
@@ -531,12 +531,11 @@ class GameNightModel(
     fun visit(table: OpenTable) {
         val from = screen.let { if (it is Screen.Visiting) it.from else it }
         val visited = visits.to(table)
-        val route = if (table.far) internet else neighborhood
 
         putOff(table)
         show(Screen.Visiting(visited, from))
         leaveTable = viewModelScope.launch {
-            stats.during(visited.visit.map { it.place }) { visited.stay(player.name, patience, route, presence) }
+            stats.during(visited.visit.map { it.place }) { visited.stay(player.name, patience, internet, neighborhood, presence) }
         }::cancel
     }
 
