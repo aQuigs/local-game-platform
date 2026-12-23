@@ -137,6 +137,7 @@ export function live(selector, paint, between, penOf = (canvas) => canvas.getCon
     const pictures = {};
     const ways = [];
     let isDue = false;
+    const isMoving = () => ways.some((each) => each.isMoving());
 
     function draw() {
         isDue = false;
@@ -144,8 +145,10 @@ export function live(selector, paint, between, penOf = (canvas) => canvas.getCon
         const pen = canvas && penOf(canvas);
         if (!pen) return;
 
+        // Asked before it is drawn too, since a slow frame may outlast the glide, whose end is then yet to be drawn
+        const wasMoving = isMoving();
         paint(pen, way?.now());
-        if (ways.some((each) => each.isMoving())) redraw();
+        if (wasMoving || isMoving()) redraw();
     }
 
     function redraw() {

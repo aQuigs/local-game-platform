@@ -86,6 +86,9 @@ const CUES = {
     ICE_STRUCK: sound('tap', 1),
     ICE_LANDED: sound('cube', 1),
     FIGURE_FELL: sound('crash', 1),
+    TWEEZERS_GRIPPED: sound('grip', 1),
+    TISSUE_TORE: sound('tear', 5),
+    MARBLE_LANDED: sound('base', 5),
     BLOCK_STUCK: sound('stuck', 1),
     // No two blocks sound quite alike, and a fall has a hundred of them
     BLOCK_KNOCKED: sound('block', 1, { varies: .08 }),
