@@ -179,10 +179,13 @@ const spokenRace = (horses, ways) => orderOf({ horses, ways }).slice(0, 3).map((
 const spokenSlots = ({ wilds = [], pays = 0, free, bonus, isStill }) => (bonus ? `${gamesOf(bonus)} free games, ${bonus.picks - (bonus.popped ?? []).length} to pick`
     : [free && `free game ${free.played} of ${free.of}`, isStill ? `${wilds.length} wild` : `${pays} won`].filter(Boolean).join(', '));
 
+const spokenReels = ({ spins, pays = 0, free }) => (free && !free.played ? `${free.of} free games won`
+    : [free && !free.isOver && `free game ${free.played} of ${free.of} at ${free.times ?? 1}x`, spins || free?.isOver ? `${pays} won` : free ? '' : 'ready'].filter(Boolean).join(', '));
+
 /** The props that count up what their player wins themselves, as the app's `Prop.countsWins`. */
 export const COUNTS_WINS = ['slotScreen', 'moneyReels'];
 
-export const spokenProp = ({ type, dollars, path, rest, face, pocket = '0', from = 0, to = from, picture, digits = '', horses, ways, ...screen }) => (type === 'litSum' ? `$${dollars}` : type === 'tower' ? `${LIT[picture] ?? 'Dark'} ${digits}`.trim() : type === 'roulette' ? `ball in ${pocket}` : type === 'horseRace' ? spokenRace(horses, ways) : type === 'slotScreen' ? spokenSlots(screen) : type === 'moneyReels' ? (screen.spins ? `${screen.pays ?? 0} won` : 'ready') : type === 'popDie' ? `${face} up` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
+export const spokenProp = ({ type, dollars, path, rest, face, pocket = '0', from = 0, to = from, picture, digits = '', horses, ways, ...screen }) => (type === 'litSum' ? `$${dollars}` : type === 'tower' ? `${LIT[picture] ?? 'Dark'} ${digits}`.trim() : type === 'roulette' ? `ball in ${pocket}` : type === 'horseRace' ? spokenRace(horses, ways) : type === 'slotScreen' ? spokenSlots(screen) : type === 'moneyReels' ? spokenReels(screen) : type === 'popDie' ? `${face} up` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
 
 const written = (look) => Object.entries(look).map((each) => each.join(': ')).join('; ');
 const percent = (length, all) => `${length / all * 100}%`;

@@ -327,6 +327,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** Likewise for a Cash Machine and a Green Machine, over the [MoneyReels] of each. */
     CASH_MACHINE(240, 348, isFramed = false),
     GREEN_MACHINE(240, 340, isFramed = false),
+
+    /** Likewise for Triple Red Hot 7s. */
+    TRIPLE_RED_HOT(240, 344, isFramed = false),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

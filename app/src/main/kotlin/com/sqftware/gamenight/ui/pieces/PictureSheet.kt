@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -33,28 +34,31 @@ internal class PictureSheet(@param:DrawableRes private val id: Int, private val 
     /** Read only once, since a piece on its way would stop for it. */
     fun read(resources: Resources): ImageBitmap = image ?: ImageBitmap.imageResource(resources, id).also { image = it }
 
-    fun DrawScope.draw(sheet: ImageBitmap, picture: Int) = picture.mod(columns * rows).let { draw(sheet, it % columns, it / columns) }
+    /** The column and row of the [picture] that comes so far along its rows, over and over. */
+    fun cell(picture: Int): Pair<Int, Int> = picture.mod(columns * rows).let { it % columns to it / columns }
+
+    fun DrawScope.draw(sheet: ImageBitmap, picture: Int) = cell(picture).let { (column, row) -> draw(sheet, column, row) }
 
     /** Draws one picture of [sheet], so much of its width [aside]. */
-    fun DrawScope.draw(sheet: ImageBitmap, column: Int, row: Int, aside: Float = 0f, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode) {
+    fun DrawScope.draw(sheet: ImageBitmap, column: Int, row: Int, aside: Float = 0f, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode, colorFilter: ColorFilter? = null) {
         val picture = IntSize(sheet.width / columns, sheet.height / rows)
         val whole = size * room
         val at = size.center - whole.center + Offset(size.width * aside, 0f)
 
-        drawImage(sheet, IntOffset(column * picture.width, row * picture.height), picture, at.round(), whole.roundToIntSize(), alpha, blendMode = blendMode, filterQuality = FilterQuality.Medium)
+        drawImage(sheet, IntOffset(column * picture.width, row * picture.height), picture, at.round(), whole.roundToIntSize(), alpha, colorFilter = colorFilter, blendMode = blendMode, filterQuality = FilterQuality.Medium)
     }
 }
 
 /** Draws one picture of [sheet], read as [image], into a part of this alone. */
-internal fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode) =
-    inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { with(sheet) { draw(image, column, row, alpha = alpha, blendMode = blendMode) } }
+internal fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode, colorFilter: ColorFilter? = null) =
+    inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { with(sheet) { draw(image, column, row, alpha = alpha, blendMode = blendMode, colorFilter = colorFilter) } }
 
 /** Likewise in a drawing whose units are so many pixels each, which are what a picture is placed and sized in: in whole units, a piece 1.4 inches wide would be drawn 1 inch wide. */
-internal fun DrawScope.putIn(unit: Float, sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode) =
+internal fun DrawScope.putIn(unit: Float, sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode, colorFilter: ColorFilter? = null) =
     withTransform({
         translate(at.left, at.top)
         scale(1 / unit, 1 / unit, Offset.Zero)
-    }) { put(sheet, image, Rect(Offset.Zero, at.size * unit), column, row, alpha, blendMode) }
+    }) { put(sheet, image, Rect(Offset.Zero, at.size * unit), column, row, alpha, blendMode, colorFilter) }
 
 /** Eased in and out, from 0 to 1 as [done] goes from 0 to 1, as `eased` in `live.js`. */
 internal fun eased(done: Float) = done.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }

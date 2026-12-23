@@ -42,9 +42,12 @@ data class SlotScreen(
     @Serializable
     data class LineWin(val line: Int, val rows: String, val count: Int, val pays: Int)
 
-    /** How many of its free games have been [played]. Once that [isOver], the screen says what they won. */
+    /**
+     * How many of its free games have been [played], none until its player starts them where that is up to them, and how many [times] as much this one pays. Once that
+     * [isOver], the screen says what they won.
+     */
     @Serializable
-    data class FreeGames(val played: Int, val of: Int, val isOver: Boolean = false)
+    data class FreeGames(val played: Int, val of: Int, val isOver: Boolean = false, val times: Int = 1)
 
     /** So many [picks] of bubbles, what each of those [popped] hid, and whether [that is all][isOver]. */
     @Serializable

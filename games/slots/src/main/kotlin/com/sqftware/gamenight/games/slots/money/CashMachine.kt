@@ -59,7 +59,7 @@ internal data object CashMachine : MoneySlot(
     private const val BY_ZEROS = .27
     private const val BY_RED = .23
 
-    override val inPlay = 39
+    override val inPlay = 43
 
     override val deck = deck(TokenSheet.CASHKEYS, bar(bare(4, 257, 232, 24), TokenSheet.CASHBARS)) { at -> bare(4 + 78 * at, 212, 76, 40) }
 

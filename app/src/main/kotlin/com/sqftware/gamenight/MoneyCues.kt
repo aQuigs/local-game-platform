@@ -17,7 +17,7 @@ private const val ALARMS = 430
 private const val TEN = 900
 
 /** How soon each of these fades: what is cut off by a stop or a count, the turning of its reels, and a 10. */
-private const val AT_ONCE = 60
+internal const val AT_ONCE = 60
 private const val SOON = 150
 private const val SLOWLY = 350
 
@@ -41,25 +41,39 @@ private const val COUNTS_AT = 23
 private const val ENDS_AT = 15
 private val TUNES = listOf(MoneyCue.GREEN_TUNE_1, MoneyCue.GREEN_TUNE_2, MoneyCue.GREEN_TUNE_3, MoneyCue.GREEN_TUNE_4)
 
-private val MoneyReels.isCash get() = cabinet == PrintedBoard.CASH_MACHINE
+/** What a machine is [heard] with as its reels set off, what those keep [going][kept], and what as it is [set] to another bet. */
+private class MoneySound(val heard: MoneyReels.() -> List<Pair<Heard, Int>>, val kept: MoneyReels.() -> List<Kept>, val set: Heard = OceanCue.PRESSED)
 
-/** The reels that turn in it. */
-private val ReelSpin.turning get() = stops.indices.filter { stops[it] != ReelSpin.STANDS }
+private val sounds = mapOf(
+    PrintedBoard.CASH_MACHINE to MoneySound({ cashHeard }, { cashKept }),
+    PrintedBoard.GREEN_MACHINE to MoneySound({ greenHeard }, { greenKept }),
+    PrintedBoard.TRIPLE_RED_HOT to MoneySound({ redHotHeard }, { redHotKept }, set = MoneyCue.REDHOT_SET),
+)
+private val MoneyReels.sound get() = sounds.getValue(cabinet)
 
 /** What the reels of a machine are heard with as they set off, but for what is [kept] going. */
-internal val MoneyReels.heard: List<Pair<Heard, Int>> get() = when {
-    isAside -> emptyList()
-    isCash -> spins.flatMap { spin ->
-        spin.turning.flatMap { reel ->
-            val stop = spin.stops[reel]
+internal val MoneyReels.heard: List<Pair<Heard, Int>> get() = if (isAside) emptyList() else sound.heard(this)
 
-            listOfNotNull(MoneyCue.CASH_STOPPED to stop, DIGITS[letter(reel, spin.at[reel])]?.takeIf { counts(spin, reel, stop.toFloat()) }?.let { it to stop })
-        }
-    } + listOfNotNull((MoneyCue.CASH_COUNTED to done).takeIf { pays > AT_A_GLANCE })
-    else -> listOfNotNull((MoneyCue.GREEN_PRESSED to 0).takeIf { rests > 0 }) + spins.flatMap { spin ->
-        spin.turning.map { reel -> landed(column(reel, spin.at[reel]).maxOf { WORTHS[it] ?: 0 }) to (spin.stops[reel] - AHEAD).coerceAtLeast(0) }
-    } + listOfNotNull((MoneyCue.GREEN_COUNTED to done + ENDS_AT).takeIf { pays > 0 })
-}
+/** What they keep going as they set off, some of which is over before it would start, as once they are stopped. */
+internal val MoneyReels.kept: List<Kept> get() = if (isAside) emptyList() else sound.kept(this)
+
+/** What is heard of a machine as it is set to another bet. */
+internal fun MoneyReels.set(then: MoneyReels): List<Pair<Heard, Int>> = if (isAside || spins.isNotEmpty() || bet == then.bet || from != then.places) emptyList() else listOf(sound.set to 0)
+
+/** The reels that turn in it. */
+internal val ReelSpin.turning get() = stops.indices.filter { stops[it] != ReelSpin.STANDS }
+
+private val MoneyReels.cashHeard: List<Pair<Heard, Int>> get() = spins.flatMap { spin ->
+    spin.turning.flatMap { reel ->
+        val stop = spin.stops[reel]
+
+        listOfNotNull(MoneyCue.CASH_STOPPED to stop, DIGITS[letter(reel, spin.at[reel])]?.takeIf { counts(spin, reel, stop.toFloat()) }?.let { it to stop })
+    }
+} + listOfNotNull((MoneyCue.CASH_COUNTED to done).takeIf { pays > AT_A_GLANCE })
+
+private val MoneyReels.greenHeard: List<Pair<Heard, Int>> get() = listOfNotNull((MoneyCue.GREEN_PRESSED to 0).takeIf { rests > 0 }) + spins.flatMap { spin ->
+    spin.turning.map { reel -> landed(column(reel, spin.at[reel]).maxOf { WORTHS[it] ?: 0 }) to (spin.stops[reel] - AHEAD).coerceAtLeast(0) }
+} + listOfNotNull((MoneyCue.GREEN_COUNTED to done + ENDS_AT).takeIf { pays > 0 })
 
 private fun landed(most: Int) = when {
     most == 0 -> MoneyCue.GREEN_STOPPED
@@ -68,21 +82,18 @@ private fun landed(most: Int) = when {
     else -> MoneyCue.GREEN_LARGE
 }
 
-/** What they keep going as they set off, some of which is over before it would start, as once they are stopped. */
-internal val MoneyReels.kept: List<Kept> get() {
+private val MoneyReels.cashKept: List<Kept> get() {
+    if (pays == 0) return spins.flatMapIndexed(::turning)
+
     val counts = rests + waits
+    val tune = COUNTED.firstOrNull { (most) -> pays <= most }?.second ?: MoneyCue.CASH_WIN_499
+    val ends = if (pays > MOST) counts + LONGEST else done
 
-    return when {
-        isAside -> emptyList()
-        isCash -> spins.flatMapIndexed(::turning) + if (pays == 0) emptyList() else {
-            val tune = COUNTED.firstOrNull { (most) -> pays <= most }?.second ?: MoneyCue.CASH_WIN_499
-            val ends = if (pays > MOST) counts + LONGEST else done
-
-            listOf(Kept(tune, counts, ends, AT_ONCE), Kept(MoneyCue.CASH_WIN_ON, ends, done, AT_ONCE))
-        }
-        else -> listOf(Kept(TUNES[from.sum() % TUNES.size], TUNE_AT, rests, AT_ONCE), Kept(MoneyCue.GREEN_COUNTING, rests + COUNTS_AT, done, AT_ONCE))
-    }
+    return spins.flatMapIndexed(::turning) + Kept(tune, counts, ends, AT_ONCE) + Kept(MoneyCue.CASH_WIN_ON, ends, done, AT_ONCE)
 }
+
+private val MoneyReels.greenKept: List<Kept> get() =
+    listOf(Kept(TUNES[from.sum() % TUNES.size], TUNE_AT, rests, AT_ONCE), Kept(MoneyCue.GREEN_COUNTING, rests + COUNTS_AT, done, AT_ONCE))
 
 /** What goes on in [spin], the one [at] this place among those of a Cash Machine, until its last reel stops. */
 private fun MoneyReels.turning(at: Int, spin: ReelSpin): List<Kept> {
@@ -96,7 +107,3 @@ private fun MoneyReels.turning(at: Int, spin: ReelSpin): List<Kept> {
         ten?.let { if (it < spin.rests) Kept(MoneyCue.CASH_TEN, it, spin.rests, AT_ONCE) else Kept(MoneyCue.CASH_TEN, it, it + TEN, SLOWLY) },
     )
 }
-
-/** What is heard of a machine as it is set to another bet. */
-internal fun MoneyReels.set(then: MoneyReels): List<Pair<Heard, Int>> =
-    if (isAside || spins.isNotEmpty() || bet == then.bet || from != (then.spins.lastOrNull()?.at ?: then.from)) emptyList() else listOf(OceanCue.PRESSED to 0)

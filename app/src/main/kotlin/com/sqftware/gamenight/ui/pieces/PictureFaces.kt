@@ -85,6 +85,8 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.CASHBARS -> R.drawable.cashbars
         TokenSheet.GREENKEYS -> R.drawable.greenkeys
         TokenSheet.GREENBARS -> R.drawable.greenbars
+        TokenSheet.REDHOTKEYS -> R.drawable.redhotkeys
+        TokenSheet.REDHOTBARS -> R.drawable.redhotbars
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -137,6 +139,7 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.OCEAN_MAGIC_GRAND -> R.drawable.ocean_magic_grand
         PrintedBoard.CASH_MACHINE -> R.drawable.cash_machine
         PrintedBoard.GREEN_MACHINE -> R.drawable.green_machine
+        PrintedBoard.TRIPLE_RED_HOT -> R.drawable.triple_red_hot
         PrintedBoard.POPPER -> R.drawable.popper
         PrintedBoard.DARKTOWER -> R.drawable.darktower
         PrintedBoard.TOWERPAD -> R.drawable.towerpad

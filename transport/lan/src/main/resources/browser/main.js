@@ -14,7 +14,7 @@ import { Offer, covers, isWorded, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
-import { OCEAN_CUES, roll, rolled, shake } from './roll.js';
+import { SLOT_CUES, roll, rolled, shake } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
 import { kept, keptGoing, sound } from './sound.js';
 import { isOpen, isWide, listed, paysToRead, spoken } from './table.js';
@@ -43,7 +43,7 @@ const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('b
 // And with what becomes of the pieces
 const CUES = {
     ...SAID,
-    ...OCEAN_CUES,
+    ...SLOT_CUES,
     TILE_MOVED: sound('tile', 4),
     CHECKER_MOVED: sound('checker', 3),
     FLAP_MOVED: sound('flap', 3),

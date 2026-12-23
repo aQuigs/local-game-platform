@@ -65,10 +65,12 @@ enum class OceanCue(override val isMusic: Boolean = false) : Heard {
 }
 
 /**
- * What a Cash Machine and a Green Machine are heard with, each cut from films of a real one. A Cash Machine: its
- * reels turning, one that stops, the digit that it then shows, where a 10 has everyone wait for the rest, as [two][CASH_WAITING] digits do, zeros that have the others spin again
+ * What a Cash Machine and a Green Machine are heard with, each cut from films of a real one, and Triple Red Hot 7s, with those of IGT's own online game. A Cash Machine: its reels
+ * turning, one that stops, the digit that it then shows, where a 10 has everyone wait for the rest, as [two][CASH_WAITING] digits do, zeros that have the others spin again
  * and red lights that do, a win counted of up to so many credits, and of more than the most of those, and once one of more than 20 is. A Green Machine: a spin that sets off, one of four tunes to
- * which its reels turn, one that stops without a bill or on one of up to 5, 20 or more, and what those pay as it is counted and once it is.
+ * which its reels turn, one that stops without a bill or on one of up to 5, 20 or more, and what those pay as it is counted and once it is. Triple Red Hot 7s: a spin that sets off,
+ * another bet, its reels turning and the tune with that, each that stops, on a wild that wins, or on a bonus after one on every reel before it, all three of those, the last reel as it is
+ * awaited, a win counted and once it is, free games won and the fire of those, their start and their tune, how much one pays, and what they won.
  */
 enum class MoneyCue(override val isMusic: Boolean = false) : Heard {
     CASH_TURNING(isMusic = true),
@@ -102,6 +104,29 @@ enum class MoneyCue(override val isMusic: Boolean = false) : Heard {
     GREEN_LARGE,
     GREEN_COUNTING(isMusic = true),
     GREEN_COUNTED,
+    REDHOT_PRESSED,
+    REDHOT_SET,
+    REDHOT_TURNING(isMusic = true),
+    REDHOT_TUNE(isMusic = true),
+    REDHOT_STOPPED_1,
+    REDHOT_STOPPED_2,
+    REDHOT_STOPPED_3,
+    REDHOT_WILD_1,
+    REDHOT_WILD_2,
+    REDHOT_WILD_3,
+    REDHOT_BONUS_1,
+    REDHOT_BONUS_2,
+    REDHOT_BONUS_3,
+    REDHOT_BELL,
+    REDHOT_HELD(isMusic = true),
+    REDHOT_COUNTING(isMusic = true),
+    REDHOT_COUNTED,
+    REDHOT_WON,
+    REDHOT_FIRE(isMusic = true),
+    REDHOT_START,
+    REDHOT_FREE_TUNE(isMusic = true),
+    REDHOT_TIMES,
+    REDHOT_TOLD,
 }
 
 /** Something at the table that a player should know of without looking. */

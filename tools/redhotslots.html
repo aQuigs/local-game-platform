@@ -1,0 +1,165 @@
+<!doctype html>
+<!--
+Draws the cabinet of Slots that Triple Red Hot 7s is on, and what stands still on its screen, after IGT's. Serve it with back.jpg, front.webp, logo.png, spitlogo.png and symbols.webp beside it,
+which are from IGT's own online game, open this, and save each picture it shows by its title, in app/src/main/res/drawable-nodpi: the board as PrintedBoard.TRIPLE_RED_HOT has it, five
+pixels to a square, with everything where Cabinet.kt and TripleRedHot.kt lay it, the keys as TokenSheet has them, and of the screen its glass, which its reels turn behind, its logo, the panel
+under those as it is in a paid spin and in a free game, what it says over them, and its sign once free games are won. RedHotFace.kt draws the rest over them, and redhotface.js on the page.
+-->
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo+Black&family=Rokkitt:wght@700&display=block">
+<body style="margin: 0; background: #123">
+<script type="module">
+const [ACROSS, DOWN, STRIP] = [240, 344, 62];
+const [SCREEN, KEY, BAR] = [[0, 62, 240, 150], [44, 28], [232, 28]];
+
+const read = (name) => new Promise((done) => { const image = Object.assign(new Image(), { src: name, onload: () => done(image) }); });
+
+function painted(title, wide, tall, scale) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(wide * scale), height: Math.round(tall * scale), title, id: title });
+    const g = canvas.getContext('2d');
+    g.scale(scale, scale);
+    document.body.append(canvas);
+
+    return g;
+}
+
+function box(g, [x, y, wide, tall], round, fill) { g.beginPath(); g.roundRect(x, y, wide, tall, round); g.fillStyle = fill; g.fill(); }
+function shaded(g, y, tall, stops) { const it = g.createLinearGradient(0, y, 0, y + tall); stops.forEach((stop, at) => it.addColorStop(...(Array.isArray(stop) ? stop : [at / (stops.length - 1), stop]))); return it; }
+function at(g, x, y, draw) { g.save(); g.translate(x, y); draw(); g.restore(); }
+function words(g, text, x, y, size, fill, { font = '900 $px "Archivo Black"', edge, wide = 0, slant, most, align = 'center' } = {}) {
+    Object.assign(g, { font: (slant ? 'italic ' : '') + font.replace('$', size), textAlign: align, textBaseline: 'middle', lineJoin: 'round', lineWidth: wide, strokeStyle: edge, fillStyle: fill });
+    if (wide) g.strokeText(text, x, y, most);
+    g.fillText(text, x, y, most);
+}
+
+const [BACK, FRONT, LOGO, SPITFIRE, SYMBOLS] = await Promise.all(['back.jpg', 'front.webp', 'logo.png', 'spitlogo.png', 'symbols.webp'].map(read));
+await Promise.all(['20px "Alfa Slab One"', '900 20px "Archivo Black"', '700 20px Rokkitt'].map((font) => document.fonts.load(font)));
+
+/** One of its bets, as cream keys that light up yellow, or as printed on its deck, where it does nothing. */
+function key(g, bet, look) {
+    const face = [1.4, 1.2, KEY[0] - 2.8, KEY[1] - 3];
+    const [light, dark, foot, ink] = { ON: ['#fdfdf6', '#d3d3c6', '#9a9a8c', '#15151f'], LIT: ['#fff3a0', '#ffc21f', '#b87a08', '#15151f'], OFF: ['#8a8a86', '#717169', '#4d4d45', '#1c1c24'] }[look];
+    box(g, [face[0] - 1, face[1] - 1, face[2] + 2, face[3] + 2.6], 4.6, look === 'LIT' ? '#ff2a22' : '#1a1a28');
+    box(g, [face[0], face[1], face[2], face[3] + .8], 3.8, foot);
+    box(g, face, 3.8, shaded(g, face[1], face[3], [light, dark]));
+    words(g, 'BET', KEY[0] / 2, 7.9, 6, ink);
+    words(g, bet, KEY[0] / 2, 17, 11, ink);
+}
+
+/** Its bar, which is dark until it can be pressed. */
+function bar(g, text, [light, bright, dark, foot, shine, edge, ink]) {
+    const all = [.6, .6, BAR[0] - 1.2, BAR[1] - 1.2];
+    box(g, all, 5, edge);
+    const face = [all[0] + 1, all[1] + 1, all[2] - 2, all[3] - 2];
+    box(g, face, 4, shaded(g, face[1], face[3], [[0, light], [.45, bright], [.55, dark], [1, foot]]));
+    box(g, [face[0] + 2, face[1] + .5, face[2] - 4, .9], .45, shine);
+    const font = '$px "Alfa Slab One"';
+    words(g, text, BAR[0] / 2, BAR[1] / 2 + 1.7, 14, edge, { font });
+    words(g, text, BAR[0] / 2, BAR[1] / 2 + .9, 14, ink, { font });
+}
+const RED = ['#ff7a4a', '#e01c14', '#a80a0c', '#cc1812', '#ffd0b0', '#4a0606', '#fff'];
+const BLUE = ['#5ab0ff', '#1450d8', '#0a2c94', '#1240b4', '#cfe6ff', '#061a5a', '#fff'];
+const GOLD = ['#fff2a0', '#ffb81c', '#e88a06', '#f7a51a', '#fffbe0', '#6a3200', '#5a1200'];
+const DARK = ['#6b3a2e', '#54201c', '#3a1212', '#481816', '#8a5a48', '#200606', '#a08580'];
+
+const board = painted('triple_red_hot', ACROSS, DOWN, 5);
+box(board, [0, 0, ACROSS, DOWN], 0, '#050510');
+box(board, [0, 0, 141, 60], 0, shaded(board, 0, 60, ['#1420c8', '#050a78']));
+box(board, [143, 0, 97, 60], 0, shaded(board, 0, 60, ['#c8101c', '#7c0716']));
+box(board, [141, 0, 2, 60], 0, '#ffb01e');
+box(board, [0, 60, ACROSS, 2], 0, '#ffb01e');
+const logo = [58 * LOGO.width / LOGO.height, 58];
+board.drawImage(LOGO, 70.5 - logo[0] / 2, 1, ...logo);
+// But for a smudge at its foot
+board.drawImage(SPITFIRE, 0, 0, SPITFIRE.width, SPITFIRE.height * .7, 191.5 - 33, 1, 66, 46.2);
+['WINS UP TO 7X', 'IN FREE GAMES'].forEach((text, row) => words(board, text, 191.5, 46.6 + row * 7.4, 6.6, '#ffe14a', { edge: '#4a0408', wide: 1.4 }));
+const strip = DOWN - STRIP;
+box(board, [0, 212, ACROSS, strip - 212], 0, shaded(board, 212, strip - 212, ['#14142a', '#0a0a18', '#050510']));
+for (const place of [0, 1, 2, 3, 4]) at(board, 4 + 47 * place, 216, () => key(board, 5 * (place + 1), 'OFF'));
+at(board, 4, 248, () => bar(board, 'SPIN', DARK));
+box(board, [0, strip, ACROSS, STRIP], 0, '#07130c');
+box(board, [0, strip, ACROSS, 1.4], 0, shaded(board, strip, 1.4, ['#000000cc', '#00000000']));
+
+const keys = painted('redhotkeys', 5 * KEY[0], 2 * KEY[1], 6);
+['ON', 'LIT'].forEach((look, row) => [0, 1, 2, 3, 4].forEach((place) => at(keys, place * KEY[0], row * KEY[1], () => key(keys, 5 * (place + 1), look))));
+const bars = painted('redhotbars', BAR[0], 4 * BAR[1], 5);
+[['SPIN', RED], ['STOP', BLUE], ['START FREE GAMES', GOLD], ['NEXT', RED]].forEach(([text, colors], row) => at(bars, 0, BAR[1] * row, () => bar(bars, text, colors)));
+
+// Its screen, in pixels of a film of it squared up
+const [WIDE, HIGH, FINE] = [1920, 1200, 2 / 3];
+const [LEFT, TOP, SCALE] = [79, 190, 1.1];
+const REELS = [1602 * SCALE, 624 * SCALE];
+
+const glass = painted('redhotglass', WIDE, HIGH, FINE);
+glass.drawImage(BACK, 360, 260, 1200, 750, 0, 0, WIDE, HIGH);
+glass.clearRect(LEFT, TOP, ...REELS);
+glass.drawImage(FRONT, LEFT - 135 * SCALE, TOP - 114 * SCALE, FRONT.width * SCALE, FRONT.height * SCALE);
+
+const LOGO_AT = [418, 250];
+painted('redhotlogo', ...LOGO_AT, FINE).drawImage(LOGO, 0, 0, ...LOGO_AT);
+
+const gold = (g, y, size) => shaded(g, y - size / 2, size, [[0, '#fff6a8'], [.45, '#ffd21f'], [.55, '#f79a10'], [1, '#e8640a']]);
+const says = [['AWARDS FREE GAMES!', 836], ['AWARDS EXTRA FREE GAMES!', 836], ['BONUS TRIGGERED!'], ['7 MORE FREE GAMES!']];
+const [SAID, SAID_LEFT] = [[1400, 150], 500];
+const heads = painted('redhotheads', SAID[0], says.length * SAID[1], FINE);
+says.forEach(([text, x], row) => at(heads, -SAID_LEFT, row * SAID[1], () => {
+    const fill = gold(heads, 74, 70);
+    const [edge, wide] = ['#000', 12];
+    if (!x) return words(heads, text, 1150, 74, 74, fill, { edge, wide });
+    words(heads, '3', 560, 74, 74, fill, { edge, wide });
+    heads.drawImage(SYMBOLS, 6 * SYMBOLS.width / 7, 0, SYMBOLS.width / 7, SYMBOLS.height, 590, 1, 236, 148);
+    words(heads, text, x, 74, 66, fill, { edge, wide, align: 'left', most: 1040 });
+}));
+
+/** The outline of the panel, with a step up in the middle of it. */
+function outline(g, inset) {
+    const [l, r, t, b, up, c] = [14 + inset, 1906 - inset, 40 + inset, 288 - inset, 6 + inset, 26];
+    g.beginPath();
+    g.moveTo(l + c, t); g.lineTo(690, t); g.lineTo(716, up); g.lineTo(1164, up); g.lineTo(1190, t); g.lineTo(r - c, t);
+    g.quadraticCurveTo(r - c, t + c, r, t + c); g.lineTo(r, b - c); g.quadraticCurveTo(r - c, b - c, r - c, b);
+    g.lineTo(l + c, b); g.quadraticCurveTo(l + c, b - c, l, b - c); g.lineTo(l, t + c); g.quadraticCurveTo(l + c, t + c, l + c, t); g.closePath();
+}
+const PANEL = 300;
+const panel = painted('redhotpanel', WIDE, 2 * PANEL, FINE);
+for (const isFree of [false, true]) at(panel, 0, isFree ? PANEL : 0, () => {
+    // In a free game, what burns there is drawn behind this, with the lines around it
+    if (!isFree) {
+        outline(panel, 0);
+        Object.assign(panel, { fillStyle: shaded(panel, 6, 284, [[0, '#7c0716'], [.35, '#c9101c'], [.7, '#d81a1e'], [1, '#8c0812']]) }).fill();
+        for (const [inset, lineWidth, strokeStyle] of [[4, 9, '#ff2a22'], [12, 5, '#39c8f0']]) { outline(panel, inset); Object.assign(panel, { lineWidth, strokeStyle }).stroke(); }
+    }
+
+    [['LINES', 'PLAYED'], ['BET', 'PER LINE'], ['CREDITS', 'BET']].forEach((text, place) => text.forEach((word, row) => words(panel, word, 150 + 190 * place, 72 + 26 * row, 25, '#fff', { edge: '#000', wide: 5 })));
+    words(panel, 'CREDIT', 1330, 80, 44, gold(panel, 80, 44), { edge: '#000', wide: 5 });
+    words(panel, 'WIN', 1682, 72, 58, gold(panel, 72, 58), { edge: '#000', wide: 6 });
+    for (const [x, y, wide, tall, thick] of [[76, 118, 148, 58, 3], [266, 118, 148, 58, 3], [456, 118, 148, 58, 3], [1204, 118, 252, 58, 3], [1486, 110, 392, 156, 4]]) {
+        box(panel, [x, y, wide, tall], 9, '#070205');
+        Object.assign(panel, { strokeStyle: '#ff5a4a', lineWidth: thick }).stroke();
+    }
+    if (isFree) return;
+    box(panel, [756, 40, 368, 232], 0, '#0a0a12');
+    box(panel, [808, 50, 264, 212], 14, '#f4f4ee');
+    words(panel, '$1', 940, 166, 190, '#e01620', { font: '700 $px Rokkitt', edge: '#1a0a0a', wide: 12 });
+});
+
+const SIGN = [REELS[0] - 16, REELS[1] - 12];
+const sign = painted('redhotsign', ...SIGN, .6);
+sign.beginPath();
+sign.roundRect(0, 0, ...SIGN, 20);
+sign.clip();
+sign.fillStyle = '#07060f';
+sign.fillRect(0, 0, ...SIGN);
+at(sign, 873, 364, () => {
+    sign.rotate(-.24);
+    for (const [y, color] of [[-60, '#39e6e6'], [0, '#ff14b4'], [60, '#ff7a08'], [120, '#fff23a'], [180, '#16f20c']]) {
+        sign.beginPath();
+        sign.moveTo(-1100, y + 200);
+        sign.bezierCurveTo(-500, y + 40, -200, y - 160, 300, y - 180);
+        sign.bezierCurveTo(600, y - 190, 900, y - 120, 1100, y - 260);
+        Object.assign(sign, { lineWidth: 46, strokeStyle: color, lineCap: 'round' }).stroke();
+    }
+});
+[['PRESS START TO PLAY', 130], ['FREE GAMES!', 230]].forEach(([text, size], row) => { const y = 337 + (row - .5) * 190; words(sign, text, 873, y, size, gold(sign, y, size), { edge: '#1a0400', wide: 26, most: 1660 }); });
+
+document.title = 'drawn';
+</script>

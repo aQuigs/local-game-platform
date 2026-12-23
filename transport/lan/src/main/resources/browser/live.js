@@ -22,6 +22,9 @@ export const uneven = (seed) => Math.abs(Math.sin(seed) * 43758.5453) % 1;
 // What shows less than this is left out, since Safari paints a shade white that is all but clear
 export const FAINT = .002;
 
+/** The picture of a sheet of so many `columns` and `rows` that comes so far along those, over and over, as `put` is told of it. */
+export const nth = (columns, rows, picture) => [columns, rows, picture % columns, Math.floor(picture / columns) % rows];
+
 /** The shape with these corners, in order, as the app's `outline`. */
 export const outline = (points) => {
     const path = new Path2D();
@@ -188,10 +191,12 @@ export function live(selector, paint, between, penOf = (canvas) => canvas.getCon
         picture,
         gliding,
 
-        /** Draws with `pen` at `[x, y, wide, high]` the picture of the sheet `name` in its `column` and `row`, of so many. */
+        /** Draws with `pen` at `[x, y, wide, high]` the picture of the sheet `name` in its `column` and `row`, of so many, and says whether that has been read. */
         put(pen, name, [x, y, wide, high], columns = 1, rows = 1, column = 0, row = 0) {
             const image = picture(name);
             if (image) pen.drawImage(image, column * image.width / columns, row * image.height / rows, image.width / columns, image.height / rows, x, y, wide, high);
+
+            return Boolean(image);
         },
 
         /** `now`, on its way there in so many milliseconds, or as many as a glide takes. */

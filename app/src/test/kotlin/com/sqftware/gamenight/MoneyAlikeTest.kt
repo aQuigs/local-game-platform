@@ -29,7 +29,7 @@ class MoneyAlikeTest {
     /** All that the reels of the machine in [cabinet] show as it is played for a while, at any bet, with some of its spins stopped. */
     private fun played(cabinet: PrintedBoard): List<MoneyReels> {
         val option = Slots.options.first() as RuleOption.Pick
-        val random = Random(1)
+        val random = Random(5)
         val rules = option.choices.map { Rules.DEFAULT.with(option, it) }.first { rules -> reels(Slots.start(1, rules, seed = 1)).any { it.cabinet == cabinet } }
 
         return generateSequence(Slots.start(1, rules, seed = 1)) { state ->
@@ -44,10 +44,11 @@ class MoneyAlikeTest {
 
     @Test
     fun thePageHasEveryMachineDoAndSoundAsTheAppDoes() {
-        val asked = listOf(PrintedBoard.CASH_MACHINE, PrintedBoard.GREEN_MACHINE).flatMap(::played)
+        val asked = listOf(PrintedBoard.CASH_MACHINE, PrintedBoard.GREEN_MACHINE, PrintedBoard.TRIPLE_RED_HOT).flatMap(::played)
         val questions = folder.newFile()
 
         assertTrue("some of its reels spin again", asked.count { it.spins.size > 1 } > 20)
+        assertTrue("some win free games, and more in those", asked.any { it.free?.isOver == true && it.free!!.of > 7 })
         questions.writeText(asked.joinToString("") { "${Json.encodeToString(Piece.serializer(), it)}\n" })
         val answers = folder.answers(questions, mapOf("moneyed.mjs" to "/moneyed.mjs"), "moneyed.mjs").readLines()
 

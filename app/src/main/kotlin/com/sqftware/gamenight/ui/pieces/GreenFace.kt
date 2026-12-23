@@ -127,10 +127,9 @@ private fun FilmPen.reel(reels: MoneyReels, reel: Int, millis: Float, growing: B
 }
 
 private fun FilmPen.bill(bill: Char, middle: Offset, size: Float = 1f, alpha: Float = 1f) {
-    val at = BILLS.indexOf(bill)
     val half = Offset(BILL.width, BILL.height) * (size / 2)
 
-    put(bills, Rect(middle - half, middle + half), at % BILLS_ACROSS, at / BILLS_ACROSS, alpha, BlendMode.Multiply)
+    nth(bills, Rect(middle - half, middle + half), BILLS.indexOf(bill), alpha, BlendMode.Multiply)
 }
 
 /** White words about the middle of a line at [at], so far [along] them. */
