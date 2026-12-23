@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Piece
@@ -212,6 +213,7 @@ private val OpeningBall = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBou
 internal fun FillingFace(piece: Piece?, timer: Timer?, left: () -> Float, modifier: Modifier) = when (piece) {
     is Prop -> PropFace(piece, left, modifier)
     is Token -> TokenFace(piece, modifier)
+    is Contraption -> ContraptionFace(piece, modifier)
     else -> if ((piece as? Panel)?.make == PanelMake.DIAL) DialFace(piece.words, timer, modifier) else AnimatedContent(piece as? Panel, modifier, { (if (initialState?.make == PanelMake.BALL) OpeningBall else fadeIn()) togetherWith fadeOut() using null }) {
         if (it != null) PanelFace(it, timer, Modifier.fillMaxSize())
     }

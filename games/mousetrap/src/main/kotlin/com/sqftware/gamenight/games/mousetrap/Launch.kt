@@ -245,29 +245,9 @@ private class Chain(set: Setting, private val jolt: Double) {
     /** The marble knocks the hand up under the plate, which nudges the second marble. How fast that leaves its dent, or null if it does not. */
     private fun nudge(speed: Double): Double? {
         val rises = 0.96 * speed
-        var up = 0.0
-        var rising = rises
-        for (step in 0 until (0.5 / STEP).toInt()) {
-            rising -= GRAVITY * STEP
-            up += rising * STEP
-            if (up > UNDER && rising > 0) {
-                up = UNDER
-                rising *= -0.2
-            }
-            if (up < 0) {
-                up = 0.0
-                rising = 0.0
-            }
-            reel.show(MovingPart.HAND, now + step, Pose(set.pose(MovingPart.HAND).at + Vector3(0.0, 0.0, up)))
-        }
-
         val left = rises * rises - 2 * GRAVITY * UNDER
         if (left <= 0) return null
         now += (UNDER / rises / STEP).toInt()
-        for (step in 0 until (0.5 / STEP).toInt()) {
-            val time = step * STEP
-            reel.show(MovingPart.THING, now + step, Pose(Seat.place, tip = -0.02 * sin(40 * time) * exp(-8 * time)))
-        }
 
         val crept = creep(set.marble, NUDGES * sqrt(left), Seat.DRAG, { it > Seat.rim(set.marbleAside) }) { _, _ -> 0.0 }
         for (along in crept.way) reel.show(MovingPart.SECOND_MARBLE, now++, Seat.pose(along, set.marbleAside))
@@ -406,9 +386,6 @@ private class Chain(set: Setting, private val jolt: Double) {
     /** What the diver [brings] shakes the post, and the ring of the cage creeps on its tip. Whether it slips off. */
     private fun shake(brings: Double): Boolean {
         val far = SHAKES * brings
-        for (step in 0 until (0.8 / STEP).toInt()) {
-            reel.show(MovingPart.POST, now + step, Pose(Ring.foot, lean = 0.012 * sin(QUICK * step * STEP) * exp(-FADES * step * STEP)))
-        }
 
         // The blow sets the post going at once, so the ring lags behind it
         val crept = creep(set.cage, -far * QUICK, Ring.GRIP, { abs(it) > 1 }) { at, time -> Ring.SLIDES * at + far * QUICK * QUICK * sin(QUICK * time) * exp(-FADES * time) }

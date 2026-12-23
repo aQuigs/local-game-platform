@@ -804,6 +804,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#5e97c7" d="M10 32L18 32M10 36L20 36M10 40L17 40M46 32L54 32M44 36L54 36M46 40L54 40"/>
         <path fill="#d8342b" stroke="#1e1b16" d="M32 29L42 47L36 45L36 61L28 61L28 45L22 47Z"/>
     </symbol>
+    <symbol id="MouseTrap" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#f4b41a" stroke="#1e1b16" d="M29.5 2L34.5 2L34.5 32L29.5 32Z"/>
+        <path fill="none" stroke="#1e1b16" d="M29.5 5L26.5 5M29.5 9L26.5 9M34.5 5L37.5 5M34.5 9L37.5 9"/>
+        <path fill="#3b7fd0" stroke="#1e1b16" d="M16 34A7 7 0 1 0 30 34A7 7 0 1 0 16 34ZM34 34A7 7 0 1 0 48 34A7 7 0 1 0 34 34Z"/>
+        <path fill="#f3a7bd" stroke="none" d="M19.5 34A3.5 3.5 0 1 0 26.5 34A3.5 3.5 0 1 0 19.5 34ZM37.5 34A3.5 3.5 0 1 0 44.5 34A3.5 3.5 0 1 0 37.5 34Z"/>
+        <path fill="#3b7fd0" stroke="#1e1b16" d="M20.5 44C20.5 37.5 25.5 34 32 34C38.5 34 43.5 37.5 43.5 44C43.5 50.5 37 57 32 57C27 57 20.5 50.5 20.5 44Z"/>
+        <path fill="#1e1b16" stroke="none" d="M25.6 43.5A2 2 0 1 0 29.6 43.5A2 2 0 1 0 25.6 43.5ZM34.4 43.5A2 2 0 1 0 38.4 43.5A2 2 0 1 0 34.4 43.5ZM29.6 50.5L34.4 50.5L32 53.5Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="5" d="M6.5 59C6.5 32 16 15 32 15C48 15 57.5 32 57.5 59ZM17.5 59C15 40 20 22 32 15M46.5 59C49 40 44 22 32 15"/>
+        <path fill="none" stroke="#d5301f" stroke-width="2.5" d="M6.5 59C6.5 32 16 15 32 15C48 15 57.5 32 57.5 59ZM17.5 59C15 40 20 22 32 15M46.5 59C49 40 44 22 32 15"/>
+    </symbol>
+
     <symbol id="NoccaNocca" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#9fb8b5" stroke="#1e1b16" d="M13 30L51 30Q53 30 53.6 32L60 57Q60.6 60 57.5 60L6.5 60Q3.4 60 4 57L10.4 32Q11 30 13 30Z"/>
         <path fill="none" stroke="#4a5f63" stroke-width="1.4" d="M8.5 44L55.5 44"/>

@@ -20,9 +20,9 @@ import kotlin.math.roundToInt
 
 /** How many cells of the board there are to a centimeter, and to a side of it. Under that is bare table. */
 private const val CELLS = 2.2
-private const val SIDE = 110
+internal const val SIDE = 110
 
-private val MICE = Pawns(PrintedBoard.MOUSETRAP, TokenSheet.MOUSETRAPMICE, size = 11, spots = listOf(-4 to -2, 4 to -2, -4 to 4, 4 to 4))
+private val MICE = Pawns(PrintedBoard.MOUSETRAP, TokenSheet.MOUSETRAPMICE, size = 11, spots = listOf(-4 to -2, 4 to -2, -4 to 4, 4 to 4), called = "mouse")
 
 private val cheese = Token(TokenSheet.MOUSETRAPMICE.picture(4), "Cheese")
 
@@ -35,7 +35,10 @@ private val PARTS = listOf(
     "base C" to (20.0 to 10.6), "washtub" to (22.6 to 10.7), "cage post" to (10.6 to 10.2), "cage" to (10.6 to 10.2),
 )
 
-internal fun partName(number: Int) = PARTS[number - 1].first
+private fun partName(number: Int) = PARTS[number - 1].first
+
+/** It as it is spoken of. A base goes by its letter. */
+internal fun thePart(number: Int) = partName(number).let { if (it.startsWith("base")) it else "the $it" }
 
 /** The middle of each space, in tenths of a cell from the left and from the far edge, traced from the board. */
 private val MIDDLES = listOf(
@@ -46,7 +49,7 @@ private val MIDDLES = listOf(
     530 to 80, 465 to 90, 370 to 80, 285 to 80, 203 to 80, 120 to 148, 88 to 252, 155 to 333, 245 to 355, 218 to 219,
 )
 
-private fun foot(space: Int): Foot = MIDDLES[space].let { (right, down) -> right / 10.0 to down / 10.0 + 5 }
+internal fun foot(space: Int): Foot = MIDDLES[space].let { (right, down) -> right / 10.0 to down / 10.0 + 5 }
 
 /** On the table under the board: the die, the next part out of the box, and the pile of cheese. */
 private val diePlace = bare(4, 115, 16, 16)
@@ -83,10 +86,15 @@ internal fun MouseTrapState.view(viewer: Seat): TableView {
     )
 }
 
+/** The trap with how it goes off, if it does or has, and the mice under its cage. */
 private fun MouseTrapState.trapAlone(): PileView {
-    val going = (phase as? Phase.Launched)?.reaction
+    val going = when (phase) {
+        is Phase.Launched -> phase.reaction
+        is Phase.Caught -> phase.reaction
+        else -> null
+    }
 
-    return PileView(MouseTrap.trap, "The trap", PileLayout.STACK, listOfNotNull(trap.copy(turns = phase is Phase.Cranking), going), kind = PieceKind.CONTRAPTION)
+    return PileView(MouseTrap.trap, "The trap", PileLayout.STACK, listOfNotNull(trap.copy(turns = phase is Phase.Cranking), going) + underCage.map(MICE::pawn), kind = PieceKind.CONTRAPTION)
 }
 
 private fun MouseTrapState.board(): List<PileView> {
@@ -115,13 +123,13 @@ private fun MouseTrapState.cheeses() = contenders.stillIn.sortedBy { it.index }.
 private fun cheesePile(id: PileId, pieces: Int) = PileView(id, "Cheese", PileLayout.STACK, listOfNotNull(cheese.takeIf { pieces > 0 }), kind = PieceKind.TOKEN, counts = listOf(pieces).filter { it > 0 })
 
 private fun MouseTrapState.ask() = when (phase) {
-    is Phase.Building -> "Drag the ${partName(trap.built + 1)} to its place"
+    is Phase.Building -> "Place ${thePart(trap.built + 1)}"
     is Phase.Robbing -> "Take cheese from whom?"
     is Phase.Cranking -> when {
-        phase.move != null -> "Pay a cheese to roll for their mouse"
-        underCage.isEmpty() -> if (cheese[turn.index] > 0) "Touch a rival whose mouse to move for a cheese" else ""
+        phase.move != null -> "1 cheese a roll"
+        underCage.isEmpty() -> if (cheese[turn.index] > 0) "Move whose mouse?" else ""
         trap.isSet -> "Turn the crank, slowly"
-        else -> "Drag each loose piece into place"
+        else -> "Set each loose piece"
     }
     else -> ""
 }

@@ -61,12 +61,9 @@ internal data class Setting(
         MovingPart.BOOT -> Boot.pose(boot, bootAside)
         MovingPart.BUCKET -> Pose(Bucket.pivot, tip = bucket)
         MovingPart.MARBLE -> Pose(Bucket.marble(bucket))
-        MovingPart.HAND -> Pose(at(36.3, 0.0, 27.3))
-        MovingPart.THING -> Pose(Seat.place)
         MovingPart.SECOND_MARBLE -> Seat.pose(marble, marbleAside)
         MovingPart.BOARD -> Pose(Board.pivot, lean = Board.TILT)
         MovingPart.DIVER -> Pose(Diver.standing(diver, diverAside), lean = Board.TILT)
-        MovingPart.POST -> Pose(Ring.foot)
         MovingPart.CAGE -> Ring.pose(cage)
     }
 }

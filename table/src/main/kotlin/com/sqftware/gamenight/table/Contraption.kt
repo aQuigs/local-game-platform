@@ -34,13 +34,20 @@ data class Contraption(
      * one in hand, or turned the crank back or before the machine was set.
      */
     fun after(report: Contraption): Contraption? = report.copy(built = built, turns = turns).takeIf {
-        val inHand = setOf(held, report.held)
-
         report.told > told && report.jolt in jolt..WORST && report.turned in turned..SNAPS &&
             (report.turned == turned && report.jolt == jolt || turns && isSet && report.isSet) &&
-            (LoosePiece.entries - inHand).all { report.lies[it] == lies[it] } && (report.held == null || report.held in report.lies) &&
+            movedBy(report).all { it == report.held || it == letGoBy(report) } && (report.held == null || report.held in report.lies) &&
             report.lies.values.all { lying -> lying.along in -FAR..FAR && lying.aside in -FAR..FAR }
     }
+
+    /** The piece that a hand has let go of by the time of a [report]. A quick one may have picked it up and put it down before that was told. */
+    fun letGoBy(report: Contraption): LoosePiece? = when {
+        held != null -> held.takeIf { it != report.held }
+        report.held == null -> movedBy(report).singleOrNull()
+        else -> null
+    }
+
+    private fun movedBy(report: Contraption) = LoosePiece.entries.filter { report.lies[it] != lies[it] }
 
     /** It as someone who sets it with some care has it next, a piece at a time and then a turn of the crank. */
     internal fun handled(random: Random): Contraption {
@@ -74,9 +81,13 @@ data class Contraption(
     }
 }
 
-/** How a loose piece lies, by the two numbers that its place has for it, in thousandths. */
+/** How a loose piece lies, by the two numbers that its place has for it, in [FINE] parts. */
 @Serializable
-data class Placement(val along: Int, val aside: Int = 0)
+data class Placement(val along: Int, val aside: Int = 0) {
+    companion object {
+        const val FINE = 1000
+    }
+}
 
 /** What lies loose in a [Contraption], in the order that it goes off, and how each lies where it is [set] well. */
 @Serializable
@@ -97,9 +108,9 @@ enum class LoosePiece(val set: Placement) {
     CAGE(Placement(500)),
 }
 
-/** A part of a [Contraption] that moves as it goes off, in the order that they first do. The hand is on the rod that knocks it up. */
+/** A part of a [Contraption] that is seen to move as it goes off, in the order that they first do. */
 @Serializable
-enum class MovingPart { SIGN, BOOT, BUCKET, MARBLE, HAND, THING, SECOND_MARBLE, BOARD, DIVER, POST, CAGE }
+enum class MovingPart { SIGN, BOOT, BUCKET, MARBLE, SECOND_MARBLE, BOARD, DIVER, CAGE }
 
 /**
  * A [Contraption] as it goes off, from when its crank snapped: the [ways] of the parts that move, as they are seen from then on, [FRAMES] a second. It is settled
@@ -121,4 +132,16 @@ data class ChainReaction(val ways: Map<MovingPart, Way>) : Piece {
  * then [tip] away from them. Each has a number a frame, or one where it stays the same.
  */
 @Serializable
-data class Way(val from: Int, val frames: Int, val right: List<Int>, val up: List<Int>, val near: List<Int>, val tip: List<Int>, val lean: List<Int>)
+data class Way(val from: Int, val frames: Int, val right: List<Int>, val up: List<Int>, val near: List<Int>, val tip: List<Int>, val lean: List<Int>) {
+    /** Where it is so many frames after its first, in centimeters and radians, as a [ContraptionPlan] has a place. It waits in its first and stays in its last. */
+    fun at(frame: Float): List<Float> {
+        val within = frame.coerceIn(0f, frames - 1f)
+        val (before, by) = within.toInt() to within % 1
+
+        return listOf(right to 100, up to 100, near to 100, tip to 1000, lean to 1000).map { (numbers, fine) ->
+            val now = numbers[before.coerceAtMost(numbers.lastIndex)]
+
+            (now + (numbers[(before + 1).coerceAtMost(numbers.lastIndex)] - now) * by) / fine
+        }
+    }
+}

@@ -94,7 +94,7 @@ object MouseTrap : Game<MouseTrapState> {
             is Phase.Walking -> stepped(phase)
             is Phase.Sent -> copy(spaces = spaces.with(turn, phase.to)).next()
             is Phase.Placed -> built(phase)
-            is Phase.Launched -> if (phase.catches) copy(phase = Phase.Caught(underCage), said = Notice("catches ${underCage.toList().named}!", turn)) else escaped()
+            is Phase.Launched -> if (phase.catches) copy(phase = Phase.Caught(underCage, phase.reaction), said = Notice("catches ${underCage.toList().named}!", turn)) else escaped()
             else -> null
         }
     }
@@ -126,7 +126,7 @@ object MouseTrap : Game<MouseTrapState> {
         return when {
             walk.left > 1 -> there
             // Whoever moves a rival's mouse only moves it: what is printed there is for those who land by their own roll
-            walk.mouse != turn -> there.copy(phase = Phase.Cranking())
+            walk.mouse != turn -> there.atTheCrank()
             else -> there.landed()
         }
     }
@@ -136,9 +136,11 @@ object MouseTrap : Game<MouseTrapState> {
         is Space.Cheese -> if (space.pieces > 0) fed(space.pieces) else losing(-space.pieces)
         is Space.Go -> copy(phase = Phase.Sent(space.to), said = Notice(if (space.to > spaces[turn.index]) "moves ahead" else "goes back", turn))
         Space.Rob -> robbing(ROBBED)
-        Space.Crank -> if (trap.isBuilt) copy(phase = Phase.Cranking()) else next()
+        Space.Crank -> if (trap.isBuilt) atTheCrank() else next()
         Space.Safe, Space.Nothing -> next()
     }
+
+    private fun MouseTrapState.atTheCrank() = copy(phase = Phase.Cranking(), said = if (underCage.isEmpty()) said else Notice("sets the trap", turn))
 
     /** It loses so many cheeses, or all it has, to the pile. */
     private fun MouseTrapState.losing(pieces: Int): MouseTrapState {
@@ -175,7 +177,7 @@ object MouseTrap : Game<MouseTrapState> {
     /** The next part is on, and once all of this turn's are, they are paid for. */
     private fun MouseTrapState.built(placed: Phase.Placed): MouseTrapState {
         val number = trap.built + 1
-        val on = copy(trap = trap.copy(built = number), said = Notice(if (number == Contraption.PARTS) "finishes the trap!" else "adds the ${partName(number)}", turn))
+        val on = copy(trap = trap.copy(built = number), said = Notice(if (number == Contraption.PARTS) "finishes the trap!" else "adds ${thePart(number)}", turn))
 
         return if (placed.parts > 1) on.copy(phase = Phase.Building(placed.parts - 1, placed.cheese)) else on.fed(placed.cheese, on.said)
     }
@@ -183,7 +185,7 @@ object MouseTrap : Game<MouseTrapState> {
     /** The trap as whoever has it in hand moved it. A piece let go of stays only if it lies well enough to. */
     private fun MouseTrapState.handled(report: Contraption?): MouseTrapState {
         val told = report?.let(ready()::after) ?: return copy(trap = ready())
-        val left = trap.held?.takeIf { told.held != it }
+        val left = trap.letGoBy(told)
         val set = if (left == null) told else told.settled(left)
         if (!set.hasSnapped) return copy(trap = set)
 

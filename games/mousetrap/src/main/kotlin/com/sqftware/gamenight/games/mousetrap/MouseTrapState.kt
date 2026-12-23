@@ -34,8 +34,8 @@ sealed interface Phase {
     /** The trap goes off, which nobody is told the end of before they see it. */
     data class Launched(val reaction: ChainReaction, val catches: Boolean) : Phase
 
-    /** The cage is down over these mice, for it to pick up. */
-    data class Caught(val mice: Set<Seat>) : Phase
+    /** The cage is down over these mice, for it to pick up, as the [reaction] left it. */
+    data class Caught(val mice: Set<Seat>, val reaction: ChainReaction) : Phase
 
     data object Over : Phase
 }

@@ -12,8 +12,8 @@ typealias Foot = Pair<Double, Double>
  * A pawn for each of up to ten seats on a [board] that is a picture, [size] of its cells large, with its pictures
  * on [sheet]. Any number can be in one place there, as each stands a little aside: by its [spots], so many cells to the right and down.
  */
-class Pawns(private val board: PrintedBoard, sheet: TokenSheet, private val size: Int, private val spots: List<Pair<Int, Int>>) {
-    private val tokens = COLORS.mapIndexed { index, color -> Token(sheet.picture(index), "$color pawn") }
+class Pawns(private val board: PrintedBoard, sheet: TokenSheet, private val size: Int, private val spots: List<Pair<Int, Int>>, called: String = "pawn") {
+    private val tokens = COLORS.mapIndexed { index, color -> Token(sheet.picture(index), "$color $called") }
 
     /**
      * Where each seat's pawn is with its foot at its point of the board: right there where it is alone, and by its spot where others share it.
@@ -35,6 +35,9 @@ class Pawns(private val board: PrintedBoard, sheet: TokenSheet, private val size
 
         PileView(PileId("${pawn.name} at ${place.column}, ${place.row}"), label(Seat(index)), PileLayout.STACK, listOf(pawn), place, kind = PieceKind.TOKEN, via = via(Seat(index)))
     }
+
+    /** That of a [seat]. */
+    fun pawn(seat: Seat): Token = tokens[seat.index]
 
     /** Whose each is. */
     fun facts(seats: List<Seat>) = seats.map { Fact(tokens[it.index].name, seats = setOf(it)) }

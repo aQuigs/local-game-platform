@@ -62,7 +62,7 @@ const captioned = ({ caption = '', isAllowed }) => (caption || isAllowed !== und
 
 const isOnBoard = ({ place }) => place?.type === 'cell';
 
-const isToy = (pile) => !lookOf(pile).draw && pile.layout !== 'ASIDE';
+const isToy = (pile) => (!lookOf(pile).draw || (lookOf(pile).isToy && !isOnBoard(pile))) && pile.layout !== 'ASIDE';
 
 /** Whether a table has a toy, or a board that is a picture more than so many squares. */
 const isWide = ({ board, closely, piles }) => Boolean(board || closely || piles.some(isToy));

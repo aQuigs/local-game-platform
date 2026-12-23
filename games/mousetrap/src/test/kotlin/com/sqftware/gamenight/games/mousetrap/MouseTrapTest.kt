@@ -171,6 +171,16 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
     }
 
     @Test
+    fun aPieceSetTooQuicklyToBeSeenInHandStaysLikeAnyOther() {
+        fun MouseTrapState.flicking(vararg set: Pair<LoosePiece, Placement>) = making(Move.Hold(MouseTrap.trap, trap.copy(lies = trap.lies + set, told = trap.told + 1))).trap.lies.keys
+        val loose = atTheCrank(WHEEL)
+
+        assertEquals(setOf(LoosePiece.CAGE), loose.flicking(LoosePiece.CAGE to LoosePiece.CAGE.set))
+        assertEquals(emptySet<LoosePiece>(), loose.flicking(LoosePiece.CAGE to Placement(950)))
+        assertEquals("a hand holds one at a time", emptySet<LoosePiece>(), loose.flicking(LoosePiece.CAGE to LoosePiece.CAGE.set, LoosePiece.BOOT to LoosePiece.BOOT.set))
+    }
+
+    @Test
     fun theCrankTurnsOnlyOnceEveryPieceIsSet() {
         val unset = atTheCrank(WHEEL).putting(LoosePiece.BOOT)
 
@@ -181,7 +191,7 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
     fun aCageOverAMouseWinsItsCheese() {
         val caught = LoosePiece.entries.fold(atTheCrank(WHEEL, 3, cheese = listOf(1, 5, 0))) { state, piece -> state.putting(piece) }.cranking()
 
-        assertEquals(Phase.Caught(setOf(bob)), caught.phase)
+        assertEquals(setOf(bob), (caught.phase as Phase.Caught).mice)
         assertEquals(setOf(LoosePiece.BOOT), caught.trap.lies.keys)
 
         val won = caught.making(MouseTrap.pickUp)

@@ -4,7 +4,10 @@ Models the Mouse Trap that Milton Bradley sold in 1994, after films and photos o
 from the far left corner of the board. The rules' own marbles roll on the same shapes, so what stands here is where games/mousetrap has it.
 Serve this folder with board.png beside it, a photo of the empty board from straight above, 1100 pixels wide, and open this with a hash:
 #board, #parts and #mice each leave a picture in window.drawn, for app/src/main/res/drawable-nodpi: the board over bare table, the parts as they
-come out of the box, in the order of their numbers, and the four mice from above with a cheese.
+come out of the box, in the order of their numbers, and the four mice from above with a cheese. #trap leaves there all that the trap is drawn
+with while it is played: five pictures of what stands still, each part that moves cut out by itself, the masks of what stands in front of those, and
+the plan of it all, which is table/src/main/resources/board/contraption.json. It wants films.json beside it too: some launches as launch() in
+games/mousetrap has them, { name: { frames: [{ part: [right, up, near, tip, lean] }] } }, to find what stands in front of what as they go.
 -->
 <meta charset="utf-8">
 <style>body { margin: 0; background: #14462f; } canvas { display: block; }</style>
@@ -15,9 +18,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const plastic = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: .32, metalness: 0, side: THREE.DoubleSide, ...more });
-const BLUE = plastic(0x0f62c4), RED = plastic(0xcf1520), YELLOW = plastic(0xf7b60c), GREEN = plastic(0x0c7a38), STEEL = plastic(0xc9ced4, { metalness: 1, roughness: .16 });
+const BLUE = plastic(0x0a76cc), RED = plastic(0xcf1520), YELLOW = plastic(0xf7b60c), GREEN = plastic(0x0c7a38), STEEL = plastic(0xc9ced4, { metalness: 1, roughness: .16 });
 /** The grain of the wood that the stairs are molded as. */
-const WOOD = plastic(0x0f62c4, { bumpScale: 5, bumpMap: (() => {
+const WOOD = plastic(0x0a76cc, { bumpScale: 5, bumpMap: (() => {
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#999'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 46; i++) { const y = i * 5.6 + 3 * Math.sin(i * 7.1); g.strokeStyle = i % 3 ? '#777' : '#333'; g.lineWidth = i % 5 ? 1.2 : 2.4; g.beginPath(); for (let x = 0; x <= 256; x += 8) g.lineTo(x, y + 2.6 * Math.sin(x / 41 + i) + 1.4 * Math.sin(x / 13 + i * 3)); g.stroke(); }
     const m = new THREE.CanvasTexture(c); m.wrapS = m.wrapT = THREE.RepeatWrapping; return m;
@@ -64,7 +67,7 @@ const stairs = Array.from({ length: 6 }, (_, i) => ({ x: 10.8 + i * .3, y: 9.5 -
 
 function fixed(scene, board) {
   const parts = {}, add = (n, ...of) => { if (!parts[n]) scene.add(parts[n] = new THREE.Group()); parts[n].add(...of); };
-  const top = mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ map: board, roughness: .8 }), [25, 0, 25]); top.rotation.x = -Math.PI / 2; top.castShadow = false;
+  const top = mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ map: board, color: 0xe2e2e2, roughness: .8 }), [25, 0, 25]); top.rotation.x = -Math.PI / 2; top.castShadow = false;
   add(0, top, box(50.6, .5, 50.6, plastic(0x15171c), [25, -.27, 25]));
 
   // Stairs, each with a lip at its front that leads the marble to one end
@@ -77,12 +80,12 @@ function fixed(scene, board) {
   add(9, box(6, .7, .5, BLUE, [10.9, 3.4, 32.6]));
 
   // Rain gutter
-  add(13, sweep(gutter, [[-1.25, .95], ...Array.from({ length: 13 }, (_, i) => { const a = (i - 6) / 6 * 1.3; return [1.22 * Math.sin(a), .78 - 1.22 * Math.cos(a)]; }), [1.25, .95]], RED));
+  add(13, sweep(gutter, [[-1.6, .78], [-1.6, .95], [-1.25, .95], ...Array.from({ length: 13 }, (_, i) => { const a = (i - 6) / 6 * 1.3; return [1.22 * Math.sin(a), .78 - 1.22 * Math.cos(a)]; }), [1.25, .95], [1.6, .95], [1.6, .78]], RED));
   for (const p of [[15.2, 18], [17.6, 14.7]]) add(13, cyl(.45, .45, 3.3, RED, [p[0], 1.65, p[1]]));
 
   // Base A, lamp post and gear stand
   add(1, sweep(new THREE.CatmullRomCurve3([[15, .3, 37.6], [19.6, .3, 37.5], [24, .3, 37.6], [28, .3, 37.4], [32, .3, 37]].map(p => V(...p))), [[-1, -.4], [-1, .5], [1, .5], [1, -.4]], YELLOW));
-  add(1, cyl(3.7, 3.9, 1.2, YELLOW, [35, .6, 36.3], 8), cyl(1, 1, .7, YELLOW, [35, 1.5, 36.3])); add(7, cyl(.6, 1.4, 3, YELLOW, [19.6, 1.8, 37.5]), rod([19.6, 2, 37.5], [19.6, 19, 37.5], .27, YELLOW), ...[6.5, 10.5, 14.5].map(y => cyl(.4, .4, .3, YELLOW, [19.6, y, 37.5])), ball(.55, YELLOW, [19.6, 19.2, 37.5]), rod([21.6, 18, 37.1], [9, 18, 39.6], .3, YELLOW));
+  add(1, cyl(2.2, 2.4, .6, YELLOW, [19.6, .3, 37.5], 28), cyl(3.7, 3.9, 1.2, YELLOW, [35, .6, 36.3], 8), cyl(1, 1, .7, YELLOW, [35, 1.5, 36.3])); add(7, cyl(.6, 1.4, 3, YELLOW, [19.6, 1.8, 37.5]), rod([19.6, 2, 37.5], [19.6, 19, 37.5], .27, YELLOW), ...[6.5, 10.5, 14.5].map(y => cyl(.4, .4, .3, YELLOW, [19.6, y, 37.5])), ball(.55, YELLOW, [19.6, 19.2, 37.5]), rod([21.6, 18, 37.1], [9, 18, 39.6], .3, YELLOW));
   add(7, tube([[19.4, 14.4, 37.6], [18.3, 14.2, 37.7], [17.7, 15.2, 37.8], [18.2, 16.1, 37.8], [18.9, 15.6, 37.7], [18.4, 15.1, 37.7]], .13, YELLOW), tube([[18.6, 17.8, 37.7], [17.5, 17.5, 37.9], [16.8, 16.5, 38], [15.9, 16.2, 38.2], [15.4, 16.9, 38.3], [15.9, 17.4, 38.2]], .13, YELLOW));
   add(7, rod([14.4, 18, 38.5], [14.4, 16.7, 38.5], .1, YELLOW), mesh(new THREE.LatheGeometry([[0, 0], [.3, .1], [.62, .45], [.72, 1], [.55, 1.5], [.25, 1.7], [.2, 1.95], [0, 2]].map(p => new THREE.Vector2(...p)), 16), YELLOW, [14.4, 14.8, 38.5]));
   add(1, rod([23.5, .6, 37.6], [23.5, 5, 36.6], .35, YELLOW), cyl(.35, .45, 1.1, YELLOW, [22.5, .7, 40]));
@@ -92,7 +95,7 @@ function fixed(scene, board) {
 
   // Base B and the plumbing over it
   add(12, sweep(new THREE.CatmullRomCurve3([[30.6, .4, 11.2], [35, .4, 12], [40.6, .4, 13.6], [40.8, .4, 20], [39.2, .4, 26.4], [35.6, .4, 27.4]].map(p => V(...p)), false, 'catmullrom', .1), [[-1.3, -.4], [-1.3, .5], [1.3, .5], [1.3, -.4]], YELLOW), cyl(1.5, 1.6, 1.3, YELLOW, [30.2, .65, 11.2], 20), box(.5, 1.3, 2.6, YELLOW, [36, 1.45, 12.1]));
-  add(14, tube([[41.6, .5, 16], [41.6, 8, 16], [41.2, 12.4, 16], [40.1, 14.2, 16], [40, 15.4, 16]], .33, BLUE), tube([[39.6, .5, 24], [39.6, 5, 24], [40.4, 8, 21], [40.6, 12, 20.4], [39.8, 15.6, 22], [38.8, 19, 23.6], [38.6, 24.2, 24]], .33, BLUE));
+  add(14, tube([[41.6, .5, 16], [41.6, 8, 16], [41.2, 12.4, 16], [40.1, 14.2, 16], [40, 15.4, 16]], .33, BLUE), tube([[39.6, .5, 24], [39.6, 5, 24], [40.4, 8, 21], [40.6, 12, 20.4], [39.8, 15.6, 22], [38.8, 19, 23.6], [38.6, 23.2, 24]], .33, BLUE));
   for (const [a, b] of [[[41.6, 5, 16], [39.8, 5.4, 23.6]], [[41.6, 9.6, 16], [40.5, 9.6, 20.6]], [[41, 13, 16], [40.4, 13.2, 20.8]]]) add(14, rod(a, b, .28, BLUE));
   for (const y of [6.5, 13, 20]) add(14, rod([39.4, y, 23.8], [36.68, y, 26.87], .25, BLUE), (() => { const g = mesh(new THREE.TorusGeometry(.55, .17, 8, 24), BLUE, [36.3, y, 27.3]); g.rotation.x = Math.PI / 2; return g; })());
 
@@ -147,13 +150,13 @@ function moving(scene) {
   it.hand = group([36.3, 0, 27.3], rod([0, 1.9, 0], [0, 23, 0], .24, BLUE), box(1.7, .6, 2, GREEN, [0, 23.2, .9])); for (let i = 0; i < 4; i++) it.hand.add(box(.34, .5, 1.5, GREEN, [-.66 + i * .44, 23.3, 2.6]));
   it.board = group([36, 2.5, 12.1], box(10, .3, 2.5, BLUE)); it.board.rotation.y = -.155;
   const g = GREEN, limb = (...p) => tube(p, .3, g);
-  it.diver = group(null, cyl(1.15, 1.2, .35, g, [0, .18, 0]), limb([-.35, .3, .4], [.55, 1.3, .45], [-.1, 2.5, .3]), limb([-.35, .3, -.4], [.55, 1.3, -.45], [-.1, 2.5, -.3]), ball(.75, g, [.1, 3.3, 0]), limb([0, 4, .5], [.5, 3.6, 1.5], [.9, 4.2, .4]), limb([0, 4, -.5], [.5, 3.6, -1.5], [.9, 4.2, -.4]), ball(.55, g, [.15, 5.1, 0])); it.diver.children[3].scale.set(.8, 1.35, 1);
+  it.diver = group(null, cyl(1.15, 1.2, .35, g, [0, .18, 0]), limb([-.35, .3, .4], [.55, 1.3, .45], [-.1, 2.5, .3]), limb([-.35, .3, -.4], [.55, 1.3, -.45], [-.1, 2.5, -.3]), ball(.75, g, [.1, 3.3, 0]), limb([0, 4, .5], [.5, 3.6, 1.5], [.9, 4.2, .4]), limb([0, 4, -.5], [.5, 3.6, -1.5], [.9, 4.2, -.4]), ball(.55, g, [.15, 5.1, 0]), ball(.62, g, [.08, 3.85, 0]), cyl(.24, .32, .8, g, [.12, 4.5, 0])); it.diver.children[3].scale.set(.8, 1.35, 1);
   it.cage = group(null); const bars = [[1.15, 6.4], [2.2, 5.9], [3.1, 3.6], [3.85, .2]];
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; it.cage.add(tube(bars.map(([r, y]) => [Math.cos(a) * r, y, Math.sin(a) * r]), .22, RED)); }
   for (const [r, y, t] of [[3.15, 3.4, .2], [1.2, 6.4, .25]]) { const ring = mesh(new THREE.TorusGeometry(r, t, 8, 40), RED, [0, y, 0]); ring.rotation.x = Math.PI / 2; it.cage.add(ring); }
   it.cage.add(mesh(new THREE.LatheGeometry([[3.66, -.2], [4.1, -.2], [4.05, .55], [3.72, .55], [3.66, -.2]].map(p => new THREE.Vector2(...p)), 48), RED));
   it.one = ball(R, STEEL); it.two = ball(R, STEEL);
-  it.mice = [0x2456c8, 0xe0a800, 0x1c9a50, 0xc8202c].map(mouse);
+  it.mice = [0xc8202c, 0x2456c8, 0xe0a800, 0x1c9a50].map(mouse);
   [[10.6, 10.2, .6], [3.9, 11.4, -.4], [4.3, 30.4, 3.1], [7, 6.8, 2.2]].forEach(([x, z, a], i) => { it.mice[i].position.set(x, .05, z); it.mice[i].rotation.y = a; });
   scene.add(...['bucket', 'boot', 'lever', 'flat', 'gear', 'crank', 'hand', 'board', 'diver', 'cage', 'one', 'two'].map(k => it[k]), ...it.mice);
   it.numbers = { boot: 8, bucket: 10, lever: 6, flat: 5, gear: 3, crank: 4, hand: 15, board: 19, diver: 20, cage: 24, one: 11, two: 18 };
@@ -216,7 +219,170 @@ function wedge() {
   return group([25, 0, 25], m);
 }
 
+// ---- The trap in play: three pictures of all that stands still, without perspective, and what moves cut out by itself, to be laid over them
+
+/** From where each looks, the middle of what it shows, how wide and high that is, and how many pixels a centimeter has. */
+const LOOKS = {
+    side: { toward: V(1, -.42, -.42), middle: V(10.6, 11, 36.4), wide: 17, high: 20.4, fine: 54 },
+    run: { toward: V(.42, -1.2, -1), middle: V(20.5, 4.6, 24.6), wide: 41, high: 31, fine: 40 },
+    tower: { toward: V(-.05, -1, -.62), middle: V(37.7, 24.2, 22), wide: 13, high: 15.6, fine: 60 },
+    front: { toward: V(.1, -.62, -1), middle: V(22.6, 13.4, 10.6), wide: 42, high: 34, fine: 45 },
+    crank: { toward: V(.08, -.6, -1), middle: V(34.6, 5.6, 40), wide: 18, high: 21, fine: 45 },
+};
+
+function looking({ toward, middle, wide, high }) {
+    const camera = new THREE.OrthographicCamera(-wide / 2, wide / 2, high / 2, -high / 2, 1, 300);
+    camera.position.copy(middle).addScaledVector(toward.clone().normalize(), -150); camera.lookAt(middle); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    return camera;
+}
+
+/** Turns about its point: tipped away, leaned to the left, or [turned] about what stands up through it. */
+const place = (o, [x, y, z, tip = 0, lean = 0], held, turned = 0) => { o.rotation.set(-tip, turned, lean); o.position.set(x, y, z); if (held) o.position.sub(held.clone().applyEuler(o.rotation)); };
+const TUMMY = V(0, 2.7, 0), RING = V(0, 6.4, 0), NOWHERE = [500, 0, 0];
+
+/** The cage in two halves, for its post and the mice to be between them. */
+const halves = [-1, 1].map(near => { const g = new THREE.Group(); g.add(it.cage.clone()); scene.add(g); g.near = near; return g; });
+const [arm, handle, hub] = it.crank.children, crankArm = group([36.6, 6, 41.6], arm.clone(), hub.clone()), crankHandle = group(null, handle.clone()); crankHandle.children[0].position.set(0, 0, 1.4); scene.add(crankArm, crankHandle);
+/** The lever's sign with what holds it up, which goes by the middle of the sign, and what the lever turns about. */
+const signpost = group(null, ...it.lever.children.splice(1).map(part => part.clone())), PIN = [22.5, 1.6, 40]; signpost.children.forEach(part => { part.position.sub(V(-11.9, 11.8, 1.7)); }); scene.add(signpost);
+
+/**
+ * What moves: its shape, the plane it turns in, the angles it is drawn at in each picture, how it is put where a film has it, and the stages of its way, each
+ * while it is over so much along an axis, in which other things
+ * stand in front of it, or it is so far [back] among what else moves, as in its bucket. The cage is [around] its post, whose front half nothing hides.
+ */
+const EIGHTHS = Array.from({ length: 8 }, (_, i) => i * Math.PI / 4), swung = f => -(41.7 - f[2]) / 11.9;
+const AROUND = Array.from({ length: 36 }, (_, i) => i * Math.PI / 18);
+const MOVES = {
+    CRANK: { shape: crankArm, plane: 'LEAN', at: { crank: [0] }, put: f => place(crankArm, f), ways: AROUND.map(a => [36.6, 6, 41.6, 0, a]) },
+    HANDLE: { shape: crankHandle, plane: 'NONE', at: { crank: [0] }, put: f => place(crankHandle, f), ways: AROUND.map(a => [36.6 - 4.4 * Math.sin(a), 6 + 4.4 * Math.cos(a), 41.6, 0, 0]) },
+    GEAR: { shape: it.gear, plane: 'LEAN', at: { crank: [0] }, put: f => place(it.gear, f), ways: AROUND.map(a => [36.6, 6, 40.4, 0, a]) },
+    FLAT: { shape: it.flat, plane: 'TURN', at: { crank: [0] }, put: f => place(it.flat, f, null, f[4]), ways: AROUND.map(a => [35, 2.2, 36.3, 0, a]) },
+    SIGN: { shape: signpost, plane: 'NONE', at: { side: [0], run: [0] }, put: f => place(signpost, f) },
+    BAR: { of: 'SIGN', shape: it.lever, plane: 'TURN', at: { side: [0], run: [0], crank: [0] }, put: f => place(it.lever, PIN, null, swung(f)), pivot: PIN, turns: true },
+    BOOT: { shape: it.boot, plane: 'TIP', at: { side: [-.45, 0, .45], run: [-.45, 0, .45] }, put: f => place(it.boot, f) },
+    BUCKET: { shape: it.bucket, plane: 'TIP', at: { side: [-.3, 0, .3, .6, .9, 1.25, 1.6], run: [0, .4, .8, 1.2, 1.6] }, put: f => place(it.bucket, f) },
+    MARBLE: { shape: it.one, plane: 'NONE', at: { side: [0], run: [0] }, put: f => place(it.one, f), stages: [['near', 33.3, 3], ['up', 5.3]] },
+    SECOND_MARBLE: { shape: it.two, plane: 'NONE', at: { tower: [0], front: [0], run: [0] }, put: f => place(it.two, f), stages: [['up', 23.6], ['up', 16]] },
+    BOARD: { shape: it.board, plane: 'LEAN', at: { front: [0], run: [0] }, put: f => { place(it.board, f); it.board.rotation.set(0, -.155, f[4]); } },
+    DIVER: { shape: it.diver, plane: 'LEAN', at: { front: EIGHTHS, run: [0] }, put: f => place(it.diver, f, TUMMY), stages: [['right', 27], ['up', 9.5]] },
+    CAGE: { shape: halves[0], plane: 'LEAN', back: 5, at: { front: [0], run: [0] }, put: f => place(halves[0], f, RING) },
+    CAGE_FRONT: { of: 'CAGE', shape: halves[1], plane: 'LEAN', around: true, at: { front: [0], run: [0] }, put: f => place(halves[1], f, RING) },
+};
+/** What is seen of it, and where: a picture, the middle of what is in sight and how many centimeters are across it. The marble that runs is followed. */
+const FRAMINGS = {
+    BOOT: ['side', [10.6, 14.2, 37.9], 14.5], BUCKET: ['side', [10.6, 10.8, 35.2], 14.5], MARBLE: ['tower', [37.6, 24.2, 22.6], 12], DIVER: ['front', [28, 5, 11.3], 18], CAGE: ['front', [12.6, 19.4, 10.2], 16], CRANK: ['crank', [35.2, 5.4, 40.4], 16],
+    KICK: ['side', [10.6, 11, 36.4], 16.5], RUN: ['run', [20, 4, 24], 23], TOWER: ['tower', [37.7, 24.2, 22], 12.8], DIVE: ['front', [31, 9.5, 11.5], 25], DROP: ['front', [14, 12, 10.4], 22],
+};
+
+/**
+ * How each loose piece moves by the two numbers for how it lies: which moving part it is, and which number of the parts; where it is at 0 and what each does to
+ * that, as far [right, up, near, tip, lean]; how far a finger drags it for one of either, as far [right, up, near], and how far each can be dragged before it
+ * comes off. One that swings only goes as far as that, and one that waits, tipped so far, never comes off.
+ */
+const LOOSE = {
+    BOOT: { part: 'BOOT', number: 8, at: [10.6, 18, 39.3, 0, 0], along: [0, 0, 0, -1, 0], aside: [1, 0, 0, 0, 0], drags: [[0, 0, -6.2], [1, 0, 0]], reach: [[-.27, .37], [-1.3, 1.3]], swings: true },
+    BUCKET: { part: 'BUCKET', number: 10, at: [10.6, 11.9, 34.5, 0, 0], along: [0, 0, 0, 1, 0], drags: [[0, 0, -5.8], [0, 1, 0]], reach: [[-.55, 1.6], [0, 0]], waits: 1.6 },
+    MARBLE: { part: 'SECOND_MARBLE', number: 18, at: [36.8, 25.1, 26, 0, 0], along: [.242, -.212, -.939, 0, 0], aside: [.968, 0, .25, 0, 0], drags: [[.242, -.212, -.939], [.968, 0, .25]], reach: [[-1.2, 1.3], [-1.1, 1.1]] },
+    DIVER: { part: 'DIVER', number: 20, at: [29.85, 4.468, 11.33, 0, .15], along: [2.4, .363, 0, 0, 0], aside: [0, 0, 1, 0, 0], drags: [[2.4, .363, 0], [0, 0, 1]], reach: [[-.2, 1.25], [-1.6, 1.6]] },
+    CAGE: { part: 'CAGE', number: 24, at: [10.6, 22.6, 10.2, 0, 0], along: [.55, 0, 0, 0, -.12], drags: [[2.6, 0, 0], [0, 1, 0]], reach: [[-1.15, 1.15], [-1.4, 1.4]] },
+};
+
+/** Where what else moves is while the trap waits, and what the crank turns, with how long its arm is, how far it pulls the stop sign back and how long the lever of that is. */
+const RESTS = { SIGN: [10.6, 13.4, 41.7, 0, 0], BOARD: [36, 2.5, 12.1, 0, .15] };
+const CRANKS = { CRANK: [36.6, 6, 41.6], GEAR: [36.6, 6, 40.4], FLAT: [35, 2.2, 36.3], BAR: [22.5, 1.6, 40], arm: 4.4, pulls: 2.04, lever: 11.9 };
+
+/** Where up to three mice stand on the Cheese Wheel under the cage, and how each is turned. */
+const UNDER = [[8.9, 10.6, .5], [11.8, 11.6, -.7], [10.7, 8, 2.1]];
+
+/** Where what a launch knocks down is seen to lie from above, by the numbers of the parts, once it has come down. */
+const FALLEN = { 8: () => { it.boot.rotation.set(Math.PI / 2 - .2, 0, .5); it.boot.position.set(7.5, .9, 44); }, 10: () => place(it.bucket, [10.6, 11.9, 34.5, 1.6]), 11: () => place(it.one, [35.4, 2.1, 22.6]), 18: () => place(it.two, [33.4, .8, 15.2]), 20: () => place(it.diver, [22.6, 4.2, 10.7, 0, 10.4], TUMMY), 24: () => place(it.cage, [10.6, 7.05, 10.2], RING) };
+
+/** Each part from straight above, up to where it is seen, and those that fall once more where they do, in the order that they lie over each other. */
+function above(plan, cuts) {
+    const FINE = 28, camera = new THREE.OrthographicCamera(0, 50, 0, -50, 1, 300); camera.up.set(0, 0, -1); camera.position.set(0, 100, 0); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+    const cut = o => { const box = new THREE.Box3(); o.updateWorldMatrix(true, true); box.expandByObject(o, true); const [l, u] = [box.min.x - .1, box.min.z - .1], [w, h] = [Math.ceil((box.max.x - l + .1) * FINE), Math.ceil((box.max.z - u + .1) * FINE)]; const close = camera.clone(); Object.assign(close, { left: l, right: l + w / FINE, top: -u, bottom: -u - h / FINE }); close.updateProjectionMatrix(); const key = { at: [l, u], high: box.max.y }; cuts.push([seen([o], close, w, h), key]); return key; };
+    const f = FILM;
+    place(it.lever, PIN); it.lever.add(...signpost.clone().children.map(part => { part.position.add(V(-11.9, 11.8, 1.7)); return part; })); for (const part of ['BOOT', 'BUCKET', 'MARBLE', 'SECOND_MARBLE', 'BOARD', 'DIVER']) MOVES[part].put(f[part]); place(it.cage, f.CAGE, RING); it.cage.visible = true;
+    plan.above = { fine: FINE, parts: Object.keys(numbered).filter(Number).map(n => cut(numbered[n])), fallen: {} };
+    for (const [n, put] of Object.entries(FALLEN)) { put(); plan.above.fallen[n] = cut(numbered[n]); }
+    it.cage.visible = false;
+}
+let FILM;
+
+async function trap() {
+    const films = Object.values(await (await fetch('films.json')).json()).map(f => f.frames), standing = Object.values(still.parts);
+    FILM = films[0][0];
+    const clipped = halves.map(h => new THREE.Plane()); renderer.localClippingEnabled = true;
+    it.cage.visible = false; it.mice.forEach(m => { m.visible = false; }); it.hand.position.y = 0;
+    const deep = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { cut: { value: new THREE.Vector4() } }, vertexShader: 'varying vec3 at; void main() { at = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.); }', fragmentShader: 'uniform vec4 cut; varying vec3 at; void main() { if (dot(cut.xyz, at) + cut.w < 0.) discard; gl_FragColor = vec4(gl_FragCoord.z, 0., 0., 1.); }' });
+    const drawn = {}, plan = { looks: {}, sprites: {}, framings: Object.fromEntries(Object.entries(FRAMINGS).map(([k, [look, middle, wide]]) => [k, { look, middle, wide }])), loose: LOOSE, rests: RESTS, turns: CRANKS, under: UNDER.map(([x, z]) => [x, 0, z]) }, cuts = [], masks = [], notes = {};
+    const only = shown => scene.children.forEach(o => { if (!o.isLight && o !== sun.target) o.visible = shown.includes(o); });
+
+    for (const [name, look] of Object.entries(LOOKS)) {
+        const camera = looking(look), [w, h] = [Math.round(look.wide * look.fine), Math.round(look.high * look.fine)];
+        const on = (x, y, z) => { const p = V(x, y, z).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h, p.z]; }, zero = on(0, 0, 0);
+        const step = (x, y, z) => { const p = on(x, y, z); return [p[0] - zero[0], p[1] - zero[1], p[2] - zero[2]]; };
+        const e = { x: step(1, 0, 0), y: step(0, 1, 0), z: step(0, 0, 1) }; plan.looks[name] = { size: [w, h], fine: look.fine, right: e.x.slice(0, 2), up: e.y.slice(0, 2), near: e.z.slice(0, 2), at: zero.slice(0, 2), away: look.toward.clone().normalize().toArray() };
+        // The two halves of the cage are cut by a plane through its middle that faces whoever looks
+        const facing = look.toward.clone().setY(0).normalize();
+        halves.forEach(half => half.traverse(m => { if (m.isMesh) { m.material = RED.clone(); m.material.clippingPlanes = [clipped[halves.indexOf(half)]]; } }));
+        const cutAt = f => halves.forEach((half, i) => { const n = facing.clone().multiplyScalar(i ? -1 : 1); clipped[i].setFromNormalAndCoplanarPoint(n, V(f[0], 0, f[2])); });
+
+        const background = [...standing, it.hand, ...(name === 'crank' ? [] : [it.crank, it.gear, it.flat])];
+        only(background); drawn[name] = await url(seen(background, camera, w, h));
+
+        const target = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter });
+        const depths = (shown, x, y, a, b) => { only(shown); const was = scene.environment; scene.overrideMaterial = deep; renderer.setRenderTarget(target); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.render(scene, camera); const out = new Float32Array(a * b * 4); renderer.readRenderTargetPixels(target, x, h - y - b, a, b, out); renderer.setRenderTarget(null); renderer.setClearColor(0, 0); scene.overrideMaterial = null; return out; };
+        const ground = depths(background, 0, 0, w, h);
+
+        const bounds = shape => { const box = [1e9, 1e9, -1e9, -1e9]; shape.updateWorldMatrix(true, true); const v = V(0, 0, 0); shape.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 1) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); const [x, y] = on(v.x, v.y, v.z); box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y); } }); return [Math.floor(box[0]) - 2, Math.floor(box[1]) - 2, Math.ceil(box[2]) + 2, Math.ceil(box[3]) + 2]; };
+        const cut = (shape, pivot) => { const [x, y, r, b] = bounds(shape), [px, py] = on(...pivot), a = r - x, c = b - y, close = camera.clone(); close.left = camera.left + x / look.fine; close.right = close.left + a / look.fine; close.top = camera.top - y / look.fine; close.bottom = close.top - c / look.fine; close.updateProjectionMatrix(); return { picture: seen([shape], close, a, c), hold: [px - x, py - y] }; };
+        const sprites = plan.sprites[name] = {};
+
+        for (const [part, move] of Object.entries(MOVES)) {
+            if (!move.at[name]) continue;
+            const of = move.of || part, base = [...(move.ways ?? [films[0][0][of]])[0]]; sprites[part] = { plane: move.plane, keys: [] };
+            for (const angle of move.at[name]) {
+                const f = [...base]; if (move.turns) place(it.lever, PIN); else { f[3] = move.plane === 'TIP' ? angle : 0; f[4] = move.plane === 'LEAN' || move.plane === 'TURN' && move.ways ? angle : 0; cutAt(f); move.put(f); }
+                const { picture, hold } = cut(move.shape, move.pivot || f); const key = { angle, hold }; cuts.push([picture, key]); sprites[part].keys.push(key);
+            }
+            if (move.around) { sprites[part].hides = [{ back: -5 }]; continue; }
+            // What stands in front of it, wherever some launch has it
+            const stages = [...(move.stages || []), []], half = halves.indexOf(move.shape), were = new Set(), counts = stages.map(() => [new Uint16Array(w * h), new Uint16Array(w * h)]);
+            const stage = f => stages.findIndex(([axis, over]) => !axis || f[{ right: 0, up: 1, near: 2 }[axis]] > over);
+            for (const f of move.ways ?? films.flatMap(film => film.map(f => f[of]))) {
+                const same = f.map(v => Math.round(v * 12)).join(); if (were.has(same)) continue; were.add(same);
+                cutAt(f); move.put(f); let [x, y, r, b] = bounds(move.shape); x = Math.max(0, x); y = Math.max(0, y); r = Math.min(w, r); b = Math.min(h, b); if (r <= x || b <= y) continue;
+                if (half >= 0) deep.uniforms.cut.value.set(...clipped[half].normal, clipped[half].constant);
+                const own = depths([move.shape], x, y, r - x, b - y), [front, behind] = counts[stage(f)]; deep.uniforms.cut.value.set(0, 0, 0, 0);
+                for (let j = 0; j < b - y; j++) for (let i = 0; i < r - x; i++) { const d = own[((b - y - 1 - j) * (r - x) + i) * 4]; if (d >= 1) continue; const at = (y + j) * w + x + i, g = ground[((h - 1 - y - j) * w + x + i) * 4]; if (g < d - .0008) front[at]++; else behind[at]++; }
+            }
+            sprites[part].hides = [];
+            counts.forEach(([front, behind], n) => {
+                const box = [w, h, 0, 0], hides = {}; let torn = 0, hidden = 0; if (stages[n][0]) Object.assign(hides, { axis: stages[n][0], over: stages[n][1] }); const back = stages[n][2] ?? move.back; if (back) hides.back = back; sprites[part].hides.push(hides);
+                for (let i = 0; i < w * h; i++) if (front[i]) { hidden++; if (behind[i]) torn++; if (front[i] >= behind[i]) { const x = i % w, y = Math.floor(i / w); box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x + 1); box[3] = Math.max(box[3], y + 1); } }
+                notes[`${name} ${part} ${n}`] = `${hidden} pixels hidden, ${torn} of them only at times`; if (box[2] <= box[0]) return;
+                const [x, y, r, b] = box, c = new OffscreenCanvas(r - x, b - y), g = c.getContext('2d'), d = g.createImageData(r - x, b - y); for (let j = y; j < b; j++) for (let i = x; i < r; i++) d.data[((j - y) * (r - x) + i - x) * 4 + 3] = front[j * w + i] && front[j * w + i] >= behind[j * w + i] ? 255 : 0;
+                g.putImageData(d, 0, 0); hides.at = [x, y]; masks.push([c, hides]);
+            });
+        }
+        if (name === 'front' || name === 'run') it.mice.forEach((mouse, color) => { mouse.visible = true; UNDER.forEach(([x, z, turn], spot) => { place(mouse, [x, .05, z], null, turn); const { picture, hold } = cut(mouse, [x, 0, z]), key = { angle: spot, hold }; cuts.push([picture, key]); (sprites[`MOUSE_${color}`] ??= { plane: 'NONE', keys: [] }).keys.push(key); }); mouse.visible = false; });
+        target.dispose();
+    }
+    above(plan, cuts); drawn.sprites = await url(packed(cuts, 2048)); drawn.masks = await url(packed(masks, 2048)); for (const [name, look] of Object.entries(plan.looks)) look.sprites = plan.sprites[name]; delete plan.sprites; drawn.plan = JSON.parse(JSON.stringify(plan, (_, v) => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)); drawn.notes = notes;
+    return drawn;
+}
+
+/** All of [pictures] on one sheet, in rows from the tallest down, each told where it has been [cut][cut]. */
+function packed(pictures, wide) {
+    let x = 0, y = 0, high = 0;
+    for (const [c, key] of [...pictures].sort((a, b) => b[0].height - a[0].height)) { if (x + c.width > wide) { x = 0; y += high + 2; high = 0; } key.cut = [x, y, c.width, c.height]; x += c.width + 2; high = Math.max(high, c.height); }
+    const sheet = new OffscreenCanvas(wide, y + high), g = sheet.getContext('2d'); for (const [c, { cut: [a, b] }] of pictures) g.drawImage(c, a, b); return sheet;
+}
+
 const url = async c => { const blob = await c.convertToBlob({ type: 'image/png' }); return new Promise(done => { const f = new FileReader(); f.onload = () => done(f.result); f.readAsDataURL(blob); }); };
-const picture = PICTURES[location.hash.slice(1)]?.();
+const wanted = location.hash.slice(1), picture = PICTURES[wanted]?.();
 if (picture) { renderer.domElement.remove(); const c = document.createElement('canvas'); Object.assign(c, { width: picture.width, height: picture.height }); c.getContext('2d').drawImage(picture, 0, 0); document.body.append(c); window.drawn = await url(picture); }
+if (wanted === 'trap') window.drawn = await trap();
 </script>
