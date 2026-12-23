@@ -16,7 +16,6 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
@@ -115,17 +114,16 @@ class TensTest {
     }
 
     @Test
-    fun aSeatDrawsWhileThereIsADeckAndMayPlayThatCardAtOnce() {
+    fun aSeatDrawsWhileThereIsADeckWhichEndsItsTurnEvenIfItCouldNowPlay() {
         val game = game("9S", "9C", deck = "2H AH")
 
         assertEquals(listOf(draw), Tens.legalMoves(game, a))
 
         val drawn = game.making(draw)
 
-        assertEquals(a, drawn.turn)
         assertEquals(cards("AH 9S"), drawn.table[hand(a)])
-        assertEquals(listOf(drawn.play("AH 9S"), endTurn), Tens.legalMoves(drawn, a))
-        assertEquals(b, drawn.making(endTurn).turn)
+        assertEquals(b, drawn.turn)
+        assertEquals(emptyList<Move>(), Tens.legalMoves(drawn, a))
     }
 
     @Test
