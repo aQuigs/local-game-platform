@@ -375,8 +375,8 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Whether there is no height to spare, for a board and a hand. */
     val isTight: Boolean = board != null && hand != null
 
-    // A sheet of scores or the lanes say who is at the table anyway, and take all the room there is
-    private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } <= 1) emptyList() else far
+    // A sheet of scores, the lanes or a mat of one's own say who is at the table anyway, and take all the room there is
+    private val across = if ((view.sheet != null || lanes.isNotEmpty() || view.piles.any { it.isMatOf(near.seat) }) && seats.count { it.here } <= 1) emptyList() else far
 
     /** Whether there is no more than a line to say of each player. */
     val isBrief: Boolean = seats.all { seat -> view.facts.count { seat.seat in it.seats } <= 1 }

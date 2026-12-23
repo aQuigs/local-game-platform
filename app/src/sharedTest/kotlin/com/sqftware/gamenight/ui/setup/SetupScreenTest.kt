@@ -46,6 +46,8 @@ import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.roulette.Roulette
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.speed.Speed
+import com.sqftware.gamenight.games.twister.Mats
+import com.sqftware.gamenight.games.twister.Twister
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
@@ -58,6 +60,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.paragraphs
+import com.sqftware.gamenight.table.sharers
 import com.sqftware.gamenight.tap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -275,7 +278,9 @@ class SetupScreenTest {
             val keys = game.options.filterIsInstance<RuleOption.Pick>().map { it.key }
             val menus = SemanticsMatcher("a house rule's menu") { it.config.getOrNull(SemanticsProperties.TestTag) in keys }
 
-            listOf(game.players.first.coerceAtLeast(2), game.players.last).distinct().flatMap { players ->
+            val counts = if (game.takesTurns) game.sharers else game.players.toList()
+
+            listOf(counts.first().coerceAtLeast(2), counts.last()).distinct().flatMap { players ->
                 setup = Screen.Setup(game, players, Rules.DEFAULT, sharing = game.takesTurns)
 
                 compose.onAllNodes(hasAnyAncestor(isSelectable() or menus) and hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
@@ -351,6 +356,22 @@ class SetupScreenTest {
 
         assertEquals(listOf("To set Lives to 5, play with 3 or more players."), told)
         assertEquals(emptyList<Screen.Setup>(), changes)
+    }
+
+    @Test
+    fun aGameWithAPhoneForEachPlayerIsNotForThisPhoneAlone() {
+        val mine = Rules.DEFAULT.with(Twister.mats, Mats.EACH.ordinal)
+        val here = Screen.Setup(Twister, players = 2, mine, sharing = true)
+        show(here)
+
+        compose.onNodeWithTag("players:2").assertIsDisplayed()
+        compose.onNodeWithTag("players:3").assertDoesNotExist()
+        compose.onNodeWithTag("twister.mat").assertTextEquals("On one phone")
+        compose.choose("twister.mat", Mats.SHARED.ordinal)
+
+        assertEquals(listOf("To set Mat to Shared on every phone, host a game, with a phone for each player."), told)
+        assertEquals(emptyList<Screen.Setup>(), changes)
+        assertEquals("kept for a table", mine, here.rules)
     }
 
     @Test

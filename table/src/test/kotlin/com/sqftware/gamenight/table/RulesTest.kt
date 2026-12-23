@@ -41,6 +41,15 @@ class RulesTest {
     }
 
     @Test
+    fun aChoiceForADeviceEachGivesWayAtOneDevice() {
+        val way = RuleOption.Pick("way", "Way", choices = listOf(0, 1), default = 0, most = mapOf(0 to 2), apart = setOf(1))
+        val rules = Rules.DEFAULT.with(way, 1)
+
+        assertEquals(listOf(1, 0), listOf(false, true).map { rules.fitted(listOf(way), players = 2, sharing = it)[way] })
+        assertThrows(IllegalArgumentException::class.java) { way.copy(apart = setOf(0, 1)) }
+    }
+
+    @Test
     fun rulesAreEqualWhenTheyChoseTheSame() {
         assertEquals(Rules.DEFAULT.with(stake, 1), Rules.DEFAULT.with(stake, 1))
         assertEquals(Rules.DEFAULT, Rules.DEFAULT.with(stake, 1).with(stake, 3))

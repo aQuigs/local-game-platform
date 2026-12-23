@@ -547,3 +547,4 @@
 241 Quilt at:Int= buttons:Int hasTile:Boolean= laid:list<Laid>=
 241 quilting hasLeather:Boolean= quilts:list<Quilt> ring:list<Patch>= turn:Int?=
 241 type Quilt quilting
+242 mat landing:list<Seat>?= turn:Seat?

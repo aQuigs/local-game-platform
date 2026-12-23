@@ -49,6 +49,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sharers
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.GuideButton
@@ -96,6 +97,7 @@ fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite:
                 }
             }
         },
+        sharing = setup.sharing,
     ) {
         if (setup.sharing) {
             Sharers(setup, onChange)
@@ -120,7 +122,7 @@ private fun RowScope.WayToPlay(@DrawableRes picture: Int, @StringRes words: Int,
 }
 
 /**
- * The page of [setup]'s game, as played by so many [players] if that is known, from setting it up to waiting at its table: its name and how to play it
+ * The page of [setup]'s game, as played by so many [players] if that is known, maybe [sharing] this phone, from setting it up to waiting at its table: its name and how to play it
  * at the head of it, then [content] over its house rules, which [onChange] changes, and its [footer]. [onTell] tells the player something in passing.
  */
 @Composable
@@ -132,9 +134,10 @@ fun GamePage(
     onRules: (Rules) -> Unit,
     onTell: (String) -> Unit,
     footer: @Composable ColumnScope.() -> Unit,
+    sharing: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val played = rules.playedBy(game, players)
+    val played = rules.playedBy(game, players, sharing)
 
     Page(
         LocalWording.current.of(game.name),
@@ -157,7 +160,7 @@ fun GamePage(
                 Column {
                     game.options.forEachIndexed { index, option ->
                         if (index > 0) HorizontalDivider()
-                        RuleChoice(option, rules, played, playing, enabled = option in offered, onTell, onRules)
+                        RuleChoice(option, rules, played, playing, sharing, enabled = option in offered, onTell, onRules)
                     }
                 }
             }
@@ -173,7 +176,7 @@ private fun Sharers(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Heading(stringResource(R.string.setup_players))
         Caption(stringResource(if (game.isPassedAround) R.string.setup_pass_text else R.string.setup_here_text))
-        Choices("players", game.players.filter { it > 1 }, setup.players) { onChange(setup.copy(players = it)) }
+        Choices("players", game.sharers, setup.players) { onChange(setup.copy(players = it)) }
         Names(setup, onChange)
     }
 }
@@ -213,9 +216,9 @@ private fun Names(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
     }
 }
 
-/** One of the [rules] chosen, as it is [played] by so many [players] if that is known. A choice that cannot be made is gray, and touching it says why. */
+/** One of the [rules] chosen, as it is [played] by so many [players] if that is known, maybe [sharing] this phone. A choice that cannot be made is gray, and touching it says why. */
 @Composable
-private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, players: Int?, enabled: Boolean, onTell: (String) -> Unit, onRules: (Rules) -> Unit) {
+private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, players: Int?, sharing: Boolean, enabled: Boolean, onTell: (String) -> Unit, onRules: (Rules) -> Unit) {
     val resources = LocalResources.current
 
     when (option) {
@@ -228,6 +231,7 @@ private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, playe
                 val needed = option.part?.needs(choice, played)
 
                 return when {
+                    sharing && choice in option.apart -> resources.getString(R.string.setup_apart, option.label, option.said(choice))
                     limit != null -> resources.getQuantityString(if (limit < players!!) R.plurals.setup_too_many else R.plurals.setup_too_few, limit, limit, option.label, option.said(choice))
                     needed != null -> option.part?.whole?.run { resources.getString(R.string.setup_too_much, option.label, option.said(choice), label, said(needed)) }
                     else -> null

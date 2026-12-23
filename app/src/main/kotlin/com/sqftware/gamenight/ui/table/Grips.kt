@@ -15,16 +15,16 @@ internal interface Dots {
 }
 
 /**
- * Which finger of which seat each pointer on a [Mat] is, as fingers come down on its dots and leave them, and the moves that makes, where
- * every seat plays on this phone. A pointer becomes the called finger of the seat whose turn it is once it rests on a dot where that finger may
- * go, if it came down since the arrow was spun, or was that finger already. One that slides further than [slop], maybe over other such dots on its
- * way, rests once it has stopped for [STOP] milliseconds. Any other pointer is a thumb, a knuckle or the other hand, and counts for nothing. A held
- * finger whose pointer has gone has let go, but one that never had one here, as after a resume, or whose pointer went with others in one event, as
- * when the system takes them all, has [GRACE] milliseconds to be put back on its dot first.
+ * Which finger of which seat each pointer on a [Mat] is, as fingers come down on its dots and leave them, and the moves that makes, for the seats that
+ * play [here]. A pointer becomes the finger called of the one of them that has yet to land it once it rests on a dot where that finger may go, if it came
+ * down since the arrow was spun, or was that finger already. One that slides further than [slop], maybe over other such dots on its way, rests once it has
+ * stopped for [STOP] milliseconds. Any other pointer is a thumb, a knuckle or the other hand, and counts for nothing. A held finger whose pointer has gone
+ * has let go, but one that never had one here, as after a resume, or whose pointer went with others in one event, as when the system takes them all, has
+ * [GRACE] milliseconds to be put back on its dot first. So has every finger once a game that held goes on, since nobody need hold on meanwhile.
  *
  * What it makes it makes again whenever what can be made changes while the mat does not show it, as a move made twice on one snapshot is dropped as stale.
  */
-internal class Grips(private val pile: PileId, private val dots: Dots, private val slop: Float) {
+internal class Grips(private val pile: PileId, private val here: Set<Seat>, private val dots: Dots, private val slop: Float) {
     private class Pointer(val since: Long, var at: Offset, var finger: Fingertip? = null) {
         var slidTo = at
         var restsFrom = since
@@ -33,13 +33,18 @@ internal class Grips(private val pile: PileId, private val dots: Dots, private v
     private val pointers = mutableMapOf<Long, Pointer>()
     private val known = mutableSetOf<Fingertip>()
     private val grace = mutableMapOf<Fingertip, Long>()
-    private var spun: Pair<Mat, Long>? = null
+    private var spun: Pair<Int, Long>? = null
     private var sentFor: Map<Seat, List<Move>>? = null
     private val sent = mutableSetOf<Pair<Seat, Move>>()
     private var landsAt: Long? = null
+    private var triedAt: Int? = null
 
     /** When to ask for [moves] again though no finger moves: as the first given time to come back runs out of it, or one that slid has stopped. */
     val due: Long? get() = listOfNotNull(grace.values.minOrNull(), landsAt).minOrNull()
+
+    /** The dot that the finger called was last put on here, though that of a seat elsewhere has it, maybe only just. */
+    var taken: Int? = null
+        private set
 
     fun down(id: Long, at: Offset, now: Long) {
         pointers[id] = Pointer(now, at)
@@ -58,45 +63,66 @@ internal class Grips(private val pile: PileId, private val dots: Dots, private v
     fun up(ids: Collection<Long>, now: Long) {
         val fingers = ids.mapNotNull { pointers.remove(it)?.finger }
         // The system lets go of every pointer at once, where a player lets go of one finger at a time
-        if (fingers.size > 1) fingers.forEach { grace[it] = now + GRACE }
+        if (ids.size > 1) fingers.forEach { grace[it] = now + GRACE }
     }
 
-    /** What each seat makes now of [mat], as its host last said it is, where [live] are the moves each seat can make this moment. */
-    fun moves(mat: Mat, live: Map<Seat, List<Move>>, now: Long): List<Pair<Seat, Move>> {
+    /**
+     * What each seat makes now of [mat] after so many [spins], as its host last said it is, where [live] are the moves each seat can make this moment:
+     * none while the game [isHolding].
+     */
+    fun moves(mat: Mat, spins: Int, live: Map<Seat, List<Move>>, now: Long, isHolding: Boolean = false): List<Pair<Seat, Move>> {
         if (live != sentFor) {
             sentFor = live
             sent.clear()
         }
-        // Each mat comes with a spin, and a finger may come down as the arrow turns
-        if (mat != spun?.first) spun = mat to now
+        // A finger may come down as the arrow turns
+        if (spins != spun?.first) {
+            spun = spins to now
+            triedAt = null
+        }
         val spunAt = checkNotNull(spun).second
+
+        if (isHolding) {
+            known.clear()
+            grace.clear()
+            landsAt = null
+            pointers.values.forEach { it.finger = null }
+            return emptyList()
+        }
 
         val made = mutableListOf<Pair<Seat, Move>>()
         fun make(seat: Seat, move: Move) {
             if (move in live[seat].orEmpty() && sent.add(seat to move)) made += seat to move
         }
         fun pointerOf(finger: Fingertip) = pointers.values.firstOrNull { it.finger == finger }
-        fun putAt(at: Offset) = dots.under(at)?.takeIf { Move.Touch(pile, it) in live[mat.turn].orEmpty() }
 
-        val held = mat.held.withIndex().mapNotNull { (spot, finger) -> finger?.let { it to spot } }.toMap()
+        val held = mat.held.withIndex().mapNotNull { (spot, finger) -> finger?.takeIf { it.seat in here }?.let { it to spot } }.toMap()
         for ((finger, spot) in held) {
             if (known.add(finger) && pointerOf(finger) == null) grace[finger] = now + GRACE
             if (finger in grace) pointers.values.firstOrNull { it.finger == null && dots.isOn(it.at, spot) }?.finger = finger
         }
         grace.entries.removeAll { (finger, until) -> until <= now || finger !in held || pointerOf(finger) != null }
 
+        val called = mat.called.firstOrNull { it.seat in here }
+        val free = live[called?.seat].orEmpty().filterIsInstance<Move.Touch>().filter { it.isDown && it.pile == pile }.map { it.spot }
+        fun isTaken(spot: Int) = mat.held[spot]?.let { it.seat !in here } == true
+        fun onto(at: Offset) = dots.under(at)?.takeIf { it in free || free.isNotEmpty() && Mat.colorOf(it) == mat.call.dye && isTaken(it) }
+
         // A called finger still down counts only by sliding to where it may go, and a new pointer only while it is not down
-        val called = mat.called
-        val putting = pointerOf(called) ?: pointers.values.firstOrNull { it.finger == null && it.since >= spunAt && putAt(it.at) != null }
+        val putting = called?.let(::pointerOf) ?: pointers.values.filter { it.finger == null && it.since >= spunAt && onto(it.at) != null }.run { firstOrNull { onto(it.at) in free } ?: firstOrNull() }
         landsAt = null
-        putting?.let { putAt(it.at) }?.let { onto ->
+        putting?.let { onto(it.at) }?.let { spot ->
             if (putting.restsFrom > now) {
                 landsAt = putting.restsFrom
             } else {
-                putting.finger = called
-                make(mat.turn, Move.Touch(pile, onto))
+                triedAt = spot
+                if (called != null && spot in free) {
+                    putting.finger = called
+                    make(called.seat, Move.Touch(pile, spot))
+                }
             }
         }
+        taken = triedAt?.takeIf { called != null && isTaken(it) }
 
         for ((finger, spot) in held) {
             val pointer = pointerOf(finger)

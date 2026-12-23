@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.table
 
+import kotlin.math.abs
+
 /** One house rule a game lets the table set before play. */
 sealed interface RuleOption<T : Any> {
     val key: String
@@ -20,7 +22,10 @@ sealed interface RuleOption<T : Any> {
         fun needs(choice: Int, rules: Rules): Int? = (choice * times).takeIf { it > rules[whole] }?.let { least -> whole.choices.first { it >= least } }
     }
 
-    /** [words] are for the choices that a number does not say, and [least] and [most] are how many players a choice is for, if not any number. It may only be a [part] of another. */
+    /**
+     * [words] are for the choices that a number does not say, [least] and [most] are how many players a choice is for, if not any number, and those
+     * [apart] take a device for each of them. It may only be a [part] of another.
+     */
     data class Pick(
         override val key: String,
         override val label: String,
@@ -29,6 +34,7 @@ sealed interface RuleOption<T : Any> {
         private val words: Map<Int, String> = emptyMap(),
         private val most: Map<Int, Int> = emptyMap(),
         private val least: Map<Int, Int> = emptyMap(),
+        val apart: Set<Int> = emptySet(),
         val part: Part? = null,
         override val onlyWith: (Rules) -> Boolean = { true },
     ) : RuleOption<Int> {
@@ -37,9 +43,13 @@ sealed interface RuleOption<T : Any> {
         /** The number of players nearest to [players] that [choice] is for, if it is known to be not for so many. */
         fun limit(choice: Int, players: Int?): Int? = if (players == null) null else most[choice]?.takeIf { it < players } ?: least[choice]?.takeIf { it > players }
 
+        /** Whether [choice] is for so many [players], if it is known how many, maybe [sharing] one device. */
+        fun suits(choice: Int, players: Int?, sharing: Boolean): Boolean = limit(choice, players) == null && !(sharing && choice in apart)
+
         init {
             require(default in choices) { "$key defaults to $default, which is not among $choices" }
             require(choices.any { it !in most && it !in least }) { "$key has no choice that is for any number of players" }
+            require(choices.any { it !in apart }) { "$key has no choice for one device" }
             require(part?.run { choices.first() * times <= whole.choices.min() && choices.max() * times <= whole.choices.max() } != false) { "$key does not go with ${part?.whole?.key}" }
         }
     }
@@ -60,9 +70,12 @@ data class Rules private constructor(private val chosen: Map<String, Any>) {
         return Rules((if (choice == option.default) chosen - option.key else chosen + (option.key to choice)).toSortedMap())
     }
 
-    /** What [players] play by, if it is known how many: of [options], a choice that is not for so many, or too much of what it is a part of, gives way to the first that is not. */
-    fun fitted(options: List<RuleOption<*>>, players: Int?): Rules = options.filterIsInstance<RuleOption.Pick>().fold(this) { rules, option ->
-        fun fits(choice: Int) = option.limit(choice, players) == null && option.part?.needs(choice, rules) == null
+    /**
+     * What [players] play by, if it is known how many: of [options], a choice that is not for so many, or for the one device they are [sharing], or too much of
+     * what it is a part of, gives way to the first that is not.
+     */
+    fun fitted(options: List<RuleOption<*>>, players: Int?, sharing: Boolean = false): Rules = options.filterIsInstance<RuleOption.Pick>().fold(this) { rules, option ->
+        fun fits(choice: Int) = option.suits(choice, players, sharing) && option.part?.needs(choice, rules) == null
 
         if (fits(rules[option])) rules else rules.with(option, option.choices.first(::fits))
     }
@@ -72,5 +85,13 @@ data class Rules private constructor(private val chosen: Map<String, Any>) {
     }
 }
 
-/** What so many [players] play [game] by, if it is known how many: a choice of these rules that is not for them gives way, but not while they are still too few to start. */
-fun Rules.playedBy(game: Game<*>, players: Int?): Rules = fitted(game.options, players?.takeIf { it >= game.players.first })
+/** What so many [players] play [game] by, if it is known how many, maybe [sharing] one device: a choice of these rules that is not for them gives way, but not while they are still too few to start. */
+fun Rules.playedBy(game: Game<*>, players: Int?, sharing: Boolean = false): Rules = fitted(game.options, players?.takeIf { it >= game.players.first }, sharing)
+
+/** How many can play it on one device: any number that every house rule has a choice for there. */
+val Game<*>.sharers: List<Int> get() = players.filter { count ->
+    count > 1 && options.filterIsInstance<RuleOption.Pick>().all { option -> option.choices.any { option.suits(it, count, sharing = true) } }
+}
+
+/** The one of these numbers of players nearest to [players], if there is any. */
+fun List<Int>.nearestTo(players: Int): Int? = minByOrNull { abs(it - players) }

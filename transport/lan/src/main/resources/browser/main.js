@@ -178,6 +178,8 @@ let ticker;
 let tried = null;
 
 const act = {
+    show: () => show(),
+
     join(name) {
         localStorage.setItem('name', name);
         sessionStorage.setItem('joined', name);
@@ -196,13 +198,15 @@ const act = {
         }
     },
 
-    /** Whether `move` may be made by now: none while one shows ahead of the host. */
-    isLive(move) {
+    /** From when `move` may be made: never while one shows ahead of the host. */
+    liveFrom(move) {
         const { showing } = line.state;
         const from = showing.moves.find((offer) => covers(offer, move));
 
-        return !showing.unsure && live.get(JSON.stringify(from)) <= performance.now();
+        return showing.unsure ? Infinity : live.get(JSON.stringify(from)) ?? Infinity;
     },
+
+    isLive: (move) => act.liveFrom(move) <= performance.now(),
 
     /** Sends `move` where it is live, and says so with true, never false, which would cancel the click it is the onclick of. */
     play(move) {
@@ -365,6 +369,7 @@ const act = {
     },
 
     putAway() {
+        if (!popped) return;
         popped = null;
         show();
     },
