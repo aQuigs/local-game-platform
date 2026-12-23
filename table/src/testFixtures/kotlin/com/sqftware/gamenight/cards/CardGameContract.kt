@@ -67,7 +67,7 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
         for (seat in match.seats) {
             val lying = game.table(match.state).viewFor(seat, game.stakes(match.state))
             // What is not of its deck, as a board, is for its view to say
-            val shown = match.snapshot(seat).view.piles.filter { pile -> lying.any { it.kind == pile.kind } }.map(::asOnTable).map { pile -> pile.copy(pieces = pile.pieces.map(::unmarked), tally = "", faded = emptySet(), glow = emptyMap(), paid = 0) }
+            val shown = match.snapshot(seat).view.piles.filter { pile -> lying.any { it.kind == pile.kind } }.map(::asOnTable).map { pile -> pile.copy(pieces = pile.pieces.map(::unmarked), tally = "", faded = emptySet(), glow = emptyMap(), paid = 0, sources = emptyList()) }
             val due = lying.filter { pile -> pile.pieces.isNotEmpty() || shown.any { it.id == pile.id } }
 
             assertEquals("$told, $seat", due, shown)

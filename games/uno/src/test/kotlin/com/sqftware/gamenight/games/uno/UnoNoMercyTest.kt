@@ -242,7 +242,7 @@ class UnoNoMercyTest : UnoGameTest(UnoNoMercy) {
     fun aSevenSwapsHandsAndAZeroPassesThemPastWhoeverIsOut() {
         val three = without("R0 R7 B1", "R2 R3", "R6 R8 R9")
 
-        val passed = three.playing("R0")
+        val passed = three.playing("R0").onward()
         assertEquals(listOf(cards("R6 R8 R9"), emptyList(), cards("R7 B1"), cards("R2 R3")), seats(4).map { passed.held(it) })
         assertEquals(listOf(c, Seat(3)).map { Move.Take(hand(it), hand(a)) }, three.playing("R7").moves())
     }
@@ -268,7 +268,7 @@ class UnoNoMercyTest : UnoGameTest(UnoNoMercy) {
 
         assertEquals("a reverse is a skip", a, without(*hands).playing("RR").turn)
         assertEquals("a wild reverse hits its player", a to listOf("Draw (4 to go)"), without(*hands).playing("WR4").saying("Blue").run { turn to words() })
-        assertEquals("a 7 swaps with the other", cards("R3 R4"), without(*hands).playing("R7").held(a))
+        assertEquals("a 7 swaps with the other", cards("R3 R4"), without(*hands).playing("R7").onward().held(a))
     }
 
     @Test

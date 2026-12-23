@@ -75,6 +75,19 @@ class TravelsTest {
         for (played in listOf("hand" at 0, "hand" at 2)) assertEquals(mapOf(("pile" at 0) to played), travels(before, now, setOf(played)))
     }
 
+    @Test
+    fun handsThatChangeSeatsGoWhole() {
+        fun hands(vararg sources: String?, mine: List<Card?>, left: Int, right: Int) = table("mine" to mine, "left" to backs(left), "right" to backs(right))
+            .run { copy(piles = piles.zip(sources) { pile, source -> pile.copy(sources = listOfNotNull(source?.let(::PileId))) }) }
+
+        val before = hands(null, null, null, mine = listOf(three, seven), left = 1, right = 2)
+        val now = hands("right", "mine", "left", mine = listOf(king, seven), left = 2, right = 1)
+
+        assertTravels(before, now, ("mine" at 0) to ("right" at 0), ("mine" at 1) to ("right" at 1), ("left" at 0) to ("mine" at 0), ("left" at 1) to ("mine" at 1), ("right" at 0) to ("left" at 0))
+        assertEquals(listOf(three, seven, null), listOf("left" at 0, "left" at 1, "right" at 0).map(facesOnTheWay(before, now)::get))
+        assertTravels(now, now)
+    }
+
     /** A card in a row, one like it over a die where it [isThere], and what that shows. */
     private fun telling(die: Int, isThere: Boolean = true, isAdded: Boolean = false, rolls: List<Int> = emptyList()): TableView {
         fun cell(name: String, piece: Piece?, kind: PieceKind, vararg sources: String) =

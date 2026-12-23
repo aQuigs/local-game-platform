@@ -49,10 +49,10 @@ function look(page, played = []) {
     const piles = new Map();
 
     for (const node of page.querySelectorAll('[data-pile]:not(.preview *)')) {
-        const { pile, count, face, of, position } = node.dataset;
+        const { pile, count, face, of, from, position } = node.dataset;
         const { place, number = place } = node.parentElement.dataset;
 
-        if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, cards: [] });
+        if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, from, cards: [] });
         const cell = node.closest('.cell');
         piles.get(pile).cards.push({ node, place: number, face, position: Number(position), isPlayed: played.includes(`${pile}@${position}`), box: node.getBoundingClientRect(), cell, html: cell && node.outerHTML });
     }
@@ -374,6 +374,14 @@ export function flying(page, change, { played, won, added = [], rolled = [] }) {
     const [left, lies] = [before, now].map((piles) => [...piles].filter(([, { cards }]) => cards[0].cell).map(([key]) => key));
     // Nor from one board to another that takes its place, as another player's
     if (left.length && lies.length && !lies.some((key) => left.includes(key))) return;
+
+    // Where hands change seats whole, nothing else goes anywhere, as the app's `handedOn` has it
+    const handedOn = [...now].filter(([key, { from }]) => before.has(from) && before.get(key)?.from !== from);
+    for (const [, { from, cards }] of handedOn) {
+        const lay = before.get(from).cards;
+        cards.forEach((card, at) => fly(card, lay[at] ?? lay.at(-1)));
+    }
+    if (handedOn.length) return;
 
     const come = moved(before, now);
     const known = new Set([...come.values()].map((from) => from?.node));

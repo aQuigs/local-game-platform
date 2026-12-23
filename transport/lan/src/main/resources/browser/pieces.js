@@ -220,8 +220,11 @@ export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
     );
 }
 
+/** The key of the pile that all of one came from, as the app's `PileView.cameFrom`. */
+const cameFrom = ({ place, sources }) => (place?.type !== 'cell' && sources?.length === 1 ? keyOf(sources[0]) : undefined);
+
 /** By which a piece's flight from pile to pile is followed, and known at both ends if its `face` is seen. */
-const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined, 'data-of': deckOf(pile) });
+const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined, 'data-of': deckOf(pile), 'data-from': cameFrom(pile) });
 
 /** What the cards of a pile are of, if not playing cards. */
 export const deckOf = (pile) => pile.deck ?? document.documentElement.dataset.deck;
