@@ -8,10 +8,11 @@ import { telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
 import { showCombed } from './filings.js';
 import { FRESH, marking, seeing } from './fresh.js';
+import { handledBy, numbersOf, put } from './handling.js';
 import { addings, comparable, gains, heard, later, rolling, ticking, wins } from './heard.js';
 import { launch, stayed } from './launch.js';
 import { Line } from './line.js';
-import { Offer, covers, isWorded, keyOf, piecesOf } from './offer.js';
+import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
@@ -132,6 +133,8 @@ const line = new Line(changed, drawn);
 let picked = null;
 // Whether that has been played. Where there are always more of it, as of a color of peg, it would otherwise stay picked
 let spent = false;
+// What is picked of the hand that is handled here, by number
+let raised = [];
 let chosen = null;
 // What is read over the table, if anything: the guide, or what has been told
 let reading = null;
@@ -331,6 +334,8 @@ const act = {
         shuffle();
         show();
     },
+
+    handle: (change) => line.handle(change),
 
     peek() {
         peeking = !peeking;
@@ -731,6 +736,19 @@ function show(news = { won: [] }) {
     }
     tell();
     dispatchEvent(new Event('drawn'));
+    liftPicked();
+}
+
+/** What is picked of the hand that is handled here is up for everyone to see for as long as it is picked, as the app's `LiftPicked` has it. */
+function liftPicked() {
+    const { place, showing } = line.state;
+    const lies = showing?.handled?.[place.seat];
+    const now = lies && picked && picked.from === keyOf(handledBy(showing.view, place.seat).id) ? picked.positions.map((at) => numbersOf(lies)[at]) : [];
+    if (isSame(now, raised)) return;
+
+    const were = raised;
+    raised = now;
+    line.handle((lying) => put(lying, { up: [...(lying.up ?? []).filter((card) => !were.includes(card)), ...now] }));
 }
 
 await keepPictures();
@@ -771,7 +789,7 @@ addEventListener('keydown', (event) => {
 // A piece that cannot be played now shakes at a click that does nothing else, with a knock heard here alone, but for one that only a peek shows, though nothing is
 // sent: but on a board. As the app's `refusing`, with its swings, how far and for how long
 addEventListener('click', ({ target }) => {
-    const piece = target.closest('#page .card.dim[data-pile]:not(.cell *)');
+    const piece = target.closest('#page .card.dim[data-pile]:not(.cell *, .handled *)');
     const { pile, position } = piece?.dataset ?? {};
     const now = piece && offer();
     if (!now?.sources.has(pile) || now.canPlay(pile, Number(position)) || now.canTouch(pile, Number(position))) return;
@@ -780,8 +798,12 @@ addEventListener('click', ({ target }) => {
     if (!line.state.showing.view.piles.some(({ id, secret }) => secret && keyOf(id) === pile)) SAID.KNOCK();
 });
 
-addEventListener('arrange', ({ detail }) => {
-    arrange(detail);
+addEventListener('arrange', ({ detail: { order, raised } }) => {
+    if (line.state.showing?.handled?.[line.state.place.seat]) {
+        line.handle((now) => put(now, { order, up: [...now.up ?? [], ...raised] }));
+        return;
+    }
+    arrange(order);
     show();
 });
 

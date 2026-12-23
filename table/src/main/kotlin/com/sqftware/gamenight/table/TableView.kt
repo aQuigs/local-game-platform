@@ -365,6 +365,7 @@ enum class Glow {
  * [picked] are the positions that start out picked for whoever can play them, who may put back any but the last.
  * [sideways] are the positions of the cards that lie turned a quarter in their places, as those that have been used, and [counters] how many counters lie on those that have any.
  * [sources] are the piles that what comes to it is seen to come from, though they keep what they have: a piece like its own, or what they say, as "+1", which goes on to its die and turns that into another.
+ * Where it [isHandled], it is a hand of cards that lies as its holder puts it, which everyone sees them do, as [Snapshot.handled] says.
  */
 @Serializable
 data class PileView(
@@ -394,7 +395,11 @@ data class PileView(
     val sideways: Set<Int> = emptySet(),
     val counters: Map<Int, Int> = emptyMap(),
     val sources: List<PileId> = emptyList(),
+    val isHandled: Boolean = false,
 ) {
+    /** Whose it is, also while it is held out for another to choose from. */
+    val holder: Seat? get() = id.seat ?: (place as? PilePlace.Owned)?.seat
+
     /** The place along a row of each piece in turn: of a row with [spaces], the first of those free that is printed as it looks from behind, or else past them all. */
     val places: List<Int> get() = if (spaces.isEmpty()) filledPlaces(pieces.size, gaps) else spacedPlaces(pieces, spaces)
 
@@ -587,6 +592,9 @@ data class TableView(
     fun isSecret(move: Move): Boolean = (move as? Move.Play)?.from in secrets
 
     fun pile(id: PileId): PileView? = piles.firstOrNull { it.id == id }
+
+    /** The hand that [seat] handles where everyone can see, if it has one now. */
+    fun handledBy(seat: Seat): PileView? = piles.firstOrNull { it.isHandled && it.holder == seat }
 
     operator fun get(place: PiecePlace): Piece? = pile(place.pile)?.pieces?.getOrNull(place.position)
 }

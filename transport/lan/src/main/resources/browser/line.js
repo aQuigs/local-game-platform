@@ -1,8 +1,9 @@
 import { ahead } from './atonce.js';
 import { doneBy, handOf } from './drawing.js';
 import { tablesOf } from './example.js';
+import { over } from './handling.js';
 import { moveTo } from './move.js';
-import { covers, isResigning } from './offer.js';
+import { covers, isResigning, isSame } from './offer.js';
 import { invite, seat } from './opened.js';
 import { pacing } from './pacing.js';
 import { SealedSocket } from './seal.js';
@@ -54,6 +55,8 @@ export class Line {
     // What the host says, heard in order, so that all after a view held back for its turn waits behind it
     #hearing = Promise.resolve();
     #made;
+    // How this seat last put its hand, whatever the host has yet to hear of that
+    #put;
     // The example of the table last asked for, by the number it was asked under and what it was of
     #example = { asked: 0 };
 
@@ -93,7 +96,26 @@ export class Line {
     /** Shows the host's last view again, without what was made here and is not yet answered. */
     #takeBack() {
         this.#made = undefined;
-        if (this.state.showing?.unsure) this.#become({ ...this.state, showing: this.#showing });
+        if (this.state.showing?.unsure) this.#become({ ...this.state, showing: this.#ahead() });
+    }
+
+    /** Has the hand that this seat handles, if it does now, lie as `change` makes of how it lies, for everyone to see. */
+    handle(change) {
+        const { place, showing } = this.state;
+        const lies = showing?.handled?.[place.seat];
+        if (!lies) return;
+
+        this.#put = change(lies);
+        this.#become({ ...this.state, showing: this.#ahead() });
+        this.#sendHandling();
+    }
+
+    /** Sends how this seat's hand lies, or `ifOther` only where the host has it otherwise, as where it heard of that only once a card had come or gone. */
+    #sendHandling(ifOther) {
+        const theirs = this.#showing.handled?.[this.state.place.seat];
+        const handling = this.#put && theirs && over(this.#put, theirs);
+
+        if (handling && !(ifOther && isSame(handling, over(theirs, theirs)))) this.#send({ type: 'handle', match: this.#showing.match, handling });
     }
 
     draw(sketch, more) {
@@ -226,8 +248,12 @@ export class Line {
             // The host took nothing for a sheet after it was no longer this seat's to draw on, which it may be again
             if (message.view.draws !== showing?.view.draws) this.#own.sent = 0;
             this.#showing = message;
+            // What it put of a card is forgotten with that, whose number may be the next one's
+            const theirs = message.match === showing?.match && message.handled?.[place.seat];
+            this.#put &&= theirs ? over(this.#put, theirs) : undefined;
             this.#become({ place, showing: this.#ahead() });
             this.#sendDrawing();
+            this.#sendHandling(true);
         } else if (message.type === 'said') {
             this.remarks = message.remarks;
             this.#onChange();
@@ -255,12 +281,15 @@ export class Line {
         return type === 'showing' && match === this.#showing?.match ? toWait(made, came, moves?.some((move) => !isResigning(move))) : 0;
     }
 
-    /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten. */
+    /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten, with this seat's own hand as it was last put. */
     #ahead() {
         const shown = this.#made?.match === this.#showing?.match && ahead(this.#showing, this.#made.move, this.#made.seen);
 
         if (!shown) this.#made = undefined;
-        return shown || this.#showing;
+        const now = shown || this.#showing;
+        const [lies, { seat }] = [this.#put, this.state.place];
+
+        return lies && now?.handled?.[seat] ? { ...now, handled: { ...now.handled, [seat]: over(lies, now.handled[seat]) } } : now;
     }
 
     /** Told apart from the rest, which is not to be drawn again with every stroke. */

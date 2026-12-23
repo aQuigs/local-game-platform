@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
@@ -155,6 +156,14 @@ class WireTest {
         )
         assertEquals("""{"type":"call","match":2,"call":7,"upTo":{"since":2,"after":250}}""", call.written())
         assertEquals(FromGuest.Heard(call = 7), readFromGuest("""{"type":"heard","call":7}"""))
+    }
+
+    @Test
+    fun aHandThatIsPutOtherwiseCrossesLikeThis() {
+        val lies = Handling(listOf(7, 5, 6), up = setOf(7), isClosed = true)
+
+        assertEquals("""{"type":"handle","match":2,"handling":{"order":[7,5,6],"up":[7],"isClosed":true}}""", FromGuest.Handle(match = 2, lies).written())
+        assertTrue(""""handled":{"0":{"order":[7,5,6],"up":[7],"isClosed":true}}""" in playing.copy(handled = mapOf(Seat(0) to lies)).showing(match = 2).written())
     }
 
     @Test

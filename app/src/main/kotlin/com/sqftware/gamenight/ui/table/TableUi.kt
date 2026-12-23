@@ -6,6 +6,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import com.sqftware.gamenight.table.Draft
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Pick
@@ -35,6 +36,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * A device with no seat here is [watching], which says what next, and is told when the seats are [apart], each at a table of its own that it is shown none of.
  * Pieces that a move here has put where the host has yet to confirm are [unsure], and all of what is shown [isAhead] of it until then.
  * The [moves] of a seat that waits are those it may set aside for its next turn, as its [premoves] say.
+ * The hands that are handled where everyone can see lie as [handled] says, and [onHandle] has that of a seat here lie otherwise.
  * One that [isExample] is of a game that nobody here plays, whichever seat it is seen from.
  */
 data class TableUi(
@@ -56,6 +58,8 @@ data class TableUi(
     val isAhead: Boolean = false,
     val premoves: Premoves = Premoves(),
     val isExample: Boolean = false,
+    val handled: Map<Seat, Handling> = emptyMap(),
+    val onHandle: (Seat, change: (Handling) -> Handling) -> Unit = { _, _ -> },
 )
 
 /** The seat played on this device, or the first of them. */

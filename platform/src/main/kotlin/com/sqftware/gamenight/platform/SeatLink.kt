@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Feature
+import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Seat
@@ -25,6 +26,9 @@ interface SeatLink {
 
     /** Sets [premove] aside for this seat's next turn, or with null takes back the one that was. Only a line that is [Premoving] keeps any. */
     fun premove(premove: Premove?) = Unit
+
+    /** Has the hand that this seat handles, if it does now, lie as [change] makes of how it lies, for everyone to see. */
+    fun handle(change: (Handling) -> Handling) = Unit
 
     /** What is drawn on each sketch that this seat sees, by its number, as it is drawn: what it draws itself at once, but on one that everyone draws on at once only as the host has it. */
     val drawings: Flow<Map<Int, Drawing>> get() = flowOf(emptyMap())

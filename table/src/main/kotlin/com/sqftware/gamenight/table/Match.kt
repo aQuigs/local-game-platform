@@ -28,6 +28,8 @@ data class Snapshot(
     /** The one of them that its player has set aside, which no device but their own is told. */
     val queued: Premove? = null,
     val hold: Hold? = null,
+    /** How each seat's hand lies that [PileView.isHandled], alike for everyone. */
+    val handled: Map<Seat, Handling> = emptyMap(),
 ) {
     /** The moves that seats race to make, each with the version that prompted it. */
     val prompted: Map<Move, Int> get() = moves.zip(promptedSince).mapNotNull { (move, since) -> since?.let { move to it } }.toMap()
@@ -47,7 +49,10 @@ data class Snapshot(
 
         val made = view.atOnce(move) ?: return null
 
-        return copy(view = made.view, moves = moves.filter { it.pieces.isEmpty() && it !is Move.Arrange }, atOnce = emptyList(), unsure = made.unsure, premoves = emptyList())
+        return copy(
+            view = made.view, moves = moves.filter { it.pieces.isEmpty() && it !is Move.Arrange }, atOnce = emptyList(), unsure = made.unsure, premoves = emptyList(),
+            handled = handled.mapValues { (seat, lies) -> lies.after(view.handledBy(seat)?.pieces.orEmpty(), made.view.handledBy(seat)?.pieces.orEmpty()) },
+        )
     }
 
     /** The version from which the time taken over [move] is counted. */

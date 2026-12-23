@@ -44,7 +44,8 @@ private fun piles(views: List<TableView>, before: TableView?): List<PileView> {
     }
 
     val heldPiles = held.associateBy { it.id }
-    val piles = views.map { view -> view.piles.associateBy { it.id } }
+    val handled = views.flatMap { view -> view.piles.filter { it.isHandled && it.id.seat != null } }.associateBy { it.holder }
+    val piles = views.map { view -> view.piles.map { handled[it.holder]?.takeIf { _ -> it.isHandled }?.run { it.copy(id = id, layout = layout, place = place) } ?: it }.associateBy { it.id } }
 
     return (heldPiles.keys + piles.flatMap { it.keys }).mapNotNull { id ->
         val each = piles.map { it[id] }
@@ -85,7 +86,7 @@ private fun alike(each: List<PileView>): PileView? {
     return PileView(
         pile.id, same { it.label }, pile.layout, pieces, pile.place, same { it.gaps }, chips, pile.kind, same { it.faded }, same { it.rolls },
         same { it.counts }, same { it.tally }, same { it.glow }, deck = pile.deck, turned = same { it.turned }, theirs = theirs, spaces = same { it.spaces }, on = same { it.on },
-        sideways = same { it.sideways }, counters = same { it.counters }, sources = same { it.sources },
+        sideways = same { it.sideways }, counters = same { it.counters }, sources = same { it.sources }, isHandled = same { it.isHandled },
     )
 }
 

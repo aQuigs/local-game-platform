@@ -44,7 +44,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 
 private val BETWEEN_REMARKS = 250.milliseconds
-private val BETWEEN_STROKES = 60.milliseconds
+internal val BETWEEN_STROKES = 60.milliseconds
 
 /** The most of a drawing in one message, which a line takes even where everyone has drawn for long. */
 private const val MOST_TOLD = 20_000
@@ -589,6 +589,7 @@ class Room(
                     is FromGuest.Play -> inMatch(line, message.match) { play(it, message.move, message.seen, message.after) }
                     is FromGuest.Draw -> inMatch(line, message.match) { draw(it, message.sketch, message.from, message.more) }
                     is FromGuest.Confide -> inMatch(line, message.match) { confide(it, message.text, message.to) }
+                    is FromGuest.Handle -> inMatch(line, message.match) { handle(it, message.handling) }
                     is FromGuest.Use -> inMatch(line, message.match) { use(it, message.feature, message.after) }
                     is FromGuest.Vote -> seating.update { it.voted(it.seatOf(line), message.game, message.isFor) }
                     is FromGuest.Picks -> seating.update { it.asked(line, message) }

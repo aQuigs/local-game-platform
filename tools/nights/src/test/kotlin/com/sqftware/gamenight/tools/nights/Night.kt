@@ -275,6 +275,9 @@ internal class Night(private val seed: Long, private val world: World, private v
         demand(::complaint)
     }
 
+    /** Whatever the host was waiting to do, it does now. */
+    private fun waited() = repeat(timers.size) { timers.remove()() }
+
     private fun demand(complaint: () -> String?) {
         world.settle { faults.peek() ?: complaint() }?.let { throw AssertionError(it) }
     }
@@ -312,7 +315,13 @@ internal class Night(private val seed: Long, private val world: World, private v
                 val screen = sitting.screen?.takeIf { it.link === at.link } ?: return "$sitting shows no game"
                 val real = at.seat?.takeUnless { isOnTheHost }?.let { deal.snapshot(deal.latest, it) } ?: deal.watching(deal.latest)
                 if (!screen.now.saysWhat(real)) return "$sitting shows ${screen.now.version} when the table is at ${real?.version}"
+                if (screen.now.run { handled.keys != view.piles.filter { it.isHandled }.mapNotNull { it.holder }.toSet() }) return "$sitting sees ${screen.now.handled} in ${screen.now.view}"
             }
+        }
+        live.mapNotNull { sitting -> sitting.screen?.now?.handled.takeIf { deal != null } }.distinct().takeIf { it.size > 1 }?.let {
+            // The host tells of them only so often, and may be waiting to
+            waited()
+            return "hands lie one way to some and another to others: $it"
         }
 
         val everyone = live.map { it.visit.place!! } + place
@@ -346,7 +355,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 
     /** Nobody is told of a version that changed nothing for them, and while the game holds, they are offered nothing. */
-    private fun Snapshot.saysWhat(real: Snapshot?) = real != null && copy(version = real.version) == real.held(hold)
+    private fun Snapshot.saysWhat(real: Snapshot?) = real != null && copy(version = real.version, handled = emptyMap()) == real.held(hold)
 
     private fun wrong() = ends.firstNotNullOfOrNull { it.wrong(deals, named.keys) }
 
@@ -552,7 +561,10 @@ internal class Night(private val seed: Long, private val world: World, private v
             if (troubled > 0 && random.nextInt(10) == 0) ask(screen.link, move, screen.now.version)
             if (hasty == 0) world.pass(random.nextInt(30))
         }
-        if (random.nextBoolean()) repeat(timers.size) { timers.remove()() }
+        for ((seat, screen) in screens()) {
+            if (seat in screen.now.handled && random.nextBoolean()) screen.link.handle { lies -> lies.put(lies.order.shuffled(random), lies.order.filterTo(mutableSetOf()) { random.nextBoolean() }) }
+        }
+        if (random.nextBoolean()) waited()
         world.pass(if (hasty == 1) random.nextInt(60) else 10_000)
 
         return able.isNotEmpty()

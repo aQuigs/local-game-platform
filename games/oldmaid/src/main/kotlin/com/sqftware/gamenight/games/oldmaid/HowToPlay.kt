@@ -13,7 +13,7 @@ import com.sqftware.gamenight.table.laid
 internal fun lessons(rules: Rules): List<Lesson> {
     val isJoker = rules[OldMaid.joker]
 
-    return listOf(
+    return listOfNotNull(
         Lesson("Don't be left with the Old Maid. " + if (isJoker) "It's a joker, which nothing pairs with." else "One queen is taken out of the pack, so one of the other three can never be paired."),
         Lesson(
             "All the cards are dealt out. Two cards of the same rank${if (rules[OldMaid.colors]) " and color" else ""} are a pair, and pairs go face up in the middle as soon as you have them.",
@@ -30,6 +30,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
                 inOrder = true,
             ),
         ),
+        Lesson("While the next player chooses from your hand, you can poke a card up, move your cards about or close the fan. They see all of it.", title = "Your hand").takeIf { rules[OldMaid.chooseOption] },
         Lesson("Once your hand is empty, you're safe. The player left holding the ${if (isJoker) "joker" else "last queen"} is the Old Maid and loses."),
     )
 }

@@ -465,6 +465,8 @@
     <string name="table_see_whole">See all of the board</string>
     <string name="table_back_to_play">Back to where play is</string>
     <string name="table_shuffle">Shuffle</string>
+    <string name="table_close_fan">Close your hand</string>
+    <string name="table_open_fan">Fan out your hand</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>
     <string name="table_by_number">Sort by number</string>
@@ -473,6 +475,9 @@
     <string name="piece_picked">Picked</string>
     <string name="piece_pick">pick</string>
     <string name="piece_put_back">put back</string>
+    <string name="card_up">Lifted</string>
+    <string name="card_down">In hand</string>
+    <string name="card_lift">lift</string>
     <string name="race_put_down">Put the phone down between you. First to tap their name wins.</string>
     <string name="race_go">Go!</string>
     <string name="share_log">Share game log</string>
