@@ -3,9 +3,11 @@ package com.sqftware.gamenight.ui.table
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.DieShape
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DominoLine
 import com.sqftware.gamenight.table.Dye
+import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
@@ -101,6 +103,20 @@ class TravelsTest {
     fun aCardLikeOneOfItsSourceComesFromThere() {
         assertTravels(telling(3, isThere = false), telling(3), ("card" at 0) to ("row" at 1))
         assertTravels(telling(3), telling(3))
+    }
+
+    @Test
+    fun aDieGoesHomeToWhereOneThatIsThrownLay() {
+        val four = OddDie(DieShape.FOUR, Dye.YELLOW, "4")
+        val twenty = OddDie(DieShape.TWENTY, Dye.RED)
+        fun dice(home: List<Piece>, ring: List<Piece>) = TableView(
+            listOf(
+                PileView(PileId("home"), "", PileLayout.ROW, home, kind = PieceKind.DIE, rolls = home.map { 1 }, sources = listOf(PileId("ring"), PileId("other"))),
+                PileView(PileId("ring"), "", PileLayout.STACK, ring, kind = PieceKind.DIE),
+            ),
+        )
+
+        assertTravels(dice(listOf(twenty), listOf(four)), dice(listOf(four, twenty.copy(face = "17")), emptyList()), ("home" at 0) to ("ring" at 0))
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
@@ -127,9 +128,12 @@ private fun handedOn(before: TableView, now: TableView): Map<PiecePlace, PiecePl
     .flatMap { (pile, from) -> pile.pieces.indices.take(from.pieces.size).map { PiecePlace(pile.id, it) to PiecePlace(from.id, it) } }
     .toMap()
 
+/** Whether nothing to be seen lay there, as where a die is yet to be thrown. */
+private fun TableView.isBlank(place: PiecePlace) = this[place].let { it == null || it is OddDie && it.face.isEmpty() }
+
 /** Where a piece like each that has come to a pile lies in one of its sources, which keeps that. */
 private fun copied(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> = now.piles.filter { it.sources.isNotEmpty() }
-    .flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) }.filter { now[it] != null && before[it] == null }.map { it to pile.sources } }
+    .flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) }.filter { now[it] != null && before.isBlank(it) }.map { it to pile.sources } }
     .mapNotNull { (to, sources) -> sources.firstNotNullOfOrNull { id -> before.pile(id)?.pieces?.indexOf(now[to])?.takeIf { it >= 0 }?.let { PiecePlace(id, it) } }?.let { to to it } }
     .toMap() - rolled(before, now)
 

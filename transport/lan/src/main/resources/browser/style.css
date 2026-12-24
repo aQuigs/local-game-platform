@@ -1812,7 +1812,7 @@ symbol[id$=_HEARTS] path[stroke-width="12"] { stroke-opacity: var(--wash, 1); }
     .hand .cards:has(.odd):has(> :nth-child(13)) { max-width: calc((var(--card) + 10px) * 9); }
 }
 /* What is thrown is what there is to look at, even before it is seen */
-.table:has(.odd) .group > .dice.row { --card: min(21vw, 13vh, 100px); }
+.table:has(.odd) :is(.group > .dice.row, .shared > .group > .dice.stack) { --card: min(21vw, 13vh, 100px); }
 .table:has(.odd) .group > .dice.row:has(.slot:nth-child(4)) { --card: min(15vw, 11vh, 80px); }
 /* A picture has room in it for a shadow */
 .card.pig { border: 0; background: none; box-shadow: none; }

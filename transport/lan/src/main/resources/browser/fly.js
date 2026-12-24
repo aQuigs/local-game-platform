@@ -225,8 +225,8 @@ const sourcesOf = (cell) => JSON.parse(cell?.dataset.sources ?? '[]');
 /** Has a cell say what is in it comes to only once that is seen there, after so many `ms`. */
 const hush = (cell, ms) => cell?.querySelector(':scope > .tally')?.animate({ opacity: [0, 0] }, ms);
 
-/** The dice that lie in cells, by where. */
-const diceIn = (page) => new Map([...page.querySelectorAll('.cell .die[data-face]')].map((node) => [node.dataset.die, { node, cell: node.closest('.cell'), face: node.dataset.face, box: node.getBoundingClientRect(), html: node.outerHTML }]));
+/** The dice that lie in cells, and those of any shape that are followed off a board, by where. */
+const diceIn = (page) => new Map([...page.querySelectorAll('.cell .die[data-face], .odd[data-face]')].map((node) => [node.dataset.die, { node, cell: node.closest('.cell'), sources: sourcesOf(node.closest('.cell, .pile')), face: node.dataset.face, says: node.ariaLabel, box: node.getBoundingClientRect(), html: node.outerHTML }]));
 
 /**
  * Has what each card says it adds, as "+1", fly into its die, which then turns over, or shakes where it can go no further. A die that lay elsewhere before goes its way from there.
@@ -248,11 +248,11 @@ function turnDice(before, page, added, rolled) {
     const now = diceIn(page);
     for (const [place, die] of now) {
         const was = before.get(place);
-        const [, source] = was ? [] : [...before].find(([other, { face }]) => !now.has(other) && face === die.face) ?? [];
+        const [, source] = was ? [] : die.sources.flatMap((from) => [...before].filter(([other, { says }]) => other.startsWith(`${from}/`) && !now.has(other) && says === die.says))[0] ?? [];
 
-        if (rolled.includes(place) || !sourcesOf(die.cell).length) continue;
+        if (rolled.includes(place) || !die.sources.length) continue;
         if (turned.includes(die.cell)) hush(die.cell, ADDED + TURN);
-        if (was && was.face !== die.face) turnOver(die, was.html, turned.includes(die.cell) ? ADDED : 0);
+        if (die.cell && was && was.face !== die.face) turnOver(die, was.html, turned.includes(die.cell) ? ADDED : 0);
         else if (turned.includes(die.cell)) setTimeout(() => shake(die.node, 6, '12%', TURN), ADDED);
         else if (source) fly(die, source);
     }

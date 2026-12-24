@@ -30,9 +30,13 @@ internal fun lessons(rules: Rules) = listOf(
         shows = shown(chain(listOf(Sort.TWELVE to "9", Sort.EIGHT to "6", Sort.TWENTY to "17"), "From the dealer's, 9 beats 6, and then 17 beats 9.")),
     ),
     Lesson(
-        "In a war, the two of you each throw another die, and the higher one wins. If you've run out of dice to throw, you lose. " +
-            "With more players, the winner goes on with the die that ${if (rules[DiceJiuJitsu.goesOnOption] == DiceJiuJitsu.WINNING) "won" else "tied"}." +
-            (if (rules[DiceJiuJitsu.surrenderOption]) " Instead of throwing another die, you can surrender, and the other player wins the war." else "") +
+        (if (rules[DiceJiuJitsu.everyoneOption]) {
+            "In a war, everyone throws another die, even if they had already lost the bout. Only these dice count, and the last one standing takes them all. If you've run out of dice to throw, you're out of the bout."
+        } else {
+            "In a war, the two of you each throw another die, and the higher one wins. If you've run out of dice to throw, you lose. " +
+                "With more players, the winner goes on with the die that ${if (rules[DiceJiuJitsu.goesOnOption] == DiceJiuJitsu.WINNING) "won" else "tied"}."
+        }) +
+            (if (rules[DiceJiuJitsu.surrenderOption]) " Instead of throwing another die, you can surrender in secret, which puts you out of the bout. If that leaves nobody in it, everyone takes their own dice back." else "") +
             if (rules[DiceJiuJitsu.executionOption]) " Instead of taking the other players' dice from a bout with a war, its winner can execute them. Then they leave the game." else "",
         title = "War",
     ),
