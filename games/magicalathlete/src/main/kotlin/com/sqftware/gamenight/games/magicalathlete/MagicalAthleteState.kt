@@ -6,11 +6,10 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.seats
 
-/** What is won, in the order of their pictures. */
+/** What a race pays, in the order of their pictures. */
 enum class Chip(val points: Int) {
     GOLD_3(3), GOLD_4(4), GOLD_5(5),
     SILVER_1(1), SILVER_2(2), SILVER_3(3),
-    BRONZE_1(1), BRONZE_3(3),
     ;
 
     val token get() = Token(TokenSheet.MAGICALCHIPS.picture(ordinal), "${name.substringBefore('_').lowercase()} $points")
@@ -62,11 +61,7 @@ data class MagicalAthleteState(
         else -> null
     }
 
-    val track get() = when (rules[MagicalAthlete.tracks]) {
-        MILD -> Track.MILD_MILE
-        WILD -> Track.WILD_WILDS
-        else -> Track.entries[number % 2]
-    }
+    val track get() = trackOf(rules, number)
 
     /** Which race it is, from 0: the one that has just been until the next is picked for. */
     val number get() = if (phase is Phase.Raced) races - 1 else races
@@ -74,9 +69,13 @@ data class MagicalAthleteState(
     fun bronzeOf(seat: Seat) = (race?.bronze ?: bronze)[seat.index]
 
     fun points(seat: Seat) = trophies[seat.index].sumOf { it.points } + bronzeOf(seat)
+}
 
-    /** What it has won, as few bronze chips as come to that among it. */
-    fun chips(seat: Seat) = trophies[seat.index] + bronzeOf(seat).let { bronze -> List(bronze / 3) { Chip.BRONZE_3 } + List(bronze % 3) { Chip.BRONZE_1 } }
+/** The one that this [race] is on, from 0. */
+internal fun trackOf(rules: Rules, race: Int) = when (rules[MagicalAthlete.tracks]) {
+    MILD -> Track.MILD_MILE
+    WILD -> Track.WILD_WILDS
+    else -> Track.entries[race % 2]
 }
 
 internal const val MILD_AND_WILD = 0

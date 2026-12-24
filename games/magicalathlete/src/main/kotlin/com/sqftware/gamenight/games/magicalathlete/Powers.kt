@@ -6,6 +6,7 @@ import com.sqftware.gamenight.games.magicalathlete.Event.Passed
 import com.sqftware.gamenight.games.magicalathlete.Event.Rolled
 import com.sqftware.gamenight.games.magicalathlete.Event.Started
 import com.sqftware.gamenight.games.magicalathlete.Event.Stopped
+import com.sqftware.gamenight.table.listed
 import kotlin.math.absoluteValue
 import kotlin.math.sign
 
@@ -51,7 +52,7 @@ internal object Cheerleader : Power() {
         Option(Pick.Says("Cheer")) {
             val cheered = last
 
-            going(Deed.Goes(cheered.associate { it.id to 2 }, me.id, "$me cheers on ${cheered.joinToString(" and ")}"), me.goes(1, by = null))
+            going(Deed.Goes(cheered.associate { it.id to 2 }, me.id, "$me cheers on ${cheered.map { "$it" }.listed()}"), me.goes(1, by = null))
         },
     )
 }

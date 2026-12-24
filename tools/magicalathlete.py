@@ -55,8 +55,8 @@ RACERS = {
     "twin": (2, 2, "BD5AB938BFF6"),
 }
 
-# Gold 3, 4 and 5, silver 1, 2 and 3, bronze 1 and 3
-CHIPS = ["7C3C8FBF736D", "098CFFF20106", "08CF1BFC5FA2", "DBF13AEE4538", "F9FD01FC19B6", "7AF2502524C9", "F03ECCB00DDA", "F1A0CFB2931F"]
+# Gold 3, 4 and 5, and silver 1, 2 and 3
+CHIPS = ["7C3C8FBF736D", "098CFFF20106", "08CF1BFC5FA2", "DBF13AEE4538", "F9FD01FC19B6", "7AF2502524C9"]
 
 # How far apart cards lie on the sheet, and as the app draws one, 1.4 times as tall as wide
 APART = (5000 / 9, 3104 / 4)
@@ -128,7 +128,7 @@ def main():
         saved = [cutting.submit(save_card, name, scan(SHEET), card_at(column, row)) for name, (column, row, _) in RACERS.items()]
         saved.append(cutting.submit(save_card, "back", scan(BACK), "crop=ih/1.4:ih"))
         saved.append(cutting.submit(save_sheet, "magicalathletes", [scan(token) for _, _, token in RACERS.values()], 6, RACER, f"scale=iw*{RACER}/{TALLEST}:-1:flags=lanczos"))
-        saved.append(cutting.submit(save_sheet, "magicalchips", [scan(chip) for chip in CHIPS], 4, CHIP, f"scale={CHIP - 4}:{CHIP - 4}:force_original_aspect_ratio=decrease:flags=lanczos"))
+        saved.append(cutting.submit(save_sheet, "magicalchips", [scan(chip) for chip in CHIPS], 3, CHIP, f"scale={CHIP - 4}:{CHIP - 4}:force_original_aspect_ratio=decrease:flags=lanczos"))
         saved += [cutting.submit(save_track, name, scan(picture)) for name, picture in TRACKS.items()]
 
     for each in saved:

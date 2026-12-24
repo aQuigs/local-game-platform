@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.magicalathlete
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.with
 import kotlin.math.absoluteValue
 import kotlin.math.sign
@@ -198,7 +199,7 @@ private fun Race.mainMove(): Race {
     val sum = if (added.isEmpty() && use.steps == turn.face) "" else added.joinToString("", "${use.steps}", " = $steps") { (_, more) -> " ${if (more < 0) "−" else "+"} ${more.absoluteValue}" }
     // The pull of a Party Animal and what it adds are one power
     val helped = added.map { it.first.id }.filter { it != turn.up || powerOf(mover) != PartyAnimal }
-    val move = Deed.Goes(mapOf(turn.up to steps), null, "$mover moves $steps", helped)
+    val move = Deed.Goes(mapOf(turn.up to steps), null, "$mover moves ${if (steps < 0) "back ${-steps}" else "$steps"}", helped)
 
     return ending.turning { copy(sum = sum) }.going(*listOfNotNull(move, Deed.Trips(listOf(turn.up), null).takeIf { use.trips }).toTypedArray())
 }
@@ -253,7 +254,7 @@ private fun Race.done(deed: Deed): Race {
             val tripped = deed.who.map(runners::get).filter { it.isRacing && !it.isTripped }
 
             if (tripped.isEmpty()) now else tripped.fold(now) { race, runner -> race.with(runner.id) { copy(isTripped = true) } }
-                .saying(deed.by?.let { "${runners[it]} trips ${tripped.joinToString(" and ")}" } ?: "${tripped.first()} trips").told(happened)
+                .saying(deed.by?.let { "${runners[it]} trips ${tripped.map { "$it" }.listed()}" } ?: "${tripped.first()} trips").told(happened)
         }
         is Deed.Earns -> {
             val seat = runners[deed.who].seat
@@ -301,7 +302,7 @@ private fun Race.moved(deed: Deed.Goes): Race {
     val held = ways.filterValues { it.overshoots }.keys.mapNotNull { id -> whose { wantsExact }.firstOrNull { it.id != id }?.let { id to it.id } }.toMap()
     val going = ways - held.keys
     val happened = listOfNotNull(deed.by) + deed.helped + held.values + going.flatMap { (id, way) -> List(way.skipped) { id } }
-    val says = if (held.isEmpty()) deed.says else "${held.keys.joinToString(" and ") { "${runners[it]}" }} would go too far to finish, and can't move"
+    val says = if (held.isEmpty()) deed.says else "${held.keys.map { "${runners[it]}" }.listed()} would go too far to finish, and can't move"
 
     val now = saying(says).put(going.mapValues { it.value.by.last() }, isMove = true, happened.map(Event::Happened), deed.along)
     val crowd = if (turn.stage == Stage.BEFORE && deed.by == turn.up) now.othersOn(now.mover.space, now.mover).size else turn.crowd

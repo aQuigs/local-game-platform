@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
@@ -16,7 +15,6 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
@@ -48,7 +46,7 @@ object MagicalAthlete : Game<MagicalAthleteState> {
     override val wire = 251
 
     val die = PileId("die")
-    val predictions = PileId("predictions")
+    val predictions = PileId("bid")
     val nextRace = Move.Say("Next race")
     val standUp = Move.Say("Stand up")
 
@@ -56,8 +54,11 @@ object MagicalAthlete : Game<MagicalAthleteState> {
     fun hand(seat: Seat) = PileId("hand", seat)
 
     /** The cards of those that a seat has in the race, in the order of their numbers there. */
-    fun racing(seat: Seat) = PileId("racing", seat)
-    fun duelist(id: Int) = PileId("duel $id")
+    fun racing(seat: Seat) = PileId("played", seat)
+
+    /** The die of whoever called a duel, and of whoever it is with. */
+    val caller = PileId("left")
+    val called = PileId("right")
 
     /** The card at a place of the line, or of those that a power has its player pick from. */
     fun offered(place: Int) = PileId("racer ${place + 1}")
@@ -65,8 +66,6 @@ object MagicalAthlete : Game<MagicalAthleteState> {
     private const val LINES_OF_TWO = 8
 
     override fun howToPlay(rules: Rules) = lessons(rules)
-
-    override fun worths(rules: Rules) = Racer.entries.map { Worth(it.title, it.words, PieceKind.TOKEN, listOf(it.token())) }
 
     override fun start(players: Int, rules: Rules, seed: Long): MagicalAthleteState {
         val random = Random(seed)

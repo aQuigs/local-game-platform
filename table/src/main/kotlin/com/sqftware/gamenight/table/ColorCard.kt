@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /** The cards on a table: [PLAYING] cards, as its host likes them to look, or [ColorCard]s, [PrintedCard]s or [ScannedCard]s as one deck of them is printed. */
 enum class Deck(
-    /** Whether a card has nothing in its corners, so that another beside it must not lie on it. */
+    /** Whether what tells a card from others is not in its corners, so that another beside it must not lie on it. */
     val isAllFace: Boolean = false,
 
     /** What the back of a card is a picture of, in a deck that is scanned rather than drawn. */
@@ -100,8 +100,8 @@ enum class Deck(
     /** Fireworks over a Japanese roof by night, up to five of them, all of one color. */
     FIREWORKS(back = ScannedCard(CardSet.HANABI, "back", "Hanabi")),
 
-    /** Rays in every color around the name of Magical Athlete. */
-    RACERS(back = ScannedCard(CardSet.MAGICAL_ATHLETE, "back", "Racer")),
+    /** Who runs in Magical Athlete, over what each can do, with rays in every color around the name of the game on the back. */
+    RACERS(isAllFace = true, back = ScannedCard(CardSet.MAGICAL_ATHLETE, "back", "Racer")),
 }
 
 enum class CardColor {

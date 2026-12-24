@@ -674,8 +674,8 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     /** The 36 racers of Magical Athlete, each standing in the middle of the foot of its picture, which is as tall as the tallest of them. */
     MAGICALATHLETES(6, 6, breadth = 0.5f),
 
-    /** What they win there: gold for 3, 4 and 5 points, silver for 1, 2 and 3 and bronze for 1 and 3. */
-    MAGICALCHIPS(4, 2),
+    /** What they win there: gold for 3, 4 and 5 points, and silver for 1, 2 and 3. */
+    MAGICALCHIPS(3, 2),
     ;
 
     /** How many pictures wide so many are, side by side. */
