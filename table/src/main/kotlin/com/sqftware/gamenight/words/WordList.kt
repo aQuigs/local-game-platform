@@ -28,18 +28,30 @@ object WordList {
         return false
     }
 
-    /** Every word of these [letters] alone, each as often as it takes, with all of them capitals. */
-    fun madeOf(letters: Set<Char>): List<String> = buildList {
-        val isOne = BooleanArray(Byte.MAX_VALUE.toInt()) { it.toChar().uppercaseChar() in letters }
+    /** Where each word starts, over which letters it has, a bit for each: read through in place of the words, which takes many times as long. */
+    private val made: LongArray by lazy {
         var start = 0
 
-        // As strings, most would only be passed over
-        while (start < lines.size) {
+        LongArray(lines.count { it == NEW_LINE }) {
             val end = endOf(start)
-            if ((start until end).all { isOne[lines[it].toInt()] }) add(String(lines, start, end - start, Charsets.US_ASCII).uppercase())
-            start = end + 1
+            val letters = (start until end).fold(0L) { bits, at -> bits or bitOf(lines[at].toInt()) }
+
+            (start.toLong() shl LETTERS or letters).also { start = end + 1 }
         }
     }
+
+    /** Every word of these [letters] alone, each as often as it takes, with all of them capitals. */
+    fun madeOf(letters: Set<Char>): List<String> {
+        val others = (('a'..'z') - letters.map { it.lowercaseChar() }.toSet()).fold(0L) { bits, letter -> bits or bitOf(letter.code) }
+
+        return made.filter { it and others == 0L }.map { word ->
+            val start = (word shr LETTERS).toInt()
+
+            String(lines, start, endOf(start) - start, Charsets.US_ASCII).uppercase()
+        }
+    }
+
+    private fun bitOf(letter: Int): Long = 1L shl letter - 'a'.code
 
     /** Where the line that [position] is in starts. */
     private fun lineAt(position: Int): Int = (position downTo 1).firstOrNull { lines[it - 1] == NEW_LINE } ?: 0
@@ -47,4 +59,5 @@ object WordList {
     private fun endOf(start: Int): Int = (start until lines.size).first { lines[it] == NEW_LINE }
 
     private const val NEW_LINE = '\n'.code.toByte()
+    private const val LETTERS = 26
 }

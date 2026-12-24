@@ -87,7 +87,7 @@ private class Finger(private val seat: Seat) {
         val pick = offer(shown).pick
 
         if (plays.isEmpty()) assertEquals("$told: still picked", null, pick)
-        if (plays.size == shown.moves.butToResign.size && plays.size > 1 && pieces.size == 1 && !Piles.isHand(pieces.single().first)) assertEquals("$told: the one piece to move is not picked", pieces.single(), pick?.let { it.from to it.positions })
+        if (plays.size == shown.moves.butToResign.size && plays.size > 1 && pieces.size == 1 && !Piles.isHand(pieces.single().first)) assertEquals("$told: the one piece to move is not picked", pieces.single(), pick?.let { it.from to it.positions.toSet() })
 
         for (move in shown.moves) assertNotNull("$told: no touch makes $move with $picked picked", reach(shown, move.some(random)))
     }

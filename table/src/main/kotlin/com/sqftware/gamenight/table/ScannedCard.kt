@@ -33,6 +33,7 @@ enum class CardSet(
     /** Its back alone: its fronts are put together, as [Fireworks] says. */
     HANABI(wide = 353),
     MAGICAL_ATHLETE(wide = 530),
+    QUIDDLER(wide = 324),
     ;
 
     /** Where the picture of [card] is on the class path. */

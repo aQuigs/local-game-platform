@@ -162,7 +162,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
 
     private companion object {
         /** What the games call the piles only their owners see, if anyone, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
-        val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title", "buried", "held", "sheet")
+        val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title", "buried", "held", "sheet", "word")
 
         /** The cards that show no more than their kind, as from behind. */
         val BACKS = Print.entries.mapNotNull { it.back }.map { Json.encodeToJsonElement(Piece.serializer(), PrintedCard(it)) }.toSet()

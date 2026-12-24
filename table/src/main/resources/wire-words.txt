@@ -599,3 +599,6 @@
 254 token.picture 53000
 256 Sound JEER
 256 phrase isCrossed:Boolean=
+257 CardSet QUIDDLER
+257 Deck ILLUMINATED
+257 play isSpelled:Boolean=

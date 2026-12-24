@@ -15,8 +15,8 @@ val PileView.isHand: Boolean get() = layout == PileLayout.SPREAD && id.seat != n
 /** Whether a table shows what it is called. */
 val PileView.isNamed: Boolean get() = layout in setOf(PileLayout.STACK, PileLayout.HEAP, PileLayout.LOOSE) && label.isNotEmpty() && place !is PilePlace.Cell
 
-/** Pieces picked out of [from], for one of the moves [offered]. [among] is all it then held, since a position names a piece only while the pile stays the same, or is only added to where it is [arranged][Move.Arrange]. Those that nobody [touched][isTouched] were picked already. */
-data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece?>, val offered: List<Move> = emptyList(), val isTouched: Boolean = false)
+/** Pieces picked out of [from], in the order they were touched, for one of the moves [offered]. [among] is all it then held, since a position names a piece only while the pile stays the same, or is only added to where it is [arranged][Move.Arrange]. Those that nobody [touched][isTouched] were picked already. */
+data class Pick(val from: PileId, val positions: List<Int>, val among: List<Piece?>, val offered: List<Move> = emptyList(), val isTouched: Boolean = false)
 
 /** The [piles] of a view by what a touch on them may mean, the same for every [Offer] of it: each piece picked makes another. */
 internal class SortedPiles(piles: List<PileView>) {
@@ -33,7 +33,7 @@ internal class SortedPiles(piles: List<PileView>) {
     val named = piles.filter { it.isNamed }.associate { it.id to it.label }
 
     /** What each pile says is picked already. */
-    val picked = piles.filter { it.picked.isNotEmpty() }.map { Pick(it.id, it.picked, it.pieces) }
+    val picked = piles.filter { it.picked.isNotEmpty() }.map { Pick(it.id, it.picked.toList(), it.pieces) }
 }
 
 /**
@@ -213,7 +213,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val preset: Pick? = sorted.picked.firstOrNull { pick -> playsFrom[pick.from].orEmpty().any { pick in it } }
 
     /** The pieces that every play is of are picked already, on a board where a touch means nothing else, or where they lie in no hand and all there is to do is to say where they go. */
-    private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies }?.let { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }?.takeIf { pick ->
+    private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies }?.let { Pick(it.from, it.positions, piles[it.from].orEmpty()) }?.takeIf { pick ->
         val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { play -> play.to in cells && play.to !in turned && pointed.none { it.pile == play.to } && view.pile(play.to)?.isToRead != true }
         val isForegone = view.piles.none { it.id == pick.from && it.isHand } && plays.size > 1 && plays.size == playing.size && plays.all { it.most == null }
 
@@ -231,7 +231,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /** The moves the pick is the whole of, by the pile each takes it to. */
     val ready: Map<PileId, Move> = pick?.let { whole ->
-        val played = playsFrom[whole.from].orEmpty().mapNotNull { play -> play.copy(positions = whole.positions.sorted()).takeIf(play::covers) }.associateBy { it.to }
+        val played = playsFrom[whole.from].orEmpty().mapNotNull { play -> play.copy(positions = if (play.isSpelled) whole.positions else whole.positions.sorted()).takeIf(play::covers) }.associateBy { it.to }
         val laid = taken.filter { it.from == whole.from && it.from in lifts }.associateBy { it.to }
 
         played + laid
@@ -317,7 +317,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
             canKeep(pile, position) -> Pick(pile, pick?.takeIf { it.from == pile }?.positions.orEmpty() + position, piles[pile].orEmpty())
             (plays + swapsOf(pile, position) + pointsAt(pile, position)).none(::isLive) -> pick
             plays.any { play -> play.most != 1 && play.positions.any { isPicked(pile, it) } } -> joined(pile, position) ?: pick
-            else -> Pick(pile, setOf(position), piles[pile].orEmpty())
+            else -> Pick(pile, listOf(position), piles[pile].orEmpty())
         }
     }
 
@@ -329,7 +329,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     }
 
     /** What is picked once a pile that [lifts] has been touched: all of it, or nothing if it was picked already. */
-    fun lift(pile: PileId): Pick? = piles.getValue(pile).let { Pick(pile, it.indices.toSet(), it) }.takeIf { pick?.from != pile }
+    fun lift(pile: PileId): Pick? = piles.getValue(pile).let { Pick(pile, it.indices.toList(), it) }.takeIf { pick?.from != pile }
 
     /** Whether its pile is as it was, or only added to where its pieces are arranged, or as many where they [turn]. */
     private fun Pick.isThere() = piles[from].orEmpty().run {
@@ -348,7 +348,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** Dice that were [picked] stay so from roll to roll, but for any that has been rolled after all. */
     private fun kept(picked: Pick): Pick? {
         val now = piles[picked.from].orEmpty()
-        val still = picked.positions.filterTo(mutableSetOf()) { canKeep(picked.from, it) && now.getOrNull(it) == picked.among.getOrNull(it) }
+        val still = picked.positions.filter { canKeep(picked.from, it) && now.getOrNull(it) == picked.among.getOrNull(it) }
 
         return Pick(picked.from, still, now).takeIf { still.isNotEmpty() }
     }

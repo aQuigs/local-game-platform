@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.table
 
 import com.sqftware.gamenight.words.LetterGrid
+import com.sqftware.gamenight.words.spelling
 import com.sqftware.gamenight.words.WordList
 import kotlin.math.PI
 import kotlin.math.abs
@@ -33,6 +34,7 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words. Chips it seldom takes back.
  * Late at a casino's table, it goes home. Where cards say in words what they do, it mostly lets things happen, and does nearly anything sooner than end its
  * turn or use a card there is a word for, which may be to give something away. It resigns only late, so that a game that never would ends, or where there is nothing else to do.
+ * Of letters it spells the longest words it can, mostly only where they leave as few over as may be.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
  */
 fun Snapshot.sensibleMove(random: Random): Move? = (if (version < 2_000 && moves.size > 1) copy(moves = moves.butToResign) else this).sensible(random)
@@ -80,9 +82,16 @@ private fun Snapshot.sensible(random: Random): Move? {
     }
     moves.filter { it is Move.Touch && it.isDown }.randomOrNull(random)?.let { return it }
 
+    val plays = moves.filterIsInstance<Move.Play>()
+    plays.firstOrNull { it.isSpelled }?.let { play ->
+        val words = spelling(seen.getValue(play.from).map { "$it" }, checkNotNull(play.most))
+        val isAll = words.sumOf { it.size } == play.most
+
+        return if (words.isNotEmpty() && random.nextInt(4) < if (isAll) 3 else 1) play.copy(positions = words.first()) else (moves - play).randomOrNull(random)
+    }
+
     if (view.isRead) return reading(random)
 
-    val plays = moves.filterIsInstance<Move.Play>()
     if (view.piles.any { pile -> pile.kind == PieceKind.NUMBER_TILE && plays.any { it.from == pile.id } }) {
         return plays.flatMap(::sets).randomOrNull(random)?.takeIf { random.nextInt(3) > 0 } ?: moves.last()
     }

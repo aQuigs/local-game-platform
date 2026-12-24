@@ -678,4 +678,16 @@ class TablePlanTest {
         assertTrue(Spot(heap).shown.map(heap::lean).let { it == it.distinct() })
         assertEquals(0f, heap.copy(layout = PileLayout.ROW).lean(1))
     }
+
+    @Test
+    fun aHandOfLettersIsAsItsPlayerHasItAndAWordTurnedAwayComesBackToWhereItLay() {
+        val (one, two, three) = listOf(Rank.ACE, Rank.TWO, Rank.THREE).map { Card(it, Suit.CLUBS) }
+        fun spot(vararg cards: Card, kept: List<RackPlace>, isAhead: Boolean = false) = Spot(hand(Seat(0), *cards), deck = Deck.ILLUMINATED, kept = kept, isAhead = isAhead)
+        val kept = listOf(RackPlace(three, 2), RackPlace(one, 0), RackPlace(two, 1))
+        assertEquals(listOf(2, 0, 1), spot(one, two, three, kept = kept).shown)
+
+        val ahead = spot(two, kept = kept, isAhead = true)
+        assertEquals(listOf(0), ahead.shown)
+        assertEquals(listOf(2, 0, 1), spot(one, two, three, kept = ahead.onRack).shown)
+    }
 }

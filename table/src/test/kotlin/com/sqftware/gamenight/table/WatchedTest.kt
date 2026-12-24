@@ -108,6 +108,14 @@ class WatchedTest {
     }
 
     @Test
+    fun anEmptyPlaceThatOnlySomeSeeIsGoneIfItIsTheirOwnAndElseStaysSoThatNobodyIsToldWhoSeesIt() {
+        val (seven) = cards("7H")
+
+        assertEquals(emptyList<PileView>(), watched(listOf(table(pile(id = hand)), table()), before = table(pile(seven, id = hand))).piles)
+        assertEquals(listOf(pile()), watched(listOf(table(pile()), table()), before = table(pile())).piles)
+    }
+
+    @Test
     fun aBoardIsCoveredOnlyWithWhatEverySeatSeesOnIt() {
         val (seven, king) = cards("7H KS")
         val square = pile(seven, id = PileId("square")).copy(place = PilePlace.Cell(0, 0))

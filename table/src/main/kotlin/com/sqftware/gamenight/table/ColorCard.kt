@@ -10,6 +10,9 @@ enum class Deck(
 
     /** What the back of a card is a picture of, in a deck that is scanned rather than drawn. */
     val back: ScannedCard? = null,
+
+    /** Whether a hand of it is in the order its player puts it in, and can be shuffled, for what it could spell to be seen. */
+    val isShuffled: Boolean = false,
 ) {
     PLAYING,
 
@@ -102,6 +105,9 @@ enum class Deck(
 
     /** Who runs in Magical Athlete, over what each can do, with rays in every color around the name of the game on the back. */
     RACERS(isAllFace = true, back = ScannedCard(CardSet.MAGICAL_ATHLETE, "back", "Racer")),
+
+    /** A letter or two on each, drawn as monks did in their books. */
+    ILLUMINATED(back = ScannedCard(CardSet.QUIDDLER, "back", "Quiddler"), isShuffled = true),
 }
 
 enum class CardColor {

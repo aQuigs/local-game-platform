@@ -67,4 +67,4 @@ private val Spot.margin get() = if (fanned) 0.dp else HandMargin
 
 /** How a hand's cards lie in so much [width], within its margins. */
 fun Density.spreadOf(spot: Spot, card: Dp, width: Dp) =
-    HandSpread(spot.shown.size, card.toPx(), (width - spot.margin * 2).toPx(), if (spot.fanned) FANNED else if (spot.isAllFace) SIDE_BY_SIDE else if (spot.handling != null) HANDLED else OVERLAP)
+    HandSpread(spot.shown.size, card.toPx(), (width - spot.margin * 2).toPx(), if (spot.fanned) FANNED else if (spot.isAllFace) SIDE_BY_SIDE else if (spot.handling != null || spot.isKept) HANDLED else OVERLAP)

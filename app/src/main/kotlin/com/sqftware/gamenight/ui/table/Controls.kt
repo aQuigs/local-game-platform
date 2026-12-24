@@ -91,6 +91,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.TurnSign
+import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.ColorCard
@@ -99,6 +100,7 @@ import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -655,11 +657,13 @@ fun buttonTag(move: Move) = "button:$move"
 private fun TableView.taking(take: Move.Take) = take.word?.let(LocalWording.current::of) ?: stringResource(if (take.to.seat == null) R.string.table_move else R.string.table_take, named(take.from)).trim()
 
 @Composable
-private fun TableUi.playing(play: Move.Play, by: Seat): String = play.word?.let(LocalWording.current::of) ?: when {
+private fun TableUi.playing(play: Move.Play, by: Seat): String = play.word?.let { word -> LocalWording.current.of(word) + if (play.isSpelled) " ${view.spelled(play)}" else "" } ?: when {
     // From one pile of a seat's own to another, cards are laid out rather than played
     play.to.seat == by && play.from.seat == by && view.pile(play.to)?.place != PilePlace.InMiddle -> stringResource(R.string.table_lay, view.named(play.to)).trim()
     else -> destination(play, by)?.let { stringResource(R.string.table_play_to, it) } ?: stringResource(R.string.table_play)
 }
+
+private fun TableView.spelled(play: Move.Play) = play.positions.joinToString("") { "${this[PiecePlace(play.from, it)]}" }.shown()
 
 /** What a button calls the pile that cards are played to [by] a seat, if it has anything on screen to call it by. */
 fun TableUi.destination(play: Move.Play, by: Seat): String? {

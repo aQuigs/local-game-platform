@@ -23,9 +23,9 @@ import { cornersOf, litPrint, space } from './outlined.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
-import { LOOKS, ORDERS, SUITS, breadthOf, cardOf, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
+import { LOOKS, ORDERS, SUITS, breadthOf, cardOf, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, isKept, isShuffled, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
 import { pond } from './pond.js';
-import { PRINTS } from './prints.js';
+import { BACKS, PRINTS } from './prints.js';
 import { onRack } from './rack.js';
 import { pads, wordCard } from './sketch.js';
 import { levels, slanted } from './slant.js';
@@ -326,7 +326,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     const isFanned = (pile) => isHand(pile) && pile !== hand && pile.pieces.every((card) => !card);
 
-    const inHand = (pile, sorted) => (pile === hand && lookOf(pile).isRacked ? onRack(pile.pieces, sorted, order, pile.gaps?.length > 0, lookOf(pile).isShuffled, (position) => sent.includes(pieceAt(pile.id, position))) : sorted);
+    // The host may yet turn away what is ahead of it
+    const inHand = (pile, sorted) => (pile === hand && isKept(pile) ? onRack(pile.pieces, sorted, order, showing.unsure || pile.gaps?.length > 0, isShuffled(pile), (position) => sent.includes(pieceAt(pile.id, position))) : sorted);
 
     // The next is another
     if (!hand && !act.isExample) onRack([], [], order);
@@ -379,7 +380,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // As of a bid
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips(pile) ? 'for-chips' : ''} ${handling ? 'handled' : ''} ${handling?.isClosed ? 'closed' : ''}`, 'data-at': keyOf(pile.id), 'data-sources': cameBy(pile), ...(isForChips(pile) && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips(pile) ? 'for-chips' : ''} ${handling ? 'handled' : ''} ${pile === hand && isKept(pile) && !lookOf(pile).isRacked ? 'kept' : ''} ${handling?.isClosed ? 'closed' : ''}`, 'data-at': keyOf(pile.id), 'data-sources': cameBy(pile), ...(isForChips(pile) && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
             h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside && !card ? 'deep' : ''} ${card ? 'on-card' : ''}`, style: card?.picture, ...(pressed ? { onclick: ({ target }) => target.closest('button') || pressed() } : opening(pile)), 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             isForChips(pile) ? drawStacks(pile.chips) : drawChips(pile.chips),
@@ -705,8 +706,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const button = (words, move, looks = 'main', marks = {}) => pressed(words, () => act.play(move), looks, move.type === 'say', marks);
         const called = (id) => pileAt(id)?.label.toLowerCase() ?? '';
 
-        function playing({ from, to, word }) {
-            if (word) return named(word);
+        function playing({ from, to, word, isSpelled, positions }) {
+            if (word) return `${named(word)}${isSpelled ? ` ${positions.map((at) => pileAt(from).pieces[at]?.name).join('')}` : ''}`;
             if (placeOf(pileAt(to)) === 'middle') return 'Play';
             if (to.seat === near.seat && from.seat === near.seat) return `Lay ${called(to)}`;
 
@@ -823,7 +824,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         act.read('guide');
     };
     // Where cards are read, what is said of the table is of what they do
-    const isRead = view.piles.some(({ pieces }) => pieces.some((piece) => piece?.type === 'scan'));
+    const isRead = [view, ...view.piles].some(({ deck }) => deck in BACKS);
     const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: readGuide, disabled: pays && returning }, 'How to play'), h('button', { onclick: act.leave }, 'Leave'));
     const over = [
         // As in the app, a seat's own lost line comes before a hold it knows of only as it was then
@@ -858,7 +859,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
                 lies && h('button', { class: 'sort', onclick: () => act.handle((now) => ({ ...now, isClosed: !now.isClosed })) }, `${lies.isClosed ? 'Open' : 'Close'} fan`),
                 hand?.pieces.length > 1 && !lies && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && haveOrders(hand) && h('button', { class: 'sort order', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
-                hand && lookOf(hand).isShuffled && h('button', { class: 'sort', onclick: act.shuffle }, 'Shuffle'),
+                hand && isShuffled(hand) && h('button', { class: 'sort', onclick: act.shuffle }, 'Shuffle'),
                 h('span', { class: `hint ${secrets ? 'secret' : ''} ${near.toAct && view.ask ? 'asked' : ''}`, 'aria-live': secrets ? 'off' : 'polite' }, hint()),
                 offer.bid && bidder(),
                 view.hasKeyboard ? keyboard(offer, view.signs ?? '', act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),

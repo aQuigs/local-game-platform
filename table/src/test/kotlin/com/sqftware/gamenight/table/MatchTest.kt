@@ -187,6 +187,16 @@ class MatchTest {
     }
 
     @Test
+    fun aPlayThatIsSpelledCoversTwoOfItsPiecesOrMoreInAnyOrder() {
+        val word = Move.Play(PileId("hand"), listOf(0, 1, 2, 3), PileId("pile"), most = 3, isSpelled = true)
+        fun covers(vararg positions: Int, isSpelled: Boolean = true) = word.covers(word.copy(positions = positions.toList(), isSpelled = isSpelled))
+
+        assertEquals(listOf(true, true), listOf(covers(3, 0), covers(2, 3, 1)))
+        assertEquals(listOf(false, false, false, false), listOf(covers(1), covers(3, 2, 1, 0), covers(4, 0), covers(0, 3, isSpelled = false)))
+        assertThrows(IllegalArgumentException::class.java) { covers(1, 0, 1) }
+    }
+
+    @Test
     fun aPlayOfOnlySomeOfTheCardsOfferedIsTimedFromWhatPromptedItByTheHostAndTheGuestAlike() {
         val offered = Move.Play(PileId("hand"), listOf(0, 1), PileId("pile"), most = 2)
         val race = object : Game<Countdown.State> by Scramble {

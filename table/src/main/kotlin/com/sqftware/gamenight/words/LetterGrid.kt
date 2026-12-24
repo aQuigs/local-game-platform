@@ -12,12 +12,8 @@ class LetterGrid(dice: List<Piece?>) {
 
     fun spelled(path: List<Int>): String = path.joinToString("") { letters[it] }
 
-    /** A way to spell [word], if there is any, that goes on from the dice [so] far. */
-    fun path(word: String, so: List<Int> = emptyList()): List<Int>? = if (word.isEmpty()) so else letters.indices.firstNotNullOfOrNull { die ->
-        val isNext = letters[die].isNotEmpty() && word.startsWith(letters[die]) && die !in so && (so.isEmpty() || touch(so.last(), die))
-
-        if (isNext) path(word.removePrefix(letters[die]), so + die) else null
-    }
+    /** A way to spell [word], if there is any. */
+    fun path(word: String): List<Int>? = letters.spelling(word) { so, die -> so.isEmpty() || touch(so.last(), die) }
 
     /** Where [path] goes once [die] is touched: on to it, back to it, back from it if it was the last, or all anew. */
     fun touched(path: List<Int>, die: Int): List<Int> = when {

@@ -1056,6 +1056,20 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M38 30A1 1 0 1 1 40 30A1 1 0 1 1 38 30ZM40.5 33.5A0.9 0.9 0 1 1 42.3 33.5A0.9 0.9 0 1 1 40.5 33.5Z"/>
         <path fill="#8a3fc0" stroke="#1e1b16" d="M13 52A5 5 0 1 1 23 52A5 5 0 1 1 13 52ZM41 52A5 5 0 1 1 51 52A5 5 0 1 1 41 52Z"/>
     </symbol>
+
+    <symbol id="Quiddler" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#1f2f9c" stroke="#1e1b16" d="M27.500 4.500L54 9.200Q57.500 9.800 56.900 13.300L49.900 53Q49.300 56.500 45.800 55.900L19.300 51.200Z"/>
+        <path fill="#d9282b" stroke="none" d="M49 9.300L54 10.200Q56.500 10.700 56 13.300L49.100 52.700Q48.600 55.300 46 54.900L43 54.300C52 42 43 24 49 9.300Z"/>
+        <path fill="none" stroke="#fbf7ec" stroke-width="1.6" d="M48.500 9.200C42.500 24 51.500 42 42.500 54.200"/>
+        <path fill="#fdfcf8" stroke="#1e1b16" d="M10 7H37Q41 7 41 11V56Q41 60 37 60H10Q6 60 6 56V11Q6 7 10 7Z"/>
+        <path fill="none" stroke="#2f8fae" stroke-width="2.6" d="M23 11.500H36.500V46M24 55.500H10.500V21"/>
+        <path fill="none" stroke="#7d3a92" stroke-width="1" d="M24.5 12.4L25.9 10.6M27.4 12.4L28.8 10.6M30.3 12.4L31.7 10.6M33.2 12.4L34.6 10.6M35.6 15.9L37.4 14.5M35.6 18.8L37.4 17.4M35.6 21.7L37.4 20.3M35.6 24.6L37.4 23.2M35.6 27.5L37.4 26.1M35.6 30.4L37.4 29M35.6 33.3L37.4 31.9M35.6 36.2L37.4 34.8M35.6 39.1L37.4 37.7M35.6 42L37.4 40.6M35.6 44.9L37.4 43.5M21.6 56.4L23 54.6M18.7 56.4L20.1 54.6M15.8 56.4L17.2 54.6M12.9 56.4L14.3 54.6M10 56.4L11.4 54.6M9.6 53L11.4 51.6M9.6 50.1L11.4 48.7M9.6 47.2L11.4 45.8M9.6 44.3L11.4 42.9M9.6 41.4L11.4 40M9.6 38.5L11.4 37.1M9.6 35.6L11.4 34.2M9.6 32.7L11.4 31.3M9.6 29.8L11.4 28.4M9.6 26.9L11.4 25.5M9.6 24L11.4 22.6M9.6 21.1L11.4 19.7"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.8" d="M10.500 14A3 3.500 0 1 0 16.500 14A3 3.500 0 1 0 10.500 14ZM14 16L17 19"/>
+        <path fill="none" stroke="#1f7f95" stroke-width="7.600" d="M23.500 23.500C16.500 23.500 14.500 29 14.500 33.500C14.500 38 16.500 43.500 23.500 43.500C30.500 43.500 32.500 38 32.500 33.500C32.500 29 30.500 23.500 23.500 23.500ZM22.500 38C27 39 28 46 33 49"/>
+        <path fill="none" stroke="#f0b52e" stroke-width="5" d="M23.500 23.500C16.500 23.500 14.500 29 14.500 33.500C14.500 38 16.500 43.500 23.500 43.500C30.500 43.500 32.500 38 32.500 33.500C32.500 29 30.500 23.500 23.500 23.500ZM22.500 38C27 39 28 46 33 49"/>
+        <path fill="none" stroke="#c0362c" stroke-width="1.6" d="M14.500 30C14 32.500 14 35 15 37.500M32.500 30C33 32.500 33 35 32 37.500"/>
+    </symbol>
+
     <symbol id="Rebound" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#e8b800" stroke="#1e1b16" d="M15 61V18L32 2L49 18V61Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="5" d="M19 19L32 7L45 19"/>
