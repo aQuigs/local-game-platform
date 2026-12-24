@@ -10,6 +10,7 @@ import com.sqftware.gamenight.games.hanabi.Hanabi.pastCluesOption
 import com.sqftware.gamenight.games.hanabi.Hanabi.played
 import com.sqftware.gamenight.games.hanabi.Hanabi.stormsOption
 import com.sqftware.gamenight.table.Dye
+import com.sqftware.gamenight.table.Fireworks
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -90,6 +91,9 @@ class HanabiTest {
         assertEquals(mapOf(1 to 3, 2 to 2, 3 to 2, 4 to 2, 5 to 1), pack.filter { it.color == FireworkColor.WHITE }.groupingBy { it.number }.eachCount())
         assertEquals(listOf(50, 60, 55, 60), multicolorOption.choices.map { Hanabi.pack(Rules.DEFAULT.with(multicolorOption, it)).size })
     }
+
+    @Test
+    fun everyCardIsDrawn() = assertEquals(emptyList<ScannedCard>(), Hanabi.pack(wild).filter { Fireworks.of(it) == null })
 
     @Test
     fun twoOrThreeHaveFiveCardsAndMoreHaveFour() {

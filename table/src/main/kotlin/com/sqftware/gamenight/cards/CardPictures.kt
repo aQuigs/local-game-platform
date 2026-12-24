@@ -21,7 +21,10 @@ object CardPictures {
     /** Of what is on a [Deed], by what its property calls it, and of a `DEED` for its back. */
     val deeds: String by lazy { svg("cards/deeds") }
 
-    val all: String get() = storybook + traditional + decks.values.joinToString("") + deeds
+    /** Of what is flat ink on the fronts of Hanabi, as `Fireworks` calls it. */
+    val hanabi: String by lazy { svg("cards/hanabi") }
+
+    val all: String get() = storybook + traditional + decks.values.joinToString("") + deeds + hanabi
 }
 
 /** What [card], or the back of any, is drawn with, each over the one before. Only some decks have the first, which is the color that a sign is on, or the last, which tells a color by its shape. */
