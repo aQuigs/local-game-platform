@@ -66,8 +66,8 @@ private fun piles(views: List<TableView>, before: TableView?): List<PileView> {
         val each = piles.map { it[id] }
 
         when {
-            // Or some see an empty place there, which is their own to fill
-            null in each && each.all { it == null || it.isBare } -> null
+            // Or its owner alone sees it, as an empty place to fill
+            each.withIndex().all { (seat, it) -> it == null || it.isBare && id.seat == Seat(seat) } -> null
             null in each -> heldPiles[id]
             else -> alike(each.filterNotNull()) ?: heldPiles[id]
         }

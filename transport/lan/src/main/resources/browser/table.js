@@ -25,7 +25,7 @@ import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
 import { LOOKS, ORDERS, SUITS, breadthOf, cardOf, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, isKept, isShuffled, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
 import { pond } from './pond.js';
-import { PRINTS } from './prints.js';
+import { BACKS, PRINTS } from './prints.js';
 import { onRack } from './rack.js';
 import { pads, wordCard } from './sketch.js';
 import { levels, slanted } from './slant.js';
@@ -824,7 +824,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         act.read('guide');
     };
     // Where cards are read, what is said of the table is of what they do
-    const isRead = view.piles.some(({ pieces }) => pieces.some((piece) => piece?.type === 'scan'));
+    const isRead = [view, ...view.piles].some(({ deck }) => deck in BACKS);
     const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: readGuide, disabled: pays && returning }, 'How to play'), h('button', { onclick: act.leave }, 'Leave'));
     const over = [
         // As in the app, a seat's own lost line comes before a hold it knows of only as it was then

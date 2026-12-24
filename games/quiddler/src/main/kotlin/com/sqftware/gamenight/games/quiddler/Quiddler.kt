@@ -56,7 +56,10 @@ data class QuiddlerState(
     /** What the seat in turn just tried to lay, though it is no word. */
     val refused: String? = null,
     val notice: Notice? = null,
-)
+) {
+    /** Whether the cards of the last hand are back in the deck, to be dealt again. */
+    val isGathered: Boolean get() = turn != null && table[Quiddler.hand(turn)].isEmpty()
+}
 
 /** What a hand gives [BONUS][Quiddler.BONUS] points more for, to the one seat that has the most of it. */
 internal enum class Bonus(val title: String) {
@@ -103,7 +106,7 @@ object Quiddler : DeckGame<QuiddlerState, ScannedCard> {
     /** Where [seat] lays each of its words. */
     fun places(seat: Seat) = List(MOST_WORDS) { PileId("word${it + 1}", seat) }
 
-    override fun start(players: Int, rules: Rules, seed: Long) = laidOut(List(players) { emptyList() }, rules = rules, seed = seed).dealt()
+    override fun start(players: Int, rules: Rules, seed: Long) = laidOut(List(players) { emptyList() }, deck = pack, rules = rules, seed = seed).dealt()
 
     /** A hand under way from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun laidOut(hands: List<List<ScannedCard>>, deck: List<ScannedCard> = emptyList(), discards: List<ScannedCard> = emptyList(), rules: Rules = Rules.DEFAULT, seed: Long = 0): QuiddlerState {
@@ -165,14 +168,15 @@ object Quiddler : DeckGame<QuiddlerState, ScannedCard> {
 
     override fun choices(state: QuiddlerState, seat: Seat): List<Choice<QuiddlerState>> = with(state) {
         when {
-            turn == null -> listOf(nextHand.together { copy(hand = hand + 1).dealt() })
-            seat != turn -> emptyList()
+            turn == null -> listOf(nextHand.together { gathered() })
+            isGathered || seat != turn -> emptyList()
             !hasDrawn -> listOf(deck, discards).map { from -> Move.Flip(from, hand(seat)).then { drawing(seat, from) } }
             else -> takingBack(seat) + spelling(seat) + discarding(seat)
         }
     }
 
     override fun onward(state: QuiddlerState): QuiddlerState? = with(state) {
+        if (isGathered) return dealt()
         if (turn == null || table[deck].isNotEmpty()) return null
 
         val (stocked, next) = table.restocked(deck, discards, seed)
@@ -218,20 +222,21 @@ object Quiddler : DeckGame<QuiddlerState, ScannedCard> {
     /** What [seat] has scored in a hand that is over. */
     private fun QuiddlerState.earned(seat: Seat) = points(seat) + bonuses(seat).size * BONUS
 
-    /** The next hand, of all the cards. */
-    private fun QuiddlerState.dealt(): QuiddlerState {
-        val fresh = laidOut(everyone.map { emptyList() }, deck = pack, rules = rules)
-        val (shuffled, next) = fresh.table.shuffled(deck, seed)
-        // Another seat starts each hand
-        val first = everyone[(hand - 1) % everyone.size]
+    /** Ready for the next hand, which another seat starts, with every card in the deck so that nobody's go straight into another's hand. */
+    private fun QuiddlerState.gathered() = laidOut(everyone.map { emptyList() }, deck = pack, rules = rules, seed = seed).copy(
+        scores = scores,
+        turn = everyone[hand % everyone.size],
+        hand = hand + 1,
+        notice = Notice("deals", everyone[(hand - 1) % everyone.size]),
+    )
 
-        return fresh.copy(
+    private fun QuiddlerState.dealt(): QuiddlerState {
+        val (shuffled, next) = table.shuffled(deck, seed)
+
+        return copy(
             table = shuffled.dealt(deck, everyone.map(::hand), FEWEST_CARDS + hand - 1).moveTop(deck, 1, discards),
             seed = next,
-            scores = scores,
-            turn = first,
-            hand = hand,
-            notice = Notice("starts", first),
+            notice = Notice("starts", turn),
         )
     }
 

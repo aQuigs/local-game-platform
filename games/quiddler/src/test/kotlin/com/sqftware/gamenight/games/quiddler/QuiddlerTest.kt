@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.matchFrom
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -155,6 +156,14 @@ class QuiddlerTest {
         assertEquals(cards("C A T"), laid.seen(by = ann))
         assertEquals(listOf(null, null, null), laid.seen(by = bea))
         assertEquals(cards("C A T"), laid.discarding("X").seen(by = bea))
+    }
+
+    @Test
+    fun everyCardGoesBackToTheDeckBeforeTheNextDeal() {
+        val gathered = Quiddler.play(Quiddler.start(3, Rules.DEFAULT, seed = 1).copy(turn = null), ann, nextHand)
+
+        assertEquals(118, gathered.table[deck].size)
+        assertEquals("nobody has a move until they are dealt", emptyList<Move>(), everyone.flatMap { Quiddler.legalMoves(gathered, it) })
     }
 
     @Test
