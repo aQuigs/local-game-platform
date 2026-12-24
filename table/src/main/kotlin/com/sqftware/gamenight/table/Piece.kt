@@ -222,7 +222,7 @@ data class Die(val face: Int) : Piece {
 /**
  * A die of any make, as those of board games are, which is blank until it is rolled. A cube with spots has as many as its [face] says. Any other
  * has its face written on it, unless that is the word for a [Dye], which shows as a spot of it, or [COLORS], or it has an [ink]: then its face
- * is a [Rank] by its symbol, shown as on a poker die. One of any shape may have a picture on it, in its ink.
+ * is a [Rank] by its symbol, shown as on a poker die. One of any shape may have a picture on it, in its ink, as the numbers of a [DieShape.ROUNDED] one are.
  */
 @Serializable
 @SerialName("oddDie")
@@ -243,7 +243,7 @@ data class OddDie(val shape: DieShape, val color: Dye, val face: String = "", va
         const val GATE = "gate"
     }
 
-    val isPictured get() = face == SHIP || face == GATE
+    val isPictured get() = face == SHIP || face == GATE || shape == DieShape.ROUNDED && face.isNotEmpty()
 }
 
 /** What a die looks like from above. The first three are cubes with spots. */
@@ -257,6 +257,9 @@ enum class DieShape {
     TEN,
     TWELVE,
     TWENTY,
+
+    /** A wooden cube with round corners and a number painted on each side in its ink. */
+    ROUNDED,
     ;
 
     val isSpotted get() = this <= LARGE
@@ -274,6 +277,7 @@ enum class Dye {
     BLACK,
     IVORY,
     BROWN,
+    PINK,
     ;
 
     /** As a die's face names it, and a player says it. */
@@ -666,6 +670,12 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** The tokens of Hanabi: for a clue still to be given and for one that has been, and for a storm that holds off and one that has broken. */
     HANABITOKENS(4),
+
+    /** The 36 racers of Magical Athlete, each standing in the middle of the foot of its picture, which is as tall as the tallest of them. */
+    MAGICALATHLETES(6, 6, breadth = 0.5f),
+
+    /** What they win there: gold for 3, 4 and 5 points, silver for 1, 2 and 3 and bronze for 1 and 3. */
+    MAGICALCHIPS(4, 2),
     ;
 
     /** How many pictures wide so many are, side by side. */

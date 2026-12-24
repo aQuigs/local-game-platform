@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -48,13 +49,14 @@ internal val Dye.paint: Color get() = when (this) {
     Dye.BLACK -> Color(0xFF2C292B)
     Dye.IVORY -> Color(0xFFE9D9B4)
     Dye.BROWN -> Color(0xFF7B4A2B)
+    Dye.PINK -> Color(0xFFD8489A)
 }
 
 /** How large a cube is, for the room a die has. */
 private val DieShape.scale: Float get() = when (this) {
     DieShape.SMALL -> 0.6f
     DieShape.MEDIUM -> 0.8f
-    DieShape.CUBE -> 0.87f
+    DieShape.CUBE, DieShape.ROUNDED -> 0.87f
     else -> 1f
 }
 
@@ -73,7 +75,7 @@ fun OddDie.spoken(): String {
     val shape = shape.name.lowercase()
     val made = when {
         this.shape.isSpotted -> "$shape ${color.word} die"
-        this.shape == DieShape.CUBE -> "${color.word} die"
+        this.shape == DieShape.CUBE || this.shape == DieShape.ROUNDED -> "${color.word} die"
         else -> "${color.word} $shape-sided die"
     }
 
@@ -83,7 +85,8 @@ fun OddDie.spoken(): String {
 /** One die [width] wide, as [PlayingCard] is one card. */
 @Composable
 fun OddDieFace(die: OddDie, width: Dp, modifier: Modifier, said: String?, dimmed: Boolean) {
-    val body = die.color.paint
+    // Those of wood are painted in light colors, but for orange
+    val body = if (die.shape == DieShape.ROUNDED && die.color != Dye.ORANGE) lerp(die.color.paint, Color.White, 0.45f) else die.color.paint
     // As on those of a Farkle set
     val ink = if (die.shape == DieShape.LARGE && die.color == Dye.ORANGE) Color.White else inkOn(body)
     val engraved = die.ink

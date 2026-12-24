@@ -15,6 +15,7 @@
     --black: #2c292b;
     --ivory: #e9d9b4;
     --brown: #7b4a2b;
+    --pink: #d8489a;
     --colors: conic-gradient(var(--red) 0 60deg, var(--yellow) 0 120deg, var(--green) 0 180deg, var(--blue) 0 240deg, var(--white) 0 300deg, var(--black) 0);
 
     /* A card in the middle of the table. Others are measured by it, and fit.js has them all fit */
@@ -1754,7 +1755,8 @@ symbol[id$=_HEARTS] path[stroke]:not([stroke-width]) { stroke-width: var(--thick
 symbol[id$=_HEARTS] path[stroke-width="12"] { stroke-opacity: var(--wash, 1); }
 .odd.SMALL { --scale: .6; }
 .odd.MEDIUM { --scale: .8; }
-.odd.CUBE { --scale: .87; }
+.odd:is(.CUBE, .ROUNDED) { --scale: .87; }
+.odd.ROUNDED:not(.ORANGE) > svg { fill: color-mix(in srgb, var(--made) 55%, #fff); }
 .odd.FOUR { --size: .36; --down: .11; }
 .odd.EIGHT { --size: .36; --down: .02; }
 .odd.TEN { --size: .32; --down: -.04; }

@@ -28,6 +28,7 @@ enum class CardSet(
     UNO_NO_MERCY(wide = 353),
     NETRUNNER(wide = 600),
     HANABI(wide = 353),
+    MAGICAL_ATHLETE(wide = 530),
     ;
 
     /** Where the picture of [card] is on the class path. */

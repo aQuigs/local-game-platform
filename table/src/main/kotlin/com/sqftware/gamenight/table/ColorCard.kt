@@ -99,6 +99,9 @@ enum class Deck(
 
     /** Fireworks over a Japanese roof by night, up to five of them, all of one color. */
     FIREWORKS(back = ScannedCard(CardSet.HANABI, "back", "Hanabi")),
+
+    /** Rays in every color around the name of Magical Athlete. */
+    RACERS(back = ScannedCard(CardSet.MAGICAL_ATHLETE, "back", "Racer")),
 }
 
 enum class CardColor {

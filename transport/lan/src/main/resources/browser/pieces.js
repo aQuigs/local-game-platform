@@ -344,12 +344,12 @@ function oddFace(shape, face) {
 
 function drawOddDie({ shape, color, face = '', ink }, looks, onclick, place) {
     const [made, word] = [shape, color].map((name) => name.toLowerCase());
-    const name = isSpotted(shape) ? `${made} ${word} die` : shape === 'CUBE' ? `${word} die` : `${word} ${made}-sided die`;
+    const name = isSpotted(shape) ? `${made} ${word} die` : ['CUBE', 'ROUNDED'].includes(shape) ? `${word} die` : `${word} ${made}-sided die`;
     const dyes = `--made: var(--${word}); ${ink ? `--written: var(--${ink.toLowerCase()})` : ''}`;
 
     return h(onclick ? 'button' : 'div', { class: `card odd ${shape} ${color} ${looks}`, style: dyes, onclick, 'aria-label': face ? `${name} showing ${face}` : name, 'data-die': place, 'data-face': face || undefined },
         carved(`DIE_${isSpotted(shape) ? 'CUBE' : shape}`),
-        face && (/^(ship|gate)$/.test(face) ? h('span', { class: 'face pictured' }, carved(`DIE_${face.toUpperCase()}`)) : ink ? pokerFace(face) : oddFace(shape, face)),
+        face && (shape === 'ROUNDED' || /^(ship|gate)$/.test(face) ? h('span', { class: 'face pictured' }, carved(`DIE_${face.toUpperCase()}`)) : ink ? pokerFace(face) : oddFace(shape, face)),
     );
 }
 
