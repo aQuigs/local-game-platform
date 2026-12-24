@@ -9,7 +9,7 @@ const FRAMES = 20;
 // Its way there, while it is on it
 let going = [];
 
-const cutOf = (board) => ['--near', '--past'].map((name) => board.style.getPropertyValue(name)).join();
+const cutOf = (board) => ['--near', '--past', '--x', '--y'].map((name) => board.style.getPropertyValue(name)).join();
 
 /** What is to be done once `page` is as `fresh` is, for its board to zoom if another part of it is in sight. */
 export function zooming(page, fresh) {

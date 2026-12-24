@@ -16,6 +16,7 @@ import { flipped, turned } from './laid.js';
 import { lenses } from './lenses.js';
 import { spaced } from './live.js';
 import { loom, wordButton } from './loom.js';
+import { WHOLE, lookAt } from './map.js';
 import { mazeBoards } from './maze.js';
 import { monkeysBoard } from './monkeys.js';
 import { nightScores } from './night.js';
@@ -30,7 +31,7 @@ import { BACKS, PRINTS } from './prints.js';
 import { onRack, untouched } from './rack.js';
 import { pads, wordCard } from './sketch.js';
 import { levels, slanted } from './slant.js';
-import { settingsButton } from './settings.js';
+import { settings, settingsButton } from './settings.js';
 import { slideBoard } from './slideboard.js';
 import { stats } from './stats.js';
 import { springTray } from './springtray.js';
@@ -115,8 +116,14 @@ function strewn(index, { column, row, columns, rows }) {
     return { x: out * Math.cos(turn), y: out * Math.sin(turn) };
 }
 
-/** What goes from all of a board to the part of it to look at closely and back, as the app's Nearness. */
-const nearness = (isWhole, onclick) => h('button', { class: 'nearness', onclick, 'aria-label': isWhole ? 'Look closely' : 'See all of the board' }, h('svg', { viewBox: '0 0 24 24' }, h('path', { d: `M15 15 20 20M16 9.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0M7 9.5h5${isWhole ? 'M9.5 7v5' : ''}` })));
+/** What goes from all of a board to the part of it to look at closely and back, or back to where play is once a hand has moved it, as the app's Nearness. */
+function nearness(isWhole, isMoved, onclick) {
+    const [said, icon] = isMoved
+        ? ['Back to where play is', 'M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0M12 1v3M12 20v3M1 12h3M20 12h3']
+        : [isWhole ? 'Look closely' : 'See all of the board', `M15 15 20 20M16 9.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0M7 9.5h5${isWhole ? 'M9.5 7v5' : ''}`];
+
+    return h('button', { class: 'nearness', onclick, 'aria-label': said }, h('svg', { viewBox: '0 0 24 24' }, h('path', { d: icon })));
+}
 
 /** What each seat's player writes in what they take, as the app's Wording has it: the first letter of their name, or its first two, or the first and their seat number, whichever tells it from the others' first. */
 function initials(names) {
@@ -257,7 +264,7 @@ function lastBeside(buttons, match) {
 }
 
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
-export function table({ place, showing, returning, chat }, offer, { order, isAside, isWhole: seesWhole, notes, reading: read, told, played: sent, opened, draft }, act) {
+export function table({ place, showing, returning, chat }, offer, { order, isAside, looked, notes, reading: read, told, played: sent, opened, draft }, act) {
     const named = (words) => namedAmong(place.players, words);
 
     const lettered = initials(place.players);
@@ -275,6 +282,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const watching = place.seat === undefined && watchingNow(place);
     // Its bar, which is the one the app has unless its player likes another
     const isTurn = place.seat !== undefined && place.players.length > 1 && !returning && !showing.hold && isTurnOf(showing, place.seat);
+    const isOnBar = isTurn && settings.turnSign === 'BAR';
+    const rim = settings.turnSign === 'RIM' && h('div', { class: `turn-rim ${isTurn ? 'lit' : ''}` });
     const covers = new Map(view.piles.filter((pile) => placeOf(pile) === 'over').map((pile) => [keyOf(pile.place.pile), pile]));
     const looming = view.piles.find((pile) => placeOf(pile) === 'looming');
     const hand = view.piles.find((pile) => isHand(pile) && pile.id.seat === place.seat);
@@ -546,11 +555,15 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // Of a cell, which what lies wide in it does not change
         const { aspect = ASPECT, cell: shape = aspect } = lookOf(cells[0]);
         const isDealt = cells.every(({ place, kind = 'CARD' }) => place.shade === 'BARE' && place.columns * place.rows === 1 && kind === 'CARD');
-        const part = !seesWhole && view.closely;
+        const part = !looked && view.closely;
+        // Laid a section at a time, with no print for them to lie on, it has all the room there is, and its player moves it about
+        const isMap = !act.isExample && !print && cells.some(({ kind }) => kind === 'SECTION');
 
-        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})`, ...(print.bare && { lies: `0 ${print.lower / print.bare * 100}% / 100% ${100 - print.bare / rows * 100}% no-repeat` }) }), ...(part && cut(part)) }), ...purse() }, slant?.sheet(cells), isOutlined && litPrint(view.board, view.turned ?? 0, cells.filter(isLit).map((pile) => outlineOf(pile))), cells.map(cell));
+        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})`, ...(print.bare && { lies: `0 ${print.lower / print.bare * 100}% / 100% ${100 - print.bare / rows * 100}% no-repeat` }) }), ...(isMap ? { ...lookAt(part, looked), narrowest: Math.min(...cells.map(({ place }) => place.columns)) } : part && cut(part)) }), ...purse() }, slant?.sheet(cells), isOutlined && litPrint(view.board, view.turned ?? 0, cells.filter(isLit).map((pile) => outlineOf(pile))), cells.map(cell));
 
-        return isOutlined || view.closely ? h('div', { class: `part ${part ? 'cut' : ''}` }, whole, view.closely && nearness(seesWhole, () => act.see(!seesWhole))) : whole;
+        return isOutlined || view.closely || isMap
+            ? h('div', { class: `part ${part ? 'cut' : ''} ${isMap ? 'map' : ''}` }, whole, (view.closely || looked?.near > 1) && nearness(looked?.near === 1, view.closely && looked?.near > 1, () => act.see(looked ? undefined : WHOLE)))
+            : whole;
     }
 
     /** A pile with those around it, if any. */
@@ -653,7 +666,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const choice = view.piles.find((pile) => isCell(keyOf(pile.id)) && offer.touches.get(keyOf(pile.id))?.type === 'take');
         if (near.toAct && choice) return lookOf(choice).pick;
         // With nothing it can do yet, as while its own shot rolls, the app says nothing either
-        if (near.toAct) return showing.moves.length ? (touchesPiles ? 'Click a pile' : isTurn ? '' : 'Your turn') : '';
+        if (near.toAct) return showing.moves.length ? (touchesPiles ? 'Click a pile' : isOnBar ? '' : 'Your turn') : '';
         return waiting;
     }
 
@@ -850,18 +863,18 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const lookedAt = up && !others.length ? up.seat : view.notice?.seat;
     const farSeats = far.map((seat) => h('div', { class: `seat ${seat === up && !others.length ? 'up' : ''}` }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')));
 
-    if (looming) return h('div', { class: 'loom' }, header, loom(looming, view.board, { drawn: board(), told: said, buttons: buttons(), hint: returning ? 'Reconnecting…' : offline || watching && 'Watching' }), over);
+    if (looming) return h('div', { class: 'loom' }, rim, header, loom(looming, view.board, { drawn: board(), told: said, buttons: buttons(), hint: returning ? 'Reconnecting…' : offline || watching && 'Watching' }), over);
 
     return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''}`, 'data-match': showing.match, style: Boolean(view.ticks) && style({ ticks: `${view.ticks}ms` }) },
-        header,
+        rim, header,
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : !matOf(mats, place.seat) && h('section', { class: 'far', style: style({ seats: scrolls ? IN_VIEW : far.length, abreast: Math.ceil(far.length / Math.ceil(far.length / MOST_ABREAST)) }) },
             scrolls ? h('div', { class: 'seat-row', 'data-to': lookedAt === undefined ? undefined : far.findIndex(({ seat }) => seat === lookedAt) }, farSeats) : farSeats),
         h('section', { class: `shared ${view.piles.length && view.piles.every(({ kind }) => kind === 'STRIP') ? 'all-strips' : ''}`, style: style({ length: Math.max(length, 1), strips: stripCount }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), playedTo(amid, beside), watching && !showing.places && !view.piles.length && h('p', { class: 'status' }, 'Everyone is looking at their own screen'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said, isRead && h('small', {}, factsOf())), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
             view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
             group(pilesOf(near.seat, ['seat'])),
-            h('div', { class: `controls ${isTurn ? 'turn' : ''}` },
-                seatName(near, isTurn && !offer.points.has(near.seat) ? 'Your turn' : undefined),
+            h('div', { class: `controls ${isOnBar ? 'turn' : ''}` },
+                seatName(near, isOnBar && !offer.points.has(near.seat) ? 'Your turn' : undefined),
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
                 lies && h('button', { class: 'sort', onclick: () => act.handle((now) => ({ ...now, isClosed: !now.isClosed })) }, `${lies.isClosed ? 'Open' : 'Close'} fan`),
                 hand?.pieces.length > 1 && !lies && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && haveOrders(hand) && h('button', { class: 'sort order', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
