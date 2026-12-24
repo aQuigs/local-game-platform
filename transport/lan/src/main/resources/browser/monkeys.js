@@ -2,7 +2,7 @@ import { h } from './dom.js';
 import { follow } from './drag.js';
 import { monkeysHeard } from './heard.js';
 import { clamp, live, mix } from './live.js';
-import { BACK, BARREL, FINE, FLAT, HIGH, MIDDLE, PER_MM, STANDS, TICK, TIPPED, WIDE, barrel, held, isLying, isOfChain, room } from './swing.js';
+import { BACK, BARREL, FINE, HIGH, MIDDLE, PARTS, PER_MM, STANDS, TICK, TIPPED, WIDE, barrel, held, isOfChain, reached, room, sight as sightOf } from './swing.js';
 import { ZOOM } from './zoom.js';
 
 // All as in the app's MonkeysBoard.kt, which says why, in millimeters to the right and up from the near left corner of the felt
@@ -22,17 +22,19 @@ const PIXELS = 3;
 const SOFT = 4;
 const OFF = 10000;
 
-const TICK_MILLIS = 1000 * TICK;
+const PART_MILLIS = 1000 * TICK / PARTS;
 
 const add = ([x, y], [aside, up]) => [x + aside, y + up];
 
 const { glide, put, gliding } = live('.monkeys canvas', paint, (from, to, by) => ({
     // One poured out is there at once
     monkeys: from.monkeys.length !== to.monkeys.length ? to.monkeys : to.monkeys.map((now, at) => {
-        const [x, y, turn] = mix([...from.monkeys[at].at, from.monkeys[at].turn], [...now.at, now.turn], by);
+        const was = from.monkeys[at];
+        const [x, y, turn, flat] = mix([...was.at, was.turn, was.flat], [...now.at, now.turn, now.flat], by);
 
-        return { ...now, at: [x, y], turn };
+        return { ...now, at: [x, y], turn, flat };
     }),
+    arm: to.arm,
     hand: to.hand && (from.hand ? mix(from.hand, to.hand, by) : to.hand),
     tip: from.tip + (to.tip - from.tip) * by,
 }));
@@ -90,7 +92,7 @@ function paint(pen, toy) {
     sight.glide(Math.max(1, room(longest) / high));
     const unit = width / (sight.now() * WIDE);
     const seen = ([x, y]) => [width / 2 + (x - WIDE / 2) * unit, height - y * unit];
-    const [lying, up] = [true, false].map((lies) => toy.monkeys.filter((monkey) => monkey.lies === lies));
+    const [down, up] = [false, true].map((isUp) => toy.monkeys.filter((monkey) => monkey.isUp === isUp));
     const keg = () => place(pen, KEG, seen(barrel(toy.tip)), unit, toy.tip / FINE);
 
     pen.setTransform(1, 0, 0, 1, 0, 0);
@@ -101,40 +103,53 @@ function paint(pen, toy) {
         pen.ellipse(...seen(add(STANDS, [0, -BARREL / 2])), FOOT[0] * unit / 2, FOOT[1] * unit / 2, 0, 0, 2 * Math.PI);
         pen.fill();
     });
-    for (const monkey of lying) shadow(pen, SHADE, () => place(pen, MONKEY, seen(add(monkey.at, CAST)), unit, monkey.turn, FLAT));
+    for (const monkey of down) shadow(pen, SHADE, () => place(pen, MONKEY, seen(add(monkey.at, CAST)), unit, monkey.turn, monkey.flat));
     for (const { at: [x, y], turn } of up) {
         const under = Math.min(y, BACK);
 
         shadow(pen, Math.max(FAINTEST, CAST_SHADE - (y - under) * FADES), () => place(pen, MONKEY, seen([x, under]), unit, turn, CAST_FLAT));
     }
 
-    // The barrel behind the monkeys while it stands and over them as it pours, and those that lie from the back to the front
+    // The barrel behind the monkeys while it stands and over them as it pours, those on the felt from the back to the front, what falls, and the chain
+    // from its end up, each in the hook that has it
     if (!toy.tip) keg();
-    for (const monkey of [...lying].sort((one, other) => other.at[1] - one.at[1])) place(pen, MONKEY, seen(monkey.at), unit, monkey.turn, FLAT);
-    for (const monkey of up) place(pen, MONKEY, seen(monkey.at), unit, monkey.turn);
+    for (const { at, turn, flat } of [...down.sort((one, other) => other.at[1] - one.at[1]), ...up.sort((one, other) => other.link - one.link)]) place(pen, MONKEY, seen(at), unit, turn, flat);
     if (toy.tip) keg();
 
-    if (toy.hand) {
-        pen.beginPath();
-        pen.arc(...seen(toy.hand), RING * unit, 0, 2 * Math.PI);
-        pen.fillStyle = 'rgba(255, 255, 255, .28)';
-        pen.fill();
-        pen.strokeStyle = 'rgba(255, 255, 255, .85)';
-        pen.lineWidth = LINE * unit;
-        pen.stroke();
-    }
+    if (toy.arm) ring(pen, seen(toy.arm), unit, getComputedStyle(canvas).getPropertyValue('--gold'), 2 * LINE);
+    if (toy.hand) ring(pen, seen(toy.hand), unit, 'white', LINE);
+}
+
+/** The ring around the hand, or around the arm that lifting the chain hooks. */
+function ring(pen, at, unit, color, line) {
+    pen.save();
+    pen.beginPath();
+    pen.arc(...at, RING * unit, 0, 2 * Math.PI);
+    pen.fillStyle = pen.strokeStyle = color;
+    pen.globalAlpha = .28;
+    pen.fill();
+    pen.globalAlpha = .85;
+    pen.lineWidth = line * unit;
+    pen.stroke();
+    pen.restore();
 }
 
 /** Draws the toy as this page moves it, or else as the host shows it, on its way there from how it was drawn. */
 function show() {
-    const { monkeys, hand, tip = 0 } = holding?.toy ?? shows;
-    const toy = { monkeys: monkeys.map((monkey) => ({ at: [monkey.x / FINE, monkey.y / FINE], turn: (monkey.turn ?? 0) / FINE, lies: isLying(monkey) })), hand: hand && [hand.x / FINE, hand.y / FINE], tip };
+    const piece = holding?.toy ?? shows;
+    const { monkeys, hand, tip = 0 } = piece;
+    const toy = {
+        monkeys: monkeys.map((monkey) => ({ ...sightOf(monkey), turn: (monkey.turn ?? 0) / FINE, isUp: isOfChain(monkey) === (monkey.floor == null), link: monkey.link ?? 0 })),
+        hand: hand && [hand.x / FINE, hand.y / FINE],
+        arm: reached(piece),
+        tip,
+    };
 
     longest = hand ? Math.max(longest, monkeys.filter(isOfChain).length) : 0;
-    glide(toy, holding && TICK_MILLIS);
+    glide(toy, holding && PART_MILLIS);
 }
 
-/** The toy a tick on in the hand of this page's player, from the pointer: heard here as it does anything, and said to the host when it is to be. */
+/** The toy a part of a tick on in the hand of this page's player, from the pointer: heard here as it does anything, and said to the host when it is to be. */
 function tick() {
     // Not once its player has left the table
     if (!offer || !document.querySelector('.monkeys')) {
@@ -149,12 +164,12 @@ function tick() {
     show();
 }
 
-/** Has the toy tick, and twice where a tick came late, so that it goes as fast as on any other screen however busy this one is, as the app's everyTick. */
+/** Has the toy go on, by more parts at once where this comes late, so that it goes as fast as on any other screen however busy this one is, as the app's everyTick. */
 function ticks() {
     const now = performance.now();
-    const due = now - upTo >= 2 * TICK_MILLIS ? 2 : 1;
+    const due = clamp(Math.floor((now - upTo) / PART_MILLIS), 0, 2 * PARTS);
 
-    upTo = clamp(upTo + due * TICK_MILLIS, now - TICK_MILLIS, now);
+    upTo = clamp(upTo + due * PART_MILLIS, now - PART_MILLIS, now);
     for (let each = 0; each < due; each++) tick();
 }
 
@@ -170,7 +185,7 @@ export function monkeysBoard({ label, pieces: [piece] }, hold, play, hear) {
     if (!hold) holding = undefined;
     if (hold && !ticking) {
         upTo = performance.now();
-        ticking = setInterval(ticks, TICK_MILLIS);
+        ticking = setInterval(ticks, PART_MILLIS);
     }
     show();
 

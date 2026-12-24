@@ -143,7 +143,7 @@ object BarrelOfMonkeys : Game<BarrelState> {
                 seat != state.seat || !state.isPlayed -> ""
                 toy.hand == null -> "Pick up a monkey by an arm"
                 !toy.isClear -> "Lift the chain clear of the rest"
-                else -> "Bring the hook up under an arm"
+                else -> "Lower the hook past an arm, then lift"
             },
         )
     }
