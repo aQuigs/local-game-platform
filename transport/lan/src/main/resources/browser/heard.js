@@ -137,8 +137,11 @@ function isHandful(before, now) {
     return before.piles.some((pile) => isHollow(pile) && pile.pieces.length > 1 + (left.get(write(pile.id)) ?? 0));
 }
 
-/** Where every piece lies, to tell whether one has moved, but for any only to be looked past, or how one would lie if played there. A space in reach may be listed only for that. */
-const lying = ({ piles }) => write(piles.map(({ glow, chips, theirs, secret, faded, paid, turned, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ pieces }) => pieces.length));
+/** Without what is only to be looked past, or is heard as it is drawn on, as the app's `solid`. */
+const solid = ({ piles }) => piles.map(({ faded, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ kind, pieces }) => pieces.length && kind !== 'PAD');
+
+/** Where every piece lies, to tell whether one has moved, but for how one would lie if played there. A space in reach may be listed only for that. */
+const lying = (view) => write(solid(view).map(({ glow, tags, chips, theirs, secret, paid, turned, ...pile }) => pile));
 
 function hasMoved(of, before, now) {
     // A pen passed on makes no sound, only what it draws
@@ -247,6 +250,14 @@ export function later(was, shown, offered = [], seat = undefined) {
         ...new Map(gliding.map((it) => [it.join(), it])).values(),
         ...wholes('lenses', before, now).filter(([then, lenses]) => lenses.isBuzzing && !then.isBuzzing).map(() => ['RAZZ', 0]),
         ...wholes('contraption', before, now).flatMap(([then, trap]) => trapHandled(then, trap)), ...trapSprung(was, shown)];
+}
+
+/** Whether the table waits on `seat` and not on everyone, as the app's `isTurnOf`. */
+export function isTurnOf({ toAct, moves, promptedSince = [], timer, view }, seat) {
+    const isToAct = toAct.includes(seat);
+    const goesOnWithout = view.silence && (!toAct.length || timer && (!isToAct || moves.every((_, index) => promptedSince[index] != null)));
+
+    return isToAct && !goesOnWithout && (toAct.length === 1 || solid(view).some(({ id }) => id.seat !== undefined && !toAct.includes(id.seat)));
 }
 
 /** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as the app's `ticking`. One wound up by hand sounds like clockwork, and a light that jumps as it ticks clicks. */

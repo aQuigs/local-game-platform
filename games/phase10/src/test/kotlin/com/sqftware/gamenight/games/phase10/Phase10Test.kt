@@ -283,6 +283,36 @@ class Phase10Test {
     }
 
     @Test
+    fun aWildAtTheHighEndOfARunMayGoToItsLowEndInstead() {
+        val low = Move.Say("Wild to the low end")
+        val laid = game("R3 R4 R5 R6 R7 R8 W W R12 B1", "B1", phases = listOf(4, 1)).laying("R3 R4 R5 R6 R7 R8 W")
+        laid.assertPile("R3 R4 R5 R6 R7 R8 W", place(a, 0))
+
+        val lowered = laid.making(low)
+        lowered.assertPile("W R3 R4 R5 R6 R7 R8", place(a, 0))
+        lowered.assertTold("puts the wild at the low end", a)
+        lowered.assertPile("R1", discard)
+        assertTrue(low !in lowered.moves())
+
+        val hit = lowered.playing("W", place(a, 0))
+        hit.assertPile("W R3 R4 R5 R6 R7 R8 W", place(a, 0))
+        hit.making(low).assertPile("W W R3 R4 R5 R6 R7 R8", place(a, 0))
+        assertTrue("only right after", low !in hit.playing("R12").drawing().moves())
+    }
+
+    @Test
+    fun wildsGoToTheLowEndOfARunOnlyAsFarAsOne() {
+        val laid = game("R2 R3 R4 R5 R6 R7 W W W B1", "B1", phases = listOf(4, 1)).laying("R2 R3 R4 R5 R6 R7 W W")
+        assertEquals(listOf("Wild to the low end"), laid.moves().filterIsInstance<Move.Say>().map { it.word })
+
+        val both = game("R4 R5 R6 R7 R8 W W B1", "B1", phases = listOf(4, 1)).laying("R4 R5 R6 R7 R8 W W")
+        both.making(Move.Say("Wild to the low end")).making(Move.Say("Wild to the low end")).assertPile("W W R4 R5 R6 R7 R8", place(a, 0))
+
+        val filled = game("R4 R6 R7 R8 R9 R10 W B1", "B1", phases = listOf(4, 1)).laying("R4 R6 R7 R8 R9 R10 W")
+        assertTrue("one between two cards has to stay", filled.moves().none { it is Move.Say })
+    }
+
+    @Test
     fun onlyAPlayerWhoseOwnPhaseIsLaidMayHit() {
         val laid = game("$one R1 R2", "Y7 B1").laying("R7 B7 G7 | R9 B9 G9").playing("R1").drawing()
 

@@ -15,8 +15,8 @@ val PileView.isHand: Boolean get() = layout == PileLayout.SPREAD && id.seat != n
 /** Whether a table shows what it is called. */
 val PileView.isNamed: Boolean get() = layout in setOf(PileLayout.STACK, PileLayout.HEAP, PileLayout.LOOSE) && label.isNotEmpty() && place !is PilePlace.Cell
 
-/** Pieces picked out of [from], for one of the moves [offered]. [among] is all it then held, since a position names a piece only while the pile stays the same, or is only added to where it is [arranged][Move.Arrange]. */
-data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece?>, val offered: List<Move> = emptyList())
+/** Pieces picked out of [from], for one of the moves [offered]. [among] is all it then held, since a position names a piece only while the pile stays the same, or is only added to where it is [arranged][Move.Arrange]. Those that nobody [touched][isTouched] were picked already. */
+data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece?>, val offered: List<Move> = emptyList(), val isTouched: Boolean = false)
 
 /** The [piles] of a view by what a touch on them may mean, the same for every [Offer] of it: each piece picked makes another. */
 internal class SortedPiles(piles: List<PileView>) {
@@ -240,8 +240,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** The play that has a button: a pick with several places to go is played by touching one of them, as is one that goes to a cell of a board, unless there is a word for it. */
     val played: Move.Play? = (ready.values.singleOrNull() as? Move.Play)?.takeIf { it.to !in cells || it.word != null }
 
-    /** What there is a word for doing with the piece picked, each by a button. */
-    val wanted: List<Move.PointAt> = pick?.places?.singleOrNull()?.let(pointedAt::get).orEmpty().filter { it.word != null }
+    /** What there is a word for doing with the piece picked, each by a button. One picked already has none until it is touched, or a button could do what nobody asked for. */
+    val wanted: List<Move.PointAt> = pick?.takeIf { it.isTouched }?.places?.singleOrNull()?.let(pointedAt::get).orEmpty().filter { it.word != null }
 
     /** The roll of all the dice that are not picked, unless that is none. */
     val rolling: Move.Roll? = roll?.copy(kept = pick?.takeIf { it.from == roll.pile }?.positions.orEmpty().sorted())?.takeIf { it.kept.size < piles[it.pile].orEmpty().size }
@@ -307,11 +307,13 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
      * What is picked once a piece has been touched. One that no play holds with any of the pick starts a new one: its
      * player has thought again. One that goes with some of it but not all, as a card too many, must not cost them the pick.
      */
-    fun touch(pile: PileId, position: Int): Pick? {
+    fun touch(pile: PileId, position: Int): Pick? = touched(pile, position)?.run { copy(isTouched = isTouched || from == pile && position in positions) }
+
+    private fun touched(pile: PileId, position: Int): Pick? {
         val plays = playsOf(pile, position)
 
         return when {
-            isPicked(pile, position) -> pick?.run { copy(positions = positions - position) }?.takeIf { it.positions.isNotEmpty() } ?: pick.takeIf { pile == preset?.from }
+            isPicked(pile, position) -> pick?.run { copy(positions = positions - position) }?.takeIf { it.positions.isNotEmpty() } ?: pick?.takeIf { pile == preset?.from || !it.isTouched && pointsAt(pile, position).any { point -> point.word != null } }
             canKeep(pile, position) -> Pick(pile, pick?.takeIf { it.from == pile }?.positions.orEmpty() + position, piles[pile].orEmpty())
             (plays + swapsOf(pile, position) + pointsAt(pile, position)).none(::isLive) -> pick
             plays.any { play -> play.most != 1 && play.positions.any { isPicked(pile, it) } } -> joined(pile, position) ?: pick

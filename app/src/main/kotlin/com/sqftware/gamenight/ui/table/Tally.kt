@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
+import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.ui.pieces.paint
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -122,7 +123,7 @@ fun CardTag(tag: Tag, card: Dp, over: Modifier, modifier: Modifier) {
 
     Box(over, Alignment.BottomStart) {
         Text(
-            tag.text,
+            tag.text.shown(),
             modifier.offset(-Gap / 2, Gap / 2).background(fill, shape).border(1.dp, Color.Black.copy(alpha = 0.6f), shape).padding(horizontal = type * 0.35f),
             color = if (fill.luminance() > 0.35f) Color.Black else Color.White,
             fontSize = with(LocalDensity.current) { type.toSp() },

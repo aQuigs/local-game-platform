@@ -164,10 +164,12 @@ private fun Table.telling(roll: Waiting.Roll): Table? {
 /** The roll that everyone is seeing the tale of, rather than a soul that was won since. */
 internal val Table.telling: Waiting.Roll? get() = (stack.lastOrNull() as? Waiting.Roll)?.takeIf { isShowing && won == null && it.tale.isNotEmpty() }
 
+/** Who played it, if it is a play. */
+internal val Waiting.player: Seat? get() = by.takeIf { this is Waiting.Loot || this is Waiting.Use || this is Waiting.Declared }
+
 /** Opens a window for [top], or shows it for a moment where nobody could respond, but for a declaration, which nobody then need see, or a roll that everyone just saw change. */
 private fun Table.opened(top: Waiting): Table {
-    val doer = top.by.takeIf { top is Waiting.Loot || top is Waiting.Use || top is Waiting.Declared }
-    val asked = around().filter { it != doer && it !in letting && canRespond(it) }
+    val asked = around().filter { it != top.player && it !in letting && canRespond(it) }
 
     val isSeen = top is Waiting.Declared || top is Waiting.Roll && top.tale.isNotEmpty()
     val now = if (top is Waiting.Roll) top.copy(hasLanded = true) else top

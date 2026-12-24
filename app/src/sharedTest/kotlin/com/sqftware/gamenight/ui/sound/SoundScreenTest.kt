@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.PlayerName
+import com.sqftware.gamenight.platform.TurnSign
 import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.tap
@@ -135,6 +136,7 @@ class SoundScreenTest {
         compose.onNodeWithText("45 sec").assertIsSelected()
         compose.tap("20 sec")
         compose.tap("Off")
+        compose.tap("Glowing rim")
 
         assertEquals(
             listOf(
@@ -146,6 +148,7 @@ class SoundScreenTest {
                 settings.copy(vibration = true),
                 settings.copy(reminder = 20.seconds),
                 settings.copy(reminder = null),
+                settings.copy(turnSign = TurnSign.RIM),
             ),
             changes,
         )

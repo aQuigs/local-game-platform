@@ -123,11 +123,30 @@ class RulesTest {
     }
 
     @Test
+    fun asMuchIceAsTheCorpLikesIsTrashedForTheNextOrAsMuchAsItIsShortOfThePrice() = with(Laid(Side.CORP, hq = "enigma hunter")) {
+        val walls = List(3) { puts("ice_wall", Spot.Ice(HQ)) }
+        does(Action.Installs(card("enigma"), Spot.Ice(HQ), over = walls[0]), "Trash it", "ice_wall", "No")
+        assertEquals("one was left to pay for", listOf(9, 2), listOf(corp.credits, table.ice(HQ).size))
+
+        table = table.with(Side.CORP) { copy(credits = 0) }
+        does(Action.Installs(card("hunter"), Spot.Ice(HQ), over = walls[2]), "Trash them")
+        assertEquals("with nothing to pay with, none can stay, which it is told first", listOf("hunter"), table.ice(HQ).map { it.card.id })
+    }
+
+    @Test
+    fun whatIsInTheRootOfAServerMayBeTrashedForWhatComesThere() = with(Laid(Side.CORP, hq = "red_herrings nisei_mk_ii")) {
+        val pad = puts("pad_campaign", Spot.Root(REMOTE))
+        installs("red_herrings", Spot.Root(REMOTE), "No")
+        does(Action.Installs(card("nisei_mk_ii"), Spot.Root(REMOTE), over = pad), "Trash it", "red_herrings")
+        assertEquals(listOf("nisei_mk_ii"), table.root(REMOTE).map { it.card.id })
+    }
+
+    @Test
     fun aRemoteServerHoldsOneAgendaOrAssetAndAnyUpgrades() = with(Laid(Side.CORP, hq = "nisei_mk_ii red_herrings")) {
         val pad = puts("pad_campaign", Spot.Root(REMOTE))
         assertFalse(canInstall("nisei_mk_ii", Spot.Root(REMOTE)))
-        installs("red_herrings", Spot.Root(REMOTE))
-        does(Action.Installs(card("nisei_mk_ii"), Spot.Root(REMOTE), over = pad), "Trash it")
+        installs("red_herrings", Spot.Root(REMOTE), "No")
+        does(Action.Installs(card("nisei_mk_ii"), Spot.Root(REMOTE), over = pad), "Trash it", "No")
         assertEquals(listOf("red_herrings", "nisei_mk_ii"), table.root(REMOTE).map { it.card.id })
     }
 
@@ -139,9 +158,16 @@ class RulesTest {
     @Test
     fun aProgramNeedsMemory() = with(Laid(Side.RUNNER, grip = "corroder")) {
         listOf("magnum_opus", "mimic", "yog_0").forEach { puts(it) }
-        installs("corroder", Spot.Rig, "mimic")
+        installs("corroder", Spot.Rig, "mimic", "No")
         assertEquals(listOf("magnum_opus", "yog_0", "corroder"), table.rig.map { it.card.id })
         assertEquals(cards("mimic"), runner.trash.map { it.card })
+    }
+
+    @Test
+    fun theRunnerMayTrashMoreProgramsThanTheNextNeeds() = with(Laid(Side.RUNNER, grip = "corroder")) {
+        listOf("magnum_opus", "mimic", "yog_0").forEach { puts(it) }
+        installs("corroder", Spot.Rig, "mimic", "yog_0", "No")
+        assertEquals(listOf("magnum_opus", "corroder"), table.rig.map { it.card.id })
     }
 
     @Test

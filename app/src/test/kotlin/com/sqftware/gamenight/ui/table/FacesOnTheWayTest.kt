@@ -19,9 +19,6 @@ private val UNTOLD = setOf("Cribbage", "Hearts", "Spoons")
 /** Where the same goes for a deck that is gathered and dealt again. */
 private const val DEALT_AGAIN = "Phase 10"
 
-/** What Uno says as it does for every hand at once. A card may then be seen going to another player than it does, which is yet to be put right. */
-private const val PASSED_ON = "Every hand goes to the next player"
-
 class FacesOnTheWayTest {
     @Test
     fun noCardIsSeenGoingFaceDownWhereItDoesNotGo() {
@@ -39,7 +36,6 @@ class FacesOnTheWayTest {
 
         val steps = matches.take(STEPS).zipWithNext()
             .filterNot { (was, _) -> game.name == DEALT_AGAIN && was.seats.any { nextHand in was.snapshot(it).moves } }
-            .filterNot { (_, match) -> match.watching.view.notice?.text == PASSED_ON }
 
         return steps.firstNotNullOfOrNull { (was, match) ->
             val table = game.table(match.state)

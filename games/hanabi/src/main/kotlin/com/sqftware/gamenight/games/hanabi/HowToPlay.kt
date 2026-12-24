@@ -27,7 +27,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson("You see everyone's cards but your own. All that may be said about anyone's cards is the clues you give, so say nothing else, in the chat either."),
     Lesson(
         "Use a clue token to tell another player which of their cards are of one color, or have one number. You always point out all of them, and there has to be at least one. Tap one of their cards, then what to say about it. " +
-            if (rules[pastCluesOption]) "It stays marked on the cards." else "Nothing is marked on the cards, so remember it.",
+            if (rules[pastCluesOption]) "It stays marked on the cards." else "Nothing stays marked on the cards, so remember it.",
         title = "Give a clue",
         shows = clue(Clue.OfNumber(1), rules),
     ),

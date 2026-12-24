@@ -70,8 +70,12 @@ data class Phase10State(
     val missed: Set<Seat> = emptySet(),
     /** Everyone, until some tie for first place. Only they play the last phase again. */
     val contenders: Contenders = Contenders(made.size),
+    val spare: Spare? = null,
     val notice: Notice? = null,
 )
+
+/** So many [wilds] have just gone at the high end of the run in [place], where there is room for them at its low end too. */
+data class Spare(val place: PileId, val wilds: Int)
 
 /** Phase 10: make ten phases in order, at most one a hand, with as few points as can be. */
 object Phase10 : DeckGame<Phase10State, ColorCard> {
@@ -172,9 +176,9 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
             turn == null -> listOf(nextHand.together { dealtAgain() })
             seat != turn -> emptyList()
             !drawn -> listOf(deck, discard).filterNot { table[it].last().isSkip && it == discard }.map { from -> Move.Flip(from, hand(seat)).then { drawing(seat, from) } }
-            hasLaid(seat) -> hits(seat) + discards(seat)
+            hasLaid(seat) -> hits(seat) + discards(seat) + lowering(seat)
             laid(seat).isEmpty() -> lays(seat) + discards(seat)
-            else -> lays(seat)
+            else -> lays(seat) + lowering(seat)
         }
     }
 
@@ -327,7 +331,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     }
 
     private fun Phase10State.laying(seat: Seat, part: Part, positions: List<Int>, place: PileId): Phase10State {
-        val laid = copy(table = table.adding(seat, part.kind, positions, place).turned(place, Faces.UP, PileLayout.ROW), notice = Notice("lays a $part", seat))
+        val laid = adding(seat, part.kind, positions, place).run { copy(table = table.turned(place, Faces.UP, PileLayout.ROW), notice = Notice("lays a $part", seat)) }
 
         return if (laid.hasLaid(seat)) laid.copy(notice = Notice("makes phase ${number(seat)}!", seat, Sound.CHEER)).played(seat) else laid
     }
@@ -345,15 +349,23 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     private fun Phase10State.hitting(seat: Seat, part: Part, positions: List<Int>, place: PileId): Phase10State {
         val cards = positions.joinToString(" and ") { "a ${table[hand(seat)][it]}" }
 
-        return copy(table = table.adding(seat, part.kind, positions, place), notice = Notice("hits with $cards", seat)).played(seat)
+        return adding(seat, part.kind, positions, place).copy(notice = Notice("hits with $cards", seat)).played(seat)
+    }
+
+    /** A wild just laid at the high end of a run, put at its low end instead. */
+    private fun Phase10State.lowering(seat: Seat): List<Choice<Phase10State>> = listOfNotNull(spare).map { (place, wilds) ->
+        Move.Say("Wild to the low end").then {
+            copy(table = table.tucked(place), spare = Spare(place, wilds - 1).takeIf { wilds > 1 }, notice = Notice("puts the wild at the low end", seat))
+        }
     }
 
     /** With the cards at [positions] in [seat]'s hand laid in [place], at whichever ends of it they fit. */
-    private fun TableOf<ColorCard>.adding(seat: Seat, kind: Kind, positions: List<Int>, place: PileId): TableOf<ColorCard> {
-        val (under, over) = checkNotNull(kind.fit(this[place], this[hand(seat)], positions))
-
+    private fun Phase10State.adding(seat: Seat, kind: Kind, positions: List<Int>, place: PileId): Phase10State {
+        val (under, over, spare) = checkNotNull(kind.fit(table[place], table[hand(seat)], positions))
         // Once some have left the hand, those after them have moved down
-        return move(hand(seat), over, place).moveUnder(hand(seat), under.reversed().map { at -> at - over.count { it < at } }, place)
+        val added = table.move(hand(seat), over, place).moveUnder(hand(seat), under.reversed().map { at -> at - over.count { it < at } }, place)
+
+        return copy(table = added, spare = if (spare > 0) Spare(place, spare) else null)
     }
 
     private fun Phase10State.discards(seat: Seat): List<Choice<Phase10State>> {
@@ -376,7 +388,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         return if (discarded.turn == null) discarded else discarded.turnTo(after(seat))
     }
 
-    private fun Phase10State.turnTo(seat: Seat) = copy(turn = seat, drawn = false, missed = if (seat in skipped) missed else missed - seat)
+    private fun Phase10State.turnTo(seat: Seat) = copy(turn = seat, drawn = false, spare = null, missed = if (seat in skipped) missed else missed - seat)
 
     /** [seat] has put cards on the table, which may have been its last. */
     private fun Phase10State.played(seat: Seat): Phase10State = if (table[hand(seat)].isNotEmpty()) this else copy(

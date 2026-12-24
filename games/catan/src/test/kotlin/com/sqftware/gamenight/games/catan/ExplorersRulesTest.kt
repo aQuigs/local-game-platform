@@ -264,6 +264,18 @@ class ExplorersRulesTest {
     }
 
     @Test
+    fun aShipDropsWhatItHoldsToMakeRoom() {
+        fun CatanState.drops() = moves().filterIsInstance<Move.PointAt>()
+        val state = open.ship(coast[0], Cargo.CREW, Cargo.SACK).sets()
+        assertEquals(listOf("Drop crew", "Drop spice sack"), state.drops().map { it.word })
+
+        val dropped = state.plays(state.drops().first())
+        assertEquals(listOf(Cargo.SACK), dropped.ship().hold)
+        assertEquals("drops a crew", dropped.notice!!.text)
+        assertTrue("and still moves", Piles.ship(coast[1]) in dropped.ways())
+    }
+
+    @Test
     fun aShipSharesWhatItHoldsWithItsHarborSettlementInAnyWay() {
         val state = open.harbor(quay).ship(coast[0], Cargo.CREW).charted { copy(basins = mapOf(quay to listOf(Cargo.CREW))) }.sets()
         val shared = generateSequence(state) { it.plays(it.move(Piles.corner(quay))) }.take(5).map { it.ship().hold.size to it.exploring.basin(quay).size }.toList()

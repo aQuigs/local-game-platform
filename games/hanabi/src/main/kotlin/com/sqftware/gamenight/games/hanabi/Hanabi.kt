@@ -25,6 +25,9 @@ import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 data class HanabiState(
     val table: TableOf<ScannedCard>,
@@ -126,7 +129,10 @@ object Hanabi : DeckGame<HanabiState, ScannedCard> {
 
     override fun table(state: HanabiState) = state.table
 
-    override fun view(state: HanabiState, seat: Seat): TableView = super.view(state, seat).let { it.copy(piles = state.laidOut(it.piles, seat) + state.tokens) }
+    override fun view(state: HanabiState, seat: Seat): TableView = super.view(state, seat).let {
+        // Without a token left there is nothing to tell anyone
+        it.copy(piles = state.laidOut(it.piles, seat) + state.tokens, ask = if (state.clues > 0) "Tap anyone's card" else "Tap one of your cards")
+    }
 
     override fun notice(state: HanabiState, seat: Seat): Notice? = state.said
 
@@ -140,7 +146,9 @@ object Hanabi : DeckGame<HanabiState, ScannedCard> {
         }
     }
 
-    override fun onward(state: HanabiState): HanabiState? = state.table[played].singleOrNull()?.printed?.let { state.settled(it) }
+    override fun onward(state: HanabiState): HanabiState? = with(state) { table[played].singleOrNull()?.printed?.let { settled(it) } ?: if (isToDraw) drawn() else null }
+
+    override fun pause(state: HanabiState): Duration = if (state.isToDraw) 400.milliseconds else 1.seconds
 
     /** Nobody comes before anybody, however many points they have. */
     override fun outcome(state: HanabiState): Outcome? = if (state.isOver) drawn(state.players) else null
@@ -166,14 +174,17 @@ object Hanabi : DeckGame<HanabiState, ScannedCard> {
     private fun HanabiState.discarded(position: Int): HanabiState {
         val card = table[hand(turn)][position].printed
 
-        return copy(clues = clues + 1, said = Notice("discards the $card", turn)).laidAside(card, hand(turn), position).without(position).drawn()
+        return copy(clues = clues + 1, said = Notice("discards the $card", turn)).laidAside(card, hand(turn), position).without(position).let { if (it.isToDraw) it else it.passed() }
     }
+
+    /** Whether whoever has the turn has yet to take a card for one just discarded, which with both at once would not be seen to leave a hand whose player sees only backs. */
+    private val HanabiState.isToDraw get() = table[deck].isNotEmpty() && table[played].isEmpty() && table[hand(turn)].size < held(players)
 
     private fun HanabiState.playing(position: Int): HanabiState =
         copy(table = table.move(hand(turn), listOf(position), played), said = Notice("plays the ${table[hand(turn)][position].printed}", turn), lit = null).without(position)
 
     private fun HanabiState.settled(card: HanabiCard): HanabiState {
-        if (card.number != table[firework(card.color)].size + 1) return copy(storms = storms + 1, said = Notice("The $card doesn't fit", sound = Sound.BUST)).laidAside(card, played, 0).drawn()
+        if (card.number != table[firework(card.color)].size + 1) return copy(storms = storms + 1, said = Notice("plays the $card, but it doesn't fit", turn, Sound.BUST)).laidAside(card, played, 0).drawn()
         val isDone = card.number == HIGHEST
 
         return copy(

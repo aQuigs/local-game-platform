@@ -42,14 +42,14 @@ enum class Kind {
         val spare = wild.iterator()
 
         val added = (start until start + size).minus(filled).associateWith { real[it] ?: if (spare.hasNext()) spare.next() else return null }
-        val (under, over) = added.entries.partition { it.key < filled.first }
+        val (under, over) = added.entries.partition { it.key < filled.first }.run { first.map { it.value } to second.map { it.value } }
 
-        return Fit(under.map { it.value }, over.map { it.value }).takeIf { start > 0 }
+        return Fit(under, over, spare = minOf(over.takeLastWhile(wild::contains).size, start - 1)).takeIf { start > 0 }
     }
 }
 
-/** The positions of cards that go at the low end of a row and at its high end, each from low to high. */
-data class Fit(val under: List<Int>, val over: List<Int>)
+/** The positions of cards that go at the low end of a row and at its high end, each from low to high. Of those at the high end, the last [spare] are wilds that could go at the low end instead. */
+data class Fit(val under: List<Int>, val over: List<Int>, val spare: Int = 0)
 
 /** At least [size] cards that go together. */
 data class Part(val kind: Kind, val size: Int) {

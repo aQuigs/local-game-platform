@@ -37,7 +37,7 @@ internal data class Sailing(val trips: Map<Int, Trip> = emptyMap(), val under: I
     private fun with(id: Int, trip: Trip) = copy(trips = trips + (id to trip))
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state.copy(phase = this)) {
-        mine.keys.flatMap { id -> ways(id).map { (to, way) -> takes(id, Piles.ship(to)) { sailed(id, to, way) } } + acts(id) } + chasing() + casting() + endTurn.then { ashore() }
+        mine.keys.flatMap { id -> ways(id).map { (to, way) -> takes(id, Piles.ship(to)) { sailed(id, to, way) } } + acts(id) + drops(id) } + chasing() + casting() + endTurn.then { ashore() }
     }
 
     /** Wherever any ship may go or do something, whether or not the mover has the wool for it, which would tell everyone that it does. */
@@ -64,6 +64,16 @@ internal data class Sailing(val trips: Map<Int, Trip> = emptyMap(), val under: I
         return settles.map { corner -> takes(id, Piles.corner(corner)) { settled(id, corner) } } +
             quays.map { corner -> takes(id, Piles.corner(corner)) { shared(id, corner) } } +
             lairs.keys.map { hex -> takes(id, Piles.number(hex)) { crewed(id, hex) } } + trades(id, ship)
+    }
+
+    /** Whatever the ship numbered [id] holds, given up to make room. */
+    private fun CatanState.drops(id: Int): List<Choice<CatanState>> {
+        val ship = exploring.ships.getValue(id)
+        val at = exploring.along(ship.at).indexOf(id)
+
+        return ship.hold.distinct().map { cargo ->
+            Move.PointAt(Piles.ship(ship.at), at, "Drop ${cargo.word}").then { acting(id, ship.copy(hold = ship.hold - cargo), "drops a ${cargo.word}") }
+        }
     }
 
     /** What it does with whoever lives around it or whatever swims there. */

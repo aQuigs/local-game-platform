@@ -64,12 +64,14 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.TurnSign
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Offer
+import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
@@ -181,6 +183,7 @@ fun GameTable(
         }
 
         Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
+            TurnRim(isLit = ui.turn == TurnSign.RIM)
             tables.firstOrNull { it.view.looming == null }?.let { table ->
                 Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { place -> if (!looms) menuMark(place) }, if (onGuide == null) Corner else Corner + Beside, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
             }
@@ -222,7 +225,8 @@ private fun OpenTable(
     val touches = rememberTouches(ui) { seat, move ->
         // Not what is picked once the move is answered, which may be the next already. One only set aside has yet to leave
         if (!ui.premoves.offers(move)) {
-            drawn.played = move.pieces
+            // What is pointed at may leave too, as a card to discard
+            drawn.played = if (move is Move.PointAt) setOf(PiecePlace(move.pile, move.position)) else move.pieces
             tried = Tried.of(move, ui.newest?.value)
         }
         onMove(seat, move)

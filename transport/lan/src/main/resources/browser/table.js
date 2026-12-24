@@ -11,6 +11,7 @@ import { keyboard, line as lineOf, typedLine } from './keyboard.js';
 import { filingsBoard } from './filings.js';
 import { formSheet } from './form.js';
 import { handlingOf, numbersOf, positionsOf, put } from './handling.js';
+import { isTurnOf } from './heard.js';
 import { flipped, turned } from './laid.js';
 import { lenses } from './lenses.js';
 import { loom, wordButton } from './loom.js';
@@ -267,6 +268,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const near = seats[place.seat ?? 0];
     const far = [...seats.slice(near.seat + 1), ...seats.slice(0, near.seat)];
     const watching = place.seat === undefined && watchingNow(place);
+    // Its bar, which is the one the app has unless its player likes another
+    const isTurn = place.seat !== undefined && place.players.length > 1 && !returning && !showing.hold && isTurnOf(showing, place.seat);
     const covers = new Map(view.piles.filter((pile) => placeOf(pile) === 'over').map((pile) => [keyOf(pile.place.pile), pile]));
     const looming = view.piles.find((pile) => placeOf(pile) === 'looming');
     const hand = view.piles.find((pile) => isHand(pile) && pile.id.seat === place.seat);
@@ -589,7 +592,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     const secrets = factsOf(undefined, true);
 
-    function seatName({ seat, name, toAct, away }) {
+    function seatName({ seat, name, toAct, away }, words = name) {
         const facts = factsOf(seat);
 
         const partner = view.partners?.includes(seat);
@@ -599,7 +602,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const isSecret = view.facts?.some((fact) => fact.isSecret && fact.seats?.includes(seat));
 
         return h(point ? 'button' : 'div', { class: `name ${toAct ? 'to-act' : ''} ${away ? 'away' : ''} ${partner ? 'partner' : ''}`, onclick: point && (() => act.play(point)), ...purse(seat) },
-            h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', { class: `facts ${isSecret ? 'secret' : ''}` }, facts));
+            h('span', { 'aria-live': words !== name && 'polite' }, words), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', { class: `facts ${isSecret ? 'secret' : ''}` }, facts));
     }
 
     const away = seats.filter((seat) => seat.toAct && seat.away).map((seat) => seat.name);
@@ -638,7 +641,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const choice = view.piles.find((pile) => isCell(keyOf(pile.id)) && offer.touches.get(keyOf(pile.id))?.type === 'take');
         if (near.toAct && choice) return lookOf(choice).pick;
         // With nothing it can do yet, as while its own shot rolls, the app says nothing either
-        if (near.toAct) return showing.moves.length ? (touchesPiles ? 'Click a pile' : 'Your turn') : '';
+        if (near.toAct) return showing.moves.length ? (touchesPiles ? 'Click a pile' : isTurn ? '' : 'Your turn') : '';
         return waiting;
     }
 
@@ -843,8 +846,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         h('section', { class: 'near' },
             view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
             group(pilesOf(near.seat, ['seat'])),
-            h('div', { class: 'controls' },
-                seatName(near),
+            h('div', { class: `controls ${isTurn ? 'turn' : ''}` },
+                seatName(near, isTurn && !offer.points.has(near.seat) ? 'Your turn' : undefined),
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
                 lies && h('button', { class: 'sort', onclick: () => act.handle((now) => ({ ...now, isClosed: !now.isClosed })) }, `${lies.isClosed ? 'Open' : 'Close'} fan`),
                 hand?.pieces.length > 1 && !lies && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && haveOrders(hand) && h('button', { class: 'sort order', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),

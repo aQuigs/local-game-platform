@@ -90,6 +90,35 @@ class StackTest {
         assertEquals(emptySet<Any>(), table.waitsFor)
     }
 
+    @Test
+    fun whoeverPlaysSomethingMayRespondToItThoughNobodyWaitsForThem() = played(hands = listOf("a_penny a_nickel", "bomb")).run {
+        Me.plays("a_penny")
+        assertEquals(setOf(You), table.waitsFor)
+        assertTrue(table.actions(Me).any { it is Action.Plays })
+
+        Me.does(Action.Waits)
+        You.does(Action.SaysOkay)
+        assertEquals("not before they go on", setOf(Me), table.waitsFor)
+        Me.does(Action.SaysOkay)
+        assertEquals(4, Me.cents)
+    }
+
+    @Test
+    fun whoeverPlaysSomethingThatNobodyElseCouldRespondToHasAMomentTo() = played(hands = listOf("a_penny a_nickel")).run {
+        Me.plays("a_penny")
+        assertTrue(table.isShowing && FourSouls.canBeStopped(table))
+        assertEquals(listOf(listOf(Action.Waits), emptyList()), listOf(Me, You).map { table.actions(it) })
+
+        val passed = checkNotNull(FourSouls.onward(table))
+        assertEquals("nothing is asked of them", 4, passed.seats.first().cents)
+
+        Me.does(Action.Waits)
+        assertEquals(setOf(Me), table.waitsFor)
+        Me.plays("a_nickel")
+        goesOn()
+        assertEquals(9, Me.cents)
+    }
+
     /** Or everyone would know that they have nothing to say to it. */
     @Test
     fun whoeverHasCardsIsAskedThoughNoneOfThemFits() = played(hands = listOf("a_penny", "dice_shard")).run {

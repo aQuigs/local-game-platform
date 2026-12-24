@@ -11,6 +11,7 @@ import com.sqftware.gamenight.games.hanabi.Hanabi.played
 import com.sqftware.gamenight.games.hanabi.Hanabi.stormsOption
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
@@ -18,6 +19,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.drawn
@@ -130,12 +132,24 @@ class HanabiTest {
 
     @Test
     fun aDiscardGetsAClueTokenBackAndAnotherCardComesLast() {
-        val gone = game().copy(clues = 3).discards(1)
+        val before = game().copy(clues = 3)
+        // First seen to go, by a player who sees only backs
+        val going = Hanabi.play(before, ann, Hanabi.discard(ann, 1))
+        assertEquals(cards("R1 G3 B4 W5"), going.held(ann))
+        assertEquals(before.table[deck], going.table[deck])
+        assertEquals(emptyList<Move>(), pair.flatMap { Hanabi.legalMoves(going, it) })
 
+        val gone = Hanabi.settled(going)
         assertEquals(4, gone.clues)
         assertEquals(cards("Y2").map { it.piece }, gone.table[discards(FireworkColor.YELLOW)])
         assertEquals(cards("R1 G3 B4 W5 G4"), gone.held(ann))
         assertEquals("discards the yellow 2", gone.said?.text)
+    }
+
+    @Test
+    fun aPlayerIsToldWhatTheyCanTap() {
+        assertEquals("Tap anyone's card", Hanabi.view(game(), ann).ask)
+        assertEquals("Tap one of your cards", Hanabi.view(game().copy(clues = 0), ann).ask)
     }
 
     @Test
@@ -168,7 +182,7 @@ class HanabiTest {
         assertEquals(1, after.storms)
         assertEquals(8, after.clues)
         assertEquals(cards("Y2").map { it.piece }, after.table[discards(FireworkColor.YELLOW)])
-        assertEquals("The yellow 2 doesn't fit", after.said?.text)
+        assertEquals(Notice("plays the yellow 2, but it doesn't fit", ann, Sound.BUST), after.said)
         assertEquals(listOf("Storm token", "Storm token", "Lightning"), after.tokens.last().pieces.map { (it as Token).name })
         assertEquals(1, game(fireworks = mapOf(FireworkColor.RED to 1)).plays(0).storms)
     }
@@ -233,7 +247,7 @@ class HanabiTest {
 
     @Test
     fun aWildCardIsOfEveryColorNamedButIsNeverCalledMulticolor() {
-        val game = game(ann = "M1 Y2", bea = "M2 R1 B1", rules = wild)
+        val game = game(ann = "M1 Y2 G3 B4 W5", bea = "M2 R1 B1 G1 W4", rules = wild)
         assertEquals(listOf("Red", "Yellow", "Green", "Blue", "White", "2"), game.words(bea, 0))
 
         val told = game.tells(bea, 1, "Red")

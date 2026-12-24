@@ -205,7 +205,7 @@ export class Offer {
         const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.#supplies.has(picked.from) || this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap)) || this.#pointed.some((point) => isWanted(point, picked) && isFor(point))) ? picked : this.#preset ?? this.#inHand(view, playing, flips));
         this.pick = pick && { ...pick, offered: playing.length ? playing : pick.offered };
         this.staysPicked = this.#supplies.has(this.pick?.from);
-        this.wanted = this.pick ? this.#pointed.filter((point) => isWanted(point, this.pick)) : [];
+        this.wanted = this.pick?.isTouched ? this.#pointed.filter((point) => isWanted(point, this.pick)) : [];
         const turn = this.pick && flips.find((flip) => from(flip) === this.pick.from);
         this.turn = turn && isTurn(turn) ? turn : null;
         this.rolling = this.#rolling(view);
@@ -291,13 +291,20 @@ export class Offer {
     }
 
     touch(pile, position) {
+        const pick = this.#touched(pile, position);
+
+        // The same one where nothing has come of it, by which canTouch tells
+        return pick?.from === pile && !pick.isTouched && pick.positions.includes(position) ? { ...pick, isTouched: true } : pick;
+    }
+
+    #touched(pile, position) {
         const { pick } = this;
         const plays = this.#playsOf(pile, position);
 
         if (this.isPicked(pile, position)) {
             const left = pick.positions.filter((other) => other !== position);
             if (left.length) return { ...pick, positions: left };
-            return this.#preset?.from === pile ? pick : null;
+            return this.#preset?.from === pile || (!pick.isTouched && this.#pointsAt(pile, position).some(({ word }) => word)) ? pick : null;
         }
         if (!this.canPlay(pile, position)) return pick;
         if (this.#canKeep(pile, position)) return { from: pile, positions: [...(pick?.from === pile ? pick.positions : []), position], among: this.#cards.get(pile) };

@@ -64,8 +64,8 @@ data class KempsState(
     val seed: Long,
     val stage: Stage = Stage.TALKING,
     val ready: Set<Seat> = emptySet(),
-    /** Where each seat with a card too many took it from, and has yet to put one back. */
-    val gaps: Map<Seat, PileId> = emptyMap(),
+    /** Who took the card from each empty place, and has yet to put one back. */
+    val gaps: Map<PileId, Seat> = emptyMap(),
     /** Who wants none of the cards in the middle, since the last of them came. New ones come once that is everyone. */
     val passed: Set<Seat> = emptySet(),
     val call: Call? = null,
@@ -141,14 +141,15 @@ object Kemps : CardGame<KempsState> {
     override fun view(state: KempsState, seat: Seat): TableView {
         val seen = super.view(state, seat)
 
+        val owed = state.gaps.values.count { it == seat }
         val piles = seen.piles.map { pile ->
-            pile.copy(isHandled = pile.layout == PileLayout.SPREAD, playsAtTouch = pile.id == hand(seat) && seat in state.gaps, gaps = if (pile.id in state.gaps.values) setOf(0) else emptySet())
+            pile.copy(isHandled = pile.layout == PileLayout.SPREAD, playsAtTouch = pile.id == hand(seat) && owed > 0, gaps = if (pile.id in state.gaps) setOf(0) else emptySet())
         }
 
         // Never what the hand has come to, which anyone near the phone could read
         return when (state.stage) {
             Stage.TALKING -> seen.copy(ask = "Agree on a secret signal", confides = state.side(seat) - seat)
-            Stage.PLAYING -> seen.copy(piles = piles, ask = if (seat in state.gaps) "Put a card back" else "Collect four of a kind")
+            Stage.PLAYING -> seen.copy(piles = piles, ask = if (owed == 0) "Collect four of a kind" else "Put ${if (owed == 1) "a card" else "$owed cards"} back")
             else -> seen.copy(piles = piles)
         }
     }
@@ -230,20 +231,19 @@ object Kemps : CardGame<KempsState> {
 
     /** There whatever others do, or the calls beside it would be too new to touch each time someone takes a card. */
     private fun KempsState.passes(seat: Seat): List<Choice<KempsState>> =
-        if (seat in passed || seat in gaps || isBare) emptyList() else listOf(pass.then(prompt = middle.map { table[it] }) { copy(passed = passed + seat) })
+        if (seat in passed || seat in gaps.values || isBare) emptyList() else listOf(pass.then(prompt = middle.map { table[it] }) { copy(passed = passed + seat) })
 
-    /** A card is taken from the middle first, and then any of the five put where it was, by that seat alone. */
+    /** A seat takes as many cards from the middle as it likes, and puts any of its hand where they were, by that seat alone. */
     private fun KempsState.trades(seat: Seat): List<Choice<KempsState>> {
         val hand = hand(seat)
-        val gap = gaps[seat]
-
-        return if (gap != null) {
-            table[hand].indices.map { at -> Move.Play(hand, listOf(at), gap).then(prompt = gap) { copy(table = table.move(hand, listOf(at), gap), gaps = gaps - seat, passed = emptySet()) } }
-        } else {
-            middle.filter { table[it].isNotEmpty() }.map { from ->
-                Move.Flip(from, hand).then(prompt = table[from]) { copy(table = table.moveAll(from, hand), gaps = gaps + (seat to from), passed = emptySet()) }
-            }
+        val takes = middle.filter { table[it].isNotEmpty() }.map { from ->
+            Move.Flip(from, hand).then(prompt = table[from]) { copy(table = table.moveAll(from, hand), gaps = gaps + (from to seat), passed = emptySet()) }
         }
+        val puts = gaps.filterValues { it == seat }.keys.flatMap { gap ->
+            table[hand].mapIndexed { at, card -> Move.Play(hand, listOf(at), gap).then(prompt = gap to card) { copy(table = table.move(hand, listOf(at), gap), gaps = gaps - gap, passed = emptySet()) } }
+        }
+
+        return takes + puts
     }
 
     private fun KempsState.dealt() = copy(table = table.dealt(deck, everyone.map(::hand), HAND), stage = Stage.PLAYING, ready = emptySet())

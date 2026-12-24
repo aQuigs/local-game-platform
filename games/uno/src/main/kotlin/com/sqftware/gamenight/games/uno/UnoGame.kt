@@ -50,6 +50,9 @@ enum class Stage {
     NAME_COLOR,
     SWAP_HANDS,
 
+    /** Nothing, as whole hands change seats by themselves once the card that has them do so is seen. */
+    HAND_ON,
+
     /** Take the cards that a draw card gives it, or find a way not to. */
     ANSWER,
 
@@ -101,6 +104,8 @@ data class UnoState(
     val silent: Seat? = null,
     /** Whether the seat in turn has said Uno. */
     val said: Boolean = false,
+    /** Whose hand each seat has come to hold since the last card was played. */
+    val came: Map<Seat, Seat> = emptyMap(),
     val notice: Notice? = null,
 )
 
@@ -115,6 +120,8 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
 
     private val UnoState.house get() = house(rules)
 
+    /** From which a hand says where it came from. */
+    override val wire = 221
     override val hasHands = true
     override val isSortedBySuit = true
     override val takesTurns = false
@@ -160,7 +167,9 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
 
         super.view(state, seat).run {
             copy(
-                piles = piles.filter { it.id !in absent }.map { if (it.id == discard) it.copy(pieces = table[discard].dropLast(1) + listOfNotNull(top?.copy(color = color))) else it },
+                piles = piles.filter { it.id !in absent }.map { pile ->
+                    if (pile.id == discard) pile.copy(pieces = table[discard].dropLast(1) + listOfNotNull(top?.copy(color = color))) else pile.copy(sources = listOfNotNull(came[pile.id.seat]?.let(::hand)))
+                },
                 ask = when (stage.takeIf { debt == null && seat == turn }) {
                     Stage.NAME_COLOR -> "Name a color"
                     Stage.CALL -> "Draw until…"
@@ -195,6 +204,7 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
             overwhelmed != null -> knockedOut(overwhelmed)
             isWon -> won()
             stage == Stage.SWEEP -> swept()
+            stage == Stage.HAND_ON -> if (top?.number == 0) handsPassed() else swapping(after(turn))
             stage == Stage.REVEAL && isRevealed -> gathered()
             table[deck].isEmpty() && hasMore -> reshuffled()
             else -> null
@@ -343,6 +353,7 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
         val laid = copy(
             table = table.move(hand(turn), listOf(at), discard),
             named = null,
+            came = emptyMap(),
             clockwise = clockwise != (card.sign == CardSign.WILD_REVERSE_DRAW),
             penalty = penalty + card.draws,
             bluff = if (house.challenges && card.sign == CardSign.WILD_DRAW && penalty == 0) left.any { it.color == color } else null,
@@ -351,6 +362,7 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
 
         val done = when {
             left.size < held.size - 1 -> return laid.copy(stage = Stage.SWEEP, silent = null, notice = Notice("discards every ${card.color?.word?.lowercase()} card", turn))
+            left.isNotEmpty() && (number == 0 || number == 7 && isDuel) -> return laid.copy(stage = Stage.HAND_ON, silent = null)
             left.isEmpty() -> (if (laid.struck == turn) laid else laid.drawing(laid.struck, laid.penalty)).copy(notice = goesOut)
             card.sign == CardSign.WILD_ROULETTE -> laid.turnTo(next).copy(stage = Stage.CALL, notice = Notice("has to name a color", next))
             card.color == null -> laid.copy(stage = Stage.NAME_COLOR)
@@ -358,9 +370,7 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
             card.sign == CardSign.SKIP || card.sign == CardSign.REVERSE && isDuel -> laid.copy(notice = Notice("is skipped", next)).turnTo(after(turn, 2))
             card.sign == CardSign.SKIP_ALL -> laid.copy(notice = Notice("skips everyone", turn)).turnTo(turn)
             card.sign == CardSign.REVERSE -> laid.copy(clockwise = !clockwise, notice = Notice("reverses the direction", turn)).turnTo(after(turn, -1))
-            number == 7 && isDuel -> laid.swapping(next)
             number == 7 -> laid.copy(stage = Stage.SWAP_HANDS, notice = Notice("is picking a hand to swap", turn))
-            number == 0 -> laid.handsPassed()
             else -> laid.turnTo(next)
         }
 
@@ -369,8 +379,8 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
 
     private val UnoState.goesOut get() = Notice("is out of cards!", turn, Sound.CHEER)
 
-    /** After [seat] has played with these cards [left], which can be caught if that is one and it is still its own, unless it [said] so. */
-    private fun UnoState.leaving(seat: Seat, left: List<ColorCard>, said: Boolean) = copy(silent = seat.takeIf { left.size == 1 && left == table[hand(seat)] && !said }, said = false)
+    /** After [seat] has played with these cards [left], which can be caught if that is one, unless it [said] so. */
+    private fun UnoState.leaving(seat: Seat, left: List<ColorCard>, said: Boolean) = copy(silent = seat.takeIf { left.size == 1 && !said }, said = false)
 
     /** The rest of its color goes under the card that takes it along, which is on top as it was. */
     private fun UnoState.swept(): UnoState {
@@ -433,12 +443,12 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
     private fun UnoState.challenged() =
         if (bluff == true) punished(after(turn, -1), penalty, "bluffed").turnTo(turn) else punished(turn, penalty + WRONG, "was wrong").turnTo(after(turn))
 
-    private fun UnoState.swapping(other: Seat) = copy(table = table.swapped(turn, other), notice = Notice("swaps hands", turn)).turnTo(after(turn))
+    private fun UnoState.swapping(other: Seat) = copy(table = table.swapped(turn, other), came = mapOf(turn to other, other to turn), notice = Notice("swaps hands", turn)).turnTo(after(turn))
 
     private fun UnoState.handsPassed(): UnoState {
         val passed = (1 until contenders.stillIn.size).fold(table) { table, steps -> table.swapped(turn, after(turn, steps)) }
 
-        return copy(table = passed, notice = Notice("Every hand goes to the next player")).turnTo(after(turn))
+        return copy(table = passed, came = contenders.stillIn.associateBy { after(it) }, notice = Notice("Every hand goes to the next player")).turnTo(after(turn))
     }
 
     private fun TableOf<ColorCard>.swapped(one: Seat, other: Seat): TableOf<ColorCard> =

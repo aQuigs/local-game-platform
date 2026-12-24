@@ -62,7 +62,7 @@ private fun base(rules: Rules): List<Lesson> = listOfNotNull(
     ),
     Lesson(
         "Before anything happens, the others may respond to it with a loot card or an item${if (rules[FourSouls.clock] == NO_CLOCK) "" else ", for ${rules[FourSouls.clock]} seconds"}. The last card played happens first, so here Soul Heart is ready before the bomb goes off. " +
-            (if (rules[FourSouls.clock] == NO_CLOCK) "" else "Tap Wait! to stop the clock while you think. ") + "Tap Let things go to be asked no more.",
+            (if (rules[FourSouls.clock] == NO_CLOCK) "" else "Tap Wait! to stop the clock while you think. ") + "You can respond to your own play too: tap Wait! right after it. Tap Let things go to be asked no more.",
         title = "Responding",
         shows = responding,
     ),

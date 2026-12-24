@@ -5,6 +5,7 @@ import com.sqftware.gamenight.games.slots.Slots
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
+import com.sqftware.gamenight.platform.asSent
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.BlockTower
 import com.sqftware.gamenight.table.ChainReaction
@@ -37,6 +38,7 @@ import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.Reel
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.TissueHoop
 import com.sqftware.gamenight.table.Token
@@ -68,7 +70,7 @@ private val LATE = WAITS.keys - Cue.PIECE_DROPPED
 
 /**
  * What is heard of the pieces is worked out by `moves` for the app and by `heard.js` for the page, which must come to the same, and to nothing late. So is
- * what a prop keeps going, by `keptOf`, who has won, by `wins`, how a timer ticks, by `ticking`, and how fast what rolls or slides on a board goes, by `rolling`.
+ * what a prop keeps going, by `keptOf`, who has won, by `wins`, how a timer ticks, by `ticking`, how fast what rolls or slides on a board goes, by `rolling`, and whose turn it is, by `isTurnOf`.
  */
 class HeardAlikeTest {
     @get:Rule
@@ -286,12 +288,16 @@ class HeardAlikeTest {
             for (seat in setOf(Seat(0), now.seats.last())) {
                 val was = before.first.snapshot(seat)
 
-                ask("${game.name}, $players players, seed $seed, version ${now.version}, $seat, $made", made, seat, was.view, now.snapshot(seat).view, was.moves)
+                ask("${game.name}, $players players, seed $seed, version ${now.version}, $seat, $made", made, seat, was.view, now.snapshot(seat), was.moves)
             }
         }
     }
 
-    private fun ask(asked: String, made: Move?, seat: Seat, was: TableView, shown: TableView, offered: List<Move> = emptyList()) {
+    private fun ask(asked: String, made: Move?, seat: Seat, was: TableView, shown: TableView, offered: List<Move> = emptyList()) =
+        ask(asked, made, seat, was, Snapshot(version = 0, shown, moves = emptyList(), offeredSince = 0, toAct = emptySet(), outcome = null), offered)
+
+    private fun ask(asked: String, made: Move?, seat: Seat, was: TableView, now: Snapshot, offered: List<Move>) {
+        val shown = now.view
         val heard = moves(was, shown, seat).toSet()
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
@@ -308,8 +314,16 @@ class HeardAlikeTest {
         val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.sum} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
         val ticking = listOfNotNull(shown.ticking?.let { (cue, every) -> "$cue every $every" })
         val rolls = rolled.map { (cue, sound) -> "$cue at %.3f, %.3f".format(Locale.ROOT, sound.first, sound.second) }
-        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + kept + won + ticking + rolls).joinToString(",")
-        asking.appendLine("${buildJsonArray { add(asked); add(seat.index); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) }; add(Json.encodeToJsonElement(ListSerializer(Move.serializer()), offered)) }}")
+        val turn = listOfNotNull("turn".takeIf { now.isTurnOf(seat) })
+        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + kept + won + ticking + rolls + turn).joinToString(",")
+        asking.appendLine("${buildJsonArray {
+            add(asked)
+            add(seat.index)
+            add(app)
+            add(Json.encodeToJsonElement(TableView.serializer(), was))
+            add(Json.parseToJsonElement(now.asSent()))
+            add(Json.encodeToJsonElement(ListSerializer(Move.serializer()), offered))
+        }}")
     }
 
     /** By the rules alone, whatever the screen makes of it. */

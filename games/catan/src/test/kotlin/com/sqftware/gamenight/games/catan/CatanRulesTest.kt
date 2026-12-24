@@ -539,6 +539,15 @@ class CatanRulesTest {
     }
 
     @Test
+    fun roadBuildingMayStopAfterOneRoad() {
+        val building = Catan.play(playing.copy(held = holding(red, Print.ROAD_BUILDING)), red, card(red))
+        val one = Catan.play(building, red, building.build(Build.ROAD, Piles.side(building.openSides(red, Build.ROAD).first())))
+        assertEquals(Phase.RoadBuilding(1), one.phase)
+
+        assertEquals(Phase.Playing to one.routes, Catan.play(one, red, Say.done).run { phase to routes })
+    }
+
+    @Test
     fun roadBuildingBuildsOnlyTheRoadsThereAreAndYearOfPlentyOnlyWhatTheBankHas() {
         val fourteen = playing.copy(routes = playing.routes + (playing.island.sides - playing.routes.keys).take(12).of(red), held = holding(red, Print.ROAD_BUILDING))
         val one = Catan.play(fourteen, red, card(red))

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.PlayerName
+import com.sqftware.gamenight.platform.TurnSign
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.NameDialog
@@ -28,7 +29,13 @@ import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.VolumeRow
 
-/** What this phone's player wants to hear and feel of a game, and whether they set [premoves] aside in one. From home, it starts with who [you] are, to rename. */
+private val TurnSign.title get() = when (this) {
+    TurnSign.BAR -> R.string.turn_bar
+    TurnSign.RIM -> R.string.turn_rim
+    TurnSign.TAG -> R.string.turn_tag
+}
+
+/** What this phone's player wants to hear, feel and see of a game, and whether they set [premoves] aside in one. From home, it starts with who [you] are, to rename. */
 @Composable
 fun SoundScreen(
     settings: CueSettings,
@@ -50,6 +57,9 @@ fun SoundScreen(
         SwitchRow(stringResource(R.string.sound_vibration), settings.vibration, tag = "vibration") { onChange(settings.copy(vibration = it)) }
         SwitchRow(stringResource(R.string.premoves), premoves, tag = "premoves", onSwitch = onPremoves)
         Caption(stringResource(R.string.premoves_caption))
+
+        Text(stringResource(R.string.turn_sign), style = MaterialTheme.typography.titleMedium)
+        Choices("turnSign", TurnSign.entries, settings.turnSign, Modifier.fillMaxWidth(), title = { stringResource(it.title) }) { onChange(settings.copy(turnSign = it)) }
 
         Text(stringResource(R.string.sound_reminder), style = MaterialTheme.typography.titleMedium)
         Choices(

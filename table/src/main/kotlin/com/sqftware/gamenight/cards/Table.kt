@@ -97,6 +97,10 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
         return move(from, (held - 1 downTo held - count).toList(), to)
     }
 
+    /** Slides the top card of [id] under the rest of it. */
+    fun tucked(id: PileId): TableOf<C> =
+        TableOf(piles + (id to pile(id).run { copy(cards = cards.takeLast(1) + cards.dropLast(1), covered = covered.mapTo(mutableSetOf()) { (it + 1) % cards.size }) }))
+
     /** All but the top card of [discards] shuffled by [seed] under [deck], as a deck that has run out is, with the seed of the next shuffle. */
     fun restocked(deck: PileId, discards: PileId, seed: Long): Pair<TableOf<C>, Long> {
         val random = Random(seed)
