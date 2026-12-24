@@ -2,7 +2,7 @@ import { h } from './dom.js';
 import { SLOP, follow } from './drag.js';
 import { PLASTICS, TUBE_LOOKS } from './glass.js';
 import { clamp, live, mix, tilt } from './live.js';
-import { marblesDrawn } from './marbles.js';
+import { made, marblesDrawn } from './marbles.js';
 import { spinBetween, spunBetween } from './spin.js';
 
 // All as in the app's TubeBoard.kt, which says why, in a marble's radii
@@ -154,12 +154,13 @@ function draw(pen, { marbles: all, outs }) {
         }
     };
 
+    const looks = made(TUBE_LOOKS);
     const marbles = all.flatMap((marble, index) => {
         const { at } = marble;
         // Each turns less the lower it has fallen, for it to come out at the tray
         const angle = facing + (isOutside(at) ? 0 : turn * clamp(1 - at[2] / FLOOR, 0, 1));
 
-        return at[2] < TOP ? [{ at: turned(at, angle), look: TUBE_LOOKS[index % TUBE_LOOKS.length], spun: marble, radius: FINE, seen: (way) => straightOn(turned(way, angle)) }] : [];
+        return at[2] < TOP ? [{ at: turned(at, angle), look: looks[index % looks.length], spun: marble, radius: FINE, seen: (way) => straightOn(turned(way, angle)) }] : [];
     }).sort((a, b) => nearness(a.at) - nearness(b.at));
     const putMarble = marblesDrawn(marbles, redraw);
     const [trays, loose] = [true, false].map((isOut) => marbles.filter(({ at }) => isOutside(at) === isOut));

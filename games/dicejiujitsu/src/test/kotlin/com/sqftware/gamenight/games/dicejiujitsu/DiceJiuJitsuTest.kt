@@ -59,6 +59,9 @@ class DiceJiuJitsuContractTest : GameContract<DiceJiuJitsuState>(DiceJiuJitsu) {
     // Games are long, and there are many sizes of table and house rules
     override val seeds = 1L..2L
 
+    /** In a duel, and with the fewest who have a ring, since a game with six is over ten times as long. */
+    override fun sizes(rules: Rules) = listOf(2, 3)
+
     @Test
     fun noDieIsEverLost() = everyMatch { match, told ->
         val there = match.state.sides.values.flatMap { side -> side.hat + side.graveyard + side.thrown.map { it.sort } } + match.state.executed

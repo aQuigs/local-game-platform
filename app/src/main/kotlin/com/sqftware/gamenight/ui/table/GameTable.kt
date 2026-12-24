@@ -306,7 +306,7 @@ private fun OpenTable(
                 val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
 
                 OrderMark(order.other, colors) { by ->
-                    rack?.run { arrange(pile.pieces.indices.sortedWith(compareBy(by.comparator(ui.view.acesLow)) { pile.pieces[it] })) }
+                    rack?.run { arrange(pile.pieces.indices.sortedWith(compareBy(by.comparator(ui.view.acesLow, ui.view.highToLow)) { pile.pieces[it] })) }
                     onOrder(by)
                 }
             }

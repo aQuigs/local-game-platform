@@ -151,8 +151,8 @@ private val SlipLook = PhraseLook(aspect = 0.6f)
 private val GemLook = OrbLook(row = 0, "stone")
 private val PinLook = OrbLook(row = 1, "peg")
 private val StoneLook = OrbLook(row = 2, "stone")
-private val MarbleLook = OrbLook(row = 0, "marble")
-private val OpaqueMarbleLook = OrbLook(row = 4, "marble")
+private val MarbleLook = OrbLook(row = 0, "marble", isMarble = true)
+private val OpaqueMarbleLook = OrbLook(row = 4, "marble", isMarble = true)
 private val ChipLook = OrbLook(row = 3, "chip", isMarker = true)
 
 private object CardLook : PieceLook(CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {

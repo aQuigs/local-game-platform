@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import com.sqftware.gamenight.ui.theme.LocalTableColors
+import com.sqftware.gamenight.ui.theme.SpottedSet
 
 /** How far spots are from the middle of theirs, and how large, for its width. More than a die has lie farther out and are smaller. */
 private const val SPREAD = 0.26f
@@ -27,25 +28,24 @@ private const val MANY = 6
 private const val MANY_SPREAD = 0.3f
 private const val MANY_SPOT = 0.072f
 
-/** A piece of the host's set of dice, or of dominoes to match, with what [draw] puts on it. */
+/** A piece of a [set], with what [draw] puts on it. */
 @Composable
-internal fun SpottedPiece(width: Dp, look: PieceLook, modifier: Modifier, said: String?, dimmed: Boolean, draw: DrawScope.() -> Unit, content: @Composable () -> Unit = {}) {
-    val colors = LocalTableColors.current
+internal fun SpottedPiece(set: SpottedSet, width: Dp, look: PieceLook, modifier: Modifier, said: String?, dimmed: Boolean, draw: DrawScope.() -> Unit, content: @Composable () -> Unit = {}) {
     val shape = RoundedCornerShape(width * look.corner)
 
     Box(
         modifier
             .size(width, width * look.aspect)
             .clip(shape)
-            .background(Brush.linearGradient(listOf(colors.dice.light, colors.dice.dark)))
-            .border(width * 0.03f, colors.dice.edge, shape)
+            .background(Brush.linearGradient(listOf(set.light, set.dark)))
+            .border(width * 0.03f, set.edge, shape)
             .drawBehind(draw)
             .clearAndSetSemantics { if (said != null) contentDescription = said },
         Alignment.Center,
     ) {
         content()
         if (dimmed) {
-            Box(Modifier.fillMaxSize().background(colors.dimmed))
+            Box(Modifier.fillMaxSize().background(LocalTableColors.current.dimmed))
         }
     }
 }

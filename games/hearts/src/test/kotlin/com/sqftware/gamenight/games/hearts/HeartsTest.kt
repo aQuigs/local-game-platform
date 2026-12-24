@@ -43,7 +43,7 @@ class HeartsTest {
 
     /** Every seat passes the first three cards of its hand. */
     private fun HeartsState.passing() = tricks.playing.fold(this) { state, seat ->
-        Hearts.making(state, seat, Move.Play(Tricks.hand(seat), listOf(0, 1, 2), Hearts.passed(seat), word = "Pass"))
+        Hearts.making(state, seat, Move.Play(Tricks.hand(seat), listOf(0, 1, 2), Tricks.passed(seat), word = "Pass"))
     }
 
     /** Seat d has already won all of its hand but the first card. */
@@ -94,7 +94,7 @@ class HeartsTest {
     @Test
     fun everySeatPicksAnyThreeCardsAtOnceAndPlayStartsOnceAllHave() {
         val dealt = hand(count = 4, number = 1)
-        val pass = Move.Play(Tricks.hand(b), listOf(0, 4, 12), Hearts.passed(b), word = "Pass")
+        val pass = Move.Play(Tricks.hand(b), listOf(0, 4, 12), Tricks.passed(b), word = "Pass")
 
         assertEquals(List(4) { 286 }, seats(4).map { Hearts.legalMoves(dealt, it).toSet().size })
 
@@ -102,8 +102,8 @@ class HeartsTest {
 
         assertEquals(emptyList<Move>(), Hearts.legalMoves(picked, b))
         assertNull(Hearts.notice(picked, b))
-        assertEquals(listOf(0, 4, 12).map(dealt.held(b)::get), Hearts.view(picked, b).piles.single { it.id == Hearts.passed(b) }.pieces)
-        assertEquals(listOf(null, null, null), Hearts.view(picked, c).piles.single { it.id == Hearts.passed(b) }.pieces)
+        assertEquals(listOf(0, 4, 12).map(dealt.held(b)::get), Hearts.view(picked, b).piles.single { it.id == Tricks.passed(b) }.pieces)
+        assertEquals(listOf(null, null, null), Hearts.view(picked, c).piles.single { it.id == Tricks.passed(b) }.pieces)
 
         val started = dealt.passing()
 

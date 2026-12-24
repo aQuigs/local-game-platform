@@ -630,6 +630,17 @@ class PickingTest {
         assertNull(offer.nearest(2, Bid(1, 4)))
     }
 
+    @Test
+    fun theNextBidUpOrDownIsPastAnyThatCannotBeMade() {
+        val tricks = listOf(1, 2, 4).map { Move.Say("Bid $it", bid = Bid(it)) }
+        fun next(from: Int, higher: Boolean) = Offer(view(), tricks, chosen = Move.Say("Bid $from", bid = Bid(from))).nextBid(higher)
+
+        assertEquals(listOf(Bid(2), Bid(4), null), listOf(1, 2, 4).map { next(it, higher = true) })
+        assertEquals(listOf(null, Bid(1), Bid(2)), listOf(1, 2, 4).map { next(it, higher = false) })
+        assertEquals("not to a bid on another face", Bid(3, 5), bidding(Bid(2, 5), Bid(2, 6), Bid(3, 5)).nextBid(higher = true))
+        assertNull(bidding().nextBid(higher = true))
+    }
+
     private val dice = PileId("dice")
     private val rollAgain = Move.Roll(dice, listOf(0, 1, 2))
     private val inPencil = listOf(Move.Score("Ones", 1), Move.Score("Sixes", 12))

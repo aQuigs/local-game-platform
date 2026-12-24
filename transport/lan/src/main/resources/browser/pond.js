@@ -7,7 +7,7 @@ const AHEAD = 250;
 const NOSE = 145;
 
 // How many pictures each is across and down
-const SHEETS = { hippos: [4, 2], grapeeaters: [2, 2], orbs: [DYES.length, 5] };
+const SHEETS = { hippos: [4, 2], grapeeaters: [2, 2], orbs: [DYES.length, 7] };
 
 // What eats at each side from the top on, by the columns of its pictures if anything does, and what rolls there, as the app's PondLook.art
 const ARTS = {

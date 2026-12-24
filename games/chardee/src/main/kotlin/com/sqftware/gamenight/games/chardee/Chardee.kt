@@ -45,7 +45,7 @@ object Chardee : Stocked<ChardeeState> {
     override val hasHands = true
     override val takesTurns = false
     override val movesStandAlone = true
-    override val wire = 258
+    override val wire = 260
 
     internal val startClock = Move.Say("Start the clock")
     internal val draw = Move.Say("Draw", at = listOf(deck))

@@ -60,8 +60,8 @@ class TablePlanTest {
 
     private fun stack(name: String, seat: Seat? = null) = PileView(PileId(name, seat), name, PileLayout.STACK, List(9) { null })
 
-    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK, deck: Deck = Deck.PLAYING) =
-        TablePlan(TableView(piles.toList(), deck = deck), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order)
+    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK, deck: Deck = Deck.PLAYING, highToLow: List<Rank> = emptyList()) =
+        TablePlan(TableView(piles.toList(), deck = deck, highToLow = highToLow), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order)
 
     private val Group.names get() = spots.map { it.pile.id.name }
 
@@ -239,6 +239,15 @@ class TablePlanTest {
     }
 
     @Test
+    fun aHandIsSortedByTheRanksAsAGameHasThem() {
+        val ranks = listOf(Rank.ACE, Rank.TEN, Rank.KING, Rank.JACK, Rank.NINE)
+        val hand = hand(ann, *listOf(Rank.ACE, Rank.KING, Rank.TEN, Rank.NINE, Rank.JACK).map { seven.copy(rank = it) }.toTypedArray())
+
+        assertEquals(listOf(3, 2, 4, 1, 0), plan(hand).hand?.shown)
+        assertEquals(listOf(3, 4, 1, 2, 0), plan(hand, highToLow = ranks).hand?.shown)
+    }
+
+    @Test
     fun aHandInSuitOrderTurnsFromBlackToRed() {
         val hand = hand(ann, seven.copy(suit = Suit.DIAMONDS), seven.copy(suit = Suit.CLUBS), seven, seven.copy(suit = Suit.SPADES), seven.copy(rank = Rank.TWO))
 
@@ -281,6 +290,7 @@ class TablePlanTest {
         assertEquals("$1,010", score(setOf(ann), Fact("Car", seats = setOf(ann)), Fact("$1,010", seats = setOf(ann))))
         assertNull(score(setOf(ann), Fact("White", seats = setOf(ann))))
         assertNull(score(both, Fact("Score", "3", setOf(ann)), Fact("Score", "4", setOf(bea))))
+        assertEquals("a tie by hands that differ", "Score 16", score(both, Fact("Score", "16 (+11)", setOf(ann)), Fact("Score", "16 (+10)", setOf(bea))))
         assertEquals("Total 231", TableView(emptyList(), sheet = Sheet(listOf(SheetLine("Total", listOf("90", "231"), sum = true)))).scoreOf(setOf(bea)))
     }
 

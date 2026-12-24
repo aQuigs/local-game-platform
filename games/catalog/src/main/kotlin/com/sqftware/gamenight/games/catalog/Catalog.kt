@@ -17,6 +17,7 @@ import com.sqftware.gamenight.games.boggle.Boggle
 import com.sqftware.gamenight.games.boobytrap.BoobyTrap
 import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.bunco.Bunco
+import com.sqftware.gamenight.games.canasta.Canasta
 import com.sqftware.gamenight.games.candyland.CandyLand
 import com.sqftware.gamenight.games.casinowar.CasinoWar
 import com.sqftware.gamenight.games.catan.Catan
@@ -85,6 +86,7 @@ import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.games.mousetrap.MouseTrap
 import com.sqftware.gamenight.games.netrunner.Netrunner
 import com.sqftware.gamenight.games.nocca.NoccaNocca
+import com.sqftware.gamenight.games.ohhell.OhHell
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.paperfootball.PaperFootball
@@ -96,6 +98,7 @@ import com.sqftware.gamenight.games.pickup.Pickup
 import com.sqftware.gamenight.games.pictionary.Pictionary
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
+import com.sqftware.gamenight.games.pinochle.Pinochle
 import com.sqftware.gamenight.games.popparade.PopParade
 import com.sqftware.gamenight.games.pressyourluck.PressYourLuck
 import com.sqftware.gamenight.games.priceisright.PriceIsRight
@@ -140,6 +143,8 @@ import com.sqftware.gamenight.games.uno.UnoNoMercy
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.werewolf.Werewolf
 import com.sqftware.gamenight.games.wheeloffortune.WheelOfFortune
+import com.sqftware.gamenight.games.whist.ClassicWhist
+import com.sqftware.gamenight.games.whist.GermanWhist
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.woolywilly.WoolyWilly
@@ -167,6 +172,7 @@ val Catalog: List<Game<*>> = listOf(
     Bs,
     Bridge,
     Bunco,
+    Canasta,
     CandyLand,
     CasinoWar,
     Catan,
@@ -176,6 +182,7 @@ val Catalog: List<Game<*>> = listOf(
     Chess,
     ChineseCheckers,
     ChutesAndLadders,
+    ClassicWhist,
     Clue,
     Codenames,
     Concentration,
@@ -200,6 +207,7 @@ val Catalog: List<Game<*>> = listOf(
     FourInARow,
     FourSouls,
     Fs,
+    GermanWhist,
     GinRummy,
     Go,
     GoFish,
@@ -235,6 +243,7 @@ val Catalog: List<Game<*>> = listOf(
     TheMole,
     Netrunner,
     NoccaNocca,
+    OhHell,
     OldMaid,
     PaperFootball,
     Parcheesi,
@@ -245,6 +254,7 @@ val Catalog: List<Game<*>> = listOf(
     Pickup,
     Pictionary,
     Pig,
+    Pinochle,
     PopParade,
     PressYourLuck,
     PriceIsRight,

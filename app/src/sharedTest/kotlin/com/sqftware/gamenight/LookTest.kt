@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.shithead.Shithead
+import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.wonBy
@@ -27,6 +28,7 @@ import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.theme.BlockSet
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.DiceSet
+import com.sqftware.gamenight.ui.theme.DominoSet
 import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -69,6 +71,7 @@ class LookTest : PhonesNearby() {
         compose.onNodeWithText("Lattice").assertIsSelected()
         compose.onNodeWithText("Storybook").assertIsSelected()
         compose.onNodeWithText("Ivory").assertIsSelected()
+        compose.onNodeWithText("Colors").assertIsSelected()
         compose.onNodeWithText("White and black").assertIsSelected()
         shoot("look-green-lattice")
 
@@ -76,14 +79,18 @@ class LookTest : PhonesNearby() {
         choose("Stripes")
         choose("Traditional")
         choose("Ruby")
+        choose("Amber")
         choose("Maple and walnut")
+        choose("Cat's eye")
         compose.onNodeWithText("Green").assertIsNotSelected()
         compose.onNodeWithText("Burgundy").assertIsSelected()
         compose.onNodeWithText("Stripes").assertIsSelected()
         compose.onNodeWithText("Traditional").assertIsSelected()
         compose.onNodeWithText("Ruby").assertIsSelected()
+        compose.onNodeWithText("Amber").assertIsSelected()
         compose.onNodeWithText("Maple and walnut").assertIsSelected()
-        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.RUBY, BlockSet.MAPLE), ann.look)
+        compose.onNodeWithText("Cat's eye").assertIsSelected()
+        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.RUBY, DominoSet.AMBER, BlockSet.MAPLE, marbles = MarbleMake.CATS_EYE), ann.look)
         assertOn(Felt.BURGUNDY)
         shoot("look-burgundy-stripes")
 

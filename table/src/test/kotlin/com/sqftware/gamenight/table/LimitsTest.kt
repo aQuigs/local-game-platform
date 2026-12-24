@@ -85,6 +85,6 @@ class LimitsTest {
         val written = mapOf(1 to "1", 500 to "500", 1_000 to "1K", 1_250 to "1250", 10_000 to "10K", 12_540 to "12.5K", 100_000 to "100K", 100_900 to "100K", 999_999 to "999K", 1_000_000 to "1M", 1_035_000 to "1.03M", 20_500_000 to "20.5M")
 
         assertEquals(written.values.toList(), written.keys.map { it.short })
-        assertEquals("1,000,000", 1_000_000.grouped)
+        assertEquals(listOf("1,000,000", "-260"), listOf(1_000_000, -260).map { it.grouped })
     }
 }

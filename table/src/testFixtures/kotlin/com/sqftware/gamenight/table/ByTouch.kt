@@ -68,10 +68,10 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
 
     private fun lifting(pile: PileId): Offer? = if (pile in untouched.lifting) offer(untouched.lift(pile)) else null
 
-    /** A bid is come to from the one like it below, if there is one, by one more. */
+    /** A bid is come to from the one like it below, if there is one, by going one higher. */
     private fun canChoose(bid: Bid): Boolean {
-        val below = untouched.bids.keys.filter { it.isLike(bid) && it.count < bid.count }.maxOfOrNull { it.count }
+        val below = untouched.bids.keys.filter { it.isLike(bid) && it.count < bid.count }.maxByOrNull { it.count } ?: return true
 
-        return below == null || untouched.nearest(below + 1, bid) == bid
+        return Offer(view, moves, chosen = untouched.bids[below]).nextBid(higher = true) == bid
     }
 }

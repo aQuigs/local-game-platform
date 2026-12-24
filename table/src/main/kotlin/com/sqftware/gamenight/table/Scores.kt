@@ -9,12 +9,18 @@ val partners: List<Set<Seat>> = sides(4)
 /** So many seats as two sides, every other seat on each, so that partners sit across from each other. */
 fun sides(players: Int): List<Set<Seat>> = List(2) { side -> (side until players step 2).mapTo(mutableSetOf(), ::Seat) }
 
+/** So many seats in pairs, each across from their partner. */
+fun pairs(players: Int): List<Set<Seat>> = List(players / 2) { setOf(Seat(it), Seat(it + players / 2)) }
+
 /** No points yet for each of the sides that [teams] gives the seats, as [Game.teamed] has them, in the order of their teams. */
 fun unscored(teams: List<Int>): Scores = seats(teams.size).groupBy { teams[it.index] }.toSortedMap().values.associate { it.toSet() to 0 }
 
 val nextHand = Move.Say("Next hand")
 val nextRound = Move.Say("Next round")
 val endTurn = Move.Say("End turn")
+
+/** What a seat says that would sooner lose a hand than play it. */
+val giveUpHand = Move.Say("Give up")
 
 /** Says that a seat is done while others may not be, and takes that back. */
 val imDone = Move.Say("I'm done")
@@ -38,7 +44,7 @@ fun Scores.tieAt(target: Int, round: String): Notice? = if (values.max() >= targ
 
 private val Scores.isTied get() = values.count { it == values.max() } > 1
 
-/** How the game ends on these scores, where a higher one is better unless [lowestWins]. One of the [tiebreakers] may set sides apart that have the same. */
+/** How the game ends on these scores, where a higher one is better unless [lowestWins]. Sides that score alike share a place, unless one of the [tiebreakers] sets them apart. */
 fun Scores.outcome(vararg tiebreakers: Tiebreaker, lowestWins: Boolean = false): Outcome {
     val bySeat = flatMap { (side, score) -> side.map { it to score } }.toMap()
 

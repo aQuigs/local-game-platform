@@ -81,12 +81,12 @@ const MAHJONG = {
 const isMahjong = (piece) => piece?.type === 'mahjongTile';
 const mahjongRow = ({ suit: row }) => Object.keys(MAHJONG).indexOf(row);
 
-const height = (card, acesLow) => (acesLow && card?.rank === 'ACE' ? -1 : rank(card));
+const height = (card, { acesLow, highToLow = [] }) => (acesLow && card?.rank === 'ACE' ? -1 : highToLow.length ? -highToLow.indexOf(card?.rank) : rank(card));
 
-// What a hand is sorted by
+// What a hand at a table of `view` is sorted by
 export const ORDERS = {
-    rank: (card, acesLow) => (isMahjong(card) ? card.number * 10 + mahjongRow(card) : isNumbered(card) ? (card.number ?? 99) * 4 + TILES.indexOf(card.color) : isColored(card) ? signed(card) * 5 + colorOf(card) : height(card, acesLow) * 4 + suit(card)),
-    suit: (card, acesLow) => (isMahjong(card) ? mahjongRow(card) * 10 + card.number : isNumbered(card) ? tileColor(card) * 100 + (card.number ?? 0) : isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
+    rank: (card, view) => (isMahjong(card) ? card.number * 10 + mahjongRow(card) : isNumbered(card) ? (card.number ?? 99) * 4 + TILES.indexOf(card.color) : isColored(card) ? signed(card) * 5 + colorOf(card) : height(card, view) * 4 + suit(card)),
+    suit: (card, view) => (isMahjong(card) ? mahjongRow(card) * 10 + card.number : isNumbered(card) ? tileColor(card) * 100 + (card.number ?? 0) : isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, view)),
 };
 
 /** Which of the `ORDERS` a hand at a table of `view` is sorted by, unless its player picked the other. */
