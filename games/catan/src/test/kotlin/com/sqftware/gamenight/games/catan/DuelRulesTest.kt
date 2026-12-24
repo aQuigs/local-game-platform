@@ -144,7 +144,7 @@ class DuelRulesTest {
         val around = listOf(plain, middle, far).flatMap(open.island::sidesAt).toSet() - one - next
         val full = open.copy(buildings = mapOf(plain to Building(me), far to Building(white)), routes = around.associateWith { Laid(other, Build.ROAD) })
 
-        val first = full.playing(Print.ROAD_BUILDING).run { plays(moves().single()) }
+        val first = full.playing(Print.ROAD_BUILDING).run { plays(moves().first()) }
         assertEquals(Seconding(Build.ROAD, then = Phase.RoadBuilding(1)), first.phase)
         assertEquals(Phase.Playing, first.seconds(next).phase)
 

@@ -173,7 +173,8 @@ internal fun ExplorersPirates.lessons(rules: Rules): List<Lesson> {
             shows = settlingAbroad,
         ),
         Lesson(
-            "Put a ship on your harbor settlement beside it to load it, unload it or change what they hold. Put it there again for another way. Each holds $holds. What is in the way of a new piece is lost if there is no room for it anywhere${if (hasFish) ", but never fish or spices" else ""}.",
+            "Put a ship on your harbor settlement beside it to load it, unload it or change what they hold. Put it there again for another way. Each holds $holds. What is in the way of a new piece is lost if there is no room for it anywhere${if (hasFish) ", but never fish or spices" else ""}. " +
+                "To drop what a ship holds as you move your ships, tap it.",
             title = "Loading ships",
             shows = stowing,
         ),
@@ -240,7 +241,7 @@ private fun withFish(rules: Rules) = ashore(
             shows = fishing,
         ),
         Lesson(
-            "After your roll, tap what you want for your fish, as often as you can pay. You get no change for a token with too many. Nobody can take your fish or trade for them.",
+            "On your turn, tap what you want for your fish, as often as you can pay. You get no change for a token with too many. Nobody can take your fish or trade for them.",
             title = "What fish are good for",
             shows = favors,
         ),

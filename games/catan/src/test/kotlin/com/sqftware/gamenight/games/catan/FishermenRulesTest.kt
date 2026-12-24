@@ -168,7 +168,7 @@ class FishermenRulesTest {
         assertEquals(Phase.Playing, supplied.plays(supplied.moves().first()).phase)
 
         val roads = rich.plays(ask(Favor.ROAD))
-        assertEquals(3, roads.moves().size)
+        assertEquals(3, (roads.moves() - Say.done).size)
         val built = roads.plays(roads.moves().first())
         assertEquals(1, built.routes.size)
         assertEquals(Phase.Playing, built.phase)
@@ -192,11 +192,12 @@ class FishermenRulesTest {
     }
 
     @Test
-    fun fishAreSpentOnlyAfterTheRollByWhoeverMovesAndNotWhileAllBuild() {
+    fun fishAreSpentByWhoeverMovesAndNotWhileAllBuild() {
         val rich = fishing(players = 5).catches(me, 2, 2).catches(Seat(3), 2, 2)
 
         assertTrue(ask(Favor.SUPPLY) in rich.moves())
-        assertFalse(ask(Favor.SUPPLY) in rich.copy(hasRolled = false).moves())
+        val early = rich.copy(hasRolled = false)
+        assertTrue("before the roll too", early.plays(ask(Favor.SUPPLY)).run { Move.Roll(Piles.dice) in plays(moves().first()).moves() })
         val paired = rich.plays(endTurn)
         assertEquals(Seat(3), paired.turn)
         assertTrue("the paired player's part too", ask(Favor.SUPPLY) in paired.moves())

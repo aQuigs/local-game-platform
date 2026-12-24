@@ -235,7 +235,7 @@ internal fun CatanState.choices(seat: Seat): List<Choice<CatanState>> = when {
     seat != turn -> if (phase == Phase.Playing) answers(seat) else emptyList()
     else -> when (phase) {
         is Phase.Placing, is Phase.Harboring -> put(spots)
-        is Phase.RoadBuilding -> put(spots) + repairing { freed(REPAIRED) }
+        is Phase.RoadBuilding -> put(spots) + repairing { freed(REPAIRED) } + Say.done.then { copy(phase = Phase.Playing) }
         Phase.Playing -> cards() + bargaining() + own.choices(this) + if (hasRolled) put(spots.filter { affords(it.build.cost) }) + repairs() + sailing() + buying() + trading() + endTurn.then { own.partOver(this) } else listOf(start.then { rolled() })
         Phase.Robbing -> movingRobber { stealing(builtBy(it)) } +
             pirateTargets().map { hex -> Move.Play(Piles.number(pirate!!), listOf(0), Piles.number(hex)).then { raided(hex) } }

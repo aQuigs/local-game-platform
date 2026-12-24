@@ -256,6 +256,10 @@ class PickingTest {
         assertNull(Offer(board, either).pick)
         assertEquals(mapOf<PileId, Move>(laid to turn), Offer(board, either).touches)
         assertEquals(mapOf<PileId, Move>(laid to one), touching(either, 1, view = board).touches)
+
+        val worded = Move.PointAt(hand, 1, "Drop it")
+        fun wanted(vararg touched: Int) = touching(listOf(one, worded), *touched, view = board).run { pick?.positions to wanted }
+        assertEquals("with a button for its word only once it is touched", listOf(emptyList(), listOf(worded), emptyList()).map { setOf(1) to it }, listOf(wanted(), wanted(1), wanted(1, 1)))
     }
 
     @Test
@@ -425,7 +429,7 @@ class PickingTest {
     fun aCardOfAnotherPileCannotJoinAPickAndSoReplacesIt() {
         val fromEither = listOf(play(1), play(0, from = unseen))
 
-        assertEquals(Pick(unseen, setOf(0), listOf(null, null, null)), touching(fromEither, 1).touch(unseen, 0))
+        assertEquals(Pick(unseen, setOf(0), listOf(null, null, null), isTouched = true), touching(fromEither, 1).touch(unseen, 0))
     }
 
     @Test
