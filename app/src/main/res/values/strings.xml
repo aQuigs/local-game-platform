@@ -107,12 +107,13 @@
     <string name="dice_ivory">Ivory</string>
     <string name="dice_ruby">Ruby</string>
     <string name="dice_sapphire">Sapphire</string>
+    <string name="dice_emerald">Emerald</string>
     <string name="dice_onyx">Onyx</string>
     <string name="dice_wood">Wood</string>
-    <string name="dominoes_colors">Color dots</string>
+    <string name="dominoes_colors">Colors</string>
     <string name="dominoes_bone">Bone</string>
     <string name="dominoes_ebony">Ebony</string>
-    <string name="dominoes_butterscotch">Butterscotch</string>
+    <string name="dominoes_amber">Amber</string>
     <string name="dominoes_cherry">Cherry</string>
     <string name="blocks_white">White and black</string>
     <string name="blocks_maple">Maple and walnut</string>

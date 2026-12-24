@@ -5,10 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -21,10 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Block
@@ -126,20 +129,44 @@ private fun <T> Choices(@StringRes heading: Int, choices: List<T>, chosen: T, ti
 
     Text(stringResource(heading), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 
-    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    EvenRows(Modifier.selectableGroup()) {
         for (choice in choices) {
             Column(
                 Modifier
                     .clip(shape)
                     .border(2.dp, if (choice == chosen) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
                     .selectable(choice == chosen, role = Role.RadioButton) { onChoose(choice) }
-                    .padding(8.dp),
+                    .padding(horizontal = 4.dp, vertical = 8.dp)
+                    .widthIn(min = 56.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 swatch(choice)
-                Text(stringResource(title(choice)), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(title(choice)), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
             }
+        }
+    }
+}
+
+/** Cells in columns across the whole width, as many as the longest word lets fit, so that those of one section mostly line up with the next. More than fit go in rows as full as each other. */
+@Composable
+private fun EvenRows(modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { cells, room ->
+    val narrowest = cells.maxOf { it.minIntrinsicWidth(Constraints.Infinity) }
+    val fitting = (room.maxWidth / narrowest).coerceAtLeast(1)
+    val down = (cells.size + fitting - 1) / fitting
+    val across = (cells.size + down - 1) / down
+    val wide = room.maxWidth / fitting
+
+    val rows = cells.chunked(across).map { row ->
+        val tall = row.maxOf { it.minIntrinsicHeight(wide) }
+
+        row.map { it.measure(Constraints.fixed(wide, tall)) }
+    }
+
+    layout(room.maxWidth, rows.sumOf { it.first().height }) {
+        rows.fold(0) { top, row ->
+            row.forEachIndexed { index, cell -> cell.placeRelative(wide * index, top) }
+            top + row.first().height
         }
     }
 }

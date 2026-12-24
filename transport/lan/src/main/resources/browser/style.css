@@ -40,13 +40,14 @@
 :root, [data-dice=IVORY] { --die-light: #fbf7ec; --die-dark: #fbf7ec; --die-edge: #b9b2a0; --die-spot: #1e1b16; }
 [data-dice=RUBY] { --die-light: #e0454a; --die-dark: #a3121f; --die-edge: #f08a8a; --die-spot: #fff4ea; }
 [data-dice=SAPPHIRE] { --die-light: #4a86e0; --die-dark: #1b469f; --die-edge: #93bbf5; --die-spot: #f4f8ff; }
+[data-dice=EMERALD] { --die-light: #2fa35a; --die-dark: #0f6632; --die-edge: #8fe3ae; --die-spot: #f3fff7; }
 [data-dice=ONYX] { --die-light: #45454d; --die-dark: #17171b; --die-edge: #b08d45; --die-spot: #e6b95c; }
 [data-dice=WOOD] { --die-light: #dba871; --die-dark: #a86b38; --die-edge: #ebc79a; --die-spot: #3a1f0c; }
 
 :root, [data-dominoes=COLORS] { --domino-light: #fbf7ec; --domino-dark: #fbf7ec; --domino-edge: #b9b2a0; --domino-spot: #1e1b16; }
 [data-dominoes=BONE] { --domino-light: #f7efd8; --domino-dark: #ebddb8; --domino-edge: #b3a272; --domino-spot: #1e1b16; }
 [data-dominoes=EBONY] { --domino-light: #3b3b3f; --domino-dark: #1b1b1e; --domino-edge: #8c8c92; --domino-spot: #f5f2ea; }
-[data-dominoes=BUTTERSCOTCH] { --domino-light: #de9a45; --domino-dark: #b8701f; --domino-edge: #f0c583; --domino-spot: #1e1409; }
+[data-dominoes=AMBER] { --domino-light: #de9a45; --domino-dark: #b8701f; --domino-edge: #f0c583; --domino-spot: #1e1409; }
 [data-dominoes=CHERRY] { --domino-light: #b5222b; --domino-dark: #7d0f1a; --domino-edge: #e08a8a; --domino-spot: #fff4e6; }
 
 /* Where in blocks.webp and tallblocks.webp each set is */

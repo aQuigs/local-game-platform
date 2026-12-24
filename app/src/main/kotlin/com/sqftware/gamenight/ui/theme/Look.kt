@@ -88,6 +88,7 @@ enum class DiceSet(@get:StringRes val title: Int, override val light: Color, ove
     IVORY(R.string.dice_ivory, Color(0xFFFBF7EC), Color(0xFFFBF7EC), Color(0xFFB9B2A0), Color(0xFF1E1B16)),
     RUBY(R.string.dice_ruby, Color(0xFFE0454A), Color(0xFFA3121F), Color(0xFFF08A8A), Color(0xFFFFF4EA)),
     SAPPHIRE(R.string.dice_sapphire, Color(0xFF4A86E0), Color(0xFF1B469F), Color(0xFF93BBF5), Color(0xFFF4F8FF)),
+    EMERALD(R.string.dice_emerald, Color(0xFF2FA35A), Color(0xFF0F6632), Color(0xFF8FE3AE), Color(0xFFF3FFF7)),
     ONYX(R.string.dice_onyx, Color(0xFF45454D), Color(0xFF17171B), Color(0xFFB08D45), Color(0xFFE6B95C)),
     WOOD(R.string.dice_wood, Color(0xFFDBA871), Color(0xFFA86B38), Color(0xFFEBC79A), Color(0xFF3A1F0C)),
 }
@@ -107,7 +108,7 @@ enum class DominoSet(
     COLORS(R.string.dominoes_colors, Color(0xFFFBF7EC), Color(0xFFFBF7EC), Color(0xFFB9B2A0), Color(0xFF1E1B16), Hues),
     BONE(R.string.dominoes_bone, Color(0xFFF7EFD8), Color(0xFFEBDDB8), Color(0xFFB3A272), Color(0xFF1E1B16)),
     EBONY(R.string.dominoes_ebony, Color(0xFF3B3B3F), Color(0xFF1B1B1E), Color(0xFF8C8C92), Color(0xFFF5F2EA)),
-    BUTTERSCOTCH(R.string.dominoes_butterscotch, Color(0xFFDE9A45), Color(0xFFB8701F), Color(0xFFF0C583), Color(0xFF1E1409)),
+    AMBER(R.string.dominoes_amber, Color(0xFFDE9A45), Color(0xFFB8701F), Color(0xFFF0C583), Color(0xFF1E1409)),
     CHERRY(R.string.dominoes_cherry, Color(0xFFB5222B), Color(0xFF7D0F1A), Color(0xFFE08A8A), Color(0xFFFFF4E6)),
     ;
 
