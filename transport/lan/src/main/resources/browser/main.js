@@ -13,16 +13,19 @@ import { addings, comparable, gains, heard, later, rolling, ticking, wins } from
 import { stayed } from './launch.js';
 import { LastMove } from './lastmove.js';
 import { Line } from './line.js';
+import { wantMusic } from './music.js';
 import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { SLOT_CUES, roll, rolled, shake } from './roll.js';
+import { set } from './settings.js';
 import { countLines, showDrawings } from './sketch.js';
 import { kept, keptGoing, sound } from './sound.js';
 import { isOpen, isWide, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
+import { callTo } from './turn.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
 // way lands on nothing, or at once on a table that holds none back
@@ -47,6 +50,7 @@ const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), JEER: sound('je
 const CUES = {
     ...SAID,
     ...SLOT_CUES,
+    CARD_MOVED: sound('card', 5),
     TILE_MOVED: sound('tile', 4),
     CHECKER_MOVED: sound('checker', 3),
     FLAP_MOVED: sound('flap', 3),
@@ -129,7 +133,7 @@ const KEPT = {
     GUTTER_ROLLING: keptGoing('trap_gutter'),
 };
 
-const OVER = sound('game_over');
+const OVER = sound('game_over', undefined, { isCall: true });
 
 const FILINGS_DRAGGED = keptGoing('filings_drag');
 
@@ -209,6 +213,13 @@ let tried = null;
 
 const act = {
     show: () => show(),
+
+    set(change) {
+        set(change);
+        // To hear how loud that is
+        if ('soundVolume' in change) CUES.CARD_MOVED();
+        show();
+    },
 
     join(name) {
         localStorage.setItem('name', name);
@@ -520,11 +531,12 @@ function changed() {
     if (!before) {
         said = undefined;
         told = [];
-        if (reading !== 'guide') reading = null;
+        if (!['guide', 'settings'].includes(reading)) reading = null;
         // What stays up of a game goes with it, as the app's goes with its table
         if (popped?.stays) popped = null;
         chosen = null;
     }
+    callTo(line.state.place?.seat, now, returning);
     if (now) {
         told = hearing(told, said, now.view);
         said = now.view.notice;
@@ -632,7 +644,7 @@ function offer() {
     return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, showing.isReplay ? null : chosen, !returning && showing.toAct.includes(place.seat));
 }
 
-const isAtTable = () => line.state.place && !line.state.parted;
+const isAtTable = () => Boolean(line.state.place && !line.state.parted);
 
 const isTyped = () => line.state.showing?.view.hasKeyboard || offer()?.typed;
 
@@ -700,6 +712,7 @@ function firstGame(moves) {
 
     const open = () => {
         popped = null;
+        reading = null;
         act.read('guide');
     };
 
@@ -775,6 +788,7 @@ function show(news = { won: [] }) {
         piece?.style.setProperty('animation-delay', `${aheadSince + UNSURE_AFTER - performance.now()}ms`);
     }
     tell();
+    wantMusic(isAtTable());
     dispatchEvent(new Event('drawn'));
     liftPicked();
 }
@@ -796,7 +810,18 @@ await keepPictures();
 // Another invite to the same home is to another table
 addEventListener('hashchange', () => location.href !== stayed && location.reload());
 
-holdBack(isAtTable, act.leave);
+// What is open over the table goes first, as the app's back has it
+holdBack(isAtTable, () => {
+    const example = document.querySelector('.replay .close');
+
+    if (example) example.click();
+    else if (chatting) act.talk(null);
+    else if (reading) act.read();
+    else if (noting) act.note();
+    else if (opened) act.open(opened);
+    else if (isAside) act.setAside(false);
+    else act.leave();
+});
 
 // Some of it is laid out by that
 isWide.addEventListener('change', () => show());

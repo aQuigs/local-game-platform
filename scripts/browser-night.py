@@ -406,6 +406,12 @@ def scripted(browser):
                 line.send(json.dumps(message))
             settle(page)
             stays_on_back(page)
+            # Back closes what is open first, and puts in no step as it does, which Chrome's own back would skip
+            page.evaluate("void (history.pushState = () => { throw Error('back put in a step') })")
+            page.get_by_role("button", name="Settings").click()
+            page.go_back(wait_until="commit")
+            expect(page.get_by_role("heading", name="Settings")).to_have_count(0)
+            stays_on_back(page)
             assert page.evaluate("getComputedStyle(document.body).getPropertyValue('--felt')") == "#14304f", "the felt is not the host's"
             page.get_by_role("button", name="13", exact=True).click()
             shot(page, f"bid-{size}")
@@ -567,7 +573,7 @@ def scripted(browser):
             # A page that follows its table to another address asks there for the seat it had
             there = address.replace("127.0.0.1", "localhost")
             line.send(json.dumps(seated | {"moved": f"{there}#"}))
-            page.wait_for_url(f"{there}#")
+            page.wait_for_url(f"{there}?stayed#")
             page.wait_for_timeout(500)
             assert (sent[-1]["type"], sent[-1]["name"], sent[-1]["key"]) == ("join", "Bea", "k"), sent[-1]
 
@@ -577,6 +583,7 @@ def scripted(browser):
 
 # Counts the sounds a page makes and the dice it has tumble
 COUNTING = """
+localStorage.settings = JSON.stringify({ music: false, turnSound: false });
 window.heard = window.tumbled = 0;
 const { start } = AudioBufferSourceNode.prototype;
 AudioBufferSourceNode.prototype.start = function (...given) { heard += 1; return start.apply(this, given); };
