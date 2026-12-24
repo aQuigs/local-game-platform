@@ -152,7 +152,7 @@ internal val WRITTEN by lazy {
         "outlines.js" to PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" },
         "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady}, picture: '${it.picture}', lower: ${it.lower}, bare: ${it.rows - (it.repeats ?: it).rows} }" },
         "deeds.js" to deeds,
-        "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.written};\nexport const TUBE_LOOKS = ${Tube.LOOKS.written};\n",
+        "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.written};\nexport const TUBE_LOOKS = ${Tube.LOOKS.written};\nexport const PLASTICS = { ${Tube.PLASTICS.entries.joinToString { (dye, plastic) -> "$dye: $plastic" }} };\n",
         "fireworks.js" to Fireworks.all.entries.joinToString(prefix = "export const FIREWORKS = { ", postfix = " };\n") { (card, front) ->
             "$card: { at: ${front.at}, ink: '${front.ink}', bursts: ${front.bursts.map { listOf(it.left, it.top, it.wide) }}, symbols: ${Json.encodeToString(front.symbols)} }"
         },

@@ -19,6 +19,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -75,7 +77,8 @@ internal fun turn(by: Float, wide: Int) = by / (wide / Picture.width) / Stick.RA
 
 private val logo = PictureSheet(R.drawable.kerplunk)
 private val bases = PictureSheet(R.drawable.tubebase, columns = 2, rows = 2)
-private val tubes = mapOf(Dye.YELLOW to R.drawable.tubeyellow, Dye.BLUE to R.drawable.tubeblue, Dye.PURPLE to R.drawable.tubepurple).mapValues { PictureSheet(it.value, columns = 2) }
+private val tubes = PictureSheet(R.drawable.tube, columns = 2)
+private val plastics = Tube.PLASTICS.mapValues { (_, plastic) -> ColorFilter.colorMatrix(ColorMatrix(plastic.map(Double::toFloat).toFloatArray())) }
 
 /** The trays' near rim, apart from their base, for a marble against it to be seen through it. */
 private val rim = PictureSheet(R.drawable.tuberim)
@@ -155,7 +158,7 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
     }
 
     val resources = LocalResources.current
-    val pictures = listOf(logo, bases, rim, tubes.of(tube.dye)).associateWith { it.read(resources) }
+    val pictures = listOf(logo, bases, rim, tubes).associateWith { it.read(resources) }
     val glass = remember { MarblePicture() }
 
     Box(
@@ -208,17 +211,17 @@ private class Drawing(private val scope: DrawScope, private val pictures: Map<Pi
         put(bases, BaseAt, front % 2, front / 2)
         behind.forEach(::ball)
         outside.filter { it.middle.y > 0 }.forEach { rod(it, isPicked(it.place)) }
-        put(tubes.of(dye), TubeAt)
+        put(tubes, TubeAt, colorFilter = plastics[dye])
         holes(facing + turned, isBehind = true)
         inside.sortedBy { it.first }.forEach { (_, draw) -> draw() }
-        put(tubes.of(dye), TubeAt, column = 1)
+        put(tubes, TubeAt, column = 1, colorFilter = plastics[dye])
         holes(facing + turned, isBehind = false)
         before.forEach(::ball)
         put(rim, BaseAt)
         outside.filter { it.middle.y <= 0 }.forEach { rod(it, isPicked(it.place)) }
     }
 
-    private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, row: Int = 0) = scope.put(sheet, pictures.getValue(sheet), at, column, row)
+    private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, row: Int = 0, colorFilter: ColorFilter? = null) = scope.put(sheet, pictures.getValue(sheet), at, column, row, colorFilter = colorFilter)
 
     private fun ball(marble: DrawnMarble) =
         glass.draw(scope, Tube.LOOKS[marble.place % Tube.LOOKS.size], marble.spun, marble.at.seen, radius = 1f, pixels) { Pitch.straightOn(it.turned(marble.angle)) }
