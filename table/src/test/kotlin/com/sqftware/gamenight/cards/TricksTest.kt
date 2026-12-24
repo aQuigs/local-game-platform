@@ -67,6 +67,31 @@ class TricksTest {
     }
 
     @Test
+    fun ofTwoCardsAlikeTheFirstPlayedWins() {
+        val led = dealt("5C AC", "9C AH", "5D AC").playing("5C 9C 5D").collected()
+
+        assertEquals("b leads, and c plays before a", listOf(b, c), listOf(led.leader, led.playing("AH AC AC", CardOrder(Suit.CLUBS)).winner))
+    }
+
+    @Test
+    fun aDutySaysWhatASeatOwesPastFollowingSuit() {
+        fun owed(duty: Duty, led: String, hand: String) = CardOrder(Suit.HEARTS, duty = duty).let { dealt(led, hand).playing(led, it).playable(b, it) }
+
+        for ((led, hand, owed) in listOf(
+            Triple("9C", "5C KC 2H", listOf("5C KC", "5C KC", "KC")),
+            Triple("AC", "5C KC 2H", listOf("5C KC", "5C KC", "5C KC")),
+            Triple("AC", "5D 2H 3H", listOf("5D 2H 3H", "2H 3H", "2H 3H")),
+            Triple("AC", "5D 2S", listOf("5D 2S", "5D 2S", "5D 2S")),
+            Triple("9H", "5H KH AC", listOf("5H KH", "KH", "KH")),
+        )) {
+            assertEquals("$hand on $led", (listOf(hand) + owed).map(::cards), Duty.entries.map { owed(it, led, hand) })
+        }
+
+        val order = CardOrder(Suit.HEARTS, duty = Duty.WIN)
+        assertEquals("a trick already trumped takes a higher trump", cards("9H"), dealt("AC", "5H", "4H 9H 2D").playing("AC 5H", order).playable(c, order))
+    }
+
+    @Test
     fun aGameMayReadACardAsOfAnotherSuitAndHeight() {
         val jackOfDiamonds = card("JD")
         val order = CardOrder(Suit.HEARTS, { if (it == jackOfDiamonds) Suit.HEARTS else it.suit }, { if (it == jackOfDiamonds) 100 else it.rank.ordinal })

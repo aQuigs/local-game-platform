@@ -243,6 +243,14 @@ export class Offer {
         return this.bids.filter((say) => bidOn(say.bid) === bidOn(kind)).sort((a, b) => off(a) - off(b))[0];
     }
 
+    /** The next bid like the one chosen that is `higher`, or else lower, past any between them that can't be made. */
+    nextBid(higher) {
+        const { bid: from } = this.bid;
+        const off = ({ bid }) => higher ? bid.count - from.count : from.count - bid.count;
+
+        return this.bids.filter((say) => bidOn(say.bid) === bidOn(from) && off(say) > 0).sort((a, b) => off(a) - off(b))[0];
+    }
+
     /** What is held over a board once it has `changed`. One that was turned past an edge goes on from there, and not from where it shows on its board. */
     holding(changed) {
         return this.held && { ...this.held, laid: changed(this.#chosen.laid) };

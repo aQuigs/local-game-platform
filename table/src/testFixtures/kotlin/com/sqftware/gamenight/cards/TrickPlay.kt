@@ -6,10 +6,10 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 
-/** [state] once the cards written, as in `"2C KC"`, have been played to tricks in that order, each by the seat that holds it. A trick is collected before the next is led. */
+/** [state] once the cards written, as in `"2C KC"`, have been played to tricks in that order, each by the seat that may play it. A trick is collected before the next is led. */
 fun <S> CardGame<S>.playing(state: S, text: String): S = cards(text).fold(state) { before, card ->
     val now = collecting(before)
-    val seat = checkNotNull(table(now).ids.single { it.name == "hand" && card in table(now)[it] }.seat)
+    val seat = table(now).ids.mapNotNull { it.seat }.first { card in playable(now, it) }
 
     making(now, seat, Move.Play(Tricks.hand(seat), listOf(table(now)[Tricks.hand(seat)].indexOf(card)), Tricks.played(seat)))
 }

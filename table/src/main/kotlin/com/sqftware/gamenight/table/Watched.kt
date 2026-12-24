@@ -26,7 +26,7 @@ fun watched(views: List<TableView>, before: TableView?): TableView {
     }
 
     return TableView(
-        piles(views.seated(), before), notice, shownFacts, scores = kept { it.scores }, sheet = kept { it.sheet }, acesLow = kept { it.acesLow }, bySuit = kept { it.bySuit },
+        piles(views.seated(), before), notice, shownFacts, scores = kept { it.scores }, sheet = kept { it.sheet }, acesLow = kept { it.acesLow }, bySuit = kept { it.bySuit }, highToLow = kept { it.highToLow },
         deck = kept { it.deck }, board = kept { it.board }, signs = kept { it.signs }, cash = kept { it.cash }, inPennies = kept { it.inPennies }, hidesMoves = kept { it.hidesMoves },
         ticks = kept { it.ticks }, bankrolls = kept { it.bankrolls },
         // The piles on a board lie as the first seat sees them

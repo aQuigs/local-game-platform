@@ -7,7 +7,7 @@ const AHEAD = 250;
 const NOSE = 145;
 
 // How many pictures each is across and down
-const SHEETS = { hippos: [4, 2], orbs: [DYES.length, 5] };
+const SHEETS = { hippos: [4, 2], orbs: [DYES.length, 7] };
 
 let sheets;
 let chomp;

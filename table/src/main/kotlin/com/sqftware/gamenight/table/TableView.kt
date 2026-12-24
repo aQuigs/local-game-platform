@@ -532,6 +532,9 @@ data class Fact(val label: String, val value: String = "", val seats: Set<Seat> 
 
 private val Amount = Regex("^-?\\$?\\d")
 
+/** What the last hand brought, which a score may say after what it came to. */
+private val Gain = Regex(" \\([+-]?[\\d,]+\\)$")
+
 /** The [points] of one [side] of two, kept as is customary in Euchre: by how many marks show of two fives, one lying on the other. */
 @Serializable
 data class SideScore(val side: Set<Seat>, val points: Int)
@@ -544,7 +547,7 @@ data class SheetLine(val label: String, val marks: List<String>, val sum: Boolea
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, or [inPennies], which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. Its timer [ticks] every so many milliseconds, for all to hear and none to see the end of. [bankrolls] are what each seat in turn has in chips where those are played for, with all that it has bet: as one grows, its seat is seen to win. What is printed on its board, with the outlines of that, is [turned] so many quarters clockwise about the middle of the square at its foot, for the cells to lie as they are told. Of that board, the part that is looked at [closely] fills all of its place for as long as it is the same, unless its player would rather see the whole. In a game where saying nothing may be an answer, [silence] is the word of the one it comes to, and is told all along, but for a question that has to be answered. The other seats it [confides] in alone hear what its player says in a private chat, which there is while there are any: each of them confides in all the rest. */
+/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], or by its ranks from [highToLow] where those are told, and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, or [inPennies], which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. Its timer [ticks] every so many milliseconds, for all to hear and none to see the end of. [bankrolls] are what each seat in turn has in chips where those are played for, with all that it has bet: as one grows, its seat is seen to win. What is printed on its board, with the outlines of that, is [turned] so many quarters clockwise about the middle of the square at its foot, for the cells to lie as they are told. Of that board, the part that is looked at [closely] fills all of its place for as long as it is the same, unless its player would rather see the whole. In a game where saying nothing may be an answer, [silence] is the word of the one it comes to, and is told all along, but for a question that has to be answered. The other seats it [confides] in alone hear what its player says in a private chat, which there is while there are any: each of them confides in all the rest. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -575,6 +578,7 @@ data class TableView(
     val silence: String = "",
     val inPennies: Boolean = false,
     val confides: Set<Seat> = emptySet(),
+    val highToLow: List<Rank> = emptyList(),
 ) {
     internal val sortedPiles by lazy { SortedPiles(piles) }
 
@@ -618,7 +622,7 @@ data class TableView(
         val kept = scores.associate { it.side to it.points }.facts() + facts.filterNot { it.isSecret } + total
 
         // What partners share is said of the one who looks alone
-        return (seats - partners).map { seat -> kept.firstOrNull { seat in it.seats && Amount.containsMatchIn(it.value.ifEmpty { it.label }) }?.words }.distinct().singleOrNull()
+        return (seats - partners).map { seat -> kept.firstOrNull { seat in it.seats && Amount.containsMatchIn(it.value.ifEmpty { it.label }) }?.words?.replace(Gain, "") }.distinct().singleOrNull()
     }
 
     /** Whether [move] is made with pieces that are only seen by peeking, so that what can be made would tell of them. */

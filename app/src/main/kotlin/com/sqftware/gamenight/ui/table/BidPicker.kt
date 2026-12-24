@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +30,7 @@ import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
+import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.ui.pieces.DIE_CORNER
 import com.sqftware.gamenight.ui.pieces.DieFace
 import com.sqftware.gamenight.ui.pieces.CardFrame
@@ -55,8 +56,8 @@ fun BidPicker(offer: Offer, width: Dp, onChoose: (Move) -> Unit) {
     val die = min(LargestDie, across - Gap).coerceAtLeast(Gap)
 
     @Composable
-    fun Step(sign: String, words: String, by: Int) {
-        val next = offer.nearest(picked.count + by, picked)?.takeIf { it != picked }
+    fun Step(sign: String, words: String, higher: Boolean) {
+        val next = offer.nextBid(higher)
 
         FilledTonalIconButton({ next?.let(::onPick) }, Modifier.semantics { contentDescription = words }, enabled = next != null) {
             Text(sign, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
@@ -65,9 +66,9 @@ fun BidPicker(offer: Offer, width: Dp, onChoose: (Move) -> Unit) {
 
     FlowRow(Modifier.fillMaxWidth(), Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Step("−", stringResource(R.string.bid_fewer), by = -1)
-            Text("${picked.count}", Modifier.width(CountWidth).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, softWrap = false)
-            Step("+", stringResource(R.string.bid_more), by = 1)
+            Step("−", stringResource(R.string.bid_fewer), higher = false)
+            Text(picked.count.grouped, Modifier.widthIn(min = CountWidth).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, softWrap = false)
+            Step("+", stringResource(R.string.bid_more), higher = true)
         }
 
         Row(Modifier.selectableGroup()) {

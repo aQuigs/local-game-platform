@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.pairs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
@@ -130,9 +131,8 @@ object Kemps : CardGame<KempsState> {
             (Kemps.deck to Pile(deck, Faces.DOWN, "Deck")) +
             Kemps.middle.mapIndexed { at, id -> id to Pile(listOfNotNull(middle.getOrNull(at)), Faces.UP, "Middle", place = PilePlace.InMiddle) } +
             (discards to Pile(emptyList(), Faces.DOWN, "Discards"))
-        val sides = everyone.groupBy { it.index % (everyone.size / 2) }.values.map { it.toSet() }
 
-        return KempsState(Table(piles), sides.associateWith { 0 }, WORD.take(rules[wordOption]), seed, Stage.PLAYING)
+        return KempsState(Table(piles), pairs(everyone.size).associateWith { 0 }, WORD.take(rules[wordOption]), seed, Stage.PLAYING)
     }
 
     override fun table(state: KempsState) = state.table

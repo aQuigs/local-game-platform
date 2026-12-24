@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardOrder
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.takenInHand
 import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
@@ -92,15 +93,12 @@ object Whist : CardGame<WhistState> {
     override val stats: Stats<WhistState> = Stats(
         count("Hands won") { seat -> isHandOver && after.best == seat },
         tricksTaken { it.tricks },
-        most("Most in one hand") { seat -> takenInHand(seat) },
+        most("Most in one hand") { seat -> takenInHand(seat) { it.tricks } },
         count("Trumps named") { seat -> this.seat == seat && before.trump == null },
         rounds = Rounds("hand") { isHandOver },
     )
 
     private val Change<WhistState>.isHandOver get() = starts { it.tricks.over }
-
-    /** How many tricks [seat] took in the hand that this ends, if it ends one that it played. */
-    private fun Change<WhistState>.takenInHand(seat: Seat): Int? = if (isHandOver && seat in after.tricks.playing) after.tricks.taken(seat) else null
 
     /** The seats that took the most tricks of a hand that is over. */
     private val WhistState.most get() = tricks.playing.groupBy { tricks.taken(it) }.maxBy { it.key }.value
@@ -127,9 +125,9 @@ object Whist : CardGame<WhistState> {
     }
 
     private fun WhistState.withTrumpTurnedUp(): WhistState {
-        val table = tricks.table.moveTop(Tricks.undealt, 1, Tricks.turnedUp)
+        val tricks = tricks.turningUp()
 
-        return copy(tricks = tricks.copy(table = table), trump = table[Tricks.turnedUp].single().suit)
+        return copy(tricks = tricks, trump = tricks.table[Tricks.turnedUp].single().suit)
     }
 
     private fun WhistState.after(tricks: Tricks): WhistState {

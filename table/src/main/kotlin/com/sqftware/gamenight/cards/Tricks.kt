@@ -13,15 +13,30 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
-/** How a game reads the cards of a trick: the suit that beats the others, the suit a card counts as, and how high it stands in it. */
-class CardOrder(val trump: Suit? = null, val suit: (Card) -> Suit = Card::suit, val height: (Card) -> Int = { it.rank.ordinal }) {
+/** What a seat owes a trick that another led, as far as its cards allow, from the least to the most. */
+enum class Duty {
+    /** Nothing: any card will do. */
+    NONE,
+
+    /** To play a card of the suit led. */
+    FOLLOW,
+
+    /** To play a trump for want of the suit led, and to beat the best card so far where trump was led. */
+    TRUMP,
+
+    /** To play a trump for want of the suit led, and either way to beat the best card so far. */
+    WIN,
+}
+
+/** How a game reads the cards of a trick: the suit that beats the others, the suit a card counts as, how high it stands in it, and the [duty] of those who follow. */
+class CardOrder(val trump: Suit? = null, val suit: (Card) -> Suit = Card::suit, val height: (Card) -> Int = { it.rank.ordinal }, val duty: Duty = Duty.FOLLOW) {
     /** Whether [card] would take a trick from [best], which led it or has taken it so far. */
     fun beats(card: Card, best: Card): Boolean = if (suit(card) == suit(best)) height(card) > height(best) else suit(card) == trump
 }
 
 /**
- * A hand being played for tricks by the seats [playing]: each plays a card of the suit led if it holds one, and the
- * highest trump wins, or failing any the highest card of that suit. A finished trick has a [winner], and lies on the table until
+ * A hand being played for tricks by the seats [playing]: each plays a card that its [Duty] allows, and the
+ * highest trump wins, or failing any the highest card of that suit, of two alike the first. A finished trick has a [winner], and lies on the table until
  * that seat collects it, and then leads the next. The last of a hand is left for the next deal to gather. The hand of the seat
  * [exposed], if any, lies face up for another to play from.
  */
@@ -80,33 +95,40 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
     fun holdsBack(seat: Seat, order: CardOrder, barred: (Card) -> Boolean): Boolean =
         seat == turn && winner == null && following(seat, order).map { barred(table[held(seat)][it]) }.distinct().size > 1
 
-    /** The positions of the cards [seat] holds of the suit led, or of all of them where it has none or leads. */
+    /** The positions of the cards [seat] holds of the suit led, or of all of them where it has none or leads, less those that its [Duty] rules out. */
     private fun following(seat: Seat, order: CardOrder): List<Int> {
-        val led = led
         val held = table[held(seat)]
         val all = held.indices.toList()
+        val led = led?.let(order.suit) ?: return all
+        val best = table[played(best(order))].single()
 
-        return if (led == null) all else all.filter { order.suit(held[it]) == order.suit(led) }.ifEmpty { all }
+        fun List<Int>.owing(duty: Duty, isOwed: (Card) -> Boolean) = if (order.duty < duty) this else filter { isOwed(held[it]) }.ifEmpty { this }
+
+        return all.owing(Duty.FOLLOW) { order.suit(it) == led }
+            .owing(Duty.TRUMP) { order.suit(it) == order.trump }
+            .owing(if (led == order.trump) Duty.TRUMP else Duty.WIN) { order.beats(it, best) }
     }
 
     fun played(move: Move.Play, order: CardOrder): Tricks {
         val laid = copy(table = table.move(move.from, move.positions, move.to))
 
-        return if (playing.any { laid.table[played(it)].isEmpty() }) laid else laid.copy(winner = laid.highest(order))
+        return if (playing.any { laid.table[played(it)].isEmpty() }) laid else laid.copy(winner = laid.best(order))
     }
+
+    /** With the top card of [from] turned up, if any is left. */
+    fun turningUp(from: PileId = undealt): Tricks = copy(table = table.moveTop(from, minOf(1, table[from].size), turnedUp))
 
     private fun held(seat: Seat) = if (seat == exposed) laid else hand(seat)
 
-    fun collected(): Tricks {
-        val by = checkNotNull(winner)
+    /** With the trick on the table put on [into], for its winner to lead the next. */
+    fun collected(into: PileId = won(checkNotNull(winner))): Tricks =
+        copy(table = playing.fold(table) { table, seat -> table.moveAll(played(seat), into) }, leader = checkNotNull(winner), winner = null)
 
-        return copy(table = playing.fold(table) { table, seat -> table.moveAll(played(seat), won(by)) }, leader = by, winner = null)
-    }
-
-    private fun highest(order: CardOrder): Seat {
+    /** Whose card of those played wins so far. */
+    private fun best(order: CardOrder): Seat {
         fun card(seat: Seat) = table[played(seat)].single()
 
-        return playing.fold(leader) { best, seat -> if (order.beats(card(seat), card(best))) seat else best }
+        return playing.inTurnAfter(leader).filter { table[played(it)].isNotEmpty() }.fold(leader) { best, seat -> if (order.beats(card(seat), card(best))) seat else best }
     }
 
     companion object {
@@ -127,6 +149,11 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
         val turnedUp = PileId("turnedUp")
 
         fun turnedUpPile(cards: List<Card> = emptyList()) = turnedUp to Pile(cards, Faces.UP, "Turned up", place = PilePlace.InMiddle)
+
+        /** The cards a seat is about to pass, which only it sees, until it has picked them all. */
+        fun passed(seat: Seat) = PileId("passed", seat)
+
+        fun passedPiles(seats: List<Seat>) = seats.associate { passed(it) to Pile(emptyList(), Faces.OWNER, "To pass", PileLayout.ROW, PilePlace.InMiddle) }
 
         /** A table with [hands] on it and whatever piles a game has besides. [label] is what it calls the cards [undealt]. */
         fun table(hands: List<List<Card>>, undealt: List<Card>, label: String, others: Map<PileId, Pile> = emptyMap()): Table {

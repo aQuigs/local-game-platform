@@ -14,6 +14,7 @@ import { handlingOf, numbersOf, positionsOf, put } from './handling.js';
 import { isTurnOf } from './heard.js';
 import { flipped, turned } from './laid.js';
 import { lenses } from './lenses.js';
+import { spaced } from './live.js';
 import { loom, wordButton } from './loom.js';
 import { mazeBoards } from './maze.js';
 import { monkeysBoard } from './monkeys.js';
@@ -357,7 +358,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const isLoose = pile.layout === 'LOOSE';
         const fanned = isFanned(pile);
         const handling = handlingOf(pile, showing.handled);
-        const by = (position) => (pile.pieces[position]?.type !== 'scan' ? ORDERS[order](pile.pieces[position], view.acesLow) : 0);
+        const by = (position) => (pile.pieces[position]?.type !== 'scan' ? ORDERS[order](pile.pieces[position], view) : 0);
         const all = [...pile.pieces.keys()];
         const shown = handling ? positionsOf(handling) : isLoose ? all.slice(-LOOSE) : stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? inHand(pile, all.sort((a, b) => by(a) - by(b))) : all;
         // Touched whole, it takes a click anywhere along its row, as in the app: between its pieces, and where one has gone since the click began
@@ -657,10 +658,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     function bidder() {
         const { bid } = offer.bid;
 
-        function step(sign, words, by) {
-            const next = offer.nearest(bid.count + by, bid);
+        function step(sign, words, higher) {
+            const next = offer.nextBid(higher);
 
-            return h('button', { 'aria-label': words, onclick: () => act.choose(next), ...(next === offer.bid && { disabled: '' }) }, sign);
+            return h('button', { 'aria-label': words, onclick: () => act.choose(next), ...(!next && { disabled: '' }) }, sign);
         }
 
         function kind(each) {
@@ -674,7 +675,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         }
 
         return h('div', { class: 'bidder' },
-            step('−', 'Fewer', -1), h('strong', { 'aria-live': 'polite' }, `${bid.count}`), step('+', 'More', 1),
+            step('−', 'Fewer', false), h('strong', { 'aria-live': 'polite' }, spaced(bid.count)), step('+', 'More', true),
             offer.bidKinds.length > 1 && offer.bidKinds.map(kind),
         );
     }
@@ -765,7 +766,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const total = last?.sum ? last.marks.map((value, seat) => ({ label: last.label, value, seats: [seat] })) : [];
         const kept = [...(view.scores ?? []).map(({ side, points }) => ({ label: 'Score', value: `${points}`, seats: side })), ...(view.facts ?? []).filter(({ isSecret }) => !isSecret), ...total];
         const amounts = seats.filter((seat) => !view.partners?.includes(seat)).map((seat) => kept.find(({ label, value, seats: whose }) => whose?.includes(seat) && /^-?\$?\d/.test(value || label)));
-        const [score, ...others] = new Set(amounts.map((fact) => fact && wordsOf(fact)));
+        const [score, ...others] = new Set(amounts.map((fact) => fact && wordsOf(fact).replace(/ \([+-]?[\d,]+\)$/, '')));
 
         return score && !others.length && h('small', {}, score);
     }

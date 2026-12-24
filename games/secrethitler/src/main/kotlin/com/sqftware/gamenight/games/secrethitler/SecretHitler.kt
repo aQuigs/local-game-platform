@@ -32,7 +32,7 @@ object SecretHitler : Game<SecretHitlerState> {
     override val category = GameCategory.SOCIAL
     override val hasHands = true
     override val takesTurns = false
-    override val wire = 258
+    override val wire = 260
     override val inPlay = MidGame(60)
 
     val rebalanced = RuleOption.Switch("secrethitler.rebalanced", "Rebalanced", default = false)

@@ -17,6 +17,7 @@ import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.blokus.Blokus
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.bunco.Bunco
+import com.sqftware.gamenight.games.canasta.Canasta
 import com.sqftware.gamenight.games.candyland.CandyLand
 import com.sqftware.gamenight.games.casinowar.CasinoWar
 import com.sqftware.gamenight.games.catan.Catan
@@ -84,6 +85,7 @@ import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.games.mousetrap.MouseTrap
 import com.sqftware.gamenight.games.netrunner.Netrunner
 import com.sqftware.gamenight.games.nocca.NoccaNocca
+import com.sqftware.gamenight.games.ohhell.OhHell
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.paperfootball.PaperFootball
@@ -95,6 +97,7 @@ import com.sqftware.gamenight.games.pickup.Pickup
 import com.sqftware.gamenight.games.pictionary.Pictionary
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
+import com.sqftware.gamenight.games.pinochle.Pinochle
 import com.sqftware.gamenight.games.popparade.PopParade
 import com.sqftware.gamenight.games.pressyourluck.PressYourLuck
 import com.sqftware.gamenight.games.priceisright.PriceIsRight
@@ -140,6 +143,8 @@ import com.sqftware.gamenight.games.uno.UnoNoMercy
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.werewolf.Werewolf
 import com.sqftware.gamenight.games.wheeloffortune.WheelOfFortune
+import com.sqftware.gamenight.games.whist.ClassicWhist
+import com.sqftware.gamenight.games.whist.GermanWhist
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.woolywilly.WoolyWilly
@@ -163,12 +168,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CatalogTest {
-    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
+    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Canasta, which cards to hold until they make one, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
     @Test
     fun playersWithSomeSenseFinishEveryGame() {
         leaveToCiWhenQuick()
 
-        (Catalog - setOf(Abalone, Catan, DarkTower, Makuta, Mao, Monopoly, Risk, Whosit)).parallelStream().forEach { game ->
+        (Catalog - setOf(Abalone, Canasta, Catan, DarkTower, Makuta, Mao, Monopoly, Risk, Whosit)).parallelStream().forEach { game ->
             for (players in game.sizes) {
                 for (seed in 1L..2L) {
                     assertTrue("${game.name}, $players players, seed $seed", game.ends(players, seed))
@@ -214,7 +219,7 @@ class CatalogTest {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
         assertEquals(listOf(TicTacToe3D, Abalone, AceyDeucey, Backgammon, BarrelOfMonkeys, Blackjack, Blokus, BoobyTrap, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, Concentration, DeckShuffleboard, DontBreakTheIce, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, Jenga, KerPlunk, Mancala, MouseTrap, NoccaNocca, PaperFootball, Parcheesi, Patchwork, Rebound, Reversi, Ringer, Simon, Sorry, Spanish21, TableShuffleboard, ThinIce, PopParade, Twister, UltimateTicTacToe, War), open)
-        assertEquals(listOf(AllFives, Battleship, Makuta, Bridge, Bunco, Catan, CatchPhrase, Clue, Cribbage, DarkTower, DealOrNoDeal, DiceJiuJitsu, Dominoes, Euchre, Farkle, FivesAndThrees, Flip7, GinRummy, GoFish, GuessWho, Hanabi, HandsAndFeet, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Life, MagicalAthlete, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Quiddler, Risk, Rummikub, Rummy, Scrabble, Sequence, Shithead, ShutTheBox, SkipBo, Spades, Stratego, Tens, PriceIsRight, Triominoes, WheelOfFortune, Whosit, Yahtzee), passed)
+        assertEquals(listOf(AllFives, Battleship, Makuta, Bridge, Bunco, Canasta, Catan, CatchPhrase, ClassicWhist, Clue, Cribbage, DarkTower, DealOrNoDeal, DiceJiuJitsu, Dominoes, Euchre, Farkle, FivesAndThrees, Flip7, GermanWhist, GinRummy, GoFish, GuessWho, Hanabi, HandsAndFeet, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Life, MagicalAthlete, Mastermind, MexicanTrain, Monopoly, OhHell, OldMaid, PassThePigs, Phase10, Pig, Pinochle, PsychologicalJiuJitsu, Quiddler, Risk, Rummikub, Rummy, Scrabble, Sequence, Shithead, ShutTheBox, SkipBo, Spades, Stratego, Tens, PriceIsRight, Triominoes, WheelOfFortune, Whosit, Yahtzee), passed)
     }
 
     @Test
@@ -224,7 +229,7 @@ class CatalogTest {
 
     @Test
     fun theGamesThatLeaveSomeoneOutAtSomeSizesAreNamedHere() {
-        assertEquals(mapOf(Kemps to listOf(5, 7)), Catalog.associateWith { it.players - it.sizes.toSet() }.filterValues { it.isNotEmpty() })
+        assertEquals(mapOf(Canasta to listOf(5), Kemps to listOf(5, 7)), Catalog.associateWith { it.players - it.sizes.toSet() }.filterValues { it.isNotEmpty() })
     }
 
     @Test
@@ -237,8 +242,8 @@ class CatalogTest {
         leaveToCiWhenQuick()
 
         val premoved = setOf(
-            Backgammon, Battleship, Blackjack, Bridge, Bunco, CandyLand, Catan, ChutesAndLadders, Clue, Cribbage, DiceJiuJitsu, DontWakeDaddy, Euchre, Farkle, Hearts, Life, MagicalAthlete, Makuta,
-            MexicanTrain, Monopoly, MouseTrap, Parcheesi, PassThePigs, Pig, PopParade, PressYourLuck, Sequence, Shithead, ShutTheBox, Sorry, Spades, Spanish21, WheelOfFortune, Whist, Yahtzee,
+            Backgammon, Battleship, Blackjack, Bridge, Bunco, CandyLand, Catan, ChutesAndLadders, ClassicWhist, Clue, Cribbage, DiceJiuJitsu, DontWakeDaddy, Euchre, Farkle, GermanWhist, Hearts, Life, MagicalAthlete, Makuta,
+            MexicanTrain, Monopoly, MouseTrap, OhHell, Parcheesi, PassThePigs, Pig, PopParade, PressYourLuck, Sequence, Shithead, ShutTheBox, Sorry, Spades, Spanish21, WheelOfFortune, Whist, Yahtzee,
         )
 
         assertEquals(premoved, Catalog.parallelStream().filter { it.offersPremoves() }.toList().toSet())

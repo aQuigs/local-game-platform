@@ -241,7 +241,7 @@ object Euchre : CardGame<EuchreState> {
 
     private val EuchreState.nextDealer get() = everyone.inTurnAfter(dealer).first()
 
-    private fun EuchreState.dealtBy(dealer: Seat): EuchreState = shuffled(dealer, HAND).run { copy(tricks = tricks.copy(table = tricks.table.moveTop(Tricks.undealt, 1, Tricks.turnedUp))) }
+    private fun EuchreState.dealtBy(dealer: Seat): EuchreState = shuffled(dealer, HAND).run { copy(tricks = tricks.turningUp()) }
 
     /** Where a deal may be stolen, the cards go out from [dealer] a packet at a time, so that a deal out of turn can be caught. */
     private fun EuchreState.dealtOutBy(dealer: Seat, due: Seat) = shuffled(dealer, 0).copy(said = Notice("deals", dealer), due = due, dealing = packets.size + 1)

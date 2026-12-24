@@ -6,7 +6,7 @@ import kotlin.math.abs
 val Int.dollars: String get() = (if (this < 0) "-$" else "$") + abs(this).grouped
 
 /** Likewise, without the sign of a currency. */
-val Int.grouped: String get() = "$this".reversed().chunked(3).joinToString(",").reversed()
+val Int.grouped: String get() = (if (this < 0) "-" else "") + "${abs(this)}".reversed().chunked(3).joinToString(",").reversed()
 
 /** How much more there is, or less. */
 val Int.signed: String get() = if (this < 0) written else "+$this"

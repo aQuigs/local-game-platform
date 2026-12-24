@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
+import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Spots
 import com.sqftware.gamenight.table.TableView
@@ -124,6 +125,7 @@ data class Spot(
     val fanned: Boolean = false,
     private val order: HandOrder = HandOrder.RANK,
     private val acesLow: Boolean = false,
+    private val highToLow: List<Rank> = emptyList(),
     val rows: Int = 1,
     val owner: SeatUi? = null,
     val deck: Deck = Deck.PLAYING,
@@ -166,7 +168,7 @@ data class Spot(
         heaped -> pile.pieces.indices.toList().takeLast(LEANS.size)
         fanned -> pile.pieces.indices.take(FAN)
         isKept -> onRack.mapNotNull { it.position }
-        held -> pile.pieces.indices.sortedWith(compareBy(order.comparator(acesLow)) { pile.pieces[it] })
+        held -> pile.pieces.indices.sortedWith(compareBy(order.comparator(acesLow, highToLow)) { pile.pieces[it] })
         else -> pile.pieces.indices.toList()
     }
 
@@ -388,7 +390,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** In turn from the one that is near. */
     val seats: List<SeatUi> = listOf(near) + far
 
-    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand && near.here }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it), kept = racks[near.seat], played = played, handling = handling(it), isAhead = isAhead) }
+    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand && near.here }?.let { Spot(it, order = order, acesLow = view.acesLow, highToLow = view.highToLow, deck = view.deckOf(it), kept = racks[near.seat], played = played, handling = handling(it), isAhead = isAhead) }
 
     /** Whether there is no height to spare, for a board and a hand. */
     val isTight: Boolean = board != null && hand != null
