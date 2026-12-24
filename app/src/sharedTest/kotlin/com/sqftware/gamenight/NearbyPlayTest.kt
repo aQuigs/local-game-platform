@@ -693,6 +693,20 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
+    fun aTableWithNoGameYetThatCannotBeOpenedLeavesTheHostAtHomeWithTheReason() {
+        show(phone("Ann"))
+        neighborhood.cannotOpen = true
+
+        tap("Host a table")
+        awaitText("Could not open a table. Try again, or close Game Night and open it again.")
+        tap("OK")
+
+        neighborhood.cannotOpen = false
+        tap("Host a table")
+        awaitText("Pick a game")
+    }
+
+    @Test
     fun refusingLocalNetworkAccessOpensNoTableAndLooksForNone() {
         val ann = phone("Ann")
         network.allowed = false

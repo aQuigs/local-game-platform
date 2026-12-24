@@ -2,7 +2,6 @@ package com.sqftware.gamenight.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -35,11 +34,11 @@ const val DRAWN_TAG = "drawn"
 
 /** Draws one of the [games] for so many [playing] at random, but none [leftOut], which are those unchecked under it. */
 @Composable
-fun Surprise(games: List<Game<*>>, playing: Int?, onPlaying: (Int?) -> Unit, leftOut: Set<String>, onLeaveOut: (Game<*>, Boolean) -> Unit, onPick: (Game<*>) -> Unit) {
+fun Surprise(games: List<Game<*>>, playing: Int?, onPlaying: (Int?) -> Unit, leftOut: Set<String>, onLeaveOut: (Game<*>, Boolean) -> Unit, onPick: (Game<*>) -> Unit, modifier: Modifier = Modifier) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val close = { isOpen = false }
 
-    FilledTonalButton(onClick = { isOpen = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.surprise)) }
+    FilledTonalButton(onClick = { isOpen = true }, modifier) { Text(stringResource(R.string.surprise), textAlign = TextAlign.Center) }
 
     if (isOpen) {
         OverAll(close) {

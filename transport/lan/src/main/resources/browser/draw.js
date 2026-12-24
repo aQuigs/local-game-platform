@@ -80,16 +80,17 @@ function lobby(state, act) {
     const roster = (names, own, looks = '') => h('ol', { class: `players ${looks}` }, names.map((name, at) => h('li', {}, h('span', {}, name), at === own && h('small', {}, 'You'), !looks && teams && h('em', {}, teams.names[picks[at]] ?? 'Random'))));
     const seats = players.length + free;
     const canPlay = watching == null || free > 0;
-    const watches = sitsOut(place) ? `You're sitting out ${game}, so you will watch.` : `${game} takes ${seats} player${seats === 1 ? '' : 's'}, so you will watch.`;
+    const watches = game && (sitsOut(place) ? `You're sitting out ${game}, so you will watch.` : `${game} takes ${seats} player${seats === 1 ? '' : 's'}, so you will watch.`);
 
     return h('section', { class: 'sheet' },
-        h('h1', {}, game),
-        h('h2', {}, `${host}'s table`),
+        // Friends may sit down before the host has picked a game
+        h('h1', {}, game || `${host}'s table`),
+        h('h2', {}, game ? `${host}'s table` : 'Players'),
         roster(players, seat),
         crowded(place),
         watchers.length > 0 && [h('h3', {}, 'Sitting out'), roster(watchers, watching, 'watchers')],
         canPlay && (teams ? teamPicker(place, act) : sitsOut(place) && h('button', { onclick: () => act.pick(game, {}) }, 'Play')),
-        h('p', { class: 'status' }, watching != null && [watches, h('br')], returning ? 'Reconnecting…' : `Waiting for ${host} to start`),
+        h('p', { class: 'status' }, watching != null && [watches, h('br')], returning ? 'Reconnecting…' : `Waiting for ${host} to ${game ? 'start' : 'pick a game'}`),
         h('div', { class: 'doors' }, chatButton(chat, act), settingsButton(act)),
         h('button', { onclick: act.leave }, 'Leave'),
         standings(place),

@@ -32,7 +32,7 @@ import com.sqftware.gamenight.ui.Surprise
 import com.sqftware.gamenight.wordsFor
 
 /**
- * Where a night starts: a table to join, and the [games] to host one of, those of one [category] at
+ * Where a night starts: a table to join, one to host before its game is picked, and the [games] to host one of, those of one [category] at
  * a time, and only those for as many as are [playing] if that is said. A [rejoinable] table may be holding a seat for them, and games of
  * their own may be [paused]. A table [opened] nearby is offered to them, but only after any update, so not while [offersUpdate] is unknown.
  */
@@ -56,6 +56,7 @@ fun HomeScreen(
     onResume: (KeptGame) -> Unit,
     onDelete: (KeptGame) -> Unit,
     onJoin: () -> Unit,
+    onHost: () -> Unit,
     considered: OpenTable?,
     onAccept: (OpenTable) -> Unit,
     onConsidered: () -> Unit,
@@ -90,7 +91,10 @@ fun HomeScreen(
             }
         }
 
-        Surprise(games, playing, onPlaying, leftOut, onLeaveOut, onPick)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = onHost, Modifier.weight(1f)) { Text(stringResource(R.string.home_host), textAlign = TextAlign.Center) }
+            Surprise(games, playing, onPlaying, leftOut, onLeaveOut, onPick, Modifier.weight(1f))
+        }
 
         PlayersFilter(playing, onPlaying)
 

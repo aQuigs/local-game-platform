@@ -13,6 +13,7 @@ import com.sqftware.gamenight.platform.Candidate
 import com.sqftware.gamenight.platform.Goal
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Prize
+import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -63,6 +64,28 @@ class NextGameNearbyTest : PhonesNearby() {
 
         tap("Deal")
         awaitText("Swap cards, then tap Ready")
+    }
+
+    @Test
+    fun aHostOpensATableAndPicksItsFirstGameOnceFriendsAreThere() {
+        val bea = phone("Bea")
+        show(phone("Ann"))
+
+        tap("Host a table")
+        awaitText("Pick a game")
+        shoot("host-lobby-empty")
+        assertEquals(Sign("Ann"), theTable().sign)
+        bea.joins()
+        awaitText("Bea")
+        assertNull(bea.visit().place?.game)
+        compose.onNodeWithText("Deal").assertDoesNotExist()
+
+        tap("Pick a game")
+        tap("War")
+        awaitText("Change game")
+        await("Bea to hear of the game") { bea.visit().place?.game == "War" }
+        tap("Deal")
+        await("Bea to be dealt in") { bea.showing() != null }
     }
 
     @Test

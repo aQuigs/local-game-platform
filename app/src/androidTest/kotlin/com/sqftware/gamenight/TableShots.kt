@@ -476,7 +476,7 @@ class TableShots {
         compose.activity.setContent {
             GameNightTheme {
                 DeviceConfigurationOverride(window?.let { DeviceConfigurationOverride.ForcedSize(it) then DeviceConfigurationOverride.FontScale(1.3f) } ?: DeviceConfigurationOverride { it() }) {
-                    HomeScreen(Catalog, favorites = setOf("Hearts", "War"), GameCategory.CARDS, playing = null, asksName = false, offersUpdate = false, onRename = {}, onCategory = {}, onPlaying = {}, onPick = {}, onFavorite = { _, _ -> }, leftOut = emptySet(), onLeaveOut = { _, _ -> }, rejoinable = null, paused, onResume = {}, onDelete = {}, onJoin = {}, considered = null, onAccept = {}, onConsidered = {}, opened = null, onPutOff = {}, onCloseOffer = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {})
+                    HomeScreen(Catalog, favorites = setOf("Hearts", "War"), GameCategory.CARDS, playing = null, asksName = false, offersUpdate = false, onRename = {}, onCategory = {}, onPlaying = {}, onPick = {}, onFavorite = { _, _ -> }, leftOut = emptySet(), onLeaveOut = { _, _ -> }, rejoinable = null, paused, onResume = {}, onDelete = {}, onJoin = {}, onHost = {}, considered = null, onAccept = {}, onConsidered = {}, opened = null, onPutOff = {}, onCloseOffer = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {})
                 }
             }
         }
