@@ -127,7 +127,8 @@ internal object Boot {
     /** How far the boot has swung when its toe meets the rim of a bucket that tips so far. */
     fun meets(bucket: Double) = (2.05 + Bucket.RIM * sin(bucket)) / TOE
 
-    fun pose(boot: Double, aside: Double) = Pose(pivot + Vector3(aside, 0.0, 0.0), tip = -boot)
+    /** Its rod goes a little away to the right, as the arm of the lamp post does. */
+    fun pose(boot: Double, aside: Double) = Pose(pivot + Vector3(0.981, 0.195, 0.0) * aside, tip = -boot)
 }
 
 internal object Bucket {

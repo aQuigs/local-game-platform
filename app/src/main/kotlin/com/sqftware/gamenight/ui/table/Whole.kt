@@ -161,7 +161,7 @@ internal class Tilt(degrees: Int) {
  * Looks from [eye] at [target] onto a picture so large, which sees [fov] degrees from top to bottom, with its sides upright, as a three.js camera with z up does,
  * and has what it looks at in its [middle]. Straight down, its top is [up] that way.
  */
-internal class CourtCamera(val eye: Aloft, target: Aloft, fov: Float, val size: Size, val middle: Offset = size.center, up: Aloft = Aloft(0f, 0f, 1f)) {
+internal class CourtCamera(val eye: Aloft, private val target: Aloft, fov: Float, val size: Size, val middle: Offset = size.center, up: Aloft = Aloft(0f, 0f, 1f)) {
     val forward = (target - eye).unit()
     val right = (forward cross up).unit()
     val upward = right cross forward
@@ -171,6 +171,21 @@ internal class CourtCamera(val eye: Aloft, target: Aloft, fov: Float, val size: 
     val across = 2 * atan(size.width / 2 / focal)
 
     fun depth(at: Aloft) = (at - eye) dot forward
+
+    /** Where a point is in an OpenGL picture, as a row for each of how far right, up, ahead and how near it is there, column by column. */
+    val matrix: FloatArray get() {
+        val (near, end) = sqrt((target - eye) dot (target - eye)).let { 0.2f * it to 6 * it }
+        fun row(way: Aloft, size: Float = 1f, more: Float = 0f) = floatArrayOf(way.x * size, way.y * size, way.z * size, more - (way dot eye) * size)
+        // What it looks at is wherever its middle is
+        val rows = listOf(
+            row(right * (2 * focal / size.width) + forward * (2 * middle.x / size.width - 1)),
+            row(upward * (2 * focal / size.height) + forward * (1 - 2 * middle.y / size.height)),
+            row(forward, (end + near) / (end - near), -2 * end * near / (end - near)),
+            row(forward),
+        )
+
+        return FloatArray(16) { rows[it % 4][it / 4] }
+    }
 
     /** The way it looks at a point of the picture. */
     fun toward(seen: Offset) = (forward * focal + right * (seen.x - middle.x) + upward * (middle.y - seen.y)).unit()

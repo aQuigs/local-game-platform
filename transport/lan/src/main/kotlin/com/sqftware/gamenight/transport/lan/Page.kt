@@ -113,6 +113,8 @@ fun Route.page(browsers: Browsers) {
     }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     send("/scripts", ContentType.Application.Json, ::scripts)
+    // Half as large as all scripts together, so only for a page that shows it
+    send("/contraption.bin", ContentType.Application.OctetStream) { ContraptionPlan.shapes }
     get("/cards/{set}/{card...}") {
         val path = "${call.parameters["set"]}/${call.parameters.getAll("card").orEmpty().joinToString("/")}"
         val picture = SCANNED.matchEntire(path)?.let { Browsers::class.java.classLoader?.getResource("cards/$path") } ?: return@get call.respond(HttpStatusCode.NotFound)
@@ -176,7 +178,7 @@ internal val WRITTEN by lazy {
             with(patch) { "{ name: '$name', shape: '$shape', price: $price, time: $time, buttons: $buttons, at: ${at.toList()} }" }
         },
         "prints.js" to prints,
-        "contraptionplan.js" to "export const PLAN = ${ContraptionPlan.written};\n",
+        "contraptionplan.js" to "export const PLAN = ${ContraptionPlan.written};\nexport const SHADER = ${Json.encodeToString(ContraptionPlan.shader)};\n",
         "bulbs.js" to "export const BULBS = ${Json.encodeToString(LitSum.BULBS)};\n",
         "tower.js" to "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\nexport const TUNES = [${TowerTune.entries.joinToString { "'$it'" }}];\nexport const GETS_UP = ${Tower.GETS_UP};\nexport const LIES_DOWN = ${Tower.LIES_DOWN};\nexport const AWAY = ${Tower.AWAY};\n",
     )

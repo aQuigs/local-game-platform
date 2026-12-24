@@ -26,13 +26,37 @@ class LaunchTest {
 
     @Test
     fun aWellSetTrapTakesAsLongAsTheRealOne() {
-        val launch = launch(good, CALM)
+        val launch = launch(good, CALM, Reel(isReal = true))
 
         assertEquals(null, launch.stalled)
         assertEquals(setOf(LoosePiece.BUCKET, LoosePiece.MARBLE, LoosePiece.DIVER, LoosePiece.CAGE), launch.down)
         assertEquals(6.5, launch.reaction.ways.getValue(MovingPart.CAGE).run { from + frames }.toDouble() / ChainReaction.FRAMES, 0.7)
         assertEquals(4.3, launch.reaction.seconds(MovingPart.MARBLE), 0.5)
         assertEquals(0.6, launch.reaction.seconds(MovingPart.CAGE), 0.3)
+    }
+
+    /** The owner's wish, for each part that sets off the next to be seen to. */
+    @Test
+    fun whatIsOverInABlinkIsSeenSlowedDown() {
+        val seen = launch(good, CALM).reaction
+        val real = launch(good, CALM, Reel(isReal = true)).reaction
+        fun ChainReaction.first(clack: Clack) = heard.first { it.clack == clack }.at / 1000.0
+
+        assertEquals("in all", 14.0, seen.millis / 1000.0, 3.0)
+        assertTrue("the kick", seen.first(Clack.TIP) > 0.9)
+        assertTrue("the throw", seen.first(Clack.DIVE) - seen.first(Clack.BOARD) > 1.5)
+        assertTrue("the cage", seen.first(Clack.CAGE) - seen.first(Clack.TOOTH) > 1.2)
+        assertEquals("the same is heard", real.heard.map { it.clack }.distinct(), seen.heard.map { it.clack }.distinct())
+        for ((part, way) in real.ways) assertEquals("$part ends where it does", way.at(way.frames.toFloat()), seen.ways.getValue(part).run { at(frames.toFloat()) })
+    }
+
+    @Test
+    fun aLaunchThatStallsIsNotDrawnOut() {
+        for (setting in listOf(good.copy(boot = 0.3), good.copy(marble = -0.6), good.copy(diverAside = 1.1), good.copy(cage = 0.05))) {
+            val (real, seen) = listOf(true, false).map { launch(setting, CALM, Reel(isReal = it)).reaction.millis / 1000.0 }
+
+            assertTrue("$setting takes $real s, and is seen for $seen", seen < 2 * real + 3)
+        }
     }
 
     @Test
@@ -66,7 +90,7 @@ class LaunchTest {
 
     @Test
     fun aLaunchIsHeardAsTheRealOneIs() {
-        val reaction = launch(good, CALM).reaction
+        val reaction = launch(good, CALM, Reel(isReal = true)).reaction
 
         assertEquals(Clack.entries - Clack.FALL, reaction.heard.map { it.clack }.distinct())
         val marble = reaction.ways.getValue(MovingPart.MARBLE)

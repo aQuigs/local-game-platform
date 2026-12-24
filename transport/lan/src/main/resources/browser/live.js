@@ -77,7 +77,9 @@ export function camera(eye, target, fov, [wide, high], middle = [wide / 2, high 
         get matrix() {
             const [near, end] = times([.2, 6], length(minus(target, eye)));
             const row = (way, size, more = 0) => [...times(way, size), more - dot(way, eye) * size];
-            const rows = [row(right, 2 * focal / wide), row(upward, 2 * focal / high), row(forward, (end + near) / (end - near), -2 * end * near / (end - near)), row(forward, 1)];
+            // What it looks at is wherever its middle is
+            const [across, up] = [plus(times(right, 2 * focal / wide), times(forward, 2 * middle[0] / wide - 1)), plus(times(upward, 2 * focal / high), times(forward, 1 - 2 * middle[1] / high))];
+            const rows = [row(across, 1), row(up, 1), row(forward, (end + near) / (end - near), -2 * end * near / (end - near)), row(forward, 1)];
 
             return [0, 1, 2, 3].flatMap((column) => rows.map((each) => each[column]));
         },

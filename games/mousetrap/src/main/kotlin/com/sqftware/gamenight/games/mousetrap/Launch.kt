@@ -40,11 +40,11 @@ internal enum class Stall {
 /** What came of a turn of the crank: where it [stalled], or null if the cage came down, how what is still in place lies then and what is [down], and how it went. */
 internal class Launch(val stalled: Stall?, val after: Setting, val down: Set<LoosePiece>, val reaction: ChainReaction)
 
-/** Turns the crank on a trap that is [set] so, with a [jolt] of the board at its worst, in centimeters a second. There is no luck in it. */
-internal fun launch(set: Setting, jolt: Double): Launch {
+/** Turns the crank on a trap that is [set] so, with a [jolt] of the board at its worst, in centimeters a second, and films it on a [reel]. There is no luck in it. */
+internal fun launch(set: Setting, jolt: Double, reel: Reel = Reel()): Launch {
     val (shifted, fallen) = set.knocked(jolt)
 
-    return Chain(shifted, fallen, jolt).launched()
+    return Chain(shifted, fallen, jolt, reel).launched()
 }
 
 /** A jolt harder than this knocks the legs of the stairs out of their holes, which has them slump, by so much for each centimeter a second and at most. */
@@ -93,8 +93,7 @@ private const val BRUSHES = 0.35
 private const val HIGH = 0.25
 
 /** One launch as it goes through the trap, each part set off by the one before, unless the [jolt] had pieces [fallen] first. */
-private class Chain(private var set: Setting, private val fallen: Set<LoosePiece>, private val jolt: Double) {
-    private val reel = Reel()
+private class Chain(private var set: Setting, private val fallen: Set<LoosePiece>, private val jolt: Double, private val reel: Reel) {
     private val down = EnumSet.noneOf(LoosePiece::class.java)
 
     /** The step that the launch has come to. */
@@ -104,6 +103,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
 
     private fun stall(): Stall? {
         if (fallen.isNotEmpty()) {
+            reel.comes(Moment.TIP, 0)
             for (piece in fallen) {
                 now = 0
                 fall(piece)
@@ -126,6 +126,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
 
     /** The stop sign springs past its rest into the boot, which swings into the bucket. How fast that tips onto the stairs, or null if it does not. */
     private fun kick(): Double? {
+        reel.comes(Moment.KICK, 0)
         var sign = -PULLED
         var signs = 0.0
         while (signs >= 0 && sign < Boot.back(set.boot)) {
@@ -196,10 +197,16 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
         }
 
         set = set.copy(boot = boot.coerceIn(Boot.BACK, Boot.HANGS), bucket = bucket)
-        if (tipped == null) return null
+        if (tipped == null) {
+            // All there is to see of it is over
+            reel.comes(Moment.REST, from, 0.12)
+            return null
+        }
         down += LoosePiece.BUCKET
         now = tipped + 1
         reel.hear(Clack.TIP, now)
+        reel.comes(Moment.TIP, now, 0.05)
+        reel.comes(Moment.STAIRS, now, 0.28)
 
         return tips
     }
@@ -233,6 +240,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
             val before = marble
             marble = marble.heardRolling(under)
             isInGutter = isInGutter || marble.at.y > STAIRS_END
+            if (marble.at.x > GUTTER_ENDS && before.at.x <= GUTTER_ENDS) reel.comes(Moment.FOOT, now)
             reel.show(MovingPart.MARBLE, now++, Pose(marble.at), rolls = marble.pushed(before) > TOUCHED)
 
             val off = marble.at - rod
@@ -256,7 +264,9 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
         val left = rises * rises - 2 * GRAVITY * UNDER
         if (left <= 0) return null
         reel.hear(Clack.STEP, now, speed / HARD)
+        reel.comes(Moment.HAND, now, -0.05)
         now += (UNDER / rises / STEP).toInt()
+        reel.comes(Moment.ROLL, now, 0.06)
 
         val crept = creep(set.marble, NUDGES * sqrt(left), Seat.DRAG, { it > Seat.rim(set.marbleAside) }) { _, _ -> 0.0 }
         for (along in crept.way) reel.show(MovingPart.SECOND_MARBLE, now++, Seat.pose(along, set.marbleAside))
@@ -276,6 +286,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
             reel.show(MovingPart.SECOND_MARBLE, now++, Seat.pose(along, set.marbleAside), rolls = true)
         }
 
+        reel.comes(Moment.HOLE, now)
         var at = Seat.pose(along, set.marbleAside).at.let { it.copy(x = it.x - 0.72 * set.marbleAside) }
         var fast = Vector3(0.242, 0.939, -0.212) * going
         val drain = at(40.0, 15.6, 12.9)
@@ -305,6 +316,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
             if (at.y > drain.y - 0.15 && at.z < floor + 0.3) break
         }
 
+        reel.comes(Moment.FALL, now)
         var falling = 0.0
         while (at.z > 3.2 + RADIUS) {
             falling += GRAVITY * STEP
@@ -320,6 +332,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
     /** The board turns under the marble and throws the diver, by as much of their foot as is on it. What they bring to the washtub, or null if they miss it. */
     private fun dive(hits: Double): Double? {
         down += LoosePiece.DIVER
+        reel.comes(Moment.FLIP, now)
         val off = (1 - set.diver) * Diver.FOOT
         val arm = 4.95 - 1.2 * set.diver
         val lifted = 1 / (1 / Diver.HEAVY + (off * off + 0.25 * set.diverAside * set.diverAside) / Diver.INERTIA)
@@ -356,6 +369,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
             }
         }
 
+        reel.comes(Moment.REST, now)
         sprawl(at, going, tip, lean)
 
         return null
@@ -399,11 +413,13 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
     /** What the diver [brings] shakes the post, and the ring of the cage creeps on its tip. Whether it slips off. */
     private fun shake(brings: Double): Boolean {
         val far = SHAKES * brings
+        reel.comes(Moment.LAND, now)
 
         // The blow sets the post going at once, so the ring lags behind it
         val crept = creep(set.cage, -far * QUICK, Ring.GRIP, { abs(it) > 1 }) { at, time -> Ring.SLIDES * at + far * QUICK * QUICK * sin(QUICK * time) * exp(-FADES * time) }
         for (aside in crept.way) reel.show(MovingPart.CAGE, now++, Ring.pose(aside))
         set = set.copy(cage = crept.at)
+        if (!crept.hasSlipped) reel.comes(Moment.REST, now - crept.way.size, 0.3)
 
         return crept.hasSlipped
     }
@@ -411,6 +427,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
     /** The cage rattles down its post, from tooth to tooth, to the board or to where it [jams]. */
     private fun drop(jams: Double = 0.0) {
         down += LoosePiece.CAGE
+        reel.comes(Moment.DROP, now)
         val far = Ring.HANGS - Ring.DOWN
         var left = far
         var falling = 0.0
@@ -430,6 +447,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
             reel.show(MovingPart.CAGE, now++, Ring.pose(set.cage * (1 - 8 * fallen).coerceAtLeast(0.0), Ring.DOWN + left.coerceAtLeast(jams), rocks))
         }
         if (jams == 0.0) reel.hear(Clack.CAGE, now)
+        reel.comes(Moment.REST, now, 0.05)
     }
 
     /** A piece that a jolt knocks off before its time does nothing for the trap. */
@@ -494,6 +512,9 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
     private companion object {
         /** Where the last stair ends, and the gutter begins. */
         const val STAIRS_END = -19.0
+
+        /** How far to the right it is at the foot of the rod. */
+        const val GUTTER_ENDS = 34.2
 
         /** How much of its speed, in centimeters a second, a marble loses at once to be heard knocking, and as it is heard loudest. */
         const val KNOCKS = 8.0
