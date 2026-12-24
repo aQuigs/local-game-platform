@@ -81,6 +81,7 @@ object DontBreakTheIce : Game<IceState> {
     val oneRoundOption = RuleOption.Switch("dontbreaktheice.oneRound", "One round", default = false)
 
     override val name = "Don't Break the Ice"
+    override val overview = "Tap out the ice blocks one at a time with a little hammer. Knock out one too many, and the polar bear falls through."
     override val players = 2..8
     override val options = listOf(oneRoundOption)
     override val category = GameCategory.COORDINATION

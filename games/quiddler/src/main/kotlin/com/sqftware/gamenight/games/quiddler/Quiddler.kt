@@ -81,6 +81,7 @@ object Quiddler : DeckGame<QuiddlerState, ScannedCard> {
     )
 
     override val name = "Quiddler"
+    override val overview = "Spell words with your whole hand of letter cards, which gets one card bigger every round. Hard letters score more."
     override val wire = 257
     override val category = GameCategory.WORDS
     override val players = 2..8

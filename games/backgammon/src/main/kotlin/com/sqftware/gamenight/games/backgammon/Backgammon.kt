@@ -103,6 +103,7 @@ object Backgammon : Game<BackgammonState> {
     val cubeOption = RuleOption.Switch("backgammon.cube", "Doubling cube", default = false, onlyWith = { it[pointsOption] > 1 })
 
     override val name = "Backgammon"
+    override val overview = "A race around the board that is thousands of years old. Roll the dice, bring your 15 checkers home, and hit any the other player leaves alone on the way."
     override val wire = 60
     override val players = 2..2
     override val options = listOf(pointsOption, cubeOption)

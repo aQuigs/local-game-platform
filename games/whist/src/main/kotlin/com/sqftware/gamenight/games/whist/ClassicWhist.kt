@@ -46,6 +46,7 @@ object ClassicWhist : TrickGame<ClassicWhistState>(partnered = true) {
     val targetOption = RuleOption.Pick("classicwhist.target", "Points that win the game", choices = listOf(5, 7, 10), default = 5)
 
     override val name = "Classic Whist"
+    override val overview = "The trick-taking game that bridge grew out of, without any bidding. Follow suit or play a trump, and take more tricks than the other side."
     override val players = 4..4
     override val options = listOf(targetOption)
     override val inPlay = MidGame(23)

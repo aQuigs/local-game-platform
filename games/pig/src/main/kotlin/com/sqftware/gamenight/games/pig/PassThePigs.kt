@@ -23,6 +23,7 @@ object PassThePigs : PushYourLuck("passThePigs", PieceKind.PIG, hold = "Pass", h
     val touchingOption = RuleOption.Switch("passThePigs.touching", "Lose your score if the pigs touch", default = true)
 
     override val name = "Pass the Pigs"
+    override val overview = "Throw two little rubber pigs like dice, and score by how they land. Keep going for more, but if they lie the wrong way, you lose it all."
     override val options = listOf(targetOption, touchingOption)
     override val inPlay = MidGame(25, deal = 1)
 

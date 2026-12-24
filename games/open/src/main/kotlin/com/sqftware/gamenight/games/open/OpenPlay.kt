@@ -46,6 +46,7 @@ object OpenPlay : CardGame<OpenState> {
     val jokers = RuleOption.Switch("open.jokers", "Jokers", default = false)
 
     override val name = "Open Table"
+    override val overview = "A deck of cards and no rules. Deal, move and flip whatever you like, to play any card game that you know."
     override val players = 1..10
     override val options = listOf(decks, jokers)
     override val inPlay = MidGame(10, deal = 1)

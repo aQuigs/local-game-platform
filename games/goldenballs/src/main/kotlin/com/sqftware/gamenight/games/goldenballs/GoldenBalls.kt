@@ -110,6 +110,7 @@ data class GoldenState(
 /** Golden Balls, as it was on British television from 2007, in dollars: players lie about their balls and vote each other out until two are left, who split what they win or steal it. */
 object GoldenBalls : Game<GoldenState> {
     override val name = "Golden Balls"
+    override val overview = "A game show about trust. Lie about what's in your golden balls, vote someone out, and at the end choose: split or steal?"
     override val players = 3..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS

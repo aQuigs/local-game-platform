@@ -72,10 +72,12 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
     val postPaysDouble = RuleOption.Switch("aceydeucey.post", "Post pays double", default = true)
 
     override val name = "Acey Deucey"
+    override val overview = "Two cards are turned up, and you bet that the next one falls between them. Hit one of them exactly, and it costs you double."
     override val players = 2..10
     override val options = listOf(buyInOption, roundsOption, postPaysDouble)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(10, deal = 2)
+    override val glimpse = MidGame(12)
     override val hasHands = false
     // The first to tell of what each seat has in all
     override val wire = 99

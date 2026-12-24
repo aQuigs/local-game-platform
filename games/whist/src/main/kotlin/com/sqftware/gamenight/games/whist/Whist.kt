@@ -49,6 +49,7 @@ object Whist : TrickGame<WhistState>() {
     val winnerNames = RuleOption.Switch("whist.winnerNames", "Winner names the next trump", default = true)
 
     override val name = "Knockout Whist"
+    override val overview = "Each hand has one card fewer than the last. Take no tricks and you're knocked out, until only one player is left."
     override val players = 2..7
     override val options = listOf(cardsOption, winnerNames)
     override val inPlay = MidGame(50)

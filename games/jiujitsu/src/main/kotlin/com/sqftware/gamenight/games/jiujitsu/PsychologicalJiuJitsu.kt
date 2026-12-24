@@ -39,6 +39,7 @@ object PsychologicalJiuJitsu : CardGame<JiuJitsuState> {
     val cancel = RuleOption.Switch("jiujitsu.cancel", "Tied bids cancel out", default = true)
 
     override val name = "Psychological Jiu-Jitsu"
+    override val overview = "Everyone bids in secret for each prize, with the same thirteen cards. There's no luck in your hand, only guessing what the others will do."
     override val players = 2..7
     override val options = listOf(cancel)
     override val inPlay = MidGame(25)

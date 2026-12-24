@@ -52,6 +52,7 @@ object Catan : Game<CatanState> {
     val events = RuleOption.Switch("catan.events", "Event cards", default = false, onlyWith = { expansion(it).hasVariants })
 
     override val name = "Catan"
+    override val overview = "Settle an island by building roads, settlements and cities. The dice decide who gets wood, brick, sheep, wheat and ore, and you trade for the rest."
     override val options = listOf(expansion, board, friendly, allBuild, harbormaster, events) + EXPANSIONS.flatMap { it.options }
     override val inPlay = MidGame(deal = 47) { expansion(it).shownAfter }
     override val wire = 227

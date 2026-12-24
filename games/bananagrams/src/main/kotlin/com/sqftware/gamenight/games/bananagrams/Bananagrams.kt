@@ -79,6 +79,7 @@ object Bananagrams : Game<BananagramsState> {
     val rottenOption = RuleOption.Switch("bananagrams.rotten", "A wrong word puts you out", default = true)
 
     override val name = "Bananagrams"
+    override val overview = "Everyone races to build a crossword of their own from letter tiles. When someone uses up theirs, everyone has to take another."
     override val wire = 81
     override val players = 1..8
     override val options = listOf(peelOption, rottenOption)

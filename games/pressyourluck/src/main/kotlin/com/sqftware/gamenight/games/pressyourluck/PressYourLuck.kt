@@ -136,6 +136,7 @@ object PressYourLuck : Stocked<LuckState> {
     val questionsOption = RuleOption.Pick("pressyourluck.questions", "Questions a round", choices = listOf(3, 4, 5, 6), default = 4)
 
     override val name = "Press Your Luck"
+    override val overview = "Big bucks, no Whammies! Win spins with trivia, then stop the flashing board on cash and prizes, and not on the Whammy."
     override val players = 2..6
     override val options = listOf(questionsOption)
     override val category = GameCategory.SHOWS

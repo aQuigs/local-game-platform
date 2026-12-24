@@ -92,10 +92,12 @@ object Slots : GamblingGame<SlotsState> {
     internal val slotOption = RuleOption.Pick("slots.slot", "Slot machine", slots.indices.toList(), default = 0, words = slots.indices.associateWith { slots[it].name })
 
     override val name = "Slots"
+    override val overview = "Famous slot machines, side by side. Set your bet, pull, and see who leaves with the most."
     override val players = 1..12
     override val options = listOf(slotOption, buyInOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(deal = 4_684) { slot(it).inPlay }
+    override val glimpse = MidGame(1, deal = 46, seats = 1)
     // Each seat's own machine
     override val hasHands = true
     override val takesTurns = false

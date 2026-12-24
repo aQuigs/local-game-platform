@@ -68,6 +68,7 @@ object War : CardGame<WarState> {
     val executionOption = RuleOption.Switch("war.execution", "War execution", default = false)
 
     override val name = "War"
+    override val overview = "Everyone flips their top card, and the highest takes them all. On a tie, it's war! All luck, no choices."
     override val players = 2..8
     override val options = listOf(decks, stakeOption, everyoneOption, jokers, executionOption)
     override val inPlay = MidGame(50)

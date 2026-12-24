@@ -12,6 +12,7 @@ object Countdown : Game<Countdown.State> {
     val startOption = RuleOption.Pick("countdown.start", "Count to start from", choices = listOf(5, 10, 21), default = 10)
 
     override val name = "Countdown"
+    override val overview = "Count down together by one or two. Whoever comes to nothing wins."
     override val players = 2..3
     override val options = listOf(startOption)
     override val category = GameCategory.CARDS

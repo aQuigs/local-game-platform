@@ -63,11 +63,13 @@ object Labyrinth : Game<LabyrinthState> {
     val rounds = RuleOption.Pick("labyrinth.rounds", "Rounds", listOf(1, 3, 5), default = 3)
 
     override val name = "Labyrinth"
+    override val overview = "Tilt the wooden maze to roll a steel ball along the path, past the holes. A steady hand gets it farther every time."
     override val wire = 128
     override val players = 1..6
     override val options = listOf(rounds)
     override val category = GameCategory.MARBLES
     override val inPlay = MidGame(150, deal = 2)
+    override val glimpse = MidGame(8, deal = 15, seats = 1)
     override val hasHands = false
     override val takesTurns = false
     override val isReplayed = false

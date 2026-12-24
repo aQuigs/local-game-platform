@@ -134,9 +134,11 @@ object Fs : DeckGame<FsState, Piece> {
     val shortSets = RuleOption.Switch("fs.shortSets", "Short sets", default = false, onlyWith = { it[buriedCards] != NONE })
 
     override val name = "FS"
+    override val overview = "Go Fish with lying. Say you don't have a card when you do, and hope that nobody calls you on it."
     override val players = 2..5
     override val options = listOf(properties, setOption, fishingScores, hiding, buriedCards, shortSets, jokers, dummyHand, endsAfter)
     override val inPlay = MidGame(50)
+    override val glimpse = MidGame(26, deal = 2)
     override val hasHands = true
     override val takesTurns = false
     // The seat to act is told what it drew or is asked in place of the table's word, so a watcher's word would go blank once the others move on

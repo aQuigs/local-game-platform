@@ -94,6 +94,7 @@ data class HoopsState(
 /** MGA's Hot Hoops of 2000: both players flip balls at the hoop over their court at once, and each basket rolls out on the other's side, until one of them has none left. */
 object HotHoops : Game<HoopsState> {
     override val name = "Hot Hoops"
+    override val overview = "Two players shoot tiny basketballs at each other's side of the court as fast as they can. Run out of balls first and you win."
     override val players = 1..2
     override val options = emptyList<Nothing>()
     override val category = GameCategory.COORDINATION

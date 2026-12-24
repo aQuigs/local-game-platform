@@ -47,9 +47,11 @@ object Speed : CardGame<SpeedState> {
     val jokers = RuleOption.Switch("speed.jokers", "Jokers are wild", default = false)
 
     override val name = "Speed"
+    override val overview = "No turns, just two players throwing cards onto the same two piles, one up or one down, as fast as they can."
     override val players = 2..2
     override val options = listOf(sameRank, acesOnKings, jokers)
     override val inPlay = MidGame(10)
+    override val glimpse = MidGame(2, deal = 5)
     override val hasHands = true
     override val takesTurns = false
     override val isReplayed = false

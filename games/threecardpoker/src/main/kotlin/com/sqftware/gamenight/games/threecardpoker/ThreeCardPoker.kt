@@ -64,9 +64,11 @@ object ThreeCardPoker : HouseGame<Bet, ThreeCardPokerState>() {
     override val felt = PrintedBoard.THREE_CARD_POKER
 
     override val name = "Three Card Poker"
+    override val overview = "Poker against the dealer with only three cards. Look at yours, then play or fold."
     override val players = 1..6
     override val options = limits.options
     override val inPlay = MidGame(32, deal = 32)
+    override val glimpse = MidGame(7, deal = 1, seats = 1)
     override val hasHands = true
     override val wire = 212
 

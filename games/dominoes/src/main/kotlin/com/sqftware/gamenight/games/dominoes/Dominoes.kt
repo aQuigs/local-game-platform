@@ -22,8 +22,10 @@ object Dominoes : DrawGame() {
     override val targetOption = RuleOption.Pick("dominoes.target", "Points that win the game", choices = listOf(50, 100, 200), default = 100)
 
     override val name = "Dominoes"
+    override val overview = "Match the dots end to end and be the first to run out of tiles. If you can't go, you draw until you can."
     override val options = listOf(drawOption, anywayOption, spinnerOption, targetOption, showMoves)
     override val inPlay = MidGame(25)
+    override val glimpse = MidGame(12)
 
     override fun handOf(players: Int) = if (players == 4) 6 else 7
 

@@ -58,6 +58,7 @@ object Chess : Game<ChessState> {
     val chess960 = RuleOption.Switch("chess.960", "Chess960", default = false)
 
     override val name = "Chess"
+    override val overview = "Two armies of sixteen pieces, each kind with a move of its own, and no luck at all. Trap the other player's king to win."
     override val wire = 60
     override val players = 2..2
     override val options = listOf(chess960)

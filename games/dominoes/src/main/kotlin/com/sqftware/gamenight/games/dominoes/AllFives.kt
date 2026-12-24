@@ -28,6 +28,7 @@ object AllFives : DrawGame() {
     override val targetOption = RuleOption.Pick("allfives.target", "Points that win the game", choices = listOf(100, 150, 200, 250), default = 150)
 
     override val name = "All Fives"
+    override val overview = "Dominoes where you score as you play, whenever the open ends of the line add up to a multiple of five."
     override val options = listOf(anywayOption, targetOption, showMoves)
     override val inPlay = MidGame(12)
 

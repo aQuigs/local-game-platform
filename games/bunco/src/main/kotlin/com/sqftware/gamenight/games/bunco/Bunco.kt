@@ -74,6 +74,7 @@ data class BuncoState(
 /** Bunco, as one table plays it: six rounds, each for one number, in which seats roll three dice in turn for as long as they roll it, until one reaches 21 and rings the bell. */
 object Bunco : Game<BuncoState> {
     override val name = "Bunco"
+    override val overview = "A fast dice party game that is all luck. Everyone rolls for the same number, and three of it at once is a Bunco!"
     override val players = 2..4
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.DICE

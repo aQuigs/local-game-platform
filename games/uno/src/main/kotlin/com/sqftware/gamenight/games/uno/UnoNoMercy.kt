@@ -19,6 +19,7 @@ object UnoNoMercy : UnoGame() {
     val mercy = RuleOption.Switch("unoNoMercy.mercy", "$LIMIT cards put you out", default = true)
 
     override val name = "Uno No Mercy"
+    override val overview = "Uno with the gloves off. Draw cards go up to ten and stack up, and if you ever hold 25 cards, you're out."
     override val players = 2..6
     override val playedWith = Deck.MERCILESS
     override val options = listOf(mercy, target)

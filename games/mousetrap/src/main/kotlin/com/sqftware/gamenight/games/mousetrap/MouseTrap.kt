@@ -35,12 +35,14 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 object MouseTrap : Game<MouseTrapState> {
     override val name = "Mouse Trap"
+    override val overview = "Build a crazy contraption piece by piece as you go around the board, then turn the crank to drop the cage on the other mice."
     override val players = 2..4
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
     override val hasHands = false
     override val wire = 247
     override val inPlay = MidGame(60)
+    override val glimpse = MidGame(105)
 
     internal val die = PileId("die")
     internal val box = PileId("box")

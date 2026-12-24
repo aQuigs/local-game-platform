@@ -59,6 +59,7 @@ object GoFish : CardGame<GoFishState> {
     val goAgain = RuleOption.Switch("gofish.goAgain", "Fish what you asked for and go again", default = true)
 
     override val name = "Go Fish"
+    override val overview = "Ask someone for a card you want. If they have it, they hand it over, and if not: go fish!"
     override val players = 2..10
     override val options = listOf(bookOption, decks, goAgain)
     override val inPlay = MidGame(105, deal = 2)

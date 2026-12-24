@@ -74,6 +74,7 @@ object DontWakeDaddy : Game<DontWakeDaddyState> {
     private val FUSES = 1..20
 
     override val name = "Don't Wake Daddy"
+    override val overview = "Tiptoe to the refrigerator for a midnight snack. Land on something noisy and you have to press Daddy's alarm clock, and he may sit bolt upright."
     override val players = 2..4
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

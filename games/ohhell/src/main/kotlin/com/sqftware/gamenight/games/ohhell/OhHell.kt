@@ -54,6 +54,7 @@ object OhHell : TrickGame<OhHellState>() {
     val missesScoreNothing = RuleOption.Switch("ohhell.missesScoreNothing", "A missed bid scores nothing", default = false)
 
     override val name = "Oh Hell"
+    override val overview = "Call exactly how many tricks you'll take, then take that many. One too many is as bad as one too few, and the others will see to it."
     override val wire = 258
     override val players = 3..7
     override val options = listOf(cardsOption, backUp, unevenBids, missesScoreNothing)

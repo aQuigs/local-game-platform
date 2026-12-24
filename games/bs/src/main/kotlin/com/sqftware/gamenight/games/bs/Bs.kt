@@ -63,6 +63,7 @@ object Bs : CardGame<BsState> {
     val jokers = RuleOption.Switch("bs.jokers", "Jokers are wild", default = false)
 
     override val name = "BS"
+    override val overview = "Play your cards face down and say what they are, true or not. Get caught lying and you take the whole pile, but so does whoever calls you a liar when you aren't."
     override val players = 3..10
     override val options = listOf(decks, jokers)
     override val inPlay = MidGame(50, deal = 1)

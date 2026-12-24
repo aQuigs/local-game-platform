@@ -112,6 +112,7 @@ object Clue : Game<ClueState> {
     val diceOption = RuleOption.Pick("clue.dice", "Dice", choices = listOf(1, 2), default = 2, words = mapOf(1 to "One", 2 to "Two"))
 
     override val name = "Clue"
+    override val overview = "Who did it, where, and with what? Go from room to room making suggestions, and cross off the cards you've seen until only the murderer is left."
     override val players = 3..6
     override val options = listOf(diceOption)
     override val category = GameCategory.BOARD

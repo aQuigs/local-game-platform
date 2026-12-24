@@ -122,6 +122,7 @@ object Millionaire : Stocked<MillionaireState> {
     val timedOption = RuleOption.Switch("millionaire.timed", "A clock on each question", default = false)
 
     override val name = "Who Wants to Be a Millionaire"
+    override val overview = "Fifteen questions, from easy to a million dollars, with four answers each and three lifelines. Walk away with your money, or risk it on the next?"
     override val players = 2..16
     override val options = listOf(timedOption)
     override val category = GameCategory.SHOWS

@@ -63,6 +63,7 @@ data class RacersState(val racers: List<Yard.Racer>, val balls: List<Ball>, val 
 /** Puppy Racers: both players mash their button to race their puppy up its track to fetch a ball from the yard and back, and once every ball is home, whoever has the most wins. */
 object PuppyRacers : Game<RacersState> {
     override val name = "Puppy Racers"
+    override val overview = "Mash your button to send your puppy up the track, grab a ball from the yard and run it home."
     override val players = 2..2
     override val options = emptyList<Nothing>()
     override val category = GameCategory.BOARD

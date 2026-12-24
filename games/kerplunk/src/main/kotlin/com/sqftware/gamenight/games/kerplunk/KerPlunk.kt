@@ -96,6 +96,7 @@ object KerPlunk : Game<KerPlunkState> {
     val tubeOption = RuleOption.Pick("kerplunk.tube", "Tube", choices = dyes.indices.toList(), default = 0, words = dyes.indices.associateWith { dyes[it].title })
 
     override val name = "KerPlunk"
+    override val overview = "Marbles rest on a web of sticks in a clear tube. Pull the sticks out one by one, and try not to let the marbles drop."
     override val players = 2..4
     override val options = listOf(tubeOption)
     override val category = GameCategory.MARBLES

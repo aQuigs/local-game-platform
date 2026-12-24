@@ -119,6 +119,7 @@ object Ringer : Game<RingerState> {
     val killing = RuleOption.Switch("ringer.kill", "Shooters stay in the ring", default = false)
 
     override val name = "Ringer"
+    override val overview = "Real marbles in a chalk ring. Flick your shooter to knock the others out, and keep going for as long as you do."
     override val players = 2..6
     override val options = listOf(killing)
     override val category = GameCategory.MARBLES

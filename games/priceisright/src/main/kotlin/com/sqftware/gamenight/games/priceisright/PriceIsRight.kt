@@ -53,6 +53,7 @@ data class PriceState(
 /** The Price Is Right, as on US television since 1972: bids, pricing games, the Big Wheel and the Showcase. The most winnings win. */
 object PriceIsRight : Stocked<PriceState> {
     override val name = "The Price Is Right"
+    override val overview = "Come on down! Guess what things cost, play the pricing games, spin the Big Wheel and bid on the Showcase."
     override val players = 2..8
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS

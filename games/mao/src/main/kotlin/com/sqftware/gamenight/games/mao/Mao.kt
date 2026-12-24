@@ -109,9 +109,12 @@ object Mao : CardGame<MaoState> {
     val rounds = RuleOption.Pick("mao.rounds", "Rounds to win", choices = listOf(1, 3, 5), default = 3)
 
     override val name = "Mao"
+    override val overview = "A card game whose rules nobody will tell you. Break one, and you get a penalty card and a hint, and the rest is up to you."
     override val players = 2..8
     override val options = listOf(rounds)
     override val inPlay = MidGame(10)
+    // Where nobody breaks a rule that How to play does not show too
+    override val glimpse = MidGame(4)
     override val hasHands = true
     override val takesTurns = false
     override val isReplayed = false

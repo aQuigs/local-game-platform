@@ -53,6 +53,8 @@
         <item quantity="other">Search %1$d games</item>
     </plurals>
     <string name="search_clear">Clear search</string>
+    <string name="overview">What this game is</string>
+    <string name="overview_example">A few moves of the game</string>
     <string name="surprise">Surprise me</string>
     <string name="surprise_again">Draw again</string>
     <string name="surprise_uncheck">Uncheck any game you never want drawn.</string>

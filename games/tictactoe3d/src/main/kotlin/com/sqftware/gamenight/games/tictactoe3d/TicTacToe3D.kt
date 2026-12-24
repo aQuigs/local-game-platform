@@ -67,6 +67,7 @@ object TicTacToe3D : Game<TicTacToe3DState> {
     val firstLineOption = RuleOption.Switch("tictactoe3d.firstLine", "First line wins", default = false)
 
     override val name = "3D Tic-Tac-Toe"
+    override val overview = "Tic-tac-toe in three layers. Drop marbles onto a tower of boards, and line up three across, up or slantwise as often as you can."
     override val wire = 153
     override val players = 2..2
     override val options = listOf(firstLineOption)

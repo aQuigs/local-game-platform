@@ -52,6 +52,7 @@ object Hearts : TrickGame<HeartsState>() {
     val moonTakesOff = RuleOption.Switch("hearts.moonTakesOff", "Shooting the moon takes off 26", default = false)
 
     override val name = "Hearts"
+    override val overview = "Every trick with hearts in it costs you, and the queen of spades costs the most. Duck them all, or be bold and take every last one."
     override val players = 3..5
     override val options = listOf(targetOption, passingOption, jackOption, queenBreaks, moonTakesOff)
     override val inPlay get() = recorded

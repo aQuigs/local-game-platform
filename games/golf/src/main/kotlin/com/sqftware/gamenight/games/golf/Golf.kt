@@ -66,6 +66,7 @@ object Golf : CardGame<GolfState> {
     val jokers = RuleOption.Switch("golf.jokers", "Jokers take away 5", default = false)
 
     override val name = "Golf"
+    override val overview = "Your cards lie face down in front of you, and low scores win. Swap the bad ones for better a turn at a time, and pair them up to make them count for nothing."
     override val players = 2..8
     override val options = listOf(holesOption, cardsOption, decks, twos, jokers)
     override val inPlay = MidGame(50, deal = 2)

@@ -27,6 +27,7 @@ internal const val AT_RANDOM = 1
 /** The Binding of Isaac: Four Souls, second edition: kill monsters, buy items and betray your friends, to be the first with four souls. */
 object FourSouls : Game<Table> {
     override val name = "Isaac: Four Souls"
+    override val overview = "The card game of The Binding of Isaac. Fight monsters, collect loot and treasure, make shaky deals with the others, and be the first to four souls."
     override val formerName = "Four Souls"
     override val players = 2..6
     override val category = GameCategory.CARDS

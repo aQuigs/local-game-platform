@@ -63,6 +63,7 @@ data class PatchworkState(
 /** Patchwork: two quilts are sewn from patches that cost buttons and time, and whoever is behind in time is to play. */
 object Patchwork : Game<PatchworkState> {
     override val name = "Patchwork"
+    override val overview = "Two players sew quilts from odd-shaped patches, paid for with buttons and time. Leave as few holes as you can."
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

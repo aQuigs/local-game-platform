@@ -94,6 +94,7 @@ internal const val BONUS = 5_000
 /** The Mole, as it was on American television from 2001: challenges fill a pot while one player is secretly there to ruin them, and whoever knows the least about that one goes home. */
 object TheMole : Stocked<MoleState> {
     override val name = "The Mole"
+    override val overview = "Complete challenges together to win money, while one of you is secretly sabotaging them. Work out who, or be sent home."
     override val players = 4..10
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS

@@ -81,6 +81,7 @@ object Mancala : Game<MancalaState> {
     val avalancheOption = RuleOption.Switch("mancala.avalanche", "Avalanche", default = false)
 
     override val name = "Mancala"
+    override val overview = "Scoop up the stones from one of your pits and drop them one by one around the board. End in your store to go again."
     override val players = 2..2
     override val options = listOf(stonesOption, avalancheOption)
     override val category = GameCategory.BOARD

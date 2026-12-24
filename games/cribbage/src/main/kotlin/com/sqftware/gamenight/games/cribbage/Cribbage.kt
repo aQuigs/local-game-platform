@@ -74,6 +74,7 @@ object Cribbage : CardGame<CribbageState> {
     val targetOption = RuleOption.Pick("cribbage.target", "Points that win the game", choices = listOf(61, 121), default = 121)
 
     override val name = "Cribbage"
+    override val overview = "Make fifteens, pairs and runs with your cards, and race your pegs around the wooden board with every point."
     override val players = 2..4
     override val options = listOf(targetOption)
     override val inPlay = MidGame(25)

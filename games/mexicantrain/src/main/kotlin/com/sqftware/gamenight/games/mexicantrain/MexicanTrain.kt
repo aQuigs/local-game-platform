@@ -82,6 +82,7 @@ object MexicanTrain : Game<MexicanTrainState> {
     val anywhereOption = RuleOption.Switch("train.anywhere", "Play anywhere after your double", default = false, onlyWith = { it[doublesOption] })
 
     override val name = "Mexican Train"
+    override val overview = "Everyone builds a line of dominoes out from the hub in the middle. When you can't play, yours opens up to the others, and anyone can add to the Mexican Train."
     override val wire = 60
     override val category = GameCategory.TILES
     override val inPlay = MidGame(50, deal = 1)

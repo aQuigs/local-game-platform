@@ -102,6 +102,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
     val roundsOption = RuleOption.Pick("shutTheBox.rounds", "Rounds", choices = listOf(1, 3, 5), default = 1, onlyWith = { !it[cumulativeOption] })
 
     override val name = "Shut the Box"
+    override val overview = "An old pub game. Roll the dice and flip down numbers that add up to the roll, until nothing fits."
     override val players = 1..6
     override val options = listOf(tilesOption, cumulativeOption, roundsOption)
     override val category = GameCategory.DICE

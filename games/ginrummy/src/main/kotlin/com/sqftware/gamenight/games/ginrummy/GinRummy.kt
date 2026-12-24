@@ -91,6 +91,7 @@ object GinRummy : CardGame<GinRummyState> {
     val knockOption = RuleOption.Pick("ginRummy.knock", "Knock with", choices = listOf(TEN, UPCARD, GIN), default = TEN, words = mapOf(TEN to "10 or less", UPCARD to "Upcard or less", GIN to "Gin only"))
 
     override val name = "Gin Rummy"
+    override val overview = "A fast duel of rummy. Draw and discard until your cards fit into sets and runs, then knock before the other player does."
     override val wire = 60
     override val players = 2..2
     override val options = listOf(targetOption, knockOption, showMoves)

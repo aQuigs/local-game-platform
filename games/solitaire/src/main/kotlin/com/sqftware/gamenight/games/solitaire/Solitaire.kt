@@ -63,11 +63,13 @@ object Solitaire : Game<SolitaireState> {
     val drawOption = RuleOption.Pick("solitaire.draw", "Cards turned over at a time", choices = listOf(1, 3), default = 1)
 
     override val name = "Solitaire"
+    override val overview = "The one that came with the computer. Move cards in alternating colors to dig out the aces, alone or racing friends with the same deal."
     override val wire = 64
     override val players = 1..6
     override val options = listOf(drawOption, showMoves)
     override val category = GameCategory.CARDS
     override val inPlay = MidGame(200, deal = 2)
+    override val glimpse get() = glimpsed
     override val hasHands = true
     override val deals = true
     override val takesTurns = false

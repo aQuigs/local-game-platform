@@ -85,6 +85,7 @@ object DoodleBluff : Stocked<DoodleState> {
     val adultOption = RuleOption.Switch("doodlebluff.adult", "Adult titles", default = false)
 
     override val name = "Doodle Bluff"
+    override val overview = "Everyone gets a strange title to draw. Then you all make up titles for each other's drawings and try to guess which one was real."
     override val wire = 183
     override val players = 3..10
     override val options = listOf(drawingsOption, timeOption, adultOption)

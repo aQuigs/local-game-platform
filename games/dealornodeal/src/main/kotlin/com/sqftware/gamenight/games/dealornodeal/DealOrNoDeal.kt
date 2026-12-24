@@ -116,6 +116,7 @@ object DealOrNoDeal : Game<DealState> {
     val bankerOption = RuleOption.Switch("dealOrNoDeal.banker", "A friend is the banker", default = false)
 
     override val name = "Deal or No Deal"
+    override val overview = "Pick one of 26 cases and open the rest a few at a time. After each round the Banker makes an offer: deal, or no deal?"
     override val players = 1..6
     override val options = listOf(bankerOption)
     override val category = GameCategory.SHOWS

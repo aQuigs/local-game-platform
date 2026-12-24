@@ -78,6 +78,7 @@ data class WerewolfState(
 /** Werewolf: the village votes out whom it suspects by day, and the werewolves among them kill by night. Every seat points at night, so that nobody sees who has a reason to. */
 object Werewolf : Game<WerewolfState> {
     override val name = "Werewolf"
+    override val overview = "Each night the werewolves pick a victim, and each day the village argues over whom to hang for it. Nobody knows whom to trust."
     override val wire = 46
     override val players = 5..16
     override val category = GameCategory.SOCIAL

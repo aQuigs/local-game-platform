@@ -43,6 +43,7 @@ object TableShuffleboard : Shuffleboard(
     called = "round",
 ) {
     override val name = "Table Shuffleboard"
+    override val overview = "The long wooden table at the bar. Slide your weights down the sand, as close to the far edge as you dare, and knock the others off."
     override val inPlay = MidGame(7, deal = 5)
     override val wire = 234
     override val ask = "Push your weight and let go before the foul line"

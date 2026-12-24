@@ -91,10 +91,12 @@ object CatchPhrase : Game<CatchPhraseState> {
     val skips = RuleOption.Switch("catchPhrase.skips", "Skip a word", default = false)
 
     override val name = "Catch Phrase"
+    override val overview = "Get your team to say the word on the disc without saying it yourself, then pass it on quickly. Whoever has it when the timer goes off loses the round."
     override val players = 4..16
     override val options = listOf(skips)
     override val category = GameCategory.WORDS
     override val inPlay = MidGame(12, deal = 1)
+    override val glimpse get() = glimpsed
     override val hasHands = true
     // Whoever holds the phone has the disc, and its window is blank until they press for a word
     override val isPeeked = false

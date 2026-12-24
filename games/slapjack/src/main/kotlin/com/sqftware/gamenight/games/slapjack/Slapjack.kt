@@ -23,9 +23,11 @@ object Slapjack : SlapGame<SlapTable>() {
     val penalty = penaltyOption("slapjack")
 
     override val name = "Slapjack"
+    override val overview = "Take turns flipping cards onto a pile. When a jack comes up, slap it before anyone else does, and it's all yours."
     override val players = 2..10
     override val options = listOf(decks, jokers, penalty)
     override val inPlay = MidGame(24, deal = 15)
+    override val glimpse get() = glimpsed
 
     override fun howToPlay(rules: Rules) = lessons(rules, wrongSlap = howPenaltyIsPaid(rules[penalty], "to whoever turned that card, or under the pile if you did"))
 

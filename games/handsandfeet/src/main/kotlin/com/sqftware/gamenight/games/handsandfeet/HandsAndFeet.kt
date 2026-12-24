@@ -84,6 +84,7 @@ object HandsAndFeet : BookGame<HandsAndFeetState>(words) {
     val partnersOption = RuleOption.Switch("handsandfeet.partners", "Partners", default = true)
 
     override val name = "Hands and Feet"
+    override val overview = "A big, friendly cousin of canasta. Everyone has two sets of cards, a hand to play first and a foot waiting under it."
     override val wire = 60
     override val players = 2..6
     override val options = listOf(partnersOption, showMoves)

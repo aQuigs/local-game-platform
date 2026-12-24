@@ -100,6 +100,7 @@ object Scrabble : Game<ScrabbleState> {
         RuleOption.Pick("scrabble.wrong", "A word that isn't one", choices = listOf(CHANGED, LOST, CHALLENGED), default = CHANGED, words = mapOf(CHANGED to "Try again", LOST to "Lose turn", CHALLENGED to "Challenge"))
 
     override val name = "Scrabble"
+    override val overview = "Build words across the board from seven letter tiles. Save the big letters for the triple word scores."
     override val wire = 45
     override val players = 2..4
     override val options = listOf(wrongOption)

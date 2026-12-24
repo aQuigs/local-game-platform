@@ -63,6 +63,7 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     internal val SPINS = listOf(2, 5, 4, 6, 1, 3).flatMapIndexed { part, number -> (-26..26).map { (part * 60 + it).mod(360) to number } }.toMap()
 
     override val name = "Chutes and Ladders"
+    override val overview = "Spin and climb to square 100. Good deeds take you up the ladders, and bad ones send you back down the chutes."
     override val players = 2..4
     override val options = listOf(exact)
     override val category = GameCategory.BOARD

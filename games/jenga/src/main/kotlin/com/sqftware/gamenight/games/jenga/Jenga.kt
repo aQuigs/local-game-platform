@@ -45,11 +45,13 @@ object Jenga : Game<JengaState> {
     val pile = PileId("tower")
 
     override val name = "Jenga"
+    override val overview = "Slide a block out of the tower and set it on top. It gets taller and shakier until someone brings it all down."
     override val wire = 228
     override val players = 1..8
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(19)
+    override val glimpse = MidGame(6)
     override val hasHands = false
     override val hasChoices = false
 

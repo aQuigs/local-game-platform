@@ -59,10 +59,12 @@ object Roulette : GamblingGame<RouletteState> {
     internal val halfOption = RuleOption.Switch("roulette.half", "Half back on a zero", default = false)
 
     override val name = "Roulette"
+    override val overview = "Put your chips on a number, a color or a line, and watch the little ball run around the wheel."
     override val players = 1..12
     override val options = limits.options + listOf(zerosOption, halfOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(25, deal = 1)
+    override val glimpse = MidGame(1, seats = 1)
     override val hasHands = false
     override val takesTurns = false
     // The first whose ball bounces its own way each spin

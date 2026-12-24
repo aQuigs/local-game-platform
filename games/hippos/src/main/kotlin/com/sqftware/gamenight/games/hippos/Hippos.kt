@@ -60,6 +60,7 @@ object Hippos : Game<HipposState> {
     val golden = RuleOption.Switch("hippos.golden", "Golden marble", default = false)
 
     override val name = "Hungry Hungry Hippos"
+    override val overview = "Mash your hippo's lever to gobble up the marbles bouncing around in the middle. No plan, just noise."
     override val wire = 101
     override val players = 2..4
     override val options = listOf(golden)

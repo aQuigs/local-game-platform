@@ -62,7 +62,9 @@ data class AvalonState(
 /** The Resistance: Avalon: Merlin knows who is evil, and has to help good win without being found out, since evil still wins if its Assassin then names him. */
 object Avalon : MissionGame<AvalonState>(MissionWords("quest", "Evil", "evil wins", "Good wins"), Deck.CAMELOT, Deck.QUEST, Deck.REGALIA) {
     override val name = "Avalon"
+    override val overview = "A game of lies at King Arthur's court. The good side sends knights on quests, a few traitors sabotage them, and Merlin knows who they are but doesn't dare say so."
     override val inPlay = MidGame(25)
+    override val glimpse = MidGame(25, deal = 3)
     override val wire = 229
 
     internal val SERVANTS = listOf(Print.SERVANT_A, Print.SERVANT_B, Print.SERVANT_C, Print.SERVANT_D, Print.SERVANT_E)

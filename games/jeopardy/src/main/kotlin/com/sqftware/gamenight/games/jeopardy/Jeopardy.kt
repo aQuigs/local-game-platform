@@ -125,6 +125,7 @@ object Jeopardy : Stocked<JeopardyState> {
     val roundsOption = RuleOption.Pick("jeopardy.rounds", "Game", choices = listOf(1, 2), default = 2, words = mapOf(1 to "Short", 2 to "Full"))
 
     override val name = "Jeopardy!"
+    override val overview = "The clue is the answer, and you reply with the question. Pick a category, buzz in first, and bet big on a Daily Double."
     override val players = 2..6
     override val options = listOf(roundsOption)
     override val category = GameCategory.SHOWS

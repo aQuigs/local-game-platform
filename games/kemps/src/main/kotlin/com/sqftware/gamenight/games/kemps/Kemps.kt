@@ -92,6 +92,7 @@ object Kemps : CardGame<KempsState> {
     val wordOption = RuleOption.Pick("kemps.letters", "Letters that lose the game", choices = listOf(3, 5), default = 5)
 
     override val name = "Kemps"
+    override val overview = "You and your partner agree on a secret signal. Swap cards until one of you has four of a kind, then signal it without the other team catching on."
     override val players = 4..8
     override val options = listOf(wordOption)
     override val inPlay = MidGame(10, deal = 3591)

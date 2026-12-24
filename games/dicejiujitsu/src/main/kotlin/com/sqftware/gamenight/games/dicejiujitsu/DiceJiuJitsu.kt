@@ -153,6 +153,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     )
 
     override val name = "Dice Jiu-Jitsu"
+    override val overview = "Everyone has a hat of the same odd dice, picks one in secret, and rolls it against the others. The higher roll takes the dice, until one player has them all."
     override val players = 2..6
     override val options = listOf(diceOption, cardsOption, executionOption, surrenderOption, everyoneOption, goesOnOption)
     override val category = GameCategory.DICE

@@ -30,6 +30,7 @@ object Life : Game<LifeState> {
     private const val PRIZE = 4
 
     override val name = "Life"
+    override val overview = "Spin the wheel and drive your car from your first job to retirement, by way of a wedding, children, a house and some very odd paydays."
     override val wire = 55
     override val players = 2..6
     override val options = listOf(callingOut, takingTiles)

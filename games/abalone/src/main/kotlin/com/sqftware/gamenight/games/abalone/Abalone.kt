@@ -81,6 +81,7 @@ object Abalone : Game<AbaloneState> {
     val startOption = RuleOption.Pick("abalone.start", "Start", Start.entries.indices.toList(), default = 0, words = Start.entries.associate { it.ordinal to it.word })
 
     override val name = "Abalone"
+    override val overview = "Two armies of marbles shove each other around a six-sided board. Push in lines of up to three, and be the first to knock six over the edge."
     override val wire = 115
     override val players = 2..2
     override val options = listOf(startOption)

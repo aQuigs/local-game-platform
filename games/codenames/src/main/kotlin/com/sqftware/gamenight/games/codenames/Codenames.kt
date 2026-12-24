@@ -85,11 +85,13 @@ data class CodenamesState(
 /** Codenames: each team finds its own words among those on the table, by clues that its spymaster gives. */
 object Codenames : Game<CodenamesState> {
     override val name = "Codenames"
+    override val overview = "Two spymasters know which words on the table are theirs. Each gives one-word clues to get their team to find them, and to stay off the assassin."
     // The first to show what is typed over a board
     override val wire = 62
     override val players = 4..16
     override val category = GameCategory.SOCIAL
     override val inPlay = MidGame(25, deal = 59)
+    override val glimpse get() = glimpsed
     override val hasHands = true
     override val takesTurns = false
     override val options = emptyList<RuleOption<*>>()

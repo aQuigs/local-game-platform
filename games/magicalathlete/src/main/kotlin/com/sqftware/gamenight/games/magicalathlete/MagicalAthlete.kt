@@ -39,6 +39,7 @@ object MagicalAthlete : Game<MagicalAthleteState> {
     val double = RuleOption.Pick("magicalathlete.double", "Two racers each", listOf(2, 3), 2, mapOf(2 to "With 2 players", 3 to "With 2 or 3 players"), most = mapOf(3 to 3))
 
     override val name = "Magical Athlete"
+    override val overview = "A silly race of heroes who each bend the rules in some way. Draft a team, roll the die, and watch their powers trip over each other."
     override val players = 2..6
     override val options = listOf(tracks, drafts, double)
     override val category = GameCategory.BOARD

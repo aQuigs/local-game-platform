@@ -14,6 +14,7 @@ object Pig : PushYourLuck("pig", PieceKind.DIE, hold = "Hold", held = "holds") {
     val twoDiceOption = RuleOption.Switch("pig.twoDice", "Two dice", default = false)
 
     override val name = "Pig"
+    override val overview = "Roll one die as often as you like and add it all up. But roll a 1, and you lose everything from that turn."
     override val options = listOf(targetOption, twoDiceOption)
     override val inPlay = MidGame(10, deal = 1)
 

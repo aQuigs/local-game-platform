@@ -25,6 +25,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /** Android: Netrunner, by its Core Set of 2012: the Corp advances its agendas in servers behind ice, which the Runner breaks into to steal them. */
 object Netrunner : Game<Table> {
     override val name = "Netrunner"
+    override val overview = "A duel in a cyberpunk future. A corporation hides its plans behind walls of ice, and a hacker breaks in to steal them."
     override val players = 2..2
     override val category = GameCategory.CARDS
     override val isNiche = true

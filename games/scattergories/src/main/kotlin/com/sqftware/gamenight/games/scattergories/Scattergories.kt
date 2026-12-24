@@ -153,6 +153,7 @@ object Scattergories : Stocked<ScattergoriesState> {
     private val PER_ANSWER = 1500.milliseconds
 
     override val name = "Scattergories"
+    override val overview = "One letter, twelve categories, and a timer. Come up with answers that start with the letter, and that nobody else will think of."
     override val wire = 184
     override val players = 2..10
     override val options = listOf(rounds, time, newLists, alliteration)

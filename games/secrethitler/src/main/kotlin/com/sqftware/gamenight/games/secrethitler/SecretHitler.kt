@@ -28,12 +28,14 @@ import kotlin.time.Duration.Companion.seconds
 /** Secret Hitler: most players are Liberals, and the rest are secretly Fascists, who want six Fascist policies passed or their Hitler elected Chancellor. */
 object SecretHitler : Game<SecretHitlerState> {
     override val name = "Secret Hitler"
+    override val overview = "Liberals and Fascists elect governments and pass policies in 1930s Germany. The Fascists know each other, the Liberals don't, and one player is secretly Hitler."
     override val players = 5..10
     override val category = GameCategory.SOCIAL
     override val hasHands = true
     override val takesTurns = false
     override val wire = 260
     override val inPlay = MidGame(60)
+    override val glimpse = MidGame(44)
 
     val rebalanced = RuleOption.Switch("secrethitler.rebalanced", "Rebalanced", default = false)
     override val options = listOf(rebalanced)
