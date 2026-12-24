@@ -663,6 +663,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** The parts of its [Contraption] as they come out of the box, by their numbers. */
     MOUSETRAPPARTS(6, 4),
+
+    /** The tokens of Hanabi: for a clue still to be given and for one that has been, and for a storm that holds off and one that has broken. */
+    HANABITOKENS(4),
     ;
 
     /** How many pictures wide so many are, side by side. */

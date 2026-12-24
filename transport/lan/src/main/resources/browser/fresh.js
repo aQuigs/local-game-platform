@@ -45,5 +45,5 @@ export function marking(view, { pieces = [] }, seat) {
     const hand = handOf(view, seat);
     const glow = Object.fromEntries(placesOf(hand?.pieces ?? [], pieces).map((at) => [at, 'MOVED']));
 
-    return { ...view, piles: view.piles.map((pile) => (pile === hand ? { ...pile, glow } : pile)) };
+    return { ...view, piles: view.piles.map((pile) => (pile === hand ? { ...pile, glow: { ...pile.glow, ...glow } } : pile)) };
 }

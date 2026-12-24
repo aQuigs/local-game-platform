@@ -583,3 +583,9 @@
 247 type Clacked Placement Way chainReaction contraption
 248 PileLayout
 249 PileLayout
+250 CardSet HANABI
+250 Deck FIREWORKS
+250 PileView tags:map<Int,Tag>=
+250 Tag dye:Dye?= text:String
+250 token.picture 50000 50001 50002 50003
+250 type Tag

@@ -214,7 +214,7 @@ function reading(piles, read) {
 
     const place = { type: 'cell', column: 0, row: 0, shade: 'CHOICE', columns: Math.max(...cells.map(({ column, columns }) => column + columns)), rows: Math.max(...cells.map(({ row, rows }) => row + rows)) };
 
-    return piles.flatMap((pile) => (pile === over ? [{ ...pile, id: { ...pile.id, name: 'read' }, pieces: [], sideways: [], counters: {} }, { ...pile, layout: 'SPREAD', place, label: '', tally: '', sideways: [] }] : [pile]));
+    return piles.flatMap((pile) => (pile === over ? [{ ...pile, id: { ...pile.id, name: 'read' }, pieces: [], sideways: [], counters: {}, tags: {} }, { ...pile, layout: 'SPREAD', place, label: '', tally: '', sideways: [] }] : [pile]));
 }
 
 /** Whether the pile with the key `read` is one of `piles` that can be laid out to be read. */
@@ -309,7 +309,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         return (isToRead(pile) || key === opened) && { tabindex: 0, onclick: ({ target }) => target.closest('button') || open(), onkeydown: ({ key: pressed, target, currentTarget }) => pressed === 'Enter' && target === currentTarget && open() };
     };
 
-    const counters = (pile, position) => pile.counters?.[position] && h('span', { class: 'counters' }, `${pile.counters[position]}`);
+    const counters = (pile, position) => [
+        pile.counters?.[position] && h('span', { class: 'counters' }, `${pile.counters[position]}`),
+        pile.tags?.[position] && h('span', { class: `tag ${pile.tags[position].dye ?? ''}` }, pile.tags[position].text),
+    ];
 
     const isFanned = (pile) => isHand(pile) && pile !== hand && pile.pieces.every((card) => !card);
 

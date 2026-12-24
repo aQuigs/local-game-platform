@@ -374,6 +374,7 @@ enum class Glow {
  * [picked] are the positions that start out picked for whoever can play them, who may put back any but the last.
  * [sideways] are the positions of the cards that lie turned a quarter in their places, as those that have been used, and [counters] how many counters lie on those that have any.
  * [sources] are the piles that what comes to it is seen to come from, though they keep what they have: a piece like its own, or what they say, as "+1", which goes on to its die and turns that into another.
+ * [tags] are what everyone has been told of those at these positions, whoever sees them.
  * Where it [isHandled], it is a hand of cards that lies as its holder puts it, which everyone sees them do, as [Snapshot.handled] says.
  */
 @Serializable
@@ -405,6 +406,7 @@ data class PileView(
     val counters: Map<Int, Int> = emptyMap(),
     val sources: List<PileId> = emptyList(),
     val isHandled: Boolean = false,
+    val tags: Map<Int, Tag> = emptyMap(),
 ) {
     /** Whose it is, also while it is held out for another to choose from. */
     val holder: Seat? get() = id.seat ?: (place as? PilePlace.Owned)?.seat
@@ -424,6 +426,10 @@ data class PileView(
     /** Whether it is a place to bet that is printed on a board, where chips only ever lie for what they come to. */
     val isToBetOn: Boolean get() = kind == PieceKind.CASINO_CHIP && pieces.isEmpty()
 }
+
+/** A few letters on a card, on the color of a [dye] where that is part of what they say. */
+@Serializable
+data class Tag(val text: String, val dye: Dye? = null)
 
 /** How long a piece takes on each of its cell's heights that it glides, as in the page's `fly.js`. */
 private val GLIDE = 200.milliseconds

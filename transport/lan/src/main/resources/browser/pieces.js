@@ -92,7 +92,7 @@ export const ORDERS = {
 export const usualOrder = (view) => (view?.bySuit ? 'suit' : 'rank');
 
 /** Whether the orders of a hand differ, as they do not where no card of a deck has a color, nor where its cards are read. */
-export const haveOrders = (hand) => hand.pieces.some((piece) => piece?.type !== 'scan' && (!isColored(piece) || piece.color));
+export const haveOrders = (hand) => hand.pieces.some((piece) => piece && piece.type !== 'scan' && (!isColored(piece) || piece.color));
 
 /** What a hand can be sorted by, as its player would say it. */
 export const orderWords = (hand) => (hand.pieces.some((piece) => isColored(piece) || isNumbered(piece)) ? { rank: 'number', suit: 'color' } : hand.pieces.some(isMahjong) ? { rank: 'number', suit: 'suit' } : { rank: 'rank', suit: 'suit' });
@@ -307,7 +307,7 @@ export function drawCard(pile, position, looks = '', onclick = undefined, faces 
     const card = pile.pieces[position];
     const back = BACKS[deckOf(pile)];
     if (card?.type === 'scan') return drawScan(pile, card, `worded ${looks}`, onclick);
-    if (back && (!card || isColored(card))) return drawScan(pile, card ? scanOf(back, card) : back, looks, onclick);
+    if (back && (!card || isColored(card))) return drawScan(pile, card ? scanOf(back, card) : back, `${card ? '' : 'facedown'} ${looks}`, onclick);
     if (card?.print || deckOf(pile)) return drawDeckCard(pile, card, looks, onclick);
 
     const joker = isJoker(card);

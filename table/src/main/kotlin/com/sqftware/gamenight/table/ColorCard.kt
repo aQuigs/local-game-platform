@@ -96,6 +96,9 @@ enum class Deck(
     /** What a corporation keeps in its servers in Netrunner, and what those who break in use. */
     CORP(back = ScannedCard(CardSet.NETRUNNER, "back_corp", "Corp")),
     RUNNER(back = ScannedCard(CardSet.NETRUNNER, "back_runner", "Runner")),
+
+    /** Fireworks over a Japanese roof by night, up to five of them, all of one color. */
+    FIREWORKS(back = ScannedCard(CardSet.HANABI, "back", "Hanabi")),
 }
 
 enum class CardColor {

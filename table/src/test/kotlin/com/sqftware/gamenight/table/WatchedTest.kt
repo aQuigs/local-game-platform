@@ -70,6 +70,18 @@ class WatchedTest {
     }
 
     @Test
+    fun handsThatEachSeatHasOnTheBoardButForItsOwnLieAtTheirSeatsWithTheRestMovedUp() {
+        val hands = seats(3).map { PileView(PileId("hand", it), "Hand", PileLayout.SPREAD, listOf(null)) }
+        val views = seats(3).map { seat ->
+            val others = hands - hands[seat.index]
+
+            table(hands[seat.index], *others.mapIndexed { row, it -> it.copy(place = PilePlace.Cell(0, row, Shade.BARE)) }.toTypedArray(), pile(id = PileId("name", others.first().id.seat)).copy(place = PilePlace.Cell(1, 0, Shade.BARE)), pile().copy(place = PilePlace.Cell(0, 2, Shade.BARE)))
+        }
+
+        assertEquals((hands + pile().copy(place = PilePlace.Cell(0, 0, Shade.BARE))).toSet(), watched(views, before = null).piles.toSet())
+    }
+
+    @Test
     fun aPileThatLoomsForSomeSeatsLiesWhereTheOthersSeeIt() {
         val lit = Tower(3, picture = TowerPicture.GOLD_KEY, isOut = true)
         val out = PileView(pile, "Tower", PileLayout.STACK, listOf(lit), PilePlace.Looming, kind = PieceKind.PROP)
