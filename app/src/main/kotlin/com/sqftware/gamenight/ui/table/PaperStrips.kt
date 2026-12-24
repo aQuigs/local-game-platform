@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,11 +17,15 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +37,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Phrase
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.ui.pieces.Ink
 import com.sqftware.gamenight.ui.pieces.color
 import com.sqftware.gamenight.ui.pieces.lines
@@ -46,10 +54,15 @@ private val Low = 24.dp
 /** How much of any other strip is for what is told under its words. */
 private const val TOLD = 0.38f
 
+/** How long the line takes that is drawn through one that is crossed out, and how thick it is. As in the page's `style.css`. */
+private const val CROSSING_MILLIS = 300
+private val Crossing = 2.dp
+
 private val Cut = RoundedCornerShape(3.dp)
 
-/** So many strips of paper, one under another and all as tall, which leave what is drawn with them a third of the height. */
-internal fun paperStrips(count: Int) = Whole(aspect = TALL * count, share = 0.68f, isAsWide = true) { pile, _, touches, modifier ->
+/** So many strips of paper, one under another and all as tall, which leave what is drawn with them a third of the height. One word that is shown among letter dice is in large print. */
+internal fun paperStrips(count: Int) = Whole(aspect = TALL * count, share = 0.68f, isAsWide = true) { pile, ui, touches, modifier ->
+    val isLarge = ui.view.piles.any { it.kind == PieceKind.LETTER_DIE }
     val touch = touches.piles[pile.id] as? Touch.Pieces
 
     BoxWithConstraints(modifier.testTag(pileTag(pile.id))) {
@@ -64,7 +77,7 @@ internal fun paperStrips(count: Int) = Whole(aspect = TALL * count, share = 0.68
                     val touched = if (touch?.offer?.canTouch(pile.id, index) == true) Modifier.toPick(touch, pile, index) else Modifier
                     val ring = if (isPicked) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, corner = 3.dp) else Modifier
 
-                    if (piece is Phrase) PaperStrip(piece, isLow, Modifier.weight(1f, fill = false).height(Tallest).testTag(pieceTag(pile.id, index)).then(ring).alpha(if (isOut) 0.6f else 1f).then(touched))
+                    if (piece is Phrase) PaperStrip(piece, isLow, isLarge, Modifier.weight(1f, fill = false).height(Tallest).testTag(pieceTag(pile.id, index)).then(ring).alpha(if (isOut) 0.6f else 1f).then(touched))
                 }
             }
         }
@@ -72,14 +85,18 @@ internal fun paperStrips(count: Int) = Whole(aspect = TALL * count, share = 0.68
 }
 
 @Composable
-private fun PaperStrip(phrase: Phrase, isLow: Boolean, modifier: Modifier) {
+private fun PaperStrip(phrase: Phrase, isLow: Boolean, isLarge: Boolean, modifier: Modifier) {
     val (lead, words) = phrase.lines()
-    val style = MaterialTheme.typography.bodyLarge
+    val style = MaterialTheme.typography.run { if (isLarge) titleLarge else bodyLarge }
+    val crossed by animateFloatAsState(if (phrase.isCrossed) 1f else 0f, if (phrase.isCrossed) tween(CROSSING_MILLIS) else snap())
 
     @Composable
     fun Words(modifier: Modifier) = Text(
         words,
-        modifier,
+        modifier.drawWithContent {
+            drawContent()
+            if (crossed > 0) drawLine(Ink, Offset(0f, center.y), Offset(size.width * crossed, center.y), Crossing.toPx(), StrokeCap.Round)
+        },
         style = style.copy(color = Ink, fontWeight = FontWeight.SemiBold, lineHeight = 1.1.em, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading),
         maxLines = if (isLow) 1 else 2,
         autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = style.fontSize),
@@ -91,7 +108,7 @@ private fun PaperStrip(phrase: Phrase, isLow: Boolean, modifier: Modifier) {
         modifier,
         style = MaterialTheme.typography.labelSmall.copy(color = Ink.copy(alpha = 0.75f), lineHeight = 1.1.em, textAlign = TextAlign.Center),
         maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 11.sp),
+        autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = if (isLarge) 14.sp else 11.sp),
     )
 
     val paper = modifier.fillMaxWidth().shadow(2.dp, Cut).background(phrase.paper.color).padding(horizontal = 10.dp, vertical = 1.dp).clearAndSetSemantics { contentDescription = "$lead $words".run { shown(length) } }

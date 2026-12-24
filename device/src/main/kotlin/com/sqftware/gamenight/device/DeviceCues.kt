@@ -296,6 +296,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.CLOCKWORK -> listOf(R.raw.clockwork_1)
         Cue.KNOCK -> listOf(R.raw.knock_1)
         Cue.BUST -> listOf(R.raw.bust_1)
+        Cue.JEER -> listOf(R.raw.jeer_1, R.raw.jeer_2, R.raw.jeer_3, R.raw.jeer_4)
         Cue.BLAST -> listOf(R.raw.blast_1)
         // It starts with a moment of silence, for the piece that took it to land
         Cue.PIECE_TAKEN -> listOf(R.raw.taken_1, R.raw.taken_2, R.raw.taken_3)

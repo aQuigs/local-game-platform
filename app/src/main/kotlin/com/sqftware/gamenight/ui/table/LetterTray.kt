@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -82,15 +83,16 @@ private val Trail = Color(0x80E8961E)
 /** Those that could be taken for another if they lay the other way around. */
 private val Barred = setOf("M", "W", "Z")
 
-/** A tray of letter dice, under a lid until they are seen, with a sand timer beside it. Words are spelled by dragging across the dice, or touching them one by one. */
+/** A tray of letter dice, under a lid until they are seen, with a sand timer beside it. Words are spelled by dragging across the dice, or touching them one by one, and one that the table shows is seen among them. */
 internal val LetterTray = Whole(TRAY / (TRAY + TIMER), share = 0.7f) { pile, ui, touches, modifier ->
     val seat = ui.here
     val typed = touches.offers[seat]?.typed
     val grid = remember(pile.pieces) { LetterGrid(pile.pieces) }
     var path by remember(pile.pieces) { mutableStateOf(emptyList<Int>()) }
 
-    LaunchedEffect(grid, typed?.text) {
-        val text = typed?.text.orEmpty()
+    val text = typed?.text ?: pile.tally
+
+    LaunchedEffect(grid, text) {
         if (grid.spelled(path) != text) path = grid.path(text).orEmpty()
     }
 
@@ -134,6 +136,7 @@ internal val LetterTray = Whole(TRAY / (TRAY + TIMER), share = 0.7f) { pile, ui,
                         .testTag(pieceTag(pile.id, index))
                         .clearAndSetSemantics {
                             die?.let { contentDescription = it.letters }
+                            selected = index in path
                             if (typed != null) {
                                 role = Role.Button
                                 onClick { spell(index).let { true } }

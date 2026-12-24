@@ -493,6 +493,7 @@ private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() || it.
 internal val Sound.cue: Cue get() = when (this) {
     Sound.KNOCK -> Cue.KNOCK
     Sound.BUST -> Cue.BUST
+    Sound.JEER -> Cue.JEER
     Sound.BLAST -> Cue.BLAST
     Sound.CHEER -> Cue.CHEER
     Sound.NIGHTFALL -> Cue.NIGHTFALL

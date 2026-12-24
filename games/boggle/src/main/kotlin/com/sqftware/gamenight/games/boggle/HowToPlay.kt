@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.replayed
 import com.sqftware.gamenight.words.LetterGrid
 
@@ -35,7 +36,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     ),
     Lesson("Drag across the letters to write a word down, or tap them one by one. Nobody else sees your list. If everyone's done, time is up early.", title = "Writing them down"),
     Lesson(
-        "When time is up, everyone's list is read out. A word that someone else found too is crossed off, and so is one that isn't a word. " +
+        "When time is up, every word is read out, with who found it. One that more than one player found is crossed off, and so is one that isn't a word. " +
             "The rest score: 1 point for three or four letters, 2 for five, 3 for six, 5 for seven, and 11 for eight or more.",
         title = "Points",
         shows = lists,
@@ -51,7 +52,7 @@ private val traced = Illustration(
 )
 
 private val lists = Illustration(
-    listOf(list(Seat(0)), list(Seat(1))),
+    later { generateSequence(Boggle.timeUp(round), Boggle::onward).last().run { listOf(list(Seat(0)), list(Seat(1))) } },
     "One player's list has GATHER, SHORT, BEAR and TRADE, and another's has BEAR and THREAD. BEAR is crossed off both lists, since both players found it.",
 )
 
@@ -70,4 +71,4 @@ private fun trace(vararg path: Int): Scene {
     return Scene(TableView(dice), word, isAllowed = grid.path(word) != null)
 }
 
-private fun list(seat: Seat) = round.copy(readers = listOf(seat)).run { Scene(TableView(listOfNotNull(Boggle.view(this, seat).pile(Boggle.paper))), "${points(seat)} points") }
+private fun BoggleState.list(seat: Seat) = Scene(TableView(listOfNotNull(Boggle.view(this, seat).pile(Boggle.paper))), "${points(seat)} points")

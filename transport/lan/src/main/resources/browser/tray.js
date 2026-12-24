@@ -20,10 +20,10 @@ let write;
 
 const trail = () => path.map((die, at) => `${at ? 'L' : 'M'}${RIM + die % SIDE + .5} ${RIM + Math.floor(die / SIDE) + .5}`).join('');
 
-/** A tray of letter dice, which has a lid on until they are seen, with a sand timer beside it. Words are spelled by dragging across the dice or clicking them one by one. */
+/** A tray of letter dice, which has a lid on until they are seen, with a sand timer beside it. Words are spelled by dragging across the dice or clicking them one by one, and one that the table shows is seen among them. */
 export function letterTray(pile, typed, timer, act) {
     const { pieces, rolls } = pile;
-    const text = typed?.text ?? '';
+    const text = typed?.text ?? pile.tally ?? '';
     if (spelled(pieces, path) !== text) path = pathOf(pieces, text) ?? [];
 
     spell = (die, from) => {

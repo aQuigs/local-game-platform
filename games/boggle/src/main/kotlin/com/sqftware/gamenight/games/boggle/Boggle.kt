@@ -9,6 +9,8 @@ import com.sqftware.gamenight.table.LetterDie
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Paper
+import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -23,7 +25,6 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Written
 import com.sqftware.gamenight.table.adding
-import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
@@ -40,7 +41,9 @@ import com.sqftware.gamenight.words.LetterGrid
 import com.sqftware.gamenight.words.WordList
 import kotlin.random.Random
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 data class BoggleState(
     val rules: Rules,
@@ -57,23 +60,43 @@ data class BoggleState(
     val found: Map<Seat, List<String>> = emptyMap(),
     /** Who need not have until time is up. */
     val done: Set<Seat> = emptySet(),
-    /** Once time is up, whose list is read out, and who is to read theirs after that. */
-    val readers: List<Seat> = emptyList(),
-    /** What they found that is not a word. */
-    val wrong: Set<String> = emptySet(),
+    /** Once time is up, all that was found, in the order it is read out. */
+    val finds: List<Find>? = null,
+    /** How far that has come, by two for each word: it comes up, and then it is judged. */
+    val beats: Int = 0,
     /** The longest that nobody found. */
     val missed: String? = null,
     val round: Int = 1,
     val isOver: Boolean = false,
 )
 
+/** A [word] that was written down, and [by] whom. It counts only if it [isReal] and nobody else has it. */
+data class Find(val word: String, val by: List<Seat>, val isReal: Boolean) {
+    val counts get() = isReal && by.size == 1
+
+    val worth get() = if (!counts) 0 else when (word.length) {
+        3, 4 -> 1
+        5 -> 2
+        6 -> 3
+        7 -> 5
+        else -> 11
+    }
+}
+
 /** Boggle: everyone looks for words among the same letter dice until the sand runs out, and those that only one of them found count. */
 object Boggle : Game<BoggleState> {
     private val TIME = 3.minutes
     internal const val ONE_ROUND = 0
 
-    /** How many words are told of, of those that do not count. */
-    private const val TOLD = 3
+    /** About how long all the words of a round take to read out, but that none goes by too fast or too slowly to follow. */
+    private val READING = 60.seconds
+    private val BEAT = 400.milliseconds..1100.milliseconds
+
+    /** How much longer it takes for time to be up, and for a jeer to be read. */
+    private val PAUSE = 900.milliseconds
+
+    /** What is said to whoever wrote down what is no word. */
+    private val JEERS = listOf("Nice try, %s!", "Bless you, %s!", "In what language?", "%s made that up!", "Use it in a sentence, %s.", "The dictionary says no.", "That's just letters, %s.", "So close to a word!", "An A for effort, %s.", "Sure it is, %s.")
 
     /** As sold since 1987. */
     private val DICE = "AAEEGN ABBJOO ACHOPS AFFKPS AOOTTW CIMOTU DEILRX DELRVY DISTTY EEGHNW EEINSU EHRTVW EIOSST ELRTTY HIMNUQ HLNNRZ".split(' ')
@@ -82,6 +105,7 @@ object Boggle : Game<BoggleState> {
     val uprightOption = RuleOption.Switch("boggle.upright", "Letters right side up", default = false)
 
     override val name = "Boggle"
+    override val wire = 254
     override val players = 1..16
     override val options = listOf(pointsOption, uprightOption)
     override val category = GameCategory.WORDS
@@ -95,22 +119,19 @@ object Boggle : Game<BoggleState> {
 
     val tray = PileId("tray")
     val paper = PileId("paper")
+    val readOut = PileId("shown")
 
     val shake = Move.Say("Shake")
     val lift = Move.Say("Lift the lid")
     val write = Move.Write("Write it", least = 3, most = DICE.size + 1)
     val finish = Move.Say("Finish")
 
-    /** Goes on to the list of [seat]. Each is another move, so that two players who go on at once do not skip one. */
-    fun goOnTo(seat: Seat) = Move.Say("${seat.named}'s list")
-
     override fun start(players: Int, rules: Rules, seed: Long) = BoggleState(rules, seats(players).associate { setOf(it) to 0 }, seed, shaker = Seat(seed.mod(players)))
 
     override fun choices(state: BoggleState, seat: Seat): List<Choice<BoggleState>> = when {
         state.isEveryoneDone -> emptyList()
         state.isLooking -> listOf(write.then { state.writing(seat, it.text) }) + if (seat in state.done) emptyList() else listOf(imDone.then { state.copy(done = state.done + seat) })
-        state.isLastList -> listOf((if (state.isWon) finish else nextRound).together { state.readOut(emptyList()) })
-        state.reader != null -> state.readers.drop(1).let { next -> listOf(goOnTo(next.first()).then { state.readOut(next) }) }
+        state.finds != null -> listOf((if (state.isWon) finish else nextRound).together { state.goingOn() })
         seat != state.shaker -> emptyList()
         else -> listOfNotNull(
             shake.then { state.copy(shakes = state.shakes + 1, isShaken = true) },
@@ -118,65 +139,73 @@ object Boggle : Game<BoggleState> {
         )
     }
 
-    /** Whoever is done may still find another, and anyone may go on to the next list, but nobody waits for that. */
-    override fun waitingOn(state: BoggleState, able: Set<Seat>) = state.reader?.takeUnless { state.isLastList }?.let { setOf(it) } ?: (able - state.done)
+    /** Whoever is done may still find another, but nobody waits for that. */
+    override fun waitingOn(state: BoggleState, able: Set<Seat>) = able - state.done
+
+    override fun onward(state: BoggleState) = state.reading?.let { state.copy(beats = state.beats + 1) }
+
+    override fun pause(state: BoggleState): Duration {
+        val beat = (READING / (2 * state.finds.orEmpty().size)).coerceIn(BEAT)
+
+        return if (state.beats == 0 || state.jeered != null) beat + PAUSE else beat
+    }
 
     /** Up at once when everyone is done, and by itself: what nobody found takes too long to look for as a button is pressed. */
     override fun timer(state: BoggleState) = if (state.isEveryoneDone) Duration.ZERO else if (state.isLooking) TIME else null
 
     override fun showsTimer(state: BoggleState) = !state.isEveryoneDone
 
-    override fun timeUp(state: BoggleState) = state.copy(done = emptySet(), wrong = state.wrong(), missed = state.missed()).run { readOut(seats.inTurnAfter(shaker).filter { it in found }.ifEmpty { listOf(shaker) }) }
+    override fun timeUp(state: BoggleState) = state.copy(done = emptySet(), finds = state.finds(), missed = state.missed())
 
     override fun view(state: BoggleState, seat: Seat): TableView {
-        val reader = state.reader
-        val read = state.found[reader]
-        val list = read?.map { Written(it, isCrossed = !state.counts(it)) } ?: state.found[seat].orEmpty().map(::Written)
-        val missed = state.missed?.takeIf { state.readers.size == 1 }?.let { Written("${if (state.isAlone) "YOU" else "ALL"} MISSED $it") }
+        val shown = state.reading?.strip(state.isJudged) ?: state.missed?.let { Phrase(it, if (state.isAlone) "You missed this one" else "Everyone missed this one", Paper.BLUE) }
+        val out = state.judged.filterNot { it.counts }.map { it.word }
 
         return TableView(
-            listOf(
-                PileView(tray, "Tray", PileLayout.ROW, state.tray.ifEmpty { DICE.map { null } }, kind = PieceKind.LETTER_DIE, rolls = DICE.map { state.shakes }),
-                PileView(paper, "Words", PileLayout.ROW, list + listOfNotNull(missed), kind = PieceKind.PAPER),
+            listOfNotNull(
+                PileView(tray, "Tray", PileLayout.ROW, state.tray.ifEmpty { DICE.map { null } }, kind = PieceKind.LETTER_DIE, rolls = DICE.map { state.shakes }, tally = shown?.words.orEmpty()),
+                PileView(paper, "Words", PileLayout.ROW, state.found[seat].orEmpty().map { Written(it, isCrossed = it in out) }, kind = PieceKind.PAPER),
+                shown?.let { PileView(readOut, "Word", PileLayout.ROW, listOf(it), kind = PieceKind.STRIP) },
             ),
-            when {
-                state.isOver -> state.scores.outcome().lastWord(with = "a score of ${state.scores.values.first()}" + if (state.round > 1) " after ${state.round} rounds" else "")
-                reader == null -> if (state.isLooking) null else Notice("shakes the letters", state.shaker)
-                state.found.isEmpty() -> Notice("Time's up! Nobody found a word", sound = Sound.TIME_UP)
-                state.readers.size == state.found.size -> Notice("Time's up! ${reader.named} ${state.scored(reader)}", sound = Sound.TIME_UP)
-                else -> Notice(state.scored(reader), reader)
-            },
-            state.scores.facts("Points") + state.done.map { Fact("Done", seats = setOf(it)) },
-            ask = if (state.isLooking) "Find words" else if (seat == reader && read != null && !state.isAlone) "Read out your list" else "",
+            state.told(),
+            state.scores.map { (side, score) -> Fact("Points", if (state.finds == null || state.isOver) "$score" else "$score (+${state.points(side.single())})", side) } + state.done.map { Fact("Done", seats = setOf(it)) },
+            ask = if (state.isLooking) "Find words" else "",
         )
     }
 
     override fun outcome(state: BoggleState): Outcome? = if (state.isOver) state.scores.outcome() else null
 
     override val stats: Stats<BoggleState> = Stats(
-        sum("Words found") { seat -> timeUp?.found?.get(seat)?.size },
-        sum("Words that count") { seat -> timeUp?.counting(seat)?.size },
-        sum("Not words") { seat -> timeUp?.run { found[seat].orEmpty().count { it in wrong } } },
-        most("Longest word") { seat -> timeUp?.counting(seat)?.maxOfOrNull { it.length } },
+        sum("Words found") { finds(it).size },
+        sum("Words that count") { seat -> finds(seat).count { it.counts } },
+        sum("Not words") { seat -> finds(seat).count { !it.isReal } },
+        most("Longest word") { seat -> finds(seat).filter { it.counts }.maxOfOrNull { it.word.length } },
         mostScored("Best round", BoggleState::scores),
-        rounds = Rounds("round", points = BoggleState::scores) { starts { it.readers.isEmpty() } },
+        rounds = Rounds("round", points = BoggleState::scores) { starts { it.finds == null || it.isOver } },
     )
 
-    /** As the time runs out, if it does. */
-    private val Change<BoggleState>.timeUp get() = after.takeIf { starts { it.readers.isNotEmpty() } }
+    /** All that [seat] found, as the time runs out, if it does. */
+    private fun Change<BoggleState>.finds(seat: Seat) = if (starts { it.finds != null }) after.finds.orEmpty().filter { seat in it.by } else emptyList()
 
     private val BoggleState.seats get() = seats(scores.size)
 
     private val BoggleState.isAlone get() = scores.size == 1
 
-    private val BoggleState.reader get() = readers.firstOrNull()
+    private val BoggleState.isLooking get() = tray.isNotEmpty() && finds == null
 
-    private val BoggleState.isLooking get() = tray.isNotEmpty() && readers.isEmpty() && !isOver
-
-    private val BoggleState.isLastList get() = readers.size == 1
     private val BoggleState.isEveryoneDone get() = done.size == scores.size
 
-    private val BoggleState.isWon get() = scores.values.max() >= rules[pointsOption]
+    /** The word that is read out, until all of them have been. */
+    private val BoggleState.reading get() = finds?.getOrNull(beats / 2)
+
+    private val BoggleState.isJudged get() = beats % 2 == 1
+
+    /** Those that have been read out and judged. */
+    private val BoggleState.judged get() = finds.orEmpty().take((beats + 1) / 2)
+
+    private val BoggleState.jeered get() = reading?.takeIf { isJudged && !it.isReal }
+
+    private val BoggleState.isWon get() = counted().values.max() >= rules[pointsOption]
 
     private fun BoggleState.shaken(): List<LetterDie> {
         val random = Random(seed + shakes)
@@ -186,13 +215,19 @@ object Boggle : Game<BoggleState> {
 
     private fun BoggleState.writing(seat: Seat, word: String) = copy(found = found + (seat to (found[seat].orEmpty() + word).distinct()))
 
-    private fun BoggleState.readOut(next: List<Seat>): BoggleState = when {
-        next.isNotEmpty() -> copy(readers = next, scores = scores.adding { if (next.first() in it) points(next.first()) else 0 })
-        isWon -> copy(readers = next, isOver = true)
-        else -> copy(readers = next, shaker = seats.inTurnAfter(shaker).first(), isShaken = false, tray = emptyList(), found = emptyMap(), round = round + 1)
-    }
+    private fun BoggleState.counted() = scores.adding { points(it.single()) }
 
-    private fun BoggleState.wrong() = LetterGrid(tray).run { found.values.flatten().filterTo(mutableSetOf()) { it !in WordList || path(it) == null } }
+    private fun BoggleState.goingOn() =
+        if (isWon) copy(scores = counted(), isOver = true)
+        else BoggleState(rules, counted(), seed, shaker = seats.inTurnAfter(shaker).first(), shakes, round = round + 1)
+
+    /** Everyone's together, from the shortest up, for the best to come last. */
+    private fun BoggleState.finds(): List<Find> {
+        val grid = LetterGrid(tray)
+        val words = found.values.flatten().distinct().sortedWith(compareBy({ it.length }, { it }))
+
+        return words.map { word -> Find(word, seats.filter { word in found[it].orEmpty() }, isReal = word in WordList && grid.path(word) != null) }
+    }
 
     private fun BoggleState.missed(): String? {
         val grid = LetterGrid(tray)
@@ -202,25 +237,31 @@ object Boggle : Game<BoggleState> {
         return words.filter { it.length >= write.least && it !in known }.sortedByDescending { it.length }.firstOrNull { grid.path(it) != null }
     }
 
-    private fun BoggleState.counts(word: String) = word !in wrong && found.values.count { word in it } == 1
+    /** What [seat] has scored this round, from what has been read out of it so far. */
+    internal fun BoggleState.points(seat: Seat) = judged.filter { seat in it.by }.sumOf { it.worth }
 
-    private fun BoggleState.counting(seat: Seat) = found[seat].orEmpty().filter { counts(it) }
-
-    internal fun BoggleState.points(seat: Seat) = counting(seat).sumOf { worth(it) }
-
-    private fun BoggleState.scored(seat: Seat): String {
-        val (not, shared) = found.getValue(seat).filterNot { counts(it) }.partition { it in wrong }
-
-        return "scores ${points(seat)}" +
-            (if (not.isEmpty()) "" else ". Not ${if (not.size == 1) "a word" else "words"}: ${not.joinToString(limit = TOLD)}") +
-            (if (shared.isEmpty()) "" else ". Others had ${shared.joinToString(limit = maxOf(1, TOLD - not.size))}")
+    private fun Find.strip(isJudged: Boolean) = when {
+        !isJudged -> Phrase(word, by.named, Paper.YELLOW)
+        counts -> Phrase(word, "${by.named}: ${if (worth == 1) "1 point" else "$worth points"}", Paper.GREEN)
+        isReal -> Phrase(word, "${by.named} ${if (by.size == 2) "both" else "all"} have it", Paper.WHITE, isCrossed = true)
+        else -> Phrase(word, "${by.named}: not a word", Paper.RED, isCrossed = true)
     }
 
-    private fun worth(word: String): Int = when (word.length) {
-        3, 4 -> 1
-        5 -> 2
-        6 -> 3
-        7 -> 5
-        else -> 11
+    private fun BoggleState.told(): Notice? = when {
+        isOver -> scores.outcome().lastWord(with = "a score of ${scores.values.first()}" + if (round > 1) " after $round rounds" else "")
+        finds == null -> if (isLooking) null else Notice("shakes the letters", shaker)
+        beats == 0 -> Notice("Time's up!" + if (finds.isEmpty()) " Nobody found a word" else "", sound = Sound.TIME_UP)
+        reading == null -> Notice(best())
+        else -> jeered?.let { Notice("${it.word}? ${JEERS[(seed + round + beats / 2).mod(JEERS.size)].format(it.by.named)}", sound = Sound.JEER) }
+    }
+
+    private fun BoggleState.best(): String {
+        val (most, by) = seats.groupBy { points(it) }.maxBy { it.key }
+
+        return when {
+            most == 0 -> "Nobody scores this round"
+            isAlone -> "${by.named} scores $most"
+            else -> "${by.named} ${if (by.size == 1) "has" else "have"} the most this round: $most"
+        }
     }
 }
