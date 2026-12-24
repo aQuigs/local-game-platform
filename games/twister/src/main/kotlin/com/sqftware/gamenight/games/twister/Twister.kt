@@ -110,10 +110,12 @@ object Twister : Game<TwisterState> {
     )
 
     override val name = "Twister"
+    override val overview = "Twister for your fingers, on a phone lying flat. Put the finger that's called on the color that's called, and don't slip."
     override val players = 2..8
     override val options = listOf(mats)
     override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(6, deal = 3)
+    override val glimpse = MidGame(1, deal = 3)
     override val hasHands = false
     override val isReplayed = false
     override val wire = 242

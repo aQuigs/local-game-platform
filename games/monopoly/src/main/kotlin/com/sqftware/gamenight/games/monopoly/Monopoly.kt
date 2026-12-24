@@ -33,11 +33,13 @@ object Monopoly : Game<MonopolyState> {
     val shortGame = RuleOption.Switch("monopoly.short", "Short game", default = false)
 
     override val name = "Monopoly"
+    override val overview = "Buy streets, build houses and hotels, and collect rent until everyone else is broke. Don't land on Boardwalk."
     override val wire = 58
     override val players = 2..8
     override val options = listOf(auctions, parkingPot, doubleGo, noJailRent, shortGame)
     override val category = GameCategory.BOARD
     override val inPlay = MidGame(250)
+    override val glimpse = MidGame(81)
     override val hasHands = false
     // Who builds or trades sees a chooser in place of the board, which a watcher would see them close by the board catching up
     override val isWatched = false

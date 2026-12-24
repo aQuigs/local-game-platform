@@ -63,6 +63,7 @@ data class ChineseCheckersState(
 /** Chinese Checkers: marbles step and hop across a star, to the point of it across from their own. */
 object ChineseCheckers : Game<ChineseCheckersState> {
     override val name = "Chinese Checkers"
+    override val overview = "Race your marbles across a star to the point on the other side, hopping over anyone's marbles in long chains to get there faster."
     override val wire = 60
     override val players = 2..6
     override val options = listOf(showMoves)

@@ -83,6 +83,7 @@ internal fun worth(puck: Puck): Int = if (puck.isDown || puck.at.x > 0) 0 else L
 /** Rebound, Ideal's game of 1971: push pucks up an alley to bounce off two rubber cushions and roll back down the other onto lines worth points. */
 object Rebound : Game<ReboundState> {
     override val name = "Rebound"
+    override val overview = "Slide your pucks down the lane so that they bounce off two rubber bands and stop on the high scores. Bump the others off on the way."
     override val players = 2..4
     override val options = emptyList<Nothing>()
     override val category = GameCategory.MARBLES

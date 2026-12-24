@@ -82,6 +82,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     val phasesOption = RuleOption.Pick("phase10.phases", "Phases that win the game", choices = listOf(5, 10), default = 10)
 
     override val name = "Phase 10"
+    override val overview = "Rummy in ten steps. Finish each phase, such as two sets of three or a run of seven, before you can move on to the next."
     override val wire = 60
     override val players = 2..6
     override val options = listOf(phasesOption, showMoves)

@@ -74,6 +74,7 @@ object Bridge : TrickGame<BridgeState>(partnered = true) {
     val isRubber = RuleOption.Switch("bridge.rubber", "Play a rubber", default = true)
 
     override val name = "Bridge"
+    override val overview = "The classic game of tricks for two teams of two. Bid on how many you'll take, then play it out with your partner's cards face up on the table."
     override val players = 4..4
     override val options = listOf(isRubber)
     override val inPlay = MidGame(25, deal = 2)

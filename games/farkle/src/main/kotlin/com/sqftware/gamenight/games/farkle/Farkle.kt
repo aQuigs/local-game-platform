@@ -76,6 +76,7 @@ object Farkle : Game<FarkleState> {
     val onesOption = RuleOption.Pick("farkle.ones", "Three 1s score", choices = listOf(300, 1_000), default = 300)
 
     override val name = "Farkle"
+    override val overview = "Roll six dice, set aside the ones that score, then roll the rest or stop. Roll nothing that scores, and you lose all you made that turn."
     override val players = 2..12
     override val options = listOf(targetOption, openingOption, onesOption)
     override val category = GameCategory.DICE

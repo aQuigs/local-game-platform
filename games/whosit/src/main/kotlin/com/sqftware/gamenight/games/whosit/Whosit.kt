@@ -92,6 +92,7 @@ data class WhositState(
 /** Whosit?: each seat is somebody, and finds out who all the others are by what they say yes to. Some of them lie. */
 object Whosit : Game<WhositState> {
     override val name = "Whosit?"
+    override val overview = "Each of you is secretly one of the people on the board. Ask yes-or-no questions to work out who everyone is, but a few of the characters lie."
     override val players = 3..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

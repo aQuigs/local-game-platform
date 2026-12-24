@@ -88,6 +88,7 @@ object Stratego : Game<StrategoState> {
     val lowOption = RuleOption.Switch("stratego.low", "Low numbers win, as in old sets", default = false)
 
     override val name = "Stratego"
+    override val overview = "Two hidden armies face each other. Find and capture the flag, without knowing which piece is a scout, a bomb or the marshal until you attack it."
     override val wire = 94
     override val players = 2..2
     override val options = listOf(lowOption)

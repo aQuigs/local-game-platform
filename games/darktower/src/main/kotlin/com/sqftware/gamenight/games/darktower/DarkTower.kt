@@ -38,10 +38,12 @@ object DarkTower : Game<DarkTowerState> {
     val isFast = RuleOption.Switch("darktower.fast", "Faster tower", default = false)
 
     override val name = "Dark Tower"
+    override val overview = "Lead your warriors through three foreign kingdoms to find their keys, and fight off Brigands on the way. The electronic tower says how it all turns out."
     override val players = 1..4
     override val options = listOf(level, pegasus, isFast)
     override val category = GameCategory.BOARD
     override val inPlay = MidGame(50)
+    override val glimpse = MidGame(45)
     override val hasHands = true
     // The tower is turned to face whoever's turn it is, as one phone is handed to them
     override val isPeeked = false

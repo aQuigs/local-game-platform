@@ -89,10 +89,12 @@ object HorseRacing : Stocked<HorseRacingState>, GamblingGame<HorseRacingState> {
     internal val limits = Limits("horseracing", smallest = listOf(5, 25, 100, 1_000, 5_000))
 
     override val name = "Horse Racing"
+    override val overview = "Study the odds, back a horse to win, place or show, and cheer it down the stretch."
     override val players = 1..12
     override val options = limits.options
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(20)
+    override val glimpse = MidGame(1, seats = 1)
     // Each seat's own picks
     override val hasHands = true
     override val takesTurns = false

@@ -76,6 +76,7 @@ object Pinochle : TrickGame<PinochleState>() {
     val beatOption = RuleOption.Switch("pinochle.beat", "Beat the trick if you can", default = true)
 
     override val name = "Pinochle"
+    override val overview = "Bid for the trump suit, lay down melds such as the jack of diamonds with the queen of spades, then take tricks. Every card comes twice."
     override val wire = 259
     override val players = 3..4
     override val options = listOf(targetOption, passingOption, beatOption)

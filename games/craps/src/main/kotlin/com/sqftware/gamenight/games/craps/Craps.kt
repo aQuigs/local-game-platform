@@ -84,10 +84,12 @@ object Craps : GamblingGame<CrapsState> {
     internal val fieldOption = RuleOption.Switch("craps.field", "The Field pays triple on 12", default = false)
 
     override val name = "Craps"
+    override val overview = "The loud table in the casino. Someone rolls two dice again and again, and everyone bets on what comes up before a 7 does."
     override val players = 1..12
     override val options = limits.options + listOf(oddsOption, hornOption, allOption, bigOption, fieldOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(25)
+    override val glimpse = MidGame(13, deal = 1, seats = 1)
     override val hasHands = false
     override val takesTurns = false
     // The first to mark the numbers that came up

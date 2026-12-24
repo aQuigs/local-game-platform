@@ -69,6 +69,7 @@ data class UltimateState(
 /** Ultimate Tic-Tac-Toe: nine boards of tic-tac-toe that make up a tenth, where each move says which of them the next is in. */
 object UltimateTicTacToe : Game<UltimateState> {
     override val name = "Ultimate Tic-Tac-Toe"
+    override val overview = "Nine small boards make up one big one. Wherever you play in a small board decides which board the other player has to play in next."
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

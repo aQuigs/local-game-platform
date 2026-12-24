@@ -75,6 +75,7 @@ object Rummy : CardGame<RummyState> {
     val targetOption = RuleOption.Pick("rummy.target", "Points that win the game", choices = listOf(50, 100, 200), default = 100)
 
     override val name = "Rummy"
+    override val overview = "Draw a card, throw one away, and lay down sets and runs until your hand is empty. The cards left in the others' hands are your points."
     override val wire = 60
     override val players = 2..5
     override val options = listOf(acesHighOption, jokersOption, twoPacksOption, meldFirst, discardLast, doubleOption, targetOption, showMoves)

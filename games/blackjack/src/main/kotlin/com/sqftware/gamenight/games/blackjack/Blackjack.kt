@@ -29,8 +29,10 @@ object Blackjack : TwentyOne() {
     val tiesOption = RuleOption.Switch("blackjack.ties", "Dealer wins ties", default = false)
 
     override val name = "Blackjack"
+    override val overview = "Get closer to 21 than the dealer without going over. Hit, stand, double or split, and hope for an ace and a ten."
     override val players = 1..7
     override val inPlay = MidGame(12, deal = 2)
+    override val glimpse = MidGame(4, deal = 1, seats = 1)
     override val options = limits.options + listOf(
         decksOption,
         shuffleOption,

@@ -3,12 +3,10 @@ package com.sqftware.gamenight.ui
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -65,8 +62,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.coerceAtLeast
@@ -112,14 +107,12 @@ fun GameList(
     // What a star is for is said over the first game the list opens on alone
     val tipped = remember { games.firstOrNull { it.category == category }?.name }
     val tile: @Composable (Game<*>, Modifier) -> Unit = { game, modifier ->
-        Card(onClick = { onPick(game) }, modifier) {
-            GameFace(game.name, playersOf(game.players)) {
-                // Nearer the corner than a button's margin leaves it, or it would lie over the picture
-                val corner = Modifier.align(Alignment.TopEnd).offset(8.dp, (-8).dp)
-                val star = @Composable { place: Modifier -> Star(wording.of(game.name), game.name in favorites, place) { onFavorite(game, it) } }
+        GameTile(game.name, playersOf(game.players), modifier, onTap = { onPick(game) }) {
+            // Nearer the corner than a button's margin leaves it, or it would lie over the picture
+            val corner = Modifier.align(Alignment.TopEnd).offset(8.dp, (-8).dp)
+            val star = @Composable { place: Modifier -> Star(wording.of(game.name), game.name in favorites, place) { onFavorite(game, it) } }
 
-                if (game.name == tipped) OnceTip(STAR_TIP, stringResource(R.string.tip_star), corner) { star(Modifier) } else star(corner)
-            }
+            if (game.name == tipped) OnceTip(STAR_TIP, stringResource(R.string.tip_star), corner) { star(Modifier) } else star(corner)
         }
     }
 
@@ -346,20 +339,6 @@ private val pictures by lazy { picturesIn(GamePictures.svg) }
 @Composable
 fun GamePicture(game: String, modifier: Modifier) = Box(modifier.alpha(LocalContentColor.current.alpha)) {
     pictures[GamePictures.symbolOf(game)]?.let { Picture(it, Modifier.fillMaxSize()) }
-}
-
-/** What shows on the tile of the game called [game]: its picture, and under that its name and no more than [detailLines] of [detail]. What else is on it lies [over] them. */
-@Composable
-fun GameFace(game: String, detail: String, detailLines: Int = 1, over: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(start = 2.dp, top = 20.dp, end = 2.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            GamePicture(game, Modifier.size(56.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(LocalWording.current.of(game), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = detailLines, overflow = TextOverflow.Ellipsis)
-        }
-        over()
-    }
 }
 
 private const val STAR_TIP = "tip.star"

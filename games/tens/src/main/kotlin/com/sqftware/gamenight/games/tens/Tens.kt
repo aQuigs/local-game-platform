@@ -76,6 +76,7 @@ object Tens : CardGame<TensState> {
     val limitOption = RuleOption.Pick("tens.limit", "Points that put you out", choices = listOf(50, 100, 200), default = 100)
 
     override val name = "Tens"
+    override val overview = "Play cards that add up to exactly the top card of a stack, then leave the highest one on top for the next player. Whatever is still in your hand when someone goes out counts against you."
     override val wire = 60
     override val players = 2..8
     override val options = listOf(limitOption, showMoves)

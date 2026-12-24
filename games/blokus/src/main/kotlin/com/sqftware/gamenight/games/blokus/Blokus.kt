@@ -88,6 +88,7 @@ object Blokus : Game<BlokusState> {
     val teamsOption = RuleOption.Switch("blokus.teams", "Teams of two, with 4 players", default = false)
 
     override val name = "Blokus"
+    override val overview = "Fit your colored pieces onto a shared board, where each may touch your others only at the corners. The board fills up fast, so block the others out."
     override val players = 2..4
     override val options = listOf(advanced, teamsOption, showMoves)
     override val category = GameCategory.BOARD

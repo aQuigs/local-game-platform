@@ -100,6 +100,7 @@ object Sequence : Game<SequenceState> {
     val threeSides = RuleOption.Switch("sequence.threeSides", "Three teams, with 6 or 12 players", default = false)
 
     override val name = "Sequence"
+    override val overview = "Half cards, half board game. Play a card to put a chip on its square, and get five in a row before the other side blocks you."
     override val players = 2..12
     override val options = listOf(threeSides)
     override val category = GameCategory.BOARD

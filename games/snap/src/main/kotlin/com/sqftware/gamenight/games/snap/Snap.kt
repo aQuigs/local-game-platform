@@ -49,9 +49,11 @@ object Snap : CardGame<SnapState> {
     val poolOption = RuleOption.Switch("snap.pool", "A wrong snap makes a pool to win", default = false)
 
     override val name = "Snap"
+    override val overview = "Everyone flips cards, and as soon as two match, shout Snap! The first to shout takes the piles."
     override val players = 2..8
     override val options = listOf(decks, jokers, poolOption)
     override val inPlay = MidGame(30, deal = 1)
+    override val glimpse get() = glimpsed
     override val hasHands = false
     override val takesTurns = false
     override val isReplayed = false

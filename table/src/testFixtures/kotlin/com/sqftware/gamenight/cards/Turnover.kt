@@ -30,6 +30,7 @@ object Turnover : CardGame<Turnover.State> {
     fun hand(seat: Seat) = PileId("hand", seat)
 
     override val name = "Turnover"
+    override val overview = "Turn over your cards one by one. Nothing comes of it."
     override val players = 2..3
     override val options = emptyList<RuleOption<*>>()
     override val hasHands = true

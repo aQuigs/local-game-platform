@@ -49,9 +49,11 @@ object RatScrew : SlapGame<RatScrewState>() {
     )
 
     override val name = "Egyptian Rat Screw"
+    override val overview = "Flip cards onto a pile and slap it when you see a pair or a sandwich. The fastest hand takes it all."
     override val players = 2..10
     override val options = houseSlaps.map { it.option } + penalty
     override val inPlay = MidGame(40, deal = 1)
+    override val glimpse get() = glimpsed
 
     internal val chances = mapOf(Rank.JACK to 1, Rank.QUEEN to 2, Rank.KING to 3, Rank.ACE to 4)
 

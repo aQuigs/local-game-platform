@@ -76,6 +76,7 @@ object Yahtzee : Game<YahtzeeState> {
     val extrasOption = RuleOption.Switch("yahtzee.extras", "Bonus for extra Yahtzees", default = true)
 
     override val name = "Yahtzee"
+    override val overview = "Roll five dice up to three times to fill in your score sheet: straights, full houses and, if you're lucky, five of a kind."
     override val players = 1..6
     override val options = listOf(extrasOption)
     override val inPlay get() = recorded

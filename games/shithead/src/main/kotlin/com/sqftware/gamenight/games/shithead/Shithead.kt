@@ -71,6 +71,7 @@ object Shithead : CardGame<ShitheadState> {
     val decks = RuleOption.Pick("shithead.decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1, most = mapOf(1 to MOST_AT_ONE_DECK, 2 to 10, 3 to 13))
 
     override val name = "Shithead"
+    override val overview = "Shed your hand, then the cards face up in front of you, then the ones you've never seen. There's no winner, only a loser: the Shithead."
     override val players = 2..16
     override val options = listOf(chooseFaceUp, twoResets, tenBurns, fourOfAKindBurns, playUnder, underOnAnything, eightSkips, jokers, decks)
     override val inPlay get() = recorded

@@ -95,6 +95,7 @@ object Mastermind : Game<MastermindState> {
     val codesOption = RuleOption.Pick("mastermind.codes", "Codes for each player to crack", choices = listOf(1, 2, 3), default = 1)
 
     override val name = "Mastermind"
+    override val overview = "Crack a secret code of colored pegs. After each guess you're told only how many are right, and how many are the right color in the wrong place."
     override val players = 2..2
     override val options = listOf(codesOption, repeatsOption)
     override val category = GameCategory.BOARD

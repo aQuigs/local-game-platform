@@ -105,6 +105,7 @@ object WheelOfFortune : Stocked<WheelState> {
     val puzzlesOption = RuleOption.Pick("wheelOfFortune.puzzles", "Puzzles", choices = listOf(2, 3, 4, 6), default = 4)
 
     override val name = "Wheel of Fortune"
+    override val overview = "Spin the wheel, call a letter, and solve the puzzle on the board. Watch out for Bankrupt."
     override val players = 2..6
     override val options = listOf(puzzlesOption)
     override val category = GameCategory.SHOWS

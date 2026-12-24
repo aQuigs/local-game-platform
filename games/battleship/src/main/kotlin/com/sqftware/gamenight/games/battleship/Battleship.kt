@@ -92,6 +92,7 @@ object Battleship : Game<BattleshipState> {
     val namingOption = RuleOption.Switch("battleship.naming", "Name the ship that is hit", default = false)
 
     override val name = "Battleship"
+    override val overview = "Hide five ships on your grid, then take turns calling shots at the other player's. Hit or miss, until one fleet is sunk."
     override val wire = 103
     override val players = 2..2
     override val options = listOf(shotsOption, touchOption, namingOption)

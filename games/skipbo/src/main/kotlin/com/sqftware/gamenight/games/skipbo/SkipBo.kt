@@ -45,6 +45,7 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
     val stockOption = RuleOption.Pick("skipBo.stock", "Cards in each stock", choices = listOf(30, 20, 10), default = 30, most = mapOf(30 to 4))
 
     override val name = "Skip-Bo"
+    override val overview = "Everyone builds the same piles from 1 to 12. Use your hand to dig through your own stock of cards, and be first to the bottom."
     override val wire = 73
     override val players = 2..6
     override val options = listOf(stockOption)

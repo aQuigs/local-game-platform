@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -43,7 +42,7 @@ class SurpriseTest {
     private var leftOut by mutableStateOf(emptySet<String>())
     private val picked = mutableListOf<Game<*>>()
 
-    private fun drawn() = games.single { compose.shows(hasTestTag(DRAWN_TAG) and hasAnyDescendant(hasText(it.name))) }
+    private fun drawn() = games.single { compose.shows(hasTestTag(DRAWN_TAG) and hasText(it.name)) }
 
     private fun toggle(game: Game<*>) = compose.onNode(hasText(game.name) and isToggleable()).scrollIntoView().performClick()
 

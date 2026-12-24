@@ -50,6 +50,7 @@ class RaceTest {
         val buzz = Move.Say("Buzz")
 
         override val name = "Buzz"
+        override val overview = "Buzz before anyone else does."
         override val players = 2..3
         override val options = emptyList<RuleOption<*>>()
         override val category = GameCategory.CARDS
@@ -90,6 +91,7 @@ class RaceTest {
         fun take(number: Int) = Move.Say("$number")
 
         override val name = "Numbers"
+        override val overview = "Say numbers all at once."
         override val players = 2..2
         override val options = emptyList<RuleOption<*>>()
         override val category = GameCategory.CARDS

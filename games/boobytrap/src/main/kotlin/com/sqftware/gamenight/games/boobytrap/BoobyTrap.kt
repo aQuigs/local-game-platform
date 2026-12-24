@@ -81,6 +81,7 @@ object BoobyTrap : Game<BoobyTrapState> {
     val smallestOption = RuleOption.Switch("boobytrap.smallest", "Smallest first", default = false)
 
     override val name = "Booby Trap"
+    override val overview = "A spring bar squeezes a tray full of round pieces. Slip them out one at a time, and don't pick the one that sets it off."
     override val players = 1..8
     override val options = listOf(pointsOption, passingOption, smallestOption)
     override val category = GameCategory.COORDINATION

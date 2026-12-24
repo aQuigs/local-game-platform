@@ -82,11 +82,13 @@ object BarrelOfMonkeys : Game<BarrelState> {
     val pile = PileId("board")
 
     override val name = "Barrel of Monkeys"
+    override val overview = "Pick up a plastic monkey by the arm and use it to hook the next, and the next. See how long a chain you can lift before one drops."
     override val wire = 144
     override val players = 1..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(700)
+    override val glimpse = MidGame(34, deal = 1)
     override val hasHands = false
     override val hasChoices = false
 

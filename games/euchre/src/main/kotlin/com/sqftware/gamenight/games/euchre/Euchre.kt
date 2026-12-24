@@ -79,9 +79,11 @@ object Euchre : TrickGame<EuchreState>(partnered = true) {
     val targetOption = RuleOption.Pick("euchre.target", "Points that win the game", choices = listOf(5, 7, 10), default = 10)
 
     override val name = "Euchre"
+    override val overview = "A quick game of tricks for two teams with only 24 cards. Someone names the trump suit, and its jack beats everything."
     override val players = 4..4
     override val options = listOf(stickTheDealer, aloneOption, sureWinners, jokerOption, farmersHand, stealing, targetOption)
     override val inPlay = MidGame(25, deal = 2)
+    override val glimpse = MidGame(16)
 
     internal const val HAND = 5
 

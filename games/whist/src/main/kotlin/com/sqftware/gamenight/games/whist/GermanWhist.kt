@@ -55,6 +55,7 @@ object GermanWhist : TrickGame<GermanWhistState>() {
     val allCountOption = RuleOption.Switch("germanwhist.allCount", "All 26 tricks count", default = false)
 
     override val name = "German Whist"
+    override val overview = "Whist for two. In the first half you fight over the cards from the deck, and in the second you play the hand you've won."
     override val players = 2..2
     override val options = listOf(handsOption, followOption, allCountOption)
     override val inPlay = MidGame(13)

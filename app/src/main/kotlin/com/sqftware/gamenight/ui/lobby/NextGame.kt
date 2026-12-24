@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,7 +24,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.CategoryTabs
-import com.sqftware.gamenight.ui.GameFace
+import com.sqftware.gamenight.ui.GameTile
 import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.ListTab
@@ -36,7 +33,6 @@ import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PlayersFilter
 import com.sqftware.gamenight.ui.Surprise
 import com.sqftware.gamenight.ui.chat.ChatButton
-import com.sqftware.gamenight.ui.checkable
 
 /** The [games] a host can have its table play next, or first where it [hasGame] none yet, those of one [category] at a time and for as many players as its filter says, if it says. Any that takes fewer than are there is played by those the host says. */
 @Composable
@@ -139,12 +135,9 @@ internal fun Vote(
 /** As tall however many vote for it, so that nothing moves under a finger as votes come in, unless it [namesAll] of them. */
 @Composable
 private fun CandidateTile(candidate: Candidate, isFor: Boolean, voters: List<String>, namesAll: Boolean, modifier: Modifier, onVote: (Boolean) -> Unit) {
-    Card(modifier.checkable(isFor, MaterialTheme.shapes.medium, onCheck = onVote)) {
-        GameFace(candidate.game, detail = voters.joinToString(), detailLines = if (namesAll) Int.MAX_VALUE else 1) {
-            if (voters.isNotEmpty()) {
-                Text("${voters.size}", Modifier.padding(horizontal = 8.dp, vertical = 4.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
-            }
-            Checkbox(isFor, onCheckedChange = null, Modifier.align(Alignment.TopEnd).padding(6.dp))
+    GameTile(candidate.game, voters.joinToString(), modifier, isFor, detailLines = if (namesAll) Int.MAX_VALUE else 1, onTap = { onVote(!isFor) }) {
+        if (voters.isNotEmpty()) {
+            Text("${voters.size}", Modifier.padding(horizontal = 8.dp, vertical = 4.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
         }
     }
 }

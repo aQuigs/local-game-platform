@@ -64,6 +64,7 @@ object CandyLand : Game<CandyLandState> {
     val back = RuleOption.Switch("candyland.back", "Candy cards can take you back", default = true)
 
     override val name = "Candy Land"
+    override val overview = "The first board game many people play. Draw a card, move to its color, and wind through the candy to Home Sweet Home."
     override val players = 2..4
     override val options = listOf(back)
     override val category = GameCategory.BOARD

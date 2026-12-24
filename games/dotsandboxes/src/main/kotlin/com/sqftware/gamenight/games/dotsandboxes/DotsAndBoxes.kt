@@ -78,6 +78,7 @@ object DotsAndBoxes : Game<DotsState> {
     val boxesOption = RuleOption.Pick("dotsandboxes.boxes", "Boxes each way", choices = listOf(3, 4, 5, 6), default = 5)
 
     override val name = "Dots and Boxes"
+    override val overview = "The pencil-and-paper game. Take turns drawing lines between dots, and when you close a box, it's yours and you go again."
     override val wire = 114
     override val players = 2..4
     override val options = listOf(boxesOption)

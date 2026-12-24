@@ -134,6 +134,7 @@ object Simon : Game<SimonState> {
     val skill = RuleOption.Pick("simon.skill", "Skill level", choices = SKILLS, default = LONGEST, words = SKILLS.associateWith { "${SKILLS.indexOf(it) + 1}" }, onlyWith = { it[game] == Mode.SAYS.ordinal })
 
     override val name = "Simon"
+    override val overview = "The electronic game with four colored lights. Repeat the pattern it plays, which gets one longer every time."
     override val players = 1..8
     override val options = listOf(game, skill)
     override val category = GameCategory.BOARD

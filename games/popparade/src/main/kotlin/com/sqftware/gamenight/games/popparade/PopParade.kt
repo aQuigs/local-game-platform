@@ -72,6 +72,7 @@ object PopParade : Game<PopParadeState> {
     val onesStartOthers = RuleOption.Switch("popparade.ones", "A 1 starts everyone else", default = false)
 
     override val name = "Trouble"
+    override val overview = "Pop the die in the bubble, race your pegs around the board, and land on the others to send them back home."
     override val players = 2..4
     override val options = listOf(pegs, isExact, onesStartOthers)
     override val category = GameCategory.BOARD

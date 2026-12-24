@@ -71,6 +71,7 @@ object GuessWho : Game<GuessWhoState> {
     val customOption = RuleOption.Switch("guessWho.custom", "Custom characters", default = false)
 
     override val name = "Guess Who"
+    override val overview = "Does your person wear glasses? Ask yes-or-no questions, flip down the faces that don't fit, and name the mystery person first."
     override val wire = 253
     override val players = 2..2
     override val options = listOf(customOption, forgivesOption)

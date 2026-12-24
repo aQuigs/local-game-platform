@@ -33,8 +33,10 @@ data class ResistanceState(
 /** The Resistance: most players are loyal and some are spies, who know each other and want three of five missions to fail. */
 object Resistance : MissionGame<ResistanceState>(MissionWords("mission", "Spies", "the spies win", "The Resistance wins"), Deck.LOYALTY, Deck.MISSION, Deck.TABLEAU) {
     override val name = "The Resistance"
+    override val overview = "A few of you are spies. Argue over who goes on each mission, see it succeed or fail, and work out who is lying."
     override val options = emptyList<RuleOption<*>>()
     override val inPlay = MidGame(25)
+    override val glimpse = MidGame(25, deal = 3)
     override val stats = missionStats()
 
     internal val SPIES = listOf(Print.SPY_A, Print.SPY_B, Print.SPY_C, Print.SPY_D)

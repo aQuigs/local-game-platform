@@ -96,6 +96,7 @@ object Balderdash : Stocked<BalderdashState> {
     private const val DIGITS = "1234567890"
 
     override val name = "Balderdash"
+    override val overview = "Everyone makes up an answer to an odd question, such as what a strange word means, and then tries to pick out the real one. You score for fooling the others."
     override val wire = 217
     override val players = 3..10
     override val options = emptyList<Nothing>()

@@ -120,6 +120,7 @@ data class CoupState(
 /** Coup: be the last with a card left, by claiming to have whichever would help. */
 object Coup : DeckGame<CoupState, Piece> {
     override val name = "Coup"
+    override val overview = "Bluff your way through a corrupt court. Claim to be any character you like to take coins or lives, but if you're caught lying, you lose a card."
     override val players = 2..10
     override val category = GameCategory.SOCIAL
     override val inPlay = MidGame(18, deal = 1)

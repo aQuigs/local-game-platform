@@ -79,6 +79,7 @@ object NoccaNocca : Game<NoccaState> {
     val wallsOption = RuleOption.Pick("nocca.walls", "Walls", choices = listOf(0, 2, 4), default = 0, words = mapOf(0 to "None"))
 
     override val name = "Nocca Nocca"
+    override val overview = "Move your blocks across a tiny board, climbing on top of the other player's to pin them down. The first to get one past the far side wins."
     override val players = 2..2
     override val options = listOf(tallOption, highestOption, higherOption, lowerOption, setupOption, wallsOption)
     override val category = GameCategory.BOARD

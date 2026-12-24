@@ -59,6 +59,7 @@ object OldMaid : CardGame<OldMaidState> {
     val chooseOption = RuleOption.Switch("oldmaid.choose", "Choose which card to take", default = true)
 
     override val name = "Old Maid"
+    override val overview = "Draw cards from each other's hands and put down the pairs. One queen has no match, and whoever ends up with her is the Old Maid."
     override val players = 2..10
     override val options = listOf(joker, colors, chooseOption)
     override val inPlay = MidGame(10, deal = 2)

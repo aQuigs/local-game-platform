@@ -75,6 +75,7 @@ object Sorry : Game<SorryState> {
     val pawns = RuleOption.Pick("sorry.pawns", "Pawns each", choices = listOf(3, 4), default = 4)
 
     override val name = "Sorry!"
+    override val overview = "Draw cards to get your four pawns home, and slide or bump into the others to send theirs back to Start. Sorry!"
     override val players = 2..4
     override val options = listOf(pawns)
     override val category = GameCategory.BOARD

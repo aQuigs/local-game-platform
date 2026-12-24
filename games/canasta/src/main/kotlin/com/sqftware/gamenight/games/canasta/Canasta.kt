@@ -87,6 +87,7 @@ object Canasta : BookGame<CanastaState>(words) {
     val targetOption = RuleOption.Pick("canasta.target", "Points to win", choices = listOf(3_000, 5_000, 7_500), default = 5_000)
 
     override val name = "Canasta"
+    override val overview = "Rummy for teams, with two packs and wild cards. Build sets of seven or more, called canastas, and scoop up the whole discard pile when you can."
     override val wire = 165
     override val players = 2..6
     override val options = listOf(targetOption, alwaysFrozen, showMoves)

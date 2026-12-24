@@ -60,6 +60,7 @@ object Hanabi : DeckGame<HanabiState, ScannedCard> {
     val pastCluesOption = RuleOption.Switch("hanabi.pastClues", "Show past clues", default = true)
 
     override val name = "Hanabi"
+    override val overview = "Build a fireworks show together, playing cards in order. The catch: you hold your hand facing away from you, so only the others can see it."
     override val players = 2..5
     override val isNiche = true
     override val options = listOf(multicolorOption, stormsOption, pastCluesOption)

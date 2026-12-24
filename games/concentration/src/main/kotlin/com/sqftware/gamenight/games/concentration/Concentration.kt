@@ -70,6 +70,7 @@ object Concentration : CardGame<ConcentrationState> {
     val jokers = RuleOption.Switch("concentration.jokers", "Jokers", default = false)
 
     override val name = "Concentration"
+    override val overview = "All the cards lie face down. Turn up two at a time, and remember where everything was to find the pairs."
     override val players = 1..6
     override val options = listOf(sameColor, goAgain, jokers)
     override val inPlay = MidGame(120, deal = 2)

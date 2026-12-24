@@ -90,6 +90,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     val chances = RuleOption.Switch("flip7.chances", "Keep every Second Chance", default = false, onlyWith = { !it[vengeance] })
 
     override val name = "Flip 7"
+    override val overview = "Draw cards for as long as you dare. The same number twice and you're out of the round, but seven different ones win you a bonus."
     override val players = 3..12
     override val playedWith = Deck.DECO
     override val options = listOf(targetOption, playOn, chances, vengeance, brutal)

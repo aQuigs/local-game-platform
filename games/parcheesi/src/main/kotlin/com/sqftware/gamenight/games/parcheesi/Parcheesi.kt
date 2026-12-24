@@ -82,6 +82,7 @@ object Parcheesi : Game<ParcheesiState> {
     val togetherOption = RuleOption.Switch("parcheesi.together", "Blockades move together", default = false)
 
     override val name = "Parcheesi"
+    override val overview = "Race four pawns around the cross-shaped board. Land on others to send them back to the start, and team up two of yours to block the way."
     override val players = 2..4
     override val options = listOf(bonuses, penalty, togetherOption)
     override val category = GameCategory.BOARD

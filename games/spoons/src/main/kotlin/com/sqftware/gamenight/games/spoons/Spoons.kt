@@ -64,6 +64,7 @@ object Spoons : CardGame<SpoonsState> {
     val jokers = RuleOption.Switch("spoons.jokers", "Jokers are wild", default = false)
 
     override val name = "Spoons"
+    override val overview = "Pass cards around the table until someone has four of a kind and grabs a spoon. Then everyone grabs, and one player is left without."
     override val wire = 71
     override val players = 3..10
     override val options = listOf(livesOption, jokers)

@@ -94,6 +94,7 @@ object Go : Game<GoState> {
     val sizeOption = RuleOption.Pick("go.size", "Lines across the board", choices = boards.keys.toList(), default = 9)
 
     override val name = "Go"
+    override val overview = "Take turns placing black and white stones to fence off the board. The rules take a minute to learn, and people play it for life."
     override val players = 2..2
     override val options = listOf(sizeOption)
     override val category = GameCategory.BOARD

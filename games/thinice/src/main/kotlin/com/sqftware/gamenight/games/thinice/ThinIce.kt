@@ -88,11 +88,13 @@ object ThinIce : Game<ThinIceState> {
     val board = PileId("board")
 
     override val name = "Thin Ice"
+    override val overview = "Wet marbles go one by one onto a stretched tissue. It sags lower and lower, until somebody's marble breaks through."
     override val wire = 243
     override val players = 2..8
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.MARBLES
     override val inPlay = MidGame(230)
+    override val glimpse = MidGame(270)
     override val hasHands = false
 
     override fun howToPlay(rules: Rules) = howToPlay

@@ -17,6 +17,7 @@ object Uno : UnoGame() {
     override val target = RuleOption.Pick("uno.target", "Points that win the game", choices = listOf(0, 200, 500), default = 0, words = mapOf(0 to "One hand"))
 
     override val name = "Uno"
+    override val overview = "Match the color or the number. Skip, reverse and draw four your friends, and don't forget to say Uno when you have one card left."
     override val players = 2..10
     override val playedWith = Deck.OVAL
     override val options = listOf(stack, drawUntil, sevenZero, target)

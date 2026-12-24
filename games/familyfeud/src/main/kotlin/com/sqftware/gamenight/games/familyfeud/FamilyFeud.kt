@@ -149,6 +149,7 @@ data class FeudState(
 /** Family Feud, as on US television: two families guess what 100 people said, and the winners play Fast Money. */
 object FamilyFeud : Stocked<FeudState> {
     override val name = "Family Feud"
+    override val overview = "Survey says! Two families guess the most popular answers on the board, and three strikes let the other side steal."
     override val players = 4..10
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS

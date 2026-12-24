@@ -74,6 +74,7 @@ object FivesAndThrees : Game<FivesAndThreesState> {
     val exactOption = RuleOption.Switch("fivesAndThrees.exact", "Exact finish", default = true)
 
     override val name = "Fives and Threes"
+    override val overview = "Dominoes scored on a pegboard, as played in British pubs. Make the ends of the line add up to fives or threes, and peg to exactly 61."
 
     // An app before it lays the first tile across the line, as if it were a double
     override val wire = 248

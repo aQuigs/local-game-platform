@@ -60,6 +60,7 @@ object Spades : TrickGame<SpadesState>(partnered = true) {
     val jokersOption = RuleOption.Switch("spades.jokers", "Jokers are the highest spades", default = false)
 
     override val name = "Spades"
+    override val overview = "Bid how many tricks you and your partner will take, and then make it. Spades always trump, and bidding nothing at all is worth a lot."
     override val players = 4..4
     override val options = listOf(targetOption, nilOption, bagsOption, breakFirst, jokersOption)
     override val inPlay = MidGame(27)

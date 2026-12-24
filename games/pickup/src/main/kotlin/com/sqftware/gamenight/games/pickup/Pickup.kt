@@ -37,6 +37,7 @@ data class PickupState(val table: Table, val heap: Heap, val players: Int, val t
 /** 52 Card Pickup: one seat throws the pack all over the table, and then everyone grabs cards at once. Whoever picks up the most wins. */
 object Pickup : CardGame<PickupState> {
     override val name = "52 Card Pickup"
+    override val overview = "The oldest prank in cards. One player throws the whole pack across the table, and everyone races to pick it up."
     override val wire = 63
     override val players = 2..6
     override val options = listOf(showMoves)

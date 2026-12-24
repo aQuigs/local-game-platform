@@ -42,6 +42,7 @@ data class WillyState(
 /** Wooly Willy: everyone gives the same bald man hair at once, with a magnet each, until they are all done with him. Nobody wins. */
 object WoolyWilly : Game<WillyState> {
     override val name = "Wooly Willy"
+    override val overview = "The magnet toy with the bald man under plastic. Drag iron filings around to give him hair, a beard and eyebrows."
     override val wire = 244
     override val players = 1..8
     override val options = emptyList<RuleOption<*>>()

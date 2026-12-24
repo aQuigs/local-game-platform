@@ -52,6 +52,7 @@ object FourInARow : Game<FourInARowState> {
     internal const val LINE = 4
 
     override val name = "Four in a Row"
+    override val overview = "Drop your discs into the upright grid, and be the first to get four in a line. Watch the diagonals!"
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

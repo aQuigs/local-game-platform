@@ -2,12 +2,8 @@ package com.sqftware.gamenight.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,15 +84,13 @@ private fun Draw(
             }
         },
     ) {
-        if (game != null) Card(Modifier.testTag(DRAWN_TAG)) { GameFace(game.name, playersOf(game.players)) {} }
+        if (game != null) GameTile(game.name, playersOf(game.players), Modifier.testTag(DRAWN_TAG))
         PlayersFilter(playing, onPlaying)
         Caption(stringResource(R.string.surprise_uncheck))
         CategoryTabs(shown, emptySet(), { it.name }, { it.category }, { it.isNiche }, GameCategory.CARDS, onCategory = {}) { each, modifier ->
             val isIn = each.name !in leftOut
 
-            Card(modifier.checkable(isIn, MaterialTheme.shapes.medium) { onLeaveOut(each, !it) }) {
-                GameFace(each.name, playersOf(each.players)) { Checkbox(isIn, onCheckedChange = null, Modifier.align(Alignment.TopEnd).padding(6.dp)) }
-            }
+            GameTile(each.name, playersOf(each.players), modifier, isIn, onTap = { onLeaveOut(each, isIn) })
         }
     }
 }

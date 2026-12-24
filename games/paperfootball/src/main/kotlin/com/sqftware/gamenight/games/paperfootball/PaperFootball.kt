@@ -60,6 +60,7 @@ object PaperFootball : Game<PaperFootballState> {
     val turnsOption = RuleOption.Pick("paperfootball.turns", "Turns each", choices = listOf(3, 5, 7), default = 5)
 
     override val name = "Paper Football"
+    override val overview = "The folded paper triangle from the back of the classroom. Flick it to hang over the edge of the desk for a touchdown, then kick the extra point."
     override val players = 2..2
     override val options = listOf(turnsOption)
     override val category = GameCategory.COORDINATION
