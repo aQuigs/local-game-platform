@@ -110,36 +110,39 @@ fun <T> ChoiceMenu(tag: String, choices: List<T>, chosen: T, title: (T) -> Strin
     }
 }
 
-/**
- * Something heard, switched [on] or off, and how loud it is while on, of [CueSettings.volumes] in steps of a tenth, on one row. The switch is
- * tagged [tag] and the slider, read out as [loudness], is tagged after it.
- */
+/** Something heard, switched [on] or off, and how loud it is while on, as [VolumeSlider] has it, on one row. The switch is tagged [tag]. */
 @Composable
 fun VolumeRow(label: String, loudness: String, on: Boolean, volume: Float, tag: String, onSwitch: (Boolean) -> Unit, onVolume: (Float) -> Unit) {
-    val touches = remember { MutableInteractionSource() }
-    val state = remember { SliderState(volume, steps = 8, trackRange = CueSettings.volumes) }
-    state.value = volume
-
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         // Its words switch it as a SwitchRow's do, and are read out as the switch, once: around the slider too, they would take it in
         Box(Modifier.weight(2f).switching(on, tag, onSwitch = onSwitch), contentAlignment = Alignment.CenterStart) {
             Text(label, style = MaterialTheme.typography.titleMedium)
         }
-        Slider(
-            state,
-            onVolume,
-            Modifier.weight(3f).systemGestureExclusion().testTag("${tag}Volume").semantics {
-                contentDescription = loudness
-                // Or the lowest is read out as 0%, which it is not
-                stateDescription = NumberFormat.getPercentInstance().format(volume)
-            },
-            on,
-            interactionSource = touches,
-            // Material's own is so thin that at its loudest half of a finger on it is past the slider
-            thumb = { SliderDefaults.Thumb(touches, enabled = on, thumbSize = DpSize(20.dp, 20.dp)) },
-        )
+        VolumeSlider(loudness, on, volume, tag, Modifier.weight(3f), onVolume)
         Switch(on, onSwitch, Modifier.clearAndSetSemantics {})
     }
+}
+
+/** How loud something is, of [CueSettings.volumes] in steps of a tenth, to choose while it is [on]. It is read out as [loudness], and tagged after its [tag]. */
+@Composable
+fun VolumeSlider(loudness: String, on: Boolean, volume: Float, tag: String, modifier: Modifier, onVolume: (Float) -> Unit) {
+    val touches = remember { MutableInteractionSource() }
+    val state = remember { SliderState(volume, steps = 8, trackRange = CueSettings.volumes) }
+    state.value = volume
+
+    Slider(
+        state,
+        onVolume,
+        modifier.systemGestureExclusion().testTag("${tag}Volume").semantics {
+            contentDescription = loudness
+            // Or the lowest is read out as 0%, which it is not
+            stateDescription = NumberFormat.getPercentInstance().format(volume)
+        },
+        on,
+        interactionSource = touches,
+        // Material's own is so thin that at its loudest half of a finger on it is past the slider
+        thumb = { SliderDefaults.Thumb(touches, enabled = on, thumbSize = DpSize(20.dp, 20.dp)) },
+    )
 }
 
 /** More than this many side by side leave a phone's width too little room for each. */

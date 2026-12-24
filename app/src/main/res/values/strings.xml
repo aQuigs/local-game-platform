@@ -138,6 +138,9 @@
     <string name="sound_turn">My turn sound</string>
     <string name="sound_music">Music</string>
     <string name="sound_music_volume">Music volume</string>
+    <string name="music_calm">Calm</string>
+    <string name="music_intense">Intense</string>
+    <string name="music_off">Off</string>
     <string name="sound_vibration">Vibration</string>
     <string name="premoves">Premoves</string>
     <string name="premoves_caption">While others play, tap your next move, in games where it fits. It plays when your turn comes, if it still can.</string>

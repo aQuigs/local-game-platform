@@ -38,7 +38,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Each category lists the games most people know by name first, from A to Z, then the rest under "Extra games for nerds" (`Game.isNiche`), the only heading there is. It goes by how well a game is known, never by its age or how hard it is, so Catan is not niche.
 - A game looks as it does in person: its cards, board and pieces are drawn to match photos of the real ones, in the app and on the page, never to a design of our own.
 - A game sounds as it does in person: each sound is a recording that the owner picked by ear.
-- Every device at a table plays music, if its player wants it, and ticks with its timer, a browser too. The app's music gives way to anything else its phone plays, which a page cannot tell.
+- Every device at a table plays music, calm or intense, if its player wants it, and ticks with its timer, a browser too. The app's music gives way to anything else its phone plays, which a page cannot tell.
 - Players are friends on Android 14 or newer. No accounts: a player is a name kept on the device.
 - Play nearby is over a shared Wi-Fi or a hotspot, which a browser can join too. Nearby Connections, for Android alone, could be a second transport.
 - A phone hears of a table opening nearby only while its app is open, and is offered it at home: Android wakes no closed app for what is on the Wi-Fi, and there is no server to push from.

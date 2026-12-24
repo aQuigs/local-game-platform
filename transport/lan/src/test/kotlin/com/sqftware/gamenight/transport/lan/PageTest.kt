@@ -134,7 +134,7 @@ class PageTest {
 
     @Test
     fun aBrowserIsServedEveryPieceOfMusicByItself() = hosting(browsers) { address ->
-        val pieces = Regex("'(\\w+)'").findAll(modules(address).getValue("music.js").substringAfter("const pieces = [").substringBefore("]")).map { "music_${it.groupValues[1]}.ogg" }.toList()
+        val pieces = Regex("'(\\w+)'").findAll(modules(address).getValue("music.js").substringAfter("const playlists = {").substringBefore("}")).map { "music_${it.groupValues[1]}.ogg" }.toList()
 
         assertEquals(File("../../sounds/raw").list { _, name -> name.startsWith("music_") }?.toSet(), pieces.toSet())
         for (piece in pieces) assertEquals(piece, 200, get("$address/$piece").responseCode)
