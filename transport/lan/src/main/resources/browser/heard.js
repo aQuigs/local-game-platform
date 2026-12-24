@@ -9,8 +9,9 @@ import { GATE, SLOWS, WIRE } from './track.js';
 
 const RACKED = ['NUMBER_TILE', 'MAHJONG_TILE', 'LETTER_TILE', 'IVORY_TILE', 'TRIOMINO'];
 
-// What is heard as a piece of each kind comes to another pile, but for cards, which the page has no sound for, and dice, which roll.js has
+// What is heard as a piece of each kind comes to another pile, but for dice, which roll.js has
 const MOVED = {
+    CARD_MOVED: ['CARD', 'WIDE_CARD', 'DEED', 'HEADSHOT', 'PHRASE', 'SLIP', 'STRIP', 'WORD_CARD', 'PICTURE_CARD', 'BADGE'],
     TILE_MOVED: ['DOMINO', 'PANEL', 'SECTION', ...RACKED],
     CHECKER_MOVED: ['CHECKER', 'MARK', 'CHESSMAN', 'BLOCK', 'TOKEN', 'PEG', 'SOLDIER', 'CAR'],
     FLAP_MOVED: ['FLAP', 'PORTRAIT', 'TRAY'],
@@ -27,7 +28,7 @@ const MOVED = {
 };
 
 // What can be taken off a board
-const TAKEN = Object.values(MOVED).flat().filter((kind) => !RACKED.includes(kind));
+const TAKEN = Object.values(MOVED).flat().filter((kind) => ![...RACKED, ...MOVED.CARD_MOVED].includes(kind));
 
 // How long a chip takes from one peg to the next, and from the last to the bottom, and a climber to take a step, in milliseconds
 export const HITTING = 300;
@@ -145,7 +146,7 @@ const lying = (view) => write(solid(view).map(({ glow, tags, chips, theirs, secr
 
 function hasMoved(of, before, now) {
     // A pen passed on makes no sound, only what it draws
-    const [were, are] = [before, now].map((view) => ({ ...view, piles: view.piles.filter((pile) => pile.kind === of && (of !== 'INK' || isOnBoard(pile))) }));
+    const [were, are] = [before, now].map((view) => ({ ...view, piles: view.piles.filter((pile) => (pile.kind ?? 'CARD') === of && (of !== 'INK' || isOnBoard(pile))) }));
     if (lying(were) === lying(are)) return false;
     // Nor does a part as it comes up, or as it is part of what it was put on
     if (of === 'PART') return are.piles.some((part) => part.pieces.length > 0 && were.piles.some((it) => write(it.pieces) === write(part.pieces) && write(it.id) !== write(part.id)));
@@ -252,13 +253,31 @@ export function later(was, shown, offered = [], seat = undefined) {
         ...wholes('contraption', before, now).flatMap(([then, trap]) => trapHandled(then, trap)), ...trapSprung(was, shown)];
 }
 
-/** Whether the table waits on `seat` and not on everyone, as the app's `isTurnOf`. */
-export function isTurnOf({ toAct, moves, promptedSince = [], timer, view }, seat) {
-    const isToAct = toAct.includes(seat);
-    const goesOnWithout = view.silence && (!toAct.length || timer && (!isToAct || moves.every((_, index) => promptedSince[index] != null)));
+/** Whether the game soon goes on by itself unless `seat` speaks up, as the app's `goesOnWithout`. */
+export const goesOnWithout = ({ toAct, moves, promptedSince = [], timer, view }, seat) =>
+    view.silence && (!toAct.length || timer && (!toAct.includes(seat) || moves.every((_, index) => promptedSince[index] != null)));
 
-    return isToAct && !goesOnWithout && (toAct.length === 1 || solid(view).some(({ id }) => id.seat !== undefined && !toAct.includes(id.seat)));
+const seatsWithPieces = ({ view }) => solid(view).map(({ id }) => id.seat).filter((seat) => seat !== undefined);
+
+/** Whether the table waits on `seat` and not on everyone, as the app's `isTurnOf`. */
+export function isTurnOf(showing, seat) {
+    const { toAct } = showing;
+
+    return toAct.includes(seat) && !goesOnWithout(showing, seat) && (toAct.length === 1 || seatsWithPieces(showing).some((other) => !toAct.includes(other)));
 }
+
+/** What tells one wait on `seat` from the next, if the table waits on it to choose: from when it could, and what props have done since, which its player watches. */
+export const waitedOn = (showing, seat) => (!showing.hold && showing.moves.length && isTurnOf(showing, seat)
+    ? write([showing.match, showing.offeredSince, showing.view.piles.filter(({ kind }) => kind === 'PROP').map(({ rolls }) => rolls)])
+    : undefined);
+
+/** Whether the table has come to wait on `seat`, and no longer does on another, where no piles tell of any, as the app's `hasPassedTo`. */
+const hasPassedTo = (seat, before, now) =>
+    !goesOnWithout(now, seat) && !seatsWithPieces(now).length && now.toAct.includes(seat) && !before.toAct.includes(seat) && before.toAct.some((other) => !now.toAct.includes(other));
+
+/** Whether `seat` is to be told that it is its turn as it is shown `now`, last having been shown `before`, if anything yet, and whose turn it was at `turn`, as the app's `cues` has it. */
+export const isCalled = (before, now, seat, turn) =>
+    !now.places && ((isTurnOf(now, seat) && !(turn && isTurnOf(turn, seat))) || (before && hasPassedTo(seat, before, now)));
 
 /** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as the app's `ticking`. One wound up by hand sounds like clockwork, and a light that jumps as it ticks clicks. */
 export function ticking({ piles, ticks }) {

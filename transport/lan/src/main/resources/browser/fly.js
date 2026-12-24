@@ -54,13 +54,14 @@ function look(page, played = []) {
 
         if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, areCards, from, cards: [] });
         const cell = node.closest('.cell');
-        piles.get(pile).cards.push({ node, place: number, face, position: Number(position), isPlayed: played.includes(`${pile}@${position}`), box: node.getBoundingClientRect(), cell, html: cell && node.outerHTML });
+        piles.get(pile).cards.push({ node, place: number, face, position: Number(position), isPlayed: played.includes(`${pile}@${position}`), box: node.getBoundingClientRect(), cell, html: (cell || face) && node.outerHTML });
     }
 
     return piles;
 }
 
-function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
+/** Has a card go its way from where it was, seen as `html` if it was seen there and now lies hidden. */
+function fly({ node, box, cell }, { box: from, cell: left }, isTaking, html) {
     if (sourcesOf(cell).length) hush(cell, FLIGHT);
 
     const [x, y] = [from.x + from.width / 2 - box.x - box.width / 2, from.y + from.height / 2 - box.y - box.height / 2];
@@ -77,7 +78,7 @@ function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
     if (!cell) {
         // A click as it sets off is for where it was
         if (!node.matches('button')) way.forEach((frame) => Object.assign(frame, { pointerEvents: 'none' }));
-        if (node.closest('.seat-row')) return flyOver(node, box, way);
+        if (html || node.closest('.seat-row')) return flyOver(node, box, way, html);
         node.animate(way, { duration: FLIGHT, easing: 'ease-out', ...(isTaking && left && { delay: FLIGHT, fill: 'backwards' }) });
         return;
     }
@@ -95,10 +96,10 @@ function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
     if (cell.matches('.moved')) for (const pseudoElement of ['::before', '::after']) cell.animate({ opacity: [0, 0] }, { duration, pseudoElement });
 }
 
-/** Has a copy of a card go its way over the page, to a row that scrolls, which would cut off the card itself until it is there. */
-function flyOver(node, { x, y, width }, way) {
-    const copy = node.cloneNode(true);
-    copy.removeAttribute('data-pile');
+/** Has a copy of a card go its way over the page, as to a row that scrolls, which would cut off the card itself until it is there, or as the `html` it was seen as. */
+function flyOver(node, { x, y, width }, way, html) {
+    const copy = drawnAgain(html ?? node.outerHTML).firstChild;
+    copy.classList.remove('picked', 'can');
     const over = h('div', { class: 'thrown', style: `position: fixed; inset: ${y}px auto auto ${x}px; --card: ${width}px` }, copy);
 
     document.getElementById('page').append(over);
@@ -161,13 +162,20 @@ function ahead(page, { cell }) {
     return steps.length ? Math.max(Math.min(...steps) - 1, 0) : 0;
 }
 
-/** Draws what a piece was over it. */
-function lay(node, html) {
+/** What a piece was, as `html`, drawn again for looks alone. */
+function drawnAgain(html) {
     const was = document.createElement('div');
-    was.className = 'was';
     was.innerHTML = html;
     was.firstChild.removeAttribute('data-pile');
     was.firstChild.removeAttribute('data-panel');
+
+    return was;
+}
+
+/** Draws what a piece was over it. */
+function lay(node, html) {
+    const was = drawnAgain(html);
+    was.className = 'was';
     node.parentElement.append(was);
 
     return was;
@@ -406,10 +414,14 @@ export function flying(page, change, { played, won, added = [], rolled = [], isC
         const [loser, lost] = [...before].find(([key, pile]) => pile.of === of && pile.areCards === areCards && others(pile) > others(now.get(key))) ?? [];
         const left = lost?.cards.filter((card) => !isKnown(card)) ?? [];
         const stay = now.get(loser)?.cards ?? [];
-        const missing = left.find(({ face }) => face && !stay.some((card) => card.face === face));
+        const missing = left.filter(({ face }) => face && !stay.some((card) => card.face === face));
 
-        return { loser, source: missing ?? left.find(({ isPlayed }) => isPlayed) ?? left.findLast(({ place }) => !stay.some((card) => card.place === place)) ?? lost?.cards.at(-1) };
+        return { loser, missing, source: missing[0] ?? left.find(({ isPlayed }) => isPlayed) ?? left.findLast(({ place }) => !stay.some((card) => card.place === place)) ?? lost?.cards.at(-1) };
     }
+
+    // Where more than one pile hides more than it did, as when a deck is made anew, nobody can tell which went where, as the app's `facesOnTheWay` has it
+    const hidden = (pile) => (pile ? pile.count - pile.cards.filter(({ face }) => face).length : 0);
+    const isPlain = [...now].filter(([key, pile]) => hidden(pile) > hidden(before.get(key))).length <= 1;
 
     // Not cards, for them to be grabbed at once
     const thrown = [...come.keys()].filter((node) => node.matches('.strewn .man'));
@@ -420,7 +432,7 @@ export function flying(page, change, { played, won, added = [], rolled = [], isC
 
     for (const [key, pile] of now) {
         const { count, of, cards } = pile;
-        const { loser, source } = sourceOf(pile);
+        const { loser, source, missing } = sourceOf(pile);
         const was = before.get(key) ?? { count: 0, cards: [] };
         const gained = Math.max(count - was.count, 0);
         const fresh = cards.filter(({ node }) => come.has(node));
@@ -442,10 +454,11 @@ export function flying(page, change, { played, won, added = [], rolled = [], isC
 
             // A pile may lose a card as it gains one, but where every face was seen, a new one has come from elsewhere
             const came = key !== loser && (gained || was.cards.every(({ face }) => face));
-            const from = come.get(card.node) ?? (came ? source : undefined);
+            const seen = came && isPlain && !card.face ? missing.shift() : undefined;
+            const from = come.get(card.node) ?? seen ?? (came ? source : undefined);
             const at = thrown.indexOf(card.node);
             if (from && at >= 0) throwUp(card, from, FIRST_LANDS + (1 - FIRST_LANDS) * (at + 1) / thrown.length, at % 2 ? -1 : 1);
-            else if (from) fly(card, from, isTaking);
+            else if (from) fly(card, from, isTaking, seen?.html);
             else if (sourcesOf(card.cell).length) card.node.animate({ opacity: [0, 1] }, FLIGHT);
         }
     }
