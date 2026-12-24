@@ -39,11 +39,10 @@ fun watched(views: List<TableView>, before: TableView?): TableView {
  * under those moves up in their place.
  */
 private fun List<TableView>.seated(): List<TableView> {
-    fun PileView.isAcross(from: Int) = place is PilePlace.Cell && id.seat?.let { holder -> holder != Seat(from) && this@seated[holder.index].pile(id)?.place == PilePlace.AtSeat } == true
+    fun PileView.isAcross(from: Int) = place is PilePlace.Cell && layout == PileLayout.SPREAD && id.seat?.let { holder -> holder != Seat(from) && this@seated[holder.index].pile(id)?.place == PilePlace.AtSeat } == true
     if (first().piles.none { it.isAcross(from = 0) }) return this
 
-    val left = mapIndexed { seat, view -> view.piles.filter { it.place is PilePlace.Cell && !it.isAcross(seat) }.associateBy { it.id } }
-    val top = left.first().values.filter { pile -> left.all { pile.id in it } }.minOfOrNull { (it.place as PilePlace.Cell).row } ?: 0
+    val top = first().piles.filter { pile -> !pile.isAcross(from = 0) && all { it.pile(pile.id) != null } }.mapNotNull { (it.place as? PilePlace.Cell)?.row }.minOrNull() ?: 0
 
     return mapIndexed { seat, view ->
         view.copy(piles = view.piles.map { pile -> if (pile.isAcross(seat)) pile.copy(place = PilePlace.AtSeat) else (pile.place as? PilePlace.Cell)?.let { pile.copy(place = it.copy(row = it.row - top)) } ?: pile })

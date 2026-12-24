@@ -1163,7 +1163,7 @@ button.slideboard { cursor: pointer; }
 /* Beside a board, a hand takes one row, and there is room for what is known of each seat, for the board to stay where it is */
 .table:has(.board):has(.hand) {
     .board { --room: calc((100dvh - 400px) / var(--rows)); }
-    /* With a fan at its foot it has all the height there is, as nothing is known of the seats but their names */
+    /* One with a fan at its foot has all the height there is, with none kept for facts of the seats: no game with such a board has any */
     .board.laid:has(.to-end) { height: calc(max(var(--card) * var(--tall), var(--room)) * var(--rows)); }
     &:has(.to-end) .far.far .name { min-height: 0; }
     @media (orientation: portrait) { .far ~ .shared .board.laid:has(.to-end) { --room: calc((100dvh - 330px) / var(--rows)); } }
@@ -1611,12 +1611,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .counters { position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: 18px; padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 12px/17px system-ui; text-align: center; -webkit-text-stroke: 0; }
 /* At the foot, over what the top corner says too, and clear of any card beside it. Its size is as in the app's CardTag */
 .tag { --dye: #3b3f46; position: absolute; z-index: 2; inset: auto auto -3px -3px; padding: 0 .35em; border: 1px solid #000a; border-radius: .7em; background: var(--dye); color: #fff; font: 700 max(calc(var(--card) * .34), min(13px, var(--card) * .75))/1.2 system-ui; pointer-events: none; }
-.tag.RED { --dye: #c0362c; }
-.tag.YELLOW { --dye: #f0c43c; color: #000; }
-.tag.GREEN { --dye: #2f8a4a; }
-.tag.BLUE { --dye: #2a5fb0; }
-.tag.WHITE { --dye: #fbf7ec; color: #000; }
-.tag.PURPLE { --dye: #7a3fa0; }
+.tag:is(.YELLOW, .WHITE, .ORANGE, .IVORY) { color: var(--ink); }
 .slot:has(> .picked) > .tag { translate: 0 -12px; }
 /* Under the name, clear of its numbers */
 .cell > .tally { position: absolute; z-index: 2; top: 40%; left: 50%; translate: -50% -50%; padding: 0 .4em; border-radius: .7em; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: calc(var(--space) * var(--each) * .15); line-height: 1.35; text-align: left; white-space: pre; }

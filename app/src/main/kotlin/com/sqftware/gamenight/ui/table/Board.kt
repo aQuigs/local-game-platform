@@ -554,7 +554,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
             val flight = LocalFlight.current
 
             // A scanned card has a ring of its own
-            fun glow(cell: PilePlace.Cell, pile: PileView, since: Flight = flight) = pile.glow[0].takeUnless { cell.isUpright || cell.isTriangle || it == Glow.MOVED && pile.pieces.firstOrNull() is ScannedCard || it != Glow.MOVED && !since.isSeen && !flight.isSeen }
+            fun glow(cell: PilePlace.Cell, pile: PileView, since: Flight = flight) = pile.glow[0].takeUnless { cell.isUpright || cell.isTriangle || if (it == Glow.MOVED) pile.pieces.firstOrNull() is ScannedCard else !since.isSeen && !flight.isSeen }
             fun at(box: DpRect) = Modifier.absoluteOffset(box.left, box.top).size(box.size)
             fun pressing(pile: PileView) = (touches.piles[pile.id] as? Touch.Whole)?.onTouch
 
@@ -742,7 +742,7 @@ private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, spread: Spr
 }
 
 /** What a ring that tells of this glow is drawn in. */
-private val Glow?.color: Color
+internal val Glow?.color: Color
     @Composable get() = when (this) {
         Glow.THREATENED -> Danger
         // Not as if it could be touched

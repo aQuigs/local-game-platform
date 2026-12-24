@@ -438,7 +438,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .drawnAs(PiecePlace(pile.id, position))
             .testTag(pieceTag(pile.id, position))
             .then(if (isAside || isCarried && !offer.isPicked(pile.id, position)) Modifier.ringed(Ring * 2, if (isAside) Ahead else touchable, width * pile.kind.look.corner) else Modifier)
-            .then(if (around != null) Modifier.ringed(Ring * 2, if (around == Glow.THREATENED) Danger else Color.White, width * pile.kind.look.corner) else Modifier)
+            .then(if (around != null) Modifier.ringed(Ring * 2, around.color, width * pile.kind.look.corner) else Modifier)
             .then(if (canTouch) Modifier.picking(touch, pile, position, width) else Modifier)
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)

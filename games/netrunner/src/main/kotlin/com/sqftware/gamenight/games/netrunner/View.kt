@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.WIDE_PLACE
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.capitalized
+import com.sqftware.gamenight.table.counted
 import com.sqftware.gamenight.table.inRows
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
@@ -148,9 +149,6 @@ private fun PileView.with(things: List<Thing>, table: Table) = copy(
     glow = things.positions { it.number in table.aimedAt }.associateWith { Glow.THREATENED },
     counters = things.indices.associateWith { table.tokensOn(things[it]) }.filterValues { it > 0 },
 )
-
-/** How many there are of the cards squared up here. */
-private fun PileView.counted() = copy(counters = if (pieces.isEmpty()) emptyMap() else mapOf(pieces.lastIndex to pieces.size))
 
 private fun Table.trashOf(side: Side, by: Side): List<ScannedCard?> =
     this[side].trash.map { (card, isUp) -> card.piece().takeIf { isUp || by == Side.CORP || end != null } } + listOfNotNull(playing?.takeIf { it.side == side }?.piece())

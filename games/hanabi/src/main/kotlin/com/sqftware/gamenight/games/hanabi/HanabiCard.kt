@@ -9,6 +9,9 @@ import com.sqftware.gamenight.table.capitalized
 /** How high a firework goes, a card at a time. */
 internal const val HIGHEST = 5
 
+/** How many cards of a color there are of each number, from 1. */
+internal val COPIES = listOf(3, 2, 2, 2, 1)
+
 /** [dye] is what stands for it on a tag. That has no colors of the rainbow, so it is the one no other firework has. */
 enum class FireworkColor(val dye: Dye) {
     RED(Dye.RED),
@@ -60,7 +63,7 @@ internal sealed interface Clue {
 
 /** Every clue that points at [card]. A wild one is never said to be multicolor, but is of every other color. */
 internal fun cluesOn(card: HanabiCard, hasWild: Boolean): List<Clue> =
-    (FireworkColor.entries - FireworkColor.MULTICOLOR + if (hasWild) emptyList() else listOf(FireworkColor.MULTICOLOR)).map { Clue.OfColor(it) }.filter { it.fits(card, hasWild) } + Clue.OfNumber(card.number)
+    FireworkColor.entries.filterNot { hasWild && it == FireworkColor.MULTICOLOR }.map { Clue.OfColor(it) }.filter { it.fits(card, hasWild) } + Clue.OfNumber(card.number)
 
 /** All that has been said of a card in someone's hand. */
 data class Told(val colors: Set<FireworkColor> = emptySet(), val number: Int? = null) {

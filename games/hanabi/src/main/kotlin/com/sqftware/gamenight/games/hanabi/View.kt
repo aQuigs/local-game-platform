@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.counted
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
@@ -26,11 +27,12 @@ import com.sqftware.gamenight.table.seats
 private val cluePile = PileId("clue tokens")
 private val stormPile = PileId("storm tokens")
 
-/** How wide the table's middle is, and how high in it the deck, a hand and the name over it, and the discards may be. */
+/** How wide the table's middle is, and how high in it the deck, the name over a hand, the discards and any other card may be. */
 private const val ACROSS = 60
 private const val DECK = 7
 private const val NAME = 3
 private const val DISCARDS = 13
+private const val TALLEST = 10
 
 /**
  * The middle of the table as one of its [players] sees it: the hands of the others, each under its name where there are several, so that they are as large as they can be, then the deck
@@ -64,16 +66,13 @@ internal class Ground(private val players: Int, private val colors: List<Firewor
     fun firework(color: FireworkColor) = bare(step * colors.indexOf(color) + (step - card) / 2, top + DECK + 1, card, card)
 
     fun discards(color: FireworkColor) = firework(color).run { bare(column, row + rows + 1, columns, DISCARDS) }
-
-    private companion object {
-        const val TALLEST = 10
-    }
 }
 
 internal val HanabiState.ground get() = Ground(players, Hanabi.colors(rules))
 
 /** Every pile but the tokens as [seat] sees it, with the others' hands before them in turn. */
-internal fun HanabiState.laidOut(piles: List<PileView>, seat: Seat): List<PileView> {
+internal fun HanabiState.arranged(piles: List<PileView>, seat: Seat): List<PileView> {
+    val ground = ground
     val others = seats.inTurnAfter(seat) - seat
     val lying = piles.filter { it.id != Hanabi.deck || it.pieces.isNotEmpty() }.map { pile -> marked(if (pile.id.seat in others) pile.copy(place = ground.hand(others.indexOf(pile.id.seat))) else pile) }
     val names = if (others.size == 1) emptyList() else others.mapIndexed { place, other -> Panel(PanelMake.PLAIN, other.named).at(ground.name(place), PileId("name", other)) }
@@ -87,13 +86,11 @@ internal val HanabiState.players get() = told.size
 internal val HanabiState.seats: List<Seat> get() = seats(players)
 
 /** The points of the show so far, which a storm too many leaves with none. */
-internal val HanabiState.score get() = if (isLost) 0 else built
-
-private val HanabiState.built get() = Hanabi.colors(rules).sumOf { table[firework(it)].size }
+internal val HanabiState.score get() = if (isLost) 0 else Hanabi.colors(rules).sumOf { table[firework(it)].size }
 
 private val HanabiState.isLost get() = storms == rules[stormsOption]
 
-private val HanabiState.isPerfect get() = built == Hanabi.colors(rules).size * HIGHEST
+private val HanabiState.isPerfect get() = score == Hanabi.colors(rules).size * HIGHEST
 
 internal val HanabiState.isOver get() = isLost || isPerfect || turnsLeft == 0
 
@@ -109,14 +106,13 @@ internal val HanabiState.verdict: String get() = if (isLost) "The storm breaks, 
 
 /** [pile] with all there is to tell of its cards that they do not show. */
 private fun HanabiState.marked(pile: PileView): PileView {
-    val seat = pile.id.seat
-
-    return pile.copy(
+    val marked = pile.copy(
         glow = lit?.takeIf { it.first == pile.id }?.second.orEmpty().associateWith { Glow.MOVED },
-        // How many are left to draw is in play, as the last of them begins the end
-        counters = if (pile.id == Hanabi.deck && pile.pieces.isNotEmpty()) mapOf(pile.pieces.lastIndex to pile.pieces.size) else emptyMap(),
-        tags = if (seat == null || !rules[pastCluesOption] || isOver) emptyMap() else told.getValue(seat).withIndex().mapNotNull { (position, told) -> told.tag?.let { position to it } }.toMap(),
+        tags = if (!rules[pastCluesOption] || isOver) emptyMap() else told[pile.id.seat].orEmpty().withIndex().mapNotNull { (position, told) -> told.tag?.let { position to it } }.toMap(),
     )
+
+    // How many are left to draw is in play, as the last of them begins the end
+    return if (pile.id == Hanabi.deck) marked.counted() else marked
 }
 
 internal val HanabiState.tokens get() = listOf(

@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -38,6 +37,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Tag
+import com.sqftware.gamenight.ui.pieces.inkOn
 import com.sqftware.gamenight.ui.pieces.paint
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -97,11 +97,14 @@ fun BoxScope.Tally(tally: String, above: Boolean) {
     )
 }
 
+/** How large what is told at the foot of a [card] so wide is. */
+private fun lettering(card: Dp) = max(card * ON_CARD, min(Legible, card * NO_WIDER))
+
 /** What cards come to, at their foot, since they may take all the width there is. */
 @Composable
 fun FootTally(tally: String, card: Dp, modifier: Modifier) {
     if (tally.isEmpty()) return
-    val type = max(card * ON_CARD, min(Legible, card * NO_WIDER))
+    val type = lettering(card)
 
     Text(
         tally,
@@ -117,7 +120,7 @@ fun FootTally(tally: String, card: Dp, modifier: Modifier) {
 /** What everyone has been told of a [card] so wide that lies [over], in its lower left corner, which no card beside it covers and which says nothing that its upper one does not. */
 @Composable
 fun CardTag(tag: Tag, card: Dp, over: Modifier, modifier: Modifier) {
-    val type = max(card * ON_CARD, min(Legible, card * NO_WIDER))
+    val type = lettering(card)
     val fill = tag.dye?.paint ?: PlainTag
     val shape = RoundedCornerShape(type * ROUND)
 
@@ -125,7 +128,7 @@ fun CardTag(tag: Tag, card: Dp, over: Modifier, modifier: Modifier) {
         Text(
             tag.text.shown(),
             modifier.offset(-Gap / 2, Gap / 2).background(fill, shape).border(1.dp, Color.Black.copy(alpha = 0.6f), shape).padding(horizontal = type * 0.35f),
-            color = if (fill.luminance() > 0.35f) Color.Black else Color.White,
+            color = inkOn(fill),
             fontSize = with(LocalDensity.current) { type.toSp() },
             lineHeight = 1.2.em,
             fontWeight = FontWeight.Bold,

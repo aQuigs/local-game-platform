@@ -71,7 +71,6 @@ import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Offer
-import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
@@ -225,8 +224,7 @@ private fun OpenTable(
     val touches = rememberTouches(ui) { seat, move ->
         // Not what is picked once the move is answered, which may be the next already. One only set aside has yet to leave
         if (!ui.premoves.offers(move)) {
-            // What is pointed at may leave too, as a card to discard
-            drawn.played = if (move is Move.PointAt) setOf(PiecePlace(move.pile, move.position)) else move.pieces
+            drawn.played = move.pieces
             tried = Tried.of(move, ui.newest?.value)
         }
         onMove(seat, move)
@@ -303,7 +301,7 @@ private fun OpenTable(
             handling?.let { lies ->
                 Mark(stringResource(if (lies.isClosed) R.string.table_open_fan else R.string.table_close_fan), if (lies.isClosed) R.drawable.ic_fan_open else R.drawable.ic_fan_closed, { handle { it.copy(isClosed = !it.isClosed) } })
             }
-            if (plan.hand?.look?.isSorted == true && handling == null && plan.hand.deck !in Print.sheets && plan.hand.pile.pieces.haveOrders && onOrder != null) {
+            if (plan.hand?.look?.isSorted == true && handling == null && plan.hand.deck !in Print.sheets && onOrder != null) {
                 val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
 
                 OrderMark(order.other, colors) { by ->

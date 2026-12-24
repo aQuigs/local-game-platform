@@ -25,8 +25,8 @@ PICTURE = (305, 470)
 TOKEN = 128
 
 
-def ffmpeg(*args, given=None):
-    return subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *args], input=given, check=True, capture_output=True).stdout
+def ffmpeg(*args):
+    return subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *args], check=True, capture_output=True).stdout
 
 
 def printed(source, cut):
@@ -49,8 +49,8 @@ def printed(source, cut):
     return left, top, WIDTH - right, HEIGHT - bottom
 
 
-def webp(png, out):
-    subprocess.run(["cwebp", "-quiet", "-q", "76", str(png), "-o", str(out)], check=True)
+def webp(png):
+    subprocess.run(["cwebp", "-quiet", "-q", "76", str(png), "-o", str(png.with_suffix(".webp"))], check=True)
     png.unlink()
 
 
@@ -61,7 +61,7 @@ def save_card(name, source, cut):
     png = OUT / f"{name}.png"
     shape = f"{cut},scale={WIDTH}:{HEIGHT},crop={right - left}:{bottom - top}:{left}:{top},scale={PICTURE[0]}:{PICTURE[1]}:flags=lanczos,pad={SHAPE[0]}:{SHAPE[1]}:{aside}:{over}:0xF3F1F2"
     ffmpeg("-i", str(source), "-vf", shape, "-frames:v", "1", str(png))
-    webp(png, OUT / f"{name}.webp")
+    webp(png)
 
 
 def main():
@@ -84,7 +84,7 @@ def main():
     png = TOKENS.with_suffix(".png")
     each = ";".join(f"[{at}]scale={TOKEN}:{TOKEN}:flags=lanczos[t{at}]" for at in range(len(sides)))
     ffmpeg(*[part for side in sides for part in ("-i", str(scans / f"{side}.png"))], "-filter_complex", f"{each};{''.join(f'[t{at}]' for at in range(len(sides)))}hstack={len(sides)}", str(png))
-    webp(png, TOKENS)
+    webp(png)
 
 
 main()

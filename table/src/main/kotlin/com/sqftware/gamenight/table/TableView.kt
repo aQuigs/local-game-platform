@@ -616,3 +616,6 @@ data class TableView(
 
     operator fun get(place: PiecePlace): Piece? = pile(place.pile)?.pieces?.getOrNull(place.position)
 }
+
+/** With how many there are said on the top one, where they are squared up. */
+fun PileView.counted(): PileView = copy(counters = if (pieces.isEmpty()) emptyMap() else mapOf(pieces.lastIndex to pieces.size))

@@ -217,8 +217,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     var counting by rememberSaveable { mutableStateOf(false) }
     var noting by rememberSaveable(hidden) { mutableStateOf(false) }
     var order by remember { mutableStateOf(orders?.get(game)) }
-    // One that its own player never sees has no order
-    val hasUnseenHand = shown?.view?.piles.orEmpty().any { it.isHand && it.id.seat == own && it.pieces.isNotEmpty() && it.pieces.all { piece -> piece == null } }
+    // Also while it lies hidden until its player peeks
+    val isSorted = shown?.view?.piles.orEmpty().filter { it.isHand && it.id.seat == own }.all { it.pieces.haveOrders }
     val fresh = orders?.fresh ?: remember { FreshHands() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -328,7 +328,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", sequenceOf("Game Night ${context.appVersion}") + it) } } }, MenuItem(wayOut, leave)),
                 heading = if (watchers.isEmpty()) null else stringResource(R.string.table_watchers, allOf(watchers)),
                 order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
-                onOrder = orders?.takeUnless { hasUnseenHand }?.let { kept ->
+                onOrder = orders?.takeIf { isSorted }?.let { kept ->
                     {
                         order = it
                         kept[game] = it

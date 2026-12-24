@@ -10,17 +10,18 @@ import com.sqftware.gamenight.games.hanabi.Hanabi.stormsOption
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
+import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.part
-import com.sqftware.gamenight.table.seats
 
-private val pair = seats(2)
-private val you = pair.first()
-private val other = pair.last()
+private val you = Seat(0)
+private val other = Seat(1)
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson("Put on a fireworks show together. Each color is a firework that goes up from 1 to $HIGHEST, and every card you add is a point."),
@@ -53,21 +54,16 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
 )
 
 private fun multicolored(rules: Rules): Lesson? {
-    val all = all(FireworkColor.MULTICOLOR, rules)
-
-    return when (rules[multicolorOption]) {
-        OFF -> null
-        WILD -> Lesson(
-            "They're a firework of their own, with as many cards as any other. But nobody can say that a card is multicolor: it's one of every color you name.",
-            title = "Multicolor cards",
-            shows = clue(Clue.OfColor(FireworkColor.RED), rules),
-        )
-        ONE_OF_EACH -> Lesson("They're a sixth color, to give clues about like any other, but with only one card of each number.", title = "Multicolor cards", shows = all)
-        else -> Lesson("They're a sixth color like any other.", title = "Multicolor cards", shows = all)
+    val (text, shows) = when (rules[multicolorOption]) {
+        OFF -> return null
+        WILD -> "They're a firework of their own, with as many cards as any other. But nobody can say that a card is multicolor: it's one of every color you name." to clue(Clue.OfColor(FireworkColor.RED), rules)
+        ONE_OF_EACH -> "They're a sixth color, to give clues about like any other, but with only one card of each number." to all(FireworkColor.MULTICOLOR, rules)
+        else -> "They're a sixth color like any other." to all(FireworkColor.MULTICOLOR, rules)
     }
+
+    return Lesson(text, title = "Multicolor cards", shows = shows)
 }
 
-/** All the cards of a [color]. */
 private fun all(color: FireworkColor, rules: Rules): Illustration {
     val cards = Hanabi.pack(rules).filter { it.printed.color == color }
     val numbers = cards.groupingBy { it.printed.number }.eachCount().map { (number, many) -> if (many == 1) "one $number" else "$many ${number}s" }
@@ -80,26 +76,22 @@ private fun clue(clue: Clue, rules: Rules): Illustration {
     val third = if (rules[multicolorOption] == WILD) HanabiCard(FireworkColor.MULTICOLOR, 2) else HanabiCard(FireworkColor.GREEN, 2)
     val hand = listOf(HanabiCard(FireworkColor.RED, 1), HanabiCard(FireworkColor.BLUE, 4), third, HanabiCard(FireworkColor.WHITE, 1), HanabiCard(FireworkColor.RED, 3))
     val told = Hanabi.laidOut(listOf(emptyList(), hand), hand, rules = rules).after(Hanabi.clue(other, 0, clue))
-    val place = told.ground.hand(0)
 
-    return Illustration(listOf(Scene(told.seen(place.column..place.column, place.row..place.row))), "Of ${hand.joinToString()}, \"${clue.word}\" points out ${hand.filter { clue.fits(it, hasWild = true) }.joinToString(" and ")}.")
+    return Illustration(listOf(Scene(told.seen(told.ground.hand(0)))), "Of ${hand.joinToString()}, \"${clue.word}\" points out ${hand.filter { clue.fits(it, hasWild = true) }.map { "$it" }.listed()}.")
 }
 
 private fun plays(rules: Rules): Illustration {
-    val fireworks = mapOf(FireworkColor.RED to 1, FireworkColor.YELLOW to 2)
     val hand = listOf(HanabiCard(FireworkColor.YELLOW, 3), HanabiCard(FireworkColor.RED, 3))
-    val before = Hanabi.laidOut(listOf(hand, hand), hand, fireworks, rules)
-    val row = before.ground.firework(FireworkColor.RED).row
-    val storms = before.ground.storms
+    val before = Hanabi.laidOut(listOf(hand, hand), hand, mapOf(FireworkColor.RED to 1, FireworkColor.YELLOW to 2), rules)
 
-    fun HanabiState.both() = seen(0..before.ground.firework(FireworkColor.YELLOW).column, row..row)
+    fun HanabiState.both() = seen(ground.firework(FireworkColor.RED), ground.firework(FireworkColor.YELLOW))
 
     return listOf(
         Scene(before.both(), "The yellow 3 is next.", next = before.after(Hanabi.play(you, 0)).both()),
-        Scene(before.both(), "The red 3 isn't.", next = before.after(Hanabi.play(you, 1)).seen(storms.column..storms.column, storms.row..storms.row)),
+        Scene(before.both(), "The red 3 isn't.", next = before.after(Hanabi.play(you, 1)).seen(before.ground.storms)),
     ).captioned()
 }
 
 private fun HanabiState.after(move: Move) = Hanabi.choices(this, turn).first { it.move == move }.effect(move).let { Hanabi.onward(it) ?: it }
 
-private fun HanabiState.seen(columns: IntRange, rows: IntRange): TableView = Hanabi.view(this, you).part(columns, rows)
+private fun HanabiState.seen(from: PilePlace.Cell, to: PilePlace.Cell = from): TableView = Hanabi.view(this, you).part(from.column..to.column, from.row..to.row)

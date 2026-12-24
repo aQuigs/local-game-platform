@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.settled
@@ -44,7 +45,7 @@ class HanabiContractTest : DeckGameContract<HanabiState, ScannedCard>(Hanabi) {
     override fun pack(players: Int, rules: Rules) = Hanabi.pack(rules)
 
     /** The others' hands lie on the board. */
-    override fun asOnTable(pile: PileView) = if (pile.id.name == "hand") pile.copy(place = PilePlace.AtSeat, counters = emptyMap()) else pile.copy(counters = emptyMap())
+    override fun asOnTable(pile: PileView) = pile.copy(place = if (pile.id.name == "hand") PilePlace.AtSeat else pile.place, counters = emptyMap())
 
     /** Mostly plays what fits as far as they were told, tells of what fits, and discards for more clues. */
     override fun choose(snapshot: Snapshot, random: Random): Move? {
@@ -72,7 +73,7 @@ class HanabiTest {
     private fun game(ann: String = "R1 Y2 G3 B4 W5", bea: String = "R1 R2 G1 B1 W4", next: String = "G4 G4 G4 G4", fireworks: Map<FireworkColor, Int> = emptyMap(), rules: Rules = Rules.DEFAULT) =
         Hanabi.laidOut(listOf(cards(ann), cards(bea)), cards(next).reversed(), fireworks, rules)
 
-    private fun HanabiState.makes(move: Move) = Hanabi.settled(Hanabi.play(this, turn, move))
+    private fun HanabiState.makes(move: Move) = Hanabi.making(this, turn, move)
     private fun HanabiState.plays(position: Int) = makes(Hanabi.play(turn, position))
     private fun HanabiState.discards(position: Int) = makes(Hanabi.discard(turn, position))
     private fun HanabiState.tells(seat: Seat, position: Int, word: String) = makes(Move.PointAt(hand(seat), position, word))

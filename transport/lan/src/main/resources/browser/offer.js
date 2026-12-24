@@ -9,9 +9,10 @@ export const keyOf = ({ name, seat }) => (seat === undefined ? name : `${name}:$
 export const pieceAt = (id, position) => `${keyOf(id)}@${position}`;
 
 /** The pieces a move names, where they lie before it is made, as the app's `Move.pieces` has it. */
-export const piecesOf = ({ type, from, positions, position, with: beside, other }) => ({
+export const piecesOf = ({ type, from, positions, pile, position, with: beside, other }) => ({
     play: () => positions.map((each) => pieceAt(from, each)),
     swap: () => [pieceAt(from, position), pieceAt(beside, other)],
+    pointat: () => [pieceAt(pile, position)],
 }[type]?.() ?? []);
 
 /** Whether the table shows what a pile is called. */

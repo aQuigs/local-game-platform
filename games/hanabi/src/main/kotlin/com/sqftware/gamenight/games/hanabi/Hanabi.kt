@@ -84,18 +84,12 @@ object Hanabi : DeckGame<HanabiState, ScannedCard> {
     internal fun clue(seat: Seat, position: Int, clue: Clue) = Move.PointAt(hand(seat), position, clue.word)
 
     /** The fireworks there are to be finished. */
-    internal fun colors(rules: Rules) = FireworkColor.entries - if (rules[multicolorOption] == OFF) setOf(FireworkColor.MULTICOLOR) else emptySet()
+    internal fun colors(rules: Rules) = FireworkColor.entries.filter { it != FireworkColor.MULTICOLOR || rules[multicolorOption] != OFF }
 
     internal fun pack(rules: Rules): List<ScannedCard> = colors(rules).flatMap { color ->
         val isSingle = color == FireworkColor.MULTICOLOR && rules[multicolorOption] == ONE_OF_EACH
 
-        (1..HIGHEST).flatMap { number -> List(if (isSingle) 1 else copies(number)) { HanabiCard(color, number).piece } }
-    }
-
-    internal fun copies(number: Int) = when (number) {
-        1 -> 3
-        HIGHEST -> 1
-        else -> 2
+        COPIES.flatMapIndexed { index, many -> List(if (isSingle) 1 else many) { HanabiCard(color, index + 1).piece } }
     }
 
     internal fun held(players: Int) = if (players > 3) 4 else 5
@@ -131,7 +125,7 @@ object Hanabi : DeckGame<HanabiState, ScannedCard> {
 
     override fun view(state: HanabiState, seat: Seat): TableView = super.view(state, seat).let {
         // Without a token left there is nothing to tell anyone
-        it.copy(piles = state.laidOut(it.piles, seat) + state.tokens, ask = if (state.clues > 0) "Tap anyone's card" else "Tap one of your cards")
+        it.copy(piles = state.arranged(it.piles, seat) + state.tokens, ask = if (state.clues > 0) "Tap anyone's card" else "Tap one of your cards")
     }
 
     override fun notice(state: HanabiState, seat: Seat): Notice? = state.said

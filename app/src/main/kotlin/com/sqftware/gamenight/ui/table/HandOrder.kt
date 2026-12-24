@@ -34,8 +34,8 @@ private val Piece?.kind: Int get() = when (this) {
     else -> -1
 }
 
-/** Whether the orders of a hand differ, as they do not where no card of a deck has a color, nor where its cards are read. */
-internal val List<Piece?>.haveOrders get() = isEmpty() || any { it !is ScannedCard && (it !is ColorCard || it.color != null) }
+/** Whether the orders of a hand differ, as they do not where no card of a deck has a color, nor where its cards are read or its own player never sees them. */
+internal val List<Piece?>.haveOrders get() = isEmpty() || any { it != null && it !is ScannedCard && (it !is ColorCard || it.color != null) }
 
 /** What a hand is sorted by: how high its cards are, or their suits or colors. */
 enum class HandOrder {

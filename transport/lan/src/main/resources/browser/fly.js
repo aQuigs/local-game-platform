@@ -49,10 +49,10 @@ function look(page, played = []) {
     const piles = new Map();
 
     for (const node of page.querySelectorAll('[data-pile]:not(.preview *)')) {
-        const { pile, count, face, of, from, position } = node.dataset;
+        const { pile, count, face, of, cards: areCards, from, position } = node.dataset;
         const { place, number = place } = node.parentElement.dataset;
 
-        if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, from, cards: [] });
+        if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, areCards, from, cards: [] });
         const cell = node.closest('.cell');
         piles.get(pile).cards.push({ node, place: number, face, position: Number(position), isPlayed: played.includes(`${pile}@${position}`), box: node.getBoundingClientRect(), cell, html: cell && node.outerHTML });
     }
@@ -388,13 +388,14 @@ export function flying(page, change, { played, won, added = [], rolled = [] }) {
     const isKnown = ({ node }) => known.has(node) || come.get(node);
     const others = (pile) => (pile ? pile.count - pile.cards.filter(isKnown).length : 0);
 
-    function sourceOf(deck) {
-        const [loser, lost] = [...before].find(([key, pile]) => pile.of === deck && others(pile) > others(now.get(key))) ?? [];
+    // Of the same deck, and no token from a hand of cards
+    function sourceOf({ of, areCards }) {
+        const [loser, lost] = [...before].find(([key, pile]) => pile.of === of && pile.areCards === areCards && others(pile) > others(now.get(key))) ?? [];
         const left = lost?.cards.filter((card) => !isKnown(card)) ?? [];
         const stay = now.get(loser)?.cards ?? [];
         const missing = left.find(({ face }) => face && !stay.some((card) => card.face === face));
 
-        return { loser, source: missing ?? left.findLast(({ place }) => !stay.some((card) => card.place === place)) ?? lost?.cards.at(-1) };
+        return { loser, source: missing ?? left.find(({ isPlayed }) => isPlayed) ?? left.findLast(({ place }) => !stay.some((card) => card.place === place)) ?? lost?.cards.at(-1) };
     }
 
     // Not cards, for them to be grabbed at once
@@ -404,8 +405,9 @@ export function flying(page, change, { played, won, added = [], rolled = [] }) {
     const notice = page.querySelector('.notice');
     if (notice?.textContent !== told && (added.length || [...come.keys()].some((node) => node.closest('.cell')))) notice?.animate({ opacity: [0, 0] }, added.length ? ADDED + TURN : thrown.length ? THROWN : page.querySelector('.holes') ? DROP : FLIGHT);
 
-    for (const [key, { count, of, cards }] of now) {
-        const { loser, source } = sourceOf(of);
+    for (const [key, pile] of now) {
+        const { count, of, cards } = pile;
+        const { loser, source } = sourceOf(pile);
         const was = before.get(key) ?? { count: 0, cards: [] };
         const gained = Math.max(count - was.count, 0);
         const fresh = cards.filter(({ node }) => come.has(node));
