@@ -127,6 +127,9 @@ const CATEGORIES = { CARD: 'Cards', DIE: 'Dice', DOMINO: 'Tiles', CHECKER: 'Boar
 // What each trait of a game can be, as the app's `Traits` have them
 const TRAITS = { difficulty: { EASY: 'Easy', MODERATE: 'Moderate', HARD: 'Hard' }, length: { SHORT: 'Short', MEDIUM: 'Medium', LONG: 'Long' } };
 
+/** What a game on the ballot is like, as the app says it under its overview. */
+export const traitsOf = ({ length, difficulty }) => `Length: ${TRAITS.length[length]} · Difficulty: ${TRAITS.difficulty[difficulty]}`;
+
 /** `picked` with `each` in it, or without it if it was. */
 const toggled = (picked, each) => (picked.includes(each) ? picked.filter((other) => other !== each) : [...picked, each]);
 
@@ -170,7 +173,7 @@ function vote({ place, returning, chat }, browsing, act) {
     const tiles = (games) => games.length > 0 && h('div', { class: open === VOTED ? 'ballot voted' : 'ballot' }, games.map(({ game, votes = [] }) => {
         const isFor = votes.includes(seat);
 
-        return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
+        return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', 'data-game': game, onclick: () => act.vote(game, !isFor) },
             h('svg', {}, h('use', { href: `#${game.replace(/[^a-z]/gi, '')}` })),
             h('span', {}, game),
             h('small', {}, votes.map((voter) => players[voter]).join(', ')),

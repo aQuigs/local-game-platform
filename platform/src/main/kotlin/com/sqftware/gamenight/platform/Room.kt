@@ -610,6 +610,9 @@ class Room(
                     is FromGuest.Heard -> line.heard(message.call)
                     // Not for a stranger, for whom the host would replay a game
                     is FromGuest.AskExample -> if (seating.value.memberOn(line) != null) launch { connection.send(line.answering(message.asked, answer())) }
+                    is FromGuest.AskOverview -> seating.value.run { memberOn(line)?.let { voting?.find { it.name == message.game } } }?.let { game ->
+                        launch { connection.send(FromHost.OverviewOf(game.name, game.overview, Examples.glimpseOf(game)).written()) }
+                    }
                     else -> Unit
                 }
 

@@ -1,9 +1,6 @@
 import { h, tip } from './dom.js';
-import { SLOP, follow, swallowClick } from './drag.js';
+import { follow, hasMoved, onHold } from './drag.js';
 import { lookOf } from './pieces.js';
-
-// How long the pointer is held still for, longer than a click takes
-const HOLD = 450;
 
 // How much of the window a piece takes up at most
 const ROOM = { width: .92, height: .7 };
@@ -121,40 +118,31 @@ export function lookClosely(isRace, pileOf) {
     // Or the browser takes a finger that moves for one that scrolls the page, and lets it go
     addEventListener('touchmove', (event) => document.querySelector('.closeup') && event.preventDefault(), { passive: false });
 
-    addEventListener('pointerdown', (down) => {
-        // On a Mac a click with Ctrl opens a menu, and the page never hears of its end
-        if (down.button || down.ctrlKey) return;
-
+    onHold((down) => {
         let at = down;
         let closeup = null;
-        let hasLooked = false;
 
         function show() {
             closeup?.close();
             closeup = enlarged(at, isRace(), pileOf);
-            hasLooked ||= Boolean(closeup);
         }
 
-        const holding = setTimeout(show, HOLD);
+        show();
+        if (!closeup) return false;
 
-        function move(event) {
+        const signal = follow(down, (event) => {
             at = event;
-            if (Math.hypot(at.clientX - down.clientX, at.clientY - down.clientY) < SLOP) return;
+            if (!hasMoved(down, at)) return;
 
-            clearTimeout(holding);
             closeup?.aim(at.clientX, at.clientY);
             if (document.querySelector('.dragged')) {
                 closeup?.close();
                 closeup = null;
             }
-        }
-
-        const signal = follow(down, move, () => {
-            clearTimeout(holding);
-            closeup?.close();
-            if (hasLooked) swallowClick();
-        });
+        }, () => closeup?.close());
         // What lies there now may be another, or face down
         addEventListener('drawn', () => closeup && show(), { signal });
+
+        return true;
     });
 }

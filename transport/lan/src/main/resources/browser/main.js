@@ -15,6 +15,7 @@ import { LastMove } from './lastmove.js';
 import { Line } from './line.js';
 import { wantMusic } from './music.js';
 import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
+import { overviews } from './overview.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
@@ -148,6 +149,8 @@ const pileOf = (key) => line.state.showing?.view.piles.find(({ id }) => keyOf(id
 lookClosely(isRace, pileOf);
 
 const line = new Line(changed, drawn);
+
+overviews(line);
 const lastMove = new LastMove(changed);
 
 /** What the host has the table show, or else the last move as it is played again, which is only for this page to see. */
@@ -813,9 +816,9 @@ addEventListener('hashchange', () => location.href !== stayed && location.reload
 
 // What is open over the table goes first, as the app's back has it
 holdBack(isAtTable, () => {
-    const example = document.querySelector('.replay .close');
+    const close = document.querySelector('.replay .close, .overview .main');
 
-    if (example) example.click();
+    if (close) close.click();
     else if (chatting) act.talk(null);
     else if (reading) act.read();
     else if (noting) act.note();
