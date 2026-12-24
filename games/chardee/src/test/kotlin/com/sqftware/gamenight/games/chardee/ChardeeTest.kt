@@ -298,6 +298,16 @@ class ChardeeTest : GameContract<ChardeeState>(Chardee) {
     }
 
     @Test
+    fun aTeammateMayTakeOverTheTyping() {
+        val naming = table.with(Task.RENAME).does(charlie, Rename.type)
+        val taken = naming.does(mac, Rename.takeOver)
+
+        assertEquals(charlie, (naming.trial as Rename).typist)
+        assertEquals(mac, (taken.trial as Rename).typist)
+        assertTrue(Chardee.choices(taken, charlie).none { it.move is Move.Write })
+    }
+
+    @Test
     fun noCardOfSpiritWinsTheGameByLuck() = assertTrue((1L..50L).none { seed -> decks(Random(seed), emptyList()).getValue(Level.SPIRIT).any { it.task == Task.SKIP || it.task == Task.GAIN } })
 
     @Test

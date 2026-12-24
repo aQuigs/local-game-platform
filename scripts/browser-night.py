@@ -781,6 +781,49 @@ def still(browser):
             assert moves.bounding_box() != start, f"{prop['type']} never came to where it goes"
 
 
+def held(browser):
+    """A contest made up here of who keeps a finger down the longest: this one stays on its spot as the time starts, and lets go only once it is lifted."""
+    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea"], "seat": 1, "key": "k", "match": 1}
+    lines, sent = [], []
+
+    def opened(line):
+        lines.append(line)
+        line.on_message(lambda text: sent.append(json.loads(text)))
+
+    def show(version, is_down, **time):
+        spots = [{"seat": 0, "isDown": is_down, "dye": "YELLOW", "y": 740}, {"seat": 1, "isDown": is_down, "dye": "BLUE", "y": 260}]
+        view = {"piles": [pile("fingers", "Fingers", [{"type": "fingerSpots", "spots": spots, **time}], kind="FINGER_SPOTS")]}
+        touch = {"type": "touch", "pile": {"name": "fingers"}, "spot": 1, "isDown": not is_down}
+        lines[-1].send(json.dumps({"type": "showing", "match": 1, "version": version, "offeredSince": version, "toAct": [1], "places": None, "view": view, "moves": [touch]}))
+        settle(page)
+
+    def touches():
+        return [message["move"].get("isDown", True) for message in sent if "move" in message]
+
+    with hosting("war", 1) as (address, _):
+        page = window(browser, PHONE)
+        page.route_web_socket("**/table", opened)
+        join(page, address, "Bea")
+        page.wait_for_timeout(500)
+        lines[-1].send(json.dumps(seated))
+        show(1, False)
+
+        board = page.locator(".finger-spots canvas").bounding_box()
+        # Its own is always the nearer
+        x, y = board["x"] + board["width"] / 2, board["y"] + board["width"] * 0.74
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.wait_for_timeout(100)
+        show(2, True, seconds=0)
+        page.mouse.move(x + 3, y, steps=3)
+        page.wait_for_timeout(300)
+        assert touches() == [True], touches()
+
+        page.mouse.up()
+        page.wait_for_timeout(100)
+        assert touches() == [True, False], touches()
+
+
 def handled(browser):
     """Two hands made up here that everyone sees their players handle: this one lies as it is put, whatever its host has yet to hear of that, and the other goes to where it is put, with every lift seen."""
     seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea"], "seat": 1, "key": "k", "match": 1}
@@ -926,7 +969,7 @@ def main(*address):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for scenario in (visit,) if address else (scripted, form, confiding, still, handled, dice, yahtzee, shithead, war):
+        for scenario in (visit,) if address else (scripted, form, confiding, still, held, handled, dice, yahtzee, shithead, war):
             scenario(browser, *address)
             print(f"{scenario.__name__}: passed")
         browser.close()

@@ -208,11 +208,14 @@ internal data class Rename(override val card: Card, override val cast: Cast, val
     override fun choices(seat: Seat): List<Choice<Trial>> = when (seat) {
         !in cast.judges -> emptyList()
         typist -> listOf(refuse.then { copy(ending = Ending.Failed("refuse the name")) }, name.then { copy(ending = Ending.Renamed(it.text.split(' ').joinToString(" ", transform = ::capitalized))) })
-        else -> listOf(type.then { copy(typist = seat) })
+        else -> listOf((if (typist == null) type else takeOver).then { copy(typist = seat) })
     }
 
     companion object {
         val type = Move.Say("Name them")
+
+        /** For a teammate of whoever has begun to, as that one may have gone. */
+        val takeOver = Move.Say("I’ll type")
         val refuse = Move.Say("They refuse")
         val name = Move.Write("Name them", least = 1, most = 22, spaced = true)
     }
