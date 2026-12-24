@@ -62,7 +62,7 @@ object PaperFootball : Game<PaperFootballState> {
     override val name = "Paper Football"
     override val players = 2..2
     override val options = listOf(turnsOption)
-    override val category = GameCategory.BOARD
+    override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(10)
     override val hasHands = false
     override val wire = 80

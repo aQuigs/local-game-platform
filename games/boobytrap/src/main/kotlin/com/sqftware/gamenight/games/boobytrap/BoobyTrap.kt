@@ -83,7 +83,7 @@ object BoobyTrap : Game<BoobyTrapState> {
     override val name = "Booby Trap"
     override val players = 1..8
     override val options = listOf(pointsOption, passingOption, smallestOption)
-    override val category = GameCategory.BOARD
+    override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(50)
     override val hasHands = false
     override val wire = 116

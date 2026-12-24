@@ -85,7 +85,7 @@ object BarrelOfMonkeys : Game<BarrelState> {
     override val wire = 144
     override val players = 1..6
     override val options = emptyList<RuleOption<*>>()
-    override val category = GameCategory.BOARD
+    override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(700)
     override val hasHands = false
     override val hasChoices = false

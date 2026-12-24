@@ -112,7 +112,7 @@ object Twister : Game<TwisterState> {
     override val name = "Twister"
     override val players = 2..8
     override val options = listOf(mats)
-    override val category = GameCategory.BOARD
+    override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(6, deal = 3)
     override val hasHands = false
     override val wire = 242

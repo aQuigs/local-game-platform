@@ -155,6 +155,7 @@ private val GameCategory.title get() = when (this) {
     GameCategory.TILES -> R.string.tiles
     GameCategory.BOARD -> R.string.board
     GameCategory.MARBLES -> R.string.marbles
+    GameCategory.COORDINATION -> R.string.coordination
     GameCategory.WORDS -> R.string.words
     GameCategory.SOCIAL -> R.string.social
     GameCategory.SHOWS -> R.string.shows
