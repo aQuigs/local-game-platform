@@ -142,6 +142,8 @@ import com.sqftware.gamenight.games.uno.UnoNoMercy
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.werewolf.Werewolf
 import com.sqftware.gamenight.games.wheeloffortune.WheelOfFortune
+import com.sqftware.gamenight.games.whist.ClassicWhist
+import com.sqftware.gamenight.games.whist.GermanWhist
 import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.woolywilly.WoolyWilly
@@ -178,6 +180,7 @@ val Catalog: List<Game<*>> = listOf(
     Chess,
     ChineseCheckers,
     ChutesAndLadders,
+    ClassicWhist,
     Clue,
     Codenames,
     Concentration,
@@ -202,6 +205,7 @@ val Catalog: List<Game<*>> = listOf(
     FourInARow,
     FourSouls,
     Fs,
+    GermanWhist,
     GinRummy,
     Go,
     GoFish,

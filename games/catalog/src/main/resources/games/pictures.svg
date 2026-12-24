@@ -301,6 +301,15 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#ff9a8c" stroke-width="2" d="M47 14C34 23 57 33 44 50"/>
     </symbol>
 
+    <symbol id="ClassicWhist" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#34363a" stroke="#1e1b16" d="M15 10C15 6 49 6 49 10L46 46L18 46Z"/>
+        <path fill="#4a4d53" stroke="#1e1b16" d="M15 10C15 6 49 6 49 10C49 14 15 14 15 10Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" stroke-width="1.6" d="M37 15L50 19Q52 20 51 22L45 41L30 41L35 17Q35.5 14.5 37 15Z"/>
+        <path fill="#1e1b16" stroke="none" d="M42.5 20.500C44 23.5 48 26 47 28.800C46.3 30.7 43.8 31 42.3 29.400C42.2 31 42.3 32.3 43 33.700L38.6 32.400C39.9 31.6 40.7 30.5 41.2 29C39.1 29.6 37.1 28.1 37.5 26C38.1 23.2 42 22.9 42.5 20.500Z"/>
+        <path fill="#a3322b" stroke="#1e1b16" d="M17.3 36L46.8 36L46 46L18 46Z"/>
+        <path fill="#34363a" stroke="#1e1b16" d="M4 45C10 49 18 46 18 46L46 46C46 46 54 49 60 45C62 53 48 57 32 57C16 57 2 53 4 45Z"/>
+    </symbol>
+
     <symbol id="Clue" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#b5793f" stroke="#1e1b16" d="M38.5 43.5L43.5 38.5L58.5 53.5Q60.5 55.5 58.5 57.5L57.5 58.5Q55.5 60.5 53.5 58.5Z"/>
         <path fill="#d6ecf2" stroke="#1e1b16" d="M4 25C4 13.4 13.4 4 25 4C36.6 4 46 13.4 46 25C46 36.6 36.6 46 25 46C13.4 46 4 36.6 4 25Z"/>
@@ -550,6 +559,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M21.5 30A4.3 5.2 0 1 0 30.1 30A4.3 5.2 0 1 0 21.5 30ZM33.9 30A4.3 5.2 0 1 0 42.5 30A4.3 5.2 0 1 0 33.9 30Z"/>
         <path fill="#ffffff" stroke="none" d="M23.6 28A1.5 1.5 0 1 0 26.6 28A1.5 1.5 0 1 0 23.6 28ZM36 28A1.5 1.5 0 1 0 39 28A1.5 1.5 0 1 0 36 28Z"/>
         <path fill="none" stroke="#1e1b16" d="M28 41.5Q32 37.5 36 41.5"/>
+    </symbol>
+
+    <symbol id="GermanWhist" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#2f5fa8" stroke="#1e1b16" d="M19 15L43 15Q46 15 46 18L46 55Q46 58 43 58L19 58Q16 58 16 55L16 18Q16 15 19 15Z"/>
+        <path fill="#3f73c4" stroke="#1e1b16" d="M20 10.500L44 10.500Q47 10.5 47 13.500L47 50.500Q47 53.5 44 53.500L20 53.500Q17 53.5 17 50.500L17 13.500Q17 10.5 20 10.500Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M21 6L45 6Q48 6 48 9L48 46Q48 49 45 49L21 49Q18 49 18 46L18 9Q18 6 21 6Z"/>
+        <path fill="#c0362c" stroke="#1e1b16" stroke-width="1.6" d="M33 38C28 33 24.5 30 24.5 25.500C24.5 22.5 26.5 20.7 28.7 20.700C30.7 20.7 32.3 22 33 24C33.7 22 35.3 20.7 37.3 20.700C39.5 20.7 41.5 22.5 41.5 25.500C41.5 30 38 33 33 38Z"/>
+        <path fill="#e8b23a" stroke="#1e1b16" stroke-width="1.8" d="M12 25L12 21L3 28.500L12 36L12 32L15 32L15 25ZM54 25L54 21L63 28.500L54 36L54 32L51 32L51 25Z"/>
     </symbol>
 
     <symbol id="GinRummy" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
