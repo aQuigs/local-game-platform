@@ -37,6 +37,7 @@ class HomeScreenTest {
     private val names = mutableListOf<String>()
     private val picked = mutableListOf<Game<*>>()
     private var joins = 0
+    private var hosted = 0
     private var stats = 0
     private var looks = 0
     private var sounds = 0
@@ -71,6 +72,7 @@ class HomeScreenTest {
             onResume = {},
             onDelete = {},
             onJoin = { joins++ },
+            onHost = { hosted++ },
             considered = considered,
             onAccept = { accepted += it },
             onConsidered = { considered = null },
@@ -180,12 +182,14 @@ class HomeScreenTest {
 
         compose.onNodeWithText("War").performClick()
         compose.onNodeWithText("Join a table").performClick()
+        compose.onNodeWithText("Host a table").performClick()
         compose.tap("Your stats")
         compose.tap("Look")
         compose.tap("Settings")
 
         assertEquals(listOf<Game<*>>(War), picked)
         assertEquals(1, joins)
+        assertEquals(1, hosted)
         assertEquals(1, stats)
         assertEquals(1, looks)
         assertEquals(1, sounds)

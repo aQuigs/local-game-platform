@@ -121,12 +121,12 @@ class WaysIn(
 
 /**
  * The lobby of a host, who sits at [game] with its guests on the page that set it up, where [onRules] changes the [rules] it is played by, and has
- * each of them play it or not, and for which team, as [onPick] is told. The [ways] in are folded away unless it [showsWaysIn].
+ * each of them play it or not, and for which team, as [onPick] is told. Guests may be there before there is any game. The [ways] in are folded away unless it [showsWaysIn].
  */
 @Composable
 fun HostLobby(
     place: Place,
-    game: Game<*>,
+    game: Game<*>?,
     rules: Rules,
     ways: WaysIn,
     showsWaysIn: Boolean,
@@ -144,43 +144,43 @@ fun HostLobby(
     onClose: () -> Unit,
     onTell: (String) -> Unit,
 ) {
-    val named = LocalWording.current.of(game.name)
-    val takes = game.players
+    val named = game?.let { LocalWording.current.of(it.name) } ?: stringResource(R.string.table_of, place.host)
     val seated = place.players.size
     val isAlone = seated + place.watchers.size == 1
-    val full = seated >= takes.last
+    val full = place.free == 0
     var closing by rememberSaveable { mutableStateOf(false) }
 
     // A host sitting alone closes a table nobody else is at, which there is nothing to ask about
     val close = { if (isAlone) onClose() else closing = true }
 
     val waitingFor = when {
-        place.waiting.isNotEmpty() -> pluralStringResource(R.plurals.lobby_change_to_seat, takes.last, named, takes.last, allOf(place.waiting))
+        game != null && place.waiting.isNotEmpty() -> pluralStringResource(R.plurals.lobby_change_to_seat, game.players.last, named, game.players.last, allOf(place.waiting))
         full -> stringResource(R.string.lobby_full)
-        else -> stringResource(R.string.lobby_for, named, playersOf(takes))
+        game == null -> stringResource(R.string.lobby_for_any)
+        else -> stringResource(R.string.lobby_for, named, playersOf(game.players))
     }
 
     KeepScreenOn()
 
-    GamePage(
-        game,
-        rules,
-        seated,
-        close,
-        onRules,
-        onTell,
-        footer = {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Buttons(Modifier.weight(1f)) {
+    val footer: @Composable ColumnScope.() -> Unit = {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Buttons(Modifier.weight(1f)) {
+                if (game == null) {
+                    Button(onClick = onChangeGame) { Text(stringResource(R.string.pick_game)) }
+                } else {
                     OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
-                    OutlinedButton(onClick = onVote, enabled = !isAlone) { Text(stringResource(R.string.lobby_vote)) }
                 }
-                Button(onClick = onDeal, enabled = seated in takes && place.overfull == null && place.leftOver == 0 && place.broke.isEmpty()) { Text(startOf(game)) }
+                OutlinedButton(onClick = onVote, enabled = !isAlone) { Text(stringResource(R.string.lobby_vote)) }
             }
-        },
-    ) {
+            if (game != null) {
+                Button(onClick = onDeal, enabled = seated in game.players && place.overfull == null && place.leftOver == 0 && place.broke.isEmpty()) { Text(startOf(game)) }
+            }
+        }
+    }
+    val content: @Composable ColumnScope.() -> Unit = {
         PausedGames(paused, onResume)
-        Seated(place, stringResource(R.string.setup_players), empty = takes.first - seated) { player -> { onPick(player, it) } }
+        // Nobody sits out before there is a game to sit out
+        Seated(place, stringResource(R.string.setup_players), empty = (game?.players?.first ?: 0) - seated) { player -> { pick: Pick -> onPick(player, pick) }.takeIf { game != null } }
         Tonight(place) {
             if (place.goal?.prize == Prize.MONEY) TopUp(onTopUp)
             TextButton(onClick = onNight) { Text(stringResource(if (place.goal == null) R.string.lobby_keep_score else R.string.change)) }
@@ -197,6 +197,12 @@ fun HostLobby(
                 Folding(stringResource(R.string.lobby_ways_in), showsWaysIn, onShowWaysIn) { Joining(ways) }
             }
         }
+    }
+
+    if (game == null) {
+        Page(named, close, footer = footer, content = content)
+    } else {
+        GamePage(game, rules, seated, close, onRules, onTell, footer, content = content)
     }
 
     if (closing) {
@@ -386,14 +392,16 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
     @Composable
     fun Waiting(words: Int) = Text(if (returning) stringResource(R.string.reconnecting) else stringResource(words, host), style = MaterialTheme.typography.bodyLarge)
 
-    val named = LocalWording.current.of(place.game)
+    val table = stringResource(R.string.table_of, host)
+    val hasGame = place.game != null
+    val named = place.game?.let(LocalWording.current::of) ?: table
 
     if (ballot == null) {
         KeepScreenOn()
-        Page(named, leave, beside = { GuideButton(place.game, place.guide) }, footer = { Waiting(R.string.lobby_waiting) }) {
-            Seated(place, stringResource(R.string.table_of, host)) { player -> onPick.takeIf { player == place.me && (place.teams != null || place.sitsOut) } }
+        Page(named, leave, beside = { GuideButton(place.game.orEmpty(), place.guide) }, footer = { Waiting(if (hasGame) R.string.lobby_waiting else R.string.lobby_waiting_pick) }) {
+            Seated(place, if (hasGame) table else stringResource(R.string.setup_players)) { player -> onPick.takeIf { player == place.me && (place.teams != null || place.sitsOut) } }
             Tonight(place)
-            if (place.watching != null) {
+            if (hasGame && place.watching != null) {
                 val watching = if (place.sitsOut) stringResource(R.string.lobby_sitting_out, named) else pluralStringResource(R.plurals.lobby_will_watch, place.seats, named, place.seats)
 
                 Text(watching, style = MaterialTheme.typography.bodyLarge)
