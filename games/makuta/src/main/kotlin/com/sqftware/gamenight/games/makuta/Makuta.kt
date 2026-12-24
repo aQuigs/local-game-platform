@@ -32,6 +32,7 @@ object Makuta : Game<MakutaState> {
     override val players = 2..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
+    override val isNiche = true
     override val inPlay = MidGame(50)
     override val hasHands = true
     override val wire = 135

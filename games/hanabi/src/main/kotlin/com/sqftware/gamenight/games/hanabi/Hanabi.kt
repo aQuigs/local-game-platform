@@ -61,6 +61,7 @@ object Hanabi : DeckGame<HanabiState, ScannedCard> {
 
     override val name = "Hanabi"
     override val players = 2..5
+    override val isNiche = true
     override val options = listOf(multicolorOption, stormsOption, pastCluesOption)
     override val playedWith = Deck.FIREWORKS
     override val hasHands = true

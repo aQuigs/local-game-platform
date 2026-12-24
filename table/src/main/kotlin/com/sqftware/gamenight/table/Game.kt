@@ -114,10 +114,17 @@ fun Game<*>.offered(rules: Rules): List<RuleOption<*>> = options.filter { it.onl
 
 interface Game<S> {
     val name: String
+
+    /** What it was called before, if anything, which a game of it that was paused then still has it by. */
+    val formerName: String? get() = null
+
     val players: IntRange
     val options: List<RuleOption<*>>
 
     val category: GameCategory
+
+    /** Whether most people would not know it by name, however hard it is, so that it is listed after the games of its [category] that they would. */
+    val isNiche: Boolean get() = false
 
     /** Whether a seat ever holds what the others may not see, which one screen could not show to everyone. */
     val hasHands: Boolean

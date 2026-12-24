@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -673,6 +674,16 @@ class LobbyScreenTest {
         compose.waitForIdle()
         place = place.copy(ballot = ballot)
         compose.onNodeWithText("2").assertIsSelected()
+    }
+
+    @Test
+    fun aVoteListsTheGamesFewKnowApartUntilTheyHaveVotes() {
+        guest("Ann", "Bea", ballot = listOf(Candidate("Hanabi", setOf(Seat(0)), isNiche = true), Candidate("Hearts"), Candidate("Yahtzee", medium = PieceKind.DIE)))
+        compose.onNodeWithText("Extra games for nerds").assertExists()
+
+        compose.onNodeWithText("Voted").performClick()
+        compose.onNodeWithText("Hanabi").assertExists()
+        compose.onNodeWithText("Extra games for nerds").assertIsNotDisplayed()
     }
 
     @Test
