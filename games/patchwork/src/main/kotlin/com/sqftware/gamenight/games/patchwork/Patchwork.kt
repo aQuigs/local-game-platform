@@ -66,6 +66,7 @@ object Patchwork : Game<PatchworkState> {
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
+    override val isNiche = true
     override val inPlay = MidGame(26)
     override val hasHands = false
     override val wire = 241

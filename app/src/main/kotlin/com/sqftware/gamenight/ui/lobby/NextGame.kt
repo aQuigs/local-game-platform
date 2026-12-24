@@ -131,7 +131,7 @@ internal fun Vote(
             hasChosen = true
         }
 
-        CategoryTabs(shown, favorites, { it.game }, { it.category }, category, onCategory, votedTab) { candidate, modifier -> Tile(candidate, namesAll = false, modifier) }
+        CategoryTabs(shown, favorites, { it.game }, { it.category }, { it.isNiche }, category, onCategory, votedTab) { candidate, modifier -> Tile(candidate, namesAll = false, modifier) }
     }
 }
 

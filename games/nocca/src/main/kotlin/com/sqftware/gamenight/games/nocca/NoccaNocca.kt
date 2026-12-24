@@ -82,6 +82,7 @@ object NoccaNocca : Game<NoccaState> {
     override val players = 2..2
     override val options = listOf(tallOption, highestOption, higherOption, lowerOption, setupOption, wallsOption)
     override val category = GameCategory.BOARD
+    override val isNiche = true
     override val inPlay = MidGame(10)
     override val hasHands = false
 

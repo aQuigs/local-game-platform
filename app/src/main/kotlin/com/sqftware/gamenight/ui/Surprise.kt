@@ -81,7 +81,7 @@ private fun Draw(
         if (game != null) Card(Modifier.testTag(DRAWN_TAG)) { GameFace(game.name, playersOf(game.players)) {} }
         PlayersFilter(playing, onPlaying)
         Caption(stringResource(R.string.surprise_uncheck))
-        CategoryTabs(shown, emptySet(), { it.name }, { it.category }, GameCategory.CARDS, onCategory = {}) { each, modifier ->
+        CategoryTabs(shown, emptySet(), { it.name }, { it.category }, { it.isNiche }, GameCategory.CARDS, onCategory = {}) { each, modifier ->
             val isIn = each.name !in leftOut
 
             Card(modifier.checkable(isIn, MaterialTheme.shapes.medium) { onLeaveOut(each, !it) }) {

@@ -123,7 +123,7 @@ fun GameList(
         }
     }
 
-    CategoryTabs(games, favorites, { it.name }, { it.category }, category, onCategory, tile = tile)
+    CategoryTabs(games, favorites, { it.name }, { it.category }, { it.isNiche }, category, onCategory, tile = tile)
 }
 
 /** A search bar for the [query] among so [many] games, which puts the keyboard away once the player says to search. */
@@ -162,14 +162,21 @@ private val GameCategory.title get() = when (this) {
     GameCategory.GAMBLING -> R.string.gambling
 }
 
-/** A tab [called] so, of a [category] unless it has games of any, with each of its [games] on a [tile]. With none, it says [none]. */
-class ListTab<T>(val called: String, val games: List<T>, val none: String = "", val category: GameCategory? = null, val tile: @Composable (T, Modifier) -> Unit)
+/** A tab [called] so, of a [category] unless it has games of any, with each of its [games] on a [tile], and its [niche] ones after them. With neither, it says [none]. */
+class ListTab<T>(
+    val called: String,
+    val games: List<T>,
+    val none: String = "",
+    val category: GameCategory? = null,
+    val niche: List<T> = emptyList(),
+    val tile: @Composable (T, Modifier) -> Unit,
+)
 
 /**
  * A search bar over the [games], and under it a tab for each category there are games of, after the [front] one if any and one of those named
- * in [favorites] if any are, to tap or to swipe between, and a grid with a [tile] for each game of the one that is open. That is first
- * [category], if there are any, and [onCategory] is told of each one opened after it. Once something is searched for, the games whose names
- * hold it are shown instead.
+ * in [favorites] if any are, to tap or to swipe between, and a grid with a [tile] for each game of the one that is open, with those of a
+ * category that are [isNiche] in one of their own under it. That is first [category], if there are any, and [onCategory] is told of each one
+ * opened after it. Once something is searched for, the games whose names hold it are shown instead.
  */
 @Composable
 fun <T> CategoryTabs(
@@ -177,12 +184,17 @@ fun <T> CategoryTabs(
     favorites: Set<String>,
     nameOf: (T) -> String,
     categoryOf: (T) -> GameCategory,
+    isNiche: (T) -> Boolean,
     category: GameCategory,
     onCategory: (GameCategory) -> Unit,
     front: ListTab<T>? = null,
     tile: @Composable (T, Modifier) -> Unit,
 ) {
-    val categories = games.groupBy(categoryOf).toSortedMap().map { (each, all) -> ListTab(stringResource(each.title), all, category = each, tile = tile) }
+    val categories = games.groupBy(categoryOf).toSortedMap().map { (each, all) ->
+        val (niche, known) = all.partition(isNiche)
+
+        ListTab(stringResource(each.title), known, category = each, niche = niche, tile = tile)
+    }
     val starred = games.filter { nameOf(it) in favorites }.takeIf { it.isNotEmpty() }?.let { ListTab(stringResource(R.string.favorites), it, tile = tile) }
     val tabs = if (categories.size > 1) listOfNotNull(front, starred) + categories else categories
     val pager = rememberPagerState(tabs.indexOfFirst { it.category == category }.takeIf { it >= 0 } ?: (tabs.size - categories.size)) { tabs.size }
@@ -231,8 +243,15 @@ fun <T> CategoryTabs(
                     val tab = tabs[page]
 
                     // Where the tabs are out of view, it comes in from the side where it will be under them once it is open
-                    Box(Modifier.offset { IntOffset(0, if (tab.called == opened) 0 else view.past(top)) }.onSizeChanged { heights[page] = it.height }) {
-                        if (tab.games.isEmpty()) Caption(tab.none) else Grid(tab.games, nameOf, tab.tile)
+                    Column(Modifier.offset { IntOffset(0, if (tab.called == opened) 0 else view.past(top)) }.onSizeChanged { heights[page] = it.height }, Arrangement.spacedBy(Gap)) {
+                        if (tab.games.isNotEmpty()) Grid(tab.games, nameOf, tab.tile)
+
+                        if (tab.niche.isNotEmpty()) {
+                            Heading(stringResource(R.string.niche))
+                            Grid(tab.niche, nameOf, tab.tile)
+                        } else if (tab.games.isEmpty()) {
+                            Caption(tab.none)
+                        }
                     }
                 }
             }
