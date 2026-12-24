@@ -87,7 +87,7 @@ object FourSouls : Game<Table> {
     override fun choices(state: Table, seat: Seat): List<Choice<Table>> {
         val race = state.window?.number.takeIf { state.isOpen }
 
-        return state.actions(seat).map { action -> state.moveFor(seat, action).then(prompt = race) { state.after(seat, action) } }
+        return state.actions(seat).map { action -> state.moveFor(seat, action).then(prompt = race, isPassing = state.isPassing(action)) { state.after(seat, action) } }
     }
 
     override fun waitingOn(state: Table, able: Set<Seat>) = state.waitsFor

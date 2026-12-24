@@ -238,6 +238,16 @@ class CatalogTest {
     }
 
     @Test
+    fun theGamesWhoseLastMoveIsNotReplayedAreNamedHere() {
+        val notReplayed = setOf(
+            Bananagrams, Boggle, Concentration, DoodleBluff, Hippos, HotHoops, Kemps, Labyrinth, Mao, Perfection, Pickup, Pictionary, PuppyRacers, RatScrew, Scattergories, Simon, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Twister,
+            WoolyWilly,
+        )
+
+        assertEquals(notReplayed, Catalog.filterNot { it.isReplayed }.toSet())
+    }
+
+    @Test
     fun theGamesThatOfferPremovesAreNamedHere() {
         leaveToCiWhenQuick()
 

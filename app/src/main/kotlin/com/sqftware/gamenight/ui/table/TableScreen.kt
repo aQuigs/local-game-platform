@@ -30,6 +30,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -179,18 +180,20 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     // No one seat is the player of a phone that is shared, even while it shows one seat's view
     val mine = own.takeIf { role !is Role.OnePhone && links.size == 1 }
     var isFirstGame by rememberSaveable { mutableStateOf(false) }
-    val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }.mapValues { (_, now) ->
+    val newest = links.associate { it.seat to it.onTable.collectAsState(initial = null) }.mapValues { (_, now) ->
         remember(now) { derivedStateOf { now.value?.run { if (isFirstGame) this else hushed() } } }
     }
     val snapshots = newest.mapValues { (_, now) -> remember(now) { derivedStateOf(AlikeButForMarbles) { now.value } }.value }
     val returning = role is Role.Guest && role.returning
-    // With no line, or while the game holds, there is nothing to offer, and what is offered after is offered afresh
-    val settled = snapshots.mapNotNull { (seat, snapshot) -> seat?.to(settled(snapshot.takeUnless { returning || it?.hold != null })) }.toMap()
     // The table is drawn as the first seat here sees it. Several seats are here only for a game that shows every seat the same
     val shown = snapshots[own]
+    val isReplay = shown?.isReplay == true
+    val lastMove = links.first().lastMove
+    // With no line, while the game holds, or while the last move is played again, there is nothing to offer, and what is offered after is offered afresh
+    val settled = snapshots.mapNotNull { (seat, snapshot) -> seat?.to(settled(snapshot.takeUnless { returning || isReplay || it?.hold != null })) }.toMap()
     // A guest's own lost line comes before a hold, which it knows of only as it was when the line dropped
     val hold = shown?.hold.takeUnless { returning }
-    val others = onlookers.map { it.snapshots.collectAsState(initial = null).value?.view ?: return }
+    val others = onlookers.map { it.onTable.collectAsState(initial = null).value?.view ?: return }
     val open = shown?.view?.seenAlsoBy(others)
     val peeked = shown?.view?.peeked
     val peek = rememberPeek(hides = own != null && open != peeked, shown?.view?.secrets.orEmpty())
@@ -220,6 +223,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     // Also while it lies hidden until its player peeks
     val isSorted = shown?.view?.piles.orEmpty().filter { it.isHand && it.id.seat == own }.all { it.pieces.haveOrders }
     val fresh = orders?.fresh ?: remember { FreshHands() }
+    val racks = orders?.racks ?: remember { Racks() }
+    val chosen = remember { mutableStateMapOf<Seat, Move>() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -267,7 +272,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
             val drawings = links.first().drawings.collectAsState(emptyMap())
             // Counted, for the table to be drawn again without what has faded
             var fades by remember { mutableIntStateOf(0) }
-            val newlyCome = remember(shown, fades) { own?.let { fresh.see(it, shown) }.orEmpty() }
+            val newlyCome = remember(shown, fades) { own?.takeUnless { isReplay }?.let { fresh.see(it, shown) }.orEmpty() }
 
             LaunchedEffect(newlyCome, hidden) {
                 if (own != null && newlyCome.isNotEmpty() && !hidden) {
@@ -277,74 +282,82 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 }
             }
 
-            GameTable(
-                TableUi(
-                    view = (if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.mapNotNull { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct })).marking(newlyCome, own),
-                    seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in settled, it.away) },
-                    moves = settled.mapValues { openly(it.value.moves) + first },
-                    holdup = when {
-                        // The card over the table says what holds it, and how to go on
-                        !over && hold == null -> holdup(role, players, shown.toAct, here = settled.keys, onWayOut = { leaving = true })
-                        isResultAside -> Holdup(words = null, stringResource(R.string.over_result), onWayOut = { isResultAside = false })
-                        else -> null
-                    },
-                    live = settled.mapValues { openly(it.value.live) + first },
-                    offered = settled.mapValues { it.value.offer },
-                    peek = peek,
-                    timer = shown.timer,
-                    drawings = remember { Drawings(drawings, links.first()::draw) },
-                    newest = newest.getValue(own),
-                    // Not while a slap that lands low could open it, where a button is clear of it
-                    onNotice = { lookingBack = true }.takeIf { told.any { it != shown.view.notice } && shown.raced.none { it !is Move.Say || it.at.isNotEmpty() } },
-                    isRace = snapshots.values.any { it?.raced?.isNotEmpty() == true },
-                    // Which the result says while it shows
-                    watching = role.watching?.takeUnless { over && !isResultAside },
-                    // Where every seat has a table of its own, one that watches is shown none
-                    apart = own == null && !over && shown.view.piles.isEmpty(),
-                    unsure = shown.unsure.orEmpty(),
-                    isAhead = shown.isAhead,
-                    premoves = premoves,
-                    turn = turnSign.takeIf { mine != null && players.size > 1 && hold == null && !returning && shown.isTurnOf(mine) },
-                    handled = shown.handled,
-                    onHandle = { seat, change -> links.first { it.seat == seat }.handle(change) },
-                ),
-                onMove = { seat, move ->
-                    val link = links.first { it.seat == seat }
-                    val aside = premoves.startedBy(move)
+            // As a new one each time that the last move is played again, for nothing to go back to where it was in sight. What its player has
+            // arranged and typed since is as it was once that is over
+            key(shown.replays) {
+                GameTable(
+                    TableUi(
+                        view = (if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.mapNotNull { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct })).marking(newlyCome, own),
+                        seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in settled, it.away) },
+                        moves = settled.mapValues { openly(it.value.moves) + first },
+                        holdup = when {
+                            // The card over the table says what holds it, and how to go on
+                            !over && hold == null -> holdup(role, players, shown.toAct, here = settled.keys, onWayOut = { leaving = true })
+                            isResultAside -> Holdup(words = null, stringResource(R.string.over_result), onWayOut = { isResultAside = false })
+                            else -> null
+                        },
+                        live = settled.mapValues { openly(it.value.live) + first },
+                        offered = settled.mapValues { it.value.offer },
+                        peek = peek,
+                        timer = shown.timer,
+                        drawings = remember { Drawings(drawings, links.first()::draw) },
+                        newest = newest.getValue(own),
+                        // Not while a slap that lands low could open it, where a button is clear of it
+                        onNotice = { lookingBack = true }.takeIf { told.any { it != shown.view.notice } && shown.raced.none { it !is Move.Say || it.at.isNotEmpty() } },
+                        isRace = snapshots.values.any { it?.raced?.isNotEmpty() == true },
+                        // Which the result says while it shows
+                        watching = role.watching?.takeUnless { over && !isResultAside },
+                        // Where every seat has a table of its own, one that watches is shown none
+                        apart = own == null && !over && shown.view.piles.isEmpty(),
+                        unsure = shown.unsure.orEmpty(),
+                        isAhead = shown.isAhead,
+                        premoves = premoves,
+                        turn = turnSign.takeIf { mine != null && players.size > 1 && hold == null && !returning && shown.isTurnOf(mine) },
+                        handled = shown.handled,
+                        onHandle = { seat, change -> links.first { it.seat == seat }.handle(change) },
+                        chosen = chosen.takeUnless { isReplay },
+                    ),
+                    onMove = { seat, move ->
+                        val link = links.first { it.seat == seat }
+                        val aside = premoves.startedBy(move)
 
-                    if (aside != null) {
-                        link.premove(aside)
-                    } else {
-                        settled.getValue(seat).onMove(move)
-                        hasSpoken = move is Move.Say
-                        fresh.moved(seat)
-                        // A seat's look at its own secrets is over with the move it was for
-                        if (onlookers.isEmpty()) peek?.end()
-                        snapshots[seat]?.let { seen -> link.play(move, seen.version) }
-                    }
-                },
-                Modifier.insideRail(),
-                // How to play is the mark beside it
-                menu = listOfNotNull((role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
-                    listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", sequenceOf("Game Night ${context.appVersion}") + it) } } }, MenuItem(wayOut, leave)),
-                heading = if (watchers.isEmpty()) null else stringResource(R.string.table_watchers, allOf(watchers)),
-                order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
-                onOrder = orders?.takeIf { isSorted }?.let { kept ->
-                    {
-                        order = it
-                        kept[game] = it
-                    }
-                },
-                racks = orders?.racks ?: remember { Racks() },
-                onNotebook = { noting = true }.takeIf { pencil != null && own != null && shown.view.notebook != null && !hidden },
-                onGuide = read,
-            )
+                        if (aside != null) {
+                            link.premove(aside)
+                        } else {
+                            settled.getValue(seat).onMove(move)
+                            hasSpoken = move is Move.Say
+                            fresh.moved(seat)
+                            // A seat's look at its own secrets is over with the move it was for
+                            if (onlookers.isEmpty()) peek?.end()
+                            snapshots[seat]?.let { seen -> link.play(move, seen.version) }
+                        }
+                    },
+                    Modifier.insideRail(),
+                    // How to play is the mark beside it
+                    menu = listOfNotNull((role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
+                        listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", sequenceOf("Game Night ${context.appVersion}") + it) } } }, MenuItem(wayOut, leave)),
+                    heading = if (watchers.isEmpty()) null else stringResource(R.string.table_watchers, allOf(watchers)),
+                    order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
+                    onOrder = orders?.takeIf { isSorted }?.let { kept ->
+                        {
+                            order = it
+                            kept[game] = it
+                        }
+                    },
+                    racks = if (isReplay) remember { racks.copy() } else racks,
+                    onNotebook = { noting = true }.takeIf { pencil != null && own != null && shown.view.notebook != null && !hidden },
+                    onGuide = read,
+                    again = shown.hasLastMove?.let { hasLastMove -> Again(isReplay, isLive = hasLastMove && !returning && hold == null) { scope.launch { lastMove?.play(own) } } },
+                )
+            }
+
+            if (isReplay) Rewatching(onEnd = { lastMove?.stop() })
 
             hold?.let { Held(it, players, onGoOn = (role as? Role.Host)?.onGoOn, onPause = { leaving = true }) }
 
             // Below the way out of the game, which it comes before
             BackHandler(enabled = isResultAside) { isResultAside = false }
-            shown.outcome?.takeIf { resultDue && !isResultAside }?.let { outcome ->
+            shown.outcome?.takeIf { resultDue && !isResultAside && !isReplay }?.let { outcome ->
                 GameOver(outcome, players, mine = setOfNotNull(mine), shown.view, scores) { WhatNext(role, isAlone = players.size + watchers.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
             }
         }

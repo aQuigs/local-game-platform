@@ -99,6 +99,7 @@ object Slots : GamblingGame<SlotsState> {
     // Each seat's own machine
     override val hasHands = true
     override val takesTurns = false
+    override val isReplayed = false
     override val wire = 240
 
     /** How many ticks it takes for so many [millis] to go by, and how many of those go by in so many [ticks]. */

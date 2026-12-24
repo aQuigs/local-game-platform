@@ -752,6 +752,19 @@ class TableCuesTest {
     private fun ticking(every: Int?, vararg cards: String) = shown(cards.joinToString(" ")).run { copy(view = view.copy(ticks = every)) }
 
     @Test
+    fun aLastMoveThatIsPlayedAgainIsHeardAgainButCallsNobody() = runTest {
+        val link = WrittenLink(shown("7H"))
+        follow(link)
+        show(link, shown("7H 8H", mine = true))
+        assertEquals(listOf(Cue.CARD_MOVED, Cue.YOUR_TURN), cues.heard)
+
+        show(link, shown("7H", mine = true).copy(replays = 1, isReplay = true, moves = emptyList()))
+        assertEquals("nothing goes back to where it was", 2, cues.heard.size)
+        show(link, shown("7H 8H", mine = true).copy(replays = 1))
+        assertEquals(listOf(Cue.CARD_MOVED), cues.heard.drop(2))
+    }
+
+    @Test
     fun aTimerTicksAtItsOwnPaceWhateverIsPlayedUntilItStops() = runTest {
         val link = WrittenLink()
         follow(link)

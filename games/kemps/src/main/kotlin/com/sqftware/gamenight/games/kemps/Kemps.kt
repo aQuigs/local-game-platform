@@ -98,6 +98,7 @@ object Kemps : CardGame<KempsState> {
     override val wire = 246
     override val hasHands = true
     override val takesTurns = false
+    override val isReplayed = false
     override val movesStandAlone = true
 
     internal const val HAND = 4

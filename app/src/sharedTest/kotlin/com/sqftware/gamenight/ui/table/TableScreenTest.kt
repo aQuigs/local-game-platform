@@ -4,8 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -14,7 +17,9 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -31,7 +36,9 @@ import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.platform.Goal
+import com.sqftware.gamenight.platform.LastMove
 import com.sqftware.gamenight.platform.Prize
+import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.TestStore
@@ -39,17 +46,25 @@ import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.stillTable
+import com.sqftware.gamenight.table.LetterTile
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.theme.GameNightTheme
+import kotlin.time.AbstractLongTimeSource
+import kotlin.time.DurationUnit
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -98,6 +113,83 @@ class TableScreenTest {
 
         awaitTheResult()
         compose.onNodeWithText("Game over").assertExists()
+    }
+
+    /** Ann's link, as [written], on a device that shows her the last move again by the time of the test. */
+    private fun replaying(written: WrittenLink) = object : SeatLink by written {
+        override val lastMove = LastMove(object : AbstractLongTimeSource(DurationUnit.MILLISECONDS) {
+            override fun read() = compose.mainClock.currentTime
+        })
+        override val onTable = lastMove.over(ann, written.snapshots)
+    }
+
+    @Test
+    fun theLastMoveIsSeenAgainUntilItIsOverOrTouched() {
+        val table = HandTable(2)
+        val written = WrittenLink(ann, table.view(hand = "3C 6D", pile = "9C"))
+        val link = replaying(written)
+        val replay = compose.onNodeWithContentDescription("Replay")
+        val sign = compose.onNodeWithText("Replay")
+        fun hand() = compose.onAllNodesWithContentDescription("six of diamonds")
+
+        written.snapshots.value = written.snapshots.value.copy(replaysFrom = 0)
+        compose.setContent { GameNightTheme { TableScreen(players, listOf(link), host) } }
+        replay.assertIsNotEnabled()
+
+        written.snapshots.value = written.snapshots.value.copy(version = 1, view = table.view(hand = "3C", pile = "9C 5H"), moves = listOf(table.play(0)))
+        compose.waitForIdle()
+        hand().assertCountEquals(0)
+        compose.shoot("replay-offered")
+
+        compose.mainClock.autoAdvance = false
+        replay.performClick()
+        compose.mainClock.advanceTimeBy(300)
+        hand().assertCountEquals(1)
+        sign.assertExists()
+        compose.shoot("replay")
+        compose.mainClock.advanceTimeBy(900)
+        hand().assertCountEquals(0)
+        sign.assertDoesNotExist()
+
+        replay.performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNode(SemanticsMatcher("ends it") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "End the replay" }).performClick()
+        compose.mainClock.advanceTimeBy(100)
+        sign.assertDoesNotExist()
+        assertEquals(emptyList<Move>(), written.played)
+    }
+
+    @Test
+    fun whatAPlayerHasArrangedAndTypedIsAsItWasOnceTheLastMoveIsOver() {
+        fun view(letters: String) = TableView(listOf(PileView(PileId("rack", ann), "Rack", PileLayout.SPREAD, letters.map { LetterTile(it, 1) }, kind = PieceKind.LETTER_TILE)), hasKeyboard = true)
+        val written = WrittenLink(ann, view("ABC"))
+        val orders = HandOrders(TestStore())
+
+        written.snapshots.value = written.snapshots.value.copy(replaysFrom = 0, moves = listOf(Move.Write("Use this word", least = 2, most = 24)))
+        compose.setContent { GameNightTheme { TableScreen(players, listOf(replaying(written)), host, orders = orders) } }
+        compose.waitForIdle()
+        written.snapshots.value = written.snapshots.value.copy(version = 1, view = view("ABD"))
+        compose.waitForIdle()
+        val arranged = orders.racks[ann].reversed()
+        orders.racks[ann] = arranged
+        compose.settle()
+        compose.onNodeWithTag(keyTag('I')).performClick()
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Replay").performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("Replay").assertExists()
+        compose.mainClock.advanceTimeBy(900)
+        compose.onNodeWithText("Replay").assertDoesNotExist()
+        assertEquals(arranged, orders.racks[ann])
+        compose.onNodeWithTag(TYPED_TAG).assertTextEquals("I_")
+    }
+
+    @Test
+    fun aGameThatIsNotReplayedHasNoMarkForIt() {
+        show(host, over = false)
+
+        compose.onNodeWithContentDescription("Replay").assertDoesNotExist()
     }
 
     @Test

@@ -292,7 +292,7 @@ object Coup : DeckGame<CoupState, Piece> {
             }
         }
 
-        return no + Move.Say(if (claim != null) "Believe" else "Allow").then { allowedBy(allowed + seat) }
+        return no + Move.Say(if (claim != null) "Believe" else "Allow").then(isPassing = true) { allowedBy(allowed + seat) }
     }
 
     private fun CoupState.allowedBy(seats: Set<Seat>) = when {

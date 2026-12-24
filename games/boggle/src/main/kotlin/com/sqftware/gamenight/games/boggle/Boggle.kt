@@ -112,6 +112,7 @@ object Boggle : Game<BoggleState> {
     override val inPlay get() = recorded
     override val hasHands = true
     override val takesTurns = false
+    override val isReplayed = false
     // Each writes words on a paper of their own, which every seat is shown under the same name
     override val isWatched = false
 
