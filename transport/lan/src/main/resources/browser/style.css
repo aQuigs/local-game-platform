@@ -884,6 +884,8 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .board.printed { --print: var(--picture) var(--lies, 0 0 / 100% 100%); background: var(--print); }
 /* With the way of the barbarians' ship on it */
 .board:is(.knights, .knights_large) { background: url(voyage.webp) var(--card) var(--card) / calc(38 * var(--card)) no-repeat, var(--print); }
+.board.reichstag_7 { background: url(reichstag_7.webp) 0 0 / 100% 100% no-repeat, var(--print); }
+.board.reichstag_9 { background: url(reichstag_9.webp) 0 0 / 100% 100% no-repeat, var(--print); }
 .board.around { --broad: calc(var(--card) * var(--columns)); --long: calc(var(--card) * var(--rows)); }
 .choices { --space: var(--card); }
 .choices { --card: min(var(--broad) / var(--columns), var(--long) / var(--rows) / var(--tall)); display: grid; grid: repeat(var(--rows), calc(var(--card) * var(--tall))) / repeat(var(--columns), var(--card)); grid-area: 1 / 1 / -1 / -1; place-content: center; }
@@ -1304,6 +1306,52 @@ button.slideboard { cursor: pointer; }
                     .near > .group.group { --card: min(84px, 13dvh); }
                 }
             }
+
+            /* What a seat holds up is to be read across the table: its office, with its vote over the foot of it */
+            &:has(.reichstag, .reichstag_7, .reichstag_9) {
+                --rest: 84px;
+
+                & header span { height: 2rem; font-size: .8rem; line-height: 1.2; }
+                .far { gap: 4px; }
+                .far > .seat.seat { flex: 0 0 calc(100% / min(var(--seats), 5) - 4px); min-width: 0; }
+                .far .name.name { flex-flow: column; align-items: center; gap: 0; height: 2.1rem; font-size: .85rem; line-height: 1.2; }
+                .far .facts { font-size: .65rem; white-space: nowrap; }
+                .group.group { --slip: min(60px, (100vw - 40px) / 5 - 8px); --card: var(--slip); display: grid; justify-content: center; align-content: end; height: calc(var(--slip) * 1.01); }
+                .group > * { grid-area: 1 / 1; align-self: end; }
+                .group > .slips:first-child { margin-bottom: calc(var(--slip) * .41); }
+                /* Touched to point at its player, and nothing goes there */
+                .slips .card.empty { height: calc(var(--card) * .6); opacity: 0; }
+                /* Who a player was, alone at their seat */
+                .group > .row:not(.slips) { --card: calc(var(--slip) * .66); }
+                .near > .hand { --card: min(72px, 10dvh); }
+                .controls { flex-wrap: wrap; align-content: center; row-gap: 2px; min-height: 72px; }
+                .controls > .name { flex: 0 0 100%; }
+                .hint { font-size: .85rem; line-height: 1.15; white-space: normal; }
+                .buttons { flex: none; }
+
+                @media (orientation: portrait) {
+                    --rest: 418px;
+
+                    &:has(.far > :nth-child(6)) { --rest: 526px; }
+                }
+                @media (orientation: portrait) and (max-height: 700px) {
+                    --rest: 350px;
+
+                    .far .name.name { height: 1.8rem; }
+                    .controls { min-height: 66px; }
+                    .near > .hand { --card: 48px; }
+                    &:has(.far > :nth-child(6)) { --rest: 446px; }
+                }
+                @media (orientation: landscape) {
+                    .group.group { --slip: min(84px, 8vw - 14px, 12dvh); }
+                }
+                @media (orientation: landscape) and (max-height: 480px) {
+                    .far .name.name { height: 1.5rem; font-size: .75rem; }
+                    .far .facts { margin-top: -2px; font-size: .55rem; }
+                    .controls { min-height: 48px; }
+                    .controls > .name { flex: none; }
+                }
+            }
         }
     }
 }
@@ -1707,6 +1755,7 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
     .far .pile:only-child { --card: min(calc((100vw - 60px) / 6), 9vh); }
     /* Touched to point at its player, and nothing goes there */
     :is(.far, .near) .card.empty { opacity: 0; }
+}
 }
 [data-beside-hand=true] .far .loose { display: flex; flex-basis: 100%; justify-content: center; margin-left: -1.6em; }
 [data-beside-hand=true] .buttons { flex-basis: 100%; align-content: flex-end; justify-content: center; }

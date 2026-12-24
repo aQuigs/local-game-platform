@@ -453,7 +453,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     val standing: Strip? = nearTable.takeIf { board?.isMap == true }?.upright
 
     /** The height that a board leaves what lies at the seats, of which only [strips] take any. */
-    fun besideBoard(strips: List<Strip> = this.strips): Dp = if (board == null) 0.dp else listOf(farTable, nearTable).filter { it in strips }.fold(0.dp) { sum, strip -> sum + TableCard * BESIDE_BOARD * strip.heightInCards + Gap }
+    fun besideBoard(strips: List<Strip> = this.strips): Dp = if (board == null) 0.dp else (farRows.filter { it == farTable || it.isToRead } + nearTable).filter { it in strips }.fold(0.dp) { sum, strip -> sum + TableCard * BESIDE_BOARD * strip.heightInCards + Gap }
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
     /** Whether a die or two are all there is to look at. */
@@ -541,8 +541,11 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f, private val 
     // In order of preference: far from each other, and on few lines
     private val ways = listOf(false, true).flatMap { overlapping -> (1..(laid.maxOfOrNull { it.spots.size } ?: 0)).map { Way(it, overlapping) } }
 
-    /** How high its tallest pile is, in card widths. */
-    val heightInCards: Float get() = laid.flatMap { it.spots }.maxOf { it.heightInCards }
+    /** Whether what lies there says something, so that none of it can be left too small to make out. */
+    val isToRead: Boolean get() = laid.any { group -> group.spots.any { it.pile.kind == PieceKind.SLIP } }
+
+    /** How high its tallest pile is, in card widths, or all that its fullest seat has where that [isToRead]. */
+    val heightInCards: Float get() = laid.maxOf { group -> if (isToRead) lines(group, 1).heightInCards else group.spots.maxOf { it.heightInCards } }
 
     /** With the cards that its pieces lie on upright, or null where it has other than those. */
     val upright: Strip? get() = if (isBare || laid.any { group -> group.spots.any { it.spots == null } }) null else Strip(groups.map { group -> group.copy(spots = group.spots.map { it.copy(isUpright = true) }) }, scale)
