@@ -8,7 +8,10 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.part
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
-    Lesson("You are each dealt a yellow card with a mystery person on it. Find out who the other player is before they find out who you are."),
+    Lesson(
+        "You are each dealt a yellow card with a mystery person on it. Find out who the other player is before they find out who you are." +
+            if (rules[GuessWho.customOption]) " The ${GuessWho.classic.size} people on both trays are picked at random from ${GuessWho.custom.size} for each game." else "",
+    ),
     Lesson(
         "Turn your card over to see who you are. You are never both the same person. On your turn, ask the other player one yes-or-no question out loud, like “Are you wearing a hat?” They answer for the person on their card. " +
             "Then tap everyone it can't be to flip them down, and end your turn. Tap one again to stand it back up. " +
@@ -23,7 +26,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
 )
 
 private val hats: Illustration get() {
-    val everyone = Person.entries.toSet()
+    val everyone = GuessWho.classic.toSet()
     val hatted = setOf(Person.BERNARD, Person.CLAIRE, Person.ERIC, Person.GEORGE, Person.MARIA)
     val asking = GuessWho.start(2, Rules.DEFAULT, seed = 0)
 
