@@ -24,10 +24,10 @@ internal fun lessons(rules: Rules) = listOf(
         ),
     ),
     Lesson(
-        "With more than two players, the dealer's die meets the next one clockwise, and the die that wins meets the next, all the way around. " +
-            "The last die standing takes every die thrown in the bout, and the next player deals. When you have no dice left, you're out. The last player with dice wins.",
+        "With more than two players, whoever has the chip goes first: their die meets the next one clockwise, and the die that wins meets the next, all the way around. " +
+            "The last die standing takes every die thrown in the bout, and the chip passes to the next player. When you have no dice left, you're out. The last player with dice wins.",
         title = "More players",
-        shows = shown(chain(listOf(Sort.TWELVE to "9", Sort.EIGHT to "6", Sort.TWENTY to "17"), "From the dealer's, 9 beats 6, and then 17 beats 9.")),
+        shows = shown(chain(listOf(Sort.TWELVE to "9", Sort.EIGHT to "6", Sort.TWENTY to "17"), "9 beats 6, and then 17 beats 9.")),
     ),
     Lesson(
         (if (rules[DiceJiuJitsu.everyoneOption]) {
@@ -102,7 +102,10 @@ private fun chain(shown: List<Pair<Sort, String>>, says: String): Scene {
         }
     }
 
-    return Scene(TableView(listOf(PileView(PileId("bout"), "", PileLayout.ROW, dice.map { it.sort.showing(it.face) }, kind = PieceKind.DIE, faded = faded))), says)
+    val bout = PileView(PileId("bout"), "", PileLayout.ROW, dice.map { it.sort.showing(it.face) }, kind = PieceKind.DIE, faded = faded)
+    val chip = PileView(PileId("chip"), "", PileLayout.STACK, listOf(DiceJiuJitsu.chip), kind = PieceKind.TOKEN).takeIf { dice.size > 2 }
+
+    return Scene(TableView(listOfNotNull(chip, bout)), says)
 }
 
 private fun card(face: String, says: String) = Scene(laid(listOf(Sort.CARDS.showing(face)), kind = PieceKind.DIE), says)

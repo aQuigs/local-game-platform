@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.CardColor
+import com.sqftware.gamenight.table.Fireworks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,4 +18,7 @@ class CardPicturesTest {
 
         assertEquals(emptyList<Any>(), grounds.filter { (_, colors) -> colors.isNotEmpty() && colors != CardColor.entries })
     }
+
+    @Test
+    fun everyFireworkHasItsSymbols() = assertEquals(emptyList<String>(), Fireworks.all.values.flatMap { it.symbols }.distinct().filter { "id=\"$it\"" !in CardPictures.hanabi })
 }

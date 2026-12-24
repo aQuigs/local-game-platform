@@ -1,6 +1,7 @@
 import { sum } from './chips.js';
 import { contraptionOn } from './contraption.js';
 import { DEEDS } from './deeds.js';
+import { FIREWORKS } from './fireworks.js';
 import { ALL_FACE, BACKS, PRINTS, SHEETS, TOKENS } from './prints.js';
 import { h } from './dom.js';
 import { isHand, keyOf } from './offer.js';
@@ -271,11 +272,18 @@ function drawDeckCard(pile, card, looks, onclick) {
     );
 }
 
+/** As the app's FireworksFace. */
+const fireworks = ({ at, ink, bursts, symbols }) => h('i', { class: 'fireworks', style: `color: ${ink}` },
+    bursts.map(([left, top, wide]) => h('i', { style: `${sheetAt('hanabifires', at, 6)}; left: ${left * 100}%; top: ${top * 100}%; width: ${wide * 100}%` })),
+    symbols.map(picture),
+);
+
 /** As the app's ScannedFace: its name, until its picture has come. */
 function drawScan(pile, { set, card, name, isWide }, looks, onclick) {
     const lies = isWide ? 'broad' : pile.kind === 'WIDE_CARD' ? 'broad turned' : '';
+    const front = set === 'HANABI' && FIREWORKS[card];
 
-    return h(onclick ? 'button' : 'div', { class: `card scanned ${lies} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) }, h('b', {}, name), h('i', { style: `background-image: url("cards/${set.toLowerCase()}/${card}.webp")` }));
+    return h(onclick ? 'button' : 'div', { class: `card scanned ${lies} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) }, h('b', {}, name), front ? fireworks(front) : h('i', { style: `background-image: url("cards/${set.toLowerCase()}/${card}.webp")` }));
 }
 
 /** As the app's DeedFace. */
