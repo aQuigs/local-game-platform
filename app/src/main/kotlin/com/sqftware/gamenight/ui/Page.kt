@@ -101,8 +101,9 @@ fun Page(title: String, back: (() -> Unit)? = null, beside: @Composable () -> Un
                     // On a phone held sideways, or in large text, it would leave no room for the rest
                     Modifier.heightIn(max = this@BoxWithConstraints.maxHeight * 2 / 3).verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    content = footer,
-                )
+                ) {
+                    CompositionLocalProvider(LocalPageView provides view) { footer() }
+                }
             }
         }
     }
@@ -157,6 +158,8 @@ class PageView(private val scroll: ScrollState, private val margin: Int, private
     fun backTo(top: Int) {
         scroll.dispatchRawDelta(-past(top).toFloat())
     }
+
+    suspend fun scrollToStart() = scroll.animateScrollTo(0)
 }
 
 val LocalPageView = staticCompositionLocalOf<PageView> { error("Not on a Page") }

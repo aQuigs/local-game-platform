@@ -42,6 +42,7 @@ object MagicalAthlete : Game<MagicalAthleteState> {
     override val players = 2..6
     override val options = listOf(tracks, drafts, double)
     override val category = GameCategory.BOARD
+    override val isNiche = true
     override val inPlay = MidGame(60)
     override val hasHands = true
     override val wire = 251

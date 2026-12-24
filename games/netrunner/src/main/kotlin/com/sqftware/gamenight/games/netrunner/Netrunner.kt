@@ -27,6 +27,7 @@ object Netrunner : Game<Table> {
     override val name = "Netrunner"
     override val players = 2..2
     override val category = GameCategory.CARDS
+    override val isNiche = true
     override val wire = 239
     override val hasHands = true
     override val deals = true

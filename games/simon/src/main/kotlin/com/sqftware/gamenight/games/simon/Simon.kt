@@ -139,6 +139,7 @@ object Simon : Game<SimonState> {
     override val category = GameCategory.BOARD
     override val inPlay get() = recorded
     override val hasHands = false
+    override val isReplayed = false
     override val wire = 136
 
     // A press means the same whatever its seat pressed since, so a quick player never goes stale

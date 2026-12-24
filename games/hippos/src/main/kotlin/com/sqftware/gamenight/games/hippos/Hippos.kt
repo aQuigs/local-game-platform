@@ -67,6 +67,7 @@ object Hippos : Game<HipposState> {
     override val inPlay = MidGame(40, deal = 1)
     override val hasHands = false
     override val takesTurns = false
+    override val isReplayed = false
     override val hasChoices = false
 
     private val pond = PileId("pond")

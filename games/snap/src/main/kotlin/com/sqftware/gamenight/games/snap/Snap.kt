@@ -54,6 +54,7 @@ object Snap : CardGame<SnapState> {
     override val inPlay = MidGame(30, deal = 1)
     override val hasHands = false
     override val takesTurns = false
+    override val isReplayed = false
 
     val call = Move.Say("Snap!")
 

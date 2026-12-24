@@ -93,12 +93,14 @@ internal class HostedMatch(
     // The match, what it holds for, how it went and how the hands in it lie, as one, so that none is shown without the others. Of those hands, only a hand's own player
     // sees at once what the rest are shown a little later
     private data class State(
-        val match: Match<*>, val hold: Hold? = null, val results: Results? = null, val handled: Map<Seat, Handling> = emptyMap(), val told: Map<Seat, Handling> = handled,
+        val match: Match<*>, val hold: Hold? = null, val results: Results? = null, val handled: Map<Seat, Handling> = emptyMap(), val told: Map<Seat, Handling> = handled, val replaysFrom: Map<Seat?, Int>, val replaysAt: Duration = Duration.ZERO,
     ) {
         fun handledFor(seat: Seat?) = told + handled.filterKeys { it == seat }
     }
 
-    private val state = MutableStateFlow(State(match))
+    // Only under the lock
+    private val lastMoves = LastMoves(match)
+    private val state = MutableStateFlow(State(match, replaysFrom = lastMoves.from))
     private val playing get() = state.value.match
     private val holding get() = state.value.hold
     // Apart from the match, which is sent whole each time it changes, as a drawing does many times a second
@@ -129,6 +131,9 @@ internal class HostedMatch(
     // Who started the time that runs, by a move that left them the same moves, so needing nothing from here to make the next
     private var starter: Seat? = null
 
+    // One for every seat played on this device, which see it together
+    private val lastMove = LastMove(clock)
+
     val links: List<SeatLink> = match.seats.map { seat ->
         object : SeatLink by link(seat, { it.snapshot(seat) }) {
             override fun play(move: Move, seen: Int) = play(seat, move, seen, after = null)
@@ -153,10 +158,13 @@ internal class HostedMatch(
         override val log = changes.lines
         override val snapshots = state.map { now ->
             val (match, hold, results) = now
-            val seen = snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results, handled = now.handledFor(seat))
+            val seen = snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results, handled = now.handledFor(seat), replaysFrom = now.replaysFrom[seat], replaysAt = now.replaysAt)
 
             match.isRace to seen.held(hold)
         }.distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }.onEach { if (seat != null) sent[seat] = it.version }
+
+        override val lastMove = this@HostedMatch.lastMove
+        override val onTable = lastMove.over(seat, snapshots)
 
         override val drawings = views.map { it.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }.distinctUntilChanged()
 
@@ -172,7 +180,7 @@ internal class HostedMatch(
     fun madeAt(seen: Snapshot): ComparableTimeMark? = if (seen.hold == null) synchronized(lock) { made.getOrNull(seen.version) } else null
 
     /** Whether all that has changed is the version, as when a clock ticks. A move answers the older one as well, but in a race it is timed from the version that its seat was shown. */
-    private fun isNoNews(old: Snapshot, new: Snapshot, isRace: Boolean) = (!isRace || new.promptedSince.isEmpty()) && old.copy(version = new.version) == new
+    private fun isNoNews(old: Snapshot, new: Snapshot, isRace: Boolean) = (!isRace || new.promptedSince.isEmpty()) && old.copy(version = new.version, replaysAt = new.replaysAt) == new
 
     init {
         synchronized(lock) {
@@ -220,7 +228,7 @@ internal class HostedMatch(
     /** Shows [match], [hold] and [results] in one, so that none is shown without the others. */
     private fun show(match: Match<*>, hold: Hold?, results: Results? = null) {
         val before = holding
-        state.value = State(match, hold, results, handledIn(match))
+        state.value = State(match, hold, results, handledIn(match), replaysFrom = lastMoves.from, replaysAt = lastMoves.at)
         if (hold == before) return
 
         if (before == null) time.stop() else if (hold == null) time.go()
@@ -364,6 +372,7 @@ internal class HostedMatch(
         changes.add(step, next, after = now - shown.last(), drawn.value)
         shown += now
         made += clock.markNow().takeIf { !next.isRace && (step !is Step.Made || next.able.isEmpty()) }
+        lastMoves.took(step, before, next, shown)
         val isOver = next.outcome != null
         reconsider(next, if (isOver && !next.areResultsSlow) resultsOf(next) else null)
         // They belong to no one line, and the game is over without them

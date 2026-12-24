@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -65,6 +66,7 @@ import com.sqftware.gamenight.platform.Goal
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Invitation
+import com.sqftware.gamenight.platform.MOST_SEATED
 import com.sqftware.gamenight.platform.Pick
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Prize
@@ -104,7 +106,7 @@ class LobbyScreenTest {
     private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
 
     private val invited = mutableListOf<String?>()
-    private var setup by mutableStateOf(Screen.Setup(War, 1, Rules.DEFAULT))
+    private var setup by mutableStateOf<Screen.Setup?>(Screen.Setup(War, 1, Rules.DEFAULT))
     private var showsWaysIn by mutableStateOf(true)
     private val opened = mutableListOf<Intent>()
 
@@ -126,20 +128,20 @@ class LobbyScreenTest {
         watchers: List<String> = emptyList(),
         out: Set<String> = emptySet(),
         picks: List<Int?> = emptyList(),
-        game: Game<*> = War,
+        game: Game<*>? = War,
         guide: Guide = this.guide,
         goal: Goal? = null,
         broke: List<String> = emptyList(),
         phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
     ) {
-        setup = Screen.Setup(game, players.size, Rules.DEFAULT)
+        setup = game?.let { Screen.Setup(it, players.size, Rules.DEFAULT) }
         compose.show {
             DeviceConfigurationOverride(phone) {
                 CompositionLocalProvider(LocalContext provides opening(LocalContext.current)) {
                     HostLobby(
-                        lobby(*players, guide = guide, standings = standings).copy(game = setup.game.name, watchers = watchers, free = (game.players.last - players.size).coerceAtLeast(0), out = out, teams = game.teams(players.size.coerceIn(game.players), Rules.DEFAULT), picks = picks, goal = goal, broke = broke),
-                        setup.game,
-                        setup.rules,
+                        lobby(*players, guide = guide, standings = standings).copy(game = setup?.game?.name, watchers = watchers, free = ((game?.players?.last ?: MOST_SEATED) - players.size).coerceAtLeast(0), out = out, teams = game?.let { it.teams(players.size.coerceIn(it.players), Rules.DEFAULT) }, picks = picks, goal = goal, broke = broke),
+                        setup?.game,
+                        setup?.rules ?: Rules.DEFAULT,
                         WaysIn(reachable, addresses, code, invitation, onInvite = { invited += it?.text }),
                         showsWaysIn,
                         onShowWaysIn = { showsWaysIn = it },
@@ -147,7 +149,7 @@ class LobbyScreenTest {
                         onResume = {},
                         onRules = {
                             ruled++
-                            setup = setup.copy(rules = it)
+                            setup = setup?.copy(rules = it)
                         },
                         onChangeGame = {},
                         onVote = {},
@@ -191,6 +193,28 @@ class LobbyScreenTest {
     }
 
     @Test
+    fun aHostWithNoGameYetIsToldThatFriendsCanJoinMeanwhile() {
+        host("Ann", "Bea", game = null)
+
+        compose.onNodeWithText("Ann's table").assertExists()
+        compose.onNodeWithText("Pick a game").assertIsEnabled()
+        compose.onNodeWithText("Vote").assertIsEnabled()
+        compose.onNodeWithText("Friends can join on their own phones while you pick a game.").assertExists()
+        compose.onNodeWithText("In the room").assertExists()
+        compose.onNodeWithText("Change game").assertDoesNotExist()
+        compose.onAllNodes(isToggleable()).assertCountEquals(0)
+    }
+
+    @Test
+    fun aGuestWithNoGameYetIsToldThatTheHostIsPickingOne() {
+        guest(lobby("Ann", "Bea", seat = 1).copy(game = null))
+
+        compose.onNodeWithText("Ann's table").assertExists()
+        compose.onNodeWithText("Waiting for Ann to pick a game").assertExists()
+        compose.onNodeWithText("How to play").assertDoesNotExist()
+    }
+
+    @Test
     fun aHostIsShownASeatForEachPlayerTheGameStillNeeds() {
         host("Ann", game = Hearts)
 
@@ -213,7 +237,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("Deal").assertDoesNotExist()
 
         for (game in listOf(War, Clue)) {
-            setup = setup.copy(game = game)
+            setup = setup?.copy(game = game)
             compose.onNodeWithText("Deal").assertIsEnabled()
         }
     }
@@ -673,6 +697,16 @@ class LobbyScreenTest {
         compose.waitForIdle()
         place = place.copy(ballot = ballot)
         compose.onNodeWithText("2").assertIsSelected()
+    }
+
+    @Test
+    fun aVoteListsTheGamesFewKnowApartUntilTheyHaveVotes() {
+        guest("Ann", "Bea", ballot = listOf(Candidate("Hanabi", setOf(Seat(0)), isNiche = true), Candidate("Hearts"), Candidate("Yahtzee", medium = PieceKind.DIE)))
+        compose.onNodeWithText("Extra games for nerds").assertExists()
+
+        compose.onNodeWithText("Voted").performClick()
+        compose.onNodeWithText("Hanabi").assertExists()
+        compose.onNodeWithText("Extra games for nerds").assertIsNotDisplayed()
     }
 
     @Test

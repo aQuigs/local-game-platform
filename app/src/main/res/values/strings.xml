@@ -18,6 +18,7 @@
     <string name="gambling">Gambling</string>
     <string name="social">Social</string>
     <string name="favorites">Favorites</string>
+    <string name="niche">Extra games for nerds</string>
     <string name="key_space">Space</string>
     <string name="key_bat">Batman symbol</string>
     <string name="key_back">Delete</string>
@@ -44,6 +45,7 @@
     <string name="paused_lost_title">This game can\'t be resumed</string>
     <string name="paused_lost_text">An update changed the rules of %1$s since it was paused. The game has been deleted.</string>
     <string name="home_join">Join a table</string>
+    <string name="home_host">Host a table</string>
     <string name="home_or_more">%1$d+</string>
     <string name="home_favorite">Favorite %1$s</string>
     <plurals name="search_games">
@@ -167,6 +169,8 @@
     </plurals>
 
     <string name="table_menu">Menu</string>
+    <string name="table_replay">Replay</string>
+    <string name="table_replay_end">End the replay</string>
     <string name="table_watchers">Watching: %1$s</string>
     <string name="table_watching">Watching</string>
     <string name="table_next">You\'re in the next game</string>
@@ -250,7 +254,9 @@
     <string name="lobby_keep_score">Keep score</string>
     <string name="lobby_vote">Vote</string>
     <string name="lobby_for">%1$s is for %2$s. Friends join on their own phones.</string>
+    <string name="lobby_for_any">Friends can join on their own phones while you pick a game.</string>
     <string name="lobby_waiting">Waiting for %1$s to start</string>
+    <string name="lobby_waiting_pick">Waiting for %1$s to pick a game</string>
     <string name="lobby_watchers">Sitting out</string>
     <string name="lobby_sitting_out">You\'re sitting out %1$s, so you will watch.</string>
     <string name="lobby_sit_out">Sit out</string>
@@ -297,6 +303,7 @@
     <string name="lobby_close_text">Closing it sends everyone home.</string>
 
     <string name="change_game">Change game</string>
+    <string name="pick_game">Pick a game</string>
     <string name="vote">Vote on next game</string>
     <string name="vote_text">Check every game you\'d play.</string>
     <string name="vote_tab">Voted</string>

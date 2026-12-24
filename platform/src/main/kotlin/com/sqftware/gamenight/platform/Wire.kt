@@ -143,7 +143,7 @@ internal data class Holding(val awaiting: Set<Seat> = emptySet(), val goesOn: Ti
 @Serializable
 internal sealed interface FromHost {
     /**
-     * Where a guest stands, sent when it is seated and again whenever the table changes. [moved] is the invite to where the table is from now on.
+     * Where a guest stands, sent when it is seated and again whenever the table changes. The [game] is empty until the host has picked one. [moved] is the invite to where the table is from now on.
      * [watchers] are those at the table without a seat, in the order they are to be seated. A guest that is one of them is [watching] from
      * that place, counting only those who are here, and from that [seat], the first. The game on the table takes [free] more. [out] are those
      * of them who sit out. Those seated are to be on one of the [teams] each, by their [picks]. The [host] is whoever sits first where it is not said.
@@ -198,13 +198,16 @@ internal sealed interface FromHost {
         /** Whether it is the first of its match on this line, for its seat to time whatever came up before from it too, as the host does. */
         val isFirst: Boolean = false,
         val handled: Map<Seat, Handling> = emptyMap(),
+        /** As [Snapshot.replaysFrom], which an older host never says, and [Snapshot.replaysAt] in milliseconds. */
+        val replaysFrom: Int? = null,
+        val replaysAt: Long = 0,
     ) : FromHost {
         /** Read as it is shown, which is when the time that is left is counted from, by the [clock] of whoever reads it. */
         @OptIn(Relayed::class)
         fun snapshot(clock: TimeSource.WithComparableMarks = TimeSource.Monotonic) = Snapshot(
             version, view, moves, offeredSince, toAct, places?.let { Outcome.relayed(it, tiebreaks.mapValues { (_, name) -> name.shown(Results.LONGEST_LABEL) }, tied) }, promptedSince,
             timer?.timer(if (hold == null) clock else STOPPED), results?.shown(), atOnce, premoves = premoves, hold = hold?.let { Hold(it.awaiting, it.goesOn?.timer(clock)) },
-            handled = handled.filter { (seat, lies) -> lies.isOf(view.handledBy(seat)) },
+            handled = handled.filter { (seat, lies) -> lies.isOf(view.handledBy(seat)) }, replaysFrom = replaysFrom, replaysAt = replaysAt.milliseconds,
         )
     }
 
@@ -264,5 +267,5 @@ internal fun isShowing(text: String): Boolean = runCatching { format.parseToJson
 /** As shown by the host, [made] so long into its own time where it came by itself or nobody can act on it. */
 internal fun Snapshot.showing(match: Int, made: Duration? = null, isFirst: Boolean = false) = FromHost.Showing(
     match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.left(), results, outcome?.tiebreaks.orEmpty(), atOnce, premoves, outcome?.tied.orEmpty(),
-    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, made = made?.inWholeMilliseconds, isFirst = isFirst, handled = handled,
+    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, made = made?.inWholeMilliseconds, isFirst = isFirst, handled = handled, replaysFrom = replaysFrom, replaysAt = replaysAt.inWholeMilliseconds,
 )

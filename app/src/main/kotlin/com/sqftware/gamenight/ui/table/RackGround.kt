@@ -31,6 +31,8 @@ class Racks {
     fun clear() {
         kept = emptyMap()
     }
+
+    fun copy() = Racks().also { it.kept = kept }
 }
 
 /**

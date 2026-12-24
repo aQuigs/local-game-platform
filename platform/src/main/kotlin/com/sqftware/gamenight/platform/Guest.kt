@@ -100,6 +100,9 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             }
         }.conflate().distinctUntilChanged()
 
+        override val lastMove = LastMove(clock)
+        override val onTable = lastMove.over(seat, snapshots)
+
         override fun play(move: Move, seen: Int) {
             val after = shownFor(latest.value.timedFrom(move))
 
@@ -410,7 +413,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
                 // An older host numbers the games at its own table alone, and a key is to one seat at one table
                 val match = message.match?.let { "${message.key} $it" }
                 val place = Place(
-                    message.game.shown(LONGEST_GAME_NAME), players, seat, listOfNotNull(link), message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal,
+                    message.game.ifEmpty { null }?.shown(LONGEST_GAME_NAME), players, seat, listOfNotNull(link), message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal,
                     message.watchers.map { it.shown() }, message.free, watching, out = message.out.map { it.shown() }.toSet(),
                     teams = message.teams?.run { copy(names = names.map { it.shown() }) }, picks = message.picks, host = host.shown(),
                 )

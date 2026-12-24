@@ -2,7 +2,6 @@ package com.sqftware.gamenight.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -16,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,16 +28,17 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.isFor
+import kotlinx.coroutines.launch
 
 const val DRAWN_TAG = "drawn"
 
 /** Draws one of the [games] for so many [playing] at random, but none [leftOut], which are those unchecked under it. */
 @Composable
-fun Surprise(games: List<Game<*>>, playing: Int?, onPlaying: (Int?) -> Unit, leftOut: Set<String>, onLeaveOut: (Game<*>, Boolean) -> Unit, onPick: (Game<*>) -> Unit) {
+fun Surprise(games: List<Game<*>>, playing: Int?, onPlaying: (Int?) -> Unit, leftOut: Set<String>, onLeaveOut: (Game<*>, Boolean) -> Unit, onPick: (Game<*>) -> Unit, modifier: Modifier = Modifier) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val close = { isOpen = false }
 
-    FilledTonalButton(onClick = { isOpen = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.surprise)) }
+    FilledTonalButton(onClick = { isOpen = true }, modifier) { Text(stringResource(R.string.surprise), textAlign = TextAlign.Center) }
 
     if (isOpen) {
         OverAll(close) {
@@ -70,8 +71,17 @@ private fun Draw(
         stringResource(R.string.surprise),
         onClose,
         footer = {
+            val view = LocalPageView.current
+            val scope = rememberCoroutineScope()
+
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { drawn = pool.filter { it != game }.random().name }, enabled = pool.size > 1) { Text(stringResource(R.string.surprise_again)) }
+                OutlinedButton(
+                    onClick = {
+                        drawn = pool.filter { it != game }.random().name
+                        scope.launch { view.scrollToStart() }
+                    },
+                    enabled = pool.size > 1,
+                ) { Text(stringResource(R.string.surprise_again)) }
                 Button(onClick = { game?.let(onPick) }, Modifier.weight(1f), enabled = game != null) {
                     Text(stringResource(R.string.vote_play, game?.let { LocalWording.current.of(it.name) }.orEmpty()), textAlign = TextAlign.Center)
                 }
@@ -81,7 +91,7 @@ private fun Draw(
         if (game != null) Card(Modifier.testTag(DRAWN_TAG)) { GameFace(game.name, playersOf(game.players)) {} }
         PlayersFilter(playing, onPlaying)
         Caption(stringResource(R.string.surprise_uncheck))
-        CategoryTabs(shown, emptySet(), { it.name }, { it.category }, GameCategory.CARDS, onCategory = {}) { each, modifier ->
+        CategoryTabs(shown, emptySet(), { it.name }, { it.category }, { it.isNiche }, GameCategory.CARDS, onCategory = {}) { each, modifier ->
             val isIn = each.name !in leftOut
 
             Card(modifier.checkable(isIn, MaterialTheme.shapes.medium) { onLeaveOut(each, !it) }) {

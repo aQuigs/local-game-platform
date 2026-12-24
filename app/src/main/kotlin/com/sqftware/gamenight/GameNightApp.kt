@@ -39,6 +39,7 @@ import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LocalExample
 import com.sqftware.gamenight.ui.LocalWording
@@ -140,6 +141,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
             val go = { errand: Errand ->
                 when (errand) {
                     is Errand.SetUp -> model.setUp(errand.game)
+                    Errand.Host -> nearby { noticed { model.host() } }
                     // A table elsewhere is joined without the local network, so a player who refuses it still goes on to find one
                     is Errand.Join -> looking { model.find(errand.linked) }
                     is Errand.Accept -> join(errand.table)
@@ -175,6 +177,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
                 onResume = { kept -> if (kept.host == null) model.resume(kept) else nearby { noticed { model.resume(kept) } } },
                 onDelete = model::delete,
                 onJoin = { model.begin(Errand.Join())?.let(go) },
+                onHost = { model.begin(Errand.Host)?.let(go) },
                 considered = model.considered,
                 onAccept = { model.begin(Errand.Accept(it))?.let(go) },
                 onConsidered = { model.considered = null },
@@ -236,16 +239,19 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
     }
 
     model.lost?.let { lost ->
-        val close = { model.lost = null }
-
-        AlertDialog(
-            onDismissRequest = close,
-            title = { Text(stringResource(R.string.paused_lost_title)) },
-            text = { Text(stringResource(R.string.paused_lost_text, LocalWording.current.of(lost.game.name))) },
-            confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.parted_ok)) } },
-        )
+        Sorry(stringResource(R.string.paused_lost_title), stringResource(R.string.paused_lost_text, LocalWording.current.of(lost.game.name))) { model.lost = null }
     }
+    if (model.unopened) Sorry(title = null, stringResource(R.string.setup_unopened)) { model.unopened = false }
 }
+
+/** Tells the player what could not be done. */
+@Composable
+private fun Sorry(title: String?, text: String, onClose: () -> Unit) = AlertDialog(
+    onDismissRequest = onClose,
+    title = title?.let { { Text(it) } },
+    text = { Text(text) },
+    confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.parted_ok)) } },
+)
 
 private enum class Setting(@get:StringRes val title: Int) { SOUND(R.string.sound_title), LOOK(R.string.look_title) }
 
@@ -322,7 +328,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onPause = table::pause, onEnd = table::gather, onVote = takeVote, onGoOn = table::goOnWithout, next = place.nextForWatchers(), watching = watching)
 
             WithSettings(model, cues) {
-                TableScreen(place.seated(), links, role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves, turnSign = model.cues.turnSign) { model.notebooks[place.match, it] }
+                TableScreen(place.seated(), links, role, place.game.orEmpty(), place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves, turnSign = model.cues.turnSign) { model.notebooks[place.match, it] }
             }
             if (isInviting) {
                 val ways = waysIn(screen, model)
@@ -351,6 +357,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onFavorite = model::favorite,
             model.leftOut,
             onLeaveOut = model::leaveOut,
+            hasGame = place.game != null,
             onBack = { screen.changing = false },
         )
 
@@ -365,8 +372,8 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
 
         else -> HostLobby(
             place,
-            screen.setup.game,
-            screen.setup.rules,
+            screen.setup?.game,
+            screen.setup?.rules ?: Rules.DEFAULT,
             waysIn(screen, model),
             screen.showsWaysIn,
             onShowWaysIn = { screen.showsWaysIn = it },
@@ -425,11 +432,11 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
                     // Not their look, which is the host's here
                     WithSettings(model, cues, listOf(Setting.SOUND)) {
                         if (link == null) {
-                            GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onPick = { screen.visited.pick(place.game, it) }, onLeave = model::home)
+                            GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onPick = { pick -> place.game?.let { screen.visited.pick(it, pick) } }, onLeave = model::home)
                         } else {
                             val role = Role.Guest(place.host, visit.returning, place.watchingNow(), onLeave = model::home)
 
-                            TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves, turnSign = model.cues.turnSign) { model.notebooks[place.match, it] }
+                            TableScreen(place.seated(), listOf(link), role, place.game.orEmpty(), place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves, turnSign = model.cues.turnSign) { model.notebooks[place.match, it] }
                         }
                     }
                 }
@@ -459,6 +466,6 @@ private fun Place.nextForWatchers(): List<String> {
 
     return listOfNotNull(
         dealt.takeIf { it.isNotEmpty() }?.let { pluralStringResource(R.plurals.over_next, it.size, allOf(it)) },
-        left.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.over_no_seat, allOf(it), LocalWording.current.of(game)) },
+        left.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.over_no_seat, allOf(it), LocalWording.current.of(game.orEmpty())) },
     )
 }

@@ -62,15 +62,15 @@ import org.junit.rules.TemporaryFolder
 private const val GAMES = 2L
 private const val STEPS = 60
 
-/** What the page has no sound for, or works out with the roll it shows. */
-private val UNHEARD = setOf(Cue.CARD_MOVED, Cue.DIE_ROLLED, Cue.DICE_ROLLED, Cue.PIGS_ROLLED, Cue.TRAY_SHAKEN, Cue.WHEEL_SPUN)
+/** What the page works out with the roll it shows. */
+private val UNHEARD = setOf(Cue.DIE_ROLLED, Cue.DICE_ROLLED, Cue.PIGS_ROLLED, Cue.TRAY_SHAKEN, Cue.WHEEL_SPUN)
 
 /** One that is dropped is heard only as it lands. */
 private val LATE = WAITS.keys - Cue.PIECE_DROPPED
 
 /**
  * What is heard of the pieces is worked out by `moves` for the app and by `heard.js` for the page, which must come to the same, and to nothing late. So is
- * what a prop keeps going, by `keptOf`, who has won, by `wins`, how a timer ticks, by `ticking`, how fast what rolls or slides on a board goes, by `rolling`, and whose turn it is, by `isTurnOf`.
+ * what a prop keeps going, by `keptOf`, who has won, by `wins`, how a timer ticks, by `ticking`, how fast what rolls or slides on a board goes, by `rolling`, whose turn it is, by `isTurnOf`, and when they are told so, by `isCalled`.
  */
 class HeardAlikeTest {
     @get:Rule
@@ -288,16 +288,18 @@ class HeardAlikeTest {
             for (seat in setOf(Seat(0), now.seats.last())) {
                 val was = before.first.snapshot(seat)
 
-                ask("${game.name}, $players players, seed $seed, version ${now.version}, $seat, $made", made, seat, was.view, now.snapshot(seat), was.moves)
+                ask("${game.name}, $players players, seed $seed, version ${now.version}, $seat, $made", made, seat, was, now.snapshot(seat), was.moves)
             }
         }
     }
 
     private fun ask(asked: String, made: Move?, seat: Seat, was: TableView, shown: TableView, offered: List<Move> = emptyList()) =
-        ask(asked, made, seat, was, Snapshot(version = 0, shown, moves = emptyList(), offeredSince = 0, toAct = emptySet(), outcome = null), offered)
+        ask(asked, made, seat, still(was), still(shown), offered)
 
-    private fun ask(asked: String, made: Move?, seat: Seat, was: TableView, now: Snapshot, offered: List<Move>) {
-        val shown = now.view
+    private fun still(view: TableView) = Snapshot(version = 0, view, moves = emptyList(), offeredSince = 0, toAct = emptySet(), outcome = null)
+
+    private fun ask(asked: String, made: Move?, seat: Seat, before: Snapshot, now: Snapshot, offered: List<Move>) {
+        val (was, shown) = before.view to now.view
         val heard = moves(was, shown, seat).toSet()
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
@@ -314,13 +316,13 @@ class HeardAlikeTest {
         val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.sum} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
         val ticking = listOfNotNull(shown.ticking?.let { (cue, every) -> "$cue every $every" })
         val rolls = rolled.map { (cue, sound) -> "$cue at %.3f, %.3f".format(Locale.ROOT, sound.first, sound.second) }
-        val turn = listOfNotNull("turn".takeIf { now.isTurnOf(seat) })
+        val turn = listOfNotNull("turn".takeIf { now.isTurnOf(seat) }, "called".takeIf { Cue.YOUR_TURN in cues(before, now, seat) }, "called at first".takeIf { Cue.YOUR_TURN in cues(null, now, seat) })
         val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + kept + won + ticking + rolls + turn).joinToString(",")
         asking.appendLine("${buildJsonArray {
             add(asked)
             add(seat.index)
             add(app)
-            add(Json.encodeToJsonElement(TableView.serializer(), was))
+            add(Json.parseToJsonElement(before.asSent()))
             add(Json.parseToJsonElement(now.asSent()))
             add(Json.encodeToJsonElement(ListSerializer(Move.serializer()), offered))
         }}")

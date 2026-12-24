@@ -151,7 +151,7 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?, turn: Snapshot? = before
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
-        seat != null && (now.isTurnOf(seat) && turn?.isTurnOf(seat) != true || before != null && now.hasPassedTo(seat, before)) -> Cue.YOUR_TURN
+        seat != null && !now.isReplay && (now.isTurnOf(seat) && turn?.isTurnOf(seat) != true || before != null && now.hasPassedTo(seat, before)) -> Cue.YOUR_TURN
         else -> null
     },
 )).distinct()
@@ -579,22 +579,26 @@ class TableCues(private val settings: () -> CueSettings) {
             val keeping = mutableMapOf<PileId, Keeping>()
             coroutineContext.job.invokeOnCompletion { keeping.values.forEach { it.stop() } }
 
-            link.snapshots.collect { now ->
-                val before = lastShown(link)
+            link.onTable.collect { now ->
+                // A last move that is played again starts afresh, with nothing left to hear of what was shown
+                val before = lastShown(link)?.takeIf { it.replays == now.replays }
+                if (before == null) {
+                    keeping.values.forEach { it.stop() }
+                }
                 last = link to now
 
                 if (link.seat !in now.toAct) {
                     cues.callOff()
                 }
                 cues(before, now, own, lastTurn?.takeIf { it.first === link }?.second).forEach { cues.give(it) }
-                if (own == null || !now.goesOnWithout(own)) {
+                if (!now.isReplay && (own == null || !now.goesOnWithout(own))) {
                     lastTurn = link to now
                 }
 
                 fun hearLater(after: Int, isStillSo: () -> Boolean = { true }, hear: () -> Unit) = launch {
                     withTimeoutOrNull(TOO_LATE) { setsOff() } ?: return@launch
                     delay(after.milliseconds)
-                    if (isStillSo()) hear()
+                    if (lastShown(link)?.replays == now.replays && isStillSo()) hear()
                 }
 
                 before?.let { was ->

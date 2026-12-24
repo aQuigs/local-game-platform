@@ -4,13 +4,17 @@ const SVG = ['svg', 'g', 'image', 'use', 'circle', 'rect', 'path', 'text'];
 const ABOVE = 8;
 const EDGE = 152;
 
+// What an element answers to, which is no attribute of it
+const HANDLERS = ['onclick', 'onkeydown', 'onsubmit', 'onchange'];
+
 /** An element. Its children are elements or text, never markup: much of the text is what another player typed. */
-export function h(tag, { onclick = null, onkeydown = null, onsubmit = null, ...attributes } = {}, ...children) {
+export function h(tag, attributes = {}, ...children) {
     const space = SVG.includes(tag) ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1999/xhtml';
-    const node = Object.assign(document.createElementNS(space, tag), { onclick, onkeydown, onsubmit });
+    const node = document.createElementNS(space, tag);
 
     for (const [name, value] of Object.entries(attributes)) {
-        if (value !== undefined && value !== false) node.setAttribute(name, value);
+        if (HANDLERS.includes(name)) node[name] = value;
+        else if (value !== undefined && value !== false) node.setAttribute(name, value);
     }
     node.append(...children.flat().filter(Boolean));
 
@@ -52,8 +56,8 @@ export function sayWhy(box, words) {
     unsay = tip(box, words, REFUSED);
 }
 
-/** Something to read over the whole page, which a click anywhere on it closes. */
-export const overAll = (title, content, onclick) => h('div', { class: 'over', onclick }, h('section', { class: 'sheet' }, h('h1', {}, title), content, h('button', { class: 'main' }, 'Close')));
+/** Something over the whole page, which a click anywhere on it closes, unless `onclick` is choosier. */
+export const overAll = (title, content, onclick, looks = '') => h('div', { class: 'over', onclick }, h('section', { class: `sheet ${looks}` }, h('h1', {}, title), content, h('button', { class: 'main' }, 'Close')));
 
 /** Makes `old` the same as `fresh`, keeping what it can, so that nothing under the pointer is replaced halfway through a click. */
 export function update(old, fresh) {
@@ -72,9 +76,7 @@ export function update(old, fresh) {
     for (const { name, value } of fresh.attributes) {
         if (old.getAttribute(name) !== value) old.setAttribute(name, value);
     }
-    old.onclick = fresh.onclick;
-    old.onkeydown = fresh.onkeydown;
-    old.onsubmit = fresh.onsubmit;
+    for (const name of HANDLERS) old[name] = fresh[name];
 
     const children = [...fresh.childNodes];
     // What is drawn over a piece as it turns, and chips on their way, go by themselves

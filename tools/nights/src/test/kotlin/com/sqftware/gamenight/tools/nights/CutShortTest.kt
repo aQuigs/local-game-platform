@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -70,5 +71,5 @@ class CutShortTest {
     }
 
     // A timer starts over, and so does how a hand lies that is handled
-    private fun SeatLink.now(): Snapshot = runBlocking { snapshots.first() }.copy(timer = null, handled = emptyMap())
+    private fun SeatLink.now(): Snapshot = runBlocking { snapshots.first() }.copy(timer = null, handled = emptyMap(), replaysFrom = null, replaysAt = Duration.ZERO)
 }

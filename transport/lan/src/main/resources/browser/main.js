@@ -11,17 +11,21 @@ import { FRESH, marking, seeing } from './fresh.js';
 import { handledBy, numbersOf, put } from './handling.js';
 import { addings, comparable, gains, heard, later, rolling, ticking, wins } from './heard.js';
 import { stayed } from './launch.js';
+import { LastMove } from './lastmove.js';
 import { Line } from './line.js';
+import { wantMusic } from './music.js';
 import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { SLOT_CUES, roll, rolled, shake } from './roll.js';
+import { set } from './settings.js';
 import { countLines, showDrawings } from './sketch.js';
 import { kept, keptGoing, sound } from './sound.js';
 import { isOpen, isWide, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
+import { callTo } from './turn.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
 // way lands on nothing, or at once on a table that holds none back
@@ -46,6 +50,7 @@ const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), JEER: sound('je
 const CUES = {
     ...SAID,
     ...SLOT_CUES,
+    CARD_MOVED: sound('card', 5),
     TILE_MOVED: sound('tile', 4),
     CHECKER_MOVED: sound('checker', 3),
     FLAP_MOVED: sound('flap', 3),
@@ -128,7 +133,7 @@ const KEPT = {
     GUTTER_ROLLING: keptGoing('trap_gutter'),
 };
 
-const OVER = sound('game_over');
+const OVER = sound('game_over', undefined, { isCall: true });
 
 const FILINGS_DRAGGED = keptGoing('filings_drag');
 
@@ -143,6 +148,11 @@ const pileOf = (key) => line.state.showing?.view.piles.find(({ id }) => keyOf(id
 lookClosely(isRace, pileOf);
 
 const line = new Line(changed, drawn);
+const lastMove = new LastMove(changed);
+
+/** What the host has the table show, or else the last move as it is played again, which is only for this page to see. */
+const onTable = () => lastMove.over(line.state.showing);
+
 let picked = null;
 // Whether that has been played. Where there are always more of it, as of a color of peg, it would otherwise stay picked
 let spent = false;
@@ -189,8 +199,9 @@ let live = new Map();
 let last = null;
 // Since when what is shown has been ahead of the host
 let aheadSince;
-// What the game has said, the last of it first
+// What the game has said, the last of it first, and what it said last
 let told = [];
+let said;
 // What has come to this seat's hand since its last move, and what waits to mark it no longer
 let fresh = {};
 let fading = null;
@@ -202,6 +213,13 @@ let tried = null;
 
 const act = {
     show: () => show(),
+
+    set(change) {
+        set(change);
+        // To hear how loud that is
+        if ('soundVolume' in change) CUES.CARD_MOVED();
+        show();
+    },
 
     join(name) {
         localStorage.setItem('name', name);
@@ -351,6 +369,12 @@ const act = {
 
     handle: (change) => line.handle(change),
 
+    /** Plays the last move again, or ends that. */
+    replay() {
+        if (onTable().isReplay) lastMove.stop();
+        else lastMove.play();
+    },
+
     peek() {
         peeking = !peeking;
         show();
@@ -435,7 +459,8 @@ function putDown() {
 }
 
 function changed() {
-    const { showing, returning } = line.state;
+    const { showing: now, returning } = line.state;
+    const showing = onTable();
     // While the game holds, as with no line, nothing is offered, and what is offered after is offered afresh
     const { match, offeredSince, moves, promptedSince = [], view } = showing && !returning && !showing.hold ? showing : { moves: [] };
 
@@ -474,7 +499,9 @@ function changed() {
         putDown();
     }
 
-    const dice = rolled(last, showing);
+    // As a last move starts to be played again, nothing is seen or heard to go back to where it was
+    const isCut = showing?.match === last?.match && showing?.replays !== last?.replays;
+    const dice = isCut ? [] : rolled(last, showing);
     // A notebook is of one game
     if (!showing || showing.places || showing.match !== last?.match) noting = false;
     if (!showing?.places) isAside = undefined;
@@ -484,7 +511,7 @@ function changed() {
     wasAsked = isAsked;
     if (JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) isWhole = false;
     let [won, added] = [[], []];
-    if (showing && last?.match === showing.match) {
+    if (showing && last?.match === showing.match && !isCut) {
         won = [
             ...wins(last.view, showing.view, line.state.place.seat),
             ...gains(last.view, showing.view).map(({ seat, more }) => ({ seat, bets: [], words: `${more > 0 ? '+' : '−'}${Math.abs(more)}¢` })),
@@ -492,23 +519,28 @@ function changed() {
         added = addings(...comparable(last.view, showing.view));
         for (const cue of heard(last.view, showing.view, line.state.place.seat)) CUES[cue]();
         // Not once the game is gone from the page
-        for (const [cue, after, percent] of later(last.view, showing.view, last.moves, line.state.place.seat)) setTimeout(() => line.state.showing?.match === showing.match && CUES[cue](percent), after);
+        for (const [cue, after, percent] of later(last.view, showing.view, last.moves, line.state.place.seat)) setTimeout(() => last?.match === showing.match && last.replays === showing.replays && CUES[cue](percent), after);
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
     const before = last?.match === showing?.match ? last : null;
     // The line changes as it is waited on, or as someone speaks, with the same view
-    if (showing !== last && before && showing) {
+    if (showing !== last && before && showing && !isCut) {
         for (const [cue, [volume, pace]] of Object.entries(rolling(before.view, showing.view, line.state.place.seat, before.moves))) KEPT[cue](volume, pace);
     }
     if (!before) {
+        said = undefined;
         told = [];
-        if (reading !== 'guide') reading = null;
+        if (!['guide', 'settings'].includes(reading)) reading = null;
         // What stays up of a game goes with it, as the app's goes with its table
         if (popped?.stays) popped = null;
         chosen = null;
     }
-    if (showing) told = hearing(told, before?.view.notice, showing.view);
+    callTo(line.state.place?.seat, now, returning);
+    if (now) {
+        told = hearing(told, said, now.view);
+        said = now.view.notice;
+    }
     // Nobody has asked to see what is dealt next, or what another pile hides
     if (!showing || last?.match !== showing.match || secrets(last.view) !== secrets(showing.view)) peeking = false;
     if (showing && last?.match !== showing.match) fresh = {};
@@ -521,16 +553,16 @@ function changed() {
     if (showing?.unsure && !last?.unsure) aheadSince = performance.now();
     last = showing;
     // What shows ahead of the host is no news, and what was picked for it is spent
-    if (showing?.unsure) putDown();
-    else if (showing) {
+    if (now?.unsure) putDown();
+    else if (now) {
         const were = JSON.stringify(fresh.pieces);
-        fresh = seeing(fresh, showing.view, line.state.place.seat);
+        fresh = seeing(fresh, now.view, line.state.place.seat);
         if (JSON.stringify(fresh.pieces) !== were) fade();
     }
-    show({ won, added, rolled: dice });
+    show({ won, added, rolled: dice, isCut });
     // Once its light is drawn, which starts again with it
     tick(view);
-    answered(showing);
+    answered(now);
     if (!made) played = [];
     roll(document.getElementById('page'), dice);
 }
@@ -591,7 +623,7 @@ const peekedFacts = ({ facts = [] }) => facts.filter(({ isSecret, seats }) => is
 
 /** What the table shows, as this seat sees it while it peeks, or else without the moves that would tell of what it would see. If it has secrets, `isHidden` says whether they are. */
 function seen() {
-    const { showing } = line.state;
+    const showing = onTable();
     if (!showing) return showing;
 
     const { moves } = showing;
@@ -609,10 +641,10 @@ function offer() {
     const showing = seen();
     const { returning, place } = line.state;
 
-    return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, chosen, !returning && showing.toAct.includes(place.seat));
+    return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, showing.isReplay ? null : chosen, !returning && showing.toAct.includes(place.seat));
 }
 
-const isAtTable = () => line.state.place && !line.state.parted;
+const isAtTable = () => Boolean(line.state.place && !line.state.parted);
 
 const isTyped = () => line.state.showing?.view.hasKeyboard || offer()?.typed;
 
@@ -680,6 +712,7 @@ function firstGame(moves) {
 
     const open = () => {
         popped = null;
+        reading = null;
         act.read('guide');
     };
 
@@ -736,7 +769,7 @@ function show(news = { won: [] }) {
     if (!place?.ballot) browsing.playing = undefined;
     picked = now?.pick ?? null;
     // What is held over a board is kept as it waits for its turn, and until the host says that it lies there
-    chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' && (now?.held || showing?.unsure) ? chosen : null);
+    if (!showing?.isReplay) chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' && (now?.held || showing?.unsure) ? chosen : null);
     Object.assign(document.documentElement.dataset, pageLooks(place?.look, showing?.view, place?.seat));
     const piles = showing?.view.piles ?? [];
     const form = piles.find(({ kind }) => kind === 'FORM');
@@ -755,6 +788,7 @@ function show(news = { won: [] }) {
         piece?.style.setProperty('animation-delay', `${aheadSince + UNSURE_AFTER - performance.now()}ms`);
     }
     tell();
+    wantMusic(isAtTable());
     dispatchEvent(new Event('drawn'));
     liftPicked();
 }
@@ -776,7 +810,18 @@ await keepPictures();
 // Another invite to the same home is to another table
 addEventListener('hashchange', () => location.href !== stayed && location.reload());
 
-holdBack(isAtTable, act.leave);
+// What is open over the table goes first, as the app's back has it
+holdBack(isAtTable, () => {
+    const example = document.querySelector('.replay .close');
+
+    if (example) example.click();
+    else if (chatting) act.talk(null);
+    else if (reading) act.read();
+    else if (noting) act.note();
+    else if (opened) act.open(opened);
+    else if (isAside) act.setAside(false);
+    else act.leave();
+});
 
 // Some of it is laid out by that
 isWide.addEventListener('change', () => show());

@@ -74,6 +74,7 @@ object Concentration : CardGame<ConcentrationState> {
     override val options = listOf(sameColor, goAgain, jokers)
     override val inPlay = MidGame(120, deal = 2)
     override val hasHands = false
+    override val isReplayed = false
 
     val taken = PileId("taken")
 
