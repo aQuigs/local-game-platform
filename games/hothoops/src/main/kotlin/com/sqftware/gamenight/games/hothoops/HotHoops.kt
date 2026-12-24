@@ -96,7 +96,7 @@ object HotHoops : Game<HoopsState> {
     override val name = "Hot Hoops"
     override val players = 1..2
     override val options = emptyList<Nothing>()
-    override val category = GameCategory.BOARD
+    override val category = GameCategory.COORDINATION
     override val hasHands = false
     override val takesTurns = false
     override val hasChoices = false

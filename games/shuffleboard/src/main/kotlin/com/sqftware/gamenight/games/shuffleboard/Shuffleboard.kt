@@ -135,7 +135,7 @@ abstract class Shuffleboard(internal val glide: Glide, private val push: Push, t
     override val stats by lazy { Stats(*counted.toTypedArray(), mostScored("Best $called") { it.scores }, rounds = Rounds(called, points = { it.scores }) { isRoundOver }) }
 
     override val players = 2..4
-    override val category = GameCategory.MARBLES
+    override val category = GameCategory.COORDINATION
     override val hasHands = false
 
     internal val board = PileId("board")

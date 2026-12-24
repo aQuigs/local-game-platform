@@ -83,7 +83,7 @@ object DontBreakTheIce : Game<IceState> {
     override val name = "Don't Break the Ice"
     override val players = 2..8
     override val options = listOf(oneRoundOption)
-    override val category = GameCategory.BOARD
+    override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(8, deal = 1)
     override val hasHands = false
     override val wire = 143

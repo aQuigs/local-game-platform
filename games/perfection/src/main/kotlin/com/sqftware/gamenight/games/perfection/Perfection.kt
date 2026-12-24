@@ -63,7 +63,7 @@ object Perfection : Game<PerfectionState> {
     override val name = "Perfection"
     override val players = 1..6
     override val options = listOf(showMoves)
-    override val category = GameCategory.BOARD
+    override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(25)
     // Each has a tray that only they see, or they could copy one another
     override val hasHands = true

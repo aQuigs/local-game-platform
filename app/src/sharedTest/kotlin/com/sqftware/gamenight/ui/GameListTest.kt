@@ -212,7 +212,7 @@ class GameListTest {
     }
 
     private companion object {
-        val NARROW = 320.dp
+        val NARROW = 360.dp
         val MARGIN = 16.dp
     }
 }

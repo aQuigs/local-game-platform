@@ -120,7 +120,7 @@ function teamPicker({ game, teams, picks = [], seat, watching }, act) {
 }
 
 // What each category of games is called, by the medium it goes by, as the app's `GameCategory` has them
-const CATEGORIES = { CARD: 'Cards', DIE: 'Dice', DOMINO: 'Tiles', CHECKER: 'Board', MARBLE: 'Marbles', PAPER: 'Words', PHRASE: 'Social', PANEL: 'Shows', COIN: 'Gambling' };
+const CATEGORIES = { CARD: 'Cards', DIE: 'Dice', DOMINO: 'Tiles', CHECKER: 'Board', MARBLE: 'Marbles', BLOCK: 'Coordination', PAPER: 'Words', PHRASE: 'Social', PANEL: 'Shows', COIN: 'Gambling' };
 
 /** A vote on the next game, with a tab for what has votes and one for each category of the games for as many as `browsing` says, which says the medium of the open one too. */
 function vote({ place, returning, chat }, browsing, act) {

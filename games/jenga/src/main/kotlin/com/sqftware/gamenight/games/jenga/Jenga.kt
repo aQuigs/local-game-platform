@@ -48,7 +48,7 @@ object Jenga : Game<JengaState> {
     override val wire = 228
     override val players = 1..8
     override val options = emptyList<RuleOption<*>>()
-    override val category = GameCategory.BOARD
+    override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(19)
     override val hasHands = false
     override val hasChoices = false
