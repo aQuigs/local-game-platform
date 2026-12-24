@@ -113,7 +113,7 @@ private fun Table.waysToInstall(card: Card, at: Spot): List<Action.Installs> {
     val alone = Action.Installs(card, at)
 
     return when (at) {
-        is Spot.Ice -> listOf(alone).filter { corp.credits >= ice(at.server).size } + ice(at.server).filter { corp.credits >= ice(at.server).size - 1 }.map { alone.copy(over = it.number) }
+        is Spot.Ice -> listOf(alone).filter { corp.credits >= ice(at.server).size } + ice(at.server).map { alone.copy(over = it.number) }
 
         // An agenda or an asset takes the place of the one that is there
         is Spot.Root -> root(at.server).let { there -> if (card.kind == Kind.UPGRADE) emptyList() else there.filter { it.card.kind != Kind.UPGRADE } }.map { alone.copy(over = it.number) }.ifEmpty { listOf(alone) }
@@ -212,7 +212,14 @@ suspend fun Doing.acts(action: Action) {
 
 private suspend fun Doing.installsOfCorp(action: Action.Installs) {
     val over = action.over?.let(table::thing)
-    if (over != null && !wants(Side.CORP, "Trash the card there first?", yes = "Trash it", no = "Keep it")) return
+    // Of fewer, it could not pay for the ice that is left
+    val due = if (action.at is Spot.Ice) table.ice(action.at.server).size - table.corp.credits else 1
+    val isAgreed = when {
+        over == null -> true
+        due > 1 -> wants(Side.CORP, "Trash $due there first?", yes = "Trash them", no = "Keep them")
+        else -> wants(Side.CORP, "Trash the card there first?", yes = "Trash it", no = "Keep it")
+    }
+    if (!isAgreed) return
     click(-1)
     removeFromHand(action.card)
     installs(action.card, action.at, over)

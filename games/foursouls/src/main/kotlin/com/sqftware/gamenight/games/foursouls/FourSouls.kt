@@ -93,8 +93,11 @@ object FourSouls : Game<Table> {
 
     override fun onward(state: Table) = if (state.isShowing) state.sawIt().settled() else null
 
+    /** Whoever plays something may still want to respond to it, which is all there is time for where nobody else could. */
+    override fun canBeStopped(state: Table) = state.stack.lastOrNull()?.player?.let(state::mayAdd) == true
+
     /** A die that is about to be changed has to land first, each card is there to be seen before it changes that, and what it comes to is there to be read. */
-    override fun pause(state: Table) = state.telling?.run { if (isTold) 1800 else if (told % 2 == 1) 700 else 1200 }?.milliseconds ?: super.pause(state)
+    override fun pause(state: Table) = state.telling?.run { if (isTold) 1800 else if (told % 2 == 1) 700 else 1200 }?.milliseconds ?: if (canBeStopped(state)) 2.seconds else super.pause(state)
 
     override fun timer(state: Table): Duration? = state.seconds?.seconds.takeIf { state.isTimed }
     override fun timerFrom(state: Table): Any? = state.asked?.run { listOf(act, from.born, said.count { it is Said.Answered }) } ?: state.window?.run { listOf(number, turns) }

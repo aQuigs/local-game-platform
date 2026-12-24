@@ -236,9 +236,17 @@ class Doing(var table: Table, said: List<Pick>) {
         wither()
     }
 
-    /** Installs a card of the Corp's face down, after trashing the one it goes [over], if any. */
+    /** Before [side] installs a card, it trashes as many more as it likes of [those] in its way, or has to if it [canStop] only then. */
+    suspend fun trashesMore(side: Side, says: String, canStop: Table.() -> Boolean = { true }, those: Table.() -> List<Thing>) {
+        while (true) uninstall(chooseThing(side, says, table.those(), not = "No".takeIf { table.canStop() }) ?: return)
+    }
+
+    /** Installs a card of the Corp's face down, after trashing the one it goes [over], if any, and whatever else there it likes. */
     suspend fun installs(card: Card, at: Spot, over: Thing?, isFree: Boolean = false): Thing {
         over?.let(::uninstall)
+        if (at is Spot.Root || over != null) {
+            trashesMore(Side.CORP, "Trash ${if (over == null) "a card" else "another"} there first?", canStop = { at !is Spot.Ice || corp.credits >= ice(at.server).size }) { things.filter { it.at == at } }
+        }
         if (at is Spot.Ice && !isFree) pay(Side.CORP, table.ice(at.server).size)
         val thing = place(card, at, isUp = false)
 
@@ -295,6 +303,8 @@ class Doing(var table: Table, said: List<Pick>) {
             uninstall(chooseThing(Side.RUNNER, "Trash which for memory?", table.programs.filterNot { table.isOnDaemon(it.at) }, decline) ?: return false)
             decline = null
         }
+        // Once some had to go, more may
+        if (decline != not) trashesMore(Side.RUNNER, "Trash another first?") { programs }
 
         return true
     }

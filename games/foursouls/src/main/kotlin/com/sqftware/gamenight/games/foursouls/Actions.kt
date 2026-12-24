@@ -70,17 +70,18 @@ private fun Scope.isPossible(ability: Ability) = ability.onlyIf(this) && ability
 /** Whether everyone has yet to say what they have to say to the top of the stack. */
 val Table.isOpen: Boolean get() = asked == null && window != null && window.okayed.size < seats.size
 
-/** All that [seat] may do now. */
-fun Table.actions(seat: Seat): List<Action> = when {
+/** Whether [seat] may still respond to a play of its own, though nobody waits for it to. */
+internal fun Table.mayAdd(seat: Seat): Boolean = seat == stack.lastOrNull()?.player && window != null && asked == null && won == null && seat in window.okayed - letting && canRespond(seat)
+
+/** All that [seat] may do now. What is only shown may still change what there is to do, as the loot card a turn starts with. */
+fun Table.actions(seat: Seat): List<Action> = if (isShowing) listOf(Action.Waits).filter { mayAdd(seat) } else when {
     opening != null -> opening.actions(seat)
     asked != null -> if (asked.question.seat != seat) emptyList() else asked.question.run { options.map(Action::Answers) + listOf(Action.PutsBack).filter { canGoBack } }
 
-    // What happens next may still change what there is to do, as the loot card a turn starts with
-    isShowing -> emptyList()
-
-    window != null -> when (seat) {
-        in window.okayed -> emptyList()
-        in window.holding -> plays(seat) + Action.SaysOkay
+    window != null -> when {
+        mayAdd(seat) -> plays(seat) + Action.Waits
+        seat in window.okayed -> emptyList()
+        seat in window.holding -> plays(seat) + Action.SaysOkay
         else -> plays(seat) + Action.Waits + Action.SaysOkay
     }
 
@@ -141,7 +142,7 @@ internal fun Table.done(seat: Seat, action: Action): Table = when (action) {
     Action.PutsBack -> checkNotNull(asked).run { said.filterIsInstance<Said.Meanwhile>().fold(from) { table, meanwhile -> table.after(meanwhile) } }.run { if (isOpen) okayed(letting) else this }
 
     Action.SaysOkay -> okayed(setOf(seat))
-    Action.Waits -> copy(window = window?.run { copy(holding = holding + seat) })
+    Action.Waits -> copy(window = window?.run { copy(okayed = okayed - seat, holding = holding + seat) }, isShowing = false)
 
     is Action.Aside -> meanwhile(Said.Meanwhile(seat, action)).run { if (isOpen && action == Action.LetsGo(true)) okayed(setOf(seat)) else this }
 }
