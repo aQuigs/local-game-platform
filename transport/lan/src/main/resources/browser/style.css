@@ -1246,7 +1246,7 @@ button.slideboard { cursor: pointer; }
         }
 
         /* Where each seat has a pile as well as a hand, that goes beside it, and all that a seat has is in one row, to leave the board the height */
-        &:has(.near > .group) {
+        &:has(.near > .group, .reichstag, .reichstag_7, .reichstag_9) {
             .near { display: grid; grid-template-columns: minmax(72px, 1fr) auto minmax(0, 1fr); }
             .near > .controls { grid-column: 1 / -1; justify-self: center; width: min(100%, 900px); }
             .near > .group { order: 1; align-self: end; justify-content: flex-end; --card: calc(var(--base) * .7); }
@@ -1307,8 +1307,8 @@ button.slideboard { cursor: pointer; }
                 }
             }
 
-            /* What a seat holds up is to be read across the table: its office, with its vote over the foot of it */
-            &:has(.reichstag, .reichstag_7, .reichstag_9) {
+            /* What a seat holds up is to be read across the table, by whoever watches too: its office, with its vote over the foot of it */
+            :is(&, .table:has(.watching)):has(.reichstag, .reichstag_7, .reichstag_9) {
                 --rest: 84px;
 
                 & header span { height: 2rem; font-size: .8rem; line-height: 1.2; }
@@ -1328,6 +1328,13 @@ button.slideboard { cursor: pointer; }
                 .controls > .name { flex: 0 0 100%; }
                 .hint { font-size: .85rem; line-height: 1.15; white-space: normal; }
                 .buttons { flex: none; }
+
+                /* The first seat's name beside its vote, for the line that says who only watches to be in view */
+                &:has(.watching) {
+                    @media (orientation: landscape) { --rest: 140px; }
+                    .near { flex-flow: row; align-items: center; justify-content: center; gap: 12px; }
+                    .controls.controls { order: -1; flex: none; width: auto; min-height: 0; }
+                }
 
                 @media (orientation: portrait) {
                     --rest: 418px;
@@ -1755,7 +1762,6 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
     .far .pile:only-child { --card: min(calc((100vw - 60px) / 6), 9vh); }
     /* Touched to point at its player, and nothing goes there */
     :is(.far, .near) .card.empty { opacity: 0; }
-}
 }
 [data-beside-hand=true] .far .loose { display: flex; flex-basis: 100%; justify-content: center; margin-left: -1.6em; }
 [data-beside-hand=true] .buttons { flex-basis: 100%; align-content: flex-end; justify-content: center; }

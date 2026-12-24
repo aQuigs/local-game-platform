@@ -181,6 +181,16 @@ class SecretHitlerTest {
     }
 
     @Test
+    fun theyAreShuffledInBeforeAPeekAndBeforeTheTopPolicyPassesToo() {
+        val peeking = game(5, fascist = 2, deck = listOf(L, F)).passing(F, chancellor = 1)
+        assertEquals(3, peeking.pile(tiles(Seat(0)), by = 0).secret.size)
+
+        val vetoing = game(5, fascist = 5, deck = listOf(F, F, F)).copy(failures = 2, discarded = List(5) { L }).voting(1).playing(F).saying(SecretHitler.veto)
+        assertEquals(emptyList<Policy>(), vetoing.deck)
+        assertEquals(1, vetoing.saying(SecretHitler.agree).enacted.count { it.by.isEmpty() } - 5)
+    }
+
+    @Test
     fun thePowersAreThoseOnTheBoardForSoManyPlayers() {
         val (peek, look, election, kill) = Power.entries
 

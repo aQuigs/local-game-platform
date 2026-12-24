@@ -129,9 +129,13 @@ object SecretHitler : Game<SecretHitlerState> {
         count("Liberal policies passed") { seat -> passed?.isBy(seat, Policy.LIBERAL) },
         count("Fascist policies passed") { seat -> passed?.isBy(seat, Policy.FASCIST) },
         count("Ja! to a Fascist") { seat -> moveOf(seat) == ja && (before.government - seat).any { before.isFascist(it) } },
-        rounds = Rounds("policy", "policies", "Policies passed", points = { state -> state.everyone.groupBy { state.isFascist(it) }.entries.associate { (areFascists, side) -> side.toSet() to state.passed(if (areFascists) Policy.FASCIST else Policy.LIBERAL) } }) { passed != null },
+        rounds = Rounds("policy", "policies", "Policies passed", points = { state -> state.passedBySide() }) { passed != null },
         totals = listOf(Total("government voted down", "governments voted down") { if (before.stage == Stage.Voting && after.stage != Stage.Voting && !isElection) 1 else 0 }),
     )
+
+    /** With the Liberals second, whose line is then blue, as their policies are. */
+    private fun SecretHitlerState.passedBySide(): Map<Set<Seat>, Int> =
+        listOf(Policy.FASCIST, Policy.LIBERAL).associate { policy -> everyone.filter { isFascist(it) == (policy == Policy.FASCIST) }.toSet() to passed(policy) }
 
     private val Change<SecretHitlerState>.isElection get() = before.stage == Stage.Voting && (after.stage == Stage.Asked || after.stage == Stage.Discarding)
 

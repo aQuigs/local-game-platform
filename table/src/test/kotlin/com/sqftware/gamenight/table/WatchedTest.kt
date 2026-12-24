@@ -82,6 +82,16 @@ class WatchedTest {
     }
 
     @Test
+    fun onAPrintedBoardAHandOnItAndTheRestLieWhereTheyArePrinted() {
+        val hand = PileView(PileId("hand", Seat(1)), "Hand", PileLayout.SPREAD, listOf(null))
+        val across = hand.copy(place = PilePlace.Cell(0, 9, Shade.BARE))
+        val space = pile().copy(place = PilePlace.Cell(0, 5, Shade.BARE))
+        val views = listOf(across, hand).map { TableView(listOf(space, it), board = PrintedBoard.REICHSTAG) }
+
+        assertEquals(listOf(space, across), watched(views, before = null).piles)
+    }
+
+    @Test
     fun aPileThatLoomsForSomeSeatsLiesWhereTheOthersSeeIt() {
         val lit = Tower(3, picture = TowerPicture.GOLD_KEY, isOut = true)
         val out = PileView(pile, "Tower", PileLayout.STACK, listOf(lit), PilePlace.Looming, kind = PieceKind.PROP)

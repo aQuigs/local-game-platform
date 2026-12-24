@@ -36,11 +36,11 @@ fun watched(views: List<TableView>, before: TableView?): TableView {
 
 /**
  * With each hand at its seat, where only the others have it on the board, before them in the order of their own turns, which are not a watcher's. What lies
- * under those moves up in their place.
+ * under those moves up in their place. On a printed board, where each has a place of its own, all of it stays.
  */
 private fun List<TableView>.seated(): List<TableView> {
     fun PileView.isAcross(from: Int) = place is PilePlace.Cell && layout == PileLayout.SPREAD && id.seat?.let { holder -> holder != Seat(from) && this@seated[holder.index].pile(id)?.place == PilePlace.AtSeat } == true
-    if (first().piles.none { it.isAcross(from = 0) }) return this
+    if (first().board != null || first().piles.none { it.isAcross(from = 0) }) return this
 
     val top = first().piles.filter { pile -> !pile.isAcross(from = 0) && all { it.pile(pile.id) != null } }.mapNotNull { (it.place as? PilePlace.Cell)?.row }.minOrNull() ?: 0
 

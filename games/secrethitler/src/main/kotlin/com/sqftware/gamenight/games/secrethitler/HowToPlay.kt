@@ -1,11 +1,13 @@
 package com.sqftware.gamenight.games.secrethitler
 
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.ORDINALS
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Print
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
@@ -58,12 +60,19 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     ),
     Lesson(
         "Some Fascist policies give the President who passed them a power, which has to be used before the next round. They may tell everyone what they saw by it, or lie. " +
-            "The next three policies go back on the pile in the same order. " +
-            "To investigate a player is to see their party card, which says Fascist for Hitler too. Nobody can be investigated twice. " +
-            "In a special election, the President picks who runs next. Then the turn goes to whoever sits after the President who called it, so someone may run twice in a row. " +
-            "Whoever is executed is out of the game: they can't talk, vote or run. If it was Hitler, the Liberals win. If not, everyone learns only that.",
+            "Nobody can be investigated twice. After a special election, the turn goes to whoever sits after the President who called it, so someone may run twice in a row. " +
+            "Whoever is executed can't talk, vote or run. If they weren't Hitler, everyone learns only that.",
         title = "The President's powers",
-        shows = listOf(5 to "5 or 6", 7 to "7 or 8", 9 to "9 or 10").map { (players, said) -> Scene(track(players), "With $said players, the President ${powers(players)}.") }.captioned(),
+        shows = listOf(
+            Power.PEEK to "The President sees the next three policies. They go back in the same order.",
+            Power.INVESTIGATE to "The President sees a player's party card. It says Fascist for Hitler too.",
+            Power.SPECIAL_ELECTION to "The President picks who runs for President next.",
+            Power.EXECUTION to "The President executes a player. If it was Hitler, the Liberals win.",
+        ).map { (power, said) -> Scene(space(power), said) }.captioned(),
+    ),
+    Lesson(
+        "Which policies come with a power depends on how many you are.",
+        shows = TRACKS.entries.run { Illustration(map { (players, said) -> Scene(track(players), "$said players") }, joinToString(" ") { (players, said) -> "With $said players, the President ${powers(players)}." }) },
     ),
     Lesson(
         "Once five Fascist policies have passed, the Chancellor may ask to veto the two policies they were handed. If the President agrees, both are discarded, and the marker moves on as if the vote had failed. If not, the Chancellor has to pass one.",
@@ -89,18 +98,28 @@ private fun elected(ayes: Int): Scene {
     val isElected = voted.counted().stage == Stage.Discarding
     val ballots = voted.votes.values.map { if (it) Print.JA else Print.NEIN }.toTypedArray()
 
-    return Scene(laid(Deck.BALLOTS, *ballots, kind = PieceKind.SLIP), "$ayes of 5 say Ja!: ${if (isElected) "they are elected" else "they are voted down. So is a tie"}.")
+    return Scene(laid(Deck.BALLOTS, *ballots, kind = PieceKind.SLIP), "$ayes of 5 vote Ja: ${if (isElected) "they are elected" else "they are voted down. So is a tie"}.")
 }
 
 private fun tracked(): Scene {
     val last = SecretHitlerState.TO_CHAOS - 1
 
-    return Scene(table(5) { copy(failures = last) }.part(ELECTIONS), "Two governments in a row were voted down. One more, and the top policy passes.")
+    return Scene(table(5) { copy(failures = last) }.part(ELECTIONS.first, ELECTIONS.second), "Two governments in a row were voted down. One more, and the top policy passes.")
 }
 
-private fun track(players: Int): TableView = table(players) { this }.part(TRACK)
+/** The Fascist tracks, by the fewest players of each and all that it is for. */
+private val TRACKS = mapOf(5 to "5 or 6", 7 to "7 or 8", 9 to "9 or 10")
 
-private fun TableView.part(rows: IntRange) = part(0 until checkNotNull(board).columns, rows).let { view -> view.copy(piles = view.piles.filter { (it.place as PilePlace.Cell).row in rows }) }
+private fun track(players: Int): TableView = table(players) { this }.part(0 until PrintedBoard.REICHSTAG.columns, TRACK)
+
+/** The space of a track that is printed with [power]. */
+private fun space(power: Power): TableView {
+    val (players, passed) = TRACKS.keys.firstNotNullOf { players -> (1..Policy.FASCIST.toWin).firstOrNull { Power.of(players, it) == power }?.let { players to it } }
+    val table = table(players) { this }
+    val space = table.piles.single { it.id == SecretHitler.space(Policy.FASCIST, passed - 1) }.place as PilePlace.Cell
+
+    return table.part(space.column until space.column + space.columns, space.row until space.row + space.rows)
+}
 
 /** What each space of the Fascist track does with so many [players], as the game has it. */
 private fun powers(players: Int): String =

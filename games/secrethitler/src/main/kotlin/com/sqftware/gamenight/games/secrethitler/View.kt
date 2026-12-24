@@ -25,8 +25,8 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.counted
 import com.sqftware.gamenight.table.named
 
-/** The rows of a [PrintedBoard.REICHSTAG] with the election tracker, and those with the Fascist track. */
-internal val ELECTIONS = 61..81
+/** The columns and rows of a [PrintedBoard.REICHSTAG] with the election tracker, and the rows with the Fascist track. */
+internal val ELECTIONS = 58..182 to 59..81
 internal val TRACK = 83..164
 
 /** Where everything lies on a [PrintedBoard.REICHSTAG]. */
@@ -47,11 +47,9 @@ private object Ground {
 }
 
 internal fun SecretHitlerState.seenBy(seat: Seat): TableView {
-    val held = held(seat)
-
     return TableView(
         board() + everyone.flatMap { if (isSeen(it)) listOfNotNull(turnedUp(it).takeIf { _ -> it != seat }) else listOf(signed(it), voted(it)) } + inSession(seat) +
-            if (isSeen(seat)) held.copy(pieces = held.secret, secret = emptyList()) else held,
+            if (isSeen(seat)) turnedUp(seat).copy(layout = PileLayout.SPREAD) else held(seat),
         notice,
         facts(seat),
         deck = Deck.BALLOTS,
