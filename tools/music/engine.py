@@ -23,6 +23,10 @@ def midi(name):
     return SEMITONE[letter] + {"#": 1, "b": -1, "": 0}[accidental] + 12 * (int(octave) + 1)
 
 
+def recordings(folder):
+    return sorted(path for path in folder.iterdir() if path.suffix in (".wav", ".flac"))
+
+
 @lru_cache(maxsize=None)
 def load(path):
     """A recording as stereo, cut to its onset and leveled by its loudest 0.3 s, so every one is as loud."""
@@ -43,20 +47,27 @@ def fade(audio, attack, release):
     return audio
 
 
+def speaks(audio):
+    """How many seconds a note takes to reach half its level, a fifth at most."""
+    level = np.abs(audio[:SR // 2]).max(axis=1)
+    return min(int(np.argmax(level > level.max() / 2)) / SR, 0.2)
+
+
 class Sampler:
     """An instrument. A pitched one plays any note from its nearest recording, retuned by measured pitch;
     percussion is a set of named sounds. The takes of a note or sound are played in turn."""
 
     def __init__(self, build, folder=None, sounds=None, layer=None, attack=0.003, release=0.3, ring=8.0,
-                 tone=None, as_recorded=False):
+                 tone=None, as_recorded=False, slow=False):
         samples = Path(build) / "samples"
         self.attack, self.release, self.ring, self.tone = attack, release, ring, tone
+        self.slow = slow  # to speak, as what is bowed or blown, so it starts ahead of the beat
         self.turn = 0
         self.zones = {name: {0: [(str(p), None) for p in sorted(samples.glob(pattern))]}
                       for name, pattern in (sounds or {}).items()}
         if folder:
             pitches = json.loads((Path(build) / "pitch.json").read_text())
-            measured = {p: pitches[str(p.relative_to(samples))] for p in sorted((samples / folder).glob("*.wav"))}
+            measured = {p: pitches[str(p.relative_to(samples))] for p in recordings(samples / folder)}
             # A piano is stretch-tuned on purpose: keep each note as recorded, and correct only how far the
             # whole instrument sits from concert pitch.
             offset = float(np.median([m - round(m) for m in measured.values()]))
@@ -74,25 +85,26 @@ class Sampler:
         return signal.resample_poly(source, ratio.numerator, ratio.denominator, axis=0)
 
     def play(self, sound, velocity, seconds):
-        """`sound` is a MIDI pitch, or the name of a percussion sound."""
+        """The audio, and how many seconds into it the note is heard. `sound` is a MIDI pitch, or the name of a percussion sound."""
         zone = self.zones.get(sound) or self.zones[min(self.zones, key=lambda recorded: abs(recorded - sound))]
         levels = sorted(zone)
         takes = zone[levels[min(int(velocity * len(levels)), len(levels) - 1)]]
         self.turn += 1
         path, recorded = takes[self.turn % len(takes)]
         audio = self.shifted(path, 0 if recorded is None else sound - recorded)
-        audio = fade(audio[:int((seconds + self.release) * SR)], self.attack, self.release)
+        ahead = speaks(audio) if self.slow else 0
+        audio = fade(audio[:int((ahead + seconds + self.release) * SR)], self.attack, self.release)
         if self.tone:  # a softer touch is also a darker one
             audio = signal.sosfilt(signal.butter(1, self.tone * (0.5 + velocity), fs=SR, output="sos"), audio, axis=0)
-        return audio * velocity ** 1.5
+        return audio * velocity ** 1.5, ahead
 
 
 class Track:
     """One player's part. Times are bars and beats counted from 1; velocity is 0 to 1."""
 
     def __init__(self, piece, name, voice, gain=0.0, pan=0.0, reverb=0.2, lowpass=None, highpass=None,
-                 late=0.0, loose=0.008, vary=0.07):
-        self.piece, self.voice = piece, voice
+                 late=0.0, loose=0.008, vary=0.07, effect=None):
+        self.piece, self.voice, self.effect = piece, voice, effect
         self.gain, self.pan, self.reverb, self.lowpass, self.highpass = gain, pan, reverb, lowpass, highpass
         self.late, self.loose, self.vary = late, loose, vary
         self.rng = np.random.default_rng(sum(map(ord, name)))  # each part is loose in its own repeatable way
@@ -114,22 +126,35 @@ class Track:
         for i, name in enumerate(names if strum >= 0 else names[::-1]):
             self.note(bar, beat, name, beats, velocity * (1 - 0.04 * i), delay=abs(strum) * i)
 
-    def line(self, bar, phrase, velocity, legato=1.0):
-        """A bar of melody as 'E5:1.5 D5:.5 r:2': pitch and beats, r for a rest. Legato above 1 overlaps notes."""
+    def line(self, bar, phrase, velocity, legato=1.0, up=0, lean=0.1):
+        """A bar of melody as 'E5:1.5 D5:.5 r:2': pitch and beats, r for a rest, played `up` semitones higher.
+        Legato above 1 overlaps notes. Long notes are leaned on, and passing ones are lighter, by `lean`."""
         beat = 1.0
         for token in phrase.split():
             name, beats = token.split(":")
             beats = float(beats)
             if name != "r":
-                weight = 0.9 + 0.1 * min(beats, 2)  # a long note is leaned on, a passing one is lighter
-                self.note(bar, beat, name, beats * legato, velocity * weight)
+                self.note(bar, beat, midi(name) + up, beats * legato, velocity * (1 - lean + lean * min(beats, 2)))
             beat += beats
+
+    def beat(self, bar, sound, steps, velocity, ring=4):
+        """A bar of drumming as 'X..x o...', in even steps: X an accent, x a hit, o a light one, . a rest. Each hit rings
+        on for `ring` beats, whatever comes after it."""
+        steps = steps.replace(" ", "")
+        length = BAR / len(steps)
+        for i, step in enumerate(steps):
+            if step != ".":
+                self.note(bar, 1 + i * length, sound, ring, velocity * {"X": 1, "x": 0.8, "o": 0.5}[step])
+
+    def swell(self, bar, velocity):
+        """A cymbal that grows until it breaks on the first beat of `bar`."""
+        self.note(bar, 1, "cymbal_swell", 8, velocity, delay=-1.65)
 
 
 class Piece:
     """A score in 4/4. Its beats lengthen evenly over the two bars before the last, to 1 + `ritard` of a beat."""
 
-    def __init__(self, bpm, bars, ritard, swing=0.5, swing_unit=0.5, rubato=(), reverb_time=1.8,
+    def __init__(self, bpm, bars, ritard=0.0, swing=0.5, swing_unit=0.5, rubato=(), reverb_time=1.8,
                  master_lowpass=None, drive=None, wow=None):
         self.bpm, self.bars, self.ritard = bpm, bars, ritard
         self.swing, self.swing_unit, self.rubato = swing, swing_unit, rubato
@@ -197,9 +222,11 @@ def render(piece):
     for track in piece.tracks:
         buffer = np.zeros((length, 2))
         for start, sound, velocity, held in track.events:
-            audio = track.voice.play(sound, velocity, held)
-            at = int(round(max(start + LEAD_IN, 0) * SR))
+            audio, ahead = track.voice.play(sound, velocity, held)
+            at = int(round(max(start + LEAD_IN - ahead, 0) * SR))
             buffer[at:at + len(audio)] += audio[:len(buffer) - at]
+        if track.effect:
+            buffer = track.effect(buffer)
         left, right = np.cos((track.pan + 1) * np.pi / 4), np.sin((track.pan + 1) * np.pi / 4)
         buffer = filtered(buffer, track.lowpass, track.highpass) * 10 ** (track.gain / 20) * np.sqrt(2) * [left, right]
         dry += buffer

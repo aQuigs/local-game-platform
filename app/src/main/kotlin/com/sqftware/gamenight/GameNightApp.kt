@@ -113,9 +113,10 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
 
     val hasMusic by remember(model.screen) { model.screen.hasMusic }.collectAsState(initial = false)
 
-    if (model.cues.music && hasMusic) {
-        LaunchedEffect(lifecycle) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { music.play(snapshotFlow { model.cues.musicVolume }) }
+    val mood = model.cues.music
+    if (mood != null && hasMusic) {
+        LaunchedEffect(lifecycle, mood) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { music.play(mood, snapshotFlow { model.cues.musicVolume }) }
         }
     }
 
