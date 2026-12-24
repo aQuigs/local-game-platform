@@ -41,9 +41,9 @@ private const val COMES = 350f
 private const val GOES = 4_700f
 private const val FIT = 0.86f
 
-private val bowl = PictureSheet(R.drawable.roulettebowl, room = 1.2f)
-private val double = PictureSheet(R.drawable.roulettewheel)
-private val single = PictureSheet(R.drawable.roulettewheelsingle)
+private val bowl = PictureSheet(R.raw.roulettebowl, room = 1.2f)
+private val double = PictureSheet(R.raw.roulettewheel)
+private val single = PictureSheet(R.raw.roulettewheelsingle)
 
 /** Where the ball of a [wheel] is after so many [millis]: how many pockets ahead of its own, how far out, and how many pockets off the wheel. */
 private fun bounced(millis: Float, wheel: RouletteWheel): Triple<Float, Float, Float> {

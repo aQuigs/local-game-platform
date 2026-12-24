@@ -5,26 +5,57 @@ import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
 /** The symbols of [svg], by what they are called. */
-internal fun picturesIn(svg: String): Map<String, Picture> {
-    val symbols = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(svg.byteInputStream()).documentElement.all("symbol")
+internal fun picturesIn(svg: String): Map<String, Picture> = read(svg).all("symbol").associate { it.getAttribute("id") to Picture(it) }
 
-    return symbols.associate { it.getAttribute("id") to Picture(it) }
+/** All of [svg] in its own size, for one of so many paths that drawing them with each frame would take too long. */
+internal fun imageOf(svg: String): ImageBitmap {
+    val drawing = read(svg)
+    val size = Size(drawing.number("width"), drawing.number("height"))
+    val image = ImageBitmap(size.width.toInt(), size.height.toInt())
+
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), size) {
+        for (path in drawing.all("path").filter { it.parentNode == drawing }) {
+            val hole = path.referred("clip-path")?.all("path")?.single()
+
+            if (hole == null) draw(path) else clipPath(hole.shape()) { draw(path) }
+        }
+    }
+
+    return image
+}
+
+private fun DrawScope.draw(path: Element) {
+    val shape = path.shape()
+
+    path.paint("fill")?.let { drawPath(shape, it) }
+    path.paint("stroke")?.let { drawPath(shape, it, style = path.line()) }
 }
 
 /** What a path of a symbol is painted with. */
@@ -35,7 +66,7 @@ internal class Picture(private val symbol: Element) {
     private val drawings = mutableMapOf<Any, ImageVector>()
 
     /** Of one that is a single path. */
-    val path: Path get() = PathParser().parsePathString(symbol.all("path").single().getAttribute("d")).toPath()
+    val path: Path get() = symbol.all("path").single().shape()
 
     /** With [ink] for whatever it leaves the color of open. */
     fun drawnIn(ink: Color): ImageVector =
@@ -70,19 +101,37 @@ internal fun Picture(picture: Picture, modifier: Modifier = Modifier, ink: Color
 
 private fun Element.all(tag: String) = getElementsByTagName(tag).let { found -> List(found.length) { found.item(it) as Element } }
 
-private fun Element.paint(attribute: String, ink: Color): Brush? = getAttribute(attribute).let { paint ->
-    when {
-        paint.isEmpty() || paint == "none" -> null
-        paint == "currentColor" -> SolidColor(ink)
-        paint.startsWith("url(#") -> ownerDocument.documentElement.all("radialGradient").first { it.getAttribute("id") == paint.substring(5, paint.length - 1) }.glow()
-        else -> SolidColor(Color(parseColor(paint)))
-    }
+private fun Element.number(attribute: String) = getAttribute(attribute).toFloat()
+
+private fun Element.shape(): Path = PathParser().parsePathString(getAttribute("d")).toPath().also { if (getAttribute("fill-rule") == "evenodd") it.fillType = PathFillType.EvenOdd }
+
+private fun Element.line() = Stroke(
+    number("stroke-width"),
+    join = if (getAttribute("stroke-linejoin") == "miter") StrokeJoin.Miter else StrokeJoin.Round,
+    pathEffect = if (hasAttribute("stroke-dasharray")) PathEffect.dashPathEffect(getAttribute("stroke-dasharray").split(' ').map(String::toFloat).toFloatArray()) else null,
+)
+
+private fun Element.paint(attribute: String, ink: Color = Color.Black): Brush? = when (getAttribute(attribute)) {
+    "", "none" -> null
+    "currentColor" -> SolidColor(ink)
+    else -> referred(attribute)?.gradient() ?: SolidColor(color(attribute, "$attribute-opacity"))
 }
 
-/** A gradient around a point, given in the units of what it paints. */
-private fun Element.glow(): Brush {
-    fun Element.number(attribute: String) = getAttribute(attribute).toFloat()
-    val colors = all("stop").map { it.number("offset") to Color(parseColor(it.getAttribute("stop-color"))) }
+private fun Element.color(attribute: String, opacity: String) = Color(parseColor(getAttribute(attribute))).copy(alpha = if (hasAttribute(opacity)) number(opacity) else 1f)
 
-    return Brush.radialGradient(*colors.toTypedArray(), center = Offset(number("cx"), number("cy")), radius = number("r"))
+/** What an [attribute] names as `url(#its-id)`, which an SVG has before all that it draws. */
+private fun Element.referred(attribute: String): Element? {
+    val id = getAttribute(attribute).takeIf { it.startsWith("url(#") }?.removeSurrounding("url(#", ")") ?: return null
+
+    return generateSequence(ownerDocument.documentElement.firstChild) { it.nextSibling }.filterIsInstance<Element>().first { it.getAttribute("id") == id }
 }
+
+/** Given in the units of what it paints. */
+private fun Element.gradient(): Brush {
+    val colors = all("stop").map { it.number("offset") to it.color("stop-color", "stop-opacity") }.toTypedArray()
+
+    return if (tagName == "linearGradient") Brush.linearGradient(*colors, start = Offset(number("x1"), number("y1")), end = Offset(number("x2"), number("y2")))
+    else Brush.radialGradient(*colors, center = Offset(number("cx"), number("cy")), radius = number("r"))
+}
+
+private fun read(svg: String): Element = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(svg.byteInputStream()).documentElement

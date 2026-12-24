@@ -133,13 +133,13 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.OCEAN_13 -> R.drawable.ocean_13
         PrintedBoard.SEA_9_CARDS -> R.drawable.sea_9_cards
         PrintedBoard.SEA_11_CARDS -> R.drawable.sea_11_cards
-        PrintedBoard.CRAPS -> R.drawable.craps
-        PrintedBoard.ROULETTE -> R.drawable.roulette
-        PrintedBoard.ROULETTE_SINGLE -> R.drawable.roulette_single
-        PrintedBoard.CASINO_WAR -> R.drawable.casino_war
-        PrintedBoard.BACCARAT -> R.drawable.baccarat
-        PrintedBoard.THREE_CARD_POKER -> R.drawable.three_card_poker
-        PrintedBoard.HORSE_RACING -> R.drawable.horse_racing
+        PrintedBoard.CRAPS -> R.raw.craps
+        PrintedBoard.ROULETTE -> R.raw.roulette
+        PrintedBoard.ROULETTE_SINGLE -> R.raw.roulette_single
+        PrintedBoard.CASINO_WAR -> R.raw.casino_war
+        PrintedBoard.BACCARAT -> R.raw.baccarat
+        PrintedBoard.THREE_CARD_POKER -> R.raw.three_card_poker
+        PrintedBoard.HORSE_RACING -> R.raw.horse_racing
         PrintedBoard.OCEAN_MAGIC -> R.drawable.ocean_magic
         PrintedBoard.OCEAN_MAGIC_GRAND -> R.drawable.ocean_magic_grand
         PrintedBoard.CASH_MACHINE -> R.drawable.cash_machine
@@ -163,7 +163,7 @@ private val boards = PrintedBoard.entries.associateWith { board ->
 }
 
 /** What only some houses print on a board. */
-private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.drawable.crapsadded), PrintedBoard.BACCARAT to PictureSheet(R.drawable.baccaratadded))
+private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.raw.crapsadded), PrintedBoard.BACCARAT to PictureSheet(R.raw.baccaratadded))
 
 /** What a board is let into. */
 private val settings = mapOf(PrintedBoard.TOWERPAD to StandingTower.measured.base.run { Surroundings(PictureSheet(R.drawable.towerbase), Size(width.toFloat(), height.toFloat()), keypad.rect) })
