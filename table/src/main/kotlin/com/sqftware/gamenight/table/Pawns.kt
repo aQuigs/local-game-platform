@@ -30,10 +30,11 @@ class Pawns(private val board: PrintedBoard, sheet: TokenSheet, private val size
     fun place(foot: Foot): PilePlace.Cell = bare((foot.first - size / 2.0).roundToInt().coerceIn(0, board.columns - size), (foot.second - size).roundToInt().coerceAtLeast(0), size, size)
 
     /** A pile for each seat's pawn in its place by its foot, which is another in each place, for the pawn to be seen to go there, and to glide there [via] others. */
-    fun piles(feet: List<Foot>, via: (Seat) -> List<PilePlace.Cell> = { emptyList() }, label: (Seat) -> String): List<PileView> = places(feet).mapIndexed { index, place ->
-        val pawn = tokens[index]
+    fun piles(feet: List<Foot>, via: (Seat) -> List<PilePlace.Cell> = { emptyList() }, label: (Seat) -> String): List<PileView> = piles(tokens, feet, { via(Seat(it)) }) { label(Seat(it)) }
 
-        PileView(PileId("${pawn.name} at ${place.column}, ${place.row}"), label(Seat(index)), PileLayout.STACK, listOf(pawn), place, kind = PieceKind.TOKEN, via = via(Seat(index)))
+    /** Likewise for any [tokens] that stand as pawns do. */
+    fun piles(tokens: List<Token>, feet: List<Foot>, via: (Int) -> List<PilePlace.Cell>, label: (Int) -> String): List<PileView> = places(feet).mapIndexed { index, place ->
+        PileView(PileId("${tokens[index].name} at ${place.column}, ${place.row}"), label(index), PileLayout.STACK, listOf(tokens[index]), place, kind = PieceKind.TOKEN, via = via(index))
     }
 
     /** That of a [seat]. */

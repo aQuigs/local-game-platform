@@ -128,6 +128,12 @@ class RacersTest {
     }
 
     @Test
+    fun duelistIsAskedOnceOnStartAndSoIsACopyCatOfIt() {
+        race(DUELIST to 0, LEGS to 0).starting(DUELIST).say("Not now").run { assertEquals(DUELIST to Stage.ROLLING, mover.racer to turn.stage) }
+        race(COPYCAT to 0, DUELIST to 0, LEGS to 0).starting(LEGS).touch(DUELIST).run { assertEquals(COPYCAT, runners[checkNotNull(asked).by].racer) }
+    }
+
+    @Test
     fun duelistIsAskedWhenSomeoneComesButNeverBetweenARollAndItsMove() {
         race(LEGS to 0, DUELIST to 4).roll(4).run { assertEquals(DUELIST, asked?.power) }
 
@@ -307,10 +313,13 @@ class RacersTest {
             assertTrue(isOver)
             assertEquals(listOf(LEGS, MASTERMIND), places.map { runners[it].racer })
         }
-        // Of itself, it has both
-        val self = race(MASTERMIND to 28, LEGS to 2)
-        self.copy(runners = self.runners.map { it.copy(predicted = 0.takeIf { _ -> it.racer == MASTERMIND }) }).roll(5).run { assertEquals(listOf(0, 0), places) }
+        // Of itself, it has both, even from a Copy Cat that said the same
+        race(COPYCAT to 3, MASTERMIND to 28, LEGS to 2).predicting(COPYCAT to MASTERMIND, MASTERMIND to MASTERMIND).roll(1).roll(5).run { assertEquals(listOf(1, 1), places) }
     }
+
+    @Test
+    fun copyCatIsSecondByAMastermindInTheLead() =
+        race(LEGS to 25, MASTERMIND to 26, COPYCAT to 10, COACH to 5).predicting(MASTERMIND to COACH, COPYCAT to LEGS).say("Move 5").run { assertEquals(listOf(0, 2), places) }
 
     @Test
     fun mouthEatsOneRacerAloneOnItsSpace() {
@@ -399,7 +408,9 @@ class RacersTest {
 
         assertEquals(SKIPPER, asked.touch(LEGS).roll(1).mover.racer)
         assertEquals(SKIPPER, asked.touch(SKIPPER).roll(1).mover.racer)
-        // By another's roll, its companion has no turn
+        // Its player was next anyway, so both of theirs have a turn
+        assertEquals(2, race(COACH to 0, LEGS to 0, GENIUS to 0, SKIPPER to 9, players = 2).touch(COACH).roll(2).roll(1).options().size)
+        // By another's roll before that, its companion has no turn
         val theirs = race(COACH to 0, GENIUS to 0, LEGS to 0, SKIPPER to 9, players = 2).touch(COACH).roll(1)
         assertEquals(SKIPPER, theirs.mover.racer)
         assertEquals(0, theirs.roll(2).mover.seat.index)
@@ -421,6 +432,11 @@ class RacersTest {
         assertEquals(2, asked.say("Stay")[SUCKERFISH])
         // After it over the line
         assertEquals(listOf(LEGS, SUCKERFISH), race(LEGS to 28, SUCKERFISH to 28, COACH to 9).roll(3).say("Follow Legs").run { places.map { runners[it].racer } })
+        // An arrow then moves whoever's turn it is first, so that this one does not come to where the other lies in wait
+        race(MOUTH to 4, SUCKERFISH to 4, LEGS to 20, track = Track.WILD_WILDS).roll(3).say("Follow M.O.U.T.H.").run {
+            assertEquals(listOf(10, 10), listOf(this[MOUTH], this[SUCKERFISH]))
+            assertTrue(runner(SUCKERFISH).isRacing)
+        }
         // Not with one that is warped
         assertNull(race(HYPNOTIST to 6, LEGS to 2, SUCKERFISH to 2).touch(LEGS).asked)
     }

@@ -33,7 +33,7 @@ enum class Track(val title: String, val board: PrintedBoard, internal val marks:
 }
 
 /** How wide a space is, in cells of the board, and how far down it the feet of whoever stands on it are. */
-internal const val SPACE = 8.0
+private const val SPACE = 8.0
 private const val DOWN = 3.0
 
 /** Where a racer's feet are on a [space] of either side: along its top, down its far end, and back along its foot to the finish. */

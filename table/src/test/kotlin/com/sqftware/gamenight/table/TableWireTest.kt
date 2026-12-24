@@ -41,6 +41,7 @@ class TableWireTest {
             """{"type":"mahjongTile","suit":"DRAGONS","number":3}""" to """{"type":"mahjongTile","suit":"DRAGONS","number":4}""",
             """{"type":"domino","first":6,"second":4}""" to """{"type":"domino","first":13,"second":4}""",
             """{"type":"oddDie","shape":"SMALL","color":"RED","face":"6"}""" to """{"type":"oddDie","shape":"SMALL","color":"RED","face":"7"}""",
+            """{"type":"oddDie","shape":"ROUNDED","color":"RED","face":"6"}""" to """{"type":"oddDie","shape":"ROUNDED","color":"RED","face":"06"}""",
             """{"type":"colorcard","sign":"NUMBER","number":7}""" to """{"type":"colorcard","sign":"NUMBER","number":700}""",
         )
 

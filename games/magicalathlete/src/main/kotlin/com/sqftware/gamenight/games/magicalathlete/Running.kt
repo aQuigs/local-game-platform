@@ -1,9 +1,12 @@
 package com.sqftware.gamenight.games.magicalathlete
 
+import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.listed
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.signed
 import com.sqftware.gamenight.table.with
 import kotlin.math.absoluteValue
 import kotlin.math.sign
@@ -14,7 +17,7 @@ internal fun Race.saying(what: String) = copy(said = Notice(what))
 /** With [deeds] to do before anything else that is waiting. */
 internal fun Race.going(vararg deeds: Deed) = copy(queue = deeds.toList() + queue)
 
-private fun Race.turning(change: Turn.() -> Turn) = copy(turn = turn.change())
+internal fun Race.turning(change: Turn.() -> Turn) = copy(turn = turn.change())
 
 /** Everything a race has to settle before the first turn of it. */
 internal fun Race.readied(): Race = copy(queue = inOrder.flatMap { it.held.power.readies(this, it) }).settled()
@@ -30,14 +33,7 @@ internal fun Race.taking(me: Runner, taken: Racer): Race {
 internal val Race.asked get() = queue.firstOrNull() as? Deed.Asks
 
 /** A Copycat with more than one racer in the lead to have the power of, that has yet to pick. It has none before the race. */
-internal val Race.picking get() = racing.takeIf { turn.stage != Stage.READY }.orEmpty().firstOrNull { runner -> runner.held == Racer.COPYCAT && toCopy(runner).let { leaders -> leaders.size > 1 && leaders.none { it.id == runner.copies } } }
-
-/** Whether Egg is to pick one of the next cards of the deck, which are yet to be turned up. */
-private val Race.isDrawing get() = drawn.isEmpty() && deck.isNotEmpty() && asked?.power == Racer.EGG
-
-private const val DRAWN = 3
-
-private fun Race.optionsFor(asks: Deed.Asks): List<Option> = runners[asks.by].takeIf { it.isRacing && heldBy(it) == asks.power }?.let { asks.power.power.options(this, it, asks) }.orEmpty()
+internal val Race.picking get() = racing.firstOrNull { turn.stage != Stage.READY && heldBy(it) == Racer.COPYCAT && toCopy(it).size > 1 }
 
 /** Those of the player whose turn it is that have yet to have theirs. */
 private val Race.ready get() = racing.filter { it.seat == mover.seat && it.id !in gone }
@@ -53,18 +49,22 @@ internal fun Race.optionsOf(seat: Seat): List<Option> {
         picking != null -> if (picking.seat != seat) emptyList() else toCopy(picking).map { other -> Option(Pick.At(other.id)) { with(picking.id) { copy(copies = other.id) }.saying("$picking copies $other") } }
         asked != null -> if (runners[asked.by].seat != seat) emptyList() else answers(asked)
         queue.isNotEmpty() || mover.seat != seat -> emptyList()
-        turn.stage == Stage.CHOOSING -> ready.map { Option(Pick.At(it.id)) { begun(it) } }
+        turn.stage == Stage.CHOOSING -> ready.takeIf { it.size > 1 }.orEmpty().map { Option(Pick.At(it.id)) { begun(it) } }
         turn.stage == Stage.ROLLING -> mainMoves()
         turn.stage == Stage.ROLLED -> uses()
         else -> emptyList()
     }
 }
 
-private fun Race.answers(asked: Deed.Asks): List<Option> {
-    val none = Option(Pick.Says(if (asked.power == Racer.SUCKERFISH) "Stay" else "Not now")) { this }
-    val all = optionsFor(asked) + listOf(none).filter { asked.power.power.isOptional }
+/** What the power that asks has its player choose from, which is nothing once its racer has another. */
+internal fun Race.answers(asked: Deed.Asks): List<Option> {
+    val me = runners[asked.by]
+    val power = asked.power.power
+    val options = if (me.isRacing && heldBy(me) == asked.power) power.options(this, me, asked) else emptyList()
+    if (options.isEmpty()) return emptyList()
+    val none = Option(Pick.Says(if (asked.move == null) "Not now" else "Stay")) { this }
 
-    return all.map { option -> Option(option.pick) { option.does(copy(queue = queue.drop(1))) } }
+    return (options + listOf(none).filter { power.isOptional }).map { option -> Option(option.pick) { option.does(copy(queue = queue.drop(1))) } }
 }
 
 /** A roll for each that has yet to, or one of both dice where one player has both racers. */
@@ -78,37 +78,28 @@ private fun Race.duelling(duel: Duel, seat: Seat): List<Option> {
 
 /** What the racer whose turn it is may do for its main move, which most can only roll for. */
 private fun Race.mainMoves(): List<Option> {
-    if (mover.isTripped) return listOf(Option(Pick.Says("Stand up")) { turning { copy(stage = Stage.ENDING) }.done(standing) })
-    val guesses = if (powerOf(mover).guesses) (Die.faces - setOfNotNull(turn.guess)).map { Option(Pick.Face(it)) { turning { copy(guess = it) }.saying("$mover says it will roll a $it") } } else emptyList()
+    if (mover.isTripped) return listOf(Option(Pick.Says(MagicalAthlete.standUp.word)) { turning { copy(stage = Stage.ENDING) }.done(standing) })
 
-    return guesses + powerOf(mover).instead(this, mover) + Option(Pick.Roll(turn.up)) { rolled() }
+    return powerOf(mover).instead(this, mover) + Option(Pick.Roll(turn.up)) { rolled() }
 }
 
 /** What the racer that has just rolled may do with that: roll again, by its own power or another's, use it otherwise, or keep it. Nothing where it can only keep it. */
 private fun Race.uses(): List<Option> {
     val face = checkNotNull(turn.face)
     val again = racing.filter { powerOf(it).rerolls(it, mover) > (turn.rerolled[it.id] ?: 0) }.map { from -> Option(Pick.Says(if (from.id == turn.up) "Reroll" else "Reroll by $from")) { rolledAgain(from) } }
-    // One that is about to lose its move has no other use for it
-    val isLost = face == 1 && racing.any { it.id != turn.up && powerOf(it) == Inchworm }
-    val others = if (isLost) emptyList() else powerOf(mover).uses(face).map { use -> Option(Pick.Says(checkNotNull(use.word))) { using(use) } }
+    // One that is about to lose its move to another has no other use for it
+    val isLost = racing.any { other -> powerOf(other).answers(this, other, Event.Rolled(turn.up, face)).any { it is Deed.Stays && it.who == turn.up } }
+    val others = listOfNotNull(powerOf(mover).uses(face).takeUnless { isLost }).map { use -> Option(Pick.Says(checkNotNull(use.word))) { using(use) } }
 
     return if (again.isEmpty() && others.isEmpty()) emptyList() else again + others + Option(Pick.Says("Keep the $face")) { using(Use(face)) }
 }
 
 /** Whether it waits for a player. */
-internal val Race.isWaiting: Boolean get() = when {
-    isOver -> false
-    duel != null -> duel.rolled.size < 2
-    picking != null -> true
-    asked != null -> optionsFor(checkNotNull(asked)).isNotEmpty()
-    queue.isNotEmpty() -> false
-    else -> turn.stage == Stage.CHOOSING && ready.size > 1 || turn.stage == Stage.ROLLING || turn.stage == Stage.ROLLED && uses().isNotEmpty()
-}
+internal val Race.isWaiting get() = seats(bronze.size).any { optionsOf(it).isNotEmpty() }
 
 /** As it goes on by itself with nothing for anyone to see, up to where a player has something to say or something is to be seen. */
 private tailrec fun Race.settled(): Race = when {
     isOver -> copy(queue = emptyList(), later = emptyList(), duel = null)
-    isDrawing -> copy(drawn = deck.take(DRAWN), deck = deck.drop(DRAWN)).settled()
     isWaiting || duel != null -> this
     queue.isEmpty() -> staged().settled()
     asked != null -> copy(queue = queue.drop(1)).settled()
@@ -119,7 +110,7 @@ private tailrec fun Race.settled(): Race = when {
 /** The next thing to be seen, or null while it waits for a player or is over. */
 internal fun Race.onward(): Race? {
     if (isOver || isWaiting) return null
-    if (duel != null) return copy(duel = null, queue = queue + Deed.Asks(duel.by, Racer.DUELIST)).done(duel.deed(this)).settled()
+    if (duel != null) return copy(duel = null).done(duel.deed(this)).settled()
 
     val rest = copy(queue = queue.drop(1))
     // Where this has happened with everyone just as they are, and nobody has rolled since, it would go on forever
@@ -134,7 +125,7 @@ internal fun Race.after(option: Option): Race = option.does(copy(walked = emptyM
 
 /** On to the next stage, with whatever comes of that. */
 private fun Race.staged(): Race = when (turn.stage) {
-    Stage.READY -> turning { copy(stage = Stage.CHOOSING) }.told(listOf(Event.Started))
+    Stage.READY -> turning { copy(stage = Stage.CHOOSING) }.going(Deed.Lands(listOf(Event.Started)))
     // It may have been eaten before its first turn
     Stage.CHOOSING -> ready.singleOrNull()?.let { begun(it) } ?: passedOn()
     Stage.BEFORE -> beforeMainMove()
@@ -149,40 +140,35 @@ private fun Race.staged(): Race = when (turn.stage) {
     Stage.ENDED -> passedOn()
 }
 
-private fun Race.begun(runner: Runner): Race {
-    val starts = if (runner.hasRun) emptyList() else powerOf(runner).starts(this, runner)
+private fun Race.begun(runner: Runner) = copy(turn = Turn(runner.id, Stage.BEFORE, from = runner.space), gone = gone + runner.id, next = null, queue = emptyList(), trail = emptySet())
 
-    return with(runner.id) { copy(hasRun = true) }.copy(turn = Turn(runner.id, Stage.BEFORE, from = runner.space, ledAlone = leaders.singleOrNull()?.id == runner.id), gone = gone + runner.id, next = null, queue = starts, trail = emptySet())
-}
-
-/** Its power does what it does before a main move, once each turn, though a Copycat may have another by then. Then it rolls, unless its power skips that. */
+/** Its power does what it does before a main move, once each turn, though a Copycat may have another by then. Then it rolls. */
 private fun Race.beforeMainMove(): Race {
     val held = heldBy(mover)
 
     return when {
         !mover.isRacing -> turning { copy(stage = Stage.ENDING) }
-        held !in turn.used -> turning { copy(used = used + held) }.copy(queue = held.power.before(this, mover))
-        !mover.isTripped && held.power.skips(this, mover) -> turning { copy(stage = Stage.ENDING) }.going(Deed.Stays(turn.up, turn.up, "$mover leads alone, and takes a nap"))
+        held !in turn.used -> with(turn.up) { copy(hasRun = true) }.turning { copy(used = used + held) }.copy(queue = held.power.before(this, mover))
         else -> turning { copy(stage = Stage.ROLLING) }
     }
 }
 
 private val Race.standing get() = Deed.Stays(turn.up, null, "$mover stands up again")
 
-private fun Race.thrown(): Pair<Race, Int> = Random(seed).let { random -> random.nextInt(1, 7).let { copy(seed = random.nextLong(), rolls = rolls + 1, trail = emptySet()) to it } }
+private fun Race.thrown(): Pair<Race, Int> = Random(seed).let { random -> Die.faces.random(random).let { copy(seed = random.nextLong(), rolls = rolls + 1, trail = emptySet()) to it } }
 
 private fun Race.rolled(): Race = thrown().let { (now, face) -> now.turning { copy(stage = Stage.ROLLED, face = face) }.saying("$mover rolls a $face") }
 
 /** By the power of [from], which if it is a Dicemonger's own then moves before the roll is used. */
 private fun Race.rolledAgain(from: Runner): Race {
-    val again = turning { copy(rerolled = rerolled + (from.id to (rerolled[from.id] ?: 0) + 1)) }.rolled().told(listOf(Event.Happened(from.id)))
+    val again = turning { copy(rerolled = rerolled + (from.id to (rerolled[from.id] ?: 0) + 1)) }.rolled().copy(cause = from.id).told(listOf(Event.Happened(from.id)))
 
     return if (from.id == turn.up) again else again.going(Deed.Goes(mapOf(from.id to 1), null, "$from moves 1"))
 }
 
 /** Its player is done with the roll, or skipped it for something that is a main move too. */
 internal fun Race.using(use: Use): Race =
-    turning { copy(use = use, stage = Stage.MOVING) }.told(listOfNotNull(turn.face?.let { Event.Rolled(turn.up, it) }, use.word?.let { Event.Happened(turn.up) }))
+    turning { copy(use = use, stage = Stage.MOVING) }.copy(cause = turn.up.takeIf { use.word != null }).told(listOfNotNull(turn.face?.let { Event.Rolled(turn.up, it) }, use.word?.let { Event.Happened(turn.up) }))
 
 /** Its power does [deed] in place of a main move. */
 internal fun Race.insteadOfMoving(deed: Deed): Race = turning { copy(stage = Stage.ENDING) }.going(deed)
@@ -196,12 +182,17 @@ private fun Race.mainMove(): Race {
 
     val added = inOrder.map { it to powerOf(it).adds(this, it, mover) }.filter { (_, steps) -> steps != 0 }
     val steps = use.steps + added.sumOf { it.second }
-    val sum = if (added.isEmpty() && use.steps == turn.face) "" else added.joinToString("", "${use.steps}", " = $steps") { (_, more) -> " ${if (more < 0) "−" else "+"} ${more.absoluteValue}" }
+    // Beside the die, if it rolled one
+    val tally = when (turn.face) {
+        null, steps -> ""
+        use.steps -> (steps - use.steps).signed
+        else -> "= $steps"
+    }
     // The pull of a Party Animal and what it adds are one power
     val helped = added.map { it.first.id }.filter { it != turn.up || powerOf(mover) != PartyAnimal }
     val move = Deed.Goes(mapOf(turn.up to steps), null, "$mover moves ${if (steps < 0) "back ${-steps}" else "$steps"}", helped)
 
-    return ending.turning { copy(sum = sum) }.going(*listOfNotNull(move, Deed.Trips(listOf(turn.up), null).takeIf { use.trips }).toTypedArray())
+    return ending.turning { copy(tally = tally) }.going(*listOfNotNull(move, Deed.Trips(listOf(turn.up), null).takeIf { use.trips }).toTypedArray())
 }
 
 /** To whoever is to go next, a racer at a time and then a player at a time. */
@@ -211,9 +202,15 @@ private fun Race.passedOn(): Race {
     return when {
         sent != null -> copy(gone = if (sent.extra) gone else runners.filter { it.seat == runners[sent.by].seat }.map { it.id }.toSet()).comingTo(runners[sent.by]).begun(runners[sent.by])
         ready.isNotEmpty() -> turning { copy(stage = Stage.CHOOSING) }
-        else -> (inOrder.firstOrNull { it.seat != mover.seat } ?: inOrder.first()).let { copy(gone = emptySet()).comingTo(it) }
+        else -> copy(gone = emptySet()).comingTo(afterThem)
     }
 }
+
+/** The first of the next player's, or of the same one's again if nobody else is left. */
+private val Race.afterThem get() = inOrder.firstOrNull { it.seat != mover.seat } ?: inOrder.first()
+
+/** Whether [runner] would have the next turn anyway, or its player would and could give it to it. */
+private fun Race.isNext(runner: Runner) = if (next != null) next.by == runner.id else if (ready.isNotEmpty()) ready.singleOrNull() == runner else afterThem.seat == runner.seat
 
 /** It is the turn of whoever has [runner], who picks anew for a Copycat. */
 private fun Race.comingTo(runner: Runner) = copy(turn = Turn(runner.id, Stage.CHOOSING), runners = runners.map { if (it.seat == runner.seat) it.copy(copies = null) else it })
@@ -229,16 +226,13 @@ private fun Race.told(events: List<Event>): Race {
             null -> null
         }
     }
-    val answers = inOrder.flatMap { runner -> events.flatMap { powerOf(runner).answers(this, runner, it) } }
-    // However many come to a Duelist at once, it is asked once, and never between a roll and its move
-    val (asks, others) = answers.withIndex().partition { it.value is Deed.Asks }
-    val asked = asks.distinctBy { it.value }.filter { it.value !in queue + later }
-    val isRolled = turn.stage == Stage.ROLLED || turn.stage == Stage.MOVING
+    val asks = mutableSetOf<Deed>()
+    // However many come to a Duelist at once, it is asked once
+    val answers = inOrder.flatMap { runner -> events.flatMap { powerOf(runner).answers(this, runner, it) } }.filter { it !is Deed.Asks || it !in queue + later && asks.add(it) }
+    // And never between a roll and its move
+    val (held, now) = answers.partition { it is Deed.Asks && (turn.stage == Stage.ROLLED || turn.stage == Stage.MOVING) }
 
-    return copy(
-        queue = marked + queue + (if (isRolled) others else (others + asked).sortedBy { it.index }).map { it.value },
-        later = later + if (isRolled) asked.map { it.value } else emptyList(),
-    )
+    return copy(queue = marked + queue + now, later = later + held)
 }
 
 /** [deed] done, unless whoever's power it is of has left the race. */
@@ -259,20 +253,16 @@ private fun Race.done(deed: Deed): Race {
         is Deed.Earns -> {
             val seat = runners[deed.who].seat
 
-            now.copy(bronze = bronze.with(seat, (bronze[seat.index] + deed.chips).coerceAtLeast(0))).saying("${runners[deed.who]} ${if (deed.chips > 0) "gets" else "loses"} ${points(deed.chips.absoluteValue)}").told(happened)
+            now.copy(bronze = bronze.with(seat, bronze[seat.index] + deed.chips)).saying("${runners[deed.who]} ${if (deed.chips > 0) "gets" else "loses"} ${points(deed.chips.absoluteValue)}").told(happened)
         }
         is Deed.Leaves -> if (!runners[deed.who].isRacing) now else now.with(deed.who) { copy(out = runners.count { it.out != null }) }.saying("${runners[deed.by]} eats ${runners[deed.who]}!").told(happened).lastOneIn()
-        is Deed.Stays -> now.with(deed.who) { copy(isTripped = isTripped && deed.by != null) }.turning { copy(use = null) }.saying(deed.says).told(happened)
-        is Deed.GoesNext -> if (!deed.extra && deed.by == following) now else now.copy(next = deed).saying("${runners[deed.by]} ${if (deed.extra) "was right, and goes again" else "goes next"}").told(happened)
-        is Deed.Misses -> now.saying("${runners[deed.by]} said ${deed.guess}, and was wrong").told(happened)
+        is Deed.Stays -> now.with(deed.who) { copy(isTripped = isTripped && deed.by != null) }.turning { copy(use = null, stage = if (stage == Stage.BEFORE) Stage.ENDING else stage) }.saying(deed.says).told(happened)
+        is Deed.GoesNext -> if (!deed.extra && isNext(runners[deed.by])) now else now.copy(next = deed).saying("${runners[deed.by]} ${if (deed.extra) "was right, and goes again" else "goes next"}").told(happened)
         is Deed.Asks, is Deed.Lands -> error("$deed is nothing to see")
     }
 }
 
-internal fun points(count: Int) = if (count == 1) "1 point" else "$count points"
-
-/** Whoever has the next turn if nothing changes that, or null where its player has more than one racer to choose from. */
-private val Race.following: Int? get() = next?.by ?: ready.ifEmpty { inOrder.firstOrNull { it.seat != mover.seat }?.let { next -> racing.filter { it.seat == next.seat } }.orEmpty() }.singleOrNull()?.id
+internal fun points(count: Int) = "${Count(count, "point", "points")}"
 
 /** Where [runner] comes to in so many [steps], by which spaces, and how many taken spaces it did not count. */
 private class Way(race: Race, runner: Runner, steps: Int) {
@@ -323,16 +313,19 @@ private fun Race.put(to: Map<Int, Int>, isMove: Boolean, happened: List<Event>, 
 
         passed.map { Event.Passed(id, it.id) } + Event.Stopped(id, id in together)
     }
-    val follows = moved.filter { isMove && it in to }.flatMap { id -> now.whose { follows }.filter { it.id != id && it.space == runners[id].space }.map { Deed.Asks(it.id, Racer.SUCKERFISH, Followed(id, runners[id].space, now.runners[id].space)) } }
+    // One that an arrow is about to move from there too has no need to go along
+    val carried = queue.filterIsInstance<Deed.Goes>().filter { it.by == null }.flatMap { it.steps.keys }
+    val follows = moved.filter { isMove && it in to }.flatMap { id ->
+        now.whose { follows }.filter { it.id != id && it.id !in carried && it.space == runners[id].space }.map { Deed.Asks(it.id, now.heldBy(it), Followed(id, runners[id].space, now.runners[id].space)) }
+    }
 
     val finished = moved.filter { now.runners[it].space == FINISH }.fold(now) { race, id -> race.finished(id) }.lastOneIn()
     val all = events + happened + kept.map(Event::Happened)
-    val waiting = finished.queue.map { deed -> if (deed is Deed.Lands && along in together) Deed.Lands(deed.events.map { if (it is Event.Stopped && it.who == along) it.copy(together = true) else it }) else deed }
+    // What comes of a move along with another is seen to with what comes of that, in the order that racers act
+    val landing = if (along == null) null else finished.queue.filterIsInstance<Deed.Lands>().firstOrNull()
+    val landed = Deed.Lands(landing?.events.orEmpty().map { if (it is Event.Stopped && it.who == along && along in together) it.copy(together = true) else it } + all)
 
-    val landed = finished.copy(queue = waiting)
-
-    // A Copycat picks from those now in the lead before what this sets off
-    return if (follows.isEmpty() && landed.picking == null) landed.told(all) else landed.copy(queue = follows + Deed.Lands(all) + waiting)
+    return finished.copy(queue = follows + if (landing == null) listOf(landed) + finished.queue else finished.queue.map { if (it === landing) landed else it })
 }
 
 /** With whoever shares a space with one that stands alone put behind it, until nobody does, and who that was the power of each time. The one that has that power as its own comes before a Copycat. */
@@ -352,17 +345,11 @@ private fun Race.apart(): Pair<Race, List<Int>> {
 private fun Race.finished(id: Int): Race {
     if (isOver) return this
     val won = with(id) { copy(place = places.size + 1) }.copy(places = places + id).saying("${runners[id]} is ${if (places.isEmpty()) "first" else "second"}!")
-    val knew = racing.firstOrNull { it.predicted == id && powerOf(it) == Mastermind }?.takeIf { places.isEmpty() } ?: return won
+    // By who leads now that this one has finished, and of two that knew, the one whose own power it is
+    val knew = (won.racing + won.runners[id]).filter { it.predicted == id && won.powerOf(it) == Mastermind }.minByOrNull { it.held == Racer.COPYCAT }?.takeIf { places.isEmpty() } ?: return won
 
     return won.with(knew.id) { copy(place = place ?: 2) }.copy(places = listOf(id, knew.id)).saying("${runners[id]} is first, as $knew predicted!")
 }
 
 /** The last racer left has the next place at once. */
 private fun Race.lastOneIn(): Race = racing.singleOrNull()?.takeIf { places.size < 2 }?.let { finished(it.id) } ?: this
-
-/** What comes of it once both have rolled. */
-private fun Duel.deed(race: Race): Deed {
-    val winner = if (rolled.getValue(by) >= rolled.getValue(against)) by else against
-
-    return Deed.Goes(mapOf(winner to 2), by, "${race.runners[winner]} wins the duel, and moves 2")
-}

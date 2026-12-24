@@ -23,7 +23,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
     }
 
     return listOfNotNull(
-        Lesson("Each player has a team of racers, each with a power of its own, and runs them in four races. Whoever has the most points after the fourth race wins."),
+        Lesson("Each player has a team of racers, each with a power of its own, and runs them in four races. Whoever has the most points after the fourth race wins, and those who tie share the win. To see who goes first, everyone rolls: it is whoever has the highest number that nobody else rolled."),
         if (rules[MagicalAthlete.drafts]) Lesson(drafted, "Draft") else Lesson("Everyone is dealt 4 racers. $pairs, everyone is dealt 8."),
         Lesson("Before each race, everyone picks one of their racers in secret, and all are shown at once. A racer runs in only one race. $pairs, everyone runs 2 racers at once, and moves both on their turn, in the order they like. $track Whoever did worst in a race goes first in the next.", "Picking a racer"),
         Lesson(
@@ -42,17 +42,17 @@ internal fun lessons(rules: Rules): List<Lesson> {
             },
         ),
         Lesson(
-            "A racer that trips lies on its side. On its next turn it stands up instead of making a main move.",
+            "A racer that trips lies on its side. When it would next make a main move, it stands up instead.",
             "Tripping",
             lined(Racer.MAGICIAN to 6, isTripped = true).let { race -> Illustration(listOf(race.scene(5..7, "Tripped"), race.moved(2).scene(5..7, "Next turn")), "Magician lies on its side, and stands up on its next turn.", inOrder = true) },
         ),
         Lesson(
-            "Some spaces do something to whoever stops there. An arrow moves you as many spaces as it says, and some point back.",
+            "Some spaces do something to whoever stops there. An arrow moves you as many spaces as it says, and some point back. This happens before any power goes off.",
             "Wild Wilds",
             Illustration(listOf(1 to "Star: 1 point", 5 to "Rock: you trip", 7 to "Arrow: move on").map { (space, caption) -> lined(Racer.MAGICIAN to space - 1, track = Track.WILD_WILDS).scene(space - 1..space, caption) }, "A star gives 1 point, a rock trips you, and an arrow moves you on."),
         ).takeIf { rules[MagicalAthlete.tracks] != MILD },
         Lesson(
-            "The first racer to cross the finish line wins gold and the second wins silver, and the race ends there. Later races pay more.",
+            "The first racer to cross the finish line wins gold and the second wins silver, and the race ends there. If only one racer is left, it takes the next place at once. Later races pay more.",
             "Prizes",
             Illustration(
                 PRIZES.mapIndexed { race, prizes -> Scene(TableView(podium(prizes), board = trackOf(rules, race).board).part(PODIUM_ACROSS, PODIUM_DOWN), "Race ${race + 1}") },

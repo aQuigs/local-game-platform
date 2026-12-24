@@ -1273,7 +1273,7 @@ button.slideboard { cursor: pointer; }
                 .far .group.group { flex-wrap: nowrap; --card: inherit; min-height: calc(var(--card) * 1.4); }
                 .shared { justify-content: flex-start; }
                 .controls { flex-wrap: wrap; align-content: center; row-gap: 4px; min-height: 80px; }
-                .hint { flex: 1; min-width: 0; line-height: 1.2; white-space: normal; }
+                .hint { white-space: normal; }
                 .near { grid-template-columns: auto minmax(0, 1fr); }
                 .near > .group.group { flex-wrap: nowrap; --card: min(72px, 9dvh); min-height: calc(var(--card) * 1.4); }
                 /* Up to eight, each on the one before */
@@ -1296,8 +1296,9 @@ button.slideboard { cursor: pointer; }
 }
 
 /* As large as the height left to it allows, which is all that nothing else needs */
-.table:has(.board.unframed) .board.board.printed { --card: calc(var(--near, 1) * min((100vw - 12px) / var(--columns), (100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin: var(--past, 0 -10px); border: 0; border-radius: 0; box-shadow: none; }
-@media (orientation: landscape) { .table:has(.mildmile, .wildwilds) .board.board.board.printed { --card: min((100vw - 380px) / var(--columns), (100dvh - var(--rest)) / var(--rows)); } }
+.table:has(.board.unframed) .board.board.printed { --card: calc(var(--near, 1) * min((100vw - var(--flank, 12px)) / var(--columns), (100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin: var(--past, 0 -10px); border: 0; border-radius: 0; box-shadow: none; }
+/* A track is so long that what lies beside it leaves it less width than height */
+@media (orientation: landscape) { .table:has(.mildmile, .wildwilds) { --flank: 380px; } }
 .table:has(.board.unframed) {
     .controls { flex-wrap: nowrap; }
     .buttons { flex: none; }
@@ -1820,11 +1821,11 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .shared > .group:first-child > .dice.row:only-child:not(:has(.slot:nth-child(3))) { --card: max(calc(var(--base) * 1.7), min(37vw, 22dvh, 160px)); }
 /* Under what bounces */
 .cards[data-tally] { position: relative; isolation: isolate; }
-.cards[data-tally]::after { content: attr(data-tally); position: absolute; font-weight: 700; pointer-events: none; }
+.cards[data-tally]::after { content: attr(data-tally); position: absolute; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .dice .cards[data-tally]::after { z-index: -1; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-size: max(2rem, calc(var(--card) * .6)); }
-/* Two large dice leave it no room at their side, unless the screen is on its own */
+/* Two large dice leave it no room at their side, unless the screen is on its own, and a printed board none over them */
 @media (min-height: 481px) {
-    .group > .dice > .cards[data-tally]::after { left: 50%; top: auto; bottom: 100%; margin: 0 0 14px; translate: -50% 0; }
+    .table:not(:has(.board.printed)) .group > .dice > .cards[data-tally]::after { left: 50%; top: auto; bottom: 100%; margin: 0 0 14px; translate: -50% 0; }
 }
 /* At the foot, since cards may take all the width there is */
 .loose .cards[data-tally]::after { left: 100%; top: 50%; margin-left: 4px; translate: 0 -50%; }

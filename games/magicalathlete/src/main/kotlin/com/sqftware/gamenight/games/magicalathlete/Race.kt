@@ -37,9 +37,8 @@ data class Use(val steps: Int, val word: String? = null, val trips: Boolean = fa
 data class Turn(
     val up: Int,
     val stage: Stage,
-    /** Where it was as this started, and whether it was alone in the lead there. */
+    /** Where it was as this started. */
     val from: Int = START,
-    val ledAlone: Boolean = false,
     /** The powers that have done what they do before a main move, and how many others were on its space right after its own had. */
     val used: Set<Racer> = emptySet(),
     val crowd: Int = 0,
@@ -48,7 +47,7 @@ data class Turn(
     val face: Int? = null,
     val rerolled: Map<Int, Int> = emptyMap(),
     val use: Use? = null,
-    val sum: String = "",
+    val tally: String = "",
 )
 
 /** One racer's roll against another's, with what each has [rolled]. */
@@ -57,12 +56,10 @@ data class Duel(val by: Int, val against: Int, val rolled: Map<Int, Int> = empty
 data class Race(
     val track: Track,
     val runners: List<Runner>,
-    /** How many points each seat has in bronze, and had before. */
+    /** How many points each seat has in bronze. */
     val bronze: List<Int>,
-    val hadBronze: List<Int> = bronze,
-    /** The racers left in the deck, those of them that Egg has drawn, and those that have won a race before. */
+    /** The racers left in the deck, and those that have won a race before. */
     val deck: List<Racer> = emptyList(),
-    val drawn: List<Racer> = emptyList(),
     val champions: List<Racer> = emptyList(),
     val seed: Long,
     val rolls: Int = 0,
@@ -102,7 +99,12 @@ data class Race(
     internal fun toCopy(runner: Runner) = leaders.filter { it.id != runner.id }
 
     /** Whose power [runner] has now, which for a Copycat changes with the lead. */
-    fun heldBy(runner: Runner): Racer = if (runner.held != Racer.COPYCAT) runner.held else toCopy(runner).let { leaders -> leaders.singleOrNull() ?: leaders.find { it.id == runner.copies } }?.held ?: Racer.COPYCAT
+    fun heldBy(runner: Runner): Racer {
+        if (runner.held != Racer.COPYCAT) return runner.held
+        val leaders = toCopy(runner)
+
+        return (leaders.singleOrNull() ?: leaders.find { it.id == runner.copies })?.held ?: Racer.COPYCAT
+    }
 
     internal fun powerOf(runner: Runner): Power = heldBy(runner).power
 

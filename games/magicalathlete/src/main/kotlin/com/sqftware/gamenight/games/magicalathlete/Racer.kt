@@ -48,7 +48,7 @@ enum class Racer(val title: String, internal val power: Power) {
     /** Its token, which lies on its side while it is tripped. */
     fun token(isTripped: Boolean = false) = Token(TokenSheet.MAGICALATHLETES.picture(ordinal), title, turn = if (isTripped) 90 else 0)
 
-    val card get() = ScannedCard(CardSet.MAGICAL_ATHLETE, name.lowercase(), title)
+    val card = ScannedCard(CardSet.MAGICAL_ATHLETE, name.lowercase(), title)
 
     override fun toString() = title
 }

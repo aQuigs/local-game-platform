@@ -6,6 +6,7 @@ import com.sqftware.gamenight.games.magicalathlete.Event.Passed
 import com.sqftware.gamenight.games.magicalathlete.Event.Rolled
 import com.sqftware.gamenight.games.magicalathlete.Event.Started
 import com.sqftware.gamenight.games.magicalathlete.Event.Stopped
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.listed
 import kotlin.math.absoluteValue
 import kotlin.math.sign
@@ -16,7 +17,7 @@ private fun Runner.goes(steps: Int, by: Runner? = this) = Deed.Goes(mapOf(id to 
 private fun Race.isPairedBy(event: Stopped) = !event.together && runners[event.who].let { it.isRacing && othersOn(it.space, it).size == 1 }
 
 internal object Alchemist : Power() {
-    override fun uses(face: Int) = if (face <= 2) listOf(Use(4, "Move 4")) else emptyList()
+    override fun uses(face: Int) = if (face <= 2) Use(4, "Move 4") else null
 }
 
 internal object BabaYaga : Power() {
@@ -48,6 +49,8 @@ internal object Centaur : Power() {
 internal object Cheerleader : Power() {
     override fun before(race: Race, me: Runner) = listOf(Deed.Asks(me.id, Racer.CHEERLEADER))
 
+    override fun question(race: Race, me: Runner, asked: Deed.Asks) = "Move last place 2, then you 1?"
+
     override fun options(race: Race, me: Runner, asked: Deed.Asks) = listOf(
         Option(Pick.Says("Cheer")) {
             val cheered = last
@@ -71,7 +74,8 @@ internal object Dicemonger : Power() {
 internal object Duelist : Power() {
     override fun answers(race: Race, me: Runner, event: Event): List<Deed> {
         val isMet = when (event) {
-            Started -> true
+            // On its player's own turn it is asked before its main move
+            Started -> me.seat != race.mover.seat
             is Stopped -> event.who == me.id || race.runners[event.who].space == me.space
             else -> false
         }
@@ -81,15 +85,25 @@ internal object Duelist : Power() {
 
     override fun before(race: Race, me: Runner) = listOf(Deed.Asks(me.id, Racer.DUELIST))
 
+    override fun question(race: Race, me: Runner, asked: Deed.Asks) = "Duel a racer on your space?"
+
+    /** It may duel again as long as it is not alone. */
     override fun options(race: Race, me: Runner, asked: Deed.Asks) = race.othersOn(me.space, me).map { other ->
-        Option(Pick.At(other.id)) { copy(duel = Duel(me.id, other.id)).saying("$me challenges $other to a duel!") }
+        Option(Pick.At(other.id)) { copy(duel = Duel(me.id, other.id), queue = queue + asked).saying("$me challenges $other to a duel!") }
     }
+}
+
+/** What comes of it once both have rolled. */
+internal fun Duel.deed(race: Race): Deed {
+    val winner = if (rolled.getValue(by) >= rolled.getValue(against)) by else against
+
+    return Deed.Goes(mapOf(winner to 2), by, "${race.runners[winner]} wins the duel, and moves 2")
 }
 
 internal object Egg : Power() {
     override fun readies(race: Race, me: Runner) = listOf(Deed.Asks(me.id, Racer.EGG))
 
-    override fun options(race: Race, me: Runner, asked: Deed.Asks) = race.drawn.map { taken -> Option(Pick.Card(taken)) { copy(drawn = emptyList()).taking(me, taken) } }
+    override fun options(race: Race, me: Runner, asked: Deed.Asks) = race.deck.take(3).map { taken -> Option(Pick.Card(taken)) { copy(deck = deck.drop(3)).taking(me, taken) } }
 
     override val isOptional get() = false
 }
@@ -101,10 +115,12 @@ internal object FlipFlop : Power() {
 }
 
 internal object Genius : Power() {
-    override val guesses get() = true
+    override fun instead(race: Race, me: Runner) = (Die.faces - setOfNotNull(race.turn.guess)).map { face ->
+        Option(Pick.Face(face)) { turning { copy(guess = face) }.saying("$me says it will roll a $face") }
+    }
 
     override fun answers(race: Race, me: Runner, event: Event) = if (event is Rolled && event.who == me.id && race.turn.guess != null) {
-        listOf(if (event.face == race.turn.guess) Deed.GoesNext(me.id, extra = true) else Deed.Misses(me.id, race.turn.guess))
+        listOf(if (event.face == race.turn.guess) Deed.GoesNext(me.id, extra = true) else Deed.Goes(emptyMap(), me.id, "$me said ${race.turn.guess}, and was wrong"))
     } else {
         emptyList()
     }
@@ -117,7 +133,8 @@ internal object Gunk : Power() {
 internal object Hare : Power() {
     override fun adds(race: Race, me: Runner, mover: Runner) = if (mover.id == me.id) 2 else 0
 
-    override fun skips(race: Race, me: Runner) = race.turn.ledAlone
+    override fun before(race: Race, me: Runner) =
+        if (race.leaders.singleOrNull() == me && !me.isTripped) listOf(Deed.Stays(me.id, me.id, "$me leads alone, and takes a nap")) else emptyList()
 }
 
 internal object Heckler : Power() {
@@ -131,6 +148,8 @@ internal object HugeBaby : Power() {
 
 internal object Hypnotist : Power() {
     override fun before(race: Race, me: Runner) = listOf(Deed.Asks(me.id, Racer.HYPNOTIST))
+
+    override fun question(race: Race, me: Runner, asked: Deed.Asks) = "Warp a racer to your space?"
 
     override fun options(race: Race, me: Runner, asked: Deed.Asks) = race.racing.filter { it.space != me.space }.map { other ->
         Option(Pick.At(other.id)) { going(Deed.Warps(mapOf(other.id to me.space), me.id, "$me warps $other to its space")) }
@@ -166,7 +185,9 @@ internal object Magician : Power() {
 }
 
 internal object Mastermind : Power() {
-    override fun starts(race: Race, me: Runner) = listOf(Deed.Asks(me.id, Racer.MASTERMIND))
+    override fun before(race: Race, me: Runner) = if (me.hasRun) emptyList() else listOf(Deed.Asks(me.id, Racer.MASTERMIND))
+
+    override fun question(race: Race, me: Runner, asked: Deed.Asks) = "Which racer will win?"
 
     override fun options(race: Race, me: Runner, asked: Deed.Asks) = race.racing.map { other ->
         Option(Pick.At(other.id)) { with(me.id) { copy(predicted = other.id) }.saying("$me predicts that $other will win") }
@@ -191,7 +212,7 @@ internal object PartyAnimal : Power() {
 }
 
 internal object RocketScientist : Power() {
-    override fun uses(face: Int) = listOf(Use(face * 2, "Move ${face * 2} and trip", trips = true))
+    override fun uses(face: Int) = Use(face * 2, "Move ${face * 2} and trip", trips = true)
 }
 
 internal object Romantic : Power() {
@@ -206,7 +227,11 @@ internal object Sisyphus : Power() {
     override fun readies(race: Race, me: Runner) = listOf(Deed.Earns(me.id, 4, me.id))
 
     override fun answers(race: Race, me: Runner, event: Event) = if (event is Rolled && event.who == me.id && event.face == 6) {
-        listOf(Deed.Stays(me.id, null, "$me rolled a 6!"), Deed.Warps(mapOf(me.id to START), me.id, "$me warps back to Start"), Deed.Earns(me.id, -1, null))
+        listOfNotNull(
+            Deed.Stays(me.id, null, "$me rolled a 6!"),
+            Deed.Warps(mapOf(me.id to START), me.id, "$me warps back to Start"),
+            Deed.Earns(me.id, -1, null).takeIf { race.bronze[me.seat.index] > 0 },
+        )
     } else {
         emptyList()
     }
@@ -223,6 +248,8 @@ internal object Stickler : Power() {
 internal object Suckerfish : Power() {
     override val follows get() = true
 
+    override fun question(race: Race, me: Runner, asked: Deed.Asks) = "Go along with ${asked.move?.let { race.runners[it.who] }}?"
+
     override fun options(race: Race, me: Runner, asked: Deed.Asks): List<Option> {
         val (who, from, to) = checkNotNull(asked.move)
         val followed = race.runners[who]
@@ -233,6 +260,8 @@ internal object Suckerfish : Power() {
 
 internal object ThirdWheel : Power() {
     override fun before(race: Race, me: Runner) = listOf(Deed.Asks(me.id, Racer.THIRD_WHEEL))
+
+    override fun question(race: Race, me: Runner, asked: Deed.Asks) = "Warp to two other racers?"
 
     override fun options(race: Race, me: Runner, asked: Deed.Asks) = race.racing.groupBy { it.space }.filter { (space, there) -> there.size == 2 && space != me.space }.keys.map { space ->
         Option(Pick.To(space)) { going(Deed.Warps(mapOf(me.id to space), me.id, "$me makes it three")) }

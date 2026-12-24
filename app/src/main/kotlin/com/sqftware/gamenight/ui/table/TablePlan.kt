@@ -436,6 +436,10 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
     /** Whether all that lies at its seat goes beside the hand, where that is a few cards which are all picture. */
     val isBesideHand: Boolean = hand != null && hand.deck.isAllFace && !nearTable.isBare
+
+    /** How many of those are the hand's own cards, which stay about as large as they were in it. */
+    val playedBeside: Int = if (isBesideHand) nearTable.groups.flatMap { it.spots }.filter { it.deck == hand?.deck }.sumOf { it.shown.size } else 0
+
     val strips: List<Strip> = (farRows + farMiddle + listOfNotNull(shared, nearMiddle, nearTable.takeUnless { isBesideHand })).filterNot { it.isBare }
 
     /** The near seat's card that its pieces lie on, to stand beside what lies under a map, which has a use for all the height that the card would take lying there. */

@@ -27,7 +27,7 @@ sealed interface Deed {
     /** Each moves so many [steps], all at once. In a main move, those that [helped] added to it. It may go [along] with another that has just moved. */
     data class Goes(val steps: Map<Int, Int>, override val by: Int?, val says: String, val helped: List<Int> = emptyList(), val along: Int? = null) : Deed
 
-    /** What comes of a move is seen to, once everyone who may go along has said whether they do. */
+    /** What comes of a move or of the start is seen to, once a Copycat has picked and everyone who may go along has said whether they do. */
     data class Lands(val events: List<Event>) : Deed {
         override val by get() = null
     }
@@ -42,14 +42,11 @@ sealed interface Deed {
 
     data class Leaves(val who: Int, override val by: Int) : Deed
 
-    /** It has no main move this turn, and if it is because it had tripped, it stands up instead. */
+    /** It has no main move this turn, and if that is by no power but because it had tripped, it stands up instead. */
     data class Stays(val who: Int, override val by: Int?, val says: String) : Deed
 
     /** It has the next turn: one more, or where that is not [extra], in place of all those before it. */
     data class GoesNext(override val by: Int, val extra: Boolean) : Deed
-
-    /** What Genius said it would roll was wrong. */
-    data class Misses(override val by: Int, val guess: Int) : Deed
 
     /** Its player decides what to do with its [power], which is lost on it once it has another: for a Suckerfish, on which move to go along. */
     data class Asks(override val by: Int, val power: Racer, val move: Followed? = null) : Deed
@@ -93,34 +90,27 @@ internal abstract class Power {
     /** Whether it can go along with one that moves off its space. */
     open val follows: Boolean get() = false
 
-    /** Whether its player may say what it is about to roll. */
-    open val guesses: Boolean get() = false
-
     /** What happens before the race. */
     open fun readies(race: Race, me: Runner): List<Deed> = emptyList()
 
-    /** What happens as its first turn starts. */
-    open fun starts(race: Race, me: Runner): List<Deed> = emptyList()
-
-    /** What happens before each of its main moves. */
+    /** What happens before each of its main moves, or only the first, before which it [has not run][Runner.hasRun]. */
     open fun before(race: Race, me: Runner): List<Deed> = emptyList()
 
-    /** What its player can choose where they are [asked], and whether they may also choose nothing. */
+    /** What its player is [asked], and can choose, and whether they may also choose nothing. */
+    open fun question(race: Race, me: Runner, asked: Deed.Asks): String = "Whose power does $me have?"
+
     open fun options(race: Race, me: Runner, asked: Deed.Asks): List<Option> = emptyList()
 
     open val isOptional: Boolean get() = true
 
-    /** What its player can do in place of rolling for its main move. */
+    /** What its player can do before rolling for its main move, or in place of that. */
     open fun instead(race: Race, me: Runner): List<Option> = emptyList()
-
-    /** Whether it skips its main move. */
-    open fun skips(race: Race, me: Runner): Boolean = false
 
     /** How often in a turn it lets [mover] roll again. */
     open fun rerolls(me: Runner, mover: Runner): Int = 0
 
     /** What else its player can use a roll of [face] for. */
-    open fun uses(face: Int): List<Use> = emptyList()
+    open fun uses(face: Int): Use? = null
 
     /** What it adds to the main move that [mover] is about to make. */
     open fun adds(race: Race, me: Runner, mover: Runner): Int = 0

@@ -228,7 +228,7 @@ data class Die(val face: Int) : Piece {
 @SerialName("oddDie")
 data class OddDie(val shape: DieShape, val color: Dye, val face: String = "", val ink: Dye? = null) : Piece {
     init {
-        require(face.isEmpty() || isPictured || if (shape.isSpotted) face.toIntOrNull() in Die.faces else face.length <= COLORS.length) { "A die cannot show $face" }
+        require(face.isEmpty() || face == SHIP || face == GATE || if (shape.isSpotted || shape == DieShape.ROUNDED) Die.faces.any { "$it" == face } else face.length <= COLORS.length) { "A die cannot show $face" }
     }
 
     companion object {

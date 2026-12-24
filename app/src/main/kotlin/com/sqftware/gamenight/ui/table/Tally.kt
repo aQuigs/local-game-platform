@@ -44,7 +44,7 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 /** The height it takes over a pile. */
 internal val TallyRoom = 76.dp
 
-/** Whether the table has the height for a tally over a pile, as any has but on a phone on its side. */
+/** Whether the table has the height for a tally over a pile, as any has but on a phone on its side or under a printed board. */
 internal val LocalTallyAbove = compositionLocalOf { false }
 
 private const val BUMP = 1.5f

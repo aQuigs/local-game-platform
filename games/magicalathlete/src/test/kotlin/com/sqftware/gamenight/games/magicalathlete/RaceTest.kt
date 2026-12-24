@@ -104,4 +104,16 @@ class RaceTest {
 
     @Test
     fun nobodyGoesBackPastTheStart() = assertEquals(0, race(CENTAUR to 0, LEGS to 1).roll(3)[LEGS])
+
+    @Test
+    fun whatIsAddedToARollOrTakesItsPlaceIsSaidBesideIt() {
+        fun Race.tallies(pick: Pick) = picking(pick).steps().map { it.turn.tally }.filter { it.isNotEmpty() }.distinct()
+        val alchemist = race(ALCHEMIST to 3, SKIPPER to 9).roll(1)
+
+        assertEquals(listOf("+3"), race(BLIMP to 0, HARE to 9).loaded(4).tallies(Pick.Roll(0)))
+        assertEquals(listOf("−1"), race(BLIMP to 15, HARE to 9).loaded(4).tallies(Pick.Roll(0)))
+        assertEquals(listOf("= 4"), alchemist.tallies(Pick.Says("Move 4")))
+        assertEquals(emptyList<String>(), alchemist.tallies(Pick.Says("Keep the 1")))
+        assertEquals(emptyList<String>(), race(LEGS to 0, HARE to 9).tallies(Pick.Says("Move 5")))
+    }
 }

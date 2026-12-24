@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.magicalathlete
 
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
@@ -22,8 +23,8 @@ sealed interface Phase {
     /** Each of those [rolling] rolls once, and the highest number that only one of them has goes first: in the draft while there is a line, or in the next race. */
     data class RollingOff(val rolling: Set<Seat>, val faces: Map<Seat, Int> = emptyMap()) : Phase
 
-    /** The seats take a racer from the line in this [order]. [first] had the first of it. */
-    data class Drafting(val first: Seat, val order: List<Seat>) : Phase
+    /** The seats take a racer from the line in this [order]. */
+    data class Drafting(val order: List<Seat>) : Phase
 
     /** Each seat picks who is to race, face down until everyone has. [first] will start. */
     data class Picking(val first: Seat, val picked: List<List<Racer>>) : Phase
@@ -44,7 +45,7 @@ data class MagicalAthleteState(
     /** Those to draft from, with a gap where one was taken. */
     val line: List<Racer?> = emptyList(),
     val trophies: List<List<Chip>> = teams.map { emptyList() },
-    /** How many points each seat has in bronze, but for the race that is on. */
+    /** How many points each seat has in bronze, but for the race that is on or has just been. */
     val bronze: List<Int> = teams.map { 0 },
     val races: Int = 0,
     val champions: List<Racer> = emptyList(),
@@ -68,7 +69,7 @@ data class MagicalAthleteState(
 
     fun bronzeOf(seat: Seat) = (race?.bronze ?: bronze)[seat.index]
 
-    fun points(seat: Seat) = trophies[seat.index].sumOf { it.points } + bronzeOf(seat)
+    val scores: Scores get() = seats.associate { seat -> setOf(seat) to trophies[seat.index].sumOf { it.points } + bronzeOf(seat) }
 }
 
 /** The one that this [race] is on, from 0. */

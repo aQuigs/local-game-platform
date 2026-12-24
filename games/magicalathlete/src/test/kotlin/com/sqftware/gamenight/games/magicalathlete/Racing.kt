@@ -1,10 +1,11 @@
 package com.sqftware.gamenight.games.magicalathlete
 
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 
-private val SEEDS = (1..6).associateWith { face -> generateSequence(0L) { it + 1 }.first { Random(it).nextInt(1, 7) == face } }
+private val SEEDS = (1..6).associateWith { face -> generateSequence(0L) { it + 1 }.first { Die.faces.random(Random(it)) == face } }
 
 /** A race at the start of the first one's turn, with each at its space, and a seat for each unless there are only so many [players]. */
 internal fun race(vararg at: Pair<Racer, Int>, track: Track = Track.MILD_MILE, players: Int = at.size, tripped: Set<Racer> = emptySet(), deck: List<Racer> = emptyList(), champions: List<Racer> = emptyList()): Race {
@@ -40,3 +41,9 @@ internal fun Race.runner(racer: Racer) = runners.first { it.racer == racer }
 internal operator fun Race.get(racer: Racer) = runner(racer).space
 
 internal fun Race.bronzeOf(racer: Racer) = bronze[runner(racer).seat.index]
+
+/** Each of these has said who will win. */
+internal fun Race.predicting(vararg who: Pair<Racer, Racer>) = copy(runners = runners.map { it.copy(predicted = who.toMap()[it.racer]?.let { won -> runner(won).id }) })
+
+/** At the start of the race, which this one starts. */
+internal fun Race.starting(first: Racer) = copy(turn = Turn(runner(first).id, Stage.READY), gone = emptySet()).readied().goingOn()

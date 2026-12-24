@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.laid
 
 /** How many cells across and down the picture of a racer is, which stands in the middle of its foot, and how tall most are in it. */
@@ -36,31 +37,22 @@ private const val USUAL = 10.7
 
 /** Everyone sees the same but for the racers in others' hands and what is being picked. */
 internal fun MagicalAthleteState.seenBy(viewer: Seat): TableView {
-    val cards = choosingFrom
     val isDrafting = line.isNotEmpty()
+    // The racers that lie in place of the track, for a seat to pick from
+    val cards = race?.offered.orEmpty().ifEmpty { line }
     // Once all have drafted, each has as many left as the next
-    val table = seats.flatMap { seat ->
+    val atSeats = seats.flatMap { seat ->
         listOfNotNull(handOf(seat, viewer).takeIf { isDrafting || seat == viewer }, racingOf(seat, viewer).takeIf { !isDrafting })
     }
+    val prizes = if (phase is Phase.Raced) emptyList() else podium(PRIZES[races])
+    val racers = race?.tokens()?.values.orEmpty().sortedWith(compareBy({ it.glow.isEmpty() }, { (it.place as PilePlace.Cell).row }))
+    val inMiddle = if (isDrafting) laidOut(cards) + dice() else if (cards.isNotEmpty()) laidOut(cards) else dice() + prizes + racers
 
-    return TableView(
-        table + if (cards.isNotEmpty()) laidOut(cards) + dice().takeIf { isDrafting }.orEmpty() else dice() + PRIZES.getOrNull(races)?.takeIf { phase !is Phase.Raced }?.let(::podium).orEmpty() + race?.tokens()?.values?.sortedWith(compareBy({ it.glow.isEmpty() }, { (it.place as PilePlace.Cell).row })).orEmpty(),
-        notice(),
-        facts(),
-        deck = Deck.RACERS,
-        board = track.board.takeIf { cards.isEmpty() },
-        ask = ask(viewer),
-    )
+    return TableView(atSeats + inMiddle, notice(), facts(), deck = Deck.RACERS, board = track.board.takeIf { cards.isEmpty() }, ask = ask(viewer))
 }
 
-/** The racers that lie in place of the track, for a seat to pick from. */
-private val MagicalAthleteState.choosingFrom: List<Racer?> get() {
-    val asked = race?.asked?.takeIf { it.power == Racer.EGG || it.power == Racer.TWIN } ?: return line
-
-    return (powerCards(asked) ?: return line)
-}
-
-private fun MagicalAthleteState.powerCards(asked: Deed.Asks) = race?.run { if (asked.power == Racer.TWIN) champions else drawn }
+/** The cards that a power has its player pick from, if one does now. */
+private val Race.offered get() = asked?.let { asked -> answers(asked).mapNotNull { (it.pick as? Pick.Card)?.racer } }.orEmpty()
 
 private const val ACROSS = 4
 
@@ -94,14 +86,14 @@ private fun MagicalAthleteState.dice(): List<PileView> {
     return when (phase) {
         is Phase.RollingOff -> phase.rolling.sortedBy { it.index }.map { lying(die(it), it, phase.faces[it], if (it in phase.faces) 1 else 0) }
         is Phase.Racing -> phase.race.run {
-            duel?.run { listOf(caller to by, called to against).map { (pile, who) -> lying(pile, runners[who].seat, rolled[who], if (who in rolled) 1 else 0, label = "${runners[who]}") } } ?: listOf(lying(MagicalAthlete.die, mover.seat, turn.face, rolls).copy(tally = turn.sum)) + guessed()
+            duel?.run { listOf(caller to by, called to against).map { (pile, who) -> lying(pile, runners[who].seat, rolled[who], if (who in rolled) 1 else 0, label = "${runners[who]}") } } ?: listOf(lying(MagicalAthlete.die, mover.seat, turn.face, rolls).copy(tally = turn.tally)) + guessed()
         }
         else -> emptyList()
     }
 }
 
-/** The numbers that Genius may say, while it can. */
-private fun Race.guessed() = if (turn.stage != Stage.ROLLING || mover.isTripped || !powerOf(mover).guesses) emptyList() else {
+/** The numbers that its player may say it will roll, if its power has them say one. */
+private fun Race.guessed() = if (optionsOf(mover.seat).none { it.pick is Pick.Face }) emptyList() else {
     listOf(PileView(predictions, "Prediction", PileLayout.ROW, Die.faces.map { dieOf(mover.seat, it) }, kind = PieceKind.DIE, faded = turn.guess?.let { guess -> Die.faces.filter { it != guess }.map { it - 1 }.toSet() }.orEmpty()))
 }
 
@@ -111,7 +103,7 @@ internal fun movesOf(race: Race, pick: Pick): List<Move> = when (pick) {
         listOf(Move.PointAt(racing(runner.seat), race.runners.filter { it.seat == runner.seat }.indexOf(runner), pick.word), Move.PointAt(race.tokens().getValue(runner.id).id, 0, pick.word))
     }
     is Pick.To -> listOf(Move.Say(if (pick.space == START) "Start" else "Space ${pick.space}", at = race.racing.filter { it.space == pick.space }.map { race.tokens().getValue(it.id).id }))
-    is Pick.Card -> listOf(Move.PointAt(offered((race.drawn.ifEmpty { race.champions }).indexOf(pick.racer)), 0, "Pick"))
+    is Pick.Card -> listOf(Move.PointAt(offered(race.offered.indexOf(pick.racer)), 0, "Pick"))
     is Pick.Face -> listOf(Move.PointAt(predictions, pick.face - 1))
     is Pick.Roll -> listOf(Move.Roll(if (race.duel == null) MagicalAthlete.die else if (pick.runner == race.duel.by) caller else called))
 }
@@ -142,13 +134,11 @@ private fun Race.feet(runner: Runner): Foot {
 /** The racers on the track, each a pile that is another in each place, for it to be seen to go there. */
 internal fun Race.tokens(): Map<Int, PileView> {
     val there = runners.filter { it.out == null }
+    val piles = STANDS.piles(there.map { it.racer.token(it.isTripped && it.isRacing) }, there.map(::feet), via = { walked[there[it].id]?.let(::between).orEmpty() }) {
+        if (there[it].place != null) "the finish" else if (there[it].space == START) "Start" else "space ${there[it].space}"
+    }
 
-    return there.zip(STANDS.places(there.map(::feet))) { runner, place ->
-        val space = if (runner.place != null) "the finish" else if (runner.space == START) "Start" else "space ${runner.space}"
-        val glow = if (runner.id == cause && !isOver) mapOf(0 to Glow.WON) else emptyMap()
-
-        runner.id to PileView(PileId("${runner.racer} at ${place.column}, ${place.row}"), space, PileLayout.STACK, listOf(runner.racer.token(runner.isTripped && runner.isRacing)), place, kind = PieceKind.TOKEN, glow = glow, via = walked[runner.id]?.let(::between).orEmpty())
-    }.toMap()
+    return there.zip(piles) { runner, pile -> runner.id to if (runner.id == cause && !isOver) pile.copy(glow = mapOf(0 to Glow.WON)) else pile }.toMap()
 }
 
 private fun MagicalAthleteState.notice(): Notice? = when (phase) {
@@ -169,7 +159,7 @@ private fun MagicalAthleteState.facts(): List<Fact> {
         )
     }
 
-    return listOf(Fact("Race", "${number + 1} of ${PRIZES.size}"), Fact(track.title)) + seats.map { Fact("Points", "${points(it)}", setOf(it)) } + runners
+    return listOf(Fact("Race", "${number + 1} of ${PRIZES.size}"), Fact(track.title)) + scores.facts("Points") + runners
 }
 
 private fun MagicalAthleteState.ask(viewer: Seat): String = when (phase) {
@@ -181,27 +171,19 @@ private fun MagicalAthleteState.ask(viewer: Seat): String = when (phase) {
 }
 
 private fun Race.ask(viewer: Seat): String {
-    if (isOver || optionsOf(viewer).isEmpty()) return ""
+    val options = optionsOf(viewer)
     val asked = asked
 
     return when {
+        options.isEmpty() -> ""
         duel != null -> "Roll for the duel"
         picking != null -> "Whose power does $picking have?"
-        asked != null -> runners[asked.by].let { me ->
-            when (asked.power) {
-                Racer.MASTERMIND -> "Which racer will win?"
-                Racer.DUELIST -> "Duel a racer on your space?"
-                Racer.SUCKERFISH -> "Go along with ${asked.move?.let { runners[it.who] }}?"
-                Racer.CHEERLEADER -> "Move last place 2, then you 1?"
-                Racer.HYPNOTIST -> "Warp a racer to your space?"
-                Racer.THIRD_WHEEL -> "Warp to two other racers?"
-                else -> "Whose power does $me have?"
-            }
-        }
+        asked != null -> asked.power.power.question(this, runners[asked.by], asked)
         turn.stage == Stage.CHOOSING -> "Which racer goes first?"
         turn.stage == Stage.ROLLED -> "$mover rolled a ${turn.face}"
         mover.isTripped -> "$mover stands up this turn"
-        powerOf(mover).guesses && turn.guess == null -> "What will you roll?"
+        turn.guess == null && options.any { it.pick is Pick.Face } -> "What will you roll?"
+        options.any { it.pick is Pick.At } -> "Swap spaces with a racer?"
         else -> ""
     }
 }

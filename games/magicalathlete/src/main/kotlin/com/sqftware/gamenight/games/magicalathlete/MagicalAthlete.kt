@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.magicalathlete
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.MidGame
@@ -11,7 +12,6 @@ import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
@@ -19,8 +19,9 @@ import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.glide
-import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.with
@@ -115,7 +116,7 @@ object MagicalAthlete : Game<MagicalAthleteState> {
 
     private fun MagicalAthleteState.rolledOff(phase: Phase.RollingOff, seat: Seat): MagicalAthleteState {
         val random = Random(seed)
-        val face = random.nextInt(1, 7)
+        val face = Die.faces.random(random)
 
         return copy(seed = random.nextLong(), phase = phase.copy(faces = phase.faces + (seat to face)))
     }
@@ -126,7 +127,7 @@ object MagicalAthlete : Game<MagicalAthleteState> {
     private fun MagicalAthleteState.wonOff(phase: Phase.RollingOff): MagicalAthleteState {
         val first = phase.winner ?: return copy(phase = Phase.RollingOff(phase.rolling))
 
-        return if (line.isEmpty()) picking(first) else copy(phase = Phase.Drafting(first, snake(first)))
+        return if (line.isEmpty()) picking(first) else copy(phase = Phase.Drafting(snake(first)))
     }
 
     /** Around from [first] and back again, until the line is all taken. */
@@ -138,12 +139,13 @@ object MagicalAthlete : Game<MagicalAthleteState> {
 
     private fun MagicalAthleteState.drafted(phase: Phase.Drafting, at: Int): MagicalAthleteState {
         val seat = phase.order.first()
-        val now = copy(teams = teams.with(seat, teams[seat.index] + checkNotNull(line[at])), line = line.with(at, null), phase = phase.copy(order = phase.order.drop(1)))
-        val left = phase.first.after(teams.size)
+        val left = phase.order.drop(1)
+        val now = copy(teams = teams.with(seat, teams[seat.index] + checkNotNull(line[at])), line = line.with(at, null), phase = Phase.Drafting(left))
 
         return when {
-            now.phase != phase.copy(order = emptyList()) -> now
-            now.teams.sumOf { it.size } < PRIZES.size * each * teams.size -> now.lineUp().run { copy(phase = Phase.Drafting(left, snake(left))) }
+            left.isNotEmpty() -> now
+            // Whoever takes the last of a line had the first of it
+            now.teams.sumOf { it.size } < PRIZES.size * each * teams.size -> now.lineUp().run { copy(phase = Phase.Drafting(snake(seat.after(teams.size)))) }
             else -> now.copy(line = emptyList(), phase = Phase.RollingOff(seats.toSet()))
         }
     }
@@ -162,21 +164,19 @@ object MagicalAthlete : Game<MagicalAthleteState> {
         val (gold, silver) = PRIZES[races]
         val won = race.places.zip(listOf(gold, silver)).fold(trophies) { given, (id, chip) -> race.runners[id].seat.let { given.with(it, given[it.index] + chip) } }
 
-        return copy(trophies = won, bronze = race.bronze, races = races + 1, champions = champions + race.runners[race.places.first()].racer, deck = race.deck, phase = Phase.Raced(race))
+        return copy(trophies = won, races = races + 1, champions = champions + race.runners[race.places.first()].racer, deck = race.deck, phase = Phase.Raced(race))
     }
 
     /** Whoever did worst in the race that was starts the next: the first to be eliminated, or else the last on the track, or with two racers each whoever made less of it. A tie is rolled off. */
     private fun MagicalAthleteState.nextUp(race: Race): MagicalAthleteState {
-        val worst = when {
-            each == 2 -> seats.groupBy { seat -> earnedIn(race, seat) }.minBy { it.key }.value
-            else -> race.runners.filter { it.place == null }.let { rest -> rest.minWithOrNull(compareBy({ it.out ?: rest.size }, { it.space }))?.let { last -> rest.filter { it.out == last.out && it.space == last.space } }.orEmpty() }.map { it.seat }
-        }.ifEmpty { seats }
+        val worst = if (each == 2) seats.groupBy { seat -> earnedIn(race, seat) }.minBy { it.key }.value else race.runners.filter { it.out == 0 }.ifEmpty { race.last }.map { it.seat }.ifEmpty { seats }
+        val now = copy(bronze = race.bronze)
 
-        return worst.singleOrNull()?.let { picking(it) } ?: copy(phase = Phase.RollingOff(worst.toSet()))
+        return worst.singleOrNull()?.let { now.picking(it) } ?: now.copy(phase = Phase.RollingOff(worst.toSet()))
     }
 
     private fun MagicalAthleteState.earnedIn(race: Race, seat: Seat) =
-        race.places.zip(PRIZES[races - 1].toList()).filter { (id, _) -> race.runners[id].seat == seat }.sumOf { it.second.points } + race.bronze[seat.index] - race.hadBronze[seat.index]
+        race.places.zip(PRIZES[races - 1].toList()).filter { (id, _) -> race.runners[id].seat == seat }.sumOf { it.second.points } + race.bronze[seat.index] - bronze[seat.index]
 
     override fun onward(state: MagicalAthleteState): MagicalAthleteState? = with(state) {
         when (phase) {
@@ -205,19 +205,19 @@ object MagicalAthlete : Game<MagicalAthleteState> {
     override fun premoves(state: MagicalAthleteState, seat: Seat): List<Premove> {
         val race = (state.phase as? Phase.Racing)?.race ?: return emptyList()
         val runner = race.racing.filter { it.seat == seat }.singleOrNull()?.takeIf { it.seat != race.mover.seat && it.held != Racer.COPYCAT } ?: return emptyList()
-        val decides = with(race.powerOf(runner)) { guesses || instead(race, runner).isNotEmpty() || (starts(race, runner) + before(race, runner)).any { it is Deed.Asks } }
+        val decides = with(race.powerOf(runner)) { instead(race, runner).isNotEmpty() || before(race, runner).any { it is Deed.Asks } }
 
         return if (state.each > 1 || decides || race.optionsOf(seat).isNotEmpty()) emptyList() else listOf(Premove(if (runner.isTripped) standUp else Move.Roll(die)))
     }
 
-    override fun outcome(state: MagicalAthleteState): Outcome? = if (state.races == PRIZES.size) placedByHighest(state.teams.size, score = state::points) else null
+    override fun outcome(state: MagicalAthleteState): Outcome? = if (state.races == PRIZES.size) state.scores.outcome() else null
 
     override val stats: Stats<MagicalAthleteState> = Stats(
         count("Races won") { seat -> before.races < after.races && after.race?.run { runners[places.first()].seat } == seat },
         atTheEnd("Bronze points") { seat -> bronzeOf(seat) },
-        count("Powers set off") { seat -> before.race?.takeIf { after.race !== it }?.run { queue.firstOrNull()?.by?.let { runners[it].seat } } == seat && move == null },
-        count("Trips") { seat -> after.race?.let { now -> before.race?.let { was -> now.runners.indices.any { now.runners[it].seat == seat && now.runners[it].isTripped && !was.runners[it].isTripped } } } == true },
-        rounds = Rounds("race", label = "Points after each race", points = { state -> state.seats.associate { setOf(it) to state.points(it) } }) { before.races < after.races },
+        count("Powers set off") { seat -> after.race?.takeIf { it !== before.race }?.run { cause?.let { runners[it].seat } } == seat },
+        sum("Trips") { seat -> after.race?.let { now -> before.race?.let { was -> now.runners.zip(was.runners).count { (runner, before) -> runner.seat == seat && runner.isTripped && !before.isTripped } } } },
+        rounds = Rounds("race", label = "Points after each race", points = MagicalAthleteState::scores) { before.races < after.races },
     )
 
     // What comes of anything in a race is the host's to say

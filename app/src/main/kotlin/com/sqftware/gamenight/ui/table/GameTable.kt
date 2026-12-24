@@ -131,6 +131,7 @@ private val BesideSets = 48.dp
 
 /** The width of what lies beside a hand. */
 private val BesideHand = 80.dp
+private const val MOST_BESIDE_HAND = 0.4f
 
 /** How far that is drawn out into the table's margin, to be clear of the line under the names. */
 private val Out = 8.dp
@@ -317,7 +318,13 @@ private fun OpenTable(
                 return@let
             }
 
-            val room = if (plan.isBesideHand) width - BesideHand else width
+            val aside = when {
+                !plan.isBesideHand -> 0.dp
+                // What was played from the hand has its place once that is empty
+                it.shown.isEmpty() && plan.playedBeside > 0 -> width
+                else -> min(BesideHand * plan.playedBeside.coerceAtLeast(1), width * MOST_BESIDE_HAND)
+            }
+            val room = width - aside
             // Those that overlap are as wide beside a board however many there are, for that to stay where it is
             val (smallest, apart) = if (it.isAllFace) HandCard to SIDE_BY_SIDE.endInclusive else (if (plan.isTight) largest else TableCard) to OVERLAP.start
             val card = if (it.isSpent && !plan.isTight) 1.dp else handCard(it.shown.size, room - HandMargin * 2, smallest, largest, apart)
@@ -326,7 +333,7 @@ private fun OpenTable(
             // Likewise, those side by side have as much height however many there are, under a board that is to stay where it is
             Row(Modifier.heightIn(min = if (plan.board?.isSteady == true) largest * it.look.aspect else 0.dp).lowered(if (lowers) least?.plus(Gap) else null, card * (it.look.aspect - CORNER)), verticalAlignment = Alignment.Bottom) {
                 if (plan.isBesideHand) {
-                    Band(plan.nearTable, touches.piles, name = 0.dp, TableCard, Modifier.size(BesideHand, card * it.look.aspect), Alignment.BottomCenter)
+                    Band(plan.nearTable, touches.piles, name = 0.dp, TableCard, Modifier.size(aside, card * it.look.aspect), Alignment.BottomCenter)
                 }
                 Hand(it, plan.near, touches.piles[it.pile.id], card, room, handling?.numbers?.let { numbers -> { position -> handle { lies -> numbers[position].let { lies.put(up = if (it in lies.up) lies.up - it else lies.up + it) } } } })
             }
@@ -389,7 +396,7 @@ private fun OpenTable(
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
-                    AmongTheCards(tallyAbove = true) {
+                    AmongTheCards(tallyAbove = ui.view.board == null) {
                         FarthestSeats(corner)
                         Strips(plan, plan.strips, plan.board, ui, touches, wholeBoards, corner, Modifier.weight(1f)) { FarSeats(it) }
                     }
