@@ -5,6 +5,8 @@ description: How a game is added to Game Night, from looking up its rules to the
 
 # A new game
 
+**Build only the game that was asked for.** Never start another in its place, such as a lookalike with a name, art or cards of its own. Where it can't be the real game, for whatever reason, say why and what could be built instead, and wait for a human's yes before any work, halfway through too. Telling them is not asking, and no answer is not a yes.
+
 Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo, for the reviewers and the PR.
 
 1. **Rules.** Look them up in at least two sources, never from memory; pagat.com is good for cards. Note where they differ.
