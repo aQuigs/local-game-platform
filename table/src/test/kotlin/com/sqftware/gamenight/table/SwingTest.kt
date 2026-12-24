@@ -208,10 +208,10 @@ class SwingTest {
 
     @Test
     fun aFlickDropsAMonkeyAndSoonerFromALongChain() {
-        assertEquals("what a long chain bears", ALL, chain(ALL).flicked(10.0).hanging)
-        assertTrue(chain(ALL).flicked(16.0).hanging < ALL)
-        assertEquals("what a short chain bears", 2, chain(2).flicked(16.0).hanging)
-        assertTrue(chain(2).flicked(25.0).hanging < 2)
+        assertEquals("what a long chain bears", ALL, chain(ALL).flicked(9.0).hanging)
+        assertTrue(chain(ALL).flicked(14.0).hanging < ALL)
+        assertEquals("what a short chain bears", 2, chain(2).flicked(13.0).hanging)
+        assertTrue(chain(2).flicked(20.0).hanging < 2)
     }
 
     @Test

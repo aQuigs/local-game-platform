@@ -25,7 +25,7 @@ const isOpen = ({ hangs = 0, kept }) => hangs === 0 && kept == null;
 const STEPS = 42;
 
 const [GRAVITY, GYRATION, RUB, AIR, FOLLOW] = [9810, 22.5, 8, 1, 40];
-const [OPENS, HOLDS] = [40, 55].map((degrees) => degrees * Math.PI / 180);
+const [OPENS, HOLDS] = [40, 51].map((degrees) => degrees * Math.PI / 180);
 const [MOUTH, OVER, BESIDE, TOUCH, LIFTED, DOWN] = [7, 4, 16, 13, .998, .5];
 const LIP = 50;
 const [EDGE, SIDE, NEARER] = [27, 38, 8];

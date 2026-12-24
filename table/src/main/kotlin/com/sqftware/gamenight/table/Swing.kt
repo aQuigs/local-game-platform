@@ -64,10 +64,10 @@ private val INWARD = listOf(1.0, -1.0).map { Vector(it, 0.0).spun(OPENS) }
 
 /**
  * A hook holds any pull within so far of straight into its bend. A chain at rest pulls 35 degrees from there, toward the tip, so what hangs from
- * a hook slides off once it swings 20 more that way. Set between the films' careful play, where the lowest monkeys lean up to 16 degrees, and
- * their drops, from chains that leaned 35 to 55, for a hasty hand to hook about five and a careful one ten or more.
+ * a hook slides off once it swings 16 more that way, as far as the lowest monkeys lean in the films' careful play, whose drops come from chains
+ * that leaned 35 to 55. A hasty hand then hooks about seven, and a careful one ten, and all twelve about every other time.
  */
-private const val HOLDS = 55 * PI / 180
+private const val HOLDS = 51 * PI / 180
 
 /** The lip that an app before version 144 goes by, in degrees. */
 private const val LIP = 50
