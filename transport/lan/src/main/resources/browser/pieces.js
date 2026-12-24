@@ -91,8 +91,8 @@ export const ORDERS = {
 /** Which of the `ORDERS` a hand at a table of `view` is sorted by, unless its player picked the other. */
 export const usualOrder = (view) => (view?.bySuit ? 'suit' : 'rank');
 
-/** Whether the orders of a hand differ, as they do not where no card of a deck has a color, nor where its cards are read. */
-export const haveOrders = (hand) => hand.pieces.some((piece) => piece?.type !== 'scan' && (!isColored(piece) || piece.color));
+/** Whether the orders of a hand differ, as they do not where no card of a deck has a color, nor where its cards are read or its own player never sees them. */
+export const haveOrders = (hand) => hand.pieces.some((piece) => piece && piece.type !== 'scan' && (!isColored(piece) || piece.color));
 
 /** What a hand can be sorted by, as its player would say it. */
 export const orderWords = (hand) => (hand.pieces.some((piece) => isColored(piece) || isNumbered(piece)) ? { rank: 'number', suit: 'color' } : hand.pieces.some(isMahjong) ? { rank: 'number', suit: 'suit' } : { rank: 'rank', suit: 'suit' });
@@ -224,7 +224,7 @@ export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
 const cameFrom = ({ place, sources }) => (place?.type !== 'cell' && sources?.length === 1 ? keyOf(sources[0]) : undefined);
 
 /** By which a piece's flight from pile to pile is followed, and known at both ends if its `face` is seen. */
-const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined, 'data-of': deckOf(pile), 'data-from': cameFrom(pile) });
+const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined, 'data-of': deckOf(pile), 'data-cards': lookOf(pile).isCard, 'data-from': cameFrom(pile) });
 
 /** What the cards of a pile are of, if not playing cards. */
 export const deckOf = (pile) => pile.deck ?? document.documentElement.dataset.deck;
@@ -310,7 +310,7 @@ export function drawCard(pile, position, looks = '', onclick = undefined, faces 
     const card = pile.pieces[position];
     const back = BACKS[deckOf(pile)];
     if (card?.type === 'scan') return drawScan(pile, card, `worded ${looks}`, onclick);
-    if (back && (!card || isColored(card))) return drawScan(pile, card ? scanOf(back, card) : back, looks, onclick);
+    if (back && (!card || isColored(card))) return drawScan(pile, card ? scanOf(back, card) : back, `${card ? '' : 'facedown'} ${looks}`, onclick);
     if (card?.print || deckOf(pile)) return drawDeckCard(pile, card, looks, onclick);
 
     const joker = isJoker(card);

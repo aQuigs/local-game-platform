@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Die
@@ -112,6 +113,8 @@ private val CounterInk = Color(0xFF2B1D00)
 fun pileTag(id: PileId) = "pile:${id.name}:${id.seat?.index ?: "table"}"
 
 fun pieceTag(id: PileId, position: Int) = "piece:${id.name}:${id.seat?.index ?: "table"}:$position"
+
+fun tagTag(id: PileId, position: Int) = "tag:${pieceTag(id, position)}"
 
 /** What a squared-up [pile] shows: its top piece, over the one that was until that lands. */
 internal fun Flight.topOf(pile: PileView): List<Int> {
@@ -421,8 +424,9 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     // On a board a ring tells what can be picked, if any does, and the pieces under that one are its own
     val dimmed = position in pile.faded || unplayable && offer.dims(pile.id) && (pile.place !is PilePlace.Cell || pile.layout == PileLayout.SUPPLY)
 
-    // A tint would not show on a picture, as the back of a scanned deck is too
-    val isThreatened = pile.glow[position] == Glow.THREATENED && (piece is ScannedCard || piece == null && (pile.deck ?: LocalDeck.current).back != null)
+    val isBack = piece == null && (pile.deck ?: LocalDeck.current).back != null
+    // A tint would not show on a picture, as the back of a scanned deck is too, but is enough for one that is new in a hand
+    val around = pile.glow[position]?.takeIf { isBack || piece is ScannedCard && (it == Glow.THREATENED || pile.place is PilePlace.Cell) }
 
     pile.Face(
         if (offer?.isPicked(pile.id, position) == true) face?.inHand else face,
@@ -434,12 +438,12 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .drawnAs(PiecePlace(pile.id, position))
             .testTag(pieceTag(pile.id, position))
             .then(if (isAside || isCarried && !offer.isPicked(pile.id, position)) Modifier.ringed(Ring * 2, if (isAside) Ahead else touchable, width * pile.kind.look.corner) else Modifier)
-            .then(if (isThreatened) Modifier.ringed(Ring * 2, Danger, width * pile.kind.look.corner) else Modifier)
+            .then(if (around != null) Modifier.ringed(Ring * 2, around.color, width * pile.kind.look.corner) else Modifier)
             .then(if (canTouch) Modifier.picking(touch, pile, position, width) else Modifier)
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: turning?.motion ?: Modifier)
-            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false && !pile.isLoose) Modifier else Modifier.tinted(pile.glow[position].takeUnless { isThreatened }, pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner), LocalTableColors.current.dimmed.takeIf { dimmed }))
+            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false && !pile.isLoose) Modifier else Modifier.tinted(pile.glow[position].takeIf { around == null }, pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner), LocalTableColors.current.dimmed.takeIf { dimmed }))
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier)
             .then(if (position == pile.ringedCard && LocalPremoves.current.aims(pile.id)) Modifier.ringed(pile, width, Ahead, bold = true) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
@@ -447,6 +451,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
         dimmed,
         step,
     )
+    pile.tags[position]?.let { CardTag(it, width, modifier.offset(y = -lift).size(width, width * pile.kind.look.aspect).zIndex(1f), Modifier.testTag(tagTag(pile.id, position))) }
 }
 
 /** Turned a quarter in its place, or back, for all to see it go. */

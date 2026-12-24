@@ -26,12 +26,27 @@ fun watched(views: List<TableView>, before: TableView?): TableView {
     }
 
     return TableView(
-        piles(views, before), notice, shownFacts, scores = kept { it.scores }, sheet = kept { it.sheet }, acesLow = kept { it.acesLow }, bySuit = kept { it.bySuit },
+        piles(views.seated(), before), notice, shownFacts, scores = kept { it.scores }, sheet = kept { it.sheet }, acesLow = kept { it.acesLow }, bySuit = kept { it.bySuit },
         deck = kept { it.deck }, board = kept { it.board }, signs = kept { it.signs }, cash = kept { it.cash }, inPennies = kept { it.inPennies }, hidesMoves = kept { it.hidesMoves },
         ticks = kept { it.ticks }, bankrolls = kept { it.bankrolls },
         // The piles on a board lie as the first seat sees them
         turned = views.first().turned,
     )
+}
+
+/**
+ * With each hand at its seat, where only the others have it on the board, before them in the order of their own turns, which are not a watcher's. What lies
+ * under those moves up in their place.
+ */
+private fun List<TableView>.seated(): List<TableView> {
+    fun PileView.isAcross(from: Int) = place is PilePlace.Cell && layout == PileLayout.SPREAD && id.seat?.let { holder -> holder != Seat(from) && this@seated[holder.index].pile(id)?.place == PilePlace.AtSeat } == true
+    if (first().piles.none { it.isAcross(from = 0) }) return this
+
+    val top = first().piles.filter { pile -> !pile.isAcross(from = 0) && all { it.pile(pile.id) != null } }.mapNotNull { (it.place as? PilePlace.Cell)?.row }.minOrNull() ?: 0
+
+    return mapIndexed { seat, view ->
+        view.copy(piles = view.piles.map { pile -> if (pile.isAcross(seat)) pile.copy(place = PilePlace.AtSeat) else (pile.place as? PilePlace.Cell)?.let { pile.copy(place = it.copy(row = it.row - top)) } ?: pile })
+    }
 }
 
 /** Of every pile, the last that every seat alike was shown, in the order they were shown in, as one seat's would tell what changed for it alone. */
@@ -86,7 +101,7 @@ private fun alike(each: List<PileView>): PileView? {
     return PileView(
         pile.id, same { it.label }, pile.layout, pieces, pile.place, same { it.gaps }, chips, pile.kind, same { it.faded }, same { it.rolls },
         same { it.counts }, same { it.tally }, same { it.glow }, deck = pile.deck, turned = same { it.turned }, theirs = theirs, spaces = same { it.spaces }, on = same { it.on },
-        sideways = same { it.sideways }, counters = same { it.counters }, sources = same { it.sources }, isHandled = same { it.isHandled },
+        sideways = same { it.sideways }, counters = same { it.counters }, sources = same { it.sources }, isHandled = same { it.isHandled }, tags = same { it.tags },
     )
 }
 

@@ -474,7 +474,7 @@ private fun Yard.heard(then: Yard, seat: Seat?): List<Cue> {
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
     // What glows makes no sound, nor does what only one seat sees, how a piece would lie if played there, a space that is listed only to be in reach or a pen passed on, and chips make their own
-    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() && (kind != PieceKind.INK || it.place is PilePlace.Cell) }.map { it.copy(glow = emptyMap(), chips = emptyList(), theirs = emptyList(), secret = emptyList(), paid = 0, turned = emptyMap()) }) }
+    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() && (kind != PieceKind.INK || it.place is PilePlace.Cell) }.map { it.copy(glow = emptyMap(), tags = emptyMap(), chips = emptyList(), theirs = emptyList(), secret = emptyList(), paid = 0, turned = emptyMap()) }) }
 
     // Nor does a part as it comes up, or as it is part of what it was put on
     if (kind == PieceKind.PART) return are.piles.any { part -> were.piles.any { it.pieces == part.pieces && it.id != part.id } }

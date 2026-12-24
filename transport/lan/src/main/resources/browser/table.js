@@ -215,7 +215,7 @@ function reading(piles, read) {
 
     const place = { type: 'cell', column: 0, row: 0, shade: 'CHOICE', columns: Math.max(...cells.map(({ column, columns }) => column + columns)), rows: Math.max(...cells.map(({ row, rows }) => row + rows)) };
 
-    return piles.flatMap((pile) => (pile === over ? [{ ...pile, id: { ...pile.id, name: 'read' }, pieces: [], sideways: [], counters: {} }, { ...pile, layout: 'SPREAD', place, label: '', tally: '', sideways: [] }] : [pile]));
+    return piles.flatMap((pile) => (pile === over ? [{ ...pile, id: { ...pile.id, name: 'read' }, pieces: [], sideways: [], counters: {}, tags: {} }, { ...pile, layout: 'SPREAD', place, label: '', tally: '', sideways: [] }] : [pile]));
 }
 
 /** Whether the pile with the key `read` is one of `piles` that can be laid out to be read. */
@@ -312,7 +312,14 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         return (isToRead(pile) || key === opened) && { tabindex: 0, onclick: ({ target }) => target.closest('button') || open(), onkeydown: ({ key: pressed, target, currentTarget }) => pressed === 'Enter' && target === currentTarget && open() };
     };
 
-    const counters = (pile, position) => pile.counters?.[position] && h('span', { class: 'counters' }, `${pile.counters[position]}`);
+    const marks = (pile, position) => {
+        const tag = pile.tags?.[position];
+
+        return [
+            pile.counters?.[position] && h('span', { class: 'counters' }, `${pile.counters[position]}`),
+            tag && h('span', { class: `tag ${tag.dye ?? ''}`, style: tag.dye ? style({ dye: `var(--${tag.dye.toLowerCase()})` }) : undefined }, tag.text),
+        ];
+    };
 
     const isFanned = (pile) => isHand(pile) && pile !== hand && pile.pieces.every((card) => !card);
 
@@ -363,7 +370,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             lower[place] !== undefined ? drawPiece(pile, lower[place], ...reach(lower[place])) : pile.spaces?.length ? null : stacked || !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
-            counters(pile, lower[place]),
+            marks(pile, lower[place]),
         ));
 
         // As of a bid
@@ -516,7 +523,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 PRINT[shade] && h('span', { class: 'print' }, h('b', {}, PRINT[shade]), shade !== 'STAR' && h('i', {}, `${shade.replace('_', ' ')} SCORE`)),
                 isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
                 isPlace && h('div', { class: `slot ${look.pile}` }, emptyPlace()),
-                alongRow(shown, pile.gaps).map((position) => h('div', { class: `slot ${isUpright || look.isCard ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${slant ? levels(pile.pieces.slice(0, position)) : position}` }, position !== undefined && drawn(position), pile.counts && h('b', {}, `${pile.counts[position]}`), counters(pile, position))),
+                alongRow(shown, pile.gaps).map((position) => h('div', { class: `slot ${isUpright || look.isCard ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${slant ? levels(pile.pieces.slice(0, position)) : position}` }, position !== undefined && drawn(position), pile.counts && h('b', {}, `${pile.counts[position]}`), marks(pile, position))),
                 pile.tally && ['scan', 'die'].includes(pile.pieces[last]?.type) && h('b', { class: `tally ${pile.pieces[last].type === 'die' ? 'beside' : ''}` }, pile.tally),
                 preview && h('div', { class: 'slot preview' }, drawPiece({ ...pile, pieces: [preview] }, 0, 'whole')),
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`),

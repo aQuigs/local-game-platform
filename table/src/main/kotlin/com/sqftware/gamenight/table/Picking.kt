@@ -383,6 +383,7 @@ private val Move.Swap.ends get() = setOf(PiecePlace(from, position), PiecePlace(
 val Move.pieces: Set<PiecePlace> get() = when (this) {
     is Move.Play -> positions.mapTo(mutableSetOf()) { PiecePlace(from, it) }
     is Move.Swap -> ends
+    is Move.PointAt -> setOf(PiecePlace(pile, position))
     else -> emptySet()
 }
 

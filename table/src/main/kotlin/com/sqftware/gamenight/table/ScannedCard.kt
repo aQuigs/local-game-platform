@@ -27,6 +27,7 @@ enum class CardSet(
     FOUR_SOULS, FOUR_SOULS_GOLD_BOX, FOUR_SOULS_PLUS, FOUR_SOULS_REQUIEM,
     UNO_NO_MERCY(wide = 353),
     NETRUNNER(wide = 600),
+    HANABI(wide = 353),
     ;
 
     /** Where the picture of [card] is on the class path. */

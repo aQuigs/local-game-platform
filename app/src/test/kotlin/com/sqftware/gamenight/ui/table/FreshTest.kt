@@ -3,6 +3,7 @@ package com.sqftware.gamenight.ui.table
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
@@ -62,6 +63,13 @@ class FreshTest {
         val given = listOf(shown("2C 4C 6C"), shown("2C 4C 6C 3C"), shown("5C 2C 3C 4C 6C"))
 
         assertMarked("0 2" to given, "" to given + shown("5C 2C 3C 4C", isHers = true))
+    }
+
+    @Test
+    fun whatTheGameItselfMarksInAHandStaysMarked() {
+        val lit = shown("2C 4C 6C").view.run { Shown(copy(piles = piles.map { it.copy(glow = mapOf(1 to Glow.MOVED)) }), isHers = false) }
+
+        assertMarked("1" to listOf(shown("2C 4C 6C"), lit))
     }
 
     @Test

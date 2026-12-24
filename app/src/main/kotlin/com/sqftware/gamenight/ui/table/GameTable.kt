@@ -301,7 +301,7 @@ private fun OpenTable(
             handling?.let { lies ->
                 Mark(stringResource(if (lies.isClosed) R.string.table_open_fan else R.string.table_close_fan), if (lies.isClosed) R.drawable.ic_fan_open else R.drawable.ic_fan_closed, { handle { it.copy(isClosed = !it.isClosed) } })
             }
-            if (plan.hand?.look?.isSorted == true && handling == null && plan.hand.deck !in Print.sheets && plan.hand.pile.pieces.haveOrders && onOrder != null) {
+            if (plan.hand?.look?.isSorted == true && handling == null && plan.hand.deck !in Print.sheets && onOrder != null) {
                 val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
 
                 OrderMark(order.other, colors) { by ->

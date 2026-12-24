@@ -53,7 +53,7 @@ internal fun TableView.reading(read: PileId?): TableView {
 
     val over = PilePlace.Cell(0, 0, Shade.CHOICE, cells.maxOf { it.column + it.columns }, cells.maxOf { it.row + it.rows })
     // Its place is kept for it, or all else would move
-    val kept = pile.copy(id = PileId("read", pile.id.seat), pieces = emptyList(), sideways = emptySet(), counters = emptyMap())
+    val kept = pile.copy(id = PileId("read", pile.id.seat), pieces = emptyList(), sideways = emptySet(), counters = emptyMap(), tags = emptyMap())
 
     return copy(piles = piles.flatMap { if (it.id != read) listOf(it) else listOf(kept, it.copy(layout = PileLayout.SPREAD, place = over, label = "", tally = "", sideways = emptySet())) })
 }

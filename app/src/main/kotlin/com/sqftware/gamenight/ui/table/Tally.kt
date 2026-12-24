@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -20,6 +22,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -32,6 +35,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
+import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.Tag
+import com.sqftware.gamenight.ui.pieces.inkOn
+import com.sqftware.gamenight.ui.pieces.paint
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** The height it takes over a pile. */
@@ -51,6 +58,9 @@ private const val NO_WIDER = 0.75f
 
 /** The corners of what is behind it, for how large it is written: as round as one line is high, however many it has. */
 private const val ROUND = 0.7f
+
+/** Behind what says nothing of a color. */
+private val PlainTag = Color(0xFF3B3F46)
 
 /** Larger for a moment as it comes to say [words]. */
 @Composable
@@ -87,11 +97,14 @@ fun BoxScope.Tally(tally: String, above: Boolean) {
     )
 }
 
+/** How large what is told at the foot of a [card] so wide is. */
+private fun lettering(card: Dp) = max(card * ON_CARD, min(Legible, card * NO_WIDER))
+
 /** What cards come to, at their foot, since they may take all the width there is. */
 @Composable
 fun FootTally(tally: String, card: Dp, modifier: Modifier) {
     if (tally.isEmpty()) return
-    val type = max(card * ON_CARD, min(Legible, card * NO_WIDER))
+    val type = lettering(card)
 
     Text(
         tally,
@@ -102,4 +115,24 @@ fun FootTally(tally: String, card: Dp, modifier: Modifier) {
         fontWeight = FontWeight.Bold,
         softWrap = false,
     )
+}
+
+/** What everyone has been told of a [card] so wide that lies [over], in its lower left corner, which no card beside it covers and which says nothing that its upper one does not. */
+@Composable
+fun CardTag(tag: Tag, card: Dp, over: Modifier, modifier: Modifier) {
+    val type = lettering(card)
+    val fill = tag.dye?.paint ?: PlainTag
+    val shape = RoundedCornerShape(type * ROUND)
+
+    Box(over, Alignment.BottomStart) {
+        Text(
+            tag.text.shown(),
+            modifier.offset(-Gap / 2, Gap / 2).background(fill, shape).border(1.dp, Color.Black.copy(alpha = 0.6f), shape).padding(horizontal = type * 0.35f),
+            color = inkOn(fill),
+            fontSize = with(LocalDensity.current) { type.toSp() },
+            lineHeight = 1.2.em,
+            fontWeight = FontWeight.Bold,
+            softWrap = false,
+        )
+    }
 }

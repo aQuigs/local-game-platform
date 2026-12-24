@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.foursouls
 
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.named
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,6 +26,16 @@ class RequiemTest {
         strikes(4)
         assertTrue(table[You].isDead)
         assertEquals("the attack is over", null, table.turn.fight)
+    }
+
+    @Test
+    fun theDeckCanBeAttackedWhereAnotherPlayersItemCanToo() = played(monsters = "fatty dip", items = listOf("", "punching_bag")).run {
+        Me.does(Action.Declares(Declaration.ATTACK))
+        goesOn()
+        val deck = Action.Answers(Target.OfStock(Stock.MONSTERS))
+
+        assertTrue(deck in table.actions(Me))
+        assertEquals("by a button, as it lies under all that is laid out", Move.Say("The monster deck"), table.moveFor(Me, deck))
     }
 
     @Test

@@ -73,7 +73,7 @@ internal fun TableView.marking(fresh: List<Piece>, seat: Seat?): TableView {
     val left = fresh.toMutableList()
     val marked = hand.pieces.indices.reversed().filter { left.remove(hand.pieces[it]) }
 
-    return copy(piles = piles.map { if (it === hand) it.copy(glow = marked.associateWith { Glow.MOVED }) else it })
+    return copy(piles = piles.map { if (it === hand) it.copy(glow = it.glow + marked.associateWith { Glow.MOVED }) else it })
 }
 
 /** Dice in a hand are rolled, and never new. */

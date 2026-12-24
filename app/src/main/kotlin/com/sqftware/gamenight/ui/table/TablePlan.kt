@@ -61,6 +61,9 @@ internal const val UNBROKEN = '\u00A0'
 private const val FAN = 10
 private const val FAN_ROOM = 3
 
+/** How much of each of them shows, for its width, where there is something to read on some. */
+private const val TAGGED = 0.7f
+
 /**
  * How far off its pile's middle each card of a heap lies, in card widths, and so on over again. As many show as there are,
  * which is enough to see four of a kind coming. They lie along a slant, so that the rank of each shows whichever is on top.
@@ -167,6 +170,7 @@ data class Spot(
         else -> maxOf(shown.size + pile.breadth - pile.pieces.size, over?.breadth ?: 0, 1)
     }
     val firstInCards: Float = when {
+        fanned && pile.tags.isNotEmpty() -> 1 + TAGGED * (shown.size - 1)
         held -> 1 + OVERLAP.start * ((if (isAllFaceCards) shown.size.coerceIn(1, FAN_ROOM) else FAN_ROOM) - 1)
         loose -> 2f
         spots != null -> if (isUpright) ON_CARD / spots.tall else ON_CARD

@@ -76,6 +76,7 @@ import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.TileSet
 import com.sqftware.gamenight.table.Tiling
 import com.sqftware.gamenight.table.Timer
@@ -185,6 +186,10 @@ class CueTest {
         assertCues(shown(), shown("7H", mine = true), Cue.CARD_MOVED, Cue.YOUR_TURN)
         assertCues(before = null, shown(mine = true), Cue.YOUR_TURN)
     }
+
+    @Test
+    fun whatIsToldOfACardMakesNoSound() =
+        assertCues(shown("7H"), shown("7H").run { copy(view = view.copy(piles = view.piles.map { it.copy(tags = mapOf(0 to Tag("7"))) })) })
 
     @Test
     fun aCheckerSoundsLikeOneAndNotLikeACard() = assertCues(checkers(2), checkers(1), Cue.CHECKER_MOVED)
