@@ -69,6 +69,7 @@ object PuppyRacers : Game<RacersState> {
     override val inPlay = MidGame(60, deal = 1)
     override val hasHands = false
     override val takesTurns = false
+    override val isReplayed = false
     override val hasChoices = false
     override val wire = 125
 

@@ -37,6 +37,15 @@ export function onRack(pieces, sorted, order, isLaying, refills, isPlayed) {
     return all.filter(isThere).map(({ position }) => position);
 }
 
+/** What `drawn` gives, with the rack still as it was before that. */
+export function untouched(drawn) {
+    const before = [kept, by];
+    const given = drawn();
+    [kept, by] = before;
+
+    return given;
+}
+
 /** Puts them all in any order. */
 export function shuffle() {
     kept = kept.map((tile) => [Math.random(), tile]).sort(([a], [b]) => a - b).map(([, tile]) => tile);

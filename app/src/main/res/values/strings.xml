@@ -167,6 +167,8 @@
     </plurals>
 
     <string name="table_menu">Menu</string>
+    <string name="table_replay">Replay</string>
+    <string name="table_replay_end">End the replay</string>
     <string name="table_watchers">Watching: %1$s</string>
     <string name="table_watching">Watching</string>
     <string name="table_next">You\'re in the next game</string>

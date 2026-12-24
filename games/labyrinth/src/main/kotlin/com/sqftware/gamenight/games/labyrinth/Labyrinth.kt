@@ -70,6 +70,7 @@ object Labyrinth : Game<LabyrinthState> {
     override val inPlay = MidGame(150, deal = 2)
     override val hasHands = false
     override val takesTurns = false
+    override val isReplayed = false
     override val hasChoices = false
 
     fun pile(seat: Seat) = PileId("board", seat)

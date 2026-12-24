@@ -114,6 +114,7 @@ object Mao : CardGame<MaoState> {
     override val inPlay = MidGame(10)
     override val hasHands = true
     override val takesTurns = false
+    override val isReplayed = false
     override val isSortedBySuit = true
     override val movesStandAlone = true
     override val wire = 117

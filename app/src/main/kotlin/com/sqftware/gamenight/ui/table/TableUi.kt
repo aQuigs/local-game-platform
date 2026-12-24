@@ -39,6 +39,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * The [moves] of a seat that waits are those it may set aside for its next turn, as its [premoves] say.
  * The hands that are handled where everyone can see lie as [handled] says, and [onHandle] has that of a seat here lie otherwise.
  * While it is the [turn] of the seat here, that is shown this way, and never at a table of seats that share a device.
+ * What each seat has [chosen] or typed so far is kept there, if it is to outlast this table.
  * One that [isExample] is of a game that nobody here plays, whichever seat it is seen from.
  */
 data class TableUi(
@@ -63,6 +64,7 @@ data class TableUi(
     val isExample: Boolean = false,
     val handled: Map<Seat, Handling> = emptyMap(),
     val onHandle: (Seat, change: (Handling) -> Handling) -> Unit = { _, _ -> },
+    val chosen: MutableMap<Seat, Move>? = null,
 )
 
 /** The seat played on this device, or the first of them. */
@@ -113,7 +115,7 @@ class Touches(
 @Composable
 fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     val picked = remember { mutableStateMapOf<Seat, Pick>() }
-    val chosen = remember { mutableStateMapOf<Seat, Move>() }
+    val chosen = ui.chosen ?: remember { mutableStateMapOf<Seat, Move>() }
     val drag = LocalFlight.current.drawn.drag
     // The table each seat last played a pick on, which is gone on the next, or once its moves are offered anew: a try refused again changes nothing else.
     // Where there are always more of it, as of a color of peg, it would otherwise stay picked

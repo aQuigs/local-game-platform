@@ -68,6 +68,7 @@ object Perfection : Game<PerfectionState> {
     // Each has a tray that only they see, or they could copy one another
     override val hasHands = true
     override val takesTurns = false
+    override val isReplayed = false
     // Each fits pieces into a tray of their own, which every seat is shown under the same names
     override val isWatched = false
     override val movesStandAlone = true

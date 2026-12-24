@@ -160,6 +160,7 @@ object Scattergories : Stocked<ScattergoriesState> {
     override val inPlay get() = recorded
     override val hasHands = true
     override val takesTurns = false
+    override val isReplayed = false
     // So is a line, which may be on its way as its player is done, or no longer
     override val movesStandAlone = true
 

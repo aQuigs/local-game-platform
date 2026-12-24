@@ -97,6 +97,7 @@ data class SlapTable(
 abstract class SlapGame<S> : CardGame<S> {
     final override val hasHands = false
     final override val takesTurns = false
+    final override val isReplayed = false
 
     /** The house rule on what a wrong slap costs, for the game whose keys start with [game]. */
     protected fun penaltyOption(game: String) = RuleOption.Pick("$game.penalty", "Cards a wrong slap costs", choices = listOf(1, 2, 3), default = 1)
