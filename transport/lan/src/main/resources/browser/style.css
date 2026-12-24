@@ -880,7 +880,10 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 
 /* Printed all over, with what lies on it in rows */
 .board:is(.printed, .around) { --least: calc(264px / var(--columns)); }
-.board.printed { background: var(--picture) 0 0 / 100% 100%; }
+/* Repeating it, though it never shows, as Chrome would otherwise round its size to whole pixels */
+.board.printed { --print: var(--picture) var(--lies, 0 0 / 100% 100%); background: var(--print); }
+/* With the way of the barbarians' ship on it */
+.board:is(.knights, .knights_large) { background: url(voyage.webp) var(--card) var(--card) / calc(38 * var(--card)) no-repeat, var(--print); }
 .board.around { --broad: calc(var(--card) * var(--columns)); --long: calc(var(--card) * var(--rows)); }
 .choices { --space: var(--card); }
 .choices { --card: min(var(--broad) / var(--columns), var(--long) / var(--rows) / var(--tall)); display: grid; grid: repeat(var(--rows), calc(var(--card) * var(--tall))) / repeat(var(--columns), var(--card)); grid-area: 1 / 1 / -1 / -1; place-content: center; }

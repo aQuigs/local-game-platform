@@ -543,7 +543,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const isDealt = cells.every(({ place, kind = 'CARD' }) => place.shade === 'BARE' && place.columns * place.rows === 1 && kind === 'CARD');
         const part = !seesWhole && view.closely;
 
-        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})` }), ...(part && cut(part)) }), ...purse() }, slant?.sheet(cells), isOutlined && litPrint(view.board, view.turned ?? 0, cells.filter(isLit).map((pile) => outlineOf(pile))), cells.map(cell));
+        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})`, ...(print.bare && { lies: `0 ${print.lower / print.bare * 100}% / 100% ${100 - print.bare / rows * 100}% no-repeat` }) }), ...(part && cut(part)) }), ...purse() }, slant?.sheet(cells), isOutlined && litPrint(view.board, view.turned ?? 0, cells.filter(isLit).map((pile) => outlineOf(pile))), cells.map(cell));
 
         return isOutlined || view.closely ? h('div', { class: `part ${part ? 'cut' : ''}` }, whole, view.closely && nearness(seesWhole, () => act.see(!seesWhole))) : whole;
     }

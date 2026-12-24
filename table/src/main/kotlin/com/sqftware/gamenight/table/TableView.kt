@@ -204,9 +204,9 @@ enum class Shade {
  * it is not [isFramed]. The pieces that are moved about it are at most as wide as leaves room for so many [abreast],
  * and the chips bet on it are as wide as leaves room for so many of those. A hand under one that [isSteady] keeps one height, for the board to stay where
  * it is: it is wide enough to leave some to spare on a phone held upright, or its game's hands grow and shrink all the time. The file of one that [isDrawn]
- * is an SVG.
+ * is an SVG. One that [repeats] another has the print of that, so many rows [lower], and more bare table.
  */
-enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows, val isDrawn: Boolean = false) {
+enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows, val isDrawn: Boolean = false, val repeats: PrintedBoard? = null, val lower: Int = 0) {
     MANSION(24, 25),
     STREETS(24, 24),
     WORLD(60, 34),
@@ -292,12 +292,12 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     CATAN_LARGE(216, 272, isFramed = false, isSteady = true),
 
     /** Both again, with the way of the barbarians' ship in a corner and room for another row of cards. */
-    KNIGHTS(188, 254, isFramed = false, isSteady = true),
-    KNIGHTS_LARGE(216, 302, isFramed = false, isSteady = true),
+    KNIGHTS(188, 254, isFramed = false, isSteady = true, repeats = CATAN),
+    KNIGHTS_LARGE(216, 302, isFramed = false, isSteady = true, repeats = CATAN_LARGE),
 
     /** And both with that room alone. */
-    CATAN_TALL(188, 254, isFramed = false, isSteady = true),
-    CATAN_LARGE_TALL(216, 302, isFramed = false, isSteady = true),
+    CATAN_TALL(188, 254, isFramed = false, isSteady = true, repeats = CATAN),
+    CATAN_LARGE_TALL(216, 302, isFramed = false, isSteady = true, repeats = CATAN_LARGE),
 
     /** Likewise around the island for 5 and 6 players of one with trade hexes on it. */
     CATAN_LARGEST_TALL(244, 302, isFramed = false, isSteady = true),
@@ -316,8 +316,8 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     OCEAN_13(302, 384, isFramed = false, isSteady = true),
 
     /** The same with a row of cards on the table over them. */
-    SEA_9_CARDS(254, 344, isFramed = false, isSteady = true),
-    SEA_11_CARDS(254, 386, isFramed = false, isSteady = true),
+    SEA_9_CARDS(254, 344, isFramed = false, isSteady = true, repeats = SEA_9, lower = 72),
+    SEA_11_CARDS(254, 386, isFramed = false, isSteady = true, repeats = SEA_11, lower = 58),
 
     /** Three clear shelves over one another, seen from in front and above, each with nine hollows for marbles. */
     SHELVES(200, 290, isFramed = false, abreast = 8),

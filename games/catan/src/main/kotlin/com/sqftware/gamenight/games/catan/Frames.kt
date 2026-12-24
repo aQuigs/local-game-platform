@@ -188,12 +188,12 @@ private class IslandFrame(printed: PrintedBoard, middle: Vector, private val shi
 }
 
 /**
- * The frame of a map at sea so many hexes [tall], as its book prints it, with so many rows of table [over] it: with a side of each hex at the top, for a
+ * The frame of a map at sea so many hexes [tall], as its book prints it: with a side of each hex at the top, for a
  * phone to have the most room for them, and harbors that are tokens of their own. Each hex is a little larger than its room, for no sea to show between two lands.
  */
-private class SeaFrame(printed: PrintedBoard, tall: Int, over: Int = 0, places: Places = if (tall > UNDER) Beside(printed, over) else Under(printed, pieces = 60 to 16, stone = 48 to 22)) : Frame(
+private class SeaFrame(printed: PrintedBoard, tall: Int, places: Places = if (tall > UNDER) Beside(printed) else Under(printed, pieces = 60 to 16, stone = 48 to 22)) : Frame(
     printed, places,
-    Vector(printed.columns / 2.0, over + SHORE + HALF * (2 * ((tall - 1) / 2) + 1.0)), quarters = 1, TokenSheet.SEAFARERTILES, tile = 4 * QUARTER + 2 to 2 * HALF + 2,
+    Vector(printed.columns / 2.0, printed.lower + SHORE + HALF * (2 * ((tall - 1) / 2) + 1.0)), quarters = 1, TokenSheet.SEAFARERTILES, tile = 4 * QUARTER + 2 to 2 * HALF + 2,
 ) {
     /** Each lies on the sea with its piers to the coast, and the ship on it upright. */
     override fun harbor(island: Island, side: Side, resource: Resource?): PileView {
@@ -249,7 +249,4 @@ private val TALL = ashore(PrintedBoard.CATAN_TALL, PrintedBoard.CATAN_LARGE_TALL
 
 private val KNIGHTLY = ashore(PrintedBoard.KNIGHTS, PrintedBoard.KNIGHTS_LARGE, ::UnderKnights)
 
-/** How many rows the cards of wonders have over the maps that have any. */
-internal val CARD_ROWS = mapOf(9 to 72, 11 to 58)
-
-private val UNDER_CARDS = CARD_ROWS.mapValues { (tall, over) -> SeaFrame(PrintedBoard.valueOf("SEA_${tall}_CARDS"), tall, over) }
+private val UNDER_CARDS = listOf(9, 11).associateWith { tall -> SeaFrame(PrintedBoard.valueOf("SEA_${tall}_CARDS"), tall) }

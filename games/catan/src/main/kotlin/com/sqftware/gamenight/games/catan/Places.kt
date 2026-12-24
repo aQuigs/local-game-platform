@@ -81,9 +81,9 @@ private fun card(column: Int, row: Int) = bare(column, row, CARD_WIDE, CARD_TALL
 
 private fun PrintedBoard.corners(margin: Int) = listOf(margin, columns - CARD_WIDE - margin).map { card(it, margin) }
 
-/** Where the cards of [count] wonders lie side by side in so many rows [over] a map, with a ship of each one's builder at its foot, and what says how many levels it has on that of its quarters. */
-internal class CardRow(board: PrintedBoard, over: Int, private val count: Int) {
-    private val tall = over - 4
+/** Where the cards of [count] wonders lie side by side over a map, with a ship of each one's builder at its foot, and what says how many levels it has on that of its quarters. */
+internal class CardRow(board: PrintedBoard, private val count: Int) {
+    private val tall = board.lower - 4
     private val wide = tall * 20 / 31
     private val free = board.columns - count * wide
 
@@ -115,15 +115,15 @@ internal class Under(board: PrintedBoard, pieces: Pair<Int, Int> = 20 to 40, sto
     override val given = bare(126, own, board.columns - 128, CARD_TALL)
 }
 
-/** Beside a map that is taller than a phone has room for, and that has so many rows of table [over] it, to leave it all the height: the bank left of it, the rest right of it, and the viewing seat's cards in its lower corners. */
-internal class Beside(board: PrintedBoard, over: Int) : Places {
+/** Beside a map that is taller than a phone has room for, to leave it all the height: the bank left of it, the rest right of it, and the viewing seat's cards in its lower corners. */
+internal class Beside(board: PrintedBoard) : Places {
     private val right = board.columns - CARD_WIDE - 1
     private val own = board.rows - CARD_TALL - 1
-    private val top = over + CARD_TALL + 6
+    private val top = board.lower + CARD_TALL + 6
     private val free = (own - top - 90) / 2
 
     override val bank = List(6) { card(1, top + (CARD_TALL + 1) * it) }
-    override val specials = board.corners(margin = 1).map { it.copy(row = it.row + over) }
+    override val specials = board.corners(margin = 1).map { it.copy(row = it.row + board.lower) }
     override val won = bare(1, own - 34, CARD_WIDE, 16)
     override val kept = bare(1, own - 17, CARD_WIDE, 16)
     override val asked = bare(right, top, CARD_WIDE, free - 2)
@@ -137,7 +137,7 @@ internal class Beside(board: PrintedBoard, over: Int) : Places {
 }
 
 /** Likewise beside a map to explore, for which nobody has development cards or an award: the pieces and the missions lie in the corners, where those would, and the gold over the stone. */
-internal class Offshore(board: PrintedBoard, private val beside: Beside = Beside(board, over = 0)) : Places by beside {
+internal class Offshore(board: PrintedBoard, private val beside: Beside = Beside(board)) : Places by beside {
     override val pieces = beside.held.copy(columns = 62)
     override val missions = listOf(bare(1, 1, 46, 30), bare(board.columns - 47, 1, 46, 30), bare(board.columns - 47, board.rows - 31, 46, 30))
     override val coins = Coins(
