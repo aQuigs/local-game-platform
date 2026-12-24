@@ -27,6 +27,7 @@ import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.theme.BlockSet
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.DiceSet
+import com.sqftware.gamenight.ui.theme.DominoSet
 import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -69,6 +70,7 @@ class LookTest : PhonesNearby() {
         compose.onNodeWithText("Lattice").assertIsSelected()
         compose.onNodeWithText("Storybook").assertIsSelected()
         compose.onNodeWithText("Ivory").assertIsSelected()
+        compose.onNodeWithText("Color dots").assertIsSelected()
         compose.onNodeWithText("White and black").assertIsSelected()
         shoot("look-green-lattice")
 
@@ -76,14 +78,16 @@ class LookTest : PhonesNearby() {
         choose("Stripes")
         choose("Traditional")
         choose("Ruby")
+        choose("Butterscotch")
         choose("Maple and walnut")
         compose.onNodeWithText("Green").assertIsNotSelected()
         compose.onNodeWithText("Burgundy").assertIsSelected()
         compose.onNodeWithText("Stripes").assertIsSelected()
         compose.onNodeWithText("Traditional").assertIsSelected()
         compose.onNodeWithText("Ruby").assertIsSelected()
+        compose.onNodeWithText("Butterscotch").assertIsSelected()
         compose.onNodeWithText("Maple and walnut").assertIsSelected()
-        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.RUBY, BlockSet.MAPLE), ann.look)
+        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.RUBY, DominoSet.BUTTERSCOTCH, BlockSet.MAPLE), ann.look)
         assertOn(Felt.BURGUNDY)
         shoot("look-burgundy-stripes")
 

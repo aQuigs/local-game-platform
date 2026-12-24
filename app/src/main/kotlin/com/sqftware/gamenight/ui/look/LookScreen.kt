@@ -30,6 +30,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.Rank
@@ -40,12 +41,14 @@ import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.pieces.BlockFace
 import com.sqftware.gamenight.ui.pieces.DieFace
+import com.sqftware.gamenight.ui.pieces.DominoFace
 import com.sqftware.gamenight.ui.pieces.PlayingCard
 import com.sqftware.gamenight.ui.table.DiscPair
 import com.sqftware.gamenight.ui.theme.BlockSet
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.DiceSet
 import com.sqftware.gamenight.ui.theme.DiscSet
+import com.sqftware.gamenight.ui.theme.DominoSet
 import com.sqftware.gamenight.ui.theme.FaceStyle
 import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -54,7 +57,7 @@ import com.sqftware.gamenight.ui.theme.felt
 
 private val Sample = listOf(Card(Rank.ACE, Suit.SPADES), Card(Rank.QUEEN, Suit.HEARTS), null)
 
-/** The felt, card faces, card back, dice and wording to choose from. The app wears a choice at once, so this page is itself on the [look]'s felt. */
+/** The felt, card faces, card back, pieces and wording to choose from. The app wears a choice at once, so this page is itself on the [look]'s felt. */
 @Composable
 fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword: (Wording) -> Unit, onBack: () -> Unit) {
     Page(stringResource(R.string.look_title), onBack) {
@@ -83,6 +86,12 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
         Choices(R.string.look_dice, DiceSet.entries, look.dice, DiceSet::title, onChoose = { onChange(look.copy(dice = it)) }) { dice ->
             CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(dice = dice)) {
                 DieFace(Die(5), width = 48.dp, said = null)
+            }
+        }
+
+        Choices(R.string.look_dominoes, DominoSet.entries, look.dominoes, DominoSet::title, onChoose = { onChange(look.copy(dominoes = it)) }) { dominoes ->
+            CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(dominoes = dominoes)) {
+                DominoFace(Domino(3, 5), width = 36.dp, said = null)
             }
         }
 

@@ -9,6 +9,7 @@ private const val FELT = "felt"
 private const val BACK = "back"
 private const val FACES = "faces"
 private const val DICE = "dice"
+private const val DOMINOES = "dominoes"
 private const val BLOCKS = "blocks"
 private const val DISCS = "discs"
 
@@ -18,11 +19,21 @@ data class Look(
     val back: CardBack = CardBack.LATTICE,
     val faces: FaceStyle = FaceStyle.STORYBOOK,
     val dice: DiceSet = DiceSet.IVORY,
+    val dominoes: DominoSet = DominoSet.COLORS,
     val blocks: BlockSet = BlockSet.WHITE,
     val discs: DiscSet = DiscSet.CLASSIC,
 ) {
     /** As it is kept, and sent to guests. */
-    val written get() = mapOf(FELT to felt.name, BACK to back.name, FACES to faces.name, DICE to dice.name, BLOCKS to blocks.name, DISCS to discs.name)
+    val written
+        get() = mapOf(
+            FELT to felt.name,
+            BACK to back.name,
+            FACES to faces.name,
+            DICE to dice.name,
+            DOMINOES to dominoes.name,
+            BLOCKS to blocks.name,
+            DISCS to discs.name,
+        )
 
     /** This look, but for each [written] choice of another that this app offers. */
     fun with(written: (String) -> String?) = Look(
@@ -30,6 +41,7 @@ data class Look(
         CardBack.entries.find { it.name == written(BACK) } ?: back,
         FaceStyle.entries.find { it.name == written(FACES) } ?: faces,
         DiceSet.entries.find { it.name == written(DICE) } ?: dice,
+        DominoSet.entries.find { it.name == written(DOMINOES) } ?: dominoes,
         BlockSet.entries.find { it.name == written(BLOCKS) } ?: blocks,
         DiscSet.entries.find { it.name == written(DISCS) } ?: discs,
     )
@@ -65,13 +77,42 @@ enum class FaceStyle(@get:StringRes val title: Int) {
     TRADITIONAL(R.string.faces_traditional),
 }
 
-/** Dice shaded from [light] at one corner to [dark] at the other. The [edge] sets them off from any felt. */
-enum class DiceSet(@get:StringRes val title: Int, val light: Color, val dark: Color, val edge: Color, val spot: Color) {
+/** Pieces with spots, shaded from [light] at one corner to [dark] at the other. The [edge] sets them off from any felt. */
+sealed interface SpottedSet {
+    val light: Color
+    val dark: Color
+    val edge: Color
+}
+
+enum class DiceSet(@get:StringRes val title: Int, override val light: Color, override val dark: Color, override val edge: Color, val spot: Color) : SpottedSet {
     IVORY(R.string.dice_ivory, Color(0xFFFBF7EC), Color(0xFFFBF7EC), Color(0xFFB9B2A0), Color(0xFF1E1B16)),
     RUBY(R.string.dice_ruby, Color(0xFFE0454A), Color(0xFFA3121F), Color(0xFFF08A8A), Color(0xFFFFF4EA)),
     SAPPHIRE(R.string.dice_sapphire, Color(0xFF4A86E0), Color(0xFF1B469F), Color(0xFF93BBF5), Color(0xFFF4F8FF)),
     ONYX(R.string.dice_onyx, Color(0xFF45454D), Color(0xFF17171B), Color(0xFFB08D45), Color(0xFFE6B95C)),
     WOOD(R.string.dice_wood, Color(0xFFDBA871), Color(0xFFA86B38), Color(0xFFEBC79A), Color(0xFF3A1F0C)),
+}
+
+/** By how many spots a half has, from one, to be told apart at a glance. */
+private val Hues = listOf(0xFF1E6793, 0xFF296931, 0xFF9B2A26, 0xFF6A4725, 0xFF1F3485, 0xFF947407, 0xFF9F3A72, 0xFF14746B, 0xFF5F3482, 0xFFAB5A19, 0xFF781B3A, 0xFF57595B).map(::Color)
+
+/** As real sets are made: of plastic with colored dots, of bone or ebony, or of Bakelite. */
+enum class DominoSet(
+    @get:StringRes val title: Int,
+    override val light: Color,
+    override val dark: Color,
+    override val edge: Color,
+    val spot: Color,
+    private val hues: List<Color> = emptyList(),
+) : SpottedSet {
+    COLORS(R.string.dominoes_colors, Color(0xFFFBF7EC), Color(0xFFFBF7EC), Color(0xFFB9B2A0), Color(0xFF1E1B16), Hues),
+    BONE(R.string.dominoes_bone, Color(0xFFF7EFD8), Color(0xFFEBDDB8), Color(0xFFB3A272), Color(0xFF1E1B16)),
+    EBONY(R.string.dominoes_ebony, Color(0xFF3B3B3F), Color(0xFF1B1B1E), Color(0xFF8C8C92), Color(0xFFF5F2EA)),
+    BUTTERSCOTCH(R.string.dominoes_butterscotch, Color(0xFFDE9A45), Color(0xFFB8701F), Color(0xFFF0C583), Color(0xFF1E1409)),
+    CHERRY(R.string.dominoes_cherry, Color(0xFFB5222B), Color(0xFF7D0F1A), Color(0xFFE08A8A), Color(0xFFFFF4E6)),
+    ;
+
+    /** What the spots of a half with [count] are painted with. */
+    fun spotOf(count: Int) = hues.getOrElse(count - 1) { spot }
 }
 
 /** The blocks of two seats, by those of the first, in the order of their pictures. */

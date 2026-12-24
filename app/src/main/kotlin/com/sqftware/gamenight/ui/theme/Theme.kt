@@ -22,6 +22,7 @@ data class TableColors(
     val faceStyle: FaceStyle,
     val cardEdge: Color,
     val dice: DiceSet,
+    val dominoes: DominoSet,
     val blocks: BlockSet,
     val discs: DiscSet,
     /** An empty place where a pile sits. */
@@ -77,6 +78,7 @@ private fun Look.colors() = TableColors(
     faceStyle = faces,
     cardEdge = Color(0xFFB9B2A0),
     dice = dice,
+    dominoes = dominoes,
     blocks = blocks,
     discs = discs,
     slot = Color(0x33FFFFFF),
