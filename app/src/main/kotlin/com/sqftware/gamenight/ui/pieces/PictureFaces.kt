@@ -90,6 +90,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.MOUSETRAPMICE -> R.drawable.mousetrapmice
         TokenSheet.MOUSETRAPPARTS -> R.drawable.mousetrapparts
         TokenSheet.HANABITOKENS -> R.drawable.hanabitokens
+        TokenSheet.JEWELERSTOKENS -> R.drawable.jewelerstokens
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)

@@ -316,7 +316,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const tag = pile.tags?.[position];
 
         return [
-            pile.counters?.[position] && h('span', { class: 'counters' }, `${pile.counters[position]}`),
+            // A corner of anything smaller than a card is most of it
+            pile.counters?.[position] && (lookOf(pile).isCard ? h('span', { class: 'counters' }, `${pile.counters[position]}`) : h('b', {}, `${pile.counters[position]}`)),
             tag && h('span', { class: `tag ${tag.dye ?? ''}`, style: tag.dye ? style({ dye: `var(--${tag.dye.toLowerCase()})` }) : undefined }, tag.text),
         ];
     };

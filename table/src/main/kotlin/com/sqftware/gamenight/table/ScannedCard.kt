@@ -19,7 +19,7 @@ data class ScannedCard(val set: CardSet, val card: String, val name: String, val
     }
 }
 
-/** The cards that are scanned for a game, or for what adds to it, which its module has under `cards/` and the name of the set, in small letters. */
+/** The cards that are scanned or drawn for a game, or for what adds to it, which its module has under `cards/` and the name of the set, in small letters. */
 enum class CardSet(
     /** How many pixels wide each picture is. */
     val wide: Int = 659,
@@ -28,6 +28,7 @@ enum class CardSet(
     UNO_NO_MERCY(wide = 353),
     NETRUNNER(wide = 600),
     HANABI(wide = 353),
+    JEWELERS_ROW(wide = 353),
     ;
 
     /** Where the picture of [card] is on the class path. */

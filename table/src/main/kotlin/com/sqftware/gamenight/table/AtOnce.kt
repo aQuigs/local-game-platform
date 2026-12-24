@@ -76,8 +76,11 @@ private fun TableView.moved(from: PileId, named: List<Int>, to: PileId): AtOnce?
     }
     val unsure = (target.pieces.size until landed.pieces.size).mapTo(mutableSetOf()) { PiecePlace(to, it) }
 
-    return AtOnce(copy(piles = piles.map { if (it.id == from) left else if (it.id == to) landed else it }), unsure)
+    return AtOnce(copy(piles = piles.map { if (it.id == from) left.recounted(source) else if (it.id == to) landed.recounted(target) else it }), unsure)
 }
+
+/** Says how many there are now, where it said so [before]. In a row, counters are what lies on its cards. */
+private fun PileView.recounted(before: PileView) = if (layout == PileLayout.STACK && before.counters.isNotEmpty() && before.counters == before.counted().counters) counted() else this
 
 /** How many places are left empty at its end, as on a rack that keeps its width. */
 private val PileView.padding: Int get() = (pieces.size + gaps.size - 1 downTo 0).takeWhile { it in gaps }.count()

@@ -99,6 +99,12 @@ enum class Deck(
 
     /** Fireworks over a Japanese roof by night, up to five of them, all of one color. */
     FIREWORKS(back = ScannedCard(CardSet.HANABI, "back", "Hanabi")),
+
+    /** Jewelry with what it costs in gems, wherever it is from, and then as it lies in the deck of a stall, a parlor or a salon. */
+    JEWELRY(isAllFace = true, back = ScannedCard(CardSet.JEWELERS_ROW, "back", "Jewelry")),
+    STALL(back = ScannedCard(CardSet.JEWELERS_ROW, "stall_back", "Stall")),
+    PARLOR(back = ScannedCard(CardSet.JEWELERS_ROW, "parlor_back", "Parlor")),
+    SALON(back = ScannedCard(CardSet.JEWELERS_ROW, "salon_back", "Salon")),
 }
 
 enum class CardColor {

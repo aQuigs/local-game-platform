@@ -1497,6 +1497,15 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#d8352c" stroke="#1e1b16" d="M22 52A10 7 0 0 1 42 52Z"/>
     </symbol>
 
+    <symbol id="JewelersRow" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#2b2f6b" stroke="#1e1b16" d="M9 4H55Q60 4 60 9V55Q60 60 55 60H9Q4 60 4 55V9Q4 4 9 4Z"/>
+        <path fill="none" stroke="#7a5512" stroke-width="7.4" d="M32 26A14.5 14.5 0 1 1 31.9 26Z"/>
+        <path fill="none" stroke="#e9c25a" stroke-width="4.4" d="M32 26A14.5 14.5 0 1 1 31.9 26Z"/>
+        <path fill="#e0313c" stroke="#1e1b16" d="M26 8H38L44 15L32 29L20 15Z"/>
+        <path fill="#ff9a94" stroke="none" d="M26.5 9H31L27 15H21.5Z"/>
+        <path fill="none" stroke="#4d0410" stroke-width="1.2" d="M20 15H44M26 8L27 15L32 29L37 15L38 8"/>
+    </symbol>
+
     <symbol id="WhoWantstoBeaMillionaire" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#14245e" stroke="#1e1b16" d="M2 21L9 6H55L62 21L55 36H9Z"/>
         <path fill="none" stroke="#ffffff" stroke-width="4" d="M26.5 16C26.5 9 37.5 9 37.5 16C37.5 20.5 32 20 32 25"/>

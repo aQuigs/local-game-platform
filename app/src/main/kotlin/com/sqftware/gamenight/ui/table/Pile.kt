@@ -254,7 +254,8 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
         if (handling != null) HandledPieces(pile, handling, touch, card, onLift, at) else positions.forEachIndexed { index, position ->
             // As large as ever, even where there is only room for it turned
             PilePiece(pile, position, if (pile.layout == PileLayout.LOOSE) card * LOOSE_WIDTH else card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)))
-            pile.counts.getOrNull(position)?.let { count ->
+            // Counters too, but on a card, as a corner of anything smaller is most of it
+            (pile.counts.getOrNull(position) ?: pile.counters[position].takeUnless { pile.kind.isCard })?.let { count ->
                 val over = Modifier.offset { at(index).round() }
 
                 when {
@@ -265,7 +266,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
                     else -> Count(count, over.offset(Gap, -Gap).width(card))
                 }
             }
-            pile.counters[position]?.let { Counters(it, Modifier.offset { at(index).round() }.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true)) }
+            pile.counters[position]?.takeIf { pile.kind.isCard }?.let { Counters(it, Modifier.offset { at(index).round() }.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true)) }
         }
 
         when {

@@ -64,6 +64,7 @@ import com.sqftware.gamenight.games.hothoops.HotHoops
 import com.sqftware.gamenight.games.indianpoker.IndianPoker
 import com.sqftware.gamenight.games.jenga.Jenga
 import com.sqftware.gamenight.games.jeopardy.Jeopardy
+import com.sqftware.gamenight.games.jewelersrow.JewelersRow
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kemps.Kemps
 import com.sqftware.gamenight.games.kerplunk.KerPlunk
@@ -212,6 +213,7 @@ val Catalog: List<Game<*>> = listOf(
     IndianPoker,
     Jenga,
     Jeopardy,
+    JewelersRow,
     Kemps,
     KerPlunk,
     Kings,

@@ -59,6 +59,10 @@ function without(pile, named) {
     };
 }
 
+const counted = ({ pieces }) => (pieces.length ? { [pieces.length - 1]: pieces.length } : {});
+/** Says how many there are now, where it said so before. In a row, counters are what lies on its cards. */
+const recounted = (pile, before) => (pile.layout === 'STACK' && Object.keys(before.counters ?? {}).length && isSame(before.counters, counted(before)) ? { ...pile, counters: counted(pile) } : pile);
+
 function moved(view, from, named, to) {
     const [source, target] = [pileOf(view, from), pileOf(view, to)];
     if (!source || !target) return undefined;
@@ -84,7 +88,7 @@ function moved(view, from, named, to) {
     };
     const unsure = landed.pieces.slice(target.pieces.length).map((_, at) => ({ pile: to, position: target.pieces.length + at }));
 
-    return { view: { ...view, piles: view.piles.map((pile) => (pile === source ? left : pile === target ? landed : pile)) }, unsure };
+    return { view: { ...view, piles: view.piles.map((pile) => (pile === source ? recounted(left, source) : pile === target ? recounted(landed, target) : pile)) }, unsure };
 }
 
 function swapped(view, { from, position, with: beside, other }) {

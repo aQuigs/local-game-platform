@@ -79,5 +79,5 @@ class AtOnceAlikeTest {
         return json(if (ahead == null) told else told + ("moves" to ahead.moves))
     }
 
-    private fun PileView.told() = json(mapOf("pile" to id, "pieces" to pieces, "chips" to chips, "gaps" to gaps.sorted(), "faded" to faded.sorted(), "rolls" to rolls, "counts" to counts, "places" to places))
+    private fun PileView.told() = json(mapOf("pile" to id, "pieces" to pieces, "chips" to chips, "gaps" to gaps.sorted(), "faded" to faded.sorted(), "rolls" to rolls, "counts" to counts, "counters" to counters, "places" to places))
 }

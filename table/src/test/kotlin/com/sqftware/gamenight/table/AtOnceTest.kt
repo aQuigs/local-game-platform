@@ -52,6 +52,23 @@ class AtOnceTest {
     }
 
     @Test
+    fun aStackThatSaysHowManyItHasStillDoesAfterAMove() {
+        val counted = view.copy(piles = view.piles.map { if (it.id == column) it.copy(layout = PileLayout.STACK, pieces = listOf(nine, seven, three)).counted() else if (it.id == heap) it.counted() else it })
+        val made = checkNotNull(counted.atOnce(Move.Play(column, listOf(2), heap))).view
+
+        assertEquals(mapOf(1 to 2), made.pile(column)?.counters)
+        assertEquals(mapOf(1 to 2), made.pile(heap)?.counters)
+        assertEquals("one that says nothing still says nothing", emptyMap<Int, Int>(), view.atOnce(Move.Play(hand, listOf(1), heap))?.view?.pile(heap)?.counters)
+    }
+
+    @Test
+    fun whatLiesOnACardInARowStaysThereAsAnotherComes() {
+        val marked = view.copy(piles = view.piles.map { if (it.id == row) it.copy(pieces = listOf(three), gaps = emptySet(), counters = mapOf(0 to 1)) else it })
+
+        assertEquals(mapOf(0 to 1), marked.atOnce(Move.Play(hand, listOf(1), row))?.view?.pile(row)?.counters)
+    }
+
+    @Test
     fun aTokenLiesOnTheFirstFreeSpaceOfItsKindAndLeavesItWhenItGoes() {
         val (mask, key) = listOf("Mask", "Key").mapIndexed { at, kind -> Token(TokenSheet.MAKUTATOKENS.picture(at), kind) }
         val card = PileId("card", ann)
