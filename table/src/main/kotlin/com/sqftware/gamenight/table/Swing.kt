@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Monkeys.Companion.FINE
 import com.sqftware.gamenight.table.Monkeys.Companion.FLAT
 import com.sqftware.gamenight.table.Monkeys.Companion.HANGS
 import com.sqftware.gamenight.table.Monkeys.Companion.HOOKS
+import com.sqftware.gamenight.table.Monkeys.Companion.PARTS
 import com.sqftware.gamenight.table.Monkeys.Companion.SECOND
 import com.sqftware.gamenight.table.Monkeys.Companion.TICK
 import com.sqftware.gamenight.table.Monkeys.Companion.WIDE
@@ -13,6 +14,7 @@ import com.sqftware.gamenight.table.Monkeys.Companion.degrees
 import com.sqftware.gamenight.table.Monkeys.Companion.fine
 import com.sqftware.gamenight.table.Monkeys.Companion.radians
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
@@ -29,7 +31,7 @@ import kotlin.random.Random
 // chain leans in careful play and when a monkey comes off. Where a number is not from them, it says so
 
 /** In how many steps a tick goes, each short enough for one pass over the hooks to hold a chain of twelve together. */
-private const val STEPS = 40
+private const val STEPS = 42
 
 private const val GRAVITY = 9810.0
 
@@ -48,11 +50,10 @@ private const val RUB = 8.0
 private const val AIR = 1.0
 
 /**
- * How fast the hand comes after the finger, as a damped spring does: within a tenth of a second, which only rounds off where the finger is from
- * one tick to the next. A guess, with which a finger that takes a chain of six 40 mm aside and back in that time shakes a monkey off, and one
- * that eases up to the films' careful 200 mm a second leans it 9 to 17 degrees, as theirs lean up to 16.
+ * How fast the hand comes after the finger, as a damped spring does: within a twentieth of a second. A guess: any faster, a finger that shakes a
+ * little shakes a monkey off, and any slower, the chain is seen to trail it.
  */
-private const val FOLLOW = 30.0
+private const val FOLLOW = 40.0
 
 /**
  * How far from level each hook opens in the monkey's picture, the left one up to the right and the right one down to the left, and which way is
@@ -63,28 +64,20 @@ private val INWARD = listOf(1.0, -1.0).map { Vector(it, 0.0).spun(OPENS) }
 
 /**
  * A hook holds any pull within so far of straight into its bend. A chain at rest pulls 35 degrees from there, toward the tip, so what hangs from
- * a hook slides off once it swings 20 more that way. Set between the films' careful play, where the lowest monkeys lean up to 16 degrees, and
- * their drops, from chains that leaned 35 to 55, for a steady hand to hook about six.
+ * a hook slides off once it swings 16 more that way, as far as the lowest monkeys lean in the films' careful play, whose drops come from chains
+ * that leaned 35 to 55. A hasty hand then hooks about seven, and a careful one ten, and all twelve about every other time.
  */
-private const val HOLDS = 55 * PI / 180
+private const val HOLDS = 51 * PI / 180
 
 /** The lip that an app before version 144 goes by, in degrees. */
 private const val LIP = 50
 
-/**
- * The middle of the left hook's plastic, from its tip around its bend to its arm, from the inside of the hook as its picture has it. The right
- * one is the same turned halfway around. The middle of an arm gets no nearer to it than so far, which is half as thick as the two of them.
- */
-private val BEND = listOf(Vector(0.8, 6.4), Vector(-3.1, 4.5), Vector(-4.65, 0.0), Vector(-2.5, -3.9), Vector(3.3, -5.6), Vector(12.0, -5.2))
-private val BENDS = listOf(-1.0, 1.0).mapIndexed { hook, way -> BEND.map { ARMS[hook] + it * way } }
-private const val THICK = 3.6
-private val REACHES = THICK + BEND.maxOf { it.length }
+/** How far aside of the inside of a hook an arm may be to be caught as the hook comes up under it, a little more than half as far as its mouth is wide. */
+private const val MOUTH = 7.0
 
-/** How near the inside of a hook an arm is caught, which is where one comes to that is let into its bend. */
-private const val SEAT = 3.0
-
-/** How far over all that lie a hook has to be to be clear, as its plastic then is too. One lifted with its monkey goes up in front of the others, so it catches none by luck. */
-private const val OVER = 9.0
+/** How far over an arm a hook has to be to be clear of it, and how far beside it one is that need not be over it. */
+private const val OVER = 4.0
+private const val BESIDE = 16.0
 
 /** How far from the line of its arms a monkey that lies is under a finger. */
 private const val TOUCH = 13.0
@@ -100,16 +93,22 @@ internal const val EDGE = 27.0
 internal const val SIDE = 38.0
 private const val NEARER = 8.0
 
-/** How near another a monkey does not come to lie, how many times as far it slides at most to find such a place, and how far it has slid once it has turned all the way around. */
+/**
+ * How near another one that comes down is on it, and hops on for so long to where it is so far apart from all, at most so many times half as far
+ * away, turned all the way around for so far. One that comes down so near to where it is to lie is there.
+ */
+private const val ON = 15.0
+private const val HOP = 0.12
 private const val APART = 30.0
-private const val SLIDES = 3
+private const val HOPS = 6
 private const val ROLL = 80.0
+private const val NEAR = 5.0
 
-/** The ways it slides: aside or nearer the front, never back up the felt. */
+/** The ways it hops: aside or nearer the front, never back up the felt. */
 private val WAYS = listOf(Vector(-1.0, 0.0), Vector(1.0, 0.0), Vector(-0.7, -0.7), Vector(0.7, -0.7), Vector(0.0, -1.0))
 
 /** Where the middle of the barrel's mouth is as it pours, how fast a monkey leaves it sideways at most, to come down anywhere along the felt, and how fast it tumbles. */
-private val MOUTH = Monkeys.barrel(Monkeys.TIPPED) + Vector(0.0, Monkeys.BARREL / 2).spun(radians(Monkeys.TIPPED))
+private val SPOUT = Monkeys.barrel(Monkeys.TIPPED) + Vector(0.0, Monkeys.BARREL / 2).spun(radians(Monkeys.TIPPED))
 private const val SPILL = 550.0
 private const val TUMBLE = 20.0
 
@@ -134,20 +133,18 @@ internal data class Body(val at: Vector, val turn: Double, val speed: Vector = V
     /** With its point that is [arm] from its weight pushed [along] a way, its weight [by] so much, which takes that point as much farther as it [gives]. */
     fun pushed(arm: Vector, along: Vector, by: Double) = copy(at = at + along * by, turn = turn + (arm cross along) * by / (GYRATION * GYRATION))
 
-    /** With the hook of that number kept out of the [arms] that lie, wherever its plastic is. */
-    fun blocked(which: Int, arms: List<Vector>): Body {
-        val end = hook(which)
+    /** How long it takes to fall until its middle is as low as a [floor], as it turns about its weight, which is all but its middle. */
+    fun fallsFor(floor: Double): Double = (speed.y + sqrt(speed.y * speed.y + 2 * GRAVITY * maxOf(middle.y - floor, 0.0))) / GRAVITY
 
-        return arms.filter { (it - end).length < REACHES }.fold(this) { body, at ->
-            val arm = at - body.at
-            val part = BENDS[which].map { it.spun(body.turn) }.zipWithNext { from, to -> nearest(from, to, arm).first }.minBy { (it - arm).length }
-            val far = (part - arm).length
-            if (far >= THICK) return@fold body
+    /** Where its middle comes down on a [floor], or is then to go from off the felt. */
+    fun lands(floor: Double): Vector = Vector(moved(fallsFor(floor)).middle.x.coerceIn(SIDE, WIDE - SIDE), floor)
 
-            val way = (part - arm).to(1.0)
+    /** Thrown so that its middle comes down at a [place], turning as it would roll there. */
+    fun hopping(place: Vector): Body {
+        val turned = -(place - middle).x / ROLL * 2 * PI
+        val way = place + WEIGHT.spun(turn + turned) - at
 
-            body.pushed(part, way, (THICK - far) / gives(part, way))
-        }
+        return copy(speed = way * (1 / HOP) + UP * (GRAVITY * HOP / 2), spin = turned / HOP)
     }
 
     /** Turned so that the hook of that number is at a [top] with its weight where it is from there, by the nearest way from how it is turned. */
@@ -157,19 +154,19 @@ internal data class Body(val at: Vector, val turn: Double, val speed: Vector = V
 /** How much farther a point [arm] from a monkey's weight goes [along] a way than its weight does, as it turns about that. */
 private fun gives(arm: Vector, along: Vector) = 1 + (arm cross along).let { it * it } / (GYRATION * GYRATION)
 
+/** Where the middle of a monkey is seen, and how much flatter than its picture has it. */
+data class Sight(val at: Vector, val flat: Double)
+
 /** A monkey where it lies on the felt, seen flatter than it is. */
 internal data class Lying(val at: Vector, val turn: Double) {
-    val hooks = HOOKS.map { Monkeys.seen(at, it, turn, isFlat = true) }
+    val hooks = HOOKS.map { Monkeys.seen(at, it, turn, FLAT) }
 
     fun hook(which: Int): Vector = hooks[which]
 
     fun isUnder(finger: Vector): Boolean = hooks.any { (finger - nearest(it, at, finger).first).length < TOUCH }
 
-    fun hooked(monkey: Int, by: Int, top: Vector): Link {
-        val weight = top + (Monkeys.seen(at, WEIGHT, turn, isFlat = true) - hook(by)).to(ARMS[by].length)
-
-        return Link(monkey, Body(weight, turn).hung(by, top, weight), by, weight.y)
-    }
+    /** Caught where it lies, as it lies, by a [top] that has the hook of that number. */
+    fun hooked(monkey: Int, by: Int, top: Vector): Link = Link(monkey, Body(top - ARMS[by].spun(turn), turn), by, top.y + (Monkeys.seen(at, WEIGHT, turn, FLAT) - hook(by)).y)
 }
 
 /**
@@ -179,6 +176,9 @@ internal data class Lying(val at: Vector, val turn: Double) {
 internal data class Link(val monkey: Int, val body: Body, val by: Int, val floor: Double? = null) {
     val free: Vector get() = body.hook(1 - by)
 
+    /** As it is seen: as flat as the felt while it lies there, and less so as its hook lifts it, which stays where it is. */
+    val sight: Sight get() = lifted.coerceAtLeast(FLAT).let { Sight(Monkeys.seen(body.hook(by), HOOKS[by] * -1.0, body.turn, it), it) }
+
     val rests: Boolean get() = floor != null
 
     val isBorne: Boolean get() = rests || minOf(body.at.y, body.hook(0).y, body.hook(1).y) < DOWN
@@ -186,13 +186,22 @@ internal data class Link(val monkey: Int, val body: Body, val by: Int, val floor
     /** How much of its weight the hook that lifts it has, the rest still on the felt. */
     val lifted: Double get() = floor?.let { ((body.hook(by).y - it) / ARMS[by].length).coerceIn(0.0, 1.0) } ?: 1.0
 
-    /** Dragged by its hook to under a [top], its weight along the felt on the side of that where it is, going as its hook goes. */
+    /** Let go to fall, or to lie again where it is seen while it still rests on the felt. */
+    fun loose(): Faller = sight.at.let { at ->
+        if (rests) Faller(monkey, body.copy(at = body.at + (at - body.middle), speed = Vector.NONE), at.y.coerceIn(EDGE, BACK))
+        else Faller(monkey, body, (at.y - NEARER).coerceIn(EDGE, BACK))
+    }
+
+    /**
+     * Dragged by its hook to under a [top], its weight along the felt on the side of that where it is, going as its hook goes. It is seen as flat
+     * as the felt until its arm hangs straight down it, and less so from there on.
+     */
     fun laid(top: Vector, seconds: Double): Link {
         val reach = ARMS[by].length
-        val up = (top.y - checkNotNull(floor)).coerceIn(-reach, reach)
-        val aside = sqrt(reach * reach - up * up) * if (body.at.x < body.hook(by).x) -1 else 1
+        val down = ((top.y - checkNotNull(floor)) / FLAT).coerceIn(-reach, reach)
+        val aside = sqrt(reach * reach - down * down) * if (body.at.x < body.hook(by).x) -1 else 1
 
-        return copy(body = body.hung(by, top, Vector(top.x + aside, top.y - up)).copy(speed = (top - body.hook(by)) * (1 / seconds)))
+        return copy(body = body.hung(by, top, Vector(top.x + aside, top.y - down)).copy(speed = (top - body.hook(by)) * (1 / seconds)))
     }
 }
 
@@ -230,16 +239,16 @@ internal data class Toy(
     fun putDown(kept: Int): Toy = dropped(from = 0).copy(hand = null, hangs = 0, kept = kept)
 
     fun poured(monkey: Int, random: Random): Toy {
-        val body = Body(MOUTH, random.nextDouble(2 * PI), Vector(random.nextDouble(-SPILL, SPILL), 0.0), random.nextDouble(-TUMBLE, TUMBLE))
+        val body = Body(SPOUT, random.nextDouble(2 * PI), Vector(random.nextDouble(-SPILL, SPILL), 0.0), random.nextDouble(-TUMBLE, TUMBLE))
 
         return copy(falling = falling + Faller(monkey, body, random.nextDouble(EDGE, BACK)))
     }
 
     /**
      * A tick on with a [finger] on it, or with none. A finger picks up a monkey only where it [isNew], and one that lifts lets go of the chain,
-     * but neither once the chain hangs on for all to see, from where it goes on by itself.
+     * but neither once the chain hangs on for all to see, from where it goes on by itself. Until then it may go in so many [parts].
      */
-    fun ticked(finger: Vector?, isNew: Boolean): Toy {
+    fun ticked(finger: Vector?, isNew: Boolean, parts: Int): Toy {
         val held = when {
             kept != null || hangs > 0 -> this
             hand == null -> if (finger != null && isNew) grabbed(finger) else this
@@ -249,7 +258,7 @@ internal data class Toy(
         val goal = held.hand?.let { finger?.let(::within) ?: it.at } ?: Vector.NONE
         if (held.hand == null && held.falling.isEmpty()) return held
 
-        val next = (1..STEPS).fold(held) { toy, _ -> toy.stepped(TICK / STEPS, goal) }
+        val next = (1..STEPS / parts).fold(held) { toy, _ -> toy.stepped(TICK / STEPS, goal) }
 
         return when {
             held.hangs == 0 -> next
@@ -258,8 +267,7 @@ internal data class Toy(
         }
     }
 
-    private fun dropped(from: Int): Toy =
-        copy(chain = chain.take(from), falling = falling + chain.drop(from).map { Faller(it.monkey, it.body, (it.body.middle.y - NEARER).coerceIn(EDGE, BACK)) }, isClear = false)
+    private fun dropped(from: Int): Toy = copy(chain = chain.take(from), falling = falling + chain.drop(from).map { it.loose() }, isClear = false)
 
     private fun stepped(seconds: Double, goal: Vector): Toy {
         val held = hand?.run {
@@ -271,13 +279,12 @@ internal data class Toy(
         val next = copy(chain = swung(held, seconds), falling = fell, hand = held)
         val loose = (if (hangs > 0) next else next.lifted()).slipped()
 
-        return (if (loose.hangs > 0) loose else loose.caught()).landed()
+        return (if (loose.hangs > 0) loose else loose.caught(chain.lastOrNull())).landed()
     }
 
     /**
      * The chain a step on: each monkey that hangs goes as it was going, and is then pulled back by its hooks to the one it hangs from and the one
-     * that hangs from it, the last by any arm its free hook runs into too. One that still rests on the felt is dragged along, and weighs on the
-     * hook that has it by as much as it is [Link.lifted].
+     * that hangs from it. One that still rests on the felt is dragged along, and weighs on the hook that has it by as much as it is [Link.lifted].
      */
     private fun swung(hand: Grip?, seconds: Double): List<Link> {
         val lies = chain.lastOrNull()?.takeIf { it.rests }
@@ -307,8 +314,6 @@ internal data class Toy(
             val under = -(bodies[at].at.y + arm.y)
             if (under > 0) bodies[at] = bodies[at].pushed(arm, UP, under / gives(arm, UP))
         }
-
-        if (isClear && bodies.isNotEmpty()) bodies[bodies.lastIndex] = bodies.last().blocked(1 - aloft.last().by, arms)
 
         val spins = bodies.indices.mapTo(mutableListOf()) { (bodies[it].turn - aloft[it].body.turn) / seconds }
         val rubbed = 1 - exp(-RUB * seconds)
@@ -356,35 +361,45 @@ internal data class Toy(
         return from?.let { dropped(it).copy(hangs = if (hangs > 0) hangs else HANGS) } ?: this
     }
 
-    /** Once clear, the free hook of the chain catches an arm that gets to its inside. */
-    private fun caught(): Toy {
+    /** Once clear, the free hook of the chain, which was that of the link it [was], catches the first arm that it comes up under. */
+    private fun caught(was: Link?): Toy {
         val free = chain.lastOrNull()?.takeUnless { it.rests }?.free ?: return this
-        if (!isClear) return copy(isClear = arms.all { free.y > it.y + OVER })
+        val from = checkNotNull(was).free
+        if (!isClear) return copy(isClear = arms.all { free.y > it.y + OVER || abs(it.x - free.x) > BESIDE })
+        if (free.y <= from.y) return this
 
-        for ((monkey, lies) in lying) for (by in 0..1) if ((lies.hook(by) - free).length <= SEAT) {
+        // Rounded as a piece tells of it, a hook just under an arm may have come to be just over it
+        val before = from - Vector(0.0, 10 / FINE)
+        for ((monkey, lies) in lying) for (by in 0..1) if (lies.hook(by).isOver(before) && lies.hook(by).y <= free.y) {
             return copy(lying = lying - monkey, chain = chain + lies.hooked(monkey, by, free), catches = catches + 1, isClear = false)
         }
 
         return this
     }
 
-    private fun landed(): Toy {
-        val (down, up) = falling.partition { it.body.middle.y <= it.floor }
-        if (down.isEmpty()) return this
+    /** Whether this arm is one that a hook [free] under it catches as it is lifted. */
+    private fun Vector.isOver(free: Vector) = y > free.y && abs(x - free.x) <= MOUTH
 
-        return down.fold(copy(falling = up, landings = landings + down.size)) { toy, faller -> toy.copy(lying = toy.lying + (faller.monkey to toy.lain(faller))) }
-    }
+    /** The arm that the free hook catches first if it is lifted straight up from here. */
+    val reached: Vector? get() = chain.lastOrNull()?.takeIf { isClear }?.let { last -> arms.filter { it.isOver(last.free) }.minByOrNull { it.y } }
 
-    /** Where one that comes down comes to lie: at the nearest place that is clear of those that lie already, or where it is least on another, turned as it slid there. */
-    private fun lain(faller: Faller): Lying {
+    private fun landed(): Toy =
+        falling.filter { it.body.speed.y <= 0 && it.body.middle.y <= it.floor }.fold(this) { toy, faller -> toy.copy(falling = toy.falling - faller).landed(faller) }
+
+    /** With one more that comes down to lie there, or to hop on where it is on another or off the felt: to the nearest place that is clear of the others, or where it is least on one. */
+    private fun landed(faller: Faller): Toy {
         val down = Vector(faller.body.middle.x.coerceIn(SIDE, WIDE - SIDE), faller.floor)
-        fun room(at: Vector) = lying.values.minOfOrNull { hypot(it.at.x - at.x, (it.at.y - at.y) / FLAT) } ?: APART
-        val places = listOf(down) + (1..SLIDES).flatMap { far ->
-            WAYS.map { Vector((down.x + it.x * far * APART).coerceIn(SIDE, WIDE - SIDE), (down.y + it.y * far * APART * FLAT).coerceIn(EDGE, down.y)) }
-        }
-        val at = places.firstOrNull { room(it) >= APART } ?: places.maxBy(::room)
+        val lie = lying.values.map { it.at }
+        val all = lie + falling.map { it.body.lands(it.floor) }
+        fun List<Vector>.room(at: Vector) = minOfOrNull { hypot(it.x - at.x, (it.y - at.y) / FLAT) } ?: APART
 
-        return Lying(at, faller.body.turn + (at.x - down.x) / ROLL * 2 * PI)
+        val places = (1..HOPS).flatMap { far -> WAYS.map { Vector((down.x + it.x * far * APART / 2).coerceIn(SIDE, WIDE - SIDE), (down.y + it.y * far * APART / 2 * FLAT).coerceIn(EDGE, down.y)) } }
+        val clear = places.firstOrNull { all.room(it) >= APART } ?: places.maxBy { all.room(it) }
+        // Only to where there is more room, or it could hop to and fro forever
+        val place = if (lie.room(down) < ON && all.room(clear) >= lie.room(down) + NEAR) clear else down
+
+        return if ((place - faller.body.middle).length <= NEAR) copy(lying = lying + (faller.monkey to Lying(place, faller.body.turn)), landings = landings + 1)
+        else copy(falling = falling + Faller(faller.monkey, faller.body.hopping(place), place.y))
     }
 
     fun shown(piece: Monkeys): Monkeys {
@@ -400,43 +415,64 @@ internal data class Toy(
     }
 }
 
+private val Monkeys.Monkey.body: Body get() = radians(turn).let { Body(at + WEIGHT.spun(it), it, Vector(dx.toDouble(), dy.toDouble()), radians(spin, 1.0)) }
+
+private fun Monkeys.Monkey.linked(monkey: Int) = Link(monkey, body, by and 1, floor?.div(FINE))
+
+/** As it is seen, which one that falls is ever flatter all its way down to the felt. */
+val Monkeys.Monkey.sight: Sight get() {
+    if (isOfChain) return linked(0).sight
+
+    val left = floor?.let { at.y - it / FINE } ?: 0.0
+    val fallen = dy * dy / (2 * GRAVITY)
+
+    return Sight(at, if (left > 0) FLAT + (1 - FLAT) * left / (left + fallen) else FLAT)
+}
+
 internal fun Monkeys.toy(): Toy {
-    fun body(told: Monkeys.Monkey) = radians(told.turn).let { Body(told.at + WEIGHT.spun(it), it, Vector(told.dx.toDouble(), told.dy.toDouble()), radians(told.spin, 1.0)) }
     val (links, rest) = monkeys.withIndex().partition { it.value.isOfChain }
     val (lying, falling) = rest.partition { it.value.isLying }
-    val chain = links.sortedBy { it.value.link }.map { (monkey, told) -> Link(monkey, body(told), told.by and 1, told.floor?.div(FINE)) }
-    val fallers = falling.map { (monkey, told) -> Faller(monkey, body(told), checkNotNull(told.floor) / FINE) }
+    val chain = links.sortedBy { it.value.link }.map { (monkey, told) -> told.linked(monkey) }
+    val fallers = falling.map { (monkey, told) -> Faller(monkey, told.body, checkNotNull(told.floor) / FINE) }
 
     return Toy(lying.associate { (monkey, told) -> monkey to Lying(told.at, radians(told.turn)) }, chain, fallers, hand?.let { Grip(it.at, Vector(it.dx.toDouble(), it.dy.toDouble())) }, catches, landings, hangs, kept, isClear)
 }
 
 /**
- * These a tick on with a [finger] on them at a point of the felt, or with none: the same piece where nothing moves. Only a finger that [isNew]
- * there picks up a monkey, by the arm nearer to it, and one that lifts lets go of the chain.
+ * These a tick on with a [finger] on them at a point of the felt, or with none, or one of so many [parts] of a tick: the same piece where nothing
+ * moves. Only a finger that [isNew] there picks up a monkey, by the arm nearer to it, and one that lifts lets go of the chain.
  */
-fun Monkeys.ticked(finger: Vector? = null, isNew: Boolean = false): Monkeys = toy().let { toy -> toy.ticked(finger, isNew).let { if (it === toy) this else it.shown(this) } }
+fun Monkeys.ticked(finger: Vector? = null, isNew: Boolean = false, parts: Int = 1): Monkeys = toy().let { toy -> toy.ticked(finger, isNew, parts).let { if (it === toy) this else it.shown(this) } }
+
+/** The arm that the hook at the end of the chain catches if it is lifted straight up from here. */
+val Monkeys.reached: Vector? get() = toy().reached
 
 /**
- * A [toy] in the hand of whoever may hold it, whose own device moves it and tells its host: as it [was] a tick ago, of which what it has done
- * since is heard there, for how many ticks it has been [still], whether its host [isTold] of it now, and whether a finger is on it.
+ * A [toy] in the hand of whoever may hold it, whose own device moves it and tells its host: as it [was] one of the [PARTS] of a tick ago, of which
+ * what it has done since is heard there, how it was [told] its host last, how many parts of a second have gone by, whether its host [isTold] of it
+ * now, and whether a finger is on it.
  */
-data class Holding(val toy: Monkeys, val was: Monkeys, val still: Int, val isTold: Boolean, val isFingered: Boolean)
+data class Holding(val toy: Monkeys, val was: Monkeys, val told: Monkeys, val part: Int, val isTold: Boolean, val isFingered: Boolean)
 
 /**
- * A tick on with a [finger] on the toy at a point of the felt, or with none, while its host [shows] it so. It goes on from its own toy, which
- * the host is a round trip behind, but starts over from the host's wherever that is ahead, as with what was told it before this began: it has
- * counted more, is further on in the turn, or is in the next, which counts as many only after a chain that was let go on the felt. Only a
- * finger that was not there a tick ago picks up a monkey. Once the chain hangs on or is let go, the toy stays as it is, since its host has it
- * go on from there. The host is told of it as it changes, and again each second while it shows another.
+ * One of the [PARTS] of a tick on with a [finger] on the toy at a point of the felt, or with none, while its host [shows] it so. It goes on from
+ * its own toy, which the host is a round trip behind, but starts over from the host's wherever that is ahead, as with what was told it before
+ * this began: it has counted more, is further on in the turn, or is in the next, which counts as many only after a chain that was let go on the
+ * felt. Only a finger that was not there before picks up a monkey. Once the chain hangs on or is let go, the toy stays as it is, since its host
+ * has it go on from there. The host is told of it each tick that it has changed, at once as a turn's part begins or ends, and again each second
+ * while it shows another.
  */
 fun Holding?.ticked(shows: Monkeys, finger: Vector?): Holding {
     val isAhead = this != null && (shows.catches > toy.catches || shows.landings > toy.landings ||
         if (toy.isOpen) !shows.isOpen || shows.hand != null && toy.hand == null else toy.isAtRest && shows.isOpen && shows.landings == toy.landings)
-    val was = this?.toy?.takeUnless { isAhead } ?: shows
-    val next = if (was.isOpen) was.ticked(finger, isNew = finger != null && this?.isFingered != true) else was
-    val still = if (next == was) (this?.still ?: 0) + 1 else 0
+    val own = this?.takeUnless { isAhead }
+    val was = own?.toy ?: shows
+    val told = own?.told ?: shows
+    val next = if (was.isOpen) was.ticked(finger, isNew = finger != null && this?.isFingered != true, PARTS) else was
+    val part = ((this?.part ?: 0) + 1) % (PARTS * SECOND)
+    val isTold = part % PARTS == 0 && next != told || was.isOpen != next.isOpen || (was.hand == null) != (next.hand == null) || part == 0 && next != shows
 
-    return Holding(next, was, still, still == 0 || still % SECOND == 0 && next != shows, finger != null)
+    return Holding(next, was, if (isTold) next else told, part, isTold, finger != null)
 }
 
 /** These with the next of them tipped out of the barrel's mouth, as a seeded [random] has it, to come down anywhere on the felt. */

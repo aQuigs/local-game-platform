@@ -44,13 +44,16 @@ import com.sqftware.gamenight.table.Monkeys
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.reached
+import com.sqftware.gamenight.table.sight
 import com.sqftware.gamenight.table.ticked
 import com.sqftware.gamenight.ui.pieces.PictureSheet
+import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlinx.coroutines.delay
 
 // All as in the page's monkeys.js, in millimeters, as the mockup that tools/barrelofmonkeys.html cut the pictures for had them
 
-/** How far around the hand its ring is, and how wide that is drawn. */
+/** How far around the hand its ring is, and how wide that is drawn. The one around the arm that lifting the chain hooks is twice as wide. */
 private const val RING = 8.5f
 private const val LINE = 1f
 
@@ -72,9 +75,9 @@ private val Foot = Size(84f, 18f)
 /** Of barrel.webp, how many pixels to a millimeter. */
 private const val BARREL_PER_MM = 599 / Monkeys.BARREL
 
-/** How long a tick of the toy is. */
-private const val TICK_MILLIS = 1000L / Monkeys.SECOND
-private const val TICK_NANOS = TICK_MILLIS * 1_000_000
+/** How long a part of a tick is, which the screen of whoever holds the toy moves it by. */
+private const val PART_NANOS = 1_000_000_000L / Monkeys.SECOND / Monkeys.PARTS
+private const val PART_MILLIS = PART_NANOS / 1_000_000
 
 private val monkeys = PictureSheet(R.drawable.monkey)
 private val barrels = PictureSheet(R.drawable.barrel)
@@ -111,16 +114,31 @@ private class Viewport(private val size: Size, private val times: Float = 1f) {
 /** Where a point of the felt is seen on a board so large while so many hang. */
 internal fun feltAt(point: Vector, size: Size, hanging: Int = 0): Offset = Viewport(size, Viewport(size).times(hanging)).seen(point)
 
-private fun between(from: Monkeys, to: Monkeys, by: Float): Monkeys = to.copy(
+/** A monkey as it is seen, [turn]ed so many thousandths of a degree. Those [up] in the air are over those that lie, a [link] over the next. */
+private data class SeenMonkey(val at: Vector, val turn: Int, val flat: Double, val up: Boolean, val link: Int)
+
+/** The toy as it is seen, with the arm that the hook at the end of its chain has [reached]. */
+private data class Scenery(val monkeys: List<SeenMonkey>, val hand: Vector?, val reached: Vector?, val tip: Int)
+
+private fun Monkeys.scenery() = Scenery(
+    monkeys.map { each -> each.sight.let { SeenMonkey(it.at, each.turn, it.flat, each.isOfChain == (each.floor == null), each.link) } },
+    hand?.at,
+    reached,
+    tip,
+)
+
+private fun between(from: Vector, to: Vector, by: Float) = from + (to - from) * by.toDouble()
+
+private fun between(from: Scenery, to: Scenery, by: Float): Scenery = to.copy(
     // One poured out is there at once
-    monkeys = if (from.monkeys.size != to.monkeys.size) to.monkeys else from.monkeys.zip(to.monkeys) { was, now -> now.copy(x = lerp(was.x, now.x, by), y = lerp(was.y, now.y, by), turn = lerp(was.turn, now.turn, by)) },
-    hand = to.hand?.let { now -> from.hand?.let { Monkeys.Hand(lerp(it.x, now.x, by), lerp(it.y, now.y, by)) } ?: now },
+    monkeys = if (from.monkeys.size != to.monkeys.size) to.monkeys else from.monkeys.zip(to.monkeys) { was, now -> now.copy(at = between(was.at, now.at, by), turn = lerp(was.turn, now.turn, by), flat = was.flat + (now.flat - was.flat) * by) },
+    hand = to.hand?.let { now -> from.hand?.let { between(it, now, by) } ?: now },
     tip = lerp(from.tip, to.tip, by),
 )
 
 /**
  * The toy as the newest snapshot has it, with more in sight once a longer chain needs it, until that is put down. While a seat here may hold
- * it, this screen moves it by itself, a tick at a time from the finger, as [Holding] has it: it draws that and not what its host shows, lets
+ * it, this screen moves it by itself, a part of a tick at a time from the finger, as [Holding] has it: it draws that and not what its host shows, lets
  * its player hear what it does, and tells the host. A finger that comes down while it is offered holds wherever it is until it lifts.
  */
 @Composable
@@ -134,12 +152,17 @@ private fun Carried(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
     val hear by rememberUpdatedState(LocalHeard.current)
     // Kept while nothing is offered for a while, as in a pause, so that a finger still down then goes on holding
     var finger by remember { mutableStateOf<Offset?>(null) }
-    var holding by remember(hold) { mutableStateOf<Holding?>(null) }
-    val toy = holding?.toy ?: shows
+    // Its toy alone, so that nothing is drawn anew while that lies still
+    var held by remember(hold) { mutableStateOf<Monkeys?>(null) }
+    val toy = held ?: shows
     val longest = remember(toy.hand == null) { intArrayOf(0) }.also { it[0] = maxOf(it[0], toy.hanging) }[0]
-    val now = gliding(toy, if (hold == null) GLIDE_MILLIS else TICK_MILLIS.toInt(), between = ::between)
+    // In hand, it is seen where it is, since even the shortest glide is a frame late
+    val scenery = remember(toy) { toy.scenery() }
+    val glided = gliding(scenery, if (hold == null) GLIDE_MILLIS else 0, between = ::between)
+    val now = if (hold == null) glided else ({ scenery })
     val resources = LocalResources.current
     val (monkey, barrel) = listOf(monkeys, barrels).map { it.read(resources) }
+    val playable = LocalTableColors.current.playable
 
     // Only a press begun while it is offered holds, and none past its chain being put down
     val pressing = if (hold == null && toy.hand == null) Modifier else Modifier.pointerInput(Unit) {
@@ -168,24 +191,27 @@ private fun Carried(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
 
         if (hold != null) {
             LaunchedEffect(hold) {
-                everyTick(TICK_NANOS, times = 1L..2, {
-                    delay(TICK_MILLIS)
+                var holding: Holding? = null
+
+                everyTick(PART_NANOS, times = 1L..2L * Monkeys.PARTS, {
+                    delay(PART_MILLIS)
                     System.nanoTime()
                 }) {
                     // Wherever the finger is seen now, so that the hand comes after one that keeps still as more comes in sight
                     val next = holding.ticked(shows, finger?.let { port.held(it) })
 
                     holding = next
+                    held = next.toy
                     next.toy.heard(next.was).forEach { (cue, _) -> hear(cue) }
                     if (next.isTold) onHold(hold.copy(held = next.toy))
                 }
             }
         }
 
-        fun DrawScope.scene(draw: DrawScope.(Monkeys, Viewport) -> Unit) = draw(now(), Viewport(this.size, times))
+        fun DrawScope.scene(draw: DrawScope.(Scenery, Viewport) -> Unit) = draw(now(), Viewport(this.size, times))
 
         Box(Modifier.matchParentSize().blur(Soft, BlurredEdgeTreatment.Unbounded).drawBehind { scene { drawn, sight -> shadows(drawn, sight, monkey) } })
-        Box(Modifier.matchParentSize().drawBehind { scene { drawn, sight -> pieces(drawn, sight, monkey, barrel) } })
+        Box(Modifier.matchParentSize().drawBehind { scene { drawn, sight -> pieces(drawn, sight, monkey, barrel, playable) } })
     }
 }
 
@@ -210,13 +236,13 @@ private fun DrawScope.put(monkey: ImageBitmap, port: Viewport, at: Vector, turn:
     put(monkey, Monkeys.PER_MM, Monkeys.MIDDLE, port, at, turn, flat, shade)
 
 /** The shadow of the barrel while it stands, of each monkey that lies beside it, and of each other on the felt under it, at most as far back as one comes to lie. */
-private fun DrawScope.shadows(toy: Monkeys, port: Viewport, monkey: ImageBitmap) {
+private fun DrawScope.shadows(toy: Scenery, port: Viewport, monkey: ImageBitmap) {
     val foot = port.seen(Monkeys.STANDS - Vector(0.0, Monkeys.BARREL / 2))
     drawOval(Color.Black, foot - Offset(Foot.width, Foot.height) * (port.unit / 2), Foot * port.unit, FOOT_SHADE * (1 - toy.tip / Monkeys.TIPPED.toFloat()))
 
     for (each in toy.monkeys) {
-        if (each.isLying) {
-            put(monkey, port, each.at + Cast, each.turn, Monkeys.FLAT.toFloat(), SHADE)
+        if (!each.up) {
+            put(monkey, port, each.at + Cast, each.turn, each.flat.toFloat(), SHADE)
         } else {
             val under = Vector(each.at.x, minOf(each.at.y, Monkeys.BACK))
 
@@ -225,20 +251,23 @@ private fun DrawScope.shadows(toy: Monkeys, port: Viewport, monkey: ImageBitmap)
     }
 }
 
-/** The barrel behind the monkeys while it stands, and over them as it pours, those that lie from the back to the front, the chain and what falls, and a ring around the hand. */
-private fun DrawScope.pieces(toy: Monkeys, port: Viewport, monkey: ImageBitmap, barrel: ImageBitmap) {
+/**
+ * The barrel behind the monkeys while it stands, and over them as it pours, those on the felt from the back to the front, what falls, the chain
+ * from its end up, each in the hook that has it, and a ring around the hand and the arm that the chain has [Scenery.reached].
+ */
+private fun DrawScope.pieces(toy: Scenery, port: Viewport, monkey: ImageBitmap, barrel: ImageBitmap, playable: Color) {
     fun barrel() = put(barrel, BARREL_PER_MM, Vector(barrel.width / 2.0, barrel.height / 2.0), port, Monkeys.barrel(toy.tip), toy.tip)
-    val (lying, up) = toy.monkeys.partition { it.isLying }
+    val (up, down) = toy.monkeys.partition { it.up }
 
     if (toy.tip == 0) barrel()
-    for (each in lying.sortedByDescending { it.y }) put(monkey, port, each.at, each.turn, Monkeys.FLAT.toFloat())
-    for (each in up) put(monkey, port, each.at, each.turn)
+    for (each in down.sortedByDescending { it.at.y } + up.sortedByDescending { it.link }) put(monkey, port, each.at, each.turn, each.flat.toFloat())
     if (toy.tip > 0) barrel()
 
-    toy.hand?.let { hand ->
-        val at = port.seen(hand.at)
+    toy.reached?.let { ring(port.seen(it), port.unit, playable, line = 2 * LINE) }
+    toy.hand?.let { ring(port.seen(it), port.unit, Color.White, LINE) }
+}
 
-        drawCircle(Color.White, RING * port.unit, at, alpha = 0.28f)
-        drawCircle(Color.White, RING * port.unit, at, alpha = 0.85f, style = Stroke(LINE * port.unit))
-    }
+private fun DrawScope.ring(at: Offset, unit: Float, color: Color, line: Float) {
+    drawCircle(color, RING * unit, at, alpha = 0.28f)
+    drawCircle(color, RING * unit, at, alpha = 0.85f, style = Stroke(line * unit))
 }

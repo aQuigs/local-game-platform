@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  * counterclockwise on its way there and back. [catches] and [landings] count how often a hook has been heard to catch and a monkey to land. A
  * chain that lost a monkey, or has them all, [hangs] on for so many ticks more for all to see and is then put down: it [kept] so many, or none
  * where it was let go, and until that is cleared no finger picks up another. The hook at the end of the chain [isClear] once it has been over all
- * that lie, and only then catches one of them.
+ * that lie around it, and only then catches one of them, as it comes up under an arm.
  */
 @Serializable
 @SerialName("monkeys")
@@ -35,7 +35,7 @@ data class Monkeys(val monkeys: List<Monkey>, val hand: Hand? = null, val tip: I
         val isLying: Boolean get() = !isOfChain && floor == null
 
         /** Where the inside of each of its hooks is seen. */
-        val hooks: List<Vector> get() = HOOKS.map { seen(at, it, radians(turn), isFlat = isLying) }
+        val hooks: List<Vector> get() = HOOKS.map { seen(at, it, radians(turn), if (isLying) FLAT else 1.0) }
     }
 
     /** Where the hook that the chain hangs by is held, as a monkey's middle is told, and how fast it goes after the finger each second. */
@@ -66,7 +66,7 @@ data class Monkeys(val monkeys: List<Monkey>, val hand: Hand? = null, val tip: I
         val pairs = before.monkeys.zip(monkeys)
         val taken = pairs.count { (was, now) -> was.isLying && now != was }
         val landed = pairs.count { (was, now) -> now.isLying && now != was }
-        val isLetGo = kept == 0 && hand == null && (before.hand != null || taken > 0)
+        val isLetGo = kept == 0 && hand == null && (before.hand != null || taken > 0 || landings > before.landings)
 
         return before.isOpen && monkeys.size == before.monkeys.size && tip == before.tip && (hand == null) == (hanging == 0) &&
             (hangs == 0 || hangs == HANGS && hand != null) && (kept == null || isLetGo) &&
@@ -78,6 +78,9 @@ data class Monkeys(val monkeys: List<Monkey>, val hand: Hand? = null, val tip: I
         const val SECOND = 20
         const val TICK = 1.0 / SECOND
         const val HANGS = 30
+
+        /** In how many parts its holder's screen has a tick go, each from where the finger is by then, so that the chain is not seen to come late after it. */
+        const val PARTS = 3
 
         // All in millimeters
         /** How much is in sight at the least, from the near left corner of the felt. */
@@ -114,8 +117,8 @@ data class Monkeys(val monkeys: List<Monkey>, val hand: Hand? = null, val tip: I
 
         fun barrel(tip: Int): Vector = STANDS + (POURS - STANDS) * (tip / TIPPED.toDouble())
 
-        /** Where a [part] of a monkey is seen, so far from its middle in its picture, to the right and up, once it is turned by [radians] with its middle [at] a place. */
-        fun seen(at: Vector, part: Vector, radians: Double, isFlat: Boolean): Vector = part.spun(radians).let { at + if (isFlat) Vector(it.x, it.y * FLAT) else it }
+        /** Where a [part] of a monkey is seen, so far to the right and up from the point of its picture that is [at] a place, once it is turned by [radians] and seen so [flat]. */
+        fun seen(at: Vector, part: Vector, radians: Double, flat: Double): Vector = part.spun(radians).let { at + Vector(it.x, it.y * flat) }
 
         /** How far up from the front edge of the felt has to be in sight for a chain of so many to hang over any monkey that lies, with as much room over the hand as one more would take. */
         fun room(hanging: Int): Double = BACK + (hanging + 1) * REACH

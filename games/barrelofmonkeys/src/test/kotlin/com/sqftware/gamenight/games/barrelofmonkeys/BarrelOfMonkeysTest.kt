@@ -80,7 +80,7 @@ class BarrelOfMonkeysTest : GameContract<BarrelState>(BarrelOfMonkeys) {
 
         assertEquals(picked, start.told(picked).toy)
         assertEquals("Lift the chain clear of the rest", BarrelOfMonkeys.view(start.told(picked), ann).ask)
-        assertEquals("Bring the hook up under an arm", BarrelOfMonkeys.view(start.told(picked.copy(isClear = true)), ann).ask)
+        assertEquals("Lower the hook past an arm, then lift", BarrelOfMonkeys.view(start.told(picked.copy(isClear = true)), ann).ask)
         assertEquals("two picked up at once", start, start.told(two))
         assertEquals("nothing said of it", start, start.told(null))
     }
