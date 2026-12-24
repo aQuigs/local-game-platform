@@ -89,9 +89,12 @@ fun turnedOver(before: TableView, now: TableView, came: Set<PiecePlace> = travel
 /**
  * Where each card that has come to another pile lay before, by where it lies now. One seen both times is known by its
  * face. Of the rest there is only how many each pile has lost, from where there is now a gap or else off its top, and
- * gained onto it. Of several alike, those [played] have left.
+ * gained onto it. Of several alike, those [played] have left. Where hands change seats whole, nothing else goes anywhere.
  */
 fun travels(before: TableView, now: TableView, played: Set<PiecePlace> = emptySet()): Map<PiecePlace, PiecePlace> {
+    val handedOn = handedOn(before, now)
+    if (handedOn.isNotEmpty()) return handedOn
+
     // In each pile, where there is a gap now comes last, so that cards which may have stayed are found elsewhere first
     val lay = before.travelPiles.flatMap { pile ->
         val gaps = now.piles.firstOrNull { it.id == pile.id }?.gaps.orEmpty()
@@ -118,6 +121,12 @@ fun travels(before: TableView, now: TableView, played: Set<PiecePlace> = emptySe
     return moved + copied(before, now).filterKeys { it !in moved }
 }
 
+/** Where each card of a hand that has just come whole from another seat lay there. */
+private fun handedOn(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> = now.piles
+    .mapNotNull { pile -> pile.cameFrom?.takeIf { it != before.pile(pile.id)?.cameFrom }?.let(before::pile)?.let { pile to it } }
+    .flatMap { (pile, from) -> pile.pieces.indices.take(from.pieces.size).map { PiecePlace(pile.id, it) to PiecePlace(from.id, it) } }
+    .toMap()
+
 /** Where a piece like each that has come to a pile lies in one of its sources, which keeps that. */
 private fun copied(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> = now.piles.filter { it.sources.isNotEmpty() }
     .flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) }.filter { now[it] != null && before[it] == null }.map { it to pile.sources } }
@@ -133,13 +142,13 @@ fun addings(before: TableView, now: TableView): List<Adding> = now.piles.filter 
 
 /**
  * What each piece that [travels] is seen as on its way: what it is, or where it ends up hidden, what it was. But where more than one
- * pile hides more than it did, as when a deck that runs out is made anew, nobody can tell which went where, and only their backs are seen.
+ * pile hides more than it did, as when a deck that runs out is made anew, nobody can tell which went where, and only their backs are seen, unless a hand is known to have gone whole.
  */
 fun facesOnTheWay(before: TableView, now: TableView, travels: Map<PiecePlace, PiecePlace> = travels(before, now)): Map<PiecePlace, Piece?> {
     val hid = before.piles.associate { it.id to it.hidden }
     val isPlain = now.piles.count { it.hidden > (hid[it.id] ?: 0) } <= 1
 
-    return travels.mapValues { (to, from) -> now[to] ?: before.inSight(from).takeIf { isPlain } }
+    return travels.mapValues { (to, from) -> now[to] ?: before.inSight(from).takeIf { isPlain || now.pile(to.pile)?.cameFrom == from.pile } }
 }
 
 private val PileView.hidden: Int get() = pieces.count { it == null }

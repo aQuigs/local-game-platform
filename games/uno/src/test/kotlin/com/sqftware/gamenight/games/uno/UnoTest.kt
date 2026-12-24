@@ -265,7 +265,9 @@ class UnoTest : UnoGameTest(Uno) {
     fun aZeroPassesEveryHandOnTheWayPlayGoesUnderThatRule() {
         val start = game("R0 B1 B2", "R2 R3", "R6 Y7 Y8", rules = with(Uno.sevenZero, true))
 
-        start.playing("R0").assertHands("R6 Y7 Y8", "B1 B2", "R2 R3")
+        val passed = start.playing("R0")
+        passed.assertHands("R6 Y7 Y8", "B1 B2", "R2 R3")
+        assertEquals("each comes from whoever had it", listOf(c, a, b).map(::hand), seats(3).map { Uno.view(passed, a).pile(hand(it))?.cameFrom })
         start.copy(clockwise = false).playing("R0").assertHands("R2 R3", "R6 Y7 Y8", "B1 B2")
         assertNull("nobody forgot Uno", game("R0 B1 B2", "R2 R3", "R6", rules = with(Uno.sevenZero, true)).playing("R0").silent)
     }

@@ -23,7 +23,6 @@ object UnoNoMercy : UnoGame() {
     override val playedWith = Deck.MERCILESS
     override val options = listOf(mercy, target)
     override val inPlay = MidGame(14)
-    override val wire = 190
 
     override val cards: List<ColorCard> = CardColor.entries.flatMap { color ->
         fun some(count: Int, sign: CardSign, number: Int = 0) = List(count) { ColorCard(sign, number, color) }
