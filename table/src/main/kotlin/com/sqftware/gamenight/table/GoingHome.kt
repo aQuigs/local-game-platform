@@ -17,8 +17,11 @@ fun Snapshot.goingHome(random: Random): Move? {
 /** Any move, though few leave at once or take back all they bet, for there to be a game. */
 fun Snapshot.mostlyStaying(random: Random): Move = moves.random(random).let { if ((it == cashOut || it == clearBets) && random.nextInt(8) > 0) moves.random(random) else it }
 
-/** Whether [seat], whose this is, can do nothing that the others wait for: only take back its bets or that it was done, or where cards are read, say whether it wants to be asked and give something away. */
-fun Snapshot.isIdle(seat: Seat?): Boolean = seat != null && seat !in toAct && (moves == listOf(clearBets) || moves == listOf(notDone) || view.isRead && moves.isNotEmpty())
+/** What nobody waits for a seat to say. */
+private val unhurried = setOf(clearBets, notDone, callTimeOut)
+
+/** Whether [seat], whose this is, can do nothing that the others wait for: only take back its bets or that it was done, call a time-out, or where cards are read, say whether it wants to be asked and give something away. */
+fun Snapshot.isIdle(seat: Seat?): Boolean = seat != null && seat !in toAct && moves.isNotEmpty() && (view.isRead || moves.all(unhurried::contains))
 
 /**
  * Those able to move, but for whoever [hasGoneHome], since at a large table someone would always be buying back in. Mostly not one that [isIdle] either:

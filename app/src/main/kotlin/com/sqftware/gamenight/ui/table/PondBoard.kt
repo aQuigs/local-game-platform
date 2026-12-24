@@ -31,6 +31,7 @@ import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Pond
+import com.sqftware.gamenight.table.PondLook
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.ui.pieces.OrbSheet
@@ -46,10 +47,17 @@ private const val AHEAD_MILLIS = 250L
 private const val SIDE = 1000f
 private const val MARBLE = 18f
 private const val NOSE = 145f
-private val Hippo = Size(200f, 280f)
+private val Eater = Size(200f, 280f)
 
-private val boards = PictureSheet(R.drawable.pond)
-private val hippos = PictureSheet(R.drawable.hippos, columns = 4, rows = 2)
+/** A pond of each look: what it is, what eats at each of its sides from the top on, by the columns of its pictures if anything does, and what rolls in it. */
+private class Art(val board: PictureSheet, val eaters: PictureSheet, val columns: List<Int?>, val marble: Dye)
+
+private val PondLook.art get() = when (this) {
+    PondLook.HIPPOS -> Hippos
+    PondLook.GRAPES -> Grapes
+}
+private val Hippos = Art(PictureSheet(R.drawable.pond), PictureSheet(R.drawable.hippos, columns = 4, rows = 2), listOf(2, 3, 0, 1), Dye.WHITE)
+private val Grapes = Art(PictureSheet(R.drawable.grapebowl), PictureSheet(R.drawable.grapeeaters, columns = 2, rows = 2), listOf(0, null, 1, null), Dye.PURPLE)
 
 internal val PondBoard = Whole(aspect = 1f) { pile, ui, touches, modifier ->
     Ponded(pile, ui.newest, ui.here, touches.piles[pile.id] as? Touch.Whole, modifier)
@@ -60,6 +68,7 @@ internal val PondBoard = Whole(aspect = 1f) { pile, ui, touches, modifier ->
 private fun Ponded(table: PileView, newest: State<Snapshot?>?, seat: Seat?, touch: Touch.Whole?, modifier: Modifier) {
     val pile = table.latest(newest)
     val pond = pile.pieces.firstOrNull() as? Pond ?: return
+    val art = pond.look.art
     val side = maxOf(pond.heads.indexOfFirst { it.seat == seat }, 0)
     val own = pond.heads.getOrNull(side)
     var isAhead by remember(own) { mutableStateOf(false) }
@@ -78,9 +87,9 @@ private fun Ponded(table: PileView, newest: State<Snapshot?>?, seat: Seat?, touc
     @Composable
     fun gliding(x: Float, y: Float) = animateOffsetAsState(Offset(x, y), tween(GLIDE_MILLIS, easing = LinearEasing), label = "in pond")
 
-    val marbles = pond.marbles.map { (if (it.isGold) Dye.YELLOW else Dye.WHITE) to gliding(it.x.toFloat(), it.y.toFloat()) }
+    val marbles = pond.marbles.map { (if (it.isGold) Dye.YELLOW else art.marble) to gliding(it.x.toFloat(), it.y.toFloat()) }
     val heads = pond.heads.mapIndexed { at, head -> (if (at == side && isAhead) Pond.Head(seat, reach = 50, isUp = true) else head).run { gliding(NOSE - reach, if (isUp) 1.15f else 1f) } }
-    val (hippo, orb) = listOf(hippos, OrbSheet).map { it.read(LocalResources.current) }
+    val (eater, orb) = listOf(art.eaters, OrbSheet).map { it.read(LocalResources.current) }
 
     Box(
         modifier
@@ -89,7 +98,7 @@ private fun Ponded(table: PileView, newest: State<Snapshot?>?, seat: Seat?, touc
             .systemGestureExclusion()
             .onEachDown { onChomp() }
             .rotate(-90f * side)
-            .pictured(boards)
+            .pictured(art.board)
             // A layer of their own, so that the board is not drawn again as they move
             .graphicsLayer {}
             .drawBehind {
@@ -97,12 +106,11 @@ private fun Ponded(table: PileView, newest: State<Snapshot?>?, seat: Seat?, touc
                     for ((dye, at) in marbles) put(OrbSheet, orb, Rect(at.value, MARBLE), dye.ordinal, row = 1)
                     heads.forEachIndexed { at, head ->
                         val (nose, larger) = head.value
-                        // Of which the first is at the top
-                        val column = (at + 2) % 4
+                        val column = art.columns[at] ?: return@forEachIndexed
 
                         rotate(90f * at, Offset.Zero) {
-                            scale(larger, Offset(0f, nose)) { put(hippos, hippo, Rect(Offset(-Hippo.width / 2, nose - 10), Hippo), column, row = 0) }
-                            put(hippos, hippo, Rect(Offset(-Hippo.width / 2, 283f), Hippo), column, row = 1)
+                            scale(larger, Offset(0f, nose)) { put(art.eaters, eater, Rect(Offset(-Eater.width / 2, nose - 10), Eater), column, row = 0) }
+                            put(art.eaters, eater, Rect(Offset(-Eater.width / 2, 283f), Eater), column, row = 1)
                         }
                     }
                 }

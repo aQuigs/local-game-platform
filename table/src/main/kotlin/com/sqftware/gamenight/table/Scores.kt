@@ -20,6 +20,9 @@ val endTurn = Move.Say("End turn")
 val imDone = Move.Say("I'm done")
 val notDone = Move.Say("I'm not done")
 
+/** Stops the clock that a game is played against. */
+val callTimeOut = Move.Say("Time-out")
+
 /** The seat's own, with its partners if it has any. */
 fun Scores.sideOf(seat: Seat): Set<Seat> = keys.first { seat in it }
 
@@ -35,9 +38,9 @@ fun Scores.tieAt(target: Int, round: String): Notice? = if (values.max() >= targ
 
 private val Scores.isTied get() = values.count { it == values.max() } > 1
 
-/** How the game ends on these scores, where a higher one is better unless [lowestWins]. */
-fun Scores.outcome(lowestWins: Boolean = false): Outcome {
+/** How the game ends on these scores, where a higher one is better unless [lowestWins]. One of the [tiebreakers] may set sides apart that have the same. */
+fun Scores.outcome(vararg tiebreakers: Tiebreaker, lowestWins: Boolean = false): Outcome {
     val bySeat = flatMap { (side, score) -> side.map { it to score } }.toMap()
 
-    return keys.placed(if (lowestWins) compareBy(bySeat::getValue) else compareByDescending(bySeat::getValue))
+    return keys.placed(if (lowestWins) compareBy(bySeat::getValue) else compareByDescending(bySeat::getValue), tiebreakers)
 }

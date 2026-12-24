@@ -602,3 +602,17 @@
 257 CardSet QUIDDLER
 257 Deck ILLUMINATED
 257 play isSpelled:Boolean=
+258 Dart turn:Int x:Int y:Int
+258 Deck SCRAWLED
+258 FingerSpot dye:Dye?= isDown:Boolean= seat:Seat y:Int=
+258 Flight from:Int millis:Int
+258 PanelMake BLUE_TAPE GOLD_TAPE STOPWATCH
+258 Paper BLACK RULED
+258 PieceKind FINGER_SPOTS
+258 PondLook GRAPES HIPPOS
+258 PrintedBoard BROKEN_BOTTLE PLANK
+258 dartboard flies:Flight?= stuck:list<Dart>=
+258 fingerSpots phase:Int= seconds:Int?= spots:list<FingerSpot>
+258 pond look:PondLook=
+258 token.picture 54000 54001 54002 54003 54004 54005 54006 54007 55000 55001 55002 55003 55004 55005 56000 56001 57000 57001 57002 57003 57004 57005 57006 57007 57008 57009 57010 57011 57012 57013 57014 57015 57016 57017 57018 57019 57020 57021 57022 57023 58000 58001 58002 58003 58004 58005
+258 type Dart FingerSpot Flight dartboard fingerSpots

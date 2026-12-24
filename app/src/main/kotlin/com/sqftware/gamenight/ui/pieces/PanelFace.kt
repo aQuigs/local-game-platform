@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
@@ -72,6 +73,7 @@ internal class PanelLook(
     val picture: Int = 0,
     val outline: Shape? = null,
     val weight: FontWeight = FontWeight.Bold,
+    val letters: FontFamily = Lettering,
     val draw: DrawScope.(left: Float) -> Unit = {},
 )
 
@@ -137,6 +139,9 @@ internal val PanelMake.look get() = when (this) {
     PanelMake.DIAL -> Dial
     PanelMake.ENTRY -> Entry
     PanelMake.ODDS -> Odds
+    PanelMake.GOLD_TAPE -> GoldTape
+    PanelMake.BLUE_TAPE -> BlueTape
+    PanelMake.STOPWATCH -> Stopwatch
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
@@ -151,6 +156,31 @@ private val Plain = PanelLook(Color.White, across = 0.96f, high = 0.96f)
 private val Entry = PanelLook(Color.White, across = 0.92f, high = 0.96f, lead = Lead.BESIDE)
 // No higher, or those with fewer letters would be larger than the rest
 private val Odds = PanelLook(Color(0xFFFFC93C), across = 0.94f, high = 0.86f)
+
+// A marker's letters are wider than the ones that words are fitted by
+private val GoldTape = tape(Color(0xFFE9BE3F), Ink)
+private val BlueTape = tape(Color(0xFF3F5CB8), Color.White)
+
+private fun tape(color: Color, ink: Color) = PanelLook(ink, across = 0.76f, high = 0.9f, weight = FontWeight.Normal, letters = Scrawl) {
+    val torn = Path().apply {
+        moveTo(0f, 0f)
+        lineTo(size.width, 0f)
+        // Off a roll with teeth
+        for (tooth in 1..TEETH) lineTo(size.width - (tooth % 2) * size.height * 0.07f, size.height * tooth / TEETH)
+        lineTo(0f, size.height)
+        for (tooth in 1..TEETH) lineTo((tooth % 2) * size.height * 0.07f, size.height * (TEETH - tooth) / TEETH)
+        close()
+    }
+
+    drawPath(torn, color)
+    drawPath(torn, Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color.Transparent, Color(0x22000000))))
+}
+private const val TEETH = 10
+
+private val Stopwatch = PanelLook(Color(0xFFFFC04A), across = 0.86f, high = 0.86f, leadInk = Color(0xFFD8D8DE)) {
+    drawRoundRect(Color(0xFF15161B), cornerRadius = CornerRadius(size.minDimension * 0.14f))
+    drawRoundRect(Color(0xFF5A5D68), cornerRadius = CornerRadius(size.minDimension * 0.14f), style = Stroke(1.dp.toPx()))
+}
 
 private val Case = PanelLook(Ink, across = 0.7f, high = 0.6f, above = 0.26f) {
     val thick = size.height * 0.05f
@@ -214,7 +244,10 @@ internal fun FillingFace(piece: Piece?, timer: Timer?, left: () -> Float, modifi
     is Prop -> PropFace(piece, left, modifier)
     is Token -> TokenFace(piece, modifier)
     is Contraption -> ContraptionFace(piece, modifier)
-    else -> if ((piece as? Panel)?.make == PanelMake.DIAL) DialFace(piece.words, timer, modifier) else AnimatedContent(piece as? Panel, modifier, { (if (initialState?.make == PanelMake.BALL) OpeningBall else fadeIn()) togetherWith fadeOut() using null }) {
+    else -> if ((piece as? Panel)?.make == PanelMake.DIAL) DialFace(piece.words, timer, modifier)
+    // It counts too often to fade
+    else if ((piece as? Panel)?.make == PanelMake.STOPWATCH) PanelFace(piece, timer, modifier)
+    else AnimatedContent(piece as? Panel, modifier, { (if (initialState?.make == PanelMake.BALL) OpeningBall else fadeIn()) togetherWith fadeOut() using null }) {
         if (it != null) PanelFace(it, timer, Modifier.fillMaxSize())
     }
 }
@@ -244,7 +277,7 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
 
         @Composable
         fun Print(text: String, share: Float, size: Float = sizeOf(text, width / height, share), ink: Color = look.ink) {
-            if (text.isNotEmpty()) PanelText(text, height * size, ink, look.weight, if (look.lead == Lead.BESIDE) TextAlign.Start else TextAlign.Center)
+            if (text.isNotEmpty()) PanelText(text, height * size, ink, look, if (look.lead == Lead.BESIDE) TextAlign.Start else TextAlign.Center)
         }
 
         Box(Modifier.size(maxWidth, maxHeight * look.above + height), Alignment.BottomCenter) {
@@ -260,7 +293,7 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
                 val share = if (lead.isEmpty()) 0f else if (words.isEmpty()) 1f else LEAD
 
                 Column(Modifier.size(width, height), Arrangement.Center, Alignment.CenterHorizontally) {
-                    Print(lead, share)
+                    Print(lead, share, ink = look.leadInk)
                     Print(words, 1 - share)
                 }
             }
@@ -269,9 +302,9 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
 }
 
 @Composable
-private fun PanelText(words: String, size: Dp, ink: Color, weight: FontWeight, align: TextAlign) {
+private fun PanelText(words: String, size: Dp, ink: Color, look: PanelLook, align: TextAlign) {
     val isLine = ' ' !in words
-    val style = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, weight, fontFamily = Lettering, textAlign = align, lineBreak = LineBreak.Heading)
+    val style = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, look.weight, fontFamily = look.letters, textAlign = align, lineBreak = LineBreak.Heading)
 
     // The font asks for more room around its lines than a panel has
     if (isLine) PrintedLine(words, size, style) else Text(words, Modifier.wrapContentHeight(unbounded = true), style = style.copy(lineHeight = LINE.em))

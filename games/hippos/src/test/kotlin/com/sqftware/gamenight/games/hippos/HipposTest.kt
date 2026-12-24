@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.hippos
 
+import com.sqftware.gamenight.table.Feeding
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Marble
 import com.sqftware.gamenight.table.Match
@@ -24,7 +25,9 @@ class HipposTest : GameContract<HipposState>(Hippos) {
 
     /** After Go, with marbles that lie still [at] these places, of which the bottom is Ann's. */
     private fun pond(vararg at: Vector, players: Int = 2, rules: Rules = Rules.DEFAULT) =
-        Hippos.start(players, rules, seed = 1).copy(roll = at.withIndex().associate { (marble, at) -> marble to Marble(at, Vector.NONE) }, ticks = 45)
+        Hippos.start(players, rules, seed = 1).feeding { copy(roll = at.withIndex().associate { (marble, at) -> marble to Marble(at, Vector.NONE) }, ticks = 45) }
+
+    private fun HipposState.feeding(change: Feeding.() -> Feeding) = copy(feeding = feeding.change())
 
     private fun HipposState.chomped(seat: Seat) = Hippos.making(this, seat, Hippos.chomp)
 
@@ -37,12 +40,12 @@ class HipposTest : GameContract<HipposState>(Hippos) {
         val steps = (0..4).map { pond(inReach, outOfReach).chomped(ann).after(it) }
 
         assertEquals(listOf(50 to true, 100 to true, 100 to false, 50 to false, 0 to false), steps.map { it.shown().heads.first().run { reach to isUp } })
-        assertEquals(listOf(2, 2, 1, 1, 1), steps.map { it.roll.size })
+        assertEquals(listOf(2, 2, 1, 1, 1), steps.map { it.feeding.roll.size })
         assertEquals(listOf(2), steps.map { it.shown().marbles.size }.distinct())
         assertEquals(1, steps.last().score(ann))
         assertEquals(1, steps.last().shown().eaten)
         // Beside the pond
-        assertTrue(steps.last().shown().marbles.first().run { x * x + y * y } > RIM * RIM)
+        assertTrue(steps.last().shown().marbles.first().run { x * x + y * y } > 300 * 300)
     }
 
     @Test
@@ -50,7 +53,7 @@ class HipposTest : GameContract<HipposState>(Hippos) {
         val out = pond(inReach).chomped(ann)
 
         assertEquals(out, out.chomped(ann))
-        assertEquals(1, out.chomped(bob).hippos.last().step)
+        assertEquals(1, out.chomped(bob).feeding.eaters.last().step)
     }
 
     @Test
@@ -59,7 +62,7 @@ class HipposTest : GameContract<HipposState>(Hippos) {
         val knocked = pond(edge).chomped(ann).after(4)
 
         assertEquals(0, knocked.score(ann))
-        assertTrue(knocked.roll.values.single().at.x > edge.x + 20)
+        assertTrue(knocked.feeding.roll.values.single().at.x > edge.x + 20)
     }
 
     @Test
@@ -74,7 +77,7 @@ class HipposTest : GameContract<HipposState>(Hippos) {
 
     @Test
     fun marblesAreHeardToStrikeEachOtherOnlyWhenTheyDoSoHard() {
-        fun strikes(speed: Double) = pond(Vector(-20.0, 0.0), Vector(20.0, 0.0)).run { copy(roll = roll + (0 to roll.getValue(0).pushed(Vector(speed, 0.0)))) }.after(1).shown().strikes
+        fun strikes(speed: Double) = pond(Vector(-20.0, 0.0), Vector(20.0, 0.0)).feeding { copy(roll = roll + (0 to roll.getValue(0).pushed(Vector(speed, 0.0)))) }.after(1).shown().strikes
 
         assertEquals(listOf(0, 1), listOf(4.5, 20.0).map(::strikes))
     }
@@ -90,7 +93,7 @@ class HipposTest : GameContract<HipposState>(Hippos) {
 
     @Test
     fun whoeverEatsMostWinsAndTheGoldenOneIsWorthTwo() {
-        fun ended(rules: Rules, vararg trays: List<Int>) = pond(rules = rules).run { Hippos.outcome(copy(hippos = hippos.zip(trays) { hippo, tray -> hippo.copy(tray = tray) })) }
+        fun ended(rules: Rules, vararg trays: List<Int>) = pond(rules = rules).run { Hippos.outcome(feeding { copy(eaters = eaters.zip(trays) { hippo, tray -> hippo.copy(tray = tray) }) }) }
 
         assertEquals(wonBy(setOf(bob)), ended(Rules.DEFAULT, listOf(0, 1), listOf(2, 3, 4)))
         assertEquals(wonBy(setOf(ann, bob)), ended(golden, listOf(0, 1), listOf(2, 3, 4)))
@@ -109,9 +112,9 @@ class HipposTest : GameContract<HipposState>(Hippos) {
         val hungry = pond(outOfReach).chomped(ann).after(2)
 
         // It counts only while a head is out
-        assertEquals(listOf(2, 3), listOf(hungry, hungry.after(5)).map { it.hungry })
+        assertEquals(listOf(2, 3), listOf(hungry, hungry.after(5)).map { it.feeding.hungry })
 
-        assertEquals(listOf(false, true), listOf(hungry, hungry.copy(hungry = 149)).map { pond -> (1..60).map { pond.after(it) }.any { it.hippos.first().bites(it.roll.values.single()) } })
+        assertEquals(listOf(false, true), listOf(hungry, hungry.feeding { copy(hungry = 149) }).map { pond -> (1..60).map { pond.after(it).feeding }.any { it.eaters.first().bites(it.roll.values.single()) } })
     }
 
     @Test
@@ -123,7 +126,7 @@ class HipposTest : GameContract<HipposState>(Hippos) {
 
     @Test
     fun everyMarbleStaysInThePondUntilItIsEaten() = everyMatch { match, told ->
-        assertTrue(told, match.state.roll.values.all { it.at.length < RIM })
-        assertEquals(told, 20, match.state.roll.size + match.state.hippos.sumOf { it.tray.size + it.mouth.size })
+        assertTrue(told, match.state.feeding.roll.values.all { it.at.length < 300 })
+        assertEquals(told, 20, match.state.feeding.run { roll.size + eaters.sumOf { it.got.size } })
     }
 }

@@ -249,6 +249,20 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#2e3390" stroke-width="3" d="M15 45Q20 38 25 41Q29 45 24 51"/>
     </symbol>
 
+    <symbol id="CharDeeMacDennis" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#b9854a" stroke="#1e1b16" d="M3 38L61 36L61 59L3 61Z"/>
+        <path fill="none" stroke="#7a4f22" stroke-width="1.500" d="M6 43L20 42.500M44 41L58 40.500M6 56L16 55.700M48 55L58 54.500"/>
+        <path fill="#1f9a3d" stroke="#14591f" d="M20 48.500C20 43.500 25.500 40 32 40C38.500 40 44 43.500 44 48.500C44 53.500 38.500 57 32 57C25.500 57 20 53.500 20 48.500Z"/>
+        <path fill="#e0a91d" stroke="#1e1b16" d="M13 27L25 27L29 47L9 47Z"/>
+        <path fill="#d62f6f" stroke="none" d="M11.800 34.500L26.300 34.500L27 38L11.100 38Z"/>
+        <path fill="#dcb23e" stroke="#1e1b16" d="M11 26Q9 6 19 6Q29 6 27 26Z"/>
+        <path fill="#f0c49a" stroke="#1e1b16" stroke-width="1.500" d="M13.500 16.500C13.500 12.500 16 10.500 19 10.500C22 10.500 24.500 12.500 24.500 16.500C24.500 21 22 24 19 24C16 24 13.500 21 13.500 16.500Z"/>
+        <path fill="#4a66c8" stroke="#1e1b16" d="M36 26L54 26L56 47L34 47Z"/>
+        <path fill="#f6cf12" stroke="#1e1b16" stroke-width="1.200" d="M46.500 28L41 37.500L45 37.500L42.500 45L50 34.500L46 34.500L49 28Z"/>
+        <path fill="#f0c49a" stroke="#1e1b16" stroke-width="1.500" d="M39 14.500C39 10 41.500 7.500 45 7.500C48.500 7.500 51 10 51 14.500C51 20 48.500 24.500 45 24.500C41.500 24.500 39 20 39 14.500Z"/>
+        <path fill="#33210f" stroke="#1e1b16" stroke-width="1.500" d="M38.500 13Q37.500 4 45 4Q52.500 4 51.500 13Q45 7.500 38.500 13ZM39.500 18Q45 20 50.500 18Q49.500 25.500 45 25.500Q40.500 25.500 39.500 18Z"/>
+    </symbol>
+
     <symbol id="Checkers" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#6a4725" stroke="#1e1b16" d="M9 4L55 4Q60 4 60 9L60 55Q60 60 55 60L9 60Q4 60 4 55L4 9Q4 4 9 4Z"/>
         <path fill="#e0c48f" stroke="none" d="M8 8L56 8L56 56L8 56Z"/>

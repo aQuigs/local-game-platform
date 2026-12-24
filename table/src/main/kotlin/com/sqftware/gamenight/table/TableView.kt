@@ -344,6 +344,12 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** The two sides of a track for a race of [TokenSheet.MAGICALATHLETES], each from Start around to the finish under it, with bare table over it for their heads. */
     MILDMILE(126, 47, isFramed = false, abreast = 7),
     WILDWILDS(126, 47, isFramed = false, abreast = 7),
+
+    /** A plank with a circle painted on it for each of three levels, between Start and Finish, and bare table under it for cards. */
+    PLANK(120, 155, isFramed = false, abreast = 9),
+
+    /** The outline of a beer bottle, to put its shards in from the bare table around it. */
+    BROKEN_BOTTLE(120, 150, isFramed = false, abreast = 7),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

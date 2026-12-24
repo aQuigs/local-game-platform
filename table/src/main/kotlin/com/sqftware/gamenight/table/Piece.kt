@@ -21,7 +21,7 @@ sealed interface Piece {
             is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard, is ScannedCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
             is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is CasinoChip, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
-            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is IceTray, is IceBlock, is Mat, is Monkeys, is BlockTower, is Lenses, is Hoops, is Lane, is Panel, is Prop, is Tiling, is Quilting, is Form, is Contraption, is ChainReaction, is TissueHoop, is Tweezers, is Filings -> true
+            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is IceTray, is IceBlock, is Mat, is Monkeys, is BlockTower, is Lenses, is Hoops, is Lane, is Panel, is Prop, is Tiling, is Quilting, is Form, is Contraption, is ChainReaction, is TissueHoop, is Tweezers, is Filings, is FingerSpots, is Dartboard -> true
         }
 }
 
@@ -205,6 +205,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** A toy of its own, drawn by itself: a tissue in a hoop over a channel of marbles, and the tweezers that put them on it. */
     TISSUE_HOOP,
+
+    /** Spots to keep a finger on, drawn by themselves with what they are on. */
+    FINGER_SPOTS,
 }
 
 @Serializable
@@ -496,7 +499,19 @@ data class Portrait(val person: Person?, val frame: Frame? = null, val isUp: Boo
 data class Phrase(val words: String, val lead: String = "", val paper: Paper = Paper.POSTER, val isCrossed: Boolean = false) : Piece
 
 /** What words are printed on: in fat letters on white, as on a [POSTER], or in plain ones on a color. */
-enum class Paper { POSTER, ORANGE, YELLOW, GREEN, BLUE, RED, WHITE }
+enum class Paper {
+    POSTER,
+    ORANGE,
+    YELLOW,
+    GREEN,
+    BLUE,
+    RED,
+    WHITE,
+
+    /** An index card with lines on it, and a black one, each written on with a marker. */
+    RULED,
+    BLACK,
+}
 
 /**
  * The [picture] of somebody, by its place among those there are, over their [name]. A card of it has what is true of them printed
@@ -679,6 +694,21 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** A poker chip with a star, which lies in front of whoever goes first. */
     FIRSTCHIP(1),
+
+    /** What the two teams of CharDee MacDennis have on its [PrintedBoard.PLANK]: each standing, in a kennel, cracked and smashed. */
+    CHARDEEDOLLS(4, 2, breadth = 0.5f),
+
+    /** What goes into a cake: flour, sugar, butter, raw eggs, oil and frosting. */
+    CAKEINGREDIENTS(3, 2),
+
+    /** The heads and the tails of a coin. */
+    FLIPPEDCOIN(2),
+
+    /** A globe that turns 15 degrees to the east from each to the next, the first with the meridian of Greenwich in front. */
+    GLOBE(6, 4),
+
+    /** What a [PrintedBoard.BROKEN_BOTTLE] is in, each as large as its picture. */
+    BOTTLESHARDS(3, 2),
     ;
 
     /** How many pictures wide so many are, side by side. */
@@ -1005,11 +1035,11 @@ data class LetterDie(val letters: String, val turns: Int) : Piece {
 /**
  * A round pond in a square board, whose [heads] reach in from the middles of its sides, clockwise from the bottom, for the [marbles] that
  * roll in it or lie on the board around it. Each is always in the same place in the list. [strikes] counts how often two marbles have been
- * heard to hit each other, and [eaten] how many the heads have got.
+ * heard to hit each other, and [eaten] how many the heads have got. It has the [look] of what its game is played with.
  */
 @Serializable
 @SerialName("pond")
-data class Pond(val marbles: List<Marble>, val heads: List<Head>, val strikes: Int = 0, val eaten: Int = 0) : Piece {
+data class Pond(val marbles: List<Marble>, val heads: List<Head>, val strikes: Int = 0, val eaten: Int = 0, val look: PondLook = PondLook.HIPPOS) : Piece {
     /** In thousandths of the board from its middle. */
     @Serializable
     data class Marble(val x: Int, val y: Int, val isGold: Boolean = false)
@@ -1018,6 +1048,9 @@ data class Pond(val marbles: List<Marble>, val heads: List<Head>, val strikes: I
     @Serializable
     data class Head(val seat: Seat? = null, val reach: Int = 0, val isUp: Boolean = false)
 }
+
+/** What eats in a [Pond] and what it eats: hippos and marbles, or people and grapes out of a bowl. */
+enum class PondLook { HIPPOS, GRAPES }
 
 /** A tile that is worth so many [points], with a [letter] on it unless it is blank. A blank one that stands for a letter is worth none. */
 @Serializable

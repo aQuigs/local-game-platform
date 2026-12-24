@@ -482,8 +482,8 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
     return if (kind.isRolled) rolled(before, now).any { are.pile(it.pile) != null } else were.solid != are.solid && !isHeardOtherwise(were, are)
 }
 
-/** Without what is only to be looked past, as a stone that is yet to be placed, or is heard as it is drawn on. */
-private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() && it.kind != PieceKind.PAD }
+/** Without what is only to be looked past, as a stone that is yet to be placed, is heard as it is drawn on, or counts without a sound. */
+private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, piece -> position !in pile.faded && (piece as? Panel)?.make != PanelMake.STOPWATCH }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() && it.kind != PieceKind.PAD }
 
 /** How often each prop has been set going. */
 private val TableView.goings get() = piles.filter { it.kind == PieceKind.PROP }.associate { it.id to it.rolls }

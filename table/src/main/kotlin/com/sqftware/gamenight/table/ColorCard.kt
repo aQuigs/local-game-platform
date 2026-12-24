@@ -108,6 +108,9 @@ enum class Deck(
 
     /** A letter or two on each, drawn as monks did in their books. */
     ILLUMINATED(back = ScannedCard(CardSet.QUIDDLER, "back", "Quiddler"), isShuffled = true),
+
+    /** Not printed but written on index cards by hand, with the name of CharDee MacDennis on their purple backs. */
+    SCRAWLED(isAllFace = true),
 }
 
 enum class CardColor {

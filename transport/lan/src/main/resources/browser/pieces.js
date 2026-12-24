@@ -523,9 +523,14 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
     const said = LOOKS.SLIP.spoken(pile.pieces[position]);
     const isAmount = !words.includes(' ');
 
+    // In marker, as the app's ScrawledFace
+    const isScrawled = paper === 'RULED' || paper === 'BLACK';
+    const [first, rest] = isScrawled ? [Math.min(.075, 1.3 / lead.length), Math.min(.085, .56 / Math.sqrt(words.length))]
+        : [isAmount ? Math.min(.15, 1.6 / lead.length) : Math.min(.095, 1.3 / lead.length), Math.min(isAmount ? .2 : .09, .6 / Math.sqrt(words.length))];
+
     return h(onclick ? 'button' : 'div', { class: `card slip ${paper} ${looks}`, onclick, 'aria-label': said, ...followed(pile, said) },
-        h('b', { style: `--size: ${isAmount ? Math.min(.15, 1.6 / lead.length) : Math.min(.095, 1.3 / lead.length)}` }, lead),
-        h('span', { style: `--size: ${Math.min(isAmount ? .2 : .09, .6 / Math.sqrt(words.length))}` }, words),
+        h('b', { style: `--size: ${first}` }, lead),
+        h('span', { style: `--size: ${rest}` }, words),
     );
 }
 
@@ -727,6 +732,7 @@ export const LOOKS = {
     ALLEY: { pile: '' },
     ICE_TRAY: { pile: '' },
     TISSUE_HOOP: { pile: '' },
+    FINGER_SPOTS: { pile: '' },
     MAT: { pile: '' },
     LENSES: { pile: '' },
     MONKEYS: { pile: '' },

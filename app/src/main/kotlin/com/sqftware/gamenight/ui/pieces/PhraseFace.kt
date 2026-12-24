@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -26,6 +27,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
@@ -42,13 +45,14 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.Picture
 import kotlin.math.sqrt
 
 /** How many light bulbs are along the top of a back, and along its foot. */
 private const val BULBS = 4
 
 /** What is printed on one may be whatever another phone sends. */
-private const val LONGEST = 120
+private const val LONGEST = 160
 
 /** What is over its words, and those, as they are shown. */
 @Composable
@@ -76,7 +80,7 @@ internal class PhraseLook(aspect: Float) : PieceLook(aspect, corner = 0.04f, R.p
             when {
                 phrase != null -> PhraseFace(phrase, width)
                 deck in Print.sheets -> PrintFace(deck, print)
-                else -> MarqueeBack(width)
+                else -> deckPictures(deck, card = null).ifEmpty { null }?.forEach { Picture(it, Modifier.matchParentSize()) } ?: MarqueeBack(width)
             }
         }
     }
@@ -87,7 +91,9 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
     val (lead, words) = phrase.lines()
     val card = Modifier.matchParentSize().background(phrase.paper.color)
 
-    if (phrase.paper == Paper.POSTER) {
+    if (phrase.paper == Paper.RULED || phrase.paper == Paper.BLACK) {
+        ScrawledFace(lead, words, width, phrase.paper)
+    } else if (phrase.paper == Paper.POSTER) {
         Column(card.padding(width * 0.07f), Arrangement.Center) {
             if (lead.isNotEmpty()) PosterText(lead, width * 0.15f, PosterInk)
             PosterText(words, width * minOf(0.25f, 1.4f / words.split(' ').maxOf { it.length }), PosterInk)
@@ -111,11 +117,35 @@ internal val Paper.color get() = when (this) {
     Paper.BLUE -> Color(0xFF8CC9EE)
     Paper.RED -> Color(0xFFF48A7C)
     Paper.WHITE -> Color.White
+    Paper.RULED -> Color(0xFFFDFBF2)
+    Paper.BLACK -> Color(0xFF17151A)
+}
+
+/** Written on with a marker. */
+internal val Scrawl = FontFamily(Font(R.font.marker))
+
+/** An index card written on with a marker, and between lines where its [paper] has any, as `.RULED` in style.css. */
+@Composable
+private fun BoxScope.ScrawledFace(lead: String, words: String, width: Dp, paper: Paper) {
+    val isRuled = paper == Paper.RULED
+    val ink = if (isRuled) Ink else Color.White
+    val lines = Modifier.matchParentSize().background(paper.color).drawBehind {
+        if (!isRuled) return@drawBehind
+        val top = size.width * 0.13f
+
+        drawLine(Color(0xFFD9534F), Offset(0f, top), Offset(size.width, top), size.width * 0.006f)
+        for (line in 1..5) (top + line * size.width * 0.082f).let { drawLine(Color(0xFFB9D3E6), Offset(0f, it), Offset(size.width, it), size.width * 0.004f) }
+    }
+
+    Column(lines.padding(horizontal = width * 0.05f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.height(width * 0.13f), Alignment.Center) { PlainText(lead, width * minOf(0.075f, 1.3f / maxOf(lead.length, 1)), FontWeight.Normal, if (isRuled) Color(0xFF5B2A86) else ink, Scrawl) }
+        Box(Modifier.fillMaxSize(), Alignment.Center) { PlainText(words, width * minOf(0.085f, 0.56f / sqrt(words.length.toFloat())), FontWeight.Normal, ink, Scrawl) }
+    }
 }
 
 @Composable
-private fun PlainText(words: String, size: Dp, weight: FontWeight) =
-    Text(words, style = TextStyle(Ink, with(LocalDensity.current) { size.toSp() }, weight, fontFamily = Lettering, lineHeight = 1.15.em, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading))
+private fun PlainText(words: String, size: Dp, weight: FontWeight, ink: Color = Ink, letters: FontFamily = Lettering) =
+    Text(words, style = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, weight, fontFamily = letters, lineHeight = 1.15.em, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading))
 
 /** Sized from what it is printed on. No font that comes with the app is as fat as this, so its outline is drawn too. */
 @Composable

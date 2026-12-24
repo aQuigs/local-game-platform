@@ -6,7 +6,7 @@ export const COLORS = ['RED', 'BLUE', 'YELLOW', 'GREEN'];
 // How much of its cell a dot fills across, how much further a finger may roll before it has left the dot, and in milliseconds how long one has to be put back and one that slid must have stopped
 const DOT = .8;
 const SLACK = 1.35;
-const GRACE = 3_000;
+export const GRACE = 3_000;
 const STOP = 200;
 
 const apart = (one, other) => Math.hypot(one[0] - other[0], one[1] - other[1]);
