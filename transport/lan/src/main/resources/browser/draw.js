@@ -12,6 +12,7 @@ import { drawPiece } from './pieces.js';
 import { rising } from './rise.js';
 import { followSeats } from './seatrow.js';
 import { laySets } from './sets.js';
+import { settingsButton, settingsSheet } from './settings.js';
 import { sitsOut, table } from './table.js';
 import { zooming } from './zoom.js';
 
@@ -26,7 +27,7 @@ const MANY = 6;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
 export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
-    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, chatting, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read));
+    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, chatting, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read), mine.reading === 'settings' && state.place && settingsSheet(act));
     const fresh = drawn();
 
     const [rise, zoom, handle] = [rising, zooming, handling].map((motion) => motion(page, fresh));
@@ -89,7 +90,7 @@ function lobby(state, act) {
         watchers.length > 0 && [h('h3', {}, 'Sitting out'), roster(watchers, watching, 'watchers')],
         canPlay && (teams ? teamPicker(place, act) : sitsOut(place) && h('button', { onclick: () => act.pick(game, {}) }, 'Play')),
         h('p', { class: 'status' }, watching != null && [watches, h('br')], returning ? 'Reconnecting…' : `Waiting for ${host} to start`),
-        chatButton(chat, act),
+        h('div', { class: 'doors' }, chatButton(chat, act), settingsButton(act)),
         h('button', { onclick: act.leave }, 'Leave'),
         standings(place),
         houseRules(place),
@@ -153,7 +154,7 @@ function vote({ place, returning, chat }, browsing, act) {
             );
         })),
         h('p', { class: 'status' }, returning ? 'Reconnecting…' : `${voted} of ${players.length} have voted. Waiting for ${host} to end the vote`),
-        chatButton(chat, act),
+        h('div', { class: 'doors' }, chatButton(chat, act), settingsButton(act)),
         h('button', { onclick: act.leave }, 'Leave'),
     );
 }

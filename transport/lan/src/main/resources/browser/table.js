@@ -30,6 +30,7 @@ import { BACKS, PRINTS } from './prints.js';
 import { onRack, untouched } from './rack.js';
 import { pads, wordCard } from './sketch.js';
 import { levels, slanted } from './slant.js';
+import { settingsButton } from './settings.js';
 import { slideBoard } from './slideboard.js';
 import { stats } from './stats.js';
 import { springTray } from './springtray.js';
@@ -829,7 +830,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // Where cards are read, what is said of the table is of what they do
     const isRead = [view, ...view.piles].some(({ deck }) => deck in BACKS);
     const replay = showing.hasLastMove !== undefined && h('button', { class: 'replays', 'aria-label': 'Replay the last move', title: 'Replay the last move', onclick: act.replay, disabled: returning || Boolean(showing.hold) || !showing.hasLastMove });
-    const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), replay, place.guide && h('button', { onclick: readGuide, disabled: pays && returning }, 'How to play'), h('button', { onclick: act.leave }, 'Leave'));
+    const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), replay, place.guide && h('button', { class: 'guides', 'aria-label': 'How to play', onclick: readGuide, disabled: pays && returning }, h('i', {}, 'How to play')), settingsButton(act), h('button', { onclick: act.leave }, 'Leave'));
     const over = [
         // As in the app, a seat's own lost line comes before a hold it knows of only as it was then
         !returning && held(),

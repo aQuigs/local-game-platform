@@ -105,7 +105,7 @@ export function chatPanel({ place, chat: { everyone, confiding }, returning }, o
     }
 
     return h('aside', { class: 'chat' },
-        h('header', {}, h('strong', {}, 'Chat'), h('button', { onclick: act.chat }, 'Close'), confiding && h('div', { class: 'tabs', role: 'tablist' }, tab(confiding), tab(everyone))),
+        h('header', {}, h('strong', {}, 'Chat'), h('button', { onclick: act.chat }, 'Close'), place.match && place.watchers?.length > 0 && h('small', {}, `Watching: ${listed(place.watchers)}`), confiding && h('div', { class: 'tabs', role: 'tablist' }, tab(confiding), tab(everyone))),
         // Each keeps its place and so its field, or what is typed for a few would be left in the one for everyone as `update` makes that of it
         talking(everyone),
         confiding && talking(confiding),
