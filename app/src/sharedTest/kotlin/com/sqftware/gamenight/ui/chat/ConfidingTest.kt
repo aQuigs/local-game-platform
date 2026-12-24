@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.chat
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -9,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.change
 import com.sqftware.gamenight.platform.Chat
@@ -112,6 +115,16 @@ class ConfidingTest {
 
         compose.tap("Knees")
         compose.onNodeWithText("Bea only").assertIsSelected()
+    }
+
+    @Test
+    fun whatIsSaidAfterARemarkThatWasSwipedAwayPopsUpInItsPlace() {
+        hears("Knees")
+        compose.onNodeWithText("Knees").performTouchInput { swipeLeft() }
+        assertFalse(compose.shows("Knees") || isOpen())
+
+        hears("Or ears?")
+        compose.onNodeWithText("Or ears?").assertIsDisplayed()
     }
 
     /** What pops up may be missed, or wait behind what a newcomer is told of the game. */

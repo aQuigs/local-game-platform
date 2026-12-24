@@ -232,7 +232,7 @@ a { color: var(--gold); }
 
 /* Over the end of a game too, when there is most to say */
 .arrivals { position: fixed; inset: 10px 12px auto; z-index: 4; width: fit-content; max-width: 340px; margin: auto; }
-.arrivals div { display: flex; align-items: center; border-radius: 14px; background: var(--felt-highest); box-shadow: 0 6px 24px #000a; animation: appear .2s; }
+.arrivals div { display: flex; align-items: center; border-radius: 14px; background: var(--felt-highest); box-shadow: 0 6px 24px #000a; touch-action: pan-y; animation: appear .2s; }
 .arrivals button:not(.close) { display: flex; flex-direction: column; min-width: 0; padding: 8px 0 8px 16px; border: 0; border-radius: 14px; text-align: left; overflow-wrap: anywhere; }
 .arrivals .close { flex: none; width: 48px; height: 48px; padding: 0; border: 0; }
 .arrivals span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); }

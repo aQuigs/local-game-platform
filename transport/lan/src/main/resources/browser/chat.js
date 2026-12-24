@@ -1,4 +1,5 @@
 import { h, listed, style } from './dom.js';
+import { SLOP, follow, swallowClick } from './drag.js';
 import { WEB_ADDRESS } from './links.js';
 
 // The longest remark a table shows
@@ -6,6 +7,10 @@ const LONGEST = 200;
 
 // As the app's `ECHO_MILLIS`
 const ECHO = 500;
+
+// How far what pops up is swiped to be put away, in pixels, as Material has it in the app, and how long it then takes to go, or to go back, in milliseconds
+const AWAY = 56;
+const GOING = 150;
 
 /** What was said, with its web addresses as links that open beside the game. Splitting by a group leaves them at the odd places. */
 const linked = (text) => text.split(WEB_ADDRESS).map((part, index) => index % 2
@@ -29,6 +34,31 @@ export function arrivals({ arrival }, act) {
             arrival.by && h('small', {}, arrival.by), h('span', {}, arrival.text), arrival.action && h('b', {}, arrival.action)),
         h('button', { class: 'close', 'aria-label': 'Dismiss', onclick: act.putAway })));
 }
+
+/** Lets what pops up be swiped away to either side, as in the app. */
+addEventListener('pointerdown', (down) => {
+    const popUp = down.target.closest?.('.arrivals > div');
+    if (!popUp || down.button) return;
+
+    let by = 0;
+    let isSwiped = false;
+    const lay = () => (popUp.style.translate = isSwiped ? `${by}px` : '');
+
+    const signal = follow(down, (move) => {
+        by = move.clientX - down.clientX;
+        isSwiped ||= Math.abs(by) > SLOP;
+        lay();
+    }, ({ type }) => {
+        if (!isSwiped) return;
+
+        swallowClick();
+        popUp.style.translate = '';
+        const to = type === 'pointerup' && Math.abs(by) > AWAY ? Math.sign(by) * innerWidth : 0;
+        popUp.animate({ translate: [`${by}px`, `${to}px`] }, GOING).onfinish = () => to && popUp.querySelector('.close').click();
+    });
+    // The page may have been drawn anew
+    addEventListener('drawn', lay, { signal });
+});
 
 /** Empties a field that has been sent, and again if the keyboard puts back what it had of it, as the app's `isEchoOf`. */
 function clear(field) {
