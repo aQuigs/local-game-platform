@@ -891,6 +891,8 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .board.printed { --print: var(--picture) var(--lies, 0 0 / 100% 100%); background: var(--print); }
 /* With the way of the barbarians' ship on it */
 .board:is(.knights, .knights_large) { background: url(voyage.webp) var(--card) var(--card) / calc(38 * var(--card)) no-repeat, var(--print); }
+.board.reichstag_7 { background: url(reichstag_7.webp) calc(8 * var(--card)) calc(101 * var(--card)) / calc(224 * var(--card)) no-repeat, var(--print); }
+.board.reichstag_9 { background: url(reichstag_9.webp) calc(8 * var(--card)) calc(101 * var(--card)) / calc(224 * var(--card)) no-repeat, var(--print); }
 .board.around { --broad: calc(var(--card) * var(--columns)); --long: calc(var(--card) * var(--rows)); }
 .choices { --space: var(--card); }
 .choices { --card: min(var(--broad) / var(--columns), var(--long) / var(--rows) / var(--tall)); display: grid; grid: repeat(var(--rows), calc(var(--card) * var(--tall))) / repeat(var(--columns), var(--card)); grid-area: 1 / 1 / -1 / -1; place-content: center; }
@@ -1251,7 +1253,7 @@ button.slideboard { cursor: pointer; }
         }
 
         /* Where each seat has a pile as well as a hand, that goes beside it, and all that a seat has is in one row, to leave the board the height */
-        &:has(.near > .group) {
+        &:has(.near > .group, [class*=' reichstag']) {
             .near { display: grid; grid-template-columns: minmax(72px, 1fr) auto minmax(0, 1fr); }
             .near > .controls { grid-column: 1 / -1; justify-self: center; width: min(100%, 900px); }
             .near > .group { order: 1; align-self: end; justify-content: flex-end; --card: calc(var(--base) * .7); }
@@ -1309,6 +1311,59 @@ button.slideboard { cursor: pointer; }
                 @media (orientation: landscape) {
                     .far { --card: min(64px, 12dvh, calc(300px / var(--seats) * .6)); }
                     .near > .group.group { --card: min(84px, 13dvh); }
+                }
+            }
+
+            /* What a seat holds up is to be read across the table, by whoever watches too: its office, with its vote over the foot of it */
+            :is(&, .table:has(.watching)):has([class*=' reichstag']) {
+                --rest: 84px;
+
+                & header span { height: 2rem; font-size: .8rem; line-height: 1.2; }
+                .far { gap: 4px; }
+                .far > .seat.seat { flex: 0 0 calc(100% / min(var(--seats), 5) - 4px); min-width: 0; }
+                .far .name.name { flex-flow: column; align-items: center; gap: 0; height: 2.1rem; font-size: .85rem; line-height: 1.2; }
+                .far .facts { font-size: .65rem; white-space: nowrap; }
+                .group.group { --slip: min(60px, (100vw - 40px) / 5 - 8px); --card: var(--slip); display: grid; justify-content: center; align-content: end; height: calc(var(--slip) * 1.01); }
+                .group > * { grid-area: 1 / 1; align-self: end; }
+                .group > .slips:first-child { margin-bottom: calc(var(--slip) * .41); }
+                /* Touched to point at its player, and nothing goes there */
+                .slips .card.empty { height: calc(var(--card) * .6); opacity: 0; }
+                /* Who a player was, alone at their seat */
+                .group > .row:not(.slips) { --card: calc(var(--slip) * .66); }
+                .near > .hand { --card: min(72px, 10dvh); }
+                .controls { flex-wrap: wrap; align-content: center; row-gap: 2px; min-height: 72px; }
+                .controls > .name { flex: 0 0 100%; }
+                .hint { font-size: .85rem; line-height: 1.15; white-space: normal; }
+                .buttons { flex: none; }
+
+                /* The first seat's name beside its vote, for the line that says who only watches to be in view */
+                &:has(.watching) {
+                    @media (orientation: landscape) { --rest: 140px; }
+                    .near { flex-flow: row; align-items: center; justify-content: center; gap: 12px; }
+                    .controls.controls { order: -1; flex: none; width: auto; min-height: 0; }
+                }
+
+                @media (orientation: portrait) {
+                    --rest: 418px;
+
+                    &:has(.far > :nth-child(6)) { --rest: 526px; }
+                }
+                @media (orientation: portrait) and (max-height: 700px) {
+                    --rest: 350px;
+
+                    .far .name.name { height: 1.8rem; }
+                    .controls { min-height: 66px; }
+                    .near > .hand { --card: 48px; }
+                    &:has(.far > :nth-child(6)) { --rest: 446px; }
+                }
+                @media (orientation: landscape) {
+                    .group.group { --slip: min(84px, 8vw - 14px, 12dvh); }
+                }
+                @media (orientation: landscape) and (max-height: 480px) {
+                    .far .name.name { height: 1.5rem; font-size: .75rem; }
+                    .far .facts { margin-top: -2px; font-size: .55rem; }
+                    .controls { min-height: 48px; }
+                    .controls > .name { flex: none; }
                 }
             }
         }

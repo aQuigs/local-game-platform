@@ -149,6 +149,8 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.STUDIO -> null
         PrintedBoard.KNIGHTS, PrintedBoard.KNIGHTS_LARGE, PrintedBoard.CATAN_TALL, PrintedBoard.CATAN_LARGE_TALL -> null
         PrintedBoard.SEA_9_CARDS, PrintedBoard.SEA_11_CARDS -> null
+        PrintedBoard.REICHSTAG -> R.drawable.reichstag
+        PrintedBoard.REICHSTAG_7, PrintedBoard.REICHSTAG_9 -> null
         PrintedBoard.BATTLESHIP -> R.drawable.battleship
         PrintedBoard.OCEAN_GRID -> R.drawable.ocean_grid
         PrintedBoard.ABALONE -> R.drawable.abalone
@@ -162,10 +164,9 @@ private val boards = PrintedBoard.entries.associateWith { board ->
 /** What only some houses print on a board. */
 private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.raw.crapsadded), PrintedBoard.BACCARAT to PictureSheet(R.raw.baccaratadded))
 
-/** The way of the barbarians' ship, and where it lies in cells on the boards that have it. */
-private val voyage = PictureSheet(R.drawable.voyage)
-private val VoyageRect = Rect(1f, 1f, 39f, 43f)
-private val voyagers = setOf(PrintedBoard.KNIGHTS, PrintedBoard.KNIGHTS_LARGE)
+/** What lies over the print that a board repeats, and where in cells: the way of the barbarians' ship, and what is printed otherwise for more players. */
+private val overlays = (PictureSheet(R.drawable.voyage) to Rect(1f, 1f, 39f, 43f)).let { voyage -> mapOf(PrintedBoard.KNIGHTS to voyage, PrintedBoard.KNIGHTS_LARGE to voyage) } +
+    mapOf(PrintedBoard.REICHSTAG_7 to R.drawable.reichstag_7, PrintedBoard.REICHSTAG_9 to R.drawable.reichstag_9).mapValues { (_, id) -> PictureSheet(id) to Rect(8f, 101f, 232f, 158f) }
 
 /** What a board is let into. */
 private val settings = mapOf(PrintedBoard.TOWERPAD to StandingTower.measured.base.run { Surroundings(PictureSheet(R.drawable.towerbase), Size(width.toFloat(), height.toFloat()), keypad.rect) })
@@ -293,12 +294,13 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier {
     val print = board.repeats ?: board
     val sheet = boards[print] ?: return studio()
     val picture = sheet.read(LocalResources.current)
-    val way = if (board in voyagers) voyage.read(LocalResources.current) else null
+    val overlay = overlays[board]
+    val over = overlay?.first?.read(LocalResources.current)
 
     return drawBehind {
         val (across, down) = size.width / board.columns to size.height / board.rows
 
         put(sheet, picture, Rect(0f, board.lower * down, size.width, (board.lower + print.rows) * down))
-        way?.let { put(voyage, it, VoyageRect.run { Rect(left * across, top * down, right * across, bottom * down) }) }
+        overlay?.let { (sheet, rect) -> put(sheet, over!!, rect.run { Rect(left * across, top * down, right * across, bottom * down) }) }
     }
 }
