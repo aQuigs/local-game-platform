@@ -884,8 +884,8 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .board.printed { --print: var(--picture) var(--lies, 0 0 / 100% 100%); background: var(--print); }
 /* With the way of the barbarians' ship on it */
 .board:is(.knights, .knights_large) { background: url(voyage.webp) var(--card) var(--card) / calc(38 * var(--card)) no-repeat, var(--print); }
-.board.reichstag_7 { background: url(reichstag_7.webp) 0 0 / 100% 100% no-repeat, var(--print); }
-.board.reichstag_9 { background: url(reichstag_9.webp) 0 0 / 100% 100% no-repeat, var(--print); }
+.board.reichstag_7 { background: url(reichstag_7.webp) calc(8 * var(--card)) calc(101 * var(--card)) / calc(224 * var(--card)) no-repeat, var(--print); }
+.board.reichstag_9 { background: url(reichstag_9.webp) calc(8 * var(--card)) calc(101 * var(--card)) / calc(224 * var(--card)) no-repeat, var(--print); }
 .board.around { --broad: calc(var(--card) * var(--columns)); --long: calc(var(--card) * var(--rows)); }
 .choices { --space: var(--card); }
 .choices { --card: min(var(--broad) / var(--columns), var(--long) / var(--rows) / var(--tall)); display: grid; grid: repeat(var(--rows), calc(var(--card) * var(--tall))) / repeat(var(--columns), var(--card)); grid-area: 1 / 1 / -1 / -1; place-content: center; }
@@ -1246,7 +1246,7 @@ button.slideboard { cursor: pointer; }
         }
 
         /* Where each seat has a pile as well as a hand, that goes beside it, and all that a seat has is in one row, to leave the board the height */
-        &:has(.near > .group, .reichstag, .reichstag_7, .reichstag_9) {
+        &:has(.near > .group, [class*=' reichstag']) {
             .near { display: grid; grid-template-columns: minmax(72px, 1fr) auto minmax(0, 1fr); }
             .near > .controls { grid-column: 1 / -1; justify-self: center; width: min(100%, 900px); }
             .near > .group { order: 1; align-self: end; justify-content: flex-end; --card: calc(var(--base) * .7); }
@@ -1308,7 +1308,7 @@ button.slideboard { cursor: pointer; }
             }
 
             /* What a seat holds up is to be read across the table, by whoever watches too: its office, with its vote over the foot of it */
-            :is(&, .table:has(.watching)):has(.reichstag, .reichstag_7, .reichstag_9) {
+            :is(&, .table:has(.watching)):has([class*=' reichstag']) {
                 --rest: 84px;
 
                 & header span { height: 2rem; font-size: .8rem; line-height: 1.2; }

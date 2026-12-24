@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.LONGEST_PARAGRAPH
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Worth
@@ -10,7 +11,6 @@ import kotlinx.serialization.Serializable
 
 // Several times what any game has to say, and little enough to scroll through
 internal const val MOST_ENTRIES = 60
-internal const val LONGEST_PARAGRAPH = 1_000
 internal const val LONGEST_LABEL = 80
 private const val MOST_PIECES = 6
 

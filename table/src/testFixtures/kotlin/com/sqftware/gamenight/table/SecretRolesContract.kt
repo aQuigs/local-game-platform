@@ -33,7 +33,7 @@ abstract class SecretRolesContract<S>(private val game: Game<S>) : GameContract<
     protected open fun swapping(state: S, one: Seat, other: Seat): S {
         val roles = rolesOf(state)
 
-        return dealing(state, roles.toMutableList().also { it[one.index] = roles[other.index]; it[other.index] = roles[one.index] })
+        return dealing(state, roles.with(one, roles[other.index]).with(other, roles[one.index]))
     }
 
     /** [state] with all that nobody can tell without a peek dealt anew. */
@@ -92,11 +92,5 @@ abstract class SecretRolesContract<S>(private val game: Game<S>) : GameContract<
         return listOf(game.view(state, seat), offered.getValue(seat), game.waitingOn(state, offered.filterValues { it.isNotEmpty() }.keys), game.pause(state), game.onward(state) != null, game.outcome(state)).joinToString("\n")
     }
 
-    private fun watched(state: S): Snapshot {
-        val here = object : Game<S> by game {
-            override fun start(players: Int, rules: Rules, seed: Long) = state
-        }
-
-        return Match.start(here, rolesOf(state).size, Rules.DEFAULT, seed = 0).watching
-    }
+    private fun watched(state: S): Snapshot = game.matchFrom(state, rolesOf(state).size).watching
 }

@@ -78,8 +78,6 @@ sealed interface Stage {
     enum class Ending : Stage { WON, REVEALED, OVER }
 }
 
-enum class Victory(val isLiberal: Boolean) { LIBERAL_POLICIES(true), HITLER_KILLED(true), FASCIST_POLICIES(false), HITLER_ELECTED(false) }
-
 data class Government(val president: Seat, val chancellor: Seat)
 
 /** A policy on its track, and the two who passed it, or nobody where the people did or the game started with it. */
@@ -114,7 +112,6 @@ data class SecretHitlerState(
     val investigated: Map<Seat, Seat> = emptyMap(),
     /** Who became Chancellor when Hitler would have won by it. */
     val cleared: Set<Seat> = emptySet(),
-    val victory: Victory? = null,
     val notice: Notice? = null,
 ) {
     val everyone: List<Seat> get() = seats(roles.size)
@@ -138,7 +135,14 @@ data class SecretHitlerState(
     /** The tiles as they lie in a hand, in no order that tells anything to a President who saw them on the pile. */
     val held: List<Policy> get() = tiles.shuffled(Random(seed))
 
+    /** Whether a track is full, and so the game won by policies and not by who Hitler was. */
+    val isTrackFull: Boolean get() = Policy.entries.any { passed(it) == it.toWin }
+
+    /** Whose win it is, once the game is won. */
+    val isLiberalWin: Boolean get() = passed(Policy.LIBERAL) == Policy.LIBERAL.toWin || dead.any(::isHitler)
+
     fun passed(policy: Policy): Int = enacted.count { it.policy == policy }
+    fun passed(policy: Policy, by: Seat): Int = enacted.count { it.policy == policy && by in it.by }
     fun isHitler(seat: Seat): Boolean = roles[seat.index] == Print.HITLER
     fun isFascist(seat: Seat): Boolean = roles[seat.index] !in SecretHitler.LIBERALS
 
@@ -209,22 +213,18 @@ internal fun SecretHitlerState.enacting(policy: Policy): SecretHitlerState =
     copy(tiles = emptyList(), discarded = discarded + (tiles - policy)).with(Enacted(policy, government))
 
 internal fun SecretHitlerState.with(passed: Enacted): SecretHitlerState = copy(enacted = enacted + passed, failures = 0).run {
-    val (word, toWin) = passed.policy.run { word to toWin }
-    val notice = Notice("A $word policy passes")
+    val policy = passed.policy
+    val said = "A ${policy.word} policy passes"
 
-    if (passed(passed.policy) < toWin) copy(stage = Stage.Told, notice = notice)
-    else won(if (passed.policy == Policy.LIBERAL) Victory.LIBERAL_POLICIES else Victory.FASCIST_POLICIES, notice.copy(text = "${notice.text}, the ${ORDINALS[toWin - 1]}"))
+    if (isTrackFull) won(Notice("$said, the ${ORDINALS[policy.toWin - 1]}")) else copy(stage = Stage.Told, notice = Notice(said))
 }
 
 /** What comes of the policy just passed: a power that its President has to use, or the next round. */
 internal fun SecretHitlerState.settled(): SecretHitlerState {
     val (policy, by) = enacted.last()
-    val power = if (policy == Policy.FASCIST && by.isNotEmpty()) Power.of(roles.size, passed(policy)) else null
+    val power = Power.of(roles.size, passed(policy))?.takeIf { policy == Policy.FASCIST && by.isNotEmpty() } ?: return nextRound()
 
-    return when (power) {
-        null -> nextRound()
-        else -> replenished().copy(stage = if (power == Power.PEEK) Stage.Peeking else Stage.Using(power), notice = Notice(power.does, president))
-    }
+    return replenished().copy(stage = if (power == Power.PEEK) Stage.Peeking else Stage.Using(power), notice = Notice(power.does, president))
 }
 
 internal fun SecretHitlerState.targets(power: Power): List<Seat> = living - president - if (power == Power.INVESTIGATE) investigated.keys else emptySet()
@@ -236,8 +236,7 @@ internal fun SecretHitlerState.using(power: Power, at: Seat): SecretHitlerState 
     Power.EXECUTION -> copy(stage = Stage.Executed(at), dead = dead + at, notice = Notice("formally executes ${at.named}", president, Sound.BLAST))
 }
 
-internal fun SecretHitlerState.won(victory: Victory, why: Notice): SecretHitlerState = copy(
+internal fun SecretHitlerState.won(why: Notice): SecretHitlerState = copy(
     stage = Stage.Ending.WON,
-    victory = victory,
-    notice = why.copy(text = "${why.text}. The ${if (victory.isLiberal) "Liberals" else "Fascists"} win!", sound = if (victory.isLiberal) Sound.CHEER else Sound.BUST),
+    notice = why.copy(text = "${why.text}. The ${if (isLiberalWin) "Liberals" else "Fascists"} win!", sound = if (isLiberalWin) Sound.CHEER else Sound.BUST),
 )

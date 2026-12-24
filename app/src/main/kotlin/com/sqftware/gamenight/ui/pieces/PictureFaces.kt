@@ -166,7 +166,7 @@ private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.raw.crapsadded),
 
 /** What lies over the print that a board repeats, and where in cells: the way of the barbarians' ship, and what is printed otherwise for more players. */
 private val overlays = (PictureSheet(R.drawable.voyage) to Rect(1f, 1f, 39f, 43f)).let { voyage -> mapOf(PrintedBoard.KNIGHTS to voyage, PrintedBoard.KNIGHTS_LARGE to voyage) } +
-    mapOf(PrintedBoard.REICHSTAG_7 to R.drawable.reichstag_7, PrintedBoard.REICHSTAG_9 to R.drawable.reichstag_9).mapValues { (board, id) -> PictureSheet(id) to Rect(0f, 0f, board.columns.toFloat(), board.rows.toFloat()) }
+    mapOf(PrintedBoard.REICHSTAG_7 to R.drawable.reichstag_7, PrintedBoard.REICHSTAG_9 to R.drawable.reichstag_9).mapValues { (_, id) -> PictureSheet(id) to Rect(8f, 101f, 232f, 158f) }
 
 /** What a board is let into. */
 private val settings = mapOf(PrintedBoard.TOWERPAD to StandingTower.measured.base.run { Surroundings(PictureSheet(R.drawable.towerbase), Size(width.toFloat(), height.toFloat()), keypad.rect) })

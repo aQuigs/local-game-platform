@@ -163,10 +163,10 @@ class PageTest {
     /** Or a browser drops the rule after one brace too many, which may be another game's, without a word. */
     @Test
     fun theStyleSheetClosesWhatItOpensAndNoMore() {
-        val style = checkNotNull(javaClass.getResource("/browser/style.css")).readText().replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL)) { "\n".repeat(it.value.count { char -> char == '\n' }) }
+        val style = checkNotNull(javaClass.getResource("/browser/style.css")).readText()
         val open = style.lineSequence().runningFold(0) { depth, line -> depth + line.count { it == '{' } - line.count { it == '}' } }.toList()
 
-        assertEquals("closed once too often on line", 0, open.indexOfFirst { it < 0 }.coerceAtLeast(0))
+        assertEquals("closed once too often on line", -1, open.indexOfFirst { it < 0 })
         assertEquals("left open", 0, open.last())
     }
 

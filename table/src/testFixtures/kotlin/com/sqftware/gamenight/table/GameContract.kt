@@ -304,6 +304,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
         for ((ruleName, text) in said) {
             assertTrue("${game.name}, $ruleName: $text", text.isNotEmpty() && text.none { it.says.isBlank() })
+            assertEquals("${game.name}, $ruleName: cut short on a guest's screen", emptyList<String>(), text.map { it.told }.filter { it.length > LONGEST_PARAGRAPH })
             assertEquals("${game.name}: played alike", listOf(ruleName), said.filter { it.second == text }.map { it.first })
         }
     }

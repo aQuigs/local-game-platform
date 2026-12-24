@@ -7,7 +7,7 @@ import pathlib
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageColor, ImageDraw, ImageFilter
 
 FOLDER = pathlib.Path(sys.argv[1])
 PICTURES = pathlib.Path(__file__).parent.parent / "app/src/main/res/drawable-nodpi"
@@ -17,18 +17,12 @@ PAPER, INK, GREEN = "#f3f1e8", "#333734", "#5fbf9b"
 WHITE, SOFT, GRAY, DARK = (255, 255, 255), (178, 178, 178), (130, 130, 130), (70, 70, 70)
 
 
-def rgb(color):
-    return tuple(int(color[at:at + 2], 16) for at in (1, 3, 5))
-
-
 def page(number, box, turn=0):
     return Image.open(FOLDER / f"pages/p{number:02d}.png").convert("RGB").crop(box).rotate(turn, expand=True)
 
 
 def scan(name, box=None):
-    image = Image.open(FOLDER / "scans" / name).convert("RGB")
-
-    return image.crop(box or (0, 0, *image.size))
+    return Image.open(FOLDER / "scans" / name).convert("RGB").crop(box)
 
 
 def trimmed(image):
@@ -57,7 +51,7 @@ def dyed(image, dyes, wide):
         kept = np.where(kept < 0, np.roll(kept, step, axis), kept)
     kept = np.where(kept < 0, nearest, kept)
 
-    colors = np.uint8([rgb(color) for color in dyes.values()])
+    colors = np.uint8([ImageColor.getrgb(color) for color in dyes.values()])
 
     return Image.fromarray(colors[kept]).resize((wide, round(wide * image.height / image.width)), Image.Resampling.LANCZOS)
 
@@ -79,10 +73,10 @@ def card(name):
     return filled
 
 
-def grayed(image, many):
+def grayed(image):
     """In the gray with a touch of green that the real ones are printed in, from dark to light."""
-    ramp = np.array([rgb("#2d3330"), rgb("#8d9386"), rgb("#eaece4")])
-    found = shades(image, many)
+    ramp = np.array([ImageColor.getrgb(color) for color in ("#2d3330", "#8d9386", "#eaece4")])
+    found = shades(image, 9)
     lights = [(sum(color) - sum(found[-1])) / (sum(found[0]) - sum(found[-1])) for color in found]
 
     return {color: "#" + "".join(f"{round(np.interp(light, (0, 0.5, 1), part)):02x}" for part in ramp.T) for color, light in zip(found, lights)}
@@ -108,7 +102,7 @@ def weimar():
         partisan("party-membership-fascist.png", "#e85a24", "#ee9422"),
     ]
     back = scan("role.cards.backcover.jpg", (4, 0, 731, 1018))
-    cards = [dyed(image, grayed(image, 9), 300) for image in portraits] + parties + [dyed(back, grayed(back, 9), 300)]
+    cards = [dyed(image, grayed(image), 300) for image in portraits] + parties + [dyed(back, grayed(back), 300)]
 
     return sheet(PAPER, 4200, 420, *((image, 300 * at, 0) for at, image in enumerate(cards)))
 
@@ -168,7 +162,7 @@ BLUES = {WHITE: "#5fc0d2", SOFT: "#9aa77a", GRAY: "#23597c"}
 REDS = {WHITE: "#ea5433", SOFT: "#c39a35", GRAY: "#b81c2e"}
 
 
-def board(number, dyes, bare, turn=0):
+def board(number, bare):
     """Its two halves joined, as the page has them one over the other, the left one upside down. The faint dots of its first [bare] spaces only turn to noise."""
     upright = page(number, (0, 0, 3300, 2550), turn=90)
     left, right = upright.crop((218, 152, 2320, 1646)).rotate(180), upright.crop((218, 1658, 2320, 3150))
@@ -178,20 +172,16 @@ def board(number, dyes, bare, turn=0):
     whole.paste(right.crop((0, 0, 1, 1492)).resize((3, 1492)), (2105, 0))
     whole.paste(left, (0, 0))
     whole.paste(right, (2108, 0))
+    dyes, turn, first = (BLUES, 0, 48.1) if number == 9 else (REDS, 180, 30.7)
     whole = trimmed(whole).rotate(turn)
 
     unit = whole.width / PRINT
-    first = 48.1 if dyes == BLUES else 30.7
     for at in range(bare):
         middle = first + 34 * at
         ImageDraw.Draw(whole).rectangle([round(edge * unit) for edge in (middle - 14.2, 16, middle + 14.2, 57.5)], fill="white")
 
     # Twice as large, for its thinnest letters to be wide enough to keep
     return dyed(whole.resize((whole.width * 2, whole.height * 2)), dyes, PRINT * UNIT)
-
-
-def fascist(number, bare):
-    return board(number, REDS, bare, turn=180)
 
 
 def pile(top, color):
@@ -202,7 +192,7 @@ def pile(top, color):
 
 
 def reichstag():
-    prints = [(board(9, BLUES, bare=4), 0), (fascist(10, bare=2), FASCISTS)]
+    prints = [(board(9, bare=4), 0), (board(10, bare=2), FASCISTS)]
     edges = [(Image.new("RGB", (WIDE * UNIT, image.height + 2 * EDGE * UNIT), "#17191a"), 0, row * UNIT) for image, row in prints]
     piles = [(pile(1292, GREEN), 0, PILES * UNIT), (pile(243, INK), (WIDE - 30) * UNIT, PILES * UNIT)]
 
@@ -210,11 +200,11 @@ def reichstag():
 
 
 def reichstag_for(number, bare):
-    """What is printed otherwise for more players: the first three spaces, and the line at the foot."""
-    whole = fascist(number, bare)
+    """What is printed otherwise for more players, cut out of the board: the first three spaces, and the line at the foot."""
+    whole = board(number, bare)
     parts = [[round(at * UNIT) for at in box] for box in ((14.5, 14.5, 113, 59.5), (4, 63, 228, 71))]
 
-    return sheet((0, 0, 0, 0), WIDE * UNIT, TALL * UNIT, *((whole.crop(part), part[0] + EDGE * UNIT, part[1] + (FASCISTS + EDGE) * UNIT) for part in parts))
+    return sheet((0, 0, 0, 0), 224 * UNIT, 57 * UNIT, *((whole.crop(part), part[0] - 4 * UNIT, part[1] - 14 * UNIT) for part in parts))
 
 
 MADE = {"weimar": weimar, "articles": articles, "ballots": ballots, "reichstag": reichstag, "reichstag_7": lambda: reichstag_for(11, bare=1), "reichstag_9": lambda: reichstag_for(12, bare=0)}

@@ -30,7 +30,7 @@ class SecretHitlerContractTest : SecretRolesContract<SecretHitlerState>(SecretHi
             else -> emptyList()
         }
         val looks = investigated.filterValues { it == seat }.keys.map { it to (it in fascists + hitler) }
-        val isHitlerSeen = stage == Stage.Ending.WON && (victory == Victory.HITLER_ELECTED || victory == Victory.HITLER_KILLED)
+        val isHitlerSeen = stage == Stage.Ending.WON && passed(Policy.LIBERAL) < 5 && passed(Policy.FASCIST) < 6
 
         listOf(own, shown, looks, hitler.takeIf { isHitlerSeen })
     }

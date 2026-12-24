@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.captioned
+import com.sqftware.gamenight.table.laid
 import com.sqftware.gamenight.table.part
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
@@ -22,17 +23,17 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
         shows = listOf(
             Scene(policies(List(Policy.LIBERAL.toWin) { Policy.LIBERAL }), "Five Liberal policies pass, or Hitler is executed: the Liberals win."),
             Scene(policies(List(Policy.FASCIST.toWin) { Policy.FASCIST }), "Six Fascist policies pass: the Fascists win."),
-            Scene(policies(List(SecretHitlerState.FOR_HITLER) { Policy.FASCIST }), "Three Fascist policies have passed, and then Hitler is elected Chancellor: the Fascists win.", laid(Deck.WEIMAR, Print.HITLER)),
+            Scene(policies(List(SecretHitlerState.FOR_HITLER) { Policy.FASCIST }), "Three Fascist policies have passed, and then Hitler is elected Chancellor: the Fascists win.", laid(Print.HITLER)),
         ).captioned(),
     ),
     Lesson(
         "Beside Hitler, there is 1 Fascist with 5 or 6 players, 2 with 7 or 8, and 3 with 9 or 10. A peek also marks the players that you know something about. You may say who you are, or lie, but never show your cards.",
         title = "Who knows whom",
         shows = listOf(
-            Scene(laid(Deck.WEIMAR, Print.FASCIST_A), "The Fascists see each other and Hitler.", laid(Deck.WEIMAR, Print.FASCIST_B, Print.HITLER)),
-            Scene(laid(Deck.WEIMAR, Print.HITLER), "With 5 or 6 players, Hitler sees the one Fascist.", laid(Deck.WEIMAR, Print.FASCIST_A)),
-            Scene(laid(Deck.WEIMAR, Print.HITLER), "With 7 players or more, Hitler sees nobody."),
-            Scene(laid(Deck.WEIMAR, Print.LIBERAL_A), "The Liberals see nobody."),
+            Scene(laid(Print.FASCIST_A), "The Fascists see each other and Hitler.", laid(Print.FASCIST_B, Print.HITLER)),
+            Scene(laid(Print.HITLER), "With 5 or 6 players, Hitler sees the one Fascist.", laid(Print.FASCIST_A)),
+            Scene(laid(Print.HITLER), "With 7 players or more, Hitler sees nobody."),
+            Scene(laid(Print.LIBERAL_A), "The Liberals see nobody."),
         ).captioned(),
     ),
     Lesson(
@@ -85,38 +86,38 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     ),
 )
 
-private fun laid(deck: Deck, vararg prints: Print, kind: PieceKind = PieceKind.CARD): TableView = com.sqftware.gamenight.table.laid(prints.map(::PrintedCard), kind = kind, deck = deck)
+private fun laid(vararg prints: Print) = laid(prints.map(::PrintedCard), deck = prints.first().deck)
 
-private fun policies(policies: List<Policy>) = laid(Deck.ARTICLES, *policies.map { it.print }.toTypedArray())
+private fun policies(policies: List<Policy>) = laid(policies.map { PrintedCard(it.print) }, deck = Deck.ARTICLES)
 
 /** A game of so many [players] in which nothing has happened yet but what [then] says. */
-private fun table(players: Int, then: SecretHitlerState.() -> SecretHitlerState): TableView = SecretHitler.start(players, Rules.DEFAULT, seed = 1).then().seenBy(Seat(0))
+private fun table(players: Int, then: SecretHitlerState.() -> SecretHitlerState = { this }): TableView = SecretHitler.start(players, Rules.DEFAULT, seed = 1).then().seenBy(Seat(0))
 
 /** A vote of five, of whom so many are for it, and what the game makes of it. */
 private fun elected(ayes: Int): Scene {
     val voted = SecretHitler.start(5, Rules.DEFAULT, seed = 1).run { copy(stage = Stage.Voting, chancellor = eligible.first(), votes = everyone.associateWith { it.index < ayes }) }
     val isElected = voted.counted().stage == Stage.Discarding
-    val ballots = voted.votes.values.map { if (it) Print.JA else Print.NEIN }.toTypedArray()
+    val ballots = voted.votes.values.map { PrintedCard(if (it) Print.JA else Print.NEIN) }
 
-    return Scene(laid(Deck.BALLOTS, *ballots, kind = PieceKind.SLIP), "$ayes of 5 vote Ja: ${if (isElected) "they are elected" else "they are voted down. So is a tie"}.")
+    return Scene(laid(ballots, kind = PieceKind.SLIP, deck = Deck.BALLOTS), "$ayes of 5 vote Ja: ${if (isElected) "they are elected" else "they are voted down. So is a tie"}.")
 }
 
 private fun tracked(): Scene {
     val last = SecretHitlerState.TO_CHAOS - 1
 
-    return Scene(table(5) { copy(failures = last) }.part(ELECTIONS.first, ELECTIONS.second), "Two governments in a row were voted down. One more, and the top policy passes.")
+    return Scene(table(5) { copy(failures = last) }.part(58..182, 59..81), "Two governments in a row were voted down. One more, and the top policy passes.")
 }
 
 /** The Fascist tracks, by the fewest players of each and all that it is for. */
 private val TRACKS = mapOf(5 to "5 or 6", 7 to "7 or 8", 9 to "9 or 10")
 
-private fun track(players: Int): TableView = table(players) { this }.part(0 until PrintedBoard.REICHSTAG.columns, TRACK)
+private fun track(players: Int): TableView = table(players).part(0 until PrintedBoard.REICHSTAG.columns, 83..164)
 
 /** The space of a track that is printed with [power]. */
 private fun space(power: Power): TableView {
     val (players, passed) = TRACKS.keys.firstNotNullOf { players -> (1..Policy.FASCIST.toWin).firstOrNull { Power.of(players, it) == power }?.let { players to it } }
-    val table = table(players) { this }
-    val space = table.piles.single { it.id == SecretHitler.space(Policy.FASCIST, passed - 1) }.place as PilePlace.Cell
+    val table = table(players)
+    val space = table.pile(SecretHitler.space(Policy.FASCIST, passed - 1))!!.place as PilePlace.Cell
 
     return table.part(space.column until space.column + space.columns, space.row until space.row + space.rows)
 }

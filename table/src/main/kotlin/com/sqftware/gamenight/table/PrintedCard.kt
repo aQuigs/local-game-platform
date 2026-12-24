@@ -12,6 +12,9 @@ data class PrintedCard(val print: Print) : Piece {
     override fun toString() = print.word
 }
 
+/** These as cards, face down where they are null. */
+val List<Print?>.faces: List<Piece?> get() = map { it?.let(::PrintedCard) }
+
 /** Every picture on a card, in the order that those of a [deck] are on its sheet, which ends with its back. One of several kinds in a deck has a [back] of its own, which tells anyone which it is. */
 enum class Print(val deck: Deck, word: String? = null, val back: Print? = null) {
     DUKE(Deck.COURT),

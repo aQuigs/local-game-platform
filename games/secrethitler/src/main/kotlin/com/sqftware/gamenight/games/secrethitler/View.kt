@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Orb
-import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -18,16 +17,12 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.counted
+import com.sqftware.gamenight.table.faces
 import com.sqftware.gamenight.table.named
-
-/** The columns and rows of a [PrintedBoard.REICHSTAG] with the election tracker, and the rows with the Fascist track. */
-internal val ELECTIONS = 58..182 to 59..81
-internal val TRACK = 83..164
 
 /** Where everything lies on a [PrintedBoard.REICHSTAG]. */
 private object Ground {
@@ -54,13 +49,11 @@ internal fun SecretHitlerState.seenBy(seat: Seat): TableView {
         facts(seat),
         deck = Deck.BALLOTS,
         board = if (roles.size < 7) PrintedBoard.REICHSTAG else if (roles.size < 9) PrintedBoard.REICHSTAG_7 else PrintedBoard.REICHSTAG_9,
-        ask = if (seat in asked) ask() else "",
+        ask = ask(),
     )
 }
 
-private val List<Print?>.faces: List<Piece?> get() = map { it?.let(::PrintedCard) }
-
-private fun SecretHitlerState.isSeen(seat: Seat) = isWhoSeen || stage == Stage.Ending.WON && isHitler(seat) && (victory == Victory.HITLER_KILLED || victory == Victory.HITLER_ELECTED)
+private fun SecretHitlerState.isSeen(seat: Seat) = isWhoSeen || stage == Stage.Ending.WON && isHitler(seat) && !isTrackFull
 
 private fun SecretHitlerState.board(): List<PileView> {
     val spaces = Policy.entries.flatMap { policy ->
@@ -86,50 +79,43 @@ private fun SecretHitlerState.voted(seat: Seat) = slip(ballot(seat), votes[seat]
 
 private fun SecretHitlerState.turnedUp(seat: Seat) = PileView(envelope(seat), "", PileLayout.ROW, listOf(roles[seat.index]).faces, deck = Deck.WEIMAR)
 
-/** Where whoever is at work on them holds what only they see: some tiles, or someone's party card. */
-private class Session(val seat: Seat, val id: PileId, val deck: Deck, val faces: List<Print>, val backs: List<Print?> = faces.map { null })
+private fun hand(id: PileId, deck: Deck, faces: List<Print>) = PileView(id, "", PileLayout.SPREAD, faces.map { it.back }.faces, deck = deck, secret = faces.faces)
 
-private val SecretHitlerState.session: Session? get() = when (stage) {
-    Stage.Discarding -> Session(president, tiles(president), Deck.ARTICLES, held.map { it.print })
-    is Stage.Enacting, Stage.Vetoing -> chancellor?.let { Session(it, tiles(it), Deck.ARTICLES, held.map { policy -> policy.print }) }
-    Stage.Peeking -> Session(president, tiles(president), Deck.ARTICLES, deck.take(SecretHitlerState.DRAWN).map { it.print })
-    is Stage.Looking -> Session(president, lent(president), Deck.WEIMAR, listOf(party(stage.at)), listOf(Print.PARTY_CARD))
+private fun hand(seat: Seat, policies: List<Policy>) = hand(tiles(seat), Deck.ARTICLES, policies.map { it.print })
+
+/** What whoever is at work on it holds, for only them to see: some tiles, or someone's party card. */
+private val SecretHitlerState.session: PileView? get() = when (stage) {
+    Stage.Discarding -> hand(president, held)
+    is Stage.Enacting, Stage.Vetoing -> hand(chancellor!!, held)
+    Stage.Peeking -> hand(president, deck.take(SecretHitlerState.DRAWN))
+    is Stage.Looking -> hand(lent(president), Deck.WEIMAR, listOf(party(stage.at)))
     else -> null
 }
 
 private fun SecretHitlerState.party(seat: Seat) = if (isFascist(seat)) Print.FASCIST_PARTY else Print.LIBERAL_PARTY
 
-/** On the table before the one who holds them, for everyone but them. */
+/** On the table before the one who holds it, for everyone but them. */
 private fun SecretHitlerState.inSession(seat: Seat): List<PileView> =
-    listOfNotNull(session?.takeIf { it.seat != seat }?.run { PileView(id, "", PileLayout.SPREAD, backs.faces, Ground.sessions[if (this.seat == president) 0 else 1], deck = deck) })
+    listOfNotNull(session?.takeIf { it.id.seat != seat }?.let { it.copy(place = Ground.sessions[if (it.id.seat == president) 0 else 1], secret = emptyList()) })
 
 /** What [seat] holds: its role and party cards, or what it is at work on. */
-private fun SecretHitlerState.held(seat: Seat): PileView {
-    val session = session?.takeIf { it.seat == seat }
-    if (session != null) return session.run { PileView(id, "", PileLayout.SPREAD, backs.faces, deck = deck, secret = faces.faces) }
-
-    val hasLentParty = (stage as? Stage.Looking)?.at == seat
-    val faces = listOfNotNull(roles[seat.index], party(seat).takeUnless { hasLentParty })
-
-    return PileView(envelope(seat), "", PileLayout.SPREAD, faces.map { it.back }.faces, deck = Deck.WEIMAR, secret = faces.faces)
-}
+private fun SecretHitlerState.held(seat: Seat): PileView =
+    session?.takeIf { it.id.seat == seat } ?: hand(envelope(seat), Deck.WEIMAR, listOfNotNull(roles[seat.index], party(seat).takeUnless { stage == Stage.Looking(seat) }))
 
 private fun SecretHitlerState.facts(seat: Seat): List<Fact> {
     if (isWhoSeen) return everyone.map { Fact(roles[it.index].word, seats = setOf(it)) }
 
     return listOfNotNull(
-        Fact("Fascists", "$fascists and Hitler"),
+        Fact("Fascists", "${roles.count { it in SecretHitler.FASCISTS }} and Hitler"),
         Fact("Can't be Chancellor:", limited.sortedBy { it.index }.named).takeIf { limited.isNotEmpty() && (stage == Stage.Nominating || stage == Stage.Voting) },
     ) + everyone.mapNotNull { of -> record(of)?.let { Fact(it, seats = setOf(of)) } } + if (isSeen(seat)) emptyList() else secrets(seat)
 }
-
-private val SecretHitlerState.fascists get() = roles.count { it in SecretHitler.FASCISTS }
 
 private fun SecretHitlerState.partyOf(seat: Seat) = if (isFascist(seat)) "Fascist" else "Liberal"
 
 /** What everyone knows of [seat]: which policies it passed, and whether it is out of the game or, once that would have ended it, was elected Chancellor. */
 private fun SecretHitlerState.record(seat: Seat): String? {
-    val passed = Policy.entries.mapNotNull { policy -> enacted.count { it.policy == policy && seat in it.by }.takeIf { it > 0 }?.let { "$it${policy.word.first()}" } }.joinToString(" ")
+    val passed = Policy.entries.mapNotNull { policy -> passed(policy, seat).takeIf { it > 0 }?.let { "$it${policy.word.first()}" } }.joinToString(" ")
 
     return listOfNotNull(passed.ifEmpty { null }, if (seat in dead) "executed" else if (seat in cleared) "not Hitler" else null).joinToString().ifEmpty { null }
 }
@@ -150,13 +136,6 @@ private fun SecretHitlerState.secrets(seat: Seat): List<Fact> {
     }
 
     return listOf(Fact(line, isSecret = true)) + (seen + known).entries.groupBy({ it.value }, { it.key }).map { (word, seats) -> Fact(word, seats = seats.toSet(), isSecret = true) }
-}
-
-/** Whom the table waits for. */
-private val SecretHitlerState.asked: Collection<Seat> get() = when (stage) {
-    Stage.Voting -> living - votes.keys
-    is Stage.Enacting -> listOfNotNull(chancellor)
-    else -> listOf(president)
 }
 
 private fun SecretHitlerState.ask(): String = when (stage) {

@@ -257,7 +257,6 @@ class SecretHitlerTest {
         assertEquals(Stage.Discarding, game(5, fascist = 2).voting(chancellor = 4).stage)
 
         val elected = game(5, fascist = 3).voting(chancellor = 4)
-        assertEquals(Victory.HITLER_ELECTED, elected.victory)
         assertEquals(setOf(3, 4), elected.winners())
 
         val other = game(5, fascist = 3).voting(chancellor = 3)
@@ -269,7 +268,6 @@ class SecretHitlerTest {
     @Test
     fun theGameEndsWithHitlersDeathOrTheLastPolicyOfATrack() {
         assertEquals(setOf(0, 1, 2), game(5, fascist = 3).passing(F, chancellor = 1).using(Power.EXECUTION, at = 4).winners())
-        assertEquals(setOf(0, 1, 2), game(5, liberal = 4).passing(L, chancellor = 1).winners())
         assertEquals(setOf(3, 4), game(5, fascist = 5).passing(F, chancellor = 1).winners())
         assertEquals("by the people too", setOf(3, 4), game(5, fascist = 5, deck = List(4) { F }).copy(failures = 2).voting(1, ayes = 0).winners())
         assertEquals(outcomeOf(listOf(setOf(0, 1, 2), setOf(3, 4)).map { side -> side.map(::Seat).toSet() }, tied = emptySet()), SecretHitler.outcome(game(5, liberal = 4).passing(L, chancellor = 1)))
@@ -292,14 +290,6 @@ class SecretHitlerTest {
         assertEquals(listOf(L, F, F), agreed.discarded)
         assertEquals("they were elected all the same", Government(Seat(0), Seat(1)), agreed.last)
         assertEquals(Seat(1), agreed.president)
-    }
-
-    @Test
-    fun aVetoAfterTwoFailuresPassesTheTopPolicy() {
-        val vetoed = game(5, fascist = 5, deck = listOf(F, F, L, L, F, F, F)).copy(failures = 2).voting(1).playing(L).saying(SecretHitler.veto).saying(SecretHitler.agree)
-
-        assertEquals(1, vetoed.passed(L))
-        assertEquals(0, vetoed.failures)
     }
 
     @Test

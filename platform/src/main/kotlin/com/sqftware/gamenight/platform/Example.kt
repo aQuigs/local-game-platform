@@ -3,6 +3,7 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Illustration
+import com.sqftware.gamenight.table.LONGEST_PARAGRAPH
 import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Match

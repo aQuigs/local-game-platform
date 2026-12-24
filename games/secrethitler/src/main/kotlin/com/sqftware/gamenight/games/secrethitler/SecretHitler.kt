@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
@@ -101,10 +102,10 @@ object SecretHitler : Game<SecretHitlerState> {
     override fun onward(state: SecretHitlerState): SecretHitlerState? = with(state) {
         when (stage) {
             Stage.Voting if votes.keys == living.toSet() -> counted()
-            Stage.Asked -> if (isHitler(chancellor!!)) won(Victory.HITLER_ELECTED, Notice("is Hitler", chancellor)) else inSession(Notice("isn't Hitler", chancellor))
+            Stage.Asked -> if (isHitler(chancellor!!)) won(Notice("is Hitler", chancellor)) else inSession(Notice("isn't Hitler", chancellor))
             Stage.Failed -> afterFailing()
             Stage.Told -> settled()
-            is Stage.Executed -> if (isHitler(stage.seat)) won(Victory.HITLER_KILLED, Notice("was Hitler", stage.seat)) else nextRound().copy(notice = Notice("wasn't Hitler", stage.seat))
+            is Stage.Executed -> if (isHitler(stage.seat)) won(Notice("was Hitler", stage.seat)) else nextRound().copy(notice = Notice("wasn't Hitler", stage.seat))
             Stage.Ending.WON -> copy(stage = Stage.Ending.REVEALED)
             Stage.Ending.REVEALED -> copy(stage = Stage.Ending.OVER)
             else -> null
@@ -119,18 +120,18 @@ object SecretHitler : Game<SecretHitlerState> {
     }
 
     override fun outcome(state: SecretHitlerState) = with(state) {
-        if (stage == Stage.Ending.OVER) everyone.groupBy { isFascist(it) }.values.wonBy(everyone.filter { isFascist(it) != victory!!.isLiberal }) else null
+        if (stage == Stage.Ending.OVER) everyone.groupBy { isFascist(it) }.values.wonBy(everyone.filter { isFascist(it) != isLiberalWin }) else null
     }
 
     override fun view(state: SecretHitlerState, seat: Seat) = state.seenBy(seat)
 
     override val stats: Stats<SecretHitlerState> = Stats(
         count("Times elected") { seat -> isElection && seat in after.government },
-        count("Liberal policies passed") { seat -> passed?.isBy(seat, Policy.LIBERAL) },
-        count("Fascist policies passed") { seat -> passed?.isBy(seat, Policy.FASCIST) },
+        atTheEnd("Liberal policies passed") { seat -> passed(Policy.LIBERAL, seat) },
+        atTheEnd("Fascist policies passed") { seat -> passed(Policy.FASCIST, seat) },
         count("Ja! to a Fascist") { seat -> moveOf(seat) == ja && (before.government - seat).any { before.isFascist(it) } },
-        rounds = Rounds("policy", "policies", "Policies passed", points = { state -> state.passedBySide() }) { passed != null },
-        totals = listOf(Total("government voted down", "governments voted down") { if (before.stage == Stage.Voting && after.stage != Stage.Voting && !isElection) 1 else 0 }),
+        rounds = Rounds("policy", "policies", "Policies passed", points = { state -> state.passedBySide() }) { after.enacted.size > before.enacted.size },
+        totals = listOf(Total("government voted down", "governments voted down") { if (before.stage == Stage.Voting && after.stage == Stage.Failed) 1 else 0 }),
     )
 
     /** With the Liberals second, whose line is then blue, as their policies are. */
@@ -138,11 +139,6 @@ object SecretHitler : Game<SecretHitlerState> {
         listOf(Policy.FASCIST, Policy.LIBERAL).associate { policy -> everyone.filter { isFascist(it) == (policy == Policy.FASCIST) }.toSet() to passed(policy) }
 
     private val Change<SecretHitlerState>.isElection get() = before.stage == Stage.Voting && (after.stage == Stage.Asked || after.stage == Stage.Discarding)
-
-    /** The policy enacted by this, if one is. */
-    private val Change<SecretHitlerState>.passed get() = after.enacted.lastOrNull()?.takeIf { after.enacted.size > before.enacted.size }
-
-    private fun Enacted.isBy(seat: Seat, policy: Policy) = this.policy == policy && seat in by
 
     val deck = PileId("deck")
     val discards = PileId("discard")
