@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import com.sqftware.gamenight.platform.TestStore
+import com.sqftware.gamenight.table.MarbleMake
+import com.sqftware.gamenight.ui.pieces.row
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,7 +15,7 @@ class LookTest {
     @Test
     fun theLookChosenIsTheOneKept() {
         val store = TestStore()
-        val chosen = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL, DiceSet.RUBY, DominoSet.CHERRY, BlockSet.MAPLE, DiscSet.NEON)
+        val chosen = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL, DiceSet.RUBY, DominoSet.CHERRY, BlockSet.MAPLE, DiscSet.NEON, MarbleMake.SWIRL)
         assertEquals(Look(Felt.GREEN, CardBack.LATTICE, FaceStyle.STORYBOOK, DiceSet.IVORY, DominoSet.COLORS, BlockSet.WHITE), SavedLook(store).current)
 
         SavedLook(store).current = chosen
@@ -29,7 +31,7 @@ class LookTest {
     @Test
     fun aGuestWearsTheHostsLookButForWhatItsOwnAppDoesNotOffer() {
         val own = Look(Felt.PURPLE, CardBack.DOTS)
-        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.ONYX, DominoSet.BONE, BlockSet.GOLD, DiscSet.WOOD)
+        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.ONYX, DominoSet.BONE, BlockSet.GOLD, DiscSet.WOOD, MarbleMake.SOLID)
 
         assertEquals(hosts, own.with(hosts.written::get))
         assertEquals(hosts.copy(felt = Felt.PURPLE), own.with((hosts.written + ("felt" to "PLAID"))::get))
@@ -50,8 +52,9 @@ class LookTest {
 
         val blocks = BlockSet.entries.map { "[data-blocks=${it.name}] { --blocks: ${it.ordinal}; }" }
         val discs = DiscSet.entries.map { "[data-discs=${it.name}] { --discs: ${it.ordinal}; }" }
+        val marbles = MarbleMake.entries.mapNotNull { make -> make.row?.let { "[data-marbles=$make] .card.orb:is(.MARBLE, .OPAQUE_MARBLE)::before { background-position-y: calc($it * 100% / 6); }" } }
 
-        for (rule in felts + backs + dice + dominoes + blocks + discs) {
+        for (rule in felts + backs + dice + dominoes + blocks + discs + marbles) {
             assertTrue("$rule is not in the browser's stylesheet", rule in style)
         }
     }

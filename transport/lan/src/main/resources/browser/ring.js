@@ -2,7 +2,7 @@ import { h } from './dom.js';
 import { FLICK_END, coalesced, flicked, follow } from './drag.js';
 import { RING_LOOKS } from './glass.js';
 import { camera, clamp, length, live, minus, mix, plus, shadow, times } from './live.js';
-import { marblesDrawn } from './marbles.js';
+import { made, marblesDrawn } from './marbles.js';
 import { ALONG, FASTEST, SLOWEST, isSame, toward } from './offer.js';
 import { spinBetween, spunBetween } from './spin.js';
 
@@ -204,13 +204,14 @@ function draw(pen, ring) {
         ...ring.marbles.filter((each) => !isAimed(each)).map((each) => [atOf(each), each]),
         ...(aim ? [[aim.at, ring.marbles.find(isAimed) ?? { seat }]] : []),
     ];
+    const looks = made(RING_LOOKS);
     // Each in the picture as large as it is drawn, from the farthest to the nearest
     const lying = placed.map(([place, spun]) => {
         const isShooter = spun.seat !== undefined;
         const size = isShooter ? SHOOTER : TARGET;
         const at = [...place, size];
 
-        return { at, spun, seen: straightOn(at), look: RING_LOOKS[isShooter ? 1 + spun.seat % (RING_LOOKS.length - 1) : 0], radius: size * scale(at) * clamp(least / (scale(at) * TARGET * 2), 1, MOST) };
+        return { at, spun, seen: straightOn(at), look: looks[isShooter ? 1 + spun.seat % (looks.length - 1) : 0], radius: size * scale(at) * clamp(least / (scale(at) * TARGET * 2), 1, MOST) };
     }).filter(({ at }) => shows(at, -EDGE)).sort((a, b) => depth(b.at) - depth(a.at));
     const putMarble = marblesDrawn(lying, redraw);
     const marble = (each) => {

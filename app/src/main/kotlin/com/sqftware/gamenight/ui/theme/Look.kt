@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.KeyValueStore
+import com.sqftware.gamenight.table.MarbleMake
 
 private const val FELT = "felt"
 private const val BACK = "back"
@@ -12,6 +13,7 @@ private const val DICE = "dice"
 private const val DOMINOES = "dominoes"
 private const val BLOCKS = "blocks"
 private const val DISCS = "discs"
+private const val MARBLES = "marbles"
 
 /** How this phone's player likes a table to look. Everyone at a table they host sees it their way. */
 data class Look(
@@ -22,6 +24,7 @@ data class Look(
     val dominoes: DominoSet = DominoSet.COLORS,
     val blocks: BlockSet = BlockSet.WHITE,
     val discs: DiscSet = DiscSet.CLASSIC,
+    val marbles: MarbleMake = MarbleMake.CLASSIC,
 ) {
     /** As it is kept, and sent to guests. */
     val written
@@ -33,6 +36,7 @@ data class Look(
             DOMINOES to dominoes.name,
             BLOCKS to blocks.name,
             DISCS to discs.name,
+            MARBLES to marbles.name,
         )
 
     /** This look, but for each [written] choice of another that this app offers. */
@@ -44,6 +48,7 @@ data class Look(
         DominoSet.entries.find { it.name == written(DOMINOES) } ?: dominoes,
         BlockSet.entries.find { it.name == written(BLOCKS) } ?: blocks,
         DiscSet.entries.find { it.name == written(DISCS) } ?: discs,
+        MarbleMake.entries.find { it.name == written(MARBLES) } ?: marbles,
     )
 }
 
@@ -131,6 +136,14 @@ enum class DiscSet(@get:StringRes val title: Int) {
     MARBLE(R.string.discs_marble),
     NEON(R.string.discs_neon),
     GOLD(R.string.discs_gold),
+}
+
+@get:StringRes
+val MarbleMake.title get() = when (this) {
+    MarbleMake.CLASSIC -> R.string.marbles_classic
+    MarbleMake.CATS_EYE -> R.string.marbles_cats_eye
+    MarbleMake.SWIRL -> R.string.marbles_swirl
+    MarbleMake.SOLID -> R.string.marbles_solid
 }
 
 /** The look kept in [store]: the app's own until a player chooses another, and for any choice it no longer offers. */

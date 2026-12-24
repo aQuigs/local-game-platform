@@ -2135,11 +2135,14 @@ button.strewn .card { pointer-events: auto; }
 
 /* Seen from above, with room in its picture for a shadow */
 .card.orb { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
-.card.orb::before { content: ""; position: absolute; inset: -15%; background: url(orbs.webp) calc(var(--dye) * 100% / 7) 0 / 800% 500%; }
-.card.orb.PIN::before { background-position-y: 25%; }
-.card.orb.STONE::before { background-position-y: 50%; }
-.card.orb.CHIP::before { background-position-y: 75%; }
-.card.orb.OPAQUE_MARBLE::before { background-position-y: 100%; }
+.card.orb::before { content: ""; position: absolute; inset: -15%; background: url(orbs.webp) calc(var(--dye) * 100% / 7) 0 / 800% 700%; }
+.card.orb.PIN::before { background-position-y: calc(1 * 100% / 6); }
+.card.orb.STONE::before { background-position-y: calc(2 * 100% / 6); }
+.card.orb.CHIP::before { background-position-y: calc(3 * 100% / 6); }
+.card.orb.OPAQUE_MARBLE::before { background-position-y: calc(4 * 100% / 6); }
+[data-marbles=SOLID] .card.orb:is(.MARBLE, .OPAQUE_MARBLE)::before { background-position-y: calc(4 * 100% / 6); }
+[data-marbles=CATS_EYE] .card.orb:is(.MARBLE, .OPAQUE_MARBLE)::before { background-position-y: calc(5 * 100% / 6); }
+[data-marbles=SWIRL] .card.orb:is(.MARBLE, .OPAQUE_MARBLE)::before { background-position-y: calc(6 * 100% / 6); }
 .card.orb.mark { scale: .4; }
 /* As large as the largest is wide, as the app's DiscSheet */
 .card.disc { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }

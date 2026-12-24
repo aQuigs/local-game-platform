@@ -34,8 +34,12 @@ import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Lane
+import com.sqftware.gamenight.table.MarbleMake
+import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.PieceColor
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.Caption
@@ -46,6 +50,7 @@ import com.sqftware.gamenight.ui.pieces.BlockFace
 import com.sqftware.gamenight.ui.pieces.DieFace
 import com.sqftware.gamenight.ui.pieces.DominoFace
 import com.sqftware.gamenight.ui.pieces.PlayingCard
+import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.table.DiscPair
 import com.sqftware.gamenight.ui.theme.BlockSet
 import com.sqftware.gamenight.ui.theme.CardBack
@@ -57,6 +62,7 @@ import com.sqftware.gamenight.ui.theme.Felt
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import com.sqftware.gamenight.ui.theme.Look
 import com.sqftware.gamenight.ui.theme.felt
+import com.sqftware.gamenight.ui.theme.title
 
 private val Sample = listOf(Card(Rank.ACE, Suit.SPADES), Card(Rank.QUEEN, Suit.HEARTS), null)
 
@@ -112,6 +118,17 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
             CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(discs = discs)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (bed in Lane.Bed.entries) DiscPair(bed, wide = 96.dp, high = 36.dp)
+                }
+            }
+        }
+
+        Choices(R.string.look_marbles, MarbleMake.entries, look.marbles, MarbleMake::title, onChoose = { onChange(look.copy(marbles = it)) }) { marbles ->
+            CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(marbles = marbles)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Which differ only where each game has its own
+                    for ((kind, color) in listOf(PieceKind.MARBLE to Dye.BLUE, PieceKind.OPAQUE_MARBLE to Dye.WHITE)) {
+                        kind.look.Face(Orb(color), width = 36.dp, Modifier, speaks = false, dimmed = false, step = 0)
+                    }
                 }
             }
         }

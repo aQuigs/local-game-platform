@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
-Draws round pieces as they are seen from above. Save the picture it shows as app/src/main/res/drawable-nodpi/orbs.webp:
-a row for each kind of piece that is an Orb, in the order of MAKES, and a column for each Dye but the last.
+Draws round pieces as they are seen from above. Open this from a server at the root of the repo, and save the picture it shows as
+app/src/main/res/drawable-nodpi/orbs.webp: a row for each kind of piece that is an Orb, in the order of MAKES, and a column for each Dye but the last.
 -->
 <body style="margin: 0; background: #8a6a52">
 <script type="module">
@@ -12,6 +12,12 @@ const DYES = ['#d4201a', '#e8641a', '#f2d01c', '#0e9040', '#1560c0', '#6a2aa0', 
 const SIZE = 144;
 const ROOM = 1.3;
 const FINE = 3;
+
+// How much of what is behind clear glass it hides, and how dark it is there, for its color
+const BODY = .75;
+const DEEP = .5;
+// As MarbleLook has them
+const [WHITE, BLACK, PALE] = [[1, 1, 1], [0, 0, 0], [.72, .8, .77]];
 
 const LIGHT = unit([-.5, -.62, .62]);
 const HALF = unit([LIGHT[0], LIGHT[1], LIGHT[2] + 1]);
@@ -66,6 +72,58 @@ const relief = (() => {
     const { data } = pen.getImageData(0, 0, ACROSS, ACROSS);
 
     return (x, y) => data[4 * (Math.round((y + 1) / 2 * (ACROSS - 1)) * ACROSS + Math.round((x + 1) / 2 * (ACROSS - 1)))] / 255;
+})();
+
+/** Marbles of glass as the app's MarblePicture draws them, `look` having what MarbleLook.made gives for a color, and with their axes `turned` for what is in them to be seen from the side. */
+const glassy = await (async () => {
+    const ACROSS = SIZE * FINE;
+    const gl = Object.assign(document.createElement('canvas'), { width: ACROSS, height: ACROSS }).getContext('webgl', { preserveDrawingBuffer: true });
+    const shader = await (await fetch('../table/src/main/resources/board/marble.glsl')).text();
+    const program = gl.createProgram();
+    for (const [type, source] of [
+        [gl.VERTEX_SHADER, 'attribute vec2 at; void main() { gl_Position = vec4(at, 0.0, 1.0); }'],
+        [gl.FRAGMENT_SHADER, `precision highp float;\n${shader}\nvoid main() { gl_FragColor = marble(gl_FragCoord.xy / ${ACROSS / 2}.0 - 1.0, 1e4); }`],
+    ]) {
+        const made = gl.createShader(type);
+        gl.shaderSource(made, source);
+        gl.compileShader(made);
+        gl.attachShader(program, made);
+    }
+    gl.linkProgram(program);
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    return (turned, look) => {
+        const drawn = new Map();
+        const draw = (dye) => {
+            const { glass, inks, isClear } = look(dye.map((each) => each ** (1 / 2.2)));
+            gl.uniform3fv(gl.getUniformLocation(program, 'axes'), turned.flat());
+            gl.uniform3fv(gl.getUniformLocation(program, 'glass'), glass);
+            gl.uniform3fv(gl.getUniformLocation(program, 'inks'), inks.flat());
+            gl.uniform1f(gl.getUniformLocation(program, 'isClear'), isClear ? 1 : 0);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            const pixels = new Uint8Array(4 * ACROSS * ACROSS);
+            gl.readPixels(0, 0, ACROSS, ACROSS, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+
+            return pixels;
+        };
+
+        return (dye, [x, y]) => {
+            if (!drawn.has(dye)) drawn.set(dye, draw(dye));
+            const at = 4 * (Math.round((1 - y) / 2 * (ACROSS - 1)) * ACROSS + Math.round((x + 1) / 2 * (ACROSS - 1)));
+            const [red, green, blue, solid] = drawn.get(dye).subarray(at, at + 4);
+
+            const part = solid / 255;
+            // What is behind it shows through less than it would, or a dark one in a hole would pass for the hole
+            const behind = (1 - part) * BODY;
+            const whole = part + behind;
+
+            return [...[red, green, blue].map((each, index) => ((each / 255 + dye[index] ** (1 / 2.2) * DEEP * behind) / Math.max(whole, .01)) ** 2.2), whole];
+        };
+    };
 })();
 
 // What each kind is like where its surface faces `n`, and the shade it casts so far from the middle of that
@@ -138,6 +196,16 @@ const MAKES = {
 
             return mix(body, [1, 1, 1], Math.min(facing ** 140 * .95 + facing ** 20 * (isBlack ? .05 : .06), 1));
         },
+        shade: .55,
+        glow: 0,
+    },
+    CATS_EYE: {
+        seen: glassy([[0.014, 0.758, 0.652], [-0.914, 0.274, -0.299], [-0.405, -0.592, 0.697]], (dye) => ({ glass: mix(dye, PALE, .15), inks: [mix(dye, BLACK, .2), mix(dye, WHITE, .15), dye], isClear: true })),
+        shade: .5,
+        glow: .3,
+    },
+    SWIRL: {
+        seen: glassy([[-0.954, -0.286, 0.091], [0.165, -0.752, -0.638], [0.251, -0.593, 0.765]], (dye) => ({ glass: dye, inks: [mix(dye, WHITE, .75), mix(dye, WHITE, .75), mix(dye, BLACK, .4)] })),
         shade: .55,
         glow: 0,
     },
