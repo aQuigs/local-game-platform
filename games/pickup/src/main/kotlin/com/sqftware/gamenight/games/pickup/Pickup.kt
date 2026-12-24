@@ -43,6 +43,7 @@ object Pickup : CardGame<PickupState> {
     override val inPlay = MidGame(25)
     override val hasHands = false
     override val takesTurns = false
+    override val isReplayed = false
     override val movesStandAlone = true
 
     internal val pack = PileId("pack")

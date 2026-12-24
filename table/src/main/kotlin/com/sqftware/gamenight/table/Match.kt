@@ -30,6 +30,13 @@ data class Snapshot(
     val hold: Hold? = null,
     /** How each seat's hand lies that [PileView.isHandled], alike for everyone. */
     val handled: Map<Seat, Handling> = emptyMap(),
+    /** The version to show the last move again from, just before it was made, and how far into the match this one comes as that is shown. Null in a game that is not [replayed][Game.isReplayed]. */
+    val replaysFrom: Int? = null,
+    val replaysAt: Duration = Duration.ZERO,
+    /** Whether this device has a last move to show again, or null where it never does, how many times its table has started afresh for one, and whether this is part of that. No other device is told. */
+    val hasLastMove: Boolean? = null,
+    val replays: Int = 0,
+    val isReplay: Boolean = false,
 ) {
     /** The moves that seats race to make, each with the version that prompted it. */
     val prompted: Map<Move, Int> get() = moves.zip(promptedSince).mapNotNull { (move, since) -> since?.let { move to it } }.toMap()
@@ -185,6 +192,9 @@ class Match<S> private constructor(
 
     /** Whether a seat that cannot move now loses by it, as its time runs out or others race it. Not while a result waits, which goes on without whoever is gone. */
     val isRealTime: Boolean get() = isRace || ready.isEmpty() && timer != null
+
+    /** As [Game.isReplayed]. */
+    val isReplayed: Boolean get() = game.isReplayed
 
     /** Whether the move that led here was only tried, and changed nothing but what its seat is told. */
     val wasTried: Boolean get() = mover != null && mover in refusals
@@ -342,6 +352,9 @@ class Match<S> private constructor(
     fun timedFrom(seat: Seat, move: Move): Int = prompt(seat, move)?.since ?: offeredSince.getValue(seat)
 
     /** What prompted the move offered to [seat] that [move] is made as. */
+    /** Whether [move] would only let things go on, as [Choice.isPassing]. */
+    fun isPassing(seat: Seat, move: Move): Boolean = choices.getValue(seat).any { it.isPassing && it.move.covers(move) }
+
     private fun prompt(seat: Seat, move: Move): Prompt? = prompts.getValue(seat).let { offered ->
         if (move in offered) offered[move] else offered.entries.firstOrNull { it.key.covers(move) }?.value
     }

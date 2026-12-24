@@ -1,9 +1,10 @@
 package com.sqftware.gamenight.games.bridge
 
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardOrder
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
+import com.sqftware.gamenight.cards.TrickGame
+import com.sqftware.gamenight.cards.TrickState
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.tricksTaken
@@ -30,19 +31,16 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
-import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.partners
-import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
 data class BridgeState(
-    val tricks: Tricks,
+    override val tricks: Tricks,
     val rules: Rules,
-    /** Feeds each shuffle and moves on with every use, so a replay shuffles the same way. */
-    val seed: Long,
+    override val seed: Long,
     val auction: Auction,
     /** How many hands have been played out. */
     val hands: Int = 0,
@@ -52,7 +50,7 @@ data class BridgeState(
     val games: Scores = none,
     /** What the last hand came to. */
     val gained: Int = 0,
-) {
+) : TrickState {
     /** Whether the deck is yet to be dealt, as when a hand that all passed has been thrown in. */
     val isUndealt: Boolean get() = tricks.table[Tricks.undealt].isNotEmpty()
 
@@ -61,7 +59,7 @@ data class BridgeState(
 
     val isPassedOut: Boolean get() = auction.isOver && auction.contract == null
 
-    val isHandOver: Boolean get() = isPassedOut || tricks.over
+    override val isHandOver get() = isPassedOut || tricks.over
 
     /** Which hand this is, from 1. */
     val hand: Int get() = if (tricks.over) hands else hands + 1
@@ -72,15 +70,13 @@ data class BridgeState(
 }
 
 /** Contract bridge: partners bid for how many tricks they will take and with what trump, and one of them plays both their hands. */
-object Bridge : CardGame<BridgeState> {
+object Bridge : TrickGame<BridgeState>(partnered = true) {
     val isRubber = RuleOption.Switch("bridge.rubber", "Play a rubber", default = true)
 
     override val name = "Bridge"
     override val players = 4..4
     override val options = listOf(isRubber)
     override val inPlay = MidGame(25, deal = 2)
-    override val hasHands = true
-    override val isSortedBySuit = true
 
     private const val HAND = 13
     private const val HANDS = 4
@@ -100,12 +96,6 @@ object Bridge : CardGame<BridgeState> {
 
         return BridgeState(Tricks(table, everyone, leader = Seat(1)), rules, seed, Auction(dealer = Seat(0)))
     }
-
-    override fun table(state: BridgeState) = state.tricks.table
-
-    override fun teams(players: Int, rules: Rules) = teamsAcross(2, each = 2)
-
-    override fun teams(state: BridgeState) = partners
 
     override fun view(state: BridgeState, seat: Seat): TableView {
         val whole = super.view(state, seat)
@@ -137,12 +127,9 @@ object Bridge : CardGame<BridgeState> {
     /** As it is written down. */
     private val Move.Say.mark: String get() = bid?.let { "${it.count}${it.suit?.symbol ?: "NT"}" } ?: word
 
-    override fun notice(state: BridgeState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
-        state.isPassedOut -> Notice("Everyone passes")
-        state.tricks.over -> state.handWord()
-        state.tricks.winner != null -> Notice("wins the trick", state.tricks.winner)
-        seat != state.actor || state.tricks.turn != state.contract?.dummy -> null
-        state.tricks.exposed == null -> Notice("Lay down your hand")
+    override fun BridgeState.prompt(seat: Seat) = when {
+        seat != actor || tricks.turn != contract?.dummy -> null
+        tricks.exposed == null -> Notice("Lay down your hand")
         else -> Notice("Play a card from dummy")
     }
 
@@ -237,12 +224,7 @@ object Bridge : CardGame<BridgeState> {
         else -> auction.dealer in side
     }
 
-    private fun BridgeState.dealtBy(dealer: Seat): BridgeState {
-        val random = Random(seed)
-        val dealt = Tricks.dealt(tricks.table, everyone, HAND, leader = dealer.left, random)
-
-        return copy(tricks = dealt, seed = random.nextLong(), auction = Auction(dealer))
-    }
+    private fun BridgeState.dealtBy(dealer: Seat) = dealt(HAND, leader = dealer.left) { dealt, next -> copy(tricks = dealt, seed = next, auction = Auction(dealer)) }
 
     /** Who is to deal, if it is time to. A hand that all pass is dealt again in a game of so many, and in a rubber by the next dealer. */
     private val BridgeState.nextDealer: Seat? get() = when {
@@ -310,8 +292,8 @@ object Bridge : CardGame<BridgeState> {
     /** How many more tricks than it bid the declarer's side took. */
     private fun BridgeState.over(contract: Contract) = tricks.taken(contract.declarer.side) - contract.level - BOOK
 
-    private fun BridgeState.handWord(): Notice {
-        val contract = checkNotNull(contract)
+    override fun BridgeState.handWord(): Notice {
+        val contract = contract ?: return Notice("Everyone passes")
         val over = over(contract)
         val isGame = rules[isRubber] && below.getValue(contract.declarer.side) == 0
         val word = when {

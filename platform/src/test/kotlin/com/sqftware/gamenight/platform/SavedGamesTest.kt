@@ -189,6 +189,17 @@ class SavedGamesTest {
     }
 
     @Test
+    fun aGamePausedUnderItsFormerNameGoesOn() {
+        deal().first().take(2, seen = 0)
+        val renamed = object : Game<Countdown.State> by Countdown {
+            override val name = "Renamed"
+            override val formerName = Countdown.name
+        }
+
+        assertEquals(8, resumed(saved(renamed))?.hosted()?.left())
+    }
+
+    @Test
     fun aGameGoesOnWithTheTeamsItWasDealtTo() {
         val teamed = object : Game<Countdown.State> by Countdown {
             override fun teamed(state: Countdown.State, teams: List<Int>) = state.copy(left = teams.sum())

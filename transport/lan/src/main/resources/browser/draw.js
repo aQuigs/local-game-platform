@@ -131,6 +131,17 @@ function vote({ place, returning, chat }, browsing, act) {
     const gamesOf = (kind) => (kind === VOTED ? ballot.filter(({ votes = [] }) => votes.length > 0) : shown.filter(({ medium = 'CARD' }) => medium === kind));
     const categories = Object.keys(CATEGORIES).filter((kind) => gamesOf(kind).length > 0);
     const open = [VOTED, ...categories].includes(browsing.medium) ? browsing.medium : categories[0];
+    const niche = open === VOTED ? [] : gamesOf(open).filter(({ isNiche }) => isNiche);
+    const tiles = (games) => games.length > 0 && h('div', { class: open === VOTED ? 'ballot voted' : 'ballot' }, games.map(({ game, votes = [] }) => {
+        const isFor = votes.includes(seat);
+
+        return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
+            h('svg', {}, h('use', { href: `#${game.replace(/[^a-z]/gi, '')}` })),
+            h('span', {}, game),
+            h('small', {}, votes.map((voter) => players[voter]).join(', ')),
+            h('strong', {}, votes.length > 0 && `${votes.length}`),
+        );
+    }));
 
     return h('section', { class: 'sheet' },
         h('h1', {}, 'Vote on next game'),
@@ -142,16 +153,8 @@ function vote({ place, returning, chat }, browsing, act) {
         })),
         categories.length > 1 && h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...categories].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list({ medium: kind }) }, CATEGORIES[kind] ?? 'Voted'))),
         open === VOTED && voted === 0 && h('p', {}, 'No votes yet.'),
-        h('div', { class: open === VOTED ? 'ballot voted' : 'ballot' }, gamesOf(open).map(({ game, votes = [] }) => {
-            const isFor = votes.includes(seat);
-
-            return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
-                h('svg', {}, h('use', { href: `#${game.replace(/[^a-z]/gi, '')}` })),
-                h('span', {}, game),
-                h('small', {}, votes.map((voter) => players[voter]).join(', ')),
-                h('strong', {}, votes.length > 0 && `${votes.length}`),
-            );
-        })),
+        tiles(gamesOf(open).filter((game) => !niche.includes(game))),
+        niche.length > 0 && [h('h3', {}, 'Extra games for nerds'), tiles(niche)],
         h('p', { class: 'status' }, returning ? 'Reconnecting…' : `${voted} of ${players.length} have voted. Waiting for ${host} to end the vote`),
         chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),

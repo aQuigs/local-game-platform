@@ -27,7 +27,7 @@ import { pegBoard } from './pegs.js';
 import { LOOKS, ORDERS, SUITS, breadthOf, cardOf, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, isKept, isShuffled, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
 import { pond } from './pond.js';
 import { BACKS, PRINTS } from './prints.js';
-import { onRack } from './rack.js';
+import { onRack, untouched } from './rack.js';
 import { pads, wordCard } from './sketch.js';
 import { levels, slanted } from './slant.js';
 import { slideBoard } from './slideboard.js';
@@ -329,10 +329,12 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const isFanned = (pile) => isHand(pile) && pile !== hand && pile.pieces.every((card) => !card);
 
     // The host may yet turn away what is ahead of it
-    const inHand = (pile, sorted) => (pile === hand && isKept(pile) ? onRack(pile.pieces, sorted, order, showing.unsure || pile.gaps?.length > 0, isShuffled(pile), (position) => sent.includes(pieceAt(pile.id, position))) : sorted);
+    const racked = (pile, sorted) => onRack(pile.pieces, sorted, order, showing.unsure || pile.gaps?.length > 0, isShuffled(pile), (position) => sent.includes(pieceAt(pile.id, position)));
+    // A hand as it was is not to undo how its player has arranged it since
+    const inHand = (pile, sorted) => (pile !== hand || !isKept(pile) ? sorted : showing.isReplay ? untouched(() => racked(pile, sorted)) : racked(pile, sorted));
 
     // The next is another
-    if (!hand && !act.isExample) onRack([], [], order);
+    if (!hand && !act.isExample && !showing.isReplay) onRack([], [], order);
 
     const lies = hand && handlingOf(hand, showing.handled);
 
@@ -827,11 +829,13 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     };
     // Where cards are read, what is said of the table is of what they do
     const isRead = [view, ...view.piles].some(({ deck }) => deck in BACKS);
-    const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: readGuide, disabled: pays && returning }, 'How to play'), h('button', { onclick: act.leave }, 'Leave'));
+    const replay = showing.hasLastMove !== undefined && h('button', { class: 'replays', 'aria-label': 'Replay the last move', title: 'Replay the last move', onclick: act.replay, disabled: returning || Boolean(showing.hold) || !showing.hasLastMove });
+    const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), replay, place.guide && h('button', { onclick: readGuide, disabled: pays && returning }, 'How to play'), h('button', { onclick: act.leave }, 'Leave'));
     const over = [
         // As in the app, a seat's own lost line comes before a hold it knows of only as it was then
         !returning && held(),
-        showing.places && !isAside && result(),
+        showing.places && !isAside && !showing.isReplay && result(),
+        showing.isReplay && h('div', { class: 'over replaying', onclick: act.replay }, h('button', { class: 'main', 'aria-label': 'End the replay' }, 'Replay ✕')),
         read === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(place.players, notice)))), act.read),
         read === 'stats' && showing.results && overAll(place.game, stats(showing.results, place.players), act.read),
         notes && view.notebook && h('div', { class: 'over' }, h('section', { class: 'sheet notebook' }, scoreSheet(view.notebook, notes), h('button', { class: 'main', onclick: act.note }, 'Close'))),

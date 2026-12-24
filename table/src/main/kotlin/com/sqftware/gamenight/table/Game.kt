@@ -71,10 +71,12 @@ data class Takings(val each: List<Int>, val worth: Int = 1, val boughtIn: List<I
  * where they do not. The time a seat took is counted from when this last changed, so a change to anything else does not start it again.
  *
  * One made [together] has its effect once every seat offered one has made it, or [Match.PATIENCE] after the first did.
+ *
+ * One that [isPassing] only lets what others did go on, as an OK to it, so that the [last move to see again][Game.isReplayed] is still theirs.
  */
-class Choice<S> @PublishedApi internal constructor(val move: Move, val prompt: Any?, val together: Boolean = false, val effect: (made: Move) -> S)
+class Choice<S> @PublishedApi internal constructor(val move: Move, val prompt: Any?, val together: Boolean = false, val isPassing: Boolean = false, val effect: (made: Move) -> S)
 
-inline fun <reified M : Move, S> M.then(prompt: Any? = null, crossinline effect: (made: M) -> S): Choice<S> = Choice(this, prompt) { effect(it as M) }
+inline fun <reified M : Move, S> M.then(prompt: Any? = null, isPassing: Boolean = false, crossinline effect: (made: M) -> S): Choice<S> = Choice(this, prompt, isPassing = isPassing) { effect(it as M) }
 
 /** As [then], whichever of its plays it is made as. */
 fun <S> Move.Arrange.thenPlayed(effect: (made: Move.Play) -> S): Choice<S> = Choice(this, prompt = null) { effect(it as Move.Play) }
@@ -112,10 +114,17 @@ fun Game<*>.offered(rules: Rules): List<RuleOption<*>> = options.filter { it.onl
 
 interface Game<S> {
     val name: String
+
+    /** What it was called before, if anything, which a game of it that was paused then still has it by. */
+    val formerName: String? get() = null
+
     val players: IntRange
     val options: List<RuleOption<*>>
 
     val category: GameCategory
+
+    /** Whether most people would not know it by name, however hard it is, so that it is listed after the games of its [category] that they would. */
+    val isNiche: Boolean get() = false
 
     /** Whether a seat ever holds what the others may not see, which one screen could not show to everyone. */
     val hasHands: Boolean
@@ -263,6 +272,12 @@ interface Game<S> {
      * names every seat shares, as a table of its own or a chooser in place of the board, where what they agree on tells what it did.
      */
     val isWatched: Boolean get() = true
+
+    /**
+     * Whether a player may see the last move again, with all that came of it. Not where seats play on without waiting for one another, when it would
+     * keep them from playing, nor where the game is to remember what was shown.
+     */
+    val isReplayed: Boolean get() = true
 
     /** Only ever built on the host, so what [seat] may not see never leaves it. */
     fun view(state: S, seat: Seat): TableView

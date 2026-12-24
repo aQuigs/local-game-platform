@@ -101,6 +101,7 @@ object TheMole : Stocked<MoleState> {
     override val wire = 70
     override val hasHands = true
     override val takesTurns = false
+    override val isReplayed = false
     // Each answers questions of their own, which every seat is shown under the same names, so what they agree on would tell when the slowest answered
     override val isWatched = false
 

@@ -264,6 +264,13 @@ a { color: var(--gold); }
 .table header { display: flex; align-items: center; gap: 10px; }
 .table header span { flex: 1; color: var(--soft); text-align: center; }
 :is(.table, .loom, .chat) header button, .sort { padding: 4px 14px; font-size: .9rem; white-space: nowrap; }
+header .replays { padding-inline: 8px; }
+header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
+/* Any click ends it */
+.replaying { background: none; }
+.replaying .main { position: absolute; top: 8px; right: 8px; padding: 6px 14px; }
+/* As a last move starts to be played again, nothing goes back to where it was */
+.cuts :is(*, ::before, ::after) { transition: none !important; }
 /* On a phone, what is said of the game has a line of its own */
 @media (max-width: 480px) {
     .table header { flex-wrap: wrap; gap: 2px 8px; }
@@ -356,10 +363,10 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .replay .bar button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: var(--cream); }
 .replay .bar button:disabled { opacity: .4; }
 /* The app's icons, in the color of their words */
-.watch::before, .replay .bar button::before, .arrivals .close::before { content: ""; display: inline-block; width: 24px; height: 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; vertical-align: middle; }
+.watch::before, .replays::before, .replay .bar button::before, .arrivals .close::before { content: ""; display: inline-block; width: 24px; height: 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; vertical-align: middle; }
 .watch, .replay .play { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8,5v14l11,-7z'/></svg>"); }
 .replay .pause { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,19h4V5H6v14zM14,5v14h4V5h-4z'/></svg>"); }
-.replay .again { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12,5V1L7,6l5,5V7c3.31,0 6,2.69 6,6s-2.69,6 -6,6 -6,-2.69 -6,-6H4c0,4.42 3.58,8 8,8s8,-3.58 8,-8 -3.58,-8 -8,-8z'/></svg>"); }
+.replays, .replay .again { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12,5V1L7,6l5,5V7c3.31,0 6,2.69 6,6s-2.69,6 -6,6 -6,-2.69 -6,-6H4c0,4.42 3.58,8 8,8s8,-3.58 8,-8 -3.58,-8 -8,-8z'/></svg>"); }
 .replay .step { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z'/></svg>"); }
 :is(.replay, .arrivals) .close { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,6L18,18M18,6L6,18' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>"); }
 /* On a phone it has only what room the buttons leave, so that they stay on one line and the cards stay where they are */
@@ -1616,7 +1623,7 @@ button.slideboard { cursor: pointer; }
 /* On its way up from the table, or down, behind what is seen now */
 .rising { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
 .rising > * { position: absolute; }
-.rising .table header button { visibility: hidden; }
+:is(.rising .table, :has(> .replaying)) header button { visibility: hidden; }
 .rising .loom header { display: none; }
 .rising .turning { inset: 0; isolation: isolate; }
 .rising .views { position: absolute; top: 0; left: 0; transform-origin: 0 0; background: url(towerrise.webp); }
@@ -2239,7 +2246,7 @@ button.strewn .card { pointer-events: auto; }
 
 .bidder { display: flex; align-items: center; gap: 8px; min-width: 0; --card: 38px; }
 .bidder > button:not(.card) { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; }
-:is(.bidder, .buttons, .keyboard, .tabs) button:disabled { opacity: .4; cursor: default; }
+:is(.bidder, .buttons, .keyboard, .tabs) button:disabled, .replays:disabled { opacity: .4; cursor: default; }
 .bidder strong { min-width: 1.4em; font-size: 1.5rem; text-align: center; }
 .bidder .card, .worths .card { margin: 0; }
 .bidder > .trump { border-radius: 8px; background: var(--cream); color: var(--ink); }

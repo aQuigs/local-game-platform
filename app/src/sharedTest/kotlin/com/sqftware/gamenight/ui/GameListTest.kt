@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDisplayed
@@ -85,6 +86,19 @@ class GameListTest {
                 compose.onNodeWithText(game.name).assertExists()
             }
         }
+    }
+
+    @Test
+    fun theGamesFewKnowComeAfterAllTheOthersOfTheirCategory() {
+        showFrom(GameCategory.BOARD)
+        val top = { words: String -> compose.onNodeWithText(words).getUnclippedBoundsInRoot().top }
+
+        assertTrue(top("Catan") < top("Wooly Willy"))
+        assertTrue(top("Wooly Willy") < top("Extra games for nerds"))
+        assertTrue(top("Extra games for nerds") < top("Magical Athlete"))
+
+        tab(GameCategory.DICE).performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithText("Extra games for nerds").assertIsNotDisplayed()
     }
 
     /** On a phone too narrow for them all, or nothing would tell of the rest. */

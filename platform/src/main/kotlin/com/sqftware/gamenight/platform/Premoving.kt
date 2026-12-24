@@ -53,7 +53,8 @@ class Premoving(private val link: SeatLink, scope: CoroutineScope, private val s
     private val newest = link.snapshots.stateIn(scope, SharingStarted.Eagerly, null)
     private val aside = MutableStateFlow<Aside?>(null)
 
-    override val snapshots: Flow<Snapshot> = newest.filterNotNull().combine(aside) { snapshot, set -> snapshot.copy(queued = set?.premove) }
+    override val snapshots: Flow<Snapshot> = newest.filterNotNull().withAside()
+    override val onTable: Flow<Snapshot> = link.onTable.withAside()
 
     init {
         scope.launch {
@@ -91,6 +92,8 @@ class Premoving(private val link: SeatLink, scope: CoroutineScope, private val s
         if (set != null && (set.made > 0 || newest.value?.offers(set.next) == true)) aside.compareAndSet(set, null)
         link.play(move, seen)
     }
+
+    private fun Flow<Snapshot>.withAside() = combine(aside) { snapshot, set -> snapshot.copy(queued = set?.premove) }
 
     private fun Snapshot.lists(premove: Premove) = premoves.any { it.covers(premove) }
 

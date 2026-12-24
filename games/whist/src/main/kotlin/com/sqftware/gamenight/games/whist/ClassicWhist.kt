@@ -1,12 +1,12 @@
 package com.sqftware.gamenight.games.whist
 
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardOrder
+import com.sqftware.gamenight.cards.TrickGame
+import com.sqftware.gamenight.cards.TrickState
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.MidGame
@@ -24,37 +24,31 @@ import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.handsWon
-import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
-import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.together
-import kotlin.random.Random
 
 data class ClassicWhistState(
-    val tricks: Tricks,
+    override val tricks: Tricks,
     val rules: Rules,
-    /** Feeds the next deal. */
-    val seed: Long,
+    override val seed: Long,
     val dealer: Seat,
     /** The suit of the last card dealt, which lies turned up until the dealer's first turn. */
     val trump: Suit,
     val scores: Scores,
-)
+) : TrickState
 
 /** Whist: partners take tricks, and score those past the first six. The dealer's last card sets the trump suit. */
-object ClassicWhist : CardGame<ClassicWhistState> {
+object ClassicWhist : TrickGame<ClassicWhistState>(partnered = true) {
     val targetOption = RuleOption.Pick("classicwhist.target", "Points that win the game", choices = listOf(5, 7, 10), default = 5)
 
     override val name = "Classic Whist"
     override val players = 4..4
     override val options = listOf(targetOption)
     override val inPlay = MidGame(23)
-    override val hasHands = true
-    override val isSortedBySuit = true
 
     private const val HAND = 13
 
@@ -62,10 +56,6 @@ object ClassicWhist : CardGame<ClassicWhistState> {
     internal const val BOOK = 6
 
     private val everyone = seats(4)
-
-    override fun teams(players: Int, rules: Rules) = teamsAcross(2, each = 2)
-
-    override fun teams(state: ClassicWhistState) = partners
 
     override fun howToPlay(rules: Rules) = classicLessons(rules)
 
@@ -79,12 +69,7 @@ object ClassicWhist : CardGame<ClassicWhistState> {
         return ClassicWhistState(tricks, rules, seed, dealer = everyone.last(), trump = turnedUp.firstOrNull()?.suit ?: Suit.CLUBS, scores = partners.associateWith { 0 })
     }
 
-    override fun table(state: ClassicWhistState) = state.tricks.table
-
-    override fun notice(state: ClassicWhistState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
-        state.tricks.over -> partners.first { state.points(it) > 0 }.let { side -> Notice("and partner score ${state.points(side)}", side.first()) }
-        else -> state.tricks.winner?.let { Notice("wins the trick", it) }
-    }
+    override fun ClassicWhistState.handWord() = partners.first { points(it) > 0 }.let { side -> Notice("and partner score ${points(side)}", side.first()) }
 
     override fun facts(state: ClassicWhistState, seat: Seat): List<Fact> =
         listOf(Fact("Trump", state.trump.word)) + state.scores.facts() + partners.map { Fact("Tricks", "${state.tricks.taken(it)}", it) } + Fact("Dealer", seats = setOf(state.dealer))
@@ -100,7 +85,7 @@ object ClassicWhist : CardGame<ClassicWhistState> {
         handsWon(ClassicWhistState::scores),
         tricksTaken { it.tricks },
         mostScored("Best hand", scores = ClassicWhistState::scores),
-        rounds = Rounds("hand", points = ClassicWhistState::scores) { starts { it.tricks.over } },
+        rounds = Rounds("hand", points = ClassicWhistState::scores) { isHandOver },
     )
 
     private val ClassicWhistState.order get() = CardOrder(trump)
@@ -109,11 +94,10 @@ object ClassicWhist : CardGame<ClassicWhistState> {
 
     internal fun pointsFor(taken: Int) = (taken - BOOK).coerceAtLeast(0)
 
-    private fun ClassicWhistState.dealtBy(dealer: Seat): ClassicWhistState {
-        val random = Random(seed)
-        val dealt = Tricks.dealt(tricks.table, everyone, HAND, leader = dealer.after(everyone.size), random).turningUp(from = Tricks.hand(dealer))
+    private fun ClassicWhistState.dealtBy(dealer: Seat) = dealt(HAND, leader = dealer.after(everyone.size)) { hands, next ->
+        val dealt = hands.turningUp(from = Tricks.hand(dealer))
 
-        return copy(tricks = dealt, seed = random.nextLong(), dealer = dealer, trump = dealt.table[Tricks.turnedUp].single().suit)
+        copy(tricks = dealt, seed = next, dealer = dealer, trump = dealt.table[Tricks.turnedUp].single().suit)
     }
 
     /** The dealer takes up the card that was turned as their first turn comes. */

@@ -263,7 +263,7 @@ class Room(
 
         /** Only games that every app here can show, or a vote could turn someone away. */
         val ballot get() = voting?.filter { game -> members.all { it.canShow(game) } }?.map { candidate ->
-            Candidate(candidate.name, members.indices.filter { candidate.name in members[it].votes }.map(::Seat).toSet(), candidate.category.medium, candidate.players.first, candidate.players.last)
+            Candidate(candidate.name, members.indices.filter { candidate.name in members[it].votes }.map(::Seat).toSet(), candidate.category.medium, candidate.players.first, candidate.players.last, candidate.isNiche)
         }
 
         /** What each member has to buy in with, on a night for money, which starts again once someone has won it. */

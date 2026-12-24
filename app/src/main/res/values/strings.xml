@@ -18,6 +18,7 @@
     <string name="gambling">Gambling</string>
     <string name="social">Social</string>
     <string name="favorites">Favorites</string>
+    <string name="niche">Extra games for nerds</string>
     <string name="key_space">Space</string>
     <string name="key_bat">Batman symbol</string>
     <string name="key_back">Delete</string>
@@ -167,6 +168,8 @@
     </plurals>
 
     <string name="table_menu">Menu</string>
+    <string name="table_replay">Replay</string>
+    <string name="table_replay_end">End the replay</string>
     <string name="table_watchers">Watching: %1$s</string>
     <string name="table_watching">Watching</string>
     <string name="table_next">You\'re in the next game</string>

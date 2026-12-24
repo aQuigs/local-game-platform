@@ -87,18 +87,18 @@ fun Mark(described: String, sign: String, onTouch: () -> Unit, modifier: Modifie
     Mark(described, onTouch, modifier) { Text(sign, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge) }
 
 @Composable
-fun Mark(described: String, @DrawableRes icon: Int, onTouch: () -> Unit, modifier: Modifier = Modifier) =
-    Mark(described, onTouch, modifier) { Icon(painterResource(icon), contentDescription = null, Modifier.size(16.dp)) }
+fun Mark(described: String, @DrawableRes icon: Int, onTouch: () -> Unit, modifier: Modifier = Modifier, isLive: Boolean = true) =
+    Mark(described, onTouch, modifier, isLive) { Icon(painterResource(icon), contentDescription = null, Modifier.size(16.dp)) }
 
 /** How wide and high a [Mark] is drawn. */
 internal val MarkSize = 28.dp
 
 /** A control for a table, where there is no room for the words it is [described] by. */
 @Composable
-fun Mark(described: String, onTouch: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun Mark(described: String, onTouch: () -> Unit, modifier: Modifier = Modifier, isLive: Boolean = true, content: @Composable () -> Unit) {
     // Drawn smaller than it can be touched, since every bit of width it takes is taken from what its player can do
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        Named(described, modifier) { OutlinedIconButton(onClick = onTouch, Modifier.size(MarkSize).semantics { contentDescription = described }, content = content) }
+        Named(described, modifier) { OutlinedIconButton(onClick = onTouch, Modifier.size(MarkSize).semantics { contentDescription = described }, enabled = isLive, content = content) }
     }
 }
 

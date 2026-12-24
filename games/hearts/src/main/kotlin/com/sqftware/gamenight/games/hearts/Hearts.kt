@@ -1,12 +1,12 @@
 package com.sqftware.gamenight.games.hearts
 
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardOrder
+import com.sqftware.gamenight.cards.TrickGame
+import com.sqftware.gamenight.cards.TrickState
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
@@ -25,8 +25,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
-import com.sqftware.gamenight.table.lastWord
-import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
@@ -34,21 +32,19 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
-import kotlin.random.Random
 
 data class HeartsState(
-    val tricks: Tricks,
+    override val tricks: Tricks,
     val rules: Rules,
-    /** Feeds the next deal. */
-    val seed: Long,
+    override val seed: Long,
     val handsDealt: Int,
     /** Whether seats are still picking the cards they pass. */
     val passing: Boolean,
     val scores: Scores,
-)
+) : TrickState
 
 /** Hearts: take no trick with a heart or the queen of spades in it, or else take them all. The lowest score wins. */
-object Hearts : CardGame<HeartsState> {
+object Hearts : TrickGame<HeartsState>() {
     val targetOption = RuleOption.Pick("hearts.target", "Points that end the game", choices = listOf(50, 100), default = 100)
     val passingOption = RuleOption.Switch("hearts.passing", "Pass cards", default = true)
     val jackOption = RuleOption.Switch("hearts.jack", "Jack of diamonds takes off 10", default = false)
@@ -58,8 +54,6 @@ object Hearts : CardGame<HeartsState> {
     override val name = "Hearts"
     override val players = 3..5
     override val options = listOf(targetOption, passingOption, jackOption, queenBreaks, moonTakesOff)
-    override val hasHands = true
-    override val isSortedBySuit = true
     override val inPlay get() = recorded
 
     /** How many cards a seat passes. */
@@ -89,21 +83,15 @@ object Hearts : CardGame<HeartsState> {
         return HeartsState(tricks, rules, seed, handsDealt = 0, passing = false, scores = everyone.associate { setOf(it) to 0 }).led()
     }
 
-    override fun table(state: HeartsState) = state.tricks.table
+    override fun HeartsState.prompt(seat: Seat) = if (mayPass(seat)) Notice("gets the $PASS cards you pick", receiver(seat)) else null
 
-    override fun notice(state: HeartsState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
-        state.mayPass(seat) -> Notice("gets the $PASS cards you pick", state.receiver(seat))
-        state.tricks.over -> state.shooter?.let { Notice("shoots the moon!", it) }
-            ?: state.tricks.playing.maxBy { state.points(it) }.let { worst -> Notice("takes ${state.points(worst)} points", worst) }
-        else -> state.tricks.winner?.let { Notice(state.trickWord(), it) }
-    }
+    override fun HeartsState.handWord() =
+        shooter?.let { Notice("shoots the moon!", it) } ?: tricks.playing.maxBy { points(it) }.let { worst -> Notice("takes ${points(worst)} points", worst) }
 
     override fun facts(state: HeartsState, seat: Seat) = state.scores.facts() + state.tricks.playing.map { Fact("This hand", "${state.points(it)}", setOf(it)) }
 
     // Once the last has passed, the passed cards change hands
     override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.word != "Pass"
-
-    override fun view(state: HeartsState, seat: Seat): TableView = super.view(state, seat).copy(ask = state.ask(seat))
 
     override fun choices(state: HeartsState, seat: Seat): List<Choice<HeartsState>> = when {
         state.tricks.over -> listOf(nextHand.together { state.dealtAgain() })
@@ -126,16 +114,13 @@ object Hearts : CardGame<HeartsState> {
         rounds = Rounds("hand", points = HeartsState::scores) { isHandOver },
     )
 
-    private val Change<HeartsState>.isHandOver get() = starts { it.tricks.over }
-
     internal fun points(card: Card) = when {
         card.suit == Suit.HEARTS -> 1
         card == queenOfSpades -> 13
         else -> 0
     }
 
-    /** What the trick on the table does to its winner. */
-    private fun HeartsState.trickWord(): String {
+    override fun HeartsState.trickWord(winner: Seat): String {
         val cards = tricks.playing.flatMap { tricks.table[Tricks.played(it)] }
         val cost = cards.sumOf { points(it) }
 
@@ -165,9 +150,7 @@ object Hearts : CardGame<HeartsState> {
     private fun HeartsState.dealtAgain(): HeartsState {
         val everyone = tricks.playing
         val without = leftOut(everyone.size)
-        val random = Random(seed)
-        val dealt = Tricks.dealt(table(this), everyone, (standardDeck().size - without.size) / everyone.size, leader = Seat(0), random, without)
-        val next = copy(tricks = dealt, seed = random.nextLong(), handsDealt = handsDealt + 1)
+        val next = dealt((standardDeck().size - without.size) / everyone.size, leader = Seat(0), without = without) { dealt, seed -> copy(tricks = dealt, seed = seed, handsDealt = handsDealt + 1) }
 
         return next.copy(passing = rules[passingOption] && next.passedOn > 0).led()
     }
@@ -214,7 +197,7 @@ object Hearts : CardGame<HeartsState> {
     }
 
     /** Why some of what [seat] holds cannot be played, where that is not for having to follow suit. */
-    private fun HeartsState.ask(seat: Seat) = when {
+    override fun HeartsState.ask(seat: Seat) = when {
         passing || !tricks.holdsBack(seat, order) { isBarred(seat, it) } -> ""
         tricks.led != null -> "No points on the first trick"
         tricks.firstTrick -> "Lead your lowest club"

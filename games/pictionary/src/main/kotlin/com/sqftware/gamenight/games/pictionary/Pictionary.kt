@@ -93,6 +93,7 @@ object Pictionary : Game<PictionaryState> {
 
     /** In an All Play, two draw at once. */
     override val takesTurns = false
+    override val isReplayed = false
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 

@@ -49,6 +49,7 @@ object WoolyWilly : Game<WillyState> {
     override val inPlay get() = recorded
     override val hasHands = false
     override val takesTurns = false
+    override val isReplayed = false
 
     override fun howToPlay(rules: Rules) = lessons
 

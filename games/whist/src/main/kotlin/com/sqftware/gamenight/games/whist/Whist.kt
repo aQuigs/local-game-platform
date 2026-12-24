@@ -1,13 +1,13 @@
 package com.sqftware.gamenight.games.whist
 
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardOrder
+import com.sqftware.gamenight.cards.TrickGame
+import com.sqftware.gamenight.cards.TrickState
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.takenInHand
 import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
@@ -23,7 +23,6 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.count
-import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextHand
@@ -33,19 +32,19 @@ import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
 data class WhistState(
-    val tricks: Tricks,
+    override val tricks: Tricks,
     /** Feeds the next deal, and breaks a tie for who names its trump. */
-    val seed: Long,
+    override val seed: Long,
     /** How many cards each seat was dealt this hand. */
     val cards: Int,
     /** Null until the seat to lead has named it. */
     val trump: Suit?,
     val contenders: Contenders,
     val rules: Rules,
-)
+) : TrickState
 
 /** Knockout Whist: each hand is a card shorter than the last, and a seat that takes no trick in one is out. */
-object Whist : CardGame<WhistState> {
+object Whist : TrickGame<WhistState>() {
     val cardsOption = RuleOption.Pick("whist.cards", "Cards in the first hand", choices = listOf(5, 7, 10), default = 7, most = mapOf(10 to 5))
     val winnerNames = RuleOption.Switch("whist.winnerNames", "Winner names the next trump", default = true)
 
@@ -53,13 +52,11 @@ object Whist : CardGame<WhistState> {
     override val players = 2..7
     override val options = listOf(cardsOption, winnerNames)
     override val inPlay = MidGame(50)
-    override val hasHands = true
-    override val isSortedBySuit = true
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): WhistState =
-        deal(List(players) { emptyList() }, standardDeck(), seed = seed, rules = rules).dealt(to = seats(players), rules[cardsOption], leader = Seat(1)).withTrumpTurnedUp()
+        deal(List(players) { emptyList() }, standardDeck(), seed = seed, rules = rules).dealtTo(to = seats(players), rules[cardsOption], leader = Seat(1)).withTrumpTurnedUp()
 
     /** A game with hands as given and the first seat to lead, for [start] and for tests that need to know every card. */
     internal fun deal(hands: List<List<Card>>, undealt: List<Card>, trump: Suit? = null, seed: Long = 0, rules: Rules = Rules.DEFAULT): WhistState {
@@ -68,13 +65,7 @@ object Whist : CardGame<WhistState> {
         return WhistState(tricks, seed, hands.first().size, trump, Contenders(hands.size), rules)
     }
 
-    override fun table(state: WhistState) = state.tricks.table
-
-    override fun notice(state: WhistState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
-        state.tricks.over -> state.handWord()
-        state.trump == null -> if (seat == state.tricks.leader) Notice("Name the trump suit") else null
-        else -> state.tricks.winner?.let { Notice("wins the trick", it) }
-    }
+    override fun WhistState.prompt(seat: Seat) = if (trump == null && seat == tricks.leader) Notice("Name the trump suit") else null
 
     override fun facts(state: WhistState, seat: Seat) = listOfNotNull(state.trump?.let { Fact("Trump", it.word) }) +
         state.tricks.playing.map { Fact("Tricks", "${state.tricks.taken(it)}", setOf(it)) } +
@@ -98,14 +89,12 @@ object Whist : CardGame<WhistState> {
         rounds = Rounds("hand") { isHandOver },
     )
 
-    private val Change<WhistState>.isHandOver get() = starts { it.tricks.over }
-
     /** The seats that took the most tricks of a hand that is over. */
     private val WhistState.most get() = tricks.playing.groupBy { tricks.taken(it) }.maxBy { it.key }.value
 
     private val WhistState.best: Seat get() = most.random(Random(seed))
 
-    private fun WhistState.handWord(): Notice {
+    override fun WhistState.handWord(): Notice {
         val out = tricks.playing - contenders.stillIn
         val next = (if (most.size > 1) "wins the tie at random and " else "") + if (rules[winnerNames]) "picks trump" else "leads"
 
@@ -116,13 +105,9 @@ object Whist : CardGame<WhistState> {
 
     private fun WhistState.trumps() = Suit.entries.map { suit -> Move.Say(suit.word).then { copy(trump = suit) } }
 
-    private fun WhistState.dealtNext() = dealt(contenders.stillIn.toList(), cards - 1, leader = best).run { if (rules[winnerNames]) this else withTrumpTurnedUp() }
+    private fun WhistState.dealtNext() = dealtTo(contenders.stillIn.toList(), cards - 1, leader = best).run { if (rules[winnerNames]) this else withTrumpTurnedUp() }
 
-    private fun WhistState.dealt(to: List<Seat>, cards: Int, leader: Seat): WhistState {
-        val random = Random(seed)
-
-        return copy(tricks = Tricks.dealt(tricks.table, to, cards, leader, random), seed = random.nextLong(), cards = cards, trump = null)
-    }
+    private fun WhistState.dealtTo(to: List<Seat>, cards: Int, leader: Seat) = dealt(cards, leader, to) { dealt, next -> copy(tricks = dealt, seed = next, cards = cards, trump = null) }
 
     private fun WhistState.withTrumpTurnedUp(): WhistState {
         val tricks = tricks.turningUp()
