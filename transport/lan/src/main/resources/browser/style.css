@@ -1845,6 +1845,8 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 /* At the foot, since cards may take all the width there is */
 .loose .cards[data-tally]::after { left: 100%; top: 50%; margin-left: 4px; translate: 0 -50%; }
 .cards[data-tally]:not(.dice *, .loose *)::after { z-index: 1; bottom: -10px; left: 50%; translate: -50%; padding: 0 .4em; border-radius: 99px; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: max(13px, calc(var(--card) * .34)); line-height: 1.35; }
+/* For what is under it not to cover it */
+.near > .group:has(.cards[data-tally]:not(.dice *, .loose *)) { margin-bottom: 10px; }
 .dice strong { align-self: center; margin-right: 8px; font-size: 2rem; font-weight: 500; white-space: nowrap; }
 .far:has(> :nth-child(2)):has(.dice) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3 - 12px)); }
 .far:has(> :nth-child(2)) .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc(var(--card) * 3 + var(--gap) * 2); }

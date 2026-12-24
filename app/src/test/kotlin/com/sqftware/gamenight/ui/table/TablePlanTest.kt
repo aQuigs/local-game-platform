@@ -60,8 +60,8 @@ class TablePlanTest {
 
     private fun stack(name: String, seat: Seat? = null) = PileView(PileId(name, seat), name, PileLayout.STACK, List(9) { null })
 
-    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK, deck: Deck = Deck.PLAYING) =
-        TablePlan(TableView(piles.toList(), deck = deck), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order)
+    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK, deck: Deck = Deck.PLAYING, highToLow: List<Rank> = emptyList()) =
+        TablePlan(TableView(piles.toList(), deck = deck, highToLow = highToLow), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order)
 
     private val Group.names get() = spots.map { it.pile.id.name }
 
@@ -236,6 +236,15 @@ class TablePlanTest {
 
         assertEquals(listOf(1, 3, 2, 0), plan(hand(ann, nine, seven.copy(suit = Suit.CLUBS), seven.copy(suit = Suit.SPADES), seven)).hand?.shown)
         assertEquals("cards nobody owns stay as they were laid", listOf(0, 1), plan(hand(ann).copy(id = PileId("run"), pieces = listOf(nine, seven))).shared.groups.single().spots.single().shown)
+    }
+
+    @Test
+    fun aHandIsSortedByTheRanksAsAGameHasThem() {
+        val ranks = listOf(Rank.ACE, Rank.TEN, Rank.KING, Rank.JACK, Rank.NINE)
+        val hand = hand(ann, *listOf(Rank.ACE, Rank.KING, Rank.TEN, Rank.NINE, Rank.JACK).map { seven.copy(rank = it) }.toTypedArray())
+
+        assertEquals(listOf(3, 2, 4, 1, 0), plan(hand).hand?.shown)
+        assertEquals(listOf(3, 4, 1, 2, 0), plan(hand, highToLow = ranks).hand?.shown)
     }
 
     @Test

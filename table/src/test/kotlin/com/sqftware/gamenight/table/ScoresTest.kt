@@ -23,5 +23,6 @@ class ScoresTest {
         assertEquals(Outcome(listOf(setOf(b), setOf(a, c)), tied = setOf(1)), alone.outcome())
         assertEquals(Outcome(listOf(setOf(a, c), setOf(b)), tied = setOf(0)), alone.outcome(lowestWins = true))
         assertEquals(Outcome(listOf(setOf(b, Seat(3)), setOf(a, c))), sides.outcome())
+        assertEquals(listOf(setOf(b), setOf(c), setOf(a)), alone.outcome(Tiebreaker("last") { it.index }).places)
     }
 }

@@ -358,7 +358,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const isLoose = pile.layout === 'LOOSE';
         const fanned = isFanned(pile);
         const handling = handlingOf(pile, showing.handled);
-        const by = (position) => (pile.pieces[position]?.type !== 'scan' ? ORDERS[order](pile.pieces[position], view.acesLow) : 0);
+        const by = (position) => (pile.pieces[position]?.type !== 'scan' ? ORDERS[order](pile.pieces[position], view) : 0);
         const all = [...pile.pieces.keys()];
         const shown = handling ? positionsOf(handling) : isLoose ? all.slice(-LOOSE) : stacked ? all.slice(-1) : pile.layout === 'HEAP' ? all.slice(-LEANS.length) : fanned ? all.slice(0, FAN) : isHand(pile) ? inHand(pile, all.sort((a, b) => by(a) - by(b))) : all;
         // Touched whole, it takes a click anywhere along its row, as in the app: between its pieces, and where one has gone since the click began
