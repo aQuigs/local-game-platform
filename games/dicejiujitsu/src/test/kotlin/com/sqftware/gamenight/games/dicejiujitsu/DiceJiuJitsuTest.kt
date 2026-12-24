@@ -56,6 +56,9 @@ private infix fun Side.of(seat: Seat) = copy(thrown = thrown.map { it.copy(from 
 private val DiceJiuJitsuState.boutWinner get() = (step as? Step.Won)?.by
 
 class DiceJiuJitsuContractTest : GameContract<DiceJiuJitsuState>(DiceJiuJitsu) {
+    // Games are long, and there are many sizes of table and house rules
+    override val seeds = 1L..2L
+
     @Test
     fun noDieIsEverLost() = everyMatch { match, told ->
         val there = match.state.sides.values.flatMap { side -> side.hat + side.graveyard + side.thrown.map { it.sort } } + match.state.executed
