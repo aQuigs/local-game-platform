@@ -84,7 +84,7 @@ class TricksTest {
             Triple("AC", "5D 2S", listOf("5D 2S", "5D 2S", "5D 2S")),
             Triple("9H", "5H KH AC", listOf("5H KH", "KH", "KH")),
         )) {
-            assertEquals("$hand on $led", owed.map(::cards), Duty.entries.map { owed(it, led, hand) })
+            assertEquals("$hand on $led", (listOf(hand) + owed).map(::cards), Duty.entries.map { owed(it, led, hand) })
         }
 
         val order = CardOrder(Suit.HEARTS, duty = Duty.WIN)

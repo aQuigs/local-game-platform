@@ -24,3 +24,6 @@ fun <S> cardsDrawn(from: PileId, label: String = "Cards drawn", table: (S) -> Ta
 }
 
 fun <S> tricksTaken(tricks: (S) -> Tricks?): Stat<S> = count("Tricks taken") { seat -> starts { tricks(it)?.winner == seat } }
+
+/** How many tricks [seat] took in the hand that this ends, if it ends one that it played. */
+fun <S> Change<S>.takenInHand(seat: Seat, tricks: (S) -> Tricks): Int? = if (starts { tricks(it).over }) tricks(after).run { if (seat in playing) taken(seat) else null } else null

@@ -15,6 +15,9 @@ import kotlin.random.Random
 
 /** What a seat owes a trick that another led, as far as its cards allow, from the least to the most. */
 enum class Duty {
+    /** Nothing: any card will do. */
+    NONE,
+
     /** To play a card of the suit led. */
     FOLLOW,
 
@@ -32,7 +35,7 @@ class CardOrder(val trump: Suit? = null, val suit: (Card) -> Suit = Card::suit, 
 }
 
 /**
- * A hand being played for tricks by the seats [playing]: each plays a card of the suit led if it holds one, and the
+ * A hand being played for tricks by the seats [playing]: each plays a card that its [Duty] allows, and the
  * highest trump wins, or failing any the highest card of that suit, of two alike the first. A finished trick has a [winner], and lies on the table until
  * that seat collects it, and then leads the next. The last of a hand is left for the next deal to gather. The hand of the seat
  * [exposed], if any, lies face up for another to play from.
@@ -112,16 +115,14 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
         return if (playing.any { laid.table[played(it)].isEmpty() }) laid else laid.copy(winner = laid.best(order))
     }
 
-    /** With the top card of [from] turned up. */
-    fun turningUp(from: PileId = undealt): Tricks = copy(table = table.moveTop(from, 1, turnedUp))
+    /** With the top card of [from] turned up, if any is left. */
+    fun turningUp(from: PileId = undealt): Tricks = copy(table = table.moveTop(from, minOf(1, table[from].size), turnedUp))
 
     private fun held(seat: Seat) = if (seat == exposed) laid else hand(seat)
 
-    fun collected(): Tricks {
-        val by = checkNotNull(winner)
-
-        return copy(table = playing.fold(table) { table, seat -> table.moveAll(played(seat), won(by)) }, leader = by, winner = null)
-    }
+    /** With the trick on the table put on [into], for its winner to lead the next. */
+    fun collected(into: PileId = won(checkNotNull(winner))): Tricks =
+        copy(table = playing.fold(table) { table, seat -> table.moveAll(played(seat), into) }, leader = checkNotNull(winner), winner = null)
 
     /** Whose card of those played wins so far. */
     private fun best(order: CardOrder): Seat {
