@@ -29,6 +29,8 @@ enum class CardSet(
     /** Drawn by now, as [Deck.MERCILESS], but older apps know the name. */
     UNO_NO_MERCY,
     NETRUNNER(wide = 600),
+
+    /** Its back alone: its fronts are put together, as [Fireworks] says. */
     HANABI(wide = 353),
     MAGICAL_ATHLETE(wide = 530),
     ;
