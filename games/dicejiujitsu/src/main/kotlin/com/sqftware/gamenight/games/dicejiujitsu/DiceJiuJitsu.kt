@@ -25,6 +25,8 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.inTurnAfter
@@ -99,7 +101,7 @@ data class DiceJiuJitsuState(
     /** The seats still in this bout, from the one whose die stands: the first two meet, and the one that loses drops out. */
     val order: List<Seat> = seats(sides.size),
     /** Whose die meets another first in a bout, a seat on each time. */
-    val dealer: Seat = Seat(0),
+    val starter: Seat = Seat(0),
     /** The seats whose dice are in the ring, on its left and its right. */
     val ring: List<Seat?> = NOBODY,
     /** Those at war in this bout, whose card that wins it does nothing, each with the die it had when that began. */
@@ -129,7 +131,7 @@ private val NOBODY = listOf(null, null)
 private fun List<Seat?>.only(stays: (Seat) -> Boolean) = map { seat -> seat?.takeIf(stays) }
 
 /**
- * Dice Jiu-Jitsu: seats with the same odd dice each pick one in secret, and throw them. From the dealer's around the table, each die meets
+ * Dice Jiu-Jitsu: seats with the same odd dice each pick one in secret, and throw them. From the starter's around the table, each die meets
  * the one that stands, and the last to stand wins the bout and its dice. Whoever has dice left when nobody else does wins the game.
  */
 object DiceJiuJitsu : Game<DiceJiuJitsuState> {
@@ -156,7 +158,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     override val category = GameCategory.DICE
     override val inPlay = MidGame(50)
     override val hasHands = true
-    override val wire = 221
+    override val wire = 254
 
     override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
@@ -173,6 +175,9 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
 
     /** The ring in the middle of the table, where dice meet two at a time. With two players theirs face each other as they lie. */
     internal val corners = listOf(PileId("left"), PileId("right"))
+
+    /** What the starter of a bout has in front of them. */
+    internal val chip = Token(TokenSheet.FIRSTCHIP.picture(0), "chip of whoever goes first")
 
     /** Taking all that was thrown, wherever it lies. */
     internal fun collect(state: DiceJiuJitsuState) = with(state) {
@@ -267,17 +272,15 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
             listOf(
                 if (owner == seat) state.rack(seat) else pile(hand(owner), "Hat", PileLayout.STACK, List(left) { null }),
                 pile(graveyard(owner), "Graveyard", PileLayout.STACK, buried),
-                state.onTable(owner, seat),
-            )
+            ) + listOfNotNull(state.chipOf(owner), state.onTable(owner, seat))
         }
         val taking = (state.step as? Step.Taking)?.let { step -> pile(raised, "", PileLayout.SPREAD, step.dice.map { it.shown }).copy(rolls = step.dice.map { 1 }) }
         val out = pile(lost, "Out of play", PileLayout.ASIDE, state.executed.map { it.unthrown }).takeIf { state.rules[executionOption] }
-        val dealer = Fact("Dealer", seats = setOf(state.dealer)).takeIf { state.hasRing }
 
         return TableView(
             piles + state.inRing() + listOfNotNull(taking, out),
             outcome(state)?.lastWord() ?: state.said,
-            state.sides.map { (owner, side) -> if (side.size > 0) Fact("Dice", "${side.size}", setOf(owner)) else Fact("Out", seats = setOf(owner)) } + listOfNotNull(dealer),
+            state.sides.map { (owner, side) -> if (side.size > 0) Fact("Dice", "${side.size}", setOf(owner)) else Fact("Out", seats = setOf(owner)) },
             // Their buttons come up where the one to collect was, or beside it, and a second tap there would choose for good. So would a tap on
             // a die, which throws it from a hat that may have just changed, as by a swap or a queen
             holdsTaps = when (state.step) {
@@ -302,6 +305,10 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
             pile(hand(seat), "", PileLayout.SPREAD, die.faces.map(die::showing))
         }
     }
+
+    /** Where the chip lies while [owner] is the starter, which is seen to pass from one to the next. */
+    private fun DiceJiuJitsuState.chipOf(owner: Seat) =
+        PileView(PileId("chip", owner), "", PileLayout.STACK, listOfNotNull(chip.takeIf { owner == starter }), PilePlace.InMiddle, kind = PieceKind.TOKEN).takeIf { hasRing }
 
     /** What [owner] has thrown and is not in the ring, as [seat] sees it, where what it has lost by is dimmed, or else what no longer meets another. */
     private fun DiceJiuJitsuState.onTable(owner: Seat, seat: Seat): PileView {
@@ -498,7 +505,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     /** By house rule, with a war of everyone in the bout, where only what they throw now counts, or null if nobody has a die left to throw. */
     private fun DiceJiuJitsuState.allAtWar(): DiceJiuJitsuState? {
         // Whoever surrendered one before this stays out
-        val all = (setOf(dealer) + contenders.stillIn.inTurnAfter(dealer)).filter { warred.isEmpty() || it in warred }
+        val all = (setOf(starter) + contenders.stillIn.inTurnAfter(starter)).filter { warred.isEmpty() || it in warred }
         val able = all.filter { side(it).run { size > thrown.size } }
         val war = copy(order = able, standing = null, ring = ring.only { it in able }, warred = all.associateWith { counting(it) })
 
@@ -590,9 +597,9 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
 
     /** The next bout, which starts with the next seat still in. */
     private fun DiceJiuJitsuState.bout(): DiceJiuJitsuState {
-        val order = contenders.stillIn.inTurnAfter(dealer)
+        val order = contenders.stillIn.inTurnAfter(starter)
 
-        return copy(dealer = order.first(), order = order).picking(order.toSet())
+        return copy(starter = order.first(), order = order).picking(order.toSet())
     }
 
     private fun DiceJiuJitsuState.seenTo(card: String): DiceJiuJitsuState {

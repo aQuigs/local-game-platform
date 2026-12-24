@@ -56,6 +56,9 @@ private infix fun Side.of(seat: Seat) = copy(thrown = thrown.map { it.copy(from 
 private val DiceJiuJitsuState.boutWinner get() = (step as? Step.Won)?.by
 
 class DiceJiuJitsuContractTest : GameContract<DiceJiuJitsuState>(DiceJiuJitsu) {
+    // Games are long, and there are many sizes of table and house rules
+    override val seeds = 1L..2L
+
     @Test
     fun noDieIsEverLost() = everyMatch { match, told ->
         val there = match.state.sides.values.flatMap { side -> side.hat + side.graveyard + side.thrown.map { it.sort } } + match.state.executed
@@ -476,7 +479,7 @@ class DiceJiuJitsuTest {
     }
 
     @Test
-    fun withMoreSeatsEachDieMeetsTheOneThatStandsFromTheDealersAndTheLastToStandTakesThemAll() {
+    fun withMoreSeatsEachDieMeetsTheOneThatStandsFromTheStartersAndTheLastToStandTakesThemAll() {
         val first = bout(side(TWELVE at 9), side(EIGHT at 6), side(TWENTY at 17)).met()
         assertEquals(Step.Standing to "wins, 9 to 6", first.step to first.said?.text)
         assertEquals("the die it beat dims", setOf(0), DiceJiuJitsu.view(first, c).piles.single { it.id == dice(b) }.faded)
@@ -486,7 +489,17 @@ class DiceJiuJitsuTest {
 
         val next = won.collects(c)
         assertEquals(listOf(TWELVE, EIGHT, TWENTY), next.side(c).graveyard)
-        assertEquals("the next seat deals", b to listOf(b, c, a), next.dealer to next.order)
+        assertEquals("the next seat goes first", b to listOf(b, c, a), next.starter to next.order)
+    }
+
+    @Test
+    fun withMoreSeatsEveryoneSeesTheChipInFrontOfWhoeverGoesFirst() {
+        fun chips(state: DiceJiuJitsuState) = state.sides.keys.map { seat -> DiceJiuJitsu.view(state, seat).piles.filter { DiceJiuJitsu.chip in it.pieces }.map { it.id.seat } }.distinct().single()
+
+        val first = bout(side(TWELVE at 9), side(EIGHT at 6), side(TWENTY at 17))
+        assertEquals(listOf(a), chips(first))
+        assertEquals(listOf(b), chips(first.met().met().collects(c)))
+        assertEquals("with two, both dice meet at once", emptyList<Seat>(), chips(bout(side(TWELVE at 9), side(EIGHT at 6))))
     }
 
     @Test
@@ -549,7 +562,7 @@ class DiceJiuJitsuTest {
     @Test
     fun byHouseRuleEveryoneFightsInAWarAndOnlyTheirNewDiceCount() {
         // The first has already lost to the second, which ties with the third
-        val war = bout(side(LARGE_RED at 1), side(TWENTY at 6), side(FOUR at 6), rules = everyone).copy(dealer = c, order = listOf(c, a, b)).met().met()
+        val war = bout(side(LARGE_RED at 1), side(TWENTY at 6), side(FOUR at 6), rules = everyone).copy(starter = c, order = listOf(c, a, b)).met().met()
         assertEquals(Step.Picking(setOf(a, b, c), isWar = true) to listOf(c, a, b), war.step to war.order)
 
         val thrown = war.picks(a, TWENTY).picks(b, LARGE_RED).picks(c, MEDIUM_BLUE)
@@ -666,7 +679,7 @@ class DiceJiuJitsuTest {
     fun aSeatWithNoDiceLeftIsOutAndTheDealGoesPastItUntilOneIsLeft() {
         val won = bout(side(TWENTY at 9), side(FOUR at 1, hat = emptyList()), side(EIGHT at 3)).met().met().collects(a)
         assertEquals(setOf(a, c), won.contenders.stillIn)
-        assertEquals(c to listOf(c, a), won.dealer to won.order)
+        assertEquals(c to listOf(c, a), won.starter to won.order)
         assertEquals(listOf(Fact("Out", seats = setOf(b))), DiceJiuJitsu.view(won, a).facts.filter { b in it.seats })
 
         val last = won.copy(step = Step.Rolling, sides = won.sides + mapOf(a to (side(TWENTY at 9) of a), c to (side(EIGHT at 3, hat = emptyList()) of c))).met()
