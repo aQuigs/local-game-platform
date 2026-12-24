@@ -52,6 +52,7 @@ object Speed : CardGame<SpeedState> {
     override val inPlay = MidGame(10)
     override val hasHands = true
     override val takesTurns = false
+    override val isReplayed = false
 
     internal const val HAND = 5
     private const val STOCK = 15

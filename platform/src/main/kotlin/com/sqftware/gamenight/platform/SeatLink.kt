@@ -18,6 +18,11 @@ interface SeatLink {
     /** The snapshot now showing, then the latest each time it changes. */
     val snapshots: Flow<Snapshot>
 
+    /** What the table shows on the device whose screen this seat plays on: [snapshots], but for while it plays the [lastMove] again. */
+    val onTable: Flow<Snapshot> get() = snapshots
+
+    val lastMove: LastMove? get() = null
+
     /** Asks to make [move] against the snapshot numbered [seen]. A move that is refused changes nothing. */
     fun play(move: Move, seen: Int)
 

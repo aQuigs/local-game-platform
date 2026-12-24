@@ -177,7 +177,7 @@ class MatchTest {
     @Test
     fun inARaceAMoveIsTimedFromWhatPromptedItWhateverElseHasHappenedSince() {
         val race = object : Game<Countdown.State> by Scramble {
-            override fun choices(state: Countdown.State, seat: Seat) = Scramble.choices(state, seat).map { it.move.then(prompt = (10 - state.left) / 2, it.effect) }
+            override fun choices(state: Countdown.State, seat: Seat) = Scramble.choices(state, seat).map { it.move.then(prompt = (10 - state.left) / 2, effect = it.effect) }
         }
         val matches = generateSequence(Match.start(race, players = 2, Rules.DEFAULT, seed = 0)) { it.play(Seat(0), taking(1), it.version) }
 

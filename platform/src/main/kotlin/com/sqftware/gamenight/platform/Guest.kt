@@ -100,6 +100,9 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             }
         }.conflate().distinctUntilChanged()
 
+        override val lastMove = LastMove(clock)
+        override val onTable = lastMove.over(seat, snapshots)
+
         override fun play(move: Move, seen: Int) {
             val after = shownFor(latest.value.timedFrom(move))
 

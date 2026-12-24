@@ -115,6 +115,7 @@ object Twister : Game<TwisterState> {
     override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(6, deal = 3)
     override val hasHands = false
+    override val isReplayed = false
     override val wire = 242
 
     // On phones of their own, a finger lands or lets go all the same whatever its player's others did since

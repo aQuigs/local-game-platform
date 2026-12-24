@@ -99,6 +99,7 @@ object HotHoops : Game<HoopsState> {
     override val category = GameCategory.COORDINATION
     override val hasHands = false
     override val takesTurns = false
+    override val isReplayed = false
     override val hasChoices = false
     override val wire = 151
     override val inPlay = MidGame(12)

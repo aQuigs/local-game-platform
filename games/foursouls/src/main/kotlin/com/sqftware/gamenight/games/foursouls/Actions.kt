@@ -30,6 +30,13 @@ sealed interface Action {
     data class Gives(val to: Seat, val cents: Int) : Aside
 }
 
+/** Whether [action] is nothing of its own, but leaves whatever is on the stack to go on. */
+fun Table.isPassing(action: Action): Boolean = when (action) {
+    Action.SaysOkay, Action.Waits, is Action.Aside -> true
+    is Action.Answers -> action.with == asked?.question?.silence
+    else -> false
+}
+
 // What may be played and used
 
 /** The loot cards [seat] may play before it takes turning their character sideways. */

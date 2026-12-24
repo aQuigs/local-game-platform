@@ -39,7 +39,7 @@ fun PassedAround(
     onLook: (Seat) -> Unit,
     table: @Composable (link: SeatLink, onlookers: List<SeatLink>) -> Unit,
 ) {
-    val snapshots = links.associateWith { it.snapshots.collectAsState(initial = null).value ?: return }
+    val snapshots = links.associateWith { it.onTable.collectAsState(initial = null).value ?: return }
     val link = links.firstOrNull { it.seat == last } ?: links.first()
     val now = snapshots.getValue(link)
     val next = looker(last, now.toAct)

@@ -103,7 +103,7 @@ internal const val NEARER = 1.4f
 /** The room that the menu takes of one of the table's far corners, and the way into the chat of the other. */
 private val Corner = 26.dp
 
-/** And beside the menu, the way to read how to play: a mark, and the gap between them. */
+/** And beside the menu, each of the ways to read how to play and to see the last move again: a mark, and the gap between them. */
 private val Beside = MarkSize + Gap
 
 /** The width that the seats need beside a board with its trays, which has all the rest. */
@@ -146,7 +146,7 @@ private fun Modifier.lowered(least: Dp?, deepest: Dp): Modifier = if (least == n
     layout(placed.width, placed.height - depth) { placed.place(0, 0) }
 }
 
-/** Any game's table, with the hand in [order], or what looms over it. Its [menu] may have a [heading], and a mark beside it to read [how to play][onGuide]. */
+/** Any game's table, with the hand in [order], or what looms over it. Its [menu] may have a [heading], and marks beside it to read [how to play][onGuide] and to see the last move [again]. */
 @Composable
 fun GameTable(
     shown: TableUi,
@@ -159,6 +159,7 @@ fun GameTable(
     racks: Racks = remember { Racks() },
     onNotebook: (() -> Unit)? = null,
     onGuide: (() -> Unit)? = null,
+    again: Again? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
 ) {
     val reading = rememberReading(shown)
@@ -172,10 +173,12 @@ fun GameTable(
         val items by rememberUpdatedState(menu)
         val title by rememberUpdatedState(heading)
         val guide by rememberUpdatedState(onGuide)
+        val replay by rememberUpdatedState(again)
         // One for either table, or an open one would close as a tower gets up or lies down
         val menuMark = remember {
             movableContentOf { place: Modifier ->
-                Row(place, Arrangement.spacedBy(Gap)) {
+                if (replay?.isOn == true) ReplaySign(place) else Row(place, Arrangement.spacedBy(Gap)) {
+                    replay?.let { Mark(stringResource(R.string.table_replay), R.drawable.ic_replay, it.onTouch, isLive = it.isLive) }
                     guide?.let { Mark(stringResource(R.string.how_to_play), "?", it) }
                     if (items.isNotEmpty()) TableMenu(items, heading = title)
                 }
@@ -185,7 +188,7 @@ fun GameTable(
         Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
             TurnRim(isLit = ui.turn == TurnSign.RIM)
             tables.firstOrNull { it.view.looming == null }?.let { table ->
-                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { place -> if (!looms) menuMark(place) }, if (onGuide == null) Corner else Corner + Beside, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
+                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { place -> if (!looms) menuMark(place) }, Corner + Beside * listOfNotNull(onGuide, again).size, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
             }
             if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
             tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->

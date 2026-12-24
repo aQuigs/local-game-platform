@@ -71,6 +71,7 @@ object Solitaire : Game<SolitaireState> {
     override val hasHands = true
     override val deals = true
     override val takesTurns = false
+    override val isReplayed = false
     // Each plays a board of their own, which every seat is shown under the same names
     override val isWatched = false
 

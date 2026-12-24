@@ -350,15 +350,28 @@ function payCash(before, page) {
     }
 }
 
+/** Draws the page again by `change`, with nothing on its way to where it was or now is, by its own style either. */
+function cut(page, change) {
+    const { classList } = document.documentElement;
+
+    for (const flight of page.getAnimations({ subtree: true })) if (!(flight instanceof CSSAnimation)) flight.finish();
+    classList.add('cuts');
+    change();
+    // Read, for all of it to have got there before it moves again
+    page.getBoundingClientRect();
+    classList.remove('cuts');
+}
+
 /**
- * Draws the page again by `change`, then shows each card that has come to another pile on its way there, by a move made with those `played`, who has `won`, and what is `added` to dice that are not `rolled`. One seen both
+ * Draws the page again by `change`, then shows each card that has come to another pile on its way there, by a move made with those `played`, who has `won`, and what is `added` to dice that are not `rolled`. On a table that `isCut` from one moment to another, nothing goes anywhere. One seen both
  * times is known by its face, and any other comes from a pile of the same deck that has lost some others, where one seen is now missing or a place is empty if it can.
  */
-export function flying(page, change, { played, won, added = [], rolled = [] }) {
+export function flying(page, change, { played, won, added = [], rolled = [], isCut }) {
     const [shown, dice] = [panels(page), diceIn(page)];
     const [before, held, had, told] = [look(page, played), purses(page), cash(page), page.querySelector('.notice')?.textContent];
     const isChoosing = () => Boolean(page.querySelector('.choices'));
     const wasChoosing = isChoosing();
+    if (isCut) return cut(page, change);
     change();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 

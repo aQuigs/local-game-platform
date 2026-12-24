@@ -70,6 +70,7 @@ object Spoons : CardGame<SpoonsState> {
     override val inPlay = MidGame(25)
     override val hasHands = true
     override val takesTurns = false
+    override val isReplayed = false
 
     private const val HAND = 4
 
