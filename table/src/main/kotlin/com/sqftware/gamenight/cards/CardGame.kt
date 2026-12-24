@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SideScore
@@ -40,6 +41,9 @@ interface DeckGame<S, C : Piece> : Game<S> {
     /** Whether a hand is best sorted with its aces low. */
     fun hasLowAces(state: S): Boolean = false
 
+    /** The ranks as a hand is sorted by them, where that is not as they usually go. */
+    val highToLow: List<Rank> get() = emptyList()
+
     /** Whether most players would sort a hand by its suits or colors, rather than by how high its cards are. */
     val isSortedBySuit: Boolean get() = false
 
@@ -52,6 +56,6 @@ interface DeckGame<S, C : Piece> : Game<S> {
     override fun view(state: S, seat: Seat): TableView {
         val partners = teams(state).firstOrNull { seat in it }.orEmpty() - seat
 
-        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts(state, seat).saidOnce(seat, partners), partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices, acesLow = hasLowAces(state), bySuit = isSortedBySuit, deck = playedWith)
+        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts(state, seat).saidOnce(seat, partners), partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices, acesLow = hasLowAces(state), bySuit = isSortedBySuit, deck = playedWith, highToLow = highToLow)
     }
 }

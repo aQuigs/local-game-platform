@@ -2,8 +2,6 @@ package com.sqftware.gamenight.games.hearts
 
 import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardOrder
-import com.sqftware.gamenight.cards.Faces
-import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.tricksTaken
@@ -14,9 +12,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rounds
@@ -83,17 +78,13 @@ object Hearts : CardGame<HeartsState> {
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
-    /** The cards a seat is passing, until every seat has picked its own. */
-    fun passed(seat: Seat) = PileId("passed", seat)
-
     override fun start(players: Int, rules: Rules, seed: Long): HeartsState =
         deal(List(players) { emptyList() }, undealt = standardDeck(), rules, seed).dealtAgain()
 
     /** A game with hands as given and no pass, for [start] and for tests that need to know every card. */
     internal fun deal(hands: List<List<Card>>, undealt: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT, seed: Long = 0): HeartsState {
         val everyone = seats(hands.size)
-        val passed = everyone.associate { passed(it) to Pile(emptyList(), Faces.OWNER, "To pass", PileLayout.ROW, PilePlace.InMiddle) }
-        val tricks = Tricks(Tricks.table(hands, undealt, "Out of play", passed), everyone, leader = Seat(0))
+        val tricks = Tricks(Tricks.table(hands, undealt, "Out of play", Tricks.passedPiles(everyone)), everyone, leader = Seat(0))
 
         return HeartsState(tricks, rules, seed, handsDealt = 0, passing = false, scores = everyone.associate { setOf(it) to 0 }).led()
     }
@@ -190,23 +181,23 @@ object Hearts : CardGame<HeartsState> {
 
     private fun HeartsState.receiver(seat: Seat) = Seat((seat.index + passedOn) % tricks.playing.size)
 
-    private fun HeartsState.mayPass(seat: Seat) = passing && tricks.table[passed(seat)].isEmpty()
+    private fun HeartsState.mayPass(seat: Seat) = passing && tricks.table[Tricks.passed(seat)].isEmpty()
 
     private fun HeartsState.passes(seat: Seat): List<Choice<HeartsState>> {
         val held = tricks.table[Tricks.hand(seat)].indices
         val picks = held.flatMap { low -> held.filter { it > low }.flatMap { middle -> held.filter { it > middle }.map { listOf(low, middle, it) } } }
 
-        return picks.map { cards -> Move.Play(Tricks.hand(seat), cards, passed(seat), word = "Pass").then { passed(seat, cards) } }
+        return picks.map { cards -> Move.Play(Tricks.hand(seat), cards, Tricks.passed(seat), word = "Pass").then { passed(seat, cards) } }
     }
 
     private fun HeartsState.passed(seat: Seat, cards: List<Int>): HeartsState {
-        val picked = copy(tricks = tricks.copy(table = tricks.table.move(Tricks.hand(seat), cards, passed(seat))))
+        val picked = copy(tricks = tricks.copy(table = tricks.table.move(Tricks.hand(seat), cards, Tricks.passed(seat))))
 
         if (tricks.playing.any { picked.mayPass(it) }) {
             return picked
         }
 
-        val swapped = tricks.playing.fold(table(picked)) { table, seat -> table.moveAll(passed(seat), Tricks.hand(receiver(seat))) }
+        val swapped = tricks.playing.fold(table(picked)) { table, seat -> table.moveAll(Tricks.passed(seat), Tricks.hand(receiver(seat))) }
 
         return picked.copy(tricks = tricks.copy(table = swapped), passing = false).led()
     }

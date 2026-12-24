@@ -16,6 +16,9 @@ val nextHand = Move.Say("Next hand")
 val nextRound = Move.Say("Next round")
 val endTurn = Move.Say("End turn")
 
+/** What a seat says that would sooner lose a hand than play it. */
+val giveUpHand = Move.Say("Give up")
+
 /** Says that a seat is done while others may not be, and takes that back. */
 val imDone = Move.Say("I'm done")
 val notDone = Move.Say("I'm not done")
@@ -35,9 +38,9 @@ fun Scores.tieAt(target: Int, round: String): Notice? = if (values.max() >= targ
 
 private val Scores.isTied get() = values.count { it == values.max() } > 1
 
-/** How the game ends on these scores, where a higher one is better unless [lowestWins]. */
-fun Scores.outcome(lowestWins: Boolean = false): Outcome {
+/** How the game ends on these scores, where a higher one is better unless [lowestWins]. Sides that score alike share a place, unless one of the [tiebreakers] sets them apart. */
+fun Scores.outcome(vararg tiebreakers: Tiebreaker, lowestWins: Boolean = false): Outcome {
     val bySeat = flatMap { (side, score) -> side.map { it to score } }.toMap()
 
-    return keys.placed(if (lowestWins) compareBy(bySeat::getValue) else compareByDescending(bySeat::getValue))
+    return keys.placed(if (lowestWins) compareBy(bySeat::getValue) else compareByDescending(bySeat::getValue), tiebreakers)
 }

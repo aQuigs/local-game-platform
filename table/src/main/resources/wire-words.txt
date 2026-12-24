@@ -603,3 +603,4 @@
 257 Deck ILLUMINATED
 257 play isSpelled:Boolean=
 258 Bid
+259 TableView highToLow:list<Rank>=
