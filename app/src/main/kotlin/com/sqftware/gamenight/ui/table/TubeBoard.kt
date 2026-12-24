@@ -159,7 +159,7 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
 
     val resources = LocalResources.current
     val pictures = listOf(logo, bases, rim, tubes).associateWith { it.read(resources) }
-    val glass = remember { MarblePicture() }
+    val glass = marblePicture(Tube.LOOKS)
 
     Box(
         modifier
@@ -224,7 +224,7 @@ private class Drawing(private val scope: DrawScope, private val pictures: Map<Pi
     private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, row: Int = 0, colorFilter: ColorFilter? = null) = scope.put(sheet, pictures.getValue(sheet), at, column, row, colorFilter = colorFilter)
 
     private fun ball(marble: DrawnMarble) =
-        glass.draw(scope, Tube.LOOKS[marble.place % Tube.LOOKS.size], marble.spun, marble.at.seen, radius = 1f, pixels) { Pitch.straightOn(it.turned(marble.angle)) }
+        glass.draw(scope, marble.place % Tube.LOOKS.size, marble.spun, marble.at.seen, radius = 1f, pixels) { Pitch.straightOn(it.turned(marble.angle)) }
 
     private fun holes(turned: Float, isBehind: Boolean) {
         val high = 0.54f * Pitch.cos

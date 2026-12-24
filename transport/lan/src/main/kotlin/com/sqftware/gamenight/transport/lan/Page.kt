@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.IceView
 import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.MarbleLook
+import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.table.Outline
 import com.sqftware.gamenight.table.Patch
 import com.sqftware.gamenight.table.LitSum
@@ -152,7 +153,7 @@ internal val WRITTEN by lazy {
         "outlines.js" to PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" },
         "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady}, picture: '${it.picture}', lower: ${it.lower}, bare: ${it.rows - (it.repeats ?: it).rows} }" },
         "deeds.js" to deeds,
-        "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.written};\nexport const TUBE_LOOKS = ${Tube.LOOKS.written};\nexport const PLASTICS = { ${Tube.PLASTICS.entries.joinToString { (dye, plastic) -> "$dye: $plastic" }} };\n",
+        "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.ofEveryMake};\nexport const TUBE_LOOKS = ${Tube.LOOKS.ofEveryMake};\nexport const PLASTICS = { ${Tube.PLASTICS.entries.joinToString { (dye, plastic) -> "$dye: $plastic" }} };\n",
         "fireworks.js" to Fireworks.all.entries.joinToString(prefix = "export const FIREWORKS = { ", postfix = " };\n") { (card, front) ->
             "$card: { at: ${front.at}, ink: '${front.ink}', bursts: ${front.bursts.map { listOf(it.left, it.top, it.wide) }}, symbols: ${Json.encodeToString(front.symbols)} }"
         },
@@ -181,7 +182,12 @@ internal val WRITTEN by lazy {
     )
 }
 
-private val List<MarbleLook>.written get() = joinToString(prefix = "[", postfix = "]") { "{ glass: ${it.glass}, inks: ${it.inks}, isClear: ${it.isClear} }" }
+private val List<MarbleLook>.ofEveryMake
+    get() = MarbleMake.entries.joinToString(prefix = "{ ", postfix = " }") { make ->
+        val looks = joinToString { with(it.made(make)) { "{ glass: $glass, inks: $inks, isClear: $isClear }" } }
+
+        "$make: [$looks]"
+    }
 
 /**
  * Every module that the page or a picture of a table imports, by name, in one answer: one at a time, they would take a round trip

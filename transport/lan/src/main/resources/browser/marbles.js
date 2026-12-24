@@ -23,6 +23,9 @@ void main() {
 
 let canvas;
 
+/** Of the `looks` of a game's marbles by their make, those of the make that the host likes. */
+export const made = (looks) => looks[document.documentElement.dataset.marbles] ?? looks.CLASSIC;
+
 /**
  * Draws glass marbles, however they are turned, with the shader that the app has too, all at once for the sake of a slow device: each looks as its `look`
  * has it, as its host has `spun` it, in a picture where it is `radius` pixels, and `seen` is how a way in its game shows there: to the right, up and toward

@@ -9,6 +9,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Wording
 
@@ -25,6 +26,7 @@ data class TableColors(
     val dominoes: DominoSet,
     val blocks: BlockSet,
     val discs: DiscSet,
+    val marbles: MarbleMake,
     /** An empty place where a pile sits. */
     val slot: Color,
     /** Rings what the player may touch now. */
@@ -81,6 +83,7 @@ private fun Look.colors() = TableColors(
     dominoes = dominoes,
     blocks = blocks,
     discs = discs,
+    marbles = marbles,
     slot = Color(0x33FFFFFF),
     playable = Gold,
     dimmed = felt.cloth.copy(alpha = 0.55f),

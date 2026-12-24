@@ -259,7 +259,7 @@ private fun Court(table: PileView, ui: TableUi, touches: Touches, modifier: Modi
             ShotAim(spot(from), toward(spot(from), Offset.Zero), from)
         }
     }
-    val glass = remember { MarblePicture() }
+    val glass = marblePicture(Ring.LOOKS)
 
     Box(
         modifier
@@ -364,6 +364,6 @@ private class CourtDrawing(private val scope: DrawScope, private val camera: Cou
         val shadow = camera.see(at.copy(z = 0f)) + Offset(size * 0.3f, 0f)
 
         scope.shadow(shadow, size * 1.24f, camera.flatness(at), Shade)
-        glass.draw(scope, Ring.LOOKS[marble.spun.seat?.let { 1 + it.index % (Ring.LOOKS.size - 1) } ?: 0], marble.spun, camera.see(at), size / 2, size / 2, camera.straightOn(at))
+        glass.draw(scope, marble.spun.seat?.let { 1 + it.index % (Ring.LOOKS.size - 1) } ?: 0, marble.spun, camera.see(at), size / 2, size / 2, camera.straightOn(at))
     }
 }
