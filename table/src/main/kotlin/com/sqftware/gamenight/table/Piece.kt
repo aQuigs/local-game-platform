@@ -676,6 +676,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** What they win there: gold for 3, 4 and 5 points, and silver for 1, 2 and 3. */
     MAGICALCHIPS(3, 2),
+
+    /** A poker chip with a star, which lies in front of whoever goes first. */
+    FIRSTCHIP(1),
     ;
 
     /** How many pictures wide so many are, side by side. */

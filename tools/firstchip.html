@@ -1,0 +1,33 @@
+<!doctype html>
+<!--
+Draws the chip that lies in front of whoever goes first: a clay poker chip with a star on it, seen from above. Save it as a picture in
+app/src/main/res/drawable-nodpi, called by its id.
+-->
+<meta charset="utf-8">
+<style>
+    body { margin: 0; width: max-content; background: #1f6b45; }
+    svg { display: block; }
+</style>
+<body>
+<script>
+const many = (count, draw) => Array.from({ length: count }, (_, at) => draw(at)).join('');
+
+const star = (outer, inner) => `M${many(10, (at) => {
+    const [out, turn] = [at % 2 ? inner : outer, at * Math.PI / 5];
+
+    return `${at ? 'L' : ''}${(out * Math.sin(turn)).toFixed(2)} ${(-out * Math.cos(turn)).toFixed(2)}`;
+})}Z`;
+
+document.body.innerHTML = `<svg id="firstchip" viewBox="-50 -50 100 100" width="192" height="192">
+    <defs>
+        <radialGradient id="clay" cx=".36" cy=".28" r=".85"><stop stop-color="#f5414d"/><stop offset=".6" stop-color="#d3141f"/><stop offset="1" stop-color="#a50c17"/></radialGradient>
+        <radialGradient id="light" cx=".32" cy=".22" r=".8"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></radialGradient>
+        <filter id="lift" x="-.2" y="-.2" width="1.4" height="1.4"><feDropShadow dx="0" dy="1" stdDeviation=".9" flood-opacity=".5"/></filter>
+    </defs>
+    <circle r="47.5" cy="1.5" fill="#5d060d"/><circle r="47" fill="url(#clay)"/>
+    ${many(8, (at) => `<path d="M-8.4-46.2A47 47 0 0 1 8.4-46.2L6.4-35.4A36 36 0 0 0-6.4-35.4Z" fill="#fffaf0" transform="rotate(${at * 45})"/>`)}
+    <circle r="34.4" fill="none" stroke="#8c0a14" stroke-width="1.2"/><circle r="33" fill="none" stroke="#fffaf0" stroke-width="1.6"/>
+    <path d="${star(27, 11.6)}" fill="#fffaf0" stroke="#fffaf0" stroke-width="2.4" stroke-linejoin="round" filter="url(#lift)"/>
+    <circle r="47" fill="url(#light)"/>
+</svg>`;
+</script>
