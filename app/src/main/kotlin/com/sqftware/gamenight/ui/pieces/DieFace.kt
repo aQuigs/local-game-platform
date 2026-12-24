@@ -22,7 +22,7 @@ fun Die?.spoken(): String = if (this == null) "Hidden die" else "Die showing $fa
 fun DieFace(die: Die?, width: Dp, modifier: Modifier = Modifier, said: String? = die.spoken(), dimmed: Boolean = false) {
     val dice = LocalTableColors.current.dice
 
-    SpottedPiece(width, PieceKind.DIE.look, modifier, said, dimmed, draw = { die?.let { drawSpots(it.face, center, dice.spot) } }) {
+    SpottedPiece(dice, width, PieceKind.DIE.look, modifier, said, dimmed, draw = { die?.let { drawSpots(it.face, center, dice.spot) } }) {
         if (die == null) {
             // Sized from the die, as a card's rank is from the card
             Text("?", style = with(LocalDensity.current) { TextStyle(color = dice.spot, fontWeight = FontWeight.Bold, fontSize = (width * 0.6f).toSp()) })

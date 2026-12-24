@@ -13,8 +13,8 @@ class LookTest {
     @Test
     fun theLookChosenIsTheOneKept() {
         val store = TestStore()
-        val chosen = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL, DiceSet.RUBY, BlockSet.MAPLE, DiscSet.NEON)
-        assertEquals(Look(Felt.GREEN, CardBack.LATTICE, FaceStyle.STORYBOOK, DiceSet.IVORY, BlockSet.WHITE), SavedLook(store).current)
+        val chosen = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL, DiceSet.RUBY, DominoSet.CHERRY, BlockSet.MAPLE, DiscSet.NEON)
+        assertEquals(Look(Felt.GREEN, CardBack.LATTICE, FaceStyle.STORYBOOK, DiceSet.IVORY, DominoSet.COLORS, BlockSet.WHITE), SavedLook(store).current)
 
         SavedLook(store).current = chosen
 
@@ -29,7 +29,7 @@ class LookTest {
     @Test
     fun aGuestWearsTheHostsLookButForWhatItsOwnAppDoesNotOffer() {
         val own = Look(Felt.PURPLE, CardBack.DOTS)
-        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.ONYX, BlockSet.GOLD, DiscSet.WOOD)
+        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.ONYX, DominoSet.BONE, BlockSet.GOLD, DiscSet.WOOD)
 
         assertEquals(hosts, own.with(hosts.written::get))
         assertEquals(hosts.copy(felt = Felt.PURPLE), own.with((hosts.written + ("felt" to "PLAID"))::get))
@@ -46,11 +46,12 @@ class LookTest {
         }
         val backs = CardBack.entries.map { "[data-back=${it.name}] { --back: ${it.color.css()}; --back-ink: ${it.ink.css()}; --pattern: " }
         val dice = DiceSet.entries.map { "[data-dice=${it.name}] { --die-light: ${it.light.css()}; --die-dark: ${it.dark.css()}; --die-edge: ${it.edge.css()}; --die-spot: ${it.spot.css()}; }" }
+        val dominoes = DominoSet.entries.map { "[data-dominoes=${it.name}] { --domino-light: ${it.light.css()}; --domino-dark: ${it.dark.css()}; --domino-edge: ${it.edge.css()}; --domino-spot: ${it.spot.css()}; }" }
 
         val blocks = BlockSet.entries.map { "[data-blocks=${it.name}] { --blocks: ${it.ordinal}; }" }
         val discs = DiscSet.entries.map { "[data-discs=${it.name}] { --discs: ${it.ordinal}; }" }
 
-        for (rule in felts + backs + dice + blocks + discs) {
+        for (rule in felts + backs + dice + dominoes + blocks + discs) {
             assertTrue("$rule is not in the browser's stylesheet", rule in style)
         }
     }
@@ -76,18 +77,20 @@ class LookTest {
     }
 
     @Test
-    fun everyDiesSpotsStandOut() {
-        for (dice in DiceSet.entries) {
+    fun everySpotStandsOut() {
+        val spots = DiceSet.entries.map { it to it.spot } + DominoSet.entries.flatMap { set -> (1..12).map { set to set.spotOf(it) } }
+
+        for ((set, spot) in spots) {
             // As WCAG asks of shapes
-            assertStandsOut(dice, dice.spot, dice.light, least = 3f)
-            assertStandsOut(dice, dice.spot, dice.dark, least = 3f)
+            assertStandsOut(set, spot, set.light, least = 3f)
+            assertStandsOut(set, spot, set.dark, least = 3f)
         }
     }
 
     /** As the accessibility guidelines (WCAG) ask of text of ordinary size. */
     private fun assertReadable(felt: Felt, words: Color, under: Color) = assertStandsOut(felt, words, under, least = 4.5f)
 
-    private fun assertStandsOut(choice: Enum<*>, ink: Color, under: Color, least: Float) {
+    private fun assertStandsOut(choice: Any, ink: Color, under: Color, least: Float) {
         val contrast = (maxOf(ink.luminance(), under.luminance()) + 0.05f) / (minOf(ink.luminance(), under.luminance()) + 0.05f)
 
         assertTrue("$choice: $ink on $under is $contrast to 1", contrast >= least)
