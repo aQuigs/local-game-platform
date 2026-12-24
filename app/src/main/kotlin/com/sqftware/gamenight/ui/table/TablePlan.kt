@@ -327,12 +327,15 @@ data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean =
      * On so many lines, with those of one owner on the same, unless there are chains among them: those lie on one of their own, so that
      * nothing moves aside as they grow. So does each of several rows of pieces that lie clear of each other, which would look like one,
      * what lies loose at a seat, under its cards, and what everyone plays to in the middle, under what only lies there, or beside it
-     * where those are enough to make a row and there is no line to spare.
+     * where those are enough to make a row and there is no line to spare. So does a card that pieces lie on, over the rest, which has
+     * a line for each kind if there are lines for that.
      */
     fun inLines(count: Int, clear: Boolean): List<Line> {
         val (chained, others) = spots.partition { it.chains.isNotEmpty() }
         val lines = when {
             chained.isNotEmpty() -> listOf(chained, others).filter { it.isNotEmpty() }
+            seat != null && count > 1 && spots.size > 1 && spots.any { it.spots != null } ->
+                spots.partition { it.spots != null }.let { (mats, rest) -> listOf(mats) + if (count > 2) rest.groupBy { it.pile.kind }.values else listOf(rest) }
             seat != null && spots.any { it.loose } -> spots.partition { !it.loose }.toList().filter { it.isNotEmpty() }
             seat == null && spots.any { it.pile.place == PilePlace.InMiddle } -> {
                 val (amid, beside) = spots.partition { it.pile.place == PilePlace.InMiddle }
@@ -454,8 +457,13 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** The near seat's card that its pieces lie on, to stand beside what lies under a map, which has a use for all the height that the card would take lying there. */
     val standing: Strip? = nearTable.takeIf { board?.isMap == true }?.upright
 
-    /** The height that a board leaves what lies at the seats, of which only [strips] take any. */
-    fun besideBoard(strips: List<Strip> = this.strips): Dp = if (board == null) 0.dp else (farRows.filter { it == farTable || it.hasSlips } + nearTable).filter { it in strips }.fold(0.dp) { sum, strip -> sum + TableCard * BESIDE_BOARD * strip.heightInCards + Gap }
+    /** Whether seats lay what they have by a card of their own. Then that takes no more height than it needs, and leaves the board the rest. */
+    val hasMats: Boolean = farTable.hasMats
+
+    /** The height that a board leaves what lies at the seats, of which only [strips] take any, across this [width] with names so high. */
+    fun besideBoard(width: Dp, name: Dp, strips: List<Strip> = this.strips): Dp = if (board == null) 0.dp else
+        (farRows.filter { it == farTable || it.hasSlips || it.hasMats } + nearTable).filter { it in strips }
+            .fold(0.dp) { sum, strip -> sum + (if (strip.hasMats) strip.height(width, name, TableCard) else TableCard * BESIDE_BOARD * strip.heightInCards) + Gap }
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
     /** Whether a die or two are all there is to look at. */
@@ -545,6 +553,9 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f, private val 
 
     /** Whether what lies there is held up to be read, so that none of it can be left too small to make out. */
     val hasSlips: Boolean get() = laid.any { group -> group.spots.any { it.pile.kind == PieceKind.SLIP } }
+
+    /** Whether seats have a card there that pieces lie on, with more by it. */
+    val hasMats: Boolean get() = laid.any { group -> group.spots.size > 1 && group.spots.any { it.spots != null } }
 
     /** How high its tallest pile is, in card widths, or all that its fullest seat has where it [hasSlips]. */
     val heightInCards: Float get() = laid.maxOf { group -> if (hasSlips) lines(group, 1).heightInCards else group.spots.maxOf { it.heightInCards } }

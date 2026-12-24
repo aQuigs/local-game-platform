@@ -1717,6 +1717,8 @@ body > svg { position: absolute; width: 0; height: 0; }
 .card.sideways { rotate: 90deg; scale: .8; }
 .slot:has(> .counters, > .tag) { position: relative; }
 .counters { position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: 18px; padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 12px/17px system-ui; text-align: center; -webkit-text-stroke: 0; }
+/* On a token, which is seen around it */
+.counters.over { inset: 0; display: grid; place-items: end center; border: 0; background: none; color: #fff; font: 700 max(calc(var(--card) * .54), 13px)/1 Jost, sans-serif; -webkit-text-stroke: .19em #14100a; paint-order: stroke; pointer-events: none; }
 /* At the foot, over what the top corner says too, and clear of any card beside it. Its size is as in the app's CardTag */
 .tag { --dye: #3b3f46; position: absolute; z-index: 2; inset: auto auto -3px -3px; padding: 0 .35em; border: 1px solid #000a; border-radius: .7em; background: var(--dye); color: #fff; font: 700 max(calc(var(--card) * .34), min(13px, var(--card) * .75))/1.2 system-ui; pointer-events: none; }
 .tag:is(.YELLOW, .WHITE, .ORANGE, .IVORY) { color: var(--ink); }
@@ -1811,6 +1813,16 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 .phrase span { position: absolute; inset: 0 -14% 0 7%; display: flex; flex-direction: column; justify-content: center; transform: scaleX(.8); transform-origin: left; }
 .phrase small { color: inherit; font-size: inherit; text-wrap: balance; }
 .phrase b { font-size: calc(var(--card) * var(--size)); font-weight: inherit; }
+@font-face { font-family: Heading; src: url(raleway.ttf); }
+@font-face { font-family: Slab; src: url(solway.ttf); }
+.card.phrase.paged { height: calc(var(--card) * 1.4); }
+.phrase .page { position: absolute; inset: 0; padding: calc(var(--card) * .07) calc(var(--card) * .08); border-radius: inherit; background: var(--paper); color: var(--ink); font: 400 calc(var(--card) * .05)/1.12 Slab, serif; -webkit-text-stroke: 0; text-transform: none; }
+.page.CREAM { --paper: #f9f0dd; --ink: #1e1b16; }
+.page.BLACK { --paper: #1d1c1c; --ink: #f4f1ea; }
+.page small, .page b { display: block; text-align: center; text-wrap: balance; }
+.page b { margin: calc(var(--card) * .02) 0 calc(var(--card) * .025); padding-bottom: calc(var(--card) * .025); border-bottom: calc(var(--card) * .008) solid; font: 800 calc(var(--card) * var(--title))/1 Heading, sans-serif; text-transform: uppercase; }
+.page span { position: static; display: block; transform: none; font-size: calc(var(--card) * var(--size)); }
+.page p { margin: 0 0 calc(var(--card) * .02); }
 .faceless i { --bulbs: radial-gradient(circle closest-side, #fff 60%, #0000 65%); --line: linear-gradient(#fff, #fff); position: absolute; inset: 7%; display: grid; place-items: center; border-radius: calc(var(--card) * .1); background: var(--bulbs) 0 4% / 25% 22% repeat-x, var(--bulbs) 0 96% / 25% 22% repeat-x, var(--line) 0 27% / 100% 2% no-repeat, var(--line) 0 73% / 100% 2% no-repeat, var(--marquee, #dcd016); color: #fff; font: 900 calc(var(--card) * .42)/1 Jost, sans-serif; }
 .poster .printed .phrase { --card: calc(var(--space) * .95); }
 .hand .phrases { --card: min(76px, 7.5vmax, calc(100cqw / var(--count) - var(--gap) - 1px)); }

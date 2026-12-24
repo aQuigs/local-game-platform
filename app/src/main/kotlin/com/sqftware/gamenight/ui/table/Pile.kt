@@ -265,7 +265,11 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
                     else -> Count(count, over.offset(Gap, -Gap).width(card))
                 }
             }
-            pile.counters[position]?.let { Counters(it, Modifier.offset { at(index).round() }.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true)) }
+            pile.counters[position]?.let {
+                val over = Modifier.offset { at(index).round() }
+
+                if (pile.kind == PieceKind.TOKEN) CountOver(it, max(card, SMALLEST_COUNTED * 0.7f), over.requiredSize(card)) else Counters(it, over.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true))
+            }
         }
 
         when {
@@ -529,7 +533,7 @@ private fun CountBeside(pieces: Int, modifier: Modifier) {
 /** How many a [piece] so wide on a board stands for, over its foot, outlined to be read on one of any color. */
 @Composable
 private fun CountOver(count: Int, piece: Dp, modifier: Modifier) {
-    Box(modifier.readOutWithItsPile(), Alignment.BottomCenter) { OutlinedLine("$count", piece * 0.54f) }
+    Box(modifier.readOutWithItsPile().wrapContentSize(Alignment.BottomCenter, unbounded = true)) { OutlinedLine("$count", piece * 0.54f) }
 }
 
 /** How many counters lie on a card, in the corner that no card beside it covers. */

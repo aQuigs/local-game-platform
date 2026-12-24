@@ -731,7 +731,7 @@ private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, spread: Spr
     val flight = LocalFlight.current
     val touching = if (touch is Touch.Pieces && moves != null && touch.offer.canTouch(pile.id, moves)) modifier.clickable(interactionSource = null, indication = null) { touch.onTouch(moves) } else modifier
 
-    val shown = if (pile.layout == PileLayout.STACK && pile.kind.isCard) flight.topOf(pile) else pile.pieces.indices.toList()
+    val shown = if (pile.layout == PileLayout.STACK && (pile.kind.isCard || pile.counters.isNotEmpty())) flight.topOf(pile) else pile.pieces.indices.toList()
 
     PilePieces(pile, shown, owner, touch, spread.piece, touching, countedIn = spread.all.width.takeIf { pile.layout == PileLayout.HEAP }, turn = { spread.turn }, at = { index ->
         val at = spread.at(index)

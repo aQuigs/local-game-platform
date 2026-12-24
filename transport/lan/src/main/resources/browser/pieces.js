@@ -315,6 +315,7 @@ export function drawCard(pile, position, looks = '', onclick = undefined, faces 
     const card = pile.pieces[position];
     const back = BACKS[deckOf(pile)];
     if (card?.type === 'scan') return drawScan(pile, card, `worded ${looks}`, onclick);
+    if (card?.type === 'phrase') return drawPhrase(pile, position, looks, onclick);
     if (back && !card) return drawScan(pile, back, `facedown ${looks}`, onclick);
     if (card?.print || deckOf(pile)) return drawDeckCard(pile, card, looks, onclick);
 
@@ -441,7 +442,7 @@ const POSES = { DOT: 'dot up', PLAIN: 'dot down', RAZORBACK: 'razorback', TROTTE
 export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / Math.max(across - 1, 1)}% ${(Math.floor(picture / across) % down) * 100 / Math.max(down - 1, 1)}%`;
 
 /** Shows one of the pictures of a `sheet`, which has so many `across` and `down`. */
-const sheetAt = (sheet, picture, across, down = 1) => `background: url(${sheet}.webp) ${pictureAt(picture, across, down)} / ${across * 100}% ${down * 100}%`;
+const sheetAt = (sheet, picture, across, down = 1) => `background: url(${sheet.includes('.') ? sheet : `${sheet}.webp`}) ${pictureAt(picture, across, down)} / ${across * 100}% ${down * 100}%`;
 
 function drawPig(pile, position) {
     const { pose, isTurned, isTouching } = pile.pieces[position];
@@ -504,14 +505,26 @@ function drawHeadshot(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+const isPage = (card) => ['CREAM', 'BLACK'].includes(card?.paper);
+
+/** As the app's Page: a heading, the last line of what leads up to its words, over a rule, and those from the left. */
+function drawPage({ lead = '', words, paper }) {
+    const lines = lead.split('\n');
+    const title = lines.pop();
+
+    return h('div', { class: `page ${paper}`, style: `--size: ${Math.min(.068, 1.32 / Math.sqrt(words.length))}; --title: ${Math.min(.085, 1.25 / Math.max(...title.split(' ').map(({ length }) => length)))}` },
+        lines.map((line) => h('small', {}, line)), h('b', {}, title), h('span', {}, words.split('\n').map((line) => h('p', {}, line))),
+    );
+}
+
 /** As the app's PhraseFace. Those printed around a board come from no pile. */
 function drawPhrase(pile, position, looks = '', onclick = undefined) {
     const phrase = pile.pieces[position];
     const said = phrase && LOOKS.PHRASE.spoken(phrase);
     const longest = phrase && Math.max(...phrase.words.split(' ').map(({ length }) => length));
 
-    return h(onclick ? 'button' : 'div', { class: `card phrase ${phrase ? '' : 'faceless'} ${looks}`, onclick, 'aria-label': said ?? 'face-down card', ...(pile.place?.shade !== 'PRINTED' && followed(pile, said)) },
-        phrase ? h('span', {}, phrase.lead && h('small', {}, phrase.lead), h('b', { style: `--size: ${Math.min(.25, 1.4 / longest)}` }, phrase.words)) : h('i', {}, '?'),
+    return h(onclick ? 'button' : 'div', { class: `card phrase ${phrase ? '' : 'faceless'} ${isPage(phrase) ? 'paged' : ''} ${looks}`, onclick, 'aria-label': said ?? 'face-down card', ...(pile.place?.shade !== 'PRINTED' && followed(pile, said)) },
+        isPage(phrase) ? drawPage(phrase) : phrase ? h('span', {}, phrase.lead && h('small', {}, phrase.lead), h('b', { style: `--size: ${Math.min(.25, 1.4 / longest)}` }, phrase.words)) : h('i', {}, '?'),
     );
 }
 
@@ -670,7 +683,7 @@ const ORB = { draw: drawOrb, pile: '', isRound: true, pick: 'Click a piece' };
 
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
-    CARD: { draw: drawCard, pile: '', isCard: true, aspect: 1.4, pick: 'Pick cards', isSorted: true, spoken: (card) => card.name ?? spokenPrint(card) ?? 'card' },
+    CARD: { draw: drawCard, pile: '', isCard: true, aspect: 1.4, pick: 'Pick cards', isSorted: true, spoken: (card) => card.name ?? spokenPrint(card) ?? (card.words ? LOOKS.PHRASE.spoken(card) : 'card') },
     WIDE_CARD: { draw: drawCard, pile: 'broads', isCard: true, aspect: 1 / 1.4, cell: 1.4, pick: 'Pick cards', spoken: ({ name }) => name },
     DEED: { draw: drawDeed, pile: 'deeds', isCard: true, aspect: 1.14, pick: 'Pick cards', spoken: ({ property, isMortgaged }) => [DEEDS[property].title, DEEDS[property].group.replace('_', ' ').toLowerCase(), isMortgaged && 'mortgaged'].filter(Boolean).join(', ') },
     DIE: { draw: drawTableDie, pile: 'dice', pick: 'Pick a die', spoken: ({ face }) => `${face}` },

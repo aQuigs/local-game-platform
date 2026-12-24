@@ -320,7 +320,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const tag = pile.tags?.[position];
 
         return [
-            pile.counters?.[position] && h('span', { class: 'counters' }, `${pile.counters[position]}`),
+            pile.counters?.[position] && h('span', { class: `counters ${pile.kind === 'TOKEN' ? 'over' : ''}` }, `${pile.counters[position]}`),
             tag && h('span', { class: `tag ${tag.dye ?? ''}`, style: tag.dye ? style({ dye: `var(--${tag.dye.toLowerCase()})` }) : undefined }, tag.text),
         ];
     };
@@ -493,7 +493,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             const isUpright = shade === 'HOLES';
             const isMarquee = shade === 'MARQUEE';
             // A card is seen under the one that is on its way to it
-            const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? (sort === 'laid' ? -2 : -1) : 0);
+            const shown = [...pile.pieces.keys()].slice(pile.layout === 'STACK' && (look.isCard || pile.counters) ? (sort === 'laid' ? -2 : -1) : 0);
             const isHeap = pile.layout === 'HEAP';
             // Each card of a fan is clicked by itself, unless all of it is where another goes, as is each piece of a supply, and each card spread out, as the app's PilePiece picks it
             const isFan = pile.layout === 'FAN' && !isWhole;
@@ -541,7 +541,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         if (isChoosing) return h('div', { class: 'board around', style: style(print), ...purse() }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
 
         // Of a cell, which what lies wide in it does not change
-        const { aspect = ASPECT, cell: shape = aspect } = lookOf(cells[0]);
+        const shape = Math.max(...cells.map((pile) => lookOf(pile).cell ?? lookOf(pile).aspect ?? 1));
         const isDealt = cells.every(({ place, kind = 'CARD' }) => place.shade === 'BARE' && place.columns * place.rows === 1 && kind === 'CARD');
         const part = !seesWhole && view.closely;
 
