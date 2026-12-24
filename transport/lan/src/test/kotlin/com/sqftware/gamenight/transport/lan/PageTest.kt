@@ -3,6 +3,7 @@ package com.sqftware.gamenight.transport.lan
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.transport.socket.freePort
 import java.net.HttpURLConnection
@@ -15,6 +16,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -92,13 +94,18 @@ class PageTest {
 
     @Test
     fun aBrowserIsServedEveryPictureAndFontByItsNameAndNoOtherFile() = hosting(browsers) { address ->
-        for ((file, type) in mapOf("desk.webp" to "image/webp", "jost.ttf" to "font/ttf")) {
+        for ((file, type) in mapOf("desk.webp" to "image/webp", "craps.svg" to "image/svg+xml", "jost.ttf" to "font/ttf")) {
             val answer = get("$address/$file")
 
             assertEquals(file, type, answer.contentType)
             assertArrayEquals(file, packedMedia.read(file), answer.bytes())
         }
         for (file in listOf("none.webp", "music_lofi.ogg", "main.js", "..%2Fmedia%2Fdesk.webp")) assertEquals(file, 404, get("$address/$file").responseCode)
+    }
+
+    @Test
+    fun everyBoardButTheOneThePageDrawsHasAPicture() {
+        for (board in PrintedBoard.entries - PrintedBoard.STUDIO) assertNotNull("$board", packedMedia.read(board.picture))
     }
 
     @Test

@@ -1,11 +1,10 @@
 package com.sqftware.gamenight.cards
 
-import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Print
-import com.sqftware.gamenight.table.ScannedCard
+import com.sqftware.gamenight.table.isWild
 import com.sqftware.gamenight.table.svg
 
 /** The pictures on cards, as SVGs made of symbols, for whatever draws cards. */
@@ -25,18 +24,15 @@ object CardPictures {
     val all: String get() = storybook + traditional + decks.values.joinToString("") + deeds
 }
 
-/** What [card], or the back of any, is drawn with, each over the one before. Only some decks have the last, which tells a color by its shape. */
-fun Deck.symbolsOf(card: ColorCard?): List<String> {
-    if (card == null) return listOf("${name}_BACK")
+/** What [card], or the back of any, is drawn with, each over the one before. Only some decks have the first, which is the color that a sign is on, or the last, which tells a color by its shape. */
+fun Deck.symbolsOf(card: ColorCard?): List<String> = listOfNotNull(card?.color?.let { "${name}_${it}_GROUND" }, signOf(card), card?.color?.let { "${name}_$it" })
+
+/** What tells [card] from the others of its color, or the back of any. */
+fun Deck.signOf(card: ColorCard?): String {
+    if (card == null) return "${name}_BACK"
 
     val number = if (card.sign.counts) "_${card.number}" else ""
-    val named = if (card.color != null && card.sign in listOf(CardSign.WILD, CardSign.WILD_DRAW)) "_NAMED" else ""
+    val named = if (card.color != null && card.isWild) "_NAMED" else ""
 
-    return listOfNotNull("${name}_${card.sign}$number$named", card.color?.let { "${name}_$it" })
+    return "${name}_${card.sign}$number$named"
 }
-
-/** The scan of [card], in a deck that is not drawn. */
-fun Deck.scanOf(card: ColorCard): ScannedCard? = back?.copy(
-    card = with(card) { listOfNotNull(color, sign, number.takeIf { sign.counts }) }.joinToString("_").lowercase(),
-    name = "$card",
-)

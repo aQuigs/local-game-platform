@@ -143,7 +143,7 @@ private fun CatanState.villages(cloth: Cloth): List<PileView> = cloth.villages.f
 
 /** The card of each wonder with its builder's ship and how far it has come on it, and what marks the corners where two of them are built, and while everyone sets up the rest where nobody starts. */
 private fun CatanState.wonders(wonders: Wonders): List<PileView> = wonders.run {
-    val row = CardRow(frame.printed, CARD_ROWS.getValue(island.widest), works.size)
+    val row = CardRow(frame.printed, works.size)
 
     works.flatMapIndexed { at, work ->
         val title = work.wonder.title

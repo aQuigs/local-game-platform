@@ -1,11 +1,9 @@
 package com.sqftware.gamenight.games.uno
 
-import com.sqftware.gamenight.cards.scanOf
 import com.sqftware.gamenight.games.uno.UnoNoMercy.deck
 import com.sqftware.gamenight.games.uno.UnoNoMercy.discard
 import com.sqftware.gamenight.games.uno.UnoNoMercy.hand
 import com.sqftware.gamenight.games.uno.UnoNoMercy.turnedUp
-import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Fact
@@ -35,13 +33,6 @@ class UnoNoMercyContractTest : UnoGameContract(UnoNoMercy) {
         }
 
         return mild.takeIf { random.nextInt(8) > 0 }?.randomOrNull(random) ?: super.choose(snapshot, random)
-    }
-
-    @Test
-    fun everyWildIsPicturedInEachColorItCanBeNamed() {
-        val scans = UnoNoMercy.cards.filter { it.color == null }.distinct().flatMap { wild -> CardColor.entries.map { UnoNoMercy.playedWith.scanOf(wild.copy(color = it))!! } }
-
-        assertEquals(emptyList<Any>(), scans.filter { javaClass.getResource("/${it.set.picture(it.card)}") == null })
     }
 }
 

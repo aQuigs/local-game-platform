@@ -33,6 +33,8 @@ import kotlin.random.Random
 
 data class GuessWhoState(
     val forgives: Boolean,
+    /** Whoever stands on both trays, in that order. */
+    val people: List<Person>,
     /** Who each seat is, for the other to find out. */
     val secrets: List<Person>,
     val turn: Seat,
@@ -41,7 +43,7 @@ data class GuessWhoState(
     /** The seats that have turned up their own cards. Until both have, nobody is asked anything. */
     val ready: Set<Seat> = emptySet(),
     /** Who still stands on each seat's tray. */
-    val up: List<Set<Person>> = secrets.map { Person.entries.toSet() },
+    val up: List<Set<Person>> = secrets.map { people.toSet() },
     /** Whether the seat whose turn it is has said that it will guess. */
     val isGuessing: Boolean = false,
     /** What the last guess came to, until the next move. */
@@ -58,22 +60,30 @@ data class GuessWhoState(
     fun with(standing: Set<Person>) = copy(up = up.mapIndexed { seat, theirs -> if (seat == turn.index) standing else theirs })
 
     fun passed() = copy(turn = turn.other, isGuessing = false)
+
+    // A saved game is checked against its state's text, and some were saved before there were other people, whom [up] tells apart too
+    override fun toString() = "GuessWhoState(forgives=$forgives, secrets=$secrets, turn=$turn, falls=$falls, ready=$ready, up=$up, isGuessing=$isGuessing, said=$said, winner=$winner)"
 }
 
 /** Guess Who: each seat finds out who the other is by asking, which is done out loud, and flips down whoever it cannot be. */
 object GuessWho : Game<GuessWhoState> {
     val forgivesOption = RuleOption.Switch("guessWho.forgives", "A wrong guess only ends your turn", default = false)
+    val customOption = RuleOption.Switch("guessWho.custom", "Custom characters", default = false)
 
     override val name = "Guess Who"
-    override val wire = 57
+    override val wire = 253
     override val players = 2..2
-    override val options = listOf(forgivesOption)
+    override val options = listOf(customOption, forgivesOption)
     override val category = GameCategory.BOARD
     override val inPlay get() = recorded
     override val hasHands = true
 
     internal val guess = Move.Say("Guess")
     internal val back = Move.Say("Don't guess")
+
+    /** Whom the game is sold with. */
+    internal val classic = Person.entries.filter { it <= Person.TOM }
+    internal val custom = Person.entries - classic
 
     /** How many stand in a row of a tray, which in the last has room for its own seat's card. */
     private const val ACROSS = 5
@@ -88,8 +98,9 @@ object GuessWho : Game<GuessWhoState> {
 
     override fun start(players: Int, rules: Rules, seed: Long): GuessWhoState {
         val random = Random(seed)
+        val people = if (rules[customOption]) custom.shuffled(random).take(classic.size).sorted() else classic
 
-        return GuessWhoState(rules[forgivesOption], Person.entries.shuffled(random).take(players), seats(players).random(random), Person.entries.indices.shuffled(random))
+        return GuessWhoState(rules[forgivesOption], people, people.shuffled(random).take(players), seats(players).random(random), people.indices.shuffled(random))
     }
 
     override fun choices(state: GuessWhoState, seat: Seat): List<Choice<GuessWhoState>> = state.copy(said = null).run {
@@ -124,7 +135,7 @@ object GuessWho : Game<GuessWhoState> {
             PileView(id, label, PileLayout.STACK, listOf(portrait), place, kind = PieceKind.PORTRAIT, glow = listOfNotNull(glow).associateBy { 0 })
 
         // Whoever it was stands up at the end, even if flipped down by mistake
-        val faces = Person.entries.mapIndexed { index, person ->
+        val faces = state.people.mapIndexed { index, person ->
             pile(face(person, seat), person.word, Portrait(person, seat.frame, person in state.upFor(seat) || person == sought), cell(index), Glow.WON.takeIf { person == sought })
         }
         val mine = pile(mystery(seat), "Your person", Portrait(state.secretOf(seat)).takeIf { seat in state.ready }, cell(faces.size))
@@ -139,12 +150,12 @@ object GuessWho : Game<GuessWhoState> {
 
     /** The tray of [seat] from across the table. */
     private fun GuessWhoState.behind(seat: Seat): PileView {
-        val down = falls.take(Person.entries.size - upFor(seat).size)
+        val down = falls.take(people.size - upFor(seat).size)
 
         return PileView(tray(seat), "${down.size} flipped down", PileLayout.ROW, falls.indices.map { Portrait(person = null, seat.frame, it !in down) }, kind = PieceKind.TRAY)
     }
 
-    private fun GuessWhoState.flips() = Person.entries.map { person ->
+    private fun GuessWhoState.flips() = people.map { person ->
         Move.Flip(face(person, turn), face(person, turn)).then { with(upFor(turn).let { if (person in it) it - person else it + person }) }
     }
 

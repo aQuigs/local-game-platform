@@ -158,7 +158,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     override val category = GameCategory.DICE
     override val inPlay = MidGame(50)
     override val hasHands = true
-    override val wire = 252
+    override val wire = 254
 
     override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 

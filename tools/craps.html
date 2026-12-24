@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
 Draws one end of a craps table, after the printed felts of casinos in the United States, set out anew for a phone: where a chip comes to lie, the print leaves
-room for it. Save each picture it shows by its title, in app/src/main/res/drawable-nodpi: the felt as PrintedBoard.CRAPS has it, ten pixels to a square, and what
-only some houses print on it, which Felt lays over that where it says so.
+room for it. vectors.py writes craps.svg and crapsadded.svg for app/src/main/res/raw: the felt as PrintedBoard.CRAPS has it, ten pixels to a square, and what
+only some houses print on it, which Felt lays over that where it says so. Save the lammers by their title, in app/src/main/res/drawable-nodpi.
 -->
 <meta charset="utf-8">
 <body style="margin: 0; background: #1d5c3f">
@@ -11,9 +11,6 @@ const [W, H, RAIL] = [1200, 1550, 1395];
 const T = { cloth: '#0d5f96', light: 'rgba(130,215,255,.28)', dark: 'rgba(0,12,34,.62)', leaf: 'rgba(170,225,255,.11)', vein: 'rgba(0,14,40,.24)', panel: 'rgba(0,20,48,.36)', dont: '#3f9fd0' };
 const [CREAM, YELLOW, RED, BLACK] = ['#fdf8ea', '#ffdf4f', '#e0202b', '#10130f'];
 const SLAB = 'Superclarendon';
-
-let seed = 11;
-const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 function picture(title, draw, width = W, height = H) {
     const canvas = Object.assign(document.createElement('canvas'), { width, height, title, id: title });
@@ -26,12 +23,12 @@ function picture(title, draw, width = W, height = H) {
 const ramp = (gradient, stops) => { stops.forEach(([at, color]) => gradient.addColorStop(at, color)); return gradient; };
 const gold = (g) => ramp(g.createLinearGradient(0, 0, W * .6, H), [[0, '#fbe9a6'], [.16, '#d8a93c'], [.34, '#fdf0b8'], [.52, '#cf9c30'], [.7, '#f9e49a'], [.86, '#d1a038'], [1, '#f7df8e']]);
 
-/** A flower of the damask about its middle, each leaf mirrored. */
+/** A flower of the damask about its middle, each leaf mirrored, as part of the path. */
 function damask(g, x, y, size) {
     g.save(); g.translate(x, y); g.scale(size, size);
     for (const side of [-1, 1]) {
-        g.save(); g.scale(side, 1); g.fillStyle = T.leaf; g.strokeStyle = T.vein; g.lineWidth = .018;
-        const leaf = (...curve) => { g.beginPath(); g.moveTo(curve[0], curve[1]); for (let i = 2; i < curve.length; i += 6) g.bezierCurveTo(...curve.slice(i, i + 6)); g.closePath(); g.fill(); g.stroke(); };
+        g.save(); g.scale(side, 1);
+        const leaf = (...curve) => { g.moveTo(curve[0], curve[1]); for (let i = 2; i < curve.length; i += 6) g.bezierCurveTo(...curve.slice(i, i + 6)); g.closePath(); };
         leaf(0, -.95, .3, -.72, .3, -.42, 0, -.18, .1, -.5, .08, -.7, 0, -.95);
         leaf(.04, -.12, .5, -.3, .56, -.72, .34, -.86, .82, -.8, .9, -.18, .04, .02);
         leaf(.04, .06, .62, .02, .86, .34, .66, .62, .6, .34, .4, .2, .04, .2);
@@ -39,18 +36,20 @@ function damask(g, x, y, size) {
         leaf(.36, .62, .5, .6, .6, .74, .46, .94, .34, .86, .3, .72, .36, .62);
         g.restore();
     }
-    g.beginPath(); g.arc(0, -.02, .085, 0, 7); g.fillStyle = T.leaf; g.fill();
     g.restore();
 }
 
 /** Cloth with the house's damask woven in, lit from above, and the rail with its ridged rack to stand chips in. */
 function cloth(g) {
     g.fillStyle = T.cloth; g.fillRect(0, 0, W, H);
-    for (let down = -1; down < 11; down++) for (let across = -1; across < 8; across++) damask(g, across * 172 + (down % 2 ? 86 : 0) + 60, down * 148 + 40, 84);
-    for (let i = 0; i < 90000; i++) { g.fillStyle = random() < .5 ? 'rgba(0,20,20,.09)' : 'rgba(210,255,240,.05)'; g.fillRect(random() * W, random() * RAIL, 1 + random() * 3, 1); }
+    g.beginPath(); for (let down = -1; down < 11; down++) for (let across = -1; across < 8; across++) damask(g, across * 172 + (down % 2 ? 86 : 0) + 60, down * 148 + 40, 84);
+    g.fillStyle = T.leaf; g.fill(); g.strokeStyle = T.vein; g.lineWidth = 1.5; g.stroke();
     g.fillStyle = ramp(g.createRadialGradient(W * .55, H * .36, 60, W * .55, H * .36, 1080), [[0, T.light], [.45, 'rgba(0,0,0,0)'], [1, T.dark]]); g.fillRect(0, 0, W, RAIL);
 
     g.fillStyle = ramp(g.createLinearGradient(0, RAIL - 30, 0, RAIL), [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.5)']]); g.fillRect(0, RAIL - 30, W, 30);
+}
+
+function rail(g) {
     g.fillStyle = ramp(g.createLinearGradient(0, RAIL, 0, H), [[0, '#a85a35'], [.07, '#7a351d'], [.14, '#2a0f08'], [.5, '#5a2616'], [.84, '#743521'], [.9, '#b0663f'], [1, '#5f2917']]); g.fillRect(0, RAIL, W, H - RAIL);
     for (let x = 4; x < W; x += 11) { g.fillStyle = 'rgba(15,3,0,.34)'; g.fillRect(x, RAIL + 22, 4, 108); g.fillStyle = 'rgba(255,190,140,.13)'; g.fillRect(x + 4, RAIL + 22, 2, 108); }
     g.fillStyle = gold(g); g.fillRect(0, RAIL, W, 5);
@@ -117,7 +116,7 @@ const ROLLED = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
 const anyCraps = (g, w) => {
     box(g, 800, 930, w, 130, T.panel, 4);
     if (w < 200) { said(g, 'ANY CRAPS', 800 + w / 2, 954, 23, { color: YELLOW }); return said(g, '7 to 1', 800 + w / 2, 1038, 26); }
-    said(g, 'ANY', 818, 973, 38, { align: 'left', color: YELLOW }); said(g, 'CRAPS', 818, 1019, 38, { align: 'left', color: YELLOW }); said(g, '7 to 1', 1164, 995, 34, { align: 'right' });
+    said(g, 'ANY', 818, 973, 38, { align: 'left', color: YELLOW }); said(g, 'CRAPS', 818, 1019, 38, { align: 'left', color: YELLOW }); said(g, '7 to 1', 1164, 995, 34, { align: 'right', color: YELLOW });
 };
 
 /** The pass line goes around the corner, with the don't pass bar inside of it. */
@@ -135,7 +134,7 @@ const passLineSaid = (g, x) => { said(g, 'PASS', x - 64, 778, 62, { align: 'righ
 function dashed(g, x, y, w, h, color) { g.save(); g.setLineDash([16, 10]); g.strokeStyle = color; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, w, h, 14); g.stroke(); g.restore(); }
 
 function felt(g) {
-    cloth(g);
+    cloth(g); rail(g);
 
     lines(g);
 
@@ -176,20 +175,22 @@ function felt(g) {
     g.beginPath(); g.rect(800, 930, 380, 130); line(g, 7);
 }
 
-/** What some houses print, each over bare cloth that hides what is below it. The app cuts each out along its place, so a line that nothing lies beyond is inside of that. */
+/** What some houses print, each over bare cloth that hides what is below it, and nothing between them. The app cuts each out along its place, so a line that nothing lies beyond is inside of that. */
 function added(g) {
-    const bare = (x, y, w, h, shade = true) => { g.drawImage(plain, x, y, w, h, x, y, w, h); if (shade) { g.fillStyle = T.panel; g.fillRect(x, y, w, h); } };
+    g.save(); g.beginPath();
+    for (const place of [[945, 474, 124, 142], [1070, 310, 112, 310], [100, 720, 1090, 100], [10, 830, 1180, 90], [795, 925, 395, 270]]) g.rect(...place);
+    g.clip(); cloth(g); g.restore();
+    const shade = (x, y, w, h) => { g.fillStyle = T.panel; g.fillRect(x, y, w, h); };
 
-    bare(945, 474, 124, 142); g.fillStyle = T.panel; g.fillRect(945, 474, 124, 142); ringed(g, '12', 'TRIPLE', TWELVE);
+    shade(945, 474, 124, 142); shade(945, 474, 124, 142); ringed(g, '12', 'TRIPLE', TWELVE);
 
-    bare(1070, 310, 112, 310);
+    shade(1070, 310, 112, 310);
     [['6', 310, 160], ['8', 470, 150]].forEach(([number, y, h]) => { box(g, 1072.5, y, 107.5, h, T.panel); said(g, 'BIG', 1126, y + 22, 24); said(g, number, 1126, y + h - 22, 42, { color: RED, outline: [CREAM, 6] }); });
 
     // The numbers to come up stand beside the bet on them, so the odds go on the pass line, as those against it do
-    g.save(); g.beginPath(); g.rect(100, 720, 1090, 100); g.clip(); bare(100, 720, 1090, 100, false); lines(g); g.restore();
+    g.save(); g.beginPath(); g.rect(100, 720, 1090, 100); g.clip(); lines(g); g.restore();
     passLineSaid(g, 525); dashed(g, 958, 740, 208, 70, gold(g)); said(g, 'Odds', 1062, 776, 36, { italic: true, color: YELLOW });
 
-    bare(10, 830, 1180, 90, false);
     [['ALL SMALL', '30 to 1', 312, 188], ['MAKE ’EM ALL', '150 to 1', 500, 200], ['ALL TALL', '30 to 1', 700, 188]].forEach(([name, pays, x, w]) => {
         box(g, x, 835, w, 80, T.panel, 4); said(g, name, x + w / 2, 852, 20, { color: YELLOW }); said(g, pays, x + w / 2, 900, 20);
     });
@@ -198,7 +199,6 @@ function added(g) {
         g.beginPath(); g.arc(x, 875, 25, 0, 7); g.fillStyle = T.panel; g.fill(); g.strokeStyle = CREAM; g.lineWidth = 3.5; g.stroke(); said(g, number, x, 875, 30);
     });
 
-    bare(795, 925, 395, 270, false);
     anyCraps(g, 190);
     for (const [x, y] of [[990, 930], [800, 1060], [990, 1060]]) box(g, x, y, 190, 130, T.panel, 4);
     globe(g, 1085, 995, 59); said(g, 'WORLD', 1085, 954, 28, { outline: ['#123c6b', 6] }); said(g, 'BET', 1085, 1038, 28, { outline: ['#123c6b', 6] });
@@ -228,7 +228,6 @@ function globe(g, x, y, r) {
     g.restore();
 }
 
-const plain = document.createElement('canvas'); plain.width = W; plain.height = H; cloth(plain.getContext('2d')); seed = 11;
 picture('craps', felt);
 picture('crapsadded', added);
 picture('lammers', lammers, ROLLED.length * LAMMER, LAMMER);

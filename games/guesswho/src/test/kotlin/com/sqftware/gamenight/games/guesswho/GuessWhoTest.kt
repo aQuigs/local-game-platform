@@ -25,7 +25,7 @@ class GuessWhoTest : GameContract<GuessWhoState>(GuessWho) {
     private val bea = Seat(1)
 
     /** Ann's turn, with Ann as Alex and Bea as Susan. */
-    private val start = GuessWhoState(forgives = false, secrets = listOf(Person.ALEX, Person.SUSAN), turn = ann, falls = Person.entries.indices.toList(), ready = setOf(ann, bea))
+    private val start = GuessWho.start(2, Rules.DEFAULT, seed = 0).copy(secrets = listOf(Person.ALEX, Person.SUSAN), turn = ann, ready = setOf(ann, bea))
 
     private fun GuessWhoState.after(move: Move, seat: Seat = turn) = GuessWho.play(this, seat, move)
 
@@ -44,6 +44,28 @@ class GuessWhoTest : GameContract<GuessWhoState>(GuessWho) {
 
             assertNotEquals("seed $seed", one, other)
         }
+    }
+
+    @Test
+    fun customCharactersAreOthersEveryGame() {
+        val games = List(100) { GuessWho.start(2, Rules.DEFAULT.with(GuessWho.customOption, true), seed = it.toLong()) }
+
+        for (game in games) {
+            assertEquals(24, game.people.distinct().size)
+            assertEquals(game.people.sorted(), game.people)
+            assertTrue(game.people.containsAll(game.secrets))
+        }
+        assertEquals(GuessWho.custom, games.flatMap { it.people }.distinct().sorted())
+    }
+
+    @Test
+    fun aStateReadsAsItAlwaysHasSoSavedGamesResume() {
+        val people = listOf(Person.ALEX, Person.SUSAN)
+
+        assertEquals(
+            "GuessWhoState(forgives=false, secrets=[ALEX, SUSAN], turn=Seat(index=0), falls=[0, 1], ready=[], up=[[ALEX, SUSAN], [ALEX, SUSAN]], isGuessing=false, said=null, winner=null)",
+            GuessWhoState(forgives = false, people, secrets = people, ann, falls = listOf(0, 1)).toString(),
+        )
     }
 
     @Test
@@ -125,10 +147,10 @@ class GuessWhoTest : GameContract<GuessWhoState>(GuessWho) {
 
     @Test
     fun onlyAFaceThatIsUpCanBeGuessed() {
-        val guessing = start.flipping(Person.entries - Person.TOM).after(GuessWho.guess)
+        val guessing = start.flipping(start.people - Person.TOM).after(GuessWho.guess)
 
         assertEquals(listOf(GuessWho.face(Person.TOM, ann)), guessing.moves(ann).filterIsInstance<Move.Play>().map { it.from })
-        assertFalse(GuessWho.guess in start.flipping(Person.entries).moves(ann))
+        assertFalse(GuessWho.guess in start.flipping(start.people).moves(ann))
     }
 
     @Test

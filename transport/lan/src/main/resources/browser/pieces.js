@@ -267,7 +267,7 @@ function drawDeckCard(pile, card, looks, onclick) {
     const name = !card ? 'face-down card' : spokenPrint(card)?.toLowerCase() ?? spokenSign(card);
 
     return h(onclick ? 'button' : 'div', { class: `card printed ${color} ${looks}`, onclick, 'aria-label': name, ...followed(pile, card && name) },
-        PRINTS[deck] ? printed(deck, print) : [picture(`${deck}_${card ? numbered(card) : 'BACK'}${color && sign.startsWith('WILD') ? '_NAMED' : ''}`), color && picture(`${deck}_${color}`)],
+        PRINTS[deck] ? printed(deck, print) : [color && picture(`${deck}_${color}_GROUND`), picture(`${deck}_${card ? numbered(card) : 'BACK'}${color && sign.startsWith('WILD') ? '_NAMED' : ''}`), color && picture(`${deck}_${color}`)],
     );
 }
 
@@ -277,9 +277,6 @@ function drawScan(pile, { set, card, name, isWide }, looks, onclick) {
 
     return h(onclick ? 'button' : 'div', { class: `card scanned ${lies} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) }, h('b', {}, name), h('i', { style: `background-image: url("cards/${set.toLowerCase()}/${card}.webp")` }));
 }
-
-/** As the app's `scanOf`. */
-const scanOf = ({ set }, card) => ({ set, card: `${card.color ? `${card.color}_` : ''}${numbered(card)}`.toLowerCase(), name: spokenSign(card) });
 
 /** As the app's DeedFace. */
 function drawDeed(pile, position, looks = '', onclick = undefined) {
@@ -310,7 +307,7 @@ export function drawCard(pile, position, looks = '', onclick = undefined, faces 
     const card = pile.pieces[position];
     const back = BACKS[deckOf(pile)];
     if (card?.type === 'scan') return drawScan(pile, card, `worded ${looks}`, onclick);
-    if (back && (!card || isColored(card))) return drawScan(pile, card ? scanOf(back, card) : back, `${card ? '' : 'facedown'} ${looks}`, onclick);
+    if (back && !card) return drawScan(pile, back, `facedown ${looks}`, onclick);
     if (card?.print || deckOf(pile)) return drawDeckCard(pile, card, looks, onclick);
 
     const joker = isJoker(card);
