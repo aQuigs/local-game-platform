@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.CardSet
+import com.sqftware.gamenight.table.Fireworks
 import com.sqftware.gamenight.table.ScannedCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -48,6 +49,8 @@ private object Scans : LruCache<Scan, Bitmap>(48 * 1024 * 1024) {
  */
 @Composable
 internal fun ScannedFace(card: ScannedCard, width: Dp, isTurned: Boolean = false) {
+    Fireworks.of(card)?.let { return FireworksFace(it) }
+
     val across = if (isTurned) width / CARD_ASPECT else width
     val pixels = with(LocalDensity.current) { across.toPx() }
     val scan = Scan(card.set, card.card, listOf(4, 2).firstOrNull { card.set.wide / it >= pixels } ?: 1)

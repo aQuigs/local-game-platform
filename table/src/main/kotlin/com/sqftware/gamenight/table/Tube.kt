@@ -31,6 +31,15 @@ data class Tube(val marbles: List<Ball>, val sides: List<Seat?>, val dye: Dye, v
             MarbleLook(0x94B7BD, 0x4662CB, 0x2042C2, isClear = true),
             MarbleLook(0xA3D2C6, 0x7BC1E9, 0x61B6E6, isClear = true),
         )
+
+        /**
+         * What turns the picture of a purple tube into one of another plastic: how much red, green, blue, opacity and light goes into each of the first four. Found
+         * by least squares from all three as tools/kerplunk.html models them, with no opacity out of nothing, which would show around the tube.
+         */
+        val PLASTICS = mapOf(
+            Dye.BLUE to listOf(0.211, 1.009, -0.235, 0.005, -0.9, 0.399, 0.487, 0.16, 0.004, -6.6, -0.041, 0.054, 1.015, -0.001, -4.7, 0.004, 0.076, -0.065, 0.978, 0.0),
+            Dye.YELLOW to listOf(1.092, -0.262, 0.284, 0.031, -22.1, 0.559, 0.201, 0.367, 0.02, -21.2, -1.183, 1.568, 0.644, 0.0, -9.0, 0.036, 0.191, -0.172, 0.929, 0.0),
+        )
     }
 }
 
