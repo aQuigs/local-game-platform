@@ -82,6 +82,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - In CharDee MacDennis, the players judge what is done in the room, as in the show, and the app only what is done on a screen: it keeps the clock, the cards and the plank, and a penalty comes only from someone who calls it.
 - In Doodle Bluff, nothing about a title tells whether the app or a player made it up: both are lowercase words alone, and the app's are as uneven as a player's. Its adult titles are a house rule, off unless chosen.
 - Netrunner has the cards of its Core Set of 2012, by the rules it came to in 2017. Nobody builds a deck: each is all of one faction and every card of its side that is of none. The Corp is asked something in a run wherever its deck might have an answer, so that being asked tells nothing of what lies face down.
+- Secret Hitler has its makers' own rules and art, under their license, CC BY-NC-SA 4.0: its How to play has to credit them, and what `tools/weimar.py` draws stays under that license.
 - In Mao, some of the app's features are part of the game, as the chat and the guide are.
 - Balderdash's cards are written for the app, to read like Mattel's: true, short and light, as odd clubs, inventors and small-town laws. Its own cards are not to be found online.
 - Scattergories' lists are written for the app too. It crosses out only what is plainly wrong, as another letter or the same answer twice, and friends vote on the rest.

@@ -204,7 +204,7 @@ enum class Shade {
  * it is not [isFramed]. The pieces that are moved about it are at most as wide as leaves room for so many [abreast],
  * and the chips bet on it are as wide as leaves room for so many of those. A hand under one that [isSteady] keeps one height, for the board to stay where
  * it is: it is wide enough to leave some to spare on a phone held upright, or its game's hands grow and shrink all the time. The file of one that [isDrawn]
- * is an SVG. One that [repeats] another has the print of that, so many rows [lower], and more bare table.
+ * is an SVG. One that [repeats] another has the print of that, so many rows [lower], and more bare table or some print of its own over it.
  */
 enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows, val isDrawn: Boolean = false, val repeats: PrintedBoard? = null, val lower: Int = 0) {
     MANSION(24, 25),
@@ -350,6 +350,13 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** The outline of a beer bottle, to put its shards in from the bare table around it. */
     BROKEN_BOTTLE(120, 150, isFramed = false, abreast = 7),
+
+    /** The tracks of two parties' policies, one under the other, with bare table under them for the pile and the discards. */
+    REICHSTAG(240, 208, isFramed = false),
+
+    /** The same for 7 or 8 players and for 9 or 10, whose second track has print of its own. */
+    REICHSTAG_7(240, 208, isFramed = false, repeats = REICHSTAG),
+    REICHSTAG_9(240, 208, isFramed = false, repeats = REICHSTAG),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

@@ -48,6 +48,13 @@ enum class Deck(
     QUEST(isAllFace = true),
     REGALIA(isAllFace = true),
 
+    /** Who someone in the Reichstag of 1932 secretly is, with the card of their party, and the policies it passes. */
+    WEIMAR(isAllFace = true),
+    ARTICLES(isAllFace = true),
+
+    /** Not cards but slips: what it votes with, and the signs of the two in office. */
+    BALLOTS(isAllFace = true),
+
     /** Who someone in a village secretly is. */
     VILLAGE(isAllFace = true),
 

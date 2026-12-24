@@ -187,8 +187,6 @@ abstract class MissionGame<S : MissionState>(private val words: MissionWords, pr
 
     protected fun secret(id: PileId, prints: List<Print>, deck: Deck) = pile(id, prints.map { null }, deck).copy(layout = PileLayout.SPREAD, secret = prints.faces)
 
-    private val List<Print?>.faces: List<Piece?> get() = map { it?.let(::PrintedCard) }
-
     protected val S.isWhoSeen: Boolean get() = stage.let { it is MissionStage.Ending && it > MissionStage.Ending.WON }
 
     /** Whether everyone now sees who [seat] is. */

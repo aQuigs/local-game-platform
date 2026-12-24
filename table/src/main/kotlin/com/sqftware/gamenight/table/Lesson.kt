@@ -2,6 +2,9 @@ package com.sqftware.gamenight.table
 
 import kotlinx.serialization.Serializable
 
+/** The most of a [Lesson.told] that a guest's screen shows, for one to be read at a glance. */
+const val LONGEST_PARAGRAPH = 1_000
+
 /** A part of How to play: what it [says], under a [title] where that makes it clearer, and what [shows] it. */
 @Serializable
 data class Lesson(val says: String, val title: String = "", val shows: Illustration? = null) {

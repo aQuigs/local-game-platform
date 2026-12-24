@@ -115,6 +115,7 @@ import com.sqftware.gamenight.games.rummikub.Rummikub
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.scattergories.Scattergories
 import com.sqftware.gamenight.games.scrabble.Scrabble
+import com.sqftware.gamenight.games.secrethitler.SecretHitler
 import com.sqftware.gamenight.games.sequence.Sequence
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
@@ -224,7 +225,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Pickup, Avalon, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Chardee, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, FourSouls, GoldenBalls, HorseRacing, HotHoops, Hippos, Jeopardy, Kemps, Labyrinth, Mahjong, Mao, Netrunner, Perfection, Pictionary, PressYourLuck, PuppyRacers, Roulette, Scattergories, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, ThreeCardPoker, Uno, UnoNoMercy, Werewolf, Millionaire, WoolyWilly, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Avalon, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Chardee, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, FourSouls, GoldenBalls, HorseRacing, HotHoops, Hippos, Jeopardy, Kemps, Labyrinth, Mahjong, Mao, Netrunner, Perfection, Pictionary, PressYourLuck, PuppyRacers, Roulette, Scattergories, SecretHitler, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, ThreeCardPoker, Uno, UnoNoMercy, Werewolf, Millionaire, WoolyWilly, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test

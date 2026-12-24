@@ -12,6 +12,9 @@ data class PrintedCard(val print: Print) : Piece {
     override fun toString() = print.word
 }
 
+/** These as cards, face down where they are null. */
+val List<Print?>.faces: List<Piece?> get() = map { it?.let(::PrintedCard) }
+
 /** Every picture on a card, in the order that those of a [deck] are on its sheet, which ends with its back. One of several kinds in a deck has a [back] of its own, which tells anyone which it is. */
 enum class Print(val deck: Deck, word: String? = null, val back: Print? = null) {
     DUKE(Deck.COURT),
@@ -80,6 +83,28 @@ enum class Print(val deck: Deck, word: String? = null, val back: Print? = null) 
     LADY_OF_THE_LAKE(Deck.REGALIA, "Lady of the Lake"),
     GOOD(Deck.REGALIA),
     EVIL(Deck.REGALIA),
+
+    LIBERAL_A(Deck.WEIMAR, "Liberal"),
+    LIBERAL_B(Deck.WEIMAR, "Liberal"),
+    LIBERAL_C(Deck.WEIMAR, "Liberal"),
+    LIBERAL_D(Deck.WEIMAR, "Liberal"),
+    LIBERAL_E(Deck.WEIMAR, "Liberal"),
+    LIBERAL_F(Deck.WEIMAR, "Liberal"),
+    FASCIST_A(Deck.WEIMAR, "Fascist"),
+    FASCIST_B(Deck.WEIMAR, "Fascist"),
+    FASCIST_C(Deck.WEIMAR, "Fascist"),
+    HITLER(Deck.WEIMAR),
+    PARTY_CARD(Deck.WEIMAR, "Party card"),
+    LIBERAL_PARTY(Deck.WEIMAR, "Liberal party card", back = PARTY_CARD),
+    FASCIST_PARTY(Deck.WEIMAR, "Fascist party card", back = PARTY_CARD),
+
+    LIBERAL_POLICY(Deck.ARTICLES, "Liberal policy"),
+    FASCIST_POLICY(Deck.ARTICLES, "Fascist policy"),
+
+    JA(Deck.BALLOTS, "Ja!"),
+    NEIN(Deck.BALLOTS),
+    PRESIDENT(Deck.BALLOTS),
+    CHANCELLOR(Deck.BALLOTS),
 
     WEREWOLF(Deck.VILLAGE),
     VILLAGER(Deck.VILLAGE),
