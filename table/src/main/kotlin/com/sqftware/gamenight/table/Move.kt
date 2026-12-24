@@ -324,7 +324,7 @@ enum class Feature {
     /** Saying anything to the table. */
     CHAT,
 
-    /** Opening how the game is played. */
+    /** Opening how the game is played, which a game offers every seat until it is over, or never. */
     GUIDE,
 }
 

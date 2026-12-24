@@ -14,7 +14,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -31,7 +33,7 @@ import com.sqftware.gamenight.ui.theme.insideRail
 
 /**
  * What pops up at a table for its [duration]: [message] in at most [mostLines], under its [title] if any, which a touch anywhere on it [onTouch]es, as
- * its [actionLabel] may say, and puts away, as its close button does.
+ * its [actionLabel] may say, and puts away, as its close button and a swipe to either side do.
  */
 class PopUp(
     val title: String?,
@@ -61,12 +63,14 @@ fun PoppingUp(content: @Composable () -> Unit) {
                 popUp.onTouch()
             }
 
-            Surface(touched, Modifier.widthIn(max = 400.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Without links, since a tap anywhere on it does what it is for
-                    Words(popUp.title, AnnotatedString(popUp.message), Modifier.weight(1f, fill = false), popUp.mostLines)
-                    popUp.actionLabel?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
-                    IconButton(data::dismiss) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.pop_up_dismiss)) }
+            SwipeToDismissBox(rememberSwipeToDismissBoxState(), backgroundContent = {}, Modifier.widthIn(max = 400.dp), onDismiss = { data.dismiss() }) {
+                Surface(touched, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Without links, since a tap anywhere on it does what it is for
+                        Words(popUp.title, AnnotatedString(popUp.message), Modifier.weight(1f, fill = false), popUp.mostLines)
+                        popUp.actionLabel?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
+                        IconButton(data::dismiss) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.pop_up_dismiss)) }
+                    }
                 }
             }
         }

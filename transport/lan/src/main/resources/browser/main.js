@@ -170,7 +170,7 @@ let watched;
 // What pops up, and the timer for as long as it does
 let popped = null;
 let popping = null;
-// The match the first moves offered here have said whether to pop up the goal of, and that pop-up while it waits for the chat to close
+// The match that what was first shown of it in play has said whether to pop up the goal of, and that pop-up while it waits for the chat to close
 let goalMatch = null;
 let goalDue = null;
 // Whether that match is the first of its game that this browser plays
@@ -512,7 +512,8 @@ function changed() {
     // Nobody has asked to see what is dealt next, or what another pile hides
     if (!showing || last?.match !== showing.match || secrets(last.view) !== secrets(showing.view)) peeking = false;
     if (showing && last?.match !== showing.match) fresh = {};
-    if (showing?.moves.length && goalMatch !== showing.match) {
+    // While it holds, or once it is over, no game offers anything
+    if (showing && !showing.hold && !showing.places && goalMatch !== showing.match) {
         goalMatch = showing.match;
         goalDue = firstGame(showing.moves);
         isFirstGame = goalDue !== null;

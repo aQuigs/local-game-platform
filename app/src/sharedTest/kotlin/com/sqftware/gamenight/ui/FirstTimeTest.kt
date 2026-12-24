@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.awaitGone
 import com.sqftware.gamenight.change
@@ -32,10 +34,12 @@ import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.held
 import com.sqftware.gamenight.ui.chat.ChatState
 import com.sqftware.gamenight.ui.chat.Chatting
 import com.sqftware.gamenight.ui.table.HandTable
@@ -98,15 +102,28 @@ class FirstTimeTest {
     }
 
     @Test
-    fun aGamesGoalStaysUntilItIsDismissed() {
+    fun aGamesGoalPopsUpAsTheGameStartsWhoeverGoesFirst() {
+        link = deal(moves = emptyList())
+        sit()
+
+        compose.onNodeWithText("First time playing Hearts?").assertIsDisplayed()
+    }
+
+    private fun staysUntil(dismissed: () -> Unit) {
         sit()
 
         compose.mainClock.advanceTimeBy(10_000)
         compose.onNodeWithText("First time playing Hearts?").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Dismiss").performClick()
+        dismissed()
         compose.onNodeWithText("First time playing Hearts?").assertDoesNotExist()
         compose.onNodeWithText("Follow suit.").assertDoesNotExist()
     }
+
+    @Test
+    fun aGamesGoalStaysUntilItIsDismissed() = staysUntil { compose.onNodeWithContentDescription("Dismiss").performClick() }
+
+    @Test
+    fun aGamesGoalStaysUntilItIsSwipedAway() = staysUntil { compose.onNodeWithText("Take no hearts.").performTouchInput { swipeRight() } }
 
     @Test
     fun whyATryInARaceCameBackIsSaidOnlyInTheFirstGameOfItHere() {
@@ -139,10 +156,15 @@ class FirstTimeTest {
     }
 
     @Test
-    fun nothingPopsUpWhereReadingHowToPlayIsAMove() {
-        link = deal(listOf(Move.Use(Feature.GUIDE)))
+    fun nothingPopsUpWhereReadingHowToPlayIsAMoveThoughTheGameHoldsAtFirst() {
+        val dealt = deal(listOf(Move.Use(Feature.GUIDE)))
+        val start = dealt.snapshots.value
+        dealt.snapshots.value = start.held(Hold(awaiting = setOf(Seat(1))))
+        link = dealt
         sit()
 
+        compose.onNodeWithText("Take no hearts.").assertDoesNotExist()
+        compose.change { dealt.snapshots.value = start }
         compose.onNodeWithText("Take no hearts.").assertDoesNotExist()
     }
 

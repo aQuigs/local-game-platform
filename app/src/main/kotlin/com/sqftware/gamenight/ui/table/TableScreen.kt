@@ -243,7 +243,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
 
     Confiding(chat, links.first(), players, shown?.view?.confides.orEmpty())
 
-    val readingIsAMove = readingIsAMove(shown?.moves?.takeIf { own != null })
+    // While it holds, or once it is over, no game offers anything
+    val readingIsAMove = readingIsAMove(shown?.takeIf { own != null && it.hold == null && !over }?.moves)
     if (readingIsAMove == false) guide.goal?.let { FirstGame(game, it, onFirst = { isFirstGame = true }) { reading = true } }
 
     val wayOut = when {
@@ -388,12 +389,12 @@ private fun Confiding(chat: ChatState?, link: SeatLink, players: List<Player>, c
     }
 }
 
-/** Whether reading how to play is a move of the seat here, as in Mao, which the first [moves] it is offered tell, and null until then. */
+/** Whether reading how to play is a move of the seat here, as in Mao, which the first [moves] of a game in play tell, though there be none, and null until then. */
 @Composable
 private fun readingIsAMove(moves: List<Move>?): Boolean? {
     var known by remember { mutableStateOf<Boolean?>(null) }
 
-    if (known == null && !moves.isNullOrEmpty()) known = Move.Use(Feature.GUIDE) in moves
+    if (known == null) known = moves?.contains(Move.Use(Feature.GUIDE))
 
     return known
 }

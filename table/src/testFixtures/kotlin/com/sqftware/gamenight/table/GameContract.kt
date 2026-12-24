@@ -115,6 +115,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         aWatcherIsShownOnlyWhatEverySeatIs(),
         aWatcherCannotTellWhatASeatCannot(playthrough),
         aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(),
+        readingTheGuideIsAMoveOfEverySeatThroughoutOrOfNone(),
         whatNoOlderDeviceKnowsIsGathered(playthrough),
     )
 
@@ -186,6 +187,16 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 val alike = unseen.flatMap { place -> checkNotNull(view.pile(place.pile)).pieces.indices.map { place.copy(position = it) } }.filter { view[it] == null }.toSet()
                 assertEquals("$told: $seat sets aside only some of what it cannot see", alike, unseen)
             }
+        }
+    }
+
+    /** Or the first a screen is shown of a game, at whatever moment that is, would not tell it whether popping up the way to the guide invites a move. */
+    private fun readingTheGuideIsAMoveOfEverySeatThroughoutOrOfNone(): MatchCheck<S> {
+        val isMove = mutableSetOf<Boolean>()
+
+        return { match, told ->
+            if (match.outcome == null) match.seats.mapTo(isMove) { Move.Use(Feature.GUIDE) in match.snapshot(it).moves }
+            assertTrue("$told: reading the guide is a move of only some seats, or only at times", isMove.size < 2)
         }
     }
 
