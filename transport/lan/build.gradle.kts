@@ -26,7 +26,7 @@ tasks.processResources { from(listRecordings) { into("browser") } }
 
 // Never among the main resources, which the app would then have beside its own of the same files
 tasks.processTestFixturesResources {
-    from(listOf("app/src/main/res/font", "app/src/main/res/drawable-nodpi", "sounds/raw").map(rootDir::resolve)) {
+    from(listOf("app/src/main/res/font", "app/src/main/res/drawable-nodpi", "app/src/main/res/raw", "sounds/raw").map(rootDir::resolve)) {
         exclude("music_*")
         into("media")
     }

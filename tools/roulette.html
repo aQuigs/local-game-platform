@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
-Draws a roulette table, after a casino's wheel and a printed felt of the United States. Save each picture it shows by its title, in
-app/src/main/res/drawable-nodpi: the board with two zeros or one, as PrintedBoard.ROULETTE has it, the bowl that a wheel turns in, and the part of each wheel that does, as
+Draws a roulette table, after a casino's wheel and a printed felt of the United States. vectors.py writes all of it for
+app/src/main/res/raw: the board with two zeros or one, as PrintedBoard.ROULETTE has it, the bowl that a wheel turns in, and the part of each wheel that does, as
 RouletteWheel has it, with its first pocket at the left.
 -->
 <meta charset="utf-8">
@@ -22,12 +22,12 @@ function picture(title, width, height, draw) {
     document.body.append(canvas);
 }
 
-/** A flower of the damask about its middle, each leaf mirrored. */
+/** A flower of the damask about its middle, each leaf mirrored, as part of the path. */
 function damask(g, x, y, size) {
     g.save(); g.translate(x, y); g.scale(size, size);
     for (const side of [-1, 1]) {
-        g.save(); g.scale(side, 1); g.fillStyle = 'rgba(170,255,210,.10)'; g.strokeStyle = 'rgba(0,30,16,.22)'; g.lineWidth = .018;
-        const leaf = (...curve) => { g.beginPath(); g.moveTo(curve[0], curve[1]); for (let i = 2; i < curve.length; i += 6) g.bezierCurveTo(...curve.slice(i, i + 6)); g.closePath(); g.fill(); g.stroke(); };
+        g.save(); g.scale(side, 1);
+        const leaf = (...curve) => { g.moveTo(curve[0], curve[1]); for (let i = 2; i < curve.length; i += 6) g.bezierCurveTo(...curve.slice(i, i + 6)); g.closePath(); };
         leaf(0, -.95, .3, -.72, .3, -.42, 0, -.18, .1, -.5, .08, -.7, 0, -.95);
         leaf(.04, -.12, .5, -.3, .56, -.72, .34, -.86, .82, -.8, .9, -.18, .04, .02);
         leaf(.04, .06, .62, .02, .86, .34, .66, .62, .6, .34, .4, .2, .04, .2);
@@ -35,21 +35,19 @@ function damask(g, x, y, size) {
         leaf(.36, .62, .5, .6, .6, .74, .46, .94, .34, .86, .3, .72, .36, .62);
         g.restore();
     }
-    g.beginPath(); g.arc(0, -.02, .085, 0, 7); g.fillStyle = 'rgba(170,255,210,.10)'; g.fill();
     g.restore();
 }
 
-/** Fine streaks over what has been drawn, along x. */
-function grain(g, x, y, width, height, count, strength) {
-    g.save();
-    g.beginPath(); g.rect(x, y, width, height); g.clip();
-    for (let i = 0; i < count; i++) {
-        const [at, down, long] = [x + random() * width, y + random() * height, 60 + random() * 400];
-        g.strokeStyle = `rgba(${random() < .55 ? '25,6,0' : '235,150,90'},${strength * (.3 + random())})`;
-        g.lineWidth = .5 + random() * 1.6;
-        g.beginPath(); g.moveTo(at - long, down); g.bezierCurveTo(at - long / 2, down + random() * 8 - 4, at, down + random() * 8 - 4, at + long, down); g.stroke();
+/** Fine streaks along x over what has been drawn, in a few shades. */
+function grain(g, x, y, width, height, count) {
+    for (const [color, wide] of [['rgba(25,6,0,.09)', 2.6], ['rgba(25,6,0,.17)', 1.7], ['rgba(235,150,90,.08)', 2.6], ['rgba(235,150,90,.16)', 1.7]]) {
+        g.beginPath(); g.strokeStyle = color; g.lineWidth = wide;
+        for (let i = 0; i < count; i++) {
+            const [at, down, long] = [x + random() * width, y + random() * height, 30 + random() * width / 2];
+            g.moveTo(at - long, down); g.quadraticCurveTo(at, down + random() * 12 - 6, at + long, down);
+        }
+        g.stroke();
     }
-    g.restore();
 }
 
 const ramp = (gradient, stops) => { stops.forEach(([at, color]) => gradient.addColorStop(at, color)); return gradient; };
@@ -60,7 +58,7 @@ function cone(g, radius) {
         g.save(); g.rotate(i * Math.PI / 4);
         g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, radius, -Math.PI / 8 - .004, Math.PI / 8 + .004); g.closePath(); g.clip();
         g.fillStyle = ['#7c2f14', '#8a3a1a'][i % 2]; g.fillRect(0, -radius, radius, radius * 2);
-        grain(g, 0, -radius, radius, radius * 2, 260, .16);
+        grain(g, 0, -radius, radius, radius * 2, 24);
         g.restore();
     }
     for (let i = 0; i < 8; i++) { g.save(); g.rotate((i + .5) * Math.PI / 4); g.fillStyle = '#d99a55'; g.fillRect(0, -4, radius, 8); g.restore(); }
@@ -73,17 +71,21 @@ function ring(g, outer, inner, fill) {
     g.beginPath(); g.arc(0, 0, outer, 0, 7); g.closePath(); g.moveTo(inner, 0); g.arc(0, 0, inner, 0, 7); g.fill('evenodd');
 }
 
-const steel = (g) => {
-    const shine = g.createConicGradient(.4, 0, 0);
-    for (let i = 0; i <= 12; i++) shine.addColorStop(i / 12, i % 3 === 0 ? '#f7f8f9' : i % 3 === 1 ? '#a9adb1' : '#d8dbde');
-    return shine;
-};
+/** A ring that shines all around, in parts that each go from one shade to the next. */
+function steel(g, outer, inner) {
+    const shades = ['#f7f8f9', '#a9adb1', '#d8dbde'], part = Math.PI / 6;
+    for (let i = 0; i < 12; i++) {
+        const [from, to] = [.4 + i * part, .4 + (i + 1) * part], at = (turn) => [outer * Math.cos(turn), outer * Math.sin(turn)];
+        g.beginPath(); g.arc(0, 0, outer, from, to + .004); g.arc(0, 0, inner, to + .004, from, true); g.closePath();
+        g.fillStyle = ramp(g.createLinearGradient(...at(from), ...at(to)), [[0, shades[i % 3]], [1, shades[(i + 1) % 3]]]); g.fill();
+    }
+}
 
 function wheel(numbers) {
     return (g, size) => {
         const R = size / 2, step = Math.PI * 2 / numbers.length;
         g.translate(R, R);
-        ring(g, R, R * .915, steel(g));
+        steel(g, R, R * .915);
         numbers.forEach((number, at) => {
             g.save(); g.rotate(Math.PI + at * step);
             const wedge = (outer, inner) => { g.beginPath(); g.arc(0, 0, outer, -step / 2, step / 2); g.arc(0, 0, inner, step / 2, -step / 2, true); g.closePath(); };
@@ -102,8 +104,8 @@ function wheel(numbers) {
             g.fillStyle = ramp(g.createLinearGradient(0, -4, 0, 4), [[0, '#8d9195'], [.45, '#ffffff'], [1, '#6d7175']]); g.fillRect(R * .585, -3.6, R * .17, 7.2);
             g.restore();
         });
-        ring(g, R * .772, R * .748, steel(g));
-        ring(g, R * .598, R * .565, steel(g));
+        steel(g, R * .772, R * .748);
+        steel(g, R * .598, R * .565);
         cone(g, R * .567);
     };
 }
@@ -116,10 +118,9 @@ const WHEEL = 600;
 function bowl(g, size) {
     const [R, LOG] = [682, Math.PI / 16];
     g.translate(size / 2, size / 2);
-    g.shadowColor = 'rgba(0,10,5,.7)'; g.shadowBlur = 34; g.shadowOffsetX = -8; g.shadowOffsetY = 10;
-    g.fillStyle = '#5d2410'; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.shadowColor = 'transparent';
-    g.beginPath(); g.arc(0, 0, R, 0, 7); g.clip();
-    for (let i = 0; i < 32; i++) { g.save(); g.rotate(i * LOG); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 690, -LOG / 2 - .004, LOG / 2 + .004); g.closePath(); g.clip(); g.fillStyle = i % 2 ? '#743017' : '#69290f'; g.fillRect(0, -90, 700, 180); g.rotate(Math.PI / 2); grain(g, -90, -700, 180, 130, 90, .2); g.restore(); }
+    g.fillStyle = ramp(g.createRadialGradient(-8, 10, R - 34, -8, 10, R + 34), [[0, 'rgba(0,10,5,.7)'], [.25, 'rgba(0,10,5,.59)'], [.5, 'rgba(0,10,5,.35)'], [.75, 'rgba(0,10,5,.11)'], [1, 'rgba(0,10,5,0)']]); g.beginPath(); g.arc(-8, 10, R + 34, 0, 7); g.fill();
+    g.fillStyle = '#5d2410'; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
+    for (let i = 0; i < 32; i++) { g.save(); g.rotate(i * LOG); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, -LOG / 2 - .004, LOG / 2 + .004); g.closePath(); g.clip(); g.fillStyle = i % 2 ? '#743017' : '#69290f'; g.fillRect(0, -90, 700, 180); g.rotate(Math.PI / 2); grain(g, -90, -700, 180, 130, 8); g.restore(); }
     ring(g, R, WHEEL, ramp(g.createRadialGradient(0, 0, WHEEL, 0, 0, R), [[0, 'rgba(10,2,0,.85)'], [.22, 'rgba(30,8,0,.25)'], [.6, 'rgba(255,190,130,.32)'], [.86, 'rgba(255,200,150,.05)'], [1, 'rgba(15,4,0,.65)']]));
     g.fillStyle = '#1c0b05'; g.beginPath(); g.arc(0, 0, WHEEL + 1, 0, 7); g.fill();
 }
@@ -127,8 +128,8 @@ function bowl(g, size) {
 function felt(zeros) {
     return (g) => {
         g.fillStyle = '#08774a'; g.fillRect(0, 0, W, H);
-        for (let down = -1; down < 11; down++) for (let across = -1; across < 8; across++) damask(g, across * 172 + (down % 2 ? 86 : 0) + 60, down * 148 + 40, 84);
-        for (let i = 0; i < 90000; i++) { g.fillStyle = random() < .5 ? 'rgba(0,30,15,.10)' : 'rgba(160,255,210,.06)'; g.fillRect(random() * W, random() * RAIL, 1 + random() * 3, 1); }
+        g.beginPath(); for (let down = -1; down < 11; down++) for (let across = -1; across < 8; across++) damask(g, across * 172 + (down % 2 ? 86 : 0) + 60, down * 148 + 40, 84);
+        g.fillStyle = 'rgba(170,255,210,.10)'; g.fill(); g.strokeStyle = 'rgba(0,30,16,.22)'; g.lineWidth = 1.5; g.stroke();
         g.fillStyle = ramp(g.createRadialGradient(W * .35, H * .4, 100, W * .35, H * .4, 1100), [[0, 'rgba(120,255,190,.24)'], [.45, 'rgba(0,0,0,0)'], [1, 'rgba(0,22,12,.62)']]); g.fillRect(0, 0, W, RAIL);
 
         const row = (at) => TOP + at * ROW;

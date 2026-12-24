@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
-Draws one player's end of a baccarat table, after the printed felts of casinos in the United States, set out anew for a phone. Save each picture it shows by its
-title, in app/src/main/res/drawable-nodpi: the felt as PrintedBoard.BACCARAT has it, ten pixels to a square, with everything where Baccarat lays it, and the bets
+Draws one player's end of a baccarat table, after the printed felts of casinos in the United States, set out anew for a phone. vectors.py writes both for
+app/src/main/res/raw: the felt as PrintedBoard.BACCARAT has it, ten pixels to a square, with everything where Baccarat lays it, and the bets
 that only some houses print, which Baccarat lays over that where it has them.
 -->
 <meta charset="utf-8">
@@ -12,18 +12,15 @@ const T = { cloth: '#0a66b4', light: 'rgba(140,220,255,.34)', dark: 'rgba(0,10,4
 const [CREAM, ICE, RED, BLUE, NAVY] = ['#fdfdfb', '#bfe6ff', '#e3182c', '#1c3fca', '#04143c'];
 const SLAB = 'Superclarendon';
 
-let seed = 11;
-const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
 const ramp = (gradient, stops) => { stops.forEach(([at, color]) => gradient.addColorStop(at, color)); return gradient; };
 const silver = (g) => ramp(g.createLinearGradient(0, 0, W * .6, H), [[0, '#ffffff'], [.16, '#b9c6d2'], [.34, '#f7fbff'], [.52, '#a9b8c6'], [.7, '#ffffff'], [.86, '#b4c2cf'], [1, '#f2f7fb']]);
 
-/** A flower of the damask about its middle, each leaf mirrored. */
+/** A flower of the damask about its middle, each leaf mirrored, as part of the path. */
 function damask(g, x, y, size) {
     g.save(); g.translate(x, y); g.scale(size, size);
     for (const side of [-1, 1]) {
-        g.save(); g.scale(side, 1); g.fillStyle = T.leaf; g.strokeStyle = T.vein; g.lineWidth = .018;
-        const leaf = (...curve) => { g.beginPath(); g.moveTo(curve[0], curve[1]); for (let i = 2; i < curve.length; i += 6) g.bezierCurveTo(...curve.slice(i, i + 6)); g.closePath(); g.fill(); g.stroke(); };
+        g.save(); g.scale(side, 1);
+        const leaf = (...curve) => { g.moveTo(curve[0], curve[1]); for (let i = 2; i < curve.length; i += 6) g.bezierCurveTo(...curve.slice(i, i + 6)); g.closePath(); };
         leaf(0, -.95, .3, -.72, .3, -.42, 0, -.18, .1, -.5, .08, -.7, 0, -.95);
         leaf(.04, -.12, .5, -.3, .56, -.72, .34, -.86, .82, -.8, .9, -.18, .04, .02);
         leaf(.04, .06, .62, .02, .86, .34, .66, .62, .6, .34, .4, .2, .04, .2);
@@ -37,11 +34,14 @@ function damask(g, x, y, size) {
 /** Cloth with the house's damask woven in, lit from above, and the rail with its ridged rack to stand chips in. */
 function cloth(g) {
     g.fillStyle = T.cloth; g.fillRect(0, 0, W, H);
-    for (let down = -1; down < 10; down++) for (let across = -1; across < 8; across++) damask(g, across * 172 + (down % 2 ? 86 : 0) + 60, down * 148 + 40, 84);
-    for (let i = 0; i < 85000; i++) { g.fillStyle = random() < .5 ? 'rgba(0,4,40,.08)' : 'rgba(220,240,255,.05)'; g.fillRect(random() * W, random() * RAIL, 1 + random() * 3, 1); }
+    g.beginPath(); for (let down = -1; down < 10; down++) for (let across = -1; across < 8; across++) damask(g, across * 172 + (down % 2 ? 86 : 0) + 60, down * 148 + 40, 84);
+    g.fillStyle = T.leaf; g.fill(); g.strokeStyle = T.vein; g.lineWidth = 1.5; g.stroke();
     g.fillStyle = ramp(g.createRadialGradient(W / 2, H * .36, 60, W / 2, H * .36, 1040), [[0, T.light], [.45, 'rgba(0,0,0,0)'], [1, T.dark]]); g.fillRect(0, 0, W, RAIL);
 
     g.fillStyle = ramp(g.createLinearGradient(0, RAIL - 20, 0, RAIL), [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.5)']]); g.fillRect(0, RAIL - 20, W, 20);
+}
+
+function rail(g) {
     g.fillStyle = ramp(g.createLinearGradient(0, RAIL, 0, H), [[0, '#a85a35'], [.07, '#7a351d'], [.14, '#2a0f08'], [.5, '#5a2616'], [.84, '#743521'], [.9, '#b0663f'], [1, '#5f2917']]); g.fillRect(0, RAIL, W, H - RAIL);
     for (let x = 4; x < W; x += 11) { g.fillStyle = 'rgba(15,3,0,.34)'; g.fillRect(x, RAIL + 24, 4, 120); g.fillStyle = 'rgba(255,190,140,.13)'; g.fillRect(x + 4, RAIL + 24, 2, 120); }
     g.fillStyle = silver(g); g.fillRect(0, RAIL, W, 5);
@@ -93,7 +93,7 @@ function band(g, y, name, color) {
 }
 
 function felt(g) {
-    cloth(g);
+    cloth(g); rail(g);
 
     bed(g, 32, 32, 196, 276); bed(g, 972, 32, 196, 276);
     said(g, 'SHOE', 130, 170, 34, { color: ICE, spacing: 4 }); said(g, 'DISCARD', 1070, 170, 30, { color: ICE, spacing: 1 });
@@ -110,9 +110,9 @@ function felt(g) {
     band(g, 910, 'BANKER', RED); band(g, 1090, 'PLAYER', BLUE);
 }
 
-/** What some houses print, each over bare cloth. The app cuts each out along its place. */
+/** What some houses print, over bare cloth. The app cuts each out along its place. */
 function added(g) {
-    g.drawImage(plain, 0, STRIP[0] - 10, W, STRIP[1] + 20, 0, STRIP[0] - 10, W, STRIP[1] + 20);
+    g.save(); g.beginPath(); g.rect(0, STRIP[0] - 10, W, STRIP[1] + 20); g.clip(); cloth(g); g.restore();
     stripBox(g, 20, W - 40); stripLines(g, [250, 480, 720, 950]);
 
     for (const [x, whose, color] of [[365, 'PLAYER', BLUE], [835, 'BANKER', RED]]) {
@@ -131,7 +131,6 @@ function picture(title, draw) {
     document.body.append(canvas);
 }
 
-const plain = document.createElement('canvas'); plain.width = W; plain.height = H; cloth(plain.getContext('2d')); seed = 11;
 picture('baccarat', felt);
 picture('baccaratadded', added);
 </script>

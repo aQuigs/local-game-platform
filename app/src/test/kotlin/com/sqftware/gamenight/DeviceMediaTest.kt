@@ -16,11 +16,11 @@ class DeviceMediaTest {
     @Test
     fun aPageIsGivenEveryFileAsTheAppHasIt() {
         val media = DeviceMedia(ApplicationProvider.getApplicationContext())
-        val files = listOf("src/main/res/drawable-nodpi", "src/main/res/font", "../sounds/raw").flatMap { File(it).listFiles().orEmpty().toList() }
+        val files = listOf("src/main/res/drawable-nodpi", "src/main/res/raw", "src/main/res/font", "../sounds/raw").flatMap { File(it).listFiles().orEmpty().toList() }
 
-        assertEquals(setOf("webp", "ttf", "ogg"), files.map { it.extension }.toSet())
+        assertEquals(setOf("webp", "svg", "ttf", "ogg"), files.map { it.extension }.toSet())
         files.forEach { assertArrayEquals(it.name, it.readBytes(), media.read(it.name)) }
-        assertNull(media.read("none.webp"))
+        for (none in listOf("none.webp", "music_lofi.svg")) assertNull(none, media.read(none))
     }
 
     /** Or anyone could have the host read one file under names without end. */

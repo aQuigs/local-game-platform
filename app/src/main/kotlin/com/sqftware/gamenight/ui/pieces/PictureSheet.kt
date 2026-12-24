@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.ui.pieces
 
 import android.content.res.Resources
-import androidx.annotation.DrawableRes
+import androidx.annotation.AnyRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -22,17 +22,21 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.roundToIntSize
+import com.sqftware.gamenight.ui.imageOf
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Pictures of a piece, so many [columns] and [rows] of them in one image, each with [room] in it for a shadow: so many times larger than the piece. */
-internal class PictureSheet(@param:DrawableRes private val id: Int, private val columns: Int = 1, private val rows: Int = 1, private val room: Float = 1f) {
+/** Pictures of a piece, so many [columns] and [rows] of them in one image or raw SVG, each with [room] in it for a shadow: so many times larger than the piece. */
+internal class PictureSheet(@param:AnyRes private val id: Int, private val columns: Int = 1, private val rows: Int = 1, private val room: Float = 1f) {
     private var image: ImageBitmap? = null
 
     /** Read only once, since a piece on its way would stop for it. */
-    fun read(resources: Resources): ImageBitmap = image ?: ImageBitmap.imageResource(resources, id).also { image = it }
+    fun read(resources: Resources): ImageBitmap = image ?: load(resources).also { image = it }
+
+    private fun load(resources: Resources) =
+        if (resources.getResourceTypeName(id) == "raw") imageOf(resources.openRawResource(id).bufferedReader().use { it.readText() }) else ImageBitmap.imageResource(resources, id)
 
     /** The column and row of the [picture] that comes so far along its rows, over and over. */
     fun cell(picture: Int): Pair<Int, Int> = picture.mod(columns * rows).let { it % columns to it / columns }

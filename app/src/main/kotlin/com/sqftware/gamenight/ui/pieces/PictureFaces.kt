@@ -99,7 +99,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
 private val cards = PictureSheet(R.drawable.picturecards, columns = 7, rows = 4)
 private val back = PictureSheet(R.drawable.picturecardback)
 
-/** The picture of each board, but for the one that is [drawn][studio]. */
+/** The picture of each board, but for the one that is [drawn][studio] and those that repeat another. */
 private val boards = PrintedBoard.entries.associateWith { board ->
     val file = when (board) {
         PrintedBoard.MANSION -> R.drawable.mansion
@@ -117,10 +117,6 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.BALDERDASH -> R.drawable.balderdash
         PrintedBoard.CATAN -> R.drawable.catan
         PrintedBoard.CATAN_LARGE -> R.drawable.catan_large
-        PrintedBoard.KNIGHTS -> R.drawable.knights
-        PrintedBoard.KNIGHTS_LARGE -> R.drawable.knights_large
-        PrintedBoard.CATAN_TALL -> R.drawable.catan_tall
-        PrintedBoard.CATAN_LARGE_TALL -> R.drawable.catan_large_tall
         PrintedBoard.CATAN_LARGEST_TALL -> R.drawable.catan_largest_tall
         PrintedBoard.SEA_7 -> R.drawable.sea_7
         PrintedBoard.SEA_8 -> R.drawable.sea_8
@@ -131,15 +127,13 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.OCEAN_11 -> R.drawable.ocean_11
         PrintedBoard.OCEAN_12 -> R.drawable.ocean_12
         PrintedBoard.OCEAN_13 -> R.drawable.ocean_13
-        PrintedBoard.SEA_9_CARDS -> R.drawable.sea_9_cards
-        PrintedBoard.SEA_11_CARDS -> R.drawable.sea_11_cards
-        PrintedBoard.CRAPS -> R.drawable.craps
-        PrintedBoard.ROULETTE -> R.drawable.roulette
-        PrintedBoard.ROULETTE_SINGLE -> R.drawable.roulette_single
-        PrintedBoard.CASINO_WAR -> R.drawable.casino_war
-        PrintedBoard.BACCARAT -> R.drawable.baccarat
-        PrintedBoard.THREE_CARD_POKER -> R.drawable.three_card_poker
-        PrintedBoard.HORSE_RACING -> R.drawable.horse_racing
+        PrintedBoard.CRAPS -> R.raw.craps
+        PrintedBoard.ROULETTE -> R.raw.roulette
+        PrintedBoard.ROULETTE_SINGLE -> R.raw.roulette_single
+        PrintedBoard.CASINO_WAR -> R.raw.casino_war
+        PrintedBoard.BACCARAT -> R.raw.baccarat
+        PrintedBoard.THREE_CARD_POKER -> R.raw.three_card_poker
+        PrintedBoard.HORSE_RACING -> R.raw.horse_racing
         PrintedBoard.OCEAN_MAGIC -> R.drawable.ocean_magic
         PrintedBoard.OCEAN_MAGIC_GRAND -> R.drawable.ocean_magic_grand
         PrintedBoard.CASH_MACHINE -> R.drawable.cash_machine
@@ -152,6 +146,8 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.DARKTOWER -> R.drawable.darktower
         PrintedBoard.TOWERPAD -> R.drawable.towerpad
         PrintedBoard.STUDIO -> null
+        PrintedBoard.KNIGHTS, PrintedBoard.KNIGHTS_LARGE, PrintedBoard.CATAN_TALL, PrintedBoard.CATAN_LARGE_TALL -> null
+        PrintedBoard.SEA_9_CARDS, PrintedBoard.SEA_11_CARDS -> null
         PrintedBoard.BATTLESHIP -> R.drawable.battleship
         PrintedBoard.OCEAN_GRID -> R.drawable.ocean_grid
         PrintedBoard.ABALONE -> R.drawable.abalone
@@ -163,7 +159,12 @@ private val boards = PrintedBoard.entries.associateWith { board ->
 }
 
 /** What only some houses print on a board. */
-private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.drawable.crapsadded), PrintedBoard.BACCARAT to PictureSheet(R.drawable.baccaratadded))
+private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.raw.crapsadded), PrintedBoard.BACCARAT to PictureSheet(R.raw.baccaratadded))
+
+/** The way of the barbarians' ship, and where it lies in cells on the boards that have it. */
+private val voyage = PictureSheet(R.drawable.voyage)
+private val VoyageRect = Rect(1f, 1f, 39f, 43f)
+private val voyagers = setOf(PrintedBoard.KNIGHTS, PrintedBoard.KNIGHTS_LARGE)
 
 /** What a board is let into. */
 private val settings = mapOf(PrintedBoard.TOWERPAD to StandingTower.measured.base.run { Surroundings(PictureSheet(R.drawable.towerbase), Size(width.toFloat(), height.toFloat()), keypad.rect) })
@@ -287,4 +288,16 @@ internal class Surroundings(private val sheet: PictureSheet, private val size: S
 internal val PrintedBoard.surroundings: Surroundings? get() = settings[this]
 
 @Composable
-private fun Modifier.pictured(board: PrintedBoard): Modifier = boards[board]?.let { pictured(it) } ?: studio()
+private fun Modifier.pictured(board: PrintedBoard): Modifier {
+    val print = board.repeats ?: board
+    val sheet = boards[print] ?: return studio()
+    val picture = sheet.read(LocalResources.current)
+    val way = if (board in voyagers) voyage.read(LocalResources.current) else null
+
+    return drawBehind {
+        val (across, down) = size.width / board.columns to size.height / board.rows
+
+        put(sheet, picture, Rect(0f, board.lower * down, size.width, (board.lower + print.rows) * down))
+        way?.let { put(voyage, it, VoyageRect.run { Rect(left * across, top * down, right * across, bottom * down) }) }
+    }
+}
