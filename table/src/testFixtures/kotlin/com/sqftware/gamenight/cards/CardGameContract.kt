@@ -44,11 +44,7 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
         assertEquals(emptyList<ColorCard?>(), drawn.filterNot { game.playedWith.pictures(it) })
     }
 
-    private fun Deck.pictures(card: ColorCard?): Boolean {
-        val scan = (if (card == null) back else scanOf(card)) ?: return "\"${symbolsOf(card).first()}\"" in CardPictures.decks[this].orEmpty()
-
-        return javaClass.getResource("/${scan.set.picture(scan.card)}") != null
-    }
+    protected fun Deck.pictures(card: ColorCard?) = "\"${signOf(card)}\"" in CardPictures.decks[this].orEmpty()
 
     @Test
     fun anotherSeedDealsOtherCards() {
