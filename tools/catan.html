@@ -5,13 +5,12 @@ hexes/<terrain>.png, tokens/<number>.png, robber.png, harbors/<kind>.png, pieces
 frame.png and frame-large.png, named as below. Open this from a server, with #catantiles, #catantokens, #resource, #development, #catan or
 #catan_large, and save the canvas, with a clear background, as the file of that name in app/src/main/res/drawable-nodpi.
 Those of its Seafarers come likewise from a folder of their own, with hexes/<terrain>.png, frames/frame-<7 to 11>.png, ships/<color>.png,
-harbors/parts/plate.png, chit.png, marks/<color>.png and wonders/<wonder>.png, as #seafarertiles, #seafarertokens, #wondercards, #sea_7 to #sea_11, and
-#sea_9_cards and #sea_11_cards with room for those cards.
+harbors/parts/plate.png, chit.png, marks/<color>.png and wonders/<wonder>.png, as #seafarertiles, #seafarertokens, #wondercards and #sea_7 to #sea_11.
 Those of its Cities & Knights come from the first folder, with one called cities-knights in it: cards/<card>.png, backs/<area>.png, commodities/<card>.png,
 defender/<side>.png, knights/<color>-<rank>-<state>.png, pieces/<color>-wall.png, pieces/metropolis.png, pieces/merchant.png, barbarians/<tile or ship>.png and
-improvements/<area>-<level>.png without its words, as #progress, #knighttokens, #improvements, #knights and #knights_large.
+improvements/<area>-<level>.png without its words, as #progress, #knighttokens, #improvements and #voyage.
 Those of its Traders & Barbarians come from the first folder too, with one called traders in it: lake.png, far-lake.png, ground.png pointing right and without its
-number, fish-<1 to 3>.png, fish-back.png, boot.png and fish.png alone, as #tradertiles, #tradertokens, #fishcards, #catan_tall and #catan_large_tall, and
+number, fish-<1 to 3>.png, fish-back.png, boot.png and fish.png alone, as #tradertiles, #tradertokens and #fishcards, and
 river-<0 to 9>.png, bridge-<color>.png, coin.png, wealthiest.png and poor.png, as #rivertiles and #rivertokens, and
 castle.png, far-castle.png, warrior-<color>.png, barbarian.png and attack-<card>.png, as #castles, #invasiontokens and #invasion, and
 market-<terrain>.png, far-market-<terrain>.png, wagon-<color>.png, ware-<ware>.png, traders-<card>.png and train-<card>.png, as #tradehexes, #wagontokens and
@@ -41,16 +40,11 @@ const FRAMES = {
     '#catan_large': { file: 'frame-large', at: [933.1, 1052.8], columns: 216, rows: 272, middle: [94, 105], hexes: [3, 4, 5, 6, 5, 4, 3] },
     '#catan_largest_tall': { file: 'frame-largest', at: [1211.6, 1051], columns: 244, rows: 302, middle: [122, 105], hexes: [4, 5, 6, 7, 6, 5, 4] },
 };
-// The same with one more row of cards, and those of the knights with the way of the barbarians in the corner to the upper left, so many cells wide and tall and one from its edges
-for (const base of ['#catan', '#catan_large']) FRAMES[`${base}_tall`] = { ...FRAMES[base], rows: FRAMES[base].rows + 30 };
-for (const [name, base] of [['#knights', '#catan_tall'], ['#knights_large', '#catan_large_tall']]) FRAMES[name] = { ...FRAMES[base], corner: { file: 'barbarians/tile', wide: 38, tall: 42 } };
 
 // The frames of Seafarers, around maps of so many hexes from top to bottom, whose hexes have a side at the top and are as far apart as on the others
 const SEAS = [7, 8, 9, 10, 11];
 const SHORE = 10;
-// How many rows of table are over those that have cards there
-const CARDS = { 9: 72, 11: 58 };
-const seaBoard = (tall, over) => (tall > 8 ? { columns: 254, rows: BOARD.across * tall + 2 * SHORE + over } : { columns: 210, rows: BOARD.across * tall + 84 });
+const seaBoard = (tall) => (tall > 8 ? { columns: 254, rows: BOARD.across * tall + 2 * SHORE } : { columns: 210, rows: BOARD.across * tall + 84 });
 
 // The larger ones to explore, by the names of their files, so many hexes tall, some of them two rows of hexes wider, which are drawn smaller for a phone to have the memory for
 const OCEANS = { '#sea_12': [12, 'frame'], '#ocean_11': [11, 'wide'], '#ocean_12': [12, 'wide'], '#ocean_13': [13, 'wide'] };
@@ -471,7 +465,7 @@ async function cards(names, [wide, tall] = [300, 420]) {
 }
 
 /** A frame, scaled for its hexes to lie on the board's cells, around the middle of the board's island, with bare table under it. */
-async function board({ file, at, columns, rows, middle, hexes, corner }) {
+async function board({ file, at, columns, rows, middle, hexes }) {
     const frame = await load(`${art}/${file}.png`), g = sheet(columns * BOARD.cell, rows * BOARD.cell);
     const [across, down] = [BOARD.across * BOARD.cell / FRAME.across, BOARD.down * BOARD.cell / FRAME.down];
     g.drawImage(frame, middle[0] * BOARD.cell - at[0] * across, middle[1] * BOARD.cell - at[1] * down, frame.width * across, frame.height * down);
@@ -487,16 +481,14 @@ async function board({ file, at, columns, rows, middle, hexes, corner }) {
             g.fill();
         }
     }
-
-    if (corner) g.drawImage(await load(`${art}/${its(corner.file)}.png`), ...[1, 1, corner.wide, corner.tall].map((cells) => cells * BOARD.cell));
 }
 
-/** Likewise one of Seafarers for a map so many hexes [tall], which is nothing but sea in the middle, with so many rows of table [over] it. */
-async function sea(tall, over = 0) {
-    const { columns, rows } = seaBoard(tall, over);
+/** Likewise one of Seafarers for a map so many hexes [tall], which is nothing but sea in the middle. */
+async function sea(tall) {
+    const { columns, rows } = seaBoard(tall);
     const frame = await load(`${art}/frames/frame-${tall}.png`), g = sheet(columns * BOARD.cell, rows * BOARD.cell);
     const wide = frame.width * BOARD.down * BOARD.cell / FRAME.down;
-    g.drawImage(frame, columns * BOARD.cell / 2 - wide / 2, (over + SHORE + BOARD.across * tall / 2) * BOARD.cell - frame.height / 2, wide, frame.height);
+    g.drawImage(frame, columns * BOARD.cell / 2 - wide / 2, (SHORE + BOARD.across * tall / 2) * BOARD.cell - frame.height / 2, wide, frame.height);
 }
 
 /** The cards of the missions, side by side. */
@@ -507,16 +499,16 @@ async function missions() {
 
 /** One of those to explore. */
 async function ocean(tall, file) {
-    const columns = file === 'wide' ? 302 : 254, rows = seaBoard(tall, 0).rows, cell = BOARD.cell * SMALLER;
+    const columns = file === 'wide' ? 302 : 254, rows = seaBoard(tall).rows, cell = BOARD.cell * SMALLER;
     const frame = await load(`${art}/explorers/frames/${file}-${tall}.png`), g = sheet(columns * cell, rows * cell), scale = BOARD.down * cell / FRAME.down;
     g.imageSmoothingQuality = 'high';
     g.drawImage(frame, (columns * cell - frame.width * scale) / 2, (rows * cell - frame.height * SMALLER) / 2, frame.width * scale, frame.height * SMALLER);
 }
 
 const frame = FRAMES[location.hash];
-const seas = Object.fromEntries([...SEAS.map((tall) => [`#sea_${tall}`, () => sea(tall)]), ...Object.entries(CARDS).map(([tall, over]) => [`#sea_${tall}_cards`, () => sea(Number(tall), over)])]);
+const seas = Object.fromEntries(SEAS.map((tall) => [`#sea_${tall}`, () => sea(tall)]));
 for (const [name, [tall, file]] of Object.entries(OCEANS)) seas[name] = () => ocean(tall, file);
-await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#wondercards': wonders, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS), '#progress': () => cards(PROGRESS, [400, 560]), '#event': () => cards(EVENTS, [400, 560]), '#knighttokens': knightTokens, '#tradertiles': () => tiles(['../traders/lake', '../traders/far-lake'], [28, 32]), '#tradertokens': traderTokens, '#rivertiles': () => tiles([...Array(10).keys()].map((at) => `../traders/river-${at}`), [28, 32], 0, 1, 2), '#rivertokens': riverTokens, '#castles': () => tiles(['../traders/castle', '../traders/far-castle'], [28, 32]), '#invasiontokens': invasionTokens, '#tradehexes': () => tiles(['market', 'far-market'].flatMap((kind) => ['castle', 'quarry', 'glassworks'].map((terrain) => `../traders/${kind}-${terrain}`)), [28, 32], 0, 1, 2), '#wagontokens': wagonTokens, '#explorertiles': () => tiles(['moon', 'sun', 'gold', ...[1, 2, 3, 4, 5, 6].map((at) => `shoal-${at}`), 'village-voyage', 'village-gold', 'village-five', 'village-four', 'council'].map((each) => `../explorers/pieces/${each}`), [32, 28], 2, 1.05, 2), '#explorertokens': explorerTokens, '#missions': missions, '#oasis': () => tiles(['../traders/oasis'], [28, 32]), '#camels': camels, '#invasion': () => cards([...['knighthood', 'swift-knight', 'treason', 'intrigue'].map((card) => `traders/attack-${card}`), 'cards/development-back']), '#traders': () => cards([...['traders-knight', 'traders-swift-journey', 'traders-toolmaking', 'traders-glassmaking', 'traders-quarry', ...[2, 3, 4, 5].map((at) => `train-back-${at}`), ...[1, 2, 3, 4, 5].map((at) => `train-${at}`)].map((card) => `traders/${card}`), 'cards/development-back']), '#fishcards': fishCards, '#improvements': improvements }[location.hash]?.();
+await { ...seas, '#voyage': () => cards([its('barbarians/tile')], [380, 420]), '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#wondercards': wonders, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS), '#progress': () => cards(PROGRESS, [400, 560]), '#event': () => cards(EVENTS, [400, 560]), '#knighttokens': knightTokens, '#tradertiles': () => tiles(['../traders/lake', '../traders/far-lake'], [28, 32]), '#tradertokens': traderTokens, '#rivertiles': () => tiles([...Array(10).keys()].map((at) => `../traders/river-${at}`), [28, 32], 0, 1, 2), '#rivertokens': riverTokens, '#castles': () => tiles(['../traders/castle', '../traders/far-castle'], [28, 32]), '#invasiontokens': invasionTokens, '#tradehexes': () => tiles(['market', 'far-market'].flatMap((kind) => ['castle', 'quarry', 'glassworks'].map((terrain) => `../traders/${kind}-${terrain}`)), [28, 32], 0, 1, 2), '#wagontokens': wagonTokens, '#explorertiles': () => tiles(['moon', 'sun', 'gold', ...[1, 2, 3, 4, 5, 6].map((at) => `shoal-${at}`), 'village-voyage', 'village-gold', 'village-five', 'village-four', 'council'].map((each) => `../explorers/pieces/${each}`), [32, 28], 2, 1.05, 2), '#explorertokens': explorerTokens, '#missions': missions, '#oasis': () => tiles(['../traders/oasis'], [28, 32]), '#camels': camels, '#invasion': () => cards([...['knighthood', 'swift-knight', 'treason', 'intrigue'].map((card) => `traders/attack-${card}`), 'cards/development-back']), '#traders': () => cards([...['traders-knight', 'traders-swift-journey', 'traders-toolmaking', 'traders-glassmaking', 'traders-quarry', ...[2, 3, 4, 5].map((at) => `train-back-${at}`), ...[1, 2, 3, 4, 5].map((at) => `train-${at}`)].map((card) => `traders/${card}`), 'cards/development-back']), '#fishcards': fishCards, '#improvements': improvements }[location.hash]?.();
 if (frame) await board(frame);
 document.body.dataset.done = 'true';
 </script>
