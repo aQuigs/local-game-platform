@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
-Draws one player's end of a Casino War table, after the printed felts of casinos in the United States, set out anew for a phone. Save the picture it shows by its
-title, in app/src/main/res/drawable-nodpi: the felt as PrintedBoard.CASINO_WAR has it, ten pixels to a square, with everything where CasinoWar lays it.
+Draws one player's end of a Casino War table, after the printed felts of casinos in the United States, set out anew for a phone. vectors.py writes it for
+app/src/main/res/raw: the felt as PrintedBoard.CASINO_WAR has it, ten pixels to a square, with everything where CasinoWar lays it.
 -->
 <meta charset="utf-8">
 <body style="margin: 0; background: #1d5c3f">
@@ -11,18 +11,15 @@ const T = { cloth: '#8f1526', light: 'rgba(255,130,120,.26)', dark: 'rgba(34,0,6
 const [CREAM, YELLOW] = ['#fdf8ea', '#ffdf4f'];
 const SLAB = 'Superclarendon';
 
-let seed = 11;
-const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
 const ramp = (gradient, stops) => { stops.forEach(([at, color]) => gradient.addColorStop(at, color)); return gradient; };
 const gold = (g) => ramp(g.createLinearGradient(0, 0, W * .6, H), [[0, '#fbe9a6'], [.16, '#d8a93c'], [.34, '#fdf0b8'], [.52, '#cf9c30'], [.7, '#f9e49a'], [.86, '#d1a038'], [1, '#f7df8e']]);
 
-/** A flower of the damask about its middle, each leaf mirrored. */
+/** A flower of the damask about its middle, each leaf mirrored, as part of the path. */
 function damask(g, x, y, size) {
     g.save(); g.translate(x, y); g.scale(size, size);
     for (const side of [-1, 1]) {
-        g.save(); g.scale(side, 1); g.fillStyle = T.leaf; g.strokeStyle = T.vein; g.lineWidth = .018;
-        const leaf = (...curve) => { g.beginPath(); g.moveTo(curve[0], curve[1]); for (let i = 2; i < curve.length; i += 6) g.bezierCurveTo(...curve.slice(i, i + 6)); g.closePath(); g.fill(); g.stroke(); };
+        g.save(); g.scale(side, 1);
+        const leaf = (...curve) => { g.moveTo(curve[0], curve[1]); for (let i = 2; i < curve.length; i += 6) g.bezierCurveTo(...curve.slice(i, i + 6)); g.closePath(); };
         leaf(0, -.95, .3, -.72, .3, -.42, 0, -.18, .1, -.5, .08, -.7, 0, -.95);
         leaf(.04, -.12, .5, -.3, .56, -.72, .34, -.86, .82, -.8, .9, -.18, .04, .02);
         leaf(.04, .06, .62, .02, .86, .34, .66, .62, .6, .34, .4, .2, .04, .2);
@@ -30,15 +27,14 @@ function damask(g, x, y, size) {
         leaf(.36, .62, .5, .6, .6, .74, .46, .94, .34, .86, .3, .72, .36, .62);
         g.restore();
     }
-    g.beginPath(); g.arc(0, -.02, .085, 0, 7); g.fillStyle = T.leaf; g.fill();
     g.restore();
 }
 
 /** Cloth with the house's damask woven in, lit from above, and the rail with its ridged rack to stand chips in. */
 function cloth(g) {
     g.fillStyle = T.cloth; g.fillRect(0, 0, W, H);
-    for (let down = -1; down < 10; down++) for (let across = -1; across < 8; across++) damask(g, across * 172 + (down % 2 ? 86 : 0) + 60, down * 148 + 40, 84);
-    for (let i = 0; i < 85000; i++) { g.fillStyle = random() < .5 ? 'rgba(30,0,0,.09)' : 'rgba(255,220,210,.05)'; g.fillRect(random() * W, random() * RAIL, 1 + random() * 3, 1); }
+    g.beginPath(); for (let down = -1; down < 10; down++) for (let across = -1; across < 8; across++) damask(g, across * 172 + (down % 2 ? 86 : 0) + 60, down * 148 + 40, 84);
+    g.fillStyle = T.leaf; g.fill(); g.strokeStyle = T.vein; g.lineWidth = 1.5; g.stroke();
     g.fillStyle = ramp(g.createRadialGradient(W / 2, H * .38, 60, W / 2, H * .38, 1020), [[0, T.light], [.45, 'rgba(0,0,0,0)'], [1, T.dark]]); g.fillRect(0, 0, W, RAIL);
 
     g.fillStyle = ramp(g.createLinearGradient(0, RAIL - 30, 0, RAIL), [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.5)']]); g.fillRect(0, RAIL - 30, W, 30);

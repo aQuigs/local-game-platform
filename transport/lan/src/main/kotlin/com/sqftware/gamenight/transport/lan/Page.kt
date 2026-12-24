@@ -104,7 +104,7 @@ fun Route.page(browsers: Browsers) {
     val zippedMedia = ConcurrentHashMap<String, ByteArray?>()
     answer("/{file}") {
         val file = parameters["file"].orEmpty()
-        val type = MEDIA.matchEntire(file)?.let { if (file.endsWith(".ttf")) ContentType.Font.Ttf else ContentType.Image.WEBP }
+        val type = MEDIA.matchEntire(file)?.let { TYPES.getValue(it.groupValues[1]) }
         val zipped = type?.let { zippedMedia.computeIfAbsent(file) { browsers.media.read(it)?.zipped() } }
 
         if (zipped == null) respond(HttpStatusCode.NotFound) else respondZipped(zipped, type)
@@ -134,10 +134,14 @@ private suspend fun ApplicationCall.respondZipped(zipped: ByteArray, type: Conte
     respondBytes(zipped, type)
 }
 
-private val MEDIA = Regex("[a-z0-9_]+\\.(webp|ttf)")
+private val TYPES = mapOf("webp" to ContentType.Image.WEBP, "svg" to ContentType.Image.SVG, "ttf" to ContentType.Font.Ttf)
+private val MEDIA = Regex("[a-z0-9_]+\\.(${TYPES.keys.joinToString("|")})")
 
 // As CardSet.picture has them
 private val SCANNED = Regex("[a-z0-9_]+(/[a-z0-9_-]+){1,2}\\.webp")
+
+/** The file of a board among the [Media]. */
+internal val PrintedBoard.picture get() = "${name.lowercase()}.${if (isDrawn) "svg" else "webp"}"
 
 /** The page's modules that are written out here, the same for every browser, by name. Not before a browser comes, as it takes long enough for a host to notice. */
 internal val WRITTEN by lazy {
@@ -145,7 +149,7 @@ internal val WRITTEN by lazy {
         "versions.js" to "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n",
         "links.js" to "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n",
         "outlines.js" to PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" },
-        "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady} }" },
+        "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady}, picture: '${it.picture}' }" },
         "deeds.js" to deeds,
         "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.written};\nexport const TUBE_LOOKS = ${Tube.LOOKS.written};\n",
         "ice.js" to with(IceView) {

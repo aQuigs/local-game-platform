@@ -1069,9 +1069,9 @@ button.slideboard { cursor: pointer; }
 /* Cut off only by the edge of the board, at its right */
 .card.prop.roulette { overflow: visible; clip-path: inset(-100% 0 -100% -400%); }
 .prop .bowl { position: absolute; inset: 0 auto 0 0; aspect-ratio: 1; }
-.prop.roulette .rim { inset: -10%; width: auto; translate: none; background-image: url(roulettebowl.webp); }
-.prop.roulette .wheel { inset: 0; width: 100%; translate: none; background-image: url(roulettewheel.webp); }
-.prop.roulette .single .wheel { background-image: url(roulettewheelsingle.webp); }
+.prop.roulette .rim { inset: -10%; width: auto; translate: none; background-image: url(roulettebowl.svg); }
+.prop.roulette .wheel { inset: 0; width: 100%; translate: none; background-image: url(roulettewheel.svg); }
+.prop.roulette .single .wheel { background-image: url(roulettewheelsingle.svg); }
 .prop.roulette :is(.ball, .shade) { width: 3.8%; border-radius: 50%; }
 .prop.roulette .ball { background: radial-gradient(circle at 33% 33%, #fff, #e9e6dc 50%, #9c978a); }
 /* As the app has it: as wide as the ball, and down and right of where it is on the wheel by three tenths of its radius */

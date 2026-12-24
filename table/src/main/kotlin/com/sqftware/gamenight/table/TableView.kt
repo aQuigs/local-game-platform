@@ -203,9 +203,10 @@ enum class Shade {
  * A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. Where that has bare table in it too,
  * it is not [isFramed]. The pieces that are moved about it are at most as wide as leaves room for so many [abreast],
  * and the chips bet on it are as wide as leaves room for so many of those. A hand under one that [isSteady] keeps one height, for the board to stay where
- * it is: it is wide enough to leave some to spare on a phone held upright, or its game's hands grow and shrink all the time.
+ * it is: it is wide enough to leave some to spare on a phone held upright, or its game's hands grow and shrink all the time. The file of one that [isDrawn]
+ * is an SVG.
  */
-enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows) {
+enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows, val isDrawn: Boolean = false) {
     MANSION(24, 25),
     STREETS(24, 24),
     WORLD(60, 34),
@@ -239,23 +240,23 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     CANDYLAND(120, 152, isFramed = false, abreast = 8),
 
     /** One end of a craps table, with its center bets under that and bare felt for the dice beside them, and then the rail with a rack of chips. */
-    CRAPS(120, 155, isFramed = false, abreast = 7),
+    CRAPS(120, 155, isFramed = false, abreast = 7, isDrawn = true),
 
     /** The felt of a roulette table, with one end of its numbers, the bowl that a [RouletteWheel] turns in at its right and a rail with a rack of chips. */
-    ROULETTE(240, 310, isFramed = false, chipsAbreast = 24),
-    ROULETTE_SINGLE(240, 310, isFramed = false, chipsAbreast = 24),
+    ROULETTE(240, 310, isFramed = false, chipsAbreast = 24, isDrawn = true),
+    ROULETTE_SINGLE(240, 310, isFramed = false, chipsAbreast = 24, isDrawn = true),
 
     /** One player's end of a Casino War table: the dealer's cards and, under the name of the game, its own, with a circle for each bet, and then the rail with a rack of chips. */
-    CASINO_WAR(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9),
+    CASINO_WAR(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9, isDrawn = true),
 
     /** One player's end of a baccarat table: the two hands under the board of past results, a strip of the long shots and a band for each hand, and then the rail with a rack of chips. */
-    BACCARAT(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9),
+    BACCARAT(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9, isDrawn = true),
 
     /** One player's end of a Three Card Poker table: the dealer's cards and the name of the game, its own beside the three spots for bets and over what they pay, and then the rail with a rack of chips. */
-    THREE_CARD_POKER(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9),
+    THREE_CARD_POKER(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9, isDrawn = true),
 
     /** A machine that takes bets on a [HorseRace]: its screen, a row for each horse with three bets on it, the places of a player's picks over the bets on those, and a tray of chips. */
-    HORSE_RACING(240, 309, isFramed = false, abreast = 15, chipsAbreast = 24),
+    HORSE_RACING(240, 309, isFramed = false, abreast = 15, chipsAbreast = 24, isDrawn = true),
 
     /** A board with cups for pegs, around its edge and in toward a [PopDie] in the middle. */
     POPPER(202, 202, isFramed = false, abreast = 9),
