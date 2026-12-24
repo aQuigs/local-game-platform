@@ -2342,7 +2342,9 @@ button.card.can:hover { transform: translateY(-4px); }
 .typed.long span { font-size: max(min(1.4rem, 125cqw / var(--letters)), min(1rem, 220cqw / var(--letters))); }
 
 /* Letter dice in a tray, so far apart, and a list of words under it */
-.table:has(.shaker) { --rest: 298px; --pitch: clamp(38px, min((100vw - 36px) / 5.4, (100dvh - var(--rest)) / 7), 110px); }
+.table:has(.shaker) { --rest: 298px; --strip: 0px; --smallest: 38px; --pitch: clamp(var(--smallest), min((100vw - 36px) / 5.4, (100dvh - var(--rest) - var(--strip)) / 7), 110px); }
+/* Room for a word that is read out, when no die is there to be touched */
+.table:has(.shaker):has(.strips) { --strip: 56px; --smallest: 28px; }
 @media (max-width: 600px) {
     .table:has(.shaker):has(.far > :nth-child(5)) { --rest: 358px; }
     .table:has(.shaker):has(.far > :nth-child(8)) { --rest: 430px; }
@@ -2376,7 +2378,8 @@ button.card.can:hover { transform: translateY(-4px); }
     .table:has(.shaker) .notice { min-height: 1.6rem; }
     .table:has(.shaker) :is(header, .far, .near, .shared > *) { grid-column: 2; }
     .table:has(.shaker) .shared .dice-tray { grid-area: 1 / 1 / 7; align-self: center; }
-    .table:has(.shaker) .shared .paper { place-self: center; width: min(100%, max(84px, 100dvh - 326px) / .42); max-width: none; }
+    .table:has(.shaker):has(.strips) .shared .dice-tray { grid-row-end: 8; }
+    .table:has(.shaker) .shared .paper { place-self: center; width: min(100%, max(84px - var(--strip), 100dvh - 326px) / .42); max-width: none; }
 }
 
 /* A pad to draw on, with the sand timer by it, and the card that says what to draw */
@@ -2460,11 +2463,17 @@ button.card.can:hover { transform: translateY(-4px); }
 .strips { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; width: min(100%, 560px); }
 .strip, .strip:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; height: var(--row); padding: 0 10px; border: 0; border-radius: 3px; background: var(--paper); box-shadow: 0 2px 4px #0007; color: var(--ink); line-height: 1.1; text-align: center; }
 .strip > * { max-width: 100%; font-size: min(var(--most), var(--row) * var(--high), var(--wide) / var(--letters)); }
-.strip b { --most: .95rem; --high: .6; --wide: 165cqw; font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
+.strip b { position: relative; --most: .95rem; --high: .6; --wide: 165cqw; font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
 .strip.long b { --high: .42; --wide: 300cqw; }
 .strip b:not(:last-child) { --most: .85rem; --high: .45; }
 .strip.long b:not(:last-child) { --most: .78rem; --high: .29; }
 .strip small { --most: .66rem; --high: .27; --wide: 190cqw; overflow: hidden; color: inherit; opacity: .8; text-overflow: ellipsis; white-space: nowrap; }
+/* One word that is shown among letter dice */
+.table:has(.shaker) .strip b { --most: 1.4rem; --high: .5; }
+.table:has(.shaker) .strip small { --most: .9rem; --high: .32; }
+.strip.crossed b::after { content: ""; position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px; border-radius: 1px; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) { .strip.crossed b::after { transform-origin: left; animation: crossing .3s ease-in-out; } }
+@keyframes crossing { from { scale: 0 1; } }
 .strip.dim { opacity: .6; }
 .strip.picked { box-shadow: 0 0 0 4px var(--gold), 0 0 0 5px #0007; }
 

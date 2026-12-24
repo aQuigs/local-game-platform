@@ -1,6 +1,10 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -36,6 +40,8 @@ class LetterTrayTest {
     private fun show() = compose.show {
         GameTable(TableUi(TableView(listOf(tray)), listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(Seat(1), "Bea", toAct = true, here = false)), mapOf(ann to listOf(write))), onMove = { _, move -> played += move })
     }
+
+    private fun lit() = (0 until 16).filter { die(it).fetchSemanticsNode().config[SemanticsProperties.Selected] }
 
     private fun die(index: Int) = compose.onNodeWithTag(pieceTag(tray.id, index))
 
@@ -103,5 +109,20 @@ class LetterTrayTest {
 
         drag(0, 2, 1, 2)
         assertEquals(listOf<Move>(write.copy(text = "STA")), played)
+    }
+
+    @Test
+    fun aWordTheTableShowsIsLitUntilTheNext() {
+        var word by mutableStateOf("STAR")
+        compose.show { GameTable(TableUi(TableView(listOf(tray.copy(tally = word))), listOf(SeatUi(ann, "Ann", toAct = false, here = true)), emptyMap()), onMove = { _, _ -> }) }
+        assertEquals(listOf(0, 1, 2, 3), lit())
+
+        word = "GEN"
+        compose.waitForIdle()
+        assertEquals(listOf(6, 7, 11), lit())
+
+        word = "BLORT"
+        compose.waitForIdle()
+        assertEquals(emptyList<Int>(), lit())
     }
 }

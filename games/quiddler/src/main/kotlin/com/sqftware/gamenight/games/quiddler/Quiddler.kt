@@ -81,7 +81,7 @@ object Quiddler : DeckGame<QuiddlerState, ScannedCard> {
     )
 
     override val name = "Quiddler"
-    override val wire = 255
+    override val wire = 257
     override val category = GameCategory.WORDS
     override val players = 2..8
     override val options = listOf(bonusOption)

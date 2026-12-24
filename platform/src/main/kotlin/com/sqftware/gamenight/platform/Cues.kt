@@ -297,6 +297,7 @@ enum class Cue : Heard {
 
     KNOCK,
     BUST,
+    JEER,
     BLAST,
     CHEER,
     NIGHTFALL,

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -351,7 +352,7 @@ internal fun <T : Any> rememberHeld(isLetGo: (T) -> Boolean): MutableState<T?> {
 private val AsOne = setOf(PieceKind.PAD, PieceKind.MAZE, PieceKind.MAT)
 
 /**
- * How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another.
+ * How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, with one that takes all the width under the rest of them, or else one over another.
  * A seat played [here] has its own maze drawn larger.
  */
 internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here: Seat?) {
@@ -411,9 +412,15 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         fun Each(pile: PileView, modifier: Modifier) = pile.whole.draw(pile, ui, touches, modifier)
 
         if (areAbreast) {
+            val (wide, others) = piles.drop(1).partition { it.whole.isAsWide }
+            val beside = others.ifEmpty { wide }
+
             Row(modifier.width(width).height(heights.first()), Arrangement.spacedBy(Gap)) {
                 Each(piles.first(), Modifier.fillMaxHeight().aspectRatio(1 / piles.first().whole.aspect))
-                for (pile in piles.drop(1)) Each(pile, Modifier.fillMaxHeight().weight(1f))
+                Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
+                    Row(Modifier.weight(beside.maxOf { it.whole.aspect }), Arrangement.spacedBy(Gap)) { for (pile in beside) Each(pile, Modifier.fillMaxHeight().weight(1f)) }
+                    if (others.isNotEmpty()) for (pile in wide) Each(pile, Modifier.fillMaxWidth().weight(pile.whole.aspect))
+                }
             }
         } else {
             Column(modifier, Arrangement.spacedBy(Gap), Alignment.CenterHorizontally) {

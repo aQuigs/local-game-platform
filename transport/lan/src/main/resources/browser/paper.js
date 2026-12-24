@@ -23,11 +23,13 @@ export const readable = (text) => text.replaceAll('^', '🦇');
 /** A sign off the sheet. */
 export const penned = (sign) => h('svg', { class: 'penned', viewBox: '0 0 10 14' }, h('use', { href: `#PEN_${sign}` }));
 
-/** Each with its mark, if any, which is a blank under it or a line through it. What is new is last in its group, for it alone to be seen drawn. */
+/** Each with its mark, if any, which is a blank that it is put on or a line that is put through it. What is new is last in its group, for it alone to be seen drawn. */
 const letters = (text, x, y, size, mark) => [...text].map((each, at) => {
     const put = (symbol) => pen(`PEN_${symbol}`, x + at * size * PITCH, y, size);
 
-    return each !== ' ' && h('g', {}, mark && put(mark), each !== '_' && put(each));
+    const drawn = [mark && put(mark), each !== '_' && put(each)];
+
+    return each !== ' ' && h('g', {}, mark === 'BLANK' ? drawn : drawn.reverse());
 });
 
 /** In letters so `tall`, around a middle at `x` and `y`. */
