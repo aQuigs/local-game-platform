@@ -440,7 +440,8 @@ private fun Table.pointing(seat: Seat, action: Action): Move? {
         with is Target.OfPlayer -> return Move.Point(with.seat)
         with is Target.OfThing -> thing(with.number)?.let(::placeOf)
         with is Target.OfCard -> PiecePlace(handPile(seat), handOf(seat).indexOf(with.copy))
-        with is Target.OfStock -> PiecePlace(deckPile(with.stock), piles.getValue(with.stock).deck.lastIndex).takeIf { it.position >= 0 }
+        // A deck under what is laid out is a button instead
+        with is Target.OfStock -> PiecePlace(deckPile(with.stock), piles.getValue(with.stock).deck.lastIndex).takeIf { it.position >= 0 && laid.isEmpty() }
         else -> null
     }
 
