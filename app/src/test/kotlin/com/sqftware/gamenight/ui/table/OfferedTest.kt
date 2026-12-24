@@ -11,6 +11,7 @@ import org.junit.Test
 class OfferedTest {
     private val flip = Move.Flip(PileId("deck", Seat(0)), PileId("middle"))
     private val slap = Move.Take(PileId("middle"), PileId("deck", Seat(0)))
+    private val draw = Move.Flip(PileId("deck", Seat(0)), PileId("hand", Seat(0)))
 
     private val both = Offered().then(0, listOf(flip, slap))
 
@@ -26,22 +27,22 @@ class OfferedTest {
 
     @Test
     fun aMoveSeatsRaceToMakeIsHeldOnlyUntilItCouldHaveBeenSeen() {
-        val raced = Offered().then(0, listOf(flip, slap), raced = mapOf(slap to 0))
+        val raced = Offered().then(0, listOf(draw, slap), raced = mapOf(slap to 0))
         assertEquals(emptyList<Move>(), raced.live(seen = Offered.NONE) { Offered.NONE })
         assertEquals(listOf(slap), raced.live(seen = Offered.NONE) { 0 })
 
         // Made already, it is held as long as any other, even if more is offered meanwhile
-        val again = raced.making(slap).then(1, listOf(slap), raced = mapOf(slap to 0)).then(2, listOf(flip, slap), raced = mapOf(slap to 0))
+        val again = raced.making(slap).then(1, listOf(slap), raced = mapOf(slap to 0)).then(2, listOf(draw, slap), raced = mapOf(slap to 0))
         assertEquals(emptyList<Move>(), again.live(seen = 0) { 2 })
     }
 
     @Test
     fun aPieceThatCouldOnlyBeTriedIsHeldAsNewOnceItIsRacedFor() {
-        val uncovered = Offered().then(0, listOf(flip, slap), raced = mapOf(flip to 0)).then(1, listOf(slap), raced = mapOf(slap to 0))
+        val uncovered = Offered().then(0, listOf(draw, slap), raced = mapOf(draw to 0)).then(1, listOf(slap), raced = mapOf(slap to 0))
 
         assertEquals(emptyList<Move>(), uncovered.live(seen = 0))
         assertEquals(listOf(slap), uncovered.live(seen = 0) { 1 })
-        assertEquals("only the first time", listOf(slap), uncovered.then(2, listOf(slap, flip), raced = mapOf(slap to 0, flip to 0)).live(seen = 0) { 1 })
+        assertEquals("only the first time", listOf(slap), uncovered.then(2, listOf(slap, draw), raced = mapOf(slap to 0, draw to 0)).live(seen = 0) { 1 })
     }
 
     @Test
@@ -91,6 +92,17 @@ class OfferedTest {
 
         assertEquals(emptyList<Move>(), again.live(seen = 0))
         assertEquals(listOf(flip), again.live(seen = 1))
+    }
+
+    @Test
+    fun aCardToTurnOntoAPileThatSeatsRaceToTakeIsNeverHeldThoughASecondSlapIs() {
+        val racing = mapOf<Move, Int>(slap to 0)
+        val turned = Offered().then(0, listOf(flip, slap), raced = racing)
+
+        assertEquals("once it is their turn", listOf(flip), turned.live(seen = Offered.NONE))
+        assertEquals("again", listOf(flip, slap), turned.making(flip).then(1, listOf(flip, slap), raced = racing).live(seen = 0))
+        assertEquals("not a second slap", listOf(flip), turned.making(slap).then(1, listOf(flip, slap), raced = racing).live(seen = 0))
+        assertEquals("nor one onto another pile", emptyList<Move>(), Offered().then(0, listOf(draw, slap), raced = racing).live(seen = Offered.NONE))
     }
 
     @Test
