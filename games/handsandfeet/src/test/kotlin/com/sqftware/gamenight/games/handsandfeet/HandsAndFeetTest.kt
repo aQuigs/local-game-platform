@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.handsandfeet
 
+import com.sqftware.gamenight.cards.BookPlay
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.pack
@@ -15,14 +16,12 @@ import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet.partnersOption
 import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet.place
 import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet.startOver
 import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet.yes
-import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -30,7 +29,6 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
-import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
@@ -47,84 +45,7 @@ class HandsAndFeetContractTest : CardGameContract<HandsAndFeetState>(HandsAndFee
 
     override fun asOnTable(pile: PileView) = if (pile.id.name.startsWith("meld")) pile.copy(label = "Book", layout = PileLayout.ROW) else pile
 
-    /** Cards played at random seldom make a book, and nobody would ever go out. */
-    override fun choose(snapshot: Snapshot, random: Random): Move = snapshot.playing(random)
-}
-
-/**
- * The move of a player with some sense, from what its seat sees: it picks up when it can, lays every book it can while each stays right, with a wild
- * only to make or finish a dirty one, and discards what it needs least. Before its team lays down, it starts laying only what makes the minimum. Now and then it does anything at all.
- */
-private fun Snapshot.playing(random: Random): Move {
-    val any = moves.random(random).let { if (it is Move.Play && it.most != null) it.copy(positions = it.positions.shuffled(random).take(random.nextInt(1, it.most!! + 1)).sorted()) else it }
-    val plays = moves.filterIsInstance<Move.Play>()
-
-    return when {
-        random.nextInt(20) == 0 -> any
-        yes in moves -> if (random.nextInt(4) > 0) yes else no
-        canIGoOut in moves && random.nextInt(3) == 0 -> canIGoOut
-        else -> plays.firstOrNull { it.word == PICK_UP }
-            ?: moves.firstOrNull { it is Move.Flip || it == nextRound }
-            ?: plays.firstOrNull { it.most == null && it.to != discard }
-            ?: laying(plays)
-            ?: discarding(plays)
-            ?: startOver.takeIf { it in moves }
-            ?: any
-    }
-}
-
-private fun Snapshot.cardsOf(pile: PileId) = view.pile(pile)?.pieces.orEmpty().filterIsInstance<Card>()
-
-private fun Snapshot.laying(plays: List<Move.Play>): Move.Play? {
-    val from = plays.firstOrNull()?.from ?: return null
-    val held = cardsOf(from)
-    val minimum = view.facts.firstOrNull { it.label == "Lay down" && from.seat in it.seats }?.value?.toInt()
-    val books = plays.filter { it.most != null && it.to != discard }
-    val sensible = books.mapNotNull { play -> play.sensible(held, cardsOf(play.to)) }
-    val planned = held.planned().flatten()
-
-    // Laying down, it starts only with the minimum in hand, and keeps two cards
-    val isLaying = minimum == null || startOver in moves || planned.sumOf { it.points } >= minimum && planned.size <= held.size - 2
-
-    return sensible.maxByOrNull { it.positions.size }?.takeIf { isLaying }
-}
-
-/** The books in a hand: every rank of three naturals or more, or two and a wild. */
-private fun List<Card>.planned(): List<List<Card>> {
-    val wilds = filter { it.isWild }.iterator()
-    val naturals = filterNot { it.isWild || it.rank == Rank.THREE }.groupBy { it.rank }.values
-
-    return naturals.filter { it.size >= 2 }.mapNotNull { if (it.size >= 3) it else if (wilds.hasNext()) it + wilds.next() else null }
-}
-
-/** What of [held] it plays to a book of [there]: a new book from its plan, or naturals and, while the book is dirty and has room, wilds. */
-private fun Move.Play.sensible(held: List<Card>, there: List<Card>): Move.Play? {
-    val most = checkNotNull(most)
-    val chosen = if (there.isEmpty()) {
-        held.positionsOf(held.planned().firstOrNull().orEmpty()).takeIf { it.size in 3..most }
-    } else {
-        val naturals = positions.filterNot { held[it].isWild }
-        val room = minOf(3, there.count { !it.isWild } + naturals.size) - there.count { it.isWild }
-        val wilds = if (there.none { it.isWild }) emptyList() else positions.filter { held[it].isWild }.take(minOf(room, 7 - there.size - naturals.size).coerceAtLeast(0))
-        (naturals + wilds).take(most).sorted()
-    }
-
-    return chosen?.takeIf { it.isNotEmpty() }?.let { copy(positions = it) }
-}
-
-/** Threes first, red ones before black, then a card it holds fewest of, but never a wild while it has anything else. */
-private fun Snapshot.discarding(plays: List<Move.Play>): Move.Play? {
-    val discards = plays.filter { it.to == discard }
-    val held = cardsOf(discards.firstOrNull()?.from ?: return null)
-
-    return discards.minBy { play ->
-        val card = held[play.positions.single()]
-        when {
-            card.rank == Rank.THREE -> if (card.suit.isRed) -2 else -1
-            card.isWild -> 1_000
-            else -> held.count { it.rank == card.rank } * 10 + card.points / 10
-        }
-    }
+    override fun choose(snapshot: Snapshot, random: Random): Move = BookPlay(HandsAndFeet, PICK_UP, ::HandsAndFeetBook).choose(snapshot, random)
 }
 
 /** Seat a is in turn. */

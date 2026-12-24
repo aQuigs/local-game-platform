@@ -17,6 +17,7 @@ import com.sqftware.gamenight.games.boggle.Boggle
 import com.sqftware.gamenight.games.boobytrap.BoobyTrap
 import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.bunco.Bunco
+import com.sqftware.gamenight.games.canasta.Canasta
 import com.sqftware.gamenight.games.candyland.CandyLand
 import com.sqftware.gamenight.games.casinowar.CasinoWar
 import com.sqftware.gamenight.games.catan.Catan
@@ -168,6 +169,7 @@ val Catalog: List<Game<*>> = listOf(
     Bs,
     Bridge,
     Bunco,
+    Canasta,
     CandyLand,
     CasinoWar,
     Catan,

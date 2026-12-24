@@ -60,7 +60,7 @@ private val books get() = Illustration(
 )
 
 private fun book(text: String): Scene {
-    val book = Book(cards(text))
+    val book = HandsAndFeetBook(cards(text))
     val isAllowed = book.fault(atTurnStart = emptyList()) == null
     val says = when {
         !isAllowed -> "More wild cards than queens"
