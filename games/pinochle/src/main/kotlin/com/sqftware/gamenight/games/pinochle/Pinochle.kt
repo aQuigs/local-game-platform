@@ -1,16 +1,16 @@
 package com.sqftware.gamenight.games.pinochle
 
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardOrder
 import com.sqftware.gamenight.cards.Duty
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.TrickGame
+import com.sqftware.gamenight.cards.TrickState
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.MidGame
@@ -36,7 +36,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.giveUpHand
 import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.inTurnAfter
-import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
@@ -48,16 +47,14 @@ import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.together
-import kotlin.random.Random
 
 /** What a hand has come to, in order. Three take the KITTY and BURY as many cards, where partners PASS four and RETURN as many, and a hand given up goes straight from DECIDE to OVER. */
 enum class Step { BID, KITTY, BURY, TRUMP, PASS, RETURN, MELD, DECIDE, PLAY, OVER }
 
 data class PinochleState(
-    val tricks: Tricks,
+    override val tricks: Tricks,
     val rules: Rules,
-    /** Feeds the next deal. */
-    val seed: Long,
+    override val seed: Long,
     val auction: Auction,
     val scores: Scores,
     /** What the hand came to, once it is over. */
@@ -68,10 +65,12 @@ data class PinochleState(
     val melds: Map<Seat, List<Meld>> = emptyMap(),
     /** What was last said or done. */
     val said: Notice? = null,
-)
+) : TrickState {
+    override val isHandOver get() = step == Step.OVER
+}
 
 /** Pinochle: bid for the trump suit, lay down what your hand scores together, and take the rest of your bid in tricks. */
-object Pinochle : CardGame<PinochleState> {
+object Pinochle : TrickGame<PinochleState>() {
     val targetOption = RuleOption.Pick("pinochle.target", "Points that win the game", choices = listOf(1000, 1500), default = 1500)
     val passingOption = RuleOption.Switch("pinochle.passing", "Partners pass four cards", default = true)
     val beatOption = RuleOption.Switch("pinochle.beat", "Beat the trick if you can", default = true)
@@ -81,9 +80,7 @@ object Pinochle : CardGame<PinochleState> {
     override val players = 3..4
     override val options = listOf(targetOption, passingOption, beatOption)
     override val inPlay = MidGame(15, deal = 62)
-    override val hasHands = true
     override val highToLow = ranks
-    override val isSortedBySuit = true
 
     /** How many cards partners pass, and how many are in the kitty of three alone. */
     internal const val PASSED = 4
@@ -128,10 +125,9 @@ object Pinochle : CardGame<PinochleState> {
         return PinochleState(tricks, rules, seed, Auction(everyone.last(), everyone), (if (hands.size == 4) partners else everyone.map(::setOf)).associateWith { 0 })
     }
 
-    override fun table(state: PinochleState) = state.tricks.table
+    override fun PinochleState.handWord() = scores.tieAt(rules[targetOption], "hand") ?: said
 
-    override fun notice(state: PinochleState, seat: Seat): Notice? =
-        outcome(state)?.lastWord() ?: (if (state.step == Step.OVER) state.scores.tieAt(state.rules[targetOption], "hand") else null) ?: state.said ?: state.tricks.winner?.let { Notice("wins the trick", it) }
+    override fun PinochleState.prompt(seat: Seat) = said
 
     override fun facts(state: PinochleState, seat: Seat): List<Fact> = with(state) {
         buildList {
@@ -179,7 +175,7 @@ object Pinochle : CardGame<PinochleState> {
             }
         }
 
-        whole.copy(piles = piles, ask = if (seat in asked) ask else "")
+        whole.copy(piles = piles)
     }
 
     override fun choices(state: PinochleState, seat: Seat): List<Choice<PinochleState>> = with(state) {
@@ -225,8 +221,6 @@ object Pinochle : CardGame<PinochleState> {
         rounds = Rounds("hand", points = PinochleState::scores) { isHandOver },
     )
 
-    private val Change<PinochleState>.isHandOver get() = starts { it.step == Step.OVER }
-
     private val PinochleState.everyone get() = tricks.playing
 
     private val PinochleState.bidder: Seat? get() = auction.winner
@@ -244,7 +238,7 @@ object Pinochle : CardGame<PinochleState> {
         else -> setOfNotNull(bidder)
     }
 
-    private val PinochleState.ask: String get() = when (step) {
+    override fun PinochleState.ask(seat: Seat) = if (seat !in asked) "" else when (step) {
         Step.BURY, Step.PASS, Step.RETURN -> checkNotNull(aside).run { "Pick $left ${if (left < count) "more " else ""}to ${word.lowercase()}" }
         Step.KITTY -> "Tap the kitty to take it"
         Step.TRUMP -> "Pick trump"
@@ -262,11 +256,9 @@ object Pinochle : CardGame<PinochleState> {
     private fun PinochleState.moving(change: Table.() -> Table) = copy(tricks = tricks.copy(table = tricks.table.change()))
 
     private fun PinochleState.dealtBy(dealer: Seat): PinochleState {
-        val random = Random(seed)
         val kitty = if (everyone.size == 3) KITTY else 0
-        val dealt = Tricks.dealt(tricks.table, everyone, (deck.size - kitty) / everyone.size, leader = dealer, random)
 
-        return PinochleState(dealt, rules, random.nextLong(), Auction(dealer, everyone), scores)
+        return dealt((deck.size - kitty) / everyone.size, leader = dealer) { dealt, next -> PinochleState(dealt, rules, next, Auction(dealer, everyone), scores) }
     }
 
     private fun PinochleState.calling(call: Move.Say): PinochleState {

@@ -1,14 +1,14 @@
 package com.sqftware.gamenight.games.spades
 
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.CardOrder
+import com.sqftware.gamenight.cards.TrickGame
+import com.sqftware.gamenight.cards.TrickState
 import com.sqftware.gamenight.cards.Tricks
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.MidGame
@@ -24,29 +24,24 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
-import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
-import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
-import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.together
-import kotlin.random.Random
 
 data class SpadesState(
-    val tricks: Tricks,
+    override val tricks: Tricks,
     val rules: Rules,
-    /** Feeds the next deal. */
-    val seed: Long,
+    override val seed: Long,
     val dealer: Seat,
     val bids: Map<Seat, Int>,
     val scores: Scores,
@@ -54,10 +49,10 @@ data class SpadesState(
     val bags: Scores,
     /** What the last hand came to. */
     val earned: Scores,
-)
+) : TrickState
 
 /** Spades: partners bid how many tricks they will take, and score by taking that many. Spades are always trump. */
-object Spades : CardGame<SpadesState> {
+object Spades : TrickGame<SpadesState>(partnered = true) {
     val targetOption = RuleOption.Pick("spades.target", "Points that win the game", choices = listOf(300, 500), default = 500)
     val nilOption = RuleOption.Switch("spades.nil", "Nil bids", default = true)
     val bagsOption = RuleOption.Switch("spades.bags", "Ten bags cost 100", default = true)
@@ -68,12 +63,6 @@ object Spades : CardGame<SpadesState> {
     override val players = 4..4
     override val options = listOf(targetOption, nilOption, bagsOption, breakFirst, jokersOption)
     override val inPlay = MidGame(27)
-    override val hasHands = true
-    override val isSortedBySuit = true
-
-    override fun teams(players: Int, rules: Rules) = teamsAcross(2, each = 2)
-
-    override fun teams(state: SpadesState) = partners
 
     private const val HAND = 13
 
@@ -111,13 +100,9 @@ object Spades : CardGame<SpadesState> {
         return SpadesState(tricks, rules, seed, dealer = Seat(3), bids = emptyMap(), scores = none, bags = none, earned = none)
     }
 
-    override fun table(state: SpadesState) = state.tricks.table
+    override fun SpadesState.trickWord(winner: Seat) = if (brokeNil(winner) && tricks.taken(winner) == 1) "breaks their nil!" else "wins the trick"
 
-    override fun notice(state: SpadesState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
-        state.tricks.over -> state.scores.tieAt(state.rules[targetOption], "hand") ?: state.handWord()
-        seat == state.bidder -> Notice("How many tricks will you take?")
-        else -> state.tricks.winner?.let { Notice(if (state.brokeNil(it) && state.tricks.taken(it) == 1) "breaks their nil!" else "wins the trick", it) }
-    }
+    override fun SpadesState.prompt(seat: Seat) = if (seat == bidder) Notice("How many tricks will you take?") else null
 
     override fun facts(state: SpadesState, seat: Seat) = buildList {
         state.scores.mapTo(this) { (side, score) ->
@@ -135,8 +120,6 @@ object Spades : CardGame<SpadesState> {
             partners.mapTo(this) { Fact("Tricks", "${state.takenForBid(it)} of ${state.bid(it)}", it) }
         }
     }
-
-    override fun view(state: SpadesState, seat: Seat): TableView = super.view(state, seat).copy(ask = state.ask(seat))
 
     override fun choices(state: SpadesState, seat: Seat): List<Choice<SpadesState>> = when {
         state.tricks.over -> listOf(nextHand.together { state.dealtBy(everyone.inTurnAfter(state.dealer).first()) })
@@ -158,8 +141,6 @@ object Spades : CardGame<SpadesState> {
         rounds = Rounds("hand", points = SpadesState::scores) { isHandOver },
     )
 
-    private val Change<SpadesState>.isHandOver get() = starts { it.tricks.over }
-
     private val SpadesState.bidder: Seat? get() = if (bids.size == everyone.size) null else (listOf(tricks.leader) + everyone.inTurnAfter(tricks.leader)).first { it !in bids }
 
     private fun SpadesState.bidding(seat: Seat) = ((if (rules[nilOption]) 0 else 1)..HAND).map { bid -> bidding(bid).then { copy(bids = bids + (seat to bid)) } }
@@ -170,13 +151,10 @@ object Spades : CardGame<SpadesState> {
 
     private fun SpadesState.isBarred(card: Card) = rules[breakFirst] && tricks.led == null && isSpade(card) && !tricks.isBroken(::isSpade)
 
-    private fun SpadesState.ask(seat: Seat) = if (bidder == null && tricks.holdsBack(seat, order) { isBarred(it) }) "You can't lead a spade yet" else ""
+    override fun SpadesState.ask(seat: Seat) = if (bidder == null && tricks.holdsBack(seat, order) { isBarred(it) }) "You can't lead a spade yet" else ""
 
-    private fun SpadesState.dealtBy(dealer: Seat): SpadesState {
-        val random = Random(seed)
-        val dealt = Tricks.dealt(tricks.table, everyone, HAND, leader = everyone.inTurnAfter(dealer).first(), random)
-
-        return copy(tricks = dealt, seed = random.nextLong(), dealer = dealer, bids = emptyMap())
+    private fun SpadesState.dealtBy(dealer: Seat) = dealt(HAND, leader = everyone.inTurnAfter(dealer).first()) { dealt, next ->
+        copy(tricks = dealt, seed = next, dealer = dealer, bids = emptyMap())
     }
 
     private fun SpadesState.after(tricks: Tricks) = copy(tricks = tricks).run { if (tricks.over) scored() else this }
@@ -209,10 +187,10 @@ object Spades : CardGame<SpadesState> {
         return copy(scores = scores.adding(earned::getValue), earned = earned, bags = collected.mapValues { it.value % BAGS })
     }
 
-    private fun SpadesState.handWord(): Notice {
+    override fun SpadesState.handWord(): Notice {
         val missed = partners.filter { side -> over(side) < 0 || side.any { brokeNil(it) } }
 
-        return when (missed.size) {
+        return scores.tieAt(rules[targetOption], "hand") ?: when (missed.size) {
             0 -> Notice("Both sides make their bids")
             1 -> Notice("and partner miss their bid", missed.single().first())
             else -> Notice("Both sides miss their bids")
