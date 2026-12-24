@@ -11,7 +11,9 @@ import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -28,6 +30,7 @@ import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
@@ -75,6 +78,7 @@ object Bridge : TrickGame<BridgeState>(partnered = true) {
 
     override val name = "Bridge"
     override val overview = "The classic game of tricks for two teams of two. Bid on how many you'll take, then play it out with your partner's cards face up on the table."
+    override val traits = Traits(Length.LONG, Difficulty.HARD)
     override val players = 4..4
     override val options = listOf(isRubber)
     override val inPlay = MidGame(25, deal = 2)

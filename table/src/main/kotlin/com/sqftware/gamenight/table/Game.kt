@@ -129,6 +129,8 @@ interface Game<S> {
     /** Whether most people would not know it by name, however hard it is, so that it is listed after the games of its [category] that they would. */
     val isNiche: Boolean get() = false
 
+    val traits: Traits
+
     /** Whether a seat ever holds what the others may not see, which one screen could not show to everyone. */
     val hasHands: Boolean
 

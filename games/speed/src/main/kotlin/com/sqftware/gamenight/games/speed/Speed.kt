@@ -7,6 +7,8 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -20,6 +22,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.seats
@@ -48,6 +51,7 @@ object Speed : CardGame<SpeedState> {
 
     override val name = "Speed"
     override val overview = "No turns, just two players throwing cards onto the same two piles, one up or one down, as fast as they can."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..2
     override val options = listOf(sameRank, acesOnKings, jokers)
     override val inPlay = MidGame(10)

@@ -10,7 +10,9 @@ import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -24,6 +26,7 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
@@ -61,6 +64,7 @@ object Spades : TrickGame<SpadesState>(partnered = true) {
 
     override val name = "Spades"
     override val overview = "Bid how many tricks you and your partner will take, and then make it. Spades always trump, and bidding nothing at all is worth a lot."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val players = 4..4
     override val options = listOf(targetOption, nilOption, bagsOption, breakFirst, jokersOption)
     override val inPlay = MidGame(27)

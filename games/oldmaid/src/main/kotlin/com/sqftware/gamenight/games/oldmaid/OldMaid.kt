@@ -9,6 +9,8 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -25,6 +27,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
@@ -60,6 +63,7 @@ object OldMaid : CardGame<OldMaidState> {
 
     override val name = "Old Maid"
     override val overview = "Draw cards from each other's hands and put down the pairs. One queen has no match, and whoever ends up with her is the Old Maid."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..10
     override val options = listOf(joker, colors, chooseOption)
     override val inPlay = MidGame(10, deal = 2)

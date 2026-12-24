@@ -1,10 +1,12 @@
 package com.sqftware.gamenight.games.ultimate
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Mark
 import com.sqftware.gamenight.table.MidGame
@@ -25,6 +27,7 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
@@ -70,6 +73,7 @@ data class UltimateState(
 object UltimateTicTacToe : Game<UltimateState> {
     override val name = "Ultimate Tic-Tac-Toe"
     override val overview = "Nine small boards make up one big one. Wherever you play in a small board decides which board the other player has to play in next."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

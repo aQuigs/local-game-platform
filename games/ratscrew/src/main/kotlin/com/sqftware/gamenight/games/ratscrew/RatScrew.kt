@@ -3,7 +3,9 @@ package com.sqftware.gamenight.games.ratscrew
 import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapTable
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Rank
@@ -12,6 +14,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.named
@@ -50,6 +53,7 @@ object RatScrew : SlapGame<RatScrewState>() {
 
     override val name = "Egyptian Rat Screw"
     override val overview = "Flip cards onto a pile and slap it when you see a pair or a sandwich. The fastest hand takes it all."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val players = 2..10
     override val options = houseSlaps.map { it.option } + penalty
     override val inPlay = MidGame(40, deal = 1)

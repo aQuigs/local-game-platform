@@ -9,9 +9,11 @@ import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -26,6 +28,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.buyInOption
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
@@ -73,6 +76,7 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
 
     override val name = "Acey Deucey"
     override val overview = "Two cards are turned up, and you bet that the next one falls between them. Hit one of them exactly, and it costs you double."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..10
     override val options = listOf(buyInOption, roundsOption, postPaysDouble)
     override val category = GameCategory.GAMBLING

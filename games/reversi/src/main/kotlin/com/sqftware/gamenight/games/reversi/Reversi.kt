@@ -3,10 +3,12 @@ package com.sqftware.gamenight.games.reversi
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -26,6 +28,7 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
@@ -62,6 +65,7 @@ data class ReversiState(
 object Reversi : Game<ReversiState> {
     override val name = "Reversi"
     override val overview = "Trap a line of the other player's discs between two of yours, and they all flip to your color. The lead can turn around with one move."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val wire = 60
     override val players = 2..2
     override val options = listOf(showMoves)

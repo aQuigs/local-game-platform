@@ -2,8 +2,10 @@ package com.sqftware.gamenight.games.secrethitler
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -16,6 +18,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
@@ -29,6 +32,7 @@ import kotlin.time.Duration.Companion.seconds
 object SecretHitler : Game<SecretHitlerState> {
     override val name = "Secret Hitler"
     override val overview = "Liberals and Fascists elect governments and pass policies in 1930s Germany. The Fascists know each other, the Liberals don't, and one player is secretly Hitler."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val players = 5..10
     override val category = GameCategory.SOCIAL
     override val hasHands = true

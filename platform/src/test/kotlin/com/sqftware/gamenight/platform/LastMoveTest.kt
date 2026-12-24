@@ -60,6 +60,7 @@ class LastMoveTest {
         override val players = 2..2
         override val options = Countdown.options
         override val category = Countdown.category
+        override val traits = Countdown.traits
         override val hasHands = false
         override val inPlay = Countdown.inPlay
         override val stats = Stats.none<Laid>()

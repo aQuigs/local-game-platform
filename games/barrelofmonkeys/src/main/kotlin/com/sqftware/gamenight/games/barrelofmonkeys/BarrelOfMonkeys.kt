@@ -1,9 +1,11 @@
 package com.sqftware.gamenight.games.barrelofmonkeys
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Monkeys
@@ -25,6 +27,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
@@ -83,6 +86,7 @@ object BarrelOfMonkeys : Game<BarrelState> {
 
     override val name = "Barrel of Monkeys"
     override val overview = "Pick up a plastic monkey by the arm and use it to hook the next, and the next. See how long a chain you can lift before one drops."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val wire = 144
     override val players = 1..6
     override val options = emptyList<RuleOption<*>>()

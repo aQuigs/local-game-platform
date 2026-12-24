@@ -2,8 +2,10 @@ package com.sqftware.gamenight.games.dealornodeal
 
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -18,6 +20,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
@@ -117,6 +120,7 @@ object DealOrNoDeal : Game<DealState> {
 
     override val name = "Deal or No Deal"
     override val overview = "Pick one of 26 cases and open the rest a few at a time. After each round the Banker makes an offer: deal, or no deal?"
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 1..6
     override val options = listOf(bankerOption)
     override val category = GameCategory.SHOWS

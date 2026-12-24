@@ -5,14 +5,17 @@ import com.sqftware.gamenight.platform.ExampleStep
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Illustration
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.capitalized
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.elementDescriptors
@@ -56,6 +59,13 @@ class PageWordsTest {
     /** In order too, for the tabs to be as in the app. */
     @Test
     fun everyCategoryOfGames() = assertNamed("draw.js", listOf(GameCategory.entries.joinToString { "${it.medium}: '${it.name.lowercase().replaceFirstChar(Char::uppercase)}'" })) { "const CATEGORIES = { $it };" }
+
+    @Test
+    fun everyTraitOfAGame() {
+        fun List<Enum<*>>.named() = joinToString { "${it.name}: '${capitalized(it.name)}'" }
+
+        assertNamed("draw.js", listOf("difficulty: { ${Difficulty.entries.named()} }, length: { ${Length.entries.named()} }")) { "const TRAITS = { $it };" }
+    }
 
     /** In order too, since a hand is sorted by it. */
     @Test

@@ -1,8 +1,10 @@
 package com.sqftware.gamenight.games.dominoes
 
 import com.sqftware.gamenight.table.Change
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.DominoLine
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -11,6 +13,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.most
@@ -29,6 +32,7 @@ object AllFives : DrawGame() {
 
     override val name = "All Fives"
     override val overview = "Dominoes where you score as you play, whenever the open ends of the line add up to a multiple of five."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val options = listOf(anywayOption, targetOption, showMoves)
     override val inPlay = MidGame(12)
 

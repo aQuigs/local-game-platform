@@ -3,10 +3,12 @@ package com.sqftware.gamenight.games.solitaire
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -23,6 +25,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiebreaker
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
@@ -64,6 +67,7 @@ object Solitaire : Game<SolitaireState> {
 
     override val name = "Solitaire"
     override val overview = "The one that came with the computer. Move cards in alternating colors to dig out the aces, alone or racing friends with the same deal."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val wire = 64
     override val players = 1..6
     override val options = listOf(drawOption, showMoves)

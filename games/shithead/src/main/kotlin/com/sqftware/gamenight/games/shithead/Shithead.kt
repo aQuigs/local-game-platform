@@ -11,6 +11,8 @@ import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ORDINALS
@@ -25,6 +27,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.named
@@ -72,6 +75,7 @@ object Shithead : CardGame<ShitheadState> {
 
     override val name = "Shithead"
     override val overview = "Shed your hand, then the cards face up in front of you, then the ones you've never seen. There's no winner, only a loser: the Shithead."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..16
     override val options = listOf(chooseFaceUp, twoResets, tenBurns, fourOfAKindBurns, playUnder, underOnAnything, eightSkips, jokers, decks)
     override val inPlay get() = recorded

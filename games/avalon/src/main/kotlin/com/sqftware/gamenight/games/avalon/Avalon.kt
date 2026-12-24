@@ -2,7 +2,9 @@ package com.sqftware.gamenight.games.avalon
 
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Mission
 import com.sqftware.gamenight.table.MissionGame
@@ -18,6 +20,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.listed
@@ -63,6 +66,7 @@ data class AvalonState(
 object Avalon : MissionGame<AvalonState>(MissionWords("quest", "Evil", "evil wins", "Good wins"), Deck.CAMELOT, Deck.QUEST, Deck.REGALIA) {
     override val name = "Avalon"
     override val overview = "A game of lies at King Arthur's court. The good side sends knights on quests, a few traitors sabotage them, and Merlin knows who they are but doesn't dare say so."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val inPlay = MidGame(25)
     override val glimpse = MidGame(25, deal = 3)
     override val wire = 229

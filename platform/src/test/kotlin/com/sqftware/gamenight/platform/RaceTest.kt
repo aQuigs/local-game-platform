@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -51,6 +52,7 @@ class RaceTest {
 
         override val name = "Buzz"
         override val overview = "Buzz before anyone else does."
+        override val traits = Countdown.traits
         override val players = 2..3
         override val options = emptyList<RuleOption<*>>()
         override val category = GameCategory.CARDS
@@ -92,6 +94,7 @@ class RaceTest {
 
         override val name = "Numbers"
         override val overview = "Say numbers all at once."
+        override val traits = Countdown.traits
         override val players = 2..2
         override val options = emptyList<RuleOption<*>>()
         override val category = GameCategory.CARDS

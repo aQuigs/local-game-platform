@@ -187,8 +187,9 @@ let goalDue = null;
 let isFirstGame = false;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
-// Which games are looked through in a vote: those of a medium, for so many players. That is null for any number, and undefined for as many as are seated.
-let browsing = { medium: 'CARD' };
+// Which games are looked through in a vote: those of a medium, for so many players, of these lengths and difficulties. The number is null for any, and undefined for as many as are seated.
+const UNFILTERED = { difficulty: [], length: [], isFiltering: false };
+let browsing = { medium: 'CARD', ...UNFILTERED };
 let offered = {};
 let made = null;
 // The pieces that was made with, until it is seen: not what is picked by then, which may be the next already
@@ -766,7 +767,7 @@ function show(news = { won: [] }) {
     const now = offer();
 
     // The next vote starts from as many as are seated then
-    if (!place?.ballot) browsing.playing = undefined;
+    if (!place?.ballot) browsing = { medium: browsing.medium, ...UNFILTERED };
     picked = now?.pick ?? null;
     // What is held over a board is kept as it waits for its turn, and until the host says that it lies there
     if (!showing?.isReplay) chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' && (now?.held || showing?.unsure) ? chosen : null);

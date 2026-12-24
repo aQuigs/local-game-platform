@@ -98,6 +98,7 @@ private fun Overview(game: Game<*>, onClose: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(16.dp)) {
                 GlimpseTable(glimpse)
                 Text(wording.of(game.overview), style = MaterialTheme.typography.bodyLarge)
+                Caption(stringResource(R.string.overview_traits, stringResource(game.traits.length.title), stringResource(game.traits.difficulty.title)))
             }
         },
         confirmButton = { TextButton(onClose) { Text(stringResource(R.string.how_to_play_close)) } },

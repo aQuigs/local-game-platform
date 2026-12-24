@@ -10,7 +10,9 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -27,6 +29,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Spoon
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
@@ -65,6 +68,7 @@ object Spoons : CardGame<SpoonsState> {
 
     override val name = "Spoons"
     override val overview = "Pass cards around the table until someone has four of a kind and grabs a spoon. Then everyone grabs, and one player is left without."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val wire = 71
     override val players = 3..10
     override val options = listOf(livesOption, jokers)

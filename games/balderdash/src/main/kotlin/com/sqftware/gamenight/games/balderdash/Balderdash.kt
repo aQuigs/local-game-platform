@@ -5,8 +5,10 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Paper
@@ -23,6 +25,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.alike
 import com.sqftware.gamenight.table.count
@@ -97,6 +100,7 @@ object Balderdash : Stocked<BalderdashState> {
 
     override val name = "Balderdash"
     override val overview = "Everyone makes up an answer to an odd question, such as what a strange word means, and then tries to pick out the real one. You score for fooling the others."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val wire = 217
     override val players = 3..10
     override val options = emptyList<Nothing>()

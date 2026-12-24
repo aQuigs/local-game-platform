@@ -25,6 +25,7 @@ import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.perfection.Perfection
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.platform.Chat
+import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.ShownOnce
@@ -203,7 +204,7 @@ class FirstTimeTest {
     @Test
     fun theFirstStarSaysWhatStarringIsForOnce() {
         var list by mutableIntStateOf(0)
-        showOnce { key(list) { Page("Games") { GameList(Catalog, emptySet(), GameCategory.CARDS, onCategory = {}, onPick = {}, onFavorite = { _, _ -> }) } } }
+        showOnce { key(list) { Page("Games") { GameList(Catalog, GameFilter(), onFilter = {}, emptySet(), GameCategory.CARDS, onCategory = {}, onPick = {}, onFavorite = { _, _ -> }) } } }
 
         compose.onNodeWithText("Star a game to add it to Favorites").assertIsDisplayed()
         assertTrue(letsTouchesThrough("Star a game to add it to Favorites"))

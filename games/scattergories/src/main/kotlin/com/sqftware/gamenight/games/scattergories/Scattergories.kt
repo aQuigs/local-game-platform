@@ -2,7 +2,9 @@ package com.sqftware.gamenight.games.scattergories
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -17,6 +19,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiebreaker
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.drawn
@@ -154,6 +157,7 @@ object Scattergories : Stocked<ScattergoriesState> {
 
     override val name = "Scattergories"
     override val overview = "One letter, twelve categories, and a timer. Come up with answers that start with the letter, and that nobody else will think of."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val wire = 184
     override val players = 2..10
     override val options = listOf(rounds, time, newLists, alliteration)

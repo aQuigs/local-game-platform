@@ -3,10 +3,12 @@ package com.sqftware.gamenight.games.fivesandthrees
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Count
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DominoLine
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -24,6 +26,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.count
@@ -75,6 +78,7 @@ object FivesAndThrees : Game<FivesAndThreesState> {
 
     override val name = "Fives and Threes"
     override val overview = "Dominoes scored on a pegboard, as played in British pubs. Make the ends of the line add up to fives or threes, and peg to exactly 61."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
 
     // An app before it lays the first tile across the line, as if it were a double
     override val wire = 248

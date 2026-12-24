@@ -2,10 +2,12 @@ package com.sqftware.gamenight.games.mancala
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -23,6 +25,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
@@ -82,6 +85,7 @@ object Mancala : Game<MancalaState> {
 
     override val name = "Mancala"
     override val overview = "Scoop up the stones from one of your pits and drop them one by one around the board. End in your store to go again."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val players = 2..2
     override val options = listOf(stonesOption, avalancheOption)
     override val category = GameCategory.BOARD
