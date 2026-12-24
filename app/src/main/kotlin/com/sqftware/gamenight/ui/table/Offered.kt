@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Move
  * piece that lay under another, once seats come to race for it. A [quick] one, which seats race to make, is held back only from a tap
  * already on its way, and not for as long as anyone takes to see it.
  * What there is to [arrange][Move.Arrange] changes with every play, and is new only where there was nothing before.
+ * A card to turn onto a pile that seats race to take, as in Egyptian Rat Screw, is never held back, since a second tap on it is meant.
  */
 data class Offered(
     val offer: Int = NONE,
@@ -32,7 +33,12 @@ data class Offered(
         val before = this.raced
         fun Move.isNew() = this !in newIn || this in raced && if (isWorded) before.getOrDefault(this, raced[this]) != raced[this] else this !in before
         val arranged = newIn.entries.firstOrNull { it.key is Move.Arrange }?.value
-        fun Move.since() = if (this is Move.Arrange) arranged else newIn[this].takeUnless { isHeld() || isNew() }
+        fun Move.isTurnedInRace() = this is Move.Flip && raced.keys.any { it is Move.Take && it.from == to }
+        fun Move.since() = when {
+            this is Move.Arrange -> arranged
+            isTurnedInRace() -> NONE
+            else -> newIn[this].takeUnless { isHeld() || isNew() }
+        }
         val quick = raced.keys.filterTo(mutableSetOf()) { !it.isHeld() && (it.isNew() || it in quick) }
 
         return Offered(next, moves.associateWith { it.since() ?: next }, quick, raced)

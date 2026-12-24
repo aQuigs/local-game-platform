@@ -453,12 +453,16 @@ function changed() {
         // A piece that lay under another may now be where that was, with a click meant for that on its way, and a word may now answer something else
         const isNew = (move, text) => raced.has(text) && (isWorded(move) ? isPrompted(text) : !offered.raced?.has(text));
 
+        // A card to turn onto a pile that seats race to take is never held back, as in the app
+        const isTurnedInRace = ({ type, to }) => type === 'flip' && moves.some((other, index) => other.type === 'take' && keyOf(other.from) === keyOf(to) && raced.has(written[index]));
+
         // What there is to arrange changes with every play, and is the same to its player
         const arranged = [...before].find(([text]) => JSON.parse(text).type === 'arrange')?.[1];
 
         live = new Map(moves.map((move, index) => {
             const text = written[index];
             if (move.type === 'arrange') return [text, arranged ?? now + settle];
+            if (isTurnedInRace(move)) return [text, now];
 
             const held = (made && covers(move, made)) || (move.type === 'say' && (areMoved || (made?.type === 'play' && before.has(text) && !raced.has(text))));
             const since = isNew(move, text) ? undefined : before.get(text);
