@@ -156,7 +156,7 @@ class SavedGames(private val journals: Journals? = null, private val games: List
     private fun kept(id: String, lastPlayed: Instant): KeptGame {
         val lines = read(id)
         val dealt = format.decodeFromString<Dealt>(lines.first())
-        val game = games.first { it.name == dealt.game }
+        val game = games.first { dealt.game == it.name || dealt.game == it.formerName }
         val (names, table) = format.decodeFromString<Line>(lines.last { it.startsWith("""{"type":"seated"""") }) as Seated
 
         return KeptGame(id, game, dealt.players, game.rules(dealt.rules::get), names, table, lastPlayed)

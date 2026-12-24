@@ -168,6 +168,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override val options: List<RuleOption<*>> get() = game.options
     override val category: GameCategory get() = game.category
     override val isNiche get() = game.isNiche
+    override val formerName get() = game.formerName
     override val hasHands: Boolean get() = game.hasHands
     override val deals: Boolean get() = game.deals
     override val isWatched: Boolean get() = game.isWatched

@@ -112,6 +112,10 @@ fun Game<*>.offered(rules: Rules): List<RuleOption<*>> = options.filter { it.onl
 
 interface Game<S> {
     val name: String
+
+    /** What it was called before, if anything, which a game of it that was paused then still has it by. */
+    val formerName: String? get() = null
+
     val players: IntRange
     val options: List<RuleOption<*>>
 
