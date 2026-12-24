@@ -362,6 +362,11 @@ def scripted(browser):
     step = {"type": "play", "from": {"name": "a19"}, "positions": [0], "to": {"name": "a18"}}
     closely = {"type": "cell", "column": 18, "row": 131, "shade": "BARE", "columns": 80, "rows": 85}
 
+    shores = [{"type": "cell", "column": column, "row": 0, "shade": "BARE", "columns": 48, "rows": 48} for column in (0, 48, 96)]
+    island = [pile(f"shore{at}", "", [{"type": "token", "picture": 9_000 + at, "name": f"Shore {at}"}], place=place, kind="SECTION") for at, place in enumerate(shores)]
+    camps = [pile(f"camp{at}", "", pieces, "SPREAD", place={"type": "cell", "column": column, "row": 19, "shade": "SPACE", "columns": 10, "rows": 10}, kind="TOKEN") for at, (column, pieces) in enumerate(((12, [{"type": "token", "picture": 22, "name": "Red"}]), (28, [])))]
+    explore = {"type": "play", "from": {"name": "camp0"}, "positions": [0], "to": {"name": "camp1"}}
+
     tower = [pile("tower", "Tower", [{"type": "tower", "isOut": True}], place={"type": "looming"}, kind="PROP")]
     keys = [pile(f"key{at}", "", [], place={"type": "cell", "column": at % 3 * 52, "row": at // 3 * 50, "shade": "BARE", "columns": 52, "rows": 50}, kind="PANEL") for at in range(12)]
     buy = {"type": "say", "word": "Buy", "at": [{"name": "key0"}], "token": {"picture": 7000, "name": "Yes/Buy"}}
@@ -514,6 +519,38 @@ def scripted(browser):
             settle(page)
             assert page.locator(".board").bounding_box()["width"] < near["width"] / 2
             expect(page.get_by_role("button", name="Look closely")).to_be_visible()
+
+            # An island is moved by hand and brought nearer by a wheel, to nothing past its edges, which plays nothing, and a key goes back to where play is
+            line.send(json.dumps(showing(7.62, [explore]) | {"view": {"piles": island + camps, "closely": shores[0]}}))
+            settle(page)
+            board, sight = page.locator(".map > .board"), page.locator(".map").bounding_box()
+            was = board.bounding_box()
+            centers = [(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2) for box in (page.locator(f'.map [data-at="{at}"]').bounding_box() for at in ("camp0", "camp1"))]
+            made = len(sent)
+            middle = (sight["x"] + sight["width"] / 2, sight["y"] + sight["height"] / 2)
+            page.mouse.move(*middle)
+            page.mouse.wheel(0, -200)
+            page.wait_for_timeout(300)
+            nearer = board.bounding_box()
+            assert nearer["width"] > was["width"] * 1.1, (was, nearer)
+            page.mouse.down()
+            page.mouse.move(middle[0] + 2_000, middle[1], steps=5)
+            page.mouse.up()
+            page.wait_for_timeout(100)
+            moved = board.bounding_box()
+            assert abs(moved["x"] - sight["x"]) < 1 and abs(moved["width"] - nearer["width"]) < 1, (sight, nearer, moved)
+            assert not any("move" in message for message in sent[made:]), sent[made:]
+            shot(page, f"island-{size}")
+            page.get_by_role("button", name="Back to where play is").click()
+            settle(page)
+            assert abs(board.bounding_box()["width"] - was["width"]) < 1, (was, board.bounding_box())
+            # A piece still goes by itself where it is dragged
+            page.mouse.move(*centers[0])
+            page.mouse.down()
+            page.mouse.move(*centers[1], steps=5)
+            page.mouse.up()
+            page.wait_for_timeout(50)
+            assert sent[-1].get("move") == explore, sent[-1]
 
             # A move that players race to make is held only until it could have been seen
             grab = {"type": "say", "word": "Grab"}

@@ -359,6 +359,12 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .controls.turn button.main, .controls.turn [data-unread]::after { color: var(--bar); }
 .controls.turn button.main:hover { background: #3d3729; }
 .controls.turn .name.to-act span { box-shadow: none; background: none; white-space: nowrap; }
+/* Or the rim of the table lights up, twice to be noticed, and then less, to be played by, as the app's TurnRim. What lies on the table is over it */
+.turn-rim { position: fixed; z-index: -1; inset: 0; border: 3px solid #eec369; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.turn-rim::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 40px #eec369; opacity: .6; }
+.turn-rim.lit { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .turn-rim.lit::after { animation: light-up 1.6s; } }
+@keyframes light-up { 0% { opacity: 0; } 16%, 72% { opacity: 1; } 44% { opacity: .35; } }
 /* The keys keep to the cloth, and over a board they still lie on it */
 .controls.turn:has(> .keyboard) { z-index: 5; }
 .controls.turn > .keyboard { background: var(--felt); box-shadow: 0 0 0 8px var(--felt); }
@@ -632,7 +638,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .table .board.laid { --room: calc((100dvh - 120px) / var(--rows)); --most: 11vw; }
     .table .board:is(.tray, .cardboard, .painted:not(.pits), .dot-paper) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
     .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
-    .table:has(.shared .desk, .clues-card, .live, .all-strips) { grid-template-columns: 56% minmax(0, 1fr); }
+    .table:has(.shared .desk, .clues-card, .live, .all-strips, .map) { grid-template-columns: 56% minmax(0, 1fr); }
     .table:has(.shared .laid-on) { grid-template-columns: 64% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
     .table:has(.desk, .clues-card, .live, .all-strips, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
@@ -777,8 +783,18 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 @media (hover: hover) { .outlined .goal .space:hover { background: #ffd54a40; } }
 /* What a part of it to look at closely is seen through, which is as large as all of it is */
 .part { --past: 0; position: relative; display: grid; margin-inline: -10px; }
-.part.cut { overflow: clip; border-radius: 6px; }
+.part:is(.cut, .map) { overflow: clip; border-radius: 6px; }
 .part > .board { margin: var(--past, 0); }
+/* A map in all the room there is, laid out as map.js has it looked at: from all of it in sight to where its narrowest cell is a quarter as wide as that, with nothing past it in sight unless it is narrower */
+.map { flex: 1 0 190px; align-self: stretch; container-type: size; cursor: grab; touch-action: none; }
+.map > .board.board {
+    --all: min(100cqw / var(--columns), 100cqh / var(--rows));
+    --card: clamp(var(--all), var(--near), max(var(--all), 25cqw / var(--narrowest)));
+    grid-template: repeat(var(--rows), var(--card)) / repeat(var(--columns), var(--card));
+    max-width: none;
+    margin: auto;
+    translate: clamp(min(0px, 100cqw - var(--card) * var(--columns)), 50cqw - var(--card) * var(--x), 0px) clamp(min(0px, 100cqh - var(--card) * var(--rows)), 50cqh - var(--card) * var(--y), 0px);
+}
 .nearness { position: absolute; z-index: 1; right: 4px; bottom: 4px; width: 32px; height: 32px; padding: 3px; border: 1px solid #fff; border-radius: 50%; background: #101214b3; }
 .nearness::before { content: ""; position: absolute; inset: -8px -4px -4px -8px; }
 .nearness svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
