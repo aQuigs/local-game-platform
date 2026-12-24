@@ -96,11 +96,13 @@ class PlayingCardTest {
 
     @Test
     fun noTwoCardsOfADeckLookAlike() {
-        fun of(colors: List<CardColor?>, vararg signs: CardSign, numbers: IntRange = 0..0) = colors.flatMap { color -> signs.flatMap { sign -> numbers.map { ColorCard(sign, it, color) } } }
+        fun of(colors: List<CardColor?>, vararg signs: CardSign, numbers: Iterable<Int> = listOf(0)) = colors.flatMap { color -> signs.flatMap { sign -> numbers.map { ColorCard(sign, it, color) } } }
         val colors = CardColor.entries
         val wilds = colors + null
         val decks = mapOf(
             Deck.OVAL to of(colors, CardSign.NUMBER, numbers = 0..9) + of(colors, CardSign.SKIP, CardSign.REVERSE) + of(wilds, CardSign.WILD) + of(wilds, CardSign.WILD_DRAW, numbers = 4..4) + of(colors, CardSign.PLUS, numbers = 2..2),
+            Deck.MERCILESS to of(colors, CardSign.NUMBER, numbers = 0..9) + of(colors, CardSign.SKIP, CardSign.SKIP_ALL, CardSign.REVERSE, CardSign.DISCARD_ALL) + of(colors, CardSign.PLUS, numbers = listOf(2, 4)) +
+                of(wilds, CardSign.WILD_REVERSE_DRAW, numbers = listOf(4)) + of(wilds, CardSign.WILD_DRAW, numbers = listOf(6, 10)) + of(wilds, CardSign.WILD_ROULETTE),
             Deck.BANDED to of(colors, CardSign.NUMBER, numbers = 1..12) + of(listOf(null), CardSign.SKIP, CardSign.WILD),
             Deck.NUMERAL to of(listOf(null), CardSign.NUMBER, numbers = 1..12) + of(listOf(null), CardSign.WILD),
             Deck.DECO to of(listOf(null), CardSign.NUMBER, numbers = 0..13) + of(listOf(null), CardSign.FREEZE, CardSign.HEART, CardSign.ONE_MORE, CardSign.SWAP, CardSign.STEAL, CardSign.DISCARD),

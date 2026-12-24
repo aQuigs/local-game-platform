@@ -4,6 +4,7 @@ import android.graphics.Color.parseColor
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -69,8 +70,19 @@ internal fun Picture(picture: Picture, modifier: Modifier = Modifier, ink: Color
 
 private fun Element.all(tag: String) = getElementsByTagName(tag).let { found -> List(found.length) { found.item(it) as Element } }
 
-private fun Element.paint(attribute: String, ink: Color) = when (val paint = getAttribute(attribute)) {
-    "", "none" -> null
-    "currentColor" -> SolidColor(ink)
-    else -> SolidColor(Color(parseColor(paint)))
+private fun Element.paint(attribute: String, ink: Color): Brush? = getAttribute(attribute).let { paint ->
+    when {
+        paint.isEmpty() || paint == "none" -> null
+        paint == "currentColor" -> SolidColor(ink)
+        paint.startsWith("url(#") -> ownerDocument.documentElement.all("radialGradient").first { it.getAttribute("id") == paint.substring(5, paint.length - 1) }.glow()
+        else -> SolidColor(Color(parseColor(paint)))
+    }
+}
+
+/** A gradient around a point, given in the units of what it paints. */
+private fun Element.glow(): Brush {
+    fun Element.number(attribute: String) = getAttribute(attribute).toFloat()
+    val colors = all("stop").map { it.number("offset") to Color(parseColor(it.getAttribute("stop-color"))) }
+
+    return Brush.radialGradient(*colors.toTypedArray(), center = Offset(number("cx"), number("cy")), radius = number("r"))
 }

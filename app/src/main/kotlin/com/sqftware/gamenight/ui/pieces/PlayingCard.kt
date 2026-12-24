@@ -35,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
-import com.sqftware.gamenight.cards.scanOf
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
@@ -84,7 +83,7 @@ fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier, said: Str
 /** As [PlayingCard]. */
 @Composable
 fun PlayingCard(card: ColorCard, width: Dp, modifier: Modifier = Modifier, said: String? = "$card", dimmed: Boolean = false) =
-    CardFrame(isBack = false, width, modifier, said, dimmed) { LocalDeck.current.scanOf(card)?.let { ScannedFace(it, width) } ?: DeckCard(card) }
+    CardFrame(isBack = false, width, modifier, said, dimmed) { DeckCard(card) }
 
 @Composable
 internal fun CardFrame(isBack: Boolean, width: Dp, modifier: Modifier, said: String?, dimmed: Boolean, aspect: Float = CARD_ASPECT, corner: Float = CARD_CORNER, face: @Composable BoxScope.() -> Unit) {

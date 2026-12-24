@@ -32,6 +32,13 @@ abstract class UnoGameContract(private val uno: UnoGame) : DeckGameContract<UnoS
 
     @Test
     fun seatsRaceOnlyWhileOneCanBeCaught() = everyMatch { match, told -> assertEquals(told, match.state.silent != null && match.able.isNotEmpty(), match.isRace) }
+
+    @Test
+    fun everyWildIsPicturedInEachColorItCanBeNamed() {
+        val named = uno.cards.filter { it.color == null }.distinct().flatMap { wild -> CardColor.entries.map { wild.copy(color = it) } }
+
+        assertEquals(emptyList<ColorCard>(), named.filterNot { uno.playedWith.pictures(it) })
+    }
 }
 
 /** What the rules of either deck are tested with. Seat a is in turn, on a red 5. */

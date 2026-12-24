@@ -17,7 +17,7 @@ enum class Deck(
     OVAL,
 
     /** As that, but in black and more brutal: Uno Show 'Em No Mercy. */
-    MERCILESS(back = ScannedCard(CardSet.UNO_NO_MERCY, "back", "Uno No Mercy")),
+    MERCILESS,
 
     /** White, with a band of color across the top and the foot. */
     BANDED,
@@ -157,4 +157,4 @@ data class ColorCard(val sign: CardSign, val number: Int = 0, val color: CardCol
     }
 }
 
-val ColorCard.isWild: Boolean get() = sign == CardSign.WILD
+val ColorCard.isWild: Boolean get() = sign.name.startsWith("WILD")
