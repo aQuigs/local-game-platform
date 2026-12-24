@@ -127,9 +127,9 @@ object Whist : CardGame<WhistState> {
     }
 
     private fun WhistState.withTrumpTurnedUp(): WhistState {
-        val table = tricks.table.moveTop(Tricks.undealt, 1, Tricks.turnedUp)
+        val tricks = tricks.turningUp()
 
-        return copy(tricks = tricks.copy(table = table), trump = table[Tricks.turnedUp].single().suit)
+        return copy(tricks = tricks, trump = tricks.table[Tricks.turnedUp].single().suit)
     }
 
     private fun WhistState.after(tricks: Tricks): WhistState {

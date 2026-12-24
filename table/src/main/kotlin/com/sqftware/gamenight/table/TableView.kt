@@ -525,6 +525,9 @@ data class Fact(val label: String, val value: String = "", val seats: Set<Seat> 
 
 private val Amount = Regex("^-?\\$?\\d")
 
+/** What the last hand brought, which a score may say after what it came to. */
+private val Gain = Regex(" \\([+-]?[\\d,]+\\)$")
+
 /** The [points] of one [side] of two, kept as is customary in Euchre: by how many marks show of two fives, one lying on the other. */
 @Serializable
 data class SideScore(val side: Set<Seat>, val points: Int)
@@ -611,7 +614,7 @@ data class TableView(
         val kept = scores.associate { it.side to it.points }.facts() + facts.filterNot { it.isSecret } + total
 
         // What partners share is said of the one who looks alone
-        return (seats - partners).map { seat -> kept.firstOrNull { seat in it.seats && Amount.containsMatchIn(it.value.ifEmpty { it.label }) }?.words }.distinct().singleOrNull()
+        return (seats - partners).map { seat -> kept.firstOrNull { seat in it.seats && Amount.containsMatchIn(it.value.ifEmpty { it.label }) }?.words?.replace(Gain, "") }.distinct().singleOrNull()
     }
 
     /** Whether [move] is made with pieces that are only seen by peeking, so that what can be made would tell of them. */

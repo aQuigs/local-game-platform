@@ -891,6 +891,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#ffffff" stroke="#c9bfa8" stroke-width="1.4" d="M25.5 7L38.5 7Q43.5 7 43.5 12L43.5 16Q43.5 21 38.5 21L25.5 21Q20.5 21 20.5 16L20.5 12Q20.5 7 25.5 7Z"/>
     </symbol>
 
+    <symbol id="OhHell" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="none" stroke="#1e1b16" stroke-width="5.4" d="M42 55C52 60 60 54 57 45C55 39 50 41 52 34"/>
+        <path fill="none" stroke="#c0362c" stroke-width="2.8" d="M42 55C52 60 60 54 57 45C55 39 50 41 52 34"/>
+        <path fill="#c0362c" stroke="#1e1b16" d="M52 25L58.5 35.5L51.5 33.5L45.5 36.5Z"/>
+        <path fill="#c0362c" stroke="#1e1b16" d="M13 18C6 15 5 8 8 3C10 9 15 11 21 12ZM39 18C46 15 47 8 44 3C42 9 37 11 31 12Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M13 11L39 11Q43 11 43 15L43 57Q43 61 39 61L13 61Q9 61 9 57L9 15Q9 11 13 11Z"/>
+        <path fill="#c0362c" stroke="#1e1b16" stroke-width="1.6" d="M26 50C19 43 14 38.5 14 32C14 27.5 17 25 20 25C23 25 25 27 26 29.5C27 27 29 25 32 25C35 25 38 27.5 38 32C38 38.5 33 43 26 50Z"/>
+        <path fill="#1e1b16" stroke="none" d="M18.5 31L24.5 34.5Q21.5 37.5 18.5 34.5ZM33.5 31L27.5 34.5Q30.5 37.5 33.5 34.5Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.6" d="M21.5 40.5Q26 44 30.5 40.5"/>
+    </symbol>
+
     <symbol id="OldMaid" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#cfcfd8" stroke="#1e1b16" d="M25 9C25 5.1 28.1 2 32 2C35.9 2 39 5.1 39 9C39 12.9 35.9 16 32 16C28.1 16 25 12.9 25 9Z"/>
         <path fill="#7d5aa8" stroke="#1e1b16" d="M10 64C10 53 22 50 32 50C42 50 54 53 54 64Z"/>

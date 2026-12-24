@@ -84,6 +84,7 @@ import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.games.mousetrap.MouseTrap
 import com.sqftware.gamenight.games.netrunner.Netrunner
 import com.sqftware.gamenight.games.nocca.NoccaNocca
+import com.sqftware.gamenight.games.ohhell.OhHell
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.paperfootball.PaperFootball
@@ -233,6 +234,7 @@ val Catalog: List<Game<*>> = listOf(
     TheMole,
     Netrunner,
     NoccaNocca,
+    OhHell,
     OldMaid,
     PaperFootball,
     Parcheesi,

@@ -26,6 +26,8 @@ class WordingTest {
         assertEquals("Liar", censored.of("BS"))
         assertEquals("calls Liar on A\u2660 and takes the pile", censored.of("calls BS on A\u2660 and takes the pile"))
         assertEquals("ABSENT", censored.of("ABSENT"))
+        assertEquals("Oh Heck", censored.of("Oh Hell"))
+        assertEquals("Oh heck! Nobody makes their bid", censored.of("Oh hell! Nobody makes their bid"))
     }
 
     @Test

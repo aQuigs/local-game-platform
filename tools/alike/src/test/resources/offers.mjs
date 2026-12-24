@@ -20,7 +20,8 @@ function told(offer) {
         canPlay: ofEach('canPlay'), canTouch: ofEach('canTouch'), dims: ofEach('dims'), isPicked: ofEach('isPicked'), swap: ofEach('swap'), turning: ofEach('turning'), playing: ofEach('playing'),
         pick: pick && { from: pick.from, positions: pick.positions },
         ready: Object.fromEntries(ready), touches: Object.fromEntries(touches), shows: Object.fromEntries([...touches].map(([pile, move]) => [pile, offer.shows(move)])),
-        nearest: bid && offer.bidKinds.flatMap((kind) => [-1, 0, 1].map((by) => offer.nearest(bid.bid.count + by, kind))),
+        nearest: bid && offer.bidKinds.map((kind) => offer.nearest(bid.bid.count, kind)),
+        nextBid: bid && [false, true].map((higher) => offer.nextBid(higher) ?? null),
     };
 }
 
