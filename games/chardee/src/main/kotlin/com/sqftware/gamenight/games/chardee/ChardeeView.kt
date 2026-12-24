@@ -171,9 +171,12 @@ private fun page(title: String, words: String) = Panel(PanelMake.PAGE, words, ti
 
 private fun ChardeeState.penalties() = if (rules[Chardee.drinksOption]) "a five-second drink" else "five seconds on one leg"
 
+/** As it is for the other team of whoever stopped the clock. */
+private fun ChardeeState.costs(offense: Offense) = if (offense == Offense.CHEAT && timeOut?.let { isOnLast(teamOf(it.caller)) } == true) "They go back a level" else offense.costs
+
 /** The Book of Rules, open where it says what there is a penalty for. */
 private fun ChardeeState.book() = listOf(Panel(PanelMake.PLAIN, "The Book of Rules").at(bare(LEFT, TOP, WIDE, 9), PileId("book"))) + offenses.mapIndexed { index, offense ->
-    val line = Panel(if (timeOut?.offense == offense) PanelMake.GOLD_TAPE else PanelMake.PAGE, offense.did.replaceFirstChar(Char::uppercase), offense.costs)
+    val line = Panel(if (timeOut?.offense == offense) PanelMake.GOLD_TAPE else PanelMake.PAGE, offense.did.replaceFirstChar(Char::uppercase), costs(offense))
 
     line.at(bare(LEFT, TOP + 10 + index * LINE, WIDE, LINE), rule(offense), "Penalty")
 }

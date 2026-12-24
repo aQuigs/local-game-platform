@@ -223,13 +223,14 @@ internal fun ChardeeState.hitting(smash: Stage.Smash) = copy(stage = smash.copy(
 internal fun ChardeeState.catching(called: TimeOut, culprit: Seat): ChardeeState =
     if (called.offense == Offense.CHEAT) caughtCheating(teamOf(culprit)) else copy(timeOut = called.copy(culprit = culprit))
 
+internal fun ChardeeState.isOnLast(team: Int) = sides[team].passed == Level.entries.lastIndex
+
 /** The others move up a level, or as far as the cheats if those are further along. From the last level nobody wins like that, so the cheats go back one instead. */
 private fun ChardeeState.caughtCheating(cheats: Int): ChardeeState {
     val others = cheats.other
     val (cheated, honest) = sides[cheats].passed to sides[others].passed
-    val last = Level.entries.lastIndex
 
-    return if (honest < last) movingUp(others, "caught them cheating", maxOf(honest + 1, cheated), next = others)
+    return if (!isOnLast(others)) movingUp(others, "caught them cheating", maxOf(honest + 1, cheated), next = others)
     else movingUp(cheats, "got caught cheating", maxOf(cheated - 1, 0), next = others)
 }
 

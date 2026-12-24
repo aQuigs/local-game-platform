@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.chardee
 
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -168,6 +169,10 @@ class ChardeeTest : GameContract<ChardeeState>(Chardee) {
         assertEquals(listOf(0, 1), table.caught(Offense.CHEAT, dee).sides.map { it.passed })
         assertEquals(listOf(2, 2), table.on(Level.SPIRIT).caught(Offense.CHEAT, dee).sides.map { it.passed })
         assertEquals(listOf(1, 2), table.on(Level.SPIRIT).on(Level.SPIRIT, team = 1).caught(Offense.CHEAT, dee).sides.map { it.passed })
+
+        fun ChardeeState.costs() = copy(timeOut = TimeOut(mac)).viewOf(mac).piles.single { it.id == rule(Offense.CHEAT) }.pieces.filterIsInstance<Panel>().single().toString()
+        assertTrue("The other team moves up a level" in table.costs())
+        assertTrue("They go back a level" in table.on(Level.SPIRIT, team = 1).costs())
     }
 
     @Test

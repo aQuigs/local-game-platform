@@ -35,7 +35,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
         ),
         Lesson(
             "Nobody may ask a question while the clock runs, curse in Body or drop an accent they were given. Cheating is fine, unless you get caught. " +
-                "When someone slips, press Time-out, touch what they did and point at them. Their whole team $penalty for five seconds, which in Body the other team counts out as slowly as it likes.",
+                "When someone slips, press Time-out, touch what they did and point at them. Their whole team $penalty for five seconds, which in Body the other team counts out as slowly as it likes. Nobody wins by a cheat: if the other team is on Spirit already, the cheats go back a level instead.",
             title = "The Book of Rules",
             shows = listOf(Scene(table.copy(timeOut = TimeOut(Seat(0)), spoken = Spoken(examples.last(), PLACES.keys.take(2)), sides = table.sides.map { it.copy(passed = 1) }).viewOf(Seat(0)).part(ROOM_ACROSS, ROOM_DOWN), "What each one costs")).captioned(),
         ),
