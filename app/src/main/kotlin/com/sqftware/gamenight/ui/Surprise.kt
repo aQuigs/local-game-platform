@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,6 +29,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.isFor
+import kotlinx.coroutines.launch
 
 const val DRAWN_TAG = "drawn"
 
@@ -70,8 +72,17 @@ private fun Draw(
         stringResource(R.string.surprise),
         onClose,
         footer = {
+            val view = LocalPageView.current
+            val scope = rememberCoroutineScope()
+
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { drawn = pool.filter { it != game }.random().name }, enabled = pool.size > 1) { Text(stringResource(R.string.surprise_again)) }
+                OutlinedButton(
+                    onClick = {
+                        drawn = pool.filter { it != game }.random().name
+                        scope.launch { view.scrollToStart() }
+                    },
+                    enabled = pool.size > 1,
+                ) { Text(stringResource(R.string.surprise_again)) }
                 Button(onClick = { game?.let(onPick) }, Modifier.weight(1f), enabled = game != null) {
                     Text(stringResource(R.string.vote_play, game?.let { LocalWording.current.of(it.name) }.orEmpty()), textAlign = TextAlign.Center)
                 }
