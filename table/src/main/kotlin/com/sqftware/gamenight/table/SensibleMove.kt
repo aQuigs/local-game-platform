@@ -28,7 +28,7 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * It flicks nearly straight ahead. It shoots nearly at the nearest marble in the ring that is no one's, from where it chooses if it may, and
  * nearly straight ahead where nobody's shot it is, as in a lag. It tilts a board as far as it goes, any way. It strikes a block of ice near its middle,
  * firmly. It puts a finger down where one is called, and lets go only where it has nothing else to do. Monkeys it picks up by an arm and carries
- * with some care, hooking one that lies with few in the way, but its hand slips now and then. It takes a block out of a tower and lays it neatly on top. It pulls half to all the way back, nearly straight ahead.
+ * with some care, hooking the nearest, but its hand slips now and then. It takes a block out of a tower and lays it neatly on top. It pulls half to all the way back, nearly straight ahead.
  * Of a set of polyominoes it lays one of the largest that fit, and never passes, since it is not asked where none does.
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words. Chips it seldom takes back.
  * Late at a casino's table, it goes home. Where cards say in words what they do, it mostly lets things happen, and does nearly anything sooner than end its
@@ -169,12 +169,8 @@ private fun Snapshot.aiming(shoot: Move.Shoot, random: Random): Move.Shoot {
     return shoot.copy(toward = (toward + random.nextInt(-20, 21)).mod(Move.Shoot.AROUND), fast = random.nextInt(1_500, 4_000), from = from, behind = behind)
 }
 
-/**
- * How far a hand that carries monkeys goes with each tick at most, and how far beside an arm it brings its hook down and to how far under it, in
- * millimeters. Once in so many ticks it slips up to so far.
- */
+/** How far a hand that carries monkeys goes with each tick at most, and how far under an arm it brings its hook, in millimeters. Once in so many ticks it slips up to so far. */
 private const val CARRIED = 5.0
-private const val BESIDE = 10.0
 private const val UNDER = 9.0
 private const val SLIPS = 100
 private const val SLIPPED = 25.0
@@ -183,22 +179,18 @@ private const val SLIPPED = 25.0
 val Monkeys.free: Vector get() = monkeys.filter { it.isOfChain }.maxBy { it.link }.run { hooks[1 - by] }
 
 /**
- * Where a hand that has a chain puts its finger next: it lifts the chain clear, brings the hook at its end down to the right of the arm with the
- * fewest others in the way, then left under it, and lifts, ever slower as it gets there, and slower the longer the chain, which swings after the hand.
+ * Where a hand that has a chain puts its finger next: it lifts the chain clear, brings the hook at its end over the nearest arm and down past it,
+ * and lifts, ever slower as it gets there, and slower the longer the chain, which swings after the hand.
  */
 fun Monkeys.hooking(): Vector {
     val hand = checkNotNull(hand).at
     if (!isClear) return hand + Vector(0.0, 3 * CARRIED)
 
-    val arms = monkeys.filter { it.isLying }.flatMap { it.hooks }
-    val arm = arms.minByOrNull { arm -> arms.count { abs(it.x - arm.x - BESIDE) < BESIDE + 1 && it.y > arm.y - 2 * UNDER } } ?: return hand
-    val aside = arm.x - free.x
+    val arm = monkeys.filter { it.isLying }.flatMap { it.hooks }.minByOrNull { abs(it.x - free.x) } ?: return hand
     val way = when {
-        abs(aside) < 3 && free.y < arm.y -> Vector(0.0, 2 * UNDER)
-        aside < 0 && free.y < arm.y - UNDER / 2 -> Vector(aside, 0.0)
-        aside > -BESIDE - 3 && aside < -4 -> Vector(0.0, arm.y - UNDER - free.y)
-        abs(aside + BESIDE) > 2 * BESIDE && free.y < arms.maxOf { it.y } + UNDER -> Vector(0.0, 2 * UNDER)
-        else -> Vector(aside + BESIDE, 0.0)
+        reached != null -> Vector(0.0, 2 * UNDER)
+        abs(arm.x - free.x) < 3 -> Vector(0.0, arm.y - UNDER - free.y)
+        else -> Vector(arm.x - free.x, 0.0)
     }
 
     return hand + way.to(minOf(CARRIED, way.length / (3 + 2 * hanging) + 0.3))
@@ -206,7 +198,7 @@ fun Monkeys.hooking(): Vector {
 
 /**
  * The toy a tick on in a hand of its own, as a screen has it. With nothing in it, the hand presses a monkey that lies, on an arm, and then goes on
- * [hooking], but now and then slips, which also frees a hook that is stuck. Now and then it lets go, the sooner the shorter its chain.
+ * [hooking], but now and then slips. Now and then it lets go, the sooner the shorter its chain.
  */
 private fun Monkeys.carried(random: Random): Monkeys {
     val hand = hand?.at

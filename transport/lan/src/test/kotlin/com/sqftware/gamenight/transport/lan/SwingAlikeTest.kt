@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Holding
 import com.sqftware.gamenight.table.Monkeys
 import com.sqftware.gamenight.table.Monkeys.Companion.ALL
 import com.sqftware.gamenight.table.Monkeys.Companion.HANGS
+import com.sqftware.gamenight.table.Monkeys.Companion.PARTS
 import com.sqftware.gamenight.table.Monkeys.Companion.fine
 import com.sqftware.gamenight.table.Monkeys.Monkey
 import com.sqftware.gamenight.table.Vector
@@ -49,7 +50,7 @@ class SwingAlikeTest {
 
         val free: Vector get() = toy.free
 
-        fun tick(to: Vector?) {
+        fun tick(to: Vector?) = repeat(PARTS) {
             val next = holding.ticked(shows, to)
 
             finger = to
@@ -103,7 +104,7 @@ class SwingAlikeTest {
     private fun Monkeys.counted() = copy(monkeys = emptyList(), hand = null)
 
     @Test
-    fun asAChainIsPickedUpHookedCarriedLetGoAndShakenAndAsAllTwelveHangOnAndOneRunsIntoAnArmAndComesDownOnTheFrontEdge() {
+    fun asAChainIsPickedUpHookedCarriedLetGoAndShakenAndAsAllTwelveHangOnAndOneGoesDownPastAnArmToTheFrontEdge() {
         val carried = Playing(table).apply {
             pickUp(toy.monkeys[0].hooks[1])
             check()
@@ -132,19 +133,17 @@ class SwingAlikeTest {
             onward()
         }
         val edged = Playing(Monkeys(listOf(Monkey(60_000, 40_000), Monkey(140_000, 40_000)))).apply {
-            val arms = toy.monkeys[1].hooks
+            val arm = toy.monkeys[1].hooks[1]
 
             pickUp(toy.monkeys[0].hooks[1])
             hold(2 * SETTLES)
-            carry(Vector(arms[1].x - 25 - free.x, arms[1].y - free.y))
+            carry(Vector(arm.x - free.x, 0.0))
             hold(2 * SETTLES)
-            carry(Vector(25.0, 0.0))
+            carry(Vector(0.0, arm.y - 10 - free.y), EASED)
             check()
-            assertTrue("$free is stopped before $arms", free.x < arms[1].x - 5)
+            assertTrue("$free is under $arm", free.y < arm.y - 5 && abs(free.x - arm.x) < 5)
 
-            carry(Vector(-40.0, 0.0))
             carry(Vector(0.0, -free.y - 10), EASED)
-            carry(Vector(-20.0, 0.0), EASED)
             check()
             assertEquals("the front edge is as low as anything hangs, though its hand is 10 mm lower", 0.0, free.y, 0.1)
 
@@ -159,7 +158,7 @@ class SwingAlikeTest {
         assertEquals("a flick shakes one off, and the other is put down", Monkeys(emptyList(), catches = 3, landings = 5, kept = 1), carried.checks[6].counted())
         assertEquals(listOf(true to HANGS, false to 0), whole.checks.map { it.isWhole to it.hangs })
         assertEquals(Monkeys(emptyList(), catches = ALL - 1, landings = ALL, kept = ALL), whole.checks[1].counted())
-        assertEquals("a hook that runs into an arm from the side catches nothing", listOf(0, 0, 1), edged.checks.map { it.catches })
+        assertEquals("a hook that goes down past an arm catches nothing", listOf(0, 0, 1), edged.checks.map { it.catches })
 
         questions.writeText(plays.joinToString("") { "{\"toy\":${Json.encodeToString(Monkeys.serializer(), it.start)},\"path\":${it.path}}\n" })
         val answers = folder.answers(questions, mapOf("swing.js" to "/browser/swing.js", "live.js" to "/browser/live.js", "swings.mjs" to "/swings.mjs"), "swings.mjs")
@@ -167,8 +166,8 @@ class SwingAlikeTest {
         for ((play, answer) in plays zip answers.readLines()) {
             val page = Json.decodeFromString(ListSerializer(Monkeys.serializer()), answer)
 
-            // Where each comes to lie after a flick turns on the last digit of how it flew
-            for ((at, app) in play.checks.withIndex()) assertAlike("check $at of ${plays.indexOf(play)}", app, page[at], lies = play != carried || at < 6)
+            // Where each comes to lie after a flick, or once all twelve fall, turns on the last digit of how it flew
+            for ((at, app) in play.checks.withIndex()) assertAlike("check $at of ${plays.indexOf(play)}", app, page[at], lies = play == edged || at < play.checks.lastIndex)
         }
     }
 
