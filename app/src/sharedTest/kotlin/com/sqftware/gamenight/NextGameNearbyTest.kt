@@ -42,7 +42,7 @@ class NextGameNearbyTest : PhonesNearby() {
         awaitText("Speed")
         // Every game, since the host can have anyone sit out, until the host says how many play
         compose.onNodeWithText("Bridge").assertExists()
-        tap("2")
+        compose.filterBy("2")
         compose.onNodeWithText("Bridge").assertDoesNotExist()
         shoot("change-game")
         tap("Shithead")

@@ -12,7 +12,9 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -30,6 +32,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiebreaker
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
@@ -77,6 +80,7 @@ object Pinochle : TrickGame<PinochleState>() {
 
     override val name = "Pinochle"
     override val overview = "Bid for the trump suit, lay down melds such as the jack of diamonds with the queen of spades, then take tricks. Every card comes twice."
+    override val traits = Traits(Length.LONG, Difficulty.HARD)
     override val wire = 259
     override val players = 3..4
     override val options = listOf(targetOption, passingOption, beatOption)

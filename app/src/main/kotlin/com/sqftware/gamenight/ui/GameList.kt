@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,7 +23,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -69,34 +70,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.games.catalog.GamePictures
+import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import kotlin.math.absoluteValue
 import kotlin.math.sign
 import kotlinx.coroutines.launch
 
-// So many or more are one choice, since every game for more takes six as well
-private const val MANY = 6
-
-/** A chip for each number of players, of which [playing] is chosen, as the last where it is more. Tapping the chosen one again chooses none. */
-@Composable
-fun PlayersFilter(playing: Int?, onPlaying: (Int?) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleSmall)
-        for (many in 1..MANY) {
-            val isChosen = many == playing?.coerceAtMost(MANY)
-
-            FilterChip(isChosen, onClick = { onPlaying(many.takeUnless { isChosen }) }, label = { Text(if (many == MANY) stringResource(R.string.home_or_more, many) else "$many") })
-        }
-    }
-}
-
 const val SEARCH_TAG = "search"
 
-/** The [games] to pick from, under [CategoryTabs], or those whose names hold what is searched for. */
+/** Those of the [games] that [filter] shows, to pick from under [CategoryTabs]. */
 @Composable
 fun GameList(
     games: List<Game<*>>,
+    filter: GameFilter,
+    onFilter: (GameFilter) -> Unit,
     favorites: Set<String>,
     category: GameCategory,
     onCategory: (GameCategory) -> Unit,
@@ -116,16 +104,16 @@ fun GameList(
         }
     }
 
-    CategoryTabs(games, favorites, { it.name }, { it.category }, { it.isNiche }, category, onCategory, tile = tile)
+    CategoryTabs(remember(games, filter) { games.filter(filter::shows) }, filter, onFilter, favorites, { it.name }, { it.category }, { it.isNiche }, category, onCategory, tile = tile)
 }
 
 /** A search bar for the [query] among so [many] games, which puts the keyboard away once the player says to search. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun GameSearch(query: TextFieldState, many: Int) {
+private fun GameSearch(query: TextFieldState, many: Int, modifier: Modifier) {
     val focus = LocalFocusManager.current
 
-    Surface(shape = SearchBarDefaults.inputFieldShape, color = SearchBarDefaults.colors().containerColor) {
+    Surface(modifier, shape = SearchBarDefaults.inputFieldShape, color = SearchBarDefaults.colors().containerColor) {
         SearchBarDefaults.InputField(
             query,
             rememberSearchBarState(),
@@ -166,14 +154,16 @@ class ListTab<T>(
 )
 
 /**
- * A search bar over the [games], and under it a tab for each category there are games of, after the [front] one if any and one of those named
- * in [favorites] if any are, to tap or to swipe between, and a grid with a [tile] for each game of the one that is open, with those of a
- * category that are [isNiche] in one of their own under it. That is first [category], if there are any, and [onCategory] is told of each one
- * opened after it. Once something is searched for, the games whose names hold it are shown instead.
+ * A search bar over the [games], which are those that the [filter] beside it shows, and under it a tab for each category there are games of,
+ * after the [front] one if any and one of those named in [favorites] if any are, to tap or to swipe between, and a grid with a [tile] for each
+ * game of the one that is open, with those of a category that are [isNiche] in one of their own under it. That is first [category], if there
+ * are any, and [onCategory] is told of each one opened after it. Once something is searched for, the games whose names hold it are shown instead.
  */
 @Composable
 fun <T> CategoryTabs(
     games: List<T>,
+    filter: GameFilter,
+    onFilter: (GameFilter) -> Unit,
     favorites: Set<String>,
     nameOf: (T) -> String,
     categoryOf: (T) -> GameCategory,
@@ -189,10 +179,15 @@ fun <T> CategoryTabs(
         ListTab(stringResource(each.title), known, category = each, niche = niche, tile = tile)
     }
     val starred = games.filter { nameOf(it) in favorites }.takeIf { it.isNotEmpty() }?.let { ListTab(stringResource(R.string.favorites), it, tile = tile) }
-    val tabs = if (categories.size > 1) listOfNotNull(front, starred) + categories else categories
-    val pager = rememberPagerState(tabs.indexOfFirst { it.category == category }.takeIf { it >= 0 } ?: (tabs.size - categories.size)) { tabs.size }
+    val tabs = listOfNotNull(front, starred) + categories
+    val first = stringResource(category.title)
+    var chosen by rememberSaveable { mutableStateOf(first) }
+    // Anew with other categories, for the tab its player chose to be open again once a filter that left it no games is off
+    val pager = key(categories.map { it.called }) {
+        rememberPagerState(tabs.indexOfFirst { it.called == chosen }.takeIf { it >= 0 } ?: (tabs.size - categories.size)) { tabs.size }
+    }
     val current by rememberUpdatedState(tabs)
-    var opened by remember { mutableStateOf(tabs.getOrNull(pager.currentPage)?.called) }
+    var opened by remember(pager) { mutableStateOf(tabs.getOrNull(pager.currentPage)?.called) }
     val view = LocalPageView.current
     var top by remember { mutableIntStateOf(0) }
     val query = rememberTextFieldState()
@@ -204,6 +199,7 @@ fun <T> CategoryTabs(
         snapshotFlow { current.getOrNull(pager.settledPage).takeIf { pager.currentPageOffsetFraction == 0f } }.collect { tab ->
             if (tab != null && tab.called != opened) {
                 opened = tab.called
+                chosen = tab.called
                 view.backTo(top)
                 tab.category?.let(onCategory)
             }
@@ -211,39 +207,48 @@ fun <T> CategoryTabs(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        GameSearch(query, games.size)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            GameSearch(query, games.size, Modifier.weight(1f))
+            FilterButton(filter, games.size, onFilter)
+        }
+        FiltersOn(filter, onFilter)
 
-        if (words.isNotEmpty()) {
-            val found = remember(games, words, wording) { games.filter { wording.of(nameOf(it)).contains(words, ignoreCase = true) } }
+        // Everything while nothing is searched for
+        val found = remember(games, words, wording) { games.filter { wording.of(nameOf(it)).contains(words, ignoreCase = true) } }
 
-            if (found.isEmpty()) Caption(stringResource(R.string.search_none)) else Grid(found, nameOf, tile)
-        } else {
-            Column(Modifier.onGloballyPositioned { top = view.topOf(it) }, Arrangement.spacedBy(8.dp)) {
-                if (tabs.size > 1) {
-                    TabRow(tabs.map { it.called }, pager, Modifier.staysInView(top))
-                }
+        when {
+            found.isEmpty() -> Caption(stringResource(R.string.search_none))
 
-                val heights = remember { mutableStateMapOf<Int, Int>() }
+            words.isNotEmpty() -> Grid(found, nameOf, tile)
 
-                HorizontalPager(
-                    pager,
-                    Modifier.fillMaxWidth().keepingPlace(pager, heights),
-                    pageSpacing = Gap,
-                    verticalAlignment = Alignment.Top,
-                    // It stays open as others come and go before it
-                    key = { tabs[it].called },
-                ) { page ->
-                    val tab = tabs[page]
+            else -> key(pager) {
+                Column(Modifier.onGloballyPositioned { top = view.topOf(it) }, Arrangement.spacedBy(8.dp)) {
+                    if (tabs.size > 1) {
+                        TabRow(tabs.map { it.called }, pager, Modifier.staysInView(top))
+                    }
 
-                    // Where the tabs are out of view, it comes in from the side where it will be under them once it is open
-                    Column(Modifier.offset { IntOffset(0, if (tab.called == opened) 0 else view.past(top)) }.onSizeChanged { heights[page] = it.height }, Arrangement.spacedBy(Gap)) {
-                        if (tab.games.isNotEmpty()) Grid(tab.games, nameOf, tab.tile)
+                    val heights = remember { mutableStateMapOf<Int, Int>() }
 
-                        if (tab.niche.isNotEmpty()) {
-                            Heading(stringResource(R.string.niche))
-                            Grid(tab.niche, nameOf, tab.tile)
-                        } else if (tab.games.isEmpty()) {
-                            Caption(tab.none)
+                    HorizontalPager(
+                        pager,
+                        Modifier.fillMaxWidth().keepingPlace(pager, heights),
+                        pageSpacing = Gap,
+                        verticalAlignment = Alignment.Top,
+                        // It stays open as others come and go before it
+                        key = { tabs[it].called },
+                    ) { page ->
+                        val tab = tabs[page]
+
+                        // Where the tabs are out of view, it comes in from the side where it will be under them once it is open
+                        Column(Modifier.offset { IntOffset(0, if (tab.called == opened) 0 else view.past(top)) }.onSizeChanged { heights[page] = it.height }, Arrangement.spacedBy(Gap)) {
+                            if (tab.games.isNotEmpty()) Grid(tab.games, nameOf, tab.tile)
+
+                            if (tab.niche.isNotEmpty()) {
+                                Heading(stringResource(R.string.niche))
+                                Grid(tab.niche, nameOf, tab.tile)
+                            } else if (tab.games.isEmpty()) {
+                                Caption(tab.none)
+                            }
                         }
                     }
                 }

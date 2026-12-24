@@ -4,12 +4,15 @@ import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapTable
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.dealtOut
 import kotlin.random.Random
 
@@ -24,6 +27,7 @@ object Slapjack : SlapGame<SlapTable>() {
 
     override val name = "Slapjack"
     override val overview = "Take turns flipping cards onto a pile. When a jack comes up, slap it before anyone else does, and it's all yours."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..10
     override val options = listOf(decks, jokers, penalty)
     override val inPlay = MidGame(24, deal = 15)

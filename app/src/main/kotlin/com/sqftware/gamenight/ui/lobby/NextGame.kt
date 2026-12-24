@@ -17,11 +17,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Candidate
+import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.leaders
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.CategoryTabs
 import com.sqftware.gamenight.ui.GameTile
@@ -30,11 +30,10 @@ import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.ListTab
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
-import com.sqftware.gamenight.ui.PlayersFilter
 import com.sqftware.gamenight.ui.Surprise
 import com.sqftware.gamenight.ui.chat.ChatButton
 
-/** The [games] a host can have its table play next, or first where it [hasGame] none yet, those of one [category] at a time and for as many players as its filter says, if it says. Any that takes fewer than are there is played by those the host says. */
+/** The [games] a host can have its table play next, or first where it [hasGame] none yet, those of one [category] at a time, or as its filter has it. Any that takes fewer than are there is played by those the host says. */
 @Composable
 fun ChangeGameScreen(
     games: List<Game<*>>,
@@ -48,15 +47,13 @@ fun ChangeGameScreen(
     hasGame: Boolean,
     onBack: () -> Unit,
 ) {
-    var playing by rememberSaveable { mutableStateOf<Int?>(null) }
-    val shown = remember(games, playing) { games.filter { it.isFor(playing) } }
+    var filter by rememberSaveable { mutableStateOf(GameFilter()) }
 
     KeepScreenOn()
 
     Page(stringResource(if (hasGame) R.string.change_game else R.string.pick_game), onBack) {
-        Surprise(games, playing, { playing = it }, leftOut, onLeaveOut, onPick, Modifier.fillMaxWidth())
-        PlayersFilter(playing) { playing = it }
-        GameList(shown, favorites, category, onCategory, onPick, onFavorite)
+        Surprise(games, filter, { filter = it }, leftOut, onLeaveOut, onPick, Modifier.fillMaxWidth())
+        GameList(games, filter, { filter = it }, favorites, category, onCategory, onPick, onFavorite)
     }
 }
 
@@ -84,7 +81,7 @@ fun HostVote(
     }
 }
 
-/** The [ballot], of games for as many as this player says, with what else can be done about the vote under it, and [onBack] to call it off or leave. */
+/** The [ballot], or what this player's filter shows of it, with what else can be done about the vote under it, and [onBack] to call it off or leave. */
 @Composable
 internal fun Vote(
     place: Place,
@@ -98,9 +95,9 @@ internal fun Vote(
 ) {
     // As many as are seated, until the player says
     var hasChosen by rememberSaveable { mutableStateOf(false) }
-    var chosen by rememberSaveable { mutableStateOf<Int?>(null) }
-    val playing = if (hasChosen) chosen else place.players.size
-    val shown = remember(ballot, playing) { ballot.filter { it.isFor(playing) } }
+    var chosen by rememberSaveable { mutableStateOf(GameFilter()) }
+    val filter = if (hasChosen) chosen else chosen.copy(playing = place.players.size)
+    val shown = remember(ballot, filter) { ballot.filter(filter::shows) }
     val voted = ballot.flatMap { it.votes }.distinct().size
 
     @Composable
@@ -123,12 +120,13 @@ internal fun Vote(
         },
     ) {
         Caption(stringResource(R.string.vote_text))
-        PlayersFilter(playing) {
+
+        val onFilter = { it: GameFilter ->
+            hasChosen = hasChosen || it.playing != filter.playing
             chosen = it
-            hasChosen = true
         }
 
-        CategoryTabs(shown, favorites, { it.game }, { it.category }, { it.isNiche }, category, onCategory, votedTab) { candidate, modifier -> Tile(candidate, namesAll = false, modifier) }
+        CategoryTabs(shown, filter, onFilter, favorites, { it.game }, { it.category }, { it.isNiche }, category, onCategory, votedTab) { candidate, modifier -> Tile(candidate, namesAll = false, modifier) }
     }
 }
 

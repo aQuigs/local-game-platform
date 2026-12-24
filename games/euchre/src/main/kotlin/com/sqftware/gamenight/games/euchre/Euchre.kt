@@ -12,7 +12,9 @@ import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -30,6 +32,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
@@ -80,6 +83,7 @@ object Euchre : TrickGame<EuchreState>(partnered = true) {
 
     override val name = "Euchre"
     override val overview = "A quick game of tricks for two teams with only 24 cards. Someone names the trump suit, and its jack beats everything."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val players = 4..4
     override val options = listOf(stickTheDealer, aloneOption, sureWinners, jokerOption, farmersHand, stealing, targetOption)
     override val inPlay = MidGame(25, deal = 2)

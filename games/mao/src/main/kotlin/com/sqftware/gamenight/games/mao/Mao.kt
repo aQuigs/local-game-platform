@@ -8,8 +8,10 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Feature
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -28,6 +30,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiebreaker
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.capitalized
@@ -110,6 +113,7 @@ object Mao : CardGame<MaoState> {
 
     override val name = "Mao"
     override val overview = "A card game whose rules nobody will tell you. Break one, and you get a penalty card and a hint, and the rest is up to you."
+    override val traits = Traits(Length.MEDIUM, Difficulty.HARD)
     override val players = 2..8
     override val options = listOf(rounds)
     override val inPlay = MidGame(10)

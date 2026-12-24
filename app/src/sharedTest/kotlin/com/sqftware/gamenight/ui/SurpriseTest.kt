@@ -15,10 +15,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.change
+import com.sqftware.gamenight.filterBy
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.scrollIntoView
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
@@ -38,7 +40,7 @@ class SurpriseTest {
     val compose = createComposeRule()
 
     private var games by mutableStateOf(listOf<Game<*>>(Hearts, Kings, War))
-    private var playing by mutableStateOf<Int?>(null)
+    private var filter by mutableStateOf(GameFilter())
     private var leftOut by mutableStateOf(emptySet<String>())
     private val picked = mutableListOf<Game<*>>()
 
@@ -50,7 +52,7 @@ class SurpriseTest {
     fun open() {
         compose.show {
             Page("Games") {
-                Surprise(games, playing, { playing = it }, leftOut, { game, isOut -> leftOut = if (isOut) leftOut + game.name else leftOut - game.name }, onPick = { picked += it })
+                Surprise(games, filter, { filter = it }, leftOut, { game, isOut -> leftOut = if (isOut) leftOut + game.name else leftOut - game.name }, onPick = { picked += it })
             }
         }
         compose.tap("Surprise me")
@@ -84,8 +86,8 @@ class SurpriseTest {
     }
 
     @Test
-    fun onlyGamesForSoManyThatAreCheckedAreDrawn() {
-        compose.tap("2")
+    fun onlyGamesTheFilterShowsThatAreCheckedAreDrawn() {
+        compose.filterBy("2")
         toggle(War)
 
         assertEquals(Kings, drawn())

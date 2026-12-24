@@ -609,3 +609,7 @@
 260 PrintedBoard REICHSTAG REICHSTAG_7 REICHSTAG_9
 261 FromHost.showing replaysAt:Long= replaysFrom:Int?=
 262 Candidate isNiche:Boolean=
+263 Candidate difficulty:Difficulty?=
+263 Candidate length:Length?=
+263 Difficulty EASY HARD MODERATE
+263 Length LONG MEDIUM SHORT

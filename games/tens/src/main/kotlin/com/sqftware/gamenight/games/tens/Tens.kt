@@ -8,7 +8,9 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -26,6 +28,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiebreaker
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
@@ -77,6 +80,7 @@ object Tens : CardGame<TensState> {
 
     override val name = "Tens"
     override val overview = "Play cards that add up to exactly the top card of a stack, then leave the highest one on top for the next player. Whatever is still in your hand when someone goes out counts against you."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val wire = 60
     override val players = 2..8
     override val options = listOf(limitOption, showMoves)

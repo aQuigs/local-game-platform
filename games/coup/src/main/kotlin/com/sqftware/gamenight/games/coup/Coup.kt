@@ -10,7 +10,9 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Coin
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -28,6 +30,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
@@ -121,6 +124,7 @@ data class CoupState(
 object Coup : DeckGame<CoupState, Piece> {
     override val name = "Coup"
     override val overview = "Bluff your way through a corrupt court. Claim to be any character you like to take coins or lives, but if you're caught lying, you lose a card."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val players = 2..10
     override val category = GameCategory.SOCIAL
     override val inPlay = MidGame(18, deal = 1)

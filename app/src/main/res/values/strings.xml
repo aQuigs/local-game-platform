@@ -55,6 +55,24 @@
     <string name="search_clear">Clear search</string>
     <string name="overview">What this game is</string>
     <string name="overview_example">A few moves of the game</string>
+    <string name="overview_traits">Length: %1$s · Difficulty: %2$s</string>
+    <string name="filters">Filters</string>
+    <string name="filters_clear">Clear</string>
+    <plurals name="filters_show">
+        <item quantity="one">Show %1$d game</item>
+        <item quantity="other">Show %1$d games</item>
+    </plurals>
+    <string name="filter_off">Take off</string>
+    <string name="filter_many">%1$d+ players</string>
+    <string name="difficulty">Difficulty</string>
+    <string name="difficulty_easy">Easy</string>
+    <string name="difficulty_moderate">Moderate</string>
+    <string name="difficulty_hard">Hard</string>
+    <string name="length">Length</string>
+    <string name="length_short">Short</string>
+    <string name="length_medium">Medium</string>
+    <string name="length_long">Long</string>
+    <string name="pass_and_play">Pass and play</string>
     <string name="surprise">Surprise me</string>
     <string name="surprise_again">Draw again</string>
     <string name="surprise_uncheck">Uncheck any game you never want drawn.</string>

@@ -9,7 +9,9 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -26,6 +28,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
@@ -92,6 +95,7 @@ object GinRummy : CardGame<GinRummyState> {
 
     override val name = "Gin Rummy"
     override val overview = "A fast duel of rummy. Draw and discard until your cards fit into sets and runs, then knock before the other player does."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val wire = 60
     override val players = 2..2
     override val options = listOf(targetOption, knockOption, showMoves)

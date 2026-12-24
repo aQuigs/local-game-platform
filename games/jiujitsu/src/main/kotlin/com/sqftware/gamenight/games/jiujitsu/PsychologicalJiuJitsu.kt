@@ -8,7 +8,9 @@ import com.sqftware.gamenight.cards.collect
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -23,6 +25,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
@@ -40,6 +43,7 @@ object PsychologicalJiuJitsu : CardGame<JiuJitsuState> {
 
     override val name = "Psychological Jiu-Jitsu"
     override val overview = "Everyone bids in secret for each prize, with the same thirteen cards. There's no luck in your hand, only guessing what the others will do."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..7
     override val options = listOf(cancel)
     override val inPlay = MidGame(25)

@@ -1,11 +1,14 @@
 package com.sqftware.gamenight.games.dominoes
 
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dots
 import com.sqftware.gamenight.table.drawsFrom
@@ -23,6 +26,7 @@ object Dominoes : DrawGame() {
 
     override val name = "Dominoes"
     override val overview = "Match the dots end to end and be the first to run out of tiles. If you can't go, you draw until you can."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val options = listOf(drawOption, anywayOption, spinnerOption, targetOption, showMoves)
     override val inPlay = MidGame(25)
     override val glimpse = MidGame(12)

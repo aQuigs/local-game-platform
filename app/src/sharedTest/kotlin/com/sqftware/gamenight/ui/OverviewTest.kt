@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.checkers.Checkers
+import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -26,10 +27,11 @@ class OverviewTest {
 
     @Test
     fun holdingAGamePopsUpWhatItIsAndPicksNothing() {
-        compose.show { Page("Games") { GameList(listOf(Checkers), emptySet(), GameCategory.BOARD, {}, { picked += it }, { _, _ -> }) } }
+        compose.show { Page("Games") { GameList(listOf(Checkers), GameFilter(), {}, emptySet(), GameCategory.BOARD, {}, { picked += it }, { _, _ -> }) } }
 
         compose.onNodeWithText(Checkers.name).performTouchInput { longClick() }
         compose.onNodeWithText(Checkers.overview).assertIsDisplayed()
+        compose.onNodeWithText("Length: Medium · Difficulty: Easy").assertIsDisplayed()
         compose.onNodeWithContentDescription("A few moves of the game").assertIsDisplayed()
 
         compose.onNodeWithText("Close").performClick()

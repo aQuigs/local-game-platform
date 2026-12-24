@@ -2,8 +2,10 @@ package com.sqftware.gamenight.games.foursouls
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rounds
@@ -12,6 +14,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -29,6 +32,7 @@ object FourSouls : Game<Table> {
     override val name = "Isaac: Four Souls"
     override val overview = "The card game of The Binding of Isaac. Fight monsters, collect loot and treasure, make shaky deals with the others, and be the first to four souls."
     override val formerName = "Four Souls"
+    override val traits = Traits(Length.LONG, Difficulty.HARD)
     override val players = 2..6
     override val category = GameCategory.CARDS
     override val isNiche = true

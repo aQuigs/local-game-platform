@@ -14,10 +14,12 @@ import androidx.test.espresso.action.ViewActions.pressBack
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.filterBy
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.nameField
+import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
@@ -49,7 +51,7 @@ class HomeScreenTest {
     private val closed = mutableListOf<OpenTable>()
     private var rejoinable by mutableStateOf<OpenTable?>(null)
     private var offersUpdate by mutableStateOf<Boolean?>(false)
-    private var playing by mutableStateOf<Int?>(null)
+    private var filter by mutableStateOf(GameFilter(sharing = false))
     private val accepted = mutableListOf<OpenTable>()
 
     private fun show(asksName: Boolean = false) = compose.show {
@@ -57,12 +59,12 @@ class HomeScreenTest {
             listOf(War, Solitaire, Kings),
             favorites = emptySet(),
             GameCategory.CARDS,
-            playing,
+            filter,
             asksName,
             offersUpdate,
             onRename = { names += it },
             onCategory = {},
-            onPlaying = { playing = it },
+            onFilter = { filter = it },
             onPick = { picked += it },
             onFavorite = { _, _ -> },
             leftOut = emptySet(),
@@ -160,20 +162,30 @@ class HomeScreenTest {
         show()
         compose.onNodeWithText("Search 3 games").assertExists()
 
-        compose.onNodeWithText("1").performClick()
+        compose.filterBy("1")
         compose.onNodeWithText("Search 1 game").assertExists()
         compose.onNodeWithText("War").assertDoesNotExist()
         compose.onNodeWithText("Solitaire").assertExists()
-        compose.onNodeWithText("2").performClick()
+        compose.filterBy("2")
         compose.onNodeWithText("War").assertExists()
-        compose.onNodeWithText("6+").performClick()
+        compose.filterBy("6+")
         compose.onNodeWithText(Kings.name).assertDoesNotExist()
         compose.onNodeWithText("War").assertExists()
         compose.onNodeWithText("Solitaire").assertExists()
 
         // Chosen again, it is let go of
-        compose.onNodeWithText("6+").performClick()
+        compose.filterBy("6+")
         compose.onNodeWithText(Kings.name).assertExists()
+    }
+
+    @Test
+    fun onlyTheGamesThatCanBePassedAroundOnOnePhoneAreShown() {
+        show()
+
+        compose.filterBy("Pass and play")
+
+        compose.onNodeWithText("War").assertExists()
+        compose.onNodeWithText("Solitaire").assertDoesNotExist()
     }
 
     @Test

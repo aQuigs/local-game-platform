@@ -6,7 +6,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -14,12 +13,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Resumption
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NameDialog
@@ -27,7 +26,6 @@ import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageButton
 import com.sqftware.gamenight.ui.PausedGames
-import com.sqftware.gamenight.ui.PlayersFilter
 import com.sqftware.gamenight.ui.Surprise
 import com.sqftware.gamenight.wordsFor
 
@@ -41,12 +39,12 @@ fun HomeScreen(
     games: List<Game<*>>,
     favorites: Set<String>,
     category: GameCategory,
-    playing: Int?,
+    filter: GameFilter,
     asksName: Boolean,
     offersUpdate: Boolean?,
     onRename: (String) -> Unit,
     onCategory: (GameCategory) -> Unit,
-    onPlaying: (Int?) -> Unit,
+    onFilter: (GameFilter) -> Unit,
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
     leftOut: Set<String>,
@@ -93,12 +91,10 @@ fun HomeScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = onHost, Modifier.weight(1f)) { Text(stringResource(R.string.home_host), textAlign = TextAlign.Center) }
-            Surprise(games, playing, onPlaying, leftOut, onLeaveOut, onPick, Modifier.weight(1f))
+            Surprise(games, filter, onFilter, leftOut, onLeaveOut, onPick, Modifier.weight(1f))
         }
 
-        PlayersFilter(playing, onPlaying)
-
-        GameList(remember(games, playing) { games.filter { it.isFor(playing) } }, favorites, category, onCategory, onPick, onFavorite)
+        GameList(games, filter, onFilter, favorites, category, onCategory, onPick, onFavorite)
     }
 
     if (asksName) {

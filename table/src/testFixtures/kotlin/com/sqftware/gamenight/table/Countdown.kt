@@ -13,6 +13,7 @@ object Countdown : Game<Countdown.State> {
 
     override val name = "Countdown"
     override val overview = "Count down together by one or two. Whoever comes to nothing wins."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..3
     override val options = listOf(startOption)
     override val category = GameCategory.CARDS

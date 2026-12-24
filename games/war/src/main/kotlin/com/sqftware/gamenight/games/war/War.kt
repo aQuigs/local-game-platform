@@ -10,6 +10,8 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -24,6 +26,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
@@ -69,6 +72,7 @@ object War : CardGame<WarState> {
 
     override val name = "War"
     override val overview = "Everyone flips their top card, and the highest takes them all. On a tie, it's war! All luck, no choices."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 2..8
     override val options = listOf(decks, stakeOption, everyoneOption, jokers, executionOption)
     override val inPlay = MidGame(50)

@@ -26,10 +26,15 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.filterBy
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.scrollIntoView
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.takeOff
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,6 +50,7 @@ class GameListTest {
     private val opened = mutableListOf<GameCategory>()
     private var category by mutableStateOf(GameCategory.CARDS)
     private var favorites by mutableStateOf(emptySet<String>())
+    private var filter by mutableStateOf(GameFilter())
 
     /** The category opened is kept, as the app keeps it. */
     private fun showFrom(from: GameCategory, width: Dp = Dp.Unspecified) {
@@ -55,6 +61,8 @@ class GameListTest {
                     Spacer(Modifier.height(200.dp))
                     GameList(
                         Catalog,
+                        filter,
+                        onFilter = { filter = it },
                         favorites,
                         category,
                         onCategory = {
@@ -209,6 +217,49 @@ class GameListTest {
         tab(GameCategory.DICE).assertIsSelected()
         compose.onNodeWithText("Yahtzee").assertExists()
         compose.onNodeWithText("Favorites").assertExists()
+    }
+
+    @Test
+    fun whatTheGamesAreNarrowedByIsShownUntilItIsTouched() {
+        showFrom(GameCategory.CARDS)
+
+        compose.filterBy("4", "Easy", "Moderate", "Long")
+        assertEquals(GameFilter(4, setOf(Difficulty.EASY, Difficulty.MODERATE), setOf(Length.LONG)), filter)
+        compose.onNodeWithText("Canasta").assertExists()
+        compose.onNodeWithText("Bridge").assertDoesNotExist()
+        compose.onNodeWithText("Hearts").assertDoesNotExist()
+
+        compose.takeOff("Easy, Moderate")
+        compose.onNodeWithText("Bridge").assertExists()
+        compose.takeOff("Long")
+        compose.takeOff("4 players")
+        assertEquals(GameFilter(), filter)
+        compose.onNodeWithText("Netrunner").assertExists()
+    }
+
+    @Test
+    fun aCategoryThatAFilterLeavesNoGamesIsOpenAgainWithoutIt() {
+        showFrom(GameCategory.CARDS)
+        tab(GameCategory.DICE).performClick()
+
+        compose.filterBy("Hard")
+        tab(GameCategory.DICE).assertDoesNotExist()
+        tab(GameCategory.CARDS).assertIsSelected()
+
+        compose.takeOff("Hard")
+        tab(GameCategory.DICE).assertIsSelected()
+        assertEquals(listOf(GameCategory.DICE), opened)
+    }
+
+    @Test
+    fun aFilterThatLeavesNothingSaysSoAndCanBeCleared() {
+        showFrom(GameCategory.CARDS)
+
+        compose.filterBy("1", "Hard", "Short")
+        compose.onNodeWithText("No games match.").assertExists()
+
+        compose.filterBy("Clear")
+        compose.onNodeWithText("Hearts").assertExists()
     }
 
     @Test

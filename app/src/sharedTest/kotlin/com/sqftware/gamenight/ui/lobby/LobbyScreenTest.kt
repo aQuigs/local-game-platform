@@ -23,7 +23,6 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -50,6 +49,7 @@ import com.sqftware.gamenight.back
 import com.sqftware.gamenight.breaksBetweenWords
 import com.sqftware.gamenight.choose
 import com.sqftware.gamenight.closeOverAll
+import com.sqftware.gamenight.filterBy
 import com.sqftware.gamenight.games.avalon.Avalon
 import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.clue.Clue
@@ -76,11 +76,14 @@ import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.teamsAcross
+import com.sqftware.gamenight.takeOff
 import com.sqftware.gamenight.tap
 import com.sqftware.gamenight.ui.SEARCH_TAG
 import com.sqftware.gamenight.ui.copiedText
@@ -670,12 +673,12 @@ class LobbyScreenTest {
         guest("Ann", "Bea", ballot = ballot)
         assertEquals(listOf("Chess", "Golf"), shownOfTheBallot())
 
-        compose.onNodeWithText("3").performClick()
+        compose.filterBy("3")
         assertEquals(listOf("Hearts", "Golf"), shownOfTheBallot())
-        compose.onNodeWithText("3").performClick()
+        compose.takeOff("3 players")
         assertEquals(listOf("Chess", "Hearts", "Golf"), shownOfTheBallot())
 
-        compose.onNodeWithText("2").performClick()
+        compose.filterBy("2")
         compose.onNodeWithText("Voted").performClick()
         assertEquals(listOf("Hearts"), shownOfTheBallot())
     }
@@ -684,19 +687,45 @@ class LobbyScreenTest {
     fun aVotesFilterGoesByThoseSeatedUntilAGuestChoosesAndAgainInTheNextVote() {
         var place by mutableStateOf(lobby("Ann", "Bea", seat = 1).copy(ballot = ballot))
         compose.show { GuestLobby(place, returning = false, favorites = emptySet(), onVote = { _, _ -> }, onPick = {}, onLeave = {}) }
-        compose.onNodeWithText("2").assertIsSelected()
+        compose.onNodeWithText("2 players").assertExists()
 
+        compose.filterBy("Easy")
         place = place.copy(players = listOf("Ann", "Bea", "Cy"))
-        compose.onNodeWithText("3").assertIsSelected()
+        compose.onNodeWithText("3 players").assertExists()
 
-        compose.onNodeWithText("4").performClick()
+        compose.filterBy("4")
         place = place.copy(players = listOf("Ann", "Bea"))
-        compose.onNodeWithText("4").assertIsSelected()
+        compose.onNodeWithText("4 players").assertExists()
 
         place = place.copy(ballot = null)
         compose.waitForIdle()
         place = place.copy(ballot = ballot)
-        compose.onNodeWithText("2").assertIsSelected()
+        compose.onNodeWithText("2 players").assertExists()
+        compose.onNodeWithText("Easy").assertDoesNotExist()
+    }
+
+    @Test
+    fun aVoteIsNarrowedByWhatItsGamesAreLikeWhereItsHostSays() {
+        guest("Ann", "Bea", ballot = listOf(Candidate("Hearts", length = Length.LONG, difficulty = Difficulty.EASY), Candidate("Golf", length = Length.SHORT, difficulty = Difficulty.EASY), Candidate("War")))
+
+        compose.filterBy("Short")
+
+        compose.onNodeWithText("Golf").assertExists()
+        compose.onNodeWithText("War").assertExists()
+        compose.onNodeWithText("Hearts").assertDoesNotExist()
+    }
+
+    @Test
+    fun aVoteWhoseFilterLeavesNothingSaysSoAndNotThatNobodyVoted() {
+        guest("Ann", "Bea", ballot = listOf(Candidate("Hearts", length = Length.LONG, difficulty = Difficulty.EASY), Candidate("Yahtzee", medium = PieceKind.DIE, length = Length.LONG, difficulty = Difficulty.EASY)))
+        compose.onNodeWithText("Dice").performClick()
+
+        compose.filterBy("Short")
+        compose.onNodeWithText("No games match.").assertExists()
+        compose.onNodeWithText("No votes yet.").assertDoesNotExist()
+
+        compose.takeOff("Short")
+        compose.onNodeWithText("Yahtzee").assertIsDisplayed()
     }
 
     @Test

@@ -7,9 +7,11 @@ import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -24,6 +26,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawsFrom
@@ -82,6 +85,7 @@ object Quiddler : DeckGame<QuiddlerState, ScannedCard> {
 
     override val name = "Quiddler"
     override val overview = "Spell words with your whole hand of letter cards, which gets one card bigger every round. Hard letters score more."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val wire = 257
     override val category = GameCategory.WORDS
     override val players = 2..8

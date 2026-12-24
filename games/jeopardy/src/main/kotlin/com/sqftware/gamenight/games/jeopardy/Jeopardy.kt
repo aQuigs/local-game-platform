@@ -2,8 +2,10 @@ package com.sqftware.gamenight.games.jeopardy
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Illustration
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.MidGame
@@ -22,6 +24,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
@@ -126,6 +129,7 @@ object Jeopardy : Stocked<JeopardyState> {
 
     override val name = "Jeopardy!"
     override val overview = "The clue is the answer, and you reply with the question. Pick a category, buzz in first, and bet big on a Daily Double."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 2..6
     override val options = listOf(roundsOption)
     override val category = GameCategory.SHOWS

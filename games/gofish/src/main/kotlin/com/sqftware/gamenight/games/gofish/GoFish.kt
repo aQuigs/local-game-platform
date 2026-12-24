@@ -10,7 +10,9 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -23,6 +25,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.inTurnAfter
@@ -60,6 +63,7 @@ object GoFish : CardGame<GoFishState> {
 
     override val name = "Go Fish"
     override val overview = "Ask someone for a card you want. If they have it, they hand it over, and if not: go fish!"
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..10
     override val options = listOf(bookOption, decks, goAgain)
     override val inPlay = MidGame(105, deal = 2)
