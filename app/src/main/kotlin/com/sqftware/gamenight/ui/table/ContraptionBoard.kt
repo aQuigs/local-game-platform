@@ -73,8 +73,8 @@ private val Corners = RoundedCornerShape(12.dp)
 /** What there is to turn to. */
 private val Turnable = LoosePiece.entries.map(Step::Loose) + Step.Crank
 
-/** A [Contraption] as it is built, set and cranked and goes off, in all the width and height there is, over the row of its pieces and its crank. */
-internal val ContraptionBoard = Whole(aspect = 3f, isAsWide = true) { pile, ui, touches, modifier -> Handled(pile, ui, touches, modifier) }
+/** A [Contraption] as it is built, set and cranked and goes off, as large as leaves the cheese beside it to be seen, over the row of its pieces and its crank. */
+internal val ContraptionBoard = Whole(aspect = 1.35f, isAsWide = true) { pile, ui, touches, modifier -> Handled(pile, ui, touches, modifier) }
 
 /** The trap as the newest snapshot has it. The row of its pieces keeps its place while they are not offered, for the trap to stay where it is. */
 @Composable

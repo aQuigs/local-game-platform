@@ -1102,7 +1102,7 @@
             11,
             18
         ],
-        "corners": 23334,
+        "corners": 23350,
         "parts": {
             "0": {
                 "from": 0,
@@ -1376,16 +1376,16 @@
             },
             "TRAY": {
                 "from": 96846,
-                "count": 144,
+                "count": 192,
                 "middle": [
                     0,
                     0,
                     0
                 ],
-                "size": 2
+                "size": 1.94
             },
             "RIM": {
-                "from": 96990,
+                "from": 97038,
                 "count": 384,
                 "middle": [
                     0,
@@ -1395,7 +1395,7 @@
                 "size": 2
             },
             "BAND": {
-                "from": 97374,
+                "from": 97422,
                 "count": 1440,
                 "middle": [
                     0.503,

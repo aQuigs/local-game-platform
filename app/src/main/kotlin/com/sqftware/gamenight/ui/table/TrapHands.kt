@@ -493,9 +493,9 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         tell()
         hear(Softly(Cue.PART_SET, 50))
 
-        stands()
-        // On to the crank, once the last of them is seen to stay
+        // On to the crank, once the last of them is seen to stay, however late the host may be to say that it has it
         later += now + AHEAD to { if (own?.isSet == true && grip == null && turnedTo == Step.Loose(piece)) turnTo(Step.Crank) }
+        stands()
     }
 
     /** Has what the host shows stand after a while, unless something else is done until then: it may not have taken what it was just told. */

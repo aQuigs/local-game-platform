@@ -72,7 +72,7 @@ class TrapHandsTest {
     private fun middle(piece: LoosePiece) = plan.loose.getValue(piece).run { home.aloft + plan.solid.parts.getValue("$hand").middle.aloft }
 
     /** Takes a piece out of the hand to its place, and there on to about where it is set well: what slopes toward the eye goes a little less than the finger. */
-    private fun put(piece: LoosePiece) {
+    private fun put(piece: LoosePiece, isTaken: Boolean = true) {
         val one = plan.loose.getValue(piece)
 
         down(palm)
@@ -80,9 +80,9 @@ class TrapHandsTest {
         val place = sight.camera.see(middle(piece)) + Offset(0f, 54f)
         move(palm, place)
         after(0.5f)
-        assertEquals("$piece comes to its place", piece, trap.held)
+        if (isTaken) assertEquals("$piece comes to its place", piece, trap.held)
 
-        val at = scene().at.getValue(one.number).at.takeIf { piece != LoosePiece.CAGE } ?: (plan.turns.POST.aloft + Aloft(0f, 0f, 19.4f))
+        val at = if (piece == LoosePiece.CAGE) plan.turns.POST.aloft + Aloft(0f, 0f, 19.4f) else scene().at.getValue(one.number).at
         val by = piece.set.offset - one.first.offset
         val way = one.drags.map { sight.camera.see(at + it.aloft) - sight.camera.see(at) }
         move(place, place + way[0] * by.x + way[1] * by.y)
@@ -120,6 +120,17 @@ class TrapHandsTest {
         }
         assertTrue(trap.isSet)
         assertEquals("the last of them turns to the crank", Step.Crank, hands.step)
+    }
+
+    @Test
+    fun theLastPieceTurnsToTheCrankHoweverLateTheHostAnswers() {
+        show(set.copy(lies = set.lies - LoosePiece.CAGE))
+        answers = false
+        put(LoosePiece.CAGE, isTaken = false)
+        trap = told.last()
+        after(0.5f)
+
+        assertEquals(Step.Crank, hands.step)
     }
 
     @Test

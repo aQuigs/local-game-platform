@@ -271,7 +271,7 @@ async function solid() {
     add('MOUSE', lone(mouse(FUR)));
     add('FELT', (() => { const o = mesh(new THREE.PlaneGeometry(120, 120), FELT); o.rotation.x = -Math.PI / 2; return group(null, o); })());
     // What the next piece waits in, drawn in a color of its own
-    for (const [name, shape] of [['TRAY', new THREE.CircleGeometry(1, 48)], ['RIM', new THREE.RingGeometry(.97, 1, 64)]]) add(name, mesh(shape, FUR));
+    for (const [name, shape] of [['TRAY', new THREE.CircleGeometry(.97, 64)], ['RIM', new THREE.RingGeometry(.97, 1, 64)]]) add(name, mesh(shape, FUR));
     // From its hook to its peg, one long and one to either side, to be stretched to there
     add('BAND', mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-.04, 0, 0], [0, 0, 1], [1, 0, 1], [1.05, 0, 0], [1, 0, -1], [0, 0, -1]].map(p => V(...p)), true, 'catmullrom', .2), 40, .1, 6), plastic(0xe9dcc0)));
     if (corners.length > 65535) throw new Error(`${corners.length} corners`);
