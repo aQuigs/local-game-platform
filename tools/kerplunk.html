@@ -2,8 +2,8 @@
 <!--
 Models the toy of KerPlunk in clear plastic, after a photo of the one of 1967 (commons.wikimedia.org/wiki/File:KerPlunk.jpg, CC0): its tube
 and its base. The logo is traced from the box in the same photo.
-Open this with #tubeyellow, #tubeblue, #tubepurple, #tubebase, #tuberim or #kerplunk and save the canvas, whose background is clear, for
-app/src/main/res/drawable-nodpi. All is measured in a marble's radii, up from where the holes of the tube start, as in Tube.kt, and what is cut out of the picture as in TubeBoard.kt.
+Open this with #tube, #tubebase, #tuberim or #kerplunk and save the canvas, whose background is clear, for app/src/main/res/drawable-nodpi, or with
+#tubeblue or #tubeyellow for what the first is turned into, by Tube.PLASTICS. All is measured in a marble's radii, up from where the holes of the tube start, as in Tube.kt, and what is cut out of the picture as in TubeBoard.kt.
 -->
 <meta charset="utf-8">
 <style>body { margin: 0; background: #1f6b46; } canvas { display: block; }</style>
@@ -248,7 +248,7 @@ const tube = (...tint) => () => sheet(2, [0, 1].map((side) => render({ part: 1, 
 await ({
     tubeyellow: tube(1, .8, .18, .6),
     tubeblue: tube(.22, .58, 1, .8),
-    tubepurple: tube(.74, .3, 1, .95),
+    tube: tube(.74, .3, 1, .95),
     // With each number in front in turn
     tubebase: () => sheet(2, [0, 1, 2, 3].map((first) => {
         number(first);
@@ -261,6 +261,6 @@ await ({
         await logo.decode();
         Object.assign(canvas, { width: 588, height: 210 }).getContext('2d').drawImage(logo, 0, 0, 588, 210);
     },
-})[location.hash.slice(1) || 'tubeyellow']();
+})[location.hash.slice(1) || 'tube']();
 document.title = 'done';
 </script>
