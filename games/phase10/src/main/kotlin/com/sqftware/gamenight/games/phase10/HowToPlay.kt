@@ -21,7 +21,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Be the first to make all ${rules[phasesOption]} phases, in order. You can make one each hand. If you don't, you try for it again in the next."),
     Lesson(
         "A set is cards of one number. A run is cards in a row, in any colors. A wild is any card you like, but your phase needs at least one card that isn't wild, and so does a run. " +
-            "At the end of a run, a wild goes on the high end if it can.",
+            "At the end of a run, a wild goes on the high end if it can, and then you can put it on the low end instead.",
         title = "Making a phase",
         shows = parts(rules),
     ),

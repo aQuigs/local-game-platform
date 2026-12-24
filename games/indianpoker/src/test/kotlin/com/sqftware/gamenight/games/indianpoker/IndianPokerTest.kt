@@ -8,6 +8,7 @@ import com.sqftware.gamenight.games.indianpoker.IndianPoker.check
 import com.sqftware.gamenight.games.indianpoker.IndianPoker.fold
 import com.sqftware.gamenight.games.indianpoker.IndianPoker.shuffle
 import com.sqftware.gamenight.games.indianpoker.IndianPoker.take
+import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Rules
@@ -71,6 +72,10 @@ class IndianPokerTest {
 
     private fun say(word: String) = Move.Say(word)
 
+    private fun bet(chips: Int) = Move.Say("Bet $chips", bid = Bid(chips))
+
+    private fun raise(chips: Int) = Move.Say("Raise $chips", bid = Bid(chips))
+
     @Test
     fun eachPlayerAntesForACardThatAllOthersSeeAndNobodyBetsUntilEveryoneHasOne() {
         val two = IndianPoker.start(players = 3, Rules.DEFAULT, seed = 1).run { making(c, ante(c)).making(a, ante(a)) }
@@ -83,13 +88,13 @@ class IndianPokerTest {
         val all = two.making(b, ante(b))
 
         assertEquals(3, all.inPot)
-        assertEquals(listOf(say("Bet 5"), say("Bet 1"), check), all.offered(a))
+        assertEquals((1..5).map(::bet) + check, all.offered(a))
         assertEquals(emptyList<Move>(), all.offered(b))
     }
 
     @Test
     fun theLastBetIsSeenBeforeTheCardsAndWhatNobodyMatchedIsThenGivenBack() {
-        val bet = hand("AC KD", chips = listOf(15, 3)).making(a, say("Bet 5"))
+        val bet = hand("AC KD", chips = listOf(15, 3)).making(a, bet(5))
         val called = IndianPoker.play(bet, b, allIn)
 
         assertEquals(listOf(10, 0, 10), listOf(called.chips[a], called.chips[b], called.inPot))
@@ -110,13 +115,13 @@ class IndianPokerTest {
 
     @Test
     fun aBetIsCalledRaisedOrFoldedToUntilAllHavePutInTheSame() {
-        val bet = hand("9C AD KS").making(a, check).making(b, say("Bet 1"))
+        val bet = hand("9C AD KS").making(a, check).making(b, bet(1))
 
-        assertEquals(listOf(fold, say("Raise 5"), say("Raise 1"), say("Call 1")), bet.offered(c))
+        assertEquals(listOf(fold) + (1..5).map(::raise) + say("Call 1"), bet.offered(c))
 
-        val raised = bet.making(c, say("Raise 5"))
+        val raised = bet.making(c, raise(5))
 
-        assertEquals(listOf(fold, say("Raise 5"), say("Raise 1"), say("Call 6")), raised.offered(a))
+        assertEquals(listOf(fold) + (1..5).map(::raise) + say("Call 6"), raised.offered(a))
 
         val called = raised.making(a, fold).making(b, say("Call 5"))
 
@@ -125,7 +130,7 @@ class IndianPokerTest {
 
     @Test
     fun whoeverFoldsSeesTheirCardAndTheLastOneInWinsWithAnyCard() {
-        val folded = hand("AC 2D KS").making(a, check).making(b, say("Bet 5")).making(c, fold)
+        val folded = hand("AC 2D KS").making(a, check).making(b, bet(5)).making(c, fold)
 
         assertEquals(listOf(null, null, cards("KS").single()), listOf(a, b, c).map { folded.seen(by = it)[2] })
         assertEquals(emptyMap<Seat, Int>(), folded.won)
@@ -151,7 +156,7 @@ class IndianPokerTest {
 
     @Test
     fun aSeatThatIsAllInWinsFromEachOtherOnlyAsMuchAsItPutIn() {
-        val bet = hand("AC KD 2S", chips = listOf(2, 10, 10)).making(a, check).making(b, say("Bet 5")).making(c, say("Call 5"))
+        val bet = hand("AC KD 2S", chips = listOf(2, 10, 10)).making(a, check).making(b, bet(5)).making(c, say("Call 5"))
 
         assertEquals(listOf(allIn, fold), bet.offered(a))
 
@@ -170,13 +175,13 @@ class IndianPokerTest {
     }
 
     @Test
-    fun theSmallestAndTheBiggestRaiseAreOfferedOrAllAPlayerHas() {
+    fun anyBetUpToTheBiggestRaiseIsOfferedOrAllAPlayerHas() {
         fun offered(biggest: Int, chips: Int) = hand("AC KD", listOf(chips, 20), Rules.DEFAULT.with(IndianPoker.raiseOption, biggest)).offered(a) - check
 
-        assertEquals(listOf(say("Bet 1")), offered(biggest = 1, chips = 20))
-        assertEquals(listOf(say("Bet 2"), say("Bet 1")), offered(biggest = 2, chips = 20))
-        assertEquals(listOf(allIn, say("Bet 1")), offered(biggest = 5, chips = 2))
-        assertEquals(listOf(allIn, say("Bet 5"), say("Bet 1")), offered(biggest = Int.MAX_VALUE, chips = 20))
+        assertEquals(listOf(bet(1)), offered(biggest = 1, chips = 20))
+        assertEquals(listOf(bet(1), bet(2)), offered(biggest = 2, chips = 20))
+        assertEquals(listOf(allIn, bet(1)), offered(biggest = 5, chips = 2))
+        assertEquals(listOf(allIn) + (1 until 20).map(::bet), offered(biggest = Int.MAX_VALUE, chips = 20))
     }
 
     @Test
@@ -205,7 +210,7 @@ class IndianPokerTest {
 
     @Test
     fun aPlayerWhoFoldsTheHighestCardIsTold() {
-        val told = IndianPoker.results(hand("KC AD 2S").copy(hand = 10), players = 3, a to say("Bet 1"), b to fold, c to say("Call 1"), a to take(5))
+        val told = IndianPoker.results(hand("KC AD 2S").copy(hand = 10), players = 3, a to bet(1), b to fold, c to say("Call 1"), a to take(5))
 
         assertEquals(listOf(0, 1, 0), told.line("Folded the best"))
         assertEquals(listOf(1, 0, 0), told.line("Pots won"))

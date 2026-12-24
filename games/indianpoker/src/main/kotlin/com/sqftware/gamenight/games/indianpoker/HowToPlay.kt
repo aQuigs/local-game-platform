@@ -11,7 +11,6 @@ import com.sqftware.gamenight.games.indianpoker.IndianPoker.check
 import com.sqftware.gamenight.games.indianpoker.IndianPoker.chipsOption
 import com.sqftware.gamenight.games.indianpoker.IndianPoker.handsOption
 import com.sqftware.gamenight.games.indianpoker.IndianPoker.raiseOption
-import com.sqftware.gamenight.games.indianpoker.IndianPoker.raises
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
@@ -38,7 +37,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     ),
     Lesson(
         "Bet in turn, from the dealer's left. If nobody has bet, check to stay in for free, or bet. Once somebody has bet, call to match them, raise to bet more, or fold to drop out. " +
-            "You can raise by ${raises(rules).joinToString(" or ")}${if (rules[raiseOption] == NO_LIMIT) " or go all in" else ""}.",
+            "You can bet or raise by ${rules[raiseOption].let { if (it == NO_LIMIT) "as much as you have" else if (it == 1) "1" else "up to $it" }}.",
         title = "Betting",
     ),
     Lesson("If you run short, you can still call with all you have left. Then you can win only as much from each player as you put in yourself."),

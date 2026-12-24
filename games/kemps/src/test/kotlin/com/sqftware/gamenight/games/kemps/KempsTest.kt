@@ -121,13 +121,27 @@ class KempsTest {
     fun aCardIsTakenBeforeAnotherIsPutInItsPlaceByThatSeatAlone() {
         val taken = hand().taking(a, 1)
         assertEquals(cards("2C 3C 4C 5C 9C"), taken.table[Kemps.hand(a)])
-        assertTrue(taken.offers(a).none { it is Move.Flip })
         assertTrue(taken.offers(b).none { it is Move.Play })
         assertNull(Kemps.onward(taken))
 
         val put = taken.putting(a, "3C", 1)
         assertEquals(cards("3C"), put.table[Kemps.middle[1]])
         assertEquals(cards("2C 4C 5C 9C"), put.table[Kemps.hand(a)])
+    }
+
+    @Test
+    fun severalCardsAreTakenAtOnceAndAsManyPutBackWhereTheyWere() {
+        val taken = hand().taking(a, 0).taking(a, 2)
+        assertEquals(6, taken.table[Kemps.hand(a)].size)
+        assertEquals("Put 2 cards back", Kemps.view(taken, a).ask)
+        assertEquals(setOf(Kemps.middle[0], Kemps.middle[2]), taken.offers(a).filterIsInstance<Move.Play>().map { it.to }.toSet())
+        assertTrue(Kemps.pass !in taken.offers(a))
+
+        val put = taken.putting(a, "2C", 2)
+        assertEquals(cards("2C"), put.table[Kemps.middle[2]])
+        assertEquals(setOf(Kemps.middle[0]), put.offers(a).filterIsInstance<Move.Play>().map { it.to }.toSet())
+
+        assertTrue(put.putting(a, "3C", 0).gaps.isEmpty())
     }
 
     /** Or a tap on a call could come too soon after it is offered, or land on the call beside it. */

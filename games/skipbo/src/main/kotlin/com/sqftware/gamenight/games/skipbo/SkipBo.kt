@@ -158,8 +158,7 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
     }
 
     /** The same ones could stop play again, however the rest is shuffled. */
-    private fun TableOf<ColorCard>.withNewTops(seats: List<Seat>) =
-        seats.fold(this) { table, seat -> table.moveTop(stock(seat), 1, cleared).moveUnder(cleared, listOf(0), stock(seat)) }
+    private fun TableOf<ColorCard>.withNewTops(seats: List<Seat>) = seats.fold(this) { table, seat -> table.tucked(stock(seat)) }
 
     private fun SkipBoState.plays(seat: Seat): List<Choice<SkipBoState>> {
         val held = table[hand(seat)].indices.map { hand(seat) to it }
