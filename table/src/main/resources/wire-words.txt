@@ -602,3 +602,4 @@
 257 CardSet QUIDDLER
 257 Deck ILLUMINATED
 257 play isSpelled:Boolean=
+258 Bid

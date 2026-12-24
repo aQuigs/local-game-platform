@@ -7,7 +7,7 @@ import java.text.Normalizer
 
 private const val CENSORED = "censored"
 
-private val Censored = mapOf("Shithead" to "Poophead", "BS" to "Liar")
+private val Censored = mapOf("Shithead" to "Poophead", "BS" to "Liar", "Oh Hell" to "Oh Heck", "Oh hell" to "Oh heck")
 private val Uncensored = Regex(Censored.keys.joinToString("|", "\\b(", ")\\b"))
 
 private val Named = Regex("""\{(\d+)\}""")

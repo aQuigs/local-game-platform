@@ -95,6 +95,9 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
         return if (playing.any { laid.table[played(it)].isEmpty() }) laid else laid.copy(winner = laid.highest(order))
     }
 
+    /** With the top card of [from] turned up. */
+    fun turningUp(from: PileId = undealt): Tricks = copy(table = table.moveTop(from, 1, turnedUp))
+
     private fun held(seat: Seat) = if (seat == exposed) laid else hand(seat)
 
     fun collected(): Tricks {

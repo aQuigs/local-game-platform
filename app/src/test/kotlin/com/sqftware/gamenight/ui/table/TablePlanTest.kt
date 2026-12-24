@@ -281,6 +281,7 @@ class TablePlanTest {
         assertEquals("$1,010", score(setOf(ann), Fact("Car", seats = setOf(ann)), Fact("$1,010", seats = setOf(ann))))
         assertNull(score(setOf(ann), Fact("White", seats = setOf(ann))))
         assertNull(score(both, Fact("Score", "3", setOf(ann)), Fact("Score", "4", setOf(bea))))
+        assertEquals("a tie by hands that differ", "Score 16", score(both, Fact("Score", "16 (+11)", setOf(ann)), Fact("Score", "16 (+10)", setOf(bea))))
         assertEquals("Total 231", TableView(emptyList(), sheet = Sheet(listOf(SheetLine("Total", listOf("90", "231"), sum = true)))).scoreOf(setOf(bea)))
     }
 

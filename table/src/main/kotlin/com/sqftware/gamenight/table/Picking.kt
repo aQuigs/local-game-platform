@@ -279,6 +279,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** Of the bids there are like [kind], the one whose count is nearest to [count]. */
     fun nearest(count: Int, kind: Bid): Bid? = bids.keys.filter(kind::isLike).minByOrNull { abs(it.count - count) }
 
+    /** The next bid like the one chosen that is [higher], or else lower, past any between them that can't be made. */
+    fun nextBid(higher: Boolean): Bid? = bid?.let { from -> bids.keys.filter { it.isLike(from) && it != from && (it.count > from.count) == higher }.minByOrNull { abs(it.count - from.count) } }
+
     fun isPicked(pile: PileId, position: Int): Boolean = pick?.from == pile && position in pick.positions
 
     /** Whatever is picked now. */
