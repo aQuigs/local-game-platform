@@ -75,7 +75,7 @@ def ffmpeg(*args):
 
 
 def webp(png, quality):
-    subprocess.run(["cwebp", "-quiet", "-q", str(quality), str(png), "-o", str(png.with_suffix(".webp"))], check=True)
+    subprocess.run(["cwebp", "-quiet", "-alpha_filter", "best", "-m", "6", "-q", str(quality), str(png), "-o", str(png.with_suffix(".webp"))], check=True)
     png.unlink()
 
 
