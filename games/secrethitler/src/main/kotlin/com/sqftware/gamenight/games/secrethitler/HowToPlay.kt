@@ -19,7 +19,7 @@ import com.sqftware.gamenight.table.part
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson(
-        "Most of you are Liberals. The rest are Fascists, and one of those is Hitler. Peek at your cards to see who you are. In each round, everyone elects a President and a Chancellor, and those two pass a policy, which is Liberal or Fascist.",
+        "You are secretly a Liberal or a Fascist, or even Hitler. Get your side's policies passed. Peek at your cards to see who you are: most of you are Liberals, and Hitler is one of the Fascists. In each round, everyone elects a President and a Chancellor, and those two pass a policy, which is Liberal or Fascist.",
         shows = listOf(
             Scene(policies(List(Policy.LIBERAL.toWin) { Policy.LIBERAL }), "Five Liberal policies pass, or Hitler is executed: the Liberals win."),
             Scene(policies(List(Policy.FASCIST.toWin) { Policy.FASCIST }), "Six Fascist policies pass: the Fascists win."),
