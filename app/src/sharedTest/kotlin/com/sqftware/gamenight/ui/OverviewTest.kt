@@ -27,16 +27,12 @@ class OverviewTest {
     @Test
     fun holdingAGamePopsUpWhatItIsAndPicksNothing() {
         compose.show { Page("Games") { GameList(listOf(Checkers), emptySet(), GameCategory.BOARD, {}, { picked += it }, { _, _ -> }) } }
-        // Held still, as the few moves would otherwise play over and over while the test waits
-        compose.mainClock.autoAdvance = false
 
         compose.onNodeWithText(Checkers.name).performTouchInput { longClick() }
-        compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithText(Checkers.overview).assertIsDisplayed()
         compose.onNodeWithContentDescription("A few moves of the game").assertIsDisplayed()
 
         compose.onNodeWithText("Close").performClick()
-        compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithText(Checkers.overview).assertDoesNotExist()
         assertEquals(emptyList<Game<*>>(), picked)
 
