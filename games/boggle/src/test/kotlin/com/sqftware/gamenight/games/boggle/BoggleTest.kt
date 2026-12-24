@@ -5,6 +5,8 @@ import com.sqftware.gamenight.table.LetterDie
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Paper
+import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -13,8 +15,10 @@ import com.sqftware.gamenight.table.Written
 import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.letterDice
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -40,14 +44,16 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
 
     private fun BoggleState.say(seat: Seat, move: Move) = Boggle.play(this, seat, move)
 
-    private fun BoggleState.timeUp() = Boggle.timeUp(this)
+    /** Every moment of the words being read out, from when time is up until all of them have been. */
+    private fun BoggleState.reading() = generateSequence(Boggle.timeUp(this), Boggle::onward).toList()
 
-    private fun BoggleState.paper(seat: Seat) = Boggle.view(this, seat).piles.single { it.id == Boggle.paper }.pieces
+    private fun BoggleState.readOut() = reading().last()
 
-    /** It without the word that nobody found, which comes under the last one read. */
-    private fun BoggleState.list(seat: Seat) = paper(seat).filterNot { (it as Written).text.startsWith("ALL MISSED") }
+    private fun BoggleState.paper(seat: Seat) = Boggle.view(this, seat).pile(Boggle.paper)?.pieces
 
-    private val BoggleState.points get() = scores.mapKeys { it.key.single() }
+    private fun BoggleState.strip() = Boggle.view(this, ann).pile(Boggle.readOut)?.pieces?.single()
+
+    private fun BoggleState.points() = Boggle.view(this, ann).facts.filter { it.label == "Points" }.map { it.value }
 
     @Test
     fun theLettersAreSeenOnceTheTrayHasBeenShakenAndItsLidIsOff() {
@@ -94,61 +100,81 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
     }
 
     @Test
-    fun everyListIsReadOutInTurnOnceTimeIsUp() {
-        val read = shaken().write(ann, "STAR", "TIN").write(bea, "TAR", "STAR").timeUp()
+    fun everyWordComesUpWithWhoFoundItAndIsThenScoredOrCrossedOut() {
+        val reading = shaken().write(ann, "STAR", "TIN", "STA").write(bea, "TAR", "STAR").reading()
 
-        for (seat in listOf(ann, bea)) {
-            assertEquals(listOf(Written("TAR"), Written("STAR", isCrossed = true)), read.paper(seat))
-        }
-        assertEquals(setOf(bea), Boggle.waitingOn(read, setOf(ann, bea)))
-        assertEquals(mapOf(ann to 0, bea to 1), read.points)
-
-        // Bea may have gone, so anyone can go on
-        val next = read.say(ann, Boggle.goOnTo(ann))
-        assertEquals(listOf(Written("STAR", isCrossed = true), Written("TIN")), next.list(bea))
-        assertEquals(mapOf(ann to 1, bea to 1), next.points)
-        assertEquals(listOf(nextRound), Boggle.legalMoves(next, ann))
+        assertEquals(
+            listOf(
+                Phrase("STA", "{0}", Paper.YELLOW),
+                Phrase("STA", "{0}: not a word", Paper.RED, isCrossed = true),
+                Phrase("TAR", "{1}", Paper.YELLOW),
+                Phrase("TAR", "{1}: 1 point", Paper.GREEN),
+                Phrase("TIN", "{0}", Paper.YELLOW),
+                Phrase("TIN", "{0}: 1 point", Paper.GREEN),
+                Phrase("STAR", "{0} and {1}", Paper.YELLOW),
+                Phrase("STAR", "{0} and {1} both have it", Paper.WHITE, isCrossed = true),
+                Phrase("ANGSTIEST", "Everyone missed this one", Paper.BLUE),
+            ),
+            reading.map { it.strip() },
+        )
+        for (moment in reading) assertEquals((moment.strip() as Phrase).words, Boggle.view(moment, bea).pile(Boggle.tray)?.tally)
     }
 
     @Test
-    fun noListIsSkippedByTwoWhoGoOnAtOnce() {
-        val cal = Seat(2)
-        val looking = checkNotNull(Match.start(Boggle, players = 3, Rules.DEFAULT, seed = 0).play(ann, Boggle.shake, seen = 0)?.play(ann, Boggle.lift, seen = 1))
-        val read = listOf(ann, bea, cal).fold(looking) { match, seat -> checkNotNull(match.play(seat, Boggle.write.copy(text = "TIN"), match.version)) }.timeUp()
-        val next = checkNotNull(read.play(ann, Boggle.goOnTo(cal), read.version))
+    fun aRoundIsAddedUpAsItIsReadOutAndToTheScoresOnceItIsOver() {
+        val reading = shaken().write(ann, "TIN").write(bea, "TAR").reading()
 
-        assertNull(next.play(bea, Boggle.goOnTo(cal), read.version))
+        assertEquals(listOf(listOf("0 (+0)", "0 (+0)"), listOf("0 (+0)", "0 (+1)"), listOf("0 (+0)", "0 (+1)"), listOf("0 (+1)", "0 (+1)"), listOf("0 (+1)", "0 (+1)")), reading.map { it.points() })
+        assertEquals("{0} and {1} have the most this round: 1", Boggle.view(reading.last(), ann).notice?.text)
+        assertEquals(listOf("1", "1"), reading.last().say(ann, nextRound).points())
     }
 
     @Test
-    fun whatIsNoWordOrNotInTheTrayIsCrossedOff() {
-        // There is but the one A
-        val read = shaken().write(ann, "TIN", "STA", "RAT", "ATLAS").timeUp()
+    fun eachPlayersOwnWordsAreCrossedOffTheirListAsTheyAreReadOut() {
+        val reading = shaken().write(ann, "STAR", "STA").write(bea, "STAR", "TAR").reading()
 
-        assertEquals(listOf(false, true, false, true), read.list(ann).map { (it as Written).isCrossed })
-        assertEquals("Time's up! {0} scores 2. Not words: STA, ATLAS", Boggle.view(read, bea).notice?.text)
-        assertEquals(2, read.points[ann])
+        assertEquals(listOf(Written("STAR"), Written("STA")), reading.first().paper(ann))
+        assertEquals(listOf(Written("STAR"), Written("STA", isCrossed = true)), reading[1].paper(ann))
+        assertEquals(listOf(Written("STAR", isCrossed = true), Written("STA", isCrossed = true)), reading.last().paper(ann))
+        assertEquals(listOf(Written("STAR", isCrossed = true), Written("TAR")), reading.last().paper(bea))
     }
 
     @Test
-    fun theLongestWordThatNobodyFoundIsToldOnceEveryListIsRead() {
-        val read = shaken("STRA REGN SXXX XXXX").write(ann, "STRANGERS", "RAN").write(bea, "RAN").timeUp()
+    fun onlyWhatIsNoWordIsJeeredAt() {
+        // There is but the one A, so ATLAS is not in the tray
+        val reading = shaken().write(ann, "STA", "TIN", "ATLAS").write(bea, "TIN").reading()
+        val jeers = reading.mapNotNull { Boggle.view(it, bea).notice?.takeIf { said -> said.sound == Sound.JEER }?.text }
 
-        assertEquals("Time's up! {1} scores 0. Others had RAN", Boggle.view(read, ann).notice?.text)
-        assertEquals(listOf(Written("RAN", isCrossed = true)), read.paper(ann))
+        assertEquals(listOf("STA?", "ATLAS?"), jeers.map { it.substringBefore(' ') })
+        assertEquals(listOf("0 (+0)", "0 (+0)"), reading.last().points())
+    }
 
-        assertEquals(listOf(Written("STRANGERS"), Written("RAN", isCrossed = true), Written("ALL MISSED STRANGER")), read.say(ann, Boggle.goOnTo(ann)).paper(bea))
+    @Test
+    fun aLongRoundIsReadOutFasterAndNothingIsTouchedUntilItIsOver() {
+        val few = shaken().write(ann, "TIN").reading()
+        val many = shaken().write(ann, *('A'..'Z').flatMap { one -> listOf("${one}AB", "${one}CD") }.toTypedArray()).reading()
+
+        assertTrue(Boggle.pause(many[2]) < Boggle.pause(few[1]))
+        assertTrue(many.dropLast(1).fold(Duration.ZERO) { sum, moment -> sum + Boggle.pause(moment) } < 2.minutes)
+        assertEquals(listOf(nextRound), Boggle.legalMoves(few.last(), bea))
+    }
+
+    @Test
+    fun theLongestWordThatNobodyFoundIsToldLast() {
+        val round = shaken("STRA REGN SXXX XXXX").write(ann, "STRANGERS", "RAN").write(bea, "RAN")
+
+        assertEquals(Phrase("STRANGER", "Everyone missed this one", Paper.BLUE), round.readOut().strip())
     }
 
     @Test
     fun longerWordsScoreMore() {
         for ((word, points) in mapOf("RAN" to 1, "STAR" to 0, "RANG" to 1, "RANGE" to 2, "RANGER" to 3, "STRANGE" to 5, "STRANGER" to 11, "STRANGERS" to 11)) {
-            assertEquals(word, points, shaken("STRA REGN SXXX XXXX").write(ann, word).timeUp().points[ann])
+            assertEquals(word, "0 (+$points)", shaken("STRA REGN SXXX XXXX").write(ann, word).readOut().points().first())
         }
     }
 
     @Test
-    fun aQIsAQu() = assertEquals(2, shaken("QIXX XETX XXXX XXXX").write(ann, "QUIET").timeUp().points[ann])
+    fun aQIsAQu() = assertEquals("0 (+2)", shaken("QIXX XETX XXXX XXXX").write(ann, "QUIET").readOut().points().first())
 
     @Test
     fun whoeverIsDoneMayStillFindAWordAndOnceAllAreDoneTimeIsUp() {
@@ -159,14 +185,14 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
         val over = done.say(bea, imDone)
         assertEquals(emptyList<Move>(), Boggle.legalMoves(over, ann))
         assertEquals(Duration.ZERO, Boggle.timer(over))
-        assertEquals(1, over.timeUp().points[ann])
+        assertEquals("0 (+1)", over.readOut().points().first())
     }
 
     @Test
     fun aRoundWithNoWordsIsFollowedByAnother() {
-        val none = shaken().timeUp()
+        val none = shaken().reading().single()
         assertEquals(Notice("Time's up! Nobody found a word", sound = Sound.TIME_UP), Boggle.view(none, bea).notice)
-        assertEquals(listOf(Written("ALL MISSED ANGSTIEST")), none.paper(bea))
+        assertEquals(Phrase("ANGSTIEST", "Everyone missed this one", Paper.BLUE), none.strip())
 
         val next = none.say(ann, nextRound)
         assertEquals(listOf(Boggle.shake), Boggle.legalMoves(next, bea))
@@ -174,18 +200,30 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
     }
 
     @Test
-    fun theFirstToEnoughPointsWinsOnceEveryListIsRead() {
-        val near = shaken().copy(scores = mapOf(setOf(ann) to 49, setOf(bea) to 50)).write(ann, "STAR", "TIN").write(bea, "RAT").timeUp()
-        val over = near.say(bea, Boggle.goOnTo(ann)).say(ann, Boggle.finish)
+    fun theFirstToEnoughPointsWinsOnceEveryWordIsReadOut() {
+        val near = shaken().copy(scores = mapOf(setOf(ann) to 49, setOf(bea) to 50)).write(ann, "STAR", "TIN").write(bea, "RAT").readOut()
+        val over = near.say(ann, Boggle.finish)
 
         assertEquals(listOf(setOf(ann, bea)), Boggle.outcome(over)?.places)
     }
 
     @Test
     fun oneRoundMayBeAll() {
-        val over = shaken(rules = Rules.DEFAULT.with(Boggle.pointsOption, 0)).write(ann, "TIN").timeUp().say(ann, Boggle.finish)
+        val over = shaken(rules = Rules.DEFAULT.with(Boggle.pointsOption, 0)).write(ann, "TIN").readOut().say(ann, Boggle.finish)
 
         assertEquals(listOf(setOf(ann), setOf(bea)), Boggle.outcome(over)?.places)
+    }
+
+    @Test
+    fun theStatsCountEveryWordOnce() {
+        val oneRound = Rules.DEFAULT.with(Boggle.pointsOption, Boggle.ONE_ROUND)
+        val results = Boggle.results(shaken(rules = oneRound).write(ann, "TIN", "STAR", "STA").write(bea, "STAR"), players = 2, null, ann to Boggle.finish, bea to Boggle.finish, rules = oneRound)
+
+        assertEquals(listOf(3, 1), results.line("Words found"))
+        assertEquals(listOf(1, 0), results.line("Words that count"))
+        assertEquals(listOf(1, 0), results.line("Not words"))
+        assertEquals(listOf(3, null), results.line("Longest word"))
+        assertEquals(listOf(1, null), results.line("Best round"))
     }
 
     @Test
@@ -199,11 +237,11 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
     @Test
     fun aPlayerAloneScoresEveryWordAndIsToldInHowManyRounds() {
         val alone = shaken().copy(scores = mapOf(setOf(ann) to 48), shaker = ann)
-        val first = alone.write(ann, "TIN").timeUp()
-        assertEquals(listOf(Written("TIN"), Written("YOU MISSED ANGSTIEST")), first.paper(ann))
-        assertEquals("", Boggle.view(first, ann).ask)
+        val first = alone.write(ann, "TIN").readOut()
+        assertEquals(Phrase("ANGSTIEST", "You missed this one", Paper.BLUE), first.strip())
+        assertEquals("{0} scores 1", Boggle.view(first, ann).notice?.text)
 
-        val over = first.say(ann, nextRound).copy(tray = alone.tray).write(ann, "STAR").timeUp().say(ann, Boggle.finish)
+        val over = first.say(ann, nextRound).copy(tray = alone.tray).write(ann, "STAR").readOut().say(ann, Boggle.finish)
         assertEquals(Notice("You end with a score of 50 after 2 rounds"), Boggle.view(over, ann).notice)
         assertEquals(listOf(setOf(ann)), Boggle.outcome(over)?.places)
     }

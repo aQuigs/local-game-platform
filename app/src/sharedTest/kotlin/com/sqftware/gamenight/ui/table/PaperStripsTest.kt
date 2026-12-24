@@ -25,6 +25,8 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sketch
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Written
+import com.sqftware.gamenight.table.letterDice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -84,5 +86,34 @@ class PaperStripsTest {
         compose.onNodeWithTag(pileTag(pad.id)).assertWidthIsAtLeast(95.dp)
         (0 until 9).forEach { strip(it).assertIsDisplayed().assertHeightIsAtLeast(21.dp) }
         (0 until 8).forEach { assertTrue("$it", strip(it).getUnclippedBoundsInRoot().bottom <= strip(it + 1).getUnclippedBoundsInRoot().top) }
+    }
+
+    /** [piles] on a phone on its side. */
+    private fun showOnItsSide(vararg piles: PileView) = compose.show {
+        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(900.dp, 360.dp))) {
+            GameTable(TableUi(TableView(piles.toList()), listOf(SeatUi(ann, "Ann", toAct = false, here = true)), emptyMap()), onMove = { _, _ -> })
+        }
+    }
+
+    private fun word(name: String) = PileView(PileId(name), name, PileLayout.ROW, listOf(Phrase("STONE", "Ann")), kind = PieceKind.STRIP)
+
+    @Test
+    fun oneIsUnderThePaperOnAPhoneOnItsSide() {
+        val tray = PileView(PileId("tray"), "Tray", PileLayout.ROW, letterDice("STAR EINE QTSG XZVU"), kind = PieceKind.LETTER_DIE)
+        val paper = PileView(PileId("paper"), "Words", PileLayout.ROW, listOf(Written("STONE")), kind = PieceKind.PAPER)
+        showOnItsSide(tray, paper, word("shown"))
+
+        val (beside, above, under) = listOf(pileTag(tray.id), pileTag(paper.id), pieceTag(PileId("shown"), 0)).map { compose.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+        assertTrue("$beside $above", beside.right <= above.left)
+        assertTrue("$above $under", above.bottom <= under.top && above.left <= under.left && under.right <= above.right)
+    }
+
+    @Test
+    fun thoseWithNothingElseLieSideBySideOnAPhoneOnItsSide() {
+        val names = listOf("own", "answers", "aside")
+        showOnItsSide(*names.map(::word).toTypedArray())
+
+        val lie = names.map { compose.onNodeWithTag(pieceTag(PileId(it), 0)).getUnclippedBoundsInRoot() }
+        assertTrue("$lie", lie.zipWithNext().all { (left, right) -> left.right <= right.left })
     }
 }

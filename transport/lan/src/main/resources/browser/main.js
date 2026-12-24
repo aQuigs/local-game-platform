@@ -40,7 +40,7 @@ const UNSURE_AFTER = 300;
 const MARKS = ['', '✗', '✓'];
 
 // What is heard with what the game says. The owner found the cheer too loud here, though not in the app, so here it is only as loud as the chime when a game is over
-const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1, { volume: .5 }), TIME_UP: sound('time_up', 1), BUZZER: sound('buzzer', 1), CLICK: sound('click', 1), TWANG: sound('twang', 1), PULL: sound('pull', 1), DROP: sound('drop', 1), POUR: sound('pour', 1), FLICK: sound('flick', 1), SLIDE: sound('slide', 1), LAND: sound('land', 1), SHOT: sound('shot', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
+const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), JEER: sound('jeer', 4), BLAST: sound('blast', 1), CHEER: sound('cheer', 1, { volume: .5 }), TIME_UP: sound('time_up', 1), BUZZER: sound('buzzer', 1), CLICK: sound('click', 1), TWANG: sound('twang', 1), PULL: sound('pull', 1), DROP: sound('drop', 1), POUR: sound('pour', 1), FLICK: sound('flick', 1), SLIDE: sound('slide', 1), LAND: sound('land', 1), SHOT: sound('shot', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
 
 // And with what becomes of the pieces
 const CUES = {
