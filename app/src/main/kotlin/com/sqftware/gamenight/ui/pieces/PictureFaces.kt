@@ -92,6 +92,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.HANABITOKENS -> R.drawable.hanabitokens
         TokenSheet.MAGICALATHLETES -> R.drawable.magicalathletes
         TokenSheet.MAGICALCHIPS -> R.drawable.magicalchips
+        TokenSheet.FIRSTCHIP -> R.drawable.firstchip
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
