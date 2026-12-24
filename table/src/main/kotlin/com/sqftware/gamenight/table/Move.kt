@@ -36,18 +36,21 @@ sealed interface Move {
     /**
      * [positions] count from the bottom, and rise, so that each choice of pieces is one move and not one for every order it
      * could be named in. Where any few of many pieces may be played, the choices are too many to list: one play with a [most]
-     * is offered instead, and made with only the positions chosen, at most so many. [word] is as for [Take].
+     * is offered instead, and made with only the positions chosen, at most so many. [word] is as for [Take]. One that [isSpelled] is
+     * of letters, two or more, and made with them in the order that they were chosen in, which its button spells.
      */
     @Serializable
     @SerialName("play")
-    data class Play(val from: PileId, val positions: List<Int>, val to: PileId, val most: Int? = null, val word: String? = null) : Move {
+    data class Play(val from: PileId, val positions: List<Int>, val to: PileId, val most: Int? = null, val word: String? = null, val isSpelled: Boolean = false) : Move {
+        private val least get() = if (isSpelled) 2 else 1
+
         init {
-            require(positions.zipWithNext().all { (lower, higher) -> lower < higher }) { "$positions do not rise" }
+            require(if (isSpelled) positions.distinct() == positions else positions.zipWithNext().all { (lower, higher) -> lower < higher }) { "$positions are not pieces in order" }
         }
 
         /** Whatever [most] that has: it says what else could have been played. */
-        override fun covers(move: Move): Boolean = move is Play && from == move.from && to == move.to && word == move.word &&
-            if (most == null) positions == move.positions else move.positions.size in 1..most && positions.containsAll(move.positions)
+        override fun covers(move: Move): Boolean = move is Play && from == move.from && to == move.to && word == move.word && isSpelled == move.isSpelled &&
+            if (most == null) positions == move.positions else move.positions.size in least..most && positions.containsAll(move.positions)
     }
 
     /**

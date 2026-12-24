@@ -1,7 +1,7 @@
 import { sum } from './chips.js';
 import { contraptionOn } from './contraption.js';
 import { DEEDS } from './deeds.js';
-import { ALL_FACE, BACKS, PRINTS, SHEETS, TOKENS } from './prints.js';
+import { ALL_FACE, BACKS, PRINTS, SHEETS, SHUFFLED, TOKENS } from './prints.js';
 import { h } from './dom.js';
 import { isHand, keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
@@ -744,6 +744,10 @@ export const LOOKS = {
 };
 
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];
+
+/** As the app's `Spot` has them: whether a hand can be shuffled, and whether it is in the order its player keeps it in. */
+export const isShuffled = (pile) => lookOf(pile).isShuffled || (lookOf(pile) === LOOKS.CARD && SHUFFLED.includes(deckOf(pile)));
+export const isKept = (pile) => lookOf(pile).isRacked || isShuffled(pile);
 
 export function drawPiece(pile, position, looks = '', ...how) {
     const piece = lookOf(pile).draw(pile, position, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''} ${pile.sideways?.includes(position) ? 'sideways' : ''}`, ...how);

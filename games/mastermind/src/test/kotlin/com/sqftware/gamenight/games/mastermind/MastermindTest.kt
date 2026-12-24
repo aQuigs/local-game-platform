@@ -98,7 +98,7 @@ class MastermindTest : GameContract<MastermindState>(Mastermind) {
     fun withAColorPickedAPegOfItIsTakenBackAndAnyOtherIsReplaced() {
         val placed = start.place("RGBY")
         val moves = Mastermind.legalMoves(placed, ann)
-        val touches = Offer(Mastermind.view(placed, ann), moves, Pick(Mastermind.tray(Dye.RED), setOf(0), listOf(Orb(Dye.RED))), moves).touches
+        val touches = Offer(Mastermind.view(placed, ann), moves, Pick(Mastermind.tray(Dye.RED), listOf(0), listOf(Orb(Dye.RED))), moves).touches
 
         assertEquals(Move.Take(Mastermind.hole(0, 0), Mastermind.tray(Dye.RED)), touches[Mastermind.hole(0, 0)])
         assertEquals(pegs("RRBY"), placed.make(ann, checkNotNull(touches[Mastermind.hole(0, 1)])).code)

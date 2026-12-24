@@ -106,7 +106,7 @@ const touched = (typed) => (typed.at ?? []).map((pile, index) => {
 
 const coversWritten = (offered, move) => isOf(offered, move) && move.text.length >= offered.least && move.text.length <= offered.most && (offered.spaced ? move.text.split(' ') : [move.text]).every((word) => word && [...word].every((key) => isKey(offered, key)));
 const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most ? { ...offered, positions: move.positions } : offered, move)
-    && (!most || (move.positions.length >= 1 && move.positions.length <= most && move.positions.every((position) => offered.positions.includes(position))));
+    && (!most || (move.positions.length >= (offered.isSpelled ? 2 : 1) && move.positions.length <= most && move.positions.every((position) => offered.positions.includes(position))));
 
 /** The plays that an offer to arrange pieces stands for, as the app's `Move.Arrange.plays`. */
 const playsOf = ({ pieces, to }) => pieces.flatMap(({ pile: from, position }) => to.filter((pile) => keyOf(pile) !== keyOf(from)).map((pile) => ({ type: 'play', from, positions: [position], to: pile, most: 1 })));
@@ -214,8 +214,8 @@ export class Offer {
         this.turns = flips.length > 1 && onlyTurns ? flips.map((flip) => named.get(from(flip))) : [];
 
         const ready = this.pick ? [
-            ...(this.#playsFrom.get(this.pick.from) ?? []).filter((play) => holds(play, this.pick) && (play.most || play.positions.length === this.pick.positions.length))
-                .map((play) => ({ ...play, positions: [...this.pick.positions].sort((a, b) => a - b) })),
+            ...(this.#playsFrom.get(this.pick.from) ?? []).map((play) => [play, { ...play, positions: play.isSpelled ? this.pick.positions : [...this.pick.positions].sort((a, b) => a - b) }])
+                .filter(([play, made]) => covers(play, made)).map(([, made]) => made),
             ...takes.filter((take) => from(take) === this.pick.from && this.lifts.has(this.pick.from)),
         ] : [];
         this.ready = new Map(ready.map((move) => [keyOf(move.to), move]));

@@ -66,12 +66,15 @@ private fun piles(views: List<TableView>, before: TableView?): List<PileView> {
         val each = piles.map { it[id] }
 
         when {
-            each.all { it == null } -> null
+            // Or some see an empty place there, which is their own to fill
+            null in each && each.all { it == null || it.isBare } -> null
             null in each -> heldPiles[id]
             else -> alike(each.filterNotNull()) ?: heldPiles[id]
         }
     }.uncovered()
 }
+
+private val PileView.isBare get() = pieces.isEmpty() && chips.isEmpty() && theirs.isEmpty()
 
 /** Without what covers the board for each seat, where all that lies on that is its own business. */
 private fun List<PileView>.uncovered(): List<PileView> {

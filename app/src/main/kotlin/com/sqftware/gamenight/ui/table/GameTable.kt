@@ -220,7 +220,7 @@ private fun OpenTable(
     seesWhole: Boolean,
 ) {
     val drawn = LocalFlight.current.drawn
-    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled)
+    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled, ui.isAhead)
     var tried by remember { mutableStateOf<Tried?>(null) }
     val touches = rememberTouches(ui) { seat, move ->
         // Not what is picked once the move is answered, which may be the next already. One only set aside has yet to leave
@@ -230,7 +230,7 @@ private fun OpenTable(
         }
         onMove(seat, move)
     }
-    val rack = plan.hand?.takeIf { it.look.rack != null }
+    val rack = plan.hand?.takeIf { it.isKept }
     val handling = plan.hand?.handling
     val closeup = remember { Closeup() }
     // One for either layout, so that what is drawn whole goes on as it was as the phone is turned
@@ -296,13 +296,13 @@ private fun OpenTable(
 
         Controls(plan.near, isBesideBoard = isBesideBoard, reserve = reserve) {
             onNotebook?.let { NotebookMark(it) }
-            if (rack?.look?.isShuffled == true) {
+            if (rack?.isShuffled == true) {
                 Mark(stringResource(R.string.table_shuffle), R.drawable.shuffle, { racks[plan.near.seat] = racks[plan.near.seat].shuffled() })
             }
             handling?.let { lies ->
                 Mark(stringResource(if (lies.isClosed) R.string.table_open_fan else R.string.table_close_fan), if (lies.isClosed) R.drawable.ic_fan_open else R.drawable.ic_fan_closed, { handle { it.copy(isClosed = !it.isClosed) } })
             }
-            if (plan.hand?.look?.isSorted == true && handling == null && plan.hand.deck !in Print.sheets && onOrder != null) {
+            if (plan.hand?.look?.isSorted == true && handling == null && !plan.hand.isShuffled && plan.hand.deck !in Print.sheets && onOrder != null) {
                 val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
 
                 OrderMark(order.other, colors) { by ->

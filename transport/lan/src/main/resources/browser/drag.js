@@ -119,7 +119,7 @@ function onBoard(cell) {
 }
 
 /**
- * A tile of a rack, of a set, or on a board that they go to, or a card of a hand that is handled. One can be moved about a rack, or such a hand, where it may be raised too.
+ * A tile of a rack, of a set, or on a board that they go to, or a card of a hand that is kept in order or handled. One can be moved about a rack, or such a hand, where it may be raised too.
  * What is dropped where no set is starts one.
  */
 function onRack(tile, isTouch) {
@@ -193,7 +193,7 @@ function onRack(tile, isTouch) {
             const taking = (pile) => pile?.querySelector('button.whole');
             const laid = held && arranged(up, down);
 
-            if (own.matches('.handled')) {
+            if (own.matches('.handled, .kept')) {
                 const over = document.elementsFromPoint(up.clientX, up.clientY - lift).map((node) => node.closest('.pile')).find((pile) => pile && pile !== own);
 
                 return { to: taking(over), stays: !laid.raised.length && !laid.isMoved, laid };
@@ -294,7 +294,7 @@ addEventListener('pointerdown', (down) => {
     // By all of it, even where it stands over the outline of somewhere else
     const standing = down.target.closest?.('.space') && cellsAt(down.clientX, down.clientY).find((each) => moverOf(each)?.matches(LIVE));
     const cell = standing ?? down.target.closest?.('button.cell');
-    const tile = down.target.closest?.(':is(.hand, .sets) .racked .card:not(.empty), .hand .handled .card, .table:has(.hand .racked) .cell .card');
+    const tile = down.target.closest?.(':is(.hand, .sets) .racked .card:not(.empty), .hand :is(.handled, .kept) .card, .table:has(.hand .racked) .cell .card');
     const apart = down.target.closest?.('div.cell button.card');
     const held = tile ? onRack(tile, down.pointerType === 'touch') : apart ? onItsOwn(apart) : cell && onBoard(cell);
     const isLive = () => held.piece()?.matches(LIVE);

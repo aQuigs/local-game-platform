@@ -131,6 +131,7 @@ data class Spot(
     private val played: Set<PiecePlace> = emptySet(),
     val isUpright: Boolean = false,
     val handling: Handling? = null,
+    private val isAhead: Boolean = false,
 ) {
     val look: PieceLook get() = pile.kind.look
 
@@ -142,23 +143,29 @@ data class Spot(
     val isAllFace: Boolean get() = look.isAllFace || isAllFaceCards
     val held: Boolean get() = pile.isHand
 
+    /** Whether a hand of it can be shuffled, for what it could spell to be seen. */
+    val isShuffled: Boolean get() = look.isShuffled || pile.kind == PieceKind.CARD && deck.isShuffled
+
+    /** Whether a hand of it is in the order its player [kept] it in, as on a rack. */
+    val isKept: Boolean get() = held && (look.rack != null || isShuffled)
+
     /** Whether a hand needs no room. One of a few cards side by side keeps theirs, as it is never empty for long. */
     val isSpent: Boolean get() = shown.isEmpty() && !isAllFaceCards
     val stacked: Boolean get() = pile.layout == PileLayout.STACK
     val heaped: Boolean get() = pile.layout == PileLayout.HEAP
     val loose: Boolean get() = pile.layout == PileLayout.LOOSE
 
-    /** The places of a hand on a rack, as its player has [kept] them, now that what was [played] has left. */
-    val onRack: List<RackPlace> = if (!held || look.rack == null) emptyList() else kept.holding(pile.pieces, isLaying = pile.gaps.isNotEmpty(), refills = look.isShuffled) { PiecePlace(pile.id, it) in played }
+    /** The places of a hand, as its player has [kept] them, now that what was [played] has left, which the host may yet turn away while this [isAhead] of it. */
+    val onRack: List<RackPlace> = if (!isKept) emptyList() else kept.holding(pile.pieces, isLaying = isAhead || pile.gaps.isNotEmpty(), refills = isShuffled) { PiecePlace(pile.id, it) in played }
 
-    /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in, but one on a rack, or that is handled, is as its player has it there. */
+    /** The positions of the cards that are drawn, in order. A hand is in [order], whatever order its cards came in, but one that is kept, or handled, is as its player has it. */
     val shown: List<Int> = when {
         handling != null -> handling.positions
         loose -> pile.pieces.indices.toList().takeLast(LOOSE)
         stacked -> pile.pieces.indices.toList().takeLast(1)
         heaped -> pile.pieces.indices.toList().takeLast(LEANS.size)
         fanned -> pile.pieces.indices.take(FAN)
-        held && look.rack != null -> onRack.mapNotNull { it.position }
+        isKept -> onRack.mapNotNull { it.position }
         held -> pile.pieces.indices.sortedWith(compareBy(order.comparator(acesLow)) { pile.pieces[it] })
         else -> pile.pieces.indices.toList()
     }
@@ -348,7 +355,7 @@ private val List<Group>.hasCards get() = any { group -> group.spots.any { it.pil
  * Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. A device that
  * only watches sees it from the first seat, whose piles lie as a far seat's do, its hand among them. Its board is seen whole where it [seesWhole].
  */
-class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet(), seesWhole: Boolean = false, private val handled: Map<Seat, Handling> = emptyMap()) {
+class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet(), seesWhole: Boolean = false, private val handled: Map<Seat, Handling> = emptyMap(), isAhead: Boolean = false) {
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.inTurnFrom(near).drop(1)
 
@@ -381,7 +388,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** In turn from the one that is near. */
     val seats: List<SeatUi> = listOf(near) + far
 
-    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand && near.here }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it), kept = racks[near.seat], played = played, handling = handling(it)) }
+    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand && near.here }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it), kept = racks[near.seat], played = played, handling = handling(it), isAhead = isAhead) }
 
     /** Whether there is no height to spare, for a board and a hand. */
     val isTight: Boolean = board != null && hand != null

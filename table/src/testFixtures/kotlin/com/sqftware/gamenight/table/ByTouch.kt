@@ -12,7 +12,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
     /** With as few and as many as a move that stands for many may be made with. */
     private fun choices(move: Move): List<Move> = when (move) {
         // One card that also has a play of its own goes by that
-        is Move.Play if move.most != null -> listOf(1, move.most).map { move.copy(positions = move.positions.take(it)) }.distinct().filter { it.copy(most = null, word = null) !in moves }
+        is Move.Play if move.most != null -> listOf(if (move.isSpelled) 2 else 1, move.most).map { move.copy(positions = move.positions.take(it)) }.distinct().filter { it.copy(most = null, word = null) !in moves }
         // Every piece is as good as another, and all of them would be too many
         is Move.Arrange -> listOf(move.pieces.first(), move.pieces.last()).distinct().flatMap { move.copy(pieces = listOf(it)).plays }
         is Move.Write -> listOf(move.least, move.most).distinct().map { move.copy(text = "${Move.Write.keys(move.signs).first(move::takes)}".repeat(it)) }

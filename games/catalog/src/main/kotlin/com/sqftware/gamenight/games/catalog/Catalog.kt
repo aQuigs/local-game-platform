@@ -99,6 +99,7 @@ import com.sqftware.gamenight.games.popparade.PopParade
 import com.sqftware.gamenight.games.pressyourluck.PressYourLuck
 import com.sqftware.gamenight.games.priceisright.PriceIsRight
 import com.sqftware.gamenight.games.puppyracers.PuppyRacers
+import com.sqftware.gamenight.games.quiddler.Quiddler
 import com.sqftware.gamenight.games.ratscrew.RatScrew
 import com.sqftware.gamenight.games.rebound.Rebound
 import com.sqftware.gamenight.games.resistance.Resistance
@@ -247,6 +248,7 @@ val Catalog: List<Game<*>> = listOf(
     PriceIsRight,
     PsychologicalJiuJitsu,
     PuppyRacers,
+    Quiddler,
     RatScrew,
     Rebound,
     Resistance,
