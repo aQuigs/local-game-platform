@@ -15,6 +15,7 @@
     --black: #2c292b;
     --ivory: #e9d9b4;
     --brown: #7b4a2b;
+    --pink: #d8489a;
     --colors: conic-gradient(var(--red) 0 60deg, var(--yellow) 0 120deg, var(--green) 0 180deg, var(--blue) 0 240deg, var(--white) 0 300deg, var(--black) 0);
 
     /* A card in the middle of the table. Others are measured by it, and fit.js has them all fit */
@@ -563,6 +564,14 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 /* What has been taken off it, or is yet to go on it, leaves it the height */
 .table:has(.board) :is(.far, .near) .group { --card: 28px; flex-direction: row; min-height: 28px; }
 .table:has(.board) :is(.far, .near) .pile:not(.deeds, .pictureCards, .phrases) .card.empty { height: var(--card); border-radius: 50%; }
+/* But for a hand that is yet to be drafted, from cards that leave the dice rolled for the first pick little height */
+[data-deck=RACERS] .table:not(:has(.board.printed)) {
+    & .far { flex-wrap: nowrap; }
+    & .far > .seat { flex: 1 1 0; min-width: 0; }
+    & .far .group.group { min-height: max(8.4dvh, 42px); }
+    :is(.far, .near) .group > .dice.dice { --card: min(10vw, 6dvh, 48px); }
+    :is(.far, .near) .pile.spread .card.empty { height: calc(var(--card) * 1.4); border-radius: calc(var(--card) * .09); }
+}
 @media (max-width: 480px) {
     /* With a line to themselves whether there are any or not, for the board to stay where it is */
     .table:has(.board, .keyboard, .shaker) .buttons { flex: 0 0 100%; flex-wrap: nowrap; }
@@ -1262,12 +1271,44 @@ button.slideboard { cursor: pointer; }
                 .far .pile > small { display: none; }
                 .far .name { font-size: .8rem; }
             }
+
+            /* A track is so wide and low that it leaves the height for each seat's racers to be made out. Nothing moves as they come and go */
+            &:has(.mildmile, .wildwilds) {
+                & header span:empty { display: none; }
+                .far { --card: min(64px, 8.4dvh, calc((100vw - 40px) / var(--seats) * .52)); }
+                .far > .seat { flex: 1 1 0; min-width: 0; }
+                .far .name { height: 4em; }
+                .far .group.group { flex-wrap: nowrap; --card: inherit; min-height: calc(var(--card) * 1.4); }
+                .shared { justify-content: flex-start; }
+                .controls { flex-wrap: wrap; align-content: center; row-gap: 4px; min-height: 80px; }
+                .hint { white-space: normal; }
+                .near { grid-template-columns: auto minmax(0, 1fr); }
+                .near > .group.group { flex-wrap: nowrap; --card: min(72px, 9dvh); min-height: calc(var(--card) * 1.4); }
+                /* Up to eight, each on the one before */
+                .near > .hand { align-self: end; --card: clamp(44px, 8dvh, 60px); }
+                .hand .cards { flex-wrap: nowrap; padding-right: 0; }
+                .hand .slot:not(:last-child) { flex: 0 1 calc(var(--card) + var(--gap)); min-width: 0; }
+                :is(.far, .near) .row .card.empty { height: calc(var(--card) * 1.4); border-radius: calc(var(--card) * .09); }
+                .hand .empty { visibility: hidden; }
+                /* In the place of what will lie there */
+                :is(.far, .near) .group > .dice.dice { --card: inherit; }
+                .shared .dice.dice { --card: min(64px, 9dvh); }
+                .shared .dice.dice:has(.slot:nth-child(6)) { --card: min(50px, 7dvh, (100vw - 12px) / 6 - 8px); }
+                .far:has(> :nth-child(4)) .name small { font-size: .65rem; }
+
+                @media (orientation: landscape) {
+                    .far { --card: min(64px, 12dvh, calc(300px / var(--seats) * .6)); }
+                    .near > .group.group { --card: min(84px, 13dvh); }
+                }
+            }
         }
     }
 }
 
 /* As large as the height left to it allows, which is all that nothing else needs */
-.table:has(.board.unframed) .board.board.printed { --card: calc(var(--near, 1) * min((100vw - 12px) / var(--columns), (100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin: var(--past, 0 -10px); border: 0; border-radius: 0; box-shadow: none; }
+.table:has(.board.unframed) .board.board.printed { --card: calc(var(--near, 1) * min((100vw - var(--flank, 12px)) / var(--columns), (100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin: var(--past, 0 -10px); border: 0; border-radius: 0; box-shadow: none; }
+/* A track is so long that what lies beside it leaves it less width than height */
+@media (orientation: landscape) { .table:has(.mildmile, .wildwilds) { --flank: 380px; } }
 .table:has(.board.unframed) {
     .controls { flex-wrap: nowrap; }
     .buttons { flex: none; }
@@ -1754,7 +1795,8 @@ symbol[id$=_HEARTS] path[stroke]:not([stroke-width]) { stroke-width: var(--thick
 symbol[id$=_HEARTS] path[stroke-width="12"] { stroke-opacity: var(--wash, 1); }
 .odd.SMALL { --scale: .6; }
 .odd.MEDIUM { --scale: .8; }
-.odd.CUBE { --scale: .87; }
+.odd:is(.CUBE, .ROUNDED) { --scale: .87; }
+.odd.ROUNDED:not(.ORANGE) > svg { fill: color-mix(in srgb, var(--made) 55%, #fff); }
 .odd.FOUR { --size: .36; --down: .11; }
 .odd.EIGHT { --size: .36; --down: .02; }
 .odd.TEN { --size: .32; --down: -.04; }
@@ -1789,11 +1831,11 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .shared > .group:first-child > .dice.row:only-child:not(:has(.slot:nth-child(3))) { --card: max(calc(var(--base) * 1.7), min(37vw, 22dvh, 160px)); }
 /* Under what bounces */
 .cards[data-tally] { position: relative; isolation: isolate; }
-.cards[data-tally]::after { content: attr(data-tally); position: absolute; font-weight: 700; pointer-events: none; }
+.cards[data-tally]::after { content: attr(data-tally); position: absolute; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .dice .cards[data-tally]::after { z-index: -1; left: 100%; top: 50%; margin: 0 0 0 14px; translate: 0 -50%; color: var(--gold); font-size: max(2rem, calc(var(--card) * .6)); }
-/* Two large dice leave it no room at their side, unless the screen is on its own */
+/* Two large dice leave it no room at their side, unless the screen is on its own, and a printed board none over them */
 @media (min-height: 481px) {
-    .group > .dice > .cards[data-tally]::after { left: 50%; top: auto; bottom: 100%; margin: 0 0 14px; translate: -50% 0; }
+    .table:not(:has(.board.printed)) .group > .dice > .cards[data-tally]::after { left: 50%; top: auto; bottom: 100%; margin: 0 0 14px; translate: -50% 0; }
 }
 /* At the foot, since cards may take all the width there is */
 .loose .cards[data-tally]::after { left: 100%; top: 50%; margin-left: 4px; translate: 0 -50%; }
