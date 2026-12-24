@@ -54,6 +54,9 @@ object MagicalAthlete : Game<MagicalAthleteState> {
     fun die(seat: Seat) = PileId("die", seat)
     fun hand(seat: Seat) = PileId("hand", seat)
 
+    /** Its hand until it first picks from it. Everyone sees that in the draft and only its player after, so an onlooker would be left with it if it stayed the same pile. */
+    fun held(seat: Seat) = PileId("held", seat)
+
     /** The cards of those that a seat has in the race, in the order of their numbers there. */
     fun racing(seat: Seat) = PileId("played", seat)
 
@@ -88,7 +91,7 @@ object MagicalAthlete : Game<MagicalAthleteState> {
         when (phase) {
             is Phase.RollingOff -> if (seat in phase.rolling && seat !in phase.faces) listOf(Move.Roll(die(seat)).then { rolledOff(phase, seat) }) else emptyList()
             is Phase.Drafting -> if (phase.order.firstOrNull() != seat) emptyList() else line.indices.filter { line[it] != null }.map { at ->
-                Move.Play(offered(at), listOf(0), hand(seat), word = "Draft").then { drafted(phase, at) }
+                Move.Play(offered(at), listOf(0), held(seat), word = "Draft").then { drafted(phase, at) }
             }
             is Phase.Picking -> picks(phase, seat)
             is Phase.Racing -> phase.race.optionsOf(seat).flatMap { option -> movesOf(phase.race, option.pick).map { move -> move.then { copy(phase = Phase.Racing(phase.race.after(option))) } } }
@@ -195,10 +198,11 @@ object MagicalAthlete : Game<MagicalAthleteState> {
         return walk + if (race.isOver) 2.seconds else 1100.milliseconds
     }
 
-    override fun waitingOn(state: MagicalAthleteState, able: Set<Seat>): Set<Seat> {
-        val race = (state.phase as? Phase.Racing)?.race ?: return able
-
-        return if (race.isWaiting) able else setOf(race.mover.seat)
+    override fun waitingOn(state: MagicalAthleteState, able: Set<Seat>): Set<Seat> = when (val phase = state.phase) {
+        // Whoever has picked may still take it back
+        is Phase.Picking -> able.filter { phase.picked[it.index].size < state.each }.toSet()
+        is Phase.Racing -> if (phase.race.isWaiting) able else setOf(phase.race.mover.seat)
+        else -> able
     }
 
     /** The roll of a racer with nothing to decide before it. */

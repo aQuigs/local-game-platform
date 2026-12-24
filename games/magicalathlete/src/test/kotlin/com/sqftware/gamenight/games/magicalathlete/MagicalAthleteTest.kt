@@ -2,12 +2,15 @@ package com.sqftware.gamenight.games.magicalathlete
 
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.leaveToCiWhenQuick
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.watched
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -66,6 +69,27 @@ class MagicalAthleteTest : GameContract<MagicalAthleteState>(MagicalAthlete) {
         assertEquals(listOf(state.teams[1][2].card), seen(by = 1))
         assertEquals(listOf(null), seen(by = 0))
         assertEquals(state.teams[1].toSet(), MagicalAthlete.play(picked, Seat(1), Move.Take(MagicalAthlete.racing(Seat(1)), MagicalAthlete.hand(Seat(1)), "Take back")).teams[1].toSet())
+    }
+
+    @Test
+    fun whoeverHasPickedIsNotWaitedOnThoughTheyMayTakeItBack() {
+        val state = MagicalAthlete.start(3, Rules.DEFAULT, seed = 5).playedTo { it.phase is Phase.Picking }
+        val picked = MagicalAthlete.play(state, Seat(1), MagicalAthlete.legalMoves(state, Seat(1)).first())
+        val able = seats(3).filter { MagicalAthlete.legalMoves(picked, it).isNotEmpty() }.toSet()
+
+        assertEquals(seats(3).toSet(), able)
+        assertEquals(setOf(Seat(0), Seat(2)), MagicalAthlete.waitingOn(picked, able))
+    }
+
+    @Test
+    fun anOnlookerIsNotLeftWithTheHandsOfTheDraft() {
+        val drafting = MagicalAthlete.start(3, Rules.DEFAULT, seed = 5).playedTo { it.teams.all { team -> team.isNotEmpty() } }
+        val racing = drafting.playedTo { it.phase is Phase.Racing }
+        fun seen(state: MagicalAthleteState, before: TableView?) = watched(seats(3).map(state::seenBy), before)
+
+        val before = seen(drafting, null)
+        assertEquals(3, before.piles.count { it.layout == PileLayout.SPREAD })
+        assertEquals(0, seen(racing, before).piles.count { it.layout == PileLayout.SPREAD })
     }
 
     @Test

@@ -564,6 +564,14 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 /* What has been taken off it, or is yet to go on it, leaves it the height */
 .table:has(.board) :is(.far, .near) .group { --card: 28px; flex-direction: row; min-height: 28px; }
 .table:has(.board) :is(.far, .near) .pile:not(.deeds, .pictureCards, .phrases) .card.empty { height: var(--card); border-radius: 50%; }
+/* But for a hand that is yet to be drafted, from cards that leave the dice rolled for the first pick little height */
+[data-deck=RACERS] .table:not(:has(.board.printed)) {
+    & .far { flex-wrap: nowrap; }
+    & .far > .seat { flex: 1 1 0; min-width: 0; }
+    & .far .group.group { min-height: max(8.4dvh, 42px); }
+    :is(.far, .near) .group > .dice.dice { --card: min(10vw, 6dvh, 48px); }
+    :is(.far, .near) .pile.spread .card.empty { height: calc(var(--card) * 1.4); border-radius: calc(var(--card) * .09); }
+}
 @media (max-width: 480px) {
     /* With a line to themselves whether there are any or not, for the board to stay where it is */
     .table:has(.board, .keyboard, .shaker) .buttons { flex: 0 0 100%; flex-wrap: nowrap; }
@@ -1282,6 +1290,8 @@ button.slideboard { cursor: pointer; }
                 .hand .slot:not(:last-child) { flex: 0 1 calc(var(--card) + var(--gap)); min-width: 0; }
                 :is(.far, .near) .row .card.empty { height: calc(var(--card) * 1.4); border-radius: calc(var(--card) * .09); }
                 .hand .empty { visibility: hidden; }
+                /* In the place of what will lie there */
+                :is(.far, .near) .group > .dice.dice { --card: inherit; }
                 .shared .dice.dice { --card: min(64px, 9dvh); }
                 .shared .dice.dice:has(.slot:nth-child(6)) { --card: min(50px, 7dvh, (100vw - 12px) / 6 - 8px); }
                 .far:has(> :nth-child(4)) .name small { font-size: .65rem; }

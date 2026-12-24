@@ -4,6 +4,7 @@ import com.sqftware.gamenight.games.magicalathlete.MagicalAthlete.called
 import com.sqftware.gamenight.games.magicalathlete.MagicalAthlete.caller
 import com.sqftware.gamenight.games.magicalathlete.MagicalAthlete.die
 import com.sqftware.gamenight.games.magicalathlete.MagicalAthlete.hand
+import com.sqftware.gamenight.games.magicalathlete.MagicalAthlete.held
 import com.sqftware.gamenight.games.magicalathlete.MagicalAthlete.offered
 import com.sqftware.gamenight.games.magicalathlete.MagicalAthlete.predictions
 import com.sqftware.gamenight.games.magicalathlete.MagicalAthlete.racing
@@ -37,16 +38,18 @@ private const val USUAL = 10.7
 
 /** Everyone sees the same but for the racers in others' hands and what is being picked. */
 internal fun MagicalAthleteState.seenBy(viewer: Seat): TableView {
-    val isDrafting = line.isNotEmpty()
     // The racers that lie in place of the track, for a seat to pick from
     val cards = race?.offered.orEmpty().ifEmpty { line }
-    // Once all have drafted, each has as many left as the next
     val atSeats = seats.flatMap { seat ->
-        listOfNotNull(handOf(seat, viewer).takeIf { isDrafting || seat == viewer }, racingOf(seat, viewer).takeIf { !isDrafting })
+        when (phase) {
+            is Phase.Drafting -> listOf(handOf(seat, viewer))
+            // Each has as many left as the next, and while it rolls, its die lies in place of who will race
+            else -> listOfNotNull(handOf(seat, viewer).takeIf { seat == viewer }, racingOf(seat, viewer).takeIf { phase !is Phase.RollingOff })
+        }
     }
     val prizes = if (phase is Phase.Raced) emptyList() else podium(PRIZES[races])
     val racers = race?.tokens()?.values.orEmpty().sortedWith(compareBy({ it.glow.isEmpty() }, { (it.place as PilePlace.Cell).row }))
-    val inMiddle = if (isDrafting) laidOut(cards) + dice() else if (cards.isNotEmpty()) laidOut(cards) else dice() + prizes + racers
+    val inMiddle = if (cards.isEmpty()) dice() + prizes + racers else laidOut(cards) + dice().filter { it.id.seat != null }
 
     return TableView(atSeats + inMiddle, notice(), facts(), deck = Deck.RACERS, board = track.board.takeIf { cards.isEmpty() }, ask = ask(viewer))
 }
@@ -56,9 +59,9 @@ private val Race.offered get() = asked?.let { asked -> answers(asked).mapNotNull
 
 private const val ACROSS = 4
 
-private fun laidOut(cards: List<Racer?>) = cards.mapIndexed { at, racer -> PileView(offered(at), "", PileLayout.STACK, listOfNotNull(racer?.card)) }.laid(across = if (cards.size < ACROSS) cards.size else ACROSS).filter { it.pieces.isNotEmpty() }
+private fun laidOut(cards: List<Racer?>) = cards.mapIndexed { at, racer -> PileView(offered(at), "", PileLayout.STACK, listOfNotNull(racer?.card)) }.laid(across = if (cards.size < ACROSS) cards.size else ACROSS)
 
-private fun MagicalAthleteState.handOf(seat: Seat, viewer: Seat) = PileView(hand(seat), "Racers", PileLayout.SPREAD, teams[seat.index].map { it.card.takeIf { seat == viewer } })
+private fun MagicalAthleteState.handOf(seat: Seat, viewer: Seat) = PileView(if (races == 0 && (phase is Phase.Drafting || phase is Phase.RollingOff)) held(seat) else hand(seat), "Racers", PileLayout.SPREAD, teams[seat.index].map { it.card.takeIf { seat == viewer } })
 
 private fun MagicalAthleteState.racingOf(seat: Seat, viewer: Seat): PileView {
     val picked = (phase as? Phase.Picking)?.picked?.get(seat.index)?.map { it.card.takeIf { seat == viewer } }
@@ -83,12 +86,15 @@ private fun MagicalAthleteState.dice(): List<PileView> {
     fun lying(id: PileId, seat: Seat, face: Int?, rolls: Int, place: PilePlace = PilePlace.InMiddle, label: String = "Die") =
         PileView(id, label, PileLayout.ROW, listOf(dieOf(seat, face)), place, kind = PieceKind.DIE, rolls = listOf(rolls))
 
+    // One lies by the track from the first pick to the end of a race, for that to stay where it is
     return when (phase) {
         is Phase.RollingOff -> phase.rolling.sortedBy { it.index }.map { lying(die(it), it, phase.faces[it], if (it in phase.faces) 1 else 0) }
         is Phase.Racing -> phase.race.run {
             duel?.run { listOf(caller to by, called to against).map { (pile, who) -> lying(pile, runners[who].seat, rolled[who], if (who in rolled) 1 else 0, label = "${runners[who]}") } } ?: listOf(lying(MagicalAthlete.die, mover.seat, turn.face, rolls).copy(tally = turn.tally)) + guessed()
         }
-        else -> emptyList()
+        is Phase.Drafting -> emptyList()
+        is Phase.Picking -> listOf(lying(MagicalAthlete.die, phase.first, null, 0))
+        is Phase.Raced -> phase.race.run { listOf(lying(MagicalAthlete.die, mover.seat, turn.face, rolls)) }
     }
 }
 
