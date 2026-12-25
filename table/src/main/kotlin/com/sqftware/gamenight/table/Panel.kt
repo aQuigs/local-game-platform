@@ -136,6 +136,13 @@ enum class PanelMake {
     /** Of a [PrintedBoard.HORSE_RACING]: the name of a horse in its row, and what a bet pays. */
     ENTRY,
     ODDS,
+
+    /** Strips of tape in gold and in blue, written on with a marker. */
+    GOLD_TAPE,
+    BLUE_TAPE,
+
+    /** Digits that count the seconds, which make no sound. */
+    STOPWATCH,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */

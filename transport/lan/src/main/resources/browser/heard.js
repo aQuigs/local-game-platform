@@ -138,8 +138,8 @@ function isHandful(before, now) {
     return before.piles.some((pile) => isHollow(pile) && pile.pieces.length > 1 + (left.get(write(pile.id)) ?? 0));
 }
 
-/** Without what is only to be looked past, or is heard as it is drawn on, as the app's `solid`. */
-const solid = ({ piles }) => piles.map(({ faded, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ kind, pieces }) => pieces.length && kind !== 'PAD');
+/** Without what is only to be looked past, is heard as it is drawn on, or counts without a sound, as the app's `solid`. */
+const solid = ({ piles }) => piles.map(({ faded, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((piece, at) => !faded?.includes(at) && piece?.make !== 'STOPWATCH') })).filter(({ kind, pieces }) => pieces.length && kind !== 'PAD');
 
 /** Where every piece lies, to tell whether one has moved, but for how one would lie if played there. A space in reach may be listed only for that. */
 const lying = (view) => write(solid(view).map(({ glow, tags, chips, theirs, secret, paid, turned, ...pile }) => pile));

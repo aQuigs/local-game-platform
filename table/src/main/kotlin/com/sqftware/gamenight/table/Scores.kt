@@ -26,6 +26,9 @@ val giveUpHand = Move.Say("Give up")
 val imDone = Move.Say("I'm done")
 val notDone = Move.Say("I'm not done")
 
+/** Stops the clock that a game is played against. */
+val callTimeOut = Move.Say("Time-out")
+
 /** The seat's own, with its partners if it has any. */
 fun Scores.sideOf(seat: Seat): Set<Seat> = keys.first { seat in it }
 

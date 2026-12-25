@@ -1203,6 +1203,13 @@ button.slideboard { cursor: pointer; }
 /* Those of a party game, as the app's DiscPanels has them */
 .card.panel.WINDOW { color: #0d0d0d; font-weight: 400; }
 .card.panel.ODDS { color: #ffc93c; }
+.card.panel:is(.GOLD_TAPE, .BLUE_TAPE) { container-type: size; background: none; color: var(--ink); font-family: Marker, sans-serif; font-weight: 400; }
+.card.panel.BLUE_TAPE { color: #fff; }
+.panel:is(.GOLD_TAPE, .BLUE_TAPE)::before { --tape: #e9be3f; content: ""; position: absolute; inset: 0; background: linear-gradient(#fff3, #0000 50%, #0002), var(--tape); clip-path: polygon(calc(100% - 0cqh) 0%, calc(100% - 7cqh) 10%, calc(100% - 0cqh) 20%, calc(100% - 7cqh) 30%, calc(100% - 0cqh) 40%, calc(100% - 7cqh) 50%, calc(100% - 0cqh) 60%, calc(100% - 7cqh) 70%, calc(100% - 0cqh) 80%, calc(100% - 7cqh) 90%, calc(100% - 0cqh) 100%, 0cqh 100%, 7cqh 90%, 0cqh 80%, 7cqh 70%, 0cqh 60%, 7cqh 50%, 0cqh 40%, 7cqh 30%, 0cqh 20%, 7cqh 10%, 0cqh 0%); }
+.panel.BLUE_TAPE::before { --tape: #3f5cb8; }
+.panel:is(.GOLD_TAPE, .BLUE_TAPE) > div { z-index: 1; }
+.card.panel.STOPWATCH { border: 1px solid #5a5d68; border-radius: calc(var(--space) * var(--space-high) * .14); background: #15161b; color: #ffc04a; }
+.panel.STOPWATCH small { color: #d8d8de; }
 .card.panel:is(.TIMER, .DIAL) { border-radius: 50%; }
 .panel.DIAL > div { display: none; }
 .panel.DIAL::before { content: ""; position: absolute; inset: 0; background: url(dial.webp) 0 0 / 100% 100%; rotate: calc(-270deg * (1 - var(--left))); transition: rotate .25s linear; }
@@ -1896,6 +1903,13 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 :is(.slip, .strip).RED { --paper: #f48a7c; }
 :is(.slip, .strip).WHITE { --paper: #fff; }
 .card.printed.slip { padding: 0; }
+/* Written on with a marker, as the app's ScrawledFace has it */
+@font-face { font-family: Marker; src: url(marker.ttf); }
+.card.slip:is(.RULED, .INKED) { padding: 0 calc(var(--card) * .05); font: 400 1em/1.15 Marker, sans-serif; }
+.slip.RULED { --rule: calc(var(--card) * .082); --paper: linear-gradient(#0000 calc(var(--card) * .13), #d9534f 0 calc(var(--card) * .136), #0000 0), repeating-linear-gradient(#0000 0 calc(var(--rule) - var(--card) * .004), #b9d3e6 0 var(--rule)) 0 calc(var(--card) * .13) / 100% calc(var(--rule) * 5) no-repeat, #fdfbf2; }
+.slip.INKED { --paper: #17151a; color: #fff; }
+.slip:is(.RULED, .INKED) b { display: grid; place-items: center; flex: none; height: calc(var(--card) * .13); font-size: calc(var(--card) * var(--size)); font-weight: 400; }
+.slip.RULED b { color: #5b2a86; }
 /* All of each is there to read */
 .hand .slips .cards:has(> .slot) { flex-wrap: wrap; justify-content: center; gap: 4px; padding-right: 0; }
 .hand .slips .cards:has(> .slot) > .slot:nth-child(n) { flex: none; width: var(--card); }
@@ -2669,10 +2683,18 @@ button.card.can:hover { transform: translateY(-4px); }
 
 .table:has(.live) .shared { flex: 1 0 190px; container-type: size; }
 .pond { width: min(100cqw, 100cqh - 2.4rem); background: url(pond.webp) 0 0 / 100%; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.pond.GRAPES { background-image: url(grapebowl.webp); }
 .pond :is(.marble, .head) { transition: transform 66ms linear; }
 .shared:has(.tube) small { min-height: 1.2em; }
 .live canvas { display: block; margin: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .tube canvas { width: min(100cqw, (100cqh - 3.4rem) * .62); cursor: grab; }
+.finger-spots { position: relative; width: min(100cqw, (100cqh - 2.4rem) * .8); margin: auto; }
+.finger-spots canvas { position: relative; width: 100%; }
+.finger-spots.own canvas { cursor: pointer; }
+.finger-spots > :is(b, span) { position: absolute; left: 50%; max-width: 100%; translate: -50%; pointer-events: none; }
+.finger-spots .near { bottom: 0; }
+.finger-spots .far { top: 0; }
+.finger-spots .held { top: 50%; translate: -50% -50%; font-size: 4rem; font-weight: 900; opacity: .35; }
 .table:has(.springtray) .shared { flex: 1 0 190px; container-type: size; }
 /* What room the pieces out of play and the notice leave, and as tall to its width as the picture in springtray.js */
 .springtray { flex: 1 1 0; align-self: stretch; min-height: 0; container-type: size; }

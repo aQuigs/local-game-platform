@@ -31,5 +31,8 @@ data class Teams(val names: List<String>, val most: Int, val across: Boolean = f
     }
 }
 
+/** Everyone on [team], where these are the teams of all the players, as [Teams.drawn] has them. */
+fun List<Int>.members(team: Int): Set<Seat> = seats(size).filterTo(mutableSetOf()) { this[it.index] == team }
+
 /** So many teams with nothing to tell them apart, [each] of so many players who sit across from each other. */
 fun teamsAcross(count: Int, each: Int): Teams = Teams(List(count) { "Team ${it + 1}" }, each, across = true)

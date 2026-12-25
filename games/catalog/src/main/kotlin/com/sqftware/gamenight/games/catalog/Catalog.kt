@@ -22,6 +22,7 @@ import com.sqftware.gamenight.games.candyland.CandyLand
 import com.sqftware.gamenight.games.casinowar.CasinoWar
 import com.sqftware.gamenight.games.catan.Catan
 import com.sqftware.gamenight.games.catchphrase.CatchPhrase
+import com.sqftware.gamenight.games.chardee.Chardee
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.chinesecheckers.ChineseCheckers
@@ -178,6 +179,7 @@ val Catalog: List<Game<*>> = listOf(
     CasinoWar,
     Catan,
     CatchPhrase,
+    Chardee,
     Checkers,
     Chess,
     ChineseCheckers,

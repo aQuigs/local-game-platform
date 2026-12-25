@@ -1,6 +1,10 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +15,7 @@ import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -21,6 +26,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -46,6 +52,26 @@ class ModelTest {
         val models = listOf(ship to 3, boat to 2).mapIndexed { at, (id, long) -> PileView(id, id.name, PileLayout.STACK, listOf(Token(TokenSheet.FLEET.picture(4 + 4 * at), id.name)), PilePlace.Cell(4 * at, 1, Shade.BARE, columns = long), kind = PieceKind.MODEL) }
 
         GameTable(TableUi(TableView(holes + models), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to plays + sailing + turn)), onMove = { _, move -> played += move })
+    }
+
+    @Test
+    fun oncePutDownItGoesOnFromUnderTheFinger() {
+        val lake = PileId("lake")
+        val flight = flightTag(PiecePlace(lake, 0))
+        fun table(isPlayed: Boolean) = TableView(listOf(ship to !isPlayed, lake to isPlayed).mapIndexed { row, (id, isThere) ->
+            PileView(id, "", PileLayout.STACK, listOfNotNull(Token(TokenSheet.FLEET.picture(4), "ship").takeIf { isThere }), PilePlace.Cell(0, 5 * row, Shade.BARE, columns = 3), kind = PieceKind.MODEL)
+        })
+        var isPlayed by mutableStateOf(false)
+        compose.show { GameTable(TableUi(table(isPlayed), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to listOf(Move.Play(ship, listOf(0), lake)).filter { !isPlayed })), onMove = { _, _ -> isPlayed = true }) }
+        val (tray, there) = bounds(ship) to bounds(lake)
+
+        compose.mainClock.autoAdvance = false
+        compose.drag(tray.center, there.center)
+        val ys = generateSequence { compose.mainClock.advanceTimeByFrame() }.take(40).filter { compose.shows(hasTestTag(flight)) }
+            .map { compose.onNodeWithTag(flight, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.y }.toList()
+        assertTrue(isPlayed)
+        assertFalse(ys.isEmpty())
+        assertTrue("$ys of ${tray.center.y} to ${there.center.y}", ys.all { it > (tray.center.y + there.center.y) / 2 })
     }
 
     private fun bounds(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).fetchSemanticsNode().boundsInRoot

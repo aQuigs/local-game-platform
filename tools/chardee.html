@@ -1,0 +1,275 @@
+<!doctype html>
+<!--
+Draws what CharDee MacDennis is played with, as in the show: its plank and what stands on it, the cake's ingredients, a globe, a coin, a broken beer
+bottle, a bowl of grapes with the mouths at it, and a dartboard. Each is saved with nothing behind it as a picture in
+app/src/main/res/drawable-nodpi, called by its id. The coastlines are Natural Earth's, and the letters are in the app's own marker font.
+-->
+<meta charset="utf-8">
+<style>
+    @font-face { font-family: Marker; src: url(../app/src/main/res/font/marker.ttf); }
+    body { margin: 0; width: max-content; background: #1f6b45; font-family: Marker; }
+    svg, canvas { display: block; margin: 12px; }
+</style>
+<body>
+<svg width="0" height="0" style="position: absolute">
+    <defs>
+        <filter id="grain" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".0035 .11" numOctaves="4" seed="11"/><feColorMatrix values="0 0 0 0 .22  0 0 0 0 .1  0 0 0 0 .02  0 2.6 0 0 -1.02"/><feComposite operator="in" in2="SourceGraphic"/></filter>
+        <filter id="knots" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".0018 .02" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .78  0 0 0 0 .45  0 0 2.4 0 -1.1"/><feComposite operator="in" in2="SourceGraphic"/></filter>
+        <filter id="hand" x="-.1" y="-.1" width="1.2" height="1.2"><feTurbulence baseFrequency=".03" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
+        <filter id="brushed" x="-.05" y="-.05" width="1.1" height="1.1"><feTurbulence baseFrequency=".012 .05" numOctaves="3" seed="3" result="t"/><feColorMatrix in="t" values="0 0 0 0 0  0 0 0 0 .2  0 0 0 0 .05  0 1.6 0 0 -.62" result="s"/><feDisplacementMap in="SourceGraphic" in2="t" scale="9" result="d"/><feComposite in="s" in2="d" operator="in" result="streaks"/><feMerge><feMergeNode in="d"/><feMergeNode in="streaks"/></feMerge></filter>
+        <filter id="under" x="-.3" y="-.3" width="1.6" height="1.6"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity=".5"/></filter>
+        <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#c79354"/><stop offset=".5" stop-color="#b37d40"/><stop offset="1" stop-color="#94622e"/></linearGradient>
+        <radialGradient id="green" cx=".42" cy=".36" r=".75"><stop stop-color="#35b552"/><stop offset=".6" stop-color="#1f9a3d"/><stop offset="1" stop-color="#14752c"/></radialGradient>
+        <radialGradient id="skin" cx=".4" cy=".3" r=".8"><stop stop-color="#fbd9b6"/><stop offset=".6" stop-color="#eab488"/><stop offset="1" stop-color="#b97c52"/></radialGradient>
+        <linearGradient id="sheen" x2="1"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".75" stop-opacity="0"/><stop offset="1" stop-opacity=".42"/></linearGradient>
+        <radialGradient id="silver" cx=".36" cy=".28" r=".85"><stop stop-color="#fff"/><stop offset=".45" stop-color="#cfd3d9"/><stop offset="1" stop-color="#7f858f"/></radialGradient>
+    </defs>
+</svg>
+<script>
+const SVG = 'http://www.w3.org/2000/svg';
+
+function save(id, width, height, box, inside) {
+    const svg = document.body.appendChild(document.createElementNS(SVG, 'svg'));
+
+    for (const [name, value] of Object.entries({ id, width, height, viewBox: `0 0 ${box.join(' ')}` })) svg.setAttribute(name, value);
+    svg.innerHTML = inside;
+}
+
+/** So many pictures in rows of so many, each with so much room. */
+const sheet = (across, [wide, high], pictures) => pictures.map((picture, at) => `<svg x="${at % across * wide}" y="${Math.floor(at / across) * high}" width="${wide}" height="${high}" viewBox="0 0 ${wide} ${high}">${picture}</svg>`).join('');
+
+// The plank, and the bare table under it
+const circle = (at) => 283 + at * 317;
+const nail = (x, y) => `<circle cx="${x}" cy="${y + 2}" r="12" fill="#0006"/><circle cx="${x}" cy="${y}" r="11" fill="url(#silver)"/><path d="M${x - 7} ${y - 3}L${x + 7} ${y + 3}" stroke="#555b" stroke-width="3"/>`;
+
+save('plank', 1200, 1550, [1200, 1550], `
+    <path d="M9 12L300 5 700 9 1191 4 1196 240 1190 462 800 466 400 460 8 465 3 230Z" fill="#0007" transform="translate(0 9)" filter="url(#hand)"/>
+    <g filter="url(#hand)"><path d="M9 9L300 5 700 9 1191 5 1196 240 1190 458 800 462 400 456 8 461 3 230Z" fill="url(#wood)"/></g>
+    <rect x="9" y="9" width="1182" height="446" fill="#000" filter="url(#knots)" opacity=".5"/><rect x="9" y="9" width="1182" height="446" fill="#000" filter="url(#grain)" opacity=".62"/>
+    <g fill="none" stroke="#3b1d06" opacity=".5"><ellipse cx="452" cy="428" rx="34" ry="11" stroke-width="5"/><ellipse cx="452" cy="428" rx="17" ry="5" stroke-width="5"/><ellipse cx="757" cy="40" rx="26" ry="9" stroke-width="4"/></g>
+    <path d="M9 9L300 5 700 9 1191 5" stroke="#ffe2b0" stroke-width="4" fill="none" opacity=".6"/><path d="M8 459L400 454 800 460 1190 456" stroke="#3b1d06" stroke-width="6" fill="none" opacity=".6"/>
+    ${[[34, 34], [1166, 34], [34, 430], [1166, 430]].map(([x, y]) => nail(x, y)).join('')}
+    ${[0, 1, 2].map((at) => `<circle cx="${circle(at)}" cy="262" r="148" fill="url(#green)" stroke="#0e5a21" stroke-width="7" filter="url(#brushed)"/>`).join('')}
+    <g fill="#160d06" text-anchor="middle" filter="url(#hand)">
+        <g font-size="62">${['MIND', 'BODY', 'SPIRIT'].map((word, at) => `<text x="${circle(at)}" y="${88 + at % 2 * 4}" transform="rotate(${[-1.5, 1, -1][at]} ${circle(at)} 88)">${word}</text>`).join('')}</g>
+        <g font-size="50"><text transform="translate(98 246) rotate(-90)">START</text><text transform="translate(1118 246) rotate(90)">FINISH</text></g>
+        ${[0, 1, 2].map((at) => `<g fill="#06280f"><text x="${circle(at)}" y="208" font-size="50">LEVEL</text><text x="${circle(at)}" y="312" font-size="104">${at + 1}</text></g>`).join('')}
+    </g>`);
+
+// The teams' pieces, each standing, in the kennel, cracked and smashed
+const DOLL = [180, 300];
+const limb = (x, y, width, height, turn, fill) => `<g transform="translate(${x} ${y}) rotate(${turn})"><rect x="${-width / 2}" width="${width}" height="${height}" rx="${width / 2}" fill="${fill}"/><rect x="${-width / 2}" width="${width}" height="${height}" rx="${width / 2}" fill="url(#sheen)"/></g>`;
+const both = (path, fill) => `<path d="${path}" fill="${fill}"/><path d="${path}" fill="url(#sheen)"/>`;
+const eyes = (y) => `<g fill="#fff"><ellipse cx="80" cy="${y}" rx="6" ry="4.500"/><ellipse cx="101" cy="${y}" rx="6" ry="4.500"/></g><g fill="#1c2a3a"><circle cx="81" cy="${y}" r="3"/><circle cx="100" cy="${y}" r="3"/></g>`;
+const FIGURES = [
+    // A fashion doll in gold
+    () => ({
+        legs: limb(74, 172, 25, 104, 2, 'url(#skin)') + limb(107, 172, 25, 104, -2, 'url(#skin)') + '<path d="M60 262h30v13H56zM93 262h30l4 13H93z" fill="#d43b78"/>',
+        arms: limb(56, 98, 20, 84, 14, 'url(#skin)') + limb(125, 98, 20, 84, -14, 'url(#skin)'),
+        body: both('M56 92Q90 76 125 92L118 140 134 206Q90 220 46 206L63 140Z', '#e0a91d') + '<path d="M61 122Q90 130 120 122M63 140Q90 148 118 140M55 172Q90 184 126 172M49 192Q90 206 131 192" stroke="#8b6206" stroke-width="5" fill="none"/><path d="M62 134Q90 144 119 134V146Q90 154 62 146Z" fill="#c22f6b"/>',
+        head: '<path d="M50 96Q36 8 90 6 146 8 131 96 124 116 112 106L110 40H70L68 106Q56 116 50 96Z" fill="#dcb23e"/><rect x="80" y="72" width="21" height="22" fill="#d99f74"/><ellipse cx="90" cy="54" rx="25" ry="30" fill="url(#skin)"/><path d="M62 52Q66 18 92 18 116 20 119 52 108 40 100 30 84 46 62 52Z" fill="#f0cf66"/><path d="M62 34Q90 14 119 34V23Q90 3 62 23Z" fill="#e0457b"/>' + eyes(54) + '<path d="M80 69Q90 78 101 69 90 73 80 69Z" fill="#b8263f"/>',
+    }),
+    // An action figure in blue
+    () => ({
+        legs: limb(72, 172, 31, 100, 2, '#2c2f3b') + limb(109, 172, 31, 100, -2, '#2c2f3b') + '<path d="M54 260h34v16H50zM93 260h34l4 16H93z" fill="#14151b"/>',
+        arms: limb(47, 96, 27, 90, 12, '#3f59b4') + limb(134, 96, 27, 90, -12, '#3f59b4') + '<circle cx="29" cy="188" r="13" fill="url(#skin)"/><circle cx="152" cy="188" r="13" fill="url(#skin)"/>',
+        body: both('M42 94Q90 74 139 94L126 186H55Z', '#4a66c8') + '<path d="M99 102L70 146H88L78 180 114 134H95L108 102Z" fill="#ffe14a" stroke="#c59a08" stroke-width="3"/><path d="M55 178H126V190H55Z" fill="#17181f"/><path d="M82 178h17v12H82z" fill="#d8b34a"/>',
+        head: '<rect x="76" y="70" width="29" height="24" fill="#d39a6d"/><ellipse cx="90" cy="52" rx="27" ry="31" fill="url(#skin)"/><path d="M60 54Q52 10 90 10 130 10 121 54 118 34 108 32 84 40 70 30 62 36 60 54Z" fill="#33210f"/><path d="M64 60Q90 78 117 60 117 84 90 86 64 84 64 60Z" fill="#3e2914"/><path d="M80 68Q90 64 101 68 90 74 80 68Z" fill="#a4483c"/>' + eyes(50) + '<path d="M72 42l15 3M109 42l-15 3" stroke="#2a1a0b" stroke-width="4"/>',
+    }),
+];
+const stand = '<ellipse cx="90" cy="281" rx="66" ry="14" fill="#0005"/><ellipse cx="90" cy="278" rx="62" ry="12" fill="#26262b"/><ellipse cx="90" cy="275" rx="62" ry="11" fill="#3b3b43"/>';
+const whole = ({ legs, arms, body, head }) => `<g transform="translate(5.400 16.500) scale(.94)">${legs}${arms}${body}${head}</g>`;
+const bars = '<g fill="none" stroke="#5d636d" stroke-width="7"><rect x="10" y="8" width="160" height="276" rx="7"/><path d="M36 8V284M63 8V284M90 8V284M117 8V284M144 8V284M10 98H170M10 190H170"/></g><g fill="none" stroke="#dfe3ea" stroke-width="2.500"><rect x="9" y="7" width="160" height="276" rx="7"/><path d="M35 8V284M62 8V284M89 8V284M116 8V284M143 8V284M10 97H170M10 189H170"/></g><rect x="126" y="128" width="26" height="24" rx="4" fill="#d6a531" stroke="#6b4e05" stroke-width="3"/><path d="M131 128v-9q8-11 16 0v9" fill="none" stroke="#8d939d" stroke-width="5"/>';
+const cracks = '<g fill="none" stroke="#1b0f08" stroke-width="4" stroke-linejoin="bevel"><path d="M96 20L84 40 99 54 86 74"/><path d="M54 104L82 126 72 142 106 160 96 184"/><path d="M66 206l14 12-8 18M116 210l-12 16 10 16"/></g><g fill="none" stroke="#fff9" stroke-width="1.500"><path d="M98 21L86 40 101 54"/><path d="M56 103L84 125 74 142"/></g>';
+const bits = (tint) => [[22, 268], [46, 288], [133, 290], [160, 270], [100, 292], [72, 262]].map(([x, y], at) => `<path d="M${x} ${y}l9-6 7 8-9 5z" fill="${at % 2 ? tint : '#eab488'}" stroke="#0005"/>`).join('');
+const smashed = ({ legs, arms, body, head }, tint) => `<ellipse cx="90" cy="280" rx="84" ry="15" fill="#0005"/><g transform="translate(8 40) scale(.88)"><g transform="translate(66 88) scale(.8) rotate(78 90 230)">${legs}</g><g transform="translate(-28 98) scale(.8) rotate(-24 90 140)">${arms}</g><g transform="translate(24 104) scale(.78) rotate(16 90 140)">${body}</g><g transform="translate(66 184) scale(.86) rotate(118 90 54)">${head}</g>${bits(tint)}</g>`;
+
+save('chardeedolls', 960, 800, [720, 600], sheet(4, DOLL, FIGURES.flatMap((make, team) => {
+    const doll = make();
+
+    return [stand + whole(doll), stand + whole(doll) + bars, `${stand}<g transform="rotate(-5 90 275)">${whole(doll)}${cracks}</g>`, smashed(doll, ['#e0a91d', '#4a66c8'][team])];
+})));
+
+// What a cake is made of
+const word = (text, x, y, size, fill, turn = 0) => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="middle" transform="rotate(${turn} ${x} ${y})">${text}</text>`;
+const floor = (rx = 66) => `<ellipse cx="90" cy="162" rx="${rx}" ry="11" fill="#0005"/>`;
+const egg = (x, y, turn) => `<g transform="translate(${x} ${y}) rotate(${turn})"><ellipse rx="25" ry="33" fill="#f3e3cf"/><ellipse rx="25" ry="33" fill="url(#sheen)"/></g>`;
+
+save('cakeingredients', 960, 640, [540, 360], sheet(3, [180, 180], [
+    `${floor()}${both('M38 34Q90 24 142 34L150 158Q90 170 30 158Z', '#f6f1e4')}<path d="M38 34Q90 24 142 34L139 50Q90 40 41 50Z" fill="#ddd3bb"/><path d="M36 74Q90 64 144 74L148 122Q90 134 32 122Z" fill="#2f63b5"/>${word('FLOUR', 90, 110, 30, '#fff')}<path d="M58 34q-6-14 6-20 26-10 52 0 12 6 6 20" fill="#fffdf6" stroke="#ddd3bb" stroke-width="3"/>`,
+    `${floor()}${both('M40 30H140L148 160H32Z', '#fdfdfb')}<path d="M40 30H140L142 56H38Z" fill="#e0457b"/>${word('SUGAR', 90, 102, 27, '#d02d66')}<path d="M66 122l12-7 12 7v13l-12 7-12-7zM92 128l10-6 10 6v11l-10 6-10-6z" fill="#fff" stroke="#c9cdd6" stroke-width="3"/>`,
+    `${floor(74)}<path d="M20 116L128 116 164 98 164 138 128 160 20 160Z" fill="#0003"/><path d="M20 110L56 88H164L128 110Z" fill="#ffef9c"/><path d="M128 110L164 88V132L128 154Z" fill="#d9b02f"/><path d="M20 110H128V154H20Z" fill="#fbdc5a"/><path d="M20 110H92V154H20Z" fill="#fff"/><path d="M20 110L56 88H128L92 110Z" fill="#fff"/><path d="M38 110V154M56 110V154M74 110V154" stroke="#c43a3a" stroke-width="2.500"/>${word('BUTTER', 56, 141, 17, '#c43a3a')}<path d="M116 94q14-26 40-16-4 24-30 26z" fill="#ffef9c" stroke="#d9b02f" stroke-width="3"/>`,
+    `${floor(70)}${egg(58, 108, -18)}${egg(122, 108, 16)}<path d="M24 142Q30 112 90 118 152 112 158 142 146 168 90 168 34 168 24 142Z" fill="#fff" opacity=".93"/><path d="M34 146Q60 128 92 134 134 128 146 146" stroke="#e4ebf2" stroke-width="4" fill="none"/><circle cx="74" cy="144" r="15" fill="#f8a91c"/><circle cx="70" cy="139" r="5" fill="#ffe08a"/><circle cx="114" cy="146" r="14" fill="#f8a91c"/><circle cx="110" cy="141" r="4.500" fill="#ffe08a"/>`,
+    `${floor(48)}${both('M76 30H104V52Q134 66 134 94V152Q134 164 122 164H58Q46 164 46 152V94Q46 66 76 52Z', '#e9b622')}<path d="M50 96H130V158Q130 160 122 160H58Q50 160 50 156Z" fill="#f7cf45" opacity=".7"/><rect x="72" y="12" width="36" height="22" rx="4" fill="#cf2430"/><path d="M48 92H132V140H48Z" fill="#fffdf2"/>${word('OIL', 90, 130, 40, '#2c7a34')}`,
+    `${floor(56)}${both('M36 66H144L138 156Q90 170 42 156Z', '#7a4326')}<path d="M36 78H144L141 128Q90 138 39 128Z" fill="#fff3f8"/>${word('FROSTING', 90, 111, 18, '#7a4326')}<path d="M30 66Q28 50 46 48 44 32 64 34 70 14 92 18 112 12 116 32 138 30 136 48 154 52 150 66 90 80 30 66Z" fill="#ff9fc6" stroke="#e277a4" stroke-width="3"/><path d="M58 52q10-10 24-6M96 36q12-4 18 6" stroke="#ffd4e6" stroke-width="6" fill="none"/>`,
+]));
+
+// The sides of a coin
+const coin = (inside) => `<circle cx="100" cy="100" r="92" fill="#5d636d"/><circle cx="100" cy="98" r="91" fill="url(#silver)"/><circle cx="100" cy="98" r="80" fill="none" stroke="#7d838d" stroke-width="3"/>${inside}`;
+const heads = coin(`<path d="M126 158Q122 134 132 122 146 106 138 74 128 40 94 40 68 42 62 66L64 80 52 98 62 102 60 112 66 116 62 122 68 128Q68 140 84 136L92 158Q108 166 126 158Z" fill="#9aa0aa" stroke="#6a707a" stroke-width="3"/><path d="M138 74Q128 40 94 40 74 40 66 56 84 54 88 72 92 96 104 100 108 118 130 124 146 106 138 74Z" fill="#7d838d"/><circle cx="76" cy="78" r="3" fill="#4c525b"/>${word('LIBERTY', 100, 36, 15, '#5d636d')}`);
+const tails = coin(`<path d="M72 60H128V52H72Z" fill="#7d838d"/><path d="M76 62H124Q126 104 144 134H56Q74 104 76 62Z" fill="#9aa0aa" stroke="#6a707a" stroke-width="3"/><path d="M58 122H142M72 80H128" stroke="#6a707a" stroke-width="3"/><path d="M104 134L98 112 106 100" stroke="#4c525b" stroke-width="3" fill="none"/><circle cx="100" cy="142" r="7" fill="#7d838d"/>${word('PHILADELPHIA', 100, 172, 12, '#5d636d')}`);
+
+save('flippedcoin', 480, 240, [400, 200], sheet(2, [200, 200], [heads, tails]));
+
+// A beer bottle, whole as an outline to fill, and in pieces. Each piece fills its picture, whatever shape its place is
+const GLASS = 'M45 0h30v14l-3 4v70q0 22 22 40 14 12 14 34v198q0 16-16 16H28q-16 0-16-16V162q0-22 14-34 22-18 22-40V18l-3-4z';
+const SHARDS = [
+    ['0,0 120,0 120,58 78,66 58,54 0,70', [44, 0, 32, 68]],
+    ['0,70 58,54 78,66 120,58 120,150 74,132 40,158 0,146', [12, 53, 96, 106]],
+    ['0,146 40,158 58,144 66,232 32,248 0,238', [11, 145, 56, 104]],
+    ['58,144 74,132 120,150 120,226 92,244 66,232', [57, 131, 52, 114]],
+    ['0,238 32,248 66,232 72,300 54,376 0,376', [11, 231, 62, 145]],
+    ['66,232 92,244 120,226 120,376 54,376 72,300', [53, 225, 56, 151]],
+];
+const glass = `<path d="${GLASS}" fill="#7a3f12"/><path d="${GLASS}" fill="url(#sheen)"/><path d="M24 164q0-16 12-26v222H24z" fill="#e09a4a" opacity=".55"/><path d="M52 22h7v66q0 14-9 24z" fill="#e9b06a" opacity=".5"/><rect x="12" y="190" width="96" height="104" fill="#f2e6c4"/><rect x="12" y="196" width="96" height="4" fill="#1f6b38"/><rect x="12" y="284" width="96" height="4" fill="#1f6b38"/><g text-anchor="middle"><text x="60" y="230" font-size="23" fill="#1f6b38">PADDY’S</text><text x="60" y="254" font-size="17" fill="#b3262b">LIGHT</text><text x="60" y="275" font-size="17" fill="#b3262b">BEER</text></g><rect x="12" y="190" width="96" height="104" fill="url(#sheen)" opacity=".6"/><path d="M45 0h30v14l-3 4H48l-3-4z" fill="#d6a531"/><path d="M45 0h30v14l-3 4H48l-3-4z" fill="url(#sheen)"/>`;
+
+save('broken_bottle', 1000, 1250, [120, 150], `<g transform="translate(37.500 5) scale(.375 .37234)"><path d="${GLASS}" fill="#0004" stroke="#fffb" stroke-dasharray="9 7" stroke-width="3"/></g>`);
+save('bottleshards', 960, 1440, [6, 9], `<defs><clipPath id="glass"><path d="${GLASS}"/></clipPath></defs>${SHARDS.map(([cut, [x, y, wide, high]], at) => `
+    <svg x="${at % 3 * 2}" y="${Math.floor(at / 3) * 4.5}" width="2" height="4.500" viewBox="${x} ${y} ${wide} ${high}" preserveAspectRatio="none"><clipPath id="shard${at}"><polygon points="${cut}"/></clipPath><g clip-path="url(#glass)"><g clip-path="url(#shard${at})">${glass}<polygon points="${cut}" fill="none" stroke="#ffd9a8" stroke-width="3.500"/></g></g></svg>`).join('')}`);
+
+// A bowl of grapes on a table, a thousand of its units across as the pond's, and those who eat them, as the heads around that
+save('grapebowl', 1000, 1000, [1000, 1000], `
+    <rect width="1000" height="1000" rx="24" fill="#6d4323"/><rect width="1000" height="1000" rx="24" fill="#000" filter="url(#grain)" opacity=".5"/>
+    <circle cx="500" cy="512" r="338" fill="#0006"/><circle cx="500" cy="500" r="336" fill="#fbf6e8"/><circle cx="500" cy="500" r="336" fill="none" stroke="#d9c9a2" stroke-width="5"/><circle cx="500" cy="500" r="318" fill="none" stroke="#3a6ea8" stroke-width="7"/>
+    <radialGradient id="dish"><stop stop-color="#fffdf5"/><stop offset=".7" stop-color="#efe5cc"/><stop offset="1" stop-color="#c9b88f"/></radialGradient><circle cx="500" cy="500" r="303" fill="url(#dish)"/>`);
+
+const HAIR = ['#dcb23e', '#33210f'];
+const SHIRTS = ['#e0a91d', '#4a66c8'];
+const mouth = (at) => `<path d="M100 62Q182 66 178 170 170 280 100 282 30 280 22 170 18 66 100 62Z" fill="${HAIR[at]}"/><path d="M100 30Q160 34 160 130 156 226 100 232 44 226 40 130 40 34 100 30Z" fill="url(#skin)"/>
+    <ellipse cx="38" cy="150" rx="12" ry="20" fill="#d99f74"/><ellipse cx="162" cy="150" rx="12" ry="20" fill="#d99f74"/><g fill="#fff"><ellipse cx="72" cy="166" rx="14" ry="10"/><ellipse cx="128" cy="166" rx="14" ry="10"/></g><circle cx="72" cy="161" r="6" fill="#26303c"/><circle cx="128" cy="161" r="6" fill="#26303c"/><path d="M56 186q16 8 32 1M112 187q16 7 32-1" stroke="${HAIR[at]}" stroke-width="8" fill="none"/><path d="M88 142q12-16 24 0-12 9-24 0z" fill="#d08f63"/>
+    <ellipse cx="100" cy="66" rx="55" ry="60" fill="#c0545a"/><ellipse cx="100" cy="66" rx="46" ry="51" fill="#4b0f1a"/><path d="M62 36Q100 4 138 36L132 50Q100 26 68 50Z" fill="#fff"/><path d="M66 94Q100 122 134 94L128 84Q100 102 72 84Z" fill="#fff"/><ellipse cx="100" cy="82" rx="27" ry="20" fill="#d9626e"/><path d="M100 66v32" stroke="#a83c49" stroke-width="3"/>`;
+const shoulders = (at) => `<path d="M8 217V116Q10 66 60 60H140Q190 66 192 116V217Z" fill="${SHIRTS[at]}"/><path d="M8 217V116Q10 66 60 60H140Q190 66 192 116V217Z" fill="url(#sheen)"/><ellipse cx="100" cy="66" rx="44" ry="26" fill="#d99f74"/><path d="M56 62Q100 112 144 62" stroke="#0003" stroke-width="9" fill="none"/>`;
+
+save('grapeeaters', 400, 560, [400, 560], sheet(2, [200, 280], [mouth, shoulders].flatMap((draw) => [0, 1].map(draw))));
+
+// A dartboard, a dart that points up, and a finger that points up
+const wedge = (at, from, to) => {
+    const corner = (radius, turn) => [500 + radius * Math.sin((turn * Math.PI) / 10), 500 - radius * Math.cos((turn * Math.PI) / 10)].map((each) => each.toFixed(1)).join(' ');
+
+    return `M${corner(from, at - 0.5)}L${corner(to, at - 0.5)}A${to} ${to} 0 0 1 ${corner(to, at + 0.5)}L${corner(from, at + 0.5)}A${from} ${from} 0 0 0 ${corner(from, at - 0.5)}Z`;
+};
+const NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+const rings = NUMBERS.flatMap((number, at) => {
+    const [plain, bright] = at % 2 ? ['#efe2c4', '#1f8a4a'] : ['#1c1a18', '#c4302b'];
+
+    return [[32, 214, plain], [214, 236, bright], [236, 352, plain], [352, 374, bright]].map(([from, to, fill]) => `<path d="${wedge(at, from, to)}" fill="${fill}"/>`);
+}).join('');
+
+save('dartboard', 1000, 1000, [1000, 1000], `
+    <circle cx="500" cy="510" r="478" fill="#0007"/><circle cx="500" cy="500" r="474" fill="#16150f"/><circle cx="500" cy="500" r="474" fill="none" stroke="#3a3a3a" stroke-width="7"/>${rings}
+    <circle cx="500" cy="500" r="34" fill="#1f8a4a"/><circle cx="500" cy="500" r="16" fill="#c4302b"/>
+    <g fill="none" stroke="#c9ccd2" stroke-width="3">${[16, 34, 214, 236, 352, 374].map((radius) => `<circle cx="500" cy="500" r="${radius}"/>`).join('')}${NUMBERS.map((_, at) => `<path d="M500 466V126" transform="rotate(${at * 18 + 9} 500 500)"/>`).join('')}</g>
+    <g font-size="58" fill="#f4f0e4" text-anchor="middle">${NUMBERS.map((number, at) => `<text x="${500 + 424 * Math.sin((at * Math.PI) / 10)}" y="${521 - 424 * Math.cos((at * Math.PI) / 10)}">${number}</text>`).join('')}</g>`);
+save('dartandfinger', 480, 480, [240, 240], sheet(2, [120, 240], [
+    '<path d="M60 2L56 60H64Z" fill="url(#silver)" stroke="#6a707a"/><rect x="52" y="58" width="16" height="78" rx="5" fill="#c9a23c"/><rect x="52" y="58" width="16" height="78" rx="5" fill="url(#sheen)"/><path d="M52 72h16M52 82h16M52 92h16M52 102h16M52 112h16M52 122h16" stroke="#7a5c10" stroke-width="2.500"/><rect x="56" y="134" width="8" height="44" fill="#22242b"/><path d="M60 158L16 204V234L60 206 104 234V204Z" fill="#cf2430"/><path d="M60 158V206" stroke="#7c0f18" stroke-width="4"/><path d="M60 158L16 204V234L60 206Z" fill="#fff3"/>',
+    '<path d="M26 240V52Q28 6 60 4 92 6 94 52V240Z" fill="url(#skin)" stroke="#9c6340" stroke-width="3"/><path d="M38 58V38Q40 16 60 15 80 16 82 38V58Q60 70 38 58Z" fill="#fde3d3" stroke="#c98d6c" stroke-width="2"/><path d="M34 122q26 11 52 0M34 134q26 11 52 0M32 206q28 11 56 0" stroke="#b97c52" stroke-width="4" fill="none"/>',
+]));
+
+// A globe on its stand, turned a little further in each picture, from the land that faces it on 0 degrees
+const [SIZE, TURNS, ACROSS] = [256, 24, 6];
+const TILT = (28 * Math.PI) / 180;
+const [WIDE, HIGH] = [2880, 1440];
+
+const canvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height });
+
+/** The rings of a TopoJSON file's land, in degrees. */
+function ringsOf({ arcs, transform: { scale, translate }, objects }) {
+    const lines = arcs.map((arc) => {
+        let [x, y] = [0, 0];
+
+        return arc.map(([dx, dy]) => [(x += dx) * scale[0] + translate[0], (y += dy) * scale[1] + translate[1]]);
+    });
+    const shapes = objects.land.geometries.flatMap(({ type, arcs }) => (type === 'Polygon' ? [arcs] : arcs));
+
+    return shapes.flat().map((ring) => ring.flatMap((at) => (at < 0 ? [...lines[~at]].reverse() : lines[at])));
+}
+
+/** A ring that goes on past 180 degrees rather than back across the map, and down to the pole if it goes all the way around that. */
+function unbroken(ring) {
+    let past = 0;
+    const on = ring.map(([along, north], at) => {
+        const step = at ? along - ring[at - 1][0] : 0;
+        if (Math.abs(step) > 180) past -= 360 * Math.sign(step);
+
+        return [along + past, north];
+    });
+    const [first, last] = [on[0][0], on.at(-1)[0]];
+
+    return Math.abs(last - first) > 180 ? [...on, [last, -90], [first, -90]] : on;
+}
+
+/** The pixels of a map of the world as it is printed on the globe, with a line every 30 degrees. */
+function printed(world) {
+    const pen = canvas(WIDE, HIGH).getContext('2d', { willReadFrequently: true });
+    const at = ([along, north]) => [((along + 180) / 360) * WIDE, ((90 - north) / 180) * HIGH];
+
+    Object.assign(pen, { fillStyle: '#3b8fc6', strokeStyle: '#7d6a32', lineWidth: 5 });
+    pen.fillRect(0, 0, WIDE, HIGH);
+    pen.fillStyle = '#ecd89f';
+    pen.beginPath();
+    for (const ring of ringsOf(world).map(unbroken)) {
+        for (const turn of [-WIDE, 0, WIDE]) ring.map(at).forEach(([x, y], first) => pen[first ? 'lineTo' : 'moveTo'](x + turn, y));
+    }
+    pen.stroke(), pen.fill('evenodd');
+    pen.fillStyle = '#ffffff55';
+    for (let line = 1; line < 12; line++) pen.fillRect((line * WIDE) / 12, 0, 4, HIGH), pen.fillRect(0, (line * HIGH) / 6, WIDE, 4);
+
+    return pen.getImageData(0, 0, WIDE, HIGH).data;
+}
+
+/** The ball alone, so many pixels across, with so many degrees facing it. */
+function ball(map, across, facing) {
+    const picture = canvas(across, across);
+    const pen = picture.getContext('2d');
+    const pixels = pen.createImageData(across, across);
+    const radius = across / 2;
+
+    for (let row = 0; row < across; row++) {
+        for (let column = 0; column < across; column++) {
+            const [x, up] = [(column + 0.5) / radius - 1, 1 - (row + 0.5) / radius];
+            const toward = Math.sqrt(1 - x * x - up * up);
+            if (!(toward > 0)) continue;
+
+            const [y, z] = [up * Math.cos(TILT) + toward * Math.sin(TILT), toward * Math.cos(TILT) - up * Math.sin(TILT)];
+            const along = (Math.atan2(x, z) * 180) / Math.PI + facing + 180;
+            const from = 4 * (Math.min(HIGH - 1, Math.floor((0.5 - Math.asin(y) / Math.PI) * HIGH)) * WIDE + (Math.floor((along / 360) * WIDE) + WIDE) % WIDE);
+            const lit = 0.32 + 0.78 * Math.max(0, -0.42 * x + 0.5 * up + 0.76 * toward);
+            const shine = 120 * Math.max(0, -0.4 * x + 0.5 * up + 0.77 * toward) ** 40;
+
+            pixels.data.set([0, 1, 2].map((each) => map[from + each] * lit + shine).concat(255), 4 * (row * across + column));
+        }
+    }
+    pen.putImageData(pixels, 0, 0);
+
+    return picture;
+}
+
+function globe(pen, map, facing) {
+    const [middle, up, radius] = [SIZE / 2, SIZE * 0.44, SIZE * 0.37];
+    const brass = pen.createLinearGradient(SIZE * 0.2, 0, SIZE * 0.8, 0);
+    for (const [at, color] of [[0, '#6b4310'], [0.35, '#f0c56b'], [0.6, '#b37d25'], [1, '#5b370a']]) brass.addColorStop(at, color);
+    const oval = (y, wide, high) => (pen.beginPath(), pen.ellipse(middle, SIZE * y, SIZE * wide, SIZE * high, 0, 0, 7), pen.fill());
+
+    pen.fillStyle = '#0005';
+    oval(0.955, 0.27, 0.035);
+    pen.fillStyle = pen.strokeStyle = brass;
+    pen.fillRect(middle - SIZE * 0.025, up + radius, SIZE * 0.05, SIZE * 0.13);
+    oval(0.93, 0.24, 0.04);
+    pen.lineWidth = SIZE * 0.028;
+    pen.beginPath(), pen.arc(middle, up, radius * 1.1, -Math.PI * 0.42, Math.PI * 0.62), pen.stroke();
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(ball(map, Math.round(radius * 6), facing), middle - radius, up - radius, 2 * radius, 2 * radius);
+}
+
+fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-50m.json').then((answer) => answer.json()).then((world) => {
+    const map = printed(world);
+    const globes = document.body.appendChild(Object.assign(canvas(SIZE * ACROSS, (SIZE * TURNS) / ACROSS), { id: 'globe' }));
+    const pen = globes.getContext('2d');
+
+    for (let at = 0; at < TURNS; at++) {
+        pen.setTransform(1, 0, 0, 1, (at % ACROSS) * SIZE, Math.floor(at / ACROSS) * SIZE);
+        globe(pen, map, (at * 360) / TURNS);
+    }
+    document.body.dataset.done = 'yes';
+});
+</script>

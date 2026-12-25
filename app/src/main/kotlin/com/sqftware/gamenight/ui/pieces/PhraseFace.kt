@@ -46,13 +46,14 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.Picture
 import kotlin.math.sqrt
 
 /** How many light bulbs are along the top of a back, and along its foot. */
 private const val BULBS = 4
 
 /** What is printed on one may be whatever another phone sends. */
-private const val LONGEST = 120
+private const val LONGEST = 160
 private const val LONGEST_PAGE = 600
 
 /** What is over its words, and those, as they are shown. */
@@ -83,7 +84,7 @@ internal class PhraseLook(aspect: Float) : PieceLook(aspect, corner = 0.04f, R.p
             when {
                 phrase != null -> PhraseFace(phrase, width)
                 deck in Print.sheets -> PrintFace(deck, print)
-                else -> MarqueeBack(width)
+                else -> deckPictures(deck, card = null).ifEmpty { null }?.forEach { Picture(it, Modifier.matchParentSize()) } ?: MarqueeBack(width)
             }
         }
     }
@@ -94,7 +95,9 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
     val (lead, words) = phrase.lines()
     val card = Modifier.matchParentSize().background(phrase.paper.color)
 
-    if (phrase.paper.isPage) {
+    if (phrase.paper == Paper.RULED || phrase.paper == Paper.INKED) {
+        ScrawledFace(lead, words, width, phrase.paper)
+    } else if (phrase.paper.isPage) {
         Page(lead.lines(), words, if (phrase.paper == Paper.BLACK) Color(0xFFF4F1EA) else Ink, width, card)
     } else if (phrase.paper == Paper.POSTER) {
         Column(card.padding(width * 0.07f), Arrangement.Center) {
@@ -143,13 +146,37 @@ internal val Paper.color get() = when (this) {
     Paper.BLUE -> Color(0xFF8CC9EE)
     Paper.RED -> Color(0xFFF48A7C)
     Paper.WHITE -> Color.White
+    Paper.RULED -> Color(0xFFFDFBF2)
+    Paper.INKED -> Color(0xFF17151A)
     Paper.CREAM -> Color(0xFFF9F0DD)
     Paper.BLACK -> Color(0xFF1D1C1C)
 }
 
+/** Written on with a marker. */
+internal val Scrawl = FontFamily(Font(R.font.marker))
+
+/** An index card written on with a marker, and between lines where its [paper] has any, as `.RULED` in style.css. */
 @Composable
-private fun PlainText(words: String, size: Dp, weight: FontWeight) =
-    Text(words, style = TextStyle(Ink, with(LocalDensity.current) { size.toSp() }, weight, fontFamily = Lettering, lineHeight = 1.15.em, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading))
+private fun BoxScope.ScrawledFace(lead: String, words: String, width: Dp, paper: Paper) {
+    val isRuled = paper == Paper.RULED
+    val ink = if (isRuled) Ink else Color.White
+    val lines = Modifier.matchParentSize().background(paper.color).drawBehind {
+        if (!isRuled) return@drawBehind
+        val top = size.width * 0.13f
+
+        drawLine(Color(0xFFD9534F), Offset(0f, top), Offset(size.width, top), size.width * 0.006f)
+        for (line in 1..5) (top + line * size.width * 0.082f).let { drawLine(Color(0xFFB9D3E6), Offset(0f, it), Offset(size.width, it), size.width * 0.004f) }
+    }
+
+    Column(lines.padding(horizontal = width * 0.05f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.height(width * 0.13f), Alignment.Center) { PlainText(lead, width * minOf(0.075f, 1.3f / maxOf(lead.length, 1)), FontWeight.Normal, if (isRuled) Color(0xFF5B2A86) else ink, Scrawl) }
+        Box(Modifier.fillMaxSize(), Alignment.Center) { PlainText(words, width * minOf(0.085f, 0.56f / sqrt(words.length.toFloat())), FontWeight.Normal, ink, Scrawl) }
+    }
+}
+
+@Composable
+private fun PlainText(words: String, size: Dp, weight: FontWeight, ink: Color = Ink, letters: FontFamily = Lettering) =
+    Text(words, style = TextStyle(ink, with(LocalDensity.current) { size.toSp() }, weight, fontFamily = letters, lineHeight = 1.15.em, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading))
 
 /** Sized from what it is printed on. No font that comes with the app is as fat as this, so its outline is drawn too. */
 @Composable

@@ -33,8 +33,8 @@ import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.WordCard
 import com.sqftware.gamenight.table.WordLine
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.members
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
@@ -196,7 +196,7 @@ object Pictionary : Game<PictionaryState> {
 
     private val PictionaryState.isAllPlay get() = category == Category.ALL_PLAY
 
-    private fun PictionaryState.members(team: Int) = seats(teams.size).filter { teamOf(it) == team }
+    private fun PictionaryState.members(team: Int) = teams.members(team).toList()
 
     private fun PictionaryState.artist(team: Int = turn) = members(team).let { it[drew[team] % it.size] }
 

@@ -22,6 +22,7 @@ import com.sqftware.gamenight.games.candyland.CandyLand
 import com.sqftware.gamenight.games.casinowar.CasinoWar
 import com.sqftware.gamenight.games.catan.Catan
 import com.sqftware.gamenight.games.catchphrase.CatchPhrase
+import com.sqftware.gamenight.games.chardee.Chardee
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.chinesecheckers.ChineseCheckers
@@ -225,7 +226,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Pickup, Avalon, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, GoldenBalls, HorseRacing, HotHoops, Hippos, FourSouls, Jeopardy, Kemps, Labyrinth, Mahjong, Mao, Netrunner, Perfection, Pictionary, PressYourLuck, PuppyRacers, Roulette, Scattergories, SecretHitler, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, ThreeCardPoker, Uno, UnoNoMercy, WereDoomed, Werewolf, Millionaire, WoolyWilly, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Avalon, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Chardee, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, GoldenBalls, HorseRacing, HotHoops, Hippos, FourSouls, Jeopardy, Kemps, Labyrinth, Mahjong, Mao, Netrunner, Perfection, Pictionary, PressYourLuck, PuppyRacers, Roulette, Scattergories, SecretHitler, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, ThreeCardPoker, Uno, UnoNoMercy, WereDoomed, Werewolf, Millionaire, WoolyWilly, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test
@@ -241,7 +242,7 @@ class CatalogTest {
     @Test
     fun theGamesWhoseLastMoveIsNotReplayedAreNamedHere() {
         val notReplayed = setOf(
-            Bananagrams, Boggle, Concentration, DoodleBluff, Hippos, HotHoops, Kemps, Labyrinth, Mao, Perfection, Pickup, Pictionary, PuppyRacers, RatScrew, Scattergories, Simon, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Twister,
+            Bananagrams, Boggle, Chardee, Concentration, DoodleBluff, Hippos, HotHoops, Kemps, Labyrinth, Mao, Perfection, Pickup, Pictionary, PuppyRacers, RatScrew, Scattergories, Simon, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Twister,
             WereDoomed, WoolyWilly,
         )
 
@@ -278,7 +279,7 @@ class CatalogTest {
     fun theGamesThatAreRacesSaySo() {
         leaveToCiWhenQuick()
 
-        assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, FamilyFeud, FourSouls, Jeopardy, Kemps, Mahjong, Perfection, Pictionary, PressYourLuck, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, UnoNoMercy, WereDoomed, Millionaire), Catalog.parallelStream().filter { it.comesToARace() }.toList())
+        assertEquals(listOf(Pickup, Bs, Chardee, Coup, RatScrew, Fs, FamilyFeud, FourSouls, Jeopardy, Kemps, Mahjong, Perfection, Pictionary, PressYourLuck, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, UnoNoMercy, WereDoomed, Millionaire), Catalog.parallelStream().filter { it.comesToARace() }.toList())
     }
 
     private fun <S> Game<S>.comesToARace(): Boolean {

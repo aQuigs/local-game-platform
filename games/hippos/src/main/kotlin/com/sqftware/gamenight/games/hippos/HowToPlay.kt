@@ -23,9 +23,9 @@ private fun chomp(rules: Rules) = Illustration(
     later {
         val you = Seat(0)
         val rolling = generateSequence(Hippos.start(4, rules, seed = 1), Hippos::timeUp).dropWhile { Hippos.onward(it) != null }.take(60)
-        val best = rolling.map { state -> generateSequence(Hippos.choices(state, you).single().run { effect(move) }, Hippos::timeUp).takeWhile { it.hippos[you.index].isOut }.toList() }.maxBy { it.last().hippos[you.index].mouth.size }
+        val best = rolling.map { state -> generateSequence(Hippos.choices(state, you).single().run { effect(move) }, Hippos::timeUp).takeWhile { it.feeding.eaters[you.index].isOut }.toList() }.maxBy { it.last().feeding.eaters[you.index].mouth.size }
 
-        listOf(Scene(TableView(Hippos.view(best[1], you).piles), "Tap to chomp"), Scene(TableView(Hippos.view(Hippos.timeUp(best.last()), you).piles), "You ate ${best.last().hippos[you.index].mouth.size}"))
+        listOf(Scene(TableView(Hippos.view(best[1], you).piles), "Tap to chomp"), Scene(TableView(Hippos.view(Hippos.timeUp(best.last()), you).piles), "You ate ${best.last().feeding.eaters[you.index].mouth.size}"))
     },
     "Four hippos sit around a pond full of marbles. The one nearest you stretches its neck out over the marbles. Once its head is back, the marbles that it has eaten lie beside it.",
     inOrder = true,

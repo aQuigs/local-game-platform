@@ -350,6 +350,12 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     MILDMILE(126, 47, isFramed = false, abreast = 7),
     WILDWILDS(126, 47, isFramed = false, abreast = 7),
 
+    /** A plank with a circle painted on it for each of three levels, between Start and Finish, and bare table under it for cards. */
+    PLANK(120, 155, isFramed = false, abreast = 9),
+
+    /** The outline of a beer bottle, to put its shards in from the bare table around it. */
+    BROKEN_BOTTLE(120, 150, isFramed = false, abreast = 7),
+
     /** The tracks of two parties' policies, one under the other, with bare table under them for the pile and the discards. */
     REICHSTAG(240, 208, isFramed = false),
 
