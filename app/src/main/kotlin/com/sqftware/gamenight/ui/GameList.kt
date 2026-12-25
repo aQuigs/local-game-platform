@@ -107,13 +107,13 @@ fun GameList(
     CategoryTabs(remember(games, filter) { games.filter(filter::shows) }, filter, onFilter, favorites, { it.name }, { it.category }, { it.isNiche }, category, onCategory, tile = tile)
 }
 
-/** A search bar for the [query] among so [many] games, which puts the keyboard away once the player says to search. */
+/** A search bar for the [query] among so [many] games, with the button for their [filters] at its end, which puts the keyboard away once the player says to search. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun GameSearch(query: TextFieldState, many: Int, modifier: Modifier) {
+private fun GameSearch(query: TextFieldState, many: Int, filters: @Composable () -> Unit) {
     val focus = LocalFocusManager.current
 
-    Surface(modifier, shape = SearchBarDefaults.inputFieldShape, color = SearchBarDefaults.colors().containerColor) {
+    Surface(shape = SearchBarDefaults.inputFieldShape, color = SearchBarDefaults.colors().containerColor) {
         SearchBarDefaults.InputField(
             query,
             rememberSearchBarState(),
@@ -122,8 +122,11 @@ private fun GameSearch(query: TextFieldState, many: Int, modifier: Modifier) {
             placeholder = { Text(pluralStringResource(R.plurals.search_games, many, many)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
             trailingIcon = {
-                if (query.text.isNotEmpty()) {
-                    IconButton(onClick = query::clearText) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.search_clear)) }
+                Row {
+                    if (query.text.isNotEmpty()) {
+                        IconButton(onClick = query::clearText) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.search_clear)) }
+                    }
+                    filters()
                 }
             },
         )
@@ -154,7 +157,7 @@ class ListTab<T>(
 )
 
 /**
- * A search bar over the [games], which are those that the [filter] beside it shows, and under it a tab for each category there are games of,
+ * A search bar over the [games], which are those that the [filter] in it shows, and under it a tab for each category there are games of,
  * after the [front] one if any and one of those named in [favorites] if any are, to tap or to swipe between, and a grid with a [tile] for each
  * game of the one that is open, with those of a category that are [isNiche] in one of their own under it. That is first [category], if there
  * are any, and [onCategory] is told of each one opened after it. Once something is searched for, the games whose names hold it are shown instead.
@@ -207,10 +210,7 @@ fun <T> CategoryTabs(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            GameSearch(query, games.size, Modifier.weight(1f))
-            FilterButton(filter, games.size, onFilter)
-        }
+        GameSearch(query, games.size) { FilterButton(filter, games.size, onFilter) }
         FiltersOn(filter, onFilter)
 
         // Everything while nothing is searched for

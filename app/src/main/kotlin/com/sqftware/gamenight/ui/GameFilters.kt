@@ -10,15 +10,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,20 +53,14 @@ val Length.title get() = when (this) {
 
 const val FILTERS_TAG = "filters"
 
-/** Beside a search bar, and as tall. Opens what a list of games can be narrowed by, and is lit while its [filter] is on, which leaves so [many]. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Opens what a list of games can be narrowed by, and is lit while its [filter] is on, which leaves so [many]. */
 @Composable
 fun FilterButton(filter: GameFilter, many: Int, onFilter: (GameFilter) -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
 
     Named(stringResource(R.string.filters)) {
-        OutlinedIconButton(
-            onClick = { isOpen = true },
-            Modifier.size(SearchBarDefaults.InputFieldHeight),
-            colors = if (filter.isOn) IconButtonDefaults.filledIconButtonColors() else IconButtonDefaults.outlinedIconButtonColors(),
-            border = IconButtonDefaults.outlinedIconButtonBorder(true).takeUnless { filter.isOn },
-        ) {
-            Icon(painterResource(R.drawable.ic_filter), stringResource(R.string.filters))
+        IconButton(onClick = { isOpen = true }) {
+            Icon(painterResource(R.drawable.ic_filter), stringResource(R.string.filters), tint = if (filter.isOn) MaterialTheme.colorScheme.primary else LocalContentColor.current)
         }
     }
 
