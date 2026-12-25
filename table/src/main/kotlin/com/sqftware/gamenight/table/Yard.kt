@@ -5,8 +5,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * A yard of molded plastic with a track for each of its [racers], whose it is by its place in the list, from its button at the near end up
- * into a bowl of [balls] at the far end, through a gate that swings shut behind whatever pushes through it, and a side yard beside each
- * track for the balls brought back, walled off from it but at its near end. Each ball is always in the same place in its list.
+ * into a bowl of [balls] at the far end, where the tracks all but meet, through a gate that swings shut behind whatever pushes through it, and a
+ * side yard beside each track for the balls brought back, walled off from it but at its near end. Each ball is always in the same place in its list.
  */
 @Serializable
 @SerialName("yard")
@@ -41,19 +41,22 @@ data class Yard(val racers: List<Racer>, val balls: List<Ball>) : Piece {
         /** How many presses a racer takes to get from its start to the bowl. */
         const val STEPS = 24
 
-        /** How far each track is from the middle, how far up a racer starts, how much further it goes to turn in the bowl, and where the gates are. */
-        const val TRACK = 3.8
+        /** How far up a racer starts, how much further it goes to turn in the bowl, and where the gates are. */
         private const val START = 10.0
         private const val LENGTH = 28.7
         const val GATE = 29.6
 
+        /** How far each track is from the middle at its gate, and how much further for each centimeter nearer the buttons, as photos of the toy have it. */
+        private const val TRACK = 2.9
+        const val SPREAD = 0.125
+
+        /** The middle of [track], the first on the left, so far [up] the yard. */
+        fun trackAt(track: Int, up: Double) = Vector((TRACK + SPREAD * (GATE - up)) * if (track == 0) -1 else 1, up)
+
         /** Where the wall between each track and its side yard ends nearest the buttons, past which a ball pushed down the track rolls out into the side yard. */
         const val WALL = 17.3
 
-        /** How near the middle of its track a ball goes through the gate. */
-        const val LANE = 1.0
-
-        /** How far a racer reaches ahead to its nose and back to its tail, and half how wide it is. */
+        /** How far a racer reaches ahead to its nose and back to its tail, and half how wide it is, which is how near the middle of its track it takes a ball through the gate. */
         const val NOSE = 3.6
         const val TAIL = 2.5
         const val HALF = 1.4

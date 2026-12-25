@@ -7,12 +7,13 @@ import com.sqftware.gamenight.table.Yard
 import com.sqftware.gamenight.table.Yard.Companion.BALL
 import com.sqftware.gamenight.table.Yard.Companion.GATE
 import com.sqftware.gamenight.table.Yard.Companion.HALF
-import com.sqftware.gamenight.table.Yard.Companion.LANE
-import com.sqftware.gamenight.table.Yard.Companion.TRACK
+import com.sqftware.gamenight.table.Yard.Companion.SPREAD
 import com.sqftware.gamenight.table.Yard.Companion.WALL
+import com.sqftware.gamenight.table.Yard.Companion.trackAt
 import com.sqftware.gamenight.table.strike
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -33,15 +34,16 @@ private val SECONDS = TICK.toDouble(DurationUnit.SECONDS)
 private val STEP = SECONDS / STEPS
 
 /**
- * The floor of the bowl: lowest just in front of each gate, from which it rises across a trough along each track, over a low ridge
- * between the two, more steeply toward the gate than away from it, and curls up at the far side, where the racers turn. It is as shallow
- * as the drawing of it, which is shallower than the toy, so the balls are pulled down it harder than by gravity, to roll back in front of
+ * The floor of the bowl: lowest just in front of each gate, where its track goes over it, from which it rises across a trough straight up the
+ * yard, over a low ridge between the two, more steeply toward the gate than away from it, and curls up at the far side, where the racers turn.
+ * The tracks lean in from the troughs, so a racer going up mostly glances a ball outward, from where it rolls back in front of the racer. It is as
+ * shallow as the drawing of it, which is shallower than the toy, so the balls are pulled down it harder than by gravity, to roll back in front of
  * a racer as quickly as in the toy, and its ridge is low enough for a ball a racer knocks aside to roll over now and then.
  */
 private const val FLOOR = 0.5
 private const val LOWEST = 32.5
 private const val ACROSS = 0.0047
-private const val TROUGH = 0.035
+private const val TROUGH = 0.06
 private const val ROUNDED = 0.5
 private const val NEAR = 0.072
 private const val FAR = 0.018
@@ -59,7 +61,7 @@ private const val DRAG = 6.0
 private const val BOUNCE = 0.5
 
 /** A ball that gets no further than this in a tick stays where it is, or those at rest would creep. */
-private const val STILL = 0.02
+private const val STILL = 0.06
 
 /** How fast a racer shoves a ball as it steps, and how hard a press jolts each in the bowl. */
 private const val SHOVE = 20.0
@@ -72,7 +74,7 @@ private const val TIP = 50.0
  * Where a ball goes once wholly past the [WALL] that it is pushed down its track behind: out into the side yard and up it, the first to the
  * far end and the next against the one before, as fast as at most, and how much faster each second.
  */
-private val YARD = Vector(7.95, 27.1)
+private val YARD = Vector(8.2, 27.1)
 private const val APART = 3.75
 private const val YARD_Z = 2.85
 private const val FASTEST = 60.0
@@ -101,14 +103,14 @@ data class Ball(val marble: Marble, val side: Int? = null, val place: Int? = nul
     /** A tick nearer its place in its side yard: down its track past the wall and any ball home there already, out, then along it. */
     fun homeward(): Ball {
         val place = place ?: return this
-        if (isHome) return this
+        if (isHome || side == null) return this
 
         val x = if (side == 0) -YARD.x else YARD.x
         val there = Vector(x, YARD.y - place * APART)
         val out = minOf(marble.at.y, WALL - BALL, there.y)
         val next = when {
             abs(marble.at.x) >= YARD.x -> there
-            marble.at.y > out -> Vector(marble.at.x, out)
+            marble.at.y > out -> trackAt(side, out)
             else -> Vector(x, out)
         }
         val speed = minOf(marble.roll.length + FASTER * SECONDS, FASTEST)
@@ -154,7 +156,7 @@ internal fun List<Ball>.rolled(racers: List<Yard.Racer>): List<Ball> {
 internal fun List<Ball>.pressedBy(racers: List<Yard.Racer>, random: Random, tippedTo: Int?): List<Ball> = map { ball ->
     if (!ball.isInBowl) return@map ball
 
-    val tip = tippedTo?.let { Vector(trackX(it).sign * TIP, 0.0) } ?: Vector.NONE
+    val tip = tippedTo?.let { Vector(if (it == 0) -TIP else TIP, 0.0) } ?: Vector.NONE
     val jolt = random.nextDouble(2 * PI).let { Vector(cos(it), sin(it)) * JOLT } + tip
     ball.copy(marble = ball.marble.pushed(jolt).shovedBy(racers, SHOVE).inBowl(racers))
 }.throughTheGates(racers, tippedTo)
@@ -174,39 +176,51 @@ private fun slope(p: Vector): Vector {
     return Vector(2 * ACROSS * across + TROUGH * across / hypot(across, ROUNDED), 2 * (if (along < 0) NEAR else FAR) * along + 2 * CURL * maxOf(p.y - CURLS, 0.0))
 }
 
-/** How far [p] is across from the nearer track, and up from where the floor is lowest along it. */
-private fun fromLowest(p: Vector) = Vector(p.x - trackX(sideOf(p)), p.y - LOWEST)
+/** How far [p] is across from the nearer trough, and up from where the floor is lowest along it. */
+private fun fromLowest(p: Vector) = p - trackAt(sideOf(p), LOWEST)
 
-private fun trackX(track: Int) = if (track == 0) -TRACK else TRACK
+/** How far each track is turned counterclockwise from straight up the yard. */
+private val LEANS = listOf(-atan(SPREAD), atan(SPREAD))
+
+/** How far to the right of the middle of [track] this is. */
+private fun Vector.off(track: Int) = x - trackAt(track, y).x
 
 private fun sideOf(p: Vector) = if (p.x < 0) 0 else 1
 
 /**
- * Which way a ball at [p] is pushed out of the racer on [track] and how far, if it is in its way. Going up, the racer meets it with its round
- * head, which glances it aside; coming back, its head flipped over pushes it square.
+ * Which way a ball at [p], as measured across from this racer's track and along it, is pushed out of the racer and how far, if it is in its way.
+ * Going up, the racer meets it with its round head, which glances it aside; coming back, its head flipped over pushes it square.
  */
-private fun Yard.Racer.out(track: Int, p: Vector): Pair<Vector, Double>? {
-    val x = trackX(track)
-
+private fun Yard.Racer.out(p: Vector): Pair<Vector, Double>? {
     if (!isComingBack) {
-        val off = p - Vector(x, p.y.coerceIn(span.start + HALF, span.endInclusive - HALF))
+        val off = p - Vector(0.0, p.y.coerceIn(span.start + HALF, span.endInclusive - HALF))
         return if (off.length >= HALF + BALL) null else (if (off == Vector.NONE) Vector(1.0, 0.0) else off.to(1.0)) to HALF + BALL - off.length
     }
 
-    val off = p - Vector(p.x.coerceIn(x - HALF, x + HALF), p.y.coerceIn(span))
+    val off = p - Vector(p.x.coerceIn(-HALF, HALF), p.y.coerceIn(span))
     if (off != Vector.NONE) return if (off.length < BALL) off.to(1.0) to BALL - off.length else null
 
-    return listOf(Vector(-1.0, 0.0) to p.x - (x - HALF), Vector(1.0, 0.0) to x + HALF - p.x, Vector(0.0, -1.0) to p.y - span.start, Vector(0.0, 1.0) to span.endInclusive - p.y)
+    return listOf(Vector(-1.0, 0.0) to p.x + HALF, Vector(1.0, 0.0) to HALF - p.x, Vector(0.0, -1.0) to p.y - span.start, Vector(0.0, 1.0) to span.endInclusive - p.y)
         .minBy { it.second }
         .let { (way, deep) -> way to deep + BALL }
 }
 
-/** Out of the way of the [racers], each of which gives it at least so much [speed] out of its way. */
-private fun Marble.shovedBy(racers: List<Yard.Racer>, speed: Double): Marble = racers.foldIndexed(this) { track, marble, racer ->
-    val (way, deep) = racer.out(track, marble.at) ?: return@foldIndexed marble
-    val along = marble.roll dot way
+/**
+ * Out of the way of the [racers], each of which gives it at least so much [speed] out of its way. Between two abreast, whose tracks are too near each
+ * other for a ball to fit, it is where it would be with either as the last to shove it, and so halfway.
+ */
+private fun Marble.shovedBy(racers: List<Yard.Racer>, speed: Double): Marble {
+    val shoved = listOf(racers.indices, racers.indices.reversed()).map { it.fold(this) { marble, track -> marble.shovedBy(racers[track], track, speed) } }
 
-    Marble(marble.at + way * deep, if (along < speed) marble.roll + way * (speed - along) else marble.roll)
+    return Marble(shoved.map { it.at }.reduce(Vector::plus) * 0.5, shoved.map { it.roll }.reduce(Vector::plus) * 0.5)
+}
+
+private fun Marble.shovedBy(racer: Yard.Racer, track: Int, speed: Double): Marble {
+    val (square, deep) = racer.out((at - trackAt(track, racer.y)).spun(-LEANS[track]) + Vector(0.0, racer.y)) ?: return this
+    val way = square.spun(LEANS[track])
+    val along = roll dot way
+
+    return Marble(at + way * deep, if (along < speed) roll + way * (speed - along) else roll)
 }
 
 /** Back in the bowl if it has rolled out, but through a gate that a racer coming back holds open from just before its nose reaches it until its tail is through. */
@@ -220,7 +234,7 @@ private fun Marble.inBowl(racers: List<Yard.Racer>): Marble {
         else -> this
     }
     val isLetThrough = racers.withIndex().any { (track, racer) ->
-        racer.isComingBack && abs(walled.at.x - trackX(track)) < LANE && racer.span.start < GATE + 2 * BALL && racer.span.endInclusive > GATE
+        racer.isComingBack && abs(walled.at.off(track)) < HALF && racer.span.start < GATE + 2 * BALL && racer.span.endInclusive > GATE
     }
 
     return if (walled.at.y < GATE + BALL && !isLetThrough) walled.bounced(Vector(0.0, -1.0), GATE + BALL - walled.at.y, BOUNCE) else walled
@@ -237,14 +251,13 @@ private fun List<Ball>.throughTheGates(racers: List<Yard.Racer>, tippedTo: Int? 
     racers.forEachIndexed { track, racer ->
         if (!racer.isComingBack) return@forEachIndexed
 
-        val x = trackX(track)
         var front = racer.span.start
-        val inWay = balls.indices.filter { balls[it].side == track && balls[it].isBehindWall || balls[it].isInBowl && abs(balls[it].marble.at.x - x) < LANE }
+        val inWay = balls.indices.filter { balls[it].side == track && balls[it].isBehindWall || balls[it].isInBowl && abs(balls[it].marble.at.off(track)) < HALF }
         for (i in inWay.sortedByDescending { balls[it].marble.at.y }) {
             val ball = balls[i]
             if (ball.marble.at.y > front) continue
 
-            if (ball.isBehindWall) balls[i] = ball.copy(marble = Marble(Vector(x, minOf(ball.marble.at.y, front - BALL)), Vector.NONE))
+            if (ball.isBehindWall) balls[i] = ball.copy(marble = Marble(trackAt(track, minOf(ball.marble.at.y, front - BALL)), Vector.NONE))
             front = balls[i].marble.at.y - BALL
         }
     }

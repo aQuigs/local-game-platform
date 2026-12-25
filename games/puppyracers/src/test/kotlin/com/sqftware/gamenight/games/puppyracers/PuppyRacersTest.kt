@@ -8,7 +8,7 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Yard
 import com.sqftware.gamenight.table.Yard.Companion.GATE
 import com.sqftware.gamenight.table.Yard.Companion.STEPS
-import com.sqftware.gamenight.table.Yard.Companion.TRACK
+import com.sqftware.gamenight.table.Yard.Companion.trackAt
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.wonBy
 import org.junit.Assert.assertEquals
@@ -33,8 +33,8 @@ class PuppyRacersTest : GameContract<RacersState>(PuppyRacers) {
     private fun turnedWith(vararg at: Vector) =
         go().copy(racers = listOf(Yard.Racer(step = STEPS, isComingBack = true, presses = STEPS), Yard.Racer()), balls = at.map { Ball(Marble(it, Vector.NONE)) })
 
-    private val inFrontOfAnn = Vector(-TRACK, 32.5)
-    private val bobsLobe = listOf(Vector(TRACK, 32.5), Vector(TRACK, 36.3))
+    private val inFrontOfAnn = trackAt(ann.index, 32.5)
+    private val bobsLobe = listOf(32.5, 36.3).map { trackAt(bob.index, it) }
 
     @Test
     fun theBallsRollDownIntoTheBowlThroughTheCountAndTheRaceStartsOnThree() {
@@ -86,11 +86,11 @@ class PuppyRacersTest : GameContract<RacersState>(PuppyRacers) {
         val home = out.ticked(20).balls.single()
 
         assertEquals(0, left.home(ann))
-        assertEquals(-TRACK, left.balls.single().marble.at.x, 0.0)
+        assertTrue(pushed.all { state -> state.balls.single().marble.at.let { it == trackAt(ann.index, it.y) } })
         assertTrue(pushed.zipWithNext().all { (was, now) -> now.balls.single().marble.at.y < was.balls.single().marble.at.y })
         assertTrue("out with the puppy at step ${out.racers.first().step}", out.racers.first().step in 6..12)
         assertTrue(home.isHome)
-        assertTrue("home at ${home.marble.at}", home.marble.at.x < -TRACK - 3 && home.marble.at.y > 25)
+        assertTrue("home at ${home.marble.at}", home.marble.at.x < trackAt(ann.index, home.marble.at.y).x - 3 && home.marble.at.y > 25)
     }
 
     @Test
@@ -104,14 +104,21 @@ class PuppyRacersTest : GameContract<RacersState>(PuppyRacers) {
 
     @Test
     fun aBallPushedOffTheMiddleOfAPuppysNoseRollsAsideRatherThanThroughTheGate() {
-        val back = turnedWith(Vector(-TRACK + 2.4, 32.5)).pressed(ann, STEPS)
+        val back = turnedWith(inFrontOfAnn + Vector(2.4, 0.0)).pressed(ann, STEPS)
 
         assertEquals(0, back.fetched(ann))
     }
 
     @Test
+    fun aBallTooWideForTheGapBetweenTwoPuppiesComingBackAbreastIsHeldHalfwayRatherThanInsideOneOfThem() {
+        val abreast = turnedWith(Vector(0.3, 31.4)).let { it.copy(racers = List(2) { Yard.Racer(step = 18, isComingBack = true, presses = 30) }) }.ticked(5)
+
+        assertEquals(0.0, abreast.balls.single().marble.at.x, 0.1)
+    }
+
+    @Test
     fun aPuppyGoingUpGlancesABallInItsWayAsideRatherThanCarryingItToTheRim() {
-        val up = go().copy(balls = listOf(Ball(Marble(Vector(-TRACK + 0.3, 32.5), Vector.NONE)))).pressed(ann, STEPS - 1)
+        val up = go().copy(balls = listOf(Ball(Marble(inFrontOfAnn + Vector(0.3, 0.0), Vector.NONE)))).pressed(ann, STEPS - 1)
 
         assertTrue(up.balls.single().marble.at.y < up.racers.first().span.start)
     }
@@ -168,8 +175,8 @@ class PuppyRacersTest : GameContract<RacersState>(PuppyRacers) {
 
     @Test
     fun aBallLeftBehindTheWallOfAPlayerWhoStoppedPressingRollsHomeOnceTheOtherHasPressedLongEnoughAlone() {
-        val home = (0..3).map { Ball(Marble(Vector(-7.95, 27.1 - it * 3.75), Vector.NONE), side = ann.index, place = it, isHome = true) }
-        val stranded = Ball(Marble(Vector(TRACK, 22.0), Vector.NONE), side = bob.index)
+        val home = (0..3).map { Ball(Marble(Vector(-8.2, 27.1 - it * 3.75), Vector.NONE), side = ann.index, place = it, isHome = true) }
+        val stranded = Ball(Marble(trackAt(bob.index, 22.0), Vector.NONE), side = bob.index)
         val left = go().copy(racers = listOf(Yard.Racer(), Yard.Racer(step = 15, isComingBack = true, presses = 40)), balls = home + stranded)
         val won = generateSequence(left) { it.pressed(ann, 1) }.take(1_000).first { PuppyRacers.outcome(it) != null }
 
