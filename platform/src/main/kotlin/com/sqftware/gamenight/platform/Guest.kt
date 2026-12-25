@@ -450,6 +450,9 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
             is FromHost.ExampleFor -> examples[message.asked]?.complete(message.example?.shown())
 
+            // Which no app asks for
+            is FromHost.OverviewOf -> Unit
+
             is FromHost.Call -> {
                 val wait = link?.takeIf { it.match == message.match }?.until(message.upTo) ?: Duration.ZERO
 

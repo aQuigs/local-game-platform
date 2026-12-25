@@ -255,7 +255,7 @@ class SetupScreenTest {
 
     @Test
     fun theGameCanBeStartedWithoutScrollingPastItsRules() {
-        show(phone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 400.dp)))
+        show(phone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 360.dp)))
 
         compose.onNodeWithTag("snap.jokers").assertIsNotDisplayed()
         compose.onNodeWithText("Host a game").assertIsDisplayed()

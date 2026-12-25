@@ -149,11 +149,14 @@ a { color: var(--gold); }
 .filter span { font-weight: 500; }
 .filter button { padding: 8px 10px; border-radius: 8px; line-height: 1.2; }
 .filter [aria-pressed=true] { border-color: var(--gold); background: var(--gold); color: var(--ink); }
-.filter .open { display: grid; padding: 9px 14px; }
+.filter .open { display: grid; margin-left: -10px; padding: 9px; border-color: transparent; }
+.filter .open[aria-pressed=true] { background: none; color: var(--gold); }
 .ballot { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .ballot button { position: relative; display: flex; flex-direction: column; align-items: center; padding: 22px 2px 12px; border-color: transparent; border-radius: 12px; background: var(--felt-highest); line-height: 1.2; overflow-wrap: break-word; }
 .ballot button::before { content: ""; position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border: 2px solid var(--outline); border-radius: 4px; line-height: 15px; text-align: center; }
 .ballot [aria-checked=true]::before { content: "✓"; border-color: var(--gold); background: var(--gold); color: var(--ink); }
+/* Held to say what the game is, not to choose its words */
+.ballot button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .ballot svg { flex: none; width: 56px; height: 56px; margin-bottom: 6px; }
 .ballot span { max-width: 100%; font-size: .8125rem; font-weight: 500; }
 /* A line tall even with no votes, so that nothing moves as they come in */
@@ -213,6 +216,11 @@ a { color: var(--gold); }
 /* A phone's window held upright, which draw.js scales down to fit, with a table only to look at in it */
 .example { width: min(100%, 30dvh); aspect-ratio: 1 / 2; margin: 0 auto; overflow: hidden; border-radius: 12px; pointer-events: none; }
 :is(.example, .toy) iframe { width: 400px; height: 800px; border: 0; transform: scale(var(--scale, 0)) translate(var(--left, 0), var(--top, 0)); transform-origin: 0 0; }
+/* It comes up under the finger, which would select its words */
+.overview { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* With its words under it in sight too. It goes unseen as it starts over */
+.overview .example { width: min(100%, 24dvh); transition: opacity .3s; }
+.overview .example.unseen { opacity: 0; }
 /* Only the toy in it, with nothing around that */
 .toy { flex: none; width: min(var(--widest), 400px * var(--shape, 1)); aspect-ratio: var(--shape, 1); overflow: hidden; pointer-events: none; }
 .guide .watch { justify-self: center; }
