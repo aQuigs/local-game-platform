@@ -44,7 +44,7 @@ object MouseTrap : Game<MouseTrapState> {
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
     override val hasHands = false
-    override val wire = 265
+    override val wire = 270
     override val inPlay = MidGame(60)
     override val glimpse = MidGame(105)
 
@@ -89,9 +89,9 @@ object MouseTrap : Game<MouseTrapState> {
 
     override fun onward(state: MouseTrapState): MouseTrapState? = with(state) {
         when (phase) {
-            is Phase.Rolling -> copy(phase = Phase.Walking(phase.mouse, face), said = if (phase.mouse == turn) Notice("rolls $face", turn) else Notice("rolls $face for ${phase.mouse.named}", turn))
+            is Phase.Rolling -> copy(phase = Phase.Walking(phase.mouse, face, from = spaces[phase.mouse.index]), said = if (phase.mouse == turn) Notice("rolls $face", turn) else Notice("rolls $face for ${phase.mouse.named}", turn))
             is Phase.Walking -> stepped(phase)
-            is Phase.Sent -> copy(spaces = spaces.with(turn, phase.to)).next()
+            is Phase.Sent -> if (spaces[turn.index] == phase.to) next() else copy(spaces = spaces.with(turn, phase.to))
             is Phase.Placed -> seenOn(phase)
             is Phase.Launched -> if (phase.catches) copy(phase = Phase.Caught(phase.reaction), said = Notice("catches ${underCage.named}!", turn)) else escaped()
             else -> null
@@ -100,7 +100,8 @@ object MouseTrap : Game<MouseTrapState> {
 
     override fun pause(state: MouseTrapState) = when (val phase = state.phase) {
         is Phase.Rolling -> 1100.milliseconds
-        is Phase.Walking -> 280.milliseconds
+        // For what is printed where it lands to be read before the turn passes, and what is seen of the board with it
+        is Phase.Walking -> if (phase.left > 0) 280.milliseconds else 700.milliseconds
         is Phase.Placed -> 900.milliseconds
         is Phase.Launched -> (phase.reaction.millis + 700).milliseconds
         else -> 900.milliseconds
@@ -119,21 +120,17 @@ object MouseTrap : Game<MouseTrapState> {
 
     private fun MouseTrapState.rolled(mouse: Seat) = Random(seed).let { copy(seed = it.nextLong(), face = it.nextInt(1, 7), rolls = rolls + 1, phase = Phase.Rolling(mouse)) }
 
-    private fun MouseTrapState.stepped(walk: Phase.Walking): MouseTrapState {
-        val there = copy(spaces = spaces.with(walk.mouse, next(spaces[walk.mouse.index])), phase = walk.copy(left = walk.left - 1))
-
-        return when {
-            walk.left > 1 -> there
-            // Whoever moves a rival's mouse only moves it: what is printed there is for those who land by their own roll
-            walk.mouse != turn -> there.atTheCrank()
-            else -> there.landed()
-        }
+    private fun MouseTrapState.stepped(walk: Phase.Walking): MouseTrapState = when {
+        walk.left > 0 -> copy(spaces = spaces.with(walk.mouse, next(spaces[walk.mouse.index])), phase = walk.copy(left = walk.left - 1))
+        // Whoever moves a rival's mouse only moves it: what is printed there is for those who land by their own roll
+        walk.mouse != turn -> atTheCrank()
+        else -> landed()
     }
 
     private fun MouseTrapState.landed(): MouseTrapState = when (val space = space) {
         is Space.Build -> if (trap.isBuilt || contenders.stillIn.size !in space.players) next() else copy(phase = Phase.Building(min(space.parts, Contraption.PARTS - trap.built)))
         is Space.Cheese -> if (space.pieces > 0) fed(space.pieces) else losing(-space.pieces)
-        is Space.Go -> copy(phase = Phase.Sent(space.to), said = Notice(if (space.to > spaces[turn.index]) "moves ahead" else "goes back", turn))
+        is Space.Go -> copy(phase = Phase.Sent(spaces[turn.index], space.to), said = Notice(if (space.to > spaces[turn.index]) "moves ahead" else "goes back", turn))
         Space.Rob -> robbing(ROBBED)
         Space.Crank -> if (trap.isBuilt) atTheCrank() else next()
         Space.Safe, Space.Nothing -> next()

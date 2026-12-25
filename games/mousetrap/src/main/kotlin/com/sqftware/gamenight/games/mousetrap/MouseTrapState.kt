@@ -14,10 +14,11 @@ sealed interface Phase {
     /** The die is on its way, for a [mouse]: its own, or that of a rival it paid to move. */
     data class Rolling(val mouse: Seat) : Phase
 
-    data class Walking(val mouse: Seat, val left: Int) : Phase
+    /** A [mouse] goes a space at a time [from] where it was, with so many [left]. */
+    data class Walking(val mouse: Seat, val left: Int, val from: Int) : Phase
 
-    /** Its mouse goes straight to another space, and does nothing there. */
-    data class Sent(val to: Int) : Phase
+    /** Its mouse goes straight [from] where it landed [to] another space, and does nothing there. */
+    data class Sent(val from: Int, val to: Int) : Phase
 
     /** It has so many parts to add to the trap, and then takes so much [cheese] for all of them. */
     data class Building(val parts: Int, val cheese: Int = parts) : Phase

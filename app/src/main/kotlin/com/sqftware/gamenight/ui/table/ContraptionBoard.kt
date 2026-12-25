@@ -53,8 +53,6 @@ import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.ContraptionPlan
 import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.Token
-import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.ui.pieces.LocalInLesson
 import java.util.concurrent.Executors
@@ -82,7 +80,6 @@ private fun Handled(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
     val pile = table.latest(ui.newest)
     val shows = pile.pieces.firstNotNullOfOrNull { it as? Contraption } ?: return
     val going = pile.pieces.firstNotNullOfOrNull { it as? ChainReaction }
-    val mice = pile.pieces.filterIsInstance<Token>().map { it.picture % TokenSheet.ROOM }
     val held = touches.live { it.hold }
 
     val say by rememberUpdatedState { trap: Contraption -> held?.let { (seat, hold) -> touches.onMove(seat, hold.copy(held = trap)) } ?: Unit }
@@ -99,7 +96,7 @@ private fun Handled(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
     // From the first frame on, since a fraction of all the seconds that a phone has been on is too coarse
     val time = remember { var from = 0L; { nanos: Long -> if (from == 0L) from = nanos; (nanos - from) / 1e9f } }
 
-    LaunchedEffect(shows, going, mice, held != null) { withFrameNanos { hands.show(shows, going, mice, offered = held != null, time(it)) } }
+    LaunchedEffect(shows, going, held != null) { withFrameNanos { hands.show(shows, going, offered = held != null, time(it)) } }
     LaunchedEffect(size) {
         due.trySend(Unit)
         if (size != IntSize.Zero) for (one in due) withFrameNanos { sights.trySend(hands.sight(size.toSize() / density, time(it))) }

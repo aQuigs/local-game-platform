@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -30,7 +31,11 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -41,6 +46,7 @@ import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
@@ -173,6 +179,9 @@ class Drawn(var view: TableView? = null) {
 
     /** How its board is seen. */
     internal var look = Look.Whole
+
+    /** What of its board stands over the pieces there, and where on screen, for those on their way to go under it too. */
+    internal var overhead: Pair<GraphicsLayer, Offset>? = null
 
     /** What was last on its way, with the way to rest of all that was rolled. */
     var flight: Flight? = null
@@ -433,8 +442,11 @@ fun Flying(flight: Flight, view: TableView) {
                 pile.Face(
                     leg.piece,
                     with(LocalDensity.current) { (from.high / look.aspect).toDp() },
-                    // One that fills its place is as wide for its height as that is
-                    (if (look.isFilling) with(LocalDensity.current) { Modifier.size(from.wide.toDp(), from.high.toDp()) } else Modifier)
+                    Modifier
+                        // Those on a board go under what stands over it, and else over whatever they take
+                        .zIndex(if (pile.place is PilePlace.Cell && drawn.overhead != null) -1f else 0f)
+                        // One that fills its place is as wide for its height as that is
+                        .then(if (look.isFilling) with(LocalDensity.current) { Modifier.size(from.wide.toDp(), from.high.toDp()) } else Modifier)
                         .graphicsLayer {
                             val to = drawn[leg.to]
                             val part = FastOutSlowInEasing.transform(leg.part(flight.progress.value))
@@ -459,11 +471,26 @@ fun Flying(flight: Flight, view: TableView) {
                     step = 0,
                 )
             }
+            Box(Modifier.zIndex(-1f).fillMaxSize().drawBehind { drawn.overhead?.let { (layer, at) -> (at - drawn.corner).run { translate(x, y) { drawLayer(layer) } } } })
         }
         for (thrown in drawn.thrown) {
             key(thrown) { thrown.Draw(drawn) }
         }
         Dragged(drawn, view)
+    }
+}
+
+/** Has what it holds drawn over the pieces of a board, those on their way among them. */
+@Composable
+internal fun Modifier.overhead(): Modifier {
+    val flight = LocalFlight.current
+    val layer = rememberGraphicsLayer()
+
+    DisposableEffect(layer, flight.drawn) { onDispose { flight.drawn.run { overhead = overhead?.takeIf { (held) -> held != layer } } } }
+
+    return onGloballyPositioned { flight.drawn.overhead = layer to it.lie().box.topLeft }.drawWithContent {
+        layer.record { this@drawWithContent.drawContent() }
+        if (!flight.isUnderWay) drawLayer(layer)
     }
 }
 

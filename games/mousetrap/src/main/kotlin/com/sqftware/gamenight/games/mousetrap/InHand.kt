@@ -40,9 +40,10 @@ internal fun Contraption.with(setting: Setting): Contraption {
     )
 }
 
-/** Once a hand has let go of a [piece], which stays where it was put if it lies well enough, and else falls. */
+/** Once a hand has let go of a [piece], which stays where it was put if it lies well enough, and else falls. The cage only slides down its post, for a hand to push up again. */
 internal fun Contraption.settled(piece: LoosePiece): Contraption {
     val (lying, fallen) = setting().knocked()
+    if (piece !in fallen) return with(lying).copy(told = told + 1)
 
-    return if (piece in fallen) copy(lies = lies - piece, told = told + 1, falls = falls + 1) else with(lying).copy(told = told + 1)
+    return copy(lies = lies - piece, told = told + 1, falls = falls + 1, slip = if (piece == LoosePiece.CAGE) null else lying.slipping(piece))
 }

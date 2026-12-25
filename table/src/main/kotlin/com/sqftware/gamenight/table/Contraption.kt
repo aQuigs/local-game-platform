@@ -9,7 +9,8 @@ import kotlinx.serialization.Serializable
  * A machine of [PARTS] parts, of which so many are [built] yet, and which sets itself off one part after another once its crank is turned. Its [LoosePiece]s are
  * set in it by hand, and how each that is in place lies is in [lies]. Any other is beside the machine. [held] is the one in the hand of whoever has the
  * machine, wherever that is. Its crank has [turned] so many degrees, and its worst jerk was so much of a [jolt] to the board, in tenths of a millimeter a
- * second. What [is told][told] is counted, so that nothing told late counts, and so are the pieces that [fell][falls] as a hand let go of them.
+ * second. What [is told][told] is counted, so that nothing told late counts, and so are the pieces that [fell][falls] as a hand let go of them. Until anything
+ * else is done with it, [slip] is how the last of those did. Around it stand those [beside] it, by their pictures, which only a view tells.
  */
 @Serializable
 @SerialName("contraption")
@@ -21,8 +22,13 @@ data class Contraption(
     val jolt: Int = 0,
     val told: Int = 0,
     val falls: Int = 0,
+    val slip: ChainReaction? = null,
+    val beside: Map<Int, Standing> = emptyMap(),
 ) : Piece {
     val isBuilt: Boolean get() = built == PARTS
+
+    /** It by itself, as whoever has it in hand tells of it: not how a piece fell, nor who stands around. */
+    val alone: Contraption get() = copy(slip = null, beside = emptyMap())
 
     /** Whether every loose piece is in place and out of the hand, for the crank to be turned. */
     val isSet: Boolean get() = held == null && lies.keys == LoosePiece.entries.toSet()
@@ -37,7 +43,7 @@ data class Contraption(
      * It as the [report] of whoever sets it says it is now, or null where that cannot have come of it: one told before, or that has moved another piece than the
      * one in hand, or turned the crank back or before the machine was set.
      */
-    fun after(report: Contraption): Contraption? = report.copy(built = built, falls = falls).takeIf {
+    fun after(report: Contraption): Contraption? = report.alone.copy(built = built, falls = falls).takeIf {
         report.told in told + 1..told + UNTOLD && report.jolt in jolt..WORST && report.turned in turned..SNAPS &&
             (report.turned == turned && report.jolt == jolt || isSet && report.isSet) &&
             movedBy(report).all { it == report.held || it == letGoBy(report) } && (report.held == null || report.held in report.lies) &&
@@ -55,7 +61,7 @@ data class Contraption(
 
     /** It as someone who builds it, or sets it with some care, has it next, a part or a piece at a time and then a turn of the crank. */
     internal fun handled(random: Random): Contraption {
-        val next = copy(told = told + 1)
+        val next = alone.copy(told = told + 1)
         val missing = LoosePiece.entries.firstOrNull { it !in lies }
 
         return when {
@@ -96,6 +102,10 @@ data class Placement(val along: Int, val aside: Int = 0) {
     }
 }
 
+/** Where a pawn stands on the board of a [Contraption], as far to the [right] and [near] as so many hundredths of a centimeter, turned so many degrees. */
+@Serializable
+data class Standing(val right: Int, val near: Int, val turn: Int = 0)
+
 /** What lies loose in a [Contraption], in the order that it goes off, and how each lies where it is [set] well. */
 @Serializable
 enum class LoosePiece(val set: Placement) {
@@ -115,9 +125,9 @@ enum class LoosePiece(val set: Placement) {
     CAGE(Placement(500)),
 }
 
-/** A part of a [Contraption] that is seen to move as it goes off, in the order that they first do. */
+/** A part of a [Contraption] that is seen to move as it goes off, by its [number] among all of them, in the order that they first do. */
 @Serializable
-enum class MovingPart { SIGN, BOOT, BUCKET, MARBLE, HAND, SECOND_MARBLE, BOARD, DIVER, POST, CAGE }
+enum class MovingPart(val number: Int) { SIGN(6), BOOT(8), BUCKET(10), MARBLE(11), HAND(15), SECOND_MARBLE(18), BOARD(19), DIVER(20), POST(23), CAGE(24) }
 
 /** What is heard of a [Contraption] as one thing in it hits another. */
 @Serializable

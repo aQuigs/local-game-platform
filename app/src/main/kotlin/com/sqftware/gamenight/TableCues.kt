@@ -254,12 +254,13 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
 /** What is heard of a trap as someone else handles it, as `trapHandled` in `heard.js` has it: a loose piece put in place. */
 private fun Contraption.handled(then: Contraption): List<Pair<Cue, Int>> = listOfNotNull((Cue.PART_SET to 0).takeIf { held == null && then.held in lies })
 
-/** What is heard of a trap as it goes off, from when it is seen to, as `trapSprung` in `heard.js` has it. Whoever did not see it by itself before sees only how it ended. */
+/** What is heard of a trap as it goes off, or as a piece falls off it, from when it is seen to, as `trapSprung` in `heard.js` has it. Whoever did not see it by itself before sees only how it ended. */
 private fun sprung(before: TableView, now: TableView): List<Pair<Heard, Int>> {
     if (before.piles.none { it.kind == PieceKind.CONTRAPTION && it.isWhole }) return emptyList()
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<ChainReaction>() }
+    val slips = wholes<Contraption>(before, now).mapNotNull { (then, trap) -> trap.slip.takeIf { trap.falls > then.falls } }
 
-    return (are - were.toSet()).flatMap { it.heard }.map { (clack, at, loud) -> Softly(clack.cue, loud) to at }
+    return (are - were.toSet() + slips).flatMap { it.heard }.map { (clack, at, loud) -> Softly(clack.cue, loud) to at }
 }
 
 private val Clack.cue get() = when (this) {
@@ -275,8 +276,8 @@ private val Clack.cue get() = when (this) {
     Clack.FALL -> Cue.PART_FELL
 }
 
-/** What is heard of a trap, as `trapHeard` in `heard.js` has it: a piece that falls as it is let go of. */
-private fun Contraption.heard(then: Contraption): List<Cue> = listOfNotNull(Cue.PART_FELL.takeIf { falls > then.falls })
+/** What is heard of a trap, as `trapHeard` in `heard.js` has it: the cage, as it slides down its post once it is let go of. */
+private fun Contraption.heard(then: Contraption): List<Cue> = listOfNotNull(Cue.PART_FELL.takeIf { falls > then.falls && slip == null })
 
 /** Each [T] that a pile is drawn as a whole of, or holds, as it was [before] and is [now]. */
 private inline fun <reified T : Piece> wholes(before: TableView, now: TableView) =

@@ -18,8 +18,6 @@ class ContraptionPlan(
     val yaws: Map<Int, Float>,
     val turns: Turns,
     val cage: Cage,
-    /** Where up to so many mice stand under the cage, and which way each is turned. */
-    val under: List<List<Float>>,
     val above: Above,
     val solid: Solid,
 ) {

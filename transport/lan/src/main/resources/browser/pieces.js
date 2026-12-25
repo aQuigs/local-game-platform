@@ -1,5 +1,5 @@
 import { sum } from './chips.js';
-import { contraptionOn } from './contraption.js';
+import { contraptionOn, contraptionOver } from './contraption.js';
 import { DEEDS } from './deeds.js';
 import { FIREWORKS } from './fireworks.js';
 import { ALL_FACE, BACKS, PAGES, PRINTS, SHEETS, SHUFFLED, TOKENS } from './prints.js';
@@ -731,7 +731,7 @@ export const LOOKS = {
     WHEEL: { draw: (pile, position, looks) => drawPrizeWheel(pile, position, looks, dieAt(pile, position)), pile: '', spoken: ({ wedges, stop = 0 }) => `at ${wedges[stop].words}` },
     PROP: { draw: (pile, position, looks) => drawProp(pile, position, looks, dieAt(pile, position)), pile: '', isBuiltIn: true, spoken: spokenProp },
     // Drawn whole where it is not on its board
-    CONTRAPTION: { draw: contraptionOn, pile: '', isBuiltIn: true, isToy: true, spoken: ({ built = 0 }) => `${built} parts` },
+    CONTRAPTION: { draw: contraptionOn, over: contraptionOver, pile: '', isBuiltIn: true, isToy: true, spoken: ({ built = 0 }) => `${built} parts` },
     SECTION: { draw: drawModel, pile: '', aspect: 1, isBuiltIn: true, spoken: ({ name }) => name },
     KEY: { draw: drawModel, pile: '', aspect: 1, isBuiltIn: true, spoken: ({ name }) => name },
     INK: { draw: drawInk, pile: '', spoken: ({ type, letters }) => (type === 'initial' ? letters : type) },
