@@ -147,7 +147,7 @@ build-logic/         # the Gradle setup modules share
 
 - Claude owns this app's design and upkeep; the user reviews, merges and plays it. Push back on a request that would hurt the design, and propose what keeps the app easy to maintain.
 - The user merges every PR, except one that only refreshes shared files.
-- Check a change wherever that is soonest. With room on the Mac for a build, run the tests you touched (a game's whole module, an app screen's class) and let the commit hook run before each push. When other builds are ahead of yours, don't wait for them: commit with `SKIP=gradle-checks`, push, and let CI check it. The full suites run on CI alone.
+- **Every PR is up as soon as it can be, whatever its size.** The Mac answers sooner but takes few builds at a time, and CI takes many at once but runs the whole suite. So with a build slot free, run the tests that the change could break, once, and let the commit hook run. With none free, don't wait: commit with `SKIP=gradle-checks`, push, and let CI check it. Nothing else holds up a PR: pictures and its other extras come while its checks run. The full suites run on CI alone.
 - Take in `main` and settle the number in `wire-words.txt` once, when the PR is ready to merge, not each time `main` moves: every push runs CI anew.
 - A screen test must be right both on the JVM and on a device. On the JVM it runs on the main thread, so it waits with `await` or `waitUntil`, never by blocking, and presses back with `compose.back()`.
 - One emulator cannot play against itself. Run `scripts/hosted-night.sh` after a change to a transport, `device`, the room or the screens between phones; `PhonesNearby` tests those screens with two models on one device. Real phones are the user's to test.
