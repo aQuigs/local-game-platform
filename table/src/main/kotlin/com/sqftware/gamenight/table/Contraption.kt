@@ -30,8 +30,11 @@ data class Contraption(
     /** Whether the crank has gone all the way, where the gear lets go of what it pulled back. */
     val hasSnapped: Boolean get() = turned >= SNAPS
 
+    /** It with its next part on, as the [report] of whoever builds it says, or null if that says anything else. One told late says nothing new, so it needs no count. */
+    fun builtBy(report: Contraption): Contraption? = copy(built = built + 1).takeIf { !isBuilt && report == it.copy(told = report.told) }
+
     /**
-     * It as the [report] of whoever has it says it is now, or null where that cannot have come of it: one told before, or that has moved another piece than the
+     * It as the [report] of whoever sets it says it is now, or null where that cannot have come of it: one told before, or that has moved another piece than the
      * one in hand, or turned the crank back or before the machine was set.
      */
     fun after(report: Contraption): Contraption? = report.copy(built = built, falls = falls).takeIf {
@@ -50,12 +53,13 @@ data class Contraption(
 
     private fun movedBy(report: Contraption) = LoosePiece.entries.filter { report.lies[it] != lies[it] }
 
-    /** It as someone who sets it with some care has it next, a piece at a time and then a turn of the crank. */
+    /** It as someone who builds it, or sets it with some care, has it next, a part or a piece at a time and then a turn of the crank. */
     internal fun handled(random: Random): Contraption {
         val next = copy(told = told + 1)
         val missing = LoosePiece.entries.firstOrNull { it !in lies }
 
         return when {
+            !isBuilt -> next.copy(built = built + 1)
             held != null -> next.copy(held = null)
             missing != null -> next.copy(held = missing, lies = lies + (missing to missing.set.near(random)))
             else -> next.copy(turned = (turned + random.nextInt(60, 200)).coerceAtMost(SNAPS), jolt = maxOf(jolt, random.nextInt(CAREFUL)))
@@ -113,7 +117,7 @@ enum class LoosePiece(val set: Placement) {
 
 /** A part of a [Contraption] that is seen to move as it goes off, in the order that they first do. */
 @Serializable
-enum class MovingPart { SIGN, BOOT, BUCKET, MARBLE, SECOND_MARBLE, BOARD, DIVER, CAGE }
+enum class MovingPart { SIGN, BOOT, BUCKET, MARBLE, HAND, SECOND_MARBLE, BOARD, DIVER, POST, CAGE }
 
 /** What is heard of a [Contraption] as one thing in it hits another. */
 @Serializable

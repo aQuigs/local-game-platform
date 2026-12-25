@@ -149,7 +149,8 @@ a { color: var(--gold); }
 .filter span { font-weight: 500; }
 .filter button { padding: 8px 10px; border-radius: 8px; line-height: 1.2; }
 .filter [aria-pressed=true] { border-color: var(--gold); background: var(--gold); color: var(--ink); }
-.filter .open { display: grid; padding: 9px 14px; }
+.filter .open { display: grid; margin-left: -10px; padding: 9px; border-color: transparent; }
+.filter .open[aria-pressed=true] { background: none; color: var(--gold); }
 .ballot { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .ballot button { position: relative; display: flex; flex-direction: column; align-items: center; padding: 22px 2px 12px; border-color: transparent; border-radius: 12px; background: var(--felt-highest); line-height: 1.2; overflow-wrap: break-word; }
 .ballot button::before { content: ""; position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border: 2px solid var(--outline); border-radius: 4px; line-height: 15px; text-align: center; }
@@ -2705,8 +2706,8 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .alley canvas { width: min(100cqw, (100cqh - 2.4rem) * 300 / 803); background: url(alley.webp) 0 0 / 100%; cursor: grab; }
 /* As tall as there is room, and no wider than leaves as much above the felt as monkeys.js has to show at the least */
 .monkeys canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); height: calc(100cqh - 2.4rem); cursor: grab; }
-/* As tall to its width as the canvas in contraption.js, over the pieces and the crank to turn to */
-.contraption canvas { width: min(100cqw, (100cqh - 5.6rem) / 1.2); cursor: grab; }
+/* All the room there is, over the pieces and the crank to turn to */
+.contraption canvas { width: min(100cqw, 100cqh); height: calc(100cqh - 5.6rem); border-radius: 12px; cursor: grab; }
 .contraption .tabs { justify-content: center; margin-top: 6px; &.idle { visibility: hidden; } }
 /* As tall as there is room, and as much wider as leaves the tower as large */
 .block-tower canvas { width: min(100cqw, 100cqh); height: calc(100cqh - 2.4rem); border-radius: 12px; cursor: grab; }

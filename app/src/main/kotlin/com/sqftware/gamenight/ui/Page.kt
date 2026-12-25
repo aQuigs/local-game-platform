@@ -117,7 +117,7 @@ fun Page(title: String, back: (() -> Unit)? = null, beside: @Composable () -> Un
 /** No wider than is easy to read, in the middle of what is. */
 fun Modifier.readable(): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).fillMaxWidth()
 
-private val Margin = 24.dp
+private val Margin = 12.dp
 private val Fade = 32.dp
 
 /** Scrolls what does not fit, with [fadingEdges]. A bar beside it stays in view, since a fade alone is easy to miss. */
