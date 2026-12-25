@@ -272,7 +272,7 @@ internal class HostedMatch(
             match.isRace -> hold(seat, move, seen, after)
             // Played once the time is up, if it still can be then
             late != null -> late.keep(seat, move, seen)
-            else -> take(Step.Made(seat, move, seen))
+            else -> take(Step.Made(seat, move, seen, if (match.isPrompted(seat, move)) lasted(madeAt(seat, move, after), match.timedFrom(seat, move)) else null))
         }
     }
 
@@ -338,10 +338,13 @@ internal class HostedMatch(
     /** What [end] is by [seat]'s own clock, from when it was shown the version [since]. */
     private fun momentOf(end: ComparableTimeMark, seat: Seat, since: Int) = Moment(since, (end - shownTo(seat, since)).inWholeMilliseconds)
 
+    /** How long it was from when the version [since] was shown until a move was [made]. */
+    private fun lasted(made: ComparableTimeMark, since: Int): Duration = made - shown[since] + lastedBefore.drop(since).fold(Duration.ZERO, Duration::plus)
+
     private fun hold(seat: Seat, move: Move, seen: Int, after: Long?) {
         val since = playing.timedFrom(seat, move)
         val made = madeAt(seat, move, after)
-        val took = made - shown[since] + lastedBefore.drop(since).fold(Duration.ZERO, Duration::plus)
+        val took = lasted(made, since)
 
         val waiting = Held(seat, move, seen, made, took).also { held += it }
         val rivals = playing.able - held.map { it.seat }.toSet()

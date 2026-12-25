@@ -1,0 +1,34 @@
+0|Which planet spins tipped over on its side?|Uranus|Mars|Saturn|Mercury
+0|How many hearts does an octopus have?|Three|One|Two|Eight
+0|What does a cooper make?|Barrels|Shoes|Candles|Saddles
+0|To a botanist, which of these is really a berry?|A banana|A strawberry|A raspberry|A blackberry
+0|Which metal is liquid at room temperature?|Mercury|Tin|Zinc|Lead
+0|What is a group of crows called?|A murder|A pride|A gaggle|A school
+0|Which bone is the longest in the human body?|The thigh bone|The shin bone|The upper arm bone|The collarbone
+0|In which country would you find the city of Timbuktu?|Mali|Peru|Nepal|Oman
+0|Which of these animals sleeps hanging upside down?|A bat|An owl|A badger|A newt
+0|What do you call a word that reads the same backward?|A palindrome|A synonym|An acronym|A homonym
+1|How many sides does a hexagon have?|Six|Five|Seven|Eight
+1|What do bees make?|Honey|Milk|Silk|Wax paper
+1|Which season comes after winter?|Spring|Summer|Fall|Winter again
+1|What is frozen water called?|Ice|Steam|Dew|Fog
+1|Which animal is known for its black and white stripes?|The zebra|The giraffe|The lion|The moose
+1|How many minutes are in an hour?|60|30|90|100
+1|What do caterpillars turn into?|Butterflies or moths|Beetles|Worms|Spiders
+1|Which direction does a compass needle point?|North|East|West|Down
+2|Which gas do plants take in from the air to make food?|Carbon dioxide|Oxygen|Helium|Hydrogen
+2|What is the capital of Australia?|Canberra|Sydney|Melbourne|Perth
+2|How many strings does a standard violin have?|Four|Five|Six|Seven
+2|Which is the smallest prime number?|Two|One|Three|Zero
+2|What is the hardest natural substance?|Diamond|Quartz|Iron|Granite
+2|Which ocean is the largest?|The Pacific|The Atlantic|The Indian|The Arctic
+2|What does a sundial use to tell the time?|A shadow|Water|Sand|A spring
+2|How many legs does a spider have?|Eight|Six|Ten|Twelve
+3|Which element has the chemical symbol W?|Tungsten|Tin|Titanium|Thallium
+3|What is the study of flags called?|Vexillology|Philately|Heraldry|Cartography
+3|Which country has the most time zones, counting its territories overseas?|France|Russia|The United States|China
+3|What is the only mammal that can truly fly?|The bat|The flying squirrel|The sugar glider|The colugo
+3|How many squares of every size are on a chessboard?|204|64|128|256
+3|What does a luthier make?|Stringed instruments|Clocks|Hats|Lamps
+3|Which planet has a day longer than its year?|Venus|Mars|Jupiter|Neptune
+3|What is the dot over a lowercase i called?|A tittle|A jot|A serif|A cedilla
