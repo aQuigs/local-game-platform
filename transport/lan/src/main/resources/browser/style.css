@@ -990,6 +990,8 @@ div.cell.fan { pointer-events: none; }
 /* Each on the one before, as the robber on a number */
 .cell.bare.stack:has(.token) { display: grid; }
 .cell.bare.stack > .slot:has(> .token) { grid-area: 1 / 1; }
+/* For what is on each to go on to the next */
+.cell.bare .slot:has(> .square-tile) { --card: calc(var(--space) * var(--each) * .985); margin: 0; }
 .cell.bare .slot:empty { width: var(--card); height: var(--card); }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
 .cell.bare.round.can::after { border-radius: 50%; }
@@ -1232,7 +1234,9 @@ button.slideboard { cursor: pointer; }
 /* A piece or a card with a picture, as the app's PictureFaces has them */
 .card:is(.token, .car, .spinner) { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
 .car i { position: absolute; background-image: url(cars.webp); background-size: 800% 100%; }
-.token i, .car > i, .spinner i { position: absolute; inset: 0; }
+.card.square-tile { width: var(--card); height: var(--card); border: 0; border-radius: 4%; background: none; }
+.card.square-tile.tried { opacity: .3; }
+.token i, .square-tile i, .car > i, .spinner i { position: absolute; inset: 0; }
 .card.token { height: var(--card); }
 .car i i { width: 17%; height: 17%; translate: -50% -50%; }
 .spinner i { background: url(wheel.webp) 0 0 / 100% 100%; }

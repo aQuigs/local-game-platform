@@ -327,7 +327,8 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
         }
 
         is Move.Play -> {
-            move.positions.forEach { touchPiece(move.from, it) }
+            // One that its player may turn is touched until it lies so
+            if (move.turn == null) move.positions.forEach { touchPiece(move.from, it) } else repeat(4) { if (!shows(button)) touchPiece(move.from, move.positions.single()) }
             press { touchPile(move.to) }
         }
 

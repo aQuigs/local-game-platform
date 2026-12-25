@@ -9,7 +9,7 @@ data class AtOnce(val view: TableView, val unsure: Set<PiecePlace>)
  * works out the same in `atonce.js`.
  */
 fun TableView.atOnce(move: Move): AtOnce? = when (move) {
-    is Move.Play -> moved(move.from, move.positions, move.to)
+    is Move.Play -> moved(move.from, move.positions, move.to, move.turn)
     is Move.Take -> unhidden(move.from)?.let { moved(move.from, it.pieces.indices.toList(), move.to) }
     is Move.Swap -> swapped(move)
     // Made as one of its plays
@@ -52,12 +52,12 @@ private fun TableView.laid(lay: Move.Lay): AtOnce? {
 
 private fun TableView.unhidden(id: PileId): PileView? = pile(id)?.takeIf { it.secret.isEmpty() }
 
-private fun TableView.moved(from: PileId, named: List<Int>, to: PileId): AtOnce? {
+private fun TableView.moved(from: PileId, named: List<Int>, to: PileId, turn: Int? = null): AtOnce? {
     val source = unhidden(from) ?: return null
     val target = unhidden(to) ?: return null
     val positions = source.carried(named)
     // As the view says each would lie there, where that is not as it is held
-    val moving = positions.map { source.pieces.getOrNull(it)?.let { piece -> target.turned[it] ?: piece } ?: return null }
+    val moving = positions.map { source.pieces.getOrNull(it)?.let { piece -> (target.turned[it] ?: piece).turned(turn) } ?: return null }
     // How many of those alike go, only the rules can tell, but for a touch, which sends one, and a supply, which gives one of each
     if (from == to || moving.isEmpty() || !source.playsAtTouch && source.layout != PileLayout.SUPPLY && positions.any { source.counts.getOrElse(it) { 1 } > 1 }) return null
 

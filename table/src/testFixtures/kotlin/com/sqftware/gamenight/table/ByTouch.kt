@@ -32,7 +32,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
 
     private fun canMake(move: Move): Boolean = when (move) {
         is Move.Flip -> move == untouched.touches[move.from] || move == untouched.onlyTurn || view.piles.firstOrNull { it.id == move.from }?.pieces.orEmpty().indices.any { picking(move.from, listOf(it))?.turn == move }
-        is Move.Play -> move == move.positions.singleOrNull()?.let { untouched.playing(move.from, it) } || picking(move.from, move.positions)?.let { move == it.touches[move.to] || move == it.played } == true
+        is Move.Play -> move == move.positions.singleOrNull()?.let { untouched.playing(move.from, it) } || picking(move.from, move.positions)?.let { turned(it, move) }?.let { move == it.touches[move.to] || move == it.played } == true
         is Move.Arrange -> false
         is Move.Take -> move == untouched.touches[move.from] || move == untouched.pressed.singleOrNull { it.from == move.from && it.word == move.word } || move == lifting(move.from)?.touches?.get(move.to)
         is Move.Swap -> move == picking(move.from, listOf(move.position))?.takeIf { move.with in it.picking }?.swap(move.with, move.other)
@@ -65,6 +65,10 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
             else now?.takeIf { pile in it.picking && it.swap(pile, position) == null && it.playing(pile, position) == null && it.canTouch(pile, position) }?.let { offer(it.touch(pile, position)) }
         }
     }
+
+    /** Once touches on what is picked have turned it as [move] lays it, if they can. */
+    private fun turned(picked: Offer, move: Move.Play): Offer? =
+        generateSequence(picked) { offer(it.touch(move.from, move.positions.first())) }.take(4).firstOrNull { it.pick?.turn == move.turn }
 
     private fun lifting(pile: PileId): Offer? = if (pile in untouched.lifting) offer(untouched.lift(pile)) else null
 

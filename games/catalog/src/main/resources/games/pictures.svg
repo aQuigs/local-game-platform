@@ -1487,6 +1487,15 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#ffffff" stroke-width="2" d="M21.2 30.5A10.9 10.9 0 0 1 25.3 23.4"/>
     </symbol>
 
+    <symbol id="Tsuro" viewBox="0 0 64 64" stroke-linecap="butt" stroke-linejoin="round">
+        <rect fill="#8a4a2b" stroke="#1e1b16" stroke-width="2" x="6" y="6" width="52" height="52" rx="4"/>
+        <path fill="none" stroke="#3a1d10" stroke-width="7.4" d="M23.7 7.0C23.7 29.5 23.7 34.5 23.7 57.0M40.3 7.0C40.3 23.8 23.8 23.7 7.0 23.7M57.0 23.7C40.2 23.7 40.3 40.2 40.3 57.0M57.0 40.3C34.5 40.3 29.5 40.3 7.0 40.3"/>
+        <path fill="none" stroke="#efe2c0" stroke-width="4.6" d="M23.7 7.0C23.7 29.5 23.7 34.5 23.7 57.0M40.3 7.0C40.3 23.8 23.8 23.7 7.0 23.7M57.0 23.7C40.2 23.7 40.3 40.2 40.3 57.0M57.0 40.3C34.5 40.3 29.5 40.3 7.0 40.3"/>
+        <ellipse fill="#1e1b16" opacity="0.35" cx="42" cy="49" rx="12" ry="4"/>
+        <path fill="#c8372d" stroke="#1e1b16" stroke-width="2" d="M32 48C28 36 32 22 41 20C50 22 54 36 50 48C47 51 35 51 32 48Z"/>
+        <path fill="none" stroke="#f3c9b8" stroke-width="2.2" stroke-linecap="round" d="M37.5 44C44 43 46.5 39.5 42 36.5C38 33.5 39.5 29 44.5 29"/>
+    </symbol>
+
     <symbol id="Twister" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbfbf8" stroke="#1e1b16" d="M10 4H54Q58 4 58 8V56Q58 60 54 60H10Q6 60 6 56V8Q6 4 10 4Z"/>
         <path fill="#d9252b" stroke="none" d="M9.2 14A4.8 4.8 0 1 1 18.8 14A4.8 4.8 0 1 1 9.2 14ZM9.2 26A4.8 4.8 0 1 1 18.8 26A4.8 4.8 0 1 1 9.2 26ZM9.2 38A4.8 4.8 0 1 1 18.8 38A4.8 4.8 0 1 1 9.2 38ZM9.2 50A4.8 4.8 0 1 1 18.8 50A4.8 4.8 0 1 1 9.2 50Z"/>

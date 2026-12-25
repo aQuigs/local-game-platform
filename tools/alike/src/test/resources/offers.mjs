@@ -11,15 +11,15 @@ let chosen = null;
 const offered = () => new Offer(shown.view, shown.moves, picked, chosen, true);
 
 function told(offer) {
-    const { lay, withheld, fill, held, canLay, sources, lifts, says, resign, inPlace, keys, write, typed, written: whole, flick, presses, shoot, tilt, strikes, hold, spots, pull, pressed, bid, scores, score, keeps, staysPicked, points, touchesPiles, pick, ready, played, rolling, onlyTurn, turns, turn, wanted, touches } = offer;
+    const { lay, withheld, fill, held, canLay, sources, lifts, says, resign, inPlace, keys, write, typed, written: whole, flick, presses, shoot, tilt, strikes, hold, spots, pull, pressed, bid, scores, score, keeps, staysPicked, points, touchesPiles, pick, ready, played, tried, rolling, onlyTurn, turns, turn, wanted, touches } = offer;
     const piles = shown.view.piles.map(({ id, pieces }) => [keyOf(id), pieces]).filter(([pile]) => sources.has(pile));
     const ofEach = (member) => Object.fromEntries(piles.map(([pile, pieces]) => [pile, pieces.map((_, position) => offer[member](pile, position))]));
 
     return {
         sources: [...sources].sort(), lifts: [...lifts].sort(), says, resign, inPlace: Object.fromEntries(inPlace), keys: [...keys.values()], write, typed, written: whole, flick, presses, shoot, tilt, strikes, hold, spots, pull, lay: [...lay.values()], withheld, fill, held, canLay, holding: [turned, flipped].map((changed) => offer.holding(changed)), pressed, bid, scores: [...scores.values()], score, keeps, staysPicked, points: [...points.values()], touchesPiles, rolling, onlyTurn, turns, turn, wanted,
         canPlay: ofEach('canPlay'), canTouch: ofEach('canTouch'), dims: ofEach('dims'), isPicked: ofEach('isPicked'), swap: ofEach('swap'), turning: ofEach('turning'), playing: ofEach('playing'),
-        pick: pick && { from: pick.from, positions: pick.positions },
-        ready: Object.fromEntries(ready), played, touches: Object.fromEntries(touches), shows: Object.fromEntries([...touches].map(([pile, move]) => [pile, offer.shows(move)])),
+        pick: pick && { from: pick.from, positions: pick.positions, turn: pick.turn },
+        ready: Object.fromEntries(ready), played, tried, touches: Object.fromEntries(touches), shows: Object.fromEntries([...touches].map(([pile, move]) => [pile, offer.shows(move)])),
         nearest: bid && offer.bidKinds.map((kind) => offer.nearest(bid.bid.count, kind)),
         nextBid: bid && [false, true].map((higher) => offer.nextBid(higher) ?? null),
     };

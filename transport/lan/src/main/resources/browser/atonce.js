@@ -59,7 +59,15 @@ function without(pile, named) {
     };
 }
 
-function moved(view, from, named, to) {
+/** A piece as it lies once its player has turned it so many degrees clockwise, if at all, as the app's `Piece.turned`. */
+export function turnedBy(piece, by) {
+    if (piece?.type !== 'token' || !by) return piece;
+    const { type, picture, name, turn = 0, ...rest } = piece;
+
+    return { type, picture, name, turn: (turn + by) % 360 || undefined, ...rest };
+}
+
+function moved(view, from, named, to, turn) {
     const [source, target] = [pileOf(view, from), pileOf(view, to)];
     if (!source || !target) return undefined;
 
@@ -67,7 +75,7 @@ function moved(view, from, named, to) {
     const positions = source.layout === 'FAN' && named.length ? [...source.pieces.keys()].slice(Math.min(...named)) : named;
 
     // As the view says each would lie there, where that is not as it is held
-    const moving = positions.map((at) => source.pieces[at] && (target.turned?.[at] ?? source.pieces[at]));
+    const moving = positions.map((at) => source.pieces[at] && turnedBy(target.turned?.[at] ?? source.pieces[at], turn));
     // How many of those alike go, only the rules can tell, but for a touch, which sends one, and a supply, which gives one of each
     if (moving.some((piece) => !piece) || keyOf(from) === keyOf(to) || !moving.length || (!source.playsAtTouch && source.layout !== 'SUPPLY' && positions.some((at) => (source.counts?.[at] ?? 1) > 1))) return undefined;
 
@@ -115,7 +123,7 @@ function laid(view, { pile: id, laid: piece }) {
 
 /** The table as `move` leaves it at once, with the places of the pieces it moved, or undefined where only the rules can tell what it does. */
 export function atOnce(view, move) {
-    if (move.type === 'play') return moved(view, move.from, move.positions, move.to);
+    if (move.type === 'play') return moved(view, move.from, move.positions, move.to, move.turn);
     if (move.type === 'take') return moved(view, move.from, [...(pileOf(view, move.from)?.pieces.keys() ?? [])], move.to);
     if (move.type === 'swap') return swapped(view, move);
     if (move.type === 'press') return halted(view, move);

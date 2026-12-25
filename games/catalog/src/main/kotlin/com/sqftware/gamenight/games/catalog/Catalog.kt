@@ -138,6 +138,7 @@ import com.sqftware.gamenight.games.threecardpoker.ThreeCardPoker
 import com.sqftware.gamenight.games.tictactoe3d.TicTacToe3D
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.triominoes.Triominoes
+import com.sqftware.gamenight.games.tsuro.Tsuro
 import com.sqftware.gamenight.games.twister.Twister
 import com.sqftware.gamenight.games.uno.Uno
 import com.sqftware.gamenight.games.uno.UnoNoMercy
@@ -295,6 +296,7 @@ val Catalog: List<Game<*>> = listOf(
     ThreeCardPoker,
     TicTacToe3D,
     Triominoes,
+    Tsuro,
     Twister,
     Stratego,
     UltimateTicTacToe,

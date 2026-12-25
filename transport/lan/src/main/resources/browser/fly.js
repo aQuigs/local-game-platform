@@ -49,7 +49,7 @@ const SPIN = 900;
 function look(page, played = []) {
     const piles = new Map();
 
-    for (const node of page.querySelectorAll('[data-pile]:not(.preview *)')) {
+    for (const node of page.querySelectorAll('[data-pile]:not(.preview *, .tried)')) {
         const { pile, count, face, first, of, cards: areCards, from, position } = node.dataset;
         const { place, number = place } = node.parentElement.dataset;
         const turn = node.matches('.domino') ? parseFloat(getComputedStyle(node).rotate) || 0 : 0;

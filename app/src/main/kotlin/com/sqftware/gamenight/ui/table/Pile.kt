@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -101,6 +102,9 @@ internal val Ring = 2.dp
 
 /** How much smaller a card is drawn that lies sideways, for its place to be as wide as it was with little of it over those beside it. */
 private const val SIDEWAYS = 0.8f
+
+/** How much is seen in a hand of a piece that is tried on the board. */
+private const val TRIED = 0.3f
 
 /** Where a tally is on a card with words to read under its picture, and how large the card is that it is sized for, in the heights of that one. */
 private val AmidPicture = BiasAlignment(0f, -0.2f)
@@ -350,7 +354,7 @@ private fun Modifier.ringed(pile: PileView, card: Dp, color: Color, bold: Boolea
     val cell = pile.place as? PilePlace.Cell
     val inset = when {
         cell?.isTriangle == true -> Ring * 2
-        cell != null && pile.layout == PileLayout.STACK && !pile.isFilled -> cell.beside(card)
+        cell != null && pile.layout == PileLayout.STACK && !pile.isFilled -> cell.beside(card, pile.kind.look)
         else -> 0.dp
     }
     // A hollow is as round as can be, and with pieces that lie on a card it is that which is touched
@@ -412,8 +416,10 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val canTouch = offer?.canTouch(pile.id, position) == true
     val isCarried = offer?.pick?.let { it.from == pile.id && position in pile.carried(it.positions) } == true
     val isAside = LocalPremoves.current.holds(PiecePlace(pile.id, position))
+    // Which lies where it goes already, and only its place is here
+    val isTried = offer?.tried != null && isCarried
     // One that takes up all of its place would cover what is above it
-    val lift = if (!isCarried && !isAside || pile.kind.look.isFilling) 0.dp else if (pile.isFilled) Ring else liftOf(width)
+    val lift = if (isTried || !isCarried && !isAside || pile.kind.look.isFilling) 0.dp else if (pile.isFilled) Ring else liftOf(width)
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
     val turning = rememberTurning(pile, position)
@@ -439,7 +445,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .offset(width * lean, width * lean * -0.8f - lift)
             .then(sideways(position in pile.sideways))
             .then(if (unplayable && !canTouch && pile.place !is PilePlace.Cell && !pile.isToRead && !pile.isHandled) Modifier.refusing(PiecePlace(pile.id, position), pile.secret.isNotEmpty()) else Modifier)
-            .drawnAs(PiecePlace(pile.id, position))
+            .then(if (isTried) Modifier.alpha(TRIED) else Modifier.drawnAs(PiecePlace(pile.id, position)))
             .testTag(pieceTag(pile.id, position))
             .then(if (isAside || isCarried && !offer.isPicked(pile.id, position)) Modifier.ringed(Ring * 2, if (isAside) Ahead else touchable, width * pile.kind.look.corner) else Modifier)
             .then(if (around != null) Modifier.ringed(Ring * 2, around.color, width * pile.kind.look.corner) else Modifier)
@@ -499,7 +505,7 @@ internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: In
 internal fun Modifier.toPick(pieces: Touch.Pieces, pile: PileView, position: Int): Modifier {
     val picked = pieces.offer.isPicked(pile.id, position)
     val state = stringResource(if (picked) R.string.piece_picked else R.string.piece_can_be_picked)
-    val touching = stringResource(if (picked) R.string.piece_put_back else R.string.piece_pick)
+    val touching = stringResource(if (!picked) R.string.piece_pick else if (pieces.offer.tried != null) R.string.table_turn_piece else R.string.piece_put_back)
 
     return semantics {
         stateDescription = state

@@ -443,7 +443,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         // Its turn has yet to come, whatever it may pick for it, unless only a touch on the table says where that goes
         ui.premoves.areOffered && (offer.ready.isEmpty() || offer.played != null) -> waitingWords(waitingOn)
         seat.toAct && ui.peek?.isOpen == false && moves.isEmpty() -> stringResource(R.string.table_peek)
-        offer.turn != null -> stringResource(R.string.table_turn_picked)
+        offer.turn != null || offer.tried != null -> stringResource(R.string.table_turn_picked)
         // Which brings back what else there is to do, as what it asks for says
         offer.withheld.isNotEmpty() -> stringResource(R.string.table_held)
         seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)

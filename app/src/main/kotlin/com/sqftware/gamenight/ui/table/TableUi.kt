@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Pick
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
@@ -22,6 +23,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
+import com.sqftware.gamenight.table.turned
 import com.sqftware.gamenight.ui.HideAmongRecentApps
 
 /**
@@ -104,6 +106,15 @@ class Touches(
 ) {
     val inPlace: Map<PileId, Move.Say> = offers.values.flatMap { it.inPlace.toList() }.toMap()
 
+    /** The piece that is tried on [pile], as it would lie there, and its place in the hand that it is from. */
+    fun tried(pile: PileId): Pair<PiecePlace, Piece>? = offers.values.firstNotNullOfOrNull { offer ->
+        offer.tried?.takeIf { it.to == pile }?.let { play ->
+            val place = PiecePlace(play.from, play.positions.single())
+
+            offer.pick?.among?.getOrNull(place.position)?.let { place to it.turned(play.turn) }
+        }
+    }
+
     /** What a touch on [seat]'s name does, if one seat here can point at it: as with a pile, of several it would not say whose it was. */
     fun pointing(seat: Seat): (() -> Unit)? =
         offers.mapNotNull { (by, offer) -> offer.points[seat]?.takeIf(offer::isLive)?.let { by to it } }.singleOrNull()?.let { (by, point) -> { onMove(by, point) } }
@@ -179,10 +190,11 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
         val typed = offer.typed?.touched.orEmpty().filterKeys(offer.touches::containsKey).map { (pile, move) ->
             pile to Touch.Whole(lifted = move.text.length < offer.typed?.text.orEmpty().length) { offer(seat).typed?.touched?.get(pile)?.let { chosen[seat] = it } }
         }
+        val tried = offer.tried?.let { play -> play.to to Touch.Whole { pick(seat) { touch(play.from, play.positions.single()) } } }
         // Whichever seat here turns it, it is turned
         val wholes = offer.touches.filterValues { it !is Move.Write && (it !is Move.Flip || turns.add(it)) }.map { (pile, move) -> pile to Touch.Whole(lifted = move !is Move.Play && move == ui.premoves.queued?.first, isRinged = move !is Move.Point && offer.shows(move) && !ui.view.isDealtOut, takesPick = pile in offer.ready) { make(seat, move) } }
 
-        (picks + lifts + typed + wholes).toMap()
+        (picks + lifts + typed + wholes + listOfNotNull(tried)).toMap()
     }
 
     // A touch on a pile that several seats here may touch, as each may slap it, would not say whose it was
