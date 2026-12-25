@@ -43,14 +43,14 @@ private const val DRAWN = 20
 object WereDoomed : Stocked<DoomedState> {
     val inRoom = RuleOption.Switch("weredoomed.room", "Events played in the room", default = true)
 
-    override val name = "We’re Doomed!"
+    override val name = "We're Doomed!"
+    override val formerName = "We’re Doomed!"
     override val players = 4..10
     override val overview = "The leaders of the world have 15 minutes to build a rocket off it. Its few seats go to whoever has the most influence, so steal, scheme and nuke your way on."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val category = GameCategory.SOCIAL
     override val hasHands = true
     override val takesTurns = false
-    override val isNiche = true
     override val isReplayed = false
     override val movesStandAlone = true
     override val wire = 266
