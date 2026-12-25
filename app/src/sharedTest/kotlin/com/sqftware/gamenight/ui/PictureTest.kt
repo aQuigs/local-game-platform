@@ -1,8 +1,15 @@
 package com.sqftware.gamenight.ui
 
+import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.core.graphics.createBitmap
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.table.TokenSheet
+import java.io.ByteArrayOutputStream
+import java.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,5 +40,37 @@ class PictureTest {
         assertEquals(listOf(Color.White, Color.Transparent, Color.Transparent), listOf(32 to 5, 32 to 9, 38 to 5).map { (x, y) -> pixels[x, y] })
         assertEquals(listOf(Color.Red, Color.Red, Color.Blue), listOf(45 to 5, 48 to 5, 45 to 8).map { (x, y) -> pixels[x, y] })
         assertEquals(listOf(Color.White, Color.Transparent), listOf(52 to 5, 51 to 1).map { (x, y) -> pixels[x, y] })
+    }
+
+    @Test
+    fun aPictureInADrawingIsLaidWhereverItIsUsedInTurnWithItsPaths() {
+        val red = createBitmap(4, 4).apply { eraseColor(android.graphics.Color.RED) }
+        val png = ByteArrayOutputStream().also { red.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val pixels = imageOf(
+            """
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+            <defs><image id="a" width="4" height="4" href="data:image/png;base64,${Base64.getEncoder().encodeToString(png)}"/></defs>
+            <path fill="#0000ff" d="M0 0h20v10h-20z"/>
+            <use href="#a" x="2" y="3"/>
+            <use href="#a" x="12" y="3"/>
+            <path fill="#00ff00" d="M14 0h6v10h-6z"/>
+            </svg>
+            """,
+        ).toPixelMap()
+
+        assertEquals(listOf(Color.Blue, Color.Red, Color.Red, Color.Blue, Color.Red, Color.Green), listOf(1, 2, 5, 6, 13, 14).map { pixels[it, 5] })
+        assertEquals(listOf(Color.Blue, Color.Red, Color.Red, Color.Blue), listOf(2, 3, 6, 7).map { pixels[3, it] })
+    }
+
+    @Test
+    fun everySheetOfTokensThatIsDrawnCanBeReadAndHoldsWholePictures() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        for (sheet in TokenSheet.entries.filter { it.isDrawn }) {
+            val id = context.resources.getIdentifier(sheet.name.lowercase(), "raw", context.packageName)
+            val image = imageOf(context.resources.openRawResource(id).bufferedReader().readText())
+
+            assertEquals("$sheet", 0 to 0, image.width % sheet.columns to image.height % sheet.rows)
+        }
     }
 }

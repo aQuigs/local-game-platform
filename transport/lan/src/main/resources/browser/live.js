@@ -143,6 +143,28 @@ export function shadow(pen, [x, y], wide, flat, ink) {
     pen.restore();
 }
 
+/** What is at `[x, y, width, height]` of an image with its colors by the matrix `by`, worked out here since Safari's canvas has no filters. */
+function recolored(image, [x, y, width, height], by) {
+    const canvas = Object.assign(document.createElement('canvas'), { width, height });
+    const pen = canvas.getContext('2d');
+    pen.drawImage(image, -x, -y);
+    const pixels = pen.getImageData(0, 0, width, height);
+    const { data } = pixels;
+
+    for (let at = 0; at < data.length; at += 4) {
+        const red = data[at];
+        const green = data[at + 1];
+        const blue = data[at + 2];
+        const opacity = data[at + 3];
+        if (!opacity) continue;
+
+        for (let way = 0; way < 4; way++) data[at + way] = by[way * 5] * red + by[way * 5 + 1] * green + by[way * 5 + 2] * blue + by[way * 5 + 3] * opacity + by[way * 5 + 4];
+    }
+
+    pen.putImageData(pixels, 0, 0);
+    return canvas;
+}
+
 /** What `paint` draws by itself on the canvas at `selector`, with a pen that `penOf` has of it, and if `between` is given, on its way to where it is now from wherever it was, as that has it. */
 export function live(selector, paint, between, penOf = (canvas) => canvas.getContext('2d')) {
     const pictures = {};
@@ -205,12 +227,17 @@ export function live(selector, paint, between, penOf = (canvas) => canvas.getCon
         picture,
         gliding,
 
-        /** Draws with `pen` at `[x, y, wide, high]` the picture of the sheet `name` in its `column` and `row`, of so many, and says whether that has been read. */
-        put(pen, name, [x, y, wide, high], columns = 1, rows = 1, column = 0, row = 0) {
+        /** Draws with `pen` at `[x, y, wide, high]` the picture of the sheet `name` in its `column` and `row`, of so many, with its colors `by` a matrix if one is given, and says whether that has been read. */
+        put(pen, name, [x, y, wide, high], columns = 1, rows = 1, column = 0, row = 0, by = undefined) {
             const image = picture(name);
-            if (image) pen.drawImage(image, column * image.width / columns, row * image.height / rows, image.width / columns, image.height / rows, x, y, wide, high);
+            if (!image) return false;
 
-            return Boolean(image);
+            const [width, height] = [image.width / columns, image.height / rows];
+            const from = [column * width, row * height, width, height];
+            if (by) pen.drawImage(pictures[`${name} ${from} ${by}`] ??= recolored(image, from, by), x, y, wide, high);
+            else pen.drawImage(image, ...from, x, y, wide, high);
+
+            return true;
         },
 
         /** `now`, on its way there in so many milliseconds, or as many as a glide takes. */

@@ -651,19 +651,19 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     MISSIONS(3),
 
     /** The keys on the deck of a [PrintedBoard.OCEAN_MAGIC]: what can be bet, and each of those lit, the same with Bubble Boost, and the bar that spins or stops the reels. */
-    OCEANBETS(5, 2),
-    OCEANBOOSTS(5, 2),
-    OCEANBARS(1, 2),
+    OCEANBETS(5, 2, isDrawn = true),
+    OCEANBOOSTS(5, 2, isDrawn = true),
+    OCEANBARS(1, 2, isDrawn = true),
 
     /** The same on that of a [PrintedBoard.CASH_MACHINE] and a [PrintedBoard.GREEN_MACHINE]: what can be bet, each of those lit, and what spins or stops the reels. */
-    CASHKEYS(3, 2),
-    CASHBARS(1, 2),
-    GREENKEYS(5, 2),
+    CASHKEYS(3, 2, isDrawn = true),
+    CASHBARS(1, 2, isDrawn = true),
+    GREENKEYS(5, 2, isDrawn = true),
     GREENBARS(1, 2),
 
     /** The same on that of a [PrintedBoard.TRIPLE_RED_HOT], whose bar also starts its free games, and goes on to the next of those. */
-    REDHOTKEYS(5, 2),
-    REDHOTBARS(1, 4),
+    REDHOTKEYS(5, 2, isDrawn = true),
+    REDHOTBARS(1, 4, isDrawn = true),
 
     /** A mouse in each color of a [PrintedBoard.MOUSETRAP], seen from above, and then a cheese. */
     MOUSETRAPMICE(5, breadth = 0.8f),

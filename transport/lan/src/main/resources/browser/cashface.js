@@ -23,9 +23,12 @@ const SHAPES = WINDOWS.map(([x, y], reel) => {
     return path;
 });
 
-// What is in a column each of cashdigits.webp, so wide and high, with its middle so far down: as it looks in white, green and red light, and in red while it turns
+// What is in a column each of cashdigits.webp, so wide and high, with its middle so far down: as it looks in white, green and red light
 const SYMBOLS = '125T0Z-';
 const [WIDE, HIGH, MIDDLE] = [320, 275, 122];
+
+// What red light makes of the colors of one that turns, off the same film
+const TURNING = [.69, 0, 0, 0, 0, 0, .53, 0, 0, 0, 0, 0, .56, 0, 0, 0, 0, 0, 1, 0];
 
 // How far apart symbols are, how many go by in a second, how long a reel takes to set off, after which it is a blur, and how it springs as it stops
 const [APART, SPEED, STARTS, BLURS, SPRINGS] = [249, 12, 150, 90, 130];
@@ -54,7 +57,7 @@ function isRedAt({ spins, rests }, millis) {
 }
 
 /** What a letter stands for, so many symbols `down` from the middle of a window. */
-const symbol = (pen, put, reel, each, row, down) => put(pen, 'cashdigits', [WINDOWS[reel][0] - WIDE / 2, WINDOWS[reel][1] + down * APART - MIDDLE, WIDE, HIGH], SYMBOLS.length, 4, SYMBOLS.indexOf(each), row);
+const symbol = (pen, put, reel, each, row, down, by) => put(pen, 'cashdigits', [WINDOWS[reel][0] - WIDE / 2, WINDOWS[reel][1] + down * APART - MIDDLE, WIDE, HIGH], SYMBOLS.length, 3, SYMBOLS.indexOf(each), row, by);
 
 function drawReel(pen, put, reels, reel, millis, isRed) {
     const [at, spin] = under(reels, millis);
@@ -91,7 +94,7 @@ function drawReel(pen, put, reels, reel, millis, isRed) {
         for (const [ahead, alpha] of isBlurred ? [[0, .62], [.09, .4], [-.09, .4]] : [[0, 1]]) {
             pen.globalAlpha = alpha;
             const middle = Math.floor(place + ahead);
-            for (let each = middle - 1; each <= middle + 2; each++) symbol(pen, put, reel, letter(reels, reel, (each >= before ? each - further : each) * FINE), row + (isBlurred && isRed), each - place - ahead);
+            for (let each = middle - 1; each <= middle + 2; each++) symbol(pen, put, reel, letter(reels, reel, (each >= before ? each - further : each) * FINE), row, each - place - ahead, isBlurred && isRed ? TURNING : undefined);
         }
     }
     pen.restore();

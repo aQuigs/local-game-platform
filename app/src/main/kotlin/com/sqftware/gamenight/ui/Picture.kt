@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -30,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import java.util.Base64
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
@@ -41,12 +43,18 @@ internal fun imageOf(svg: String): ImageBitmap {
     val drawing = read(svg)
     val size = Size(drawing.number("width"), drawing.number("height"))
     val image = ImageBitmap(size.width.toInt(), size.height.toInt())
+    val pictures = drawing.all("image").associate { "#${it.getAttribute("id")}" to it.image() }
 
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), size) {
-        for (path in drawing.all("path").filter { it.parentNode == drawing }) {
-            val hole = path.referred("clip-path")?.all("path")?.single()
+        for (each in drawing.all("*").filter { it.parentNode == drawing }) {
+            when (each.tagName) {
+                "use" -> drawImage(pictures.getValue(each.getAttribute("href")), Offset(each.number("x"), each.number("y")))
+                "path" -> {
+                    val hole = each.referred("clip-path")?.all("path")?.single()
 
-            if (hole == null) draw(path) else clipPath(hole.shape()) { draw(path) }
+                    if (hole == null) draw(each) else clipPath(hole.shape()) { draw(each) }
+                }
+            }
         }
     }
 
@@ -106,6 +114,8 @@ private fun Element.all(tag: String) = getElementsByTagName(tag).let { found -> 
 private fun Element.number(attribute: String) = getAttribute(attribute).toFloat()
 
 private fun Element.shape(): Path = PathParser().parsePathString(getAttribute("d")).toPath().also { if (getAttribute("fill-rule") == "evenodd") it.fillType = PathFillType.EvenOdd }
+
+private fun Element.image(): ImageBitmap = Base64.getDecoder().decode(getAttribute("href").substringAfter(',')).decodeToImageBitmap()
 
 private fun Element.line() = Stroke(
     number("stroke-width"),

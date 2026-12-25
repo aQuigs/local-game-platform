@@ -8,7 +8,7 @@
     const within = ([A, B, C, D, E, F], [a, b, c, d, e, f]) => [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F];
 
     // One made of what an SVG says of it, which is taken down as it is
-    window.Path2D = class { constructor(d) { this.d = d; } };
+    window.Path2D = class extends Path2D { constructor(d) { super(d); this.d = d; } };
 
     class Gradient {
         /** It may lie in a `box` of its own, as a matrix. */
@@ -33,7 +33,7 @@
             this.kept = [];
             this.path = [];
             Object.assign(this, { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, lineJoin: 'miter', lineCap: 'butt', globalAlpha: 1, shadowColor: 'transparent', shadowBlur: 0, shadowOffsetY: 0,
-                font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', letterSpacing: '0px', lies: [1, 0, 0, 1, 0, 0], dash: [], clipped: null });
+                font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', letterSpacing: '0px', heavier: 0, lies: [1, 0, 0, 1, 0, 0], dash: [], clipped: null });
         }
 
         save() { const { canvas, drawn, kept, path, ...state } = this; kept.push(state); }
@@ -133,7 +133,10 @@
         ready() { const { font, letterSpacing } = this; Object.assign(pen, { font, letterSpacing, textAlign: 'left', textBaseline: 'alphabetic' }); }
         measureText(text) { this.ready(); return pen.measureText(text); }
 
-        /** Each letter by itself, where the browser would have put it. */
+        /**
+         * Each letter by itself, where the browser would have put it. A Mac fills them bolder than their font, by the pixels in `heavier`, and a
+         * quarter above a whole one, as measured off what it drew.
+         */
         letters(text, x, y) {
             this.ready();
             text = `${text}`;
@@ -141,7 +144,8 @@
             const left = x - ({ center: .5, right: 1, end: 1 }[this.textAlign] ?? 0) * width(text);
             const high = pen.measureText('H').actualBoundingBoxAscent;
             pen.textBaseline = this.textBaseline;
-            const base = y + high - pen.measureText('H').actualBoundingBoxAscent;
+            const set = y + high - pen.measureText('H').actualBoundingBoxAscent, [, , , d, , f] = this.lies;
+            const base = this.heavier ? (Math.round(d * set + f) - .25 - f) / d : set;
             this.ready();
             const font = fontOf(Object.assign(document.createElement('i'), { style: `font: ${pen.font}` }).style);
 
@@ -149,13 +153,25 @@
                 .map((each) => ({ ...each, font, lies: this.lies }));
         }
 
-        fillText(text, x, y) { this.take({ letters: this.letters(text, x, y) }, { fill: this.fillStyle }); }
-        strokeText(text, x, y) { this.take({ letters: this.letters(text, x, y) }, { stroke: this.strokeStyle }); }
+        fillText(text, x, y) {
+            const letters = this.letters(text, x, y);
+            this.take({ letters }, { fill: this.fillStyle });
+            if (this.heavier) { this.save(); this.lineWidth = this.heavier / this.large; this.take({ letters }, { stroke: this.fillStyle }); this.restore(); }
+        }
+        /** An outline that can be seen through is darker where two letters meet, so there each is a path of its own. */
+        strokeText(text, x, y) {
+            const letters = this.letters(text, x, y), isWhole = this.paint(this.strokeStyle).solid === 1;
+            for (const drawn of isWhole ? [letters] : letters.map((letter) => [letter])) this.take({ letters: drawn }, { stroke: this.strokeStyle });
+        }
+        drawImage(image, x, y, wide = image.width) {
+            if (Math.abs(wide * this.large - image.width) > .01) throw new Error('No picture is laid larger or smaller yet');
+            this.drawn.push({ picture: { src: image.src, wide: image.width, tall: image.height, at: this.point(x, y) } });
+        }
         createLinearGradient(...at) { return new Gradient('linear', at); }
         createRadialGradient(...at) { return new Gradient('radial', at); }
     }
 
-    HTMLCanvasElement.prototype.getContext = function () { return this.recorder ??= new Recorder(this); };
+    HTMLCanvasElement.prototype.getContext = function (...way) { return this.className === 'picture' ? original.apply(this, way) : this.recorder ??= new Recorder(this); };
 
     /** What `each` shape of an SVG has as its `paint`. */
     function painted(paint, each) {
@@ -210,7 +226,7 @@
     }
 
     window.recorded = () => {
-        const canvases = [...document.querySelectorAll('canvas')].map(({ title, width, height, recorder }) => ({ title, width, height, drawn: recorder.drawn }));
+        const canvases = [...document.querySelectorAll('canvas:not(.picture)')].map(({ title, width, height, recorder }) => ({ title, width, height, drawn: recorder.drawn }));
 
         return document.querySelector('svg') ? [...canvases, shown()] : canvases;
     };

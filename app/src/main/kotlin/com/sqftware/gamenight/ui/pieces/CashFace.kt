@@ -5,6 +5,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import com.sqftware.gamenight.R
@@ -36,11 +38,14 @@ private val SHIELD = outline(
 )
 private val SHAPES = WINDOWS.mapIndexed { reel, middle -> if (reel == 1) SHIELD else Path().apply { addOval(Rect(middle.x - 129, middle.y - 154, middle.x + 129, middle.y + 154)) } }
 
-/** What is in a column each of cashdigits.webp, so wide and high, with its middle so far down: as it looks in white, green and red light, and in red while it turns. */
+/** What is in a column each of cashdigits.webp, so wide and high, with its middle so far down: as it looks in white, green and red light. */
 private const val SYMBOLS = "125T0Z-"
 private const val SYMBOL_WIDE = 320f
 private const val SYMBOL_HIGH = 275f
 private const val SYMBOL_MIDDLE = 122f
+
+/** What red light makes of the colors of one that turns, off the same film. */
+private val Turning = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(0.69f, 0.53f, 0.56f, 1f) })
 
 /** How far apart symbols are, how many go by in a second, how long a reel takes to set off, after which it is a blur, and how it springs as it stops. */
 private const val SYMBOLS_APART = 249f
@@ -64,7 +69,7 @@ private enum class CashLight(val row: Int, vararg colors: Long) {
     val paper = Brush.verticalGradient(colors.map { Color(0xFF000000 or it) }, startY = WINDOWS[0].y - 152, endY = WINDOWS[0].y + 160)
 }
 
-private val digits = PictureSheet(R.drawable.cashdigits, SYMBOLS.length, 4)
+private val digits = PictureSheet(R.drawable.cashdigits, SYMBOLS.length, 3)
 private val frames = PictureSheet(R.drawable.cashframes)
 private val redFrames = PictureSheet(R.drawable.cashframesred)
 private val meters = PictureSheet(R.drawable.cashmeters)
@@ -135,22 +140,22 @@ private fun FilmPen.reel(reels: MoneyReels, reel: Int, millis: Float, isRed: Boo
             symbol(reel, '-', light.row, 0f, 0.16f)
         } else {
             val isBlurred = isTurning && since > BLURS
-            val row = if (isBlurred && isRed) light.row + 1 else light.row
+            val colorFilter = if (isBlurred && isRed) Turning else null
             val ghosts = if (isBlurred) listOf(0f to 0.62f, 0.09f to 0.4f, -0.09f to 0.4f) else listOf(0f to 1f)
 
             for ((ahead, alpha) in ghosts) {
                 val middle = floor(place + ahead).toInt()
-                for (each in middle - 1..middle + 2) symbol(reel, reels.letter(reel, (if (each >= before) each - further else each) * FINE), row, each - place - ahead, alpha)
+                for (each in middle - 1..middle + 2) symbol(reel, reels.letter(reel, (if (each >= before) each - further else each) * FINE), light.row, each - place - ahead, alpha, colorFilter)
             }
         }
     }
 }
 
 /** What a [letter] stands for, so many symbols [down] from the middle of a window. */
-private fun FilmPen.symbol(reel: Int, letter: Char, row: Int, down: Float, alpha: Float) {
+private fun FilmPen.symbol(reel: Int, letter: Char, row: Int, down: Float, alpha: Float, colorFilter: ColorFilter? = null) {
     val middle = WINDOWS[reel] + Offset(0f, down * SYMBOLS_APART)
 
-    put(digits, Rect(middle - Offset(SYMBOL_WIDE / 2, SYMBOL_MIDDLE), Size(SYMBOL_WIDE, SYMBOL_HIGH)), SYMBOLS.indexOf(letter), row, alpha)
+    put(digits, Rect(middle - Offset(SYMBOL_WIDE / 2, SYMBOL_MIDDLE), Size(SYMBOL_WIDE, SYMBOL_HIGH)), SYMBOLS.indexOf(letter), row, alpha, colorFilter = colorFilter)
 }
 
 private fun FilmPen.number(number: Int, end: Float) = "$number".reversed().forEachIndexed { place, digit ->

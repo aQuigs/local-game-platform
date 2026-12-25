@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Writes what a page in tools/ draws as SVG instead of as pixels: python3 tools/vectors.py <folder> <page>..., with fonttools and playwright. Each canvas is a
-file named after its title. The letters are written as their outlines, since not every device has the fonts."""
+file named after its title, but for those of the class picture, which are to be saved as one. The letters are written as their outlines, since not every device has the fonts."""
+import base64
 import io
 import math
 import pathlib
@@ -22,6 +23,9 @@ FONTS = {
     "Superclarendon": "/System/Library/Fonts/Supplemental/SuperClarendon.ttc",
     "Helvetica Neue": "/System/Library/Fonts/HelveticaNeue.ttc",
     "DIN Condensed": "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf",
+    "Arial": "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "Alfa Slab One": "https://github.com/google/fonts/raw/main/ofl/alfaslabone/AlfaSlabOne-Regular.ttf",
+    "Archivo Black": "https://github.com/google/fonts/raw/main/ofl/archivoblack/ArchivoBlack-Regular.ttf",
     "Impact": "/System/Library/Fonts/Supplemental/Impact.ttf",
     "Open Sans": "https://github.com/google/fonts/raw/main/ofl/opensans/OpenSans%5Bwdth,wght%5D.ttf",
     "Jost": TOOLS.parent / "app/src/main/res/font/jost.ttf",
@@ -115,19 +119,25 @@ def fading(stops):
 
 class Drawing:
     def __init__(self, width, height, drawn):
-        self.width, self.height, self.definitions, self.paths = width, height, {}, []
+        self.width, self.height, self.definitions, self.parts = width, height, {}, []
         for each in drawn:
-            self.draw(**each)
+            self.lay(**each["picture"]) if "picture" in each else self.draw(**each)
 
     @property
     def text(self):
         return (
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.width}" height="{self.height}" viewBox="0 0 {self.width} {self.height}" preserveAspectRatio="none" stroke-linejoin="round">\n'
-            + "".join(f"{definition.format(id=name)}\n" for definition, name in self.definitions.items()) + "".join(f"<path {each}/>\n" for each in self.paths) + "</svg>\n"
+            + "".join(f"{definition.format(id=name)}\n" for definition, name in self.definitions.items()) + "".join(f"<{each}/>\n" for each in self.parts) + "</svg>\n"
         )
 
     def defined(self, definition):
-        return f"url(#{self.definitions.setdefault(definition, f'a{len(self.definitions)}')})"
+        return f"#{self.definitions.setdefault(definition, f'a{len(self.definitions)}')}"
+
+    def lay(self, src, wide, tall, at):
+        """A picture, which is stored once however often it is laid."""
+        file = base64.b64encode(urllib.request.urlopen(src).read()).decode()
+        picture = self.defined(f'<defs><image id="{{id}}" width="{wide}" height="{tall}" href="data:image/webp;base64,{file}"/></defs>')
+        self.parts.append(f'use href="{picture}" x="{short(at[0])}" y="{short(at[1])}"')
 
     def paint(self, attribute, paint):
         if "kind" not in paint:
@@ -142,7 +152,7 @@ class Drawing:
             y, squeezed = (y / flat, f' gradientTransform="scale(1 {flat})"') if flat != 1 else (y, "")
             gradient = f'<radialGradient id="{{id}}" gradientUnits="userSpaceOnUse" cx="{short(x)}" cy="{short(y)}" r="{short(paint["reach"])}"{squeezed}>{stops}</radialGradient>'
 
-        return f'{attribute}="{self.defined(gradient)}"'
+        return f'{attribute}="url({self.defined(gradient)})"'
 
     @staticmethod
     def solid(attribute, solid):
@@ -151,7 +161,7 @@ class Drawing:
     def draw(self, fill, line, rule, shadow, clip, path=None, said=None, letters=()):
         steps = path or (parsed(**said) if said else [step for letter in letters for step in outline(**letter)])
         shape = written(steps)
-        cut = f' clip-path="{self.defined(f"""<clipPath id="{{id}}"><path d="{written(clip)}"/></clipPath>""")}"' if clip else ""
+        cut = f' clip-path="url({self.defined(f"""<clipPath id="{{id}}"><path d="{written(clip)}"/></clipPath>""")})"' if clip else ""
         if shadow:
             self.shade(steps, bool(fill), line, cut, **shadow)
 
@@ -159,10 +169,10 @@ class Drawing:
         if line:
             style += " " + self.line(line)
             # What is filled and then drawn around is one path
-            if self.paths and not cut and not shadow and self.paths[-1].endswith(f'd="{shape}"') and "stroke" not in self.paths[-1]:
-                self.paths[-1] = self.paths[-1].replace(" d=", f' {self.line(line)} d=')
+            if self.parts and not cut and not shadow and self.parts[-1].endswith(f'd="{shape}"') and "stroke" not in self.parts[-1]:
+                self.parts[-1] = self.parts[-1].replace(" d=", f' {self.line(line)} d=')
                 return
-        self.paths.append(f'{style}{cut} d="{shape}"')
+        self.parts.append(f'path {style}{cut} d="{shape}"')
 
     def line(self, line):
         return (self.paint("stroke", line) + f' stroke-width="{short(line["wide"])}"' + ("" if line["join"] == "round" else f' stroke-linejoin="{line["join"]}"')
@@ -183,7 +193,7 @@ class Drawing:
             seen = dark
             ink = f'"{color}"'
             fill = f"fill={ink}{self.solid('fill', each)}" if isFilled else 'fill="none"'
-            self.paths.append(f'{fill} stroke={ink}{self.solid("stroke", each)} stroke-width="{short((line["wide"] if line else 0) + 2 * wide)}"{cut} d="{shape}"')
+            self.parts.append(f'path {fill} stroke={ink}{self.solid("stroke", each)} stroke-width="{short((line["wide"] if line else 0) + 2 * wide)}"{cut} d="{shape}"')
 
 
 def main(folder, *pages):

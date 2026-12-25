@@ -1,8 +1,9 @@
 <!doctype html>
 <!--
 Draws the cabinets of Slots that Ocean Magic and Ocean Magic Grand are on, after IGT's own. Serve the whole repository, for the app's pictures, with title.webp,
-boost.webp and grand_top.webp beside this, which are cut from IGT's films of them, open this, and save each picture it shows by its title, in
-app/src/main/res/drawable-nodpi: the boards as PrintedBoard.OCEAN_MAGIC and OCEAN_MAGIC_GRAND have them, five pixels to a square, with everything where Cabinet.kt and OceanMagic.kt lay it, and the keys of its deck as TokenSheet has them. What is on the screen is drawn by
+boost.webp and grand_top.webp beside this, which are cut from IGT's films of them, open this, and save each board it shows by its title, in
+app/src/main/res/drawable-nodpi, as PrintedBoard.OCEAN_MAGIC and OCEAN_MAGIC_GRAND have them, five pixels to a square, with everything where Cabinet.kt and OceanMagic.kt lay it. The keys
+of its deck are as TokenSheet has them, which tools/vectors.py writes in app/src/main/res/raw, on a Mac, for its Arial. What is on the screen is drawn by
 SlotFace.kt and slots.js, from the pictures there that are cut from the films too: slotsymbols, slotreels, slotreelsfree, slotsea, slotmermaids and slotbadge, and for
 Ocean Magic Grand slotgrandreels, slotgrandreelsfree, slotgrandsea and slotbigbubble.
 -->
@@ -26,8 +27,9 @@ const GILT = ['#ffe9a0', '#d79a2c', '#fff0b8', '#9a6414', '#f4cd62'];
 
 const read = (src) => new Promise((done) => { const image = Object.assign(new Image(), { src, onload: () => done(image) }); });
 
-function painted(title, wide, tall, scale) {
-    const canvas = Object.assign(document.createElement('canvas'), { width: wide * scale, height: tall * scale, title, id: title });
+/** A canvas to save as a picture, or of the class drawing for one that tools/vectors.py writes as an SVG. */
+function painted(title, wide, tall, scale, className = 'picture') {
+    const canvas = Object.assign(document.createElement('canvas'), { width: wide * scale, height: tall * scale, title, id: title, className });
     const g = canvas.getContext('2d');
     g.scale(scale, scale);
     document.body.append(canvas);
@@ -96,7 +98,7 @@ function grandTop(g, high) {
 function at(g, x, y, draw) { g.save(); g.translate(x, y); draw(); g.restore(); }
 
 const print = (g, words, x, y, size, color) => {
-    Object.assign(g, { fillStyle: color, strokeStyle: '#04123acc', lineWidth: size * .16, lineJoin: 'round', textAlign: 'center', textBaseline: 'alphabetic', font: `bold ${size}px Arial, sans-serif` });
+    Object.assign(g, { fillStyle: color, strokeStyle: '#04123acc', lineWidth: size * .16, lineJoin: 'round', textAlign: 'center', textBaseline: 'alphabetic', font: `bold ${size}px Arial, sans-serif`, heavier: .9 });
     g.strokeText(words, x, y);
     g.fillText(words, x, y);
 };
@@ -152,8 +154,8 @@ function boosted(g, credits, isLit) {
     g.roundRect(...face, 1.8);
     g.clip();
     box(g, face, 0, shaded(g, 20, 19, ['#2f9df5', '#1565d8', '#0a3a9c']));
-    g.drawImage(BOOST, face[0], face[1], face[2], face[2] * BOOST.height / BOOST.width);
     g.restore();
+    g.drawImage(BOOST, 15 / 6, 13 / 6, BOOST.width / 6, BOOST.height / 6);
     cost(g, credits, isLit, 30.4, 10.2);
 }
 
@@ -171,9 +173,9 @@ const keys = (g, { credits, high }, draw) => [false, true].forEach((isLit, row) 
 
 const [SEA, TITLE, BOOST, GRAND] = await Promise.all(['../app/src/main/res/drawable-nodpi/slotsea.webp', 'title.webp', 'boost.webp', 'grand_top.webp'].map(read));
 for (const cabinet of CABINETS) board(painted(cabinet.title, ACROSS, cabinet.down, SCALE), cabinet);
-keys(painted('oceanbets', ACROSS_ROW * KEY, 2 * BETS.high, 6), BETS, bet);
-keys(painted('oceanboosts', ACROSS_ROW * KEY, 2 * BOOSTS.high, 6), BOOSTS, boosted);
-const bars = painted('oceanbars', BAR.wide, 2 * BAR.high, 6);
+keys(painted('oceanbets', ACROSS_ROW * KEY, 2 * BETS.high, 6, 'drawing'), BETS, bet);
+keys(painted('oceanboosts', ACROSS_ROW * KEY, 2 * BOOSTS.high, 6, 'drawing'), BOOSTS, boosted);
+const bars = painted('oceanbars', BAR.wide, 2 * BAR.high, 6, 'drawing');
 ['REPEAT BET', 'STOP'].forEach((words, row) => at(bars, 0, BAR.high * row, () => bar(bars, words, true)));
 document.title = 'drawn';
 </script>
