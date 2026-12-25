@@ -124,6 +124,9 @@ enum class Deck(
 
     /** Not printed but written on index cards by hand, with the name of CharDee MacDennis on their purple backs. */
     SCRAWLED(isAllFace = true),
+
+    /** What a medieval realm is built of in Dominion, with the name of the game both ways on the back. */
+    KINGDOM(back = ScannedCard(CardSet.DOMINION, "back", "Dominion")),
 }
 
 enum class CardColor {

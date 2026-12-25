@@ -37,6 +37,7 @@ enum class CardSet(
 
     /** Its back alone: its fronts are each a [Phrase]. */
     WERE_DOOMED(wide = 300),
+    DOMINION(wide = 493),
     ;
 
     /** Where the picture of [card] is on the class path. */
