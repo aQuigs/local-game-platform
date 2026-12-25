@@ -2,13 +2,13 @@ const made = new WeakMap();
 
 /**
  * What `setUp` makes of a program of these two shaders for `gl`, once: made again after the browser has taken it away, as it may from a page in the
- * background, when the last `redraw` given is called.
+ * background, when the last `redraw` given is called. One that names its version says how precise it is by itself.
  */
 export function programmed(gl, vertex, fragment, setUp, redraw) {
     if (!made.has(gl)) {
         const program = gl.createProgram();
 
-        for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, `precision highp float;\n${fragment}`]]) {
+        for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment.startsWith('#version') ? fragment : `precision highp float;\n${fragment}`]]) {
             const shader = gl.createShader(type);
             gl.shaderSource(shader, source);
             gl.compileShader(shader);
@@ -27,6 +27,17 @@ export function programmed(gl, vertex, fragment, setUp, redraw) {
     }
 
     return Object.assign(made.get(gl), { redraw });
+}
+
+/** Where a `program` has the uniforms with these `names`. */
+export const uniformsOf = (gl, program, names) => Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, name)]));
+
+/** Has the texture unit at hand hold a `picture`, smooth however small it is seen. */
+export function printed(gl, picture) {
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 }
 
 /**

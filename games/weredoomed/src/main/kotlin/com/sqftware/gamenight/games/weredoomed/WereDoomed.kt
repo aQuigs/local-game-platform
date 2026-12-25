@@ -53,7 +53,7 @@ object WereDoomed : Stocked<DoomedState> {
     override val isNiche = true
     override val isReplayed = false
     override val movesStandAlone = true
-    override val wire = 265
+    override val wire = 266
     override val inPlay = MidGame(152, deal = 1355)
     override val glimpse = MidGame(102, deal = 816)
     override val options = listOf(inRoom)

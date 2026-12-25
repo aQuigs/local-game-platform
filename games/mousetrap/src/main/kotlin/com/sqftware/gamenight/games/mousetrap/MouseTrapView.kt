@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.games.mousetrap
 
 import com.sqftware.gamenight.table.Contraption
-import com.sqftware.gamenight.table.ContraptionPlan
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Foot
@@ -9,7 +8,6 @@ import com.sqftware.gamenight.table.Pawns
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
@@ -17,10 +15,8 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
-import kotlin.math.roundToInt
 
-/** How many cells of the board there are to a centimeter, and to a side of it. Under that is bare table. */
-private const val CELLS = 2.2
+/** How many cells of the board there are to a side of it. Under that is bare table. */
 internal const val SIDE = 110
 
 private val MICE = Pawns(PrintedBoard.MOUSETRAP, TokenSheet.MOUSETRAPMICE, size = 11, spots = listOf(-4 to -2, 4 to -2, -4 to 4, 4 to 4), called = "mouse")
@@ -47,26 +43,16 @@ private val MIDDLES = listOf(
 
 internal fun foot(space: Int): Foot = MIDDLES[space].let { (right, down) -> right / 10.0 to down / 10.0 + 5 }
 
-/** On the table under the board: the die, the next part out of the box, and the pile of cheese. */
+/** On the table under the board: the die and the pile of cheese. */
 private val diePlace = bare(4, 115, 16, 16)
-private val boxPlace = bare(40, 112, 24, 24)
 private val cheesePlace = bare(88, 114, 18, 18)
 
 private val wholeBoard = bare(0, 0, SIDE, SIDE)
 
-/** Where the part of that number goes. */
-private fun placeOf(number: Int): PilePlace.Cell {
-    val (right, down) = ContraptionPlan.drawn.above.middle(number).map { (it * CELLS - PLACE / 2).roundToInt().coerceIn(0, SIDE - PLACE) }
-
-    return bare(right, down, PLACE, PLACE)
-}
-
-private const val PLACE = 20
-
 /** The board from above, or while the trap has all the attention, the trap alone. */
 internal fun MouseTrapState.view(viewer: Seat): TableView {
     val isTrapAlone = when (phase) {
-        is Phase.Launched, is Phase.Caught -> true
+        is Phase.Building, is Phase.Placed, is Phase.Launched, is Phase.Caught -> true
         is Phase.Cranking -> phase.move == null && underCage.isNotEmpty()
         else -> false
     }
@@ -93,25 +79,13 @@ private fun MouseTrapState.trapAlone(): PileView {
 }
 
 private fun MouseTrapState.board(): List<PileView> {
-    val isPlaced = phase is Phase.Placed
-    val building = if (!isPlaced && phase !is Phase.Building) {
-        emptyList()
-    } else {
-        val next = trap.built + 1
-        val part = Token(TokenSheet.MOUSETRAPPARTS.picture(trap.built), PARTS[trap.built])
-
-        listOf(
-            PileView(MouseTrap.box, "Box", PileLayout.STACK, listOfNotNull(part.takeUnless { isPlaced }), boxPlace, kind = PieceKind.PART),
-            PileView(MouseTrap.place, "Place for ${thePart(next)}", PileLayout.STACK, listOfNotNull(part.takeIf { isPlaced }), placeOf(next), kind = PieceKind.PART),
-        )
-    }
     val mice = MICE.piles(contenders.seats.map { foot(spaces[it.index]) }) { seat -> "space ${spaces[seat.index]}" }
 
     return listOf(
         PileView(MouseTrap.trap, "The trap, ${trap.built} parts of it", PileLayout.STACK, listOf(trap), wholeBoard, kind = PieceKind.CONTRAPTION),
         PileView(MouseTrap.die, "Die", PileLayout.STACK, listOf(Die(face)), diePlace, kind = PieceKind.DIE, rolls = listOf(rolls)),
         cheesePile(PileId("cheese"), pile).copy(place = cheesePlace),
-    ) + building + contenders.stillIn.map { mice[it.index] }
+    ) + contenders.stillIn.map { mice[it.index] }
 }
 
 private fun MouseTrapState.cheeses() = contenders.stillIn.map { cheesePile(PileId("cheese", it), cheese[it.index]) }

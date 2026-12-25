@@ -22,7 +22,7 @@ sealed interface Phase {
     /** It has so many parts to add to the trap, and then takes so much [cheese] for all of them. */
     data class Building(val parts: Int, val cheese: Int = parts) : Phase
 
-    /** The next of so many parts lies in its place, about to be part of the trap. */
+    /** The first of so many parts is on, and still looked at. */
     data class Placed(val parts: Int, val cheese: Int) : Phase
 
     /** It takes so many cheeses from one of those [rivals], who have the same. */

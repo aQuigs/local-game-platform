@@ -38,7 +38,16 @@ export const times = (a, by) => a.map((each) => each * by);
 export const dot = (a, b) => a.reduce((sum, each, at) => sum + each * b[at], 0);
 export const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
 export const length = (a) => Math.sqrt(dot(a, a));
-const unit = (a) => times(a, 1 / length(a));
+export const unit = (a) => times(a, 1 / length(a));
+
+/** Has a `canvas` as many pixels as it takes to be sharp on this screen, at `most` so many to one of the page's. Says how many that is. */
+export function sharpen(canvas, most) {
+    const dense = Math.min(devicePixelRatio, most);
+    const large = [canvas.clientWidth, canvas.clientHeight].map((each) => Math.round(each * dense));
+    if (canvas.width !== large[0] || canvas.height !== large[1]) [canvas.width, canvas.height] = large;
+
+    return large;
+}
 
 /** A board seen from so many `degrees` down from level: where a point of it is seen, how near it is, the nearest the most, how a way on it shows to the right, up and toward the eye, and where a point seen lies on its level, as the app's `Tilt`. */
 export function tilt(degrees) {
@@ -77,7 +86,9 @@ export function camera(eye, target, fov, [wide, high], middle = [wide / 2, high 
         get matrix() {
             const [near, end] = times([.2, 6], length(minus(target, eye)));
             const row = (way, size, more = 0) => [...times(way, size), more - dot(way, eye) * size];
-            const rows = [row(right, 2 * focal / wide), row(upward, 2 * focal / high), row(forward, (end + near) / (end - near), -2 * end * near / (end - near)), row(forward, 1)];
+            // What it looks at is wherever its middle is
+            const [across, up] = [plus(times(right, 2 * focal / wide), times(forward, 2 * middle[0] / wide - 1)), plus(times(upward, 2 * focal / high), times(forward, 1 - 2 * middle[1] / high))];
+            const rows = [row(across, 1), row(up, 1), row(forward, (end + near) / (end - near), -2 * end * near / (end - near)), row(forward, 1)];
 
             return [0, 1, 2, 3].flatMap((column) => rows.map((each) => each[column]));
         },
