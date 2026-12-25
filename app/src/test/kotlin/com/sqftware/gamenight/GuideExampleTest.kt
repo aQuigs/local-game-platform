@@ -10,6 +10,7 @@ import com.sqftware.gamenight.platform.drawingsAfter
 import com.sqftware.gamenight.platform.example
 import com.sqftware.gamenight.platform.glimpsed
 import com.sqftware.gamenight.platform.views
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -40,7 +41,8 @@ class GuideExampleTest {
 
             // The usual rules may be for fewer than the game is
             val usual = game.sizes.filter { Rules.DEFAULT.playedBy(game, it) == Rules.DEFAULT }.nearestTo(4)
-            assertEquals("${game.name}: a name for each seat", (game.inPlay as? Recording)?.seats ?: usual, example.players.toSet().size)
+            val seats = game.inPlay.let { (it as? Recording)?.seats ?: (it as? MidGame)?.seats } ?: usual
+            assertEquals("${game.name}: a name for each seat", seats, example.players.toSet().size)
         }
     }
 
