@@ -42,6 +42,9 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
     /** What the hand of whoever is at the crank has it as, once it has done so to it. */
     private fun MouseTrapState.reporting(change: Contraption.() -> Contraption) = Move.Hold(MouseTrap.trap, trap.change().copy(told = trap.told + 1))
 
+    /** Once the next part is on. */
+    private fun MouseTrapState.building() = making(reporting { copy(built = built + 1) })
+
     /** Once Ann has put on a loose piece so, and let go of it. */
     private fun MouseTrapState.putting(piece: LoosePiece, lying: Placement = piece.set) =
         making(reporting { copy(held = piece, lies = lies + (piece to lying)) }).let { it.making(it.reporting { copy(held = null) }) }
@@ -83,7 +86,7 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
         assertEquals(Phase.Building(1), two.phase)
         assertEquals(bob, three.turn)
 
-        val built = two.making(MouseTrap.build)
+        val built = two.building()
         assertEquals(1, built.trap.built)
         assertEquals(listOf(1, 0), built.cheese)
         assertEquals(bob, built.turn)
@@ -92,14 +95,24 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
     @Test
     fun twoPartsAreAddedForTwoCheesesOrTheLastOneForOne() {
         val pair = state(listOf(SAFE, 0)).rolling(1)
-        assertEquals(listOf(2, 0), pair.making(MouseTrap.build).making(MouseTrap.build).cheese)
+        assertEquals(listOf(2, 0), pair.building().building().cheese)
 
-        val last = state(listOf(SAFE, 0), trap = Contraption(built = Contraption.PARTS - 1)).rolling(1).making(MouseTrap.build)
+        val last = state(listOf(SAFE, 0), trap = Contraption(built = Contraption.PARTS - 1)).rolling(1).building()
         assertEquals(listOf(1, 0), last.cheese)
         assertTrue(last.trap.isBuilt)
         assertEquals(bob, last.turn)
 
         assertEquals(bob, state(listOf(SAFE, 0), trap = whole).rolling(1).turn)
+    }
+
+    @Test
+    fun nothingButTheNextPartIsPutOn() {
+        val pair = state(listOf(0, 0)).run { copy(phase = Phase.Building(1)) }
+
+        for (wrong in listOf<Contraption.() -> Contraption>({ copy(built = 2) }, { this }, { copy(built = 1, turned = 90) }, { copy(built = 1, lies = mapOf(LoosePiece.BOOT to LoosePiece.BOOT.set)) })) {
+            assertEquals(0, pair.making(pair.reporting(wrong)).trap.built)
+        }
+        assertEquals(1, pair.building().trap.built)
     }
 
     @Test
@@ -127,7 +140,7 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
 
     @Test
     fun aPartIsPaidForByTheRichestOnceThePileIsEmpty() {
-        val built = state(listOf(3, 0, 0), listOf(2, 30, 20)).rolling(3).making(MouseTrap.build)
+        val built = state(listOf(3, 0, 0), listOf(2, 30, 20)).rolling(3).building()
 
         assertEquals(listOf(3, 29, 20), built.cheese)
         assertEquals(1, built.trap.built)

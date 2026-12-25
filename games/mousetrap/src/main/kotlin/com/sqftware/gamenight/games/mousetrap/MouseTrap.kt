@@ -44,17 +44,14 @@ object MouseTrap : Game<MouseTrapState> {
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
     override val hasHands = false
-    override val wire = 247
+    override val wire = 265
     override val inPlay = MidGame(60)
     override val glimpse = MidGame(105)
 
     internal val die = PileId("die")
-    internal val box = PileId("box")
-    internal val place = PileId("place")
     internal val trap = PileId("trap")
 
     internal val roll = Move.Roll(die)
-    internal val build = Move.Play(box, listOf(0), place)
     internal val hold = Move.Hold(trap)
     internal val pickUp = Move.Say("Pick up what you caught", at = listOf(trap))
     internal val done = Move.Say("Done")
@@ -71,7 +68,7 @@ object MouseTrap : Game<MouseTrapState> {
     override fun choices(state: MouseTrapState, seat: Seat): List<Choice<MouseTrapState>> = if (seat != state.turn) emptyList() else with(state) {
         when (phase) {
             Phase.Roll -> listOf(roll.then { rolled(seat) })
-            is Phase.Building -> listOf(build.then { copy(phase = Phase.Placed(phase.parts, phase.cheese)) })
+            is Phase.Building -> listOf(hold.then { made -> (made.held as? Contraption)?.let(trap::builtBy)?.let { built(it, phase) } ?: this })
             is Phase.Robbing -> phase.rivals.map { rival -> Move.Point(rival).then { robbed(rival, phase.pieces).next() } }
             is Phase.Cranking -> cranking(phase)
             is Phase.Caught -> listOf(pickUp.then { pickedUp() })
@@ -95,7 +92,7 @@ object MouseTrap : Game<MouseTrapState> {
             is Phase.Rolling -> copy(phase = Phase.Walking(phase.mouse, face), said = if (phase.mouse == turn) Notice("rolls $face", turn) else Notice("rolls $face for ${phase.mouse.named}", turn))
             is Phase.Walking -> stepped(phase)
             is Phase.Sent -> copy(spaces = spaces.with(turn, phase.to)).next()
-            is Phase.Placed -> built(phase)
+            is Phase.Placed -> seenOn(phase)
             is Phase.Launched -> if (phase.catches) copy(phase = Phase.Caught(phase.reaction), said = Notice("catches ${underCage.named}!", turn)) else escaped()
             else -> null
         }
@@ -104,7 +101,7 @@ object MouseTrap : Game<MouseTrapState> {
     override fun pause(state: MouseTrapState) = when (val phase = state.phase) {
         is Phase.Rolling -> 1100.milliseconds
         is Phase.Walking -> 280.milliseconds
-        is Phase.Placed -> 400.milliseconds
+        is Phase.Placed -> 900.milliseconds
         is Phase.Launched -> (phase.reaction.millis + 700).milliseconds
         else -> 900.milliseconds
     }
@@ -178,13 +175,12 @@ object MouseTrap : Game<MouseTrapState> {
         return copy(cheese = cheese.with(turn, cheese[turn.index] + taken).with(rival, cheese[rival.index] - taken), said = Notice("takes ${cheeses(taken)} from ${rival.named}", turn))
     }
 
-    /** The next part is on, and once all of this turn's are, they are paid for. */
-    private fun MouseTrapState.built(placed: Phase.Placed): MouseTrapState {
-        val number = trap.built + 1
-        val on = copy(trap = trap.copy(built = number), said = Notice(if (number == Contraption.PARTS) "finishes the trap!" else "adds ${thePart(number)}", turn))
+    /** The next part is [on]. */
+    private fun MouseTrapState.built(on: Contraption, building: Phase.Building) =
+        copy(trap = on, phase = Phase.Placed(building.parts, building.cheese), said = Notice(if (on.isBuilt) "finishes the trap!" else "adds ${thePart(on.built)}", turn))
 
-        return if (placed.parts > 1) on.copy(phase = Phase.Building(placed.parts - 1, placed.cheese)) else on.fed(placed.cheese, on.said)
-    }
+    /** Once all of this turn's parts are on, they are paid for. */
+    private fun MouseTrapState.seenOn(placed: Phase.Placed) = if (placed.parts > 1) copy(phase = Phase.Building(placed.parts - 1, placed.cheese)) else fed(placed.cheese, said)
 
     /** The trap as whoever has it in hand moved it. A piece let go of stays only if it lies well enough to. */
     private fun MouseTrapState.handled(report: Contraption?): MouseTrapState {

@@ -22,7 +22,7 @@ internal val howToPlay: List<Lesson> get() = listOf(
         shows = spaces,
     ),
     Lesson(
-        "A space with numbers on it builds, if one of them is the number of players. Drag the next part to its place on the board, and take 1 cheese for it. Build 2 is two parts and 2 cheeses. " +
+        "A space with numbers on it builds, if one of them is the number of players. Drag the next part to where its outline is on the trap, and take 1 cheese for it. Build 2 is two parts and 2 cheeses. " +
             "Once the pile of cheese is gone, you take yours from whoever has the most.",
         title = "Building the trap",
     ),
@@ -33,9 +33,9 @@ internal val howToPlay: List<Lesson> get() = listOf(
         shows = loop,
     ),
     Lesson(
-        "First, drag every loose piece to its place: the boot, the bucket, the marble, the diver and the cage. How you set them decides if the trap works. " +
+        "First, drag every loose piece to its place, and on to how it is to lie: the boot, the marble in its bucket, the other marble, the diver and the cage. How you set them decides if the trap works. " +
             "Set a piece too loosely and it falls. Set it too firmly and nothing knocks it over: hang the cage a little to one side of the tip of its post, since it won't shake off if it's centered. " +
-            "Then drag the crank around, slowly, since a jerk shakes everything.",
+            "Then drag the crank around, slowly, since a jerk shakes everything. It gets heavy just before it lets go. Drag anywhere else to turn the trap.",
         title = "Setting the trap",
         shows = setting,
     ),

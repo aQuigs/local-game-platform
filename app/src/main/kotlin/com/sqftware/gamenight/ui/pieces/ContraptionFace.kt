@@ -14,8 +14,8 @@ import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.ContraptionPlan
 import kotlin.math.roundToInt
 
-/** Every part of the trap that is seen by itself. */
-internal val TrapSprites = PictureSheet(R.drawable.mousetrapsprites)
+/** Every part of the trap from straight above. */
+private val sheet = PictureSheet(R.drawable.mousetrapabove)
 
 /** How many centimeters wide the board is that the trap stands on. */
 private const val WIDE = 50
@@ -23,7 +23,7 @@ private const val WIDE = 50
 /** The [trap] as it is on its board, from straight above: the parts it has, and once it has been handled, those that lie loose where they come down. As in the page's `contraption.js`. */
 @Composable
 internal fun ContraptionFace(trap: Contraption, modifier: Modifier) {
-    val sprites = TrapSprites.read(LocalResources.current)
+    val sprites = sheet.read(LocalResources.current)
     val above = ContraptionPlan.drawn.above
     val cuts = remember(trap.built, trap.lies.keys, trap.told > 0) {
         val fallen = if (trap.told == 0) emptySet() else ContraptionPlan.drawn.loose.filterKeys { it !in trap.lies }.map { (_, loose) -> loose.number }.toSet()
