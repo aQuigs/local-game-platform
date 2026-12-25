@@ -19,3 +19,11 @@ fun inRows(many: List<Int>, across: Int, down: Int, most: Int = down, broad: Lis
 
     return rows.flatMapIndexed { row, (many, broad) -> sideBySide(many, tall, 0, across, high * row, high, broad) }
 }
+
+/** What takes the place of a table so many cells [across] and [down]: these side by side, as large as they can be, to be picked from. */
+fun List<PileView>.over(across: Int, down: Int): List<PileView> = zip(inRows(listOf(size), across, down)) { pile, cell -> pile.copy(place = cell.over()) } + cover(across, down)
+
+/** As large as the table it lies over, for what else does to be in the middle of that. */
+fun cover(across: Int, down: Int): PileView = PileView(PileId("cover"), "", PileLayout.STACK, emptyList(), bare(0, 0, across, down).over())
+
+fun PilePlace.Cell.over(): PilePlace.Cell = copy(shade = Shade.CHOICE)

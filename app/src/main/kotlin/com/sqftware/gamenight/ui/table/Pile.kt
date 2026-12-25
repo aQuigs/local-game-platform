@@ -262,6 +262,8 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
                 val over = Modifier.offset { at(index).round() }
 
                 when {
+                    // A card is there to be read, so its count keeps to a corner
+                    pile.place is PilePlace.Cell && pile.kind.isCard -> Counters(count, card, over)
                     pile.place is PilePlace.Cell -> CountOver(count, card, over.size(card, card * pile.kind.look.aspect))
                     count == 1 -> Unit
                     // It would hide so small a piece, which then says nothing of what there are so many of
@@ -272,7 +274,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
             pile.counters[position]?.let {
                 val over = Modifier.offset { at(index).round() }
 
-                if (pile.kind == PieceKind.TOKEN) CountOver(it, max(card, SMALLEST_COUNTED * 0.7f), over.requiredSize(card)) else Counters(it, over.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true))
+                if (pile.kind == PieceKind.TOKEN) CountOver(it, max(card, SMALLEST_COUNTED * 0.7f), over.requiredSize(card)) else Counters(it, card, over)
             }
         }
 
@@ -542,11 +544,16 @@ private fun CountOver(count: Int, piece: Dp, modifier: Modifier) {
     Box(modifier.readOutWithItsPile().wrapContentSize(Alignment.BottomCenter, unbounded = true)) { OutlinedLine("$count", piece * 0.54f) }
 }
 
-/** How many counters lie on a card, in the corner that no card beside it covers. */
+/** How many counters lie on a [card] so wide, in the corner that no card beside it covers, and smaller on a small one. */
 @Composable
-private fun Counters(count: Int, modifier: Modifier) {
-    Badge(modifier.border(1.dp, CounterInk, CircleShape), CounterGold, CounterInk) { Text("$count", style = MaterialTheme.typography.pileName, fontWeight = FontWeight.Bold) }
+private fun Counters(count: Int, card: Dp, modifier: Modifier) {
+    val type = MaterialTheme.typography.pileName.run { copy(fontSize = fontSize * (card / WIDE_ENOUGH).coerceIn(0.75f, 1f), lineHeight = fontSize) }
+
+    Badge(modifier.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true).border(1.dp, CounterInk, CircleShape), CounterGold, CounterInk) { Text("$count", style = type, fontWeight = FontWeight.Bold) }
 }
+
+/** The narrowest card with its counters written in full size. */
+private val WIDE_ENOUGH = 40.dp
 
 /** The narrowest piece that is still seen under how many it stands for. */
 private val SMALLEST_COUNTED = 32.dp

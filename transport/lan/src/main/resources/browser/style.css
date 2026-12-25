@@ -1792,7 +1792,8 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* For all to see it go */
 .card:is(.sideways, .scanned) { transition: transform .12s, rotate .3s, scale .3s; }
 .slot:has(> .counters, > .tag) { position: relative; }
-.counters { position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: 18px; padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 12px/17px system-ui; text-align: center; -webkit-text-stroke: 0; }
+/* Smaller on a small card, as the app's Counters */
+.counters { --high: clamp(9px, var(--card) * .3, 12px); position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: calc(var(--high) * 1.5); padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 var(--high)/1.42 system-ui; text-align: center; -webkit-text-stroke: 0; }
 /* On a token, which is seen around it */
 .counters.over { inset: 0; display: grid; place-items: end center; border: 0; background: none; color: #fff; font: 700 max(calc(var(--card) * .54), 13px)/1 Jost, sans-serif; -webkit-text-stroke-width: .19em; pointer-events: none; }
 /* At the foot, over what the top corner says too, and clear of any card beside it. Its size is as in the app's CardTag */
@@ -2139,6 +2140,9 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 
     @media (max-height: 700px) and (orientation: portrait) {
         --rest: 440px;
+
+        /* No taller than this, for a kingdom to be seen on an iPhone */
+        [data-deck=KINGDOM] & { --rest: 396px; }
     }
     @media (max-width: 480px) {
         .buttons:has(> :nth-child(4)) { justify-content: flex-end; gap: 4px; }

@@ -13,9 +13,12 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.buyIn
+import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
@@ -54,7 +57,7 @@ class IndianPokerTest {
     private fun hand(text: String, chips: List<Int>? = null, rules: Rules = Rules.DEFAULT): IndianPokerState {
         val held = cards(text)
         val everyone = seats(held.size)
-        val dealt = everyone.fold(IndianPoker.start(held.size, rules, seed = 1)) { state, seat -> state.making(seat, ante(seat)) }
+        val dealt = everyone.fold(IndianPoker.start(held.size, rules, seed = 1)) { state, seat -> state.making(seat, ante) }
 
         val given = everyone.fold(dealt.table.gathered(IndianPoker.deck)) { table, seat -> table.move(IndianPoker.deck, listOf(table[IndianPoker.deck].indexOf(held[seat.index])), IndianPoker.card(seat)) }
         val left = chips?.let { everyone.zip(it).toMap() } ?: dealt.chips
@@ -78,14 +81,14 @@ class IndianPokerTest {
 
     @Test
     fun eachPlayerAntesForACardThatAllOthersSeeAndNobodyBetsUntilEveryoneHasOne() {
-        val two = IndianPoker.start(players = 3, Rules.DEFAULT, seed = 1).run { making(c, ante(c)).making(a, ante(a)) }
+        val two = IndianPoker.start(players = 3, Rules.DEFAULT, seed = 1).run { making(c, ante).making(a, ante) }
         val (first, third) = listOf(a, c).map { two.table[IndianPoker.card(it)].single() }
 
         assertEquals(listOf(null, null, third), two.seen(by = a))
         assertEquals(listOf(first, null, third), two.seen(by = b))
-        assertEquals(listOf(emptyList(), listOf(ante(b)), emptyList()), seats(3).map { two.offered(it) })
+        assertEquals(listOf(emptyList(), listOf(cashOut, ante), emptyList()), seats(3).map { two.offered(it) })
 
-        val all = two.making(b, ante(b))
+        val all = two.making(b, ante)
 
         assertEquals(3, all.inPot)
         assertEquals((1..5).map(::bet) + check, all.offered(a))
@@ -185,32 +188,49 @@ class IndianPokerTest {
     }
 
     @Test
-    fun theAnteOfAnEndlessGameGoesUpAndIsAllThatAPlayerShortOfItHas() {
-        val start = IndianPoker.start(players = 2, Rules.DEFAULT.with(IndianPoker.handsOption, 0), seed = 1).copy(hand = 21)
-        val short = start.copy(chips = mapOf(a to 38, b to 2))
-
-        assertEquals(listOf(ante(a, 3), ante(b, 2)), seats(2).flatMap { short.offered(it) })
-        assertEquals("what b could not match goes back", 4, short.making(a, ante(a, 3)).making(b, ante(b, 2)).inPot)
-    }
-
-    @Test
-    fun aPlayerWithoutChipsIsOutAndTheDealPassesOnUntilTheMostChipsWinAfterTheLastHand() {
-        val over = hand("AC KD 2S", chips = listOf(5, 20, 5)).copy(hand = 9).making(a, allIn).making(b, fold).making(c, allIn).making(a, take(13))
+    fun aPlayerWithoutChipsIsOutAndTheDealPassesOnUntilFewerThanTwoAreLeftIn() {
+        val over = hand("AC KD 2S", chips = listOf(5, 20, 5)).making(a, allIn).making(b, fold).making(c, allIn).making(a, take(13))
 
         assertEquals(setOf(a, b), over.contenders.stillIn)
         assertEquals(a, over.dealer)
         assertEquals(listOf(listOf(shuffle), emptyList(), emptyList()), seats(3).map { over.offered(it) })
-        assertEquals(listOf(listOf(ante(a)), listOf(ante(b)), emptyList()), over.making(a, shuffle).run { seats(3).map { offered(it) } })
         assertNull(IndianPoker.outcome(over))
-        assertEquals(outcomeOf(listOf(setOf(b), setOf(a), setOf(c))), IndianPoker.outcome(over.copy(hand = 11)))
+
+        val next = over.making(a, shuffle)
+        assertEquals(listOf(listOf(cashOut, ante), listOf(cashOut, ante), emptyList()), seats(3).map { next.offered(it) })
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a), setOf(c))), IndianPoker.outcome(next.making(b, cashOut)))
 
         val alone = over.copy(chips = mapOf(a to 0, b to 30, c to 0), contenders = over.contenders.without(setOf(a)))
         assertEquals(outcomeOf(listOf(setOf(b), setOf(a), setOf(c)), mapOf(1 to "lasted longer")), IndianPoker.outcome(alone))
     }
 
     @Test
+    fun aHandIsPlayedWithoutWhoeverCashedOutAndWhoeverBuysBackInAmidItWaitsForTheNext() {
+        val start = IndianPoker.start(players = 3, Rules.DEFAULT, seed = 1)
+        val left = start.making(b, ante).making(c, ante).making(a, cashOut)
+
+        assertEquals("the hand begins without a", listOf(listOf(buyIn), (1..5).map(::bet) + check, emptyList()), seats(3).map { left.offered(it) })
+        assertEquals("nobody waits for them", setOf(b), IndianPoker.matchFrom(left, players = 3).toAct)
+
+        val back = left.making(a, buyIn).making(b, check).making(c, bet(1))
+        assertEquals(emptyList<Move>(), back.offered(a))
+
+        val next = back.making(b, fold).making(c, take(2)).run { making(dealer, shuffle) }
+        assertEquals(seats(3).map { listOf(cashOut, ante) }, seats(3).map { next.offered(it) })
+    }
+
+    @Test
+    fun whoeverIsLeftAloneHasTheirAnteBack() {
+        val alone = IndianPoker.start(players = 2, Rules.DEFAULT, seed = 1).making(a, ante).making(b, cashOut)
+
+        assertEquals(listOf(20, 20), alone.chips.values.toList())
+        assertEquals(0, alone.inPot)
+        assertEquals(outcomeOf(listOf(setOf(a, b))), IndianPoker.outcome(alone))
+    }
+
+    @Test
     fun aPlayerWhoFoldsTheHighestCardIsTold() {
-        val told = IndianPoker.results(hand("KC AD 2S").copy(hand = 10), players = 3, a to bet(1), b to fold, c to say("Call 1"), a to take(5))
+        val told = IndianPoker.results(hand("KC AD 2S"), players = 3, a to bet(1), b to fold, c to say("Call 1"), a to take(5), a to shuffle, b to cashOut, c to cashOut)
 
         assertEquals(listOf(0, 1, 0), told.line("Folded the best"))
         assertEquals(listOf(1, 0, 0), told.line("Pots won"))

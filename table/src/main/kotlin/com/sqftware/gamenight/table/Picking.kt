@@ -218,8 +218,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** What its pile says is picked already. */
     private val preset: Pick? = sorted.picked.firstOrNull { pick -> playsFrom[pick.from].orEmpty().any { pick in it } }
 
-    /** The pieces that every play is of are picked already, on a board where a touch means nothing else, or where they lie in no hand and all there is to do is to say where they go. */
-    private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies }?.let { Pick(it.from, it.positions, piles[it.from].orEmpty()) }?.takeIf { pick ->
+    /** The pieces that every play is of are picked already, on a board where a touch means nothing else, or where they lie in no hand and all there is to do is to say where they go. Not what a supply would sell for a word, which would then be bought by a slip. */
+    private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies && (it.word == null || view.pile(it.from)?.layout != PileLayout.SUPPLY) }?.let { Pick(it.from, it.positions, piles[it.from].orEmpty()) }?.takeIf { pick ->
         val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { play -> play.to in cells && play.to !in turned && pointed.none { it.pile == play.to } && view.pile(play.to)?.isToRead != true }
         val isForegone = view.piles.none { it.id == pick.from && it.isHand } && plays.size > 1 && plays.size == playing.size && plays.all { it.most == null }
 

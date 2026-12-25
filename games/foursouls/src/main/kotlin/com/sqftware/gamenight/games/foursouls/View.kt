@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.inRows
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.over
 import com.sqftware.gamenight.table.sideBySide
 import com.sqftware.gamenight.table.signed
 
@@ -176,8 +177,6 @@ private fun Table.theRoom(by: Seat): List<PileView> {
 
     return decks(Stock.ROOMS, by, deck, discard) + slotted(Stock.ROOMS, listOf(room))
 }
-
-private fun PilePlace.Cell.over() = copy(shade = Shade.CHOICE)
 
 /** What lies over all of that for [by] and is as large as it, if anything: how a roll becomes another, by cards that lie in the [others], or what is [laidOut]. */
 private fun Table.over(by: Seat, others: List<PileView>): List<PileView> {

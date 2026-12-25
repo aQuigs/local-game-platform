@@ -27,7 +27,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
     val paysDouble = rules[AceyDeucey.postPaysDouble]
 
     return listOf(
-        Lesson("Bet that the next card falls between your two. Whoever has the most chips after ${rules[AceyDeucey.roundsOption]} rounds wins."),
+        Lesson("Bet that the next card falls between your two. Whoever ends with the most chips wins."),
         Lesson("Everyone buys in for ${rules[buyInOption].dollars}, which is $CHIPS chips, and antes $ANTE into the pot, and again whenever it's empty."),
         Lesson(
             "On your turn, you get two cards face up. Bet from 1 chip up to the whole pot, or pass. Then a third card goes between your two. " +
@@ -41,8 +41,13 @@ internal fun lessons(rules: Rules): List<Lesson> {
         ),
         Lesson("You can't bet if your two cards are next to each other in rank. With a pair, call whether the third card will be higher or lower, and you win if you're right. Aces are high, but if your first card is an ace, you can call it low.", title = "Special cards", shows = special),
         Lesson(
-            "Everyone has a turn each round, from the dealer's left, and then the deal passes left. If you can't bet, you sit out. At the end, the pot is split evenly, and any odd chips stay in it.",
+            "Everyone has a turn each round, from the dealer's left, and then the deal passes left. If you can't bet, you sit out.",
             title = "The rounds",
+        ),
+        Lesson(
+            "There is no last round. On your turn, you can cash out with what you have, and buy back in for another ante while others still play. " +
+                "The game ends once fewer than two players are left who can bet. Everyone gets an even share of the pot, even if they cashed out, and any odd chips stay in it.",
+            title = "The end",
         ),
     )
 }

@@ -98,7 +98,7 @@ object Tsuro : Game<TsuroState> {
     override val isNiche = true
     override val inPlay = MidGame(14, deal = 48, seats = 4)
     override val hasHands = true
-    override val wire = 272
+    override val wire = 273
 
     internal const val HELD = 3
 

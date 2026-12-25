@@ -298,6 +298,8 @@ class PickingTest {
         val build = listOf(play(0, from = heap, to = other))
         val elsewhere = listOf(play(0, from = unseen, to = laid), play(0, from = unseen, to = other))
         assertEquals("counted, and still to be played", heap, Offer(counted, build, chip.copy(offered = build)).pick?.from)
+        assertEquals("all there is to do with it", heap, Offer(counted, build).pick?.from)
+        assertEquals("bought only once it is touched", null, Offer(counted, listOf(Move.Play(heap, listOf(0), other, word = "Buy it"))).pick)
         assertEquals("counted, with only another to be played", unseen, Offer(counted, elsewhere, chip.copy(offered = build)).pick?.from)
     }
 
