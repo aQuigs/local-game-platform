@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -37,17 +35,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
@@ -82,43 +80,41 @@ private val BETWEEN_ROUNDS = 1_500.milliseconds
 /** As a phone's screen is. */
 private val Corners = RoundedCornerShape(16.dp)
 
-/** A [phone] scaled down to fit, and to take up no more than [most] of the screen's height, with a table on it as [described], laid out as [table] is told. */
+/** A [phone] scaled down to fit, and to take up no more than [most] of the screen's height, with a table on it as [described], laid out as [table] is told, and what goes [over] that. */
 @Composable
-private fun SmallPhone(phone: DpSize, most: Float, described: String, table: @Composable BoxScope.(Modifier) -> Unit) {
+private fun SmallPhone(phone: DpSize, most: Float, described: String, over: @Composable BoxScope.() -> Unit = {}, table: @Composable (Modifier) -> Unit) {
     val tallest = LocalConfiguration.current.screenHeightDp.dp * most
+    val density = LocalDensity.current
 
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val scale = minOf(maxWidth / phone.width, tallest / phone.height)
 
         Box(Modifier.size(phone * scale).clip(Corners)) {
-            table(
-                Modifier
-                    .clearAndSetSemantics { contentDescription = described }
-                    .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .requiredSize(phone)
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        transformOrigin = TransformOrigin(0f, 0f)
-                    }
-                    // Its rail is its own, wherever the window's edges are
-                    .consumeWindowInsets(WindowInsets.safeDrawing),
-            )
+            // Not by a layer: a piece flies between places as they are on screen, which one would scale again
+            CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+                // Its rail is its own, wherever the window's edges are
+                table(Modifier.clearAndSetSemantics { contentDescription = described }.fillMaxSize().consumeWindowInsets(WindowInsets.safeDrawing))
+            }
+            over()
         }
     }
 }
 
 /** [example] as the table draws it, scaled down to fit, where nothing moves, sounds or answers a touch, with a way to [watch][onWatch] its game where it has steps. */
 @Composable
-fun StillTable(example: Example, onWatch: () -> Unit) = SmallPhone(Phone, MOST_OF_THE_HEIGHT, stringResource(R.string.how_to_play_example)) { modifier ->
-    ExampleTable(example, example.still, animated = false, modifier)
-    if (example.steps.isNotEmpty()) {
-        FilledTonalButton(onWatch, Modifier.align(Alignment.Center), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-            Icon(painterResource(R.drawable.ic_play), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
-            Text(stringResource(R.string.how_to_play_watch), Modifier.padding(start = ButtonDefaults.IconSpacing))
+fun StillTable(example: Example, onWatch: () -> Unit) = SmallPhone(
+    Phone,
+    MOST_OF_THE_HEIGHT,
+    stringResource(R.string.how_to_play_example),
+    over = {
+        if (example.steps.isNotEmpty()) {
+            FilledTonalButton(onWatch, Modifier.align(Alignment.Center), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+                Icon(painterResource(R.drawable.ic_play), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+                Text(stringResource(R.string.how_to_play_watch), Modifier.padding(start = ButtonDefaults.IconSpacing))
+            }
         }
-    }
-}
+    },
+) { ExampleTable(example, example.still, animated = false, it) }
 
 /**
  * The few moves of a [glimpse] on a small table, over and over, or only where they start on a phone that shows no animations. The table is bare

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -121,7 +122,7 @@ data class Lie(val middle: Offset, val high: Float, val turn: Float = 0f, val wi
     }
 
     /** Part of the way [to] another, turning no farther than it has to. */
-    fun toward(to: Lie, part: Float) = Lie(lerp(middle, to.middle, part), lerp(high, to.high, part), turn + part * ((to.turn - turn + 180).mod(360f) - 180))
+    fun toward(to: Lie, part: Float) = Lie(lerp(middle, to.middle, part), lerp(high, to.high, part), turn + part * ((to.turn - turn + 180).mod(360f) - 180), lerp(wide, to.wide, part))
 }
 
 /** The table as it was last drawn, if it has been: what it showed, and how a card would lie in the middle of each pile and each drawn one by one does. */
@@ -432,7 +433,8 @@ fun Flying(flight: Flight, view: TableView) {
                 pile.Face(
                     leg.piece,
                     with(LocalDensity.current) { (from.high / look.aspect).toDp() },
-                    Modifier
+                    // One that fills its place is as wide for its height as that is
+                    (if (look.isFilling) with(LocalDensity.current) { Modifier.size(from.wide.toDp(), from.high.toDp()) } else Modifier)
                         .graphicsLayer {
                             val to = drawn[leg.to]
                             val part = FastOutSlowInEasing.transform(leg.part(flight.progress.value))
@@ -445,8 +447,8 @@ fun Flying(flight: Flight, view: TableView) {
                             centerOn(at.middle - drawn.corner)
                             // Not one that a hand has already put down here
                             val isPutDown = to != null && (to.middle - start.middle).getDistance() < from.high
-                            scaleX = at.high / from.high * if (isPutDown) 1f else leg.size(flight.progress.value)
-                            scaleY = scaleX
+                            scaleY = at.high / from.high * if (isPutDown) 1f else leg.size(flight.progress.value)
+                            scaleX = if (look.isFilling) scaleY * (at.wide / at.high) / (from.wide / from.high) else scaleY
                             rotationZ = at.turn + leg.spin * (part - 1)
                             // One that leaves the screen fades out
                             alpha = if (to == null) 1 - part else if (leg.to in unsure.places) unsure.seen() else 1f
@@ -511,12 +513,16 @@ private fun Dragged(drawn: Drawn, view: TableView) {
 @Composable
 fun Modifier.drawnAs(pile: PileId): Modifier = drawnIn(LocalFlight.current.drawn.piles, pile)
 
+/** What is on its way to [place] is not seen there yet. */
+@Composable
+internal fun Modifier.unseenOnItsWay(place: PiecePlace): Modifier = LocalFlight.current.let { flight -> if (flight.isArriving(place)) graphicsLayer { alpha = flight.alphaAt(place) } else this }
+
 /** A card that is on its way here is not seen here yet, nor one that is dragged off, and one the host is slow to confirm is faint. */
 @Composable
 fun Modifier.drawnAs(card: PiecePlace): Modifier {
     val flight = LocalFlight.current
     val unsure = LocalUnsure.current
-    val arriving = if (flight.isArriving(card)) graphicsLayer { alpha = flight.alphaAt(card) } else if (card in unsure.places) graphicsLayer { alpha = unsure.seen() } else this
+    val arriving = if (!flight.isArriving(card) && card in unsure.places) graphicsLayer { alpha = unsure.seen() } else unseenOnItsWay(card)
 
     return arriving.drawWithContent { if (!flight.drawn.drag.holds(card)) drawContent() }.drawnIn(flight.drawn.cards, card)
 }

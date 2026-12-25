@@ -102,6 +102,7 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.pieces.FillingFace
+import com.sqftware.gamenight.ui.pieces.FillingLook
 import com.sqftware.gamenight.ui.pieces.InkFace
 import com.sqftware.gamenight.ui.pieces.LocalBoardTurned
 import com.sqftware.gamenight.ui.pieces.PrintedLine
@@ -758,7 +759,7 @@ private fun FilledCell(pile: PileView, owner: SeatUi?, touch: Touch?, timer: Tim
     val dragged = if (drag == null) Modifier else Modifier.graphicsLayer { if (drag.holds(PiecePlace(pile.id, 0))) drag.by.let { translationX = it.x; translationY = it.y } }
 
     Box(modifier.then(dragged).padding(1.dp).pile(pile, owner, touch, 0.dp).then(picking)) {
-        Filling(pile, timer, Modifier.alpha(if (0 in pile.faded) PASSED else 1f))
+        Filling(pile, timer, Modifier.alpha(if (0 in pile.faded) PASSED else 1f).then(if (pile.kind.look is FillingLook) Modifier.unseenOnItsWay(PiecePlace(pile.id, 0)) else Modifier))
     }
 }
 

@@ -19,6 +19,8 @@ import com.sqftware.gamenight.change
 import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.games.roulette.Roulette
 import com.sqftware.gamenight.pixels
+import com.sqftware.gamenight.platform.Example
+import com.sqftware.gamenight.platform.ExampleStep
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Direction
@@ -79,6 +81,15 @@ class FlightTest {
         compose.mainClock.advanceTimeBy(100)
     }
 
+    private fun PixelMap.within(box: Rect) = (box.left.toInt() until box.right.toInt()).flatMap { x -> (box.top.toInt() until box.bottom.toInt()).map { y -> this[x, y] } }
+
+    /** A piece twice as high as it is wide, on the left where it goes [from] or else on the right. */
+    private fun tall(from: Boolean): TableView {
+        fun place(id: String, column: Int, isThere: Boolean) = PileView(PileId(id), id, PileLayout.STACK, listOfNotNull(Token(2, "Red peg").takeIf { isThere }), bare(column, 70, 10, 20), kind = PieceKind.MODEL)
+
+        return TableView(listOf(place("from", 10, from), place("to", 80, !from)), board = PrintedBoard.PERFECTION)
+    }
+
     private fun top(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.y
 
     @Test
@@ -126,7 +137,6 @@ class FlightTest {
     @Test
     fun whatIsSaidOverABoardIsSeenOnceAPieceFillingItsSpaceHasChangedThere() {
         fun board(peg: Token, said: String? = null) = TableView(listOf(PileView(PileId("C-3"), "C-3", PileLayout.STACK, listOf(peg), bare(10, 10, 10, 10), kind = PieceKind.MODEL)), said?.let(::Notice), board = PrintedBoard.BATTLESHIP)
-        fun PixelMap.within(box: Rect) = (box.left.toInt() until box.right.toInt()).flatMap { x -> (box.top.toInt() until box.bottom.toInt()).map { y -> this[x, y] } }
         val hit = Token(2, "Red peg")
         view = board(Token(1, "White peg"))
         show()
@@ -176,6 +186,44 @@ class FlightTest {
         assertTrue("$lying grew to $high", high > lying * 2)
         compose.mainClock.advanceTimeBy(700)
         assertFalse(compose.shows(hasTestTag(flightTag(thrown))))
+    }
+
+    @Test
+    fun aPieceThatFillsItsPlaceFliesInItsOwnShapeAndIsNotSeenThereUntilItLands() {
+        val landing = PiecePlace(PileId("to"), 0)
+        fun box(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        view = tall(from = true)
+        show()
+        val place = box(pileTag(landing.pile))
+        val bare = compose.pixels()
+
+        compose.runOnUiThread { view = tall(from = false) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(50)
+        val flying = box(flightTag(landing))
+        assertEquals("$flying", place.height / place.width, flying.height / flying.width, 0.1f)
+        assertEquals(bare.within(place), compose.pixels().within(place))
+
+        compose.mainClock.advanceTimeBy(400)
+        assertNotEquals(bare.within(place), compose.pixels().within(place))
+    }
+
+    @Test
+    fun onASmallTableAPieceFliesStraightFromPlaceToPlace() {
+        fun rows(one: PixelMap, other: PixelMap) = (0 until one.height).filter { y -> (0 until one.width).any { x -> one[x, y] != other[x, y] } }
+        compose.mainClock.autoAdvance = false
+        compose.show { GlimpseTable(Example(tall(from = true), listOf("Ann", "Bea"), listOf(ExampleStep(tall(from = false), after = 500)))) }
+        compose.mainClock.advanceTimeBy(300)
+        val before = compose.pixels()
+
+        compose.mainClock.advanceTimeBy(300)
+        val midway = compose.pixels()
+        compose.mainClock.advanceTimeBy(400)
+        val lying = rows(before, compose.pixels())
+        val high = lying.last() - lying.first()
+
+        // As raised by the hand that moves it
+        assertTrue("$lying", rows(before, midway).all { it in lying.first() - high / 4..lying.last() + high / 4 })
     }
 
     @Test
