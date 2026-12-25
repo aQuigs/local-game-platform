@@ -9,6 +9,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
@@ -48,7 +50,7 @@ internal fun imageOf(svg: String): ImageBitmap {
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), size) {
         for (each in drawing.all("*").filter { it.parentNode == drawing }) {
             when (each.tagName) {
-                "use" -> drawImage(pictures.getValue(each.getAttribute("href")), Offset(each.number("x"), each.number("y")))
+                "use" -> drawImage(pictures.getValue(each.getAttribute("href")), Offset(each.number("x"), each.number("y")), colorFilter = each.referred("filter")?.recoloring())
                 "path" -> {
                     val hole = each.referred("clip-path")?.all("path")?.single()
 
@@ -116,6 +118,13 @@ private fun Element.number(attribute: String) = getAttribute(attribute).toFloat(
 private fun Element.shape(): Path = PathParser().parsePathString(getAttribute("d")).toPath().also { if (getAttribute("fill-rule") == "evenodd") it.fillType = PathFillType.EvenOdd }
 
 private fun Element.image(): ImageBitmap = Base64.getDecoder().decode(getAttribute("href").substringAfter(',')).decodeToImageBitmap()
+
+/** Of one in the colors that are seen, as `sRGB` has it: what an SVG adds to a color is out of 1, and here out of 255. */
+private fun Element.recoloring(): ColorFilter {
+    val values = all("feColorMatrix").single().getAttribute("values").split(' ').map(String::toFloat)
+
+    return ColorFilter.colorMatrix(ColorMatrix(FloatArray(values.size) { if (it % 5 == 4) values[it] * 255 else values[it] }))
+}
 
 private fun Element.line() = Stroke(
     number("stroke-width"),

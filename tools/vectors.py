@@ -133,11 +133,15 @@ class Drawing:
     def defined(self, definition):
         return f"#{self.definitions.setdefault(definition, f'a{len(self.definitions)}')}"
 
-    def lay(self, src, wide, tall, at):
-        """A picture, which is stored once however often it is laid."""
+    def lay(self, src, wide, tall, at, matrix=None):
+        """A picture, which is stored once however often it is laid, with its colors by a [matrix] if there is one."""
         file = base64.b64encode(urllib.request.urlopen(src).read()).decode()
         picture = self.defined(f'<defs><image id="{{id}}" width="{wide}" height="{tall}" href="data:image/webp;base64,{file}"/></defs>')
-        self.parts.append(f'use href="{picture}" x="{short(at[0])}" y="{short(at[1])}"')
+        ink = ""
+        if matrix is not None:
+            values = " ".join(f"{each:.3g}" for row in matrix for each in (*row[:3], 0, row[3]))
+            ink = f' filter="url({self.defined(f"""<filter id="{{id}}" color-interpolation-filters="sRGB"><feColorMatrix values="{values} 0 0 0 1 0"/></filter>""")})"'
+        self.parts.append(f'use href="{picture}" x="{short(at[0])}" y="{short(at[1])}"{ink}')
 
     def paint(self, attribute, paint):
         if "kind" not in paint:

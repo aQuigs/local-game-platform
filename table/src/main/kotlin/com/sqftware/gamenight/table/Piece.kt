@@ -589,7 +589,7 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
      * The pieces of Catan's Cities & Knights: in red, blue, white, orange, green and brown, a basic, a strong and a mighty knight, each inactive and then
      * active, and a city wall, and then the metropolis, the merchant and the barbarians' ship.
      */
-    KNIGHTTOKENS(9, 5),
+    KNIGHTTOKENS(9, 5, isDrawn = true),
 
     /** What each of the five levels costs of trade, of politics and of science there. */
     IMPROVEMENTS(5, 3),
@@ -645,7 +645,7 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
      * a settler, a crew, a pirate ship and what marks how far a seat has come, and then the lair of pirates, the cards of whoever has done the most of each mission, a fish haul and a spice sack,
      * and in each color again a ship and then a harbor settlement with a haul, with a sack, with two and with a crew and a sack.
      */
-    EXPLORERTOKENS(12, 11),
+    EXPLORERTOKENS(12, 11, isDrawn = true),
 
     /** The cards of the missions there, with the start and the steps of each in two rows: those of the pirates, of the fish and of the spices. */
     MISSIONS(3),
