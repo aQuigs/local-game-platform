@@ -613,3 +613,6 @@
 263 Candidate length:Length?=
 263 Difficulty EASY HARD MODERATE
 263 Length LONG MEDIUM SHORT
+264 FromGuest.askOverview game:String
+264 FromHost.overviewOf game:String glimpse:Example? overview:String
+264 type FromGuest.askOverview FromHost.overviewOf

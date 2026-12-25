@@ -3,6 +3,9 @@ import { farFromSpace } from './outlined.js';
 // How far the pointer goes, in pixels, before it is no longer a click
 export const SLOP = 6;
 
+// How long the pointer is held still for, longer than a click takes
+const HOLD = 450;
+
 // How long a piece stays where it was dropped for the host to say that it may lie there
 const DROPPED = 1000;
 
@@ -270,6 +273,9 @@ export function twisted(trail, across) {
     return Math.atan2(firstX * secondY - firstY * secondX, firstX * secondX + firstY * secondY) * 2000 / lasted(flick);
 }
 
+/** Whether the pointer that went `down` has gone too far by `at` for a click. */
+export const hasMoved = (down, at) => Math.hypot(at.clientX - down.clientX, at.clientY - down.clientY) >= SLOP;
+
 /** Tells `drag` of each move of the pointer that went `down`, and `drop` of its end, up to which what it returns is not aborted. */
 export function follow(down, drag, drop) {
     const over = new AbortController();
@@ -284,6 +290,19 @@ export function follow(down, drag, drop) {
     }
 
     return over.signal;
+}
+
+/** Does `hold`, with where that is, once the pointer is held still anywhere on the page. That returns whether it did anything, and then letting go is no click. */
+export function onHold(hold) {
+    addEventListener('pointerdown', (down) => {
+        // On a Mac a click with Ctrl opens a menu, and the page never hears of its end
+        if (down.button || down.ctrlKey) return;
+
+        const holding = setTimeout(() => hold(down) && follow(down, () => {}, swallowClick), HOLD);
+        const stop = () => clearTimeout(holding);
+
+        follow(down, (at) => hasMoved(down, at) && stop(), stop);
+    });
 }
 
 /**

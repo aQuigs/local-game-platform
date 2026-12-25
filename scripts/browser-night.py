@@ -386,7 +386,7 @@ def scripted(browser):
             page.wait_for_timeout(500)
             (line,) = lines
 
-            line.send(json.dumps(seated | {"match": None, "away": [], "ballot": [{"game": "Kings in the Corner", "votes": [0, 1, 2, 3, 4]}, {"game": "War"}, {"game": "Speed", "fewest": 2, "most": 2}, {"game": "Golf", "votes": [0, 2], "fewest": 3}, {"game": "Yahtzee", "medium": "DIE"}]}))
+            line.send(json.dumps(seated | {"match": None, "away": [], "ballot": [{"game": "Kings in the Corner", "votes": [0, 1, 2, 3, 4]}, {"game": "War", "length": "LONG", "difficulty": "EASY"}, {"game": "Speed", "fewest": 2, "most": 2}, {"game": "Golf", "votes": [0, 2], "fewest": 3}, {"game": "Yahtzee", "medium": "DIE"}]}))
             expect(page.get_by_role("checkbox", name="Kings")).to_be_checked()
             expect(page.get_by_role("button", name="Take off 5 players")).to_be_visible()
             expect(page.get_by_role("checkbox", name="Speed")).to_have_count(0)
@@ -405,6 +405,21 @@ def scripted(browser):
             page.get_by_role("checkbox", name="War").click()
             page.wait_for_timeout(50)
             assert sent.pop() == {"type": "vote", "game": "War", "isFor": True}, sent
+
+            # A game that is held pops up what it is, and gets no vote as it is let go
+            sent.clear()
+            page.get_by_role("checkbox", name="War").hover()
+            page.mouse.down()
+            expect(page.get_by_text("Length: Long · Difficulty: Easy")).to_be_visible()
+            page.mouse.up()
+            taken = {"view": {"piles": [pile("row1", "Row 1", hand[:1])]}, "after": 100}
+            line.send(json.dumps({"type": "overviewOf", "game": "War", "overview": "The highest card takes all.", "glimpse": {"view": view, "players": seated["players"], "steps": [taken]}}))
+            expect(page.get_by_text("The highest card takes all.")).to_be_visible()
+            expect(page.frame_locator(".overview iframe").locator('.card[data-pile^="row1"]')).to_have_count(1)
+            shot(page, f"vote-held-{size}")
+            page.go_back(wait_until="commit")
+            expect(page.locator(".overview")).to_have_count(0)
+            assert sent == [{"type": "askOverview", "game": "War"}], sent
             stays_on_back(page)
             expect(page.get_by_role("checkbox", name="Kings")).to_be_checked()
 
