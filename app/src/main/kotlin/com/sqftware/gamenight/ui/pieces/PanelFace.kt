@@ -144,6 +144,9 @@ internal val PanelMake.look get() = when (this) {
     PanelMake.GOLD_TAPE -> GoldTape
     PanelMake.BLUE_TAPE -> BlueTape
     PanelMake.STOPWATCH -> Stopwatch
+    PanelMake.TORN_PAPER -> TornPaper
+    PanelMake.PICKED_PAPER -> PickedPaper
+    PanelMake.LIT_PAPER -> LitPaper
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
@@ -178,6 +181,25 @@ private fun tape(color: Color, ink: Color) = PanelLook(ink, across = 0.76f, high
     drawPath(torn, Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color.Transparent, Color(0x22000000))))
 }
 private const val TEETH = 10
+
+private val TornPaper = torn(Color(0xFFF6E3B8), Color(0xFFE0C48C))
+private val PickedPaper = torn(Color(0xFFFFD27A), Color(0xFFE79D2F))
+private val LitPaper = torn(Color.White, Color(0xFFFFF0BE))
+
+private fun torn(top: Color, foot: Color) = PanelLook(Color(0xFF2A160B), across = 0.92f, high = 0.8f, lead = Lead.BESIDE) {
+    val paper = Path().apply {
+        TornEdge.forEachIndexed { at, (x, y) -> if (at == 0) moveTo(size.width * x / 100, size.height * y / 100) else lineTo(size.width * x / 100, size.height * y / 100) }
+        close()
+    }
+
+    drawPath(paper, Brush.verticalGradient(listOf(top, foot)))
+}
+
+/** Where the paper ends, in hundredths of its width and height. As in style.css. */
+private val TornEdge = listOf(
+    0 to 6, 3 to 0, 9 to 5, 18 to 1, 31 to 5, 44 to 0, 58 to 4, 70 to 1, 83 to 5, 94 to 0, 100 to 7,
+    99 to 50, 100 to 94, 92 to 100, 80 to 95, 66 to 100, 52 to 96, 38 to 100, 24 to 95, 12 to 100, 4 to 95, 0 to 97,
+)
 
 private val Stopwatch = PanelLook(Color(0xFFFFC04A), across = 0.86f, high = 0.86f, leadInk = Color(0xFFD8D8DE)) {
     drawRoundRect(Color(0xFF15161B), cornerRadius = CornerRadius(size.minDimension * 0.14f))

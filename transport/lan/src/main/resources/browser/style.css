@@ -1211,6 +1211,11 @@ button.slideboard { cursor: pointer; }
 .panel:is(.GOLD_TAPE, .BLUE_TAPE)::before { --tape: #e9be3f; content: ""; position: absolute; inset: 0; background: linear-gradient(#fff3, #0000 50%, #0002), var(--tape); clip-path: polygon(calc(100% - 0cqh) 0%, calc(100% - 7cqh) 10%, calc(100% - 0cqh) 20%, calc(100% - 7cqh) 30%, calc(100% - 0cqh) 40%, calc(100% - 7cqh) 50%, calc(100% - 0cqh) 60%, calc(100% - 7cqh) 70%, calc(100% - 0cqh) 80%, calc(100% - 7cqh) 90%, calc(100% - 0cqh) 100%, 0cqh 100%, 7cqh 90%, 0cqh 80%, 7cqh 70%, 0cqh 60%, 7cqh 50%, 0cqh 40%, 7cqh 30%, 0cqh 20%, 7cqh 10%, 0cqh 0%); }
 .panel.BLUE_TAPE::before { --tape: #3f5cb8; }
 .panel:is(.GOLD_TAPE, .BLUE_TAPE) > div { z-index: 1; }
+.card.panel:is(.TORN_PAPER, .PICKED_PAPER, .LIT_PAPER) { --paper: #f6e3b8, #e0c48c; background: none; color: #2a160b; }
+.card.panel.PICKED_PAPER { --paper: #ffd27a, #e79d2f; }
+.card.panel.LIT_PAPER { --paper: #fff, #fff0be; }
+.panel:is(.TORN_PAPER, .PICKED_PAPER, .LIT_PAPER)::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--paper)); clip-path: polygon(0% 6%, 3% 0%, 9% 5%, 18% 1%, 31% 5%, 44% 0%, 58% 4%, 70% 1%, 83% 5%, 94% 0%, 100% 7%, 99% 50%, 100% 94%, 92% 100%, 80% 95%, 66% 100%, 52% 96%, 38% 100%, 24% 95%, 12% 100%, 4% 95%, 0% 97%); }
+.panel:is(.TORN_PAPER, .PICKED_PAPER, .LIT_PAPER) > div { z-index: 1; }
 .card.panel.STOPWATCH { border: 1px solid #5a5d68; border-radius: calc(var(--space) * var(--space-high) * .14); background: #15161b; color: #ffc04a; }
 .panel.STOPWATCH small { color: #d8d8de; }
 .card.panel:is(.TIMER, .DIAL) { border-radius: 50%; }

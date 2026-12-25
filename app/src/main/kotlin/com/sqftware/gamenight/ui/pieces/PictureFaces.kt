@@ -104,6 +104,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.BOTTLESHARDS -> R.drawable.bottleshards
         TokenSheet.TSUROTILES -> R.drawable.tsurotiles
         TokenSheet.TSUROSTONES -> R.drawable.tsurostones
+        TokenSheet.PUPPETS -> R.drawable.puppets
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -165,6 +166,8 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.SHELVES -> R.drawable.shelves
         PrintedBoard.PARCHEESI -> R.drawable.parcheesi
         PrintedBoard.TSURO -> R.drawable.tsuro
+        PrintedBoard.THEATER -> R.drawable.theater
+        PrintedBoard.THEATER_RED -> R.drawable.theater_red
     }
 
     file?.let { PictureSheet(it) }

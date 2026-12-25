@@ -741,6 +741,9 @@ enum class TokenSheet(
 
     /** Its stones, each a dragon carved in another color, standing in the middle of the foot of its picture. */
     TSUROSTONES(8, breadth = 0.7f, solid = 0..7),
+
+    /** Ten puppets of a [PrintedBoard.THEATER], each hanging by two strings, then by one, and then as a ghost with none. */
+    PUPPETS(10, 3),
     ;
 
     /** The [Token.picture] of each of its pieces as it is turned so many degrees clockwise, for those that have one. */

@@ -61,7 +61,7 @@ const metal = (color, roughness = 0.34) => new THREE.MeshStandardMaterial({ colo
 const velvet = (color, sheen) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.95, sheen: 1, sheenColor: sheen, sheenRoughness: 0.45, side: THREE.DoubleSide });
 const lit = (color, much) => new THREE.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: much });
 
-const BRASS = metal('#c98f3d'), IRON = metal('#2c2622', 0.5), COPPER = metal('#c8703c', 0.28), STRING = new THREE.MeshStandardMaterial({ color: '#e6cd9c', roughness: 0.9 }), CUT = new THREE.MeshStandardMaterial({ color: '#c3161c', emissive: '#7a0508', roughness: 0.8 });
+const BRASS = metal('#c98f3d'), IRON = metal('#2c2622', 0.5), COPPER = metal('#c8703c', 0.28), STEEL = metal('#aeb9c6', 0.36), STRING = new THREE.MeshStandardMaterial({ color: '#e6cd9c', roughness: 0.9 }), CUT = new THREE.MeshStandardMaterial({ color: '#c3161c', emissive: '#7a0508', roughness: 0.8 });
 const BARE = wood('#8f5a2c'), EYE = new THREE.MeshPhysicalMaterial({ color: '#120a08', roughness: 0.08, clearcoat: 1 }), WHITE = new THREE.MeshPhysicalMaterial({ color: '#f4e8cf', roughness: 0.25, clearcoat: 0.8 });
 
 const scene = new THREE.Scene();
@@ -326,9 +326,9 @@ Object.assign(HEADS, {
         return (t) => fins.forEach((fin, i) => (fin.rotation.y = 0.35 * wave(t, 2, i * 0.3)));
     },
     key(at) {
-        for (const x of [-4.4, 4.4]) { mesh(new THREE.TorusGeometry(3.9, 1.15, 14, 32), IRON, at, x, 16, 0); ball(1.9, WHITE, at, x, 16, 0.6); ball(1, EYE, at, x, 16, 2.2); }
-        mesh(new THREE.TorusGeometry(3.4, 1.1, 14, 32), IRON, at, 0, 22, 0); mesh(new THREE.CylinderGeometry(1.5, 1.5, 15, 20), IRON, at, 0, 6, 0); turned([[1.5, 9.4], [2.6, 10.4], [1.5, 11.4]], BRASS, at);
-        for (const [y, long] of [[1.4, 7], [4.6, 5]]) mesh(new RoundedBoxGeometry(long, 2, 1.8, 2, 0.4), IRON, at, long / 2, y, 0);
+        for (const x of [-4.4, 4.4]) { mesh(new THREE.TorusGeometry(3.9, 1.15, 14, 32), STEEL, at, x, 16, 0); ball(1.9, WHITE, at, x, 16, 0.6); ball(1, EYE, at, x, 16, 2.2); }
+        mesh(new THREE.TorusGeometry(3.4, 1.1, 14, 32), STEEL, at, 0, 22, 0); mesh(new THREE.CylinderGeometry(1.5, 1.5, 15, 20), STEEL, at, 0, 6, 0); turned([[1.5, 9.4], [2.6, 10.4], [1.5, 11.4]], BRASS, at);
+        for (const [y, long] of [[1.4, 7], [4.6, 5]]) mesh(new RoundedBoxGeometry(long, 2, 1.8, 2, 0.4), STEEL, at, long / 2, y, 0);
     },
 });
 const CAST = [['heron', '#1f8a86', '#e2a03a'], ['kettle', '#c65f22', '#e9c878'], ['umbrella', '#6a56b4', '#d9b6d6'], ['moth', '#78962f', '#e6bd5c'], ['snail', '#b8577f', '#e8cfa0'], ['bell', '#2f5f9e', '#d9c08a'], ['boot', '#d8a52a', '#5d3a20'], ['cactus', '#3f7d47', '#e58aa6'], ['fish', '#d9d2c4', '#4fa3c4'], ['key', '#4a4f58', '#b9c2cf']];
