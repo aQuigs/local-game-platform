@@ -11,14 +11,13 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.counted
-import com.sqftware.gamenight.table.inRows
+import com.sqftware.gamenight.table.over
 import com.sqftware.gamenight.table.seats
 
 /** The kingdom lies in two rows of five on the table, over the seven basic cards, a little smaller, and what its player has, over its names. A cell is as wide for its height as a card. */
@@ -30,6 +29,9 @@ private const val BASIC_ROW = LARGE * 2
 private const val OWN_ROW = BASIC_ROW + SMALL
 private const val NAME_ROW = OWN_ROW + SMALL
 private const val DOWN = NAME_ROW + NAME
+
+/** More of them would leave a small phone no room for the board, so they are then only seen to show something. */
+private const val MOST_WITH_DISCARDS = 4
 
 internal val playedPile = PileId("played")
 internal val trashPile = PileId("trash")
@@ -50,16 +52,16 @@ private enum class Own(val title: String, val at: Int, val wide: Int = 1) {
 private fun pile(id: PileId, label: String, layout: PileLayout, cards: List<Card?>, place: PilePlace = PilePlace.AtSeat) = PileView(id, label, layout, cards.map { it?.piece }, place)
 
 internal fun Realm.seen(seat: Seat): TableView = TableView(
-    supplies() + mine(seat) + others(seat) + laidOut(seat) + pile(handPile(seat), "", PileLayout.SPREAD, this[seat].hand).copy(picked = treasuresPicked(seat)),
+    supplies() + mine(seat) + others(seat) + laidOut(seat) + pile(handPile(seat), "", PileLayout.SPREAD, this[seat].hand).copy(picked = if (isSpending(seat)) toLay.toSet() else emptySet()),
     notice = if (isOver) Notice(ending) else told?.run { Notice(text, this.seat) },
     facts = seats(players.size).filter { isOver || it != seat }.map { Fact(factOf(it), seats = setOf(it)) } + listOfNotNull(left(seat).takeIf { !isOver }?.let { Fact(it) }),
-    ask = askOf(seat),
+    ask = promptOf(seat),
     sheet = if (isOver) sheet() else null,
     deck = Deck.KINGDOM,
 )
 
 private fun Realm.supplies(): List<PileView> = supply.entries.partition { it.key.isBasic }.let { (basics, kingdom) ->
-    // The dearest first, as the rulebook lays them out
+    // The cheapest first, as the rulebook lists them
     fun List<Map.Entry<Card, Int>>.laid(high: Int, across: Int, top: Int) = mapIndexed { at, (card, left) ->
         pile(supplyPile(card), card.title, PileLayout.SUPPLY, listOf(card), bare(at % across * high, top + at / across * high, high, high)).copy(counts = listOf(left), faded = if (left == 0) setOf(0) else emptySet())
     }
@@ -75,12 +77,12 @@ private fun Realm.mine(seat: Seat) = listOf(
     pile(trashPile, "Trash", PileLayout.STACK, trash, Own.TRASH.place),
 ) + Own.entries.map { it.sign }
 
-/** The top of the discards of everyone else, or in its place what they show, for the table to stay where it is. More of them would leave a small phone no room for the board, and are only seen to show something. */
+/** The top of the discards of everyone else, or in its place what they show, for the table to stay where it is. */
 private fun Realm.others(seat: Seat) = seats(players.size).filter { it != seat }.mapNotNull { other ->
     this[other].run {
         when {
             shown.isNotEmpty() -> pile(PileId("shown", other), "Shown", PileLayout.ROW, shown)
-            players.size <= Card.USUAL -> pile(discardPile(other), "Discard", PileLayout.ROW, discard.takeLast(1))
+            players.size <= MOST_WITH_DISCARDS -> pile(discardPile(other), "Discard", PileLayout.ROW, discard.takeLast(1))
             else -> null
         }
     }
@@ -88,31 +90,27 @@ private fun Realm.others(seat: Seat) = seats(players.size).filter { it != seat }
 
 /** What they alone pick from, or show everyone, in place of the board. */
 private fun Realm.laidOut(seat: Seat): List<PileView> {
-    val ask = asked?.question?.asks?.get(seat)
-    val laid = ask?.laid.orEmpty().ifEmpty { this[seat].shown.takeIf { ask != null || asked?.question?.isRead == true }.orEmpty() }.ifEmpty { return emptyList() }
+    val laid = askOf(seat)?.laid.orEmpty().ifEmpty { this[seat].shown.takeIf { asked?.question?.isToRead == true }.orEmpty() }.ifEmpty { return emptyList() }
 
-    return laid.zip(inRows(listOf(laid.size), ACROSS, DOWN)).mapIndexed { at, (card, cell) -> pile(laidPile(at), "", PileLayout.STACK, listOf(card), cell.copy(shade = Shade.CHOICE)) } +
-        // As large as what they lie over, for them to be in the middle of that
-        pile(PileId("cover"), "", PileLayout.STACK, emptyList(), bare(0, 0, ACROSS, DOWN).copy(shade = Shade.CHOICE))
+    return laid.mapIndexed { at, card -> pile(laidPile(at), "", PileLayout.STACK, listOf(card)) }.over(ACROSS, DOWN)
 }
 
-private fun Realm.treasuresPicked(seat: Seat): Set<Int> = if (seat == turn.seat && asked == null && turn.isBuying) toLay.toSet() else emptySet()
+private fun Realm.isSpending(seat: Seat) = seat == turn.seat && isBuying && asked == null && !isTurnDone && !isOver
 
 private fun Realm.factOf(seat: Seat): String = if (isOver) "${Count(this[seat].points, "point", "points")}" else "${Count(this[seat].hand.size, "card", "cards")}"
 
-/** What the turn still has, but for the coins where its player is told what they have with those in hand. */
+/** What the turn still has. A player who buys is [told][promptOf] their coins with those in hand instead, and the others the same as ever, or they would learn from it that a hand has no Action. */
 private fun Realm.left(seat: Seat): String = turn.run {
-    listOfNotNull(Count(actions, "action", "actions").takeIf { !isBuying }, Count(buys, "buy", "buys"), Count(coins, "coin", "coins").takeIf { askOf(seat) != toSpend }).joinToString(" · ")
+    val buys = Count(buys, "buy", "buys")
+
+    if (isSpending(seat)) "$buys" else "${Count(actions, "action", "actions")} · $buys · ${Count(coins, "coin", "coins")}"
 }
 
-private val Realm.toSpend: String get() = "${Count(turn.coins + worth(toLay), "coin", "coins")} to spend"
-
-private fun Realm.askOf(seat: Seat): String = when {
-    isOver -> ""
-    asked != null -> asked.question.asks[seat]?.says.orEmpty()
-    seat != turn.seat || isTurnDone -> ""
-    turn.isBuying -> toSpend
-    else -> "Play an Action"
+private fun Realm.promptOf(seat: Seat): String = when {
+    asked != null -> askOf(seat)?.says.orEmpty()
+    isSpending(seat) -> "${Count(toSpend, "coin", "coins")} to spend"
+    seat == turn.seat && !isTurnDone && !isOver -> "Play an Action"
+    else -> ""
 }
 
 private val Realm.ending: String get() = if (supply.getValue(Card.PROVINCE) == 0) "The Provinces are gone" else "${Count(empties, "pile is", "piles are")} empty"

@@ -48,8 +48,8 @@ object Dominion : Game<Realm> {
     override val stats = Stats<Realm>(
         atTheEnd("Provinces") { seat -> this[seat].cards.count { it == Card.PROVINCE } },
         count("Actions played") { seat -> after.turn.seat == seat && added { realm -> realm[seat].inPlay.count { it.isAction } } > 0 },
-        most("Most coins in a turn") { seat -> after.takeIf { it.turn.seat == seat }?.turn?.coins },
-        sum("Curses given") { seat -> if (before.turn.seat == seat) -added { it.supply.getValue(Card.CURSE) } else null },
+        most("Most coins in a turn") { seat -> before.takeIf { it.turn.seat == seat && it.isBuying && it.asked == null }?.toSpend },
+        sum("Curses given") { seat -> if (before.turn.seat == seat) added { realm -> before.others.sumOf { other -> realm[other].cards.count { it == Card.CURSE } } } else null },
         atTheEnd("Cards in the deck") { seat -> this[seat].cards.size },
         rounds = Rounds("turn", label = "Points after each turn", points = { realm -> seats(realm.players.size).associate { setOf(it) to realm[it].points } }) { endsTurn },
     )
@@ -59,7 +59,7 @@ object Dominion : Game<Realm> {
     override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): Realm =
-        Realm.dealt(players, Kingdom.entries.getOrNull(rules[kingdom])?.cards?.toList() ?: Card.entries.filter { !it.isBasic }.shuffled(Random(seed)).take(10), seed)
+        Realm.dealt(players, rules.set?.cards?.toList() ?: Card.entries.filter { !it.isBasic }.shuffled(Random(seed)).take(10), seed)
 
     override fun choices(state: Realm, seat: Seat): List<Choice<Realm>> = state.choices(seat)
 
@@ -75,9 +75,12 @@ object Dominion : Game<Realm> {
         else -> null
     }
 
-    override fun pause(state: Realm) = if (state.asked?.question?.isRead == true) 2000.milliseconds else 800.milliseconds
+    override fun pause(state: Realm) = if (state.asked?.question?.isToRead == true) 2000.milliseconds else 800.milliseconds
 
     override fun view(state: Realm, seat: Seat): TableView = state.seen(seat)
 
     override fun outcome(state: Realm): Outcome? = if (state.isOver) placedByHighest(state.players.size, Tiebreaker("fewer turns") { -state[it].turns }) { state[it].points } else null
 }
+
+/** The ten that the kingdom is made of, or null for any. */
+internal val Rules.set: Kingdom? get() = Kingdom.entries.getOrNull(this[Dominion.kingdom])

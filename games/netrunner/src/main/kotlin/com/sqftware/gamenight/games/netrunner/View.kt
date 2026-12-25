@@ -16,7 +16,6 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.WIDE_PLACE
@@ -24,9 +23,10 @@ import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.counted
-import com.sqftware.gamenight.table.inRows
+import com.sqftware.gamenight.table.cover
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.over
 import com.sqftware.gamenight.table.seats
 
 /** The middle of the table is so many cells across and down, each as wide for its height as a card. */
@@ -47,9 +47,6 @@ private const val BESIDE = 42
 
 internal val stackPile = PileId("stack")
 internal val heapPile = PileId("heap")
-
-/** As large as the servers are together, under what lies over them. */
-private val coverPile = PileId("cover")
 
 /** The piece of ice being met, large, how strong it is, and each of its lines. */
 internal val metPile = PileId("met")
@@ -183,8 +180,6 @@ private fun Table.inMiddle(by: Side): List<PileView> {
 
 // What lies over them
 
-private fun PilePlace.Cell.over() = copy(shade = Shade.CHOICE)
-
 /** Cards that lie over the servers for [by] alone, each with what picking it answers, if anything. */
 private fun Table.laidOut(by: Side): List<Pair<Card, Pick?>> {
     if (opening != null) return if (by in opening) emptyList() else identities(by).mapIndexed { at, card -> card to Pick.Laid(at) }
@@ -204,13 +199,9 @@ private fun Table.laidOut(by: Side): List<Pair<Card, Pick?>> {
 private fun Table.over(by: Side): List<PileView> {
     if (end != null) return emptyList()
     val laid = laidOut(by)
-    val over = if (laid.isNotEmpty()) {
-        laid.zip(inRows(listOf(laid.size), ACROSS, DOWN)).mapIndexed { index, (card, cell) -> lying(laidPile(index), "", listOf(card.first.piece()), cell.over(), if (by == Side.CORP) Deck.CORP else Deck.RUNNER) }
-    } else {
-        met?.takeIf { by == Side.RUNNER }?.let { met(it, checkNotNull(run?.encounter)) } ?: return emptyList()
-    }
+    if (laid.isNotEmpty()) return laid.mapIndexed { index, (card) -> PileView(laidPile(index), "", PileLayout.STACK, listOf(card.piece()), deck = if (by == Side.CORP) Deck.CORP else Deck.RUNNER) }.over(ACROSS, DOWN)
 
-    return over + lying(coverPile, "", emptyList(), bare(0, 0, ACROSS, DOWN).over(), Deck.CORP)
+    return met?.takeIf { by == Side.RUNNER }?.let { met(it, checkNotNull(run?.encounter)) + cover(ACROSS, DOWN) }.orEmpty()
 }
 
 private fun Table.met(ice: Thing, met: Encounter): List<PileView> {

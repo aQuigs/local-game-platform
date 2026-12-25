@@ -146,7 +146,7 @@ class CardsTest {
         assertEquals(listOf(THRONE_ROOM, SMITHY), twice.current.inPlay)
 
         val throned = realm(listOf(THRONE_ROOM, THRONE_ROOM, MARKET, FESTIVAL)).plays(THRONE_ROOM).picks(THRONE_ROOM).picks(MARKET).picks(FESTIVAL)
-        assertEquals(Turn(ME, actions = 6, buys = 5, coins = 6, isBuying = true), throned.turn)
+        assertEquals(Turn(ME, actions = 6, buys = 5, coins = 6), throned.turn)
         assertEquals(listOf(THRONE_ROOM, THRONE_ROOM, MARKET, FESTIVAL), throned.current.inPlay)
         assertNull("it may be played on nothing", realm(listOf(THRONE_ROOM, MOAT)).plays(THRONE_ROOM).says("Don't").asked)
     }
@@ -157,7 +157,7 @@ class CardsTest {
         val asked = realm(listOf(BANDIT), others = others).plays(BANDIT)
 
         assertEquals("only whoever turned up two kinds picks", setOf(Seat(1)), asked.asked?.question?.asks?.keys)
-        val after = asked.says("Trash Silver", by = Seat(1))
+        val after = asked.lays(SILVER, "Trash", by = Seat(1))
         assertEquals(listOf(GOLD), after.current.discard)
         assertEquals(listOf(listOf(GOLD), listOf(COPPER), listOf(ESTATE, COPPER), emptyList()), after.players.drop(1).map { it.discard })
         assertEquals(listOf(SILVER, SILVER, GOLD), after.trash.sortedBy { it.cost })

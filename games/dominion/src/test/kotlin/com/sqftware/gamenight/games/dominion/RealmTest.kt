@@ -22,14 +22,14 @@ class RealmTest {
     @Test
     fun aTurnGoesOnToBuyingOnceNoActionIsLeft() {
         val start = realm(listOf(VILLAGE, SMITHY, COPPER), deck = List(9) { COPPER })
-        assertFalse(start.turn.isBuying)
-        assertTrue(start.plays(VILLAGE).plays(SMITHY).turn.isBuying)
-        assertEquals("nothing is bought before that", listOf(Deed.PlaysAction(0), Deed.PlaysAction(1), Deed.GoesToBuy), start.deeds())
+        assertFalse(start.isBuying)
+        assertTrue(start.plays(VILLAGE).plays(SMITHY).isBuying)
+        assertEquals("nothing is bought before that", listOf(Deed.GoesToBuy, Deed.PlaysAction(0), Deed.PlaysAction(1)), start.deeds())
     }
 
     @Test
     fun noTreasureIsPlayedOnceSomethingWasBought() {
-        val rich = realm(listOf(GOLD, GOLD, COPPER)).copy(turn = Turn(ME, buys = 2, isBuying = true)).does(Deed.PlaysTreasures(listOf(0, 1)))
+        val rich = realm(listOf(GOLD, GOLD, COPPER)).copy(turn = Turn(ME, buys = 2)).does(Deed.PlaysTreasures(listOf(0, 1)))
         assertEquals(6, rich.turn.coins)
         assertTrue(rich.deeds().any { it is Deed.PlaysTreasures })
         val bought = rich.does(Deed.Buys(SILVER))
@@ -55,7 +55,7 @@ class RealmTest {
         val after = realm(listOf(COPPER, ESTATE), deck = listOf(GOLD, GOLD), discard = listOf(SILVER)).does(Deed.PlaysTreasures(listOf(0))).does(Deed.CleansUp).seen()
 
         assertEquals(listOf(GOLD, GOLD, COPPER, ESTATE, SILVER).sorted(), after[ME].hand.sorted())
-        assertEquals(Turn(YOU, isBuying = true), after.turn)
+        assertEquals(Turn(YOU), after.turn)
         assertEquals(1, after[ME].turns)
     }
 

@@ -4,7 +4,7 @@ import com.sqftware.gamenight.table.CardSet
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.capitalized
 
-enum class Type { ACTION, ATTACK, REACTION, TREASURE, VICTORY, CURSE }
+enum class Type { ACTION, ATTACK, TREASURE, VICTORY }
 
 /** A card of the base game's second edition, with what is printed on it but for what an Action does, which [Doing.does] has. */
 enum class Card(val cost: Int, vararg val types: Type, /** What a Treasure is worth. */ val coins: Int = 0, val points: Int = 0) {
@@ -14,19 +14,17 @@ enum class Card(val cost: Int, vararg val types: Type, /** What a Treasure is wo
     ESTATE(2, Type.VICTORY, points = 1),
     DUCHY(5, Type.VICTORY, points = 3),
     PROVINCE(8, Type.VICTORY, points = 6),
-    CURSE(0, Type.CURSE, points = -1),
+    CURSE(0, points = -1),
 
     CELLAR(2, Type.ACTION),
     CHAPEL(2, Type.ACTION),
-    MOAT(2, Type.ACTION, Type.REACTION),
+    MOAT(2, Type.ACTION),
     HARBINGER(3, Type.ACTION),
     MERCHANT(3, Type.ACTION),
     VASSAL(3, Type.ACTION),
     VILLAGE(3, Type.ACTION),
     WORKSHOP(3, Type.ACTION),
     BUREAUCRAT(4, Type.ACTION, Type.ATTACK),
-
-    /** Worth a point for every ten cards that its player has. */
     GARDENS(4, Type.VICTORY),
     MILITIA(4, Type.ACTION, Type.ATTACK),
     MONEYLENDER(4, Type.ACTION),
@@ -57,13 +55,13 @@ enum class Card(val cost: Int, vararg val types: Type, /** What a Treasure is wo
     val isTreasure: Boolean get() = Type.TREASURE in types
     val isVictory: Boolean get() = Type.VICTORY in types
 
-    /** How many of it so many [players] start with in the supply. The basic cards of a second copy of the game make it enough for more than [USUAL]. */
+    /** How many of it the supply starts with. Past [PLAYERS_PER_COPY], the basic cards of a second copy of the game are added. */
     fun copies(players: Int): Int = when (this) {
         COPPER -> 60 * sets(players) - Player.COPPERS * players
         SILVER -> 40 * sets(players)
         GOLD -> 30 * sets(players)
         CURSE -> 10 * (players - 1)
-        PROVINCE -> if (players > USUAL) 3 * players else victories(players)
+        PROVINCE -> if (players > PLAYERS_PER_COPY) 3 * players else victories(players)
         else -> if (isVictory) victories(players) else 10
     }
 
@@ -71,10 +69,9 @@ enum class Card(val cost: Int, vararg val types: Type, /** What a Treasure is wo
         /** As a player holds them: what can be played first comes first. */
         val IN_HAND: Comparator<Card> = compareBy({ !it.isAction }, { it })
 
-        /** As many as the rules are for without that. */
-        const val USUAL = 4
+        const val PLAYERS_PER_COPY = 4
 
-        private fun sets(players: Int) = if (players > USUAL) 2 else 1
+        private fun sets(players: Int) = if (players > PLAYERS_PER_COPY) 2 else 1
         private fun victories(players: Int) = if (players == 2) 8 else 12
     }
 }

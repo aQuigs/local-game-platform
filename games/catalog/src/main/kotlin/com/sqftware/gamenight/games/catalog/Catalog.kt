@@ -36,8 +36,8 @@ import com.sqftware.gamenight.games.cribbage.Cribbage
 import com.sqftware.gamenight.games.darktower.DarkTower
 import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
-import com.sqftware.gamenight.games.dominoes.AllFives
 import com.sqftware.gamenight.games.dominion.Dominion
+import com.sqftware.gamenight.games.dominoes.AllFives
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.dontbreaktheice.DontBreakTheIce
 import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy

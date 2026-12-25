@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.dominion
 
 import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.without
 
 /** What an Action does as it is played, from the first line on it to the last, as much of it as can be done. */
 suspend fun Doing.does(card: Card) {
@@ -120,42 +121,37 @@ private suspend fun Doing.vouches() {
 
 /** Bureaucrat: each of them shows a Victory card and puts it onto their deck, or shows a hand without any. */
 private suspend fun Doing.returnsVictories(hit: List<Seat>) {
-    val shown = mutableMapOf<Seat, Card>()
-    fun victories(seat: Seat) = realm[seat].hand.filter { it.isVictory }.distinct()
-
-    hit.forEach { seat -> victories(seat).singleOrNull()?.let { shown[seat] = it } }
-    askEach(
-        hit,
-        ask = { seat -> if (seat in shown || victories(seat).isEmpty()) null else Ask("Put a Victory card onto your deck", listOf(Option.FromHand(realm.inHand(seat) { it.isVictory }, Goes.DECK, "Put on deck"))) },
-        does = { shown[it.by] = realm[it.by].hand[it.at.single()] },
-    )
     if (hit.isEmpty()) return
+    fun victories(seat: Seat) = realm[seat].hand.filter { it.isVictory }
+    fun shows(seat: Seat, cards: List<Card>) = change(seat) { copy(shown = cards, hand = hand.without(cards)) }
 
-    for (seat in hit) {
-        val card = shown[seat]
-        change(seat) { if (card == null) copy(shown = hand, hand = emptyList()) else copy(shown = listOf(card), hand = hand - card) }
-    }
-    beat(isRead = true)
-    for (seat in hit) change(seat) { copy(shown = emptyList(), hand = if (seat in shown) hand else this.shown, deck = if (seat in shown) deck + this.shown else deck) }
+    hit.filter { victories(it).distinct().size < 2 }.forEach { shows(it, victories(it).take(1).ifEmpty { realm[it].hand }) }
+    askEach(
+        hit.filter { realm[it].shown.isEmpty() && victories(it).isNotEmpty() },
+        ask = { seat -> if (realm[seat].shown.isEmpty()) Ask("Put a Victory card onto your deck", listOf(Option.FromHand(realm[seat].inHand { it.isVictory }, Goes.DECK, "Put on deck"))) else null },
+        does = { shows(it.by, listOf(realm[it.by].hand[it.at.single()])) },
+    )
+    beat(isToRead = true)
+    for (seat in hit) change(seat) { if (shown.any { it.isVictory }) copy(deck = deck + shown, shown = emptyList()) else copy(hand = shown, shown = emptyList()) }
 }
 
 /** Bandit: each of them turns up two cards, of which a Treasure other than Copper is trashed and the rest is discarded. */
 private suspend fun Doing.robs(hit: List<Seat>) {
     val seen = hit.filter { seat -> take(seat, 2).also { change(seat) { copy(shown = it) } }.isNotEmpty() }.ifEmpty { return }
-    beat(isRead = true)
+    beat(isToRead = true)
 
-    fun lose(seat: Seat, card: Card?) {
-        put(seat, realm[seat].shown.let { if (card == null) it else it - card }, Goes.DISCARD)
-        put(seat, listOfNotNull(card), Goes.TRASH)
+    fun lose(seat: Seat, cards: List<Card>) {
+        put(seat, realm[seat].shown.without(cards), Goes.DISCARD)
+        put(seat, cards, Goes.TRASH)
         change(seat) { copy(shown = emptyList()) }
     }
     fun worthTaking(seat: Seat) = realm[seat].shown.filter { it.isTreasure && it != Card.COPPER }.distinct()
 
-    seen.filter { worthTaking(it).size < 2 }.forEach { lose(it, worthTaking(it).singleOrNull()) }
+    seen.filter { worthTaking(it).size < 2 }.forEach { lose(it, worthTaking(it)) }
     askEach(
         seen,
-        ask = { seat -> worthTaking(seat).takeIf { it.size > 1 }?.let { cards -> Ask("Trash one of them", cards.map { Option.Word("Trash ${it.title}") }) } },
-        does = { answer -> lose(answer.by, worthTaking(answer.by).first { Option.Word("Trash ${it.title}") == answer.option }) },
+        ask = { seat -> worthTaking(seat).takeIf { it.size > 1 }?.let { cards -> Ask("Trash one of them", cards.indices.map { Option.Laid(it, "Trash") }, cards) } },
+        does = { lose(it.by, listOf(worthTaking(it.by)[(it.option as Option.Laid).at])) },
     )
 }
 
@@ -163,7 +159,7 @@ private suspend fun Doing.robs(hit: List<Seat>) {
 private suspend fun Doing.reads() {
     while (realm.current.hand.size < 7) {
         val card = take(me, 1).singleOrNull() ?: break
-        val isKept = !card.isAction || ask(me, "Keep ${card.title}?", listOf(Option.Word("Set aside"), KEEP), listOf(card)).option == KEEP
+        val isKept = !card.isAction || wants(me, "Keep ${card.title}?", yes = "Keep", no = "Set aside", laid = listOf(card))
         if (isKept) put(me, listOf(card), Goes.HAND) else change(me) { copy(shown = shown + card) }
     }
 
@@ -173,8 +169,6 @@ private suspend fun Doing.reads() {
     change(me) { copy(shown = emptyList()) }
 }
 
-private val KEEP = Option.Word("Keep")
-
 /** Sentry: the top two cards, each of which is trashed, discarded or put back. */
 private suspend fun Doing.guards() {
     var cards = take(me, 2)
@@ -182,8 +176,10 @@ private suspend fun Doing.guards() {
         val says = if (cards.size > 1) "The last one put back is on top" else "Trash, discard or put back"
         val pick = ask(me, says, cards.indices.flatMap { at -> GUARDED.keys.map { Option.Laid(at, it) } }, cards).option as Option.Laid
 
-        put(me, listOf(cards[pick.at]), GUARDED.getValue(pick.says))
-        cards = cards.filterIndexed { at, _ -> at != pick.at }
+        val card = cards[pick.at]
+
+        put(me, listOf(card), GUARDED.getValue(pick.says))
+        cards -= card
     }
 }
 

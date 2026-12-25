@@ -14,7 +14,7 @@ import com.sqftware.gamenight.table.listed
 
 private val you = Seat(0)
 
-internal fun lessons(rules: Rules): List<Lesson> = Kingdom.entries.getOrNull(rules[Dominion.kingdom]).let { set ->
+internal fun lessons(rules: Rules): List<Lesson> = rules.set.let { set ->
     listOfNotNull(
         Lesson("You rule a small land and want a larger one. Everyone starts with the same ten weak cards and buys better ones, which become part of their own deck. Whoever's deck has the most victory points at the end wins."),
         Lesson("You have ${Player.HAND} cards. First play an Action, if you have one, and then buy a card with your Treasures. You may skip either.", "Your turn", turn()),
@@ -23,11 +23,11 @@ internal fun lessons(rules: Rules): List<Lesson> = Kingdom.entries.getOrNull(rul
         Lesson(
             "+1 Card draws you a card. +1 Action lets you play one more Action this turn, and +1 Buy lets you buy one more card. A coin with a plus is one more to spend. What a card costs is at its bottom left.",
             "What Actions do",
-            listOf(Card.MARKET).run { listOf(Scene(scene(this), "A ${single().title} does all four, and costs ${single().cost}.")) }.captioned(),
+            listOf(Scene(scene(listOf(Card.MARKET)), "A ${Card.MARKET.title} does all four, and costs ${Card.MARKET.cost}.")).captioned(),
         ),
         kingdom(set),
         attacks(set?.cards?.toList() ?: Card.entries),
-        Lesson("The game ends with the turn that takes the last Province, or that empties a third pile of any kind, or a fourth with more than ${Card.USUAL} players. All of your cards count, wherever they are. If you're tied, whoever had fewer turns wins.", "The end"),
+        Lesson("The game ends with the turn that takes the last Province, or that empties a third pile of any kind, or a fourth with more than ${Card.PLAYERS_PER_COPY} players. All of your cards count, wherever they are. If you're tied, whoever had fewer turns wins.", "The end"),
     )
 }
 
@@ -41,7 +41,7 @@ private fun turn(): Illustration {
 
     return listOf(
         Scene(scene(drawn[you].inPlay), "Your ${Card.SMITHY.title} draws three cards.", next = scene(before[you].deck)),
-        Scene(scene(paid.map(drawn[you].hand::get)), "Your Treasures come to ${Count(drawn.worth(paid), "coin", "coins")}, which buys a ${Card.MARKET.title}.", next = scene(bought[you].discard)),
+        Scene(scene(paid.map(drawn[you].hand::get)), "Your Treasures come to ${Count(drawn.coinsOf(paid), "coin", "coins")}, which buys a ${Card.MARKET.title}.", next = scene(bought[you].discard)),
     ).captioned(inOrder = true)
 }
 

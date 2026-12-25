@@ -15,18 +15,11 @@ private fun Goes.pile(seat: Seat): PileId = when (this) {
     Goes.PLAY -> playedPile
 }
 
-internal fun Realm.choices(seat: Seat): List<Choice<Realm>> {
-    val asked = asked
-
-    return when {
-        asked != null -> asked.question.asks[seat]?.run { options.map { answering(seat, it, isAlone = laid.size == 1) } }.orEmpty()
-        seat == turn.seat && !isTurnDone -> deeds().sortedByDescending { it.goesOn }.map(::doing)
-        else -> emptyList()
-    }
+internal fun Realm.choices(seat: Seat): List<Choice<Realm>> = when {
+    asked != null -> askOf(seat)?.run { options.map { answering(seat, it, isAlone = laid.size == 1) } }.orEmpty()
+    seat == turn.seat && !isTurnDone -> deeds().map(::doing)
+    else -> emptyList()
 }
-
-/** Whether it leaves behind what could still be done, which a slip would cost, so that its button comes first. */
-private val Deed.goesOn: Boolean get() = this == Deed.GoesToBuy || this == Deed.CleansUp
 
 private fun Realm.doing(deed: Deed): Choice<Realm> = when (deed) {
     is Deed.PlaysAction -> Move.Play(handPile(turn.seat), listOf(deed.at), playedPile, word = "Play ${current.hand[deed.at].title}").then { does(deed) }
