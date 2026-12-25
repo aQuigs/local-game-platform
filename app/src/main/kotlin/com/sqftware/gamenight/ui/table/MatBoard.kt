@@ -183,11 +183,7 @@ private fun Held(pile: PileView, others: List<PileView>, spin: Spin, here: Set<S
     }
     LaunchedEffect(spin.mat, ui.live, isHolding) { settle() }
     // A finger given time to come back has it only so long, and one that slid has landed once it stops
-    LaunchedEffect(due) {
-        val until = due ?: return@LaunchedEffect
-        while (now() < until) delay(until - now())
-        settle()
-    }
+    OnceDue(due, settle)
     val left by spin.timer.left()
     val popUps = LocalPopUps.current
 
@@ -408,4 +404,14 @@ internal class DotsOf(private val size: () -> Size) : Dots {
     override fun isOn(at: Offset, spot: Int) = (at - center(spot)).getDistance() <= radius * SLACK
 }
 
-private fun now() = System.nanoTime() / 1_000_000
+internal fun now() = System.nanoTime() / 1_000_000
+
+/** Asks [again] once it is [due], if it is ever. */
+@Composable
+internal fun OnceDue(due: Long?, again: () -> Unit) {
+    LaunchedEffect(due) {
+        val until = due ?: return@LaunchedEffect
+        while (now() < until) delay(until - now())
+        again()
+    }
+}

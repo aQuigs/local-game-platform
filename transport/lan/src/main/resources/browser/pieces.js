@@ -2,7 +2,7 @@ import { sum } from './chips.js';
 import { contraptionOn } from './contraption.js';
 import { DEEDS } from './deeds.js';
 import { FIREWORKS } from './fireworks.js';
-import { ALL_FACE, BACKS, PRINTS, SHEETS, SHUFFLED, TOKENS } from './prints.js';
+import { ALL_FACE, BACKS, PAGES, PRINTS, SHEETS, SHUFFLED, TOKENS } from './prints.js';
 import { h } from './dom.js';
 import { isHand, keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
@@ -249,7 +249,7 @@ const spokenPrint = (card) => PRINTS[deckOfPrint(card)]?.[card.print];
 function printed(deck, print) {
     const all = [...Object.keys(PRINTS[deck]), undefined];
 
-    return h('i', { class: 'picture', style: sheetAt(deck.toLowerCase(), all.indexOf(print), ...SHEETS[deck]) });
+    return h('i', { class: 'picture', style: sheetAt(`${deck.toLowerCase()}.webp`, all.indexOf(print), ...SHEETS[deck]) });
 }
 
 /** What a card with a sign says, in full. */
@@ -274,7 +274,7 @@ function drawDeckCard(pile, card, looks, onclick) {
 
 /** As the app's FireworksFace. */
 const fireworks = ({ at, ink, bursts, symbols }) => h('i', { class: 'fireworks', style: `color: ${ink}` },
-    bursts.map(([left, top, wide]) => h('i', { style: `${sheetAt('hanabifires', at, 6)}; left: ${left * 100}%; top: ${top * 100}%; width: ${wide * 100}%` })),
+    bursts.map(([left, top, wide]) => h('i', { style: `${sheetAt('hanabifires.webp', at, 6)}; left: ${left * 100}%; top: ${top * 100}%; width: ${wide * 100}%` })),
     symbols.map(picture),
 );
 
@@ -315,6 +315,7 @@ export function drawCard(pile, position, looks = '', onclick = undefined, faces 
     const card = pile.pieces[position];
     const back = BACKS[deckOf(pile)];
     if (card?.type === 'scan') return drawScan(pile, card, `worded ${looks}`, onclick);
+    if (card?.type === 'phrase') return drawPhrase(pile, position, looks, onclick);
     if (back && !card) return drawScan(pile, back, `facedown ${looks}`, onclick);
     if (card?.print || deckOf(pile)) return drawDeckCard(pile, card, looks, onclick);
 
@@ -441,7 +442,7 @@ const POSES = { DOT: 'dot up', PLAIN: 'dot down', RAZORBACK: 'razorback', TROTTE
 export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / Math.max(across - 1, 1)}% ${(Math.floor(picture / across) % down) * 100 / Math.max(down - 1, 1)}%`;
 
 /** Shows one of the pictures of a `sheet`, which has so many `across` and `down`. */
-const sheetAt = (sheet, picture, across, down = 1) => `background: url(${sheet}.webp) ${pictureAt(picture, across, down)} / ${across * 100}% ${down * 100}%`;
+const sheetAt = (sheet, picture, across, down = 1) => `background: url(${sheet}) ${pictureAt(picture, across, down)} / ${across * 100}% ${down * 100}%`;
 
 function drawPig(pile, position) {
     const { pose, isTurned, isTouching } = pile.pieces[position];
@@ -504,14 +505,28 @@ function drawHeadshot(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+const longestWord = (words) => Math.max(...words.split(' ').map(({ length }) => length));
+
+/** What is on a page, as the app's: a heading, the last line of what leads up to its words, over a rule, and those from the left. */
+function onPage({ lead = '', words }) {
+    const lines = lead.split('\n');
+    const title = lines.pop();
+
+    return [
+        ...lines.map((line) => h('small', {}, line)),
+        h('b', { style: `--size: ${Math.min(.085, 1.25 / longestWord(title))}` }, title),
+        h('div', { style: `--size: ${Math.min(.068, 1.32 / Math.sqrt(words.length))}` }, words.split('\n').map((line) => h('p', {}, line))),
+    ];
+}
+
 /** As the app's PhraseFace. Those printed around a board come from no pile. */
 function drawPhrase(pile, position, looks = '', onclick = undefined) {
     const phrase = pile.pieces[position];
     const said = phrase && LOOKS.PHRASE.spoken(phrase);
-    const longest = phrase && Math.max(...phrase.words.split(' ').map(({ length }) => length));
+    const isPage = PAGES.includes(phrase?.paper);
 
-    return h(onclick ? 'button' : 'div', { class: `card phrase ${phrase ? '' : 'faceless'} ${looks}`, onclick, 'aria-label': said ?? 'face-down card', ...(pile.place?.shade !== 'PRINTED' && followed(pile, said)) },
-        phrase ? h('span', {}, phrase.lead && h('small', {}, phrase.lead), h('b', { style: `--size: ${Math.min(.25, 1.4 / longest)}` }, phrase.words)) : h('i', {}, '?'),
+    return h(onclick ? 'button' : 'div', { class: `card ${isPage ? `page ${phrase.paper}` : 'phrase'} ${phrase ? '' : 'faceless'} ${looks}`, onclick, 'aria-label': said ?? 'face-down card', ...(pile.place?.shade !== 'PRINTED' && followed(pile, said)) },
+        isPage ? onPage(phrase) : phrase ? h('span', {}, phrase.lead && h('small', {}, phrase.lead), h('b', { style: `--size: ${Math.min(.25, 1.4 / longestWord(phrase.words))}` }, phrase.words)) : h('i', {}, '?'),
     );
 }
 
@@ -604,7 +619,7 @@ function drawBadge(pile, position, looks = '', onclick = undefined) {
     const letters = [...(word ?? '').toUpperCase()].reduce((sum, letter) => sum + ({ M: 1.3, W: 1.3, I: .5 }[letter] ?? 1), 0);
 
     return h(onclick ? 'button' : 'div', { class: `card badge ${agent ?? ''} ${looks}`, onclick, 'aria-label': LOOKS.BADGE.spoken(pile.pieces[position]), ...followed(pile, word ?? name) },
-        word ? h('span', { style: `--size: ${Math.min(.18, 1.15 / letters)}` }, h('i', {}, word), h('b', {}, word)) : h('em', { class: 'picture', style: sheetAt('agents', picture, 7) }),
+        word ? h('span', { style: `--size: ${Math.min(.18, 1.15 / letters)}` }, h('i', {}, word), h('b', {}, word)) : h('em', { class: 'picture', style: sheetAt('agents.webp', picture, 7) }),
     );
 }
 
@@ -670,7 +685,7 @@ const ORB = { draw: drawOrb, pile: '', isRound: true, pick: 'Click a piece' };
 
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
-    CARD: { draw: drawCard, pile: '', isCard: true, aspect: 1.4, pick: 'Pick cards', isSorted: true, spoken: (card) => card.name ?? spokenPrint(card) ?? 'card' },
+    CARD: { draw: drawCard, pile: '', isCard: true, aspect: 1.4, pick: 'Pick cards', isSorted: true, spoken: (card) => card.name ?? spokenPrint(card) ?? (card.words ? LOOKS.PHRASE.spoken(card) : 'card') },
     WIDE_CARD: { draw: drawCard, pile: 'broads', isCard: true, aspect: 1 / 1.4, cell: 1.4, pick: 'Pick cards', spoken: ({ name }) => name },
     DEED: { draw: drawDeed, pile: 'deeds', isCard: true, aspect: 1.14, pick: 'Pick cards', spoken: ({ property, isMortgaged }) => [DEEDS[property].title, DEEDS[property].group.replace('_', ' ').toLowerCase(), isMortgaged && 'mortgaged'].filter(Boolean).join(', ') },
     DIE: { draw: drawTableDie, pile: 'dice', pick: 'Pick a die', spoken: ({ face }) => `${face}` },

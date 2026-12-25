@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PilePlace
@@ -69,8 +70,8 @@ class Closeup {
     var on: Offset? by mutableStateOf(null)
 }
 
-/** The piece at this [place], if there is anything to see on it, which while seats race is only what has words to read. */
-private fun TableUi.faceAt(place: PiecePlace) = view[place]?.takeIf { it.isFaceSeen && (!isRace || it is ScannedCard) }
+/** The piece at this [place], if there is anything to see on it, which while seats race is only what has words to read, and a finger is not kept there for something else. */
+private fun TableUi.faceAt(place: PiecePlace) = view[place]?.takeIf { it.isFaceSeen && (!isRace || it is ScannedCard) && moves.values.flatten().none { move -> move is Move.Touch && move.pile == place.pile } }
 
 /** Whether a piece of this pile that lies as [lie] does is under [at]. The box of a triangle covers half of those beside it. */
 private fun PileView.isUnder(at: Offset, lie: Lie): Boolean {

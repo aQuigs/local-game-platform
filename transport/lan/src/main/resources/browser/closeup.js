@@ -119,6 +119,9 @@ export function lookClosely(isRace, pileOf) {
     addEventListener('touchmove', (event) => document.querySelector('.closeup') && event.preventDefault(), { passive: false });
 
     onHold((down) => {
+        // A finger that is kept there does something else
+        if (down.target.closest?.('.cell.kept')) return false;
+
         let at = down;
         let closeup = null;
 
