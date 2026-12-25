@@ -40,5 +40,5 @@ enum class CardSet(
     ;
 
     /** Where the picture of [card] is on the class path. */
-    fun picture(card: String): String = "cards/${name.lowercase()}/$card.webp"
+    fun picture(card: String): String = SharedPaper.file("cards/${name.lowercase()}/$card.webp")
 }

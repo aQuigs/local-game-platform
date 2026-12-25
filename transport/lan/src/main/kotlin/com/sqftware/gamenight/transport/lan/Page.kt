@@ -122,7 +122,7 @@ fun Route.page(browsers: Browsers) {
     send("/contraption.bin", ContentType.Application.OctetStream) { ContraptionPlan.shapes }
     get("/cards/{set}/{card...}") {
         val path = "${call.parameters["set"]}/${call.parameters.getAll("card").orEmpty().joinToString("/")}"
-        val picture = SCANNED.matchEntire(path)?.let { Browsers::class.java.classLoader?.getResource("cards/$path") } ?: return@get call.respond(HttpStatusCode.NotFound)
+        val picture = SCANNED.matchEntire(path)?.let { Browsers::class.java.classLoader?.getResource(SharedPaper.file("cards/$path")) } ?: return@get call.respond(HttpStatusCode.NotFound)
 
         // Hundreds of them, each the same in every version that has it, but for those that papers.js has an edition of
         call.response.header(HttpHeaders.CacheControl, "max-age=86400")

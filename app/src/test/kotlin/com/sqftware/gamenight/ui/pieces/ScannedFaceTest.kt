@@ -25,7 +25,7 @@ class ScannedFaceTest {
             image.outWidth to image.outHeight
         }
 
-        for ((card, shared) in SharedPaper.all) assertEquals(card, setOf(size(card)), shared.papers.map(::size).toSet())
+        for ((card, shared) in SharedPaper.all) assertEquals(card, setOf(size(SharedPaper.file(card))), shared.papers.map(::size).toSet())
     }
 
     @Test

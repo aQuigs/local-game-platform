@@ -9,9 +9,10 @@ like is worked out from the prints.
 A card that has any becomes, in <cards>, a picture of what is its own, plain where it has paper, and as see-through there as it has ink. So its words are the
 printed ones, never set anew. A line for it in paper.txt, beside the papers in the folder of the first set, names its own, then the squares where its own picture
 lies on top of them, as where the art reaches over the paper. Those are found by putting it together as the app does and comparing it with its print, all over,
-until nothing differs. A card that has no such paper, or would be no smaller, is left as it is, so <cards> has to hold the scans of all and not what came of this
-before."""
+until nothing differs. Copies of a card that are the same print become one file, with the names of all on its line. A card that has no such paper, or would be no
+smaller, is left as it is, so <cards> has to hold the scans of all and not what came of this before."""
 import io
+import re
 import shutil
 import string
 import subprocess
@@ -315,6 +316,20 @@ def differs(print_, drawn):
     return (squares(off(print_, drawn) > FAR) + squares(tint) // 3 > SPECK) | pale(print_, drawn)
 
 
+def alike(copies):
+    """The copies of a card in lists of those that are the same print."""
+    kinds = []
+    for path in sorted(copies, key=lambda path: (len(path.stem), path.stem)):
+        print_ = read(path)
+        same = next((paths for first, paths in kinds if first.shape == print_.shape and off(inside(first), inside(print_)).max() <= FAR and not differs(first, print_).any()), None)
+        if same:
+            same.append(path)
+        else:
+            kinds.append((print_, [path]))
+
+    return [paths for _, paths in kinds]
+
+
 def rectangles(chosen):
     """Those squares in few rectangles, each from left, top to right, bottom."""
     left, found = chosen.copy(), []
@@ -397,18 +412,26 @@ def main():
         for path in cards:
             has[path].append(name)
 
+    cards = defaultdict(list)
+    for path in sorted(has):
+        cards[path.parent, re.sub(r"-\d+$", "", path.stem)].append(path)
+
     lines = []
     with ProcessPoolExecutor(WORKERS, initializer=start, initargs=(home,)) as pool:
-        for path, file, line in pool.map(packed, [(path, names, found[path][1]) for path, names in sorted(has.items())], chunksize=4):
-            card = path.relative_to(PRINTS).with_suffix("")
+        same = {paths[0]: paths for each in pool.map(alike, cards.values()) for paths in each}
+
+        for path, file, line in pool.map(packed, [(path, has[path], found[path][1]) for path in same], chunksize=4):
+            card, *copies = (each.relative_to(PRINTS).with_suffix("") for each in same[path])
             if file is None:
                 print("stays a scan:", card)
                 continue
 
             (CARDS / card.with_suffix(".webp")).write_bytes(file)
-            lines.append(f"{card} {line}\n")
+            for copy in copies:
+                (CARDS / copy.with_suffix(".webp")).unlink()
+            lines.append(f"{'='.join(map(str, [card, *copies]))} {line}\n")
 
-    home.with_suffix(".txt").write_text("".join(lines))
+    home.with_suffix(".txt").write_text("".join(sorted(lines)))
 
 
 if __name__ == "__main__":
