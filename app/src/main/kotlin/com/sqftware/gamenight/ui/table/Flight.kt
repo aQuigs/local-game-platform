@@ -328,7 +328,7 @@ private fun still(drawn: Drawn, latest: Pair<TableView, TableView>?): Flight {
 
 private fun flight(drawn: Drawn, before: TableView, now: TableView, left: Set<PiecePlace>): Flight {
     val inked = newInk(before, now)
-    val travels = travels(before, now, left) - inked
+    val travels = relaid(before, now).associateWith { it } + travels(before, now, left) - inked
     val faces = facesOnTheWay(before, now, travels)
     val dropped = travels.keys.filterTo(mutableSetOf()) { now.isUpright(it.pile) }
     val (thrownUp, moved) = (travels - dropped).entries.partition { (to, _) -> now.isThrownTo(to.pile) }

@@ -2,7 +2,7 @@ import { placesOf } from './atonce.js';
 import { blockTowerBoard } from './blocktower.js';
 import { contraptionBoard } from './contraption.js';
 import { PRINTED } from './boards.js';
-import { REACH, chained, isAcross, isUpright } from './chain.js';
+import { REACH, chained, isAcross } from './chain.js';
 import { chatButton, me, talkButton } from './chat.js';
 import { wordPages } from './fit.js';
 import { isToBetOn } from './chips.js';
@@ -435,7 +435,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     /** A domino with the chains that go out from it. Any of a chain's dominoes is clicked for all of it. */
     function chains(pile, around) {
         const first = pile.pieces.at(-1);
-        const tiles = around.flatMap((chain) => chained(chain, first, around.some(({ place }) => isUpright(place))).map((lies, position) => ({ chain, position, ...lies })));
+        const laid = chained(around, first);
+        const tiles = around.flatMap((chain, index) => laid[index].map((lies, position) => ({ chain, position, ...lies })));
         const reach = (way) => Math.max(1, ...tiles.map(({ y, turn }) => way * y + (turn % 180 ? .5 : 1)));
         const room = { left: REACH, right: REACH, up: reach(-1), down: reach(1) };
 
