@@ -107,11 +107,12 @@ class WereDoomedTest {
 
     @Test
     fun whoeverHoldsEveryoneUpIsCountedOutFromTen() {
-        val counted = table().makes(DEMO, WereDoomed.countDown)
+        val counted = table().passing(DoomedState.PATIENCE).makes(DEMO, WereDoomed.countDown)
 
         assertFalse(AUTO in counted.passing(10).living)
         assertTrue("acts just in time", AUTO in counted.passing(9).does(AUTO, Action.PRODUCE).passing(5).living)
-        assertTrue("nobody counts themselves down", WereDoomed.countDown !in table().moves(AUTO))
+        assertTrue("nobody counts themselves down", WereDoomed.countDown !in table().passing(DoomedState.PATIENCE).moves(AUTO))
+        assertTrue("nor anyone who has just been asked", WereDoomed.countDown !in table().moves(DEMO))
     }
 
     @Test

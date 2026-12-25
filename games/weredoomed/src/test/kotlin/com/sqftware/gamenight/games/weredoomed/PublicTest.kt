@@ -381,7 +381,10 @@ class PublicTest {
         assertEquals("left of whoever drew them", Stage.Act(lizards, DEMO), theirs.stage)
         assertEquals(6, theirs.passing(1)[lizards].influence)
         assertEquals(Stage.Act(CORP, DEMO), theirs.passing(1).stage)
-        assertEquals(null, here.onTurn(AUTO).does(AUTO, Action.NUKE, lizards).passing(5).lies(Event.REPTILIAN_OVERLORDS))
+        assertEquals("The Reptilians gain 1 Influence", theirs.passing(1).notice?.text)
+        val gone = here.onTurn(AUTO).does(AUTO, Action.NUKE, lizards).passing(5)
+        assertEquals(null, gone.lies(Event.REPTILIAN_OVERLORDS))
+        assertEquals("The Reptilians are eliminated", gone.notice?.text)
         assertEquals("can have a seat", listOf(lizards), here.having(lizards, influence = 20).copy(project = 40).boarded().seated)
     }
 

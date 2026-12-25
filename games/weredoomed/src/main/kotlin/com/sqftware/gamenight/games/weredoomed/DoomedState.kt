@@ -219,8 +219,8 @@ data class DoomedState(
     /** Whoever of them has yet to decide something. */
     val deciding: Set<Seat> get() = asks.lastOrNull()?.deciding ?: if (stage is Stage.Act || stage is Stage.Draw) awaited else emptySet()
 
-    /** Whoever can be counted down for that, but only after a while where a card has them take their time. */
-    val stalling: Set<Seat> get() = if (isSlow && left > 0 && moved - left < SLOW) emptySet() else deciding
+    /** Whoever can be counted down for that, once they have taken a while. */
+    val stalling: Set<Seat> get() = if (left > 0 && moved - left < (if (isSlow) SLOW else PATIENCE)) emptySet() else deciding
 
     private val isSlow: Boolean get() = asks.lastOrNull().let { ask -> if (ask == null) stage is Stage.Act && isBefore(stage.turn, Event.RED_TAPE) else ask.case?.event?.isSlow == true }
 
@@ -241,7 +241,8 @@ data class DoomedState(
         /** For how many seconds an action can be answered. */
         const val ANSWERING = 5
 
-        /** For how many seconds nobody is counted down for what takes its time. */
+        /** For how many seconds nobody is counted down, and for what takes its time. */
+        const val PATIENCE = 5
         const val SLOW = 75
     }
 }
@@ -270,5 +271,13 @@ internal fun DoomedState.sharing(token: Token): DoomedState = (players.sumOf { t
 
 internal fun DoomedState.saying(text: String, seat: Seat? = null, sound: Sound? = null): DoomedState = when {
     seat == null || isReal(seat) -> copy(notice = Notice(text, seat, sound))
-    else -> copy(notice = Notice("${nameOf(seat).replaceFirstChar(Char::uppercase)} $text", sound = sound))
+    else -> copy(notice = Notice("${nameOf(seat).replaceFirstChar(Char::uppercase)} ${if (seat == reptilians) text.ofMany() else text}", sound = sound))
+}
+
+/** What one does, as it is said of several. */
+private fun String.ofMany(): String {
+    val does = substringBefore(' ')
+    val each = if (does == "is") "are" else if (does.endsWith("ches")) does.dropLast(2) else does.removeSuffix("s")
+
+    return each + removePrefix(does)
 }
