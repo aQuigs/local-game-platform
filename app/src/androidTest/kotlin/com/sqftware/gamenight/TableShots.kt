@@ -95,6 +95,7 @@ import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.woolywilly.WoolyWilly
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.platform.Deal
+import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.SeatLink
@@ -476,7 +477,7 @@ class TableShots {
         compose.activity.setContent {
             GameNightTheme {
                 DeviceConfigurationOverride(window?.let { DeviceConfigurationOverride.ForcedSize(it) then DeviceConfigurationOverride.FontScale(1.3f) } ?: DeviceConfigurationOverride { it() }) {
-                    HomeScreen(Catalog, favorites = setOf("Hearts", "War"), GameCategory.CARDS, playing = null, asksName = false, offersUpdate = false, onRename = {}, onCategory = {}, onPlaying = {}, onPick = {}, onFavorite = { _, _ -> }, leftOut = emptySet(), onLeaveOut = { _, _ -> }, rejoinable = null, paused, onResume = {}, onDelete = {}, onJoin = {}, considered = null, onAccept = {}, onConsidered = {}, opened = null, onPutOff = {}, onCloseOffer = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {})
+                    HomeScreen(Catalog, favorites = setOf("Hearts", "War"), GameCategory.CARDS, GameFilter(sharing = false), asksName = false, offersUpdate = false, onRename = {}, onCategory = {}, onFilter = {}, onPick = {}, onFavorite = { _, _ -> }, leftOut = emptySet(), onLeaveOut = { _, _ -> }, rejoinable = null, paused, onResume = {}, onDelete = {}, onJoin = {}, onHost = {}, considered = null, onAccept = {}, onConsidered = {}, opened = null, onPutOff = {}, onCloseOffer = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {})
                 }
             }
         }

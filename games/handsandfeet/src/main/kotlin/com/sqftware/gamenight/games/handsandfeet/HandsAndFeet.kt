@@ -15,7 +15,9 @@ import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -32,6 +34,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
@@ -84,6 +87,8 @@ object HandsAndFeet : BookGame<HandsAndFeetState>(words) {
     val partnersOption = RuleOption.Switch("handsandfeet.partners", "Partners", default = true)
 
     override val name = "Hands and Feet"
+    override val overview = "A big, friendly cousin of canasta. Everyone has two sets of cards, a hand to play first and a foot waiting under it."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val wire = 60
     override val players = 2..6
     override val options = listOf(partnersOption, showMoves)

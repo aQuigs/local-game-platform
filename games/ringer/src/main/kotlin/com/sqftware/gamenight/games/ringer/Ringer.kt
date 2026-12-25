@@ -2,9 +2,11 @@ package com.sqftware.gamenight.games.ringer
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -21,6 +23,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
@@ -119,6 +122,8 @@ object Ringer : Game<RingerState> {
     val killing = RuleOption.Switch("ringer.kill", "Shooters stay in the ring", default = false)
 
     override val name = "Ringer"
+    override val overview = "Real marbles in a chalk ring. Flick your shooter to knock the others out, and keep going for as long as you do."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..6
     override val options = listOf(killing)
     override val category = GameCategory.MARBLES

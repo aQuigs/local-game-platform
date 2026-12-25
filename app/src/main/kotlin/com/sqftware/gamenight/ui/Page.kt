@@ -26,13 +26,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.nonInteractiveScrollbar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -40,6 +43,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -72,6 +76,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * A screen of things to read and choose between, which scrolls when they do not all fit. At the head of it, staying in view, is what it is called, after
@@ -101,8 +106,9 @@ fun Page(title: String, back: (() -> Unit)? = null, beside: @Composable () -> Un
                     // On a phone held sideways, or in large text, it would leave no room for the rest
                     Modifier.heightIn(max = this@BoxWithConstraints.maxHeight * 2 / 3).verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    content = footer,
-                )
+                ) {
+                    CompositionLocalProvider(LocalPageView provides view) { footer() }
+                }
             }
         }
     }
@@ -157,6 +163,8 @@ class PageView(private val scroll: ScrollState, private val margin: Int, private
     fun backTo(top: Int) {
         scroll.dispatchRawDelta(-past(top).toFloat())
     }
+
+    suspend fun scrollToStart() = scroll.animateScrollTo(0)
 }
 
 val LocalPageView = staticCompositionLocalOf<PageView> { error("Not on a Page") }
@@ -255,6 +263,20 @@ fun Panel(title: String, modifier: Modifier = Modifier, content: @Composable Col
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Heading(title)
             content()
+        }
+    }
+}
+
+/** What comes up from the foot of the screen, over it, until it is swiped down, what is behind it is touched or its [content] closes it by what it is given. The [modifier] is for what is in it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Sheet(onClose: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+
+    ModalBottomSheet(onClose, sheetState = state, containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.readable().then(modifier).padding(start = 16.dp, end = 16.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
+            content { scope.launch { state.hide() }.invokeOnCompletion { onClose() } }
         }
     }
 }

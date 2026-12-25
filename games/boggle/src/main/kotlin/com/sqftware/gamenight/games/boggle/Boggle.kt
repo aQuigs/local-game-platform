@@ -2,9 +2,11 @@ package com.sqftware.gamenight.games.boggle
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.LetterDie
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -23,6 +25,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Written
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.imDone
@@ -105,6 +108,8 @@ object Boggle : Game<BoggleState> {
     val uprightOption = RuleOption.Switch("boggle.upright", "Letters right side up", default = false)
 
     override val name = "Boggle"
+    override val overview = "Shake the tray of letter dice and hunt for words in it before the sand runs out. Only words that nobody else found score."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val wire = 256
     override val players = 1..16
     override val options = listOf(pointsOption, uprightOption)

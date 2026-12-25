@@ -1,12 +1,15 @@
 package com.sqftware.gamenight.games.shuffleboard
 
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Lane
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Stat
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.capitalized
@@ -55,6 +58,8 @@ internal val Rules.onALine get() = OnALine.entries[this[DeckShuffleboard.lineOpt
 /** The game on a court, with discs of plastic pushed by a cue, by the rules of the National Shuffleboard Association. */
 object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, springs = 0.8, grips = 0.12), Push(medium = 3.2, hardest = 7.0, byHand = false), targets = listOf(50, 75, 100), called = "frame") {
     override val name = "Deck Shuffleboard"
+    override val overview = "Shuffleboard as on a cruise ship. Push discs down the court with a cue, land on the high numbers, and knock the other side into 10 off."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val inPlay = MidGame(7, deal = 3)
     override val wire = 235
     override val ask = "Push your disc with the cue and let go"

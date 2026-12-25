@@ -3,9 +3,11 @@ package com.sqftware.gamenight.games.jenga
 import com.sqftware.gamenight.table.BlockTower
 import com.sqftware.gamenight.table.BlockTower.Stage
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -20,6 +22,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stacking
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
@@ -45,11 +48,14 @@ object Jenga : Game<JengaState> {
     val pile = PileId("tower")
 
     override val name = "Jenga"
+    override val overview = "Slide a block out of the tower and set it on top. It gets taller and shakier until someone brings it all down."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val wire = 228
     override val players = 1..8
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(19)
+    override val glimpse = MidGame(6)
     override val hasHands = false
     override val hasChoices = false
 

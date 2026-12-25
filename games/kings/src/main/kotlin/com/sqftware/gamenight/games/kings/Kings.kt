@@ -10,7 +10,9 @@ import com.sqftware.gamenight.cards.runsDownTo
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -23,6 +25,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
@@ -56,6 +59,8 @@ object Kings : CardGame<KingsState> {
     val drawIfIdle = RuleOption.Switch("kings.drawIfIdle", "Draw only if you don't play", default = false)
 
     override val name = "Kings in the Corner"
+    override val overview = "Like solitaire with friends. Build down in alternating colors on shared piles around the deck, and start new ones in the corners with kings."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val wire = 60
     override val players = 2..4
     override val options = listOf(handOption, drawIfIdle, showMoves)

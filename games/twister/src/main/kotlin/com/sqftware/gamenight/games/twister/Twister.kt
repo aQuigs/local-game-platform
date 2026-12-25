@@ -2,10 +2,12 @@ package com.sqftware.gamenight.games.twister
 
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Finger
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Mat
 import com.sqftware.gamenight.table.Mat.Call
 import com.sqftware.gamenight.table.Mat.Fingertip
@@ -21,6 +23,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
@@ -110,10 +113,13 @@ object Twister : Game<TwisterState> {
     )
 
     override val name = "Twister"
+    override val overview = "Twister for your fingers, on a phone lying flat. Put the finger that's called on the color that's called, and don't slip."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..8
     override val options = listOf(mats)
     override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(6, deal = 3)
+    override val glimpse = MidGame(1, deal = 3)
     override val hasHands = false
     override val isReplayed = false
     override val wire = 242

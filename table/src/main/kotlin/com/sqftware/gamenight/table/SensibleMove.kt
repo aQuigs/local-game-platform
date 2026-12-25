@@ -8,10 +8,36 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.sqrt
 import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+/** What a match comes to: another [match], once it has been seen for so long, its [wait]. */
+class Came<S>(val match: Match<S>, val wait: Duration)
 
 /** This match a step on, with any move made by a seat that has some sense, or null once it is over. */
-fun <S> Match<S>.next(random: Random): Match<S>? =
-    onward ?: sensiblePlay(random)?.let { (seat, move) -> play(seat, move, version) } ?: takeIf { it.timer != null }?.timeUp()
+fun <S> Match<S>.next(random: Random): Match<S>? = come(random)?.match
+
+/** [next], with how long that takes. A move made as time ticks takes none of its own, since it shows with the next tick. */
+internal fun <S> Match<S>.come(random: Random): Came<S>? =
+    settling() ?: sensiblePlay(random)?.let { (seat, move) -> play(seat, move, version)?.let { Came(it, if (isTicking) Duration.ZERO else move.takes) } } ?: ticked()
+
+internal fun <S> Match<S>.settling(): Came<S>? = onward?.let { Came(it, pause) }
+
+internal fun <S> Match<S>.ticked(): Came<S>? = timer?.let { Came(timeUp(), it) }
+
+/** Whether time goes by in it many times a second, as while balls roll. */
+val Match<*>.isTicking: Boolean get() = !goesOnward && !isDeadline && timer.let { it != null && it < 1.seconds }
+
+/** How long the table before a move is seen, for each to be followed. */
+val MOVE_TAKES = 1.seconds
+
+/** As long as that, unless a hand carries something a little at a time. */
+private val Move.takes: Duration get() = when ((this as? Move.Hold)?.held) {
+    is Monkeys -> Monkeys.TICK.seconds
+    is Tweezers -> REPORTED
+    else -> MOVE_TAKES
+}
 
 /** The move that a seat with some sense makes, of a seat picked at random of those able to, or null where none is. */
 fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).randomOrNull(random)?.let { seat -> seat to checkNotNull(snapshot(seat).sensibleMove(random)) }
@@ -227,10 +253,11 @@ private fun Monkeys.carried(random: Random): Monkeys {
     return ticked(finger, isNew = hand == null)
 }
 
-/** How far tweezers carry a marble between one report and the next, and how far from the middle of the tissue a hand sets it, in centimeters, and one in how many it drops hard. */
+/** How far tweezers carry a marble between one report and the next, and how far from the middle of the tissue a hand sets it, in centimeters, one in how many it drops hard, and how long after another a report comes. */
 private const val PER_REPORT = 1.2
 private const val SET_WITHIN = 6.5
 private const val DROPPED = 6
+private val REPORTED = 130.milliseconds
 
 /** Tweezers as a hand moves them a report at a time: onto a marble in the water, then toward a spot of its own on the tissue, where it lets go, gently but now and then hard. */
 private fun Tweezers.carried(hoop: TissueHoop, random: Random): Tweezers {

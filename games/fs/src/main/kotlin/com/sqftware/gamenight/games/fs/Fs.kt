@@ -8,8 +8,10 @@ import com.sqftware.gamenight.cards.choose
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Count
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Group
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -23,6 +25,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
@@ -134,9 +137,12 @@ object Fs : DeckGame<FsState, Piece> {
     val shortSets = RuleOption.Switch("fs.shortSets", "Short sets", default = false, onlyWith = { it[buriedCards] != NONE })
 
     override val name = "FS"
+    override val overview = "Go Fish with lying. Say you don't have a card when you do, and hope that nobody calls you on it."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val players = 2..5
     override val options = listOf(properties, setOption, fishingScores, hiding, buriedCards, shortSets, jokers, dummyHand, endsAfter)
     override val inPlay = MidGame(50)
+    override val glimpse = MidGame(26, deal = 2)
     override val hasHands = true
     override val takesTurns = false
     // The seat to act is told what it drew or is asked in place of the table's word, so a watcher's word would go blank once the others move on

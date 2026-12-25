@@ -38,7 +38,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Each category lists the games most people know by name first, from A to Z, then the rest under "Extra games for nerds" (`Game.isNiche`), the only heading there is. It goes by how well a game is known, never by its age or how hard it is, so Catan is not niche.
 - A game looks as it does in person: its cards, board and pieces are drawn to match photos of the real ones, in the app and on the page, never to a design of our own.
 - A game sounds as it does in person: each sound is a recording that the owner picked by ear.
-- Every device at a table plays music, if its player wants it, and ticks with its timer, a browser too. The app's music gives way to anything else its phone plays, which a page cannot tell.
+- Every device at a table plays music, calm or intense, if its player wants it, and ticks with its timer, a browser too. The app's music gives way to anything else its phone plays, which a page cannot tell.
 - Players are friends on Android 14 or newer. No accounts: a player is a name kept on the device.
 - Play nearby is over a shared Wi-Fi or a hotspot, which a browser can join too. Nearby Connections, for Android alone, could be a second transport.
 - A phone hears of a table opening nearby only while its app is open, and is offered it at home: Android wakes no closed app for what is on the Wi-Fi, and there is no server to push from.
@@ -49,7 +49,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Anyone may see the last move again, with all that came of it by itself, on their own screen alone (`LastMove.kt` and `lastmove.js`, a change to one is a change to both). It ends as soon as they are offered anything new. Not where seats play on without waiting for each other, nor where the game is to remember what was shown (`Game.isReplayed`).
 - A player may resign where who wins is often plain long before the end (`Game.resigning`). With more than two, the game goes on until all but one have resigned, for nobody to lose theirs by another's giving up, and that one wins.
 - Every seat at one phone is offered only where seats take turns. With hands or a score sheet, the phone is passed around and shows a hand only while its player looks.
-- A table outlasts its games: its host picks the next, or has everyone vote, where each checks every game they would play and a tie is drawn at random.
+- A table may open before its first game is picked, for friends to join meanwhile, and outlasts its games: its host picks the next, or has everyone vote, where each checks every game they would play and a tie is drawn at random.
 - Everyone at a table shares one chat, which its host keeps until the table closes. What someone else says pops up at the top for a few seconds, without a sound. While a game has some seats confide in each other (`TableView.confides`), they share a private one too, gone with its game and kept in no log. What reaches the host once it has closed is dropped, never told to everyone.
 - A guest's seat is held while its game lasts, even after a Leave, and a dropped guest asks for it back for 30 seconds. After that the home screen offers it, even if the app was killed. The app gets it back by any way in, as after leaving the Wi-Fi, and looks for the table nearby by itself when it came by an invite. Anyone else does by a link of their own from the host, as a browser keeps the key to a seat for one address alone. The host can pause or end a game and keep the table.
 - A game where how soon a seat moves matters, a race or a running clock, holds while the line of a seat it waits on is down, with its time standing still, and goes on after a 3-second countdown once they are back. Its host can go on without them.
@@ -137,7 +137,7 @@ build-logic/         # the Gradle setup modules share
 
 ## Recipes
 
-- **A new game:** follow the `new-game` skill, from the rules to the PR. In code it is a folder under `games/` with the one-line build file, a line in `Catalog`, a picture in `pictures.svg` beside it, and its place in `CatalogTest`. A card game is a `CardGame` whose tests extend `CardGameContract`, or with a deck of its own a `DeckGame` and `DeckGameContract`; any other is a `Game` that makes its own views and extends `GameContract`. Rule tests deal known cards, bottom first: `cards("7H KS")`.
+- **A new game:** follow the `new-game` skill, from the rules to the PR. The PR shows a film of the game's overview, the pop-up that holding its tile opens. In code it is a folder under `games/` with the one-line build file, a line in `Catalog`, a picture in `pictures.svg` beside it, and its place in `CatalogTest`. A card game is a `CardGame` whose tests extend `CardGameContract`, or with a deck of its own a `DeckGame` and `DeckGameContract`; any other is a `Game` that makes its own views and extends `GameContract`. Rule tests deal known cards, bottom first: `cards("7H KS")`.
 - **A new medium,** as dominoes were: a `Piece` and its `PieceKind`, its look in the app (`PieceLook`) and on the page (`pieces.js`), its sounds (`Cue`, `DeviceCues`, `TableSounds.kt`, the page), then its games. Declare it in `wire-words.txt`. A square of a board is a pile of its own, at a `PilePlace.Cell`.
 - **A new kind of move:** a case of `Move`. `Offer`, `TableView.atOnce` and the contract then fail to compile until they know of it, and `PageWordsTest` fails until `offer.js` names it; nothing tells you of `table.js` and `SensibleMove`. Declare it in `wire-words.txt`.
 - **A new transport:** a `Neighborhood`, which fails only with an `IOException`, and whose tests extend `NeighborhoodContract`.
@@ -146,7 +146,7 @@ build-logic/         # the Gradle setup modules share
 
 - Claude owns this app's design and upkeep; the user reviews, merges and plays it. Push back on a request that would hurt the design, and propose what keeps the app easy to maintain.
 - The user merges every PR, except one that only refreshes shared files.
-- Before each push, compile and run the tests you touched (a game's whole module, an app screen's class) and let the commit hook run. The full suites run on CI alone.
+- Check a change wherever that is soonest. With room on the Mac for a build, run the tests you touched (a game's whole module, an app screen's class) and let the commit hook run before each push. When other builds are ahead of yours, don't wait for them: commit with `SKIP=gradle-checks`, push, and let CI check it. The full suites run on CI alone.
 - Take in `main` and settle the number in `wire-words.txt` once, when the PR is ready to merge, not each time `main` moves: every push runs CI anew.
 - A screen test must be right both on the JVM and on a device. On the JVM it runs on the main thread, so it waits with `await` or `waitUntil`, never by blocking, and presses back with `compose.back()`.
 - One emulator cannot play against itself. Run `scripts/hosted-night.sh` after a change to a transport, `device`, the room or the screens between phones; `PhonesNearby` tests those screens with two models on one device. Real phones are the user's to test.

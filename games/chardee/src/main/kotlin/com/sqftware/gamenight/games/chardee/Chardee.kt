@@ -2,7 +2,9 @@ package com.sqftware.gamenight.games.chardee
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
@@ -16,6 +18,7 @@ import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.Tiebreaker
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.callTimeOut
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.members
@@ -40,13 +43,16 @@ object Chardee : Stocked<ChardeeState> {
     override val options = listOf(clockOption, drinksOption)
     override val category = GameCategory.BOARD
     override val inPlay = MidGame(20, deal = 2)
+    override val glimpse = MidGame(28, deal = 53)
+    override val overview = "The Game of Games from It's Always Sunny in Philadelphia. Two teams get through trivia, dares, pain and humiliation, and whoever wins smashes the others' piece."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
 
     /** The clues. */
     override val hasHands = true
     override val takesTurns = false
     override val movesStandAlone = true
     override val isReplayed = false
-    override val wire = 263
+    override val wire = 264
 
     internal val startClock = Move.Say("Start the clock")
     internal val draw = Move.Say("Draw", at = listOf(deck))

@@ -8,7 +8,9 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -22,6 +24,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.countRemembering
 import com.sqftware.gamenight.table.inTurnAfter
@@ -70,6 +73,8 @@ object Concentration : CardGame<ConcentrationState> {
     val jokers = RuleOption.Switch("concentration.jokers", "Jokers", default = false)
 
     override val name = "Concentration"
+    override val overview = "All the cards lie face down. Turn up two at a time, and remember where everything was to find the pairs."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 1..6
     override val options = listOf(sameColor, goAgain, jokers)
     override val inPlay = MidGame(120, deal = 2)

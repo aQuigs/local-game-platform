@@ -9,6 +9,8 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -23,6 +25,7 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
@@ -75,6 +78,8 @@ object Rummy : CardGame<RummyState> {
     val targetOption = RuleOption.Pick("rummy.target", "Points that win the game", choices = listOf(50, 100, 200), default = 100)
 
     override val name = "Rummy"
+    override val overview = "Draw a card, throw one away, and lay down sets and runs until your hand is empty. The cards left in the others' hands are your points."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val wire = 60
     override val players = 2..5
     override val options = listOf(acesHighOption, jokersOption, twoPacksOption, meldFirst, discardLast, doubleOption, targetOption, showMoves)

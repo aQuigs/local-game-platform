@@ -1,9 +1,11 @@
 package com.sqftware.gamenight.games.woolywilly
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Filings
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -16,6 +18,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.notDone
@@ -42,6 +45,8 @@ data class WillyState(
 /** Wooly Willy: everyone gives the same bald man hair at once, with a magnet each, until they are all done with him. Nobody wins. */
 object WoolyWilly : Game<WillyState> {
     override val name = "Wooly Willy"
+    override val overview = "The magnet toy with the bald man under plastic. Drag iron filings around to give him hair, a beard and eyebrows."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val wire = 244
     override val players = 1..8
     override val options = emptyList<RuleOption<*>>()

@@ -143,7 +143,7 @@ internal data class Holding(val awaiting: Set<Seat> = emptySet(), val goesOn: Ti
 @Serializable
 internal sealed interface FromHost {
     /**
-     * Where a guest stands, sent when it is seated and again whenever the table changes. [moved] is the invite to where the table is from now on.
+     * Where a guest stands, sent when it is seated and again whenever the table changes. The [game] is empty until the host has picked one. [moved] is the invite to where the table is from now on.
      * [watchers] are those at the table without a seat, in the order they are to be seated. A guest that is one of them is [watching] from
      * that place, counting only those who are here, and from that [seat], the first. The game on the table takes [free] more. [out] are those
      * of them who sit out. Those seated are to be on one of the [teams] each, by their [picks]. The [host] is whoever sits first where it is not said.

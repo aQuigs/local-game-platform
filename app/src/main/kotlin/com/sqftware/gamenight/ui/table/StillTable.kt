@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,6 +58,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LocalFirstTime
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.LocalChat
+import com.sqftware.gamenight.ui.pieces.isStillWanted
 import com.sqftware.gamenight.ui.theme.Cloth
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlin.time.Duration.Companion.milliseconds
@@ -64,30 +67,35 @@ import kotlinx.coroutines.delay
 /** The screen an [Example] is drawn on, as a phone's held upright. */
 private val Phone = DpSize(400.dp, 800.dp)
 
+/** The smallest that a table is drawn for, where its pieces are the largest beside it. */
+private val SmallestPhone = DpSize(360.dp, 640.dp)
+
 /** As much of the screen's height as it takes at most, for what is said under it to be in view with it. */
 private const val MOST_OF_THE_HEIGHT = 0.6f
+
+/** As much as it takes in a pop-up, which has a name over it and a button under it too. */
+private const val LESS_OF_THE_HEIGHT = 0.45f
+
+/** How long the last of a glimpse stays before it starts over. */
+private val BETWEEN_ROUNDS = 1_500.milliseconds
 
 /** As a phone's screen is. */
 private val Corners = RoundedCornerShape(16.dp)
 
-/** [example] as the table draws it, scaled down to fit, where nothing moves, sounds or answers a touch, with a way to [watch][onWatch] its game where it has steps. */
+/** A [phone] scaled down to fit, and to take up no more than [most] of the screen's height, with a table on it as [described], laid out as [table] is told. */
 @Composable
-fun StillTable(example: Example, onWatch: () -> Unit) {
-    val described = stringResource(R.string.how_to_play_example)
-    val tallest = LocalConfiguration.current.screenHeightDp.dp * MOST_OF_THE_HEIGHT
+private fun SmallPhone(phone: DpSize, most: Float, described: String, table: @Composable BoxScope.(Modifier) -> Unit) {
+    val tallest = LocalConfiguration.current.screenHeightDp.dp * most
 
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val scale = minOf(maxWidth / Phone.width, tallest / Phone.height)
+        val scale = minOf(maxWidth / phone.width, tallest / phone.height)
 
-        Box(Modifier.size(Phone * scale).clip(Corners)) {
-            ExampleTable(
-                example,
-                example.still,
-                animated = false,
+        Box(Modifier.size(phone * scale).clip(Corners)) {
+            table(
                 Modifier
                     .clearAndSetSemantics { contentDescription = described }
                     .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .requiredSize(Phone)
+                    .requiredSize(phone)
                     .graphicsLayer {
                         scaleX = scale
                         scaleY = scale
@@ -96,13 +104,48 @@ fun StillTable(example: Example, onWatch: () -> Unit) {
                     // Its rail is its own, wherever the window's edges are
                     .consumeWindowInsets(WindowInsets.safeDrawing),
             )
-            if (example.steps.isNotEmpty()) {
-                FilledTonalButton(onWatch, Modifier.align(Alignment.Center), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-                    Icon(painterResource(R.drawable.ic_play), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
-                    Text(stringResource(R.string.how_to_play_watch), Modifier.padding(start = ButtonDefaults.IconSpacing))
-                }
-            }
         }
+    }
+}
+
+/** [example] as the table draws it, scaled down to fit, where nothing moves, sounds or answers a touch, with a way to [watch][onWatch] its game where it has steps. */
+@Composable
+fun StillTable(example: Example, onWatch: () -> Unit) = SmallPhone(Phone, MOST_OF_THE_HEIGHT, stringResource(R.string.how_to_play_example)) { modifier ->
+    ExampleTable(example, example.still, animated = false, modifier)
+    if (example.steps.isNotEmpty()) {
+        FilledTonalButton(onWatch, Modifier.align(Alignment.Center), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+            Icon(painterResource(R.drawable.ic_play), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+            Text(stringResource(R.string.how_to_play_watch), Modifier.padding(start = ButtonDefaults.IconSpacing))
+        }
+    }
+}
+
+/**
+ * The few moves of a [glimpse] on a small table, over and over, or only where they start on a phone that shows no animations. The table is bare
+ * until they are there.
+ */
+@Composable
+fun GlimpseTable(glimpse: Example?) = SmallPhone(SmallestPhone, LESS_OF_THE_HEIGHT, stringResource(R.string.overview_example)) { modifier ->
+    if (glimpse == null) return@SmallPhone Box(modifier) { Cloth {} }
+
+    var round by remember { mutableIntStateOf(0) }
+    val isStill = isStillWanted
+
+    // The next starts afresh, or everything played would fly back
+    Crossfade(round) {
+        var shown by remember { mutableIntStateOf(glimpse.still) }
+
+        LaunchedEffect(it) {
+            if (isStill) return@LaunchedEffect
+
+            while (shown < glimpse.steps.size) {
+                delay(glimpse.steps[shown].after.milliseconds)
+                shown++
+            }
+            delay(BETWEEN_ROUNDS)
+            round++
+        }
+        ExampleTable(glimpse, shown, animated = true, modifier)
     }
 }
 

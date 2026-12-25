@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
@@ -9,6 +11,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.paragraphs
@@ -30,6 +33,8 @@ object Turnover : CardGame<Turnover.State> {
     fun hand(seat: Seat) = PileId("hand", seat)
 
     override val name = "Turnover"
+    override val overview = "Turn over your cards one by one. Nothing comes of it."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..3
     override val options = emptyList<RuleOption<*>>()
     override val hasHands = true

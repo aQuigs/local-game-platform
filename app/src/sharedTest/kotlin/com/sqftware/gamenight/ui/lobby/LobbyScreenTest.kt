@@ -23,7 +23,6 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -50,6 +49,7 @@ import com.sqftware.gamenight.back
 import com.sqftware.gamenight.breaksBetweenWords
 import com.sqftware.gamenight.choose
 import com.sqftware.gamenight.closeOverAll
+import com.sqftware.gamenight.filterBy
 import com.sqftware.gamenight.games.avalon.Avalon
 import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.clue.Clue
@@ -66,6 +66,7 @@ import com.sqftware.gamenight.platform.Goal
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Invitation
+import com.sqftware.gamenight.platform.MOST_SEATED
 import com.sqftware.gamenight.platform.Pick
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Prize
@@ -75,11 +76,14 @@ import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.teamsAcross
+import com.sqftware.gamenight.takeOff
 import com.sqftware.gamenight.tap
 import com.sqftware.gamenight.ui.SEARCH_TAG
 import com.sqftware.gamenight.ui.copiedText
@@ -105,7 +109,7 @@ class LobbyScreenTest {
     private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
 
     private val invited = mutableListOf<String?>()
-    private var setup by mutableStateOf(Screen.Setup(War, 1, Rules.DEFAULT))
+    private var setup by mutableStateOf<Screen.Setup?>(Screen.Setup(War, 1, Rules.DEFAULT))
     private var showsWaysIn by mutableStateOf(true)
     private val opened = mutableListOf<Intent>()
 
@@ -127,20 +131,20 @@ class LobbyScreenTest {
         watchers: List<String> = emptyList(),
         out: Set<String> = emptySet(),
         picks: List<Int?> = emptyList(),
-        game: Game<*> = War,
+        game: Game<*>? = War,
         guide: Guide = this.guide,
         goal: Goal? = null,
         broke: List<String> = emptyList(),
         phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
     ) {
-        setup = Screen.Setup(game, players.size, Rules.DEFAULT)
+        setup = game?.let { Screen.Setup(it, players.size, Rules.DEFAULT) }
         compose.show {
             DeviceConfigurationOverride(phone) {
                 CompositionLocalProvider(LocalContext provides opening(LocalContext.current)) {
                     HostLobby(
-                        lobby(*players, guide = guide, standings = standings).copy(game = setup.game.name, watchers = watchers, free = (game.players.last - players.size).coerceAtLeast(0), out = out, teams = game.teams(players.size.coerceIn(game.players), Rules.DEFAULT), picks = picks, goal = goal, broke = broke),
-                        setup.game,
-                        setup.rules,
+                        lobby(*players, guide = guide, standings = standings).copy(game = setup?.game?.name, watchers = watchers, free = ((game?.players?.last ?: MOST_SEATED) - players.size).coerceAtLeast(0), out = out, teams = game?.let { it.teams(players.size.coerceIn(it.players), Rules.DEFAULT) }, picks = picks, goal = goal, broke = broke),
+                        setup?.game,
+                        setup?.rules ?: Rules.DEFAULT,
                         WaysIn(reachable, addresses, code, invitation, onInvite = { invited += it?.text }),
                         showsWaysIn,
                         onShowWaysIn = { showsWaysIn = it },
@@ -148,7 +152,7 @@ class LobbyScreenTest {
                         onResume = {},
                         onRules = {
                             ruled++
-                            setup = setup.copy(rules = it)
+                            setup = setup?.copy(rules = it)
                         },
                         onChangeGame = {},
                         onVote = {},
@@ -192,6 +196,28 @@ class LobbyScreenTest {
     }
 
     @Test
+    fun aHostWithNoGameYetIsToldThatFriendsCanJoinMeanwhile() {
+        host("Ann", "Bea", game = null)
+
+        compose.onNodeWithText("Ann's table").assertExists()
+        compose.onNodeWithText("Pick a game").assertIsEnabled()
+        compose.onNodeWithText("Vote").assertIsEnabled()
+        compose.onNodeWithText("Friends can join on their own phones while you pick a game.").assertExists()
+        compose.onNodeWithText("In the room").assertExists()
+        compose.onNodeWithText("Change game").assertDoesNotExist()
+        compose.onAllNodes(isToggleable()).assertCountEquals(0)
+    }
+
+    @Test
+    fun aGuestWithNoGameYetIsToldThatTheHostIsPickingOne() {
+        guest(lobby("Ann", "Bea", seat = 1).copy(game = null))
+
+        compose.onNodeWithText("Ann's table").assertExists()
+        compose.onNodeWithText("Waiting for Ann to pick a game").assertExists()
+        compose.onNodeWithText("How to play").assertDoesNotExist()
+    }
+
+    @Test
     fun aHostIsShownASeatForEachPlayerTheGameStillNeeds() {
         host("Ann", game = Hearts)
 
@@ -214,7 +240,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("Deal").assertDoesNotExist()
 
         for (game in listOf(War, Clue)) {
-            setup = setup.copy(game = game)
+            setup = setup?.copy(game = game)
             compose.onNodeWithText("Deal").assertIsEnabled()
         }
     }
@@ -647,12 +673,12 @@ class LobbyScreenTest {
         guest("Ann", "Bea", ballot = ballot)
         assertEquals(listOf("Chess", "Golf"), shownOfTheBallot())
 
-        compose.onNodeWithText("3").performClick()
+        compose.filterBy("3")
         assertEquals(listOf("Hearts", "Golf"), shownOfTheBallot())
-        compose.onNodeWithText("3").performClick()
+        compose.takeOff("3 players")
         assertEquals(listOf("Chess", "Hearts", "Golf"), shownOfTheBallot())
 
-        compose.onNodeWithText("2").performClick()
+        compose.filterBy("2")
         compose.onNodeWithText("Voted").performClick()
         assertEquals(listOf("Hearts"), shownOfTheBallot())
     }
@@ -661,19 +687,45 @@ class LobbyScreenTest {
     fun aVotesFilterGoesByThoseSeatedUntilAGuestChoosesAndAgainInTheNextVote() {
         var place by mutableStateOf(lobby("Ann", "Bea", seat = 1).copy(ballot = ballot))
         compose.show { GuestLobby(place, returning = false, favorites = emptySet(), onVote = { _, _ -> }, onPick = {}, onLeave = {}) }
-        compose.onNodeWithText("2").assertIsSelected()
+        compose.onNodeWithText("2 players").assertExists()
 
+        compose.filterBy("Easy")
         place = place.copy(players = listOf("Ann", "Bea", "Cy"))
-        compose.onNodeWithText("3").assertIsSelected()
+        compose.onNodeWithText("3 players").assertExists()
 
-        compose.onNodeWithText("4").performClick()
+        compose.filterBy("4")
         place = place.copy(players = listOf("Ann", "Bea"))
-        compose.onNodeWithText("4").assertIsSelected()
+        compose.onNodeWithText("4 players").assertExists()
 
         place = place.copy(ballot = null)
         compose.waitForIdle()
         place = place.copy(ballot = ballot)
-        compose.onNodeWithText("2").assertIsSelected()
+        compose.onNodeWithText("2 players").assertExists()
+        compose.onNodeWithText("Easy").assertDoesNotExist()
+    }
+
+    @Test
+    fun aVoteIsNarrowedByWhatItsGamesAreLikeWhereItsHostSays() {
+        guest("Ann", "Bea", ballot = listOf(Candidate("Hearts", length = Length.LONG, difficulty = Difficulty.EASY), Candidate("Golf", length = Length.SHORT, difficulty = Difficulty.EASY), Candidate("War")))
+
+        compose.filterBy("Short")
+
+        compose.onNodeWithText("Golf").assertExists()
+        compose.onNodeWithText("War").assertExists()
+        compose.onNodeWithText("Hearts").assertDoesNotExist()
+    }
+
+    @Test
+    fun aVoteWhoseFilterLeavesNothingSaysSoAndNotThatNobodyVoted() {
+        guest("Ann", "Bea", ballot = listOf(Candidate("Hearts", length = Length.LONG, difficulty = Difficulty.EASY), Candidate("Yahtzee", medium = PieceKind.DIE, length = Length.LONG, difficulty = Difficulty.EASY)))
+        compose.onNodeWithText("Dice").performClick()
+
+        compose.filterBy("Short")
+        compose.onNodeWithText("No games match.").assertExists()
+        compose.onNodeWithText("No votes yet.").assertDoesNotExist()
+
+        compose.takeOff("Short")
+        compose.onNodeWithText("Yahtzee").assertIsDisplayed()
     }
 
     @Test

@@ -8,8 +8,10 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -27,6 +29,7 @@ import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.grouped
@@ -64,9 +67,12 @@ object ThreeCardPoker : HouseGame<Bet, ThreeCardPokerState>() {
     override val felt = PrintedBoard.THREE_CARD_POKER
 
     override val name = "Three Card Poker"
+    override val overview = "Poker against the dealer with only three cards. Look at yours, then play or fold."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val players = 1..6
     override val options = limits.options
     override val inPlay = MidGame(32, deal = 32)
+    override val glimpse = MidGame(7, deal = 1, seats = 1)
     override val hasHands = true
     override val wire = 212
 

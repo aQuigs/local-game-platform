@@ -95,6 +95,18 @@ abstract class NeighborhoodContract {
     }
 
     @Test
+    fun aTableIsFoundBeforeItsGameIsPickedAndUnderThatOnceItIs() = nearby {
+        val tables = neighborhood.tables.stateIn(this)
+        val yetToPick = sign.copy(game = null)
+        hung.value = yetToPick
+        openTable()
+        tables.first { open -> open.any { it.sign == yetToPick } }
+
+        hung.value = sign
+        tables.first { open -> open.any { it.sign == sign } && open.none { it.sign == yetToPick } }
+    }
+
+    @Test
     fun aGuestIsServedUntilItsHostClosesTheTable() = nearby {
         val left = openTable()
         val (bea, visit) = visiting(found())

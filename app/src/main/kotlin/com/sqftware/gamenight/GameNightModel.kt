@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sqftware.gamenight.platform.CueSettings
+import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Internet
@@ -99,9 +100,9 @@ sealed interface Screen {
         var looker: Seat? by mutableStateOf(null)
     }
 
-    /** A table hosted on this phone, where what [setup] says is played. */
-    class Hosting(setup: Setup, val table: HostedTable) : Screen {
-        var setup: Setup by mutableStateOf(setup)
+    /** A table hosted on this phone, where what [setup] says is played, once a game is picked. */
+    class Hosting(setup: Setup?, val table: HostedTable) : Screen {
+        var setup: Setup? by mutableStateOf(setup)
         val chat = ChatState(table.chat)
 
         /** Whether the host is picking another game. */
@@ -137,7 +138,7 @@ val Screen.games: Flow<List<SeatLink>> get() = when (this) {
     Screen.Home, is Screen.Stats, Screen.Look, Screen.Sound, is Screen.Setup, is Screen.Finding -> emptyFlow()
 }
 
-/** Every phone at a table plays music, if its player wants it. The sound screen does too, to let its switch be heard. */
+/** Every phone at a table plays music, if its player wants it. The sound screen does too, to let each choice of it be heard. */
 val Screen.hasMusic: Flow<Boolean> get() = when (this) {
     is Screen.Playing, is Screen.Hosting, Screen.Sound -> flowOf(true)
     is Screen.Visiting -> visited.visit.map { it.place != null && it.parted == null }
@@ -150,6 +151,9 @@ private val Screen.isTable get() = this is Screen.Playing || this is Screen.Host
 /** What a player sets out to do from home. */
 sealed interface Errand {
     data class SetUp(val game: Game<*>) : Errand
+
+    /** Opens a table, for its game to be picked there. */
+    data object Host : Errand
 
     /** Looks for a table, perhaps where a link has [linked] to. */
     data class Join(val linked: String = "") : Errand
@@ -204,8 +208,8 @@ class GameNightModel(
     /** Which games the player last looked through, to go on from there after a look at one of them, or a search. */
     var category: GameCategory by mutableStateOf(GameCategory.CARDS)
 
-    /** How many are playing, to be shown only the games for so many, or null for every game. */
-    var playing: Int? by mutableStateOf(null)
+    /** Which games home shows, until the app is closed. */
+    var filter: GameFilter by mutableStateOf(GameFilter(sharing = false))
 
     var look: Look by mutableStateOf(looks.current)
         private set
@@ -228,6 +232,9 @@ class GameNightModel(
 
     /** The last one that could not go on, as after an update that changed its rules, until the player has been told. */
     var lost: KeptGame? by mutableStateOf(null)
+
+    /** Whether a table could not be opened before its game was picked, until the player has been told. */
+    var unopened: Boolean by mutableStateOf(false)
 
     private var resumingAt: Screen? = null
 
@@ -470,14 +477,14 @@ class GameNightModel(
         return true
     }
 
-    /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
-    fun host(setup: Screen.Setup) {
-        houseRules[setup.game] = setup.rules
+    /** Opens a table for [setup]'s game to phones nearby, or for one yet to be picked, until this phone leaves it. */
+    fun host(setup: Screen.Setup? = null) {
+        setup?.let { houseRules[it.game] = it.rules }
         open(setup, player.name)
     }
 
-    private fun open(setup: Screen.Setup, host: String): Screen.Hosting {
-        val table = HostedTable(setup.game, host, setup.rules, seeds, look.written, pace, stock, saved)
+    private fun open(setup: Screen.Setup?, host: String): Screen.Hosting {
+        val table = HostedTable(setup?.game, host, setup?.rules ?: Rules.DEFAULT, seeds, look.written, pace, stock, saved)
         val hosting = Screen.Hosting(setup, table)
 
         show(hosting)
@@ -485,10 +492,13 @@ class GameNightModel(
         viewModelScope.launch {
             try {
                 stats.during(table.place) { table.stay(neighborhood, presence) }
-            } catch (unopened: IOException) {
+            } catch (failed: IOException) {
                 // Or the time of a game resumed there would run on
                 table.pause()
-                if (screen === hosting) show(setup.copy(unopened = true))
+                if (screen === hosting) {
+                    unopened = setup == null
+                    show(setup?.copy(unopened = true) ?: Screen.Home)
+                }
             }
         }
 
@@ -504,7 +514,7 @@ class GameNightModel(
 
     /** Has [hosting]'s game played by [rules] from its next deal, as long as it is still the one there and no game is loading to go on. */
     fun rule(hosting: Screen.Hosting, rules: Rules) {
-        val setup = hosting.setup
+        val setup = hosting.setup ?: return
 
         if (hosting !== resumingAt && hosting.table.rule(setup.game, rules)) {
             houseRules[setup.game] = rules

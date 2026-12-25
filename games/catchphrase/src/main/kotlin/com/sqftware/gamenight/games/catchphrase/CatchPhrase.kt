@@ -2,9 +2,11 @@ package com.sqftware.gamenight.games.catchphrase
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -25,6 +27,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
@@ -91,10 +94,13 @@ object CatchPhrase : Game<CatchPhraseState> {
     val skips = RuleOption.Switch("catchPhrase.skips", "Skip a word", default = false)
 
     override val name = "Catch Phrase"
+    override val overview = "Get your team to say the word on the disc without saying it yourself, then pass it on quickly. Whoever has it when the timer goes off loses the round."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 4..16
     override val options = listOf(skips)
     override val category = GameCategory.WORDS
     override val inPlay = MidGame(12, deal = 1)
+    override val glimpse get() = glimpsed
     override val hasHands = true
     // Whoever holds the phone has the disc, and its window is blank until they press for a word
     override val isPeeked = false

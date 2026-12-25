@@ -2,12 +2,15 @@ package com.sqftware.gamenight.games.blackjack
 
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.Traits
 
 /** [TwentyOne] without the 10s, for which the house makes up by how freely it is played and what a 21 pays. */
 object Spanish21 : TwentyOne() {
@@ -19,9 +22,12 @@ object Spanish21 : TwentyOne() {
     val softOption = RuleOption.Switch("spanish21.soft", "Dealer hits a soft 17", default = false)
 
     override val name = "Spanish 21"
+    override val overview = "Blackjack without the tens but with more ways to win. A player's 21 always beats the dealer's, and some pay a bonus."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val players = 1..7
     override val options = limits.options + listOf(decksOption, matchOption, insuranceOption, softOption)
     override val inPlay = MidGame(85)
+    override val glimpse = MidGame(14, seats = 1)
 
     private fun matching(rules: Rules) = if (rules[decksOption] == 6) Matching(rank = 4, suited = 9) else Matching(rank = 3, suited = 12)
 

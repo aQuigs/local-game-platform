@@ -64,6 +64,39 @@ class NextGameTest {
     }
 
     @Test
+    fun friendsSitDownAndVoteBeforeAnyGameIsPickedAndAreDealtTheFirst() = runTest {
+        val open = Room(game = null, host = "Ann", seeds = { 0 })
+        val bea = backgroundScope.join(open, "Bea")
+        val cy = backgroundScope.join(open, "Cy")
+
+        val place = bea.place()
+        assertNull(place.game)
+        assertEquals(Seat(1), place.seat)
+        assertEquals(Guide(), place.guide)
+        assertNull("no game to show", open.example())
+        assertFalse("no game to deal", open.deal())
+
+        open.takeVote(games)
+        bea.guest.visit.first { it.place?.ballot != null }
+        bea.guest.vote("Duel", isFor = true)
+        assertEquals("Duel", open.place.first { it.ballot?.leaders?.isNotEmpty() == true }.ballot?.leaders?.single()?.game)
+
+        open.change(duel, Rules.DEFAULT)
+        assertEquals(listOf("Cy"), cy.guest.visit.first { it.place?.game == "Duel" }.place?.waiting)
+        assertTrue(open.deal())
+        assertEquals(10, bea.link().snapshots.first().left)
+    }
+
+    @Test
+    fun aTableWithNoGameYetSeatsAsManyAsAnyGameTakesAndTheRestWaitInLine() = runTest {
+        val open = Room(game = null, host = "Ann")
+        val guests = List(MOST_SEATED) { backgroundScope.join(open, "Guest $it").also { joined -> joined.place() } }
+
+        assertNull(guests.last().place().seat)
+        assertEquals(Seat(MOST_SEATED - 1), guests[guests.lastIndex - 1].place().seat)
+    }
+
+    @Test
     fun aMoveFromTheGameBeforeIsNoMoveInTheNext() = runTest {
         val bea = seated("Bea")
         room.deal()

@@ -24,6 +24,7 @@ import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Cue
+import com.sqftware.gamenight.platform.Mood
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
@@ -221,16 +222,18 @@ class NearbyPlayTest : PhonesNearby() {
         ann.does { change(cues.copy(musicVolume = 0.2f)) }
         await("the music turned down") { music.volume == 0.2f }
         assertEquals("the same music goes on", timesStarted, music.timesStarted)
-        ann.does { change(cues.copy(music = false)) }
+        ann.does { change(cues.copy(music = Mood.INTENSE)) }
+        await("the music more intense") { music.playing == Mood.INTENSE }
+        ann.does { change(cues.copy(music = null)) }
         await("the music off") { !music.isPlaying }
 
         show(bea)
         joinByTouch("Ann")
         awaitText("Waiting for Ann to start")
         await("music on a guest's phone") { music.isPlaying }
-        bea.does { change(cues.copy(music = false)) }
+        bea.does { change(cues.copy(music = null)) }
         await("the guest's music off") { !music.isPlaying }
-        bea.does { change(cues.copy(music = true)) }
+        bea.does { change(cues.copy(music = Mood.CALM)) }
         await("the guest's music on again") { music.isPlaying }
 
         ann.does { home() }
@@ -690,6 +693,20 @@ class NearbyPlayTest : PhonesNearby() {
         neighborhood.cannotOpen = false
         tap("Host a game")
         awaitText("Change game")
+    }
+
+    @Test
+    fun aTableWithNoGameYetThatCannotBeOpenedLeavesTheHostAtHomeWithTheReason() {
+        show(phone("Ann"))
+        neighborhood.cannotOpen = true
+
+        tap("Host a table")
+        awaitText("Could not open a table. Try again, or close Game Night and open it again.")
+        tap("OK")
+
+        neighborhood.cannotOpen = false
+        tap("Host a table")
+        awaitText("Pick a game")
     }
 
     @Test

@@ -2,10 +2,12 @@ package com.sqftware.gamenight.games.dontbreaktheice
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.IceTray
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -18,6 +20,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
@@ -81,6 +84,8 @@ object DontBreakTheIce : Game<IceState> {
     val oneRoundOption = RuleOption.Switch("dontbreaktheice.oneRound", "One round", default = false)
 
     override val name = "Don't Break the Ice"
+    override val overview = "Tap out the ice blocks one at a time with a little hammer. Knock out one too many, and the polar bear falls through."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..8
     override val options = listOf(oneRoundOption)
     override val category = GameCategory.COORDINATION

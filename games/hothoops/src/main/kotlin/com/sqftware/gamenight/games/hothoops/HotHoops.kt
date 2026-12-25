@@ -2,11 +2,13 @@ package com.sqftware.gamenight.games.hothoops
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Hoops.Hits
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -20,6 +22,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.placedByLowest
@@ -94,6 +97,8 @@ data class HoopsState(
 /** MGA's Hot Hoops of 2000: both players flip balls at the hoop over their court at once, and each basket rolls out on the other's side, until one of them has none left. */
 object HotHoops : Game<HoopsState> {
     override val name = "Hot Hoops"
+    override val overview = "Two players shoot tiny basketballs at each other's side of the court as fast as they can. Run out of balls first and you win."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 1..2
     override val options = emptyList<Nothing>()
     override val category = GameCategory.COORDINATION

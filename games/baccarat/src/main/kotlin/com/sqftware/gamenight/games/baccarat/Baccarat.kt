@@ -8,9 +8,11 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Notice
@@ -30,6 +32,7 @@ import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Total
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.added
 import com.sqftware.gamenight.table.bare
@@ -73,6 +76,8 @@ object Baccarat : HouseGame<Bet, BaccaratState>() {
     internal val threesOption = RuleOption.Switch("baccarat.threes", "Dragon 7 and Panda 8 bets", default = true)
 
     override val name = "Baccarat"
+    override val overview = "Bet on the Player's hand, the Banker's or a tie, then watch the cards come. The hand closest to 9 wins."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 1..12
     override val options = limits.options + listOf(decksOption, commissionOption, pairsOption, threesOption)
     override val inPlay = MidGame(25, deal = 1)

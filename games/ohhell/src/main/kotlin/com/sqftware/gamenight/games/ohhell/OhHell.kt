@@ -9,7 +9,9 @@ import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -22,6 +24,7 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.count
@@ -54,6 +57,8 @@ object OhHell : TrickGame<OhHellState>() {
     val missesScoreNothing = RuleOption.Switch("ohhell.missesScoreNothing", "A missed bid scores nothing", default = false)
 
     override val name = "Oh Hell"
+    override val overview = "Call exactly how many tricks you'll take, then take that many. One too many is as bad as one too few, and the others will see to it."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val wire = 258
     override val players = 3..7
     override val options = listOf(cardsOption, backUp, unevenBids, missesScoreNothing)

@@ -2,11 +2,13 @@ package com.sqftware.gamenight.games.boobytrap
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Disc
 import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -20,6 +22,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
@@ -81,6 +84,8 @@ object BoobyTrap : Game<BoobyTrapState> {
     val smallestOption = RuleOption.Switch("boobytrap.smallest", "Smallest first", default = false)
 
     override val name = "Booby Trap"
+    override val overview = "A spring bar squeezes a tray full of round pieces. Slip them out one at a time, and don't pick the one that sets it off."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 1..8
     override val options = listOf(pointsOption, passingOption, smallestOption)
     override val category = GameCategory.COORDINATION

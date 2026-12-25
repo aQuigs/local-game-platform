@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 
 private val LOOK_AGAIN = 3.seconds
 
-/** What a host puts up for devices looking for a table: who is hosting, and the game played there, which an invite does not name since it outlasts the game. */
+/** What a host puts up for devices looking for a table: who is hosting, and the game played there, once one is picked, which an invite does not name since it outlasts the game. */
 @Serializable
 data class Sign(val host: String, val game: String? = null)
 
