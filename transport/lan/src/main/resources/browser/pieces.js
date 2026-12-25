@@ -9,6 +9,7 @@ import { drawPanel, spokenPanel } from './panels.js';
 import { centered } from './paper.js';
 import { drawPrizeWheel } from './prizewheel.js';
 import { drawProp, spokenProp } from './props.js';
+import { scan } from './sharedpaper.js';
 
 // Both in the order a hand is sorted by: suits black and red by turns, to be told apart. The last character asks for the suit as plain type and not as an emoji
 export const SUITS = { CLUBS: '♣︎', DIAMONDS: '♦︎', SPADES: '♠︎', HEARTS: '♥︎' };
@@ -284,7 +285,7 @@ function drawScan(pile, { set, card, name, isWide }, looks, onclick) {
     const lies = isWide ? 'broad' : pile.kind === 'WIDE_CARD' ? 'broad turned' : '';
     const front = set === 'HANABI' && FIREWORKS[card];
 
-    return h(onclick ? 'button' : 'div', { class: `card scanned ${lies} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) }, h('b', {}, name), front ? fireworks(front) : h('i', { style: `background-image: url("cards/${set.toLowerCase()}/${card}.webp")` }));
+    return h(onclick ? 'button' : 'div', { class: `card scanned ${lies} ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) }, h('b', {}, name), front ? fireworks(front) : h('i', scan(`cards/${set.toLowerCase()}/${card}.webp`)));
 }
 
 /** As the app's DeedFace. */
