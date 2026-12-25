@@ -28,6 +28,8 @@ const SEAT_TAKEN = 1000;
 // How long a move shows at once without an answer from the host, as in the app's Guest
 const UNANSWERED = 5_000;
 
+const withTables = (example) => example && { ...example, tables: tablesOf(example) };
+
 /**
  * The line to the host. Its `state` is how this browser stands with the table: `place` and `showing` are what the host
  * last said of the table and of the game dealt there (with no `seat` in the first while it watches), `parted` why it is no longer at the table, and `returning` since
@@ -59,6 +61,7 @@ export class Line {
     #put;
     // The example of the table last asked for, by the number it was asked under and what it was of
     #example = { asked: 0 };
+    #overview = {};
 
     constructor(onChange, onDrawn) {
         this.#onChange = onChange;
@@ -154,6 +157,15 @@ export class Line {
         return this.#example.of === of ? this.#example.dealt : undefined;
     }
 
+    /** What the host says of a `game` on the ballot, with a few moves of it: asked for as the example is. */
+    overview(game) {
+        if (this.#overview.game !== game && this.#socket?.readyState === WebSocket.OPEN) {
+            this.#overview = { game };
+            this.#send({ type: 'askOverview', game });
+        }
+        return this.#overview.game === game ? this.#overview.said : undefined;
+    }
+
     vote(game, isFor) {
         this.#send({ type: 'vote', game, isFor });
     }
@@ -192,6 +204,7 @@ export class Line {
         this.#own.sent = 0;
         // As an answer lost with the line
         this.#example = { asked: this.#example.asked };
+        this.#overview = {};
         // What was made here before the line dropped goes back, as in the app's Guest
         this.#takeBack();
 
@@ -267,7 +280,10 @@ export class Line {
         } else if (message.type === 'parted') {
             this.#part(message.why);
         } else if (message.type === 'exampleFor' && message.asked === this.#example.asked) {
-            this.#example.dealt = message.example && { ...message.example, tables: tablesOf(message.example) };
+            this.#example.dealt = withTables(message.example);
+            this.#onChange();
+        } else if (message.type === 'overviewOf' && message.game === this.#overview.game) {
+            this.#overview.said = { words: message.overview, glimpse: withTables(message.glimpse) };
             this.#onChange();
         }
     }

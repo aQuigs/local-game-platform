@@ -26,6 +26,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -283,6 +284,21 @@ class RoomTest {
         guestEnd.send(FromGuest.AskExample(2).written())
 
         assertEquals(2, guestEnd.incoming.map(::readFromHost).filterIsInstance<FromHost.ExampleFor>().first().asked)
+    }
+
+    @Test
+    fun aGuestIsToldWhatAGameIsOnlyWhereItIsVotedOn() = runTest {
+        val guestEnd = joinWith(PROTOCOL, TABLE_WIRE, "Bea")
+        guestEnd.send(FromGuest.AskOverview(Countdown.name).written())
+        guestEnd.send(FromGuest.AskExample(1).written())
+        guestEnd.incoming.map(::readFromHost).onEach { assertFalse(it is FromHost.OverviewOf) }.first { it is FromHost.ExampleFor }
+
+        room.takeVote(listOf(Countdown))
+        guestEnd.send(FromGuest.AskOverview("Another").written())
+        guestEnd.send(FromGuest.AskOverview(Countdown.name).written())
+
+        val told = guestEnd.incoming.map(::readFromHost).filterIsInstance<FromHost.OverviewOf>().first()
+        assertEquals(FromHost.OverviewOf(Countdown.name, Countdown.overview, Countdown.glimpsed()), told)
     }
 
     @Test
