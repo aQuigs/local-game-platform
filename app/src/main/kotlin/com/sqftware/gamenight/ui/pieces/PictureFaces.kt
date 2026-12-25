@@ -78,15 +78,15 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.EXPLORERTILES -> R.drawable.explorertiles
         TokenSheet.EXPLORERTOKENS -> R.drawable.explorertokens
         TokenSheet.MISSIONS -> R.drawable.missions
-        TokenSheet.OCEANBETS -> R.drawable.oceanbets
-        TokenSheet.OCEANBOOSTS -> R.drawable.oceanboosts
-        TokenSheet.OCEANBARS -> R.drawable.oceanbars
-        TokenSheet.CASHKEYS -> R.drawable.cashkeys
-        TokenSheet.CASHBARS -> R.drawable.cashbars
-        TokenSheet.GREENKEYS -> R.drawable.greenkeys
+        TokenSheet.OCEANBETS -> R.raw.oceanbets
+        TokenSheet.OCEANBOOSTS -> R.raw.oceanboosts
+        TokenSheet.OCEANBARS -> R.raw.oceanbars
+        TokenSheet.CASHKEYS -> R.raw.cashkeys
+        TokenSheet.CASHBARS -> R.raw.cashbars
+        TokenSheet.GREENKEYS -> R.raw.greenkeys
         TokenSheet.GREENBARS -> R.drawable.greenbars
-        TokenSheet.REDHOTKEYS -> R.drawable.redhotkeys
-        TokenSheet.REDHOTBARS -> R.drawable.redhotbars
+        TokenSheet.REDHOTKEYS -> R.raw.redhotkeys
+        TokenSheet.REDHOTBARS -> R.raw.redhotbars
         TokenSheet.MOUSETRAPMICE -> R.drawable.mousetrapmice
         TokenSheet.MOUSETRAPPARTS -> R.drawable.mousetrapparts
         TokenSheet.HANABITOKENS -> R.drawable.hanabitokens

@@ -2,8 +2,9 @@
 <!--
 Draws the cabinet of Slots that Triple Red Hot 7s is on, and what stands still on its screen, after IGT's. Serve it with back.jpg, front.webp, logo.png, spitlogo.png and symbols.webp beside it,
 which are from IGT's own online game, open this, and save each picture it shows by its title, in app/src/main/res/drawable-nodpi: the board as PrintedBoard.TRIPLE_RED_HOT has it, five
-pixels to a square, with everything where Cabinet.kt and TripleRedHot.kt lay it, the keys as TokenSheet has them, and of the screen its glass, which its reels turn behind, its logo, the panel
-under those as it is in a paid spin and in a free game, what it says over them, and its sign once free games are won. RedHotFace.kt draws the rest over them, and redhotface.js on the page.
+pixels to a square, with everything where Cabinet.kt and TripleRedHot.kt lay it, and of the screen its glass, which its reels turn behind, its logo, the panel under those as it is in a paid
+spin and in a free game, what it says over them, and its sign once free games are won. The keys, as TokenSheet has them, are for tools/vectors.py to write in app/src/main/res/raw.
+RedHotFace.kt draws the rest over them, and redhotface.js on the page.
 -->
 <meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo+Black&family=Rokkitt:wght@700&display=block">
@@ -14,8 +15,9 @@ const [SCREEN, KEY, BAR] = [[0, 62, 240, 150], [44, 28], [232, 28]];
 
 const read = (name) => new Promise((done) => { const image = Object.assign(new Image(), { src: name, onload: () => done(image) }); });
 
-function painted(title, wide, tall, scale) {
-    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(wide * scale), height: Math.round(tall * scale), title, id: title });
+/** A canvas to save as a picture, or of the class drawing for one that tools/vectors.py writes as an SVG. */
+function painted(title, wide, tall, scale, className = 'picture') {
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(wide * scale), height: Math.round(tall * scale), title, id: title, className });
     const g = canvas.getContext('2d');
     g.scale(scale, scale);
     document.body.append(canvas);
@@ -26,8 +28,8 @@ function painted(title, wide, tall, scale) {
 function box(g, [x, y, wide, tall], round, fill) { g.beginPath(); g.roundRect(x, y, wide, tall, round); g.fillStyle = fill; g.fill(); }
 function shaded(g, y, tall, stops) { const it = g.createLinearGradient(0, y, 0, y + tall); stops.forEach((stop, at) => it.addColorStop(...(Array.isArray(stop) ? stop : [at / (stops.length - 1), stop]))); return it; }
 function at(g, x, y, draw) { g.save(); g.translate(x, y); draw(); g.restore(); }
-function words(g, text, x, y, size, fill, { font = '900 $px "Archivo Black"', edge, wide = 0, slant, most, align = 'center' } = {}) {
-    Object.assign(g, { font: (slant ? 'italic ' : '') + font.replace('$', size), textAlign: align, textBaseline: 'middle', lineJoin: 'round', lineWidth: wide, strokeStyle: edge, fillStyle: fill });
+function words(g, text, x, y, size, fill, { font = '900 $px "Archivo Black"', heavier = .9, edge, wide = 0, slant, most, align = 'center' } = {}) {
+    Object.assign(g, { font: (slant ? 'italic ' : '') + font.replace('$', size), textAlign: align, textBaseline: 'middle', heavier, lineJoin: 'round', lineWidth: wide, strokeStyle: edge, fillStyle: fill });
     if (wide) g.strokeText(text, x, y, most);
     g.fillText(text, x, y, most);
 }
@@ -42,8 +44,9 @@ function key(g, bet, look) {
     box(g, [face[0] - 1, face[1] - 1, face[2] + 2, face[3] + 2.6], 4.6, look === 'LIT' ? '#ff2a22' : '#1a1a28');
     box(g, [face[0], face[1], face[2], face[3] + .8], 3.8, foot);
     box(g, face, 3.8, shaded(g, face[1], face[3], [light, dark]));
-    words(g, 'BET', KEY[0] / 2, 7.9, 6, ink);
-    words(g, bet, KEY[0] / 2, 17, 11, ink);
+    // This font has no such weight, so that a browser makes one up
+    words(g, 'BET', KEY[0] / 2, 7.9, 6, ink, { heavier: 1.2 });
+    words(g, bet, KEY[0] / 2, 17, 11, ink, { heavier: 2.2 });
 }
 
 /** Its bar, which is dark until it can be pressed. */
@@ -80,9 +83,9 @@ at(board, 4, 248, () => bar(board, 'SPIN', DARK));
 box(board, [0, strip, ACROSS, STRIP], 0, '#07130c');
 box(board, [0, strip, ACROSS, 1.4], 0, shaded(board, strip, 1.4, ['#000000cc', '#00000000']));
 
-const keys = painted('redhotkeys', 5 * KEY[0], 2 * KEY[1], 6);
+const keys = painted('redhotkeys', 5 * KEY[0], 2 * KEY[1], 6, 'drawing');
 ['ON', 'LIT'].forEach((look, row) => [0, 1, 2, 3, 4].forEach((place) => at(keys, place * KEY[0], row * KEY[1], () => key(keys, 5 * (place + 1), look))));
-const bars = painted('redhotbars', BAR[0], 4 * BAR[1], 5);
+const bars = painted('redhotbars', BAR[0], 4 * BAR[1], 5, 'drawing');
 [['SPIN', RED], ['STOP', BLUE], ['START FREE GAMES', GOLD], ['NEXT', RED]].forEach(([text, colors], row) => at(bars, 0, BAR[1] * row, () => bar(bars, text, colors)));
 
 // Its screen, in pixels of a film of it squared up

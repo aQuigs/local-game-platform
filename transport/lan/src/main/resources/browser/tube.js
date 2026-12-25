@@ -33,7 +33,7 @@ const INKS = { RED: ['#8f1218', '#e8262b', '#ff8f86'], YELLOW: ['#a87c00', '#f7d
 // How many pixels to each, on a canvas that is shown smaller
 const FINE = 40;
 
-const { glide, picture, put, redraw } = live('.tube canvas', draw, (from, to, by) => ({
+const { glide, put, redraw } = live('.tube canvas', draw, (from, to, by) => ({
     // One that goes back up is there at once
     marbles: to.marbles.map((marble, index) => {
         const was = from.marbles[index];
@@ -69,36 +69,6 @@ function partsOf({ from, to, dye }, out, place, angle) {
 }
 
 const holeOf = ({ from }) => JSON.stringify(from);
-
-const tubes = {};
-
-/** The back and the front of a tube in the plastic of `dye`, once their picture has been read. Turned into it here, since Safari's canvas has no filters. */
-function tubeOf(dye) {
-    const image = picture('tube');
-    const by = PLASTICS[dye];
-    if (!image || !by) return image;
-    if (tubes[dye]) return tubes[dye];
-
-    const { width, height } = image;
-    const canvas = h('canvas', { width, height });
-    const pen = canvas.getContext('2d');
-    pen.drawImage(image, 0, 0);
-    const pixels = pen.getImageData(0, 0, width, height);
-    const { data } = pixels;
-
-    for (let at = 0; at < data.length; at += 4) {
-        const red = data[at];
-        const green = data[at + 1];
-        const blue = data[at + 2];
-        const opacity = data[at + 3];
-        if (!opacity) continue;
-
-        for (let way = 0; way < 4; way++) data[at + way] = by[way * 5] * red + by[way * 5 + 1] * green + by[way * 5 + 2] * blue + by[way * 5 + 3] * opacity + by[way * 5 + 4];
-    }
-
-    pen.putImageData(pixels, 0, 0);
-    return tubes[dye] = canvas;
-}
 
 /** How far a part of a stick is seen from a point. */
 function apart({ ends: [[ax, ay], [bx, by]] }, [x, y]) {
@@ -169,8 +139,7 @@ function draw(pen, { marbles: all, outs }) {
         ...parts.filter(({ middle }) => !isOutside(middle)).map((part) => [nearness(part.middle), () => rod(part)]),
         ...loose.map((marble) => [nearness(marble.at), () => ball(marble)]),
     ].sort(([a], [b]) => a - b);
-    const tube = tubeOf(dye);
-    const putTube = (side) => tube && pen.drawImage(tube, side * tube.width / 2, 0, tube.width / 2, tube.height, ...TUBE);
+    const putTube = (side) => put(pen, 'tube', TUBE, 2, 1, side, 0, PLASTICS[dye]);
 
     put(pen, 'kerplunk', LOGO);
     put(pen, 'tubebase', BASE, 2, 2, front % 2, Math.floor(front / 2));
