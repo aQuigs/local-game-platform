@@ -151,6 +151,10 @@ private val SCANNED = Regex("[a-z0-9_]+(/[a-z0-9_-]+){1,2}\\.webp")
 
 /** The file of a board among the [Media]. */
 internal val PrintedBoard.picture: String get() = repeats?.picture ?: pictureOf(name, isDrawn)
+private val PrintedBoard.print get() = repeats ?: this
+
+/** How many rows of its picture are above those that it is without, and how many under them, out of how many. */
+private val PrintedBoard.seam get() = if (without.isEmpty()) null else "{ above: ${without.first}, under: ${print.rows - 1 - without.last}, columns: ${print.columns}, rows: ${print.rows} }"
 internal val Deck.picture: String get() = pictureOf(name, isDrawn)
 internal val TokenSheet.picture: String get() = pictureOf(name, isDrawn)
 
@@ -162,7 +166,7 @@ internal val WRITTEN by lazy {
         "versions.js" to "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n",
         "links.js" to "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n",
         "outlines.js" to PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" },
-        "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady}, picture: '${it.picture}', lower: ${it.lower}, bare: ${it.rows - (it.repeats ?: it).rows} }" },
+        "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady}, picture: '${it.picture}', lower: ${it.lower}, bare: ${it.rows - it.print.rows + it.without.count()}, seam: ${it.seam} }" },
         "deeds.js" to deeds,
         "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.ofEveryMake};\nexport const TUBE_LOOKS = ${Tube.LOOKS.ofEveryMake};\nexport const PLASTICS = { ${Tube.PLASTICS.entries.joinToString { (dye, plastic) -> "$dye: $plastic" }} };\n",
         "fireworks.js" to Fireworks.all.entries.joinToString(prefix = "export const FIREWORKS = { ", postfix = " };\n") { (card, front) ->

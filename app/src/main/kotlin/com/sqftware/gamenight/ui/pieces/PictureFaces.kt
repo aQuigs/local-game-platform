@@ -60,7 +60,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.WONDERCARDS -> R.drawable.wondercards
         TokenSheet.SHOWSLIDES -> R.drawable.showslides
         TokenSheet.PRESSYOURLUCK -> R.drawable.pressyourluck
-        TokenSheet.KNIGHTTOKENS -> R.drawable.knighttokens
+        TokenSheet.KNIGHTTOKENS -> R.raw.knighttokens
         TokenSheet.IMPROVEMENTS -> R.drawable.improvements
         TokenSheet.TRADERTILES -> R.drawable.tradertiles
         TokenSheet.TRADERTOKENS -> R.drawable.tradertokens
@@ -76,7 +76,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.CAMELS -> R.drawable.camels
         TokenSheet.SADDLECLOTHS -> R.drawable.saddlecloths
         TokenSheet.EXPLORERTILES -> R.drawable.explorertiles
-        TokenSheet.EXPLORERTOKENS -> R.drawable.explorertokens
+        TokenSheet.EXPLORERTOKENS -> R.raw.explorertokens
         TokenSheet.MISSIONS -> R.drawable.missions
         TokenSheet.OCEANBETS -> R.raw.oceanbets
         TokenSheet.OCEANBOOSTS -> R.raw.oceanboosts
@@ -128,14 +128,9 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.CATAN -> R.drawable.catan
         PrintedBoard.CATAN_LARGE -> R.drawable.catan_large
         PrintedBoard.CATAN_LARGEST_TALL -> R.drawable.catan_largest_tall
-        PrintedBoard.SEA_7 -> R.drawable.sea_7
-        PrintedBoard.SEA_8 -> R.drawable.sea_8
         PrintedBoard.SEA_9 -> R.drawable.sea_9
-        PrintedBoard.SEA_10 -> R.drawable.sea_10
         PrintedBoard.SEA_11 -> R.drawable.sea_11
         PrintedBoard.SEA_12 -> R.drawable.sea_12
-        PrintedBoard.OCEAN_11 -> R.drawable.ocean_11
-        PrintedBoard.OCEAN_12 -> R.drawable.ocean_12
         PrintedBoard.OCEAN_13 -> R.drawable.ocean_13
         PrintedBoard.CRAPS -> R.raw.craps
         PrintedBoard.ROULETTE -> R.raw.roulette
@@ -159,7 +154,7 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.TOWERPAD -> R.drawable.towerpad
         PrintedBoard.STUDIO -> null
         PrintedBoard.KNIGHTS, PrintedBoard.KNIGHTS_LARGE, PrintedBoard.CATAN_TALL, PrintedBoard.CATAN_LARGE_TALL -> null
-        PrintedBoard.SEA_9_CARDS, PrintedBoard.SEA_11_CARDS -> null
+        PrintedBoard.SEA_7, PrintedBoard.SEA_8, PrintedBoard.SEA_10, PrintedBoard.OCEAN_11, PrintedBoard.OCEAN_12, PrintedBoard.SEA_9_CARDS, PrintedBoard.SEA_11_CARDS -> null
         PrintedBoard.REICHSTAG -> R.drawable.reichstag
         PrintedBoard.REICHSTAG_7, PrintedBoard.REICHSTAG_9 -> null
         PrintedBoard.BATTLESHIP -> R.drawable.battleship
@@ -310,8 +305,17 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier {
 
     return drawBehind {
         val (across, down) = size.width / board.columns to size.height / board.rows
+        val wider = (print.columns - board.columns) / 2f * across
+        fun lay(lower: Int) = put(sheet, picture, Rect(-wider, lower * down, size.width + wider, (lower + print.rows) * down))
 
-        put(sheet, picture, Rect(0f, board.lower * down, size.width, (board.lower + print.rows) * down))
+        if (board.without.isEmpty()) lay(board.lower)
+        else {
+            val seam = (board.lower + board.without.first) * down
+
+            // A row more, for no gap to show between them
+            clipRect(bottom = seam + down) { lay(board.lower) }
+            clipRect(top = seam) { lay(board.lower - board.without.count()) }
+        }
         overlay?.let { (sheet, rect) -> put(sheet, over!!, rect.run { Rect(left * across, top * down, right * across, bottom * down) }) }
     }
 }

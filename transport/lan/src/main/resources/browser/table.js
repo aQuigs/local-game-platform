@@ -111,6 +111,10 @@ const PICTURED = { PIT: 'painted pits', PEGHOLE: 'painted pegholes', FIELD: 'pai
 // What is printed on the squares of a board for letter tiles, where there is no room for all of it
 const PRINT = { DOUBLE_LETTER: 'DL', TRIPLE_LETTER: 'TL', DOUBLE_WORD: 'DW', TRIPLE_WORD: 'TW', STAR: '★' };
 
+/** The print of a board that is without some rows of its picture: all that is above those, and a row more for no gap to show, and then all that is under them. */
+const halves = ({ columns, picture, lower, seam }) => [[1, seam.above + 1, '0%'], [1 + seam.above, seam.under, '100%']].map(([row, rows, end]) =>
+    h('div', { 'aria-hidden': 'true', style: `grid-area: ${lower + row} / 1 / span ${rows} / -1; background: url(${picture}) 50% ${end} / ${seam.columns / columns * 100}% ${seam.rows / rows * 100}%` }));
+
 /** Where one of a heap lies in a hollow, which may be a long one, from the middle of it to its edge, as the app's PicturedBoard has it. */
 function strewn(index, { column, row, columns, rows }) {
     const layer = columns + rows > 2 ? 16 : 7;
@@ -579,7 +583,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // Laid a section at a time, with no print for them to lie on, it has all the room there is, and its player moves it about
         const isMap = !act.isExample && !print && cells.some(({ kind }) => kind === 'SECTION');
 
-        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})`, ...(print.bare && { lies: `0 ${print.lower / print.bare * 100}% / 100% ${100 - print.bare / rows * 100}% no-repeat` }) }), ...(isMap ? { ...lookAt(part, looked), narrowest: Math.min(...cells.map(({ place }) => place.columns)) } : part && cut(part)) }), ...purse() }, slant?.sheet(cells), isOutlined && litPrint(view.board, view.turned ?? 0, cells.filter(isLit).map((pile) => outlineOf(pile))), cells.map(cell), cells.filter((pile) => lookOf(pile).over).map(overhead));
+        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})`, ...(print.seam ? { print: 'none' } : print.bare && { lies: `0 ${print.lower / print.bare * 100}% / 100% ${100 - print.bare / rows * 100}% no-repeat` }) }), ...(isMap ? { ...lookAt(part, looked), narrowest: Math.min(...cells.map(({ place }) => place.columns)) } : part && cut(part)) }), ...purse() }, slant?.sheet(cells), printed?.seam && halves(print), isOutlined && litPrint(view.board, view.turned ?? 0, cells.filter(isLit).map((pile) => outlineOf(pile))), cells.map(cell), cells.filter((pile) => lookOf(pile).over).map(overhead));
 
         return isOutlined || view.closely || isMap
             ? h('div', { class: `part ${part ? 'cut' : ''} ${isMap ? 'map' : ''}` }, whole, (view.closely || looked?.near > 1) && nearness(looked?.near === 1, view.closely && looked?.near > 1, () => act.see(looked ? undefined : WHOLE)))

@@ -43,23 +43,26 @@ class PictureTest {
     }
 
     @Test
-    fun aPictureInADrawingIsLaidWhereverItIsUsedInTurnWithItsPaths() {
+    fun aPictureInADrawingIsLaidWhereverItIsUsedInTurnWithItsPathsAndInOtherColorsWhereItHasAFilter() {
         val red = createBitmap(4, 4).apply { eraseColor(android.graphics.Color.RED) }
         val png = ByteArrayOutputStream().also { red.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         val pixels = imageOf(
             """
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="10">
+            <filter id="b" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0 0 0 0 0 1 1 0 0 0 -0.5 0 0 0 1 0"/></filter>
             <defs><image id="a" width="4" height="4" href="data:image/png;base64,${Base64.getEncoder().encodeToString(png)}"/></defs>
             <path fill="#0000ff" d="M0 0h20v10h-20z"/>
             <use href="#a" x="2" y="3"/>
             <use href="#a" x="12" y="3"/>
             <path fill="#00ff00" d="M14 0h6v10h-6z"/>
+            <use href="#a" filter="url(#b)" x="22" y="3"/>
             </svg>
             """,
         ).toPixelMap()
 
         assertEquals(listOf(Color.Blue, Color.Red, Color.Red, Color.Blue, Color.Red, Color.Green), listOf(1, 2, 5, 6, 13, 14).map { pixels[it, 5] })
         assertEquals(listOf(Color.Blue, Color.Red, Color.Red, Color.Blue), listOf(2, 3, 6, 7).map { pixels[3, it] })
+        assertEquals(listOf(Color.Transparent, Color(0, 255, 128)), listOf(21, 22).map { pixels[it, 5] })
     }
 
     @Test

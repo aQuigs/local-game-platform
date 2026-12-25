@@ -209,9 +209,10 @@ enum class Shade {
  * it is not [isFramed]. The pieces that are moved about it are at most as wide as leaves room for so many [abreast],
  * and the chips bet on it are as wide as leaves room for so many of those. A hand under one that [isSteady] keeps one height, for the board to stay where
  * it is: it is wide enough to leave some to spare on a phone held upright, or its game's hands grow and shrink all the time. The file of one that [isDrawn]
- * is an SVG. One that [repeats] another has the print of that, so many rows [lower], and more bare table or some print of its own over it.
+ * is an SVG. One that [repeats] another has the print of that, so many rows [lower], and more bare table or some print of its own over it. It may be
+ * [without] some of the rows of that, which those above and under them close up on, and as much narrower on either side.
  */
-enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows, val isDrawn: Boolean = false, val repeats: PrintedBoard? = null, val lower: Int = 0) {
+enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows, val isDrawn: Boolean = false, val repeats: PrintedBoard? = null, val lower: Int = 0, val without: IntRange = IntRange.EMPTY) {
     MANSION(24, 25),
     STREETS(24, 24),
     WORLD(60, 34),
@@ -308,17 +309,17 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     CATAN_LARGEST_TALL(244, 302, isFramed = false, isSteady = true),
 
     /** Likewise around nothing but sea, for maps from 7 to 11 hexes tall and 7 across, with harbors of their own, and beside the tallest more table instead. */
-    SEA_7(210, 280, isFramed = false, isSteady = true),
-    SEA_8(210, 308, isFramed = false, isSteady = true),
     SEA_9(254, 272, isFramed = false, isSteady = true),
-    SEA_10(254, 300, isFramed = false, isSteady = true),
     SEA_11(254, 328, isFramed = false, isSteady = true),
+    SEA_7(210, 280, isFramed = false, isSteady = true, repeats = SEA_9, without = 130..<186),
+    SEA_8(210, 308, isFramed = false, isSteady = true, repeats = SEA_11, without = 150..<234),
+    SEA_10(254, 300, isFramed = false, isSteady = true, repeats = SEA_11, without = 170..<198),
 
     /** The tallest that is 7 across, and those that are 9 across, for whoever sets out to explore. */
     SEA_12(254, 356, isFramed = false, isSteady = true),
-    OCEAN_11(302, 328, isFramed = false, isSteady = true),
-    OCEAN_12(302, 356, isFramed = false, isSteady = true),
     OCEAN_13(302, 384, isFramed = false, isSteady = true),
+    OCEAN_11(302, 328, isFramed = false, isSteady = true, repeats = OCEAN_13, without = 180..<236),
+    OCEAN_12(302, 356, isFramed = false, isSteady = true, repeats = OCEAN_13, without = 170..<198),
 
     /** The same with a row of cards on the table over them. */
     SEA_9_CARDS(254, 344, isFramed = false, isSteady = true, repeats = SEA_9, lower = 72),
