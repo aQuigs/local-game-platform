@@ -120,6 +120,7 @@ import com.sqftware.gamenight.games.scattergories.Scattergories
 import com.sqftware.gamenight.games.scrabble.Scrabble
 import com.sqftware.gamenight.games.secrethitler.SecretHitler
 import com.sqftware.gamenight.games.sequence.Sequence
+import com.sqftware.gamenight.games.shadowtheater.ShadowTheater
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.simon.Simon
@@ -279,6 +280,7 @@ val Catalog: List<Game<*>> = listOf(
     Scrabble,
     SecretHitler,
     Sequence,
+    ShadowTheater,
     Shithead,
     ShutTheBox,
     Simon,

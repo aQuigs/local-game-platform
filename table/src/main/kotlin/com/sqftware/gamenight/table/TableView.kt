@@ -366,6 +366,14 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** Six by six squares over a phoenix, two marks to start from along the edge of each, with bare table under it for the pile and another tile. */
     TSURO(244, 288, isFramed = false, abreast = 15),
+
+    /** A stage with its manager at the back of it, over the front of that for what is hung there to read, and the same lit in red. */
+    THEATER(120, 137, isFramed = false, isSteady = true),
+    THEATER_RED(120, 137, isFramed = false, isSteady = true),
+
+    /** Likewise with its lamp out, and with the way out at the end of ten numbered boards. */
+    THEATER_DARK(120, 137, isFramed = false, isSteady = true),
+    THEATER_DOOR(120, 137, isFramed = false, isSteady = true),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

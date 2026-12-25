@@ -143,6 +143,11 @@ enum class PanelMake {
 
     /** Digits that count the seconds, which make no sound. */
     STOPWATCH,
+
+    /** Cream paper with torn edges, the same in amber once it is picked, and as bright as if a lamp were behind it. */
+    TORN_PAPER,
+    PICKED_PAPER,
+    LIT_PAPER,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */

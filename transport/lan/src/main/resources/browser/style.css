@@ -982,7 +982,7 @@ div.cell.fan { pointer-events: none; }
 /* What is printed there is to be read, as is every card that lies there */
 .cell.framed.won::before { border-radius: 0; background: none; box-shadow: inset 0 0 0 4px var(--gold); }
 .cell.can:has(.spinner, .TIMER, .popDie)::after { border-radius: 50%; }
-.cell.can:has(.sleeper)::after { content: none; }
+.cell.can:has(.sleeper, .TORN_PAPER, .PICKED_PAPER, .LIT_PAPER)::after { content: none; }
 .cell.grid.can:not(:has(.card))::after { content: none; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 :is(.choices .cell, .to-bet-on).can::after { content: none; }
@@ -1023,11 +1023,17 @@ div.cell.fan { pointer-events: none; }
 .card.filling.can { outline: 2px solid var(--gold); outline-offset: -2px; }
 .card.filling.picked, .cell.picked .card.filling { outline: 5px solid var(--gold); outline-offset: -3px; }
 .card.filling.dim { opacity: .22; filter: none; }
-/* A section or a token that nothing is played from or to lets a touch through to what lies along its edges */
-.board div.cell.stack:not(.kept):has(> .slot > :is(.section, .token)) { pointer-events: none; }
+/* A section, a token or a model that nothing is played from or to lets a touch through to what lies along its edges, or behind it */
+.board div.cell.stack:not(.kept):has(> .slot > :is(.section, .token, .model)) { pointer-events: none; }
 .panel > div { position: absolute; inset: calc(100% * var(--above)) calc(50% * (1 - var(--across))) auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% * var(--high)); text-align: center; text-wrap: balance; }
 .card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }
-.panel:is(.apart, .beside) > div { flex-direction: row; justify-content: space-between; }
+.panel:is(.apart, .beside, .middle) > div { flex-direction: row; justify-content: space-between; }
+@media (prefers-reduced-motion: no-preference) {
+    .hangs:not(.shows *) { transform-origin: top; animation: sway 1.9s ease-in-out var(--into) infinite alternate; }
+}
+@keyframes sway { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
+.panel.middle > div { justify-content: center; }
+.panel.middle span + span { margin-left: .3em; }
 .panel.beside > div { justify-content: flex-start; gap: calc(var(--space) * .9); text-align: left; }
 .panel:is(.CASE, .OPEN_CASE) { color: var(--ink); }
 .panel:is(.CASE, .OPEN_CASE)::before { content: ""; position: absolute; border: 1px solid #0008; border-radius: 4px; }
@@ -1172,7 +1178,8 @@ button.slideboard { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) { .glazed .flashing { animation: blink .55s steps(1) infinite; } }
 @keyframes blink { 50% { opacity: 0; } }
 .card.prop.sleeper { overflow: visible; }
-.cell.can .sleeper { filter: drop-shadow(2px 0 var(--gold)) drop-shadow(-2px 0 var(--gold)) drop-shadow(0 2px var(--gold)) drop-shadow(0 -2px var(--gold)); }
+/* Along its own edge */
+.cell.can :is(.sleeper, .TORN_PAPER, .PICKED_PAPER, .LIT_PAPER) { filter: drop-shadow(2px 0 var(--gold)) drop-shadow(-2px 0 var(--gold)) drop-shadow(0 2px var(--gold)) drop-shadow(0 -2px var(--gold)); }
 .cell:has(> .slot > :is(.sleeper.AWAKE, .roulette, .horseRace)) { z-index: 2; pointer-events: none; }
 /* As the app's SleeperFace has them */
 .prop.sleeper i { aspect-ratio: auto; translate: none; transform-origin: bottom; background-image: url(sleeper.webp); }
@@ -1211,6 +1218,11 @@ button.slideboard { cursor: pointer; }
 .panel:is(.GOLD_TAPE, .BLUE_TAPE)::before { --tape: #e9be3f; content: ""; position: absolute; inset: 0; background: linear-gradient(#fff3, #0000 50%, #0002), var(--tape); clip-path: polygon(calc(100% - 0cqh) 0%, calc(100% - 7cqh) 10%, calc(100% - 0cqh) 20%, calc(100% - 7cqh) 30%, calc(100% - 0cqh) 40%, calc(100% - 7cqh) 50%, calc(100% - 0cqh) 60%, calc(100% - 7cqh) 70%, calc(100% - 0cqh) 80%, calc(100% - 7cqh) 90%, calc(100% - 0cqh) 100%, 0cqh 100%, 7cqh 90%, 0cqh 80%, 7cqh 70%, 0cqh 60%, 7cqh 50%, 0cqh 40%, 7cqh 30%, 0cqh 20%, 7cqh 10%, 0cqh 0%); }
 .panel.BLUE_TAPE::before { --tape: #3f5cb8; }
 .panel:is(.GOLD_TAPE, .BLUE_TAPE) > div { z-index: 1; }
+.card.panel:is(.TORN_PAPER, .PICKED_PAPER, .LIT_PAPER) { --paper: #f6e3b8, #e0c48c; background: none; color: #2a160b; }
+.card.panel.PICKED_PAPER { --paper: #ffd27a, #e79d2f; }
+.card.panel.LIT_PAPER { --paper: #fff, #fff0be; }
+.panel:is(.TORN_PAPER, .PICKED_PAPER, .LIT_PAPER)::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--paper)); clip-path: polygon(0% 6%, 3% 0%, 9% 5%, 18% 1%, 31% 5%, 44% 0%, 58% 4%, 70% 1%, 83% 5%, 94% 0%, 100% 7%, 99% 50%, 100% 94%, 92% 100%, 80% 95%, 66% 100%, 52% 96%, 38% 100%, 24% 95%, 12% 100%, 4% 95%, 0% 97%); }
+.panel:is(.TORN_PAPER, .PICKED_PAPER, .LIT_PAPER) > div { z-index: 1; }
 .card.panel.STOPWATCH { border: 1px solid #5a5d68; border-radius: calc(var(--space) * var(--space-high) * .14); background: #15161b; color: #ffc04a; }
 .panel.STOPWATCH small { color: #d8d8de; }
 .card.panel:is(.TIMER, .DIAL) { border-radius: 50%; }

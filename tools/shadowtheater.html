@@ -1,0 +1,549 @@
+<!doctype html>
+<!--
+Models the theater of Shadow Theater, a game of our own: its Stage Manager, whose head is a caged stage lamp, and the puppets he holds by their strings,
+of carved and painted wood with brass joints, on worn boards between velvet curtains. Nothing here is after any other game.
+Open it with ?at=0.1 for that moment of its loop, with ?all for all ten puppets, with ?board for the picture that the game's board is, with ?puppets, ?props or ?tangles for the sheets that the game has, and with ?danger, ?dark or ?door as it is in a deadly act, with the lamp out, or in the race to the stage door, or with ?frames=36&across=6 for all of them in a sheet. window.isDrawn says when it is done.
+Lengths are in centimeters: x to the right, y up from the boards, z toward the audience.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: transparent; } canvas { display: block; }</style>
+<canvas id="sheet"></canvas>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const asked = new URLSearchParams(location.search);
+/** Red is for the deadly acts alone, with ?danger. */
+const isDanger = asked.has('danger'), isDark = asked.has('dark'), isDoor = asked.has('door');
+/** The picture that the game's board is, with ?board: a wider stage, over its front for the question and its answers. In cells of PrintedBoard.THEATER. */
+const isBoard = asked.has('board'), BOARD = [120, 137], STAGE = 78, SPREAD = isBoard ? 1.62 : 1;
+const WIDE = isBoard ? BOARD[0] * 4 : 390, HIGH = isBoard ? STAGE * 4 : 700, FRAMES = +(asked.get('frames') ?? 1), ACROSS = +(asked.get('across') ?? 1), FINE = +(asked.get('fine') ?? (FRAMES > 1 ? 1 : 2));
+const TURN = Math.PI * 2;
+/** Every motion comes around a whole number of times in the loop. */
+const wave = (t, times = 1, from = 0) => Math.sin(TURN * (t * times + from));
+
+let seed = 7;
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const drawn = (wide, high, draw, isColor = true) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high });
+    draw(canvas.getContext('2d'), wide, high);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = 8;
+    if (isColor) texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+};
+
+/** Grain along the height of [base], with the paint of [paint] worn off it in chips if there is any. */
+const wood = (base, paint, wear = 0.16) => {
+    const chips = Array.from({ length: 170 }, () => [random(), random(), random()]);
+    const draw = (isBump) => (g, w, h) => {
+        g.fillStyle = isBump ? '#999' : paint ?? base;
+        g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 260; i++) {
+            const x = random() * w, bend = (random() - 0.5) * 16;
+            g.strokeStyle = isBump ? `rgba(0,0,0,${random() * 0.35})` : `rgba(28,12,4,${random() * (paint ? 0.13 : 0.3)})`;
+            g.lineWidth = 0.5 + random() * 1.6;
+            g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + bend, h * 0.3, x - bend, h * 0.7, x, h); g.stroke();
+        }
+        if (paint) for (const [x, y, size] of chips) {
+            if (size > wear * 4) continue;
+            g.fillStyle = isBump ? '#444' : base;
+            g.beginPath(); g.ellipse(x * w, y * h, 1 + size * 7, 2 + size * 17, (size - 0.3) * 0.7, 0, TURN); g.fill();
+        }
+    };
+    return new THREE.MeshPhysicalMaterial({ map: drawn(256, 256, draw(false)), bumpMap: drawn(256, 256, draw(true), false), bumpScale: 1.4, roughness: paint ? 0.46 : 0.66, clearcoat: paint ? 0.35 : 0.1, clearcoatRoughness: 0.5 });
+};
+const metal = (color, roughness = 0.34) => new THREE.MeshStandardMaterial({ color, metalness: 0.95, roughness });
+const velvet = (color, sheen) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.95, sheen: 1, sheenColor: sheen, sheenRoughness: 0.45, side: THREE.DoubleSide });
+const lit = (color, much) => new THREE.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: much });
+
+const BRASS = metal('#c98f3d'), IRON = metal('#2c2622', 0.5), COPPER = metal('#c8703c', 0.28), STEEL = metal('#aeb9c6', 0.36), STRING = new THREE.MeshStandardMaterial({ color: '#e6cd9c', roughness: 0.9 }), CUT = new THREE.MeshStandardMaterial({ color: '#c3161c', emissive: '#7a0508', roughness: 0.8 });
+const BARE = wood('#8f5a2c'), EYE = new THREE.MeshPhysicalMaterial({ color: '#120a08', roughness: 0.08, clearcoat: 1 }), WHITE = new THREE.MeshPhysicalMaterial({ color: '#f4e8cf', roughness: 0.25, clearcoat: 0.8 });
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0d0705');
+scene.fog = new THREE.Fog('#3a1a0c', 500, 900);
+
+const mesh = (shape, material, into, x = 0, y = 0, z = 0) => {
+    const made = new THREE.Mesh(shape, material);
+    made.castShadow = made.receiveShadow = true;
+    made.position.set(x, y, z);
+    into.add(made);
+    return made;
+};
+const group = (into, x = 0, y = 0, z = 0) => { const made = new THREE.Group(); made.position.set(x, y, z); into.add(made); return made; };
+const turned = (outline, material, into, x, y, z, sides = 40) => mesh(new THREE.LatheGeometry(outline.map(([r, h]) => new THREE.Vector2(r, h)), sides), material, into, x, y, z);
+/** As [turned], along a smooth curve through the outline. */
+const rounded = (outline, material, into, x, y, z, sides = 64) => turned(new THREE.SplineCurve(outline.map(([r, h]) => new THREE.Vector2(r, h))).getPoints(48).map((p) => [Math.max(p.x, 0), p.y]), material, into, x, y, z, sides);
+const bent = (points, r, material, into) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 40, r, 12), material, into);
+const ball = (r, material, into, x, y, z) => mesh(new THREE.SphereGeometry(r, 28, 20), material, into, x, y, z);
+
+/** A cord that is laid anew between two points, which [sag]s in between. */
+const cord = (r, material) => {
+    const made = mesh(new THREE.BufferGeometry(), material, scene);
+    const lay = (from, to, sag = 0) => {
+        const middle = from.clone().lerp(to, 0.5);
+        middle.y -= sag;
+        made.geometry.dispose();
+        made.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, middle, to), 14, r, 6);
+    };
+    return Object.assign(lay, { made });
+};
+
+/** A limb that hangs from a brass joint, and turns on it. */
+const limb = (long, r, material, into, x, y, z) => {
+    const joint = group(into, x, y, z);
+    ball(r * 1.12, BRASS, joint);
+    turned([[0, 0], [r * 0.7, -0.4], [r, -long * 0.25], [r * 0.82, -long * 0.6], [r * 0.95, -long * 0.85], [0, -long]], material, joint);
+    return joint;
+};
+
+// The boards, each with a tone of its own, and worn along the middle
+{
+    const planks = (isBump) => (g, w, h) => {
+        for (let i = 0; i < 16; i++) {
+            const x = i * w / 16, tone = 0.75 + random() * 0.4;
+            g.fillStyle = isBump ? '#aaa' : `rgb(${104 * tone},${61 * tone},${32 * tone})`;
+            g.fillRect(x, 0, w / 16, h);
+            for (let k = 0; k < 46; k++) { const at = x + random() * w / 16; g.strokeStyle = `rgba(20,8,2,${random() * 0.28})`; g.lineWidth = random() * 1.7; g.beginPath(); g.moveTo(at, 0); g.bezierCurveTo(at + 4, h * 0.3, at - 4, h * 0.6, at, h); g.stroke(); }
+            g.fillStyle = '#0a0402'; g.fillRect(x, 0, 2.6, h);
+            for (let k = 0; k < 4; k++) { const y = (k + random()) * h / 4; g.fillRect(x, y, w / 16, 2.4); g.beginPath(); g.arc(x + 9, y + 9, 1.8, 0, TURN); g.arc(x + w / 16 - 7, y + 9, 1.8, 0, TURN); g.fill(); }
+        }
+    };
+    const boards = mesh(new THREE.PlaneGeometry(300 * SPREAD, 260), new THREE.MeshPhysicalMaterial({ map: drawn(1024, 1024, planks(false)), bumpMap: drawn(1024, 1024, planks(true), false), bumpScale: 2, roughness: 0.52, clearcoat: 0.25, clearcoatRoughness: 0.55 }), scene, 0, 0, 20);
+    boards.rotation.x = -Math.PI / 2;
+    mesh(new THREE.BoxGeometry(300 * SPREAD, 24, 6), BARE, scene, 0, -12, 152);
+}
+
+// A backcloth with a painted night on it, lit from below, and stage machinery in front
+{
+    const cloth = drawn(1024, 1024, (g, w, h) => {
+        const sky = g.createLinearGradient(0, 0, 0, h);
+        for (const [at, color] of isDanger ? [[0, '#2c0508'], [0.55, '#8a1518'], [1, '#d8402c']] : [[0, '#0e1626'], [0.55, '#1f3a52'], [1, '#5d7f86']]) sky.addColorStop(at, color);
+        g.fillStyle = sky; g.fillRect(0, 0, w, h);
+        for (let layer = 0; layer < 3; layer++) {
+            g.fillStyle = (isDanger ? ['#6b1a1c', '#480f12', '#2a080a'] : ['#24435a', '#182d40', '#0e1b29'])[layer];
+            g.beginPath(); g.moveTo(0, h);
+            for (let x = 0; x <= w; x += 32) { const y = h * (0.6 + layer * 0.09) - Math.abs(Math.sin(x * 0.011 + layer * 2)) * 90; g.lineTo(x, y); if (random() < 0.4) { g.lineTo(x, y - 46); g.lineTo(x + 12, y - 74); g.lineTo(x + 24, y - 46); } }
+            g.lineTo(w, h); g.fill();
+        }
+        for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${random() < 0.5 ? '0,0,0' : '255,210,150'},${random() * 0.07})`; g.fillRect(random() * w, random() * h, 1 + random() * 3, 1 + random() * 12); }
+    });
+    mesh(new THREE.PlaneGeometry(330 * SPREAD, 330), new THREE.MeshStandardMaterial({ map: cloth, roughness: 1 }), scene, 0, 130, -96);
+}
+const wheel = (r, teeth, x, y, z) => {
+    const shape = new THREE.Shape();
+    for (let i = 0; i < teeth * 4; i++) { const a = i / teeth / 4 * TURN, far = i % 4 < 2 ? r : r * 0.86; shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * far, Math.sin(a) * far); }
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TURN, hole = new THREE.Path(); hole.absarc(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.19, 0, TURN); shape.holes.push(hole); }
+    const made = group(scene, x * SPREAD, y, z);
+    mesh(new THREE.ExtrudeGeometry(shape, { depth: 5, bevelSize: 0.7, bevelThickness: 0.7, bevelSegments: 2 }), wood('#7a4a24'), made);
+    mesh(new THREE.CylinderGeometry(r * 0.17, r * 0.17, 9, 24), BRASS, made, 0, 0, 3).rotation.x = Math.PI / 2;
+    return made;
+};
+const wheels = [[wheel(30, 14, -66, 168, -72), 1 / 14], [wheel(20, 10, -30, 196, -76), -1 / 10], [wheel(25, 12, 70, 186, -72), -1 / 12]];
+const hung = (x, y, z, make) => { const swing = group(scene, x * SPREAD, 250, z); mesh(new THREE.CylinderGeometry(0.35, 0.35, 250 - y, 8), STRING, swing, 0, (y - 250) / 2, 0); make(group(swing, 0, y - 250, 0)); return swing; };
+const moon = hung(58, 150, -48, (at) => {
+    const shape = new THREE.Shape(); shape.absarc(0, 0, 17, 0.75, TURN - 0.75); shape.absarc(9, 0, 13.6, TURN - 1.1, 1.1, true);
+    mesh(new THREE.ExtrudeGeometry(shape, { depth: 2.4, bevelSize: 0.6, bevelThickness: 0.6 }), wood('#8f5a2c', '#e8c46a'), at, 0, -14, 0);
+});
+const stars = [[-76, 128], [-50, 146], [40, 196]].map(([x, y]) => hung(x, y, -44, (at) => {
+    const shape = new THREE.Shape();
+    for (let i = 0; i < 10; i++) { const a = i / 10 * TURN + Math.PI / 2, r = i % 2 ? 3.2 : 7.4; shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+    mesh(new THREE.ExtrudeGeometry(shape, { depth: 1.4, bevelSize: 0.4, bevelThickness: 0.4 }), wood('#8f5a2c', '#d8a845'), at, 0, -6, 0);
+}));
+
+// Velvet that hangs in folds, and moves a little in the draft
+const drape = (wide, high, x, y, z, folds, deep) => {
+    const cloth = mesh(new THREE.PlaneGeometry(wide, high, 150, 40), isDanger ? velvet('#6e0d14', '#d8483c') : velvet('#33262c', '#8f7468'), scene, x, y, z);
+    const rest = cloth.geometry.attributes.position.array.slice();
+    return (t) => {
+        const at = cloth.geometry.attributes.position;
+        for (let i = 0; i < at.count; i++) {
+            const across = rest[i * 3] / wide, low = 0.5 - rest[i * 3 + 1] / high, a = across * folds * TURN;
+            at.setZ(i, (Math.sin(a + 0.8 * Math.sin(a * 0.37)) + 0.3 * Math.sin(a * 2.3)) * deep * (0.7 + low * 0.5) + wave(t, 1, across) * low * 1.6);
+            at.setX(i, rest[i * 3] + Math.sin(low * 5 + a * 0.2) * 1.4 + wave(t, 1, across * 0.5) * low * 1.2);
+        }
+        at.needsUpdate = true;
+        cloth.geometry.computeVertexNormals();
+    };
+};
+const drapes = [drape(64, 250, -96 * SPREAD, 122, 62, 6, 4.6), ...(isDoor ? [] : [drape(64, 250, 96 * SPREAD, 122, 62, 6, 4.6)]), drape(260 * SPREAD, 46, 0, 250, 74, 17 * SPREAD, 3.6)];
+{
+    const fringe = metal('#b98535', 0.55);
+    for (let x = -120 * SPREAD; x <= 120 * SPREAD; x += 2.4) mesh(new THREE.CylinderGeometry(0.75, 0.5, 6.4, 6), fringe, scene, x, 224 + Math.abs(Math.sin(x / 40 * Math.PI)) * 3, 78);
+}
+
+// The Stage Manager, whose lamp lights all there is
+const manager = group(scene, 0, 66, -26);
+const cloth = new THREE.MeshPhysicalMaterial({ color: '#2c1f23', roughness: 0.88, sheen: 0.8, sheenColor: '#946a5c', sheenRoughness: 0.5, side: THREE.DoubleSide });
+{
+    const coat = rounded([[40, -30], [34, -8], [27, 16], [21, 40], [18, 58], [20, 74], [21, 84], [16, 92], [7, 97], [5, 100]], cloth, manager, 0, 0, 0, 120);
+    const at = coat.geometry.attributes.position;
+    for (let i = 0; i < at.count; i++) {
+        const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)], a = Math.atan2(z, x), low = Math.max(0, (62 - y) / 86), r = 1 + Math.sin(a * 9 + y * 0.02) * 0.1 * low;
+        at.setXYZ(i, x * r, y - (y < -20 ? Math.abs(Math.sin(a * 6)) * 7 : 0), z * r * 0.72);
+    }
+    coat.geometry.computeVertexNormals();
+    for (let i = 0; i < 6; i++) ball(1.5, BRASS, manager, 0, 78 - i * 10, 14.8 + (i > 3 ? (i - 3) * 1.6 : 0));
+    for (const side of [-1, 1]) {
+        const lapel = new THREE.Shape(); lapel.moveTo(0, 0); lapel.lineTo(side * 13, 6); lapel.lineTo(side * 11, -8); lapel.lineTo(side * 1.4, -28); lapel.closePath();
+        const made = mesh(new THREE.ExtrudeGeometry(lapel, { depth: 0.8, bevelSize: 0.4, bevelThickness: 0.4 }), velvet('#5a3a22', '#b98a58'), manager, side * 1.5, 92, 13.4);
+        made.rotation.set(-0.16, side * 0.34, 0);
+    }
+}
+const head = group(manager, 0, 104, 0);
+turned([[8, -5], [9, -3], [7, -1], [6.4, 3], [8.6, 5], [8.6, 7]], BRASS, head, 0, 0, 0);
+rounded([[4, 6], [4.6, 9], [9.6, 18], [11, 26], [8.4, 34], [0, 38]], new THREE.MeshPhysicalMaterial({ color: '#fff1cf', emissive: '#ffb347', emissiveIntensity: isDark ? 0 : 0.75, transparent: true, opacity: isDark ? 0.18 : 0.5, roughness: 0.05, clearcoat: 1 }), head, 0, 0, 0).castShadow = false;
+const wire = bent([[-3, 8, 0], [-4, 22, 0], [-2, 27, 0], [-1, 21, 0], [0, 28, 0], [1, 21, 0], [2, 27, 0], [4, 22, 0], [3, 8, 0]], 0.55, lit('#ffd88a', 9), head);
+wire.castShadow = false;
+for (let i = 0; i < 8; i++) { const a = i / 8 * TURN; bent([[8.4, 5], [15, 16], [17, 27], [12, 39], [4, 45]].map(([r, y]) => [Math.cos(a) * r, y, Math.sin(a) * r]), 0.62, IRON, head); }
+for (const [y, r] of [[14, 13.8], [26, 17], [37, 13.4]]) mesh(new THREE.TorusGeometry(r, 0.62, 10, 60), IRON, head, 0, y, 0).rotation.x = Math.PI / 2;
+turned([[17, 43], [16, 44], [9.6, 45.4], [9, 60], [8.4, 61.6], [0, 62]], cloth, head, 0, 0, 0);
+turned([[9.9, 46], [9.9, 50]], BRASS, head, 0, 0, 0);
+const lamp = new THREE.PointLight('#ffb35c', 60000, 0, 2);
+lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -0.004; lamp.shadow.radius = 5; lamp.shadow.camera.near = 20; lamp.shadow.camera.far = 420;
+head.add(lamp); lamp.position.set(0, 24, 0);
+
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: drawn(256, 256, (g) => { const glow = g.createRadialGradient(128, 128, 4, 128, 128, 128); glow.addColorStop(0, 'rgba(255,214,140,0.85)'); glow.addColorStop(0.22, 'rgba(255,170,80,0.34)'); glow.addColorStop(1, 'rgba(255,130,40,0)'); g.fillStyle = glow; g.fillRect(0, 0, 256, 256); }), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false }));
+halo.scale.set(150, 150, 1); halo.position.set(0, 25, 0); head.add(halo);
+
+const arms = [-1, 1].map((side) => {
+    const upper = group(manager, side * 19, 84, 4), lower = group(upper, 0, -34, 0);
+    turned([[7.4, 3], [8, -4], [6.6, -20], [6, -35]], cloth, upper, 0, 0, 0);
+    ball(5.8, cloth, lower);
+    turned([[5.8, 0], [5.6, -14], [7.2, -27]], cloth, lower, 0, 0, 0);
+    turned([[2, -24], [2.4, -30], [3.4, -34], [0, -37]], BARE, lower, 0, 0, 0);
+    for (let i = 0; i < 5; i++) {
+        const finger = group(lower, (i - 2) * 1.5, -34, 0);
+        finger.rotation.set(0.24, 0, (i - 2) * 0.2);
+        ball(0.95, BRASS, finger); turned([[0.9, 0], [0.8, -5], [0, -6]], BARE, finger, 0, 0, 0);
+        const tip = group(finger, 0, -5.6, 0); tip.rotation.x = -0.4; ball(0.8, BRASS, tip); turned([[0.75, 0], [0.55, -5], [0, -6]], BARE, tip, 0, 0, 0);
+    }
+    const grip = group(lower, 0, -44, 0);
+    return { side, upper, lower, grip };
+});
+
+// The way out, at the end of the boards, with a street lit up behind it
+if (isDoor) {
+    const door = group(scene, 143, 0, -8), glow = new THREE.MeshBasicMaterial({ toneMapped: false, map: drawn(128, 256, (g, w, h) => { const light = g.createRadialGradient(w * 0.55, h * 0.42, 6, w * 0.55, h * 0.42, h * 0.62); light.addColorStop(0, '#fff6d6'); light.addColorStop(0.35, '#ffd98a'); light.addColorStop(1, '#c9702c'); g.fillStyle = light; g.fillRect(0, 0, w, h); }) });
+    mesh(new THREE.PlaneGeometry(50, 112), glow, door, 0, 56, -3).castShadow = false;
+    for (const x of [-28, 28]) mesh(new THREE.BoxGeometry(6, 118, 9), BARE, door, x, 59, 0);
+    mesh(new THREE.BoxGeometry(62, 7, 9), BARE, door, 0, 121, 0);
+    const leaf = group(door, 25, 0, 0); leaf.rotation.y = -1.15;
+    mesh(new THREE.BoxGeometry(48, 112, 3), wood('#7a4a24', '#2f5f57'), leaf, -24, 56, 0); ball(2.4, BRASS, leaf, -43, 54, 3);
+    mesh(new RoundedBoxGeometry(54, 17, 3, 3, 1.5), new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffffff', emissiveIntensity: 1.1, emissiveMap: drawn(540, 170, (g, w, h) => { g.fillStyle = '#123a2c'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffeec0'; g.font = '700 104px Jost, Futura, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STAGE DOOR', w / 2, h / 2 + 6, w * 0.88); }) }), door, 0, 136, 3);
+    const out = new THREE.PointLight('#ffdc90', 26000, 0, 2); out.position.set(-14, 60, 40); door.add(out);
+}
+
+// The puppets
+const HEADS = {
+    heron(at, paint, second) {
+        bent([[0, -1, 0], [-3.4, 5, 0], [1.6, 11, 0.6], [0, 17, 1]], 2.3, paint, at);
+        ball(4.3, paint, at, 0.6, 19, 1.4).scale.set(1.1, 0.95, 0.95);
+        const beak = mesh(new THREE.ConeGeometry(1.6, 15, 18), second, at, 10, 18.4, 3); beak.rotation.set(0, -0.2, -Math.PI / 2 - 0.05);
+        for (let i = 0; i < 3; i++) { const plume = mesh(new THREE.ConeGeometry(0.8, 11 - i * 2, 8), IRON, at, -6, 21.5 + i * 1.3, 1); plume.rotation.z = 1.25 + i * 0.16; }
+        ball(1.15, WHITE, at, 2.4, 20, 5); ball(0.62, EYE, at, 2.7, 20.1, 5.9);
+    },
+    kettle(at) {
+        rounded([[5, 0], [9, 1.2], [11, 6], [9.4, 12], [5.8, 15], [5.4, 15.6]], COPPER, at, 0, 0, 0);
+        rounded([[6, 15.2], [4.6, 17], [1.4, 18], [1, 19]], COPPER, at, 0, 0, 0); ball(1.6, BRASS, at, 0, 20.4, 0);
+        bent([[9, 5, 0], [14, 7, 0], [15.6, 12, 0], [19, 15, 0]], 1.7, COPPER, at);
+        const handle = mesh(new THREE.TorusGeometry(6, 1.05, 12, 30, Math.PI * 1.1), BARE, at, -10, 7.6, 0); handle.rotation.z = Math.PI * 0.45;
+        for (const x of [-3.8, 3.8]) { ball(2, WHITE, at, x, 8.4, 9.4); ball(1.05, EYE, at, x + 0.3, 8.4, 11); }
+        const smile = mesh(new THREE.TorusGeometry(3.2, 0.42, 8, 20, 2.3), EYE, at, 0, 5.8, 10); smile.rotation.z = Math.PI + 0.42;
+    },
+    umbrella(at, paint, second) {
+        mesh(new THREE.CylinderGeometry(0.7, 0.7, 24, 10), BARE, at, 0, 10, 0);
+        ball(3.6, BARE, at, 0, 3, 0);
+        for (const x of [-1.4, 1.4]) { ball(0.9, WHITE, at, x, 3.6, 3); ball(0.48, EYE, at, x, 3.6, 3.75); }
+        const top = group(at, 0, 8, 0);
+        for (let i = 0; i < 8; i++) {
+            const part = new THREE.SphereGeometry(15, 14, 14, i / 8 * TURN, TURN / 8, 0, 1.25), p = part.attributes.position;
+            for (let k = 0; k < p.count; k++) { const a = (Math.atan2(p.getZ(k), -p.getX(k)) + TURN) % (TURN / 8) / (TURN / 8), low = 1 - p.getY(k) / 15; p.setY(k, p.getY(k) * 0.8 + Math.sin(a * Math.PI) * low * 2.2 - 3); }
+            part.computeVertexNormals();
+            mesh(part, i % 2 ? paint : second, top).material.side = THREE.DoubleSide;
+        }
+        ball(0.9, BRASS, at, 0, 21.6, 0);
+        return (t) => top.scale.set(1 + 0.05 * wave(t), 1 - 0.05 * wave(t), 1 + 0.05 * wave(t));
+    },
+    moth(at, paint, second) {
+        turned([[0, -2], [2.6, 1], [3.2, 6], [2.2, 11], [0, 13]], wood('#8f5a2c', '#5b4a33'), at, 0, 0, 0);
+        for (const x of [-1.5, 1.5]) { ball(1.3, EYE, at, x, 9.6, 2); bent([[x * 0.6, 12, 0], [x * 2, 18, 1], [x * 5, 20, 2]], 0.3, IRON, at); }
+        const wings = [-1, 1].map((side) => {
+            const hinge = group(at, side * 1.8, 5, -0.6);
+            const upper = new THREE.Shape(); upper.moveTo(0, 2); upper.bezierCurveTo(side * 5, 17, side * 22, 16, side * 19, 3); upper.bezierCurveTo(side * 14, -2, side * 6, -1, 0, 0);
+            const under = new THREE.Shape(); under.moveTo(0, 0); under.bezierCurveTo(side * 12, 1, side * 15, -8, side * 8, -12); under.bezierCurveTo(side * 3, -11, side, -6, 0, -2);
+            const cut = { depth: 0.5, bevelSize: 0.35, bevelThickness: 0.35, bevelSegments: 2, curveSegments: 24 };
+            mesh(new THREE.ExtrudeGeometry(upper, cut), paint, hinge); mesh(new THREE.ExtrudeGeometry(under, cut), second, hinge, 0, 0, -0.8);
+            for (const [r, material, z] of [[3.2, IRON, 1], [2.1, second, 1.3], [1, EYE, 1.7]]) mesh(new THREE.CylinderGeometry(r, r, 0.4, 28), material, hinge, side * 12, 7.4, z).rotation.x = Math.PI / 2;
+            return [side, hinge];
+        });
+        return (t) => wings.forEach(([side, hinge]) => (hinge.rotation.y = side * -(0.32 + 0.34 * wave(t, 3))));
+    },
+};
+function cast(of) {
+    const paint = wood('#a87440', of.paint), second = wood('#a87440', of.second), body = group(scene, of.x, of.high ?? 0, of.z), trunk = group(body, 0, 26, 0);
+    // A turned wooden coat, with a hem and buttons
+    rounded([[8.8, -8.8], [9.2, -7.4], [8.2, -3], [6.1, 6], [5.3, 13], [4, 16.6], [0.4, 17.8]], paint, trunk);
+    turned([[9.2, -8.2], [9.9, -7.3], [9.2, -6.2]], second, trunk); turned([[4.6, 15], [5.4, 16], [4.2, 17.2]], second, trunk);
+    for (let i = 0; i < 3; i++) ball(0.8, BRASS, trunk, 0, 11 - i * 5, 5.7 + i * 1);
+    const legs = [-1, 1].map((side) => { const thigh = limb(9, 2, second, trunk, side * 4, -8, 0), shin = limb(8, 1.8, paint, thigh, 0, -9, 0); mesh(new RoundedBoxGeometry(4, 2.6, 7, 3, 1), IRON, shin, 0, -8.6, 1.4); return { side, thigh, shin }; });
+    const limbs = [-1, 1].map((side) => { const upper = limb(9.4, 1.8, second, trunk, side * 6.2, 13.6, 0), lower = limb(9, 1.6, paint, upper, 0, -9.6, 0); return { side, upper, lower, hand: ball(1.9, BARE, lower, 0, -10, 0) }; });
+    const neck = group(trunk, 0, 18, 0), moves = HEADS[of.head](neck, paint, second);
+    const bar = group(scene, of.x, 84 + (of.high ?? 0), of.z - 6);
+    mesh(new RoundedBoxGeometry(24, 1.8, 2.6, 3, 0.7), BARE, bar); mesh(new RoundedBoxGeometry(2.6, 1.8, 13, 3, 0.7), BARE, bar); ball(1.3, BRASS, bar, 0, 1.2, 0);
+    return { ...of, trunk, legs, limbs, neck, bar, moves, held: cord(0.4, STRING), ties: [cord(0.22, STRING), cord(0.22, STRING)], cut: cord(0.3, CUT) };
+}
+
+Object.assign(HEADS, {
+    snail(at, paint, second) {
+        bent([[-7, 0, 0], [0, 0.4, 1], [6, 2, 2], [8.4, 8, 2], [8, 13, 2]], 2.7, second, at);
+        const coil = Array.from({ length: 60 }, (_, i) => { const a = i / 59 * TURN * 2.4, r = 9.4 * (1 - i / 66); return [-3.4 + Math.cos(a) * r, 9.6 + Math.sin(a) * r, i * 0.06]; });
+        mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil.map((p) => new THREE.Vector3(...p))), 160, 3, 14), paint, at);
+        for (const x of [6.4, 10]) { bent([[x, 13, 2], [x + (x - 8.2) * 0.4, 17, 2.4], [x + (x - 8.2) * 0.9, 20, 2.6]], 0.5, second, at); ball(1.5, WHITE, at, x + (x - 8.2) * 0.9, 20.6, 2.8); ball(0.8, EYE, at, x + (x - 8.2) * 0.9 + 0.2, 20.7, 4); }
+    },
+    bell(at) {
+        rounded([[10.4, 0], [10, 1.6], [7.8, 5], [6.6, 11], [5.2, 15], [0.4, 17]], BRASS, at, 0, 0, 0); turned([[10.2, -0.4], [11.2, 0.6], [10.2, 1.8]], IRON, at);
+        mesh(new THREE.TorusGeometry(2.4, 0.8, 12, 24), IRON, at, 0, 18.6, 0);
+        for (const x of [-2.9, 2.9]) { ball(1.8, WHITE, at, x, 9.4, 6.4); ball(0.95, EYE, at, x, 9.2, 7.9); }
+        const clapper = group(at, 0, 8, 0); mesh(new THREE.CylinderGeometry(0.4, 0.4, 8, 8), IRON, clapper, 0, -5, 0); ball(1.9, IRON, clapper, 0, -9.4, 0);
+        return (t) => (clapper.rotation.z = 0.5 * wave(t, 2));
+    },
+    boot(at) {
+        const hide = new THREE.MeshPhysicalMaterial({ color: '#6b3a1e', roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.4 }), shape = new THREE.Shape();
+        shape.moveTo(-6, 0); shape.lineTo(11, 0); shape.bezierCurveTo(14, 1, 13, 7, 8, 7.6); shape.bezierCurveTo(4, 8.6, 3.4, 11, 3.6, 20); shape.lineTo(-6.4, 20); shape.bezierCurveTo(-5.4, 12, -7, 6, -6, 0);
+        mesh(new THREE.ExtrudeGeometry(shape, { depth: 5.4, bevelSize: 1.7, bevelThickness: 1.7, bevelSegments: 6, curveSegments: 20 }), hide, at, 0, 1.6, -2.7);
+        mesh(new RoundedBoxGeometry(20.6, 1.8, 9.4, 3, 0.8), IRON, at, 3, 0, 0); mesh(new RoundedBoxGeometry(7, 2.6, 9, 3, 0.8), IRON, at, -3.6, -1.4, 0);
+        for (let i = 0; i < 4; i++) { const lace = mesh(new THREE.CylinderGeometry(0.32, 0.32, 6, 8), STRING, at, 1.6, 10.6 + i * 2.6, 4.7); lace.rotation.z = Math.PI / 2 + (i % 2 ? 0.3 : -0.3); }
+        for (const x of [6, 9.8]) { ball(1.5, WHITE, at, x, 8.6, 4); ball(0.8, EYE, at, x + 0.2, 8.6, 5.3); }
+        const tongue = mesh(new RoundedBoxGeometry(6, 5, 1.2, 3, 0.5), hide, at, 0.4, 23, 1.6); return (t) => (tongue.rotation.z = 0.12 * wave(t, 2));
+    },
+    cactus(at, paint, second) {
+        const ribbed = (r, high, x, y, z, tilt) => { const made = rounded([[r * 0.7, 0], [r, high * 0.25], [r * 0.96, high * 0.7], [0.3, high]], paint, at, x, y, z, 72), p = made.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.09 * Math.cos(a * 10); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } made.geometry.computeVertexNormals(); made.rotation.z = tilt; return made; };
+        turned([[6, -1], [7.6, 3], [8.2, 3], [8.2, 5], [0, 5]], wood('#a5532c'), at, 0, 0, 0); ribbed(5.6, 19, 0, 4, 0, 0); ribbed(2.7, 9, 4.6, 10, 0, -0.75); ribbed(2.4, 8, -4.4, 12, 0, 0.8);
+        for (let i = 0; i < 46; i++) { const a = random() * TURN, y = 7 + random() * 13, r = 5.5 * (y > 17 ? 0.7 : 1), thorn = mesh(new THREE.ConeGeometry(0.12, 1.7, 5), WHITE, at, Math.cos(a) * r, y, Math.sin(a) * r); thorn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a), 0.2, Math.sin(a)).normalize()); }
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TURN; ball(1.7, second, at, Math.cos(a) * 2, 23.4, Math.sin(a) * 2).scale.set(1, 0.5, 1); }
+        for (const x of [-2.2, 2.2]) { ball(1.5, WHITE, at, x, 13.6, 5); ball(0.8, EYE, at, x, 13.6, 6.2); }
+    },
+    fish(at, paint, second) {
+        ball(8, paint, at, 0, 9, 0).scale.set(1.06, 1.16, 0.62); const fins = [];
+        const fan = (long, spread, x, y, z, turn) => { const shape = new THREE.Shape(); shape.moveTo(0, 0); for (let i = 0; i <= 8; i++) { const a = (i / 8 - 0.5) * spread; shape.lineTo(Math.cos(a) * long * (i % 2 ? 0.88 : 1), Math.sin(a) * long); } const made = mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.6, bevelSize: 0.2, bevelThickness: 0.2 }), second, at, x, y, z); made.rotation.z = turn; fins.push(made); };
+        fan(10, 1.5, 0, 16.4, 0, Math.PI / 2); fan(8, 1.4, 7, 7, 0, -0.3); fan(8, 1.4, -7, 7, 0, Math.PI + 0.3);
+        for (let row = 0; row < 3; row++) for (let i = -2; i <= 2; i++) { const scale = mesh(new THREE.TorusGeometry(1.5, 0.22, 6, 14, Math.PI), second, at, (i + (row % 2) / 2) * 2.7, 6.6 - row * 1.9, 4.7 - Math.abs(i) * 0.6 - row * 0.4); scale.rotation.z = Math.PI; }
+        for (const x of [-3.6, 3.6]) { ball(2.1, WHITE, at, x, 12, 4); ball(1.15, EYE, at, x, 12, 5.7); } mesh(new THREE.TorusGeometry(1.5, 0.55, 10, 20), second, at, 0, 8.4, 5.2);
+        return (t) => fins.forEach((fin, i) => (fin.rotation.y = 0.35 * wave(t, 2, i * 0.3)));
+    },
+    key(at) {
+        for (const x of [-4.4, 4.4]) { mesh(new THREE.TorusGeometry(3.9, 1.15, 14, 32), STEEL, at, x, 16, 0); ball(1.9, WHITE, at, x, 16, 0.6); ball(1, EYE, at, x, 16, 2.2); }
+        mesh(new THREE.TorusGeometry(3.4, 1.1, 14, 32), STEEL, at, 0, 22, 0); mesh(new THREE.CylinderGeometry(1.5, 1.5, 15, 20), STEEL, at, 0, 6, 0); turned([[1.5, 9.4], [2.6, 10.4], [1.5, 11.4]], BRASS, at);
+        for (const [y, long] of [[1.4, 7], [4.6, 5]]) mesh(new RoundedBoxGeometry(long, 2, 1.8, 2, 0.4), STEEL, at, long / 2, y, 0);
+    },
+});
+const CAST = [['heron', '#1f8a86', '#e2a03a'], ['kettle', '#c65f22', '#e9c878'], ['umbrella', '#6a56b4', '#d9b6d6'], ['moth', '#78962f', '#e6bd5c'], ['snail', '#b8577f', '#e8cfa0'], ['bell', '#2f5f9e', '#d9c08a'], ['boot', '#d8a52a', '#5d3a20'], ['cactus', '#3f7d47', '#e58aa6'], ['fish', '#d9d2c4', '#4fa3c4'], ['key', '#4a4f58', '#b9c2cf']];
+// All ten, in two rows, with ?all
+const puppets = asked.has('puppets') ? [2, 1, 0].flatMap((strings) => CAST.map(([head, paint, second]) => cast({ head, paint, second, x: 0, z: 40, from: 0.1, strings }))) : asked.has('stage') || isBoard ? [] : asked.has('all') ? CAST.map(([head, paint, second], i) => cast({ head, paint, second, x: (i % 5 - 2) * 33, z: i < 5 ? 14 : 74, from: i * 0.13 % 1, strings: i % 4 === 2 ? 1 : 2, high: i < 5 ? 34 : 0 })) : [
+    { head: 'heron', x: -45, z: 48, paint: '#1f8a86', second: '#e2a03a', from: 0.1 },
+    { head: 'kettle', x: -16, z: 62, paint: '#c65f22', second: '#e9c878', from: 0.35 },
+    { head: 'umbrella', x: 16, z: 62, paint: '#6a56b4', second: '#d9b6d6', from: 0.6, strings: 1 },
+    { head: 'moth', x: 45, z: 48, paint: '#78962f', second: '#e6bd5c', from: 0.85 },
+].map(cast);
+
+// Footlights in brass shells, along the edge of the stage
+const footlights = (isBoard ? [-150, -90, -30, 30, 90, 150] : [-72, -36, 0, 36, 72]).map((x, i) => {
+    const shell = mesh(new THREE.SphereGeometry(8, 28, 14, 0, Math.PI, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b9812f', metalness: 0.9, roughness: 0.35, side: THREE.DoubleSide }), scene, x, 0, 138);
+    ball(2.4, lit('#ffcf80', 5), scene, x, 3.2, 135).castShadow = false;
+    const light = new THREE.PointLight('#ffa650', 3400, 150, 2); light.position.set(x, 8, 126); scene.add(light);
+    shell.castShadow = false;
+    return [light, i];
+});
+const dust = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: '#ffdca0', size: 0.9, transparent: true, opacity: 0.5, depthWrite: false }));
+const motes = Array.from({ length: 150 }, () => [(random() - 0.5) * 170, 20 + random() * 180, random() * 110 - 20, random()]);
+scene.add(dust);
+
+const rim = new THREE.DirectionalLight('#7f92e0', 0.65); rim.position.set(-120, 160, 180); scene.add(rim);
+const key = new THREE.SpotLight('#ffd9a6', 150000, 0, 0.36, 0.8, 2); key.position.set(60, 250, 330); key.target.position.set(0, 30, 50); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0008; key.shadow.radius = 4; scene.add(key, key.target);
+
+if (isDark) { rim.intensity = 0.9; key.intensity = 0; wire.visible = halo.visible = false; }
+
+const camera = new THREE.PerspectiveCamera(34, WIDE / HIGH, 1, 1200);
+camera.position.set(0, 112, 520); camera.lookAt(0, 103, 0);
+if (isBoard) { camera.fov = 26.5; camera.position.set(0, 128, 520); camera.lookAt(0, 112, 0); camera.updateProjectionMatrix(); }
+if (isDoor) { camera.position.set(0, 236, 505); camera.lookAt(0, 97, 0); camera.updateProjectionMatrix(); manager.position.set(-46, 58, -50); }
+
+const pose = (t) => {
+    wheels.forEach(([made, turns]) => (made.rotation.z = TURN * t * turns));
+    moon.rotation.z = 0.07 * wave(t); stars.forEach((star, i) => (star.rotation.z = 0.08 * wave(t, 1, i * 0.3)));
+    drapes.forEach((move) => move(t));
+    manager.rotation.z = 0.02 * wave(t); head.rotation.set(0.12 + 0.05 * wave(t, 1, 0.2), 0.16 * wave(t), 0.05 * wave(t, 1, 0.4));
+    const flicker = 1 + 0.07 * wave(t, 5) + 0.05 * wave(t, 7, 0.3); lamp.intensity = isDark ? 0 : 60000 * flicker; wire.material.emissiveIntensity = 9 * flicker; halo.material.opacity = 0.8 * flicker;
+    footlights.forEach(([light, i]) => (light.intensity = (isDark ? 0 : 3400) * (1 + 0.12 * wave(t, 3, i * 0.31))));
+    for (const { side, upper, lower } of arms) { const lift = 0.1 * wave(t, 1, side > 0 ? 0.5 : 0); upper.rotation.set(-0.72, 0, side * (0.62 + lift)); lower.rotation.set(-0.5, 0, -side * (0.36 + lift)); }
+    for (const p of puppets) {
+        const isCut = (p.strings ?? 2) < 2, isFree = p.strings === 0, bob = 1.1 * wave(t, 2, p.from), sway = 0.05 * wave(t, 1, p.from);
+        p.trunk.position.y = 27.4 + bob; p.trunk.rotation.set(0, -p.x * 0.004 + 0.12 * wave(t, 1, p.from + 0.3), sway + (isCut ? 0.07 : 0)); p.neck.rotation.set(0.05, 0.1 * wave(t, 1, p.from), -sway * 1.6 + (isCut ? 0.16 : 0));
+        p.legs.forEach(({ side, thigh, shin }) => { const step = 0.16 * wave(t, 2, p.from + (side > 0 ? 0.5 : 0)); thigh.rotation.set(-0.12 + step, 0, side * 0.06); shin.rotation.x = 0.2 - step * 0.8; });
+        p.limbs.forEach(({ side, upper, lower }) => { const limp = isFree || isCut && side > 0, wag = 0.22 * wave(t, 1, p.from + side * 0.12); upper.rotation.set(limp ? 0.1 * wave(t, 2) : -0.3, 0, side * (limp ? 0.16 : 0.95 + wag)); lower.rotation.set(limp ? 0 : -0.5, 0, side * (limp ? 0.03 : 0.95 + wag * 0.6)); });
+        p.bar.position.y = 84 + (p.high ?? 0) + 0.8 * wave(t, 2, p.from); p.bar.rotation.set(0.1, 0, 0.09 * wave(t, 1, p.from) + (isCut ? 0.1 : 0));
+        p.moves?.(t);
+    }
+    scene.updateMatrixWorld(true);
+    const where = (thing, x = 0, y = 0, z = 0) => thing.localToWorld(new THREE.Vector3(x, y, z));
+    for (const p of puppets) {
+        p.held(where(arms[p.x < 0 ? 0 : 1].grip), where(p.bar, 0, 1.4), 2);
+        p.limbs.forEach(({ side, hand }, i) => { const end = where(p.bar, side * 11.4, -0.6); if (p.strings === 0) return; if (p.strings === 1 && side > 0) p.cut(end, end.clone().add(new THREE.Vector3(2 + 1.6 * wave(t, 2), -17, 1)), -3 * wave(t, 1)); else p.ties[i](end, where(hand, 0, 1.6), 0.4); });
+    }
+    dust.geometry.setAttribute('position', new THREE.Float32BufferAttribute(motes.flatMap(([x, y, z, from]) => [x + 5 * wave(t, 1, from), y + 5 * wave(t, 1, from + 0.25), z]), 3));
+};
+
+const painter = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+painter.setPixelRatio(FINE); painter.setSize(WIDE, HIGH, false);
+painter.shadowMap.enabled = true; painter.shadowMap.type = THREE.PCFSoftShadowMap;
+painter.toneMapping = THREE.ACESFilmicToneMapping; painter.toneMappingExposure = 1.05;
+scene.environment = new THREE.PMREMGenerator(painter).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = isDark ? 0.05 : 0.17;
+
+/** Which rope from the left holds the sandbag in each picture. As LooseEnds.SLIPPING. */
+const SLIPPING = [2, 0, 3, 1, 1, 3, 0, 2, 3, 2, 1, 0];
+
+const sheet = document.getElementById('sheet'), into = sheet.getContext('2d');
+sheet.width = WIDE * FINE * ACROSS; sheet.height = HIGH * FINE * Math.ceil(FRAMES / ACROSS);
+if (asked.has('puppets')) drawPuppets(); else if (asked.has('props')) drawProps(); else if (asked.has('tangles')) drawTangles(); else if (isBoard) drawBoard(); else drawFrames();
+
+function drawFrames() {
+    const [first, last] = (asked.get('only') ?? `0-${FRAMES}`).split('-').map(Number);
+    for (let i = first; i < last; i++) {
+        pose(FRAMES > 1 ? i / FRAMES : +(asked.get('at') ?? 0.12));
+        painter.render(scene, camera);
+        const left = i % ACROSS * WIDE * FINE, top = Math.floor(i / ACROSS) * HIGH * FINE;
+        into.drawImage(painter.domElement, left, top);
+        const edge = into.createRadialGradient(left + WIDE * FINE / 2, top + HIGH * FINE * 0.5, HIGH * FINE * 0.26, left + WIDE * FINE / 2, top + HIGH * FINE * 0.5, HIGH * FINE * 0.66);
+        edge.addColorStop(0, 'rgba(8,2,2,0)'); edge.addColorStop(1, 'rgba(8,2,2,0.72)');
+        into.fillStyle = edge; into.fillRect(left, top, WIDE * FINE, HIGH * FINE);
+    }
+}
+
+/** The stage, and under it the paneled front of it, which the question and the answers hang on. */
+function drawBoard() {
+    const cell = 4 * FINE, [wide, high] = BOARD.map((cells) => cells * cell), top = STAGE * cell;
+    sheet.width = wide; sheet.height = high;
+    pose(0.12);
+    painter.render(scene, camera);
+    into.drawImage(painter.domElement, 0, 0);
+    const front = into.createLinearGradient(0, top, 0, high); front.addColorStop(0, isDanger ? '#4a1210' : isDark ? '#0f0d12' : '#2e1c14'); front.addColorStop(1, '#0d0705');
+    into.fillStyle = front; into.fillRect(0, top, wide, high - top);
+    for (let i = 0; i < 700; i++) { const x = random() * wide, y = top + random() * (high - top); into.fillStyle = `rgba(${random() < 0.6 ? '0,0,0' : '255,200,140'},${random() * 0.07})`; into.fillRect(x, y, 1 + random() * 2, 8 + random() * 70); }
+    for (let x = 0; x <= wide; x += wide / 8) { into.fillStyle = 'rgba(0,0,0,0.5)'; into.fillRect(x - 1, top, 2, high - top); into.fillStyle = 'rgba(255,205,150,0.07)'; into.fillRect(x + 1, top, 1.5, high - top); }
+    const rail = into.createLinearGradient(0, top - cell, 0, top + cell); rail.addColorStop(0, '#f2cf83'); rail.addColorStop(0.45, '#b57f33'); rail.addColorStop(1, '#4d3010');
+    into.globalAlpha = isDark ? 0.25 : 1; into.fillStyle = rail; into.fillRect(0, top - cell * 0.6, wide, cell * 1.3); into.globalAlpha = 1;
+    // How many boards it is to the door, where the middle of a puppet stands that has so many behind it
+    if (isDoor) for (let i = 1; i < 10; i++) { into.font = `700 ${cell * 4}px Jost, Futura, sans-serif`; into.textAlign = 'center'; into.fillStyle = '#f6e3b8'; into.globalAlpha = 0.85; into.fillText(i, (11 + i * 9.6) * cell, top - cell * 1.6); into.globalAlpha = 1; }
+}
+
+/** A sheet of [things], so many [across], each a list of what is seen in its cell of [wide] by [high] pixels, clear around it. */
+function drawSheet(things, across, wide, high, seen) {
+    sheet.width = wide * across; sheet.height = high * Math.ceil(things.length / across);
+    painter.setPixelRatio(1); painter.setSize(wide, high, false); painter.setClearColor(0, 0);
+    scene.background = scene.fog = null;
+    const lights = scene.children.filter((it) => it.isLight || it === key.target), all = scene.children.filter((it) => !lights.includes(it));
+    // The lamp stays, for its light, though who holds it is not seen
+    manager.traverse((it) => { if (it.isMesh || it.isSprite) it.visible = false; });
+    things.forEach((mine, i) => {
+        all.forEach((it) => (it.visible = it === manager || mine.includes(it)));
+        painter.render(scene, seen);
+        into.drawImage(painter.domElement, i % across * wide, Math.floor(i / across) * high);
+    });
+}
+
+/** A cell for each puppet across, with two strings, with one, and down the last row as a ghost, with its bar at the top. */
+function drawPuppets() {
+    const seen = new THREE.OrthographicCamera(-30, 30, 91.5, -4.5, 1, 600);
+    // Pale, but in a color of its own, to be told from the others
+    const ghostly = (paint) => { const color = new THREE.Color(paint).lerp(new THREE.Color('#a8dcff'), 0.22); return new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.5, transparent: true, opacity: 0.55, roughness: 0.3, side: THREE.DoubleSide }); };
+    seen.position.set(0, 12, 400); seen.lookAt(0, 0, 40);
+    pose(0.12);
+    for (const p of puppets) if (p.strings === 0) { const pale = ghostly(p.paint); p.trunk.traverse((it) => { if (it.isMesh && it.material !== EYE && it.material !== WHITE) it.material = pale; }); }
+    drawSheet(puppets.map((p) => [p.trunk.parent, ...(p.strings ? [p.bar] : []), ...[...p.ties, p.cut].map((tie) => tie.made)]), CAST.length, 210, 336, seen);
+}
+
+/** What lies about a stage, each about 30 tall and standing at 0. The first six are those of Learn Your Lines. As PROPS in Act.kt. */
+function drawProps() {
+    const GOLD = metal('#e0ac45', 0.26), SILVER = metal('#cfd6dd', 0.24), BONE = new THREE.MeshPhysicalMaterial({ color: '#efe2c2', roughness: 0.55, clearcoat: 0.3 }), WAX = new THREE.MeshPhysicalMaterial({ color: '#f3e6c8', roughness: 0.4, emissive: '#6b3d10', emissiveIntensity: 0.35 });
+    const glass = (color, opacity = 0.42) => new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity, roughness: 0.05, clearcoat: 1, side: THREE.DoubleSide });
+    const flame = (at, y, size = 1) => { rounded([[0, 0], [1.7, 1.8], [1.1, 4.6], [0, 8]], lit('#ffb63e', 3.4), at, 0, y, 0).scale.setScalar(size); rounded([[0, 0], [0.8, 1], [0, 4]], lit('#fff2c4', 5), at, 0, y + 0.4, 1).scale.setScalar(size); };
+    const box = (w, h, d, material, at, x, y, z, r = 0.6) => mesh(new RoundedBoxGeometry(w, h, d, 4, r), material, at, x, y, z);
+    const flat = (points, depth, material, at, x, y, z) => { const shape = new THREE.Shape(); points.forEach(([px, py], i) => shape[i ? 'lineTo' : 'moveTo'](px, py)); return mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelSize: 0.4, bevelThickness: 0.4, bevelSegments: 3 }), material, at, x, y, z); };
+    const PROPS = [
+        function candle(at) { rounded([[9, 0], [9.4, 1.4], [3, 3], [1.8, 6], [3, 8.4], [4.4, 9.6]], BRASS, at, 0, 0, 0); mesh(new THREE.CylinderGeometry(2.5, 2.7, 13, 30), WAX, at, 0, 15.6, 0); for (const [a, y] of [[0.6, 18], [2, 16], [1.2, 13.4]]) ball(0.8, WAX, at, Math.cos(a) * 2.5, y, Math.sin(a) * 2.5).scale.y = 2.6; flame(at, 22); mesh(new THREE.TorusGeometry(3.2, 0.7, 10, 24), BRASS, at, 11, 4, 0); },
+        function skull(at) { ball(10, BONE, at, 0, 18, 0).scale.set(0.98, 0.95, 1); box(11.5, 9, 9, BONE, at, 0, 7.4, 3, 2.4); for (const x of [-4, 4]) ball(3.1, EYE, at, x, 15.6, 7.8).scale.z = 0.6; flat([[0, 3], [1.5, 0], [-1.5, 0]], 0.6, EYE, at, 0, 10.4, 8.6); for (let i = -2; i <= 2; i++) box(1.7, 3.4, 1, WHITE, at, i * 1.95, 5.6, 7.6, 0.4); },
+        function crown(at) { mesh(new THREE.CylinderGeometry(11.4, 10.6, 6, 48, 1, true), GOLD, at, 0, 5, 0).material.side = THREE.DoubleSide; for (const y of [2, 8]) mesh(new THREE.TorusGeometry(y > 4 ? 11.5 : 10.7, 0.7, 10, 60), GOLD, at, 0, y, 0).rotation.x = Math.PI / 2; for (let i = 0; i < 10; i++) { const a = i / 10 * TURN + Math.PI / 2, x = Math.cos(a) * 11.6, z = Math.sin(a) * 11.6, spike = mesh(new THREE.ConeGeometry(3, 11, 4), GOLD, at, x, 13.4, z); spike.rotation.y = -a; ball(1.3, i % 2 ? WHITE : GOLD, at, x, 19.6, z); ball(1.5, new THREE.MeshPhysicalMaterial({ color: i % 2 ? '#2f7fd0' : '#2f9e62', roughness: 0.1, clearcoat: 1 }), at, x * 1.0, 5, z * 1.02); } ball(9.6, velvet('#4b2a6b', '#9c78c8'), at, 0, 9, 0).scale.y = 0.9; },
+        function lantern(at) { turned([[8, 0], [8.6, 1], [8, 3.4], [6, 4]], IRON, at, 0, 0, 0); mesh(new THREE.CylinderGeometry(6.4, 6.4, 13, 30, 1, true), glass('#ffe0a0', 0.4), at, 0, 10.5, 0); for (let i = 0; i < 6; i++) { const a = i / 6 * TURN; mesh(new THREE.CylinderGeometry(0.5, 0.5, 14, 8), IRON, at, Math.cos(a) * 7, 10.6, Math.sin(a) * 7); } turned([[8.6, 17], [8, 18.4], [3.4, 23], [2.6, 25]], IRON, at, 0, 0, 0); mesh(new THREE.TorusGeometry(4.4, 0.6, 10, 30), BRASS, at, 0, 27.6, 0); flame(at, 5, 1.15); },
+        function hourglass(at) { for (const y of [1, 28]) mesh(new THREE.CylinderGeometry(9.4, 9.4, 2.2, 40), BARE, at, 0, y, 0); for (const a of [0.5, 2.6, 4.7]) mesh(new THREE.CylinderGeometry(0.7, 0.7, 26, 10), BRASS, at, Math.cos(a) * 8, 14.5, Math.sin(a) * 8); rounded([[6.6, 2.4], [6.8, 6], [4, 11.6], [0.9, 14.5], [4, 17.4], [6.8, 23], [6.6, 26.6]], glass('#cfe6f2', 0.34), at, 0, 0, 0); const sand = lit('#d9a24a', 0.75); mesh(new THREE.ConeGeometry(6, 7, 30), sand, at, 0, 6, 0); mesh(new THREE.ConeGeometry(4.2, 5.4, 30), sand, at, 0, 17.6, 0).rotation.x = Math.PI; },
+        function dagger(at) { const tilted = group(at, 0, 15, 0); tilted.rotation.z = -0.55; flat([[-2.3, 1], [2.3, 1], [2, -13], [0, -18], [-2, -13]], 0.8, SILVER, tilted, 0, 0, -0.4); mesh(new THREE.CylinderGeometry(0.4, 0.4, 13, 8), STEEL, tilted, 0, -5.6, 0.8); box(14, 2.4, 3, GOLD, tilted, 0, 2, 0, 1); mesh(new THREE.CylinderGeometry(1.7, 1.5, 9, 20), wood('#3a2015'), tilted, 0, 7.6, 0); ball(2.4, new THREE.MeshPhysicalMaterial({ color: '#2f9e62', roughness: 0.1, clearcoat: 1 }), tilted, 0, 13.4, 0); },
+        function hat(at) { const silk = new THREE.MeshPhysicalMaterial({ color: '#3a3340', roughness: 0.42, sheen: 1, sheenColor: '#b9a8d8', sheenRoughness: 0.4, clearcoat: 0.2 }); rounded([[13.6, 1.4], [14.4, 1.8], [9.4, 1], [8.8, 3]], silk, at, 0, 0, 0); turned([[8.8, 1], [8.4, 10], [9.6, 21], [9, 22], [0, 22.4]], silk, at, 0, 0, 0); turned([[8.95, 2], [8.75, 6.4]], new THREE.MeshPhysicalMaterial({ color: '#d8a52a', roughness: 0.5 }), at, 0, 0, 0); },
+        function goblet(at) { rounded([[7, 0], [7.2, 0.8], [2, 2.4], [1.3, 8], [2.4, 10], [1.4, 11.6], [6, 15], [8, 21], [7.6, 27]], SILVER, at, 0, 0, 0); for (let i = 0; i < 7; i++) { const a = i / 7 * TURN; ball(1.1, GOLD, at, Math.cos(a) * 7.6, 19, Math.sin(a) * 7.6); } },
+        function bottle(at) { rounded([[7.6, 0], [8.4, 1.4], [8.4, 13], [6.4, 17], [2.6, 19], [2.5, 24], [3.2, 24.6], [3.2, 26]], glass('#3fae6a', 0.72), at, 0, 0, 0); turned([[2.4, 24], [2.7, 28], [0, 28.6]], wood('#b07a45'), at, 0, 0, 0); const label = mesh(new THREE.CylinderGeometry(8.6, 8.6, 8.6, 40, 1, true, -0.8, 1.6), new THREE.MeshStandardMaterial({ map: drawn(256, 160, (g, w, h) => { g.fillStyle = '#f0e0b6'; g.fillRect(0, 0, w, h); g.fillStyle = '#22150c'; g.beginPath(); g.ellipse(w / 2, 62, 36, 32, 0, 0, TURN); g.fill(); g.fillRect(w / 2 - 20, 86, 40, 24); g.fillStyle = '#f0e0b6'; for (const x of [-14, 14]) { g.beginPath(); g.arc(w / 2 + x, 64, 9, 0, TURN); g.fill(); } g.fillRect(w / 2 - 2, 94, 4, 16); g.strokeStyle = '#22150c'; g.lineWidth = 9; g.beginPath(); g.moveTo(w / 2 - 60, 116); g.lineTo(w / 2 + 60, 146); g.moveTo(w / 2 + 60, 116); g.lineTo(w / 2 - 60, 146); g.stroke(); }), roughness: 0.8, side: THREE.DoubleSide }), at, 0, 7.6, 0); },
+        function book(at) { const tome = group(at, 0, 14, 0); tome.rotation.set(0.05, -0.42, 0.08); box(19, 26, 1.6, wood('#7a4a24', '#2c4f86'), tome, 0, 0, 3.4); box(19, 26, 1.6, wood('#7a4a24', '#2c4f86'), tome, 0, 0, -3.4); box(17.4, 24, 5.4, BONE, tome, 0.4, 0, 0, 0.3); mesh(new THREE.CylinderGeometry(4.1, 4.1, 26, 24, 1, false, Math.PI, Math.PI), wood('#7a4a24', '#2c4f86'), tome, -9.4, 0, 0); for (const [x, y] of [[8, 11.6], [8, -11.6], [-7, 11.6], [-7, -11.6]]) ball(1.5, GOLD, tome, x, y, 4.4); mesh(new THREE.TorusGeometry(4.6, 0.6, 10, 40), GOLD, tome, 0.6, 0, 4.5); ball(1.9, GOLD, tome, 0.6, 0, 4.5); },
+        function orb(at) { rounded([[9.4, 0], [9.6, 1.6], [6, 3.4], [5.6, 5], [7.4, 7]], BRASS, at, 0, 0, 0); ball(10.4, new THREE.MeshPhysicalMaterial({ color: '#7c62d8', emissive: '#4a30a8', emissiveIntensity: 0.55, roughness: 0.04, clearcoat: 1 }), at, 0, 16.6, 0); for (let i = 0; i < 3; i++) { const mist = mesh(new THREE.TorusGeometry(5 + i * 1.6, 0.5, 8, 40, 3.4), lit('#d8c8ff', 1.2), at, 0, 16 + i, 6.4 - i * 0.6); mist.rotation.set(0.4 * i, 0.3, i * 1.7); } },
+        function mask(at) { const face = mesh(new THREE.SphereGeometry(11.6, 40, 30, 0, TURN, 0, Math.PI / 2), WHITE, at, 0, 15, -3); face.rotation.x = Math.PI / 2; face.scale.set(0.92, 0.75, 1.24); for (const x of [-4.4, 4.4]) { const eye = ball(2.5, EYE, at, x, 17.6, 4.6); eye.scale.set(1.25, 0.72, 0.5); eye.rotation.z = x > 0 ? -0.3 : 0.3; ball(1, new THREE.MeshPhysicalMaterial({ color: '#2f7fd0', roughness: 0.3, clearcoat: 1 }), at, x * 1.05, 12.6, 5.6).scale.y = 1.7; } const smile = mesh(new THREE.TorusGeometry(5, 0.85, 10, 30, 2.5), EYE, at, 0, 10.6, 4.4); smile.rotation.z = Math.PI + 0.32; },
+        function drum(at) { mesh(new THREE.CylinderGeometry(11, 11, 14, 48), wood('#a87440', '#2f7f86'), at, 0, 9, 0); mesh(new THREE.CylinderGeometry(11.2, 11.2, 0.8, 48), BONE, at, 0, 16.4, 0); for (const y of [2.4, 15.8]) mesh(new THREE.TorusGeometry(11.3, 0.9, 10, 60), GOLD, at, 0, y, 0).rotation.x = Math.PI / 2; for (let i = 0; i < 12; i++) { const a = i / 12 * TURN, b = a + TURN / 24; bent([[Math.cos(a) * 11.5, 15, Math.sin(a) * 11.5], [Math.cos(b) * 11.7, 3.4, Math.sin(b) * 11.7]], 0.3, STRING, at); bent([[Math.cos(b) * 11.7, 3.4, Math.sin(b) * 11.7], [Math.cos(a + TURN / 12) * 11.5, 15, Math.sin(a + TURN / 12) * 11.5]], 0.3, STRING, at); } for (const side of [-1, 1]) { const stick = mesh(new THREE.CylinderGeometry(0.6, 0.8, 22, 10), BARE, at, side * 1.5, 20, 6); stick.rotation.set(1.05, 0, side * 0.9); ball(1.4, BARE, stick, 0, -11, 0); } },
+        function rose(at) { const petal = new THREE.MeshPhysicalMaterial({ color: '#e58aa6', roughness: 0.6, sheen: 1, sheenColor: '#ffd0de', side: THREE.DoubleSide }), green = wood('#3f7d47', '#3f7d47'); bent([[2, 0, 0], [0, 8, 0], [1, 17, 0]], 0.7, green, at); for (const [y, side] of [[7, 1], [11, -1]]) { const leaf = ball(3.6, green, at, side * 4, y, 0); leaf.scale.set(1.2, 0.35, 0.7); leaf.rotation.z = side * 0.5; } for (let ring = 0; ring < 3; ring++) for (let i = 0; i < 5 + ring; i++) { const a = i / (5 + ring) * TURN + ring, r = 1.6 + ring * 2.2, leaf = mesh(new THREE.SphereGeometry(3.4 + ring * 0.7, 18, 14, 0, Math.PI), petal, at, 1 + Math.cos(a) * r, 22 - ring * 0.9, Math.sin(a) * r); leaf.rotation.set(-0.35 - ring * 0.12, -a + Math.PI / 2, 0); leaf.scale.z = 0.4; } },
+        function mirror(at) { mesh(new THREE.TorusGeometry(8.4, 1.6, 14, 50), GOLD, at, 0, 20, 0); mesh(new THREE.CylinderGeometry(8.2, 8.2, 0.8, 50), new THREE.MeshPhysicalMaterial({ color: '#9cc6dc', emissive: '#4f86a4', emissiveIntensity: 0.5, roughness: 0.05, clearcoat: 1 }), at, 0, 20, 0).rotation.x = Math.PI / 2; for (const [x, w] of [[-3, 1.4], [0, 0.7]]) { const glint = box(w, 10, 0.4, lit('#eaf8ff', 1.4), at, x, 20.6, 0.7, 0.1); glint.rotation.z = -0.6; } rounded([[1.6, 11.6], [2.2, 9.6], [1.2, 6], [1.9, 2], [0, -0.6]].reverse(), GOLD, at, 0, 0, 0); ball(1.9, GOLD, at, 0, 30.4, 0); },
+        function watch(at) { mesh(new THREE.CylinderGeometry(10.4, 10.4, 3, 50), GOLD, at, 0, 12, 0).rotation.x = Math.PI / 2; mesh(new THREE.TorusGeometry(10.3, 1.3, 14, 60), GOLD, at, 0, 12, 1.2); mesh(new THREE.CircleGeometry(9.3, 50), new THREE.MeshStandardMaterial({ map: drawn(256, 256, (g) => { g.fillStyle = '#f7edd2'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#1a100a'; for (let i = 0; i < 12; i++) { const a = i / 12 * TURN; g.lineWidth = i % 3 ? 7 : 13; g.beginPath(); g.moveTo(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92); g.lineTo(128 + Math.cos(a) * 112, 128 + Math.sin(a) * 112); g.stroke(); } g.lineCap = 'round'; g.lineWidth = 14; g.beginPath(); g.moveTo(128, 128); g.lineTo(98, 78); g.stroke(); g.lineWidth = 10; g.beginPath(); g.moveTo(128, 128); g.lineTo(136, 44); g.stroke(); }), roughness: 0.5 }), at, 0, 12, 1.7); mesh(new THREE.CylinderGeometry(1.5, 1.5, 3, 16), GOLD, at, 0, 24, 0); mesh(new THREE.TorusGeometry(2.6, 0.6, 10, 24), GOLD, at, 0, 27.6, 0); },
+    ];
+    const seen = new THREE.OrthographicCamera(-18, 18, 33, -3, 1, 600);
+    pose(0.12); key.position.set(-40, 200, 330); key.intensity = 190000; scene.environmentIntensity = 0.5; manager.position.y = -30;
+    const made = PROPS.map((prop) => { const at = group(scene, 0, 0, 40); prop(at); return [at]; });
+    // From a little above, for what is round to look it
+    seen.position.set(0, 80, 400); seen.lookAt(0, 0, 40); seen.position.y += 0; seen.updateProjectionMatrix();
+    drawSheet(made, 8, 240, 240, seen);
+}
+
+/** Four ropes of which no two lie alike, from where the papers with their numbers hang up to a sandbag, a star, a moon and a cloud. In cells of PrintedBoard.THEATER. */
+function drawTangles() {
+    const [wide, high] = [116, 78], ENDS = [-44, -15, 14, 43], HANG = 54, FOOT = 5, TURNS = 5;
+    const hemp = drawn(64, 64, (g) => { g.fillStyle = '#d8b06c'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#7a5424'; g.lineWidth = 7; for (let i = -64; i < 128; i += 21) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); } });
+    const hempen = new THREE.MeshStandardMaterial({ color: '#8a5f2c', roughness: 0.9 });
+    const shuffled = (list) => { const left = [...list], out = []; while (left.length) out.push(left.splice(Math.floor(random() * left.length), 1)[0]); return out; };
+    const canvas = new THREE.MeshPhysicalMaterial({ roughness: 1, map: drawn(256, 256, (g) => { g.fillStyle = '#cbbf9f'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 256; i += 4) { g.fillStyle = 'rgba(70,55,30,0.22)'; g.fillRect(i, 0, 1.4, 256); g.fillRect(0, i, 256, 1.4); } for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(60,40,15,0.1)'; g.beginPath(); g.arc(random() * 256, random() * 256, 6 + random() * 18, 0, TURN); g.fill(); } }) });
+    // Heavy at its foot, and tied at its neck
+    const sack = (at) => { rounded([[0, -17], [8, -16.6], [11, -13], [10, -8.4], [6, -4], [2.4, -1.6], [2.2, -0.6], [4.6, 2.4]], canvas, at, 0, 0, 0).scale.z = 0.8; mesh(new THREE.TorusGeometry(2.5, 0.9, 10, 24), hempen, at, 0, -1.1, 0).rotation.x = Math.PI / 2; };
+    const cut = (shape, material, at) => mesh(new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelSize: 0.4, bevelThickness: 0.4, curveSegments: 24 }), material, at, 0, 0, 0);
+    const star = (at) => { const shape = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * TURN + Math.PI / 2, r = i % 2 ? 3.4 : 7.6; shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r - 7.6); } cut(shape, wood('#8f5a2c', '#e8c46a'), at); };
+    const crescent = (at) => { const shape = new THREE.Shape(); shape.absarc(0, -8, 8, 0.75, TURN - 0.75); shape.absarc(4.2, -8, 6.4, TURN - 1.1, 1.1, true); cut(shape, wood('#8f5a2c', '#cfd8e0'), at); };
+    const cloud = (at) => { for (const [x, y, r] of [[-5.4, -9, 3.8], [0, -6.4, 5.2], [5.4, -9, 3.8], [0, -10, 4]]) { const puff = mesh(new THREE.CylinderGeometry(r, r, 2, 30), wood('#8f5a2c', '#7fa6b8'), at, x, y, 0); puff.rotation.x = Math.PI / 2; } };
+    pose(0.12); key.position.set(-60, 200, 330); key.intensity = 210000; scene.environmentIntensity = 0.5; manager.position.y = -30;
+    const things = SLIPPING.map((slipping) => {
+        // Which rope is in each place, from the top down. Only neighbors trade places, so that they cross at a slant and never run along each other, and never the two that just did
+        let rows, sandy;
+        do {
+            rows = [[0, 1, 2, 3]];
+            for (let last = null; rows.length <= TURNS;) {
+                const trade = [[0], [2], [1], [0, 2]][Math.floor(random() * 4)];
+                if (last?.some((at) => trade.includes(at))) continue;
+                const next = [...rows.at(-1)];
+                for (const at of trade) [next[at], next[at + 1]] = [next[at + 1], next[at]];
+                rows.push(next); last = trade;
+            }
+            sandy = rows.at(-1)[slipping];
+        } while (rows.slice(1).filter((row, k) => row.indexOf(sandy) !== rows[k].indexOf(sandy)).length < 3 || sandy === slipping);
+        const hung = shuffled([star, crescent, cloud]), level = (HANG - FOOT) / TURNS;
+        return rows[0].flatMap((rope) => {
+            const down = rows.map((row, k) => [ENDS[row.indexOf(rope)] + (k % TURNS ? (random() - 0.5) * 4 : 0), HANG - k * level, ((k + rope) % 2 - 0.5) * 7]);
+            const points = [...down, [down.at(-1)[0], -4, 0]].map(([x, y, z]) => new THREE.Vector3(x, y, z + 40));
+            const twist = hemp.clone(); twist.repeat.set(46, 1); twist.needsUpdate = true;
+            const line = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, false, 'centripetal'), 220, 1.35, 12), new THREE.MeshStandardMaterial({ map: twist, roughness: 0.85 }), scene);
+            const end = group(scene, ENDS[rope], HANG, 40);
+            // Each hangs above where its rope starts, and is held by it
+            const thing = group(end, 0, 17, 0); (rope === sandy ? sack : hung.pop())(thing);
+            mesh(new THREE.CylinderGeometry(0.5, 0.5, 9, 8), STRING, end, 0, 21, 0);
+            return [line, end];
+        });
+    });
+    const seen = new THREE.OrthographicCamera(-wide / 2, wide / 2, high, 0, 1, 600); seen.position.set(0, 0, 400);
+    drawSheet(things, 3, wide * 4, high * 4, seen);
+}
+window.isDrawn = true;
+</script>

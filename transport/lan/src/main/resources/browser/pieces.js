@@ -555,7 +555,11 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
 function drawModel(pile, position, looks = '') {
     const { picture, name, turn } = pile.pieces[position];
 
-    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${looks}`, role: 'img', 'aria-label': name, style: tokenAt(picture, turn) });
+    const hangs = Boolean(sheetOf(picture)?.[5]);
+    // Never by the time of day, since a page drawn again keeps its pieces, and they would jump
+    const sway = hangs ? `; --into: ${-(picture * 370 % 1900)}ms` : '';
+
+    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${hangs ? 'hangs' : ''} ${looks}`, role: 'img', 'aria-label': name, 'data-hangs': hangs ? dieAt(pile, position) : undefined, style: `${tokenAt(picture, turn)}${sway}` });
 }
 
 function drawToken(pile, position, looks = '', onclick = undefined) {

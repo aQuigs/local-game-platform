@@ -533,10 +533,10 @@ data class Headshot(val picture: Int, val name: String, val aside: String = "", 
  * The files of the pictures of [Token]s, each called as its sheet is, with so many pictures across and down. The first has what games
  * share, and any other is one game's own, so that its look is easy to replace. Each piece is so much of the [breadth] of its picture, which is how far apart those side by side on a board stand.
  * Pieces lie on a card of a sheet at its [spots]. The file of one that [isDrawn] is an SVG. The pictures of [solid] pieces,
- * as of wood, are always over those of what lies flat on the same board, and those that show another side as they are turned have pictures of [sides].
+ * as of wood, are always over those of what lies flat on the same board, those of one that [hangs] sway from the top of their picture, and swing as it becomes another, and those that show another side as they are turned have pictures of [sides].
  */
 enum class TokenSheet(
-    val columns: Int, val rows: Int = 1, val breadth: Float = 1f, val spots: Spots? = null, val isDrawn: Boolean = false, solid: Iterable<Int> = emptyList(), sides: List<Sides> = emptyList(),
+    val columns: Int, val rows: Int = 1, val breadth: Float = 1f, val spots: Spots? = null, val isDrawn: Boolean = false, val hangs: Boolean = false, solid: Iterable<Int> = emptyList(), sides: List<Sides> = emptyList(),
 ) {
     TOKENS(6, 15),
     CHUTESPAWNS(4),
@@ -741,6 +741,15 @@ enum class TokenSheet(
 
     /** Its stones, each a dragon carved in another color, standing in the middle of the foot of its picture. */
     TSUROSTONES(8, breadth = 0.7f, solid = 0..7),
+
+    /** Ten puppets of a [PrintedBoard.THEATER], each hanging by two strings, then by one, and then as a ghost with none. */
+    PUPPETS(10, 3, hangs = true),
+
+    /** Props of a stage, from a candle to a pocket watch. */
+    STAGEPROPS(8, 2),
+
+    /** Four ropes in a tangle, with a sandbag at the end of one. */
+    ROPETANGLES(3, 4),
     ;
 
     /** The [Token.picture] of each of its pieces as it is turned so many degrees clockwise, for those that have one. */

@@ -4,7 +4,7 @@ import { keyOf } from './offer.js';
 import { timed } from './tray.js';
 
 // The share of each that is for its words: of its width, of its height, and of that above them. What leads up to them is over them, or
-// with a `lead`, as large as they are and either beside them or apart from them. How they are drawn is in style.css
+// with a `lead`, as large as they are and either beside them, in the `middle` with them or apart from them. How they are drawn is in style.css
 const MAKES = {
     PLAIN: { across: .96, high: .96 },
     CASE: { across: .7, high: .6, above: .26 },
@@ -60,6 +60,9 @@ const MAKES = {
     GOLD_TAPE: { across: .76, high: .9 },
     BLUE_TAPE: { across: .76, high: .9 },
     STOPWATCH: { across: .86, high: .86 },
+    TORN_PAPER: { across: .9, high: .8, lead: 'middle' },
+    PICKED_PAPER: { across: .9, high: .8, lead: 'middle' },
+    LIT_PAPER: { across: .9, high: .8, lead: 'middle' },
     JOURNAL: { across: .7, high: .5 },
     PAGE: { across: .86, high: .9 },
     WINDOW: { across: .94, high: 1 },
@@ -124,7 +127,7 @@ export function drawPanel(pile, position, looks = '') {
     const [wide, tall] = [pile.place.columns * across, pile.place.rows * high];
     const share = !lead ? 0 : words ? LEAD : 1;
     // Panels of a kind lie side by side, where one line must not dwarf another panel's two
-    const whole = where && Math.min(sizeOf(words, wide, tall, lead), where === 'beside' ? tall / 2 : tall);
+    const whole = where && Math.min(sizeOf(words, wide, tall, lead), where === 'apart' ? tall : tall / 2);
     // In a picture of a table, where no time runs, a light is on
     const stopped = !timer && { DIAL: { style: `--left: ${1 - words / DIAL_SECONDS}` }, LIGHT: { style: '--left: 1' } }[make];
     const clock = stopped || (TIMED.includes(make) ? timed(timer) : { style: '' });

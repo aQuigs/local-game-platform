@@ -262,7 +262,7 @@ private val prints get() = """
     export const PAGES = [${Paper.entries.filter { it.isPage }.joinToString { "'$it'" }}];
     export const SHUFFLED = [${Deck.entries.filter { it.isShuffled }.joinToString { "'$it'" }}];
     export const BACKS = { ${Deck.entries.mapNotNull { deck -> deck.back?.let { "$deck: { set: '${it.set}', card: '${it.card}', isWide: ${it.isWide} }" } }.joinToString()} };
-    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.picture}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}]" }}], solid: ${TokenSheet.entries.flatMap { it.solids }}, turned: { ${TokenSheet.entries.flatMap { it.turned.entries }.joinToString { (side, picture) -> "'${side.first} ${side.second}': $picture" }} } };
+    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.picture}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}, ${it.hangs}]" }}], solid: ${TokenSheet.entries.flatMap { it.solids }}, turned: { ${TokenSheet.entries.flatMap { it.turned.entries }.joinToString { (side, picture) -> "'${side.first} ${side.second}': $picture" }} } };
 """.trimIndent()
 
 // Its spots as far as a few past its spaces, the last of which stands for any further

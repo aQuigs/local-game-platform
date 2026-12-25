@@ -2,6 +2,7 @@ import { beats, comparable, keptOf } from './heard.js';
 import { keyOf } from './offer.js';
 import { dieAt, drawSpots, pictureAt } from './pieces.js';
 import { act } from './props.js';
+import { isStillWanted } from './screens.js';
 import { kept, sound } from './sound.js';
 import { TUNES } from './tower.js';
 
@@ -63,6 +64,23 @@ export function rolled(before, now) {
     const isRolled = ({ id, rolls }, position) => rolls[position] !== (were.get(keyOf(id))?.[position] ?? 0);
 
     return is.piles.filter(({ pieces }) => pieces.length).flatMap((pile) => [...(pile.rolls ?? []).keys()].filter((position) => isRolled(pile, position)).map((position) => dieAt(pile, position)));
+}
+
+// How far one that hangs swings to either side as a string of it is cut, until it is at rest
+const JOLT = [['translateY(5%) rotate(11deg)', 0], ['rotate(-7deg)', .2], ['rotate(4.5deg)', .42], ['rotate(-2.6deg)', .64], ['rotate(1.2deg)', .84], ['none', 1]].map(([transform, offset]) => ({ transform, offset }));
+const JOLTING = 1600;
+
+/** Swings each that hangs and shows another picture `now` than in the view `before`, as the app's `hanging`. */
+export function jolt(page, before, now) {
+    const hanging = [...page.querySelectorAll('[data-hangs]')].filter((piece) => !isStillWanted(piece));
+    if (!hanging.length) return;
+
+    const [were, are] = [before, now].map(({ piles }) => new Map(piles.flatMap((pile) => pile.pieces.map((piece, position) => [dieAt(pile, position), piece?.picture]))));
+
+    for (const piece of hanging) {
+        const at = piece.dataset.hangs;
+        if (were.has(at) && were.get(at) !== are.get(at)) piece.animate(JOLT, { duration: JOLTING, easing: 'ease-out' });
+    }
 }
 
 /** Lets dice at these `places` be heard, and those whose faces are seen tumble to rest. */

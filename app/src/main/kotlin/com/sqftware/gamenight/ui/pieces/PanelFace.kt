@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -79,8 +80,8 @@ internal class PanelLook(
     val draw: DrawScope.(left: Float) -> Unit = {},
 )
 
-/** Where what leads up to the words is: over them and smaller, or as large as they are, either beside them or at the other end. */
-internal enum class Lead { OVER, BESIDE, APART }
+/** Where what leads up to the words is: over them and smaller, or as large as they are, either beside them, with both in the middle or not, or at the other end. */
+internal enum class Lead { OVER, BESIDE, MIDDLE, APART }
 
 internal val PanelMake.look get() = when (this) {
     PanelMake.PLAIN -> Plain
@@ -144,6 +145,9 @@ internal val PanelMake.look get() = when (this) {
     PanelMake.GOLD_TAPE -> GoldTape
     PanelMake.BLUE_TAPE -> BlueTape
     PanelMake.STOPWATCH -> Stopwatch
+    PanelMake.TORN_PAPER -> TornPaper
+    PanelMake.PICKED_PAPER -> PickedPaper
+    PanelMake.LIT_PAPER -> LitPaper
 }
 
 private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
@@ -178,6 +182,22 @@ private fun tape(color: Color, ink: Color) = PanelLook(ink, across = 0.76f, high
     drawPath(torn, Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color.Transparent, Color(0x22000000))))
 }
 private const val TEETH = 10
+
+private val TornPaper = torn(Color(0xFFF6E3B8), Color(0xFFE0C48C))
+private val PickedPaper = torn(Color(0xFFFFD27A), Color(0xFFE79D2F))
+private val LitPaper = torn(Color.White, Color(0xFFFFF0BE))
+
+private fun torn(top: Color, foot: Color) = PanelLook(Color(0xFF2A160B), across = 0.9f, high = 0.8f, lead = Lead.MIDDLE, outline = GenericShape { size, _ -> addPath(tear(size)) }) {
+    drawPath(tear(size), Brush.verticalGradient(listOf(top, foot)))
+}
+
+private fun tear(size: Size) = outline(TornEdge.map { (x, y) -> Offset(size.width * x / 100, size.height * y / 100) })
+
+/** Where the paper ends, in hundredths of its width and height. As in style.css. */
+private val TornEdge = listOf(
+    0 to 6, 3 to 0, 9 to 5, 18 to 1, 31 to 5, 44 to 0, 58 to 4, 70 to 1, 83 to 5, 94 to 0, 100 to 7,
+    99 to 50, 100 to 94, 92 to 100, 80 to 95, 66 to 100, 52 to 96, 38 to 100, 24 to 95, 12 to 100, 4 to 95, 0 to 97,
+)
 
 private val Stopwatch = PanelLook(Color(0xFFFFC04A), across = 0.86f, high = 0.86f, leadInk = Color(0xFFD8D8DE)) {
     drawRoundRect(Color(0xFF15161B), cornerRadius = CornerRadius(size.minDimension * 0.14f))
@@ -244,7 +264,7 @@ private val OpeningBall = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBou
 @Composable
 internal fun FillingFace(piece: Piece?, timer: Timer?, left: () -> Float, modifier: Modifier) = when (piece) {
     is Prop -> PropFace(piece, left, modifier)
-    is Token -> TokenFace(piece, modifier)
+    is Token -> TokenFace(piece, if (piece.sheet?.hangs == true) modifier.hanging(piece.picture) else modifier)
     is Contraption -> ContraptionFace(piece, modifier)
     else -> if ((piece as? Panel)?.make == PanelMake.DIAL) DialFace(piece.words, timer, modifier)
     // It counts too often to fade
@@ -285,9 +305,9 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
         Box(Modifier.size(maxWidth, maxHeight * look.above + height), Alignment.BottomCenter) {
             if (look.lead != Lead.OVER) {
                 // Panels of a kind lie side by side, where one line must not dwarf another panel's two
-                val size = minOf(sizeOf(words, width / height, 1f, beside = lead), if (look.lead == Lead.BESIDE) 0.5f else 1f)
+                val size = minOf(sizeOf(words, width / height, 1f, beside = lead), if (look.lead == Lead.APART) 1f else 0.5f)
 
-                Row(Modifier.size(width, height), if (look.lead == Lead.APART) Arrangement.SpaceBetween else Arrangement.spacedBy(height * size * SPACE), Alignment.CenterVertically) {
+                Row(Modifier.size(width, height), if (look.lead == Lead.APART) Arrangement.SpaceBetween else Arrangement.spacedBy(height * size * SPACE, if (look.lead == Lead.MIDDLE) Alignment.CenterHorizontally else Alignment.Start), Alignment.CenterVertically) {
                     Print(lead, 1f, size, look.leadInk)
                     Print(words, 1f, size)
                 }

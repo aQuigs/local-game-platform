@@ -88,6 +88,11 @@ class RaceTest {
         override fun view(state: Buzz.State, seat: Seat) = Buzz.showing(state.times.map { it.inWholeMilliseconds.toInt() })
     }
 
+    /** As [Timed], but nobody is first: it only counts how long each took. */
+    private object Alone : Game<Buzz.State> by Timed {
+        override fun isContested(state: Buzz.State) = false
+    }
+
     /** Numbers that lie about, each for whoever takes it first. All are shown those taken, in order. */
     private object Numbers : Game<List<Int>> {
         fun take(number: Int) = Move.Say("$number")
@@ -174,6 +179,17 @@ class RaceTest {
         for (lag in listOf(0, 5, 50, 70)) {
             assertTheQuickerIsFirst { lag.milliseconds }
         }
+    }
+
+    @Test
+    fun aMoveThatIsNoRaceIsTimedByItsPlayersOwnScreenTooHoweverLongTheLineTakes() = runTest {
+        val room = Room(Alone, host = "Ann", clock = testTimeSource)
+        val guest = seated(room, "Bea") { line -> Slow(line) { 100.milliseconds } }
+        room.deal()
+
+        guest.link().buzz(300.milliseconds)
+
+        assertEquals(listOf(300), room.hostLink().snapshots.first { it.shown.isNotEmpty() }.shown)
     }
 
     @Test

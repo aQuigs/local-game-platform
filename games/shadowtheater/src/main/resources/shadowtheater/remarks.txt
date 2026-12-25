@@ -1,0 +1,54 @@
+LOOSE_ENDS|Four ropes. One sandbag. Guess who is standing under it.
+LOOSE_ENDS|The rigging was last checked in 1911. By me.
+LOOSE_ENDS|Choose quickly. The sandbag already has.
+LOOSE_ENDS|Somebody tied these knots in a hurry.
+LOOSE_ENDS|Everything here hangs by something.
+LEARN_YOUR_LINES|The understudy knew every word. The understudy is in the trunk.
+LEARN_YOUR_LINES|No prompting. The prompter has left us.
+LEARN_YOUR_LINES|Say them as written, or be written out.
+LEARN_YOUR_LINES|The critics are in. They have not eaten.
+LEARN_YOUR_LINES|You had all evening to rehearse.
+ON_CUE|The dark is free. The light has rules.
+ON_CUE|Nobody is watching. Everybody is listening.
+ON_CUE|Too early is rude. Too late is tragic.
+ON_CUE|Count quietly. Something is counting back.
+ON_CUE|An entrance is only as good as its timing.
+QUICK_CHANGE|Something moves when my lamp goes out. It is usually me.
+QUICK_CHANGE|Keep your eyes open. I blink for all of us.
+QUICK_CHANGE|The props are honest. The dark is not.
+QUICK_CHANGE|I will move only one. I am not a monster.
+QUICK_CHANGE|One of these has been waiting for its big break.
+SCISSORS|Enter the scissors, stage left.
+SCISSORS|A pause, for effect.
+SCISSORS|The scissors know their part.
+SCISSORS|Drumroll, please. We let the drummer go.
+SCISSORS|Hold still. It tickles less.
+SCISSORS|The audience leans in.
+CUT|Applause is optional. Gravity is not.
+CUT|I will sweep that up later.
+CUT|A clean cut. I do take pride in my work.
+CUT|The show goes on. Most of it, anyway.
+CUT|That string was load-bearing.
+CUT|You were never this quiet in rehearsal.
+CUT|Would somebody wake the understudy?
+CUT|Lovely fall. Do it again tomorrow.
+SPARED|Nobody? I sharpened these for nothing.
+SPARED|How disappointing. Well done.
+SPARED|I shall have words with the scissors.
+SPARED|The audience would like its money back.
+SPARED|Survive again and people will talk.
+SPARED|Fine. Take a bow. Not too low.
+DOOR|The door is unlocked. It always was.
+DOOR|Do run. The boards enjoy it.
+DOOR|It is cold out there. It is colder in here.
+DOOR|Leaving so soon? The seats were just filling up.
+DOOR|Ghosts may use the door too. They rarely open it.
+DOOR|The last one out turns off my head.
+DOOR|Mind the step. Someone didn't.
+DOOR|You may keep the costume.
+EXIT|Until tomorrow night. It is always tomorrow night.
+EXIT|The rest of you are on again at eight.
+EXIT|I never say goodbye. I say encore.
+EXIT|Getting out was never in the contract.
+EXIT|Keep the costume. I kept the strings.
+EXIT|And that was only the matinee.
