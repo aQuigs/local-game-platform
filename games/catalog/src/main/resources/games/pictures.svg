@@ -1271,6 +1271,19 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#066146" stroke="none" d="M48.6 28A2.4 1.5 0 0 1 53.4 28A2.4 1.5 0 0 1 48.6 28ZM53.5 32A1.5 2.4 0 0 1 56.5 32A1.5 2.4 0 0 1 53.5 32ZM48.6 36A2.4 1.5 0 0 1 53.4 36A2.4 1.5 0 0 1 48.6 36ZM45.5 32A1.5 2.4 0 0 1 48.5 32A1.5 2.4 0 0 1 45.5 32Z"/>
     </symbol>
 
+    <symbol id="ShadowTheater" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#1d2b3d" stroke="#1e1b16" d="M9 3H55Q61 3 61 9V55Q61 61 55 61H9Q3 61 3 55V9Q3 3 9 3Z"/>
+        <path fill="#4a2a30" stroke="#1e1b16" stroke-width="1.4" d="M4 8Q4 4 8 4H15Q11 30 15 60H8Q4 60 4 56ZM60 8Q60 4 56 4H49Q53 30 49 60H56Q60 60 60 56Z"/>
+        <path fill="#7d6a3c" stroke="none" d="M16 29A16 16 0 1 1 48 29A16 16 0 1 1 16 29Z"/>
+        <path fill="#ffe08a" stroke="none" d="M28 41L27 37Q21 32 21.5 26Q23 17 32 17Q41 17 42.5 26Q43 32 37 37L36 41Z"/>
+        <path fill="none" stroke="#e08a1e" stroke-width="1.6" d="M30 40L29 30L31 33L32 28L33 33L35 30L34 40"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.8" d="M27 42Q18 34 19.5 26Q21 18 27 16M37 42Q46 34 44.5 26Q43 18 37 16M32 16V42M19.5 27Q32 31 44.5 27M22 35Q32 39 42 35"/>
+        <path fill="#c9913f" stroke="#1e1b16" stroke-width="1.6" d="M26 41H38L36.5 46H27.5Z"/>
+        <path fill="#2b2328" stroke="#1e1b16" stroke-width="1.6" d="M20 15.5H44V17.5H20ZM25 5.5H39L38 15.5H26Z"/>
+        <path fill="#c9913f" stroke="none" d="M25.9 11.5H38.1L37.9 14.3H26.1Z"/>
+        <path fill="none" stroke="#f0dcae" stroke-width="1.2" d="M22 51L19 60M42 51L45 60"/>
+        <path fill="#a8672f" stroke="#1e1b16" stroke-width="1.4" d="M19 49H45V52H19Z"/>
+    </symbol>
     <symbol id="Shithead" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#8a5a34" stroke="#1e1b16" d="M31 5C39 7 43 13 39 20C47 20 51 27 46 34C54 34 58 41 54 45C61 47 60 59 51 59L13 59C4 59 3 47 10 45C6 41 10 34 18 34C13 27 17 20 25 20C31 18 33 12 31 5Z"/>
         <path fill="none" stroke="#5f3b20" stroke-width="2" d="M23 24Q32 26 38 21M16 38Q22 39 26 38M41 37Q45 37 47 34"/>

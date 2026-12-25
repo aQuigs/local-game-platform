@@ -2,8 +2,13 @@ package com.sqftware.gamenight.games.shadowtheater
 
 import com.sqftware.gamenight.games.shadowtheater.ShadowTheaterState.Companion.DOOR
 import com.sqftware.gamenight.games.shadowtheater.ShadowTheaterState.Companion.MOST_AHEAD
+import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.captioned
+import com.sqftware.gamenight.table.part
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Be the first out of the stage door, alive or as a ghost."),
@@ -13,6 +18,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
             (if (rules[ShadowTheater.stringsOption] == 1) "You have just one" else "You have two") + ", and with none left you're a ghost. " +
             "A ghost goes on playing, and each act it passes puts it a board ahead in the finale, up to $MOST_AHEAD.",
         title = "Strings and ghosts",
+        shows = strings,
     ),
     Lesson(
         "After ${ShadowTheater.ACTS} questions, or once no more than one of you is alive, everyone runs for the stage door, $DOOR boards away. The living start a board ahead for each string. " +
@@ -21,3 +27,11 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
         title = "The finale",
     ),
 )
+
+/** A puppet each with two strings, with one and with none, as they hang on the stage. */
+private val strings: Illustration get() {
+    val table = ShadowTheater.start(players = 3, Rules.DEFAULT, seed = 1).copy(strings = listOf(2, 1, 0)).view(Seat(0))
+    val captions = listOf("Both strings hold.", "One has been cut, and an arm hangs limp.", "With none left, it's a ghost.")
+
+    return captions.mapIndexed { at, caption -> Scene(table.part((27 + at * 22)..(48 + at * 22), 33..74), caption) }.captioned(inOrder = true)
+}
