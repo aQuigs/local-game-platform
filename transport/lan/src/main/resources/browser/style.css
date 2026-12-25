@@ -1034,11 +1034,9 @@ div.cell.fan { pointer-events: none; }
 .card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }
 .panel:is(.apart, .beside, .middle) > div { flex-direction: row; justify-content: space-between; }
 @media (prefers-reduced-motion: no-preference) {
-    :not(.shows) > .hangs { transform-origin: top; animation: sway 1.9s ease-in-out var(--into) infinite alternate; }
-    .hangs.jolted { animation: sway 1.9s ease-in-out var(--into) infinite alternate, jolt 1.6s ease-out var(--jolted); }
+    .hangs:not(.shows *) { transform-origin: top; animation: sway 1.9s ease-in-out var(--into) infinite alternate; }
 }
 @keyframes sway { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
-@keyframes jolt { 0% { transform: translateY(5%) rotate(11deg); } 20% { transform: rotate(-7deg); } 42% { transform: rotate(4.5deg); } 64% { transform: rotate(-2.6deg); } 84% { transform: rotate(1.2deg); } 100% { transform: none; } }
 .panel.middle > div { justify-content: center; gap: calc(var(--space) * .9); }
 .panel.beside > div { justify-content: flex-start; gap: calc(var(--space) * .9); text-align: left; }
 .panel:is(.CASE, .OPEN_CASE) { color: var(--ink); }

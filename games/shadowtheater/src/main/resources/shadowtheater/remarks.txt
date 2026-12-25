@@ -49,6 +49,6 @@ DOOR|You may keep the costume.
 EXIT|Until tomorrow night. It is always tomorrow night.
 EXIT|The rest of you are on again at eight.
 EXIT|I never say goodbye. I say encore.
-EXIT|Somebody always gets out. It is in the contract.
+EXIT|Getting out was never in the contract.
 EXIT|Keep the costume. I kept the strings.
 EXIT|And that was only the matinee.

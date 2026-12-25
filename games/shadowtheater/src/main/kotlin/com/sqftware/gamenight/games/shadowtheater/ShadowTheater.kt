@@ -40,8 +40,8 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     override val options = listOf(stringsOption)
     override val category = GameCategory.SOCIAL
     override val isNiche = true
-    // Once all four have answered, with an act under way
-    override val inPlay = MidGame(after = 5, seats = 4)
+    // The second question, with strings cut and one yet to answer it, before three go on stage by their last string
+    override val inPlay = MidGame(after = 11, deal = 7, seats = 4)
     override val wire = 275
     override val hasHands = true
     override val takesTurns = false
@@ -94,11 +94,11 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     }
 
     private fun ShadowTheaterState.acting(act: Act, seat: Seat): List<Choice<ShadowTheaterState>> = when (act) {
-        is LooseEnds -> List(LooseEnds.ROPES) { at -> touch(rope(at)).then { performed(seat, at == act.slipping) } }
+        is LooseEnds -> List(LooseEnds.ROPES) { at -> touch(rope(at)).then { performed(seat, at == act.slipping, pick = at) } }
         is LearnYourLines -> listOf(lines.then { made -> performed(seat, made.text.map(lines.signs::indexOf) == act.order) })
         // Not known to be any good until it is known how long it took
         is OnCue -> listOf(step.then(prompt = asked) { performed(seat, false) })
-        is QuickChange -> act.props.indices.map { at -> touch(prop(at)).then { performed(seat, at == act.changed) } }
+        is QuickChange -> act.props.indices.map { at -> touch(prop(at)).then { performed(seat, at == act.changed, pick = at) } }
     }
 
     /** In the dark nobody is waited on, or whoever steps out last would be told that the others have. */
@@ -122,6 +122,9 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
             Phase.ANSWERING, Phase.ACTING, Phase.DARING, Phase.RUNNING -> null
         }
     }
+
+    /** From the start of an act that was cut short, or whoever was away for what it showed would have nothing to go by. */
+    override fun resumed(state: ShadowTheaterState) = if (state.phase == Phase.SHOWING || state.phase == Phase.ACTING) state.unplayed().copy(phase = Phase.SHOWING) else state
 
     override fun pause(state: ShadowTheaterState): Duration = when (state.phase) {
         Phase.SHOWING -> state.act.shown[state.shown]

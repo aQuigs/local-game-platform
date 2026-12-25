@@ -33,6 +33,8 @@ data class ShadowTheaterState(
     val shown: Int = 0,
     /** Whether each has passed it, of those who are done. */
     val passed: Map<Seat, Boolean> = emptyMap(),
+    /** Which rope or prop each took, where the act is to take one. */
+    val picks: Map<Seat, Int> = emptyMap(),
     /** How long after the lamp went out each has stepped into the light. */
     val stepped: Map<Seat, Duration> = emptyMap(),
     /** What the Stage Manager says at each [Moment], a line for each time that it comes. */
@@ -62,7 +64,7 @@ data class ShadowTheaterState(
     fun judged(): ShadowTheaterState = copy(phase = Phase.JUDGED, rights = counted(), onStage = (living.filterNot(::isRight).ifEmpty { living }).toSet())
 
     /** [seat] is done with the act, which nobody else hears of until all are, or the time is up. */
-    fun performed(seat: Seat, hasPassed: Boolean): ShadowTheaterState = copy(passed = passed + (seat to hasPassed)).let { if (it.passed.size == seats.size) it.fate() else it }
+    fun performed(seat: Seat, hasPassed: Boolean, pick: Int? = null): ShadowTheaterState = copy(passed = passed + (seat to hasPassed), picks = if (pick == null) picks else picks + (seat to pick)).let { if (it.passed.size == seats.size) it.fate() else it }
 
     /** [seat]'s step into the light, now that it is known how long that [took]. */
     fun stepped(seat: Seat, took: Duration): ShadowTheaterState = if (seat !in passed) this else copy(passed = passed + (seat to OnCue.isOnCue(took)), stepped = stepped + (seat to took))
@@ -71,8 +73,9 @@ data class ShadowTheaterState(
 
     fun isCut(seat: Seat) = seat in onStage && passed[seat] != true
 
-    /** Whether [seat] is a ghost that this act takes a board nearer to the stage door. */
-    fun isHastened(seat: Seat) = isGhost(seat) && passed[seat] == true && boards[seat.index] < MOST_AHEAD
+    /** Whether [seat] is a ghost that gets a board nearer to the stage door by passing this act, and whether it has. */
+    fun canHasten(seat: Seat) = isGhost(seat) && boards[seat.index] < MOST_AHEAD
+    fun isHastened(seat: Seat) = canHasten(seat) && passed[seat] == true
 
     fun cut(): ShadowTheaterState = copy(
         phase = Phase.CUT,
@@ -82,10 +85,13 @@ data class ShadowTheaterState(
 
     /** Once the strings are cut: the next question, or the finale. */
     fun fated(): ShadowTheaterState {
-        val next = copy(asked = asked + 1, replies = emptyMap(), onStage = emptySet(), shown = 0, passed = emptyMap(), stepped = emptyMap(), phase = Phase.READING)
+        val next = unplayed().copy(asked = asked + 1, replies = emptyMap(), onStage = emptySet(), phase = Phase.READING)
 
         return if (next.asked < questions.size && living.size > 1) next else next.copy(asked = 0, phase = Phase.DARING, boards = seats.map { if (isGhost(it)) boards[it.index] else strings[it.index] })
     }
+
+    /** With nothing shown of an act yet, nor done in it. */
+    fun unplayed() = copy(shown = 0, passed = emptyMap(), picks = emptyMap(), stepped = emptyMap())
 
     /** What the Stage Manager says at this [moment], or nothing where nobody has written him any lines. */
     fun remark(moment: Moment): String = remarks[moment]?.let { it[asked % it.size] }.orEmpty()

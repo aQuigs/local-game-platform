@@ -555,24 +555,11 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
 function drawModel(pile, position, looks = '') {
     const { picture, name, turn } = pile.pieces[position];
 
-    const { sways = '', swing = '' } = hanging(pile, picture);
+    const hangs = Boolean(sheetOf(picture)?.[5]);
+    // Never by the time of day, since a page drawn again keeps its pieces, and they would jump
+    const sway = hangs ? `; --into: ${-(picture * 370 % 1900)}ms` : '';
 
-    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${sways} ${looks}`, role: 'img', 'aria-label': name, style: `${tokenAt(picture, turn)}${swing}` });
-}
-
-// What each that hangs last showed, and since when it is another
-const hung = new Map();
-
-/** How one that hangs sways from its top, which goes on wherever it is drawn anew, and swings for a moment once it shows another picture. As the app's `hanging`. */
-function hanging({ id }, picture) {
-    if (!sheetOf(picture)?.[5]) return {};
-
-    const [key, now] = [keyOf(id), performance.now()];
-    const { shown = picture, since = -Infinity } = hung.get(key) ?? {};
-    const changed = shown === picture ? since : now;
-    hung.set(key, { shown: picture, since: changed });
-
-    return { sways: now - changed < 1600 ? 'hangs jolted' : 'hangs', swing: `; --into: ${-Math.round(now + picture * 370)}ms; --jolted: ${-Math.round(Math.min(now - changed, 1e6))}ms` };
+    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${hangs ? 'hangs' : ''} ${looks}`, role: 'img', 'aria-label': name, 'data-hangs': hangs ? dieAt(pile, position) : undefined, style: `${tokenAt(picture, turn)}${sway}` });
 }
 
 function drawToken(pile, position, looks = '', onclick = undefined) {

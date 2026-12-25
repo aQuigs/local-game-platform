@@ -41,7 +41,8 @@ internal fun ShadowTheaterState.view(seat: Seat): TableView = TableView(
     if (isFinale) seats.map { Fact("Board", "${boards[it.index]}", setOf(it)) } + Fact("Stage door", "board $DOOR") else listOf(Fact("Question", "${asked + 1} of ${questions.size}")),
     board = when {
         isFinale -> PrintedBoard.THEATER_DOOR
-        isOut -> PrintedBoard.THEATER_DARK
+        // Lit again for whoever has stepped into the light, and without a piece that would sound: anyone in the room would hear when
+        isOut && seat !in passed -> PrintedBoard.THEATER_DARK
         phase in Phase.SHOWING..Phase.CUT -> PrintedBoard.THEATER_RED
         else -> PrintedBoard.THEATER
     },
@@ -79,7 +80,8 @@ private fun ShadowTheaterState.ending(): String = seats.filter { boards[it.index
 
 private fun ShadowTheaterState.notice(seat: Seat): Notice? = when (phase) {
     Phase.JUDGED -> Notice(if (living.all(::isRight)) "Everyone was right. How dull. Everyone on stage!" else "On stage: ${onStage.toList().named}")
-    Phase.SHOWING -> Notice(if (seat in onStage) "Your string is on the line" else if (isGhost(seat)) "Pass this and you're a board nearer to the stage door" else "You're safe, but play along", sound = Sound.NIGHTFALL).takeIf { shown == 0 }
+    Phase.SHOWING -> Notice(if (seat in onStage) "Your string is on the line" else if (canHasten(seat)) "Pass this and you're a board nearer to the stage door" else "You're safe, but play along", sound = Sound.NIGHTFALL).takeIf { shown == 0 }
+    Phase.ACTING -> Notice("You're in the light. Don't tell.").takeIf { act == OnCue && seat in passed }
     Phase.FATE -> Notice("That puts you a board nearer to the stage door").takeIf { isHastened(seat) }
     Phase.CUT -> when {
         isCut(seat) -> Notice(if (isGhost(seat)) "Snip. You're a ghost." else "Snip. You have a string left.", sound = Sound.BUST)
@@ -120,26 +122,30 @@ private fun paper(hasPassed: Boolean?) = if (hasPassed == true) PanelMake.LIT_PA
 
 private fun ShadowTheaterState.set(seat: Seat): List<PileView> = when (val act = act) {
     is LooseEnds -> List(LooseEnds.ROPES) { at ->
-        Panel(if (phase == Phase.FATE && at == act.slipping) PanelMake.LIT_PAPER else PanelMake.TORN_PAPER, "${at + 1}").at(bare(2 + at * 29, 98, 28, 19), rope(at), "Rope ${at + 1}")
+        Panel(taken(seat, at, act.slipping), "${at + 1}").at(bare(2 + at * 29, 98, 28, 19), rope(at), "Rope ${at + 1}")
     } + model(PileId("tangle"), Token(TokenSheet.ROPETANGLES.picture(act.tangle), "Tangled ropes"), bare(2, 21, 116, 78))
     is LearnYourLines -> List(LearnYourLines.PROPS) { at ->
-        val isLit = phase == Phase.SHOWING && act.order[shown - 1] == at
-
-        shelved(at, at, isLit, bare(3 + at % 3 * 38, 22 + at / 3 * 48, 37, 47))
+        shelved(at, at, if (phase == Phase.SHOWING && act.order[shown - 1] == at) PanelMake.LIT_PAPER else PanelMake.TORN_PAPER, bare(3 + at % 3 * 38, 22 + at / 3 * 48, 37, 47))
     }.flatten()
-    // Only its own puppet, or it would be told who else has stepped out
-    is OnCue -> if (seat in passed) listOf(puppet(seat, bare(43, 14, 34, 56))) else emptyList()
+    is OnCue -> if (phase == Phase.FATE) listOf(puppet(seat, bare(43, 14, 34, 56))) else emptyList()
     is QuickChange -> if (isOut) emptyList() else (if (phase == Phase.SHOWING) act.props else act.after).flatMapIndexed { at, prop ->
-        shelved(at, prop, isLit = phase == Phase.FATE && at == act.changed, bare(3 + at % 3 * 38, 22 + at / 3 * 32, 37, 31))
+        shelved(at, prop, taken(seat, at, act.changed), bare(3 + at % 3 * 38, 22 + at / 3 * 32, 37, 31))
     }
 }
 
-/** A [prop] in front of a paper that is touched for it, as large as its [place] lets it be. */
-private fun shelved(at: Int, prop: Int, isLit: Boolean, place: PilePlace.Cell): List<PileView> {
+/** The paper of the thing at that place: the [right] one once everyone is done, and until then the one [seat] took. */
+private fun ShadowTheaterState.taken(seat: Seat, at: Int, right: Int) = when (at) {
+    right.takeIf { phase == Phase.FATE } -> PanelMake.LIT_PAPER
+    picks[seat] -> PanelMake.PICKED_PAPER
+    else -> PanelMake.TORN_PAPER
+}
+
+/** A [prop] in front of a paper of that [make], which is touched for it, as large as its [place] lets it be. */
+private fun shelved(at: Int, prop: Int, make: PanelMake, place: PilePlace.Cell): List<PileView> {
     val size = minOf(place.columns, place.rows) - 4
 
     return listOf(
-        Panel(if (isLit) PanelMake.LIT_PAPER else PanelMake.TORN_PAPER).at(place, prop(at), PROPS[prop]),
+        Panel(make).at(place, prop(at), PROPS[prop]),
         model(PileId("model$at"), Token(TokenSheet.STAGEPROPS.picture(prop), PROPS[prop]), bare(place.column + (place.columns - size) / 2, place.row + (place.rows - size) / 2, size, size)),
     )
 }

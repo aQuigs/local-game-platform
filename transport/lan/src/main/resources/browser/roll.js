@@ -65,6 +65,22 @@ export function rolled(before, now) {
     return is.piles.filter(({ pieces }) => pieces.length).flatMap((pile) => [...(pile.rolls ?? []).keys()].filter((position) => isRolled(pile, position)).map((position) => dieAt(pile, position)));
 }
 
+// How far one that hangs swings to either side as a string of it is cut, until it is at rest
+const SWUNG = [['translateY(5%) rotate(11deg)', 0], ['rotate(-7deg)', .2], ['rotate(4.5deg)', .42], ['rotate(-2.6deg)', .64], ['rotate(1.2deg)', .84], ['none', 1]].map(([transform, offset]) => ({ transform, offset }));
+const SWINGING = 1600;
+
+/** Swings each that hangs at the table and shows another picture than in the view `before`, as the app's `hanging`. */
+export function swing(page, before, now) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const were = new Map(before.piles.flatMap((pile) => pile.pieces.map((piece, position) => [dieAt(pile, position), piece?.picture])));
+    const others = now.piles.flatMap((pile) => pile.pieces.flatMap((piece, position) => ((were.get(dieAt(pile, position)) ?? piece?.picture) === piece?.picture ? [] : [dieAt(pile, position)])));
+
+    for (const piece of page.querySelectorAll('[data-hangs]')) {
+        if (others.includes(piece.dataset.hangs) && !piece.closest('.shows')) piece.animate(SWUNG, { duration: SWINGING, easing: 'ease-out' });
+    }
+}
+
 /** Lets dice at these `places` be heard, and those whose faces are seen tumble to rest. */
 export function roll(page, places) {
     if (!places.length) return;

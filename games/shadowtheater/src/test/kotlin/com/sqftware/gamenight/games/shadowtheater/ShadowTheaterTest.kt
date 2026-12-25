@@ -6,6 +6,8 @@ import com.sqftware.gamenight.games.shadowtheater.ShadowTheater.rope
 import com.sqftware.gamenight.games.shadowtheater.ShadowTheater.touch
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -78,16 +80,65 @@ class ShadowTheaterTest : GameContract<ShadowTheaterState>(ShadowTheater) {
         assertEquals("in the dark nobody is told who is left", emptySet<Seat>(), ShadowTheater.waitingOn(dark, setOf(ann, bob)))
     }
 
+    /** Everything that a seat could do, of which only that it is done may show, and that not in the view. */
     @Test
     fun nothingTellsASeatWhatAnotherDidBeforeEveryoneIsDone() {
         val answering = night().until(Phase.ANSWERING)
-        val acting = answering.answering(1, 1, 1).until(Phase.ACTING)
+        val acts = listOf(LooseEnds(0, 2), LearnYourLines(listOf(3, 1, 5, 0, 2)), OnCue, QuickChange((0 until QuickChange.PLACES).toList(), 4, 12))
         val daring = night().copy(phase = Phase.DARING)
         fun ShadowTheaterState.seen() = listOf(ShadowTheater.view(this, ann), ShadowTheater.choices(this, ann).map { it.move })
+        fun ShadowTheaterState.offered(seat: Seat) = ShadowTheater.choices(this, seat).map { it.move }.flatMap { if (it is Move.Write) listOf(it.copy(text = "DBFAC"), it.copy(text = "ABCDE")) else listOf(it) }
 
-        assertEquals(answering.played(bob, touch(answer(0))).seen(), answering.played(bob, touch(answer(1))).seen())
-        assertEquals(acting.played(bob, touch(rope(2))).seen(), acting.played(bob, touch(rope(0))).seen())
-        assertEquals(daring.played(bob, touch(dare(Dare.EASY))).seen(), daring.played(bob, touch(dare(Dare.HARD))).seen())
+        for (state in listOf(answering, daring) + acts.map { act -> night(act).until(Phase.ANSWERING).answering(1, 1, 1).until(Phase.ACTING) }) {
+            for (move in state.offered(bob)) assertEquals("${state.phase} of ${state.act}: $move", state.seen(), state.played(bob, move).seen())
+        }
+    }
+
+    @Test
+    fun aSeatSeesWhichRopeItTookAndThenTheRightOneToo() {
+        val acting = night().until(Phase.ANSWERING).answering(1, 1, 1).until(Phase.ACTING).played(ann, touch(rope(0)))
+        fun ShadowTheaterState.papers() = List(LooseEnds.ROPES) { at -> (checkNotNull(ShadowTheater.view(this, ann).pile(rope(at))).pieces.single() as Panel).make }
+
+        assertEquals(listOf(PanelMake.PICKED_PAPER, PanelMake.TORN_PAPER, PanelMake.TORN_PAPER, PanelMake.TORN_PAPER), acting.papers())
+        assertEquals(listOf(PanelMake.PICKED_PAPER, PanelMake.TORN_PAPER, PanelMake.LIT_PAPER, PanelMake.TORN_PAPER), acting.played(bob, touch(rope(2))).played(cat, touch(rope(2))).papers())
+    }
+
+    /** In a room where everyone counts to the same second, a piece that sounds as it lands would tell when. */
+    @Test
+    fun aStepIntoTheLightPutsNothingOnTheTableThatWouldBeHeard() {
+        val dark = night(OnCue).until(Phase.ANSWERING).answering(1, 1, 1).until(Phase.ACTING)
+        val (before, after) = listOf(dark, dark.played(ann, ShadowTheater.step)).map { ShadowTheater.view(it, ann) }
+
+        assertEquals(before.piles, after.piles)
+        assertEquals(null, checkNotNull(after.notice).sound)
+        assertNotEquals("the lamp is back on for it", before.board, after.board)
+    }
+
+    @Test
+    fun anActThatIsCutShortIsShownAgainFromItsStart() {
+        for (act in listOf(OnCue, LearnYourLines(listOf(3, 1, 5, 0, 2)))) {
+            val showing = night(act).until(Phase.ANSWERING).answering(1, 1, 1).until(Phase.SHOWING)
+            val acting = showing.until(Phase.ACTING)
+
+            assertEquals(showing, ShadowTheater.resumed(acting.played(bob, ShadowTheater.choices(acting, bob).first().move.let { if (it is Move.Write) it.copy(text = "ABCDE") else it })))
+        }
+    }
+
+    @Test
+    fun aNightWhereNobodyDoesAnythingKillsEveryoneAndStillEnds() {
+        val phases = generateSequence(night()) { state -> if (state.isOver) null else ShadowTheater.onward(state) ?: ShadowTheater.timeUp(state) }.toList()
+
+        assertEquals(listOf(0, 0, 0) to listOf(0, 0, 0), phases.last().let { it.strings to it.boards })
+        assertEquals(ShadowTheater.TURNS, phases.count { it.phase == Phase.DARING })
+        assertEquals("all share first place", 1, checkNotNull(ShadowTheater.outcome(phases.last())).places.distinct().size)
+    }
+
+    @Test
+    fun aGhostGetsNoFartherAheadThanTwoBoardsAndIsPromisedNoMore() {
+        val showing = night(strings = listOf(0, 2, 2)).copy(boards = listOf(ShadowTheaterState.MOST_AHEAD, 0, 0)).until(Phase.ANSWERING).answering(1, 1, 0).until(Phase.SHOWING)
+
+        assertEquals("You're safe, but play along", ShadowTheater.view(showing, ann).notice?.text)
+        assertEquals(ShadowTheaterState.MOST_AHEAD, showing.until(Phase.ACTING).grabbing(2, 2, 2).until(Phase.READING).boards.first())
     }
 
     /** What a view says of an act it says of its picture alone, or anyone who hears the table read out would be told which rope it is. */
