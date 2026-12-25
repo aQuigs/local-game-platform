@@ -40,6 +40,7 @@ import { strips } from './strips.js';
 import { quiltingBoard } from './quilting.js';
 import { tilingBoard } from './tiling.js';
 import { tissueHoop } from './tissuehoop.js';
+import { buttonOf } from './told.js';
 import { letterTray, timed } from './tray.js';
 import { tubeBoard } from './tube.js';
 import { deskBoard } from './desk.js';
@@ -747,9 +748,6 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             return where ? `Play to ${where}` : 'Play';
         }
 
-        // A pick with several places to go is played by clicking one of them
-        const [play, ...others] = offer.ready.values();
-
         const beside = [
             isAside && pressed('Show the result', () => act.setAside(false)),
             // Ahead of the rest, which stay where they are as these come and go
@@ -759,10 +757,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             // Which fit.js may lay out in pages
             offer.wanted.map((point) => button(named(point.word), point)),
             // The one that says itself once the time is up drains as that runs
-            offer.says.map((say) => (say.token ? litKey(say) : button(named(say.word), say, say.color ? `dyed ${say.color}` : say.word === view.silence ? `main ${showing.timer ? 'draining' : ''}` : lesser, { 'data-say': '', ...(say.word === view.silence && showing.timer && timed(showing.timer)) }))),
+            offer.says.map((say) => (say.token ? litKey(say) : button(named(say.word), say, say.color ? `dyed ${say.color}` : say.word === view.silence ? `main ${showing.timer ? 'draining' : ''}` : lesser, { 'data-say': '', 'data-at': keyOf(buttonOf(say.word)), ...(say.word === view.silence && showing.timer && timed(showing.timer)) }))),
             offer.bid && button(named(offer.bid.word), offer.bid),
             offer.write && h('button', { class: 'main', disabled: !offer.written, onclick: () => act.play(offer.written) }, `${named(offer.write.word)}${offer.write.at ? ` ${lineOf(offer.typed)}` : ''}`),
-            play?.type === 'play' && !others.length && (play.word || !isCell(keyOf(play.to))) && button(playing(play), play),
+            offer.played && button(playing(offer.played), offer.played),
             offer.held && [pressed('Turn', () => act.choose(offer.holding(turned)), ''), pressed('Flip', () => act.choose(offer.holding(flipped)), ''), pressed('Place', () => act.play(offer.held), 'main', false, { disabled: !offer.canLay })],
             offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
             offer.score && button(`Score ${offer.score.points}`, offer.score),

@@ -106,7 +106,7 @@ internal fun BoxScope.RefusalTip(tried: Tried?, newest: State<Snapshot?>?, drawn
     LaunchedEffect(tried) {
         val made = tried ?: return@LaunchedEffect
         val answer = snapshotFlow { newest?.value }.filterNotNull().first { it.answers(made.on) }
-        val refused = answer.view.notice?.takeIf { answer.view.isRefused(made.on.view) } ?: return@LaunchedEffect
+        val refused = answer.view.notice?.takeIf { answer.view.tellsWhy && answer.view.isRefused(made.on.view) } ?: return@LaunchedEffect
 
         drawn.piles[made.at]?.let { drawn.why = Why(it.box, refused.about(null, wording)) }
     }

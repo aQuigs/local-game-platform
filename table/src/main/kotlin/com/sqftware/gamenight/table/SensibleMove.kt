@@ -123,7 +123,10 @@ private fun Snapshot.sensible(random: Random): Move? {
     if (view.isRead) return reading(random)
 
     if (view.piles.any { pile -> pile.kind == PieceKind.NUMBER_TILE && plays.any { it.from == pile.id } }) {
-        return plays.flatMap(::sets).randomOrNull(random)?.takeIf { random.nextInt(3) > 0 } ?: moves.last()
+        // Where moves are hidden, the last may be refused time and again, but not to start over
+        val another = if (view.hidesMoves && random.nextInt(4) == 0) moves.firstOrNull { it is Move.Say } else null
+
+        return plays.flatMap(::sets).randomOrNull(random)?.takeIf { random.nextInt(3) > 0 } ?: another ?: moves.last()
     }
 
     if (view.piles.any { it.kind == PieceKind.MAHJONG_TILE } && random.nextInt(4) > 0) {

@@ -20,5 +20,8 @@ export const isRefused = (now, before) => Boolean(before && now.hidesMoves) && w
 /** Whether the host answers with `now` a move its seat made on `tried`, and does not only tell it of someone else's, as the app's `answers` has it. */
 export const answers = (now, tried) => now.version > tried.version && now.offeredSince === now.version;
 
-/** The pile a try of `move` is made at: where it goes, or else what it moves, as the app's `Move.triedAt` has it. */
-export const triedAt = ({ type, to, with: other, pile }) => ({ play: to, take: to, flip: to, swap: other, roll: pile, flick: pile, shoot: pile, strike: pile, pull: pile, lay: pile })[type];
+/** Where the button is that says `word`, as the app's `Move.Say.button` has it. */
+export const buttonOf = (word) => ({ name: `say ${word}` });
+
+/** Where a try of `move` is made: the pile it goes to, or else the one it moves, or the button that says it, as the app's `Move.triedAt` has it. */
+export const triedAt = ({ type, to, with: other, pile, word }) => ({ play: to, take: to, flip: to, swap: other, roll: pile, flick: pile, shoot: pile, strike: pile, pull: pile, lay: pile, say: buttonOf(word) })[type];

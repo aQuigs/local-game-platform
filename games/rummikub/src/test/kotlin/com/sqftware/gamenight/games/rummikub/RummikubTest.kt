@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.rummikub
 
+import com.sqftware.gamenight.games.rummikub.Rummikub.NEW_SET
 import com.sqftware.gamenight.games.rummikub.Rummikub.done
 import com.sqftware.gamenight.games.rummikub.Rummikub.drawn
 import com.sqftware.gamenight.games.rummikub.Rummikub.goOut
@@ -13,6 +14,7 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.NumberTile
+import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rules
@@ -166,6 +168,38 @@ class RummikubTest : GameContract<RummikubState>(Rummikub) {
         assertEquals(bob, open.turn)
     }
 
+    /** Why [move] comes to nothing where moves are hidden, or null where it is legal or not offered at all. */
+    private fun RummikubState.whyNot(move: Move): String? =
+        Rummikub.tries(this, ann).single { it.move.covers(move) }.takeIf { moves().none { legal -> legal.covers(move) } }?.refusal?.invoke(move)
+
+    @Test
+    fun withTooLittleLaidItSaysWhyTheTurnCannotEndNorTheOtherSetsBeUsed() {
+        val state = opening("r9 k9 b9 o1 r2 r3 r4", "k5 k6 k7")
+        val using = listOf(Move.Play(set(1), listOf(0), set(2), most = 2, word = NEW_SET), Move.Play(hand(ann), listOf(0), set(1), most = 7))
+        assertEquals(List(2) { "First lay 30 points of your own. You have 0" }, using.map { state.whyNot(it) })
+        assertTrue("nothing laid", Rummikub.tries(state, ann).none { it.move == done })
+
+        val short = state.lay("r9 k9 b9", set(2))
+        assertEquals("Your first sets need 30 points. You have 27", short.whyNot(done))
+        assertEquals("First lay 30 points of your own. You have 27", short.whyNot(Move.Play(set(1), listOf(0), set(2), most = 3)))
+
+        assertEquals("The pink tiles aren't a set yet", short.lay("r2 r3", set(3)).whyNot(done))
+
+        val enough = short.lay("r2 r3 r4", set(3))
+        assertNull(enough.whyNot(done))
+        assertEquals("You can use these from your next turn", enough.whyNot(Move.Play(set(1), listOf(0), set(2), most = 3)))
+    }
+
+    @Test
+    fun everyNewSetHasAButton() {
+        val short = opening("r9 k9 b9 r2 r3 r4", "k5 k6 k7").lay("r9 k9 b9", set(2))
+        val (view, moves) = Rummikub.view(short, ann) to Rummikub.tries(short, ann).map { it.move }
+        val offer = (0..2).fold(Offer(view, moves)) { offer, at -> Offer(view, moves, offer.touch(hand(ann), at)) }
+
+        assertEquals(Move.Play(hand(ann), listOf(0, 1, 2), set(3), most = 3, word = NEW_SET), offer.played)
+        assertEquals(setOf(set(1), set(2), set(3)), offer.ready.keys)
+    }
+
     @Test
     fun aTileIsOfferedOnlyToSetsItCouldGoWith() {
         val state = turn("r8 k1", "r5 r6 r7", "b8 k8 o8", "b1 b2 b3", "k9 k10 k11")
@@ -289,9 +323,9 @@ class RummikubTest : GameContract<RummikubState>(Rummikub) {
 
     @Test
     fun whatIsLaidCountsOnceTheTurnIsOverAndWhatIsLeftAtTheEnd() {
-        fun laying(position: Int, to: Int) = ann to Move.Play(hand(ann), listOf(position), set(to))
+        fun laying(position: Int, to: Int) = ann to Move.Play(hand(ann), listOf(position), set(to), word = NEW_SET)
 
-        val results = Rummikub.results(turn("r7 r8 j", others = "k5 j"), players = 2, laying(0, 1), ann to startOver, ann to Move.Play(hand(ann), listOf(0, 1, 2), set(1)), ann to goOut)
+        val results = Rummikub.results(turn("r7 r8 j", others = "k5 j"), players = 2, laying(0, 1), ann to startOver, ann to Move.Play(hand(ann), listOf(0, 1, 2), set(1), word = NEW_SET), ann to goOut)
 
         assertEquals(listOf(3, 0), results.line("Tiles played"))
         assertEquals(listOf(1, 0), results.line("Jokers played"))

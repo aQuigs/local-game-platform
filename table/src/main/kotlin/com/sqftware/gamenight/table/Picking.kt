@@ -237,8 +237,11 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
         played + laid
     }.orEmpty()
 
+    /** The play to the one of several places called the same that there is a word for, as where a new set goes. Beside a place of another kind, as the discards, a button for one would look like all there is to do. */
+    private val worded: Move? = ready.values.singleOrNull { it.isWorded }?.takeIf { view.piles.filter { it.id in ready }.distinctBy { it.label }.size == 1 }
+
     /** The play that has a button: a pick with several places to go is played by touching one of them, as is one that goes to a cell of a board, unless there is a word for it. */
-    val played: Move.Play? = (ready.values.singleOrNull() as? Move.Play)?.takeIf { it.to !in cells || it.word != null }
+    val played: Move.Play? = ((ready.values.singleOrNull() ?: worded) as? Move.Play)?.takeIf { it.to !in cells || it.word != null }
 
     /** What there is a word for doing with the piece picked, each by a button. One picked already has none until it is touched, or a button could do what nobody asked for. */
     val wanted: List<Move.PointAt> = pick?.takeIf { it.isTouched }?.places?.singleOrNull()?.let(pointedAt::get).orEmpty().filter { it.word != null }
