@@ -41,7 +41,7 @@ internal class PictureSheet(@param:AnyRes private val id: Int, private val colum
     /** The column and row of the [picture] that comes so far along its rows, over and over. */
     fun cell(picture: Int): Pair<Int, Int> = picture.mod(columns * rows).let { it % columns to it / columns }
 
-    fun DrawScope.draw(sheet: ImageBitmap, picture: Int) = cell(picture).let { (column, row) -> draw(sheet, column, row) }
+    fun DrawScope.draw(sheet: ImageBitmap, picture: Int, colorFilter: ColorFilter? = null) = cell(picture).let { (column, row) -> draw(sheet, column, row, colorFilter = colorFilter) }
 
     /** Draws one picture of [sheet], so much of its width [aside]. */
     fun DrawScope.draw(sheet: ImageBitmap, column: Int, row: Int, aside: Float = 0f, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode, colorFilter: ColorFilter? = null) {
@@ -72,10 +72,10 @@ internal fun uneven(seed: Double) = (abs(sin(seed) * 43_758.5453) % 1).toFloat()
 
 /** Shows one picture of [sheet], counted along its rows. */
 @Composable
-internal fun Modifier.pictured(sheet: PictureSheet, picture: Int = 0): Modifier {
+internal fun Modifier.pictured(sheet: PictureSheet, picture: Int = 0, colorFilter: ColorFilter? = null): Modifier {
     val pictures = sheet.read(LocalResources.current)
 
-    return drawBehind { with(sheet) { draw(pictures, picture) } }
+    return drawBehind { with(sheet) { draw(pictures, picture, colorFilter) } }
 }
 
 /** The shape with these corners, in order. */

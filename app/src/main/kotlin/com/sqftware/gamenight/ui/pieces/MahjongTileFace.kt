@@ -20,7 +20,7 @@ private val Side = Color(0xFFD9D4C4)
 private val Green = Color(0xFF1E8A55)
 private val DarkGreen = Color(0xFF0F5C36)
 
-private val sheet = PictureSheet(R.drawable.mahjong, columns = 9, rows = MahjongSuit.entries.size)
+private val sheet = PictureSheet(R.raw.mahjong, columns = 9, rows = MahjongSuit.entries.size)
 
 /** White on a green back, with what it is carved in it. */
 internal object MahjongTileLook : PieceLook(aspect = 4 / 3f, corner = 0.1f, R.plurals.tiles_described) {

@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Writes what a page in tools/ draws as SVG instead of as pixels: python3 tools/vectors.py <folder> <page>..., with fonttools and playwright. Each canvas is a
 file named after its title. The letters are written as their outlines, since not every device has the fonts."""
+import io
 import math
 import pathlib
 import sys
+import urllib.request
 
 from fontTools.pens.basePen import decomposeQuadraticSegment
-from fontTools.pens.recordingPen import DecomposingRecordingPen
+from fontTools.misc.transform import Transform
+from fontTools.pens.recordingPen import DecomposingRecordingPen, RecordingPen
+from fontTools.pens.transformPen import TransformPen
+from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.ttCollection import TTCollection
 from fontTools.varLib.instancer import instantiateVariableFont
@@ -16,6 +21,9 @@ TOOLS = pathlib.Path(__file__).parent
 FONTS = {
     "Superclarendon": "/System/Library/Fonts/Supplemental/SuperClarendon.ttc",
     "Helvetica Neue": "/System/Library/Fonts/HelveticaNeue.ttc",
+    "DIN Condensed": "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf",
+    "Impact": "/System/Library/Fonts/Supplemental/Impact.ttf",
+    "Open Sans": "https://github.com/google/fonts/raw/main/ofl/opensans/OpenSans%5Bwdth,wght%5D.ttf",
     "Jost": TOOLS.parent / "app/src/main/res/font/jost.ttf",
 }
 faces = {}
@@ -25,8 +33,9 @@ def face(family, weight, isItalic, **_):
     """The font file's own style that is nearest."""
     key = family, weight, isItalic
     if key not in faces:
-        path = str(FONTS[family.split(',')[0]])
-        styles = TTCollection(path).fonts if path.endswith("ttc") else [TTFont(path)]
+        path = str(next(FONTS[each] for each in family.split(", ") if each in FONTS))
+        file = io.BytesIO(urllib.request.urlopen(path).read()) if path.startswith("https:") else path
+        styles = TTCollection(file).fonts if path.endswith("ttc") else [TTFont(file)]
         if "fvar" in styles[0]:
             styles = [instantiateVariableFont(styles[0], {"wght": weight})]
         faces[key] = min(styles, key=lambda font: ((font["post"].italicAngle != 0) != isItalic, font["OS/2"].usWidthClass != 5, abs(font["OS/2"].usWeightClass - weight)))
@@ -34,14 +43,14 @@ def face(family, weight, isItalic, **_):
     return faces[key]
 
 
-def steps_of(pen, at):
-    """What a pen recorded of a letter, as the recorder has shapes, with each point where [at] has it."""
+def steps_of(pen):
+    """What a pen recorded, as the recorder has shapes."""
     steps = []
     for name, points in pen.value:
         if name == "qCurveTo":
-            steps += [("Q", [at(*point) for point in part]) for part in decomposeQuadraticSegment(points)]
-        else:
-            steps.append(({"moveTo": "M", "lineTo": "L", "curveTo": "C", "closePath": "Z"}[name], [at(*point) for point in points]))
+            steps += [("Q", [*part]) for part in decomposeQuadraticSegment(points)]
+        elif name != "endPath":
+            steps.append(({"moveTo": "M", "lineTo": "L", "curveTo": "C", "closePath": "Z"}[name], [*points]))
 
     return steps
 
@@ -51,11 +60,18 @@ def outline(letter, x, y, font, lies):
     drawn = face(**font)
     glyphs = drawn.getGlyphSet()
     pen = DecomposingRecordingPen(glyphs)
-    glyphs[drawn.getBestCmap()[ord(letter)]].draw(pen)
     size = font["size"] / drawn["head"].unitsPerEm
-    a, b, c, d, e, f = lies
+    glyphs[drawn.getBestCmap()[ord(letter)]].draw(TransformPen(pen, Transform(*lies).translate(x, y).scale(size, -size)))
 
-    return steps_of(pen, lambda px, py: (a * (x + px * size) + c * (y - py * size) + e, b * (x + px * size) + d * (y - py * size) + f))
+    return steps_of(pen)
+
+
+def parsed(d, lies):
+    """The path that an SVG has as [d], likewise."""
+    pen = RecordingPen()
+    parse_path(d, TransformPen(pen, lies))
+
+    return steps_of(pen)
 
 
 def short(number):
@@ -78,7 +94,7 @@ def written(steps):
             continue
         placed = [(round(x - start[0], 1), round(y - start[1], 1)) for x, y in points]
         moved = [each - before for point in placed for each, before in zip(point, last)]
-        words.append(command.lower() + (f"{joined(arc[0])} 0 0 {arc[1]} " if arc else "") + joined(moved))
+        words.append(command.lower() + (f"{joined(arc[0])} 0 {arc[1]} " if arc else "") + joined(moved))
         last = placed[-1] if placed else (0, 0)
 
     return "".join(words)
@@ -122,7 +138,9 @@ class Drawing:
         if paint["kind"] == "linear":
             gradient = f'<linearGradient id="{{id}}" gradientUnits="userSpaceOnUse" x1="{short(x)}" y1="{short(y)}" x2="{short(end[0][0])}" y2="{short(end[0][1])}">{stops}</linearGradient>'
         else:
-            gradient = f'<radialGradient id="{{id}}" gradientUnits="userSpaceOnUse" cx="{short(x)}" cy="{short(y)}" r="{short(paint["reach"])}">{stops}</radialGradient>'
+            flat = round(paint["flat"], 3)
+            y, squeezed = (y / flat, f' gradientTransform="scale(1 {flat})"') if flat != 1 else (y, "")
+            gradient = f'<radialGradient id="{{id}}" gradientUnits="userSpaceOnUse" cx="{short(x)}" cy="{short(y)}" r="{short(paint["reach"])}"{squeezed}>{stops}</radialGradient>'
 
         return f'{attribute}="{self.defined(gradient)}"'
 
@@ -130,8 +148,8 @@ class Drawing:
     def solid(attribute, solid):
         return "" if solid == 1 else f' {attribute}-opacity="{solid:.2g}"'.replace('"0.', '".')
 
-    def draw(self, fill, line, rule, shadow, clip, path=None, letters=()):
-        steps = path or [step for letter in letters for step in outline(**letter)]
+    def draw(self, fill, line, rule, shadow, clip, path=None, said=None, letters=()):
+        steps = path or (parsed(**said) if said else [step for letter in letters for step in outline(**letter)])
         shape = written(steps)
         cut = f' clip-path="{self.defined(f"""<clipPath id="{{id}}"><path d="{written(clip)}"/></clipPath>""")}"' if clip else ""
         if shadow:
@@ -148,6 +166,7 @@ class Drawing:
 
     def line(self, line):
         return (self.paint("stroke", line) + f' stroke-width="{short(line["wide"])}"' + ("" if line["join"] == "round" else f' stroke-linejoin="{line["join"]}"')
+                + ("" if line["cap"] == "butt" else f' stroke-linecap="{line["cap"]}"')
                 + (f' stroke-dasharray="{joined(line["dash"])}"' if line["dash"] else ""))
 
     def shade(self, steps, isFilled, line, cut, color, solid, blur, down):

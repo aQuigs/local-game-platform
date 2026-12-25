@@ -18,7 +18,7 @@ import { keep } from './kept.js';
 import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
 import { overviews } from './overview.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
-import { PRINTS } from './prints.js';
+import { PRINTS, SHEETS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { SLOT_CUES, roll, rolled, shake } from './roll.js';
 import { set } from './settings.js';
@@ -781,7 +781,7 @@ function show(news = { won: [] }) {
     // Fetched before the first card of a deck is in play
     const decks = piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)]).filter((deck) => deck in PRINTS);
     const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
-    for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
+    for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: SHEETS[deck]?.[0] ?? `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
     keep(piles.filter(({ place: at }) => at?.type === 'cell'), now?.spots ?? [], act);
