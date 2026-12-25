@@ -39,7 +39,8 @@ private object Ground {
     fun bag(token: Token) = space(BESIDE + 6 + 20 * token.ordinal, 21, 7, 5)
 
     /** Those that whoever looks has a finger on come first, and none of them moves from under it. */
-    fun button(at: Int) = bare(BESIDE + BUTTON * at, 28, BUTTON, 13)
+    fun mined(at: Int) = bare(BESIDE + BUTTON * at, 28, BUTTON, 13)
+    fun button(at: Int) = space(BESIDE + BUTTON * at, 31, BUTTON, 10)
     fun inForce(buttons: Int) = minOf(BESIDE + BUTTON * buttons, ACROSS - BUTTON).let { bare(it, 28, ACROSS - it, 13) }
 
     fun action(action: Action) = bare(0, 42 + 8 * action.ordinal, ACROSS, 8)
@@ -55,6 +56,8 @@ private val Token.sack get() = TokenPiece(TokenSheet.DOOMEDTOKENS.picture(3 + or
 
 /** How many minutes are left in each picture of the hourglass, which come after those of the tokens. */
 private val SANDS = listOf(0.0, 0.25, 0.5, 0.75, 1.0, 1.5) + (2..15).map { it.toDouble() }
+
+private fun button(isPressed: Boolean) = TokenPiece(TokenSheet.DOOMEDTOKENS.picture(if (isPressed) 26 else 25), if (isPressed) "Button with your finger on it" else "Button")
 
 private fun hourglass(left: Int) = TokenPiece(TokenSheet.DOOMEDTOKENS.picture(5 + SANDS.indexOfFirst { it * 60 >= left }), "Hourglass")
 
@@ -79,17 +82,15 @@ internal fun DoomedState.middle(seat: Seat): List<PileView> {
     val buttons = laid.filter { it.hasButton && it.before == seat }
 
     return listOf(
-        pile(BOX, box, Ground.box(isAside)),
+        pile(WereDoomed.box, box, Ground.box(isAside)),
         lying(WereDoomed.project, Token.RESOURCE, project, Ground.project(isAside)),
         PileView(WereDoomed.deck, "Events", PileLayout.STACK, deck.map { null }, Ground.deck),
         pile(WereDoomed.hourglass, hourglass(left), Ground.hourglass, PieceKind.TOKEN),
         cards(WereDoomed.inForce, lying(null), Ground.inForce(buttons.size), PileLayout.SPREAD),
-    ) + Token.entries.flatMap { listOf(pile(WereDoomed.sack(it), it.sack, Ground.sack(it), PieceKind.TOKEN), lying(WereDoomed.bag(it), it, bag(it), Ground.bag(it)).copy(counters = emptyMap())) } +
-        buttons.mapIndexed { at, card -> cards(WereDoomed.button(card.event, seat), listOf(card), Ground.button(at), PileLayout.STACK) } +
+    ) + Token.entries.flatMap { listOf(pile(WereDoomed.sack(it), it.sack, Ground.sack(it), PieceKind.TOKEN), lying(WereDoomed.bag(it), it, minOf(bag(it), 1), Ground.bag(it)).copy(counters = emptyMap())) } +
+        buttons.flatMapIndexed { at, card -> listOf(cards(WereDoomed.mined(card.event, seat), listOf(card), Ground.mined(at), PileLayout.STACK), pile(WereDoomed.button(card.event), button(card.held), Ground.button(at), PieceKind.TOKEN)) } +
         if (event != null) listOf(PileView(UNDERWAY, "", PileLayout.STACK, listOf(event.face), Ground.event)) else rows(seat)
 }
-
-private val BOX = PileId("box")
 
 /** So [many] tokens in one stack. */
 private fun lying(id: PileId, token: Token, many: Int, place: PilePlace = PilePlace.AtSeat) =
@@ -105,14 +106,16 @@ private fun DoomedState.rows(seat: Seat): List<PileView> {
 
 /** What lies before [seat], as [viewer] sees it. */
 private fun DoomedState.at(seat: Seat, viewer: Seat): List<PileView> {
-    if (!isIn(seat)) return emptyList()
+    // An ally is bound beyond death
+    val before = cards(WereDoomed.before(seat), lying(seat), PilePlace.AtSeat, PileLayout.ROW)
+    if (!isIn(seat)) return listOf(before).filter { it.pieces.isNotEmpty() }
     val hand = hands[seat.index]
 
     return listOf(PileView(WereDoomed.civilization(seat), "", PileLayout.ROW, if (seat == coin && stage != Stage.Flip) listOf(firstCoin) else emptyList(), kind = PieceKind.TOKEN, on = civilizations[seat.index].card)) +
         tokens(seat) { WereDoomed.tokens(seat, it) } +
         PileView(WereDoomed.held(seat), "", if (seat == viewer) PileLayout.SPREAD else PileLayout.ROW, hand.map { null }, secret = if (seat == viewer) hand.map { it.face } else emptyList()) +
-        cards(WereDoomed.before(seat), lying(seat), PilePlace.AtSeat, PileLayout.ROW) +
-        laid.filter { it.hasButton && it.before == seat && seat != viewer }.map { cards(WereDoomed.button(it.event, seat), listOf(it), PilePlace.AtSeat, PileLayout.ROW) }
+        before +
+        laid.filter { it.hasButton && it.before == seat && seat != viewer }.map { cards(WereDoomed.mined(it.event, seat), listOf(it), PilePlace.AtSeat, PileLayout.ROW) }
 }
 
 /** What [seat] has, or only that it won't say. */
@@ -135,7 +138,8 @@ private fun DoomedState.facts(viewer: Seat): List<Fact> {
             fates[seat.index] == Fate.AWAY -> "Escaped"
             seat in seated -> "Has a seat"
             seat == falling?.at -> "Nuke lands in ${falling.wait}"
-            countdown != null && seat in countdown.on -> "Out in ${countdown.left}"
+            countdown != null && seat in countdown.on -> "${if (asks.lastOrNull()?.isAnyones == true) "Decide" else "Out"} in ${countdown.left}"
+            untouched(seat) != null -> "Card lost in ${untouched(seat)?.grace}"
             stage is Stage.Contribute && given[seat.index] > 0 -> "Gave ${given[seat.index]}"
             else -> null
         }
@@ -150,7 +154,10 @@ private val DoomedState.seated: List<Seat> get() = when (stage) {
     else -> emptyList()
 }
 
-private fun DoomedState.ask(seat: Seat): String = when (val ask = asks.lastOrNull()) {
+/** The card whose button [seat] has yet to put a finger on. */
+private fun DoomedState.untouched(seat: Seat): Laid? = laid.firstOrNull { it.hasButton && !it.held && it.before == seat && left > 0 }
+
+private fun DoomedState.ask(seat: Seat): String = if (untouched(seat) != null) "Put a finger on the button, and keep it there" else when (val ask = asks.lastOrNull()) {
     is Ask.Read -> if (seat == ask.case.by) "Read it aloud" else ""
     is Ask.Pick -> if (seat in ask.of && ask.outcome == null) ask.asks else if (ask.outcome != null && seat in swayers) "Change the outcome for 1 Resource?" else ""
     is Ask.Tokens -> ask.owed[seat]?.let { owed ->

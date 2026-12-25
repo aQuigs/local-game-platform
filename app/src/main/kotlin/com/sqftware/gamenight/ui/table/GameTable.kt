@@ -433,6 +433,9 @@ private val LeastWhole = 64.dp
 /** The width of a piece below which there is no telling what it is. */
 private val Smallest = 12.dp
 
+/** How much of the table's width a board does well with, where the seats beside it could use the height. */
+private const val AMPLE = 0.9f
+
 /**
  * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room, and
  * cards that are all picture, or that pieces lie by, need all of it. Three rows of seats have no height to spare for a line that is seldom used.
@@ -521,8 +524,9 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
         val room = maxHeight - said - Gap - if (plan.shared !in strips) 0.dp else if (plan.isTight && !plan.shared.hasCards) DrawnRoom else MiddleRoom
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
         // A board leaves what is drawn whole beside it enough to make out, and that takes no more than the board leaves
-        val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard(maxWidth, name, strips) - if (whole.isEmpty()) 0.dp else LeastWhole) + Gap } ?: 0.dp
-        val wholes = Wholes(whole, maxWidth, room - boarded - plan.besideBoard(maxWidth, name, strips), ui.here)
+        val beside = board?.let { plan.besideBoard(maxWidth, name, spare = room - it.height(maxWidth * AMPLE, Dp.Infinity), strips) } ?: 0.dp
+        val boarded = board?.let { it.height(maxWidth, room - beside - if (whole.isEmpty()) 0.dp else LeastWhole) + Gap } ?: 0.dp
+        val wholes = Wholes(whole, maxWidth, room - boarded - beside, ui.here)
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
         val sets = if (plan.sets.isEmpty()) 0.dp else room - BesideSets
         val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - wholes.height - boarded - lanes - sets, name, strips)

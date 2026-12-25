@@ -678,6 +678,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                 CompositionLocalProvider(LocalViewConfiguration provides LocalViewConfiguration.current.exact()) {
                     for ((_, pile, spread) in spreads) touches.inPlace[pile.id]?.let { KeyTab(it, pressing(pile), at(spread.all)) }
                 }
+                for ((_, pile, spread) in spreads) key(pile.id) { KeptOn(pile.id, touches, at(spread.all)) }
                 for ((_, pile, spread) in spreads) if (pile.id in goes || pile.id in takes) Box(at(spread.all).target(takes = pile.id in takes))
                 // Over what is behind it
                 for ((cell, pile, spread) in spreads.filter { (cell, _) -> cell.isUpright }) {

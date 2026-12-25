@@ -45,8 +45,10 @@ object WereDoomed : Stocked<DoomedState> {
     override val category = GameCategory.SOCIAL
     override val hasHands = true
     override val takesTurns = false
+    override val isNiche = true
+    override val isReplayed = false
     override val movesStandAlone = true
-    override val wire = 263
+    override val wire = 264
     override val inPlay = MidGame(60)
     override val options = listOf(inRoom)
 
@@ -68,18 +70,19 @@ object WereDoomed : Stocked<DoomedState> {
         state.stage is Stage.Over -> emptyList()
         state.stage == Stage.Flip -> listOf(flip.then(prompt = hourglass) { state.copy(coin = seat).saying("turned the hourglass first, and starts", seat, Sound.CLICK).nextRound() })
         !state.isIn(seat) -> state.answers(seat)
-        seat in state.calling -> state.accusing(seat)
+        seat in state.calling -> state.accusing(seat) + state.fingers(seat)
         else -> state.answers(seat).let { answers ->
             // A touch on what is asked about can only answer that
             val asked = answers.flatMap { it.move.pieces }.toSet()
-            val others = if (state.left > 0) state.turn(seat) + state.anytime(seat).filter { it.move.pieces.none(asked::contains) } else emptyList()
+            val others = if (state.left > 0) state.turn(seat) + state.fingers(seat) + state.anytime(seat).filter { it.move.pieces.none(asked::contains) } else emptyList()
 
             answers + others + state.hurrying(seat)
         }
     }
 
-    /** Nobody is told who could play a card now. */
-    override fun waitingOn(state: DoomedState, able: Set<Seat>) = (state.awaited intersect able).ifEmpty { able }
+    /** Nobody is told who could play a card now, nor who of those that hide what they have can't contribute. */
+    override fun waitingOn(state: DoomedState, able: Set<Seat>) =
+        if (state.stage is Stage.Contribute && state.asks.isEmpty() && state.living.any { state.isHidden(it, Token.RESOURCE) }) emptySet() else state.awaited intersect able
 
     /** Only who is first to the hourglass, and to what is looted. */
     override fun isContested(state: DoomedState) = state.stage == Stage.Flip || (state.asks.lastOrNull() as? Ask.Tokens)?.way == Way.LOOT
@@ -113,6 +116,9 @@ object WereDoomed : Stocked<DoomedState> {
 
     val hourglass = PileId("hourglass")
     val project = PileId("project")
+
+    /** What that lies in. */
+    val box = PileId("box")
     val deck = PileId("deck")
 
     /** What lies face up for everyone. */
@@ -137,13 +143,16 @@ object WereDoomed : Stocked<DoomedState> {
     fun held(seat: Seat) = PileId("held", seat)
     fun before(seat: Seat) = PileId("laid", seat)
 
-    /** The card with the button that [seat] has a finger on. */
-    fun button(event: Event, seat: Seat) = PileId("laid${event.ordinal}", seat)
+    /** The card whose button [seat] keeps a finger on, and that button. */
+    fun mined(event: Event, seat: Seat) = PileId("laid${event.ordinal}", seat)
+    fun button(event: Event) = PileId("button${event.ordinal}")
 
     /** The card of the Reptilians or the AI, and what lies beside it. */
     fun other(event: Event) = PileId("laid${event.ordinal}")
     fun otherTokens(event: Event, token: Token) = PileId("tokens${event.ordinal}${token.ordinal}")
 
     internal fun contributing(many: Int) = Move.Say("Contribute $many", bid = Bid(many))
-    internal fun demanding(many: Int) = Move.Say("Remove $many", bid = Bid(many))
+
+    /** Out of the box, so as not to be taken for a contribution. */
+    internal fun demanding(many: Int) = Move.PointAt(box, 0, word = "Remove $many")
 }

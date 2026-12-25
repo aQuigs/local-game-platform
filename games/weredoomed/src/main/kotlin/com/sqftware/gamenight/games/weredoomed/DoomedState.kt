@@ -68,7 +68,7 @@ data class Laid(val event: Event, val by: Seat, val round: Int, val before: Seat
     }
 }
 
-/** The last action, taken with so many seconds [left], [at] someone if it was, with how many tokens that [took]. A card may still answer it for a few seconds, but for those that whom it asked have [denied]. */
+/** An action taken with so many seconds [left], [at] someone if it was, with how many tokens that [took]. No card may answer it that whom it asked have [denied]. */
 data class Deed(val by: Seat, val action: Action, val at: Seat?, val took: Int, val left: Int, val denied: Set<Event> = emptySet())
 
 /** So many seconds are [left] for whoever play waits [on] to decide. */
@@ -123,7 +123,8 @@ data class DoomedState(
     /** The clandestine events that each seat holds. */
     val hands: List<List<Event>> = civilizations.map { emptyList() },
     val laid: List<Laid> = emptyList(),
-    val deed: Deed? = null,
+    /** The last action of each, which a card may still answer for a while. */
+    val deeds: Map<Seat, Deed> = emptyMap(),
     /** What each seat contributed in this round, or until it comes to that, in the last. */
     val given: List<Int> = civilizations.map { 0 },
     /** For how many rounds in a row each seat has contributed nothing. */
@@ -133,10 +134,12 @@ data class DoomedState(
     val ordered: Map<Seat, Seat> = emptyMap(),
     val vengeful: Set<Seat> = emptySet(),
     /** Whose hidden tokens everyone sees for now, until so many seconds are left. */
-    val shown: Map<Seat, Int> = emptyMap(),
+    val shown: Map<Pair<Seat, Token>, Int> = emptyMap(),
     val countdown: Countdown? = null,
+    /** How many seconds were left when play last went on. */
+    val moved: Int = left,
     val slipped: Slipped? = null,
-    /** Who has caught someone at what an event forbids, and has yet to say whom, or at cheating where that is null. */
+    /** Who has caught someone at what an event forbids, and has yet to say whom. */
     val calling: Map<Seat, Event> = emptyMap(),
     /** How often chance has had a say, for each time to differ. */
     val chances: Int = 0,
@@ -197,10 +200,10 @@ data class DoomedState(
 
     /** Whether the others can't see how much of [token] this [seat] has, until that decides who boards. */
     fun isHidden(seat: Seat, token: Token): Boolean = stage !is Stage.Board && stage !is Stage.Over &&
-        (isUp(if (token == Token.RESOURCE) Event.ADMIT_NOTHING else Event.DENY_EVERYTHING) || isBefore(seat, Event.OFFSHORE_ACCOUNT)) && shown[seat].let { it == null || left < it }
+        (isUp(if (token == Token.RESOURCE) Event.ADMIT_NOTHING else Event.DENY_EVERYTHING) || isBefore(seat, Event.OFFSHORE_ACCOUNT)) && shown[seat to token].let { it == null || left < it }
 
-    /** The last action, while a card may still answer it. */
-    val fresh: Deed? get() = deed?.takeIf { it.left - left < ANSWERING && left > 0 }
+    /** The actions that a card may still answer, as a nuke is for as long as it falls. */
+    val fresh: List<Deed> get() = if (left == 0) emptyList() else deeds.values.filter { deed -> deed.left - left < ANSWERING || asks.any { it is Ask.Falling && it.by == deed.by && it.at == deed.at } }
 
     /** Whoever everyone can see that play waits on. */
     val awaited: Set<Seat> get() = when (val ask = asks.lastOrNull()) {
@@ -213,11 +216,13 @@ data class DoomedState(
         else -> ask.awaited
     }
 
-    /** Whoever can be counted down for that, which is anyone once the time is up. */
-    val stalling: Set<Seat> get() = when (val ask = asks.lastOrNull()) {
-        null -> if (stage is Stage.Act || stage is Stage.Draw) awaited else emptySet()
-        else -> if (left == 0) ask.awaited else ask.stalling
-    }
+    /** Whoever of them has yet to decide something. */
+    val deciding: Set<Seat> get() = asks.lastOrNull()?.deciding ?: if (stage is Stage.Act || stage is Stage.Draw) awaited else emptySet()
+
+    /** Whoever can be counted down for that, but only after a while where a card has them take their time. */
+    val stalling: Set<Seat> get() = if (isSlow && left > 0 && moved - left < SLOW) emptySet() else deciding
+
+    private val isSlow: Boolean get() = asks.lastOrNull().let { ask -> if (ask == null) stage is Stage.Act && isBefore(stage.turn, Event.RED_TAPE) else ask.case?.event?.isSlow == true }
 
     /** Who chooses what [seat] does on its turn. */
     fun chooser(seat: Seat): Seat = ordered[seat] ?: if (isReal(seat) && isUp(Event.SCRAMBLE)) living.reversed().let { it[(it.indexOf(seat) + 1) % it.size] } else seat
@@ -235,6 +240,9 @@ data class DoomedState(
 
         /** For how many seconds an action can be answered. */
         const val ANSWERING = 5
+
+        /** For how many seconds nobody is counted down for what takes its time. */
+        const val SLOW = 75
     }
 }
 

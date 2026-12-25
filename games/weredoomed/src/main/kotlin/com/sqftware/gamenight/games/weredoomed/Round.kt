@@ -59,13 +59,12 @@ internal fun DoomedState.acting(seat: Seat, action: Action, at: Seat = seat): Do
     val token = if (action == Action.PRODUCE || action == Action.INVADE) Token.RESOURCE else Token.INFLUENCE
     val took = if (action.hasTarget) this[at][token] - done[at][token] else done[seat][token] - paid[seat][token]
 
-    return done.copy(
-        deed = Deed(seat, action, at.takeIf { action.hasTarget }, took, left),
-    ).run { if (action == Action.INVADE || action == Action.PROPAGANDIZE) showing(at) else this }.acted(seat)
+    return done.copy(deeds = deeds + (seat to Deed(seat, action, at.takeIf { action.hasTarget }, took, left)))
+        .run { if (action == Action.INVADE || action == Action.PROPAGANDIZE) showing(at, token) else this }.acted(seat)
 }
 
-/** Has everyone see for a while what [seat] has, whatever lets it hide that. */
-internal fun DoomedState.showing(seat: Seat): DoomedState = copy(shown = shown + (seat to left - DoomedState.ANSWERING))
+/** Has everyone see for a while how much of [token] this [seat] has, whatever lets it hide that. */
+internal fun DoomedState.showing(seat: Seat, token: Token): DoomedState = copy(shown = shown + (seat to token to left - DoomedState.ANSWERING))
 
 internal fun DoomedState.launching(by: Seat, at: Seat): DoomedState = asking(Ask.Falling(by, at)).saying("launches a nuke at ${nameOf(at)}!", by, Sound.TIME_UP)
 
@@ -167,7 +166,7 @@ private fun DoomedState.reading(case: Case): DoomedState {
 /** With [ask] to be settled before anything else, unless there is nobody to ask or nothing to choose from, or no time for everyone to agree. */
 internal fun DoomedState.asking(ask: Ask): DoomedState = when {
     ask is Ask.Pick && (ask.of.isEmpty() || ask.options.isEmpty() || left == 0 && ask.settling == Settling.ALL) -> this
-    ask is Ask.Tokens && ask.owed.isEmpty() -> this
+    ask is Ask.Tokens -> ask.copy(owed = ask.owed.filterKeys(::isIn), with = ask.with.filterTo(mutableSetOf(), ::isIn)).let { if (it.owed.isEmpty()) this else copy(asks = asks + it) }
     else -> copy(asks = asks + ask)
 }
 
@@ -235,12 +234,15 @@ private fun DoomedState.settled(ask: Ask.Pick, option: Option): DoomedState = co
 internal val GUILTY = Option.Word("Guilty")
 internal val INNOCENT = Option.Word("Not guilty")
 
-/** Without [card] on the table, which goes under the deck. */
-internal fun DoomedState.clearing(card: Laid): DoomedState = copy(laid = laid - card, deck = deck + card.event).run {
-    if (card.event == Event.REPTILIAN_OVERLORDS) without(reptilians) else if (card.event == Event.ARTIFICIAL_INTELLIGENCE) without(ai) else this
-}
+/** Without [card] on the table, which goes under the deck, nor anything that is still asked about it. */
+internal fun DoomedState.clearing(card: Laid): DoomedState {
+    val other = if (card.event == Event.REPTILIAN_OVERLORDS) reptilians else if (card.event == Event.ARTIFICIAL_INTELLIGENCE) ai else null
+    // While it is still known who is next after them
+    val passed = if (other != null && (stage as? Stage.Act)?.turn == other) afterTurn(other) else this
+    val cleared = passed.copy(laid = passed.laid - card, deck = passed.deck + card.event, asks = passed.asks.filterNot { it.case?.event == card.event || (it as? Ask.Pick)?.matter.let { matter -> matter is Matter.Charge && matter.event == card.event } })
 
-private fun DoomedState.without(other: Seat) = copy(purses = purses.with(other, Purse()), fates = fates.with(other, Fate.OUT)).forgetting(other)
+    return if (other == null) cleared else cleared.run { copy(purses = purses.with(other, Purse()), fates = fates.with(other, Fate.OUT)) }.forgetting(other)
+}
 
 // Elimination
 
@@ -252,7 +254,10 @@ private fun DoomedState.landing(nuke: Ask.Falling): DoomedState {
     val next = after(at).firstOrNull { isReal(it) && it != at }
     val isGiant = isReal(at) && lies(Event.SLEEPING_GIANT) != null
 
-    return copy(asks = asks - nuke, deed = Deed(by, Action.NUKE, at, 0, left))
+    // What answers a nuke may do so once it has landed too, but not what has been denied
+    val deed = deeds[by]?.takeIf { it.action == Action.NUKE && it.at == at }?.copy(left = left) ?: Deed(by, Action.NUKE, at, 0, left)
+
+    return copy(asks = asks - nuke, deeds = deeds + (by to deed))
         .run { if (scapegoat == null) this else clearing(scapegoat).gaining(by, Token.INFLUENCE, 10) }
         .run { if (fallout == null) this else copy(laid = laid - fallout + fallout.copy(before = next)) }
         .eliminating(at)
@@ -264,6 +269,9 @@ private fun DoomedState.landing(nuke: Ask.Falling): DoomedState {
 /** Takes [seat] out of the game, with its tokens, its cards and whatever was asked of it. */
 internal fun DoomedState.eliminating(seat: Seat, fate: Fate = Fate.OUT): DoomedState {
     if (!isReal(seat)) return laid.first { it.event == if (seat == ai) Event.ARTIFICIAL_INTELLIGENCE else Event.REPTILIAN_OVERLORDS }.let(::clearing)
+
+    // In turn, each player may still take from the zone
+    val zone = asks.firstNotNullOfOrNull { ask -> ask.case?.takeIf { it.event == Event.NUCLEAR_ZONE && seat in ask.awaited } }
 
     // Allies are bound beyond death, and marauders go on to the next
     val gone = laid.filter { it.before == seat && it.event != Event.FORM_AN_ALLIANCE && it.event != Event.MARAUDERS }
@@ -281,7 +289,8 @@ internal fun DoomedState.eliminating(seat: Seat, fate: Fate = Fate.OUT): DoomedS
         ordered = ordered.filter { (whose, by) -> whose != seat && by != seat },
         skipped = skipped - seat,
         vengeful = vengeful - seat,
-    ).forgetting(seat)
+        stage = if (stage is Stage.Board) stage.copy(seated = stage.seated - seat) else stage,
+    ).forgetting(seat).run { if (zone == null) this else playing(zone.told(LEAVES_IT)) }
 }
 
 /** With nothing left to ask [seat], or about it. */
@@ -290,7 +299,7 @@ private fun DoomedState.forgetting(seat: Seat): DoomedState = copy(
         when (ask) {
             is Ask.Read -> ask.takeIf { ask.case.by != seat }
             is Ask.Falling -> ask.takeIf { ask.at != seat }
-            is Ask.Pick -> ask.copy(of = ask.of - seat, options = ask.options - Option.Who(seat), picks = (ask.picks - seat).filterValues { it != Option.Who(seat) }).takeIf { it.of.isNotEmpty() && it.options.isNotEmpty() && ask.outcome != Option.Who(seat) }
+            is Ask.Pick -> if (ask.matter is Matter.Charge && ask.matter.accused == seat) null else ask.copy(of = ask.of - seat, options = ask.options - Option.Who(seat), picks = (ask.picks - seat).filterValues { it != Option.Who(seat) }).takeIf { it.of.isNotEmpty() && it.options.isNotEmpty() && ask.outcome != Option.Who(seat) }
             is Ask.Tokens -> ask.copy(owed = ask.owed - seat, with = ask.with - seat).takeIf { it.owed.isNotEmpty() && (it.way == Way.DISCARD || it.with.isNotEmpty()) }
         }
     },
@@ -301,13 +310,21 @@ private fun DoomedState.forgetting(seat: Seat): DoomedState = copy(
 /** A second goes by. */
 internal fun DoomedState.ticked(): DoomedState = copy(
     left = maxOf(left - 1, 0),
-    countdown = countdown?.run { copy(left = left - 1, on = on intersect stalling) }?.takeIf { it.on.isNotEmpty() },
+    countdown = countdown?.run { copy(left = left - 1, on = on intersect deciding) }?.takeIf { it.on.isNotEmpty() },
     slipped = slipped?.takeIf { it.left - left < DoomedState.ANSWERING },
-    laid = laid.map { if (it.hasButton && !it.held && !it.isDown) it.copy(grace = it.grace - 1) else it },
+    // Once the time is up, no finger is asked for anymore
+    laid = laid.map { if (it.hasButton && !it.held && left > 1) it.copy(grace = it.grace - 1) else it },
 ).run { laid.firstOrNull { it.hasButton && !it.held && it.grace <= 0 }?.let(::lifting) ?: this }
-    .run { countdown?.takeIf { it.left <= 0 }?.let { late -> late.on.fold(copy(countdown = null)) { state, seat -> state.eliminating(seat) }.saying("took too long, and is eliminated", late.on.first(), Sound.BUST) } ?: this }
+    .run { countdown?.takeIf { it.left <= 0 }?.let(::countedOut) ?: this }
     .waited()
     .run { if (left == 0 && this@ticked.left > 0) timedOut() else this }
+    .run { if (awaited == this@ticked.awaited) this else copy(moved = left) }
+
+/** What anyone could have answered is dropped. Whoever else took too long is out. */
+private fun DoomedState.countedOut(late: Countdown): DoomedState = copy(countdown = null).run {
+    if (asks.lastOrNull()?.isAnyones == true) copy(asks = asks.dropLast(1)).saying("Nobody has decided in time")
+    else late.on.fold(this) { state, seat -> state.eliminating(seat) }.saying("took too long, and is eliminated", late.on.first(), Sound.BUST)
+}
 
 /** A second less to wait for what comes by itself. */
 private fun DoomedState.waited(): DoomedState {
@@ -325,7 +342,7 @@ private fun DoomedState.waited(): DoomedState {
 }
 
 /** Whether the next second ends something that a move just before it should beat. */
-internal val DoomedState.isLastSecond: Boolean get() = left == 1 || countdown?.left == 1 || laid.any { it.hasButton && !it.held && it.grace == 1 } || when (val ask = asks.lastOrNull()) {
+internal val DoomedState.isLastSecond: Boolean get() = left == 1 || countdown?.left == 1 || laid.any { it.hasButton && !it.held && it.grace == 1 && left > 1 } || when (val ask = asks.lastOrNull()) {
     is Ask.Falling -> ask.wait == 1
     is Ask.Pick -> ask.outcome != null && ask.wait == 1
     null -> (stage as? Stage.Contribute)?.quiet == 1
@@ -399,7 +416,7 @@ private fun DoomedState.toBoard(): DoomedState {
     val seats = minOf(paid.built, if (isUp(Event.MAX_CAPACITY)) 2 else Int.MAX_VALUE)
     val barred = players.filter { isBefore(it, Event.DEATH_BY_COMMITTEE) || isUp(Event.THERE_IS_NO_GOD) && isA(it, Civilization.THEOCRACY) }
 
-    return paid.copy(stage = Stage.Board(seats, barred = barred.toSet()), countdown = null, calling = emptyMap(), deed = null).saying(if (seats == 0) "The rocket never gets off the ground" else "The rocket has $seats ${if (seats == 1) "seat" else "seats"}")
+    return paid.copy(stage = Stage.Board(seats, barred = barred.toSet()), countdown = null, calling = emptyMap(), deeds = emptyMap()).saying(if (seats == 0) "The rocket never gets off the ground" else "The rocket has $seats ${if (seats == 1) "seat" else "seats"}")
 }
 
 /** What happens next as everyone boards, until there is nothing left but to fly. */
@@ -421,13 +438,13 @@ internal fun DoomedState.boarding(): DoomedState {
 
 private val NOBODY = Option.Word("Nobody else")
 
-/** Who is next to board: several only where they are tied for fewer seats than they are, or for being the first where that matters. */
+/** Who is next to board: several only where they are tied for fewer seats than they are, or for being the first where that matters. Tied for the most Resources, those with more Influence go first. */
 private fun DoomedState.nextAboard(board: Stage.Board, left: List<Seat>): List<Seat> {
     val isRichest = isUp(Event.ONE_PERCENT) && board.seated.isEmpty()
-    val rank = compareBy<Seat> { if (isRichest) -this[it].resources else if (isUp(Event.CHAOS)) this[it].influence else -this[it].influence }.thenBy { -this[it].resources }
+    val rank = compareBy<Seat> { if (isRichest) -this[it].resources else if (isUp(Event.CHAOS)) this[it].influence else -this[it].influence }.thenBy { if (isRichest) -this[it].influence else -this[it].resources }
     val first = left.minWith(rank)
     val tied = left.filter { rank.compare(it, first) == 0 }
-    val isFirst = board.seated.isEmpty() && isUp(Event.POPULATION_CONTROL)
+    val isFirst = isRichest || board.seated.isEmpty() && isUp(Event.POPULATION_CONTROL)
 
     return if (tied.size > board.seats - board.seated.size || isFirst) tied else listOf(first)
 }

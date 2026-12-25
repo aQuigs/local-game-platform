@@ -476,14 +476,14 @@ class PublicTest {
 
     @Test
     fun aFingerOnTheButtonAvengesOrTakesFromTheProject() {
-        fun pressed(event: Event) = table().drawn(event).run { makes(AUTO, Move.Touch(WereDoomed.button(event, AUTO), 0, isDown = true)) }
+        fun pressed(event: Event) = table().drawn(event).run { makes(AUTO, Move.Touch(WereDoomed.button(event), 0, isDown = true)) }
 
         val both = pressed(Event.MUTUALLY_ASSURED_DESTRUCTION).onTurn(THEO).does(THEO, Action.NUKE, AUTO).passing(5)
         assertEquals(listOf(DEMO, CORP, TECH), both.living)
 
         val demanding = pressed(Event.TERRORIST_DEMANDS)
-        assertEquals(33, demanding.makes(AUTO, WereDoomed.demanding(17)).project)
-        val gone = demanding.makes(AUTO, Move.Touch(WereDoomed.button(Event.TERRORIST_DEMANDS, AUTO), 0, isDown = false))
+        assertEquals(39, demanding.makes(AUTO, WereDoomed.demanding(10)).makes(AUTO, WereDoomed.demanding(1)).project)
+        val gone = demanding.makes(AUTO, Move.Touch(WereDoomed.button(Event.TERRORIST_DEMANDS), 0, isDown = false))
         assertFalse(gone.isUp(Event.TERRORIST_DEMANDS))
         assertTrue("and nothing worse", AUTO in gone.living)
     }

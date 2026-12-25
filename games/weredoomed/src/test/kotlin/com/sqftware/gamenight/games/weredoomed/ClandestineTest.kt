@@ -16,8 +16,8 @@ class ClandestineTest {
     @Test
     fun anAlibiLetsItsPlayerSlipTokensUntilSomeoneCatchesThem() {
         val slip = Move.Play(WereDoomed.held(DEMO), listOf(0), WereDoomed.bag(RESOURCE), word = "Slip one out")
-        val slipped = holding(Event.AIRTIGHT_ALIBI, DEMO).makes(DEMO, slip).makes(DEMO, slip)
-        fun DoomedState.caught(seat: Seat) = makes(CORP, Move.PointAt(WereDoomed.tokens(seat, RESOURCE), this[seat].resources - 1, word = "Caught cheating!"))
+        val slipped = holding(Event.AIRTIGHT_ALIBI, DEMO).dealt(Event.ENTRAPMENT, THEO).makes(DEMO, slip).makes(DEMO, slip)
+        fun DoomedState.caught(seat: Seat) = makes(CORP, Move.PointAt(WereDoomed.held(seat), 0, word = "Caught cheating!"))
 
         assertEquals(12, slipped[DEMO].resources)
         assertEquals("nobody is told", null, slipped.notice)
@@ -27,6 +27,7 @@ class ClandestineTest {
         assertEquals(emptyList<Event>(), inTime.hands[DEMO.index])
         assertEquals("too late", 12, slipped.passing(5).caught(DEMO)[DEMO].resources)
         assertEquals("someone else", 12, slipped.caught(THEO)[DEMO].resources)
+        assertEquals("without the card by then", Event.entries.size, slipped.copy(hands = slipped.hands.map { emptyList() }, deck = slipped.deck + Event.AIRTIGHT_ALIBI + Event.ENTRAPMENT).dealt(Event.UNDER_THE_RADAR, DEMO).caught(DEMO).run { deck + hands.flatten() }.toSet().size)
     }
 
     @Test
@@ -42,6 +43,7 @@ class ClandestineTest {
         val missed = thrown.says(THEO, "Miss")
         assertEquals(10, missed[CORP].influence)
         assertTrue(missed.asks.last() is Ask.Read)
+        assertEquals("thrown after the reading is over", 0, thrown.run { copy(asks = asks.filter { it !is Ask.Read }) }.says(THEO, "Hit")[CORP].influence)
         assertFalse("nobody reads", holding(Event.ASSASSINATION_ATTEMPT, DEMO).canPlay(DEMO, Event.ASSASSINATION_ATTEMPT))
     }
 
@@ -155,7 +157,7 @@ class ClandestineTest {
         val mined = invaded.plays(DEMO, Event.MINEFIELD)
         assertEquals(listOf(Purse(10, 9), Purse(10, 10)), listOf(mined[AUTO], mined[DEMO]))
 
-        val mine = WereDoomed.button(Event.MINEFIELD, AUTO)
+        val mine = WereDoomed.button(Event.MINEFIELD)
         val held = mined.makes(AUTO, Move.Touch(mine, 0, isDown = true))
         assertTrue(AUTO in held.passing(60).living)
         assertFalse("lets go", AUTO in held.makes(AUTO, Move.Touch(mine, 0, isDown = false)).living)
@@ -249,5 +251,42 @@ class ClandestineTest {
 
         assertEquals(Purse(10, 8), both[AUTO])
         assertTrue(both.asks.last() is Ask.Tokens)
+    }
+
+    @Test
+    fun anActionCanBeAnsweredWhateverIsDoneAfterIt() {
+        val acted = holding(Event.SABOTAGE, THEO).does(AUTO, Action.PRODUCE).does(DEMO, Action.PRODUCE)
+
+        assertEquals("the first", 10, acted.plays(THEO, Event.SABOTAGE, by = AUTO)[AUTO].resources)
+        assertEquals("or the second", 10, acted.plays(THEO, Event.SABOTAGE, by = DEMO)[DEMO].resources)
+        assertFalse("too late", acted.passing(5).canPlay(THEO, Event.SABOTAGE))
+    }
+
+    @Test
+    fun aClaimIsDeniedForGood() {
+        val launched = holding(Event.DARK_WHISPERS, THEO).does(AUTO, Action.NUKE, CORP)
+        val denied = launched.plays(THEO, Event.DARK_WHISPERS).says(AUTO, "No")
+
+        assertFalse("once it has landed too", denied.passing(5).run { CORP in living || canPlay(THEO, Event.DARK_WHISPERS) })
+        assertEquals("by someone who is gone", null, launched.plays(THEO, Event.DARK_WHISPERS).eliminating(THEO).goingOn().says(AUTO, "Yes").hands.flatten().firstOrNull())
+    }
+
+    @Test
+    fun nobodyIsToldWhatLiesFaceDown() {
+        val laid = holding(Event.EMBEDDED_AGENT, DEMO).plays(DEMO, Event.EMBEDDED_AGENT)
+
+        assertTrue(laid.seenBy(CORP).toString().let { Event.EMBEDDED_AGENT.title !in it })
+        assertTrue(laid.points(DEMO, AUTO).seenBy(CORP).toString().let { Event.EMBEDDED_AGENT.title !in it })
+    }
+
+    @Test
+    fun aCardIsCanceledWhereverItIsByThen() {
+        val table = holding(Event.STRATEGIC_DEFENSE, DEMO).dealt(Event.SEASONED_DIPLOMAT, CORP).dealt(Event.ENTRAPMENT, CORP).dealt(Event.SECRET_BUNKER, CORP)
+        val picking = table.plays(DEMO, Event.STRATEGIC_DEFENSE)
+        val played = picking.copy(hands = picking.hands.map { it - Event.SEASONED_DIPLOMAT }, deck = picking.deck + Event.SEASONED_DIPLOMAT)
+        val gone = played.goingOn()
+
+        assertEquals(listOf(Event.ENTRAPMENT), gone.makes(DEMO, Move.PointAt(WereDoomed.held(CORP), 1)).hands[CORP.index])
+        assertTrue("nothing is left to cancel", picking.copy(hands = picking.hands.map { emptyList() }).goingOn().asks.isEmpty())
     }
 }

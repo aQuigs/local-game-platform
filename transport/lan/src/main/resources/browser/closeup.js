@@ -124,6 +124,8 @@ export function lookClosely(isRace, pileOf) {
     addEventListener('pointerdown', (down) => {
         // On a Mac a click with Ctrl opens a menu, and the page never hears of its end
         if (down.button || down.ctrlKey) return;
+        // A finger that is kept there does something else
+        if (down.target.closest?.('.cell.kept')) return;
 
         let at = down;
         let closeup = null;

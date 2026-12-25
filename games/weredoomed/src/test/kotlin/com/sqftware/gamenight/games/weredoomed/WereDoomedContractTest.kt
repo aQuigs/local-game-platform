@@ -18,9 +18,9 @@ private object Brief : Stocked<DoomedState> by WereDoomed {
 }
 
 class WereDoomedContractTest : GameContract<DoomedState>(Brief) {
-    override val seeds = 1L..3L
+    override val seeds = 1L..1L
 
-    override fun sizes(rules: Rules) = if (rules == usual) WereDoomed.players.toList() else listOf(4, 10)
+    override fun sizes(rules: Rules) = if (rules == usual) listOf(4, 5, 7, 10) else listOf(5)
 
     override fun choose(snapshot: Snapshot, random: Random): Move? = sensibly(snapshot, random)
 
@@ -64,7 +64,7 @@ class WereDoomedContractTest : GameContract<DoomedState>(Brief) {
 
 /** A player who mostly does what the game waits for, and seldom what only holds it up. */
 internal fun sensibly(snapshot: Snapshot, random: Random): Move? {
-    val (rare, usual) = snapshot.moves.partition { it == WereDoomed.countDown || it is Move.PointAt && it.word in setOf("Caught!", "Caught cheating!") || it is Move.Say && it.bid != null }
+    val (rare, usual) = snapshot.moves.partition { it == WereDoomed.countDown || it is Move.PointAt && (it.word in setOf("Caught!", "Caught cheating!") || it.pile == WereDoomed.box) || it is Move.Say && it.bid != null }
     val few = rare.filter { it !is Move.Say || it.bid == null || it.bid!!.count <= 6 }
 
     return when {

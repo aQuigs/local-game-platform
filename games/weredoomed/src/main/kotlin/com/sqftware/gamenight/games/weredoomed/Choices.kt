@@ -17,7 +17,7 @@ import com.sqftware.gamenight.table.with
 
 /** [effect] as this move of [seat]'s, after which whatever then follows by itself does, and nobody counts them down any more if they [decide] with it. */
 private inline fun DoomedState.on(move: Move, seat: Seat, prompt: Any? = null, decide: Boolean = true, crossinline effect: DoomedState.() -> DoomedState): Choice<DoomedState> =
-    move.then(prompt) { (if (decide) copy(countdown = countdown?.run { copy(on = on - seat) }?.takeIf { it.on.isNotEmpty() }) else this).effect().goingOn() }
+    move.then(prompt) { (if (decide) copy(moved = left, countdown = countdown?.run { copy(on = on - seat) }?.takeIf { it.on.isNotEmpty() }) else this).effect().goingOn() }
 
 /** Where [seat], or whoever else plays along, is touched to be pointed at. */
 private fun DoomedState.pointingAt(seat: Seat): Move = when (seat) {
@@ -51,7 +51,7 @@ internal fun DoomedState.lying(before: Seat?): List<Laid> = laid.filter { it.bef
 
 internal fun DoomedState.placeOf(card: Laid): PiecePlace = when {
     card.event in PLAYING_ALONG -> PiecePlace(WereDoomed.other(card.event), 0)
-    card.hasButton -> PiecePlace(WereDoomed.button(card.event, checkNotNull(card.before)), 0)
+    card.hasButton -> PiecePlace(WereDoomed.mined(card.event, checkNotNull(card.before)), 0)
     else -> PiecePlace(card.before?.let(::before) ?: WereDoomed.inForce, lying(card.before).indexOf(card))
 }
 
@@ -83,7 +83,7 @@ private fun DoomedState.picked(option: Option): Move = when (option) {
         val lying = laid.firstOrNull { it.event == option.event }
 
         when {
-            option.holder != null -> Move.PointAt(held(option.holder), option.position)
+            option.holder != null -> Move.PointAt(held(option.holder), hands[option.holder.index].indexOf(option.event))
             lying != null -> placeOf(lying).let { (pile, position) -> Move.PointAt(pile, position) }
             else -> Move.PointAt(UNDERWAY, 0)
         }
@@ -139,7 +139,7 @@ internal fun DoomedState.hurrying(seat: Seat): List<Choice<DoomedState>> = if (c
 /** What [seat] can do whoever's turn it is. */
 internal fun DoomedState.anytime(seat: Seat): List<Choice<DoomedState>> = buildList {
     hands[seat.index].forEachIndexed { at, event ->
-        if (isPlayable(seat, event)) add(on(Move.Play(held(seat), listOf(at), WereDoomed.deck, word = "Play"), seat, decide = false) { playingFrom(seat, at) })
+        for (case in playable(seat, event)) add(on(Move.PointAt(held(seat), at, word = wordOf(case)), seat, decide = false) { playingFrom(case) })
         // From the card, or the bags would tell who has it
         if (event == Event.AIRTIGHT_ALIBI) for (token in Token.entries) add(on(Move.Play(held(seat), listOf(at), WereDoomed.bag(token), word = "Slip one out"), seat, decide = false) { slipping(seat, token) })
     }
@@ -149,63 +149,74 @@ internal fun DoomedState.anytime(seat: Seat): List<Choice<DoomedState>> = buildL
 
         when {
             card.isDown -> if (card.by != seat) add(on(Move.PointAt(pile, position, word = "Look"), seat, decide = false) { looking(seat, card) })
-            card.hasButton && card.before == seat -> add(on(Move.Touch(pile, 0, isDown = !card.held), seat, decide = false) { if (card.held) lifting(card) else copy(laid = laid.map { if (it == card) it.copy(held = true) else it }) })
             card.event.crime.isNotEmpty() -> add(on(Move.PointAt(pile, position, word = "Caught!"), seat, decide = false) { suspects(seat, card.event).let { if (it.size == 1) catching(seat, card.event, it.single()) else copy(calling = calling + (seat to card.event)) } })
         }
     }
 
-    if (laid.any { it.event == Event.TERRORIST_DEMANDS && it.before == seat && it.held }) for (many in 1..project) add(on(WereDoomed.demanding(many), seat, decide = false) { removing(many).saying("removes $many from the Project", seat) })
+    if (laid.any { it.event == Event.TERRORIST_DEMANDS && it.before == seat && it.held }) for (many in LOTS.filter { it <= project }) add(on(WereDoomed.demanding(many), seat, decide = false) { removing(many).saying("removes $many from the Project", seat) })
 
-    // Whoever has nothing to hide can be accused too, or who can be would tell who has the card for it
-    if (rules[WereDoomed.inRoom]) for (accused in living - seat) for (token in Token.entries) {
-        val top = seen(accused, token) - 1
-        if (top >= 0) add(on(Move.PointAt(tokens(accused, token), top, word = "Caught cheating!"), seat, decide = false) { catchingCheat(accused) })
+    // It takes a card to cheat, and any that they hold could be that
+    if (rules[WereDoomed.inRoom]) for (accused in living - seat) for (at in hands[accused.index].indices) {
+        add(on(Move.PointAt(held(accused), at, word = "Caught cheating!"), seat, decide = false) { catchingCheat(accused) })
     }
 }
 
+/** Puts a finger on each button that [seat] is to keep one on, or lets go of it. */
+internal fun DoomedState.fingers(seat: Seat): List<Choice<DoomedState>> = laid.filter { it.hasButton && it.before == seat }.map { card ->
+    on(Move.Touch(WereDoomed.button(card.event), 0, isDown = !card.held), seat, decide = false) { if (card.held) lifting(card) else copy(laid = laid.map { if (it == card) it.copy(held = true) else it }) }
+}
+
 private const val TEN = 10
+
+/** How many Resources can be removed at once, as often as wanted. */
+private val LOTS = listOf(1, 5, 10, 25)
 
 /** Whom [seat] has caught at something, before anything else. */
 internal fun DoomedState.accusing(seat: Seat): List<Choice<DoomedState>> =
     calling.getValue(seat).let { event -> suspects(seat, event).map { accused -> on(Move.Point(accused), seat, decide = false) { catching(seat, event, accused) } } } + on(WereDoomed.neverMind, seat, decide = false) { copy(calling = calling - seat) }
 
-/** Plays the clandestine event at [position] in [seat]'s hand, which goes under the deck. */
-private fun DoomedState.playingFrom(seat: Seat, position: Int): DoomedState {
-    val event = hands[seat.index][position]
+/** Plays the clandestine event of [case] from the hand, which goes under the deck. Nobody is told what is about to lie face down. */
+private fun DoomedState.playingFrom(case: Case): DoomedState = copy(hands = hands.with(case.by, hands[case.by.index] - case.event), deck = deck + case.event)
+    .saying("plays ${if (case.event.liesDown) "a card" else case.event.title}", case.by).playing(case)
 
-    return copy(hands = hands.with(seat, hands[seat.index] - event), deck = deck + event).saying("plays ${event.title}", seat).playing(Case(event, seat, deed = fresh))
-}
+private val Event.liesDown get() = this == Event.EMBEDDED_AGENT || this == Event.ENTRAPMENT
+
+/** Says whose action it answers, as others may act in the meantime. */
+private fun DoomedState.wordOf(case: Case) = case.deed?.let { "Play on ${nameOf(if (it.by == case.by) checkNotNull(it.at) else it.by)}" } ?: "Play"
 
 /** The event that is being read aloud, which its reader may do as they decide what it leaves to them. */
-private val DoomedState.reading: Case? get() = when (val ask = asks.lastOrNull()) {
+internal val DoomedState.reading: Case? get() = when (val ask = asks.lastOrNull()) {
     is Ask.Read -> ask.case
     is Ask.Pick -> ask.case?.takeIf { it == underway && it.step == 0 && !it.isLater && ask.of == setOf(it.by) }
     else -> null
 }
 
-/** Whether what [event] waits for has just happened, or needs to be possible. */
-internal fun DoomedState.isPlayable(seat: Seat, event: Event): Boolean {
-    val deed = fresh?.takeIf { event !in it.denied }
+/** Every way in which [seat] can play [event] just now: once for each action that it can answer, where it waits for one. */
+internal fun DoomedState.playable(seat: Seat, event: Event): List<Case> {
     val others = living - seat
 
+    fun answers(isAnswer: (Deed) -> Boolean) = fresh.filter { event !in it.denied && isAnswer(it) }.map { Case(event, seat, deed = it) }
+
+    fun plays(isPlayable: Boolean) = if (isPlayable) listOf(Case(event, seat)) else emptyList()
+
     return when (event) {
-        Event.AIRTIGHT_ALIBI -> false
-        Event.ASSASSINATION_ATTEMPT -> reading?.let { it.by != seat } == true
-        Event.CORRUPT_OFFICIAL -> this[seat].resources >= 2 && others.isNotEmpty()
-        Event.EMBEDDED_AGENT, Event.ENTRAPMENT -> others.isNotEmpty()
-        Event.COUNTERMEASURES -> asks.any { it is Ask.Falling }
-        Event.DARK_WHISPERS -> deed?.action == Action.NUKE && deed.by in others
-        Event.DOOMSDAY_MACHINE -> deed?.action == Action.NUKE && deed.by == seat && asks.none { it is Ask.Falling } && targets(seat, Action.NUKE).isNotEmpty()
-        Event.FAKE_DOCUMENTS -> deed?.action == Action.PROPAGANDIZE && deed.at == seat && deed.by in others
-        Event.SEASONED_DIPLOMAT -> given[seat.index] >= 8
-        Event.MINEFIELD -> deed?.action == Action.INVADE && deed.at == seat && deed.by in others
-        Event.PSYCHOLOGICAL_WARFARE -> deed != null && deed.by in others
-        Event.SABOTAGE -> deed?.action == Action.PRODUCE && deed.by in others
-        Event.SMELL_OF_NAPALM -> deed?.action == Action.INVADE && deed.by == seat && isIn(deed.at!!) && !(isUp(Event.WORLD_DOMINATION) && isA(deed.at, Civilization.AUTOCRACY))
-        Event.SECRET_BUNKER -> everyone.any { fates[it.index] == Fate.OUT }
-        Event.STRATEGIC_DEFENSE -> cancelable(seat).isNotEmpty()
-        Event.CONSPIRACY_EXPOSED -> deed?.action == Action.PROPAGANDIZE && deed.by == seat && isIn(deed.at!!)
-        Event.UNDER_THE_RADAR -> idle[seat.index] >= 3
-        else -> event.isClandestine
+        Event.AIRTIGHT_ALIBI -> emptyList()
+        Event.ASSASSINATION_ATTEMPT -> plays(reading?.let { it.by != seat } == true)
+        Event.CORRUPT_OFFICIAL -> plays(this[seat].resources >= 2 && others.isNotEmpty())
+        Event.EMBEDDED_AGENT, Event.ENTRAPMENT -> plays(others.isNotEmpty())
+        Event.COUNTERMEASURES -> plays(asks.any { it is Ask.Falling })
+        Event.SEASONED_DIPLOMAT -> plays(given[seat.index] >= 8)
+        Event.SECRET_BUNKER -> plays(everyone.any { fates[it.index] == Fate.OUT })
+        Event.STRATEGIC_DEFENSE -> plays(cancelable(seat).isNotEmpty())
+        Event.UNDER_THE_RADAR -> plays(idle[seat.index] >= 3)
+        Event.DARK_WHISPERS -> answers { it.action == Action.NUKE && it.by in others }
+        Event.DOOMSDAY_MACHINE -> answers { it.action == Action.NUKE && it.by == seat && asks.none { ask -> ask is Ask.Falling } && targets(seat, Action.NUKE).isNotEmpty() }
+        Event.FAKE_DOCUMENTS -> answers { it.action == Action.PROPAGANDIZE && it.at == seat && it.by in others }
+        Event.MINEFIELD -> answers { it.action == Action.INVADE && it.at == seat && it.by in others }
+        Event.PSYCHOLOGICAL_WARFARE -> answers { it.by in others }
+        Event.SABOTAGE -> answers { it.action == Action.PRODUCE && it.by in others }
+        Event.SMELL_OF_NAPALM -> answers { it.action == Action.INVADE && it.by == seat && isIn(it.at!!) && !(isUp(Event.WORLD_DOMINATION) && isA(it.at, Civilization.AUTOCRACY)) }
+        Event.CONSPIRACY_EXPOSED -> answers { it.action == Action.PROPAGANDIZE && it.by == seat && isIn(it.at!!) }
+        else -> plays(event.isClandestine)
     }
 }

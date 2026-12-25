@@ -8,6 +8,7 @@ import com.sqftware.gamenight.games.weredoomed.Civilization.THEOCRACY
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.with
 
 internal val GAME = WereDoomed
@@ -48,9 +49,12 @@ internal fun DoomedState.drawn(event: Event, by: Seat = AUTO): DoomedState =
 /** With [event] in the hand of [seat]. */
 internal fun DoomedState.dealt(event: Event, seat: Seat): DoomedState = copy(deck = deck - event, hands = hands.with(seat, hands[seat.index] + event))
 
-internal fun DoomedState.canPlay(seat: Seat, event: Event) = hands[seat.index].indexOf(event).let { at -> moves(seat).any { it is Move.Play && it.from == WereDoomed.held(seat) && it.positions == listOf(at) && it.word == "Play" } }
+private fun DoomedState.playing(seat: Seat, event: Event): List<Move> = hands[seat.index].indexOf(event).let { at -> moves(seat).filter { it is Move.PointAt && it.pile == WereDoomed.held(seat) && it.position == at } }
 
-internal fun DoomedState.plays(seat: Seat, event: Event) = makes(seat, Move.Play(WereDoomed.held(seat), listOf(hands[seat.index].indexOf(event)), WereDoomed.deck, word = "Play"))
+internal fun DoomedState.canPlay(seat: Seat, event: Event) = playing(seat, event).isNotEmpty()
+
+/** Plays [event] from the hand of [seat], and where it can answer several, on what [by] did. */
+internal fun DoomedState.plays(seat: Seat, event: Event, by: Seat? = null) = makes(seat, playing(seat, event).single { by == null || by.named in (it as Move.PointAt).word.orEmpty() })
 
 /** Everyone who may points at [seat], and so many seconds go by for all to see it. */
 internal fun DoomedState.allPoint(at: Seat): DoomedState = (asks.last() as Ask.Pick).of.fold(this) { state, voter -> state.points(voter, at) }.passing(2)

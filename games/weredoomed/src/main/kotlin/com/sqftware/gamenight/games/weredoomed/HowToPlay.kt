@@ -71,5 +71,9 @@ private fun card(civilization: Civilization) = TableView(listOf(key("card", civi
 
 private fun actions() = TableView(Action.entries.map { key(it.does, it.row(Civilization.TECHNOCRACY), across = 108, down = 10, row = it.ordinal) })
 
-/** The box with so many Resources in it. */
-private fun project(many: Int): TableView = WereDoomed.start(4, Rules.DEFAULT, seed = 1).copy(project = many).middle(Seat(0)).let { TableView(it).part(0..77, 0..40) }
+/** The box with so many Resources in it, and nothing where a card could be, since only a card makes the cells of a board as tall as they are on the table. */
+private fun project(many: Int): TableView {
+    val table = TableView(WereDoomed.start(4, Rules.DEFAULT, seed = 1).copy(project = many).middle(Seat(0))).part(0..77, 0..40)
+
+    return table.copy(piles = table.piles + PileView(PileId("card"), "", PileLayout.STACK, emptyList(), bare(0, 0, 1, 1)))
+}

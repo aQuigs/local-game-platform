@@ -452,13 +452,23 @@ def hourglass(sheet, x, y, tall, full):
     sheet.draw([(command, [(px * .95, (py + 46) * .95 - 46) for px, py in points]) for command, points in oval], "#ff7d2a", x, y, scale)
 
 
+def button(sheet, x, y, wide, up):
+    """A red one that stands so far `up` from its ring."""
+    scale = wide / 100
+    sheet.draw(circle(0, 0, 50), "#0b0b0c", x, y + 2 * scale, scale)
+    sheet.draw(circle(0, 0, 49), sheet.fade(x, y - 49 * scale, x, y + 49 * scale, (0, "#8e8e93", 1), (.5, "#4a4a4e", 1), (1, "#29292c", 1)), x, y, scale)
+    sheet.draw(circle(0, 0, 39), "#161013", x, y, scale)
+    sheet.draw(circle(0, 0, 35), "#7a0c0c", x, y + 3 * scale, scale)
+    sheet.draw(circle(0, 0, 35), sheet.glow(x - 10 * scale, y - (up + 14) * scale, 52 * scale, (0, "#ff7a66", 1), (.35, "#e8231c", 1), (1, "#a80f10", 1)), x, y - (up - 3) * scale, scale)
+
+
 # The minutes that an hourglass has left, for each picture of it, which come quicker as it runs out
 LEFT = [0, .25, .5, .75, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 
 
 def tokens():
     side = 200
-    sheet = Sheet(side * 5, side * 5)
+    sheet = Sheet(side * 5, side * 6)
     middle = lambda place: (place % 5 * side + side / 2, place // 5 * side + side / 2)
     resource(sheet, *middle(0), 184)
     influence(sheet, *middle(1), 184)
@@ -467,6 +477,8 @@ def tokens():
     bag(sheet, *middle(4), 196, "#1c1c1f", "#3b3b40", lambda *at: (sheet.draw(triangle(50, 0) + triangle(41, 0), "#d9d6e4", at[1], at[2], at[3] / 100, holes=True), sheet.draw(sunburst(8, 24), "#d9d6e4", at[1], at[2] + 5, at[3] / 100)))
     for place, minutes in enumerate(LEFT):
         hourglass(sheet, *middle(place + 5), 196, minutes / 15)
+    button(sheet, *middle(25), 184, 14)
+    button(sheet, *middle(26), 184, 3)
     sheet.write("doomedtokens")
 
 

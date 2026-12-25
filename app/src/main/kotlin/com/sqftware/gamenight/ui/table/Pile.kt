@@ -353,8 +353,8 @@ private fun Modifier.ringed(pile: PileView, card: Dp, color: Color, bold: Boolea
         cell != null && pile.layout == PileLayout.STACK && !pile.isFilled -> cell.beside(card)
         else -> 0.dp
     }
-    // A hollow is as round as can be
-    val corner = if (pile.isHollow) 3f else pile.kind.look.corner
+    // A hollow is as round as can be, and with pieces that lie on a card it is that which is touched
+    val corner = if (pile.isHollow) 3f else if (pile.on != null) CARD_CORNER else pile.kind.look.corner
 
     return ringed(if (bold || pile.isFilled) Ring * 2 else Ring, color, card * corner, inset, pile.outline)
 }

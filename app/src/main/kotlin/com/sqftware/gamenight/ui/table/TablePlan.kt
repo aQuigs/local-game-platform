@@ -457,13 +457,21 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** The near seat's card that its pieces lie on, to stand beside what lies under a map, which has a use for all the height that the card would take lying there. */
     val standing: Strip? = nearTable.takeIf { board?.isMap == true }?.upright
 
-    /** Whether seats lay what they have by a card of their own. Then that takes no more height than it needs, and leaves the board the rest. */
+    /** Whether seats lay what they have by a card of their own. */
     val hasMats: Boolean = farTable.hasMats
 
-    /** The height that a board leaves what lies at the seats, of which only [strips] take any, across this [width] with names so high. */
-    fun besideBoard(width: Dp, name: Dp, strips: List<Strip> = this.strips): Dp = if (board == null) 0.dp else
-        (farRows.filter { it == farTable || it.hasSlips || it.hasMats } + nearTable).filter { it in strips }
-            .fold(0.dp) { sum, strip -> sum + (if (strip.hasMats) strip.height(width, name, TableCard) else TableCard * BESIDE_BOARD * strip.heightInCards) + Gap }
+    /**
+     * The height that a board leaves what lies at the seats, of which only [strips] take any, across this [width] with names so high. What lies by a card of
+     * its seat's takes what the board could [spare], between what it needs on two lines and on as many as it would like.
+     */
+    fun besideBoard(width: Dp, name: Dp, spare: Dp = 0.dp, strips: List<Strip> = this.strips): Dp {
+        if (board == null) return 0.dp
+        val beside = (farRows.filter { it == farTable || it.hasSlips || it.hasMats } + nearTable).filter { it in strips }
+
+        fun onLines(most: Int) = beside.fold(0.dp) { sum, strip -> sum + (if (strip.hasMats) strip.height(width, name, TableCard, most) else TableCard * BESIDE_BOARD * strip.heightInCards) + Gap }
+
+        return onLines(2).let { least -> spare.coerceIn(least, max(least, onLines(Int.MAX_VALUE))) }
+    }
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
     /** Whether a die or two are all there is to look at. */
@@ -575,9 +583,9 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f, private val 
     fun fit(width: Dp, height: Dp, name: Dp, middle: Dp): Fit =
         ways.map { Fit(it.lines, minOf(it.across(room(width)), it.down(height, name), middle * scale).coerceAtLeast(1.dp)) }.maxBy { it.card }
 
-    /** The least height that leaves its cards as wide as they can be. */
-    fun height(width: Dp, name: Dp, middle: Dp): Dp =
-        ways.map { way -> min(way.across(room(width)), middle * scale).let { it to way.height(it, name) } }.sortedBy { it.second }.maxBy { it.first }.second
+    /** The least height that leaves its cards as wide as they can be, on at [most] so many lines. */
+    fun height(width: Dp, name: Dp, middle: Dp, most: Int = Int.MAX_VALUE): Dp =
+        ways.filter { it.lines <= most }.map { way -> min(way.across(room(width)), middle * scale).let { it to way.height(it, name) } }.sortedBy { it.second }.maxBy { it.first }.second
 
     private inner class Way(val lines: Int, private val overlapping: Boolean) {
         private val groups = laid.map { lines(it, lines) }

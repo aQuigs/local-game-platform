@@ -686,8 +686,8 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     /** Who leads each kind of civilization in We're Doomed!, on a card on its side, with a corner for the coin of whoever goes first. */
     CIVILIZATIONS(5, spots = Spots(tall = 0.584f, spaces = listOf(0.88f to 0.8f), space = 0.21f, aside = 0.88f to 0.8f), isDrawn = true),
 
-    /** Its tokens, a Resource and Influence, the coin of whoever goes first and the bags that both are in, and then its hourglass, from when it has run out to when it is turned. */
-    DOOMEDTOKENS(5, 5, isDrawn = true),
+    /** Its tokens, a Resource and Influence, the coin of whoever goes first and the bags that both are in, and then its hourglass, from when it has run out to when it is turned, and the button of some of its cards, up and pressed. */
+    DOOMEDTOKENS(5, 6, isDrawn = true),
 
     /** The rows of its action cards, and the same as whoever is best at each has it. */
     DOOMEDACTIONS(1, 10, isDrawn = true),

@@ -115,6 +115,24 @@ class WereDoomedTest {
     }
 
     @Test
+    fun whatAnyoneCouldAnswerIsDroppedAndNobodyIsOut() {
+        val duel = table().drawn(Event.GLADIATORIAL_COMBAT).points(AUTO, DEMO)
+
+        assertFalse("a thumb war takes a while", WereDoomed.countDown in duel.moves(THEO))
+        val counted = duel.passing(DoomedState.SLOW).makes(THEO, WereDoomed.countDown).passing(10)
+        assertEquals(5, counted.living.size)
+        assertTrue(counted.asks.isEmpty())
+    }
+
+    @Test
+    fun whoeverCountsToSixtyIsNotHurried() {
+        val slow = table().copy(laid = listOf(Laid(Event.RED_TAPE, DEMO, 1, before = AUTO)))
+
+        assertFalse(WereDoomed.countDown in slow.moves(DEMO))
+        assertTrue(WereDoomed.countDown in slow.passing(DoomedState.SLOW).moves(DEMO))
+    }
+
+    @Test
     fun aVoteIsSecretUntilEveryoneHasPointed() {
         val voting = table().drawn(Event.FAREWELL_TO_ARMS)
 
@@ -158,6 +176,27 @@ class WereDoomedTest {
         assertEquals("nearest clockwise from the first", listOf(CORP, TECH), generateSequence(twice) { GAME.onward(it) }.last().seated)
 
         assertEquals("with room for all, nobody has to vote", 5, rocket(80, 1, 1, 1, 1, 1).boarded().seated.size)
+    }
+
+    @Test
+    fun theRichestAreVotedOnToo() {
+        val tied = rocket(project = 40, 1, 3, 3).run { listOf(AUTO, DEMO, CORP).fold(this) { state, seat -> state.having(seat, resources = 9) } }.with(Event.ONE_PERCENT).boarded()
+
+        assertEquals(setOf(DEMO, CORP), tied.asks.single().let { it as Ask.Pick }.options.map { (it as Option.Who).seat }.toSet())
+    }
+
+    @Test
+    fun whoeverIsGoneBeforeItFliesLeavesTheirSeat() {
+        val boarding = rocket(project = 50, 9, 8, 7).with(Event.POPULATION_CONTROL).run { copy(stage = Stage.Board(2, seated = listOf(AUTO, DEMO))) }
+
+        assertEquals(listOf(DEMO), (boarding.eliminating(AUTO).stage as Stage.Board).seated)
+    }
+
+    @Test
+    fun noFingerIsAskedForOnceTheTimeIsUp() {
+        val mined = table(left = 1).copy(laid = listOf(Laid(Event.MINEFIELD, DEMO, 1, before = AUTO)))
+
+        assertTrue(AUTO in mined.passing(30).living)
     }
 
     @Test

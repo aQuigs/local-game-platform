@@ -17,6 +17,9 @@ private const val ROCKET = "Rocket"
 private const val YES = "Yes"
 private const val NO = "No"
 
+/** What someone who may take from [Event.NUCLEAR_ZONE] says to that. */
+internal val LEAVES_IT = Option.Word("Leave it")
+
 /** To whom each holder passes [Event.BUREAUCRATIC_HELL], after the first has gone left. */
 private val HELL = listOf("the oldest", "the tallest", "whoever’s last name comes first", "whoever has the longest hair", "whoever sits farthest north")
 
@@ -29,13 +32,14 @@ internal fun DoomedState.playing(case: Case): DoomedState = with(case) {
         Event.AIRTIGHT_ALIBI, Event.FILIBUSTER -> this@playing
 
         Event.ASSASSINATION_ATTEMPT -> {
-            val read = asks.last()
-            val reader = checkNotNull(read.case).by
+            val reader = if (step == 0) checkNotNull(reading).by else who(0)
 
             when {
-                step == 0 -> asking(saysHow(case, "Did it hit ${reader.named}?", "Hit", "Miss"))
+                step == 0 -> asking(saysHow(copy(answered = listOf(Option.Who(reader))), "Did it hit ${reader.named}?", "Hit", "Miss"))
                 isLast("Miss") -> saying("missed", by)
-                else -> copy(asks = asks - read, skipped = skipped + reader).losing(reader, INFLUENCE).saying("is hit, and loses all Influence", reader)
+                !isIn(reader) -> this@playing
+                // By now another card may have ended the reading
+                else -> copy(asks = if (reading == null) asks else asks.dropLast(1), skipped = skipped + reader).losing(reader, INFLUENCE).saying("is hit, and loses all Influence", reader)
             }
         }
 
@@ -191,12 +195,12 @@ internal fun DoomedState.playing(case: Case): DoomedState = with(case) {
 
         Event.NUCLEAR_ZONE -> {
             val order = everyone.reversed().let { it.drop(it.indexOf(by) + 1) + it.take(it.indexOf(by) + 1) }
-            val taken = if (isLast("Take 8")) fromProject(order[step - 1], 8).saying("takes 8 Resources", order[step - 1]) else this@playing
+            val taken = if (step > 0 && last != LEAVES_IT) fromProject(order[step - 1], 8).saying("takes 8 Resources", order[step - 1]) else this@playing
 
             when {
                 step == order.size -> taken
-                isIn(order[step]) -> taken.picking(case, listOf(Option.Word("Leave it"), Option.Word("Take 8")), "Take 8 Resources from the Project?", order[step])
-                else -> taken.playing(told(Option.Word("Leave it")))
+                isIn(order[step]) -> taken.picking(case, listOf(LEAVES_IT, Option.Word("Take 8")), "Take 8 Resources from the Project?", order[step])
+                else -> taken.playing(told(LEAVES_IT))
             }
         }
 
@@ -213,7 +217,7 @@ internal fun DoomedState.playing(case: Case): DoomedState = with(case) {
             // The two of them are settled now, whatever they have by the end of it
             if (pair.size < 2) this@playing else asking(saysWho(copy(answered = pair.map(Option::Who)), "Who blinked first?", pair)).saying("and ${pair[1].named} stare into each other’s eyes", pair[0])
         } else (setOf(who(0), who(1)) - who()).single().let { brave ->
-            moving(who(), brave, RESOURCE).moving(who(), brave, INFLUENCE).saying("blinked, and gives everything to ${brave.named}", who())
+            if (isIn(brave)) moving(who(), brave, RESOURCE).moving(who(), brave, INFLUENCE).saying("blinked, and gives everything to ${brave.named}", who()) else this@playing
         }
 
         // Only the reader watched them all
@@ -286,16 +290,17 @@ private fun DoomedState.calling(case: Case, seat: Seat) = picking(case, listOf(O
 private fun DoomedState.isCalled(case: Case) = case.isLast(if (random.nextBoolean()) EAGLE else ROCKET)
 
 /** The action that [case] answers, which nothing else can then. */
-private fun DoomedState.answering(case: Case, then: DoomedState.(Deed) -> DoomedState) = checkNotNull(case.deed).let { copy(deed = deed?.takeIf { now -> now.left != it.left }).then(it) }
+private fun DoomedState.answering(case: Case, then: DoomedState.(Deed) -> DoomedState) = checkNotNull(case.deed).let { copy(deeds = deeds - it.by).then(it) }
 
-/** Has whoever acted last say whether what [case] claims is so. If not, it goes back to its player, who can't claim that again. */
+/** Has whoever acted say whether what [case] claims is so. If not, it goes back to its player, who can't claim that again. */
 private fun DoomedState.claiming(case: Case, asks: String, then: DoomedState.(Deed) -> DoomedState): DoomedState {
-    val by = checkNotNull(case.deed).by
+    val claimed = checkNotNull(case.deed)
 
     return when {
-        case.step == 0 -> picking(case, listOf(Option.Word(NO), Option.Word(YES)), asks, by)
+        case.step == 0 -> picking(case, listOf(Option.Word(NO), Option.Word(YES)), asks, claimed.by)
+        !isIn(case.by) -> this
         case.isLast(YES) -> answering(case, then)
-        else -> copy(hands = hands.with(case.by, hands[case.by.index] + case.event), deck = deck - case.event, deed = deed?.run { copy(denied = denied + case.event) }).saying("had nothing to do with it", case.by)
+        else -> copy(hands = hands.with(case.by, hands[case.by.index] + case.event), deck = deck - case.event, deeds = deeds[claimed.by]?.let { deeds + (it.by to it.copy(denied = it.denied + case.event)) } ?: deeds).saying("had nothing to do with it", case.by)
     }
 }
 
@@ -321,19 +326,22 @@ private fun DoomedState.faceUp() = laid.filter { !it.isDown }.map { Option.Card(
 
 /** Any event that [seat] could cancel: the one under way, one on the table, or one that somebody else holds, unseen. */
 internal fun DoomedState.cancelable(seat: Seat): List<Option.Card> =
-    listOfNotNull(underway?.let { Option.Card(it.event) }) + laid.map { Option.Card(it.event) } + (living - seat).flatMap { holder -> hands[holder.index].indices.map { Option.Card(hands[holder.index][it], holder, it) } }
+    listOfNotNull(underway?.let { Option.Card(it.event) }) + laid.map { Option.Card(it.event) } + (living - seat).flatMap { holder -> hands[holder.index].map { Option.Card(it, holder) } }
+
+/** Whether [card] is still where it was when it could first be picked. */
+internal fun DoomedState.isThere(card: Option.Card): Boolean = if (card.holder != null) card.event in hands[card.holder.index] else underway?.event == card.event || laid.any { it.event == card.event }
 
 /** The public event that is being read or resolved, unless it lies on the table already. */
 internal val DoomedState.underway: Case? get() = asks.firstNotNullOfOrNull { it.case }?.takeIf { !it.event.isClandestine && laid.none { card -> card.event == it.event } }
 
-private fun DoomedState.canceling(card: Option.Card): DoomedState {
+internal fun DoomedState.canceling(card: Option.Card): DoomedState {
+    if (card.holder != null) return copy(hands = hands.with(card.holder, hands[card.holder.index] - card.event), deck = deck + card.event).saying("loses a card", card.holder)
     val lying = laid.firstOrNull { it.event == card.event }
+    // It took the place of a round of contributions, which there now is after all
+    val isInstead = card.event == Event.COLD_WAR && asks.any { it.case?.event == card.event }
 
-    return when {
-        card.holder != null -> copy(hands = hands.with(card.holder, hands[card.holder.index].filterIndexed { at, _ -> at != card.position }), deck = deck + card.event).saying("loses a card", card.holder)
-        lying != null -> clearing(lying).saying("${lying.event.title} is canceled")
-        else -> copy(asks = asks.filterNot { it.case?.event == card.event }).saying("${card.event.title} is canceled")
-    }
+    return copy(asks = asks.filterNot { it.case?.event == card.event }, stage = if (isInstead) Stage.Contribute() else stage, given = if (isInstead) given.map { 0 } else given)
+        .run { lying?.let(::clearing) ?: this }.saying(if (lying?.isDown == true) "A card that lay face down is canceled" else "${card.event.title} is canceled")
 }
 
 // Tokens, one at a time
@@ -343,7 +351,7 @@ internal fun DoomedState.isMovable(tokens: Ask.Tokens, token: Token, from: Seat)
 
 /** [seat] takes, gives or discards one [token], from or to [other]. Whoever hides that they have none has to show it. */
 internal fun DoomedState.handing(tokens: Ask.Tokens, seat: Seat, token: Token, other: Seat): DoomedState {
-    if (tokens.way == Way.TAKE && this[other][token] == 0) return showing(other).saying("has no ${token.word}" + if (token == RESOURCE) "s" else "", other)
+    if (tokens.way == Way.TAKE && this[other][token] == 0) return showing(other, token).saying("has no ${token.word}" + if (token == RESOURCE) "s" else "", other)
 
     val moved = when (tokens.way) {
         Way.DISCARD -> losing(seat, token, 1)
@@ -360,8 +368,10 @@ internal fun DoomedState.handing(tokens: Ask.Tokens, seat: Seat, token: Token, o
 internal fun DoomedState.looting(seat: Seat, other: Seat, position: Int): DoomedState =
     hands[other.index].let { theirs -> copy(hands = hands.with(other, theirs.filterIndexed { at, _ -> at != position }).with(seat, hands[seat.index] + theirs[position])) }
 
-/** Without what is asked of anyone who has no tokens left to give, or nobody to take one from. */
+/** Without what is asked of anyone who has no tokens left to give, or nobody to take one from, nor a card to pick that has gone since. */
 internal fun DoomedState.reckoned(): DoomedState {
+    val pick = asks.lastOrNull() as? Ask.Pick
+    if (pick != null) return pick.options.filter { it !is Option.Card || isThere(it) }.let { left -> if (left == pick.options) this else copy(asks = asks.dropLast(1) + if (left.isEmpty()) emptyList() else listOf(pick.copy(options = left))) }
     val tokens = asks.lastOrNull() as? Ask.Tokens ?: return this
     val owed = tokens.owed.filterKeys { seat ->
         when (tokens.way) {
@@ -418,7 +428,8 @@ internal fun DoomedState.catching(caller: Seat, event: Event, accused: Seat): Do
 internal fun DoomedState.catchingCheat(accused: Seat): DoomedState {
     val taken = slipped?.takeIf { it.seat == accused && it.left - left < DoomedState.ANSWERING } ?: return saying("isn’t cheating", accused)
 
-    return copy(slipped = null, hands = hands.with(accused, hands[accused.index] - Event.AIRTIGHT_ALIBI), deck = deck + Event.AIRTIGHT_ALIBI)
+    // The card itself may be gone by then
+    return copy(slipped = null, hands = hands.with(accused, hands[accused.index] - Event.AIRTIGHT_ALIBI), deck = deck + hands[accused.index].filter { it == Event.AIRTIGHT_ALIBI })
         .losing(accused, RESOURCE, taken.purse.resources).losing(accused, INFLUENCE, taken.purse.influence).saying("was cheating, and puts it all back", accused, Sound.JEER)
 }
 
