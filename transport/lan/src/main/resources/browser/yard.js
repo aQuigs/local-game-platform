@@ -13,13 +13,15 @@ const CELL = 10;
 const sides = ([x, ...rest]) => [[-x, ...rest], [x, ...rest]];
 
 // As the app's `Yard`: how many presses take a racer from its start to the bowl, where it starts, how far it goes, how far each track is from the
-// middle, where the gates are, where the walls beside the tracks end, how far a racer reaches ahead to its nose, back to its tail and to either side, and a ball from its middle
-const [STEPS, START, LENGTH, TRACK, GATE, WALL, LANE] = [24, 10, 28.7, 3.8, 29.6, 17.3, 1];
+// middle at its gate and how much further for each centimeter nearer the buttons, where the gates are, where the walls beside the tracks end, how far a racer
+// reaches ahead to its nose, back to its tail and to either side, and a ball from its middle
+const [STEPS, START, LENGTH, TRACK, SPREAD, GATE, WALL] = [24, 10, 28.7, 2.9, .125, 29.6, 17.3];
 const [NOSE, TAIL, HALF, BALL] = [3.6, 2.5, 1.4, 1.85];
 
-// Where each racer is across the yard and up from the table, and the hinge of each gate
-const RACERS = sides([TRACK, 0, .7]);
-const HINGES = sides([5.75, GATE, 2.1]);
+// Where a racer on `track` is, so far `up` the yard, how far to the right of the middle of `track` a point is, and the hinge of each gate
+const racerAt = (track, up) => [(TRACK + SPREAD * (GATE - up)) * (track ? 1 : -1), up, .7];
+const off = ([x, y], track) => x - racerAt(track, y)[0];
+const HINGES = sides([TRACK + 1.95, GATE, 2.1]);
 
 // Where each button is, how near the middle of its cap as drawn a finger presses it, and how near a press is hard, which alone flips a racer over
 const CAPS = sides([5.6, 4.6, 2.6]);
@@ -37,8 +39,8 @@ const [FLIP, SWING, DOWN, AHEAD] = [240, 120, 90, 1000];
 // How many pictures a head lifts, and in how many milliseconds it is back: as it nods a step, and as a press at an end fails to flip it over
 const [NOD, FALL_BACK] = [[1, 120], [3, 200]];
 
-// How far behind the middle of a racer, as seen, the tag with its player's name starts, how wide that may be at the most, which keeps two abreast
-// apart, and in pixels of the page, how large its letters are and how far it reaches past them, as in the app
+// How far behind the middle of a racer, as seen, the tag with its player's name starts, how wide that may be at the most, and in pixels of the page,
+// how large its letters are and how far it reaches past them, as in the app
 const [TRAIL, TAG] = [2.1, 7.2];
 const [LETTERS, PAST] = [16, 6];
 const [INK, CREAM] = ['#1e1b16', '#fbf7ec'];
@@ -86,21 +88,20 @@ const yOf = ({ step }) => START + step * LENGTH / STEPS;
 /** How far up the yard a racer whose middle is `y` reaches, from its back to its front, as the app's `Yard.Racer.span`. */
 const span = ({ isComingBack }, y) => (isComingBack ? [y - NOSE, y + TAIL] : [y - TAIL, y + NOSE]);
 
-/** Where `spots` are drawn with `racer` drawn on `track`, as the app's `clearing`: coming back, each in its way just ahead of its front or of the ball before it, held at the gate unless near enough the track, and at the end of the wall. */
+/** Where `spots` are drawn with `racer` drawn on `track`, as the app's `clearing`: coming back, each in its way just ahead of its front or of the ball before it, but held at the end of the wall. */
 function clearing(spots, racer, track) {
     if (!racer.isComingBack) return spots;
 
     const drawn = [...spots];
     let [front, back] = span(racer, yOf(racer));
     for (const i of spots.map((_, i) => i).sort((a, b) => spots[b][1] - spots[a][1])) {
-        const [x, y, z] = spots[i];
-        const aside = Math.abs(x - RACERS[track][0]);
-        const ahead = front - BALL;
-        if (aside >= HALF || y > back || (aside >= LANE && (y < GATE || y < ahead))) continue;
+        const [, y, z] = spots[i];
+        const across = off(spots[i], track);
+        if (Math.abs(across) >= HALF || y > back) continue;
 
-        const at = aside < LANE ? Math.min(y, Math.max(ahead, WALL - BALL)) : Math.max(ahead, GATE + BALL);
-        drawn[i] = [x, at, z];
-        if (aside < LANE) front = at - BALL;
+        const at = Math.min(y, Math.max(front, WALL) - BALL);
+        drawn[i] = [racerAt(track, at)[0] + across, at, z];
+        front = at - BALL;
     }
 
     return drawn;
@@ -113,7 +114,7 @@ function gate(racer, y, track, spots) {
     const isIn = near <= GATE && GATE <= far;
     if (isIn && !isComingBack) return LAST;
 
-    return isIn || spots.some(([x, at]) => Math.abs(x - RACERS[track][0]) < HALF + BALL && Math.abs(at - GATE) < BALL) ? 0 : SHUT;
+    return isIn || spots.some((spot) => Math.abs(off(spot, track)) < HALF + BALL && Math.abs(spot[1] - GATE) < BALL) ? 0 : SHUT;
 }
 
 /** How far a touch at `[x, y]` as seen is from the middle of `track`'s cap. */
@@ -164,19 +165,19 @@ function draw(pen) {
     const far = [
         ...HINGES.map((hinge, track) => [GATE, () => part(hinge, Math.round(swung[track]), GATES + track)]),
         ...balls.now().map((at, index) => [at[1], () => part(at, DYES.indexOf(said.balls[index].dye), BALLS)]),
-        ...now.map((y, track) => [y, () => part([RACERS[track][0], y, RACERS[track][2]], Math.min(Math.max(Math.round(faced[track] + lifted(nods[track])), 0), LAST), track)]),
+        ...now.map((y, track) => [y, () => part(racerAt(track, y), Math.min(Math.max(Math.round(faced[track] + lifted(nods[track])), 0), LAST), track)]),
     ];
 
     pen.setTransform(FINE, 0, 0, FINE, -left * FINE, -top * FINE);
     pen.clearRect(left, top, wide, high);
     far.sort(([a], [b]) => b - a).forEach(([, drawn]) => drawn());
     CAPS.forEach((cap, track) => part(cap, 2 * track + (track === mine && performance.now() < downUntil ? 1 : 0), BUTTONS));
-    now.forEach((y, track) => tag(pen, names[track], seen([RACERS[track][0], y, RACERS[track][2]]), faced[track] / LAST));
+    now.forEach((y, track) => tag(pen, names[track], track, seen(racerAt(track, y)), faced[track] / LAST));
     if (nods.some(({ since = 0, millis = 0 }) => performance.now() - since < millis)) redraw();
 }
 
-/** Draws a `name` behind its player's racer, which is at `[x, y]` as seen, its head `turned` from not at all to all the way back, as the app's `behind`. */
-function tag(pen, name, [x, y], turned) {
+/** Draws a `name` behind its player's racer on `track`, which is at `[x, y]` as seen, its head `turned` from not at all to all the way back, as the app's `behind`. */
+function tag(pen, name, track, [x, y], turned) {
     const pixel = PICTURE[2] / (pen.canvas.clientWidth || pen.canvas.width);
 
     pen.save();
@@ -186,7 +187,8 @@ function tag(pen, name, [x, y], turned) {
     const fit = Math.min(1, (TAG / pixel - 2 * PAST) / written);
     const [wide, high] = [written * fit + 2 * PAST, LETTERS * 1.25];
 
-    pen.translate(x, y + (1 - 2 * turned) * (TRAIL + high * pixel / 2));
+    const half = (wide / 2 + PAST) * pixel;
+    pen.translate(track ? Math.max(x, half) : Math.min(x, -half), y + (1 - 2 * turned) * (TRAIL + high * pixel / 2));
     pen.scale(pixel, pixel);
     pen.beginPath();
     pen.roundRect(-wide / 2, -high / 2, wide, high, PAST);

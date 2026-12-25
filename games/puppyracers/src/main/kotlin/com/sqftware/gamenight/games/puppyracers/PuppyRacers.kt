@@ -76,7 +76,7 @@ object PuppyRacers : Game<RacersState> {
     override val takesTurns = false
     override val isReplayed = false
     override val hasChoices = false
-    override val wire = 125
+    override val wire = 269
 
     // A press does the same whatever its seat has pressed since, so a player mashes faster than their line answers
     override val movesStandAlone = true
