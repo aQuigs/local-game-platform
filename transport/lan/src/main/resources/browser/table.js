@@ -26,7 +26,7 @@ import { cornersOf, litPrint, space } from './outlined.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
-import { LOOKS, ORDERS, SUITS, breadthOf, cardOf, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, isKept, isShuffled, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
+import { LOOKS, ORDERS, SUITS, breadthOf, cardOf, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, isKept, isShuffled, isSolid, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
 import { pond } from './pond.js';
 import { BACKS, PRINTS } from './prints.js';
 import { onRack, untouched } from './rack.js';
@@ -471,8 +471,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const isTurned = upright[0].place.shade === 'PIT' && isWide.matches;
         const across = Math.max(...upright.map(({ place }) => place.column + place.columns));
         const turn = ({ row, column, rows: tall, columns: wide, ...place }) => ({ ...place, row: across - column - wide, column: row, rows: wide, columns: tall });
-        // What is part of the board and then the farthest first, for what stands nearer to be in front of it. What is turned lies over those, and like the panels of a show is as its game lists it
-        const cells = upright.map((pile) => (isTurned ? { ...pile, place: turn(pile.place) } : pile)).sort((a, b) => Boolean(a.place.turn) - Boolean(b.place.turn) || (a.place.turn || view.board === 'STUDIO' ? 0 : Boolean(lookOf(b).isBuiltIn) - Boolean(lookOf(a).isBuiltIn) || a.place.row - b.place.row));
+        // What is part of the board, then what lies flat on it and then what is solid, of each the farthest first, for what stands nearer to be in front of it. What is turned lies over those, and like the panels of a show is as its game lists it
+        const cells = upright.map((pile) => (isTurned ? { ...pile, place: turn(pile.place) } : pile)).sort((a, b) => Boolean(a.place.turn) - Boolean(b.place.turn) || (a.place.turn || view.board === 'STUDIO' ? 0 : Boolean(lookOf(b).isBuiltIn) - Boolean(lookOf(a).isBuiltIn) || a.pieces.some(isSolid) - b.pieces.some(isSolid) || a.place.row - b.place.row));
 
         const print = PRINTED[view.board];
         const isChoosing = Boolean(print) && choices.length > 0;

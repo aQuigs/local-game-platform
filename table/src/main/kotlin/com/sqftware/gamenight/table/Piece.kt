@@ -529,9 +529,12 @@ data class Headshot(val picture: Int, val name: String, val aside: String = "", 
 /**
  * The files of the pictures of [Token]s, each called as its sheet is, with so many pictures across and down. The first has what games
  * share, and any other is one game's own, so that its look is easy to replace. Each piece is so much of the [breadth] of its picture, which is how far apart those side by side on a board stand.
- * Pieces lie on a card of a sheet at its [spots]. The file of one that [isDrawn] is an SVG.
+ * Pieces lie on a card of a sheet at its [spots]. The file of one that [isDrawn] is an SVG. The pictures of [solid] pieces,
+ * as of wood, are always over those of what lies flat on the same board, and those that show another side as they are turned have pictures of [sides].
  */
-enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 1f, val spots: Spots? = null, val isDrawn: Boolean = false) {
+enum class TokenSheet(
+    val columns: Int, val rows: Int = 1, val breadth: Float = 1f, val spots: Spots? = null, val isDrawn: Boolean = false, solid: Iterable<Int> = emptyList(), sides: List<Sides> = emptyList(),
+) {
     TOKENS(6, 15),
     CHUTESPAWNS(4),
     CANDYPAWNS(4),
@@ -580,9 +583,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     /**
      * Its number tokens from 2 to 12, the robber, the harbors for any 3:1 and then 2:1 of brick, lumber, wool, grain and ore, each as the frame draws
      * most of them and then the other way round, a road, a settlement and a city in red, blue, white, orange, green and brown, and the stones that mark
-     * paired players 1 and 2.
+     * paired players 1 and 2. Then each road as it lies on the other sides of a hex, and what has fallen over.
      */
-    CATANTOKENS(7, 7),
+    CATANTOKENS(7, 13, isDrawn = true, solid = (23..40) + 10, sides = listOf(Sides(49, 23..38 step 3, 30..150 step 30), Sides(79, (24..40).filter { it % 3 != 2 }, listOf(90)))),
 
     /** A round wooden pawn in each color of a [PrintedBoard.PARCHEESI], seen from above, with room around it for its shadow. */
     PARCHEESIPAWNS(4, breadth = 0.84f),
@@ -590,8 +593,11 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     /** The hexes of the maps of Catan's Seafarers, with a side at the top: the same six, gold, sea and one yet to be found. */
     SEAFARERTILES(9),
 
-    /** Its ships in red, blue, white, orange, green and brown, the pirate, the piers of a harbor, a chit worth a point, and what marks a corner of a map: a purple and a brown square, a warning, and a circle in each color, and then those ships on their sides, as warships. */
-    SEAFARERTOKENS(9, 3),
+    /**
+     * Its ships in red, blue, white, orange, green and brown, the pirate, the piers of a harbor, a chit worth a point, and what marks a corner of a map: a
+     * purple and a brown square, a warning, and a circle in each color, and then those ships on their sides, as warships. Then both along the other sides of a hex.
+     */
+    SEAFARERTOKENS(9, 10, isDrawn = true, solid = (0..6) + (18..23), sides = listOf(Sides(27, (0..5) + (18..23), listOf(-60, -30, 30, 60, 90)))),
 
     /** The cards of its wonders: the cathedral, the great bridge and wall, the monument and the theater. */
     WONDERCARDS(5),
@@ -606,7 +612,7 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
      * The pieces of Catan's Cities & Knights: in red, blue, white, orange, green and brown, a basic, a strong and a mighty knight, each inactive and then
      * active, and a city wall, and then the metropolis, the merchant and the barbarians' ship.
      */
-    KNIGHTTOKENS(9, 5, isDrawn = true),
+    KNIGHTTOKENS(9, 5, isDrawn = true, solid = 0..44),
 
     /** What each of the five levels costs of trade, of politics and of science there. */
     IMPROVEMENTS(5, 3),
@@ -626,20 +632,20 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     /** The hexes with a river there, as its tile has them from its mouth on: one through four of them, one through three, and the one that comes with 5 and 6 players. */
     RIVERTILES(5, 2),
 
-    /** A bridge in red, blue, white, orange, green and brown, a coin, and the tiles of the Wealthiest and the Poor Settler. */
-    RIVERTOKENS(9),
+    /** A bridge in red, blue, white, orange, green and brown, a coin, and the tiles of the Wealthiest and the Poor Settler, and then each bridge along the other sides of a hex. */
+    RIVERTOKENS(9, 5, isDrawn = true, solid = 0..5, sides = listOf(Sides(9, 0..5, 30..150 step 30))),
 
     /** The hexes there that knights ride out from, the second of which comes with 5 and 6 players. */
     CASTLES(2),
 
     /** A knight in red, blue, white, orange, green and brown, a barbarian, and a number that is turned over. */
-    INVASIONTOKENS(8, breadth = 0.65f),
+    INVASIONTOKENS(8, breadth = 0.65f, isDrawn = true, solid = 0..6),
 
     /** The hexes there that wagons go to: a castle, a quarry and a glassworks on the coast, and those with a path to every corner, that come with 5 and 6 players. */
     TRADEHEXES(3, rows = 2),
 
     /** A wagon in red, blue, white, orange, green and brown, what they carry, which is tools, sand, marble and glass, and any of that once it is delivered. */
-    WAGONTOKENS(11, breadth = 0.65f),
+    WAGONTOKENS(11, breadth = 0.65f, isDrawn = true, solid = 0..5),
 
     /** What a craps dealer covers each number with that All Small or All Tall is on, once it came up: 2 to 6 and then 8 to 12. */
     LAMMERS(10),
@@ -648,7 +654,7 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     OASIS(1),
 
     /** A camel there that faces right, and one that faces left. */
-    CAMELS(2),
+    CAMELS(2, isDrawn = true, solid = 0..1),
 
     /** The number of a horse on its color, as on the cloth under its saddle. */
     SADDLECLOTHS(8),
@@ -662,7 +668,7 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
      * a settler, a crew, a pirate ship and what marks how far a seat has come, and then the lair of pirates, the cards of whoever has done the most of each mission, a fish haul and a spice sack,
      * and in each color again a ship and then a harbor settlement with a haul, with a sack, with two and with a crew and a sack.
      */
-    EXPLORERTOKENS(12, 11, isDrawn = true),
+    EXPLORERTOKENS(12, 11, isDrawn = true, solid = (0..71) + (76..125)),
 
     /** The cards of the missions there, with the start and the steps of each in two rows: those of the pirates, of the fish and of the spices. */
     MISSIONS(3),
@@ -728,6 +734,14 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     BOTTLESHARDS(3, 2),
     ;
 
+    /** The [Token.picture] of each of its pieces as it is turned so many degrees clockwise, for those that have one. */
+    val turned: Map<Pair<Int, Int>, Int> = buildMap {
+        for (each in sides) for ((at, side) in each.pieces.flatMap { piece -> each.turns.map { picture(piece) to it } }.withIndex()) put(side, picture(each.first + at))
+    }
+
+    /** The [Token.picture] of each of its solid pieces. */
+    val solids: Set<Int> = solid.mapTo(mutableSetOf(), ::picture)
+
     /** How many pictures wide so many are, side by side. */
     fun wide(count: Int) = 1 + (count - 1) * breadth
 
@@ -739,6 +753,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
         const val ROOM = 1000
     }
 }
+
+/** The pictures from [first] on of a sheet: of each of its solid [pieces] at every one of these [turns], in degrees, since such a one looks different from each side. */
+class Sides(val first: Int, val pieces: Iterable<Int>, val turns: Iterable<Int>)
 
 /**
  * Where pieces lie on a card [tall] times as tall as it is wide: on [spaces] printed for them, each the middle of one across and down it,
@@ -763,6 +780,11 @@ class Spots(val tall: Float, val spaces: List<Pair<Float, Float>>, val space: Fl
 data class Token(val picture: Int, val name: String, val turn: Int = 0, val held: Int? = null, val back: Token? = null) : Piece {
     /** Unless it is one that this device does not know of. */
     val sheet: TokenSheet? get() = TokenSheet.entries.getOrNull(picture / TokenSheet.ROOM)
+
+    val isSolid: Boolean get() = sheet?.solids?.contains(picture) == true
+
+    /** As the picture of it that is to be shown and how far that is turned, which is not at all where its sheet has it from that side. */
+    val asSeen: Token get() = sheet?.turned?.get(picture to turn)?.let { copy(picture = it, turn = 0) } ?: this
 
     override fun seenAlsoAs(other: Piece?): Piece? = if (other == this) this else back ?: super.seenAlsoAs(other)
 }

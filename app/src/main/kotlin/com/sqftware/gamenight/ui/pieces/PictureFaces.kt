@@ -53,10 +53,10 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.MAKUTAPAWNS -> R.drawable.makutapawns
         TokenSheet.MAKUTACARDS -> R.drawable.makutacards
         TokenSheet.CATANTILES -> R.drawable.catantiles
-        TokenSheet.CATANTOKENS -> R.drawable.catantokens
+        TokenSheet.CATANTOKENS -> R.raw.catantokens
         TokenSheet.PARCHEESIPAWNS -> R.drawable.parcheesipawns
         TokenSheet.SEAFARERTILES -> R.drawable.seafarertiles
-        TokenSheet.SEAFARERTOKENS -> R.drawable.seafarertokens
+        TokenSheet.SEAFARERTOKENS -> R.raw.seafarertokens
         TokenSheet.WONDERCARDS -> R.drawable.wondercards
         TokenSheet.SHOWSLIDES -> R.drawable.showslides
         TokenSheet.PRESSYOURLUCK -> R.drawable.pressyourluck
@@ -66,14 +66,14 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.TRADERTOKENS -> R.drawable.tradertokens
         TokenSheet.FISHCARDS -> R.drawable.fishcards
         TokenSheet.RIVERTILES -> R.drawable.rivertiles
-        TokenSheet.RIVERTOKENS -> R.drawable.rivertokens
+        TokenSheet.RIVERTOKENS -> R.raw.rivertokens
         TokenSheet.CASTLES -> R.drawable.castles
-        TokenSheet.INVASIONTOKENS -> R.drawable.invasiontokens
+        TokenSheet.INVASIONTOKENS -> R.raw.invasiontokens
         TokenSheet.TRADEHEXES -> R.drawable.tradehexes
-        TokenSheet.WAGONTOKENS -> R.drawable.wagontokens
+        TokenSheet.WAGONTOKENS -> R.raw.wagontokens
         TokenSheet.LAMMERS -> R.drawable.lammers
         TokenSheet.OASIS -> R.drawable.oasis
-        TokenSheet.CAMELS -> R.drawable.camels
+        TokenSheet.CAMELS -> R.raw.camels
         TokenSheet.SADDLECLOTHS -> R.drawable.saddlecloths
         TokenSheet.EXPLORERTILES -> R.drawable.explorertiles
         TokenSheet.EXPLORERTOKENS -> R.raw.explorertokens
@@ -213,8 +213,9 @@ internal object SectionLook : FillingLook(isBuiltIn = true)
 internal fun TokenFace(token: Token, modifier: Modifier, speaks: Boolean = true) {
     val sheet = token.sheet?.let { tokens[it.ordinal] } ?: return
     val said = token.name.shown().takeIf { speaks }
+    val (picture, _, turn) = token.asSeen
 
-    Box(modifier.rotate(token.turn.toFloat()).clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(sheet, token.picture % TokenSheet.ROOM))
+    Box(modifier.rotate(turn.toFloat()).clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(sheet, picture % TokenSheet.ROOM))
 }
 
 internal object PouchLook : PieceLook(aspect = 0.4875f, corner = 0.2f, R.plurals.tiles_described) {

@@ -276,11 +276,11 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Whether it is laid a section at a time as it is explored, with no print for them to lie on, and so grows past any screen: it takes all the room there is, and its player moves about it and zooms in and out by hand. */
     val isMap = !isWhole && print == null && cells.values.any { it.kind == PieceKind.SECTION }
 
-    /** What is part of the board and then the farthest first, for what stands nearer to be in front of it. What is turned lies over those, and like the panels of a show is as its game lists it. */
+    /** What is part of the board, then what lies flat on it and then what is solid, of each the farthest first, for what stands nearer to be in front of it. What is turned lies over those, and like the panels of a show is as its game lists it. */
     val cells = if (print == PrintedBoard.STUDIO) cells else {
         val (turned, straight) = cells.toList().partition { (cell, _) -> cell.turn != 0 }
 
-        (straight.sortedWith(compareBy({ (_, pile) -> !pile.kind.look.isBuiltIn }, { (cell, _) -> cell.row })) + turned).toMap()
+        (straight.sortedWith(compareBy({ (_, pile) -> !pile.kind.look.isBuiltIn }, { (_, pile) -> pile.pieces.any { it is Token && it.isSolid } }, { (cell, _) -> cell.row })) + turned).toMap()
     }
 
     private val columns = printed?.columns ?: cells.keys.maxOf { it.column + it.columns }
@@ -465,7 +465,12 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
         return Rect(box.center - reach, box.center + reach)
     }
 
-    /** What stands in front of something is out of the way of it. A space is there as it is printed, and all else on it only by what stands there. */
+    private val Lying.takesPick get() = (touches[pile.id] as? Touch.Whole)?.takesPick == true
+
+    /**
+     * What stands in front of something is out of the way of it, and of where what is picked can go. A space is there as it is printed, and all else on it only
+     * by what stands there.
+     */
     private fun under(at: Offset, isSought: (Touch?) -> Boolean): Lying? {
         fun Lying.far() = outlines.far(pile.id, at)
         fun Lying.isNear() = far()?.let { it < least.width / 2 } ?: (at in touchable(box))
@@ -475,7 +480,7 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
         val space = piles.firstOrNull { it.far() == 0f }
         fun nearby() = if (solid.any { at in it }) null else sought.filter { it.isNear() }.minByOrNull { it.far() ?: (it.box.center - at).getDistance() }
 
-        return space?.takeIf { it in sought } ?: hit.lastOrNull { it in sought } ?: space ?: nearby() ?: hit.lastOrNull()
+        return space?.takeIf { it in sought } ?: hit.lastOrNull { it in sought && it.takesPick } ?: hit.lastOrNull { it in sought } ?: space ?: nearby() ?: hit.lastOrNull()
     }
 
     /** What a tap there touches, and what that does. */
@@ -518,7 +523,7 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
         piles.map { it.pile.id }.firstOrNull { space -> touches[space] is Touch.Whole && listOf(start, end).all { outlines.far(space, it) == 0f } }
 
     /** Where it can go whose corner [moved] is nearest, if that is within half of it. */
-    private fun cornered(moved: Rect): PileId? = piles.filter { (touches[it.pile.id] as? Touch.Whole)?.takesPick == true }
+    private fun cornered(moved: Rect): PileId? = piles.filter { it.takesPick }
         .minByOrNull { (it.box.topLeft - moved.topLeft).getDistance() }
         ?.takeIf { abs(it.box.left - moved.left) < it.box.width / 2 && abs(it.box.top - moved.top) < it.box.height / 2 }?.pile?.id
 }

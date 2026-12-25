@@ -211,7 +211,7 @@ private fun CatanState.sides(reach: Set<PileId>): List<PileView> = scenario.rout
         val owner = routes[side]?.seat
         val isWarship = (own as? Pirates)?.warships?.contains(side) == true
         val isDamaged = routes[side]?.isDamaged == true
-        val turned = frame.turn(side, build) + if (isDamaged) 90 else 0
+        val turned = if (isDamaged) (frame.turn(side, build) + 90).mod(180) else frame.turn(side, build)
         val kind = pieceOn(side, build)
         fun lying(seat: Seat) = piece(color(seat), kind, turned)
         val there = owner?.let { if (isWarship) warship(color(it), turned) else lying(it).run { if (isDamaged) copy(name = "Damaged ${name.lowercase()}") else this } }

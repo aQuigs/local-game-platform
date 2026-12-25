@@ -555,13 +555,13 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
 function drawModel(pile, position, looks = '') {
     const { picture, name, turn } = pile.pieces[position];
 
-    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${looks}`, role: 'img', 'aria-label': name, style: turn ? `${tokenAt(picture)}; rotate: ${turn}deg` : tokenAt(picture) });
+    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${looks}`, role: 'img', 'aria-label': name, style: tokenAt(picture, turn) });
 }
 
 function drawToken(pile, position, looks = '', onclick = undefined) {
     const { picture, held = picture, turn = 0 } = pile.pieces[position];
 
-    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `${tokenAt(looks.includes('picked') ? held : picture)}; rotate: ${turn}deg` }), onclick);
+    return drawOnBoard(pile, position, looks, 'token', h('i', { style: tokenAt(looks.includes('picked') ? held : picture, turn) }), onclick);
 }
 
 const sheetOf = (picture) => TOKENS.sheets[Math.floor(picture / TOKENS.room)];
@@ -581,11 +581,16 @@ export function cardOf({ on }) {
     return { picture: `${tokenAt(on.picture)}; aspect-ratio: 1 / ${tall}`, at };
 }
 
-/** Where the picture of a token is on its sheet. */
-export function tokenAt(picture) {
-    const [sheet, across, down] = sheetOf(picture);
+/** As `Token.isSolid`. */
+export const isSolid = (piece) => piece?.type === 'token' && TOKENS.solid.includes(piece.picture);
 
-    return sheetAt(sheet, picture % TOKENS.room, across, down);
+/** Where the picture of a token is on its sheet, and how far that is turned, which is not at all where the sheet has it from that side, as `Token.asSeen`. */
+export function tokenAt(picture, turn = 0) {
+    const side = TOKENS.turned[`${picture} ${turn}`];
+    const [sheet, across, down] = sheetOf(picture);
+    const place = sheetAt(sheet, (side ?? picture) % TOKENS.room, across, down);
+
+    return turn && !side ? `${place}; rotate: ${turn}deg` : place;
 }
 
 // In the order of their columns in cars.webp, with the heads of pegs after them

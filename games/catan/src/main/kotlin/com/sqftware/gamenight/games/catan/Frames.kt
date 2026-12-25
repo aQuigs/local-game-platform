@@ -86,8 +86,8 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** What marks a corner of the map. */
     fun mark(corner: Corner) = cell(at(corner), PIECE)
 
-    /** For a road, or for a ship beyond the side that its hull lies along, for its sail, which on the outermost of the sea has to stay on the board. */
-    fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL).turnedBy(turn(side, build)), SHIP)
+    /** For a road, or for a ship with its hull on the side, and its sail up from there, which on the outermost of the sea has to stay on the board. */
+    fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL), SHIP)
         .run { copy(column = column.coerceIn(0, printed.columns - columns), row = row.coerceIn(0, printed.rows - rows)) }
 
     /** For a ship along a [side], or so [many] side by side. */
@@ -133,7 +133,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
     companion object {
         /** How far from its hull the middle of a ship's picture is. */
-        private const val SAIL = 3.7
+        private const val SAIL = 3.4
 
         /** How far from its village the middle of its cloth is, and how far up from there. */
         private const val CLOTH = 10.0
