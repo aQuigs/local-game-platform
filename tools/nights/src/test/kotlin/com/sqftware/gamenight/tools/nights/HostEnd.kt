@@ -10,6 +10,8 @@ import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.held
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -164,8 +166,9 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         /** What the games call the piles only their owners see, if anyone, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
         val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title", "buried", "held", "sheet", "word")
 
-        /** The cards that show no more than their kind, as from behind. */
-        val BACKS = Print.entries.mapNotNull { it.back }.map { Json.encodeToJsonElement(Piece.serializer(), PrintedCard(it)) }.toSet()
+        /** The cards and tiles that show no more than their kind, as from behind, and Tsuro's dragon, which its holder has in sight of everyone. */
+        val BACKS = (Print.entries.mapNotNull { it.back }.map(::PrintedCard) + Token(TokenSheet.TSUROTILES.picture(35), "Tile") + Token(TokenSheet.TSUROTILES.picture(36), "Dragon tile"))
+            .map { Json.encodeToJsonElement(Piece.serializer(), it) }.toSet()
 
         /** What the games call the piles whose top card everyone sees, and no other. */
         val TOPPED = setOf("stockpile")
