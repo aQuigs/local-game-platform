@@ -406,7 +406,7 @@ function drawFrames() {
 
 /** A cell for each puppet across, with two strings, with one, and down the last row as a ghost, each clear around it, with its bar at the top. */
 function drawPuppets() {
-    const [wide, high] = [176, 336], seen = new THREE.OrthographicCamera(-25, 25, 91.5, -4.2, 1, 600);
+    const [wide, high] = [210, 336], seen = new THREE.OrthographicCamera(-30, 30, 91.5, -4.5, 1, 600);
     sheet.width = wide * CAST.length; sheet.height = high * 3;
     painter.setPixelRatio(1); painter.setSize(wide, high, false); painter.setClearColor(0, 0);
     seen.position.set(0, 12, 400); seen.lookAt(0, 0, 40);
