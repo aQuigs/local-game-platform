@@ -111,11 +111,19 @@ const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most 
 /** The plays that an offer to arrange pieces stands for, as the app's `Move.Arrange.plays`. */
 const playsOf = ({ pieces, to }) => pieces.flatMap(({ pile: from, position }) => to.filter((pile) => keyOf(pile) !== keyOf(from)).map((pile) => ({ type: 'play', from, positions: [position], to: pile, most: 1 })));
 
+/** A piece as it lies once its player has turned it so many degrees clockwise, if at all, as the app's `Piece.turned`. */
+export function turnedBy(piece, by) {
+    if (piece?.type !== 'token' || !by) return piece;
+    const { type, picture, name, turn = 0, ...rest } = piece;
+
+    return { type, picture, name, turn: (turn + by) % 360 || undefined, ...rest };
+}
+
 /**
  * What this seat can do, worked out from its legal moves alone. It is the app's `Offer` (Picking.kt), which says why each
  * thing is as it is, over again: a change to either is a change to both. A pick is cards at `positions` of the pile with
  * the key `from`, which then held all of `among`, or with no positions the whole of a pile that `lifts`,
- * and is for what was then `offered`.
+ * and is for what was then `offered`. One that its player may lay as they like has its `turn` so far.
  * `chosen` is the bid or the score last chosen, what has been typed, or what is held over a board, if any.
  */
 export class Offer {
@@ -204,7 +212,8 @@ export class Offer {
             .find((pick) => (this.#playsFrom.get(pick.from) ?? []).some((play) => holds(play, pick)));
         const isFor = (move) => !picked.offered || picked.offered.some((was) => was === move || isSame(was, move) || (was.type === 'arrange' && covers(was, move)));
         const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.#supplies.has(picked.from) || this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap)) || this.#pointed.some((point) => isWanted(point, picked) && isFor(point))) ? picked : this.#preset ?? this.#inHand(view, playing, flips));
-        this.pick = pick && { ...pick, offered: playing.length ? playing : pick.offered };
+        const ways = pick ? this.#waysOf(pick) : [];
+        this.pick = pick && { ...pick, offered: playing.length ? playing : pick.offered, turn: ways.includes(pick.turn) ? pick.turn : ways[0] };
         this.staysPicked = this.#supplies.has(this.pick?.from);
         this.wanted = this.pick?.isTouched ? this.#pointed.filter((point) => isWanted(point, this.pick)) : [];
         const turn = this.pick && flips.find((flip) => from(flip) === this.pick.from);
@@ -214,7 +223,7 @@ export class Offer {
         this.turns = flips.length > 1 && onlyTurns ? flips.map((flip) => named.get(from(flip))) : [];
 
         const ready = this.pick ? [
-            ...(this.#playsFrom.get(this.pick.from) ?? []).map((play) => [play, { ...play, positions: play.isSpelled ? this.pick.positions : [...this.pick.positions].sort((a, b) => a - b) }])
+            ...(this.#playsFrom.get(this.pick.from) ?? []).filter(({ turn }) => turn === this.pick.turn).map((play) => [play, { ...play, positions: play.isSpelled ? this.pick.positions : [...this.pick.positions].sort((a, b) => a - b) }])
                 .filter(([play, made]) => covers(play, made)).map(([, made]) => made),
             ...takes.filter((take) => from(take) === this.pick.from && this.lifts.has(this.pick.from)),
         ] : [];
@@ -225,12 +234,14 @@ export class Offer {
         const areAlike = new Set(view.piles.filter(({ id }) => this.ready.has(keyOf(id))).map(({ label }) => label)).size === 1;
         const [only, ...others] = places.length > 1 ? places.filter((move) => areAlike && isWorded(move)) : places;
         this.played = only?.type === 'play' && !others.length && (only.word || !cells.has(keyOf(only.to))) ? only : null;
+        // Where its player may turn its piece, which lies there already, for them alone
+        this.tried = this.played?.turn === undefined ? null : { play: this.played, piece: turnedBy(JSON.parse(this.pick.among)[this.played.positions[0]], this.played.turn) };
         const taken = whole.filter((take) => (!this.pick || cells.has(from(take)) && !this.staysPicked) && !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));
         const said = words.flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say]));
         const pointed = view.piles.filter(({ id, secret }) => !secret && this.points.has(id.seat)).map(({ id }) => [keyOf(id), this.points.get(id.seat)]);
         const touches = [...[...flips, ...taken].map((move) => [from(move), move]), ...said, ...(typed ? touched(this.typed) : []), ...pointed];
         const once = touches.filter(([pile]) => !this.sources.has(pile) && touches.filter(([other]) => other === pile).length === 1);
-        this.touches = new Map([...once, ...this.ready]);
+        this.touches = new Map([...once, ...[...this.ready].filter(([, move]) => move !== this.tried?.play)]);
     }
 
     /** A bid of each face or suit there is to bid on, from low to high. */
@@ -314,6 +325,10 @@ export class Offer {
         const { pick } = this;
         const plays = this.#playsOf(pile, position);
 
+        if (this.isPicked(pile, position) && pick.turn !== undefined) {
+            const ways = this.#waysOf(pick);
+            return { ...pick, turn: ways[(ways.indexOf(pick.turn) + 1) % ways.length] };
+        }
         if (this.isPicked(pile, position)) {
             const left = pick.positions.filter((other) => other !== position);
             if (left.length) return { ...pick, positions: left };
@@ -360,6 +375,13 @@ export class Offer {
         if (now === among) return true;
         if (offered?.some(({ type }) => type === 'arrange')) return Boolean(now?.startsWith(`${among.slice(0, -1)},`));
         return Boolean(now && offered?.some((move) => move.type === 'flip' && keyOf(move.from) === from && isTurn(move)) && JSON.parse(now).length === JSON.parse(among).length);
+    }
+
+    /** Each way that the piece picked can be laid, in turn. */
+    #waysOf(pick) {
+        const turns = (this.#playsFrom.get(pick.from) ?? []).filter((play) => holds(play, pick)).map(({ turn }) => turn);
+
+        return [...new Set(turns)].filter((turn) => turn !== undefined).sort((a, b) => a - b);
     }
 
     #canKeep(pile, position) {

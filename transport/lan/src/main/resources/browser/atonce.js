@@ -2,7 +2,7 @@
 
 import { WORTHS, fewest, isToBetOn, sum } from './chips.js';
 import { after, handledBy } from './handling.js';
-import { covers, isSame, keyOf, piecesOf } from './offer.js';
+import { covers, isSame, keyOf, piecesOf, turnedBy } from './offer.js';
 import { laying } from './layingboards.js';
 import { isRunning, stopped } from './slides.js';
 
@@ -59,7 +59,7 @@ function without(pile, named) {
     };
 }
 
-function moved(view, from, named, to) {
+function moved(view, from, named, to, turn) {
     const [source, target] = [pileOf(view, from), pileOf(view, to)];
     if (!source || !target) return undefined;
 
@@ -67,7 +67,7 @@ function moved(view, from, named, to) {
     const positions = source.layout === 'FAN' && named.length ? [...source.pieces.keys()].slice(Math.min(...named)) : named;
 
     // As the view says each would lie there, where that is not as it is held
-    const moving = positions.map((at) => source.pieces[at] && (target.turned?.[at] ?? source.pieces[at]));
+    const moving = positions.map((at) => source.pieces[at] && turnedBy(target.turned?.[at] ?? source.pieces[at], turn));
     // How many of those alike go, only the rules can tell, but for a touch, which sends one, and a supply, which gives one of each
     if (moving.some((piece) => !piece) || keyOf(from) === keyOf(to) || !moving.length || (!source.playsAtTouch && source.layout !== 'SUPPLY' && positions.some((at) => (source.counts?.[at] ?? 1) > 1))) return undefined;
 
@@ -115,7 +115,7 @@ function laid(view, { pile: id, laid: piece }) {
 
 /** The table as `move` leaves it at once, with the places of the pieces it moved, or undefined where only the rules can tell what it does. */
 export function atOnce(view, move) {
-    if (move.type === 'play') return moved(view, move.from, move.positions, move.to);
+    if (move.type === 'play') return moved(view, move.from, move.positions, move.to, move.turn);
     if (move.type === 'take') return moved(view, move.from, [...(pileOf(view, move.from)?.pieces.keys() ?? [])], move.to);
     if (move.type === 'swap') return swapped(view, move);
     if (move.type === 'press') return halted(view, move);

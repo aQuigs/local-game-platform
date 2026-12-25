@@ -302,6 +302,9 @@ fun ComposeTestRule.turnACard(seat: Seat): Boolean {
 /** Where a point of the ice is seen that is so far [down], in thousandths of a block as its tray has it, in widths of the board from its corner. */
 internal fun iceSeenAt(x: Int, y: Int, down: Int = 0): Offset = iceSeen(Aloft(x.toFloat(), y.toFloat(), -down.toFloat()) * (1f / IceTray.BLOCK)) / IceView.WIDE
 
+/** More ways than any piece can be turned to lie. */
+private const val MOST_WAYS = 12
+
 /**
  * Makes [move] at the table on screen as its player would: by touching each card it plays, or the pile it lifts, and then
  * the button that makes it, or where there is none the pile it goes to. [picked] is called once its cards are picked and
@@ -327,7 +330,8 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
         }
 
         is Move.Play -> {
-            move.positions.forEach { touchPiece(move.from, it) }
+            // One that its player may turn is touched until it lies so
+            if (move.turn == null) move.positions.forEach { touchPiece(move.from, it) } else repeat(MOST_WAYS) { if (!shows(button)) touchPiece(move.from, move.positions.single()) }
             press { touchPile(move.to) }
         }
 

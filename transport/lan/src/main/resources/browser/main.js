@@ -265,7 +265,7 @@ const act = {
         if (peeking) act.peek();
         // A score was chosen for the dice as they lay
         if (['roll', 'write'].includes(move.type)) chosen = null;
-        spent = !offer()?.staysPicked && (move.type === 'play' || (move.type === 'pointat' && move.word) || (move.type === 'take' && picked?.from === keyOf(move.from)));
+        spent = !offer()?.staysPicked && (move.type === 'play' && move.turn === undefined || (move.type === 'pointat' && move.word) || (move.type === 'take' && picked?.from === keyOf(move.from)));
         fresh = { ...fresh, hasMoved: true };
         const at = triedAt(move);
         tried = at ? { at: keyOf(at), on: showing } : null;
@@ -772,7 +772,8 @@ function show(news = { won: [] }) {
 
     // The next vote starts from as many as are seated then
     if (!place?.ballot) browsing = { medium: browsing.medium, ...UNFILTERED };
-    picked = now?.pick ?? null;
+    // One that was turned lies as it did if the host refuses it
+    if (!showing?.unsure || picked?.turn === undefined) picked = now?.pick ?? null;
     // What is held over a board is kept as it waits for its turn, and until the host says that it lies there
     if (!showing?.isReplay) chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' && (now?.held || showing?.unsure) ? chosen : null);
     Object.assign(document.documentElement.dataset, pageLooks(place?.look, showing?.view, place?.seat));

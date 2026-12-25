@@ -363,6 +363,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** The same for 7 or 8 players and for 9 or 10, whose second track has print of its own. */
     REICHSTAG_7(240, 208, isFramed = false, repeats = REICHSTAG),
     REICHSTAG_9(240, 208, isFramed = false, repeats = REICHSTAG),
+
+    /** Six by six squares over a phoenix, two marks to start from along the edge of each, with bare table under it for the pile and another tile. */
+    TSURO(244, 288, isFramed = false, abreast = 15),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

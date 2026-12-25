@@ -7,12 +7,13 @@ import { GATE, SLOWS, WIRE } from './track.js';
 // What is heard of the pieces, worked out as the app's `moves` (TableCues.kt) does: a change to one is a change to both, as HeardAlikeTest
 // makes sure. It imports only what needs no page, since that runs it without one
 
-const RACKED = ['NUMBER_TILE', 'MAHJONG_TILE', 'LETTER_TILE', 'IVORY_TILE', 'TRIOMINO'];
+// Held in a hand, or on a rack
+const HELD = ['NUMBER_TILE', 'MAHJONG_TILE', 'LETTER_TILE', 'IVORY_TILE', 'TRIOMINO', 'SQUARE_TILE'];
 
 // What is heard as a piece of each kind comes to another pile, but for dice, which roll.js has
 const MOVED = {
     CARD_MOVED: ['CARD', 'WIDE_CARD', 'DEED', 'HEADSHOT', 'PHRASE', 'SLIP', 'STRIP', 'WORD_CARD', 'PICTURE_CARD', 'BADGE'],
-    TILE_MOVED: ['DOMINO', 'PANEL', 'SECTION', ...RACKED],
+    TILE_MOVED: ['DOMINO', 'PANEL', 'SECTION', ...HELD],
     CHECKER_MOVED: ['CHECKER', 'MARK', 'CHESSMAN', 'BLOCK', 'TOKEN', 'PEG', 'SOLDIER', 'CAR'],
     FLAP_MOVED: ['FLAP', 'PORTRAIT', 'TRAY'],
     BAG_USED: ['BAG', 'POUCH'],
@@ -28,7 +29,7 @@ const MOVED = {
 };
 
 // What can be taken off a board
-const TAKEN = Object.values(MOVED).flat().filter((kind) => ![...RACKED, ...MOVED.CARD_MOVED].includes(kind));
+const TAKEN = Object.values(MOVED).flat().filter((kind) => ![...HELD, ...MOVED.CARD_MOVED].includes(kind));
 
 // How long a chip takes from one peg to the next, and from the last to the bottom, and a climber to take a step, in milliseconds
 export const HITTING = 300;

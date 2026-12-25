@@ -107,7 +107,7 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(23)) {
+        return when (nextInt(24)) {
             // Or a worded one onto itself, which turns a piece of it once that is picked
             0 -> if (nextBoolean()) Move.Flip(from, to) else Move.Flip(from, from, "Turn")
             1 -> Move.Take(from, to)
@@ -130,6 +130,7 @@ class OfferedAlikeTest {
             18, 19 -> Move.PointAt(from, some, listOf(null, "Use", "Give").random(this))
             20 -> EarlyEnd.RESIGNING.ask
             21 -> Move.Play(from, listOf(0, 1, 2), to, most = nextInt(2, 4), word = "Lay", isSpelled = true)
+            22 -> Move.Play(from, listOf(some), to, word = "Lay it", turn = 90 * nextInt(4))
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() }, token = Token(0, "Key").takeIf { nextBoolean() })
         }
     }
@@ -244,9 +245,10 @@ class OfferedAlikeTest {
             "turning" to ofEach(this::turning),
             "playing" to ofEach(this::playing),
             // The page picks a pile that goes whole without its positions
-            "pick" to pick?.run { mapOf("from" to from, "positions" to if (from in lifts) emptyList() else positions) },
+            "pick" to pick?.run { mapOf("from" to from, "positions" to if (from in lifts) emptyList() else positions, "turn" to turn) },
             "ready" to ready,
             "played" to played,
+            "tried" to tried?.run { mapOf("play" to play, "piece" to piece) },
             "touches" to touches,
             "shows" to touches.mapValues { (_, move) -> shows(move) },
         )

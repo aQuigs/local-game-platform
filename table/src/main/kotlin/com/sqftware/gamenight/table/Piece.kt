@@ -185,6 +185,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** A key of a machine, seen while that is set to what it is for: a [Token] as large as its place, which makes no sound of its own, since the machine is heard as it is pressed. */
     KEY,
 
+    /** Of cardboard, held as a card is, and laid on a square of a board as large as that is: a [Token] turned as it says. */
+    SQUARE_TILE(isCard = true),
+
     /** A section of a board, laid beside those already down as play goes on: a [Token] as large as its place, turned as it says, under all that lies on it. */
     SECTION,
 
@@ -732,6 +735,12 @@ enum class TokenSheet(
 
     /** What a [PrintedBoard.BROKEN_BOTTLE] is in, each as large as its picture. */
     BOTTLESHARDS(3, 2),
+
+    /** The path tiles of Tsuro, their back and the dragon tile. */
+    TSUROTILES(8, 5),
+
+    /** Its stones, each a dragon carved in another color, standing in the middle of the foot of its picture. */
+    TSUROSTONES(8, breadth = 0.7f, solid = 0..7),
     ;
 
     /** The [Token.picture] of each of its pieces as it is turned so many degrees clockwise, for those that have one. */
@@ -791,6 +800,9 @@ data class Token(val picture: Int, val name: String, val turn: Int = 0, val held
 
 /** As it is seen while its player has picked it. */
 val Piece.inHand: Piece get() = if (this is Token && held != null) copy(picture = held, held = null) else this
+
+/** As it lies once its player has turned it so many degrees clockwise, if at all. */
+fun Piece.turned(by: Int?): Piece = if (this is Token && by != null) copy(turn = (turn + by) % 360) else this
 
 /** A car with its [riders], the driver first, which heads so many degrees clockwise from straight up. */
 @Serializable

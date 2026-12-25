@@ -102,6 +102,8 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.FLIPPEDCOIN -> R.drawable.flippedcoin
         TokenSheet.GLOBE -> R.drawable.globe
         TokenSheet.BOTTLESHARDS -> R.drawable.bottleshards
+        TokenSheet.TSUROTILES -> R.drawable.tsurotiles
+        TokenSheet.TSUROSTONES -> R.drawable.tsurostones
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -162,6 +164,7 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.ABALONE -> R.drawable.abalone
         PrintedBoard.SHELVES -> R.drawable.shelves
         PrintedBoard.PARCHEESI -> R.drawable.parcheesi
+        PrintedBoard.TSURO -> R.drawable.tsuro
     }
 
     file?.let { PictureSheet(it) }
@@ -191,6 +194,17 @@ internal object TokenLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.piec
 
         TokenFace(token, modifier.size(width).alpha(if (dimmed) 0.7f else 1f), speaks)
     }
+}
+
+internal object SquareTileLook : PieceLook(aspect = 1f, corner = 0.04f, R.plurals.tiles_described) {
+    override val isAllFace get() = true
+    override val pick get() = R.string.table_pick_tile
+
+    // For what is on each to go on to the next
+    override val inCell get() = 0.985f
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = TokenLook.Face(piece, width, modifier, speaks, dimmed, step)
 }
 
 /** A token stretched to whatever shape its place is, under all that lies there where it [isBuiltIn], as a section of a board. */

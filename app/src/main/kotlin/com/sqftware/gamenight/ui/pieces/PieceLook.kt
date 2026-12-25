@@ -77,6 +77,9 @@ abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes
     /** Whether one takes up all of its place on a board, whatever the shape of that, as [FillingFace] draws it. */
     open val isFilling: Boolean get() = false
 
+    /** How wide one is in a cell with nothing of its own to see, for the width of that. */
+    open val inCell: Float get() = 0.94f
+
     /** Whether a stack of them shows how many there are, which for what goes on a board the board shows. */
     open val isCounted: Boolean get() = true
 
@@ -120,6 +123,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.PHRASE -> PosterLook
     PieceKind.SLIP -> SlipLook
     PieceKind.TOKEN, PieceKind.PART -> TokenLook
+    PieceKind.SQUARE_TILE -> SquareTileLook
     PieceKind.MODEL -> ModelLook
     PieceKind.PICTURE_CARD -> PictureCardLook
     PieceKind.BADGE -> BadgeLook

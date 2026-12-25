@@ -38,10 +38,13 @@ sealed interface Move {
      * could be named in. Where any few of many pieces may be played, the choices are too many to list: one play with a [most]
      * is offered instead, and made with only the positions chosen, at most so many. [word] is as for [Take]. One that [isSpelled] is
      * of letters, two or more, and made with them in the order that they were chosen in, which its button spells.
+     *
+     * One with a [turn] lays its piece so many degrees clockwise from how it is held, and there is another, to the same place, for each way that it may lie.
+     * Picked, that lies there for its own player alone, who turns it by touching it, and only the button for its [word] lays it.
      */
     @Serializable
     @SerialName("play")
-    data class Play(val from: PileId, val positions: List<Int>, val to: PileId, val most: Int? = null, val word: String? = null, val isSpelled: Boolean = false) : Move {
+    data class Play(val from: PileId, val positions: List<Int>, val to: PileId, val most: Int? = null, val word: String? = null, val isSpelled: Boolean = false, val turn: Int? = null) : Move {
         private val least get() = if (isSpelled) 2 else 1
 
         init {
@@ -49,7 +52,7 @@ sealed interface Move {
         }
 
         /** Whatever [most] that has: it says what else could have been played. */
-        override fun covers(move: Move): Boolean = move is Play && from == move.from && to == move.to && word == move.word && isSpelled == move.isSpelled &&
+        override fun covers(move: Move): Boolean = move is Play && from == move.from && to == move.to && word == move.word && isSpelled == move.isSpelled && turn == move.turn &&
             if (most == null) positions == move.positions else move.positions.size in least..most && positions.containsAll(move.positions)
     }
 

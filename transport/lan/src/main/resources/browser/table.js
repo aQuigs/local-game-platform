@@ -309,6 +309,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // Where its player is to find out what can be done, what may be tried looks like anything else
     const can = view.hidesMoves ? 'untold' : 'can';
 
+    const triedOn = offer.tried && keyOf(offer.tried.play.to);
+
     /** How a card of a pile looks and what clicking it does. A pile that a pick can go to is clicked for that, even one to pick from. */
     function touch(pile, position) {
         const key = keyOf(pile.id);
@@ -317,6 +319,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
         if (isHidden && pile.secret) return ['whole', act.peek];
         if (move?.type === 'write') return [move.text.length < offer.typed.text.length ? 'whole picked' : 'whole can', () => act.choose(move)];
+        // It turns there what is tried on it
+        if (key === triedOn) return ['whole can', () => act.touch(keyOf(offer.tried.play.from), offer.tried.play.positions[0])];
         // Their name alone is ringed
         if (move) return [move.type === 'point' ? 'whole' : `whole ${offer.shows(move) ? 'can' : 'untold'} ${offer.ready.has(key) ? 'goal' : ''}`, () => act.play(move)];
         if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : `whole ${can}`, () => act.lift(key)];
@@ -324,8 +328,15 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
         // As the app's `picking`: nobody has to be told all the time of what there are only words for before someone else, as a gift to them
         const isQuiet = pile.id.seat !== undefined && pile.id.seat !== near.seat && !offer.dims(key) && !offer.playing(key, position);
-        const looks = offer.isPicked(key, position) ? 'picked' : offer.swap(key, position) ? 'can swap' : offer.canPlay(key, position) ? (isQuiet ? '' : can) : offer.dims(key) ? 'dim' : '';
+        const looks = offer.isPicked(key, position) ? (offer.tried ? 'tried' : 'picked') : offer.swap(key, position) ? 'can swap' : offer.canPlay(key, position) ? (isQuiet ? '' : can) : offer.dims(key) ? 'dim' : '';
         return [looks, offer.canTouch(key, position) ? () => act.touch(key, position) : undefined];
+    }
+
+    /** What is picked as it lies on its place already, which has left the hand for it. */
+    function drawTried({ play: { from, positions: [position] }, piece }) {
+        const held = pileAt(from);
+
+        return drawPiece({ ...held, pieces: held.pieces.with(position, piece) }, position);
     }
 
     /** Clicked where nothing else is, one whose cards are to be read has them laid out, or put back. */
@@ -564,6 +575,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 alongRow(shown, pile.gaps).map((position) => h('div', { class: `slot ${isUpright || look.isCard ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${slant ? levels(pile.pieces.slice(0, position)) : position}` }, position !== undefined && drawn(position), pile.counts && h(...(look.isCard ? ['span', { class: 'counters' }] : ['b', {}]), `${pile.counts[position]}`), marks(pile, position))),
                 pile.tally && ['scan', 'die'].includes(pile.pieces[last]?.type) && h('b', { class: `tally ${pile.pieces[last].type === 'die' ? 'beside' : ''}` }, pile.tally),
                 preview && h('div', { class: 'slot preview' }, drawPiece({ ...pile, pieces: [preview] }, 0, 'whole')),
+                keyOf(pile.id) === triedOn && h('div', { class: 'slot' }, drawTried(offer.tried)),
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`),
                 corners && space(view.board, corners, column, row));
         }
@@ -668,7 +680,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         if (watching) return '';
         if (secrets) return secrets;
         if (near.toAct && isHidden && !showing.moves.length) return 'Peek to choose';
-        if (offer.turn) return 'Click it again to turn it';
+        if (offer.turn || offer.tried) return 'Click it again to turn it';
         // Which brings back what else there is to do, as what it asks for says
         if (offer.withheld.length) return 'Click its place to put it back';
         if (near.toAct && view.ask) return named(view.ask);
