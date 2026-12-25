@@ -93,6 +93,10 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.MAGICALATHLETES -> R.drawable.magicalathletes
         TokenSheet.MAGICALCHIPS -> R.drawable.magicalchips
         TokenSheet.FIRSTCHIP -> R.drawable.firstchip
+        TokenSheet.CIVILIZATIONS -> R.raw.civilizations
+        TokenSheet.DOOMEDTOKENS -> R.raw.doomedtokens
+        TokenSheet.DOOMEDACTIONS -> R.raw.doomedactions
+        TokenSheet.DOOMEDBOX -> R.raw.doomedbox
         TokenSheet.CHARDEEDOLLS -> R.drawable.chardeedolls
         TokenSheet.CAKEINGREDIENTS -> R.drawable.cakeingredients
         TokenSheet.FLIPPEDCOIN -> R.drawable.flippedcoin

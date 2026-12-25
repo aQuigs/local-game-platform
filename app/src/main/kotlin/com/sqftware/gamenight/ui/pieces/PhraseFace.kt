@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,10 +54,13 @@ private const val BULBS = 4
 
 /** What is printed on one may be whatever another phone sends. */
 private const val LONGEST = 160
+private const val LONGEST_PAGE = 600
 
 /** What is over its words, and those, as they are shown. */
 @Composable
-internal fun Phrase.lines(): List<String> = listOf(lead, words).map { LocalWording.current.of(it).cutToShow(LONGEST) }
+internal fun Phrase.lines(): List<String> = listOf(lead, words).map { LocalWording.current.of(it).cutToShow(longest) }
+
+private val Phrase.longest get() = if (paper.isPage) LONGEST_PAGE else LONGEST
 
 private val BackInk = Color(0xFFDCD016)
 internal val PosterInk = Color(0xFF1F35C4)
@@ -74,7 +78,7 @@ internal class PhraseLook(aspect: Float) : PieceLook(aspect, corner = 0.04f, R.p
         val phrase = piece as? Phrase
         val print = (piece as? PrintedCard)?.print
         val deck = print?.deck ?: LocalDeck.current
-        val said = if (phrase == null) print?.word ?: "Face-down card" else LocalWording.current.of("${phrase.lead} ${phrase.words}".replace('\n', ' ')).shown(LONGEST)
+        val said = if (phrase == null) print?.word ?: "Face-down card" else LocalWording.current.of("${phrase.lead} ${phrase.words}".replace('\n', ' ')).shown(phrase.longest)
 
         CardFrame(isBack = false, width, modifier, said.takeIf { speaks }, dimmed, aspect, corner) {
             when {
@@ -91,8 +95,10 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
     val (lead, words) = phrase.lines()
     val card = Modifier.matchParentSize().background(phrase.paper.color)
 
-    if (phrase.paper == Paper.RULED || phrase.paper == Paper.BLACK) {
+    if (phrase.paper == Paper.RULED || phrase.paper == Paper.INKED) {
         ScrawledFace(lead, words, width, phrase.paper)
+    } else if (phrase.paper.isPage) {
+        Page(lead.lines(), words, if (phrase.paper == Paper.BLACK) Color(0xFFF4F1EA) else Ink, width, card)
     } else if (phrase.paper == Paper.POSTER) {
         Column(card.padding(width * 0.07f), Arrangement.Center) {
             if (lead.isNotEmpty()) PosterText(lead, width * 0.15f, PosterInk)
@@ -109,6 +115,29 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
     }
 }
 
+/** The typeface of a heading, and what is written under it. */
+private val Heading = FontFamily(Font(R.font.raleway))
+private val Slab = FontFamily(Font(R.font.solway))
+
+/** A [heading], the last of its lines over a rule, and its [words] from the left, as large as leaves room for all of them. */
+@Composable
+private fun Page(heading: List<String>, words: String, ink: Color, width: Dp, modifier: Modifier) {
+    val title = heading.last().uppercase()
+    val style = TextStyle(ink, fontFamily = Slab, lineHeight = 1.12.em)
+    val density = LocalDensity.current
+    fun Dp.set(style: TextStyle) = style.copy(fontSize = with(density) { toSp() })
+
+    Column(modifier.padding(width * 0.08f, width * 0.07f)) {
+        for (line in heading.dropLast(1)) Text(line, Modifier.fillMaxWidth(), style = (width * 0.05f).set(style.copy(textAlign = TextAlign.Center)))
+        Text(title, Modifier.fillMaxWidth().padding(top = width * 0.02f), style = (width * minOf(0.085f, 1.25f / title.split(' ').maxOf { it.length })).set(TextStyle(ink, fontFamily = Heading, textAlign = TextAlign.Center, lineHeight = 1.em, lineBreak = LineBreak.Heading)))
+        Box(Modifier.padding(vertical = width * 0.025f).fillMaxWidth().height(width * 0.008f).background(ink))
+
+        Column(verticalArrangement = Arrangement.spacedBy(width * 0.02f)) {
+            for (paragraph in words.lines()) Text(paragraph, style = (width * minOf(0.068f, 1.32f / sqrt(words.length.toFloat()))).set(style))
+        }
+    }
+}
+
 internal val Paper.color get() = when (this) {
     Paper.POSTER -> Color.White
     Paper.ORANGE -> Color(0xFFF59A3E)
@@ -118,7 +147,9 @@ internal val Paper.color get() = when (this) {
     Paper.RED -> Color(0xFFF48A7C)
     Paper.WHITE -> Color.White
     Paper.RULED -> Color(0xFFFDFBF2)
-    Paper.BLACK -> Color(0xFF17151A)
+    Paper.INKED -> Color(0xFF17151A)
+    Paper.CREAM -> Color(0xFFF9F0DD)
+    Paper.BLACK -> Color(0xFF1D1C1C)
 }
 
 /** Written on with a marker. */

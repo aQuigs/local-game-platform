@@ -113,6 +113,9 @@ enum class Deck(
     /** Who runs in Magical Athlete, over what each can do, with rays in every color around the name of the game on the back. */
     RACERS(isAllFace = true, back = ScannedCard(CardSet.MAGICAL_ATHLETE, "back", "Racer")),
 
+    /** What befalls the leaders of the world as it ends, as a [Phrase] on each. */
+    DOOM(isAllFace = true, back = ScannedCard(CardSet.WERE_DOOMED, "back", "Event")),
+
     /** A letter or two on each, drawn as monks did in their books. */
     ILLUMINATED(back = ScannedCard(CardSet.QUIDDLER, "back", "Quiddler"), isShuffled = true),
 

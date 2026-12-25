@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.MarbleLook
 import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.table.Outline
+import com.sqftware.gamenight.table.Paper
 import com.sqftware.gamenight.table.Patch
 import com.sqftware.gamenight.table.LitSum
 import com.sqftware.gamenight.table.Placement
@@ -148,7 +149,9 @@ private val MEDIA = Regex("[a-z0-9_]+\\.(${TYPES.keys.joinToString("|")})")
 private val SCANNED = Regex("[a-z0-9_]+(/[a-z0-9_-]+){1,2}\\.webp")
 
 /** The file of a board among the [Media]. */
-internal val PrintedBoard.picture: String get() = repeats?.picture ?: "${name.lowercase()}.${if (isDrawn) "svg" else "webp"}"
+internal val PrintedBoard.picture: String get() = repeats?.picture ?: pictureOf(name, isDrawn)
+
+private fun pictureOf(name: String, isDrawn: Boolean) = "${name.lowercase()}.${if (isDrawn) "svg" else "webp"}"
 
 /** The page's modules that are written out here, the same for every browser, by name. Not before a browser comes, as it takes long enough for a host to notice. */
 internal val WRITTEN by lazy {
@@ -238,9 +241,10 @@ private val prints get() = """
     export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
     export const SHEETS = { ${Print.sheets.keys.joinToString { deck -> Print.sheet(deck).let { (across, down) -> "$deck: [$across, $down]" } }} };
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
+    export const PAGES = [${Paper.entries.filter { it.isPage }.joinToString { "'$it'" }}];
     export const SHUFFLED = [${Deck.entries.filter { it.isShuffled }.joinToString { "'$it'" }}];
     export const BACKS = { ${Deck.entries.mapNotNull { deck -> deck.back?.let { "$deck: { set: '${it.set}', card: '${it.card}', isWide: ${it.isWide} }" } }.joinToString()} };
-    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.name.lowercase()}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}]" }}] };
+    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${pictureOf(it.name, it.isDrawn)}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}]" }}] };
 """.trimIndent()
 
 // Its spots as far as a few past its spaces, the last of which stands for any further

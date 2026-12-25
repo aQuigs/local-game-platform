@@ -160,7 +160,7 @@ private fun ChardeeState.played(seat: Seat): List<PileView> {
         is Stage.Ended -> if (stage.ending is Ending.Won) emptyList() else listOf(stage.trial.card.face().laid())
         is Stage.Jail -> cake()
         is Stage.BlackCard -> listOf(
-            Phrase("In the event of a tie, a winner must be chosen. Flip a coin.", "The black card", Paper.BLACK).laid(),
+            Phrase("In the event of a tie, a winner must be chosen. Flip a coin.", "The black card", Paper.INKED).laid(),
             COIN.pile(PileId("coin"), "Coin", if (stage.isHeads == null || showsHeads(stage)) Token(TokenSheet.FLIPPEDCOIN.picture(0), "Heads") else Token(TokenSheet.FLIPPEDCOIN.picture(1), "Tails"), PieceKind.TOKEN),
         )
         is Stage.Smash -> listOf(VICTIM.pile(victim, "Smash it", piece(stage.winner.other, if (stage.hits < CRACKS) Shape.STANDING else if (stage.hits < SMASHES) Shape.CRACKED else Shape.SMASHED), PieceKind.MODEL))

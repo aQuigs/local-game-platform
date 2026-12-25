@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Mark
 import com.sqftware.gamenight.table.OddDie
+import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PrintedCard
@@ -147,6 +148,7 @@ val PieceKind.look: PieceLook get() = when (this) {
 }
 
 private val PosterLook = PhraseLook(aspect = 1.15f)
+private val PageLook = PhraseLook(CARD_ASPECT)
 private val SlipLook = PhraseLook(aspect = 0.6f)
 private val GemLook = OrbLook(row = 0, "stone")
 private val PinLook = OrbLook(row = 1, "peg")
@@ -162,6 +164,7 @@ private object CardLook : PieceLook(CARD_ASPECT, CARD_CORNER, R.plurals.pile_des
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = when (piece) {
         is ColorCard -> PlayingCard(piece, width, modifier, "$piece".takeIf { speaks }, dimmed)
         is PrintedCard -> CardFrame(isBack = false, width, modifier, "$piece".takeIf { speaks }, dimmed) { PrintFace(piece.print.deck, piece.print) }
+        is Phrase -> PageLook.Face(piece, width, modifier, speaks, dimmed, step)
         is ScannedCard -> if (piece.isWide) WideCardLook.Face(piece, width, modifier, speaks, dimmed, step) else CardFrame(isBack = false, width, modifier, piece.name.shown().takeIf { speaks }, dimmed) { ScannedFace(piece, width) }
         else -> (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
     }

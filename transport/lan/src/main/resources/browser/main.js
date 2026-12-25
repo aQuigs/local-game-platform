@@ -14,6 +14,7 @@ import { stayed } from './launch.js';
 import { LastMove } from './lastmove.js';
 import { Line } from './line.js';
 import { wantMusic } from './music.js';
+import { keep } from './kept.js';
 import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
 import { overviews } from './overview.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
@@ -632,7 +633,7 @@ function seen() {
 
     const { moves } = showing;
     const view = marking(hushed(showing.view), fresh, line.state.place.seat);
-    const isSecret = ({ type, from }) => type === 'play' && view.piles.some(({ id, secret }) => secret && keyOf(id) === keyOf(from));
+    const isSecret = ({ type, from, pile }) => (type === 'play' || type === 'pointat') && view.piles.some(({ id, secret }) => secret && keyOf(id) === keyOf(from ?? pile));
 
     const isHidden = secrets(view) ? !peeking : undefined;
 
@@ -783,6 +784,7 @@ function show(news = { won: [] }) {
     for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
+    keep(piles.filter(({ place: at }) => at?.type === 'cell'), now?.spots ?? [], act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
     for (const { pile, position } of showing?.unsure ?? []) {

@@ -142,6 +142,7 @@ import com.sqftware.gamenight.games.twister.Twister
 import com.sqftware.gamenight.games.uno.Uno
 import com.sqftware.gamenight.games.uno.UnoNoMercy
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.games.weredoomed.WereDoomed
 import com.sqftware.gamenight.games.werewolf.Werewolf
 import com.sqftware.gamenight.games.wheeloffortune.WheelOfFortune
 import com.sqftware.gamenight.games.whist.ClassicWhist
@@ -300,6 +301,7 @@ val Catalog: List<Game<*>> = listOf(
     Uno,
     UnoNoMercy,
     War,
+    WereDoomed,
     Werewolf,
     WheelOfFortune,
     Whist,

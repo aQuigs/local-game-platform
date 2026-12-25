@@ -1553,6 +1553,15 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M23 29A3 3 0 1 1 29 29A3 3 0 1 1 23 29ZM35 29A3 3 0 1 1 41 29A3 3 0 1 1 35 29Z"/>
     </symbol>
 
+    <symbol id="WereDoomed" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#22130e" stroke="#1e1b16" d="M12 3H52A5 5 0 0 1 57 8V56A5 5 0 0 1 52 61H12A5 5 0 0 1 7 56V8A5 5 0 0 1 12 3Z"/>
+        <path fill="#f1862a" stroke="none" d="M8 13L32 17L56 13V51L32 47L8 51Z"/>
+        <path fill="#8b4a1c" stroke="none" d="M22 17H42L53 34L51 37H13L11 34ZM14 40H26L23 47H18ZM38 40H50L46 47H41Z"/>
+        <path fill="#fff2dc" stroke="#1e1b16" d="M32 7C38 14 39 22 38.5 34H25.5C25 22 26 14 32 7Z"/>
+        <path fill="#d5301f" stroke="#1e1b16" d="M25.6 26L19 34V41L26 36M38.4 26L45 34V41L38 36M29 34H35V39H29Z"/>
+        <path fill="#2f6f9f" stroke="#1e1b16" stroke-width="1.6" d="M28.8 21A3.2 3.2 0 1 0 35.2 21A3.2 3.2 0 1 0 28.8 21Z"/>
+        <path fill="#ffd257" stroke="#1e1b16" stroke-width="1.6" d="M28.5 41H35.5C36.5 47 34 50 32 56C30 50 27.5 47 28.5 41Z"/>
+    </symbol>
     <symbol id="Werewolf" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#26252d" stroke="#1e1b16" d="M4 32A28 28 0 1 1 60 32A28 28 0 1 1 4 32Z"/>
         <path fill="#f3e9c8" stroke="none" d="M40 15A8 8 0 1 1 56 15A8 8 0 1 1 40 15Z"/>

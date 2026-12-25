@@ -34,6 +34,9 @@ enum class CardSet(
     HANABI(wide = 353),
     MAGICAL_ATHLETE(wide = 530),
     QUIDDLER(wide = 324),
+
+    /** Its back alone: its fronts are each a [Phrase]. */
+    WERE_DOOMED(wide = 300),
     ;
 
     /** Where the picture of [card] is on the class path. */

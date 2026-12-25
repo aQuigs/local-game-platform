@@ -54,6 +54,15 @@ class PageTest {
         assertEquals(0, folder.node(emptyMap(), "--input-type=module", "--eval", files.joinToString(";") { "import './$it'" }).waitFor())
     }
 
+    /** One name declared twice in any of them, and the page never opens. */
+    @Test
+    fun everyScriptCanBeRead() = hosting(browsers) { address ->
+        modules(address).forEach { (name, source) -> folder.newFile(name).writeText(source) }
+        val read = "import fs from 'fs'; import vm from 'vm'; for (const name of fs.readdirSync('.')) if (name.endsWith('.js')) new vm.SourceTextModule(String(fs.readFileSync(name)), { identifier: name })"
+
+        assertEquals(0, folder.node(emptyMap(), "--experimental-vm-modules", "--no-warnings", "--input-type=module", "--eval", read).waitFor())
+    }
+
     @Test
     fun aBrowserIsServedThePageAndEverythingItAsksFor() = hosting(browsers) { address ->
         val types = mutableMapOf<String, String>()

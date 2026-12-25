@@ -498,8 +498,11 @@ data class Portrait(val person: Person?, val frame: Frame? = null, val isUp: Boo
 @SerialName("phrase")
 data class Phrase(val words: String, val lead: String = "", val paper: Paper = Paper.POSTER, val isCrossed: Boolean = false) : Piece
 
-/** What words are printed on: in fat letters on white, as on a [POSTER], or in plain ones on a color. */
-enum class Paper {
+/**
+ * What words are printed on: in fat letters on white, as on a [POSTER], or in plain ones on a color. On one that [isPage] they are set from the left,
+ * in white on [BLACK], under what leads up to them, whose last line is a heading over a rule.
+ */
+enum class Paper(val isPage: Boolean = false) {
     POSTER,
     ORANGE,
     YELLOW,
@@ -507,10 +510,12 @@ enum class Paper {
     BLUE,
     RED,
     WHITE,
+    CREAM(isPage = true),
+    BLACK(isPage = true),
 
-    /** An index card with lines on it, and a black one, each written on with a marker. */
+    /** An index card with lines on it, and one inked black, each written on with a marker. */
     RULED,
-    BLACK,
+    INKED,
 }
 
 /**
@@ -524,9 +529,9 @@ data class Headshot(val picture: Int, val name: String, val aside: String = "", 
 /**
  * The files of the pictures of [Token]s, each called as its sheet is, with so many pictures across and down. The first has what games
  * share, and any other is one game's own, so that its look is easy to replace. Each piece is so much of the [breadth] of its picture, which is how far apart those side by side on a board stand.
- * Pieces lie on a card of a sheet at its [spots].
+ * Pieces lie on a card of a sheet at its [spots]. The file of one that [isDrawn] is an SVG.
  */
-enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 1f, val spots: Spots? = null) {
+enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 1f, val spots: Spots? = null, val isDrawn: Boolean = false) {
     TOKENS(6, 15),
     CHUTESPAWNS(4),
     CANDYPAWNS(4),
@@ -694,6 +699,18 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** A poker chip with a star, which lies in front of whoever goes first. */
     FIRSTCHIP(1),
+
+    /** Who leads each kind of civilization in We're Doomed!, on a card on its side, with a corner for the coin of whoever goes first. */
+    CIVILIZATIONS(5, spots = Spots(tall = 0.584f, spaces = listOf(0.88f to 0.8f), space = 0.21f, aside = 0.88f to 0.8f), isDrawn = true),
+
+    /** Its tokens, a Resource and Influence, the coin of whoever goes first and the bags that both are in, and then its hourglass, from when it has run out to when it is turned, and the button of some of its cards, up and pressed. */
+    DOOMEDTOKENS(5, 6, isDrawn = true),
+
+    /** The rows of its action cards, and the same as whoever is best at each has it. */
+    DOOMEDACTIONS(1, 10, isDrawn = true),
+
+    /** Its open box, from above, for what goes into the Project. */
+    DOOMEDBOX(1, isDrawn = true),
 
     /** What the two teams of CharDee MacDennis have on its [PrintedBoard.PLANK]: each standing, in a kennel, cracked and smashed. */
     CHARDEEDOLLS(4, 2, breadth = 0.5f),

@@ -34,16 +34,8 @@ def face(family, weight, isItalic, **_):
     return faces[key]
 
 
-def outline(letter, x, y, font, lies):
-    """The path of a letter, as the recorder has those of shapes."""
-    drawn = face(**font)
-    glyphs = drawn.getGlyphSet()
-    pen = DecomposingRecordingPen(glyphs)
-    glyphs[drawn.getBestCmap()[ord(letter)]].draw(pen)
-    size = font["size"] / drawn["head"].unitsPerEm
-    a, b, c, d, e, f = lies
-    at = lambda px, py: (a * (x + px * size) + c * (y - py * size) + e, b * (x + px * size) + d * (y - py * size) + f)
-
+def steps_of(pen, at):
+    """What a pen recorded of a letter, as the recorder has shapes, with each point where [at] has it."""
     steps = []
     for name, points in pen.value:
         if name == "qCurveTo":
@@ -52,6 +44,18 @@ def outline(letter, x, y, font, lies):
             steps.append(({"moveTo": "M", "lineTo": "L", "curveTo": "C", "closePath": "Z"}[name], [at(*point) for point in points]))
 
     return steps
+
+
+def outline(letter, x, y, font, lies):
+    """The path of a letter, as the recorder has those of shapes."""
+    drawn = face(**font)
+    glyphs = drawn.getGlyphSet()
+    pen = DecomposingRecordingPen(glyphs)
+    glyphs[drawn.getBestCmap()[ord(letter)]].draw(pen)
+    size = font["size"] / drawn["head"].unitsPerEm
+    a, b, c, d, e, f = lies
+
+    return steps_of(pen, lambda px, py: (a * (x + px * size) + c * (y - py * size) + e, b * (x + px * size) + d * (y - py * size) + f))
 
 
 def short(number):
@@ -95,11 +99,14 @@ def fading(stops):
 
 class Drawing:
     def __init__(self, width, height, drawn):
-        self.definitions, self.paths = {}, []
+        self.width, self.height, self.definitions, self.paths = width, height, {}, []
         for each in drawn:
             self.draw(**each)
-        self.text = (
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" preserveAspectRatio="none" stroke-linejoin="round">\n'
+
+    @property
+    def text(self):
+        return (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.width}" height="{self.height}" viewBox="0 0 {self.width} {self.height}" preserveAspectRatio="none" stroke-linejoin="round">\n'
             + "".join(f"{definition.format(id=name)}\n" for definition, name in self.definitions.items()) + "".join(f"<path {each}/>\n" for each in self.paths) + "</svg>\n"
         )
 
@@ -174,4 +181,5 @@ def main(folder, *pages):
                 print(file.name, file.stat().st_size)
 
 
-main(*sys.argv[1:])
+if __name__ == "__main__":
+    main(*sys.argv[1:])
