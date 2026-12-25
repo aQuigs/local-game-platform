@@ -391,7 +391,8 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Whether on a phone on its side it has one that is given all the height, with the seats beside it. */
     val isBoardBeside: Boolean = board != null || isFine || isAllStrips || wholes.any { it.kind.isLive }
     private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
-    private val around = piles.filter { it.place is PilePlace.Around }.groupBy { (it.place as PilePlace.Around).pile }
+    private val chains = view.chains
+    private val around = piles.filter { it.place is PilePlace.Around && !it.isChained }.groupBy { (it.place as PilePlace.Around).pile }
 
     /** In turn from the one that is near. */
     val seats: List<SeatUi> = listOf(near) + far
@@ -516,11 +517,9 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     }
 
     private fun spots(seat: Seat?, lies: (PileView) -> Boolean) = piles.filter { it.id.seat == seat && lies(it) }.map { pile ->
-        val (chains, spokes) = around[pile.id].orEmpty().map { it to (it.place as PilePlace.Around).direction }.partition { (other, _) -> other.layout == PileLayout.CHAIN }
-
         val owner = (pile.place as? PilePlace.Owned)?.let { place -> seats.firstOrNull { it.seat == place.seat } }
 
-        Spot(pile, covers[pile.id], spokes.map { (other, direction) -> Spoke(other, direction) }, chains.map { (other, direction) -> Chain(other, direction, pile.pieces.lastOrNull() as? Domino, amongFour = chains.any { (_, direction) -> direction.isUpright }) }, owner = owner, deck = view.deckOf(pile), handling = handling(pile))
+        Spot(pile, covers[pile.id], around[pile.id].orEmpty().map { Spoke(it, it.direction) }, chains[pile.id].orEmpty(), owner = owner, deck = view.deckOf(pile), handling = handling(pile))
     }
 }
 

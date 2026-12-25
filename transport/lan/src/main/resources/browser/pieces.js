@@ -371,7 +371,7 @@ function drawDomino(pile, position, looks = '', onclick = undefined) {
     const tile = pile.pieces[position];
     const halves = tile && [tile.first, tile.second];
 
-    return h(onclick ? 'button' : 'div', { class: `card domino ${tile ? '' : 'back'} ${looks}`, onclick, 'aria-label': tile ? LOOKS.DOMINO.spoken(tile) : 'hidden domino', ...followed(pile, tile && [...halves].sort().join('-')) },
+    return h(onclick ? 'button' : 'div', { class: `card domino ${tile ? '' : 'back'} ${looks}`, onclick, 'aria-label': tile ? LOOKS.DOMINO.spoken(tile) : 'hidden domino', 'data-first': tile?.first, ...followed(pile, tile && [...halves].sort().join('-')) },
         halves?.map((half) => h('span', { class: `half of-${half}` }, drawSpots(half))),
     );
 }
