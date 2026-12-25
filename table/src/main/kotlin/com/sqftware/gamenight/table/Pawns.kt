@@ -27,7 +27,7 @@ class Pawns(private val board: PrintedBoard, sheet: TokenSheet, private val size
     }
 
     /** Where one is with its foot at this point, alone. */
-    fun place(foot: Foot): PilePlace.Cell = bare((foot.first - size / 2.0).roundToInt().coerceIn(0, board.columns - size), (foot.second - size).roundToInt().coerceAtLeast(0), size, size)
+    fun place(foot: Foot): PilePlace.Cell = bare((foot.first - size / 2.0).roundToInt().coerceIn(0, board.columns - size), (foot.second - size).roundToInt().coerceIn(0, board.rows - size), size, size)
 
     /** A pile for each seat's pawn in its place by its foot, which is another in each place, for the pawn to be seen to go there, and to glide there [via] others. */
     fun piles(feet: List<Foot>, via: (Seat) -> List<PilePlace.Cell> = { emptyList() }, label: (Seat) -> String): List<PileView> = piles(tokens, feet, { via(Seat(it)) }) { label(Seat(it)) }

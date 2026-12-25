@@ -42,19 +42,6 @@ private const val ROOM = 1.35f
 private const val MIDDLE = 0.43f
 private val HALF = tan(FOV * PI / 360).toFloat()
 
-internal val MovingPart.number get() = when (this) {
-    MovingPart.SIGN -> SIGN
-    MovingPart.BOOT -> 8
-    MovingPart.BUCKET -> BUCKET
-    MovingPart.MARBLE -> MARBLE
-    MovingPart.HAND -> 15
-    MovingPart.SECOND_MARBLE -> SECOND
-    MovingPart.BOARD -> BOARD
-    MovingPart.DIVER -> DIVER
-    MovingPart.POST -> 23
-    MovingPart.CAGE -> CAGE
-}
-
 /** Where a part is by the point it is told by, and how far it is tipped away and leans to the left there, in radians. */
 internal data class Pose(val at: Aloft, val tip: Float = 0f, val lean: Float = 0f)
 
@@ -102,7 +89,7 @@ internal class TrapScene(stance: Stance, private val going: ChainReaction? = nul
     init {
         val angle = stance.turned * PI.toFloat() / 180
         val ways = going?.ways.orEmpty()
-        val pulled = if (going == null) wind(stance.turned) * plan.turns.pulls else ways[MovingPart.SIGN]?.let { plan.rests.getValue(MovingPart.SIGN).aloft.y - it.pose(frame).at.y } ?: 0f
+        val pulled = ways[MovingPart.SIGN]?.let { plan.rests.getValue(MovingPart.SIGN).aloft.y - it.pose(frame).at.y } ?: (wind(stance.turned) * plan.turns.pulls)
 
         at = buildMap {
             for ((part, rest) in plan.rests) put(part.number, rest.pose)
@@ -126,7 +113,13 @@ internal class TrapScene(stance: Stance, private val going: ChainReaction? = nul
     }
 
     /** Where the marble in the bucket is, which keeps to its lowest side as that tips. */
-    private fun inBucket(bucket: Pose) = Pose(bucket.at + Aloft(0f, 0.4f * sin(bucket.tip), 0.4f * cos(bucket.tip) - 0.4f * sin(bucket.tip.coerceIn(0f, 1.6f))))
+    private fun inBucket(bucket: Pose) = bucket.tip.coerceIn(0f, 1.6f).let { tipped -> Pose(bucket.at + Aloft(0f, 0.4f * sin(bucket.tip), 0.4f * cos(bucket.tip) - 0.4f * sin(tipped) + 0.2f * sin(2 * tipped))) }
+
+    /** The loose piece that fell before the stop sign was let go, which is then all there is to see. */
+    private val shakenOff = going?.ways?.takeIf { MovingPart.SIGN !in it }?.let { ways -> plan.loose.entries.firstOrNull { (_, one) -> one.part in ways } }
+
+    /** How far that has gone by now, or the marble out of the bucket, for it to stay in sight. */
+    private val strayed = going?.ways?.entries?.firstOrNull { (part) -> part.number == shakenOff?.value?.hand }?.let { (part, way) -> at.getValue(part.number).at - way.at(0f).aloft } ?: Aloft(0f, 0f, 0f)
 
     /** What there is to see as it goes off, by the name of its view: what that has come to, and then what came of it. */
     fun shot(): String {
@@ -135,8 +128,7 @@ internal class TrapScene(stance: Stance, private val going: ChainReaction? = nul
         fun isOver(part: MovingPart) = ways[part]?.isOver(frame) == true
 
         return when {
-            // A piece that is shaken off before the stop sign is let go is all there is to see
-            MovingPart.SIGN !in ways -> plan.loose.entries.firstOrNull { (_, one) -> one.part in ways }?.key?.name ?: "KICK"
+            MovingPart.SIGN !in ways -> shakenOff?.key?.name ?: "KICK"
             isOver(MovingPart.CAGE) && at.getValue(CAGE).at.z < 9 -> "CAUGHT"
             goes(MovingPart.CAGE) || isOver(MovingPart.DIVER) -> "DROP"
             goes(MovingPart.DIVER) -> "THROWN"
@@ -152,7 +144,7 @@ internal class TrapScene(stance: Stance, private val going: ChainReaction? = nul
         val (x, y, z) = view.toward
         val part = view.follows?.let { at[it.number] }?.at ?: Aloft(0f, 0f, 0f)
 
-        return Gaze(part + view.middle.aloft, atan2(x, z), atan2(y, hypot(x, z)), maxOf(view.wide / HALF / aspect, view.tall * ROOM / HALF) / 2)
+        return Gaze(part + view.middle.aloft + strayed, atan2(x, z), atan2(y, hypot(x, z)), maxOf(view.wide / HALF / aspect, view.tall * ROOM / HALF) / 2)
     }
 }
 

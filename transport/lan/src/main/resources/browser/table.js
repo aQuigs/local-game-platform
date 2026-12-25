@@ -565,6 +565,9 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
         const sort = printed ? `printed ${view.board.toLowerCase()} ${print.isFramed ? '' : 'unframed'} ${print.isSteady ? 'steady' : ''} ${columns > rows ? 'wide' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => ['BARE', 'SPACE', 'CHOICE'].includes(place.shade)) ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
 
+        /** What of a pile stands over the pieces of the board, those on their way among them. */
+        const overhead = (pile) => h('div', { class: 'overhead', style: `grid-area: ${pile.place.row + 1} / ${pile.place.column + 1} / span ${pile.place.rows} / span ${pile.place.columns}` }, lookOf(pile).over(pile));
+
         // In the room of the board that they take the place of, for all to stay where it is
         if (isChoosing) return h('div', { class: 'board around', style: style(print), ...purse() }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
 
@@ -575,7 +578,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // Laid a section at a time, with no print for them to lie on, it has all the room there is, and its player moves it about
         const isMap = !act.isExample && !print && cells.some(({ kind }) => kind === 'SECTION');
 
-        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})`, ...(print.bare && { lies: `0 ${print.lower / print.bare * 100}% / 100% ${100 - print.bare / rows * 100}% no-repeat` }) }), ...(isMap ? { ...lookAt(part, looked), narrowest: Math.min(...cells.map(({ place }) => place.columns)) } : part && cut(part)) }), ...purse() }, slant?.sheet(cells), isOutlined && litPrint(view.board, view.turned ?? 0, cells.filter(isLit).map((pile) => outlineOf(pile))), cells.map(cell));
+        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})`, ...(print.bare && { lies: `0 ${print.lower / print.bare * 100}% / 100% ${100 - print.bare / rows * 100}% no-repeat` }) }), ...(isMap ? { ...lookAt(part, looked), narrowest: Math.min(...cells.map(({ place }) => place.columns)) } : part && cut(part)) }), ...purse() }, slant?.sheet(cells), isOutlined && litPrint(view.board, view.turned ?? 0, cells.filter(isLit).map((pile) => outlineOf(pile))), cells.map(cell), cells.filter((pile) => lookOf(pile).over).map(overhead));
 
         return isOutlined || view.closely || isMap
             ? h('div', { class: `part ${part ? 'cut' : ''} ${isMap ? 'map' : ''}` }, whole, (view.closely || looked?.near > 1) && nearness(looked?.near === 1, view.closely && looked?.near > 1, () => act.see(looked ? undefined : WHOLE)))

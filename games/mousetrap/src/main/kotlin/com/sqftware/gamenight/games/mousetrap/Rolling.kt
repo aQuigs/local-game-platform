@@ -21,11 +21,12 @@ internal const val MARBLE = 16.7
 /** How much faster a solid ball rolls down a slope than it would turn in place: 5/7 of what it would slide. */
 internal const val ROLLS = 5.0 / 7
 
-/** How much of its speed steel keeps as it bounces off molded plastic, how fast it must come to bounce at all, its friction, and what rolling costs it. */
+/** How much of its speed steel keeps as it bounces off molded plastic, how fast it must come to bounce at all, its friction, and what rolling costs it there and on the cloth of a table. */
 private const val BOUNCE = 0.3
 private const val SETTLES = 12.0
 private const val GRIP = 0.25
 private const val RESISTANCE = 0.012
+private const val CLOTH = 0.12
 
 /** How much of the way out of what it is pressed into a marble goes in one step. */
 private const val EASED = 0.6
@@ -33,8 +34,8 @@ private const val EASED = 0.6
 /** A place on the board: so far from its left edge, up from it, and from its far edge toward whoever turns the crank. */
 internal fun at(right: Double, up: Double, near: Double) = Vector3(right, -near, up)
 
-/** Which way is out of something that a marble presses into, and how deep it is in it. */
-internal class Touch(val out: Vector3, val deep: Double)
+/** Which way is out of something that a marble presses into, how deep it is in it, and how much that slows its rolling. */
+internal class Touch(val out: Vector3, val deep: Double, val slows: Double = RESISTANCE)
 
 /** Something for a marble to roll on. */
 internal fun interface Surface {
@@ -65,7 +66,7 @@ internal data class Marble(val at: Vector3, val going: Vector3, val spinning: Ve
             going += ball.spedBy(toward, spun)
             spinning += spun
 
-            val slowed = RESISTANCE * push * INERTIA / RADIUS
+            val slowed = touch.slows * push * INERTIA / RADIUS
             spinning = if (spinning.length > slowed) spinning * (1 - slowed / spinning.length) else Vector3.NONE
         }
 
@@ -77,9 +78,6 @@ internal data class Marble(val at: Vector3, val going: Vector3, val spinning: Ve
         const val INERTIA = 2.5
     }
 }
-
-/** The board itself, and the table around it. */
-internal val floor = Surface { at -> if (at.z < RADIUS) listOf(Touch(Vector3(0.0, 0.0, 1.0), RADIUS - at.z)) else emptyList() }
 
 /** A box, with its middle at a place, half as long as [half] along each of its [axes]. */
 private class Slab(private val middle: Vector3, private val half: List<Double>, private val axes: List<Vector3>) : Surface {
@@ -95,6 +93,16 @@ private class Slab(private val middle: Vector3, private val half: List<Double>, 
         return if (out.length > 0 && out.length < RADIUS) listOf(Touch(out * (1 / out.length), RADIUS - out.length)) else emptyList()
     }
 }
+
+/** How thick the board is, with its top at 0, and how long each of its sides. */
+internal const val THICK = 0.55
+internal const val BOARD_WIDE = 50.0
+
+/** The board itself, and the table that it lies on. */
+internal val ground: List<Surface> = listOf(
+    Slab(at(BOARD_WIDE / 2, -THICK / 2, BOARD_WIDE / 2), listOf(BOARD_WIDE / 2, BOARD_WIDE / 2, THICK / 2), listOf(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0))),
+    Surface { at -> if (at.z < RADIUS - THICK) listOf(Touch(Vector3(0.0, 0.0, 1.0), RADIUS - THICK - at.z, CLOTH)) else emptyList() },
+)
 
 /** How steeply each step falls to one side, by turns, and to the next, in radians, so that a marble crosses all of each before it drops to the one below. */
 private const val ASIDE = 0.1

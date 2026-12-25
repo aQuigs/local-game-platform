@@ -207,7 +207,7 @@ function framing(shown, toward, aspect, up = V(0, 1, 0), room = 1.06) {
 const sheet = (columns, rows, w, h, draw) => { const c = new OffscreenCanvas(columns * w, rows * h), g = c.getContext('2d'); for (let i = 0; i < columns * rows; i++) { const p = draw(i); if (p) g.drawImage(p, i % columns * w, Math.floor(i / columns) * h); } return c; };
 
 const PICTURES = {
-    board() { const c = new OffscreenCanvas(1320, 1632), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(art.image, 0, 0, 1320, 1320); return c; },
+    board() { const c = new OffscreenCanvas(1320, 1320), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(art.image, 0, 0, 1320, 1320); return c; },
     parts() { return sheet(6, 4, 200, 200, i => { const o = numbered[i + 1]; return seen([o], framing([o], TOWARD[i + 1] || V(.5, -.8, -1), 1), 200, 200); }); },
     mice() {
         const cheese = wedge(); scene.add(cheese); it.mice.forEach(m => { m.position.set(25, 0, 25); m.rotation.set(0, 0, 0); });
@@ -286,7 +286,7 @@ async function solid() {
 /** From where it is looked at, by the name of what for: the middle of what is in sight, or the moving part that is followed there, the way from that to the eye, and how many centimeters are in sight across and down. */
 const VIEWS = {
     BOOT: [[10.6, 13.8, 37.6], [-1, .3, .16], 14, 16], BUCKET: [[10.6, 11.6, 35], [-1, .85, .1], 13, 14], MARBLE: [[37.4, 24.2, 24], [-.35, .75, 1], 11, 12], DIVER: [[27.6, 5, 11.4], [-.12, .5, 1], 18, 15], CAGE: [[11.6, 14, 10.2], [-.3, .4, 1], 17, 26], CRANK: [[25, 7, 39.5], [1.25, .5, .72], 20, 23],
-    KICK: [[10.6, 13.2, 37], [-1, .34, .2], 14, 16], STAIRS: ['MARBLE', [-.75, .75, .8], 13, 14], GUTTER: ['MARBLE', [-.15, 2.1, 1], 17, 16], FOOT: [[36, 3, 26.5], [-.6, .55, 1], 11, 11], TOWER: [[37.4, 23.5, 22.6], [-.55, .55, 1], 12, 14], BATH: [[39.4, 18.5, 16.5], [-.8, .7, .9], 13, 13], DIVE: [[33, 7, 12], [-.15, .45, 1], 22, 19], THROWN: ['DIVER', [-.15, .4, 1], 20, 19], DROP: [[14.5, 11, 10.4], [-.45, .38, 1], 20, 27], CAUGHT: [[10.6, 6, 10.2], [-1, .42, .28], 14, 18],
+    KICK: [[10.6, 13.2, 37], [-1, .34, .2], 14, 16], STAIRS: ['MARBLE', [-1.2, .75, -.2], 13, 14], GUTTER: ['MARBLE', [-.15, 2.1, 1], 17, 16], FOOT: [[36, 3, 26.5], [-.6, .55, 1], 11, 11], TOWER: [[37.4, 23.5, 22.6], [-.55, .55, 1], 12, 14], BATH: [[39.4, 18.5, 16.5], [-.6, 1.6, .5], 13, 13], DIVE: [[33, 7, 12], [-.4, 1.6, .8], 22, 19], THROWN: ['DIVER', [-.15, .4, 1], 20, 19], DROP: [[14.5, 11, 10.4], [-.45, .38, 1], 20, 27], CAUGHT: [[10.6, 6, 10.2], [-1, .42, .28], 14, 18],
 };
 /** How far what is looked at is from a part that is followed: a little ahead of it. */
 const BESIDE = { MARBLE: [0, -.5, -.5], DIVER: [-2, -.5, 0] };
@@ -315,9 +315,6 @@ const CRANKS = { CRANK: at.crank.toArray(), GEAR: [36.6, 6, 40.4], FLAT: [35, 2.
 /** How high the foot of the cage is on its post as it hangs and as it is down, how tall it is up to its ring, and how far from one tooth of the post to the next. */
 const CAGE = { hangs: at.tip - HOLDS[24].y, down: .65, tall: HOLDS[24].y, tooth: TOOTH };
 
-/** Where up to three mice stand on the Cheese Wheel under the cage, and how each is turned. */
-const UNDER = [[8.9, 0, 10.6, .5], [11.8, 0, 11.6, -.7], [10.7, 0, 8, 2.1]];
-
 /** Turns about its point: tipped away, and leaned to the left. */
 const place = (o, [x, y, z, tip = 0, lean = 0], held) => { o.rotation.set(-tip, 0, lean); o.position.set(x, y, z); if (held) o.position.sub(held.clone().applyEuler(o.rotation)); };
 
@@ -339,7 +336,7 @@ async function trap() {
     const cuts = [], seenAbove = above(cuts), views = Object.fromEntries(Object.entries(VIEWS).map(([name, [middle, toward, wide, tall]]) => [name, { ...(Array.isArray(middle) ? { middle } : { follows: middle, middle: BESIDE[middle] }), toward, wide, tall }]));
     const [picture, [shapes, told]] = [await url(packed(cuts, 1400)), await solid()];
 
-    return { above: picture, shapes, plan: rounded({ views, loose: LOOSE, rests: RESTS, yaws: YAWS, turns: CRANKS, cage: CAGE, under: UNDER, above: seenAbove, solid: told }) };
+    return { above: picture, shapes, plan: rounded({ views, loose: LOOSE, rests: RESTS, yaws: YAWS, turns: CRANKS, cage: CAGE, above: seenAbove, solid: told }) };
 }
 
 /** All of [pictures] on one sheet, from the tallest down, each in the first room left that it fits in and told where it has been [cut][cut]. */

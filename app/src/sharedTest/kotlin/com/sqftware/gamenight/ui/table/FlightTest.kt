@@ -21,10 +21,12 @@ import com.sqftware.gamenight.games.roulette.Roulette
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
@@ -138,6 +140,22 @@ class FlightTest {
         compose.mainClock.advanceTimeBy(100)
         val said = compose.onNodeWithText("Bea fires at C-3").fetchSemanticsNode().boundsInRoot
         assertNotEquals(unsaid.within(said), compose.pixels().within(said))
+    }
+
+    @Test
+    fun aPieceIsSeenOverWhatItTakes() {
+        val (red, black) = Checker(PieceColor.RED) to Checker(PieceColor.BLACK)
+        fun board(from: Checker?, to: Checker, taken: List<Checker>) = TableView(
+            listOf(from, to).mapIndexed { at, checker -> PileView(PileId("square $at"), "", PileLayout.STACK, listOfNotNull(checker), PilePlace.Cell(at, 0), kind = PieceKind.CHECKER) } +
+                PileView(PileId("taken", table.me), "Taken", PileLayout.ROW, taken, kind = PieceKind.CHECKER),
+        )
+        fun PixelMap.there() = compose.onNodeWithTag(pileTag(PileId("square 1"))).fetchSemanticsNode().boundsInRoot.center.let { this[it.x.toInt(), it.y.toInt()] }
+
+        view = board(red, black, emptyList())
+        show()
+        compose.change { view = board(null, red, listOf(black)) }
+        compose.mainClock.advanceTimeBy(190)
+        assertTrue("red as the black one is about to leave", compose.pixels().there().red > 0.5f)
     }
 
     @Test

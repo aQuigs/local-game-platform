@@ -4,9 +4,11 @@ import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.LoosePiece
-import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.play
@@ -15,6 +17,7 @@ import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -57,6 +60,25 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
 
     /** With Ann on Turn Crank and the others where they are. */
     private fun atTheCrank(vararg rivals: Int, cheese: List<Int> = List(rivals.size + 1) { 0 }) = state(listOf(CRANK) + rivals.toList(), cheese, whole).copy(phase = Phase.Cranking())
+
+    /** For what is printed there to be read, it is the same all the way there. */
+    @Test
+    fun allThatARollMayComeToIsSeenUpClose() {
+        for (from in TRACK.indices) {
+            val before = state(listOf(from, CRANK))
+            val closely = checkNotNull(before.view(ann).closely) { "from $from" }
+            val way = generateSequence(before.copy(face = 6, phase = Phase.Rolling(ann))) { state -> MouseTrap.onward(state)?.takeIf { it.phase is Phase.Walking } }.toList()
+
+            assertEquals(8, way.size)
+            for (state in way) {
+                val seen = state.view(ann)
+                val mouse = seen.piles.first { it.label == "space ${state.spaces.first()}" }.place as PilePlace.Cell
+
+                assertEquals(closely, seen.closely)
+                assertTrue("$mouse in $closely, from $from", mouse.column in closely.column..closely.column + closely.columns - mouse.columns && mouse.row in closely.row..closely.row + closely.rows - mouse.rows)
+            }
+        }
+    }
 
     @Test
     fun theTrackIsAsPrinted() {
@@ -195,6 +217,17 @@ class MouseTrapTest : GameContract<MouseTrapState>(MouseTrap) {
         assertFalse(LoosePiece.DIVER in loose.putting(LoosePiece.DIVER, Placement(5_000)).trap.lies)
         assertFalse(LoosePiece.BUCKET in loose.putting(LoosePiece.BUCKET, Placement(700)).trap.lies)
         assertEquals("as it is heard to", listOf(0, 1), listOf(LoosePiece.CAGE.set, Placement(950)).map { loose.putting(LoosePiece.CAGE, it).trap.falls })
+    }
+
+    @Test
+    fun aPieceThatFallsIsSeenToUntilAnythingElseIsDone() {
+        val loose = atTheCrank(WHEEL)
+        val ways = mapOf(LoosePiece.BOOT to Placement(0, -1_200), LoosePiece.BUCKET to Placement(700), LoosePiece.MARBLE to Placement(1_200), LoosePiece.DIVER to Placement(0), LoosePiece.CAGE to Placement(1_100))
+            .mapValues { (piece, lie) -> loose.putting(piece, lie).trap.slip?.ways?.keys }
+        val fallen = loose.putting(LoosePiece.DIVER, Placement(0))
+
+        assertEquals(mapOf(LoosePiece.BOOT to setOf(MovingPart.BOOT), LoosePiece.BUCKET to setOf(MovingPart.BUCKET, MovingPart.MARBLE), LoosePiece.MARBLE to setOf(MovingPart.SECOND_MARBLE), LoosePiece.DIVER to setOf(MovingPart.DIVER), LoosePiece.CAGE to null), ways)
+        assertNull(fallen.making(fallen.reporting { copy(held = LoosePiece.DIVER, lies = lies + (LoosePiece.DIVER to LoosePiece.DIVER.set)) }).trap.slip)
     }
 
     @Test

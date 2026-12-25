@@ -25,10 +25,10 @@ export const nearest = (angle) => mod(angle + Math.PI, 2 * Math.PI) - Math.PI;
 export const wind = (turned) => clamp((turned - HEAVY) / (SNAPS - HEAVY), 0, 1);
 
 /** Where a loose piece is as it lies so, by the two numbers of that in whole ones. */
-export const lying = ({ at, along, aside }, [a, b]) => at.map((each, k) => each + along[k] * a + (aside?.[k] ?? 0) * b);
+const lying = ({ at, along, aside }, [a, b]) => at.map((each, k) => each + along[k] * a + (aside?.[k] ?? 0) * b);
 
 /** Where the marble in the bucket is, which keeps to its lowest side as that tips. */
-const inBucket = ([right, up, near, tip]) => [right, up + .4 * Math.cos(tip) - .4 * Math.sin(clamp(tip, 0, 1.6)), near - .4 * Math.sin(tip), 0, 0];
+const inBucket = ([right, up, near, tip], tipped = clamp(tip, 0, 1.6)) => [right, up + .4 * Math.cos(tip) - .4 * Math.sin(tipped) + .2 * Math.sin(2 * tipped), near - .4 * Math.sin(tip), 0, 0];
 
 /** Where a part is so many frames into its way, which stays as in its first before that and in its last after it. */
 export function along(way, frame) {
@@ -58,7 +58,7 @@ export function posed({ turned = 0, lies, sways = {} }, going, frame = 0) {
     const angle = turned * Math.PI / 180;
     const sway = (piece) => sways[piece]?.x ?? 0;
     const { ways = {} } = going ?? {};
-    const pulled = going ? ways.SIGN ? along(ways.SIGN, frame - ways.SIGN.from)[2] - rests.SIGN[2] : 0 : wind(turned) * turns.pulls;
+    const pulled = ways.SIGN ? along(ways.SIGN, frame - ways.SIGN.from)[2] - rests.SIGN[2] : wind(turned) * turns.pulls;
     const at = { ...Object.fromEntries(Object.entries(rests).map(([part, rest]) => [MOVES[part], rest])), 4: [...turns.CRANK, 0, -angle], 3: [...turns.GEAR, 0, -angle], 5: turns.FLAT };
     at[BOARD] = at[BOARD].with(LEAN, at[BOARD][LEAN] - .15 * sway('DIVER'));
 
@@ -75,13 +75,24 @@ export function posed({ turned = 0, lies, sways = {} }, going, frame = 0) {
     return { at, yaws: { ...PLAN.yaws, 5: -angle, [SIGN]: pulled / turns.lever } };
 }
 
+/** The loose piece that all there is to see of it is about, if that fell before the stop sign was let go. */
+const shakenOff = ({ ways }) => (ways.SIGN ? undefined : Object.keys(loose).find((piece) => ways[loose[piece].part]));
+
+/** How far that has gone by now, or the marble out of the bucket, for it to stay in sight. */
+export function strayed(going, at) {
+    const { hand } = loose[shakenOff(going)] ?? {};
+    const way = going.ways[Object.keys(MOVES).find((part) => MOVES[part] === hand)];
+
+    return way ? minus(at[hand], along(way, 0)).slice(0, 3) : [0, 0, 0];
+}
+
 /** What there is to see as it goes off, by the name of its view: what that has come to, and then what came of it. */
-export function shot({ ways }, frame, at) {
+export function shot(going, frame, at) {
+    const { ways } = going;
     const goes = (part) => ways[part]?.from <= frame;
     const isOver = (part) => ways[part] && frame >= ways[part].from + ways[part].frames - 1;
 
-    // A piece that is shaken off before the stop sign is let go is all there is to see
-    if (!ways.SIGN) return Object.keys(loose).find((piece) => ways[loose[piece].part]) ?? 'KICK';
+    if (!ways.SIGN) return shakenOff(going) ?? 'KICK';
     if (isOver('CAGE') && at[CAGE][1] < 9) return 'CAUGHT';
     if (goes('CAGE') || isOver('DIVER')) return 'DROP';
     if (goes('DIVER')) return 'THROWN';
@@ -92,11 +103,11 @@ export function shot({ ways }, frame, at) {
     return at[MARBLE][0] > 34.2 ? 'FOOT' : at[MARBLE][2] < 19 || at[MARBLE][0] > 18 ? 'GUTTER' : 'STAIRS';
 }
 
-/** From where a view is looked at, on a canvas so many times as wide as high: at what, from how far around and up, and how far off. One that `follows` a part has its middle so far from that. */
-export function goal({ middle, follows, toward: [x, y, z], wide, tall }, at, aspect) {
+/** From where a view is looked at, on a canvas so many times as wide as high: at what, from how far around and up, and how far off. One that `follows` a part has its middle so far from that, and it goes on `by` so much. */
+export function goal({ middle, follows, toward: [x, y, z], wide, tall }, at, aspect, by = [0, 0, 0]) {
     const part = at[MOVES[follows]];
 
-    return { look: part ? plus(part.slice(0, 3), middle) : middle, yaw: Math.atan2(x, z), pitch: Math.atan2(y, Math.hypot(x, z)), far: Math.max(wide / HALF / aspect, tall * ROOM / HALF) / 2 };
+    return { look: plus(part ? plus(part.slice(0, 3), middle) : middle, by), yaw: Math.atan2(x, z), pitch: Math.atan2(y, Math.hypot(x, z)), far: Math.max(wide / HALF / aspect, tall * ROOM / HALF) / 2 };
 }
 
 // The camera counts to the right, away and up

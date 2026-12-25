@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.width
 import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.PieceKind
@@ -101,6 +102,7 @@ import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.ui.Mark
+import com.sqftware.gamenight.ui.pieces.ContraptionFace
 import com.sqftware.gamenight.ui.pieces.FillingFace
 import com.sqftware.gamenight.ui.pieces.InkFace
 import com.sqftware.gamenight.ui.pieces.LocalBoardTurned
@@ -684,6 +686,11 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                 for ((cell, pile, spread) in spreads.filter { (cell, _) -> cell.isUpright }) {
                     Box(at(spread.cell).holed(cell.rows, pile.glow, isOpen = touches.piles[pile.id] is Touch.Whole))
                 }
+            }
+            // As that is seen, for it to be moved and cut off alike
+            val tall = spreads.firstOrNull { (_, pile) -> pile.pieces.firstOrNull() is Contraption }
+            tall?.let { (_, pile, spread) ->
+                Box(Modifier.overhead().then(seen).size(whole), AbsoluteAlignment.TopLeft) { ContraptionFace(pile.pieces.first() as Contraption, at(spread.all).padding(1.dp), over = true) }
             }
             if (isNear) Box(Modifier.size(sight).graphicsLayer { alpha = near.value }, AbsoluteAlignment.BottomRight) { Nearness(isWhole, isMoved = looked != null && part != null) { looked = if (looked == null) Look.Whole else null } }
         }

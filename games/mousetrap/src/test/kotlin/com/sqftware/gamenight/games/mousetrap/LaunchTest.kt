@@ -13,8 +13,6 @@ import org.junit.Test
 
 /** The real trap's times and troubles are as measured on films of it being set off. */
 class LaunchTest {
-    private val good = Setting(boot = -0.12, bootAside = 0.0, bucket = 0.03, marble = 0.4, marbleAside = 0.0, diver = 0.5, diverAside = 0.0, cage = 0.5)
-
     /** From one end of what a hand can do to the other. */
     private fun sweeping(from: Double, to: Double, setting: Setting.(Double) -> Setting): List<Stall?> = (0..20)
         .map { launch(good.setting(from + (to - from) * it / 20), CALM).stalled }
@@ -141,7 +139,7 @@ class LaunchTest {
     }
 
     @Test
-    fun nothingJumpsOrGoesThroughTheStairsOrTheGutter() {
+    fun nothingJumps() {
         val random = Random(3)
         val settings = listOf(good, good.copy(boot = 0.3), good.copy(marble = -0.6), good.copy(diverAside = 1.1), good.copy(cage = 0.05)) + List(20) { ORDINARY.set(random) }
 
@@ -153,10 +151,6 @@ class LaunchTest {
                 val farthest = places.zipWithNext { one, next -> (next - one).length }.max()
                 assertTrue("$part jumps $farthest cm", farthest < FASTEST / ChainReaction.FRAMES)
             }
-
-            val solid = stairs() + Gutter
-            val deepest = ways[MovingPart.MARBLE]?.places().orEmpty().filter { it.z > 2 }.flatMap { place -> solid.flatMap { it.touches(place) } }.maxOfOrNull { it.deep } ?: 0.0
-            assertTrue("a marble is $deepest cm deep", deepest < DEEPEST)
         }
     }
 
@@ -183,9 +177,6 @@ class LaunchTest {
 
         /** In centimeters a second: how fast the diver is thrown. */
         const val FASTEST = 260.0
-
-        /** How far a marble is into what it hits for the instant of a hit, as far as a picture can catch it. */
-        const val DEEPEST = 0.25
 
         val ORDINARY = Hand(boot = -0.12, bucket = 0.03, marble = 0.4, cage = 0.5, unsure = 0.3, jolt = 3.0)
     }

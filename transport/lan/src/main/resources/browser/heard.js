@@ -311,8 +311,10 @@ function wholes(type, before, now) {
 
 const piecesOf = (type, { piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === type);
 
-/** What is heard of a trap, as the app's `heard` of one: a piece that falls as it is let go of. */
-const trapHeard = (then, trap) => ((trap.falls ?? 0) > (then.falls ?? 0) ? ['PART_FELL'] : []);
+const hasFallen = (then, trap) => (trap.falls ?? 0) > (then.falls ?? 0);
+
+/** What is heard of a trap, as the app's `heard` of one: the cage, as it slides down its post once it is let go of. */
+const trapHeard = (then, trap) => (hasFallen(then, trap) && !trap.slip ? ['PART_FELL'] : []);
 
 /** What is heard of a trap as someone else handles it, as the app's `handled`: a loose piece put in place. */
 const trapHandled = (then, trap) => (then.held && !trap.held && trap.lies?.[then.held] ? [['PART_SET', 0]] : []);
@@ -322,13 +324,14 @@ const CLACKS = {
     FALL: 'PART_FELL',
 };
 
-/** What is heard of a trap as it goes off, from when it is seen to, as the app's `sprung`. Whoever did not see it by itself before sees only how it ended. */
+/** What is heard of a trap as it goes off, or as a piece falls off it, from when it is seen to, as the app's `sprung`. Whoever did not see it by itself before sees only how it ended. */
 function trapSprung(before, now) {
     if (!before.piles.some((pile) => pile.kind === 'CONTRAPTION' && !isOnBoard(pile))) return [];
 
     const were = piecesOf('chainReaction', before).map(write);
+    const slips = wholes('contraption', before, now).flatMap(([then, trap]) => (trap.slip && hasFallen(then, trap) ? [trap.slip] : []));
 
-    return piecesOf('chainReaction', now).filter((it) => !were.includes(write(it))).flatMap(({ heard: clacks = [] }) => clacks).map(({ clack, at, loud = 100 }) => [CLACKS[clack], at, loud]);
+    return [...piecesOf('chainReaction', now).filter((it) => !were.includes(write(it))), ...slips].flatMap(({ heard: clacks = [] }) => clacks).map(({ clack, at, loud = 100 }) => [CLACKS[clack], at, loud]);
 }
 
 /** Both views without what lies on top of any pile that a seat here was `offered` to hold, as the app's `without`. */

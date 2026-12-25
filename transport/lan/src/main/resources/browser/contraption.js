@@ -3,13 +3,12 @@ import { follow } from './drag.js';
 import { rubbed } from './heard.js';
 import { AHEAD, clamp, eased, length, lerp, live, minus, mix, plus, sharpen, times, unit } from './live.js';
 import { FINE, FRAMES, PARTS, PLAN, SHADER, SNAPS, WORST } from './contraptionplan.js';
-import { TOKENS } from './prints.js';
 import { drawSolid, linear, placed } from './solid.js';
-import { CRANK, MOVES, Onlooker, aloft, goal, grounded, lasts, lying, nearest, posed, rolling, seenFrom, shot, wind } from './trapscene.js';
+import { CRANK, MOVES, Onlooker, aloft, goal, grounded, lasts, nearest, posed, rolling, seenFrom, shot, strayed, wind } from './trapscene.js';
 
 // All as in the app's ContraptionBoard.kt, which says why, in centimeters to the right, up and near from the far left corner of the board, and in pixels on the screen
 
-const { above, cage: { hangs: HANGS, down: DOWN, tall: TALL, tooth: TOOTH }, loose, rests, solid, turns, under, views } = PLAN;
+const { above, cage: { hangs: HANGS, down: DOWN, tall: TALL, tooth: TOOTH }, loose, rests, solid, turns, views } = PLAN;
 const PIECES = Object.keys(loose);
 
 // How often the host is told, how the pace of the crank is evened out, how fast it may be turned, in turns a second, how much a turn a second more than that
@@ -43,14 +42,15 @@ const told = gliding((from, to, by) => ({
 let isAsked = false;
 let shapes;
 
-// The piece as the host shows it, how it goes off and since when, and which mice are under its cage
+// The piece as the host shows it, how it goes off, or a piece falls off it that a hand let go of, and since when, and the mice that stand around it
 let shows;
 let going;
+let slip;
 let since;
 // How what this page alone moves is heard, and which game it is of
 let act;
 let played;
-let mice = [];
+let mice = {};
 
 // How to say what becomes of it while its seat is offered to hold it, it as this page moves it by itself, what that was as last told, and which of its pieces or its crank its player has turned to
 let offer;
@@ -70,7 +70,7 @@ let pace = 0;
 let hand;
 // When a part was last put on
 let addedAt = -Infinity;
-// What falls, a loose piece or the number of a part that is put on, how each piece sways, and how high the cage is on its post
+// The part that was put on and still falls into its place, how each piece sways, and how high the cage is on its post
 let falling;
 const sways = Object.fromEntries(PIECES.map((piece) => [piece, { x: 0, v: 0 }]));
 const cage = { up: HANGS, v: 0 };
@@ -116,11 +116,12 @@ function viewOfPart(number, scene) {
 function scene() {
     const { turned, lies } = told.now();
     const lie = going || isWhole(shows) && (own || shows.told) ? lies : Object.fromEntries(PIECES.map((piece) => [piece, loose[piece].first]));
-    const now = posed({ turned, lies: lie, sways }, going, going && frame());
+    const film = going ?? slip;
+    const now = posed({ turned, lies: lie, sways }, film, film && frame());
     const at = step();
-    const seen = typeof at === 'number' && !going ? viewOfPart(at, now) : views[going ? shot(going, frame(), now.at) : at];
+    const seen = film ? views[shot(film, frame(), now.at)] : typeof at === 'number' ? viewOfPart(at, now) : views[at];
 
-    return { ...now, goal: goal(seen, now.at, large[0] / large[1]) };
+    return { ...now, goal: goal(seen, now.at, large[0] / large[1], film && strayed(film, now.at)) };
 }
 
 const seenNow = () => seenFrom(eye.seen, large);
@@ -128,6 +129,7 @@ const seenNow = () => seenFrom(eye.seen, large);
 /** Turns to a piece or the crank, which is then looked at from its own side. */
 function turnTo(next) {
     if (turnedTo !== next) eye.straighten();
+    slip = undefined;
     turnedTo = next;
 }
 
@@ -162,7 +164,7 @@ const palm = () => [large[0] / 2, large[1] - PALM];
 function reach() {
     const trap = own;
     // Whether there is another part to put on is the host's to say
-    const next = !trap || going || falling || trap.built !== shows.built ? undefined : !isWhole(trap) ? (trap.built ?? 0) + 1 : turnedTo && turnedTo !== CRANK && !trap.lies?.[turnedTo] ? turnedTo : missing(trap);
+    const next = !trap || going || falling || slip || trap.built !== shows.built ? undefined : !isWhole(trap) ? (trap.built ?? 0) + 1 : turnedTo && turnedTo !== CRANK && !trap.lies?.[turnedTo] ? turnedTo : missing(trap);
 
     if (next === undefined || next === 'CAGE' && isOffPost()) hand = undefined;
     else if (hand?.piece !== next) hand = { piece: next, at: palm(), grown: 0 };
@@ -387,30 +389,33 @@ function move(seconds) {
         }
     }
 
+    if (slip && frame() > lasts(slip)) landed();
+
     if (!falling) return;
     falling.v -= WEIGHS * seconds;
     falling.up += falling.v * seconds;
-    if (falling.up > (falling.to ?? 0)) return;
-    if (falling.to === undefined) act.hear('PART_SET', falling.bounces ? 30 : 100);
-    falling.up = falling.to ?? 0;
+    if (falling.up > 0) return;
+    act.hear('PART_SET', falling.bounces ? 30 : 100);
+    falling.up = 0;
     falling.v *= BOUNCES;
-    if (++falling.bounces > 2) {
-        falling = undefined;
-        turnedTo = undefined;
-        reach();
-    }
+    if (++falling.bounces > 2) landed();
 }
 
-const isMoving = () => falling || cage.v || Object.values(sways).some(({ x, v }) => x || v);
+/** Goes on to the next, once what fell lies still. */
+function landed() {
+    falling = slip = turnedTo = undefined;
+    reach();
+}
 
-/** Has a piece fall that the host says did not stay: the cage down its post, and any other to the board. */
-function fell(piece) {
-    if (piece === 'CAGE') Object.assign(cage, { up: HANGS - .02, v: -1 });
-    else {
-        const [, up] = lying(loose[piece], loose[piece].first);
-        falling = { piece, up: 0, v: 0, bounces: 0, to: 1 - up };
-    }
-    hand = undefined;
+const isMoving = () => falling || slip || cage.v || Object.values(sways).some(({ x, v }) => x || v);
+
+/** Has a piece fall that the host says did not stay: the cage down its post, and any other as the host has it, unless that went by unseen. */
+function fell(isCage, how) {
+    if (isCage) Object.assign(cage, { up: HANGS - .02, v: -1 });
+    // Whoever has the next one in hand by then has gone on
+    if (holds?.carries || holds?.sets) return;
+
+    [slip, since, hand] = [how, performance.now()];
 }
 
 /** All that is seen of the trap, each part where it is. */
@@ -419,8 +424,7 @@ function things(now, { thing, real } = {}) {
     const built = going ? PARTS : trap.built ?? 0;
     const isOn = !going && isWhole(trap) && isOffPost() && !trap.lies?.CAGE;
     const at = { ...now.at, ...(isOn && { [MOVES.CAGE]: [...post(cage.up + TALL), 0, .02 * Math.sin(cage.up * 4.2)] }) };
-    const fallen = falling && seenOf(falling.piece);
-    if (falling) at[fallen] = plus(at[fallen] ?? [...homeOf(falling.piece, now), 0, 0], [0, falling.up, 0, 0, 0]);
+    if (falling) at[falling.piece] = plus(at[falling.piece] ?? [0, 0, 0, 0, 0], [0, falling.up, 0, 0, 0]);
 
     const put = (part, pose, more) => ({ part, place: placed(pose, now.yaws[part]), ...more });
     // Those that never move are where they are shaped
@@ -431,7 +435,7 @@ function things(now, { thing, real } = {}) {
     return [
         ...shown,
         ...(built >= MOVES.SIGN ? [band(now.yaws[MOVES.SIGN])] : []),
-        ...mice.map((mouse, spot) => ({ part: 'MOUSE', place: placed(under[spot].slice(0, 3), under[spot][3]), tint: linear(solid.mice[mouse]) })),
+        ...Object.entries(mice).map(([mouse, { right, near, turn = 0 }]) => ({ part: 'MOUSE', place: placed([right / 100, 0, near / 100], turn * Math.PI / 180), tint: linear(solid.mice[mouse]) })),
         ...(thing && real >= .55 ? [thing] : []),
         { part: 'FELT', place: placed([25, -.55, 25]) },
         ...(ghost ? [ghost] : []),
@@ -527,32 +531,32 @@ async function ask() {
  * The trap by itself, as its pile has it: how it goes off, if it does, seen here from when it comes, or else once it has. While `hold` is offered, this page builds it, or moves its
  * pieces and its crank by itself, and tells the host. Anyone may turn their own view of it. The row of its pieces keeps its place while they are not offered, for the trap to stay where it is.
  */
-export function contraptionBoard({ label, pieces: [piece, ...beside] }, hold, acts, match) {
-    if (match !== played) [eye, shows, going, own, holds, hand, falling, turnedTo] = [new Onlooker()];
+export function contraptionBoard({ label, pieces: [{ slip: how, beside = {}, ...piece }, reaction] }, hold, acts, match) {
+    if (match !== played) [eye, shows, going, slip, own, holds, hand, falling, turnedTo] = [new Onlooker()];
     [act, played] = [acts, match];
     if (!isAsked) ask();
 
-    const reaction = beside.find(({ type }) => type === 'chainReaction');
     // Seen from its start only by those who saw the trap before it
     if (!reaction) going = undefined;
     else if (JSON.stringify(reaction) !== JSON.stringify(going)) {
         [going, since] = [reaction, shows && document.querySelector('.contraption') ? performance.now() : performance.now() - lasts(reaction) * 1000 / FRAMES];
         cage.up = HANGS;
-        turnedTo = hand = falling = undefined;
+        turnedTo = hand = falling = slip = undefined;
     }
 
     const before = trapOf();
-    const lost = !going && before && piece.falls > (before.falls ?? 0) && PIECES.find((each) => before.lies?.[each] && !piece.lies?.[each]);
+    const isLost = !going && before && piece.falls > (before.falls ?? 0);
     if (before && !own && (piece.built ?? 0) > (before.built ?? 0)) {
         falling = { piece: piece.built, up: DROPS, v: 0, bounces: 0 };
         addedAt = performance.now();
     }
     shows = piece;
-    mice = beside.filter(({ type }) => type === 'token').map(({ picture: mouse }) => mouse % TOKENS.room);
+    mice = beside;
     offer = hold;
     if (!hold) own = holds = hand = turnedTo = undefined;
     else take(piece);
-    if (lost) fell(lost);
+    if (isLost) fell(before.lies?.CAGE && !piece.lies?.CAGE, how);
+    else if (slip && !how) landed();
     reach();
     show(!own ? undefined : holds ? 0 : 200);
 
@@ -582,6 +586,8 @@ addEventListener('pointerdown', (down) => {
     eye.rest();
     if (fingers.size > 1) pinched = spread();
     else {
+        // Nobody has to wait for it
+        if (slip) landed();
         const now = scene();
         const found = touched(seenNow(), now, at(down));
         holds = found && { ...found, at: at(down), by: down.pointerId };
@@ -637,16 +643,24 @@ function pickUp() {
     hand.goes = false;
     if (loose[hand.piece] && step() !== hand.piece) turnTo(hand.piece);
     else if (eye.isAstray) eye.straighten();
+    // It stays in the hand though one set before it falls
+    if (loose[hand.piece]) turnedTo = hand.piece;
 }
 
-/** The trap as it is on its board, from straight above: the parts it has, and once it has been handled, those that lie loose where they come down. */
-export function contraptionOn(pile, position, how = '') {
-    const { built = 0, lies: at = {}, told = 0 } = pile.pieces[position];
+// How high a mouse on the board stands, in centimeters
+const MOUSE = 2.65;
+
+/** The trap as it is on its board, from straight above, and what of that goes over the mice. */
+export const contraptionOn = (pile, position, how) => fromAbove(pile.pieces[position], false, { class: `card filling ${how}`, role: 'img', 'aria-label': `The trap, ${pile.pieces[position].built ?? 0} parts of it` });
+export const contraptionOver = ({ pieces: [trap] }) => fromAbove(trap, true, { class: 'card filling', 'aria-hidden': true });
+
+/** The parts it has, and once it has been handled, those that lie loose where they come down, but only those that stand higher than a mouse, or the others. */
+function fromAbove({ built = 0, lies: at = {}, told = 0 }, isOver, how) {
     // For the trap not to be waited for once it is its turn
     if (!isAsked) ask();
     const down = Object.fromEntries(Object.entries(loose).filter(([piece]) => told && !at[piece]).map(([, { number }]) => [number, above.fallen[number]]));
-    const cuts = above.parts.slice(0, built).map((cut, index) => down[index + 1] ?? cut).sort((one, other) => one.high - other.high);
+    const cuts = above.parts.slice(0, built).map((cut, index) => down[index + 1] ?? cut).filter(({ high }) => high > MOUSE === isOver).sort((one, other) => one.high - other.high);
 
-    return h('div', { class: `card filling contraption-on ${how}`, role: 'img', 'aria-label': `The trap, ${built} parts of it` }, h('svg', { viewBox: `0 0 ${50 * above.fine} ${50 * above.fine}` },
+    return h('div', how, h('svg', { viewBox: `0 0 ${50 * above.fine} ${50 * above.fine}` },
         cuts.map(({ at: [right, near], cut: [x, y, wide, high] }) => h('svg', { x: right * above.fine, y: near * above.fine, width: wide, height: high, viewBox: `${x} ${y} ${wide} ${high}` }, h('image', { href: 'mousetrapabove.webp' })))));
 }
