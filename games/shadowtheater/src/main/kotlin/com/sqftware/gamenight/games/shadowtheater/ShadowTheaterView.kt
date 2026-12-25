@@ -33,16 +33,17 @@ internal fun ShadowTheaterState.view(seat: Seat): TableView = TableView(
         Phase.TRIAL -> onStage(seat) + spoken(Moment.SCISSORS, row = 90)
         Phase.CUT -> onStage(seat) + sign(fates()) + spoken(if (onStage.any(::isCut)) Moment.CUT else Moment.SPARED)
         Phase.DARING -> race(seat) + sign("How far will you run?") + dares(seat) + spoken(Moment.DOOR, row = 125, rows = 11)
-        Phase.RUNNING, Phase.HELD, Phase.RAN -> if (isOver) race(seat) + sign(ending()) + spoken(Moment.EXIT, row = 104, rows = 22) else race(seat) + sign(question(seat)?.ask.orEmpty()) + answers(seat)
-        Phase.JUDGED -> onStage(seat) + sign(questions[asked].ask) + answers(seat)
-        else -> line(seats, seat) + sign(questions[asked].ask) + answers(seat)
+        Phase.RUNNING, Phase.HELD, Phase.RAN -> race(seat) + asking(seat)
+        Phase.OVER -> race(seat) + sign(ending()) + spoken(Moment.EXIT, row = 104, rows = 22)
+        Phase.JUDGED -> onStage(seat) + asking(seat)
+        Phase.READING, Phase.ANSWERING, Phase.LOCKED -> line(seats, seat) + asking(seat)
     } + listOfNotNull(Panel(PanelMake.CLOCK).at(bare(3, 3, 14, 14), PileId("clock"), "Clock").takeIf { ShadowTheater.timer(this) != null && ShadowTheater.showsTimer(this) }),
     notice(seat),
     if (isFinale) seats.map { Fact("Board", "${boards[it.index]}", setOf(it)) } + Fact("Stage door", "board $DOOR") else listOf(Fact("Question", "${asked + 1} of ${questions.size}")),
     board = when {
         isFinale -> PrintedBoard.THEATER_DOOR
         // Lit again for whoever has stepped into the light, and without a piece that would sound: anyone in the room would hear when
-        isOut && seat !in passed -> PrintedBoard.THEATER_DARK
+        isOut && seat !in done -> PrintedBoard.THEATER_DARK
         phase in Phase.SHOWING..Phase.CUT -> PrintedBoard.THEATER_RED
         else -> PrintedBoard.THEATER
     },
@@ -81,63 +82,59 @@ private fun ShadowTheaterState.ending(): String = seats.filter { boards[it.index
 private fun ShadowTheaterState.notice(seat: Seat): Notice? = when (phase) {
     Phase.JUDGED -> Notice(if (living.all(::isRight)) "Everyone was right. How dull. Everyone on stage!" else "On stage: ${onStage.toList().named}")
     Phase.SHOWING -> Notice(if (seat in onStage) "Your string is on the line" else if (canHasten(seat)) "Pass this and you're a board nearer to the stage door" else "You're safe, but play along", sound = Sound.NIGHTFALL).takeIf { shown == 0 }
-    Phase.ACTING -> Notice("You're in the light. Don't tell.").takeIf { act == OnCue && seat in passed }
+    Phase.ACTING -> Notice("You're in the light. Don't tell.").takeIf { act == OnCue && seat in done }
     Phase.FATE -> Notice("That puts you a board nearer to the stage door").takeIf { isHastened(seat) }
     Phase.CUT -> when {
         isCut(seat) -> Notice(if (isGhost(seat)) "Snip. You're a ghost." else "Snip. You have a string left.", sound = Sound.BUST)
         seat in onStage -> Notice("You keep your strings", sound = Sound.CHEER)
         else -> Notice("Snip.", sound = Sound.TWANG).takeIf { onStage.any(::isCut) }
     }
-    Phase.RAN -> if (isOver) null else if (isRight(seat)) Notice("Right! You run ${dares.getValue(seat).boards} boards.", sound = Sound.CHEER) else Notice("Wrong. You stay where you are.")
+    Phase.RAN -> if (isRight(seat)) Notice("Right! You run ${dares.getValue(seat).boards} boards.", sound = Sound.CHEER) else Notice("Wrong. You stay where you are.")
     else -> null
 }
 
-private fun ShadowTheaterState.answers(seat: Seat): List<PileView> = List(4) { at ->
+/** What [seat] is asked, over the answers there are once it has had time to read that. */
+private fun ShadowTheaterState.asking(seat: Seat): List<PileView> {
     val question = question(seat)
-    val make = when {
-        question != null && (phase == Phase.JUDGED || phase == Phase.RAN) && at == question.right -> PanelMake.LIT_PAPER
-        replies[seat] == at -> PanelMake.PICKED_PAPER
-        else -> PanelMake.TORN_PAPER
-    }
+    val right = question.right.takeIf { phase == Phase.JUDGED || phase == Phase.RAN }
 
-    Panel(make, question?.answers?.get(at)?.takeIf { phase != Phase.READING }.orEmpty()).at(bare(2 + at % 2 * 59, 102 + at / 2 * 17, 57, 16), answer(at), "Answer ${at + 1}")
+    return listOf(sign(question.ask)) + question.answers.mapIndexed { at, words ->
+        Panel(paper(at, right, replies[seat]), if (phase == Phase.READING) "" else words).at(bare(2 + at % 2 * 59, 102 + at / 2 * 17, 57, 16), answer(at), "Answer ${at + 1}")
+    }
+}
+
+/** What the thing at that place is on: the [right] one, once everyone may know, or the one that a seat [took]. */
+private fun paper(at: Int, right: Int?, took: Int?) = when (at) {
+    right -> PanelMake.LIT_PAPER
+    took -> PanelMake.PICKED_PAPER
+    else -> PanelMake.TORN_PAPER
 }
 
 private fun ShadowTheaterState.dares(seat: Seat): List<PileView> = Dare.entries.mapIndexed { at, dare ->
-    Panel(if (dares[seat] == dare) PanelMake.PICKED_PAPER else PanelMake.TORN_PAPER, "+${dare.boards}", dare.word).at(bare(2 + at * 39, 103, 38, 20), dare(dare), dare.word)
+    Panel(paper(at, right = null, dares[seat]?.ordinal), "+${dare.boards}", dare.word).at(bare(2 + at * 39, 103, 38, 20), dare(dare), dare.word)
 }
 
 /** The act as [seat] plays it, all over the board but for the lamp that lights it, and in the end how that went. */
-private fun ShadowTheaterState.performance(seat: Seat): List<PileView> {
-    val told = when {
-        phase != Phase.FATE -> sign(act.ask, row = 119, rows = 17)
-        act == OnCue && seat in stepped -> sign("${if (passed[seat] == true) act.passed else act.failed}: ${stepped.getValue(seat).toString(DurationUnit.SECONDS, 1).dropLast(1)} seconds", 119, 17, paper(passed[seat]))
-        else -> sign(if (seat !in passed) "Too slow" else if (passed[seat] == true) act.passed else act.failed, 119, 17, paper(passed[seat]))
-    }
+private fun ShadowTheaterState.performance(seat: Seat): List<PileView> =
+    set(seat) + if (phase == Phase.FATE) sign(verdict(seat), 119, 17, if (hasPassed(seat)) PanelMake.LIT_PAPER else PanelMake.TORN_PAPER) else sign(act.ask, 119, 17)
 
-    return set(seat) + told
+private fun ShadowTheaterState.verdict(seat: Seat): String {
+    val did = done[seat] ?: return "Too slow"
+
+    return (if (did.hasPassed) act.passed else act.failed) + did.took?.let { ": ${it.toString(DurationUnit.SECONDS, 1).dropLast(1)} seconds" }.orEmpty()
 }
-
-private fun paper(hasPassed: Boolean?) = if (hasPassed == true) PanelMake.LIT_PAPER else PanelMake.TORN_PAPER
 
 private fun ShadowTheaterState.set(seat: Seat): List<PileView> = when (val act = act) {
     is LooseEnds -> List(LooseEnds.ROPES) { at ->
-        Panel(taken(seat, at, act.slipping), "${at + 1}").at(bare(2 + at * 29, 98, 28, 19), rope(at), "Rope ${at + 1}")
+        Panel(paper(at, act.slipping.takeIf { phase == Phase.FATE }, done[seat]?.pick), "${at + 1}").at(bare(2 + at * 29, 98, 28, 19), rope(at), "Rope ${at + 1}")
     } + model(PileId("tangle"), Token(TokenSheet.ROPETANGLES.picture(act.tangle), "Tangled ropes"), bare(2, 21, 116, 78))
     is LearnYourLines -> List(LearnYourLines.PROPS) { at ->
-        shelved(at, at, if (phase == Phase.SHOWING && act.order[shown - 1] == at) PanelMake.LIT_PAPER else PanelMake.TORN_PAPER, bare(3 + at % 3 * 38, 22 + at / 3 * 48, 37, 47))
+        shelved(at, at, paper(at, right = if (phase == Phase.SHOWING) act.order[shown - 1] else null, took = null), bare(3 + at % 3 * 38, 22 + at / 3 * 48, 37, 47))
     }.flatten()
     is OnCue -> if (phase == Phase.FATE) listOf(puppet(seat, bare(43, 14, 34, 56))) else emptyList()
     is QuickChange -> if (isOut) emptyList() else (if (phase == Phase.SHOWING) act.props else act.after).flatMapIndexed { at, prop ->
-        shelved(at, prop, taken(seat, at, act.changed), bare(3 + at % 3 * 38, 22 + at / 3 * 32, 37, 31))
+        shelved(at, prop, paper(at, act.changed.takeIf { phase == Phase.FATE }, done[seat]?.pick), bare(3 + at % 3 * 38, 22 + at / 3 * 32, 37, 31))
     }
-}
-
-/** The paper of the thing at that place: the [right] one once everyone is done, and until then the one [seat] took. */
-private fun ShadowTheaterState.taken(seat: Seat, at: Int, right: Int) = when (at) {
-    right.takeIf { phase == Phase.FATE } -> PanelMake.LIT_PAPER
-    picks[seat] -> PanelMake.PICKED_PAPER
-    else -> PanelMake.TORN_PAPER
 }
 
 /** A [prop] in front of a paper of that [make], which is touched for it, as large as its [place] lets it be. */
@@ -192,7 +189,7 @@ private fun ShadowTheaterState.race(seat: Seat): List<PileView> {
 }
 
 /** How many cells one takes, with its arms out and its bar over it. */
-internal const val WIDE = 23
+private const val WIDE = 23
 private const val HIGH = 37
 
 /** How many have room for their names side by side. */

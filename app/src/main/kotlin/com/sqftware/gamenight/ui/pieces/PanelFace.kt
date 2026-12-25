@@ -187,14 +187,11 @@ private val TornPaper = torn(Color(0xFFF6E3B8), Color(0xFFE0C48C))
 private val PickedPaper = torn(Color(0xFFFFD27A), Color(0xFFE79D2F))
 private val LitPaper = torn(Color.White, Color(0xFFFFF0BE))
 
-private fun torn(top: Color, foot: Color) = PanelLook(Color(0xFF2A160B), across = 0.9f, high = 0.8f, lead = Lead.MIDDLE, outline = GenericShape { size, _ -> tear(size) }) {
-    drawPath(Path().apply { tear(size) }, Brush.verticalGradient(listOf(top, foot)))
+private fun torn(top: Color, foot: Color) = PanelLook(Color(0xFF2A160B), across = 0.9f, high = 0.8f, lead = Lead.MIDDLE, outline = GenericShape { size, _ -> addPath(tear(size)) }) {
+    drawPath(tear(size), Brush.verticalGradient(listOf(top, foot)))
 }
 
-private fun Path.tear(size: Size) {
-    TornEdge.forEachIndexed { at, (x, y) -> if (at == 0) moveTo(size.width * x / 100, size.height * y / 100) else lineTo(size.width * x / 100, size.height * y / 100) }
-    close()
-}
+private fun tear(size: Size) = outline(TornEdge.map { (x, y) -> Offset(size.width * x / 100, size.height * y / 100) })
 
 /** Where the paper ends, in hundredths of its width and height. As in style.css. */
 private val TornEdge = listOf(
@@ -267,7 +264,7 @@ private val OpeningBall = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBou
 @Composable
 internal fun FillingFace(piece: Piece?, timer: Timer?, left: () -> Float, modifier: Modifier) = when (piece) {
     is Prop -> PropFace(piece, left, modifier)
-    is Token -> TokenFace(piece, modifier)
+    is Token -> TokenFace(piece, if (piece.sheet?.hangs == true) modifier.hanging(piece.picture) else modifier)
     is Contraption -> ContraptionFace(piece, modifier)
     else -> if ((piece as? Panel)?.make == PanelMake.DIAL) DialFace(piece.words, timer, modifier)
     // It counts too often to fade

@@ -2,6 +2,7 @@ import { beats, comparable, keptOf } from './heard.js';
 import { keyOf } from './offer.js';
 import { dieAt, drawSpots, pictureAt } from './pieces.js';
 import { act } from './props.js';
+import { isStillWanted } from './screens.js';
 import { kept, sound } from './sound.js';
 import { TUNES } from './tower.js';
 
@@ -66,18 +67,19 @@ export function rolled(before, now) {
 }
 
 // How far one that hangs swings to either side as a string of it is cut, until it is at rest
-const SWUNG = [['translateY(5%) rotate(11deg)', 0], ['rotate(-7deg)', .2], ['rotate(4.5deg)', .42], ['rotate(-2.6deg)', .64], ['rotate(1.2deg)', .84], ['none', 1]].map(([transform, offset]) => ({ transform, offset }));
-const SWINGING = 1600;
+const JOLT = [['translateY(5%) rotate(11deg)', 0], ['rotate(-7deg)', .2], ['rotate(4.5deg)', .42], ['rotate(-2.6deg)', .64], ['rotate(1.2deg)', .84], ['none', 1]].map(([transform, offset]) => ({ transform, offset }));
+const JOLTING = 1600;
 
-/** Swings each that hangs at the table and shows another picture than in the view `before`, as the app's `hanging`. */
-export function swing(page, before, now) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+/** Swings each that hangs and shows another picture `now` than in the view `before`, as the app's `hanging`. */
+export function jolt(page, before, now) {
+    const hanging = [...page.querySelectorAll('[data-hangs]')].filter((piece) => !isStillWanted(piece));
+    if (!hanging.length) return;
 
-    const were = new Map(before.piles.flatMap((pile) => pile.pieces.map((piece, position) => [dieAt(pile, position), piece?.picture])));
-    const others = now.piles.flatMap((pile) => pile.pieces.flatMap((piece, position) => ((were.get(dieAt(pile, position)) ?? piece?.picture) === piece?.picture ? [] : [dieAt(pile, position)])));
+    const [were, are] = [before, now].map(({ piles }) => new Map(piles.flatMap((pile) => pile.pieces.map((piece, position) => [dieAt(pile, position), piece?.picture]))));
 
-    for (const piece of page.querySelectorAll('[data-hangs]')) {
-        if (others.includes(piece.dataset.hangs) && !piece.closest('.shows')) piece.animate(SWUNG, { duration: SWINGING, easing: 'ease-out' });
+    for (const piece of hanging) {
+        const at = piece.dataset.hangs;
+        if (were.has(at) && were.get(at) !== are.get(at)) piece.animate(JOLT, { duration: JOLTING, easing: 'ease-out' });
     }
 }
 

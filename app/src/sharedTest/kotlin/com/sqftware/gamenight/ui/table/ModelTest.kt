@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,17 +15,22 @@ import com.sqftware.gamenight.drag
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
+import com.sqftware.gamenight.table.at
+import com.sqftware.gamenight.table.bare
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -52,6 +58,19 @@ class ModelTest {
         val models = listOf(ship to 3, boat to 2).mapIndexed { at, (id, long) -> PileView(id, id.name, PileLayout.STACK, listOf(Token(TokenSheet.FLEET.picture(4 + 4 * at), id.name)), PilePlace.Cell(4 * at, 1, Shade.BARE, columns = long), kind = PieceKind.MODEL) }
 
         GameTable(TableUi(TableView(holes + models), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to plays + sailing + turn)), onMove = { _, move -> played += move })
+    }
+
+    @Test
+    fun aTouchOnOneThatNothingIsPlayedFromIsForWhatItStandsInFrontOf() {
+        val paper = PileId("paper")
+        val touch = Move.PointAt(paper, 0)
+        val prop = PileView(PileId("prop"), "", PileLayout.STACK, listOf(Token(TokenSheet.STAGEPROPS.picture(0), "Candle")), bare(44, 44, 32, 32), kind = PieceKind.MODEL)
+        val view = TableView(listOf(Panel(PanelMake.TORN_PAPER).at(bare(40, 40, 40, 40), paper, "Paper"), prop), board = PrintedBoard.THEATER_RED)
+
+        compose.show { GameTable(TableUi(view, listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to listOf(touch))), onMove = { _, move -> played += move }) }
+        compose.onNodeWithContentDescription("Candle", useUnmergedTree = true).performClick()
+
+        compose.runOnIdle { assertEquals(listOf<Move>(touch), played) }
     }
 
     @Test

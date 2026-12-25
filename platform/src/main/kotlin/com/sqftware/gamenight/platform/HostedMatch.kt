@@ -272,7 +272,7 @@ internal class HostedMatch(
             match.isRace -> hold(seat, move, seen, after)
             // Played once the time is up, if it still can be then
             late != null -> late.keep(seat, move, seen)
-            else -> take(Step.Made(seat, move, seen, if (match.isPrompted(seat, move)) lasted(madeAt(seat, move, after), match.timedFrom(seat, move)) else null))
+            else -> take(Step.Made(seat, move, seen, lasted(madeAt(seat, move, after), match.timedFrom(seat, move))))
         }
     }
 

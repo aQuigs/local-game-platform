@@ -660,8 +660,6 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 :is(.squares, .poster, .painted) .cell { align-items: center; justify-content: center; border-radius: 0; }
 /* Or two quick taps would zoom */
 .cell { touch-action: manipulation; }
-/* What only stands in front of something is out of the way of a click on that, as the app's BoardGround has it */
-div.cell:has(.model):not([tabindex], :has(.can, .picked)) { pointer-events: none; }
 button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .dragged .card { pointer-events: none; }
 .squares .cell::before { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; }
@@ -984,10 +982,7 @@ div.cell.fan { pointer-events: none; }
 /* What is printed there is to be read, as is every card that lies there */
 .cell.framed.won::before { border-radius: 0; background: none; box-shadow: inset 0 0 0 4px var(--gold); }
 .cell.can:has(.spinner, .TIMER, .popDie)::after { border-radius: 50%; }
-.cell.can:has(.sleeper)::after { content: none; }
-.cell.can:has(.TORN_PAPER, .PICKED_PAPER)::after { content: none; }
-/* Along its torn edge */
-.cell.can .panel:is(.TORN_PAPER, .PICKED_PAPER) { filter: drop-shadow(1.5px 0 var(--gold)) drop-shadow(-1.5px 0 var(--gold)) drop-shadow(0 1.5px var(--gold)) drop-shadow(0 -1.5px var(--gold)); }
+.cell.can:has(.sleeper, .TORN_PAPER, .PICKED_PAPER, .LIT_PAPER)::after { content: none; }
 .cell.grid.can:not(:has(.card))::after { content: none; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 :is(.choices .cell, .to-bet-on).can::after { content: none; }
@@ -1028,8 +1023,8 @@ div.cell.fan { pointer-events: none; }
 .card.filling.can { outline: 2px solid var(--gold); outline-offset: -2px; }
 .card.filling.picked, .cell.picked .card.filling { outline: 5px solid var(--gold); outline-offset: -3px; }
 .card.filling.dim { opacity: .22; filter: none; }
-/* A section or a token that nothing is played from or to lets a touch through to what lies along its edges */
-.board div.cell.stack:not(.kept):has(> .slot > :is(.section, .token)) { pointer-events: none; }
+/* A section, a token or a model that nothing is played from or to lets a touch through to what lies along its edges, or behind it */
+.board div.cell.stack:not(.kept):has(> .slot > :is(.section, .token, .model)) { pointer-events: none; }
 .panel > div { position: absolute; inset: calc(100% * var(--above)) calc(50% * (1 - var(--across))) auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% * var(--high)); text-align: center; text-wrap: balance; }
 .card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }
 .panel:is(.apart, .beside, .middle) > div { flex-direction: row; justify-content: space-between; }
@@ -1037,7 +1032,8 @@ div.cell.fan { pointer-events: none; }
     .hangs:not(.shows *) { transform-origin: top; animation: sway 1.9s ease-in-out var(--into) infinite alternate; }
 }
 @keyframes sway { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
-.panel.middle > div { justify-content: center; gap: calc(var(--space) * .9); }
+.panel.middle > div { justify-content: center; }
+.panel.middle span + span { margin-left: .3em; }
 .panel.beside > div { justify-content: flex-start; gap: calc(var(--space) * .9); text-align: left; }
 .panel:is(.CASE, .OPEN_CASE) { color: var(--ink); }
 .panel:is(.CASE, .OPEN_CASE)::before { content: ""; position: absolute; border: 1px solid #0008; border-radius: 4px; }
@@ -1182,7 +1178,8 @@ button.slideboard { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) { .glazed .flashing { animation: blink .55s steps(1) infinite; } }
 @keyframes blink { 50% { opacity: 0; } }
 .card.prop.sleeper { overflow: visible; }
-.cell.can .sleeper { filter: drop-shadow(2px 0 var(--gold)) drop-shadow(-2px 0 var(--gold)) drop-shadow(0 2px var(--gold)) drop-shadow(0 -2px var(--gold)); }
+/* Along its own edge */
+.cell.can :is(.sleeper, .TORN_PAPER, .PICKED_PAPER, .LIT_PAPER) { filter: drop-shadow(2px 0 var(--gold)) drop-shadow(-2px 0 var(--gold)) drop-shadow(0 2px var(--gold)) drop-shadow(0 -2px var(--gold)); }
 .cell:has(> .slot > :is(.sleeper.AWAKE, .roulette, .horseRace)) { z-index: 2; pointer-events: none; }
 /* As the app's SleeperFace has them */
 .prop.sleeper i { aspect-ratio: auto; translate: none; transform-origin: bottom; background-image: url(sleeper.webp); }

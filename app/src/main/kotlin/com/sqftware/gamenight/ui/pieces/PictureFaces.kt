@@ -1,15 +1,8 @@
 package com.sqftware.gamenight.ui.pieces
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.StartOffset
-import androidx.compose.animation.core.StartOffsetType
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +45,9 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.StandingTower
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.sin
 
 private val tokens = TokenSheet.entries.map { sheet ->
     val file = when (sheet) {
@@ -245,12 +241,16 @@ internal object ModelLook : FillingLook()
 
 internal object SectionLook : FillingLook(isBuiltIn = true)
 
-/** Swaying from its top, no two pictures alike, and swinging for a moment once another [picture] has taken the place of the one before, as when a string is cut. As `hanging` in pieces.js. */
+/**
+ * Swaying from its top, no two pictures alike, and swinging for a moment once another [picture] has taken the place of the one before, as when a string is cut.
+ * On the page, that is `sway` in style.css and `jolt` in roll.js.
+ */
 @Composable
-private fun Modifier.hanging(picture: Int): Modifier {
+internal fun Modifier.hanging(picture: Int): Modifier {
     if (isStillWanted) return this
 
-    val sway by rememberInfiniteTransition().animateFloat(-1f, 1f, infiniteRepeatable(tween(SWAY_MILLIS, easing = EaseInOutSine), RepeatMode.Reverse, StartOffset(picture * 370 % SWAY_MILLIS, StartOffsetType.FastForward)))
+    // In steps too small to see, or a table that nobody touches would be drawn as often as its screen can
+    val step by produceState(0L) { while (true) withInfiniteAnimationFrameMillis { value = it / SWAY_STEP } }
     val jolt = remember { Animatable(0f) }
     val first = remember { picture }
 
@@ -263,12 +263,14 @@ private fun Modifier.hanging(picture: Int): Modifier {
 
     return graphicsLayer {
         transformOrigin = TransformOrigin(0.5f, 0f)
-        rotationZ = sway * SWAY + jolt.value * JOLT
+        rotationZ = sin(PI * (step * SWAY_STEP + picture * 370) / SWAY_MILLIS).toFloat() * SWAY + jolt.value * JOLT
         translationY = abs(jolt.value) * size.height * 0.05f
     }
 }
 
+/** How long it sways from one side to the other, and each step of that. */
 private const val SWAY_MILLIS = 1900
+private const val SWAY_STEP = 33
 
 /** How many degrees to either side. */
 private const val SWAY = 1.6f
@@ -281,7 +283,7 @@ internal fun TokenFace(token: Token, modifier: Modifier, speaks: Boolean = true)
     val said = token.name.shown().takeIf { speaks }
     val (picture, _, turn) = token.asSeen
 
-    Box(modifier.rotate(turn.toFloat()).then(if (token.sheet?.hangs == true) Modifier.hanging(token.picture) else Modifier).clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(sheet, picture % TokenSheet.ROOM))
+    Box(modifier.rotate(turn.toFloat()).clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(sheet, picture % TokenSheet.ROOM))
 }
 
 internal object PouchLook : PieceLook(aspect = 0.4875f, corner = 0.2f, R.plurals.tiles_described) {

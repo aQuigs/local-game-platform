@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.shadowtheater
 
-import com.sqftware.gamenight.games.shadowtheater.ShadowTheaterState.Companion.DOOR
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
@@ -78,7 +77,7 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
             acts = Act.dealt(ACTS, random),
             finale = Dare.entries.associateWith { asked(it, TURNS) },
             strings = List(players) { rules[stringsOption] },
-            remarks = remarks.mapValues { (_, said) -> said.shuffled(random) },
+            firstRemark = random.nextBits(8),
         )
     }
 
@@ -87,22 +86,22 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     override fun choices(state: ShadowTheaterState, seat: Seat): List<Choice<ShadowTheaterState>> = with(state) {
         when (phase) {
             Phase.ANSWERING, Phase.RUNNING -> if (seat in replies) emptyList() else List(4) { at -> touch(answer(at)).then { replied(seat, at) } }
-            Phase.ACTING -> if (seat in passed) emptyList() else acting(act, seat)
+            Phase.ACTING -> if (seat in done) emptyList() else acting(act, seat)
             Phase.DARING -> if (seat in dares) emptyList() else Dare.entries.map { dare -> touch(dare(dare)).then { dared(seat, dare) } }
             else -> emptyList()
         }
     }
 
     private fun ShadowTheaterState.acting(act: Act, seat: Seat): List<Choice<ShadowTheaterState>> = when (act) {
-        is LooseEnds -> List(LooseEnds.ROPES) { at -> touch(rope(at)).then { performed(seat, at == act.slipping, pick = at) } }
-        is LearnYourLines -> listOf(lines.then { made -> performed(seat, made.text.map(lines.signs::indexOf) == act.order) })
+        is LooseEnds -> List(LooseEnds.ROPES) { at -> touch(rope(at)).then { performed(seat, Done(at == act.slipping, pick = at)) } }
+        is LearnYourLines -> listOf(lines.then { made -> performed(seat, Done(made.text.map(lines.signs::indexOf) == act.order)) })
         // Not known to be any good until it is known how long it took
-        is OnCue -> listOf(step.then(prompt = asked) { performed(seat, false) })
-        is QuickChange -> act.props.indices.map { at -> touch(prop(at)).then { performed(seat, at == act.changed, pick = at) } }
+        is OnCue -> listOf(step.then(prompt = asked) { performed(seat, Done(false)) })
+        is QuickChange -> act.props.indices.map { at -> touch(prop(at)).then { performed(seat, Done(at == act.changed, pick = at)) } }
     }
 
-    /** In the dark nobody is waited on, or whoever steps out last would be told that the others have. */
-    override fun waitingOn(state: ShadowTheaterState, able: Set<Seat>) = if (state.phase == Phase.ACTING && state.act == OnCue) emptySet() else able
+    /** Nobody where that would tell whoever is last that the others are done. */
+    override fun waitingOn(state: ShadowTheaterState, able: Set<Seat>) = if (state.phase == Phase.ACTING && state.act.isTimeless) emptySet() else able
 
     override fun isContested(state: ShadowTheaterState) = false
 
@@ -119,7 +118,7 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
             Phase.CUT -> fated()
             Phase.HELD -> ran()
             Phase.RAN -> nextTurn()
-            Phase.ANSWERING, Phase.ACTING, Phase.DARING, Phase.RUNNING -> null
+            Phase.ANSWERING, Phase.ACTING, Phase.DARING, Phase.RUNNING, Phase.OVER -> null
         }
     }
 
@@ -141,7 +140,7 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
         else -> null
     }
 
-    override fun showsTimer(state: ShadowTheaterState) = state.phase != Phase.ACTING || state.act != OnCue
+    override fun showsTimer(state: ShadowTheaterState) = state.phase != Phase.ACTING || !state.act.isTimeless
 
     override fun timeUp(state: ShadowTheaterState): ShadowTheaterState = when (state.phase) {
         Phase.ACTING -> state.fate()
@@ -155,14 +154,12 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     override fun view(state: ShadowTheaterState, seat: Seat): TableView = state.view(seat)
 
     override fun outcome(state: ShadowTheaterState): Outcome? =
-        if (state.isOver) placedByHighest(state.seats.size, Tiebreaker("right answers") { state.rights[it.index] }) { state.boards[it.index] } else null
+        if (state.phase == Phase.OVER) placedByHighest(state.seats.size, Tiebreaker("right answers") { state.rights[it.index] }) { state.boards[it.index] } else null
 
     override val stats: Stats<ShadowTheaterState> = Stats(
         count("Right answers") { seat -> after.rights[seat.index] > before.rights[seat.index] },
-        count("Acts passed") { seat -> starts { it.phase == Phase.FATE } && after.passed[seat] == true },
+        count("Acts passed") { seat -> starts { it.phase == Phase.FATE } && after.hasPassed(seat) },
         count("Strings lost") { seat -> after.strings[seat.index] < before.strings[seat.index] },
         count("Cruel questions dared") { seat -> starts { it.phase == Phase.RUNNING } && after.dares[seat] == Dare.HARD },
     )
-
-    internal val door get() = DOOR
 }

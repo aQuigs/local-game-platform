@@ -346,10 +346,7 @@ class Match<S> private constructor(
     }
 
     /** As [Game.movesStandAlone]. */
-    fun standsAlone(seat: Seat, move: Move): Boolean = game.movesStandAlone && isPrompted(seat, move)
-
-    /** Whether [move] answers something, as [Choice.prompt], so that how long it took is known. */
-    fun isPrompted(seat: Seat, move: Move): Boolean = prompt(seat, move) != null
+    fun standsAlone(seat: Seat, move: Move): Boolean = game.movesStandAlone && prompt(seat, move) != null
 
     /** As [Snapshot.timedFrom]. */
     fun timedFrom(seat: Seat, move: Move): Int = prompt(seat, move)?.since ?: offeredSince.getValue(seat)

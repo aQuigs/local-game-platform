@@ -41,15 +41,15 @@ private val strings: Illustration get() {
 /** Each act where it is passed, on the stage alone. */
 private val acts: Illustration get() {
     fun performed(act: Act, phase: Phase, shown: Int = 0, pick: Int? = null) = ShadowTheater.start(players = 2, Rules.DEFAULT, seed = 1)
-        .copy(acts = listOf(act), phase = phase, shown = shown).performed(Seat(0), hasPassed = true, pick).view(Seat(0)).part(0..119, 14..117)
-    val ropes = LooseEnds(tangle = 0, LooseEnds.SLIPPING.first())
+        .copy(acts = listOf(act), phase = phase, shown = shown).performed(Seat(0), Done(hasPassed = true, pick)).view(Seat(0)).part(0..119, 14..117)
+    val ropes = LooseEnds(tangle = 0)
     val lines = LearnYourLines(listOf(3, 1, 5, 0, 2))
     val change = QuickChange((0 until QuickChange.PLACES).toList(), changed = 4, into = 12)
 
     return listOf(
         Scene(performed(ropes, Phase.FATE, pick = ropes.slipping), "${ropes.title}: find the one rope that holds the sandbag, and grab it."),
         Scene(performed(lines, Phase.SHOWING, shown = 1), "${lines.title}: ${LearnYourLines.LINES} props light up, one at a time. Tap them in the same order."),
-        Scene(performed(OnCue, Phase.FATE), "${OnCue.title}: the lamp goes out. Count to ${OnCue.CUE.inWholeSeconds} in your head and step into the light, at most ${OnCue.CLOSE.inWholeSeconds} second early or late."),
+        Scene(performed(OnCue, Phase.FATE), "${OnCue.title}: the lamp goes out. Count to ${CUE.inWholeSeconds} in your head and step into the light, at most ${CLOSE.inWholeSeconds} second early or late."),
         Scene(performed(change, Phase.FATE, pick = change.changed), "${change.title}: remember all ${QuickChange.PLACES} props. The lights go out, and when they're back, tap the one that changed."),
     ).captioned()
 }
@@ -57,7 +57,7 @@ private val acts: Illustration get() {
 /** One turn of the finale, on the stage alone. */
 private val race: Illustration get() {
     val running = ShadowTheater.start(players = 3, Rules.DEFAULT, seed = 1).copy(strings = listOf(2, 0, 1), boards = listOf(2, 5, 3), phase = Phase.RUNNING, dares = seats(3).associateWith { Dare.HARD })
-    val ran = running.copy(replies = mapOf(Seat(0) to checkNotNull(running.question(Seat(0))).right)).ran()
+    val ran = running.copy(replies = mapOf(Seat(0) to running.question(Seat(0)).right)).ran()
     fun ShadowTheaterState.stage() = view(Seat(0)).part(22..119, 32..79)
 
     return listOf(

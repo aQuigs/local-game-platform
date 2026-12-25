@@ -20,7 +20,7 @@ import { overviews } from './overview.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS, SHEETS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
-import { SLOT_CUES, roll, rolled, shake, swing } from './roll.js';
+import { SLOT_CUES, jolt, roll, rolled, shake } from './roll.js';
 import { set } from './settings.js';
 import { countLines, showDrawings } from './sketch.js';
 import { kept, keptGoing, sound } from './sound.js';
@@ -570,7 +570,7 @@ function changed() {
     answered(now);
     if (!made) played = [];
     roll(document.getElementById('page'), dice);
-    if (before && showing && !isCut) swing(document.getElementById('page'), before.view, showing.view);
+    if (before && showing && !isCut) jolt(document.getElementById('page'), before.view, showing.view);
 }
 
 /** `view` without why a try was refused where seats race, who have no time to read it, but in the first game of it played here. As the app's `hushed`. */
