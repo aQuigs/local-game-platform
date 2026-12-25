@@ -52,7 +52,7 @@ private fun pile(id: PileId, label: String, layout: PileLayout, cards: List<Card
 internal fun Realm.seen(seat: Seat): TableView = TableView(
     supplies() + mine(seat) + others(seat) + laidOut(seat) + pile(handPile(seat), "", PileLayout.SPREAD, this[seat].hand).copy(picked = treasuresPicked(seat)),
     notice = if (isOver) Notice(ending) else told?.run { Notice(text, this.seat) },
-    facts = seats(players.size).filter { isOver || it != seat }.map { Fact(factOf(it), seats = setOf(it)) } + listOfNotNull(left.takeIf { !isOver }?.let { Fact(it) }),
+    facts = seats(players.size).filter { isOver || it != seat }.map { Fact(factOf(it), seats = setOf(it)) } + listOfNotNull(left(seat).takeIf { !isOver }?.let { Fact(it) }),
     ask = askOf(seat),
     sheet = if (isOver) sheet() else null,
     deck = Deck.KINGDOM,
@@ -100,14 +100,18 @@ private fun Realm.treasuresPicked(seat: Seat): Set<Int> = if (seat == turn.seat 
 
 private fun Realm.factOf(seat: Seat): String = if (isOver) "${Count(this[seat].points, "point", "points")}" else "${Count(this[seat].hand.size, "card", "cards")}"
 
-/** What the turn still has. */
-private val Realm.left: String get() = turn.run { listOfNotNull(Count(actions, "action", "actions").takeIf { !isBuying }, Count(buys, "buy", "buys"), Count(coins, "coin", "coins")).joinToString(" · ") }
+/** What the turn still has, but for the coins where its player is told what they have with those in hand. */
+private fun Realm.left(seat: Seat): String = turn.run {
+    listOfNotNull(Count(actions, "action", "actions").takeIf { !isBuying }, Count(buys, "buy", "buys"), Count(coins, "coin", "coins").takeIf { askOf(seat) != toSpend }).joinToString(" · ")
+}
+
+private val Realm.toSpend: String get() = "${Count(turn.coins + worth(toLay), "coin", "coins")} to spend"
 
 private fun Realm.askOf(seat: Seat): String = when {
     isOver -> ""
     asked != null -> asked.question.asks[seat]?.says.orEmpty()
     seat != turn.seat || isTurnDone -> ""
-    turn.isBuying -> "${Count(turn.coins + worth(toLay), "coin", "coins")} to spend"
+    turn.isBuying -> toSpend
     else -> "Play an Action"
 }
 

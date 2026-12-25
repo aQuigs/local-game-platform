@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -259,7 +260,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
 
                 when {
                     // Which is there to be read
-                    pile.place is PilePlace.Cell && pile.kind.isCard -> Counters(count, over.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true))
+                    pile.place is PilePlace.Cell && pile.kind.isCard -> Counters(count, card, over.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true))
                     pile.place is PilePlace.Cell -> CountOver(count, card, over.size(card, card * pile.kind.look.aspect))
                     count == 1 -> Unit
                     // It would hide so small a piece, which then says nothing of what there are so many of
@@ -270,7 +271,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
             pile.counters[position]?.let {
                 val over = Modifier.offset { at(index).round() }
 
-                if (pile.kind == PieceKind.TOKEN) CountOver(it, max(card, SMALLEST_COUNTED * 0.7f), over.requiredSize(card)) else Counters(it, over.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true))
+                if (pile.kind == PieceKind.TOKEN) CountOver(it, max(card, SMALLEST_COUNTED * 0.7f), over.requiredSize(card)) else Counters(it, card, over.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true))
             }
         }
 
@@ -538,10 +539,12 @@ private fun CountOver(count: Int, piece: Dp, modifier: Modifier) {
     Box(modifier.readOutWithItsPile().wrapContentSize(Alignment.BottomCenter, unbounded = true)) { OutlinedLine("$count", piece * 0.54f) }
 }
 
-/** How many counters lie on a card, in the corner that no card beside it covers. */
+/** How many counters lie on a [card] so wide, in the corner that no card beside it covers, and the smaller the less there is to cover. */
 @Composable
-private fun Counters(count: Int, modifier: Modifier) {
-    Badge(modifier.border(1.dp, CounterInk, CircleShape), CounterGold, CounterInk) { Text("$count", style = MaterialTheme.typography.pileName, fontWeight = FontWeight.Bold) }
+private fun Counters(count: Int, card: Dp, modifier: Modifier) {
+    val type = with(LocalDensity.current) { (card * 0.3f).coerceIn(9.dp, 12.dp).toSp() }
+
+    Badge(modifier.border(1.dp, CounterInk, CircleShape), CounterGold, CounterInk) { Text("$count", fontSize = type, lineHeight = type, fontWeight = FontWeight.Bold) }
 }
 
 /** The narrowest piece that is still seen under how many it stands for. */
