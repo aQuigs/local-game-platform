@@ -10,10 +10,13 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,8 +38,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.platform.shown
@@ -73,11 +76,14 @@ private const val HIGH = 60f
 /** How fast a finger has to be going up, in thousandths of the picture's width a second, to push what it holds, rather than leave it where it is. */
 private const val PUSHES = 500f
 
-/** The two disks of a scoreboard or a swatch, seen from close by, in radii of a disk from between them and up from their undersides, and how much wider than high that is. */
-private val Pair = listOf(-1.19f, 1.19f)
-private val PairEye = Aloft(0f, -6.8f, 5.44f)
-private const val PAIR_DEGREES = 24f
-private const val PAIR_WIDE = 1.6f
+/** A disk of a scoreboard or a swatch, seen from close by, in radii of a disk from its middle and up from its underside, and how much wider than high that is. */
+private val SwatchEye = Aloft(0f, -6.8f, 5.44f)
+private const val SWATCH_DEGREES = 24f
+private const val SWATCH_WIDE = 0.8f
+
+/** How wide the scoreboard is for each side at the most, of two or of more. */
+private val OF_TWO = 48.dp
+private val OF_MORE = 36.dp
 
 private val Rim = Color(0x99FFFFFF)
 
@@ -122,11 +128,11 @@ private fun Lane.Bed.over(size: Size): CourtCamera {
     return CourtCamera(Aloft(0f, middle, HIGH), Aloft(0f, middle, 0f), degrees, size, up = Aloft(0f, 1f, 0f))
 }
 
-/** The two disks of a scoreboard or a swatch as wide in a picture of any height, of which a lower one crops what is above and below them. */
-private fun Lane.Bed.pair(size: Size): CourtCamera {
-    val degrees = 2 * atan(tan(PAIR_DEGREES / 2 * PI.toFloat() / 180) * size.height * PAIR_WIDE / size.width) * 180 / PI.toFloat()
+/** The disk of a scoreboard or a swatch as wide in a picture of any height, of which a lower one crops what is above and below it. */
+private fun Lane.Bed.swatch(size: Size): CourtCamera {
+    val degrees = 2 * atan(tan(SWATCH_DEGREES / 2 * PI.toFloat() / 180) * size.height * SWATCH_WIDE / size.width) * 180 / PI.toFloat()
 
-    return CourtCamera(PairEye * radius.toFloat(), Aloft(0f, 0f, tall.toFloat() / 2), degrees, size)
+    return CourtCamera(SwatchEye * radius.toFloat(), Aloft(0f, 0f, tall.toFloat() / 2), degrees, size)
 }
 
 /** Whether the corner over the far end of a bed shows a disk there, or its shadow. */
@@ -270,34 +276,36 @@ private fun Slid(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
                     }
                 },
         )
-        Scoreboard(bed, lane.scores, Modifier.align(Alignment.TopStart).padding(8.dp))
+        // Clear of the corner over the far end, however small the picture
+        Scoreboard(bed, lane.scores, Modifier.fillMaxWidth(1 - MARGIN - OVER_WIDE).padding(8.dp).wrapContentWidth(Alignment.Start))
     }
 }
 
 /** What each side has scored, under one of its disks. */
 @Composable
 private fun Scoreboard(bed: Lane.Bed, scores: List<Int>, modifier: Modifier) {
-    if (scores.size != Pair.size) return
+    val style = MaterialTheme.typography.titleMedium
 
-    Column(modifier.width(96.dp)) {
-        DiscPair(bed, 96.dp, Modifier.background(Plate))
-        Row {
-            for (score in scores) Text("$score", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    Row(modifier.width((if (scores.size > 2) OF_MORE else OF_TWO) * scores.size)) {
+        for ((side, score) in scores.withIndex()) {
+            Column(Modifier.weight(1f)) {
+                DiscSwatch(bed, side, Modifier.fillMaxWidth().aspectRatio(SWATCH_WIDE).background(Plate))
+                Text("$score", Modifier.fillMaxWidth(), maxLines = 1, style = style, textAlign = TextAlign.Center, autoSize = TextAutoSize.StepBased(10.sp, style.fontSize))
+            }
         }
     }
 }
 
-/** A disk of each side of a [bed], in the look of the table, side by side and by itself, so [wide] and [high]. */
+/** A disk of a [side] of a [bed], in the look of the table and by itself. */
 @Composable
-internal fun DiscPair(bed: Lane.Bed, wide: Dp, modifier: Modifier = Modifier, high: Dp = wide / PAIR_WIDE) {
+internal fun DiscSwatch(bed: Lane.Bed, side: Int, modifier: Modifier) {
     val picture = rememberTracedPicture(bed.shader)
     val discs = LocalTableColors.current.discs
-    val disks = Pair.mapIndexed { side, x -> Lane.Disk(side, (x * bed.radius * FINE).roundToInt(), 0) }
 
     Box(
-        modifier.size(wide, high).drawBehind {
+        modifier.drawBehind {
             val whole = size
-            picture.draw(this, discs, isStill = true) { show(bed.pair(whole), disks, discs, isBare = true) }
+            picture.draw(this, side to discs, isStill = true) { show(bed.swatch(whole), listOf(Lane.Disk(side, 0, 0)), discs, isBare = true) }
         },
     )
 }

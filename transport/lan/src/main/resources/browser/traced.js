@@ -6,6 +6,13 @@ const [SETTLED, MOVING, SLOWLY, LATE] = [100, .7, .45, 6];
 // How many pixels wide a picture is drawn at the most
 const FINEST = 1600;
 
+/** The pixels that `[left, top, wide, high]` covers, by its edges, so that areas side by side leave no gap. */
+export function pixelsOf([left, top, wide, high]) {
+    const [west, north, east, south] = [left, top, left + wide, top + high].map(Math.round);
+
+    return [west, north, east - west, south - north];
+}
+
 const MAIN = `
 uniform vec3 frame;
 uniform float scale;
@@ -64,8 +71,10 @@ export function tracing(redraw, size = [1, 1]) {
             by.drawn = all;
             const high = gl.canvas.height;
             gl.enable(gl.SCISSOR_TEST);
-            for (const [[left, top, across, tall], uniforms] of areas) {
-                const box = [Math.round(left), Math.round(high - top - tall), Math.round(across), Math.round(tall)];
+            for (const [area, uniforms] of areas) {
+                const [left, top, across] = area;
+                const [west, north, ...large] = pixelsOf(area);
+                const box = [west, high - north - large[1], ...large];
                 gl.viewport(...box);
                 gl.scissor(...box);
                 gl.clearColor(0, 0, 0, 0);

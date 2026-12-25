@@ -30,7 +30,7 @@ internal fun worth(weight: Slider): Int = Lane.Bed.TABLE.run {
     }
 }
 
-/** The weights that score: those of one side that lie nearer the end than all of the other's. */
+/** The weights that score: those of one side that lie nearer the end than all of anyone else's. */
 internal fun scoring(weights: List<Slider>): List<Slider> {
     val inZones = weights.filter { worth(it) > 0 }.sortedByDescending { it.at.y }
 
@@ -49,7 +49,7 @@ object TableShuffleboard : Shuffleboard(
     override val overview = "The long wooden table at the bar. Slide your weights down the sand, as close to the far edge as you dare, and knock the others off."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val inPlay = MidGame(7, deal = 5)
-    override val wire = 234
+    override val wire = 274
     override val ask = "Push your weight and let go before the foul line"
 
     override fun howToPlay(rules: Rules) = howToPlayAtATable(rules)
@@ -74,7 +74,7 @@ object TableShuffleboard : Shuffleboard(
 
     override fun ShuffleState.scored(): ShuffleState {
         val scorers = scoring(disks)
-        val side = scorers.firstOrNull()?.side ?: return copy(first = 1 - first, said = nobodyScores)
+        val side = scorers.firstOrNull()?.side ?: return copy(first = side(1), said = nobodyScores)
         val points = scorers.map(::worth)
 
         return copy(scores = scores.adding { if (it == sides[side]) points.sum() else 0 }, first = side, said = Notice("scores ${added(points)}", shooter(side)))

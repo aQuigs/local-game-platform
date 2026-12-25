@@ -51,7 +51,7 @@ import com.sqftware.gamenight.ui.pieces.DieFace
 import com.sqftware.gamenight.ui.pieces.DominoFace
 import com.sqftware.gamenight.ui.pieces.PlayingCard
 import com.sqftware.gamenight.ui.pieces.look
-import com.sqftware.gamenight.ui.table.DiscPair
+import com.sqftware.gamenight.ui.table.DiscSwatch
 import com.sqftware.gamenight.ui.theme.BlockSet
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.DiceSet
@@ -117,7 +117,7 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
         Choices(R.string.look_discs, DiscSet.entries, look.discs, DiscSet::title, onChoose = { onChange(look.copy(discs = it)) }) { discs ->
             CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(discs = discs)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (bed in Lane.Bed.entries) DiscPair(bed, wide = 96.dp, high = 36.dp)
+                    for (bed in Lane.Bed.entries) Row { for (side in 0..1) DiscSwatch(bed, side, Modifier.size(48.dp, 36.dp)) }
                 }
             }
         }

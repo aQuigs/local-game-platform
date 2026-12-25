@@ -33,8 +33,8 @@ private val TIP = COURT_ZONES.last().second
 /** How far the sides of the triangle are from the middle of the court where it meets the kitchen. They go on straight to the baseline, around the kitchen. */
 private const val SIDE = 2.5 * FOOT
 
-/** The colors of the sides, by the one whose disks are yellow, that slid first in the first frame. */
-private val COLORS = listOf("yellow", "black")
+/** The colors of the sides, from that of the one that slid first in the first frame. */
+private val COLORS = listOf("yellow", "black", "red", "blue")
 
 /** How far in from a side of the far triangle, or of the kitchen behind it, a point so far [across] from the middle and [back] from the far baseline lies. */
 private fun inFromSide(across: Double, back: Double): Double {
@@ -61,7 +61,7 @@ object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, spr
     override val overview = "Shuffleboard as on a cruise ship. Push discs down the court with a cue, land on the high numbers, and knock the other side into 10 off."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val inPlay = MidGame(7, deal = 3)
-    override val wire = 235
+    override val wire = 274
     override val ask = "Push your disc with the cue and let go"
 
     val lineOption = RuleOption.Pick("deckshuffleboard.line", "Disc on a line", OnALine.entries.indices.toList(), default = 0, words = OnALine.entries.associate { it.ordinal to it.word })
@@ -102,20 +102,24 @@ object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, spr
     private val ShuffleState.lead get() = if (sides.any { it.size > 1 }) 2 else 1
 
     /** Which side leads a [round], which yellow does in the first. */
-    private fun ShuffleState.leads(round: Int) = color(round / lead % 2)
+    private fun ShuffleState.leads(round: Int) = sideOf(round / lead % sides.size)
 
-    /** Whether the game may be over at the end of this frame: not while it is played on after a tie, for twice as many as a side leads. */
-    private val ShuffleState.mayEnd get() = tied?.let { (round - it) % (2 * lead) == 0 } ?: true
+    /** How many frames it takes for every side to lead as many. */
+    private val ShuffleState.turns get() = sides.size * lead
 
-    /** The score to reach with more than the other side to win, or any score while ties are played on. */
+    /** Whether the game may be over at the end of this frame: not while it is played on after a tie, until every side has led as many. */
+    private val ShuffleState.mayEnd get() = tied?.let { (round - it) % turns == 0 } ?: true
+
+    /** The score to reach with more than any other side to win, or any score while ties are played on. */
     private val ShuffleState.goal get() = if (tied == null) rules[targetOption] else Int.MIN_VALUE
 
-    /** Which half of the kitchen a side's discs wait in, from where they are shot: yellow's on the right at the head, where the first frame is shot from, and on the left at the foot. */
-    private fun ShuffleState.half(side: Int) = if ((color(side) == 0) == (round % 2 == 0)) 1.0 else -1.0
+    /** Which half of the kitchen a side's discs wait in, from where they are shot: yellow's on the right at the head, where the first frame is shot from, and on the left at the foot, as every other color's. */
+    private fun ShuffleState.half(side: Int) = if (color(side) % 2 == round % 2) 1.0 else -1.0
 
-    // Two by two toward the outer corners of the kitchen, so that the next may be drawn back between them
+    // Two by two toward the outer corners of the kitchen, so that the next may be drawn back between them, and any third and fourth color's behind those
     override fun ShuffleState.waits(nth: Int, side: Int): Slider {
-        val (row, column) = nth / 4 to nth / 2 % 2
+        val own = nth / sides.size
+        val (row, column) = own / 2 + (if (color(side) < 2) 0 else 2) to own % 2
 
         return Slider(side, Vector(half(side) * (0.5 + column * 0.165), 0.26 - row * 0.165), turned = nth * 2.4)
     }
@@ -155,9 +159,9 @@ object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, spr
     override fun ShuffleState.scored(): ShuffleState {
         val points = sides.indices.map { side -> disks.filter { it.side == side }.map { worth(it) }.filter { it != 0 } }
         val now = scores.adding { side -> points[sides.indexOf(side)].sum() }
-        val tie = now.tieAt(goal, if (lead > 1) "four frames" else "two frames")
+        val tie = now.tieAt(goal, "${listOf("two", "three", "four")[turns - 2]} frames")
         val after = copy(scores = now, first = leads(round + 1), tied = tied ?: round.takeIf { tie != null })
-        val told = COLORS.mapIndexedNotNull { shade, named -> points[color(shade)].takeIf { it.isNotEmpty() }?.let { "$named scores ${added(it)}" } }
+        val told = sides.indices.mapNotNull { color -> points[sideOf(color)].takeIf { it.isNotEmpty() }?.let { "${COLORS[color]} scores ${added(it)}" } }
 
         return after.copy(said = tie?.takeIf { after.mayEnd } ?: if (told.isEmpty()) nobodyScores else Notice(capitalized(told.listed())))
     }

@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 @SerialName("lane")
 data class Lane(val bed: Bed, val disks: List<Disk>, val next: Int? = null, val along: Int = 0, val scores: List<Int> = emptyList(), val strikes: Int = 0, val falls: Int = 0) : Piece {
-    /** A disk of the first or the second [side], with the middle of its underside so far to the right of the middle of the bed, along it, and up from it, in tenths of a millimeter. */
+    /** A disk of a [side], counted from 0, with the middle of its underside so far to the right of the middle of the bed, along it, and up from it, in tenths of a millimeter. */
     @Serializable
     @SerialName("LaneDisk")
     data class Disk(val side: Int, val x: Int, val y: Int, val z: Int = 0, override val turned: List<Int> = Spun.MADE, override val spin: List<Int> = Spun.STILL) : Spun
@@ -69,7 +69,7 @@ data class Lane(val bed: Bed, val disks: List<Disk>, val next: Int? = null, val 
         val shader: String by lazy {
             val sizes = mapOf("LONG" to long, "HALF" to half, "GUTTER" to gutter, "DEEP" to deep, "R" to radius, "TALL" to tall, "LIMIT" to limit, "BEYOND" to beyond)
 
-            sizes.entries.joinToString("\n", postfix = "\nconst vec3 UNDER = vec3(${under.joinToString()});\n") { (name, size) -> "const float $name = $size;" } +
+            "const int DISKS = $DISKS;\n" + sizes.entries.joinToString("\n", postfix = "\nconst vec3 UNDER = vec3(${under.joinToString()});\n") { (name, size) -> "const float $name = $size;" } +
                 listOf("lane", picture, "lanetraced").joinToString("\n") { resource("board/$it.glsl").readText() }
         }
 
@@ -111,7 +111,7 @@ data class Lane(val bed: Bed, val disks: List<Disk>, val next: Int? = null, val 
 
     companion object {
         /** The most disks a bed has, as many as its shaders draw. */
-        const val DISKS = 8
+        const val DISKS = 16
 
         /** As many as there are of a meter where a disk lies. */
         const val FINE = 10_000

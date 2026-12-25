@@ -15,7 +15,7 @@ float profile(vec2 p) { return min(base(p), cap(p)); }
 
 // How high the steel of a weight is, under its cap, and the cap of each side in the classic look
 const float STEEL = 0.0143;
-vec3 capOf(float side) { return side == 0.0 ? vec3(0.62, 0.008, 0.012) : vec3(0.008, 0.060, 0.46); }
+vec3 capOf(float side) { return whose(side, vec3(0.62, 0.008, 0.012), vec3(0.008, 0.060, 0.46), vec3(0.010, 0.26, 0.050), vec3(0.86, 0.50, 0.012)); }
 
 // What is at a point of a weight, with eight dimples around a badge with a star on its cap
 Stuff stuffOf(vec3 p, vec3 n, float side, float pixel) {
@@ -136,7 +136,8 @@ vec4 bed(vec3 from, vec3 ray, float spread) {
         // Polished under its wax, it shows a disk that stands on it
         vec3 back = vec3(ray.xy, -ray.z);
         float shows = 0.05 + 0.75 * pow(1.0 - max(-ray.z, 0.0), 5.0);
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < DISKS; i++) {
+            if (at[i].z < NONE) break;
             vec2 off = p.xy - at[i].xy;
             if (at[i].z < -0.001) continue;
             float a = dot(back.xy, back.xy);
