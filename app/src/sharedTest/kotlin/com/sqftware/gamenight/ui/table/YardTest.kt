@@ -40,16 +40,16 @@ class YardTest {
     private val id = PileId("yard")
     private val hard = Move.Press(id)
     private val soft = hard.copy(isHard = false)
-    private fun view(racer: Yard.Racer) = TableView(
-        listOf(PileView(id, "4 balls in the yard", PileLayout.STACK, listOf(Yard(listOf(racer, Yard.Racer(6, isComingBack = true, presses = 42)), listOf(Dye.RED, Dye.ORANGE, Dye.YELLOW, Dye.BLUE, Dye.PURPLE).mapIndexed { at, dye -> Yard.Ball(dye, at * 35 - 70, 380, 30) })), kind = PieceKind.YARD)),
+    private fun view(racer: Yard.Racer, other: Yard.Racer) = TableView(
+        listOf(PileView(id, "4 balls in the yard", PileLayout.STACK, listOf(Yard(listOf(racer, other), listOf(Dye.RED, Dye.ORANGE, Dye.YELLOW, Dye.BLUE, Dye.PURPLE).mapIndexed { at, dye -> Yard.Ball(dye, at * 35 - 70, 380, 30) })), kind = PieceKind.YARD)),
         holdsTaps = false,
     )
     private val played = mutableListOf<Move>()
     private val heard = mutableListOf<Heard>()
 
-    private fun show(vararg moves: Move, racer: Yard.Racer = Yard.Racer()) = compose.show {
+    private fun show(vararg moves: Move, racer: Yard.Racer = Yard.Racer(), other: Yard.Racer = Yard.Racer(6, isComingBack = true, presses = 42), names: List<String> = listOf("Ann", "Bea")) = compose.show {
         CompositionLocalProvider(LocalHeard provides { heard += it }) {
-            GameTable(TableUi(view(racer), listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(bea, "Bea", toAct = true, here = false)), mapOf(ann to moves.toList())), onMove = { _, move -> played += move })
+            GameTable(TableUi(view(racer, other), listOf(SeatUi(ann, names[0], toAct = true, here = true), SeatUi(bea, names[1], toAct = true, here = false)), mapOf(ann to moves.toList())), onMove = { _, move -> played += move })
         }
     }
 
@@ -115,6 +115,15 @@ class YardTest {
         val (up, back) = tags.map { it.getUnclippedBoundsInRoot() }
         assertTrue("on its own track", up.right < back.left)
         assertTrue("below one going up, and above one as far up that is coming back", up.top > back.bottom)
+    }
+
+    @Test
+    fun theNamesOfTwoAbreastInTheBowlWhereTheTracksAllButMeetDoNotCoverEachOther() {
+        val there = Yard.Racer(Yard.STEPS, presses = Yard.STEPS)
+        show(hard, racer = there, other = there, names = listOf("Bartholomew", "Maximiliana"))
+
+        val (left, right) = listOf(0, 1).map { compose.onNodeWithTag(racerTag(it)).getUnclippedBoundsInRoot() }
+        assertTrue("$left and $right", left.right <= right.left)
     }
 
     @Test

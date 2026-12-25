@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
@@ -40,9 +41,8 @@ import com.sqftware.gamenight.table.Yard
 import com.sqftware.gamenight.table.Yard.Companion.BALL
 import com.sqftware.gamenight.table.Yard.Companion.GATE
 import com.sqftware.gamenight.table.Yard.Companion.HALF
-import com.sqftware.gamenight.table.Yard.Companion.LANE
-import com.sqftware.gamenight.table.Yard.Companion.TRACK
 import com.sqftware.gamenight.table.Yard.Companion.WALL
+import com.sqftware.gamenight.table.Yard.Companion.trackAt
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.pictured
 import com.sqftware.gamenight.ui.pieces.put
@@ -65,9 +65,9 @@ private const val CELL = 10f
 /** A point on the left of the yard and its twin on the right, given the right. */
 private fun sides(right: Aloft) = listOf(right.copy(x = -right.x), right)
 
-/** Where each racer is across the yard and up from the table, and the hinge of each gate. */
-private val Racers = sides(Aloft(TRACK.toFloat(), 0f, 0.7f))
-private val Hinges = sides(Aloft(5.75f, GATE.toFloat(), 2.1f))
+/** How far up from the table a racer is, and the hinge of each gate. */
+private const val RACER = 0.7f
+private val Hinges = sides(Aloft(trackAt(1, GATE).x.toFloat() + 1.95f, GATE.toFloat(), 2.1f))
 
 /** Where each button is, how near the middle of its cap as drawn a finger presses it, and how near a press is hard, which alone flips a racer over. */
 private val Caps = sides(Aloft(5.6f, 4.6f, 2.6f))
@@ -89,7 +89,7 @@ private const val SWING = 120
 private const val DOWN = 90L
 private const val AHEAD = 1000L
 
-/** How far behind the middle of a racer, as seen, the tag with its player's name starts, and how wide that may be at the most, which keeps two abreast apart. */
+/** How far behind the middle of a racer, as seen, the tag with its player's name starts, and how wide that may be at the most. */
 private const val TRAIL = 2.1f
 private const val TAG = 7.2f
 
@@ -114,13 +114,18 @@ internal fun buttonAt(track: Int) = (Pitch.seen(Caps[track]) - Picture.topLeft) 
 
 private val Yard.Ball.at get() = Aloft(x / 10f, y / 10f, z / 10f)
 
+/** Where a racer on [track] is, so far [up] the yard. */
+private fun racerAt(track: Int, up: Float) = Aloft(trackAt(track, up.toDouble()).x.toFloat(), up, RACER)
+
+/** How far to the right of the middle of [track] this is. */
+private fun Aloft.off(track: Int) = x - racerAt(track, y).x
+
 /** This racer as drawn: as it will be [ahead] once its host has the presses made here, which depends on those alone, until it has. */
 private fun Yard.Racer.drawn(ahead: Yard.Racer?) = ahead?.takeIf { it.presses > presses } ?: this
 
 /**
  * Where [balls] are drawn with this racer drawn on [track]: coming back, each in its way just ahead of its front or of the ball before it,
- * which its host may not have pushed yet, but held at the gate unless near enough the track to go through, and at the end of the wall,
- * where its host rolls it out. Going up, its host glances a ball aside, which is not foretold, and one in its side yard is on its way home.
+ * which its host may not have pushed yet, but held at the end of the wall, where its host rolls it out. Going up, its host glances a ball aside, which is not foretold, and one in its side yard is on its way home.
  */
 private fun Yard.Racer.clearing(balls: List<Aloft>, track: Int): List<Aloft> {
     if (!isComingBack) return balls
@@ -129,18 +134,13 @@ private fun Yard.Racer.clearing(balls: List<Aloft>, track: Int): List<Aloft> {
     var front = span.start
     for (i in balls.indices.sortedByDescending { balls[it].y }) {
         val ball = balls[i]
-        val aside = abs(ball.x - Racers[track].x)
-        val ahead = front - BALL
+        val across = ball.off(track)
         // From its tail, as a press or two made here may have carried it past where its host has it
-        if (aside >= HALF || ball.y > span.endInclusive) continue
+        if (abs(across) >= HALF || ball.y > span.endInclusive) continue
 
-        val at = when {
-            aside < LANE -> minOf(ball.y.toDouble(), maxOf(ahead, WALL - BALL))
-            ball.y < GATE || ball.y < ahead -> continue
-            else -> maxOf(ahead, GATE + BALL)
-        }
-        drawn[i] = ball.copy(y = at.toFloat())
-        if (aside < LANE) front = at - BALL
+        val at = minOf(ball.y.toDouble(), maxOf(front, WALL) - BALL)
+        drawn[i] = racerAt(track, at.toFloat()).let { ball.copy(x = it.x + across, y = it.y) }
+        front = at - BALL
     }
 
     return drawn
@@ -152,7 +152,7 @@ private fun Yard.Racer.gate(track: Int, balls: List<Aloft>): Float {
 
     return when {
         isIn && !isComingBack -> LAST
-        isIn || balls.any { abs(it.x - Racers[track].x) < HALF + BALL && abs(it.y - GATE) < BALL } -> 0f
+        isIn || balls.any { abs(it.off(track)) < HALF + BALL && abs(it.y - GATE) < BALL } -> 0f
         else -> SHUT
     }
 }
@@ -248,7 +248,7 @@ private fun Raced(table: PileView, ui: TableUi, press: Move.Press?, make: (Move.
                     val (up, swung, faced) = listOf(ys(), gates(), heads())
                     val far = Hinges.mapIndexed { track, hinge -> hinge.y to { put(hinge, swung[track].roundToInt(), GATES + track) } } +
                         balls().zip(yard.balls) { at, ball -> at.y to { put(at, ball.dye.ordinal, BALLS) } } +
-                        up.mapIndexed { track, y -> y to { put(Racers[track].copy(y = y), (faced[track] + nods[track]()).roundToInt().coerceIn(0, LAST.toInt()), track) } }
+                        up.mapIndexed { track, y -> y to { put(racerAt(track, y), (faced[track] + nods[track]()).roundToInt().coerceIn(0, LAST.toInt()), track) } }
 
                     far.sortedByDescending { it.first }.forEach { it.second() }
                     Caps.forEachIndexed { track, cap -> put(cap, 2 * track + if (track == own && isDown) 1 else 0, BUTTONS) }
@@ -257,7 +257,7 @@ private fun Raced(table: PileView, ui: TableUi, press: Move.Press?, make: (Move.
     ) {
         for (seat in ui.seats) {
             val track = seat.seat.index
-            val behind = Modifier.behind({ Pitch.seen(Racers[track].copy(y = ys()[track])) }, { heads()[track] / LAST })
+            val behind = Modifier.behind(track, { Pitch.seen(racerAt(track, ys()[track])) }, { heads()[track] / LAST })
 
             // Never lit as one the table waits on, since both are for the whole race
             Box(behind.testTag(racerTag(track)).padding(horizontal = Gap).tagged(LocalTableColors.current.cardInk)) { SeatName(seat.copy(toAct = false)) }
@@ -265,15 +265,21 @@ private fun Raced(table: PileView, ui: TableUi, press: Move.Press?, make: (Move.
     }
 }
 
-/** Trails behind a racer that is [at] a point as seen, its head [turned] from not at all to all the way back, so as to cover nothing it runs at or pushes. */
-private fun Modifier.behind(at: () -> Offset, turned: () -> Float) = layout { measurable, constraints ->
+/**
+ * Trails behind the racer on [track] that is [at] a point as seen, its head [turned] from not at all to all the way back, so as to cover nothing
+ * it runs at or pushes, and stays on its own half, as two abreast in the bowl are nearer than their tags are wide.
+ */
+private fun Modifier.behind(track: Int, at: () -> Offset, turned: () -> Float) = layout { measurable, constraints ->
     val unit = constraints.maxWidth / Picture.width
     val tag = measurable.measure(Constraints(maxWidth = (TAG * unit).roundToInt()))
 
     layout(constraints.maxWidth, constraints.maxHeight) {
         val middle = (at() - Picture.topLeft) * unit
         val down = lerp(1f, -1f, turned()) * (TRAIL * unit + tag.height / 2f)
-        tag.place((middle + Offset(-tag.width / 2f, down - tag.height / 2f)).round())
+        val half = constraints.maxWidth / 2f
+        val apart = 6.dp.toPx()
+        val left = (middle.x - tag.width / 2f).let { if (track == 0) minOf(it, half - apart - tag.width) else maxOf(it, half + apart) }
+        tag.place(Offset(left, middle.y + down - tag.height / 2f).round())
     }
 }
 

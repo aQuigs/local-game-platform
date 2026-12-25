@@ -298,4 +298,12 @@ class TravelsTest {
             ("left" at 3) to ("left" at 0),
         )
     }
+
+    @Test
+    fun aDominoThatMakesRoomForADoubleIsLaidAnewWhereItWas() {
+        fun view(right: String) = TableView(DominoLine(Domino(6, 6), right = dominoes(right)).views())
+
+        assertEquals(emptySet<PiecePlace>(), relaid(view("6-4"), view("6-4 4-2")))
+        assertEquals(setOf("right" at 1), relaid(view("6-4 4-2"), view("6-4 4-2 2-2")))
+    }
 }

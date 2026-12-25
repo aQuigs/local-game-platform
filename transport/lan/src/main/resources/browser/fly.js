@@ -1,6 +1,7 @@
 import { WORTHS, fewest, sum } from './chips.js';
 import { h } from './dom.js';
 import { ADDED, GOES_ON } from './heard.js';
+import { mod } from './live.js';
 import { keyOf } from './offer.js';
 import { drawBill, drawChips, drawPenny, short } from './pieces.js';
 import { COUNTS_WINS } from './props.js';
@@ -49,19 +50,20 @@ function look(page, played = []) {
     const piles = new Map();
 
     for (const node of page.querySelectorAll('[data-pile]:not(.preview *)')) {
-        const { pile, count, face, of, cards: areCards, from, position } = node.dataset;
+        const { pile, count, face, first, of, cards: areCards, from, position } = node.dataset;
         const { place, number = place } = node.parentElement.dataset;
+        const turn = node.matches('.domino') ? parseFloat(getComputedStyle(node).rotate) || 0 : 0;
 
         if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, areCards, from, cards: [] });
         const cell = node.closest('.cell');
-        piles.get(pile).cards.push({ node, place: number, face, position: Number(position), isPlayed: played.includes(`${pile}@${position}`), box: node.getBoundingClientRect(), cell, html: (cell || face) && node.outerHTML });
+        piles.get(pile).cards.push({ node, place: number, face, first, position: Number(position), isPlayed: played.includes(`${pile}@${position}`), turn, lies: node.closest('.chains > div')?.style.cssText, box: node.getBoundingClientRect(), cell, html: (cell || face) && node.outerHTML });
     }
 
     return piles;
 }
 
 /** Has a card go its way from where it was, seen as `html` if it was seen there and now lies hidden. */
-function fly({ node, box, cell }, { box: from, cell: left }, isTaking, html) {
+function fly({ node, box, cell, first, turn }, { box: from, cell: left, first: was = first, turn: lay }, isTaking, html) {
     if (sourcesOf(cell).length) hush(cell, FLIGHT);
 
     const [x, y] = [from.x + from.width / 2 - box.x - box.width / 2, from.y + from.height / 2 - box.y - box.height / 2];
@@ -76,6 +78,10 @@ function fly({ node, box, cell }, { box: from, cell: left }, isTaking, html) {
     // Not a transform, which would be turned with it
     const way = [{ translate: `${x}px ${y}px`, scale, zIndex: 2 }, { translate: '0 0', scale: 1, zIndex: 2 }];
     if (!cell) {
+        // A domino sets out as it was seen to lie, though its halves may since have changed places, and turns no farther than it has to
+        const by = mod(lay + (first === was ? 0 : 180) - turn + 180, 360) - 180;
+        if (by) way.forEach((frame, at) => Object.assign(frame, { rotate: `${turn + (at ? 0 : by)}deg` }));
+        node.closest('.chains > div')?.animate({ zIndex: [3, 3] }, FLIGHT);
         // A click as it sets off is for where it was
         if (!node.matches('button')) way.forEach((frame) => Object.assign(frame, { pointerEvents: 'none' }));
         if (html || node.closest('.seat-row')) return flyOver(node, box, way, html);
@@ -220,8 +226,8 @@ function moved(before, now) {
         return at < 0 ? undefined : were.splice(at, 1)[0];
     };
 
-    // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another
-    const come = seen(now).filter(({ key, face, node, position }) => !take((card) => card.key === key && card.face === face && (card.position === position || !node.closest('.chains'))));
+    // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another or it makes room for more
+    const come = seen(now).filter(({ key, face, lies }) => !take((card) => card.key === key && card.face === face && card.lies === lies));
 
     const copied = ({ key, cell, face }) => (before.has(key) ? undefined : sourcesOf(cell).flatMap((source) => before.get(source)?.cards ?? []).find((card) => card.face === face));
 

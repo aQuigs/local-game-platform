@@ -117,9 +117,17 @@ fun travels(before: TableView, now: TableView, played: Set<PiecePlace> = emptySe
     val unknown = arrived.sortedBy { now[it] == null }.groupBy { now.sortOf(it) }.flatMap { (sort, places) -> places.zip(gone.filter { before.sortOf(it) == sort }.sortedBy { before[it] != null }) }
 
     // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another
-    val chains = now.piles.filter { it.layout == PileLayout.CHAIN && it.place is PilePlace.Around }.map { it.id }
+    val chains = now.piles.filter { it.isChained }.map { it.id }
     val moved = (known + unknown).filter { (to, from) -> to.pile != from.pile || to != from && to.pile in chains }.toMap()
     return moved + copied(before, now).filterKeys { it !in moved }
+}
+
+/** The dominoes that stay in their chain but were laid another way there [before], to make room for what comes after them. */
+fun relaid(before: TableView, now: TableView): Set<PiecePlace> {
+    fun TableView.lying() = chains.values.flatten().flatMap { chain -> chain.laid.mapIndexed { position, laid -> PiecePlace(chain.pile.id, position) to laid } }.toMap()
+    val lay = before.lying()
+
+    return now.lying().filter { (place, laid) -> before[place] == now[place] && lay[place] != laid }.keys
 }
 
 /** Where each card of a hand that has just come whole from another seat lay there. */

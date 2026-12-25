@@ -1104,14 +1104,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
     <symbol id="PuppyRacers" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#4fa83d" stroke="#1e1b16" d="M7 50V25Q7 4 32 4Q57 4 57 25V50Q57 61 46 61Q39 61 37 56H27Q25 61 18 61Q7 61 7 50Z"/>
         <path fill="#7cc95a" stroke="#1e1b16" stroke-width="1.4" d="M15 17Q15 8 32 8Q49 8 49 17Q49 25 32 25Q15 25 15 17Z"/>
-        <path fill="#2f7a26" stroke="#1e1b16" stroke-width="1.4" d="M21 25H27V46H21ZM37 25H43V46H37Z"/>
+        <path fill="#2f7a26" stroke="#1e1b16" stroke-width="1.4" d="M23.5 24.500H29.500L24 46.500H18ZM34.500 24.500H40.500L46 46.500H40Z"/>
         <path fill="#e8262b" stroke="#1e1b16" stroke-width="1.4" d="M20.5 16A3 3 0 1 1 26.5 16A3 3 0 1 1 20.5 16Z"/>
         <path fill="#f7d017" stroke="#1e1b16" stroke-width="1.4" d="M29 13A3 3 0 1 1 35 13A3 3 0 1 1 29 13Z"/>
         <path fill="#2f5fd0" stroke="#1e1b16" stroke-width="1.4" d="M37.5 16A3 3 0 1 1 43.5 16A3 3 0 1 1 37.5 16Z"/>
-        <path fill="#f28a1e" stroke="#1e1b16" stroke-width="1.4" d="M21 31A3 3 0 1 1 27 31A3 3 0 1 1 21 31Z"/>
-        <path fill="#f2c230" stroke="#1e1b16" stroke-width="1.4" d="M20.6 39A3.4 4.6 0 1 1 27.4 39A3.4 4.6 0 1 1 20.6 39Z"/>
-        <path fill="#ffffff" stroke="#1e1b16" stroke-width="1.4" d="M36.6 31A3.4 4.6 0 1 1 43.4 31A3.4 4.6 0 1 1 36.6 31Z"/>
-        <path fill="#1e1b16" stroke="none" d="M38 30A1 1 0 1 1 40 30A1 1 0 1 1 38 30ZM40.5 33.5A0.9 0.9 0 1 1 42.3 33.5A0.9 0.9 0 1 1 40.5 33.5Z"/>
+        <path fill="#f28a1e" stroke="#1e1b16" stroke-width="1.4" d="M22.300 30A3 3 0 1 1 28.300 30A3 3 0 1 1 22.300 30Z"/>
+        <path fill="#f2c230" stroke="#1e1b16" stroke-width="1.4" d="M19.800 37.400A3.400 4.600 14 1 1 26.400 39A3.400 4.600 14 1 1 19.800 37.400Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" stroke-width="1.4" d="M35.800 31.800A3.400 4.600 -14 1 1 42.400 30.200A3.400 4.600 -14 1 1 35.800 31.800Z"/>
+        <path fill="#1e1b16" stroke="none" d="M37 30A1 1 0 1 1 39 30A1 1 0 1 1 37 30ZM39.500 33.300A0.900 0.900 0 1 1 41.300 33.300A0.900 0.900 0 1 1 39.500 33.300Z"/>
         <path fill="#8a3fc0" stroke="#1e1b16" d="M13 52A5 5 0 1 1 23 52A5 5 0 1 1 13 52ZM41 52A5 5 0 1 1 51 52A5 5 0 1 1 41 52Z"/>
     </symbol>
 
