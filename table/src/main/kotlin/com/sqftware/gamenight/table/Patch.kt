@@ -2,7 +2,8 @@ package com.sqftware.gamenight.table
 
 /**
  * A patch of cloth in this [shape], which costs its [price] in buttons and so much [time], as its tag says, and has some [buttons] sewn on. Its picture is [at]
- * so many squares from the left and the top of `patches.webp`, and that of its back as far below the middle there.
+ * so many squares from the left and the top of `patches.webp`. Its back is that mirrored but for what its tag says, which is as far along in
+ * `patchtags.webp`.
  * Devices tell each other of one by its place among these, so it keeps that.
  */
 enum class Patch(val shape: Polyomino, val price: Int, val time: Int, val buttons: Int, val at: Pair<Int, Int>) {

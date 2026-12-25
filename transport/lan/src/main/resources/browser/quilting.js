@@ -23,7 +23,7 @@ const [FAINT, LATER] = [.38, .85];
 // How long patches take to get to where they now lie, and what a seat has gained or paid to be read
 const [LAYING, GAINING] = [500, 1600];
 
-// How many squares a sheet of patches, or of their backs, is across
+// How many squares a sheet of patches, or of what the tags on their backs say, is across
 const ACROSS = 19;
 // How much of a quilt board its rim is on each side
 const RIM = .0125;
@@ -163,8 +163,9 @@ function patch(pen, laid, corner, unit, { isGone, ring, isRaised, alpha = 1 } = 
     if (isGone) return outlined(pen, laid, corner, unit, GONE, 1, [3, 3]);
 
     const lie = laid.lie ?? 0;
-    // Both are read at once, or a patch would be gone for a moment as the first is flipped
-    const sheet = ['patches', 'patchbacks'].map(picture)[Math.floor(lie / 4)];
+    const isBack = lie >= 4;
+    // Both are read at once, or its tag would be wrong for a moment as the first is flipped
+    const [sheet, tags] = ['patches', 'patchtags'].map(picture);
 
     pen.save();
     pen.globalAlpha = alpha;
@@ -180,7 +181,12 @@ function patch(pen, laid, corner, unit, { isGone, ring, isRaised, alpha = 1 } = 
         pen.clip();
         pen.translate(corner[0] + across * unit / 2, corner[1] + tall * unit / 2);
         pen.rotate(lie % 4 * Math.PI / 2);
-        pen.drawImage(sheet, column * square, row * square, wide * square, high * square, -wide * unit / 2, -high * unit / 2, wide * unit, high * unit);
+        const cloth = (from) => pen.drawImage(from, column * square, row * square, wide * square, high * square, -wide * unit / 2, -high * unit / 2, wide * unit, high * unit);
+
+        // The back is the same mirrored, but for what its tag says
+        if (isBack) pen.scale(-1, 1);
+        cloth(sheet);
+        if (isBack && tags) cloth(tags);
     }
     pen.restore();
     if (ring) outlined(pen, laid, corner, unit, ring, 2);

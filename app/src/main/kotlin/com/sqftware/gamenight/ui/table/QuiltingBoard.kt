@@ -57,8 +57,9 @@ import kotlin.math.roundToInt
 
 // All as in the page's quilting.js
 
-/** The patches, and their backs. */
-private val patches = listOf(PictureSheet(R.drawable.patches), PictureSheet(R.drawable.patchbacks))
+/** The patches, and what the tags on their backs say, mirrored as those are drawn. */
+private val patches = PictureSheet(R.drawable.patches)
+private val patchTags = PictureSheet(R.drawable.patchtags)
 private val quiltBoards = PictureSheet(R.drawable.quilts, columns = 2)
 private val timeBoard = PictureSheet(R.drawable.timeboard)
 
@@ -294,7 +295,7 @@ private fun stepping(steps: Int, millis: Int): () -> Float {
 }
 
 /** What it is all drawn with, and how much larger than usual what is written is. */
-private class Needle(val patches: List<ImageBitmap>, val quilts: ImageBitmap, val timeBoard: ImageBitmap, val parts: ImageBitmap, val measurer: TextMeasurer, val gold: Color, val scale: Float)
+private class Needle(val patches: ImageBitmap, val patchTags: ImageBitmap, val quilts: ImageBitmap, val timeBoard: ImageBitmap, val parts: ImageBitmap, val measurer: TextMeasurer, val gold: Color, val scale: Float)
 
 /**
  * The [quilting] with the quilt near its player of the seat here, or at one phone of whoever's turn it is. Any patch can be held over it, where a ring on the time board shows
@@ -321,7 +322,7 @@ private fun Quilts(pile: PileView, quilting: Quilting, ui: TableUi, touches: Tou
         if (!isOwn) emptyMap() else (quilting.offered + quilting.later).filter { it != Patch.LEATHER || quilting.turn == near }.associate { resources.getString(R.string.table_patch, it.spoken, it.price, it.time) to it.lying }
     }
     val scale = LocalDensity.current.amongTheCards().fontScale.coerceAtLeast(1f)
-    val needle = Needle(patches.map { it.read(resources) }, quiltBoards.read(resources), timeBoard.read(resources), parts.read(resources), rememberTextMeasurer(cacheSize = 32), LocalTableColors.current.playable, scale)
+    val needle = Needle(patches.read(resources), patchTags.read(resources), quiltBoards.read(resources), timeBoard.read(resources), parts.read(resources), rememberTextMeasurer(cacheSize = 32), LocalTableColors.current.playable, scale)
 
     val planned = { room: Size, density: Density -> QuiltingPlan(quilting, near, room, density, scale) }
 
@@ -385,8 +386,8 @@ private fun DrawScope.drawPatch(needle: Needle, laid: Laid, place: PatchPlace, i
     outlined(squares, corner, unit, Edge, (unit * 0.05f).toDp().coerceAtLeast(0.8.dp), alpha = alpha)
 
     val flat = laid.copy(lie = 0)
-    val sheet = needle.patches[laid.lie / (Laid.LIES / 2)]
-    val pixels = sheet.width / ACROSS
+    val isBack = laid.lie >= Laid.LIES / 2
+    val pixels = needle.patches.width / ACROSS
     val (column, row) = laid.patch.at
     val whole = IntSize((flat.columns * unit).roundToInt(), (flat.rows * unit).roundToInt())
 
@@ -395,9 +396,13 @@ private fun DrawScope.drawPatch(needle: Needle, laid: Laid, place: PatchPlace, i
         clipRect(corner.x, corner.y, corner.x + laid.columns * unit, corner.y + laid.rows * unit)
         translate(corner.x + laid.columns * unit / 2, corner.y + laid.rows * unit / 2)
         rotate(90f * (laid.lie % 4), Offset.Zero)
+        if (isBack) scale(-1f, 1f, Offset.Zero)
         translate(-whole.width / 2f, -whole.height / 2f)
     }) {
-        drawImage(sheet, IntOffset(column * pixels, row * pixels), IntSize(flat.columns * pixels, flat.rows * pixels), IntOffset.Zero, whole, alpha, filterQuality = FilterQuality.Medium)
+        fun cloth(sheet: ImageBitmap) = drawImage(sheet, IntOffset(column * pixels, row * pixels), IntSize(flat.columns * pixels, flat.rows * pixels), IntOffset.Zero, whole, alpha, filterQuality = FilterQuality.Medium)
+
+        cloth(needle.patches)
+        if (isBack) cloth(needle.patchTags)
     }
     if (ring != null) outlined(squares, corner, unit, ring, 2.dp)
 }

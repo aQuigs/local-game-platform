@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
 Lays out the pictures of Patchwork from flat scans of the 2014 edition, those of the Tabletop Simulator mod "Patchwork (High Quality + Scripted)", all in the
-folder named by ?art= under the names they have there. Open this from a server at the root of the repo, with #patches, #patchbacks, #quilts, #timeboard or #quiltparts, and
+folder named by ?art= under the names they have there. Open this from a server at the root of the repo, with #patches, #patchtags, #quilts, #timeboard or #quiltparts, and
 save the canvas, with a clear background, as the file of that name in app/src/main/res/drawable-nodpi. Where each patch goes, and how it lies there, is read
 from Patch.kt and Tiling.kt.
 -->
@@ -39,12 +39,11 @@ const read = async (name, kind = 'png') => {
 };
 const canvas = (wide, high) => Object.assign(document.createElement('canvas'), { width: wide, height: high }).getContext('2d');
 
-/** The scan with what its tag says mirrored, to read as it should once all of it is. */
-function backOf(image, [, quarters, x, y]) {
+/** What the tag of a scan says by itself, mirrored if it is to read as it should once all of the patch is. */
+function tagOf(image, [, quarters, x, y], isMirrored) {
     const pen = canvas(image.width, image.height);
     const tag = canvas(2 * HALF, BOTTOM - TOP);
 
-    pen.drawImage(image, 0, 0);
     for (let row = TOP; row < BOTTOM; row++) {
         const middle = row < 0 ? row / TOP * LEAN : row / BOTTOM * SHEAR;
 
@@ -57,7 +56,7 @@ function backOf(image, [, quarters, x, y]) {
         pen.translate(x, y);
         pen.rotate(quarters * Math.PI / 2);
         pen.translate(middle, row);
-        pen.scale(-1, 1);
+        if (isMirrored) pen.scale(-1, 1);
         pen.drawImage(tag.canvas, 0, 0, 2 * HALF, 1, -HALF, 0, 2 * HALF, 1.4);
         pen.restore();
     }
@@ -83,6 +82,7 @@ const turned = (drawn) => [...drawn[0]].map((_, column) => drawn.map((row) => ro
 const mirrored = (drawn) => drawn.map((row) => [...row].reverse().join(''));
 const lying = (drawn, { isOver, quarters }) => [...Array(quarters)].reduce(turned, isOver ? mirrored(drawn) : drawn);
 
+/** Every patch, or what the tags on their backs say, to be laid over it before both are mirrored. */
 async function patches(isBack) {
     const [tiling, all] = await Promise.all(['Tiling', 'Patch'].map(async (name) => (await fetch(`${TABLE}/${name}.kt`)).text()));
     const drawings = Object.fromEntries([...tiling.matchAll(/^ {4}(\w+)\("([#./]+)"/gm)].map(([, name, drawn]) => [name, drawn.split('/')]));
@@ -100,19 +100,18 @@ async function patches(isBack) {
         const [across, down] = [goal[0].length * SQUARE, goal.length * SQUARE];
         const cut = new Path2D();
 
-        // The back as it is once turned over from left to right
-        goal.forEach((squares, at) => [...squares].forEach((square, along) => square === '#' && cut.rect(x + (isBack ? goal[0].length - 1 - along : along) * SQUARE, y + at * SQUARE, SQUARE, SQUARE)));
+        goal.forEach((squares, at) => [...squares].forEach((square, along) => square === '#' && cut.rect(x + along * SQUARE, y + at * SQUARE, SQUARE, SQUARE)));
         pen.save();
         pen.clip(cut);
         pen.translate(x + across / 2, y + down / 2);
-        if (isBack) pen.scale(-1, 1);
         pen.rotate(quarters * Math.PI / 2);
         if (isOver) pen.scale(-1, 1);
         const [long, tall] = quarters % 2 ? [down, across] : [across, down];
         // A little less than all of it, without the white of the cardboard's edge
         const trim = 3;
         pen.imageSmoothingQuality = 'high';
-        pen.drawImage(isBack !== isOver && scan.length > 1 ? backOf(image, scan) : image, left + trim, top + trim, wide - 2 * trim, high - 2 * trim, -long / 2, -tall / 2, long, tall);
+        const tag = scan.length > 1 ? [tagOf(image, scan, isBack !== isOver)] : [];
+        for (const each of isBack ? tag : isOver ? [image, ...tag] : [image]) pen.drawImage(each, left + trim, top + trim, wide - 2 * trim, high - 2 * trim, -long / 2, -tall / 2, long, tall);
         pen.restore();
     }
     return pen;
@@ -221,7 +220,7 @@ async function quiltparts() {
     return pen;
 }
 
-const SHEETS = { patches: () => patches(false), patchbacks: () => patches(true), quilts, timeboard, quiltparts };
+const SHEETS = { patches: () => patches(false), patchtags: () => patches(true), quilts, timeboard, quiltparts };
 
 const pen = await SHEETS[location.hash.slice(1)]();
 document.body.append(pen.canvas);
