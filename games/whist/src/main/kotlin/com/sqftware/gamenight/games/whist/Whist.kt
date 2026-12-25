@@ -10,7 +10,9 @@ import com.sqftware.gamenight.cards.tricksTaken
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -22,6 +24,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
@@ -49,6 +52,8 @@ object Whist : TrickGame<WhistState>() {
     val winnerNames = RuleOption.Switch("whist.winnerNames", "Winner names the next trump", default = true)
 
     override val name = "Knockout Whist"
+    override val overview = "Each hand has one card fewer than the last. Take no tricks and you're knocked out, until only one player is left."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val players = 2..7
     override val options = listOf(cardsOption, winnerNames)
     override val inPlay = MidGame(50)

@@ -4,9 +4,12 @@ import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 
 /** Uno as it has long been played. */
@@ -17,6 +20,8 @@ object Uno : UnoGame() {
     override val target = RuleOption.Pick("uno.target", "Points that win the game", choices = listOf(0, 200, 500), default = 0, words = mapOf(0 to "One hand"))
 
     override val name = "Uno"
+    override val overview = "Match the color or the number. Skip, reverse and draw four your friends, and don't forget to say Uno when you have one card left."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..10
     override val playedWith = Deck.OVAL
     override val options = listOf(stack, drawUntil, sevenZero, target)

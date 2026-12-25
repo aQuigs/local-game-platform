@@ -2,10 +2,12 @@ package com.sqftware.gamenight.games.mexicantrain
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -22,6 +24,7 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
@@ -82,6 +85,8 @@ object MexicanTrain : Game<MexicanTrainState> {
     val anywhereOption = RuleOption.Switch("train.anywhere", "Play anywhere after your double", default = false, onlyWith = { it[doublesOption] })
 
     override val name = "Mexican Train"
+    override val overview = "Everyone builds a line of dominoes out from the hub in the middle. When you can't play, yours opens up to the others, and anyone can add to the Mexican Train."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val wire = 60
     override val category = GameCategory.TILES
     override val inPlay = MidGame(50, deal = 1)

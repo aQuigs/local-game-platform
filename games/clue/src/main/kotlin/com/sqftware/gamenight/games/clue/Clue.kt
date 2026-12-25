@@ -2,9 +2,11 @@ package com.sqftware.gamenight.games.clue
 
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -26,6 +28,7 @@ import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
@@ -112,6 +115,8 @@ object Clue : Game<ClueState> {
     val diceOption = RuleOption.Pick("clue.dice", "Dice", choices = listOf(1, 2), default = 2, words = mapOf(1 to "One", 2 to "Two"))
 
     override val name = "Clue"
+    override val overview = "Who did it, where, and with what? Go from room to room making suggestions, and cross off the cards you've seen until only the murderer is left."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 3..6
     override val options = listOf(diceOption)
     override val category = GameCategory.BOARD

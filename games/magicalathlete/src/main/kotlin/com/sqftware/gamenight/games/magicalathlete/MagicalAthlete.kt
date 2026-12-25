@@ -2,8 +2,10 @@ package com.sqftware.gamenight.games.magicalathlete
 
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
@@ -15,6 +17,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
@@ -39,9 +42,12 @@ object MagicalAthlete : Game<MagicalAthleteState> {
     val double = RuleOption.Pick("magicalathlete.double", "Two racers each", listOf(2, 3), 2, mapOf(2 to "With 2 players", 3 to "With 2 or 3 players"), most = mapOf(3 to 3))
 
     override val name = "Magical Athlete"
+    override val overview = "A silly race of heroes who each bend the rules in some way. Draft a team, roll the die, and watch their powers trip over each other."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val players = 2..6
     override val options = listOf(tracks, drafts, double)
     override val category = GameCategory.BOARD
+    override val isNiche = true
     override val inPlay = MidGame(60)
     override val hasHands = true
     override val wire = 251

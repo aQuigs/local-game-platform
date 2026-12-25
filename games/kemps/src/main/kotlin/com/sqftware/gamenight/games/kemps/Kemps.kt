@@ -8,7 +8,9 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -25,6 +27,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.lastWord
@@ -92,6 +95,8 @@ object Kemps : CardGame<KempsState> {
     val wordOption = RuleOption.Pick("kemps.letters", "Letters that lose the game", choices = listOf(3, 5), default = 5)
 
     override val name = "Kemps"
+    override val overview = "You and your partner agree on a secret signal. Swap cards until one of you has four of a kind, then signal it without the other team catching on."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val players = 4..8
     override val options = listOf(wordOption)
     override val inPlay = MidGame(10, deal = 3591)

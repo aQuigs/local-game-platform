@@ -27,6 +27,9 @@ private const val SERVICE_TYPE = "_gamenight._tcp"
 private const val HOST = "host"
 private const val GAME = "game"
 
+// Said where no game is picked yet: an older app lists no table without one, and Android may read an empty one as none
+private const val NO_GAME = " "
+
 // Android answers in a moment when it answers at all, which it never does for a table that closed while being asked after
 private val ANSWER_WAIT = 5.seconds
 
@@ -66,7 +69,7 @@ class NsdDirectory(context: Context) : TableDirectory {
             serviceName = UUID.randomUUID().toString()
             this.port = port
             setAttribute(HOST, sign.host)
-            setAttribute(GAME, sign.game)
+            setAttribute(GAME, sign.game ?: NO_GAME)
         }
 
         hearingMulticast {
@@ -131,7 +134,7 @@ class NsdDirectory(context: Context) : TableDirectory {
     }
 
     private fun NsdServiceInfo.listing(): Listing? {
-        val sign = Sign(attributes[HOST]?.decodeToString() ?: return null, attributes[GAME]?.decodeToString() ?: return null)
+        val sign = Sign(attributes[HOST]?.decodeToString() ?: return null, attributes[GAME]?.decodeToString()?.ifBlank { null })
 
         return Listing(sign, hostAddresses, port)
     }

@@ -3,9 +3,8 @@
     python3 tools/music/make.py <out folder> <build folder> [piece ...]
 
 Writes music_<piece>.ogg (Opus, 64 kbps) into the out folder. Everything else it makes goes in the build
-folder: a venv with numpy, scipy and soundfile, and about 400 MB of instrument recordings, fetched on the
-first run from VCSL (github.com/sgossner/VCSL) and VSCO 2 Community Edition (github.com/sgossner/VSCO-2-CE),
-both by Versilian Studios and both CC0. Needs python3 and ffmpeg.
+folder: a venv with numpy, scipy and soundfile, and the instrument recordings, fetched on the first run from the
+libraries below, all of them CC0. Needs python3 and ffmpeg.
 
 To change the music, edit a score in pieces/ and run this again.
 """
@@ -22,8 +21,19 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RAW = "https://raw.githubusercontent.com/sgossner/{}/master/{}"
-TREE = "https://api.github.com/repos/sgossner/{}/git/trees/master?recursive=1"
+LIBRARIES = {  # name in instruments.py: (repository on GitHub, branch)
+    "VCSL": ("sgossner/VCSL", "master"),
+    "VSCO-2-CE": ("sgossner/VSCO-2-CE", "master"),
+    "guitar": ("freepats/electric-guitar-FSBS-direct", "main"),
+    "timpani": ("freepats/timpani", "main"),
+    "synthbass": ("freepats/synth-bass-1", "main"),
+    "synthbrass": ("freepats/synth-brass-1", "main"),
+    "synthstrings": ("freepats/synth-strings-1", "main"),
+    "synthlead": ("freepats/synth-bass-lead", "main"),
+    "synthdrums": ("freepats/synthesizer-percussion", "main"),
+    "bass": ("sfzinstruments/karoryfer.growlybass", "master"),
+    "drums": ("sfzinstruments/karoryfer.big-rusty-drums", "main"),
+}
 
 
 def get(url):
@@ -38,15 +48,16 @@ def fetch(samples, pitched, percussion):
                 or any(fnmatch(path, pattern) for pattern in percussion.values()))
 
     def download(job):
-        repo, path, size = job
-        target = samples / repo / path
+        library, path, size = job
+        repo, branch = LIBRARIES[library]
+        target = samples / library / path
         if not (target.exists() and target.stat().st_size == size):
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(get(RAW.format(repo, urllib.parse.quote(path))))
+            target.write_bytes(get(f"https://raw.githubusercontent.com/{repo}/{branch}/{urllib.parse.quote(path)}"))
 
-    for repo in ("VCSL", "VSCO-2-CE"):
-        tree = json.loads(get(TREE.format(repo)))["tree"]
-        jobs = [(repo, entry["path"], entry["size"]) for entry in tree if wanted(f"{repo}/{entry['path']}")]
+    for library, (repo, branch) in LIBRARIES.items():
+        tree = json.loads(get(f"https://api.github.com/repos/{repo}/git/trees/{branch}?recursive=1"))["tree"]
+        jobs = [(library, entry["path"], entry["size"]) for entry in tree if wanted(f"{library}/{entry['path']}")]
         with ThreadPoolExecutor(12) as pool:
             list(pool.map(download, jobs))
 

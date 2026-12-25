@@ -79,6 +79,7 @@ import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.FILTERS_TAG
 import com.sqftware.gamenight.ui.PoppingUp
 import com.sqftware.gamenight.ui.table.bidTag
 import com.sqftware.gamenight.ui.table.buttonTag
@@ -212,6 +213,17 @@ fun ComposeTestRule.tap(text: String) = onNode((hasText(text) or hasContentDescr
     }
     performClick()
 }
+
+/** Touches each of the [choices] in what the Filters button opens, and closes it. */
+fun ComposeTestRule.filterBy(vararg choices: String) {
+    tap("Filters")
+    choices.forEach { onNode(hasText(it) and hasAnyAncestor(hasTestTag(FILTERS_TAG))).performClick() }
+    onNode((hasText("Show ", substring = true) or hasText("No games match.")) and hasClickAction() and hasAnyAncestor(hasTestTag(FILTERS_TAG))).performClick()
+    waitForIdle()
+}
+
+/** Takes off what narrows a list of games by [words], told apart from a game that says the same. */
+fun ComposeTestRule.takeOff(words: String) = onNode(hasText(words) and hasContentDescription("Take off")).performClick()
 
 /** Scrolls the page it is on as well as what is nearest around it, which is all that `performScrollTo` does: for a game on the list, what swipes between categories. */
 fun SemanticsNodeInteraction.scrollIntoView(): SemanticsNodeInteraction = performScrollTo().apply {

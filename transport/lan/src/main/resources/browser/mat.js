@@ -77,13 +77,13 @@ export function matBoard(piles, players, seat, { match, timer, hold }, touches, 
 
     const spinner = h('div', { class: 'face' }, h('div', { class: 'spinner', 'data-die': dieAt(pile, 0), 'data-face': spins }, h('i', { style: `rotate: ${degrees}deg` })));
     // Nobody's among the rules
-    const whose = players.length > 0 && h('p', {}, landing ? 'Everyone’s spin' : `${players[turn]}'s spin`);
+    const whose = (tag) => players.length > 0 && h(tag, {}, landing ? 'Everyone’s spin' : `${players[turn]}'s spin`);
     const color = [h('i', { class: call.dye }), call.dye];
 
     onMat = undefined;
     if (!own) {
         return h('div', { class: 'mat live', 'aria-label': pile.label },
-            whose, spinner,
+            whose('p'), spinner,
             h('p', { class: 'call' }, timer && [call.finger, ...color]),
             first.id.seat === undefined ? [smallMat(first), landing && marked(mat, players)] : smallMats(piles, players));
     }
@@ -104,9 +104,9 @@ export function matBoard(piles, players, seat, { match, timer, hold }, touches, 
             h('span', { class: 'logo' }), spinner,
             timer ? [
                 h('span', { class: 'called', style: style({ finger: FINGERS.indexOf(call.finger) }) }),
-                h('p', { class: 'call' }, h('b', {}, call.finger), h('span', {}, ...color)),
+                h('p', { class: 'call' }, whose('small'), h('b', {}, call.finger), h('span', {}, ...color)),
                 h('span', { class: 'time', ...timed(timer) }),
-            ] : whose),
+            ] : whose('p')),
         others.length > 0 && smallMats(others, players),
         h('div', { class: 'vinyl' },
             mat.held.map((tip, spot) => h('div', { class: `disc ${COLORS[spot % ACROSS]} ${tip ? (tip.seat === seat ? 'mine' : 'theirs') : ''}`, style: style({ ...at(spot), mark: tip ? markOf(own.id, tip.seat) : 'none' }) })),

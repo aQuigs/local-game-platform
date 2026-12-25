@@ -3,8 +3,10 @@ package com.sqftware.gamenight.games.chutesandladders
 import com.sqftware.gamenight.table.Arrow
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -19,6 +21,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.glide
@@ -63,6 +66,8 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     internal val SPINS = listOf(2, 5, 4, 6, 1, 3).flatMapIndexed { part, number -> (-26..26).map { (part * 60 + it).mod(360) to number } }.toMap()
 
     override val name = "Chutes and Ladders"
+    override val overview = "Spin and climb to square 100. Good deeds take you up the ladders, and bad ones send you back down the chutes."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..4
     override val options = listOf(exact)
     override val category = GameCategory.BOARD

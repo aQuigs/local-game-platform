@@ -1,10 +1,12 @@
 package com.sqftware.gamenight.games.battleship
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -26,6 +28,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.longestRun
 import com.sqftware.gamenight.table.other
@@ -92,6 +95,8 @@ object Battleship : Game<BattleshipState> {
     val namingOption = RuleOption.Switch("battleship.naming", "Name the ship that is hit", default = false)
 
     override val name = "Battleship"
+    override val overview = "Hide five ships on your grid, then take turns calling shots at the other player's. Hit or miss, until one fleet is sunk."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val wire = 103
     override val players = 2..2
     override val options = listOf(shotsOption, touchOption, namingOption)

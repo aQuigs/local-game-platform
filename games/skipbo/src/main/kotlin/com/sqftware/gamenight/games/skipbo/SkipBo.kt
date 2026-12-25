@@ -10,6 +10,8 @@ import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -20,6 +22,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.isWild
@@ -45,6 +48,8 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
     val stockOption = RuleOption.Pick("skipBo.stock", "Cards in each stock", choices = listOf(30, 20, 10), default = 30, most = mapOf(30 to 4))
 
     override val name = "Skip-Bo"
+    override val overview = "Everyone builds the same piles from 1 to 12. Use your hand to dig through your own stock of cards, and be first to the bottom."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val wire = 73
     override val players = 2..6
     override val options = listOf(stockOption)

@@ -141,7 +141,7 @@ private suspend fun ApplicationCall.respondZipped(zipped: ByteArray, type: Conte
     respondBytes(zipped, type)
 }
 
-private val TYPES = mapOf("webp" to ContentType.Image.WEBP, "svg" to ContentType.Image.SVG, "ttf" to ContentType.Font.Ttf)
+private val TYPES = mapOf("webp" to ContentType.Image.WEBP, "svg" to ContentType.Image.SVG, "ttf" to ContentType.Font.Ttf, "ogg" to ContentType.Audio.OGG)
 private val MEDIA = Regex("[a-z0-9_]+\\.(${TYPES.keys.joinToString("|")})")
 
 // As CardSet.picture has them
@@ -220,7 +220,7 @@ private fun scripts(): ByteArray {
 internal val NEARBY = Regex("""(from|import) '\./([\w-]+\.js)'""")
 
 /**
- * Every recording in one answer: a line of how long each is, by name, then each in turn. One at a time, they would take up every
+ * Every recording but the music in one answer: a line of how long each is, by name, then each in turn. One at a time, they would take up every
  * line a browser opens to a slow host for many seconds, and the pictures of what is dealt meanwhile would wait behind them.
  */
 private fun recordings(media: Media): ByteArray {

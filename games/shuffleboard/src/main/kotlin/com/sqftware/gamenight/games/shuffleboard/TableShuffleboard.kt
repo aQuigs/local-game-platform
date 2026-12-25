@@ -1,11 +1,14 @@
 package com.sqftware.gamenight.games.shuffleboard
 
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Lane
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Stat
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.outcomeAt
@@ -43,6 +46,8 @@ object TableShuffleboard : Shuffleboard(
     called = "round",
 ) {
     override val name = "Table Shuffleboard"
+    override val overview = "The long wooden table at the bar. Slide your weights down the sand, as close to the far edge as you dare, and knock the others off."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val inPlay = MidGame(7, deal = 5)
     override val wire = 234
     override val ask = "Push your weight and let go before the foul line"

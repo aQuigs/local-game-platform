@@ -7,6 +7,8 @@ import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -19,6 +21,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawn
@@ -60,7 +63,10 @@ object Hanabi : DeckGame<HanabiState, ScannedCard> {
     val pastCluesOption = RuleOption.Switch("hanabi.pastClues", "Show past clues", default = true)
 
     override val name = "Hanabi"
+    override val overview = "Build a fireworks show together, playing cards in order. The catch: you hold your hand facing away from you, so only the others can see it."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val players = 2..5
+    override val isNiche = true
     override val options = listOf(multicolorOption, stormsOption, pastCluesOption)
     override val playedWith = Deck.FIREWORKS
     override val hasHands = true

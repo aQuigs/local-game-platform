@@ -1,9 +1,11 @@
 package com.sqftware.gamenight.games.makuta
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Hex
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
@@ -15,6 +17,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
@@ -29,9 +32,12 @@ import kotlin.time.Duration.Companion.seconds
 /** Bionicle: Quest for Makuta. Toa cross an island that is laid as they explore it, gathering masks, elders and keys, to defeat Makuta in his temple. */
 object Makuta : Game<MakutaState> {
     override val name = "Bionicle: Quest for Makuta"
+    override val overview = "Lead a Toa hero across the island of Mata Nui, collecting masks and keys and facing wild Rahi, to defeat Makuta in his temple."
+    override val traits = Traits(Length.LONG, Difficulty.MODERATE)
     override val players = 2..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
+    override val isNiche = true
     override val inPlay = MidGame(50)
     override val hasHands = true
     override val wire = 135

@@ -24,7 +24,7 @@ const SHAKES = 20;
 const OCEAN = ['PRESSED', 'BOOSTED', 'HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'HORN_BIG', 'STOPPED', 'CHEST', 'HELD', 'BURST', 'WILD', 'CHORD', 'COUNTING', 'COUNTED', 'SPLASH', 'OPENED', 'POPPED', 'TUNE', 'FREE_TUNE'];
 const OCEAN_CUES = Object.fromEntries(OCEAN.map((name) => [name, sound(`slot_${name.toLowerCase()}`, 1)]));
 // Those that are kept going, as the app's `Kept`
-const KEPT = Object.fromEntries(['HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'HORN_BIG', 'HELD', 'COUNTING', 'TUNE', 'FREE_TUNE'].map((name) => [name, kept(`slot_${name.toLowerCase()}`)]));
+const KEPT = Object.fromEntries(['HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'HORN_BIG', 'HELD', 'COUNTING', 'TUNE', 'FREE_TUNE'].map((name) => [name, kept(`slot_${name.toLowerCase()}`, { isTune: name.endsWith('TUNE') })]));
 
 // What a Cash Machine, a Green Machine and Triple Red Hot 7s are heard with, as the app's `MoneyCue`, of which the reels of the first stop with any of four, and those of these that are kept going
 const MONEY = ['CASH_ONE', 'CASH_TWO', 'CASH_FIVE', 'CASH_ZERO', 'CASH_COUNTED', 'GREEN_PRESSED', 'GREEN_STOPPED', 'GREEN_SMALL', 'GREEN_MIDDLE', 'GREEN_LARGE', 'GREEN_COUNTED',
@@ -34,7 +34,7 @@ const MONEY_CUES = { CASH_STOPPED: sound('cash_stopped', 4), ...Object.fromEntri
 export const SLOT_CUES = { ...OCEAN_CUES, ...MONEY_CUES };
 const MONEY_KEPT = ['CASH_TURNING', 'CASH_TEN', 'CASH_WAITING', 'CASH_ZEROS', 'CASH_RED', 'CASH_WIN_2', 'CASH_WIN_5', 'CASH_WIN_15', 'CASH_WIN_20', 'CASH_WIN_25', 'CASH_WIN_99', 'CASH_WIN_199', 'CASH_WIN_499', 'CASH_WIN_ON',
     'GREEN_TUNE_1', 'GREEN_TUNE_2', 'GREEN_TUNE_3', 'GREEN_TUNE_4', 'GREEN_COUNTING', 'REDHOT_TURNING', 'REDHOT_TUNE', 'REDHOT_HELD', 'REDHOT_COUNTING', 'REDHOT_FIRE', 'REDHOT_FREE_TUNE'];
-for (const name of MONEY_KEPT) KEPT[name] = kept(name.toLowerCase());
+for (const name of MONEY_KEPT) KEPT[name] = kept(name.toLowerCase(), { isTune: name !== 'CASH_TEN' });
 
 // So many dice sound like one that is rolled, and more like a handful
 const A_FEW = 2;

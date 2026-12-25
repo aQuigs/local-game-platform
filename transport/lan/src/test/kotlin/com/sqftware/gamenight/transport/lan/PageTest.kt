@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.transport.socket.freePort
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.Socket
 import java.net.URI
@@ -94,13 +95,13 @@ class PageTest {
 
     @Test
     fun aBrowserIsServedEveryPictureAndFontByItsNameAndNoOtherFile() = hosting(browsers) { address ->
-        for ((file, type) in mapOf("desk.webp" to "image/webp", "craps.svg" to "image/svg+xml", "jost.ttf" to "font/ttf")) {
+        for ((file, type) in mapOf("desk.webp" to "image/webp", "craps.svg" to "image/svg+xml", "jost.ttf" to "font/ttf", "music_lofi.ogg" to "audio/ogg")) {
             val answer = get("$address/$file")
 
             assertEquals(file, type, answer.contentType)
             assertArrayEquals(file, packedMedia.read(file), answer.bytes())
         }
-        for (file in listOf("none.webp", "music_lofi.ogg", "main.js", "..%2Fmedia%2Fdesk.webp")) assertEquals(file, 404, get("$address/$file").responseCode)
+        for (file in listOf("none.webp", "music_none.ogg", "main.js", "..%2Fmedia%2Fdesk.webp")) assertEquals(file, 404, get("$address/$file").responseCode)
     }
 
     @Test
@@ -114,7 +115,7 @@ class PageTest {
         val named = scripts.flatMap { Regex("""sound\('(\w+)'(?:, (\d))?""").findAll(it) }.map { it.destructured }
         val kept = scripts.flatMap { Regex("""kept(?:At|Going)?\('(\w+)'""").findAll(it) }.map { "${it.groupValues[1]}_1" }
         val files = named.flatMap { (name, takes) -> if (takes.isEmpty()) listOf(name) else (1..takes.toInt()).map { "${name}_$it" } } + kept + TowerTune.entries.map { "tower_${it.name.lowercase()}_1" }
-        assertTrue("$files", files.containsAll(listOf("dice_3", "game_over", "puck_roll_1", "paper_slide_1")))
+        assertTrue("$files", files.containsAll(listOf("dice_3", "game_over", "puck_roll_1", "paper_slide_1", "card_5", "your_turn")))
 
         val all = get("$address/recordings").bytes()
         val line = all.indexOf('\n'.code.toByte())
@@ -129,6 +130,15 @@ class PageTest {
         for (file in files) {
             assertEquals(file, "OggS", recordings["$file.ogg"]?.decodeToString(0, 4))
         }
+    }
+
+    @Test
+    fun aBrowserIsServedEveryPieceOfMusicByItself() = hosting(browsers) { address ->
+        val pieces = Regex("'(\\w+)'").findAll(modules(address).getValue("music.js").substringAfter("const playlists = {").substringBefore("}")).map { "music_${it.groupValues[1]}.ogg" }.toList()
+
+        assertEquals(File("../../sounds/raw").list { _, name -> name.startsWith("music_") }?.toSet(), pieces.toSet())
+        for (piece in pieces) assertEquals(piece, 200, get("$address/$piece").responseCode)
+        assertFalse("music_" in get("$address/recordings").text())
     }
 
     @Test

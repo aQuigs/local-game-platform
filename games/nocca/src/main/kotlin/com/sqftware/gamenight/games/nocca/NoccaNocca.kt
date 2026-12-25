@@ -3,9 +3,11 @@ package com.sqftware.gamenight.games.nocca
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -27,6 +29,7 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Talk
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
@@ -79,6 +82,8 @@ object NoccaNocca : Game<NoccaState> {
     val wallsOption = RuleOption.Pick("nocca.walls", "Walls", choices = listOf(0, 2, 4), default = 0, words = mapOf(0 to "None"))
 
     override val name = "Nocca Nocca"
+    override val overview = "Move your blocks across a tiny board, climbing on top of the other player's to pin them down. The first to get one past the far side wins."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val players = 2..2
     override val options = listOf(tallOption, highestOption, higherOption, lowerOption, setupOption, wallsOption)
     override val category = GameCategory.BOARD

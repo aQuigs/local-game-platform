@@ -82,7 +82,8 @@ let discs = 0;
 
 const { gliding, redraw, forgetLater } = live('.lane-board canvas', draw, undefined, (canvas) => canvas.getContext('webgl', { antialias: false, depth: false }));
 const way = gliding(mixed);
-const look = gliding(between);
+// The camera's, which eases out where it swings, as the app's EaseOutCubic
+const look = gliding((from, to, by, lasts) => between(from, to, lasts === SWING ? 1 - (1 - by) ** 3 : by));
 const picture = tracing(redraw);
 
 /** Where a disk lies, in meters, by its underside. */

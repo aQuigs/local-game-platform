@@ -132,10 +132,24 @@ a { color: var(--gold); }
 .tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--outline); }
 .tabs button { flex: auto; padding: 8px 6px; white-space: nowrap; border: 0; border-radius: 0; color: var(--soft); font-weight: 600; }
 .tabs [aria-selected=true] { box-shadow: inset 0 -3px var(--gold); color: var(--gold); }
+.doors { display: flex; gap: 8px; }
+.doors .door { flex: 1; }
+:is(.sheet, .table, .loom) .gear { flex: none; padding: 4px 8px; }
+:is(.sheet, .table, .loom) .gear::before { width: 1.25em; height: 1.25em; margin-top: -2px; }
+.settings label { display: flex; align-items: center; justify-content: space-between; min-height: 32px; font-weight: 500; }
+.settings input { flex: none; margin: 0; padding: 0; border: 0; accent-color: var(--gold); cursor: pointer; }
+.settings [type=range] { height: 28px; margin-top: -8px; background: none; }
+/* As Material's in the app */
+.settings [role=switch] { width: 52px; height: 32px; border: 2px solid var(--outline); border-radius: 99px; background: radial-gradient(circle at 14px 50%, var(--outline) 8px, #0000 8.5px); appearance: none; }
+.settings [role=switch]:checked { border-color: var(--gold); background: radial-gradient(circle at 34px 50%, var(--ink) 11px, #0000 11.5px) var(--gold); }
+.settings select { flex: none; padding: 6px 8px; border: 1px solid var(--outline); border-radius: 8px; background: var(--felt); color: inherit; font: inherit; }
+.settings :disabled { opacity: .4; cursor: default; }
+.settings label:has(:disabled) { color: var(--soft); }
 .filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .filter span { font-weight: 500; }
 .filter button { padding: 8px 10px; border-radius: 8px; line-height: 1.2; }
 .filter [aria-pressed=true] { border-color: var(--gold); background: var(--gold); color: var(--ink); }
+.filter .open { display: grid; padding: 9px 14px; }
 .ballot { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .ballot button { position: relative; display: flex; flex-direction: column; align-items: center; padding: 22px 2px 12px; border-color: transparent; border-radius: 12px; background: var(--felt-highest); line-height: 1.2; overflow-wrap: break-word; }
 .ballot button::before { content: ""; position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border: 2px solid var(--outline); border-radius: 4px; line-height: 15px; text-align: center; }
@@ -247,6 +261,7 @@ a { color: var(--gold); }
 .tip { position: fixed; z-index: 4; max-width: min(280px, calc(100vw - 24px)); padding: 6px 10px; border-radius: 6px; background: var(--cream); color: var(--ink); font-size: .9rem; translate: -50% -100%; pointer-events: none; animation: appear .2s; }
 .chat { position: fixed; right: 12px; bottom: 12px; z-index: 4; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 24px)); height: min(440px, 60vh); height: min(440px, 60dvh); padding: 14px; border-radius: 20px; background: var(--felt-raised); box-shadow: 0 12px 40px #000a; overflow-wrap: anywhere; }
 .chat header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.chat header small { flex: 1 0 100%; color: var(--soft); }
 .chat .tabs { flex: 1 0 100%; overflow: visible; }
 .chat .tabs button { flex: 1; padding: 8px 6px; font-size: 1rem; white-space: normal; }
 .chat section:not([hidden]) { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; }
@@ -264,6 +279,7 @@ a { color: var(--gold); }
 .table header { display: flex; align-items: center; gap: 10px; }
 .table header span { flex: 1; color: var(--soft); text-align: center; }
 :is(.table, .loom, .chat) header button, .sort { padding: 4px 14px; font-size: .9rem; white-space: nowrap; }
+header .guides i { font-style: normal; }
 header .replays { padding-inline: 8px; }
 header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 /* Any click ends it */
@@ -273,11 +289,14 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 .cuts :is(*, ::before, ::after) { transition: none !important; }
 /* On a phone, what is said of the game has a line of its own */
 @media (max-width: 480px) {
-    .table header { flex-wrap: wrap; gap: 2px 8px; }
+    .table header { flex-wrap: wrap; gap: 2px 6px; }
     .table header strong { flex: 1; min-width: 0; line-height: 1.1; hyphens: auto; }
     .table header span { order: 1; flex-basis: 100%; }
     .table header span:empty { display: none; }
     .table header button { padding-inline: 8px; }
+    /* For the name of the game to have room */
+    .table header .guides i { display: none; }
+    .table header .guides::before { content: "?"; padding-inline: 3px; font-weight: 700; }
 }
 
 .table { --crowded: calc(clamp(40px, min(10.6vw, 7.4vh), 92px) * var(--shrunk, 1)); }
@@ -341,6 +360,12 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .controls.turn button.main, .controls.turn [data-unread]::after { color: var(--bar); }
 .controls.turn button.main:hover { background: #3d3729; }
 .controls.turn .name.to-act span { box-shadow: none; background: none; white-space: nowrap; }
+/* Or the rim of the table lights up, twice to be noticed, and then less, to be played by, as the app's TurnRim. What lies on the table is over it */
+.turn-rim { position: fixed; z-index: -1; inset: 0; border: 3px solid #eec369; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.turn-rim::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 40px #eec369; opacity: .6; }
+.turn-rim.lit { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .turn-rim.lit::after { animation: light-up 1.6s; } }
+@keyframes light-up { 0% { opacity: 0; } 16%, 72% { opacity: 1; } 44% { opacity: .35; } }
 /* The keys keep to the cloth, and over a board they still lie on it */
 .controls.turn:has(> .keyboard) { z-index: 5; }
 .controls.turn > .keyboard { background: var(--felt); box-shadow: 0 0 0 8px var(--felt); }
@@ -363,12 +388,15 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .replay .bar button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: var(--cream); }
 .replay .bar button:disabled { opacity: .4; }
 /* The app's icons, in the color of their words */
-.watch::before, .replays::before, .replay .bar button::before, .arrivals .close::before { content: ""; display: inline-block; width: 24px; height: 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; vertical-align: middle; }
+.watch::before, .replays::before, .gear::before, .replay .bar button::before, .arrivals .close::before, .filter .open::before { content: ""; display: inline-block; width: 24px; height: 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; vertical-align: middle; }
 .watch, .replay .play { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8,5v14l11,-7z'/></svg>"); }
 .replay .pause { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,19h4V5H6v14zM14,5v14h4V5h-4z'/></svg>"); }
+/* As the app's ic_settings.xml */
+.gear { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M19.43,12.98c0.04,-0.32 0.07,-0.64 0.07,-0.98 0,-0.34 -0.03,-0.66 -0.07,-0.98l2.11,-1.65c0.19,-0.15 0.24,-0.42 0.12,-0.64l-2,-3.46c-0.09,-0.16 -0.26,-0.25 -0.44,-0.25 -0.06,0 -0.12,0.01 -0.17,0.03l-2.49,1c-0.52,-0.4 -1.08,-0.73 -1.69,-0.98l-0.38,-2.65C14.46,2.18 14.25,2 14,2h-4c-0.25,0 -0.46,0.18 -0.49,0.42l-0.38,2.65c-0.61,0.25 -1.17,0.59 -1.69,0.98l-2.49,-1c-0.06,-0.02 -0.12,-0.03 -0.18,-0.03 -0.17,0 -0.34,0.09 -0.43,0.25l-2,3.46c-0.13,0.22 -0.07,0.49 0.12,0.64l2.11,1.65c-0.04,0.32 -0.07,0.65 -0.07,0.98 0,0.33 0.03,0.66 0.07,0.98l-2.11,1.65c-0.19,0.15 -0.24,0.42 -0.12,0.64l2,3.46c0.09,0.16 0.26,0.25 0.44,0.25 0.06,0 0.12,-0.01 0.17,-0.03l2.49,-1c0.52,0.4 1.08,0.73 1.69,0.98l0.38,2.65c0.03,0.24 0.24,0.42 0.49,0.42h4c0.25,0 0.46,-0.18 0.49,-0.42l0.38,-2.65c0.61,-0.25 1.17,-0.59 1.69,-0.98l2.49,1c0.06,0.02 0.12,0.03 0.18,0.03 0.17,0 0.34,-0.09 0.43,-0.25l2,-3.46c0.12,-0.22 0.07,-0.49 -0.12,-0.64l-2.11,-1.65zM17.45,11.27c0.04,0.31 0.05,0.52 0.05,0.73 0,0.21 -0.02,0.43 -0.05,0.73l-0.14,1.13 0.89,0.7 1.08,0.84 -0.7,1.21 -1.27,-0.51 -1.04,-0.42 -0.9,0.68c-0.43,0.32 -0.84,0.56 -1.25,0.73l-1.06,0.43 -0.16,1.13 -0.2,1.35h-1.4l-0.19,-1.35 -0.16,-1.13 -1.06,-0.43c-0.43,-0.18 -0.83,-0.41 -1.23,-0.71l-0.91,-0.7 -1.06,0.43 -1.27,0.51 -0.7,-1.21 1.08,-0.84 0.89,-0.7 -0.14,-1.13c-0.03,-0.31 -0.05,-0.54 -0.05,-0.74s0.02,-0.43 0.05,-0.73l0.14,-1.13 -0.89,-0.7 -1.08,-0.84 0.7,-1.21 1.27,0.51 1.04,0.42 0.9,-0.68c0.43,-0.32 0.84,-0.56 1.25,-0.73l1.06,-0.43 0.16,-1.13 0.2,-1.35h1.39l0.19,1.35 0.16,1.13 1.06,0.43c0.43,0.18 0.83,0.41 1.23,0.71l0.91,0.7 1.06,-0.43 1.27,-0.51 0.7,1.21 -1.07,0.85 -0.89,0.7 0.14,1.13zM12,8c-2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4 -1.79,-4 -4,-4zM12,14c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2 2,0.9 2,2 -0.9,2 -2,2z'/></svg>"); }
 .replays, .replay .again { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12,5V1L7,6l5,5V7c3.31,0 6,2.69 6,6s-2.69,6 -6,6 -6,-2.69 -6,-6H4c0,4.42 3.58,8 8,8s8,-3.58 8,-8 -3.58,-8 -8,-8z'/></svg>"); }
 .replay .step { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z'/></svg>"); }
 :is(.replay, .arrivals) .close { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,6L18,18M18,6L6,18' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>"); }
+.filter .open { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3,17v2h6v-2L3,17zM3,5v2h10L13,5L3,5zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2L3,11v2h4v2h2L9,9L7,9zM21,13v-2L11,11v2h10zM15,9h2L17,7h4L21,5h-4L17,3h-2v6z'/></svg>"); }
 /* On a phone it has only what room the buttons leave, so that they stay on one line and the cards stay where they are */
 @media (max-width: 480px) {
     .controls { column-gap: 8px; }
@@ -612,7 +640,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .table .board.laid { --room: calc((100dvh - 120px) / var(--rows)); --most: 11vw; }
     .table .board:is(.tray, .cardboard, .painted:not(.pits), .dot-paper) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
     .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
-    .table:has(.shared .desk, .clues-card, .live, .all-strips) { grid-template-columns: 56% minmax(0, 1fr); }
+    .table:has(.shared .desk, .clues-card, .live, .all-strips, .map) { grid-template-columns: 56% minmax(0, 1fr); }
     .table:has(.shared .laid-on) { grid-template-columns: 64% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
     .table:has(.desk, .clues-card, .live, .all-strips, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
@@ -757,8 +785,18 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 @media (hover: hover) { .outlined .goal .space:hover { background: #ffd54a40; } }
 /* What a part of it to look at closely is seen through, which is as large as all of it is */
 .part { --past: 0; position: relative; display: grid; margin-inline: -10px; }
-.part.cut { overflow: clip; border-radius: 6px; }
+.part:is(.cut, .map) { overflow: clip; border-radius: 6px; }
 .part > .board { margin: var(--past, 0); }
+/* A map in all the room there is, laid out as map.js has it looked at: from all of it in sight to where its narrowest cell is a quarter as wide as that, with nothing past it in sight unless it is narrower */
+.map { flex: 1 0 190px; align-self: stretch; container-type: size; cursor: grab; touch-action: none; }
+.map > .board.board {
+    --all: min(100cqw / var(--columns), 100cqh / var(--rows));
+    --card: clamp(var(--all), var(--near), max(var(--all), 25cqw / var(--narrowest)));
+    grid-template: repeat(var(--rows), var(--card)) / repeat(var(--columns), var(--card));
+    max-width: none;
+    margin: auto;
+    translate: clamp(min(0px, 100cqw - var(--card) * var(--columns)), 50cqw - var(--card) * var(--x), 0px) clamp(min(0px, 100cqh - var(--card) * var(--rows)), 50cqh - var(--card) * var(--y), 0px);
+}
 .nearness { position: absolute; z-index: 1; right: 4px; bottom: 4px; width: 32px; height: 32px; padding: 3px; border: 1px solid #fff; border-radius: 50%; background: #101214b3; }
 .nearness::before { content: ""; position: absolute; inset: -8px -4px -4px -8px; }
 .nearness svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -1722,6 +1760,8 @@ body > svg { position: absolute; width: 0; height: 0; }
 .scanned.turned i { inset: 0 auto auto 50%; width: calc(var(--card) / 1.4); height: var(--card); rotate: 90deg; translate: -50% calc((var(--card) / 1.4 - var(--card)) / 2); }
 /* Turned a quarter in its place, and no longer than that is high */
 .card.sideways { rotate: 90deg; scale: .8; }
+/* For all to see it go */
+.card:is(.sideways, .scanned) { transition: transform .12s, rotate .3s, scale .3s; }
 .slot:has(> .counters, > .tag) { position: relative; }
 .counters { position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: 18px; padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 12px/17px system-ui; text-align: center; -webkit-text-stroke: 0; }
 /* At the foot, over what the top corner says too, and clear of any card beside it. Its size is as in the app's CardTag */
@@ -2702,7 +2742,8 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .mat.own .face { flex: none; width: 56px; }
 .mat .called { flex: none; width: 44px; aspect-ratio: 240 / 288; background: url(twisterhands.webp) calc(var(--finger) / 3 * 100%) 0 / 400% 100%; }
 .mat.own .call { display: block; min-height: 0; font-size: 1.3rem; line-height: 1.15; }
-.mat.own .call b { display: block; }
+.mat.own .call :is(small, b) { display: block; }
+.mat.own .call small { overflow: hidden; max-width: 7.5rem; color: #444; font-size: .75rem; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
 .mat.own .call span { font-size: 1rem; font-weight: 700; white-space: nowrap; }
 .mat.own .call i { display: inline-block; width: .85rem; height: .85rem; margin-right: .3rem; vertical-align: -.05rem; }
 .mat .time { flex: none; width: 28px; height: 28px; border-radius: 50%; background: conic-gradient(#000 calc(var(--left) * 1turn), #ccc 0); mask: radial-gradient(closest-side, #0000 72%, #000 76%); }

@@ -3,9 +3,11 @@ package com.sqftware.gamenight.games.farkle
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -25,6 +27,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
@@ -76,6 +79,8 @@ object Farkle : Game<FarkleState> {
     val onesOption = RuleOption.Pick("farkle.ones", "Three 1s score", choices = listOf(300, 1_000), default = 300)
 
     override val name = "Farkle"
+    override val overview = "Roll six dice, set aside the ones that score, then roll the rest or stop. Roll nothing that scores, and you lose all you made that turn."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 2..12
     override val options = listOf(targetOption, openingOption, onesOption)
     override val category = GameCategory.DICE

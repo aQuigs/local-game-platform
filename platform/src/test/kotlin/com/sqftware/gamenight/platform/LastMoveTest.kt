@@ -56,9 +56,11 @@ class LastMoveTest {
     /** Either seat may lay a card, which two more follow by themselves, the last one slowly, say something that changes nothing on the table, or move a toy or let things go on, each of which is one card more. */
     private val laying = object : Game<Laid> {
         override val name = "Laying"
+        override val overview = Countdown.overview
         override val players = 2..2
         override val options = Countdown.options
         override val category = Countdown.category
+        override val traits = Countdown.traits
         override val hasHands = false
         override val inPlay = Countdown.inPlay
         override val stats = Stats.none<Laid>()

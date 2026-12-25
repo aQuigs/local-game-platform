@@ -18,6 +18,7 @@
     <string name="gambling">Gambling</string>
     <string name="social">Social</string>
     <string name="favorites">Favorites</string>
+    <string name="niche">Extra games for nerds</string>
     <string name="key_space">Space</string>
     <string name="key_bat">Batman symbol</string>
     <string name="key_back">Delete</string>
@@ -44,6 +45,7 @@
     <string name="paused_lost_title">This game can\'t be resumed</string>
     <string name="paused_lost_text">An update changed the rules of %1$s since it was paused. The game has been deleted.</string>
     <string name="home_join">Join a table</string>
+    <string name="home_host">Host a table</string>
     <string name="home_or_more">%1$d+</string>
     <string name="home_favorite">Favorite %1$s</string>
     <plurals name="search_games">
@@ -51,6 +53,26 @@
         <item quantity="other">Search %1$d games</item>
     </plurals>
     <string name="search_clear">Clear search</string>
+    <string name="overview">What this game is</string>
+    <string name="overview_example">A few moves of the game</string>
+    <string name="overview_traits">Length: %1$s · Difficulty: %2$s</string>
+    <string name="filters">Filters</string>
+    <string name="filters_clear">Clear</string>
+    <plurals name="filters_show">
+        <item quantity="one">Show %1$d game</item>
+        <item quantity="other">Show %1$d games</item>
+    </plurals>
+    <string name="filter_off">Take off</string>
+    <string name="filter_many">%1$d+ players</string>
+    <string name="difficulty">Difficulty</string>
+    <string name="difficulty_easy">Easy</string>
+    <string name="difficulty_moderate">Moderate</string>
+    <string name="difficulty_hard">Hard</string>
+    <string name="length">Length</string>
+    <string name="length_short">Short</string>
+    <string name="length_medium">Medium</string>
+    <string name="length_long">Long</string>
+    <string name="pass_and_play">Pass and play</string>
     <string name="surprise">Surprise me</string>
     <string name="surprise_again">Draw again</string>
     <string name="surprise_uncheck">Uncheck any game you never want drawn.</string>
@@ -136,6 +158,9 @@
     <string name="sound_turn">My turn sound</string>
     <string name="sound_music">Music</string>
     <string name="sound_music_volume">Music volume</string>
+    <string name="music_calm">Calm</string>
+    <string name="music_intense">Intense</string>
+    <string name="music_off">Off</string>
     <string name="sound_vibration">Vibration</string>
     <string name="premoves">Premoves</string>
     <string name="premoves_caption">While others play, tap your next move, in games where it fits. It plays when your turn comes, if it still can.</string>
@@ -252,7 +277,9 @@
     <string name="lobby_keep_score">Keep score</string>
     <string name="lobby_vote">Vote</string>
     <string name="lobby_for">%1$s is for %2$s. Friends join on their own phones.</string>
+    <string name="lobby_for_any">Friends can join on their own phones while you pick a game.</string>
     <string name="lobby_waiting">Waiting for %1$s to start</string>
+    <string name="lobby_waiting_pick">Waiting for %1$s to pick a game</string>
     <string name="lobby_watchers">Sitting out</string>
     <string name="lobby_sitting_out">You\'re sitting out %1$s, so you will watch.</string>
     <string name="lobby_sit_out">Sit out</string>
@@ -299,6 +326,7 @@
     <string name="lobby_close_text">Closing it sends everyone home.</string>
 
     <string name="change_game">Change game</string>
+    <string name="pick_game">Pick a game</string>
     <string name="vote">Vote on next game</string>
     <string name="vote_text">Check every game you\'d play.</string>
     <string name="vote_tab">Voted</string>

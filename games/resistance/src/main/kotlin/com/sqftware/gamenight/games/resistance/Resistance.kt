@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.games.resistance
 
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Mission
@@ -14,6 +16,7 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 
@@ -33,8 +36,11 @@ data class ResistanceState(
 /** The Resistance: most players are loyal and some are spies, who know each other and want three of five missions to fail. */
 object Resistance : MissionGame<ResistanceState>(MissionWords("mission", "Spies", "the spies win", "The Resistance wins"), Deck.LOYALTY, Deck.MISSION, Deck.TABLEAU) {
     override val name = "The Resistance"
+    override val overview = "A few of you are spies. Argue over who goes on each mission, see it succeed or fail, and work out who is lying."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val options = emptyList<RuleOption<*>>()
     override val inPlay = MidGame(25)
+    override val glimpse = MidGame(25, deal = 3)
     override val stats = missionStats()
 
     internal val SPIES = listOf(Print.SPY_A, Print.SPY_B, Print.SPY_C, Print.SPY_D)

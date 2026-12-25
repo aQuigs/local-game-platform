@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.left
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.takes
@@ -221,7 +222,7 @@ class RoomTest {
     }
 
     @Test
-    fun aVoteIsOnGamesForAnyNumberAndSaysHowManyEachIsFor() = runTest {
+    fun aVoteIsOnGamesForAnyNumberAndSaysHowManyEachIsForAndWhatItIsLike() = runTest {
         val larger = object : Game<Countdown.State> by Countdown {
             override val name = "Larger"
             override val players = 4..8
@@ -232,6 +233,7 @@ class RoomTest {
         val candidate = room.place.first { it.ballot != null }.ballot?.single { it.game == larger.name }
 
         assertEquals(listOf(false, true, true, false, true), listOf(3, 4, 8, 9, null).map { candidate?.isFor(it) })
+        assertEquals(Countdown.traits, Traits(candidate?.length!!, candidate.difficulty!!))
     }
 
     @Test

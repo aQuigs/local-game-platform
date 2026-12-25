@@ -4,14 +4,15 @@ import re
 import numpy as np
 import soundfile as sf
 
-from engine import midi
+from engine import midi, recordings
 
-NOTE = re.compile(r"(?<![A-Za-z])[A-G]#?-?\d(?![0-9A-Za-z])")
+NOTE = re.compile(r"(?<![A-Za-z])[A-Ga-g][#b]?-?\d(?![0-9A-Za-z])")
 
 
 def named(path):
-    """The MIDI note the file name claims, read as scientific pitch."""
-    return midi(NOTE.search(path.stem)[0])
+    """The MIDI note the file name claims, read as scientific pitch, or None."""
+    note = NOTE.search(path.stem)
+    return note and midi(note[0][0].upper() + note[0][1:])
 
 
 def pitch_of(hz):
@@ -81,11 +82,22 @@ def peak_near(x, sr, pitch):
     return best[1]
 
 
+def drum_pitch(x, sr):
+    """The note a kettledrum is tuned to. Its loudest partial is that, or the one nearly a fifth above."""
+    mag, freqs = spectrum(x, sr)
+    loudest = pitch_of(freqs[int(np.argmax(mag))])
+    below = (freqs > 440 * 2 ** ((loudest - 7.7 - 69) / 12)) & (freqs < 440 * 2 ** ((loudest - 6 - 69) / 12))
+    return loudest - 6.9 if mag[below].max() > mag.max() * 10 ** (-20 / 20) else loudest
+
+
 def pitch_table(samples, folders):
     """{path under samples: measured pitch as a fractional MIDI note} for every recording in the folders."""
     table = {}
     for folder in folders:
-        files = sorted((samples / folder).glob("*.wav"))
+        files = recordings(samples / folder)
+        if not all(map(named, files)):  # the kettledrums, whose files name no notes
+            table.update({str(path.relative_to(samples)): round(float(drum_pitch(*ringing(path))), 3) for path in files})
+            continue
         first = {}
         for path in files:
             x, sr = ringing(path)

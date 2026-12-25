@@ -3,8 +3,10 @@ package com.sqftware.gamenight.games.mousetrap
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Contraption
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.MidGame
@@ -16,6 +18,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.named
@@ -35,12 +38,15 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 object MouseTrap : Game<MouseTrapState> {
     override val name = "Mouse Trap"
+    override val overview = "Build a crazy contraption piece by piece as you go around the board, then turn the crank to drop the cage on the other mice."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 2..4
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
     override val hasHands = false
     override val wire = 264
     override val inPlay = MidGame(60)
+    override val glimpse = MidGame(105)
 
     internal val die = PileId("die")
     internal val trap = PileId("trap")

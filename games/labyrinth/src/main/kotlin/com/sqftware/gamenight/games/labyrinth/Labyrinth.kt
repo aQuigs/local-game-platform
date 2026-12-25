@@ -2,9 +2,11 @@ package com.sqftware.gamenight.games.labyrinth
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -21,6 +23,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
@@ -63,11 +66,14 @@ object Labyrinth : Game<LabyrinthState> {
     val rounds = RuleOption.Pick("labyrinth.rounds", "Rounds", listOf(1, 3, 5), default = 3)
 
     override val name = "Labyrinth"
+    override val overview = "Tilt the wooden maze to roll a steel ball along the path, past the holes. A steady hand gets it farther every time."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val wire = 128
     override val players = 1..6
     override val options = listOf(rounds)
     override val category = GameCategory.MARBLES
     override val inPlay = MidGame(150, deal = 2)
+    override val glimpse = MidGame(8, deal = 15, seats = 1)
     override val hasHands = false
     override val takesTurns = false
     override val isReplayed = false

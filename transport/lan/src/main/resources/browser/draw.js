@@ -12,6 +12,7 @@ import { drawPiece } from './pieces.js';
 import { rising } from './rise.js';
 import { followSeats } from './seatrow.js';
 import { laySets } from './sets.js';
+import { settingsButton, settingsSheet } from './settings.js';
 import { sitsOut, table } from './table.js';
 import { zooming } from './zoom.js';
 
@@ -21,12 +22,12 @@ const LONGEST_NAME = 24;
 // The tab of a vote that has every game voted for, whatever it is played with
 const VOTED = 'VOTED';
 
-// So many players or more are one choice, as in the app's `PlayersFilter`
+// So many players or more are one choice, as in the app's `FilterSheet`
 const MANY = 6;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
 export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
-    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, chatting, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read));
+    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, chatting, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read), mine.reading === 'settings' && state.place && settingsSheet(act));
     const fresh = drawn();
 
     const [rise, zoom, handle] = [rising, zooming, handling].map((motion) => motion(page, fresh));
@@ -79,17 +80,18 @@ function lobby(state, act) {
     const roster = (names, own, looks = '') => h('ol', { class: `players ${looks}` }, names.map((name, at) => h('li', {}, h('span', {}, name), at === own && h('small', {}, 'You'), !looks && teams && h('em', {}, teams.names[picks[at]] ?? 'Random'))));
     const seats = players.length + free;
     const canPlay = watching == null || free > 0;
-    const watches = sitsOut(place) ? `You're sitting out ${game}, so you will watch.` : `${game} takes ${seats} player${seats === 1 ? '' : 's'}, so you will watch.`;
+    const watches = game && (sitsOut(place) ? `You're sitting out ${game}, so you will watch.` : `${game} takes ${seats} player${seats === 1 ? '' : 's'}, so you will watch.`);
 
     return h('section', { class: 'sheet' },
-        h('h1', {}, game),
-        h('h2', {}, `${host}'s table`),
+        // Friends may sit down before the host has picked a game
+        h('h1', {}, game || `${host}'s table`),
+        h('h2', {}, game ? `${host}'s table` : 'Players'),
         roster(players, seat),
         crowded(place),
         watchers.length > 0 && [h('h3', {}, 'Sitting out'), roster(watchers, watching, 'watchers')],
         canPlay && (teams ? teamPicker(place, act) : sitsOut(place) && h('button', { onclick: () => act.pick(game, {}) }, 'Play')),
-        h('p', { class: 'status' }, watching != null && [watches, h('br')], returning ? 'Reconnecting…' : `Waiting for ${host} to start`),
-        chatButton(chat, act),
+        h('p', { class: 'status' }, watching != null && [watches, h('br')], returning ? 'Reconnecting…' : `Waiting for ${host} to ${game ? 'start' : 'pick a game'}`),
+        h('div', { class: 'doors' }, chatButton(chat, act), settingsButton(act)),
         h('button', { onclick: act.leave }, 'Leave'),
         standings(place),
         houseRules(place),
@@ -122,38 +124,71 @@ function teamPicker({ game, teams, picks = [], seat, watching }, act) {
 // What each category of games is called, by the medium it goes by, as the app's `GameCategory` has them
 const CATEGORIES = { CARD: 'Cards', DIE: 'Dice', DOMINO: 'Tiles', CHECKER: 'Board', MARBLE: 'Marbles', BLOCK: 'Coordination', PAPER: 'Words', PHRASE: 'Social', PANEL: 'Shows', COIN: 'Gambling' };
 
-/** A vote on the next game, with a tab for what has votes and one for each category of the games for as many as `browsing` says, which says the medium of the open one too. */
-function vote({ place, returning, chat }, browsing, act) {
-    const { ballot, host, players, seat } = place;
-    const playing = browsing.playing === undefined ? players.length : browsing.playing;
-    const shown = ballot.filter(({ fewest = 1, most = Infinity }) => playing === null || (fewest <= playing && playing <= most));
-    const voted = new Set(ballot.flatMap(({ votes = [] }) => votes)).size;
-    const gamesOf = (kind) => (kind === VOTED ? ballot.filter(({ votes = [] }) => votes.length > 0) : shown.filter(({ medium = 'CARD' }) => medium === kind));
-    const categories = Object.keys(CATEGORIES).filter((kind) => gamesOf(kind).length > 0);
-    const open = [VOTED, ...categories].includes(browsing.medium) ? browsing.medium : categories[0];
+// What each trait of a game can be, as the app's `Traits` have them
+const TRAITS = { difficulty: { EASY: 'Easy', MODERATE: 'Moderate', HARD: 'Hard' }, length: { SHORT: 'Short', MEDIUM: 'Medium', LONG: 'Long' } };
 
-    return h('section', { class: 'sheet' },
-        h('h1', {}, 'Vote on next game'),
-        h('p', { class: 'status' }, "Check every game you'd play."),
+/** `picked` with `each` in it, or without it if it was. */
+const toggled = (picked, each) => (picked.includes(each) ? picked.filter((other) => other !== each) : [...picked, each]);
+
+/** A button that opens what a vote can be narrowed by, or beside it while closed, what `browsing` narrows it by, each to be taken off by a click, as the app's `FilterButton` and `FiltersOn`. */
+function filters(playing, browsing, act) {
+    const { isFiltering } = browsing;
+    const traits = Object.entries(TRAITS).map(([trait, words]) => ({ trait, words, picked: Object.keys(words).filter((each) => browsing[trait].includes(each)) }));
+    const on = [
+        playing !== null && [playing === 1 ? '1 player' : `${playing}${playing === MANY ? '+' : ''} players`, { playing: null }],
+        ...traits.map(({ trait, words, picked }) => picked.length > 0 && [picked.map((each) => words[each]).join(', '), { [trait]: [] }]),
+    ].filter(Boolean);
+    const bar = h('div', { class: 'filter' },
+        h('button', { class: 'open', 'aria-label': 'Filters', 'aria-expanded': `${isFiltering}`, 'aria-pressed': `${on.length > 0}`, onclick: () => act.list({ isFiltering: !isFiltering }) }),
+        !isFiltering && on.map(([words, off]) => h('button', { 'aria-label': `Take off ${words}`, onclick: () => act.list(off) }, `${words} ✕`)),
+    );
+
+    if (!isFiltering) return [bar];
+
+    return [
+        bar,
         choices('Players', [1, 2, 3, 4, 5, MANY].map((many) => {
             const isChosen = playing !== null && many === Math.min(playing, MANY);
 
             return [many === MANY ? `${many}+` : many, isChosen, () => act.list({ playing: isChosen ? null : many })];
         })),
-        categories.length > 1 && h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...categories].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list({ medium: kind }) }, CATEGORIES[kind] ?? 'Voted'))),
-        open === VOTED && voted === 0 && h('p', {}, 'No votes yet.'),
-        h('div', { class: open === VOTED ? 'ballot voted' : 'ballot' }, gamesOf(open).map(({ game, votes = [] }) => {
-            const isFor = votes.includes(seat);
+        ...traits.map(({ trait, words, picked }) => choices(`${trait[0].toUpperCase()}${trait.slice(1)}`, Object.entries(words).map(([each, word]) => [word, picked.includes(each), () => act.list({ [trait]: toggled(picked, each) })]))),
+    ];
+}
 
-            return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
-                h('svg', {}, h('use', { href: `#${game.replace(/[^a-z]/gi, '')}` })),
-                h('span', {}, game),
-                h('small', {}, votes.map((voter) => players[voter]).join(', ')),
-                h('strong', {}, votes.length > 0 && `${votes.length}`),
-            );
-        })),
+/** A vote on the next game, with a tab for what has votes and one for each category of the games that what `browsing` says narrows it to, which says the medium of the open one too. */
+function vote({ place, returning, chat }, browsing, act) {
+    const { ballot, host, players, seat } = place;
+    const playing = browsing.playing === undefined ? players.length : browsing.playing;
+    const isLike = (game) => Object.keys(TRAITS).every((trait) => browsing[trait].length === 0 || browsing[trait].includes(game[trait]));
+    const shown = ballot.filter((game) => (playing === null || ((game.fewest ?? 1) <= playing && playing <= (game.most ?? Infinity))) && isLike(game));
+    const voted = new Set(ballot.flatMap(({ votes = [] }) => votes)).size;
+    const gamesOf = (kind) => (kind === VOTED ? ballot.filter(({ votes = [] }) => votes.length > 0) : shown.filter(({ medium = 'CARD' }) => medium === kind));
+    const categories = Object.keys(CATEGORIES).filter((kind) => gamesOf(kind).length > 0);
+    const open = [VOTED, ...categories].includes(browsing.medium) ? browsing.medium : categories[0];
+    const niche = open === VOTED ? [] : gamesOf(open).filter(({ isNiche }) => isNiche);
+    const tiles = (games) => games.length > 0 && h('div', { class: open === VOTED ? 'ballot voted' : 'ballot' }, games.map(({ game, votes = [] }) => {
+        const isFor = votes.includes(seat);
+
+        return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', onclick: () => act.vote(game, !isFor) },
+            h('svg', {}, h('use', { href: `#${game.replace(/[^a-z]/gi, '')}` })),
+            h('span', {}, game),
+            h('small', {}, votes.map((voter) => players[voter]).join(', ')),
+            h('strong', {}, votes.length > 0 && `${votes.length}`),
+        );
+    }));
+
+    return h('section', { class: 'sheet' },
+        h('h1', {}, 'Vote on next game'),
+        h('p', { class: 'status' }, "Check every game you'd play."),
+        filters(playing, browsing, act),
+        h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...categories].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list({ medium: kind }) }, CATEGORIES[kind] ?? 'Voted'))),
+        open === VOTED && voted === 0 && h('p', {}, 'No votes yet.'),
+        open !== VOTED && shown.length === 0 && h('p', {}, 'No games match.'),
+        tiles(gamesOf(open).filter((game) => !niche.includes(game))),
+        niche.length > 0 && [h('h3', {}, 'Extra games for nerds'), tiles(niche)],
         h('p', { class: 'status' }, returning ? 'Reconnecting…' : `${voted} of ${players.length} have voted. Waiting for ${host} to end the vote`),
-        chatButton(chat, act),
+        h('div', { class: 'doors' }, chatButton(chat, act), settingsButton(act)),
         h('button', { onclick: act.leave }, 'Leave'),
     );
 }

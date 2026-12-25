@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.LONGEST_GAME_NAME
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Seat
 import kotlinx.serialization.Serializable
@@ -10,11 +12,21 @@ import kotlinx.serialization.Serializable
 private const val MOST_CANDIDATES = 500
 
 /**
- * A game that a table may play next, the seats whose players voted for it, the [medium] that its [category] goes by, and the [fewest] and
- * the [most] players it takes: any number where an older host does not say.
+ * A game that a table may play next, the seats whose players voted for it, the [medium] that its [category] goes by, the [fewest] and the
+ * [most] players it takes, any number where an older host does not say, whether it [isNiche], as [com.sqftware.gamenight.table.Game.isNiche],
+ * and its [length] and [difficulty], null where such a host does not say those.
  */
 @Serializable
-data class Candidate(val game: String, val votes: Set<Seat> = emptySet(), val medium: PieceKind = PieceKind.CARD, val fewest: Int = 1, val most: Int = Int.MAX_VALUE) {
+data class Candidate(
+    val game: String,
+    val votes: Set<Seat> = emptySet(),
+    val medium: PieceKind = PieceKind.CARD,
+    val fewest: Int = 1,
+    val most: Int = Int.MAX_VALUE,
+    val isNiche: Boolean = false,
+    val length: Length? = null,
+    val difficulty: Difficulty? = null,
+) {
     val category: GameCategory get() = GameCategory.entries.find { it.medium == medium } ?: GameCategory.CARDS
 
     /** As [com.sqftware.gamenight.table.isFor]. */

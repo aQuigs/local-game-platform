@@ -184,7 +184,7 @@ export function live(selector, paint, between, penOf = (canvas) => canvas.getCon
         let since = 0;
         let lasts = millis;
         const passed = () => Math.min((performance.now() - since) / Math.max(lasts, 1), 1);
-        const now = () => mixed(from, to, passed());
+        const now = () => mixed(from, to, passed(), lasts);
         const one = {
             now,
             isMoving: () => passed() < 1,

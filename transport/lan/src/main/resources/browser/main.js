@@ -13,16 +13,19 @@ import { addings, comparable, gains, heard, later, rolling, ticking, wins } from
 import { stayed } from './launch.js';
 import { LastMove } from './lastmove.js';
 import { Line } from './line.js';
+import { wantMusic } from './music.js';
 import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { SLOT_CUES, roll, rolled, shake } from './roll.js';
+import { set } from './settings.js';
 import { countLines, showDrawings } from './sketch.js';
 import { kept, keptGoing, sound } from './sound.js';
 import { isOpen, isWide, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
+import { callTo } from './turn.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
 // way lands on nothing, or at once on a table that holds none back
@@ -47,6 +50,7 @@ const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), JEER: sound('je
 const CUES = {
     ...SAID,
     ...SLOT_CUES,
+    CARD_MOVED: sound('card', 5),
     TILE_MOVED: sound('tile', 4),
     CHECKER_MOVED: sound('checker', 3),
     FLAP_MOVED: sound('flap', 3),
@@ -129,7 +133,7 @@ const KEPT = {
     GUTTER_ROLLING: keptGoing('trap_gutter'),
 };
 
-const OVER = sound('game_over');
+const OVER = sound('game_over', undefined, { isCall: true });
 
 const FILINGS_DRAGGED = keptGoing('filings_drag');
 
@@ -163,8 +167,8 @@ let isAside;
 // The pile whose cards are laid out over the middle to be read, and whether what lies there was clicked when it was
 let opened = null;
 let wasAsked = false;
-// Whether all of the board is seen in place of the part of it to look at closely, until that is another
-let isWhole = false;
+// What its player sees of the board in place of the part of it to look at closely, as map.js has it: all of it, or where a hand moved a map, until that part is another
+let looked;
 // What everyone says at the table, and what this seat and the `only` ones it now confides in, if any, do: the number of the last of its remarks that has been read, and
 // that of the `newest` there was, once what was said before has been told
 const everyone = { only: [], read: 0, say: (text) => act.say(text) };
@@ -183,8 +187,9 @@ let goalDue = null;
 let isFirstGame = false;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
-// Which games are looked through in a vote: those of a medium, for so many players. That is null for any number, and undefined for as many as are seated.
-let browsing = { medium: 'CARD' };
+// Which games are looked through in a vote: those of a medium, for so many players, of these lengths and difficulties. The number is null for any, and undefined for as many as are seated.
+const UNFILTERED = { difficulty: [], length: [], isFiltering: false };
+let browsing = { medium: 'CARD', ...UNFILTERED };
 let offered = {};
 let made = null;
 // The pieces that was made with, until it is seen: not what is picked by then, which may be the next already
@@ -209,6 +214,13 @@ let tried = null;
 
 const act = {
     show: () => show(),
+
+    set(change) {
+        set(change);
+        // To hear how loud that is
+        if ('soundVolume' in change) CUES.CARD_MOVED();
+        show();
+    },
 
     join(name) {
         localStorage.setItem('name', name);
@@ -391,8 +403,8 @@ const act = {
         show();
     },
 
-    see(whole) {
-        isWhole = whole;
+    see(look) {
+        looked = look;
         show();
     },
 
@@ -498,7 +510,7 @@ function changed() {
     const isAsked = moves.some(({ type, pile, word }) => type === 'pointat' && !word && view.piles.some(({ id, place }) => keyOf(id) === keyOf(pile) && place?.type === 'cell'));
     if (isAsked !== wasAsked || !isOpen(view?.piles ?? [], opened)) opened = null;
     wasAsked = isAsked;
-    if (JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) isWhole = false;
+    if (showing?.match !== last?.match || JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) looked = undefined;
     let [won, added] = [[], []];
     if (showing && last?.match === showing.match && !isCut) {
         won = [
@@ -520,11 +532,12 @@ function changed() {
     if (!before) {
         said = undefined;
         told = [];
-        if (reading !== 'guide') reading = null;
+        if (!['guide', 'settings'].includes(reading)) reading = null;
         // What stays up of a game goes with it, as the app's goes with its table
         if (popped?.stays) popped = null;
         chosen = null;
     }
+    callTo(line.state.place?.seat, now, returning);
     if (now) {
         told = hearing(told, said, now.view);
         said = now.view.notice;
@@ -632,7 +645,7 @@ function offer() {
     return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, showing.isReplay ? null : chosen, !returning && showing.toAct.includes(place.seat));
 }
 
-const isAtTable = () => line.state.place && !line.state.parted;
+const isAtTable = () => Boolean(line.state.place && !line.state.parted);
 
 const isTyped = () => line.state.showing?.view.hasKeyboard || offer()?.typed;
 
@@ -700,6 +713,7 @@ function firstGame(moves) {
 
     const open = () => {
         popped = null;
+        reading = null;
         act.read('guide');
     };
 
@@ -753,7 +767,7 @@ function show(news = { won: [] }) {
     const now = offer();
 
     // The next vote starts from as many as are seated then
-    if (!place?.ballot) browsing.playing = undefined;
+    if (!place?.ballot) browsing = { medium: browsing.medium, ...UNFILTERED };
     picked = now?.pick ?? null;
     // What is held over a board is kept as it waits for its turn, and until the host says that it lies there
     if (!showing?.isReplay) chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' && (now?.held || showing?.unsure) ? chosen : null);
@@ -765,7 +779,7 @@ function show(news = { won: [] }) {
     const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
     for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, isWhole, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
     for (const { pile, position } of showing?.unsure ?? []) {
@@ -775,6 +789,7 @@ function show(news = { won: [] }) {
         piece?.style.setProperty('animation-delay', `${aheadSince + UNSURE_AFTER - performance.now()}ms`);
     }
     tell();
+    wantMusic(isAtTable());
     dispatchEvent(new Event('drawn'));
     liftPicked();
 }
@@ -796,7 +811,18 @@ await keepPictures();
 // Another invite to the same home is to another table
 addEventListener('hashchange', () => location.href !== stayed && location.reload());
 
-holdBack(isAtTable, act.leave);
+// What is open over the table goes first, as the app's back has it
+holdBack(isAtTable, () => {
+    const example = document.querySelector('.replay .close');
+
+    if (example) example.click();
+    else if (chatting) act.talk(null);
+    else if (reading) act.read();
+    else if (noting) act.note();
+    else if (opened) act.open(opened);
+    else if (isAside) act.setAside(false);
+    else act.leave();
+});
 
 // Some of it is laid out by that
 isWide.addEventListener('change', () => show());
@@ -834,6 +860,12 @@ addEventListener('click', ({ target }) => {
 
     shake(piece, 6, '4px', 300);
     if (!line.state.showing.view.piles.some(({ id, secret }) => secret && keyOf(id) === pile)) SAID.KNOCK();
+});
+
+// A map moves with the hand by itself, and is drawn anew only for the way back to where play is
+addEventListener('looked', ({ detail: look }) => {
+    if (look) looked = look;
+    else show();
 });
 
 addEventListener('arrange', ({ detail: { order, raised } }) => {

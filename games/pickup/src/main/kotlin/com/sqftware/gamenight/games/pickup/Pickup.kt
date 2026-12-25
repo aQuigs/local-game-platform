@@ -7,6 +7,8 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -17,6 +19,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.lastWord
@@ -37,6 +40,8 @@ data class PickupState(val table: Table, val heap: Heap, val players: Int, val t
 /** 52 Card Pickup: one seat throws the pack all over the table, and then everyone grabs cards at once. Whoever picks up the most wins. */
 object Pickup : CardGame<PickupState> {
     override val name = "52 Card Pickup"
+    override val overview = "The oldest prank in cards. One player throws the whole pack across the table, and everyone races to pick it up."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val wire = 63
     override val players = 2..6
     override val options = listOf(showMoves)

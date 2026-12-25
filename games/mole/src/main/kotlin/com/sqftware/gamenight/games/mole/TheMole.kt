@@ -3,7 +3,9 @@ package com.sqftware.gamenight.games.mole
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -19,6 +21,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
@@ -94,6 +97,8 @@ internal const val BONUS = 5_000
 /** The Mole, as it was on American television from 2001: challenges fill a pot while one player is secretly there to ruin them, and whoever knows the least about that one goes home. */
 object TheMole : Stocked<MoleState> {
     override val name = "The Mole"
+    override val overview = "Complete challenges together to win money, while one of you is secretly sabotaging them. Work out who, or be sent home."
+    override val traits = Traits(Length.LONG, Difficulty.MODERATE)
     override val players = 4..10
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS

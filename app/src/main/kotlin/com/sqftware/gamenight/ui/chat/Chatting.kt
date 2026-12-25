@@ -2,7 +2,6 @@ package com.sqftware.gamenight.ui.chat
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,18 +17,15 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -74,8 +70,8 @@ import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.LocalPopUps
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.PopUp
+import com.sqftware.gamenight.ui.Sheet
 import com.sqftware.gamenight.ui.Words
-import com.sqftware.gamenight.ui.readable
 import com.sqftware.gamenight.ui.table.allOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -187,31 +183,28 @@ private fun Watchers(state: ChatState, watchers: List<String>) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatSheet(state: ChatState, open: Talk, me: String, returning: Boolean) {
-    ModalBottomSheet(onDismissRequest = { state.open = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.readable().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
-            if (state.talks.size > 1) Tabs(state, open)
+    Sheet(onClose = { state.open = null }, Modifier.imePadding()) {
+        if (state.talks.size > 1) Tabs(state, open)
 
-            // Each with a field of its own, or what a keyboard has yet to commit to one would go in the other
-            key(open) {
-                val remarks = open.chat.remarks.collectAsState().value.orEmpty()
+        // Each with a field of its own, or what a keyboard has yet to commit to one would go in the other
+        key(open) {
+            val remarks = open.chat.remarks.collectAsState().value.orEmpty()
 
-                if (remarks.isEmpty()) {
-                    Caption(stringResource(R.string.chat_empty))
-                }
-
-                // From the foot up, so that the latest stay in view as more come, and no higher in a private one than leaves what it is about in view over it
-                LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = if (state.confiding == null) Dp.Unspecified else 160.dp).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(remarks.asReversed()) {
-                        // So that a link being pressed is not another's once more is said. A key of the list's own would hold it where it is.
-                        key(it.number) { Said(it, mine = it.by == me) }
-                    }
-                }
-
-                Saying(state, open, returning)
+            if (remarks.isEmpty()) {
+                Caption(stringResource(R.string.chat_empty))
             }
+
+            // From the foot up, so that the latest stay in view as more come, and no higher in a private one than leaves what it is about in view over it
+            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = if (state.confiding == null) Dp.Unspecified else 160.dp).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(remarks.asReversed()) {
+                    // So that a link being pressed is not another's once more is said. A key of the list's own would hold it where it is.
+                    key(it.number) { Said(it, mine = it.by == me) }
+                }
+            }
+
+            Saying(state, open, returning)
         }
     }
 }

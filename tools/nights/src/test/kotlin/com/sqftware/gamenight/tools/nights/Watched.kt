@@ -164,9 +164,13 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     var deal: Deal<S>? = null
 
     override val name: String get() = game.name
+    override val overview: String get() = game.overview
     override val players: IntRange get() = game.players
     override val options: List<RuleOption<*>> get() = game.options
     override val category: GameCategory get() = game.category
+    override val isNiche get() = game.isNiche
+    override val formerName get() = game.formerName
+    override val traits get() = game.traits
     override val hasHands: Boolean get() = game.hasHands
     override val deals: Boolean get() = game.deals
     override val isWatched: Boolean get() = game.isWatched
@@ -179,6 +183,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override fun isPlayedOnTheHost(rules: Rules) = game.isPlayedOnTheHost(rules)
     override val wire: Int get() = game.wire
     override val inPlay: InPlay get() = game.inPlay
+    override val glimpse: InPlay get() = game.glimpse
 
     override fun howToPlay(rules: Rules) = game.howToPlay(rules)
 

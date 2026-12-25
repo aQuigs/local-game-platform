@@ -8,6 +8,7 @@ import com.sqftware.gamenight.platform.Example
 import com.sqftware.gamenight.platform.Examples
 import com.sqftware.gamenight.platform.drawingsAfter
 import com.sqftware.gamenight.platform.example
+import com.sqftware.gamenight.platform.glimpsed
 import com.sqftware.gamenight.platform.views
 import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.Rules
@@ -40,6 +41,17 @@ class GuideExampleTest {
             // The usual rules may be for fewer than the game is
             val usual = game.sizes.filter { Rules.DEFAULT.playedBy(game, it) == Rules.DEFAULT }.nearestTo(4)
             assertEquals("${game.name}: a name for each seat", (game.inPlay as? Recording)?.seats ?: usual, example.players.toSet().size)
+        }
+    }
+
+    /** So that what plays beside a game's overview is never a table where nothing happens. */
+    @Test
+    fun aGlimpseOfEveryGameGoesOnForAWhile() {
+        for (game in Catalog) {
+            val glimpse = checkNotNull(game.glimpsed()) { "${game.name} has none" }
+            val steps = glimpse.steps.drop(glimpse.still)
+
+            assertTrue("${game.name}: ${steps.map { it.after }}", steps.size > 1 && steps.sumOf { it.after } in 5_000..20_000)
         }
     }
 

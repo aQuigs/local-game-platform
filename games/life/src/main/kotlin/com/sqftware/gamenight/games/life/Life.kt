@@ -1,8 +1,10 @@
 package com.sqftware.gamenight.games.life
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Outcome
@@ -13,6 +15,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.seats
@@ -30,6 +33,8 @@ object Life : Game<LifeState> {
     private const val PRIZE = 4
 
     override val name = "Life"
+    override val overview = "Spin the wheel and drive your car from your first job to retirement, by way of a wedding, children, a house and some very odd paydays."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val wire = 55
     override val players = 2..6
     override val options = listOf(callingOut, takingTiles)

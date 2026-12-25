@@ -4,11 +4,13 @@ import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceColor
@@ -27,6 +29,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Teams
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.WordCard
 import com.sqftware.gamenight.table.WordLine
 import com.sqftware.gamenight.table.count
@@ -85,6 +88,8 @@ object Pictionary : Game<PictionaryState> {
     val squaresOption = RuleOption.Pick("pictionary.squares", "Board", choices = listOf(SHORT, FULL), default = FULL, words = mapOf(SHORT to "Short", FULL to "Full"))
 
     override val name = "Pictionary"
+    override val overview = "Draw, and get your team to guess what it is before the sand runs out. No letters, no numbers, no talking."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 4..16
     override val options = listOf(squaresOption)
     override val category = GameCategory.WORDS
