@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -59,7 +60,7 @@ private const val LONGEST = 300
 /**
  * How a panel is drawn, the [ink] of its words, and their share of it: of its width, of its height, and of that above them. What leads up to
  * them is in [leadInk], and is where [lead] has it. It is drawn with how much time is left, from 1 to 0, or whether it ticks, as 1 or 0, or is a [picture] of a [sheet],
- * which is ringed along its [outline] if it does not fill its cell. As `MAKES` in panels.js.
+ * all of it in one [dye] where it has none of its own, and ringed along its [outline] if it does not fill its cell. As `MAKES` in panels.js.
  */
 internal class PanelLook(
     val ink: Color,
@@ -70,6 +71,7 @@ internal class PanelLook(
     val leadInk: Color = ink,
     val sheet: PictureSheet? = null,
     val picture: Int = 0,
+    val dye: ColorFilter? = null,
     val outline: Shape? = null,
     val weight: FontWeight = FontWeight.Bold,
     val draw: DrawScope.(left: Float) -> Unit = {},
@@ -237,7 +239,7 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
     val read = running?.takeIf { panel.make == PanelMake.CLOCK }?.seconds(left)?.toString() ?: panel.words
     val (lead, words) = listOf(panel.lead, read).map { text -> LocalWording.current.of(text).ifEmpty { null }?.shown(LONGEST).orEmpty() }
 
-    val drawn = look.sheet?.let { modifier.pictured(it, look.picture) } ?: modifier.drawBehind { look.draw(this, left) }
+    val drawn = look.sheet?.let { modifier.pictured(it, look.picture, look.dye) } ?: modifier.drawBehind { look.draw(this, left) }
 
     BoxWithConstraints(drawn, Alignment.TopCenter) {
         val (width, height) = maxWidth * look.across to maxHeight * look.high

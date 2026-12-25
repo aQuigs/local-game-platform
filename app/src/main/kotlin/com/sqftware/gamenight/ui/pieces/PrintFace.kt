@@ -19,7 +19,7 @@ private val sheets = mapOf(
     Deck.WEIMAR to R.drawable.weimar,
     Deck.ARTICLES to R.drawable.articles,
     Deck.BALLOTS to R.drawable.ballots,
-    Deck.VILLAGE to R.drawable.village,
+    Deck.VILLAGE to R.raw.village,
     Deck.CAREER to R.drawable.career,
     Deck.SALARY to R.drawable.salary,
     Deck.HOME to R.drawable.home,

@@ -3,7 +3,9 @@ package com.sqftware.gamenight.transport.lan
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.transport.socket.freePort
 import java.io.File
@@ -114,8 +116,10 @@ class PageTest {
     }
 
     @Test
-    fun everyBoardButTheOneThePageDrawsHasAPicture() {
-        for (board in PrintedBoard.entries - PrintedBoard.STUDIO) assertNotNull("$board", packedMedia.read(board.picture))
+    fun everyBoardDeckAndTokenHasAPictureButTheBoardThePageDraws() {
+        val files = (PrintedBoard.entries - PrintedBoard.STUDIO).map { it.picture } + Print.sheets.keys.map { it.picture } + TokenSheet.entries.map { it.picture }
+
+        for (file in files) assertNotNull(file, packedMedia.read(file))
     }
 
     @Test

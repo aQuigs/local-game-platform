@@ -13,6 +13,9 @@ enum class Deck(
 
     /** Whether a hand of it is in the order its player puts it in, and can be shuffled, for what it could spell to be seen. */
     val isShuffled: Boolean = false,
+
+    /** Whether the file of its pictures is an SVG. */
+    val isDrawn: Boolean = false,
 ) {
     PLAYING,
 
@@ -56,7 +59,7 @@ enum class Deck(
     BALLOTS(isAllFace = true),
 
     /** Who someone in a village secretly is. */
-    VILLAGE(isAllFace = true),
+    VILLAGE(isAllFace = true, isDrawn = true),
 
     /** What someone does for a living, what they earn by it, where they live, and what they have stock in. */
     CAREER(isAllFace = true),

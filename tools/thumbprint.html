@@ -1,12 +1,11 @@
 <!doctype html>
 <!--
 Grows a thumbprint, after the one on the screen of The Mole: noise that is smoothed along the way that the ridges run and sharpened across it, again and
-again, until ridges are all that is left. Save the picture it shows as app/src/main/res/drawable-nodpi/thumbprint.webp: one for each of INKS.
+again, until ridges are all that is left. Save the picture it shows as app/src/main/res/drawable-nodpi/thumbprint.webp, which is only where the ink goes.
 -->
 <body style="margin: 0; background: #456">
 <script type="module">
 const [WIDE, TALL] = [384, 480];
-const INKS = [[58, 200, 74], [6, 8, 10]];
 
 /** How far apart ridges are, how far around each point is looked at, and how often. */
 const APART = 11;
@@ -86,16 +85,15 @@ function pressed(x, y) {
     return Math.min(1, edge * 7) - light * .7;
 }
 
-const canvas = Object.assign(document.createElement('canvas'), { width: WIDE * INKS.length, height: TALL });
+const canvas = Object.assign(document.createElement('canvas'), { width: WIDE, height: TALL });
 const pen = canvas.getContext('2d');
-const image = pen.createImageData(canvas.width, TALL);
+const image = pen.createImageData(WIDE, TALL);
 
-INKS.forEach((ink, column) => ridges.forEach((ridge, at) => {
-    const [x, y] = [at % WIDE, Math.floor(at / WIDE)];
-    const solid = Math.min(Math.max((ridge + .25 + (pressed(x, y) - 1) * 1.4) * 1.6, 0), 1);
+ridges.forEach((ridge, at) => {
+    const solid = Math.min(Math.max((ridge + .25 + (pressed(at % WIDE, Math.floor(at / WIDE)) - 1) * 1.4) * 1.6, 0), 1);
 
-    image.data.set([...ink, 255 * solid], (y * canvas.width + column * WIDE + x) * 4);
-}));
+    image.data[at * 4 + 3] = 255 * solid;
+});
 pen.putImageData(image, 0, 0);
 document.body.append(Object.assign(new Image(), { src: canvas.toDataURL('image/webp', .85) }));
 </script>

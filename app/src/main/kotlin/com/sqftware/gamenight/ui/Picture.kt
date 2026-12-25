@@ -10,9 +10,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -107,6 +109,7 @@ private fun Element.shape(): Path = PathParser().parsePathString(getAttribute("d
 
 private fun Element.line() = Stroke(
     number("stroke-width"),
+    cap = if (getAttribute("stroke-linecap") == "round") StrokeCap.Round else StrokeCap.Butt,
     join = if (getAttribute("stroke-linejoin") == "miter") StrokeJoin.Miter else StrokeJoin.Round,
     pathEffect = if (hasAttribute("stroke-dasharray")) PathEffect.dashPathEffect(getAttribute("stroke-dasharray").split(' ').map(String::toFloat).toFloatArray()) else null,
 )
@@ -131,7 +134,9 @@ private fun Element.gradient(): Brush {
     val colors = all("stop").map { it.number("offset") to it.color("stop-color", "stop-opacity") }.toTypedArray()
 
     return if (tagName == "linearGradient") Brush.linearGradient(*colors, start = Offset(number("x1"), number("y1")), end = Offset(number("x2"), number("y2")))
-    else Brush.radialGradient(*colors, center = Offset(number("cx"), number("cy")), radius = number("r"))
+    else Brush.radialGradient(*colors, center = Offset(number("cx"), number("cy")), radius = number("r")).also {
+        if (hasAttribute("gradientTransform")) (it as ShaderBrush).transform = Matrix().apply { scale(y = getAttribute("gradientTransform").removeSurrounding("scale(1 ", ")").toFloat()) }
+    }
 }
 
 private fun read(svg: String): Element = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(svg.byteInputStream()).documentElement

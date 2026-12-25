@@ -25,7 +25,7 @@ import com.sqftware.gamenight.table.PictureCard
 import com.sqftware.gamenight.table.Piece
 
 /** Two of each [Agent] in turn, and one of the last. */
-private val agents = PictureSheet(R.drawable.agents, columns = 7)
+private val agents = PictureSheet(R.raw.agents, columns = 7)
 
 private val Cream = Color(0xFFF3E3CC)
 private val Faint = Color(0xFF8A7E6C)

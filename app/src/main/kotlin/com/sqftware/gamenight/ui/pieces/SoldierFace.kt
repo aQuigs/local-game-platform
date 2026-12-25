@@ -17,7 +17,7 @@ import com.sqftware.gamenight.table.SoldierRole
 
 /** A column for each role, and then for the back of any. The lower two rows are of the armies whose low numbers are best. */
 private val BACK = SoldierRole.entries.size
-private val sheet = PictureSheet(R.drawable.soldiers, columns = BACK + 1, rows = 4, room = 1.15f)
+private val sheet = PictureSheet(R.raw.soldiers, columns = BACK + 1, rows = 4, room = 1.15f)
 
 private val Soldier.row get() = (if (color == Dye.RED) 0 else 1) + (if (lowIsBest) 2 else 0)
 

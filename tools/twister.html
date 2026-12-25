@@ -2,14 +2,15 @@
 <!--
 Draws Twister's spinner as the classic square board has it (Milton Bradley), remodeled for the fingers of one hand: in each corner the
 hand with that finger in red, as the board's foot is red, where its LEFT FOOT, RIGHT HAND, LEFT HAND and RIGHT FOOT were. Around it the
-ring of dots, red, green, yellow and blue clockwise in each quarter, and the real logo in the middle, from Wikimedia Commons'
-"Twister mb game logo.png" (public domain), served beside this as twisterlogo.png. Serve this folder, open this with #twisterspinner,
-#twisterarrow, #twisterhands or #twisterlogo and save the canvas, whose background is clear, for app/src/main/res/drawable-nodpi. The arrow points
-straight up from the middle of its picture, which is as big as the board's. Where the pictures are drawn is in MatBoard.kt and mat.js.
+ring of dots, red, green, yellow and blue clockwise in each quarter. tools/vectors.py writes it as app/src/main/res/raw/twisterspinner.svg, on a Mac, for its
+DIN Condensed. The real logo, which is laid over its middle, is from Wikimedia Commons' "Twister mb game logo.png" (public domain), served beside this as
+twisterlogo.png: serve this folder, open this with #twisterarrow, #twisterhands or #twisterlogo and save the canvas, whose background is clear, for
+app/src/main/res/drawable-nodpi. The arrow points straight up from the middle of its picture, which is as big as the board's. Where the pictures are drawn
+is in MatBoard.kt and mat.js.
 -->
 <meta charset="utf-8">
 <style>body { margin: 0; background: #e9e4da; } canvas { display: block; }</style>
-<canvas></canvas>
+<canvas title="twisterspinner"></canvas>
 <script type="module">
 const SKIN = '#f4e3cf', LINE = '#6b5644', CALLED = '#d9252b';
 const DOTS = { red: '#d9252b', green: '#1f9a48', yellow: '#f6cf12', blue: '#1f62c9' };
@@ -67,7 +68,7 @@ function hand(called, x, y, scale) {
     g.restore();
 }
 
-function spinner(logo) {
+function spinner() {
     const S = 1000, c = S / 2, r = 330;
     canvas.width = canvas.height = S;
 
@@ -100,17 +101,18 @@ function spinner(logo) {
     });
 
     g.font = 'bold 50px "DIN Condensed", "Arial Narrow", sans-serif';
-    g.fillStyle = '#111';
+    g.fillStyle = g.strokeStyle = '#111';
+    // For letters as heavy as a Mac draws them
+    g.lineWidth = .5;
     for (const { finger, corner: [right, low] } of QUARTERS) {
         // Out in the corner, past the ring, under its word at the top and over it at the bottom
         const x = right ? S - 30 - 135 : 30, y = low ? S - 88 - 162 : 88;
         hand(finger, x, y, 1.35);
         g.textAlign = right ? 'right' : 'left';
-        g.fillText(finger.toUpperCase(), right ? S - 32 : 32, low ? S - 30 : 70);
+        const word = [finger.toUpperCase(), right ? S - 32 : 32, low ? S - 30 : 70];
+        g.fillText(...word);
+        g.strokeText(...word);
     }
-
-    const wide = 420, high = wide * logo.height / logo.width;
-    g.drawImage(logo, c - wide / 2, c - high - 28, wide, high);
 }
 
 /** The black baton, its long end up, turning about the middle of the picture, with its rivet. */
@@ -148,18 +150,17 @@ function hands() {
     FINGERS.forEach((finger, at) => hand(finger, at * 240, 0, 2.4));
 }
 
-const logo = new Image();
-logo.src = 'twisterlogo.png';
-await logo.decode();
 await document.fonts.ready;
 
 /** The logo as it is, for the two ends of the mat. */
-function logoAlone() {
+async function logo() {
+    const logo = Object.assign(new Image(), { src: 'twisterlogo.png' });
+    await logo.decode();
     canvas.width = logo.width;
     canvas.height = logo.height;
     g.drawImage(logo, 0, 0);
 }
 
-({ twisterspinner: () => spinner(logo), twisterarrow: arrow, twisterhands: hands, twisterlogo: logoAlone })[location.hash.slice(1) || 'twisterspinner']();
+await ({ twisterspinner: spinner, twisterarrow: arrow, twisterhands: hands, twisterlogo: logo })[location.hash.slice(1) || 'twisterspinner']();
 document.title = 'drawn';
 </script>

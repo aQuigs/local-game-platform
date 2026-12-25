@@ -150,6 +150,8 @@ private val SCANNED = Regex("[a-z0-9_]+(/[a-z0-9_-]+){1,2}\\.webp")
 
 /** The file of a board among the [Media]. */
 internal val PrintedBoard.picture: String get() = repeats?.picture ?: pictureOf(name, isDrawn)
+internal val Deck.picture: String get() = pictureOf(name, isDrawn)
+internal val TokenSheet.picture: String get() = pictureOf(name, isDrawn)
 
 private fun pictureOf(name: String, isDrawn: Boolean) = "${name.lowercase()}.${if (isDrawn) "svg" else "webp"}"
 
@@ -239,12 +241,12 @@ private fun recordings(media: Media): ByteArray {
 /** What each picture on a card is called, in the order they are on their deck's sheet, how many that has across and down, the decks with nothing in the corners of their cards, those a hand can be shuffled of, the backs that are scanned, and how many pictures of tokens each sheet of them has room for, across and down. */
 private val prints get() = """
     export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
-    export const SHEETS = { ${Print.sheets.keys.joinToString { deck -> Print.sheet(deck).let { (across, down) -> "$deck: [$across, $down]" } }} };
+    export const SHEETS = { ${Print.sheets.keys.joinToString { deck -> Print.sheet(deck).let { (across, down) -> "$deck: ['${deck.picture}', $across, $down]" } }} };
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
     export const PAGES = [${Paper.entries.filter { it.isPage }.joinToString { "'$it'" }}];
     export const SHUFFLED = [${Deck.entries.filter { it.isShuffled }.joinToString { "'$it'" }}];
     export const BACKS = { ${Deck.entries.mapNotNull { deck -> deck.back?.let { "$deck: { set: '${it.set}', card: '${it.card}', isWide: ${it.isWide} }" } }.joinToString()} };
-    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${pictureOf(it.name, it.isDrawn)}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}]" }}] };
+    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.picture}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}]" }}] };
 """.trimIndent()
 
 // Its spots as far as a few past its spaces, the last of which stands for any further

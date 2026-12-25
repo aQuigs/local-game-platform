@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
@@ -118,7 +119,8 @@ private const val OUT = 0.3f
 private const val GLOW_MILLIS = 700
 
 private val hands = PictureSheet(R.drawable.twisterhands, columns = 4)
-private val spinners = PictureSheet(R.drawable.twisterspinner)
+private val spinners = PictureSheet(R.raw.twisterspinner)
+private val logos = PictureSheet(R.drawable.twisterlogo)
 private val arrows = PictureSheet(R.drawable.twisterarrow)
 
 private val PileView.mat get() = pieces.first() as Mat
@@ -348,9 +350,12 @@ private fun DyeWord(dye: Dye, dot: Dp, style: TextStyle) = Row(verticalAlignment
     Text(dye.name, style = style, fontWeight = FontWeight.Black)
 }
 
+private val LogoPlace = BiasAlignment(0f, -0.174f)
+
 /** The spinner with its arrow where the newest spin left it, turning there as any spinner does. */
 @Composable
 private fun SpinnerFace(spin: Spin, modifier: Modifier) = Box(modifier.pictured(spinners)) {
+    Box(Modifier.align(LogoPlace).fillMaxWidth(0.42f).aspectRatio(388f / 93).pictured(logos))
     Box(Modifier.fillMaxSize().rotate(spin.mat.degrees.toFloat()).then(spin.tumble?.motion ?: Modifier).pictured(arrows))
 }
 

@@ -69,7 +69,7 @@ const TILES = ['BLACK', 'RED', 'BLUE', 'ORANGE'];
 const isNumbered = (piece) => piece?.type === 'numberTile';
 const tileColor = ({ color, number }) => TILES.indexOf(color) + (number ? 0 : TILES.length);
 
-// As the app's MahjongSuit, in the order of the rows of mahjong.webp
+// As the app's MahjongSuit, in the order of the rows of mahjong.svg
 const MAHJONG = {
     CHARACTERS: [],
     BAMBOO: [],
@@ -245,11 +245,12 @@ export const deckOfPrint = (card) => card?.print && Object.keys(PRINTS).find((de
 
 const spokenPrint = (card) => PRINTS[deckOfPrint(card)]?.[card.print];
 
-/** In the order of a deck's pictures in a file called after it, which ends with its back. */
+/** In the order of a deck's pictures in its file, which ends with its back. */
 function printed(deck, print) {
     const all = [...Object.keys(PRINTS[deck]), undefined];
+    const [file, across, down] = SHEETS[deck];
 
-    return h('i', { class: 'picture', style: sheetAt(`${deck.toLowerCase()}.webp`, all.indexOf(print), ...SHEETS[deck]) });
+    return h('i', { class: 'picture', style: sheetAt(file, all.indexOf(print), across, down) });
 }
 
 /** What a card with a sign says, in full. */
@@ -472,7 +473,7 @@ function drawOrb(pile, position, looks = '') {
     return h('div', { class: `card man orb ${pile.kind} ${color ? '' : 'lid'} ${isMark ? 'mark' : ''} ${looks}`, style: `--dye: ${DYES.indexOf(color)}`, ...followed(pile, isMark ? `${color} mark` : color) });
 }
 
-// In the order of their columns in soldiers.webp, where the last is of a back. Its lower two rows are of the armies whose low numbers are best.
+// In the order of their columns in soldiers.svg, where the last is of a back. Its lower two rows are of the armies whose low numbers are best.
 const ROLES = ['FLAG', 'SPY', 'SCOUT', 'MINER', 'SERGEANT', 'LIEUTENANT', 'CAPTAIN', 'MAJOR', 'COLONEL', 'GENERAL', 'MARSHAL', 'BOMB', undefined];
 
 function drawSoldier(pile, position, looks = '') {
@@ -619,7 +620,7 @@ function drawBadge(pile, position, looks = '', onclick = undefined) {
     const letters = [...(word ?? '').toUpperCase()].reduce((sum, letter) => sum + ({ M: 1.3, W: 1.3, I: .5 }[letter] ?? 1), 0);
 
     return h(onclick ? 'button' : 'div', { class: `card badge ${agent ?? ''} ${looks}`, onclick, 'aria-label': LOOKS.BADGE.spoken(pile.pieces[position]), ...followed(pile, word ?? name) },
-        word ? h('span', { style: `--size: ${Math.min(.18, 1.15 / letters)}` }, h('i', {}, word), h('b', {}, word)) : h('em', { class: 'picture', style: sheetAt('agents.webp', picture, 7) }),
+        word ? h('span', { style: `--size: ${Math.min(.18, 1.15 / letters)}` }, h('i', {}, word), h('b', {}, word)) : h('em', { class: 'picture', style: sheetAt('agents.svg', picture, 7) }),
     );
 }
 

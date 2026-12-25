@@ -5,12 +5,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 
-private val Prints = PictureSheet(R.drawable.thumbprint, columns = 2)
+private val Print = PictureSheet(R.drawable.thumbprint)
 
 private val Glass = Color(0xD0000000)
 private val GlassEdge = Color(0xFF2C7A34)
@@ -36,8 +37,8 @@ internal val GreenScreen = lit(GreenLight)
 internal val RedScreen = lit(RedLight)
 internal val YellowScreen = lit(YellowLight)
 
-internal val GreenPrint = PanelLook(Color.White, across = 1f, high = 1f, sheet = Prints)
-internal val DarkPrint = PanelLook(Color.White, across = 1f, high = 1f, sheet = Prints, picture = 1)
+internal val GreenPrint = PanelLook(Color.White, across = 1f, high = 1f, sheet = Print, dye = ColorFilter.tint(Color(0xFF3AC84A)))
+internal val DarkPrint = PanelLook(Color.White, across = 1f, high = 1f, sheet = Print, dye = ColorFilter.tint(Color(0xFF06080A)))
 
 internal val Trapdoor = PanelLook(Color(0xFFFFF3D6), across = 0.7f, high = 0.8f) {
     val plank = size.width / 5
