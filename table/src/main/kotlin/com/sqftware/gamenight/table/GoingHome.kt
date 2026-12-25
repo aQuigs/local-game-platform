@@ -2,7 +2,7 @@ package com.sqftware.gamenight.table
 
 import kotlin.random.Random
 
-private val Snapshot.isLate get() = version > 300 && (cashOut in moves || buyIn in moves || view.piles.any { it.id == rack })
+internal val Snapshot.isLate get() = version > 300 && (cashOut in moves || buyIn in moves || view.piles.any { it.id == rack })
 
 /** Whether its seat has cashed out for good. */
 val Snapshot.hasGoneHome: Boolean get() = isLate && moves == listOf(buyIn)

@@ -58,7 +58,7 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * with some care, hooking the nearest, but its hand slips now and then. It takes a block out of a tower and lays it neatly on top. It pulls half to all the way back, nearly straight ahead.
  * Of a set of polyominoes it lays one of the largest that fit, and never passes, since it is not asked where none does.
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words. Chips it seldom takes back.
- * Late at a casino's table, it goes home. Where cards say in words what they do, it mostly lets things happen, and does nearly anything sooner than end its
+ * Late at a table played for money, it goes home, and no sooner. Where cards say in words what they do, it mostly lets things happen, and does nearly anything sooner than end its
  * turn or use a card there is a word for, which may be to give something away. It resigns only late, so that a game that never would ends, or where there is nothing else to do, and gives up a hand only where it has to.
  * Of letters it spells the longest words it can, mostly only where they leave as few over as may be.
  * It seldom stops the clock.
@@ -67,7 +67,11 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
 fun Snapshot.sensibleMove(random: Random): Move? {
     val fair = (if (version < 2_000) moves.butToResign else moves) - giveUpHand
 
-    return copy(moves = fair.ifEmpty { moves }).sensible(random)
+    val offered = copy(moves = fair.ifEmpty { moves })
+    val move = offered.sensible(random)
+
+    // Another instead, rather than never that one, or games would no longer be shown at the moments picked for them
+    return if (move == cashOut && !isLate) offered.copy(moves = (offered.moves - cashOut).ifEmpty { listOf(cashOut) }).sensible(random) else move
 }
 
 private fun Snapshot.sensible(random: Random): Move? {

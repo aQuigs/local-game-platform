@@ -70,12 +70,13 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected open val moveLimit = 100_000
 
     /**
-     * The move a seat makes, shown [snapshot]: any it is offered, each as likely as another. The player the contract plays with,
-     * [next], makes its moves by this. It has to be able to end the game, and one that plays at random cannot be relied on to in a
-     * game where shedding cards takes some sense. Such a game's tests give the player that sense here, from what its seat sees and
-     * no more, and still let it make every kind of legal move. While time runs, it may make none and wait until that is up.
+     * The move a seat makes, shown [snapshot]: any it is offered, each as likely as another, but that it seldom cashes out until it is
+     * late. The player the contract plays with, [next], makes its moves by this. It has to be able to end the game, and one that plays at
+     * random cannot be relied on to in a game where shedding cards takes some sense. Such a game's tests give the player that sense here,
+     * from what its seat sees and no more, and still let it make every kind of legal move. While time runs, it may make none and wait
+     * until that is up.
      */
-    protected open fun choose(snapshot: Snapshot, random: Random): Move? = snapshot.moves.random(random)
+    protected open fun choose(snapshot: Snapshot, random: Random): Move? = snapshot.goingHome(random) ?: snapshot.mostlyStaying(random)
 
     /**
      * Which seat moves next, and how, or null to wait until time is up: one of the [movers], each as likely as another, and what [choose]

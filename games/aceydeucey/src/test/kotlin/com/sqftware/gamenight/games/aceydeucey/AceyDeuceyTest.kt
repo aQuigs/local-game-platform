@@ -19,8 +19,11 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.buyIn
+import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.matchFrom
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
@@ -77,7 +80,7 @@ class AceyDeuceyTest {
     fun aThirdCardBetweenWinsTheBetFromThePotAndOneOutsideLosesItToThePot() {
         val dealt = laid("5C JD 9H").settled
 
-        assertEquals(listOf(betting(1), betThePot, pass), AceyDeucey.legalMoves(dealt, a))
+        assertEquals(listOf(cashOut, betting(1), betThePot, pass), AceyDeucey.legalMoves(dealt, a))
         assertEquals(emptyList<Move>(), AceyDeucey.legalMoves(dealt, b))
 
         val won = dealt.landing(2)
@@ -117,8 +120,8 @@ class AceyDeuceyTest {
         fun offered(chips: Int, pot: Int, double: Boolean = true) =
             AceyDeucey.legalMoves(laid("2C AD", chips = listOf(chips, 20), pot = pot, rules = Rules.DEFAULT.with(AceyDeucey.postPaysDouble, double)).settled, a)
 
-        assertEquals(listOf(betting(1), betting(2), betThePot, pass), offered(chips = 20, pot = 3))
-        assertEquals(listOf(betting(1), betting(2), Move.Say("Bet 3"), pass), offered(chips = 7, pot = 30))
+        assertEquals(listOf(cashOut, betting(1), betting(2), betThePot, pass), offered(chips = 20, pot = 3))
+        assertEquals(listOf(cashOut, betting(1), betting(2), Move.Say("Bet 3"), pass), offered(chips = 7, pot = 30))
         assertEquals(Move.Say("Bet 7"), offered(chips = 7, pot = 30, double = false).dropLast(1).last())
     }
 
@@ -130,30 +133,30 @@ class AceyDeuceyTest {
         assertEquals(Notice("has two cards in a row, so no bet", a), consecutive.said)
         assertEquals(emptyList<Move>(), AceyDeucey.legalMoves(consecutive, a))
         assertEquals(cards("2S KH"), steps.last().turnedUp)
-        assertEquals(listOf(betting(1), betThePot, pass), AceyDeucey.legalMoves(steps.last(), b))
+        assertEquals(listOf(cashOut, betting(1), betThePot, pass), AceyDeucey.legalMoves(steps.last(), b))
         assertEquals(19, steps.last().chips[a])
     }
 
     @Test
     fun aPairIsCalledHigherOrLowerAndAThirdOfItsRankIsThePost() {
         val pair = laid("9C 9D KH").settled
-        assertEquals(listOf(higher, lower, pass), AceyDeucey.legalMoves(pair, a))
+        assertEquals(listOf(cashOut, higher, lower, pass), AceyDeucey.legalMoves(pair, a))
 
         val up = pair.saying(higher)
-        assertEquals(listOf(betting(1), betThePot, pass), AceyDeucey.legalMoves(up, a))
+        assertEquals(listOf(cashOut, betting(1), betThePot, pass), AceyDeucey.legalMoves(up, a))
         assertEquals(Notice("wins 1", a), up.landing(1).said)
         assertEquals(Notice("loses 1", a), pair.saying(lower).landing(1).said)
         assertEquals(Notice("wins 1", a), laid("9C 9D 4H").settled.saying(lower).landing(1).said)
         assertEquals(Notice("hits the post and loses 2", a), laid("9C 9D 9H").settled.saying(higher).landing(1).said)
 
         // Nothing is lower than a 2
-        assertEquals(listOf(higher, pass), AceyDeucey.legalMoves(laid("2C 2D").settled, a))
+        assertEquals(listOf(cashOut, higher, pass), AceyDeucey.legalMoves(laid("2C 2D").settled, a))
     }
 
     @Test
     fun aFirstAceIsCalledHighOrLowBeforeTheSecondCardIsDealt() {
         val ace = laid("AC 5D 3H").settled
-        assertEquals(listOf(high, low), AceyDeucey.legalMoves(ace, a))
+        assertEquals(listOf(cashOut, high, low), AceyDeucey.legalMoves(ace, a))
         assertEquals(cards("AC"), ace.turnedUp)
 
         val calledLow = ace.saying(low).settled
@@ -165,7 +168,7 @@ class AceyDeuceyTest {
         // A second ace is high, so a low one and another are as far apart as can be, and two high ones a pair
         assertEquals(Notice("wins 1", a), laid("AC AD KH").settled.saying(low).settled.landing(1).said)
         assertEquals(Notice("hits the post and loses 2", a), laid("AC AD AH").settled.saying(low).settled.landing(1).said)
-        assertEquals(listOf(lower, pass), AceyDeucey.legalMoves(laid("AC AD").settled.saying(high).settled, a))
+        assertEquals(listOf(cashOut, lower, pass), AceyDeucey.legalMoves(laid("AC AD").settled.saying(high).settled, a))
     }
 
     @Test
@@ -214,11 +217,35 @@ class AceyDeuceyTest {
     }
 
     @Test
-    fun afterTheLastRoundWhatIsLeftInThePotIsSplitAndTheMostChipsWin() {
-        val last = laid("5C JD 3H", players = 3, chips = listOf(19, 19, 19), pot = 8).copy(round = 10, toPlay = listOf(c)).settled
-        assertNull(AceyDeucey.outcome(last))
+    fun whoeverCashesOutIsSkippedUntilTheyBuyBackInForAnAnte() {
+        val left = laid("5C JD 2S KH 3C QD 7C JH 4C 9H", players = 3).settled.saying(cashOut).settled
 
-        val steps = last.saying(betting(2), c).steps()
+        assertEquals(cards("2S KH"), left.turnedUp)
+        assertEquals(listOf(buyIn), AceyDeucey.legalMoves(left, a))
+        assertTrue(Fact("Cashed out", seats = setOf(a)) in AceyDeucey.facts(left, b))
+        assertEquals("nobody waits for them", setOf(b), AceyDeucey.matchFrom(left, players = 3).toAct)
+
+        val nextRound = left.saying(pass, b).settled.saying(pass, c).settled
+        assertEquals("the deal passes a by, and so does the turn", listOf(b, c), listOf(nextRound.dealer, nextRound.toPlay.first()))
+        assertEquals(listOf(b), nextRound.saying(pass, c).settled.toPlay)
+
+        val bought = left.saying(buyIn)
+        assertEquals(listOf(18, 4), listOf(bought.chips[a], bought.pot))
+
+        val back = bought.saying(pass, b).settled.saying(pass, c).settled
+        assertEquals(listOf(a, b), listOf(back.dealer, back.toPlay.first()))
+        assertEquals(listOf(c, a), back.saying(pass, b).settled.toPlay)
+
+        val short = laid("5C JD 2S KH", players = 3, chips = listOf(2, 19, 19)).settled.saying(cashOut).settled
+        assertEquals("too few chips to bet after an ante", emptyList<Move>(), AceyDeucey.legalMoves(short, a))
+    }
+
+    @Test
+    fun onceFewerThanTwoPlayOnThePotIsSplitWithThoseWhoLeftTooAndTheMostChipsWin() {
+        val one = laid("5C JD 2S KH", players = 3, chips = listOf(19, 19, 17), pot = 10).settled.saying(cashOut).settled
+        assertNull(AceyDeucey.outcome(one))
+
+        val steps = one.saying(cashOut, b).steps()
         val split = steps.first { it.said == Notice("The pot is split: 3 each, 1 left in it") }
         assertNull(AceyDeucey.outcome(split))
 
@@ -226,16 +253,24 @@ class AceyDeuceyTest {
 
         // The odd chip stays in the pot, so it puts nobody ahead
         assertEquals(mapOf(a to 22, b to 22, c to 20), over.chips)
-        assertEquals(1, over.pot)
+        assertEquals(listOf(1, 1), listOf(over.pot, over.round))
         assertEquals(outcomeOf(listOf(setOf(a, b), setOf(c))), AceyDeucey.outcome(over))
     }
 
     @Test
+    fun theGameEndsWithTheLastButOneWhoCanBetThoughTheSplitGivesThemEnoughToBet() {
+        val over = laid("5C JD JS", chips = listOf(4, 19), pot = 10).settled.landing(2).settled
+
+        assertEquals(mapOf(a to 7, b to 26), over.chips)
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a))), AceyDeucey.outcome(over))
+    }
+
+    @Test
     fun theStatsTellOfTheBiggestWinThePostsHitAndTheBiggestPot() {
-        val told = AceyDeucey.results(laid("5C JD 9H 4C KD KS").copy(round = 10), players = 2, a to betThePot, b to betThePot)
+        val told = AceyDeucey.results(laid("5C JD 9H 4C KD KS 2S KH"), players = 2, a to betThePot, b to betThePot, b to cashOut)
 
         assertEquals(listOf(2, null), told.line("Biggest win"))
         assertEquals(listOf(0, 1), told.line("Posts hit"))
-        assertEquals(listOf(2, 2), told.line("Biggest pot faced"))
+        assertEquals(listOf(2, 6), told.line("Biggest pot faced"))
     }
 }

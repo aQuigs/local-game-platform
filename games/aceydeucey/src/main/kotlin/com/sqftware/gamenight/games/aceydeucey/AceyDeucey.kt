@@ -29,7 +29,9 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Traits
+import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.buyInOption
+import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.inReds
@@ -61,6 +63,10 @@ data class AceyDeuceyState(
     val aceLow: Boolean? = null,
     /** Whether the third card after a pair was called higher, or null until it is called. */
     val callsHigher: Boolean? = null,
+    /** Those who have cashed out, and may buy back in while others play. */
+    val cashedOut: Set<Seat> = emptySet(),
+    /** Whether what was in the pot has been split, which ends the game. */
+    val isSplit: Boolean = false,
     val isOver: Boolean = false,
     /** What was last done or won. */
     val said: Notice? = null,
@@ -71,17 +77,15 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
     internal const val ANTE = 1
     internal const val CHIPS = 20
 
-    val roundsOption = RuleOption.Pick("aceydeucey.rounds", "Rounds", choices = listOf(5, 10, 20), default = 10)
     val postPaysDouble = RuleOption.Switch("aceydeucey.post", "Post pays double", default = true)
 
     override val name = "Acey Deucey"
     override val overview = "Two cards are turned up, and you bet that the next one falls between them. Hit one of them exactly, and it costs you double."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..10
-    override val options = listOf(buyInOption, roundsOption, postPaysDouble)
+    override val options = listOf(buyInOption, postPaysDouble)
     override val category = GameCategory.GAMBLING
-    override val inPlay = MidGame(10, deal = 2)
-    override val glimpse = MidGame(12)
+    override val inPlay = MidGame(12, deal = 14)
     override val hasHands = false
     // The first to tell of what each seat has in all
     override val wire = 99
@@ -143,16 +147,18 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
     override fun notice(state: AceyDeuceyState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: state.said
 
     override fun facts(state: AceyDeuceyState, seat: Seat): List<Fact> = buildList {
-        val rounds = state.rules[roundsOption]
         val turn = setOfNotNull(state.turn)
 
-        add(Fact("Round", "${minOf(state.round, rounds)} of $rounds"))
+        add(Fact("Round", "${state.round}"))
         add(Fact("Pot", "${state.pot}"))
         add(Fact("Chip", chip(state.rules).dollars))
         add(Fact("Dealer", seats = setOf(state.dealer)))
         for ((owner, chips) in state.chips) {
             add(Fact("Chips", "$chips", setOf(owner)))
-            if (!state.isOver && !state.canBet(owner)) add(Fact("Out", seats = setOf(owner)))
+            when {
+                owner in state.cashedOut -> add(Fact("Cashed out", seats = setOf(owner)))
+                !state.isOver && !state.canBet(owner) -> add(Fact("Out", seats = setOf(owner)))
+            }
         }
         state.aceLow?.let { add(Fact(if (it) "Ace low" else "Ace high", seats = turn)) }
         state.callsHigher?.let { add(Fact(if (it) "Higher" else "Lower", seats = turn)) }
@@ -166,13 +172,16 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
     override fun takings(state: AceyDeuceyState): Takings = Takings(state.chips.keys.map { state.worth(it) }, chip(state.rules))
 
     override fun choices(state: AceyDeuceyState, seat: Seat): List<Choice<AceyDeuceyState>> = with(state) {
+        // For an ante, or leaving for a while would save the antes that passing does not
+        if (seat in cashedOut) return listOfNotNull(buyIn.then { back(seat) }.takeIf { back(seat).canBet(seat) })
         if (seat != turn) return emptyList()
 
         fun saying(move: Move.Say, words: String, effect: AceyDeuceyState.() -> AceyDeuceyState) = move.then { effect().copy(said = Notice(words, seat)) }
 
+        val leaving = saying(cashOut, "cashes out") { copy(cashedOut = cashedOut + seat, bet = 0) }
         val passing = saying(pass, "passes") { copy(bet = 0) }
 
-        when {
+        listOf(leaving) + when {
             table[right].isEmpty() -> listOf(saying(high, "calls the ace high") { copy(aceLow = false) }, saying(low, "calls the ace low") { copy(aceLow = true) })
             isPair && callsHigher == null -> {
                 val rank = table[right].single().rank
@@ -188,6 +197,8 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
             }
         }
     }
+
+    override fun waitingOn(state: AceyDeuceyState, able: Set<Seat>) = able - state.cashedOut
 
     /** Each card turned is a step of its own, for everyone to see it land, and so are clearing them away and the split at the end. */
     override fun onward(state: AceyDeuceyState): AceyDeuceyState? = with(state) {
@@ -218,15 +229,19 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
 
     private val AceyDeuceyState.turn get() = toPlay.firstOrNull()
 
-    /** Past the last round, where no one is yet to play, as the split is shown. */
-    private val AceyDeuceyState.isSplit get() = toPlay.isEmpty() && !isOver
-
     private fun AceyDeuceyState.worth(seat: Seat) = chips.getValue(seat) + if (seat == turn) bet ?: 0 else 0
 
     /** The most that [seat] could bet were the pot no limit: what it could pay on the post, with any bet it has down. */
     private fun AceyDeuceyState.couldPay(seat: Seat) = worth(seat) / if (rules[postPaysDouble]) 2 else 1
 
     private fun AceyDeuceyState.canBet(seat: Seat) = couldPay(seat) > 0
+
+    private fun AceyDeuceyState.back(seat: Seat) = copy(cashedOut = cashedOut - seat, chips = chips + (seat to chips.getValue(seat) - ANTE), pot = pot + ANTE)
+
+    private val AceyDeuceyState.here get() = chips.keys - cashedOut
+
+    /** Those who play on, of whom there have to be two. */
+    private val AceyDeuceyState.playing get() = here.filter { canBet(it) }
 
     /** Aces are high. */
     private fun value(card: Card) = card.rank.ordinal + 2
@@ -260,12 +275,12 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
             }
         }
 
-    /** With the turn passed to the next seat that can bet, and if this round is over to the next round, or past the last. */
+    /** With the turn passed to the next seat that plays on, and if this round is over to the next round, unless too few do for another. */
     private tailrec fun AceyDeuceyState.upNext(): AceyDeuceyState {
-        val waiting = toPlay.dropWhile { !canBet(it) }
-        if (waiting.isNotEmpty() || round > rules[roundsOption]) return copy(toPlay = waiting)
+        val waiting = toPlay.dropWhile { it !in playing }
+        if (waiting.isNotEmpty() || playing.size < 2) return copy(toPlay = waiting)
 
-        val next = chips.keys.inTurnAfter(dealer).first()
+        val next = here.inTurnAfter(dealer).first()
 
         return copy(round = round + 1, dealer = next, toPlay = chips.keys.inTurnAfter(next)).upNext()
     }
@@ -274,10 +289,12 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
 
     /** Once the cards are cleared away: the end, an ante where the pot is empty, or the next player's cards. */
     private fun AceyDeuceyState.next(): AceyDeuceyState {
+        if (isSplit) return copy(isOver = true)
+
         val next = upNext()
 
         return when {
-            next.round > rules[roundsOption] -> next.split()
+            next.playing.size < 2 -> next.split()
             pot == 0 -> next.anted()
             else -> next.copy(said = null).dealing(left) { if (isAceToCall || table[deck].isEmpty()) this else dealingSecond() }
         }
@@ -290,9 +307,8 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
     private fun AceyDeuceyState.dealingSecond() = dealing(right) { if (isConsecutive) copy(said = Notice("has two cards in a row, so no bet", turn)) else this }
 
     private fun AceyDeuceyState.anted(): AceyDeuceyState {
-        val paying = chips.filterValues { it >= ANTE }.keys
-
-        val who = if (paying.size == chips.size) "Everyone" else "Everyone with chips"
+        val paying = here.filter { chips.getValue(it) >= ANTE }
+        val who = if (paying.size == here.size) "Everyone" else "Everyone with chips"
 
         return copy(chips = chips.mapValues { (seat, has) -> if (seat in paying) has - ANTE else has }, pot = paying.size * ANTE, said = Notice("$who antes $ANTE"))
     }
@@ -315,8 +331,8 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
         copy(table = listOf(left, middle, right).fold(table) { lying, id -> lying.moveAll(id, discards) }, toPlay = toPlay.drop(1), bet = null, aceLow = null, callsHigher = null).upNext()
 
     /**
-     * The end, once the pot is split as a step of its own, for everyone to see it before the winner is named. Any odd chips stay in the pot,
-     * as whoever got them would be ahead by where they sit.
+     * The end, once the pot is split as a step of its own, for everyone to see it before the winner is named. Those who left share in it too, or whoever
+     * was first to stop would lose by it. Any odd chips stay in the pot, as whoever got them would be ahead by where they sit.
      */
     private fun AceyDeuceyState.split(): AceyDeuceyState {
         val share = pot / chips.size
@@ -325,6 +341,6 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
 
         val stays = if (odd > 0) ", $odd left in it" else ""
 
-        return copy(chips = chips.mapValues { it.value + share }, pot = odd, toPlay = emptyList(), said = Notice("The pot is split: $share each$stays"))
+        return copy(chips = chips.mapValues { it.value + share }, pot = odd, toPlay = emptyList(), isSplit = true, said = Notice("The pot is split: $share each$stays"))
     }
 }
