@@ -12,7 +12,8 @@ import com.sqftware.gamenight.table.written
 internal fun howToPlayAtATable(rules: Rules) = listOf(
     Lesson(
         "Be the first to ${rules[TableShuffleboard.targetOption]} points. Each side has four weights, and you take turns sliding them down the table, from one end in a round " +
-            "and back from the other in the next. With three or four players, partners stand at opposite ends, so that one of each side slides in a round.",
+            "and back from the other in the next. With three or four players, " +
+            if (rules[freeForAll]) "each plays alone, with four weights of their own color." else "partners stand at opposite ends, so that one of each side slides in a round.",
     ),
     Lesson(
         "On your turn, put your finger on the table, push your weight up it and let go: it goes the way your finger went, and the faster your finger, the farther it slides. " +
@@ -23,12 +24,12 @@ internal fun howToPlayAtATable(rules: Rules) = listOf(
     ),
     Lesson(
         "A weight scores the number of the zone it lies wholly in, and one that hangs over the end is a hanger, worth $HANGER. But only the side whose weight lies nearest the end " +
-            "scores, for each of its weights ahead of the other side's best. A weight that does not wholly cross the far foul line is taken off, and one in the gutter is out.",
+            "scores, for each of its weights ahead of every other side's best. A weight that does not wholly cross the far foul line is taken off, and one in the gutter is out.",
         title = "Scoring",
         shows = scoring,
     ),
     Lesson(
-        "Once all eight are slid, the round is scored, and whoever scored slides first in the next. That leaves the other side the last weight, the hammer. If nobody scored, the hammer changes hands.",
+        "Once all are slid, the round is scored, and whoever scored slides first in the next. That leaves another side the last weight, the hammer. If nobody scored, the next side slides first.",
         title = "The round",
     ),
 )
@@ -59,9 +60,9 @@ private val scoring: Illustration get() {
 
 internal fun howToPlayOnACourt(rules: Rules) = listOf(
     Lesson(
-        "Score ${rules[DeckShuffleboard.targetOption]} points to win, with more than the other side. Each side has four discs, yellow or black, and you take turns pushing them down the " +
-            "court with a cue, yellow first, all eight from one end in a frame and from the other end in the next. With three or four players, partners stand at opposite ends, " +
-            "so that one of each side shoots a frame.",
+        "Score ${rules[DeckShuffleboard.targetOption]} points to win, with more than any other side. Each side has four discs, yellow or black, and you take turns pushing them down the " +
+            "court with a cue, yellow first, all from one end in a frame and from the other end in the next. With three or four players, " +
+            if (rules[freeForAll]) "each plays alone, the third with red discs and the fourth with blue." else "partners stand at opposite ends, so that one of each side shoots a frame.",
     ),
     Lesson(
         "On your turn, put your finger on your disc in the kitchen, push it up the court and let go: it goes the way your finger went, and the faster your finger, the farther it " +
@@ -71,7 +72,7 @@ internal fun howToPlayOnACourt(rules: Rules) = listOf(
     ),
     Lesson(
         "A disc scores the zone it lies in: 10, 8 or 7, or 10 off the score of its side in the kitchen behind them. ${rules.onALine.tells} " +
-            "Both sides score every frame, and a disc may knock any other out of where it lies.",
+            "All sides' discs score in every frame, and a disc may knock any other out of where it lies.",
         title = "Scoring",
         shows = courtScoring(rules),
     ),
@@ -80,8 +81,8 @@ internal fun howToPlayOnACourt(rules: Rules) = listOf(
         title = "Dead discs",
     ),
     Lesson(
-        "Once all eight are shot, the frame is scored, and the next is shot from the other end. The side that goes first changes every frame, or every two with partners, so " +
-            "that the last disc, the hammer, goes to each in turn. A tie at ${rules[DeckShuffleboard.targetOption]} or more is played on for two more frames, or four with partners.",
+        "Once all are shot, the frame is scored, and the next is shot from the other end. The side that goes first changes every frame${if (rules[freeForAll]) "" else ", or every two with partners"}, so " +
+            "that the last disc, the hammer, goes to each in turn. A tie at ${rules[DeckShuffleboard.targetOption]} or more is played on for ${if (rules[freeForAll]) "a frame more for each player" else "two more frames, or four with partners"}.",
         title = "The frame",
     ),
 )

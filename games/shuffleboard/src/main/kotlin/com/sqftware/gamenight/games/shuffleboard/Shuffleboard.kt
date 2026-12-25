@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.mostScored
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sides
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.toldAsSpin
@@ -38,9 +39,15 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
+/** How many disks each side slides in a round. */
+internal const val EACH = 4
+
 /** An inch and a foot, in meters. */
 internal const val INCH = 0.0254
 internal const val FOOT = 12 * INCH
+
+/** Whether three or four each play alone, with a color of disks for everyone, rather than as two sides. It is one rule for every shuffleboard. */
+val freeForAll = RuleOption.Switch("shuffleboard.freeForAll", "Free-for-all", default = false)
 
 enum class Step {
     AIM,
@@ -58,7 +65,7 @@ data class ShuffleState(
     /** The side that slides first this round, of [sides]. */
     val first: Int,
     val scores: Scores,
-    /** The side that slid first in the first round, whose disks are of a bed's first color. */
+    /** The side that slid first in the first round, whose disks are of a bed's first color, as those of whoever comes after it are of the next. */
     val opened: Int = first,
     /** The round at whose end the sides were first tied at the target or past it, for a game that is then played on for more than one. */
     val tied: Int? = null,
@@ -76,35 +83,37 @@ data class ShuffleState(
     val falls: Int = 0,
     val said: Notice? = null,
 ) {
-    /** The first's and then the second's: a seat alone, or partners. */
+    /** In the order they slide in: each a seat alone, or partners. */
     val sides: List<Set<Seat>> get() = scores.keys.toList()
 
     /** Of [sides], whose disk is slid [nth] in the round. */
-    fun side(nth: Int): Int = (first + nth) % 2
+    fun side(nth: Int): Int = (first + nth) % sides.size
 
     val last: Slider get() = disks[slid - 1]
 
     /** Who slides [side]'s disks this round: partners stand at opposite ends, and each round is slid from the end where the last one stopped. */
     fun shooter(side: Int = side(slid)): Seat = sides[side].let { it.elementAt(round % it.size) }
 
-    /** Which of a bed's two colors a [side]'s disks are, the first being that of the side that slid first in the first round, and so too whose disks are of a color. */
-    fun color(side: Int): Int = side xor opened
+    /** Which of a bed's colors a [side]'s disks are, and whose disks are of a [color]. */
+    fun color(side: Int): Int = (side - opened).mod(sides.size)
+
+    fun sideOf(color: Int): Int = (opened + color) % sides.size
 
     /** As if these had been [laid] where they are, as the first of the round's that are slid, with the rest where they wait, at a [step] of it. */
     internal fun lying(laid: List<Slider>, step: Step) = copy(disks = laid + disks.drop(laid.size), slid = laid.size, step = step, before = disks)
 }
 
 /**
- * Shuffleboard on whatever it is played on: two sides slide four disks each down a long bed, in turn and from alternate ends, for where they stop, to one of
- * so many points, the middle of these [targets] unless chosen. A finger pushes a disk as a hand or a cue does, and lets it go. What all its disks are slid in is a
- * round, which the game may have [called] something else.
+ * Shuffleboard on whatever it is played on: two sides, or up to four players in a [freeForAll], slide [EACH] disks each down a long bed, in turn and from alternate
+ * ends, for where they stop, to one of so many points, the middle of these [targets] unless chosen. A finger pushes a disk as a hand or a cue does, and lets it go.
+ * What all its disks are slid in is a round, which the game may have [called] something else.
  */
 abstract class Shuffleboard(internal val glide: Glide, private val push: Push, targets: List<Int>, private val called: String) : Game<ShuffleState> {
     internal val bed: Lane.Bed = glide.bed
 
     val targetOption by lazy { RuleOption.Pick("${name.lowercase().filter { it != ' ' }}.target", "Points to win", choices = targets, default = targets[targets.size / 2]) }
 
-    override val options by lazy { listOf(targetOption) }
+    override val options by lazy { listOf(targetOption, freeForAll) }
 
     /** What whoever slides next is told to do. */
     protected abstract val ask: String
@@ -141,14 +150,18 @@ abstract class Shuffleboard(internal val glide: Glide, private val push: Push, t
     internal val board = PileId("board")
     internal val shoot = Move.Shoot(board, from = 0, behind = 0)
 
-    override fun start(players: Int, rules: Rules, seed: Long) = ShuffleState(rules, first = Random(seed).nextInt(2), scores = sides(players).associateWith { 0 }).racked()
+    override fun start(players: Int, rules: Rules, seed: Long): ShuffleState {
+        val sides = if (rules[freeForAll]) seats(players).map(::setOf) else sides(players)
 
-    override fun teams(players: Int, rules: Rules) = if (players > 2) Teams(listOf("Team 1", "Team 2"), most = 2) else null
+        return ShuffleState(rules, first = Random(seed).nextInt(sides.size), scores = sides.associateWith { 0 }).racked()
+    }
+
+    override fun teams(players: Int, rules: Rules) = if (players > 2 && !rules[freeForAll]) Teams(listOf("Team 1", "Team 2"), most = 2) else null
 
     override fun teamed(state: ShuffleState, teams: List<Int>) = state.copy(scores = unscored(teams)).racked()
 
     /** With every disk put back for a new round. */
-    private fun ShuffleState.racked() = copy(disks = List(Lane.DISKS) { waits(it, side(it)) }, slid = 0, said = Notice("goes first", shooter(first))).aiming()
+    private fun ShuffleState.racked() = copy(disks = List(EACH * sides.size) { waits(it, side(it)) }, slid = 0, said = Notice("goes first", shooter(first))).aiming()
 
     /** With the next disk put down to be slid. */
     private fun ShuffleState.aiming() = copy(disks = disks.with(slid, Slider(side(slid), starts(side(slid)))), step = Step.AIM, along = 0.0)
@@ -167,7 +180,7 @@ abstract class Shuffleboard(internal val glide: Glide, private val push: Push, t
     override fun onward(state: ShuffleState) = when (state.step) {
         Step.AIM -> null
         Step.SLIDE -> state.slidOn()
-        Step.STOPPED -> if (state.slid < Lane.DISKS) state.aiming() else state.scored().copy(step = Step.SCORED, along = bed.long)
+        Step.STOPPED -> if (state.slid < state.disks.size) state.aiming() else state.scored().copy(step = Step.SCORED, along = bed.long)
         Step.SCORED -> state.takeIf { outcome(it) == null }?.copy(round = state.round + 1)?.racked()
     }
 
@@ -201,7 +214,7 @@ abstract class Shuffleboard(internal val glide: Glide, private val push: Push, t
             state.disks.map { Lane.Disk(state.color(it.side), fine(it.at.x), fine(it.at.y), -fine(it.down), it.turn(bed).told, Vector3(0.0, 0.0, it.spins).toldAsSpin) },
             next = state.slid.takeIf { isAiming },
             along = fine(state.along),
-            scores = List(2) { state.scores.getValue(state.sides[state.color(it)]) },
+            scores = state.sides.indices.map { state.scores.getValue(state.sides[state.sideOf(it)]) },
             strikes = state.strikes,
             falls = state.falls,
         )
