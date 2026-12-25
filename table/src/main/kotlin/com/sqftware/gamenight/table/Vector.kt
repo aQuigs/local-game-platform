@@ -66,3 +66,18 @@ fun nearest(from: Vector, to: Vector, at: Vector): Pair<Vector, Double> {
 
     return from + way * along to along
 }
+
+/** What is as good as not coming together at all, as rounding leaves of two that lie against each other. */
+private const val TOUCHING = 1e-9
+
+/** How long until something [off] there is only so [near], as it is come to at that [speed], if it ever is. */
+fun meets(off: Vector, speed: Vector, near: Double): Double? {
+    val closing = off dot speed
+    if (closing <= TOUCHING) return null
+    val over = (off dot off) - near * near
+    if (over <= 0) return 0.0
+    val fast = speed dot speed
+    val reaches = closing * closing - fast * over
+
+    return if (reaches < 0) null else (closing - sqrt(reaches)) / fast
+}

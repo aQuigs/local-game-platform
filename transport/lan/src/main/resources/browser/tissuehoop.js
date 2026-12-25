@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { coalesced, flicked, follow } from './drag.js';
-import { clamp, eased, GLIDE, lerp, live, minus, mix, mod, outline, uneven } from './live.js';
+import { clamp, eased, GLIDE, REPORTS, lerp, live, minus, mix, mod, outline, uneven } from './live.js';
 import { programmed } from './shader.js';
 import { ACROSS, AIM, ALL, CHANNEL, COLORS, DIGITS, DISTANT, FINE, FINER, FOCAL, HARD, HELD, HIGH, HOOP, MARBLE, MIDDLE_X, MIDDLE_Y, ON_TISSUE, PITCH, RIM, WIDE } from './tissue.js';
 
@@ -21,7 +21,7 @@ const [PASSES, GATHER] = [340, 700];
 // How far the canvas goes on past the picture, as the app draws there: over what is above it for the tweezers of a player there, and beside it for the shadow
 const [ABOVE, BESIDE] = [500, 100];
 const [CARRIED, RISES] = [2.4, 200];
-const [HARDEST, PICKS, REPORTS] = [4000, 45, 2 * GLIDE];
+const [HARDEST, PICKS] = [4000, 45];
 
 const [sinPitch, cosPitch] = [Math.sin(PITCH * Math.PI / 180), Math.cos(PITCH * Math.PI / 180)];
 const [eyeY, eyeZ] = [-cosPitch * DISTANT, AIM + sinPitch * DISTANT];

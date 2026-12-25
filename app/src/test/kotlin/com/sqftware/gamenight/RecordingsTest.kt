@@ -16,6 +16,18 @@ private const val SILENT_BYTES = 3
 /** How long a recording may go on into what comes next, its last packet included. */
 private const val LINGERS = 100
 
+/** What is heard each time that physics makes something hit something. */
+private val HITS = setOf(
+    "balls", "base", "block", "border", "bounce", "bounce_soft", "cage", "clack", "cue_strike", "cushion", "disc_hit", "glass", "pocket", "pool_break", "pool_click", "rim", "stuck", "tear",
+    "wall_tick", "weights",
+)
+
+/** How many packets one hit may take to be all heard, after which it only rings on. */
+private const val STRIKING = 9
+
+/** Opus takes so many times as many bytes as is usual for a packet in which something starts. */
+private const val STARTS = 1.35
+
 /**
  * How many milliseconds of silence the recordings of a cue may start with, by what they are called, where it waits: for its piece, still
  * seen to fall or turn over, to be about to land, or for the move that brought it about to be heard first.
@@ -40,6 +52,16 @@ class RecordingsTest {
 
         assertTrue(silences.isNotEmpty())
         assertEquals("starts late", emptyMap<String, Int>(), silences.filter { (name, silence) -> silence > (waits[name.replace(Regex("_\\d+$"), "")] ?: PACKET_MILLIS) })
+    }
+
+    /** Whatever it goes on to hit is heard as it does, so a clatter in a recording would be heard with nothing to see. */
+    @Test
+    fun whatPhysicsHitsIsHeardAsOneHit() {
+        val hits = recordings().filter { it.nameWithoutExtension.replace(Regex("_\\d+$"), "") in HITS }
+
+        assertTrue("some are gone", hits.size >= HITS.size)
+        // The last two are of how it is cut off
+        assertEquals(emptyList<String>(), hits.filter { hit -> audio(hit).let { all -> all.drop(STRIKING).dropLast(2).any { it > STARTS * all.sorted()[all.size / 2] } } }.map { it.name })
     }
 
     @Test

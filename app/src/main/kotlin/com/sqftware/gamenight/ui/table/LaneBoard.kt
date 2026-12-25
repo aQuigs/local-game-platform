@@ -159,14 +159,7 @@ private fun between(from: Lane, to: Lane, by: Float): Lane {
 
 /** All the uniforms of the shader of lane.glsl: its camera, the [disks], their look, and which of them is [aimed]. Only the disks are drawn where it [isBare]. */
 private fun RuntimeShader.show(camera: CourtCamera, disks: List<Lane.Disk>, discs: DiscSet, isBare: Boolean = false, aimed: Int? = null) {
-    fun put(name: String, at: Aloft) = setFloatUniform(name, at.x, at.y, at.z)
-
-    put("eye", camera.eye)
-    put("forward", camera.forward)
-    put("right", camera.right)
-    put("upward", camera.upward)
-    setFloatUniform("focal", camera.focal)
-    setFloatUniform("middle", camera.middle.x, camera.middle.y)
+    show(camera)
     // Any that is not there lies far under all
     setFloatUniform("at", List(Lane.DISKS) { disks.getOrNull(it)?.run { at().let { (x, y, z) -> listOf(x, y, z, side.toFloat()) } } ?: listOf(0f, 0f, -99f, 0f) }.flatten().toFloatArray())
     setFloatUniform("turn", List(Lane.DISKS) { disks.getOrNull(it)?.turned?.let { (w, x, y, z) -> listOf(x, y, z, w).map { each -> each / 1000f } } ?: listOf(0f, 0f, 0f, 1f) }.flatten().toFloatArray())

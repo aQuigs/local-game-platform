@@ -3,6 +3,16 @@ A picture of each game, 64 wide and tall, called by the letters of its name.
 The app reads this file itself, so it holds only symbols made of paths that each give their own fill and stroke.
 -->
 <svg xmlns="http://www.w3.org/2000/svg">
+    <symbol id="BallPool" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#e3bd83" stroke="#1e1b16" d="M57.6 2.4L61.6 6.4L12 58.5L5.5 52Z"/>
+        <path fill="#f6f2e4" stroke="#1e1b16" stroke-width="1.6" d="M9.2 48.2L15.8 54.8L10.6 60.2L3.8 53.4Z"/>
+        <path fill="#3f7fb5" stroke="#1e1b16" stroke-width="1.6" d="M5.6 51.6L12.4 58.4L10.2 60.6Q8.4 62.4 6.6 60.6L3.4 57.4Q1.6 55.6 3.4 53.8Z"/>
+        <path fill="#1c1a19" stroke="#1e1b16" d="M14 33A23 23 0 1 1 60 33A23 23 0 1 1 14 33Z"/>
+        <path fill="none" stroke="#6d6a66" stroke-width="2.6" d="M19.5 26Q23 17 32 14.4"/>
+        <path fill="#fbf7ec" stroke="none" d="M27 34A11.5 11.5 0 1 1 50 34A11.5 11.5 0 1 1 27 34Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="2.8" d="M38.5 33.4C34.6 32.4 34.6 26.6 38.5 26.6C42.4 26.6 42.4 32.4 38.5 33.4C33.4 34.6 33.4 41.4 38.5 41.4C43.6 41.4 43.6 34.6 38.5 33.4Z"/>
+    </symbol>
+
     <symbol id="DTicTacToe" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="none" stroke="#1e1b16" stroke-width="4.4" d="M7 18L7 56M57 18L57 56"/>
         <path fill="none" stroke="#a9d3cf" stroke-width="1.8" d="M7 18L7 56M57 18L57 56"/>

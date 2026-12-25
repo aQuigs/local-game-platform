@@ -1,10 +1,10 @@
 import { h } from './dom.js';
 import { follow } from './drag.js';
 import { rubbed } from './heard.js';
-import { AHEAD, clamp, eased, length, lerp, live, minus, mix, plus, sharpen, times, unit } from './live.js';
+import { AHEAD, clamp, eased, length, lerp, live, minus, mix, nearest, plus, sharpen, times, unit } from './live.js';
 import { FINE, FRAMES, PARTS, PLAN, SHADER, SNAPS, WORST } from './contraptionplan.js';
 import { drawSolid, linear, placed } from './solid.js';
-import { CRANK, MOVES, Onlooker, aloft, goal, grounded, lasts, nearest, posed, rolling, seenFrom, shot, strayed, wind } from './trapscene.js';
+import { CRANK, MOVES, Onlooker, aloft, goal, grounded, lasts, posed, rolling, seenFrom, shot, strayed, wind } from './trapscene.js';
 
 // All as in the app's ContraptionBoard.kt, which says why, in centimeters to the right, up and near from the far left corner of the board, and in pixels on the screen
 

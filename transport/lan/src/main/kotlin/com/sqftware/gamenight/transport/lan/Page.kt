@@ -11,16 +11,19 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fireworks
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.IceView
-import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Laid
+import com.sqftware.gamenight.table.Lane
+import com.sqftware.gamenight.table.LitSum
 import com.sqftware.gamenight.table.MarbleLook
 import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.table.Outline
 import com.sqftware.gamenight.table.Paper
 import com.sqftware.gamenight.table.Patch
-import com.sqftware.gamenight.table.LitSum
 import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.Polyomino
+import com.sqftware.gamenight.table.PoolCue
+import com.sqftware.gamenight.table.PoolTable
+import com.sqftware.gamenight.table.PoolView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
@@ -39,6 +42,7 @@ import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Tweezers
+import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
@@ -185,6 +189,15 @@ internal val WRITTEN by lazy {
                 "$name: { shader: ${Json.encodeToString(shader)}, long: $long, half: $half, gutter: $gutter, radius: $radius, tall: $tall, limit: $limit, start: $start, aside: $aside, clear: $clear, sight: ${Json.encodeToString(sight)} }"
             }
         },
+        "poolplan.js" to with(PoolTable) {
+            "export const SHADER = ${Json.encodeToString(shader)};\nexport const [FINE, BALLS, BALL, WIDE, LONG] = [$FINE, $BALLS, $BALL, $WIDE, $LONG];\n" +
+                "export const REACH = { ${PoolTable.Reach.entries.joinToString { "$it: ${it.up}" }} };\n" +
+                "export const POCKETS = [${PoolTable.Pocket.entries.joinToString { "{ at: ${it.at.written}, radius: ${it.radius}, mouth: ${it.mouth.written} }" }}];\n"
+        } + with(PoolCue) { "export const [HALF_TURN, ALL, FARTHEST, SLOWEST, FASTEST] = [$HALF_TURN, $ALL, $FARTHEST, $SLOWEST, $FASTEST];\n" } + with(PoolView) {
+            "export const [FACE, TRAVELS] = [$FACE, $TRAVELS];\nexport const VIEW = { aiming: ${Json.encodeToString(AIMING)}, watching: ${Json.encodeToString(WATCHING)}, " +
+                "ABOVE: $ABOVE, HALF_WIDE: $HALF_WIDE, HALF_LONG: $HALF_LONG, TURNS: $TURNS, FAST: $FAST, FINELY: $FINELY, ARM: $ARM, GAP: $GAP, DRAWS: $DRAWS, SLOPE: $SLOPE, STEEPEST: $STEEPEST, " +
+                "CLEARS: $CLEARS, BESIDE: $BESIDE, REACHES: $REACHES, LEAVES: $LEAVES, LEAVING: $LEAVING, MIDDLE: $MIDDLE, BY_FINGER: $BY_FINGER, ASTRAY: $ASTRAY, BACKSWING: $BACKSWING };\n"
+        },
         "polyominoes.js" to Polyomino.entries.joinToString(prefix = "export const SHAPES = { ", postfix = " };\n") { shape ->
             "$shape: { wide: ${shape.wide.toList()}, tall: ${shape.tall.toList()}, lies: ${List(Laid.LIES) { lie -> shape.squares(lie).map { listOf(it.column, it.row) } }} }"
         },
@@ -208,6 +221,8 @@ private val papers: String
 
         return "export const SQUARE = ${SharedPaper.SQUARE};\nexport const INK = '#%06x';\n".format(SharedPaper.INK) + "export const EDITION = '${all.hashCode().toUInt()}';\nexport const PAPERS = { $all };\n"
     }
+
+private val Vector.written get() = "[$x, $y]"
 
 private val List<MarbleLook>.ofEveryMake
     get() = MarbleMake.entries.joinToString(prefix = "{ ", postfix = " }") { make ->

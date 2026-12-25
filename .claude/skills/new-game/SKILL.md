@@ -27,6 +27,7 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
    - Write full, plain sentences for someone who has never heard of the game, and name each thing before saying "it" or "neither". Give a `title` to each part with a picture and to each rule that has a name or that someone would come back to look up, but not to a lone sentence: at most about six a game.
    - A printed board shows only the part that the rule is about, as Candy Land does. A toy or a game show shows itself before and after, as KerPlunk and Jeopardy! do, at most two abreast.
    - Get what a picture shows from the game's own code, as its legal moves or its scores, so that it can't be wrong or go out of date, with `later` where physics has to play it out.
+   Where a player shoots, throws or pushes something, their finger does it as their hand would, with its own speed and aim, as `CLAUDE.md` says. Start from how Shuffleboard, Ringer and 8-Ball Pool catch it (`flicked`), and never add a power bar or a button that shoots.
    Settle which moves a guest's screen shows at once, before the host answers: every one where the piece lands where the gesture put it. Where the host shows something else first, as a roll, an attack or a hop at a time, `showsAtOnce` says no for just that move, so that a guest over a slow line still sees the rest at once.
 5. **Design review,** by an agent that didn't write the design, given the notes and not your conclusions:
    - Correct: does it play as the sources say, with every item of the real table in it?
@@ -44,6 +45,7 @@ Play whole games yourself, move by move, against players run from the Mac, looki
 **Does it feel like playing it?** Hold it to the list from step 2, and ask:
 
 - Does the app do something a player would want to do themselves, such as taking the cards they won or laying down a set?
+- Where a player shoots, throws or pushes, do a quick and a slow finger, and a straight and a crooked one, make as much difference as they would in person?
 - Does anything happen unseen, such as a first roll that is already rolled or cards that are never turned up?
 - Side by side with the photos, does it look like the real game? Next to a film of one played, does all that rolls, flies or falls turn as it goes?
 - Is anyone kept waiting or tapping for nothing, such as a delay with no choice to make or a hand that is already decided?
