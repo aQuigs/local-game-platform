@@ -2,7 +2,7 @@ import { h } from './dom.js';
 import { SLOP, follow } from './drag.js';
 import { FEEL } from './feel.js';
 import { rubbed, towerHeard } from './heard.js';
-import { GLIDE, camera, clamp, live, minus, mix, plus, times } from './live.js';
+import { GLIDE, camera, clamp, live, minus, mix, plus, sharpen, times } from './live.js';
 import { DROPS, Stacking, topOf, without } from './stacking.js';
 import { FINE, LONG, THICK, TICK, WIDE, WoodBlock, length } from './timber.js';
 import { axisOf, drawWood, touched } from './wood.js';
@@ -221,9 +221,7 @@ function paint(gl) {
     const now = performance.now();
     if (!shows || !sheet || !size[0]) return;
 
-    const dense = Math.min(devicePixelRatio, 3);
-    large = size.map((each) => Math.round(each * dense));
-    if (canvas.width !== large[0] || canvas.height !== large[1]) [canvas.width, canvas.height] = large;
+    large = sharpen(canvas, 3);
 
     if (!own) told.now().forEach((at, block) => blocks[block].put(at));
     aim(size);

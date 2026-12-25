@@ -1,30 +1,25 @@
-import { clamp, lerp, minus, plus, times } from './live.js';
-import { PLAN } from './contraptionplan.js';
+import { camera, clamp, length, lerp, minus, mix, mod, plus, times } from './live.js';
+import { FINE, FRAMES, PLAN, SNAPS } from './contraptionplan.js';
 
 // Where every part of the trap is at one moment and from where it is looked at, all as in the app's TrapScene.kt, which says why: in centimeters to the right,
 // up and near from the far left corner of the board, with how far a part is tipped and leans in radians. Parts go by their numbers
 
-const { loose, rests, stands, turns, views } = PLAN;
+const { loose, rests, turns, views } = PLAN;
 
 export const CRANK = 'CRANK';
-export const PARTS = 24;
-const [FINE, FRAMES] = [1000, 30];
-const TURN = 2 * Math.PI;
+// How far the crank has gone, in degrees, when its lug meets the lever and begins to pull the stop sign back
+const HEAVY = 500;
 
-// How far the crank has gone, in degrees, when its lug meets the lever and begins to pull the stop sign back, and as it lets that go
-export const [HEAVY, SNAPS] = [500, 540];
-
-const [SIGN, BOOT, BUCKET, MARBLE, HAND, SECOND, BOARD, DIVER, POST, CAGE] = [6, 8, 10, 11, 15, 18, 19, 20, 23, 24];
-const MOVES = { SIGN, BOOT, BUCKET, MARBLE, SECOND_MARBLE: SECOND, BOARD, DIVER, CAGE };
+export const MOVES = { SIGN: 6, BOOT: 8, BUCKET: 10, MARBLE: 11, HAND: 15, SECOND_MARBLE: 18, BOARD: 19, DIVER: 20, POST: 23, CAGE: 24 };
+const { SIGN, BUCKET, MARBLE, SECOND_MARBLE: SECOND, BOARD, DIVER, CAGE } = MOVES;
 const [TIP, LEAN] = [3, 4];
-
-// How far the hand is under the plate that it knocks, how many frames it falls for, and how far, how quickly and how long the post shakes as the diver lands
-const [LIFTS, FALLS] = [.4, 8];
-const [SHAKES, QUICK, FADES] = [.012, .5, .05];
 
 // How many degrees the camera sees from top to bottom, how much room is left over and under what is in sight, and how far up the middle of that is
 const [FOV, ROOM, MIDDLE] = [32, 1.35, .43];
 const HALF = Math.tan(FOV * Math.PI / 360);
+
+/** As an `angle` in radians, but at most half a turn either way. */
+export const nearest = (angle) => mod(angle + Math.PI, 2 * Math.PI) - Math.PI;
 
 /** How far along the last of the crank's way, on which it pulls the stop sign back, it is. */
 export const wind = (turned) => clamp((turned - HEAVY) / (SNAPS - HEAVY), 0, 1);
@@ -60,10 +55,12 @@ export const rolling = ({ ways }, frame) => Math.max(...Object.values(ways).map(
  * or so many frames into how it is `going` off. A loose piece that is in no place is left out, but for the bucket, which waits empty.
  */
 export function posed({ turned = 0, lies, sways = {} }, going, frame = 0) {
-    const angle = turned * TURN / 360;
+    const angle = turned * Math.PI / 180;
     const sway = (piece) => sways[piece]?.x ?? 0;
-    const at = { [BOARD]: rests.BOARD.with(LEAN, rests.BOARD[LEAN] - .15 * sway('DIVER')), 4: [...turns.CRANK, 0, -angle], 3: [...turns.GEAR, 0, -angle], 5: turns.FLAT, [HAND]: stands[HAND], [POST]: stands[POST] };
-    let sign = plus(rests.SIGN, [0, 0, going ? 0 : wind(turned) * turns.pulls, 0, 0]);
+    const { ways = {} } = going ?? {};
+    const pulled = going ? ways.SIGN ? along(ways.SIGN, frame - ways.SIGN.from)[2] - rests.SIGN[2] : 0 : wind(turned) * turns.pulls;
+    const at = { ...Object.fromEntries(Object.entries(rests).map(([part, rest]) => [MOVES[part], rest])), 4: [...turns.CRANK, 0, -angle], 3: [...turns.GEAR, 0, -angle], 5: turns.FLAT };
+    at[BOARD] = at[BOARD].with(LEAN, at[BOARD][LEAN] - .15 * sway('DIVER'));
 
     for (const [piece, one] of Object.entries(loose)) {
         const lie = lies[piece] ?? (piece === 'BUCKET' && one.first);
@@ -72,26 +69,11 @@ export function posed({ turned = 0, lies, sways = {} }, going, frame = 0) {
     if (at[DIVER]) at[DIVER] = at[DIVER].with(LEAN, at[DIVER][LEAN] + sway('DIVER'));
     if (lies.BUCKET) at[MARBLE] = inBucket(at[BUCKET]);
 
-    const { SIGN: swung, ...ways } = going?.ways ?? {};
-    if (swung) sign = along(swung, frame - swung.from);
     for (const [part, way] of Object.entries(ways)) at[MOVES[part]] = along(way, frame - way.from);
-    if (ways.MARBLE && at[MARBLE][0] > 34.2) at[HAND] = plus(stands[HAND], [0, lifted(ways, frame), 0]);
-    if (ways.DIVER && ways.CAGE) at[POST] = [...stands[POST], 0, shaken(frame - ways.DIVER.from - ways.DIVER.frames)];
-
     at[SIGN] = turns.BAR;
-    return { at, yaws: { ...PLAN.yaws, 5: -angle, [SIGN]: (sign[2] - rests.SIGN[2]) / turns.lever } };
+
+    return { at, yaws: { ...PLAN.yaws, 5: -angle, [SIGN]: pulled / turns.lever } };
 }
-
-/** How high the first marble has knocked the hand, which lifts the second out of its dent, or falls short of that. */
-function lifted({ MARBLE: came, SECOND_MARBLE: goes }, frame) {
-    const knocked = came.from + came.frames - 1;
-    const top = goes?.from ?? knocked + FALLS / 2;
-    const high = goes ? LIFTS : LIFTS / 2;
-
-    return high * (frame < top ? clamp((frame - knocked) / Math.max(top - knocked, 1), 0, 1) : clamp(1 - (frame - top) / FALLS, 0, 1));
-}
-
-const shaken = (since) => (since > 0 ? SHAKES * Math.sin(QUICK * since) * Math.exp(-FADES * since) : 0);
 
 /** What there is to see as it goes off, by the name of its view: what that has come to, and then what came of it. */
 export function shot({ ways }, frame, at) {
@@ -117,15 +99,83 @@ export function goal({ middle, follows, toward: [x, y, z], wide, tall }, at, asp
     return { look: part ? plus(part.slice(0, 3), middle) : middle, yaw: Math.atan2(x, z), pitch: Math.atan2(y, Math.hypot(x, z)), far: Math.max(wide / HALF / aspect, tall * ROOM / HALF) / 2 };
 }
 
-export const viewOf = (name) => views[name];
-
 // The camera counts to the right, away and up
 export const aloft = ([right, up, near]) => [right, -near, up];
 export const grounded = ([right, away, up]) => [right, up, -away];
 
-/** A `camera` that looks so, onto a canvas so large. */
-export function seenFrom(camera, { look, yaw, pitch, far }, [wide, high]) {
+/** What looks so, onto a canvas so large. */
+export function seenFrom({ look, yaw, pitch, far }, [wide, high]) {
     const eye = plus(look, times([Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], far));
 
     return camera(aloft(eye), aloft(look), FOV, [wide, high], [wide / 2, high * MIDDLE]);
+}
+
+// How far a finger turns what it looks at, how fast that goes on by itself at most and how soon that is over, how near and far it is looked at, and how low and high
+const [TURNS, SPINS, SLOWS, NEAR, FAR, LOW, HIGH] = [.0085, 5, 4, 3.5, .45, .06, 1.5];
+// How soon the eye is where it is wanted, and from how far turned from there it is well away
+const [GOES, ASTRAY] = [7, .6];
+
+const STRAIGHT = { yaw: 0, pitch: 0, zoom: 1, yaws: 0, pitches: 0 };
+
+/** From where a player looks at something solid: on the way to where that is wanted, and as far from that as their fingers have turned it, which goes on for a while as they let go. */
+export class Onlooker {
+    #gaze;
+    #turned = { ...STRAIGHT };
+
+    /** From where it looks now, once it has been told where to. */
+    get seen() {
+        const { yaw, pitch, zoom } = this.#turned;
+
+        return this.#gaze && { look: this.#gaze.look, yaw: this.#gaze.yaw + yaw, pitch: this.#gaze.pitch + pitch, far: this.#gaze.far / zoom };
+    }
+
+    get isAstray() {
+        const { yaw, pitch, zoom } = this.#turned;
+
+        return Math.abs(yaw) + Math.abs(pitch) > ASTRAY || zoom < .8 || zoom > 1.6;
+    }
+
+    /** Goes on to where it is wanted for so many `seconds`, and as it was turned if no finger `holds` it. Says whether it is there. */
+    goOn(to, seconds, holds) {
+        const from = this.#gaze ?? to;
+        const by = 1 - Math.exp(-seconds * GOES);
+        const now = { look: mix(from.look, to.look, by), ...Object.fromEntries(['yaw', 'pitch', 'far'].map((key) => [key, lerp(from[key], to[key], by)])) };
+        const turned = this.#turned;
+        this.#gaze = now;
+
+        if (!holds) {
+            turned.yaw += turned.yaws * seconds;
+            turned.pitch += turned.pitches * seconds;
+            for (const key of ['yaws', 'pitches']) turned[key] *= Math.exp(-seconds * SLOWS);
+        }
+        turned.pitch = clamp(turned.pitch, LOW - now.pitch, HIGH - now.pitch);
+
+        return Math.hypot(turned.yaws, turned.pitches) < .01 && length(minus(now.look, to.look)) + Math.abs(now.far - to.far) < .05 && Math.abs(now.yaw - to.yaw) + Math.abs(now.pitch - to.pitch) < .002;
+    }
+
+    /** Turns with fingers that moved so much in so many `seconds`. */
+    turn(moved, seconds) {
+        const [aside, up] = times(moved, TURNS);
+
+        this.#turned.yaw -= aside;
+        this.#turned.pitch += up;
+        Object.assign(this.#turned, { yaws: clamp(-aside / seconds, -SPINS, SPINS), pitches: clamp(up / seconds, -SPINS, SPINS) });
+    }
+
+    /** Has what it looks at look so many times as large. */
+    zoom(by) {
+        this.#turned.zoom = clamp(this.#turned.zoom * by, FAR, NEAR);
+    }
+
+    /** Turns no further by itself. */
+    rest() {
+        Object.assign(this.#turned, { yaws: 0, pitches: 0 });
+    }
+
+    /** Goes on from how it was turned to where it is wanted. */
+    straighten() {
+        const { seen } = this;
+        this.#gaze = seen && { ...seen, yaw: nearest(seen.yaw) };
+        this.#turned = { ...STRAIGHT };
+    }
 }

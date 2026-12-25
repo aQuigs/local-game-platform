@@ -8,6 +8,7 @@ import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.ContraptionPlan
 import com.sqftware.gamenight.table.LoosePiece
+import com.sqftware.gamenight.table.MovingPart
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -82,7 +83,7 @@ class TrapHandsTest {
         after(0.5f)
         if (isTaken) assertEquals("$piece comes to its place", piece, trap.held)
 
-        val at = if (piece == LoosePiece.CAGE) plan.turns.POST.aloft + Aloft(0f, 0f, 19.4f) else scene().at.getValue(one.number).at
+        val at = if (piece == LoosePiece.CAGE) plan.rests.getValue(MovingPart.POST).aloft + Aloft(0f, 0f, 19.4f) else scene().at.getValue(one.number).at
         val by = piece.set.offset - one.first.offset
         val way = one.drags.map { sight.camera.see(at + it.aloft) - sight.camera.see(at) }
         move(place, place + way[0] * by.x + way[1] * by.y)
@@ -357,8 +358,8 @@ class TrapHandsTest {
         show(set)
         hands.turnTo(Step.Loose(LoosePiece.CAGE))
         after(2f)
-        val tip = sight.camera.see(plan.turns.POST.aloft + Aloft(0f, 0f, 19.4f))
-        val foot = sight.camera.see(plan.turns.POST.aloft + Aloft(0f, 0f, 4f))
+        val tip = sight.camera.see(plan.rests.getValue(MovingPart.POST).aloft + Aloft(0f, 0f, 19.4f))
+        val foot = sight.camera.see(plan.rests.getValue(MovingPart.POST).aloft + Aloft(0f, 0f, 4f))
 
         down(tip)
         move(tip, foot)

@@ -1,18 +1,16 @@
 import { h } from './dom.js';
 import { follow } from './drag.js';
 import { rubbed } from './heard.js';
-import { AHEAD, camera, clamp, length, lerp, live, minus, mix, mod, plus, times } from './live.js';
-import { PLAN, SHADER } from './contraptionplan.js';
+import { AHEAD, clamp, eased, length, lerp, live, minus, mix, plus, sharpen, times, unit } from './live.js';
+import { FINE, FRAMES, PARTS, PLAN, SHADER, SNAPS, WORST } from './contraptionplan.js';
 import { TOKENS } from './prints.js';
 import { drawSolid, linear, placed } from './solid.js';
-import { CRANK, PARTS, SNAPS, aloft, goal, grounded, lasts, lying, posed, rolling, seenFrom, shot, viewOf, wind } from './trapscene.js';
+import { CRANK, MOVES, Onlooker, aloft, goal, grounded, lasts, lying, nearest, posed, rolling, seenFrom, shot, wind } from './trapscene.js';
 
 // All as in the app's ContraptionBoard.kt, which says why, in centimeters to the right, up and near from the far left corner of the board, and in pixels on the screen
 
-const { above, loose, solid, turns, under } = PLAN;
+const { above, cage: { hangs: HANGS, down: DOWN, tall: TALL, tooth: TOOTH }, loose, rests, solid, turns, under, views } = PLAN;
 const PIECES = Object.keys(loose);
-const [FINE, FRAMES, WORST] = [1000, 30, 2000];
-const TURN = 2 * Math.PI;
 
 // How often the host is told, how the pace of the crank is evened out, how fast it may be turned, in turns a second, how much a turn a second more than that
 // jolts the board, and how much farther a finger goes for the same once it pulls the stop sign back
@@ -20,25 +18,20 @@ const [SAYS, EVENS, STEADY, JOLTS, HARD] = [100, .2, 1.2, 500, .22];
 // How fast a marble rolls to be heard as recorded, in centimeters a second
 const ROLLS = 15;
 
-// How far a finger turns the trap, how fast it goes on by itself at most and how soon that is over, how near and far it is looked at, and how low and high
-const [TURNS, SPINS, SLOWS, NEAR, FAR, LOW, HIGH] = [.0085, 5, 4, 3.5, .45, .06, 1.5];
-// How soon the eye is where it is wanted, by itself and for a finger that waits for it, and what of a turned trap has it come back to a piece that is picked up
-const [GOES, HASTES, ASTRAY] = [4, 7, .6];
-
 // What is in the hand: how far from the bottom its tray is and how large, how near that a finger picks it up, how far over the finger it is carried, how near its place it goes on, or goes
 // there by itself once let go, how large it is in its tray, and how near the piece that is set or the axle of the crank a finger moves those
-const [PALM, TRAY, PICKS, OVER, ON, TOWARD, LARGE, REACH, AXLE] = [84, 66, 96, 54, 52, 210, 104, 110, 110];
-// How quickly it comes to its tray and to a finger, and how much larger it is than it really is out of its place, at most
+const [PALM, TRAY, PICKS, OVER, ON, TOWARD, LARGE, REACH] = [84, 66, 96, 54, 52, 210, 104, 110];
+// How quickly it comes to its tray and to a finger
 const [COMES, CARRIED] = [9, 24];
 
 // How far a part is put on from, how fast it falls there, and how much of that it bounces back
 const [DROPS, WEIGHS, BOUNCES] = [2.2, 160, -.28];
 // How long one that was just put on is looked at, in milliseconds
 const ADMIRED = 1000;
-// Where the foot of the cage is as it hangs, as it is down and one tooth of its post from the next, how far it is pulled to come off, and how tall it is under its ring
-const [HANGS, DOWN, TOOTH, PULLED, RING] = [16.2, .65, .75, 2.2, 6.4];
+// How far the cage is pulled down its post to come off the tip
+const PULLED = 2.2;
 
-const [GHOST, DARK, RIM] = [[1, 1, 1, .32], [.03, .09, .06, .72], [1, 1, 1, .75]];
+const [GHOST, DARK, EDGE] = [[1, 1, 1, .32], [.03, .09, .06, .72], [1, 1, 1, .75]];
 
 const { redraw, picture, gliding } = live('.contraption canvas', paint, undefined, (canvas) => canvas.getContext('webgl2', { antialias: true }));
 const told = gliding((from, to, by) => ({
@@ -65,10 +58,7 @@ let own;
 let said;
 let turnedTo;
 
-// From where it is looked at, on its way to what is wanted, and how far from that fingers have turned it and still do
-let eye;
-const turn = { yaw: 0, pitch: 0, zoom: 1, yaws: 0, pitches: 0 };
-let isHasty = false;
+let eye = new Onlooker();
 
 // Every finger on it, and what the first of them holds: the piece in the hand, the one that is set or the crank
 const fingers = new Map();
@@ -85,7 +75,9 @@ let falling;
 const sways = Object.fromEntries(PIECES.map((piece) => [piece, { x: 0, v: 0 }]));
 const cage = { up: HANGS, v: 0 };
 
+// How large its canvas is on the page, and in pixels
 let large = [1, 1];
+let pixels = large;
 let ticked;
 
 const placedAt = ({ along, aside = 0 }) => [along / FINE, aside / FINE];
@@ -126,41 +118,21 @@ function scene() {
     const lie = going || isWhole(shows) && (own || shows.told) ? lies : Object.fromEntries(PIECES.map((piece) => [piece, loose[piece].first]));
     const now = posed({ turned, lies: lie, sways }, going, going && frame());
     const at = step();
-    const seen = going ? viewOf(shot(going, frame(), now.at)) : typeof at === 'number' ? viewOfPart(at, now) : viewOf(at);
+    const seen = typeof at === 'number' && !going ? viewOfPart(at, now) : views[going ? shot(going, frame(), now.at) : at];
 
     return { ...now, goal: goal(seen, now.at, large[0] / large[1]) };
 }
 
-/** Has the eye go on to where it is wanted for so many seconds, and the trap turn on as a finger left it. Says whether it is there. */
-function gaze(to, seconds) {
-    eye ??= to;
-    const by = 1 - Math.exp(-seconds * (isHasty ? HASTES : GOES));
-    eye = { look: mix(eye.look, to.look, by), ...Object.fromEntries(['yaw', 'pitch', 'far'].map((key) => [key, lerp(eye[key], to[key], by)])) };
-
-    if (!fingers.size) {
-        turn.yaw += turn.yaws * seconds;
-        turn.pitch += turn.pitches * seconds;
-        for (const key of ['yaws', 'pitches']) turn[key] *= Math.exp(-seconds * SLOWS);
-    }
-    turn.pitch = clamp(turn.pitch, LOW - eye.pitch, HIGH - eye.pitch);
-
-    return Math.abs(turn.yaws) + Math.abs(turn.pitches) < .01 && length(minus(eye.look, to.look)) + Math.abs(eye.far - to.far) < .05 && Math.abs(eye.yaw - to.yaw) + Math.abs(eye.pitch - to.pitch) < .002;
-}
-
-const seenNow = () => seenFrom(camera, { ...eye, yaw: eye.yaw + turn.yaw, pitch: eye.pitch + turn.pitch, far: eye.far / turn.zoom }, large);
-
-/** Goes on from how a finger had turned it, to be seen from the side that is best for what is at hand. */
-function straighten() {
-    eye = { look: eye.look, yaw: mod(eye.yaw + turn.yaw + Math.PI, TURN) - Math.PI, pitch: eye.pitch + turn.pitch, far: eye.far / turn.zoom };
-    Object.assign(turn, { yaw: 0, pitch: 0, zoom: 1, yaws: 0, pitches: 0 });
-}
+const seenNow = () => seenFrom(eye.seen, large);
 
 /** Turns to a piece or the crank, which is then looked at from its own side. */
 function turnTo(next) {
-    if (turnedTo !== next) straighten();
+    if (turnedTo !== next) eye.straighten();
     turnedTo = next;
-    isHasty = true;
 }
+
+/** So far up the post of the cage. */
+const post = (up) => plus(rests.POST.slice(0, 3), [0, up, 0]);
 
 /** Where a place is on the screen. */
 const pixel = (seen, at) => seen.see(aloft(at));
@@ -202,13 +174,13 @@ function touched(seen, now, at) {
     const near = (place, by) => length(minus(at, pixel(seen, place))) < by;
 
     if (hand && length(minus(at, hand.at)) < PICKS) return { carries: true };
-    if (step() === CRANK) return isSet(own) && near(turns.CRANK, Math.max(AXLE, 1.6 * length(minus(pixel(seen, plus(turns.CRANK, [0, turns.arm, 0])), pixel(seen, turns.CRANK))))) ? { cranks: at } : undefined;
+    if (step() === CRANK) return isSet(own) && near(turns.CRANK, Math.max(REACH, 1.6 * length(minus(pixel(seen, plus(turns.CRANK, [0, turns.arm, 0])), pixel(seen, turns.CRANK))))) ? { cranks: at } : undefined;
 
     const piece = step();
     const isOn = piece === 'CAGE' && isOffPost();
     if (!own.lies?.[piece] && !isOn) return undefined;
     const place = now.at[loose[piece].number];
-    const middle = isOn ? [turns.POST[0], cage.up + RING / 2, turns.POST[2]] : plus(place.slice(0, 3), piece === 'BUCKET' ? [0, .8, 0] : solid.parts[loose[piece].number].middle);
+    const middle = isOn ? post(cage.up + TALL / 2) : plus(place.slice(0, 3), piece === 'BUCKET' ? [0, .8, 0] : solid.parts[loose[piece].number].middle);
 
     return near(middle, REACH) ? { sets: piece, from: at, was: isOn ? [0, 0] : placedAt(own.lies[piece]), up: cage.up } : undefined;
 }
@@ -229,8 +201,7 @@ function carry(seen, now, seconds) {
 
     const off = length(minus(hand.at, place));
     const on = within(ON, place);
-    const near = 1 - clamp((off - on) / Math.max(1, length(minus(palm(), place)) - on), 0, 1);
-    const real = near * near * (3 - 2 * near);
+    const real = eased(1 - (off - on) / Math.max(1, length(minus(palm(), place)) - on));
     const way = seen.toward(hand.at);
     const far = length(minus(seen.eye, aloft(home)));
     const deep = lerp(far * .4, far, real);
@@ -238,7 +209,7 @@ function carry(seen, now, seconds) {
     const pose = [...minus(grounded(plus(seen.eye, times(way, deep))), times(middle, grown)), piece === 'BOOT' ? -sways.BOOT.x : 0, 0];
 
     if (off < (holds?.carries ? on : 6)) putOn(place);
-    return { thing: { part: seenOf(piece), place: placed(pose, PLAN.yaws[seenOf(piece)] ?? now.yaws[piece], grown) }, real };
+    return { thing: { part: seenOf(piece), place: placed(pose, now.yaws[seenOf(piece)], grown) }, real };
 }
 
 /** What was in the hand has come to its place: a part falls into it, and a piece is set from there on, still under the finger. */
@@ -273,7 +244,7 @@ function set(seen, now) {
     const by = minus(at, from);
     if (piece === 'CAGE' && lift(seen, by)) return;
 
-    const [a, b] = solved(seen, piece === 'CAGE' ? [turns.POST[0], HANGS + RING / 2, turns.POST[2]] : now.at[one.number].slice(0, 3), one.drags, by);
+    const [a, b] = solved(seen, piece === 'CAGE' ? post(HANGS + TALL / 2) : now.at[one.number].slice(0, 3), one.drags, by);
     const [[least, most], [low, high]] = one.reach;
     const lie = [clamp(was[0] + a, least, most), one.aside ? clamp(was[1] + b, low, high) : 0];
 
@@ -284,7 +255,7 @@ function set(seen, now) {
 
 /** The cage goes up its post with a click at each tooth, and at the tip it hangs to one side or the other until it is pulled well down. Says whether it is off the tip. */
 function lift(seen, by) {
-    const [, up] = solved(seen, [turns.POST[0], holds.up + RING / 2, turns.POST[2]], loose.CAGE.drags, by);
+    const [, up] = solved(seen, post(holds.up + TALL / 2), loose.CAGE.drags, by);
     const wants = holds.up + up;
     const before = cage.up;
 
@@ -305,7 +276,7 @@ function lift(seen, by) {
 /** Turns the crank by as much as a finger went around its axle in so many seconds, forward alone. Too fast, and that jolts the board. The last of it is heavy. */
 function crank(seen, seconds) {
     // Both from where it is looked at now, since that may be on its way
-    const by = Math.max(mod(around(seen, holds.at) - around(seen, holds.cranks) + Math.PI, TURN) - Math.PI, 0) / TURN;
+    const by = Math.max(nearest(around(seen, holds.at) - around(seen, holds.cranks)), 0) / (2 * Math.PI);
     holds.cranks = holds.at;
 
     pace += (by / seconds - pace) * (1 - (1 - EVENS) ** (seconds * 60));
@@ -396,6 +367,8 @@ function move(seconds) {
         const [quick, slows] = loose[piece].sways;
         sway.v += (-quick * quick * sway.x - 2 * slows * sway.v) * seconds;
         sway.x = clamp(sway.x + sway.v * seconds, -.5, .5);
+        // Too little to be seen, but it would be drawn for as long as it is any
+        if (Math.abs(sway.x) < .001 && Math.abs(sway.v) < .01) Object.assign(sway, { x: 0, v: 0 });
     }
 
     if (cage.v) {
@@ -426,7 +399,7 @@ function move(seconds) {
     }
 }
 
-const isMoving = () => falling || cage.v || Object.values(sways).some(({ x, v }) => Math.abs(x) > .001 || Math.abs(v) > .01);
+const isMoving = () => falling || cage.v || Object.values(sways).some(({ x, v }) => x || v);
 
 /** Has a piece fall that the host says did not stay: the cage down its post, and any other to the board. */
 function fell(piece) {
@@ -443,19 +416,19 @@ function things(now, { thing, real } = {}) {
     const trap = trapOf();
     const built = going ? PARTS : trap.built ?? 0;
     const isOn = !going && isWhole(trap) && isOffPost() && !trap.lies?.CAGE;
-    const at = { ...now.at, ...(isOn && { 24: [turns.POST[0], cage.up + RING, turns.POST[2], 0, .02 * Math.sin(cage.up * 4.2)] }) };
-    const fallen = falling && (loose[falling.piece]?.hand ?? falling.piece);
+    const at = { ...now.at, ...(isOn && { [MOVES.CAGE]: [...post(cage.up + TALL), 0, .02 * Math.sin(cage.up * 4.2)] }) };
+    const fallen = falling && seenOf(falling.piece);
     if (falling) at[fallen] = plus(at[fallen] ?? [...homeOf(falling.piece, now), 0, 0], [0, falling.up, 0, 0, 0]);
 
     const put = (part, pose, more) => ({ part, place: placed(pose, now.yaws[part]), ...more });
-    // Those that never move are where they are modeled
-    const parts = Array.from({ length: PARTS + 1 }, (_, part) => part).filter((part) => part <= built && (at[part] || solid.parts[part] && !solid.moves.includes(part)));
+    // Those that never move are where they are shaped
+    const parts = Array.from({ length: built + 1 }, (_, part) => part).filter((part) => at[part] || !PIECES.some((piece) => loose[piece].hand === part));
     const shown = parts.map((part) => put(part, at[part] ?? [0, 0, 0]));
     const ghost = hand && (hand.piece === step()) && put(seenOf(hand.piece), [...homeOf(hand.piece, now), ...(at[hand.piece]?.slice(3) ?? [])], { over: GHOST });
 
     return [
         ...shown,
-        ...(built >= 6 ? [band(now.yaws[6])] : []),
+        ...(built >= MOVES.SIGN ? [band(now.yaws[MOVES.SIGN])] : []),
         ...mice.map((mouse, spot) => ({ part: 'MOUSE', place: placed(under[spot].slice(0, 3), under[spot][3]), tint: linear(solid.mice[mouse]) })),
         ...(thing && real >= .55 ? [thing] : []),
         { part: 'FELT', place: placed([25, -.55, 25]) },
@@ -468,20 +441,19 @@ function band(yaw) {
     const [x, y, z] = turns.hook;
     const from = plus(turns.BAR, [x * Math.cos(yaw) + z * Math.sin(yaw), y, z * Math.cos(yaw) - x * Math.sin(yaw)]);
     const way = minus(turns.peg, from);
-    const [side, up] = [[way[2], 0, -way[0]], [0, 1, 0]].map((each) => times(each, 1 / length(each)));
 
-    return { part: 'BAND', place: [...way, 0, ...up, 0, ...times(side, .42), 0, ...from, 1] };
+    return { part: 'BAND', place: [...way, 0, 0, 1, 0, 0, ...times(unit([way[2], 0, -way[0]]), .42), 0, ...from, 1] };
 }
 
 /** The tray that what is in the hand waits in, before everything else. */
 function tray(seen) {
-    const deep = length(minus(seen.eye, aloft(eye.look)));
+    const deep = length(minus(seen.eye, aloft(eye.seen.look)));
     const size = TRAY * deep / seen.focal * hand.grown;
     const [right, up, toward] = [seen.right, seen.upward, times(seen.forward, -1)].map(grounded);
     const middle = grounded(plus(seen.eye, times(seen.toward(palm()), deep)));
     const place = [...times(right, size), 0, ...times(up, size), 0, ...times(toward, size), 0, ...middle, 1];
 
-    return [{ part: 'TRAY', place, over: DARK }, { part: 'RIM', place, over: RIM }];
+    return [{ part: 'TRAY', place, over: DARK }, { part: 'RIM', place, over: EDGE }];
 }
 
 function paint(gl) {
@@ -490,9 +462,7 @@ function paint(gl) {
     if (!shows || !shapes || !print || !canvas.clientWidth) return;
 
     large = [canvas.clientWidth, canvas.clientHeight];
-    const dense = Math.min(devicePixelRatio, 2.5);
-    const pixels = large.map((each) => Math.round(each * dense));
-    if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) [canvas.width, canvas.height] = pixels;
+    pixels = sharpen(canvas, 2.5);
 
     const now = performance.now();
     const passed = Math.max((now - (ticked ?? now)) / 1000, .001);
@@ -501,7 +471,7 @@ function paint(gl) {
 
     if (!holds?.cranks) for (let part = 0; part < 4; part++) move(seconds / 4);
     const all = scene();
-    const isThere = gaze(all.goal, seconds);
+    const isThere = eye.goOn(all.goal, seconds, fingers.size > 0);
     const seen = seenNow();
     if (holds?.sets) set(seen, all);
     else if (holds?.cranks) crank(seen, passed);
@@ -536,15 +506,17 @@ function show(taking) {
     redraw();
 }
 
-/** Has the shapes of its parts sent, and again as long as that fails. */
+/** Has the shapes of its parts sent, once for this page and every picture of a table in it, and again as long as that fails. */
 async function ask() {
     isAsked = true;
+    parent.trapShapes ??= parent.fetch('contraption.bin');
     try {
-        const answer = await fetch('contraption.bin');
+        const answer = await parent.trapShapes;
         if (!answer.ok) throw new Error(answer.status);
-        shapes = { ...solid, file: await answer.arrayBuffer(), shader: SHADER };
+        shapes = { ...solid, file: await answer.clone().arrayBuffer(), shader: SHADER };
         redraw();
     } catch {
+        parent.trapShapes = undefined;
         setTimeout(ask, AHEAD);
     }
 }
@@ -554,7 +526,7 @@ async function ask() {
  * pieces and its crank by itself, and tells the host. Anyone may turn their own view of it. The row of its pieces keeps its place while they are not offered, for the trap to stay where it is.
  */
 export function contraptionBoard({ label, pieces: [piece, ...beside] }, hold, acts, match) {
-    if (match !== played) shows = going = own = holds = hand = falling = turnedTo = eye = undefined;
+    if (match !== played) [eye, shows, going, own, holds, hand, falling, turnedTo] = [new Onlooker()];
     [act, played] = [acts, match];
     if (!isAsked) ask();
 
@@ -564,7 +536,6 @@ export function contraptionBoard({ label, pieces: [piece, ...beside] }, hold, ac
     else if (JSON.stringify(reaction) !== JSON.stringify(going)) {
         [going, since] = [reaction, shows && document.querySelector('.contraption') ? performance.now() : performance.now() - lasts(reaction) * 1000 / FRAMES];
         cage.up = HANGS;
-        isHasty = true;
         turnedTo = hand = falling = undefined;
     }
 
@@ -585,7 +556,7 @@ export function contraptionBoard({ label, pieces: [piece, ...beside] }, hold, ac
 
     const tabs = [...PIECES, CRANK].map((name) => h('button', { role: 'tab', 'data-piece': name, 'aria-selected': step() === name, disabled: name === CRANK && !isSet(trapOf()), onclick: () => { turnTo(name); reach(); redraw(); mark(); } }, name[0] + name.slice(1).toLowerCase()));
 
-    return h('div', { class: 'contraption live' }, h('canvas', { width: large[0], height: large[1], role: 'img', 'aria-label': label }), h('div', { class: `tabs ${hold && isWhole(piece) ? '' : 'idle'}`, role: 'tablist' }, tabs));
+    return h('div', { class: 'contraption live' }, h('canvas', { width: pixels[0], height: pixels[1], role: 'img', 'aria-label': label }), h('div', { class: `tabs ${hold && isWhole(piece) ? '' : 'idle'}`, role: 'tablist' }, tabs));
 }
 
 /** Marks what is turned to in the row of the pieces, and has the crank wait for all of those. */
@@ -598,7 +569,7 @@ function mark() {
 
 addEventListener('pointerdown', (down) => {
     const canvas = down.target.closest?.('.contraption canvas');
-    if (!canvas || !eye || down.button) return;
+    if (!canvas || !eye.seen || down.button) return;
 
     down.preventDefault();
     const { left, top } = canvas.getBoundingClientRect();
@@ -606,7 +577,7 @@ addEventListener('pointerdown', (down) => {
     const spread = () => length(minus(...[...fingers.values()].slice(0, 2)));
 
     fingers.set(down.pointerId, at(down));
-    Object.assign(turn, { yaws: 0, pitches: 0 });
+    eye.rest();
     if (fingers.size > 1) pinched = spread();
     else {
         const now = scene();
@@ -630,13 +601,10 @@ addEventListener('pointerdown', (down) => {
             return;
         }
         if (fingers.size > 1) {
-            turn.zoom = clamp(turn.zoom * spread() / pinched, FAR, NEAR);
+            eye.zoom(spread() / pinched);
             pinched = spread();
         }
-        const [aside, by] = times(minus(now, was), TURNS / fingers.size);
-        turn.yaw -= aside;
-        turn.pitch += by;
-        Object.assign(turn, { yaws: clamp(-aside / seconds, -SPINS, SPINS), pitches: clamp(by / seconds, -SPINS, SPINS) });
+        eye.turn(times(minus(now, was), 1 / fingers.size), seconds);
     }, () => {
         fingers.delete(down.pointerId);
         if (fingers.size > 1) pinched = spread();
@@ -644,7 +612,7 @@ addEventListener('pointerdown', (down) => {
         // Another may rest on it meanwhile
         if (holds ? holds.by !== down.pointerId : fingers.size) return;
         // One that rested before it was lifted leaves the trap where it is
-        if (performance.now() - last > 90) Object.assign(turn, { yaws: 0, pitches: 0 });
+        if (performance.now() - last > 90) eye.rest();
         // What it did last may be yet to be seen
         if (holds?.sets) set(seenNow(), scene());
         if (holds && !holds.isSpent && own) letGo(seenNow(), scene());
@@ -658,16 +626,15 @@ addEventListener('wheel', (wheel) => {
     if (!wheel.target.closest?.('.contraption canvas')) return;
 
     wheel.preventDefault();
-    turn.zoom = clamp(turn.zoom * Math.exp(-wheel.deltaY * .0015), FAR, NEAR);
+    eye.zoom(Math.exp(-wheel.deltaY * .0015));
     redraw();
 }, { passive: false });
 
 /** Has the view go to where what is in the hand belongs, unless that is well in sight. */
 function pickUp() {
     hand.goes = false;
-    isHasty = true;
     if (loose[hand.piece] && step() !== hand.piece) turnTo(hand.piece);
-    else if (Math.abs(turn.yaw) + Math.abs(turn.pitch) > ASTRAY || turn.zoom < .8 || turn.zoom > 1.6) straighten();
+    else if (eye.isAstray) eye.straighten();
 }
 
 /** The trap as it is on its board, from straight above: the parts it has, and once it has been handled, those that lie loose where they come down. */

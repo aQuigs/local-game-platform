@@ -83,11 +83,13 @@ private const val SHAKES = 0.0004
 private const val QUICK = 56.0
 private const val FADES = 5.0
 
+/** How far the post leans, in radians, as its tip goes as far as the ring has to. That is twice as far as it would, to be seen at all. */
+private const val SEEN = 0.05
+
 /**
- * How far apart the teeth of the post are, and how much of its speed the ring of the cage keeps past one: about so much, and by so much more or less as it swings
- * and one only brushes it or the next catches it. Each is heard louder than the last, as on film, from so much of the loudest on.
+ * How much of its speed the ring of the cage keeps past a tooth of the post: about so much, and by so much more or less as it swings and one only brushes it
+ * or the next catches it. Each is heard louder than the last, as on film, from so much of the loudest on.
  */
-private const val TOOTH = 0.75
 private const val KEEPS = 0.45
 private const val BRUSHES = 0.35
 private const val HIGH = 0.25
@@ -117,11 +119,12 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
         val nudged = nudge(roll.speed) ?: return Stall.HAND
         val hits = drain(nudged)
         val shaken = dive(hits) ?: return Stall.DIVE
-        if (!shake(shaken)) return Stall.CAGE
+        val landed = now
+        val hasSlipped = shake(shaken)
+        if (hasSlipped) drop()
+        sway(landed, shaken)
 
-        drop()
-
-        return null
+        return if (hasSlipped) null else Stall.CAGE
     }
 
     /** The stop sign springs past its rest into the boot, which swings into the bucket. How fast that tips onto the stairs, or null if it does not. */
@@ -262,6 +265,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
     private fun nudge(speed: Double): Double? {
         val rises = 0.96 * speed
         val left = rises * rises - 2 * GRAVITY * UNDER
+        lift(rises)
         if (left <= 0) return null
         reel.hear(Clack.STEP, now, speed / HARD)
         reel.comes(Moment.HAND, now, -0.05)
@@ -273,6 +277,23 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
         set = set.copy(marble = crept.at)
 
         return crept.speed.takeIf { crept.hasSlipped }
+    }
+
+    /** The hand goes up as fast as it [rises], at most to the plate, and falls back. */
+    private fun lift(rises: Double) {
+        var up = 0.0
+        var speed = rises
+        var step = now
+
+        while (up >= 0) {
+            reel.show(MovingPart.HAND, step++, Pose(rod + Vector3(0.0, 0.0, up)))
+            speed -= GRAVITY * STEP
+            up += speed * STEP
+            if (up > UNDER) {
+                up = UNDER
+                speed = 0.0
+            }
+        }
     }
 
     /** The second marble rolls down the chute, falls into the bathtub and out of its drain, onto the end of the board. How fast it hits that. */
@@ -424,6 +445,14 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
         return crept.hasSlipped
     }
 
+    /** The post goes to and fro from when the diver [landed] until all is over, by what they [brought][brings]. */
+    private fun sway(landed: Int, brings: Double) {
+        for (step in landed until now) {
+            val time = (step - landed) * STEP
+            reel.show(MovingPart.POST, step, Pose(Ring.foot, lean = -SEEN * SHAKES * brings * sin(QUICK * time) * exp(-FADES * time)))
+        }
+    }
+
     /** The cage rattles down its post, from tooth to tooth, to the board or to where it [jams]. */
     private fun drop(jams: Double = 0.0) {
         down += LoosePiece.CAGE
@@ -431,19 +460,19 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
         val far = Ring.HANGS - Ring.DOWN
         var left = far
         var falling = 0.0
-        var tooth = far - TOOTH
+        var tooth = far - Ring.TOOTH
 
         while (left > jams) {
             falling += GRAVITY * STEP
             left -= falling * STEP
             val fallen = 1 - left.coerceAtLeast(jams) / far
             if (left < tooth) {
-                val keeps = KEEPS + BRUSHES * sin(2.4 * (far - tooth) / TOOTH)
+                val keeps = KEEPS + BRUSHES * sin(2.4 * (far - tooth) / Ring.TOOTH)
                 reel.hear(Clack.TOOTH, now, falling * (1 - keeps) / CAUGHT * (HIGH + (1 - HIGH) * fallen))
                 falling *= keeps
-                tooth -= TOOTH
+                tooth -= Ring.TOOTH
             }
-            val rocks = 0.1 * sin(left * 2 * PI / (2 * TOOTH)) * min(1.0, 8 * min(fallen, 1 - fallen))
+            val rocks = 0.1 * sin(left * 2 * PI / (2 * Ring.TOOTH)) * min(1.0, 8 * min(fallen, 1 - fallen))
             reel.show(MovingPart.CAGE, now++, Ring.pose(set.cage * (1 - 8 * fallen).coerceAtLeast(0.0), Ring.DOWN + left.coerceAtLeast(jams), rocks))
         }
         if (jams == 0.0) reel.hear(Clack.CAGE, now)
@@ -484,7 +513,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
 
             LoosePiece.DIVER -> sprawl(Diver.standing(set.diver, set.diverAside), Vector3(0.0, -28.0, 90.0), 0.0, Board.TILT)
 
-            LoosePiece.CAGE -> drop(jams = 6 * TOOTH)
+            LoosePiece.CAGE -> drop(jams = 6 * Ring.TOOTH)
         }
     }
 
@@ -539,8 +568,7 @@ private class Chain(private var set: Setting, private val fallen: Set<LoosePiece
         /** Where the marble leaves the bucket. */
         val mouth = at(10.6, 11.19, 32.35)
 
-        /** The rod under the helping hand, and how steep the floor of the bathtub is. */
-        val rod = at(36.3, 0.0, 27.3)
+        /** How thick the rod under the helping hand is, and how steep the floor of the bathtub. */
         const val ROD = 0.26
         const val TUB_SLOPE = 0.1
 

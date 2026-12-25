@@ -60,9 +60,11 @@ internal data class Setting(
         MovingPart.BOOT -> Boot.pose(boot, bootAside)
         MovingPart.BUCKET -> Pose(Bucket.pivot, tip = bucket)
         MovingPart.MARBLE -> Pose(Bucket.marble(bucket))
+        MovingPart.HAND -> Pose(rod)
         MovingPart.SECOND_MARBLE -> Seat.pose(marble, marbleAside)
         MovingPart.BOARD -> Pose(Board.pivot, lean = Board.TILT)
         MovingPart.DIVER -> Pose(Diver.standing(diver, diverAside), lean = Board.TILT)
+        MovingPart.POST -> Pose(Ring.foot)
         MovingPart.CAGE -> Ring.pose(cage)
     }
 }
@@ -174,6 +176,9 @@ internal object Seat {
     }
 }
 
+/** The rod under the helping hand. */
+internal val rod = at(36.3, 0.0, 27.3)
+
 internal object Board {
     val pivot = at(36.0, 2.5, 12.1)
 
@@ -204,9 +209,12 @@ internal object Ring {
     const val SLIDES = 0.345 * GRAVITY
 
     /** How high the ring is over the foot of the cage, and the foot over the board as it hangs and once it is down. */
-    private const val TALL = 6.4
+    const val TALL = 6.4
     const val HANGS = 16.2
     const val DOWN = 0.65
+
+    /** How far apart the teeth of its post are. */
+    const val TOOTH = 0.75
 
     /** The cage with its foot so [high] over the board, and its ring so far aside, as it rocks. */
     fun pose(aside: Double, high: Double = HANGS, rocks: Double = 0.0) =

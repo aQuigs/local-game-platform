@@ -38,7 +38,16 @@ export const times = (a, by) => a.map((each) => each * by);
 export const dot = (a, b) => a.reduce((sum, each, at) => sum + each * b[at], 0);
 export const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
 export const length = (a) => Math.sqrt(dot(a, a));
-const unit = (a) => times(a, 1 / length(a));
+export const unit = (a) => times(a, 1 / length(a));
+
+/** Has a `canvas` as many pixels as it takes to be sharp on this screen, at `most` so many to one of the page's. Says how many that is. */
+export function sharpen(canvas, most) {
+    const dense = Math.min(devicePixelRatio, most);
+    const large = [canvas.clientWidth, canvas.clientHeight].map((each) => Math.round(each * dense));
+    if (canvas.width !== large[0] || canvas.height !== large[1]) [canvas.width, canvas.height] = large;
+
+    return large;
+}
 
 /** A board seen from so many `degrees` down from level: where a point of it is seen, how near it is, the nearest the most, how a way on it shows to the right, up and toward the eye, and where a point seen lies on its level, as the app's `Tilt`. */
 export function tilt(degrees) {

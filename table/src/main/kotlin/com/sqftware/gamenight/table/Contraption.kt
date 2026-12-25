@@ -117,7 +117,7 @@ enum class LoosePiece(val set: Placement) {
 
 /** A part of a [Contraption] that is seen to move as it goes off, in the order that they first do. */
 @Serializable
-enum class MovingPart { SIGN, BOOT, BUCKET, MARBLE, SECOND_MARBLE, BOARD, DIVER, CAGE }
+enum class MovingPart { SIGN, BOOT, BUCKET, MARBLE, HAND, SECOND_MARBLE, BOARD, DIVER, POST, CAGE }
 
 /** What is heard of a [Contraption] as one thing in it hits another. */
 @Serializable

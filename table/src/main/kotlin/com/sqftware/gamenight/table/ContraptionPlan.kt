@@ -14,11 +14,10 @@ class ContraptionPlan(
     val loose: Map<LoosePiece, Loose>,
     /** Where a part that a hand never moves is while it waits, of those that a [ChainReaction] tells of. */
     val rests: Map<MovingPart, List<Float>>,
-    /** Where any other that moves a little stands. */
-    val stands: Map<Int, List<Float>>,
     /** How far a part is always turned, counterclockwise as seen from above. */
     val yaws: Map<Int, Float>,
     val turns: Turns,
+    val cage: Cage,
     /** Where up to so many mice stand under the cage, and which way each is turned. */
     val under: List<List<Float>>,
     val above: Above,
@@ -51,9 +50,13 @@ class ContraptionPlan(
      */
     @Serializable
     class Turns(
-        val CRANK: List<Float>, val POST: List<Float>, val GEAR: List<Float>, val FLAT: List<Float>, val BAR: List<Float>,
+        val CRANK: List<Float>, val GEAR: List<Float>, val FLAT: List<Float>, val BAR: List<Float>,
         val arm: Float, val near: Float, val pulls: Float, val lever: Float, val hook: List<Float>, val peg: List<Float>,
     )
+
+    /** How high the foot of the cage is on its post as it [hangs] and once it is [down], how [tall] it is up to its ring, and how far from one [tooth] of the post to the next. */
+    @Serializable
+    class Cage(val hangs: Float, val down: Float, val tall: Float, val tooth: Float)
 
     /** The [parts] from straight above, by their numbers from 1, so many pixels to a centimeter, and those that lie loose where they have [fallen]. */
     @Serializable
@@ -65,10 +68,10 @@ class ContraptionPlan(
 
     /**
      * What there is in the file of [shapes]: so many [corners], with so many [fine] parts to a centimeter, each in one of the [dyes], a color and how what it is on shines, and then the
-     * triangles of its [parts]. Those in [moves] are where they are said to be, and any other where it is shaped. The [mice] are of these colors.
+     * triangles of its [parts]. The [mice] are of these colors.
      */
     @Serializable
-    class Solid(val fine: Float, val dyes: List<List<Int>>, val mice: List<Int>, val moves: Set<Int>, val corners: Int, val parts: Map<String, Part>)
+    class Solid(val fine: Float, val dyes: List<List<Int>>, val mice: List<Int>, val corners: Int, val parts: Map<String, Part>)
 
     /** So many of the numbers of the triangles, [from] one of them on, and how large it is around its [middle]. */
     @Serializable

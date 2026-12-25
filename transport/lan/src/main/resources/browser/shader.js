@@ -29,6 +29,17 @@ export function programmed(gl, vertex, fragment, setUp, redraw) {
     return Object.assign(made.get(gl), { redraw });
 }
 
+/** Where a `program` has the uniforms with these `names`. */
+export const uniformsOf = (gl, program, names) => Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, name)]));
+
+/** Has the texture unit at hand hold a `picture`, smooth however small it is seen. */
+export function printed(gl, picture) {
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+}
+
 /**
  * What puts each uniform in a shader that covers all of `gl`'s viewport as `text` has it, each of which `takes` so many numbers for each thing it is a
  * list of, and what was last `drawn` with it, as `programmed` keeps it.

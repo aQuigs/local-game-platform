@@ -1,4 +1,4 @@
-import { programmed } from './shader.js';
+import { printed, programmed, uniformsOf } from './shader.js';
 
 // Draws the parts of a solid thing on a table with WebGL, all as in the app's SolidPicture.kt, by the one shader they share: solid.glsl
 
@@ -6,8 +6,6 @@ const SHADOWS = 2048;
 // Which units the print and the shadows are in, and how many bytes of the file a corner takes
 const [PRINT, SHADE] = [0, 1];
 const CORNER = 12;
-
-const SAME = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 /** A color as light has it, not a screen. */
 export const linear = (color) => [16, 8, 0].map((by) => ((color >> by & 255) / 255) ** 2.2);
@@ -21,7 +19,7 @@ export function placed([x, y, z, tip = 0, lean = 0], yaw = 0, large = 1) {
 }
 
 function setUp(gl, program, solid, print) {
-    const uniforms = Object.fromEntries(['fine', 'dyes', 'place', 'seen', 'isShadow', 'eye', 'tint', 'over', 'shaded', 'print', 'shadows'].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const uniforms = uniformsOf(gl, program, ['fine', 'dyes', 'place', 'seen', 'isShadow', 'eye', 'tint', 'over', 'shaded', 'print', 'shadows']);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(solid.file, 0, solid.corners * CORNER), gl.STATIC_DRAW);
@@ -32,10 +30,7 @@ function setUp(gl, program, solid, print) {
     gl.vertexAttribPointer(1, 3, gl.BYTE, true, CORNER, 8);
 
     gl.activeTexture(gl.TEXTURE0 + PRINT);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, print);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    printed(gl, print);
     const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
     if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
 
@@ -58,7 +53,8 @@ function setUp(gl, program, solid, print) {
     gl.depthFunc(gl.LEQUAL);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    return { uniforms, shadows, cast };
+    // And what the shadows that are there were cast by
+    return { uniforms, shadows, cast, casts: [] };
 }
 
 /**
@@ -66,9 +62,11 @@ function setUp(gl, program, solid, print) {
  * what it is all drawn `over` in, as red, green, blue and how much of it, if nothing of its own is to be seen. Those `before` everything else are in front of that wherever they are, and in no shadow.
  */
 export function drawSolid(gl, solid, print, camera, things, before, redraw) {
-    const { uniforms, shadows, cast } = programmed(gl, `#version 300 es\n#define CORNERS\n${solid.shader}`, `#version 300 es\n${solid.shader}`, (program) => setUp(gl, program, solid, print), redraw);
+    const made = programmed(gl, `#version 300 es\n#define CORNERS\n${solid.shader}`, `#version 300 es\n${solid.shader}`, (program) => setUp(gl, program, solid, print), redraw);
 
-    function put({ part, place = SAME, tint = [1, 1, 1], over = [0, 0, 0, 0] }) {
+    const { uniforms, shadows, cast } = made;
+
+    function put({ part, place, tint = [1, 1, 1], over = [0, 0, 0, 0] }) {
         const { from, count } = solid.parts[part];
 
         gl.uniformMatrix4fv(uniforms.place, false, place);
@@ -78,21 +76,27 @@ export function drawSolid(gl, solid, print, camera, things, before, redraw) {
         gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 2 * from);
     }
 
-    // What the sun sees, which nothing is shaded by while that is drawn
-    gl.activeTexture(gl.TEXTURE0 + SHADE);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, cast);
-    gl.viewport(0, 0, SHADOWS, SHADOWS);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.uniform1i(uniforms.isShadow, 1);
-    for (const thing of things) if (thing.part !== 'FELT' && !thing.over) put(thing);
+    /** Has them seen as the sun does, which nothing is shaded by while that is drawn. */
+    function shade(casting) {
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, cast);
+        gl.viewport(0, 0, SHADOWS, SHADOWS);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.uniform1i(uniforms.isShadow, 1);
+        casting.forEach(put);
+        made.casts = casting;
 
-    gl.bindTexture(gl.TEXTURE_2D, shadows);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.bindTexture(gl.TEXTURE_2D, shadows);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.uniform1i(uniforms.isShadow, 0);
+    }
+
+    const casting = things.filter(({ part, over }) => part !== 'FELT' && !over);
+    if (casting.length !== made.casts.length || casting.some(({ part, place }, at) => part !== made.casts[at].part || place.some((each, k) => each !== made.casts[at].place[k]))) shade(casting);
+
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniform1i(uniforms.isShadow, 0);
     gl.uniformMatrix4fv(uniforms.seen, false, camera.matrix);
     gl.uniform3fv(uniforms.eye, camera.eye);
     gl.uniform1f(uniforms.shaded, 1);

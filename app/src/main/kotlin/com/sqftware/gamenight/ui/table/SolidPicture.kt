@@ -58,6 +58,9 @@ internal class SolidPicture(private val solid: ContraptionPlan.Solid, file: Byte
     private val shadows: Int
     private val cast: Int
 
+    /** What the shadows that are there were cast by. */
+    private var casts = emptyList<Thing>()
+
     init {
         check(EGL14.eglMakeCurrent(display, window, window, context)) { "Nothing to draw on: ${EGL14.eglGetError()}" }
         program = program(ContraptionPlan.shader)
@@ -143,24 +146,30 @@ internal class SolidPicture(private val solid: ContraptionPlan.Solid, file: Byte
         glDrawElements(GL_TRIANGLES, part.count, GL_UNSIGNED_SHORT, 2 * part.from)
     }
 
-    /** Draws a [sight] of it. */
-    fun draw(sight: SolidSight) {
-        val large = large
-        // What the sun sees, which nothing is shaded by while that is drawn
-        glActiveTexture(GL_TEXTURE0 + SHADE)
+    /** Has them seen as the sun does, which nothing is shaded by while that is drawn. */
+    private fun shade(casting: List<Thing>) {
         glBindTexture(GL_TEXTURE_2D, 0)
         glBindFramebuffer(GL_FRAMEBUFFER, cast)
         glViewport(0, 0, SHADOWS, SHADOWS)
         glClear(GL_DEPTH_BUFFER_BIT)
         glUniform1i(at("isShadow"), 1)
-        for (thing in sight.things) if (thing.part != FELT && thing.over[3] == 0f) put(thing)
+        casting.forEach(::put)
+        casts = casting
 
         glBindTexture(GL_TEXTURE_2D, shadows)
         glBindFramebuffer(GL_FRAMEBUFFER, 0)
+        glUniform1i(at("isShadow"), 0)
+    }
+
+    /** Draws a [sight] of it. */
+    fun draw(sight: SolidSight) {
+        val large = large
+        val casting = sight.things.filter { it.part != FELT && it.over[3] == 0f }
+        if (casting.size != casts.size || casting.zip(casts).any { (now, before) -> now.part != before.part || !now.place.contentEquals(before.place) }) shade(casting)
+
         glViewport(0, 0, large.width, large.height)
         glClearColor(0f, 0f, 0f, 0f)
         glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
-        glUniform1i(at("isShadow"), 0)
         glUniformMatrix4fv(at("seen"), 1, false, sight.camera.matrix, 0)
         glUniform3f(at("eye"), sight.camera.eye.x, sight.camera.eye.y, sight.camera.eye.z)
         glUniform1f(at("shaded"), 1f)

@@ -115,6 +115,10 @@ internal data class Aloft(val x: Float, val y: Float, val z: Float) {
 
     infix fun dot(other: Aloft) = x * other.x + y * other.y + z * other.z
 
+    val length get() = sqrt(this dot this)
+
+    fun unit() = this * (1 / length)
+
     infix fun cross(other: Aloft) = Aloft(y * other.z - z * other.y, z * other.x - x * other.z, x * other.y - y * other.x)
 }
 
@@ -174,7 +178,7 @@ internal class CourtCamera(val eye: Aloft, private val target: Aloft, fov: Float
 
     /** Where a point is in an OpenGL picture, as a row for each of how far right, up, ahead and how near it is there, column by column. */
     val matrix: FloatArray get() {
-        val (near, end) = sqrt((target - eye) dot (target - eye)).let { 0.2f * it to 6 * it }
+        val (near, end) = (target - eye).length.let { 0.2f * it to 6 * it }
         fun row(way: Aloft, size: Float = 1f, more: Float = 0f) = floatArrayOf(way.x * size, way.y * size, way.z * size, more - (way dot eye) * size)
         // What it looks at is wherever its middle is
         val rows = listOf(
@@ -237,10 +241,8 @@ internal class CourtCamera(val eye: Aloft, private val target: Aloft, fov: Float
     }
 
     /** How flat the level floor is seen there: what a circle on it is squashed to from top to bottom. */
-    fun flatness(at: Aloft) = (eye.z / sqrt((at - eye) dot (at - eye))).coerceIn(0.1f, 1f)
+    fun flatness(at: Aloft) = (eye.z / (at - eye).length).coerceIn(0.1f, 1f)
 }
-
-private fun Aloft.unit() = this * (1 / sqrt(this dot this))
 
 /** Which way a ball is turned: where two of its axes point, and the third square to both. */
 internal class Orientation(val x: Aloft, val y: Aloft) {

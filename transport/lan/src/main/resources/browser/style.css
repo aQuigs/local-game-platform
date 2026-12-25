@@ -2637,7 +2637,7 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 /* As tall as there is room, and no wider than leaves as much above the felt as monkeys.js has to show at the least */
 .monkeys canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); height: calc(100cqh - 2.4rem); cursor: grab; }
 /* All the room there is, over the pieces and the crank to turn to */
-.contraption canvas { width: min(100cqw, 100cqh); height: calc(100cqh - 5.6rem); border-radius: 12px; cursor: grab; touch-action: none; }
+.contraption canvas { width: min(100cqw, 100cqh); height: calc(100cqh - 5.6rem); border-radius: 12px; cursor: grab; }
 .contraption .tabs { justify-content: center; margin-top: 6px; &.idle { visibility: hidden; } }
 /* As tall as there is room, and as much wider as leaves the tower as large */
 .block-tower canvas { width: min(100cqw, 100cqh); height: calc(100cqh - 2.4rem); border-radius: 12px; cursor: grab; }

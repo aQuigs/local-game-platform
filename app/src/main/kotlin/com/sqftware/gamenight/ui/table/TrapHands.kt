@@ -14,22 +14,21 @@ import com.sqftware.gamenight.table.ChainReaction
 import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.ContraptionPlan
 import com.sqftware.gamenight.table.LoosePiece
+import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Placement
+import com.sqftware.gamenight.ui.pieces.eased
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 // All as in the page's contraption.js, but in dp on the screen
 
 private val plan = ContraptionPlan.drawn
-private const val TURN = 2 * PI.toFloat()
 
 /** How often at most the host is told what becomes of the trap, and how long what was let go of is shown as it was left before what the host shows stands, in seconds. */
 private const val SAYS = 0.1f
@@ -48,20 +47,6 @@ private const val HARD = 0.22f
 
 /** How fast a marble rolls, in centimeters a second, to be heard as loud and as quick as recorded. */
 private const val ROLLS = 15f
-
-/** How far a finger turns the trap, in radians, how fast it goes on by itself at most and how soon that is over, how near and far it is looked at, and how low and high. */
-private const val TURNS = 0.0085f
-private const val SPINS = 5f
-private const val SLOWS = 4f
-private const val NEAR = 3.5f
-private const val FAR = 0.45f
-private const val LOW = 0.06f
-private const val HIGH = 1.5f
-
-/** How soon the eye is where it is wanted, by itself and for a finger that waits for it, and how far turned from there a trap turns back as a piece is picked up. */
-private const val GOES = 4f
-private const val HASTES = 7f
-private const val ASTRAY = 0.6f
 
 /** What is in the hand: how far from the bottom its tray is and how large, how near that a finger picks it up, how far over the finger it is carried, and how near its place it goes on, or goes there by itself once let go. */
 private const val PALM = 84f
@@ -85,12 +70,9 @@ private const val BOUNCES = -0.28f
 /** How long one that was just put on is looked at, in seconds. */
 private const val ADMIRED = 1f
 
-/** Where the foot of the cage is as it hangs, as it is down and one tooth of its post from the next, how far it is pulled to come off, and how tall it is under its ring. */
-private const val HANGS = 16.2f
-private const val DOWN = 0.65f
-private const val TOOTH = 0.75f
+/** The cage on its post, and how far it is pulled down that to come off the tip. */
+private val Cage = plan.cage
 private const val PULLED = 2.2f
-private const val RING = 6.4f
 
 private val Ghost = floatArrayOf(1f, 1f, 1f, 0.32f)
 private val Dark = floatArrayOf(0.03f, 0.09f, 0.06f, 0.72f)
@@ -135,20 +117,38 @@ private class InHand(val step: Step.Put, var at: Offset, var grown: Float = 0f, 
 /** What falls [to] where it belongs from so far [up], bouncing a little. */
 private class Falling(val step: Step.Put, var up: Float, val to: Float? = null, var speed: Float = 0f, var bounces: Int = 0)
 
-private class Sway(var by: Float = 0f, var speed: Float = 0f)
+private class Sway(var by: Float = 0f, var speed: Float = 0f) {
+    val isMoving get() = by != 0f || speed != 0f
+
+    fun stop() {
+        by = 0f
+        speed = 0f
+    }
+}
 
 private fun Offset.nears(other: Offset) = (this - other).getDistance()
 
 private fun part(number: Int) = plan.solid.parts.getValue("$number")
 
-/** How far each of two ways goes [to] there, as a finger that is seen to go so means it. One that points at whoever looks goes nowhere. */
-private fun solved(one: Offset, two: Offset, to: Offset): Offset {
-    val (a, c) = one
-    val (b, d) = two
-    val (first, both, second) = Triple(a * a + c * c + 60, a * b + c * d, b * b + d * d + 60)
-    val (x, y) = a * to.x + c * to.y to b * to.x + d * to.y
+private infix fun Offset.dot(other: Offset) = x * other.x + y * other.y
 
-    return Offset(second * x - both * y, first * y - both * x) / (first * second - both * both)
+/** So far up the post of the cage. */
+private fun post(up: Float) = plan.rests.getValue(MovingPart.POST).aloft + Aloft(0f, 0f, up)
+
+/** How far each of two [ways] goes in what a finger that has moved [by] so much means, seen [from] there. One that points at whoever looks goes nowhere. */
+private fun CourtCamera.solved(from: Aloft, ways: List<List<Float>>, by: Offset): Offset {
+    val (one, two) = ways.map { see(from + it.aloft) - see(from) }
+    val (first, both, second) = Triple((one dot one) + 60, one dot two, (two dot two) + 60)
+
+    return Offset(second * (one dot by) - both * (two dot by), first * (two dot by) - both * (one dot by)) / (first * second - both * both)
+}
+
+/** Where around the axle of the crank a finger is, from its top, where its handle goes around. */
+private fun CourtCamera.around(finger: Offset): Float {
+    val way = toward(finger)
+    val from = eye + way * ((-plan.turns.near - eye.y) / way.y) - plan.turns.CRANK.aloft
+
+    return atan2(from.x, from.z)
 }
 
 /**
@@ -177,13 +177,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
     private var stances = Stance(0f, emptyMap()).let { it to it }
     private var glides = 0f to 0f
 
-    private var eye: Gaze? = null
-    private var yaw = 0f
-    private var pitch = 0f
-    private var zoom = 1f
-    private var spin = Offset.Zero
-    private var isHasty = false
-
+    private val eye = Onlooker()
     private val fingers = linkedMapOf<Long, Offset>()
     private var grip: Grip? = null
     /** The one that holds it. Another may rest on it meanwhile. */
@@ -196,7 +190,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
     private var falling: Falling? = null
     private var addedAt = -ADMIRED
     private val sways = LoosePiece.entries.associateWith { Sway() }
-    private var high = HANGS
+    private var high = Cage.hangs
     private var highSpeed = 0f
 
     private var now = 0f
@@ -206,10 +200,12 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
 
     private val trap get() = own ?: shows ?: Contraption()
     private val Contraption.missing get() = LoosePiece.entries.firstOrNull { it !in lies }
-    private val isOffPost get() = high < HANGS
+    private val isOffPost get() = high < Cage.hangs
     private val frame get() = (now - since) * ChainReaction.FRAMES
     private val palm get() = Offset(large.width / 2, large.height - PALM)
     private val finger get() = fingers.getValue(holder)
+    private val isGliding get() = now - glides.first < glides.second
+    private val stance get() = between(stances.first, stances.second, if (isGliding) (now - glides.first) / glides.second else 1f)
 
     /** Whether a part was put on only now, and nothing else is in the hand yet. */
     private val isAdmired get() = hand == null && now - addedAt < ADMIRED
@@ -228,12 +224,10 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
 
     /** All that there is to see. Its pieces lie as they are first put on until someone sets them, once it is whole. */
     private fun scene(): TrapScene {
-        val by = if (glides.second > 0) ((now - glides.first) / glides.second).coerceIn(0f, 1f) else 1f
-        val stance = between(stances.first, stances.second, by)
         val isHandled = shows?.isBuilt == true && (own != null || trap.told > 0)
-        val lies = if (isHandled || going != null) stance.lies else plan.loose.mapValues { (_, one) -> one.first.offset }
+        val shown = if (isHandled || going != null) stance else stance.copy(lies = plan.loose.mapValues { (_, one) -> one.first.offset })
 
-        return TrapScene(stance.copy(lies = lies), going, frame) { sways.getValue(it).by }
+        return TrapScene(shown, going, frame) { sways.getValue(it).by }
     }
 
     private fun goal(scene: TrapScene): Gaze {
@@ -248,53 +242,12 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         return scene.gaze(view, large.width / large.height)
     }
 
-    /** Has the eye go on to where it is wanted for so many seconds, and the trap turn on as a finger left it. Says whether it is there. */
-    private fun gaze(to: Gaze, seconds: Float): Boolean {
-        val eye = (eye ?: to).toward(to, 1 - exp(-seconds * if (isHasty) HASTES else GOES)).also { eye = it }
-
-        if (fingers.isEmpty()) {
-            yaw += spin.x * seconds
-            pitch += spin.y * seconds
-            spin *= exp(-seconds * SLOWS)
-        }
-        pitch = pitch.coerceIn(LOW - eye.pitch, HIGH - eye.pitch)
-
-        return spin.getDistance() < 0.01f && (eye.look - to.look).let { sqrt(it dot it) } + abs(eye.far - to.far) < 0.05f && abs(eye.yaw - to.yaw) + abs(eye.pitch - to.pitch) < 0.002f
-    }
-
-    private fun Gaze.turned() = copy(yaw = yaw + this@TrapHands.yaw, pitch = pitch + this@TrapHands.pitch, far = far / zoom)
-
-    /** Goes on from how a finger had turned it, to be seen from the side that is best for what is at hand. */
-    private fun straighten() {
-        eye = eye?.turned()?.run { copy(yaw = (yaw + TURN / 2).mod(TURN) - TURN / 2) }
-        yaw = 0f
-        pitch = 0f
-        zoom = 1f
-        spin = Offset.Zero
-    }
-
     /** Turns to a piece or the crank, which is then looked at from its own side. */
     fun turnTo(next: Step) {
-        if (turnedTo != next) straighten()
+        if (turnedTo != next) eye.straighten()
         turnedTo = next
-        isHasty = true
         reach()
         redraw()
-    }
-
-    private fun CourtCamera.solved(from: Aloft, ways: List<List<Float>>, by: Offset): Offset {
-        val middle = see(from)
-        val (one, two) = ways.map { see(from + it.aloft) - middle }
-
-        return solved(one, two, by)
-    }
-
-    /** Where around the axle of the crank a finger is, from its top, where its handle goes around. */
-    private fun CourtCamera.around(finger: Offset): Float {
-        val way = toward(finger)
-        val from = eye + way * ((-plan.turns.near - eye.y) / way.y) - plan.turns.CRANK.aloft
-
-        return atan2(from.x, from.z)
     }
 
     /** Has the next piece or part wait in the hand, or nothing if there is none, or it is on its post. */
@@ -324,7 +277,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         val lies = own.lies[piece]?.offset ?: Offset.Zero.takeIf { isOn } ?: return null
         val number = plan.loose.getValue(piece).number
         val at = when {
-            isOn -> plan.turns.POST.aloft + Aloft(0f, 0f, high + RING / 2)
+            isOn -> post(high + Cage.tall / 2)
             piece == LoosePiece.BUCKET -> scene.at.getValue(number).at + Aloft(0f, 0f, 0.8f)
             else -> scene.at.getValue(number).at + part(number).middle.aloft
         }
@@ -348,9 +301,8 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
 
         val off = hand.at.nears(place)
         val on = within(ON, place)
-        val near = 1 - ((off - on) / maxOf(1f, palm.nears(place) - on)).coerceIn(0f, 1f)
-        val real = near * near * (3 - 2 * near)
-        val far = (home - sight.eye).let { sqrt(it dot it) }
+        val real = eased(1 - (off - on) / maxOf(1f, palm.nears(place) - on))
+        val far = (home - sight.eye).length
         val deep = lerp(far * 0.4f, far, real)
         val grown = lerp(minOf(LARGE * deep / (part.size * sight.focal), 0.9f) * hand.grown, 1f, real)
         val pose = Pose(sight.eye + sight.toward(hand.at) * deep - part.middle.aloft * grown, tip = if (hand.step == Step.Loose(LoosePiece.BOOT)) -sways.getValue(LoosePiece.BOOT).by else 0f)
@@ -381,9 +333,9 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
                     by = 0f
                     speed = if (step.piece == LoosePiece.BUCKET) 2.2f else 1f
                 }
-                if (step.piece == LoosePiece.CAGE) high = HANGS
+                if (step.piece == LoosePiece.CAGE) high = Cage.hangs
                 hear(Cue.PART_SET)
-                if (grip != null) grip = Grip.Sets(step.piece, place + Offset(0f, within(OVER, place)), first, HANGS) else settle(step.piece)
+                if (grip != null) grip = Grip.Sets(step.piece, place + Offset(0f, within(OVER, place)), first, Cage.hangs) else settle(step.piece)
             }
         }
         show(0f)
@@ -396,7 +348,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         val trap = own ?: return
         val one = plan.loose.getValue(grip.piece)
         val held = if (grip.piece == LoosePiece.CAGE) lift(grip, sight) ?: return else grip
-        val from = if (grip.piece == LoosePiece.CAGE) plan.turns.POST.aloft + Aloft(0f, 0f, HANGS + RING / 2) else (scene.at[one.number] ?: return).at
+        val from = if (grip.piece == LoosePiece.CAGE) post(Cage.hangs + Cage.tall / 2) else (scene.at[one.number] ?: return).at
         val by = sight.solved(from, one.drags, finger - held.from)
         val (along, aside) = one.reach.map { (least, most) -> least..most }
         val lie = Offset((held.was.x + by.x).coerceIn(along), if (one.aside == null) 0f else (held.was.y + by.y).coerceIn(aside))
@@ -408,25 +360,25 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
 
     /** The cage goes up its post with a click at each tooth, and at the tip it hangs to one side or the other until it is pulled well down. Nothing is held of one that is off the tip. */
     private fun lift(held: Grip.Sets, sight: CourtCamera): Grip.Sets? {
-        val wants = held.up + sight.solved(plan.turns.POST.aloft + Aloft(0f, 0f, held.up + RING / 2), plan.loose.getValue(LoosePiece.CAGE).drags, finger - held.from).y
+        val wants = held.up + sight.solved(post(held.up + Cage.tall / 2), plan.loose.getValue(LoosePiece.CAGE).drags, finger - held.from).y
         val before = high
 
         highSpeed = 0f
-        high = if (wants > HANGS - (if (before >= HANGS) PULLED else 0f)) HANGS else maxOf(DOWN, wants)
-        if (floor(high / TOOTH) != floor(before / TOOTH)) hear(Softly(Cue.TOOTH_CAUGHT, 50))
+        high = if (wants > Cage.hangs - (if (before >= Cage.hangs) PULLED else 0f)) Cage.hangs else maxOf(Cage.down, wants)
+        if (floor(high / Cage.tooth) != floor(before / Cage.tooth)) hear(Softly(Cue.TOOTH_CAUGHT, 50))
         if (isOffPost) {
             own = own?.run { copy(held = null, lies = lies - LoosePiece.CAGE) }
             return null
         }
         // From where the finger is as it comes to the tip
-        return if (before < HANGS) Grip.Sets(LoosePiece.CAGE, finger, Offset.Zero, HANGS).also { grip = it } else held
+        return if (before < Cage.hangs) Grip.Sets(LoosePiece.CAGE, finger, Offset.Zero, Cage.hangs).also { grip = it } else held
     }
 
     /** Turns the crank by as much as a finger went around its axle in so many seconds, forward alone. Too fast, and that jolts the board. The last of it is heavy. */
     private fun crank(grip: Grip.Cranks, sight: CourtCamera, seconds: Float) {
         val trap = own ?: return
         // Both from where it is looked at now, since that may be on its way
-        val around = ((sight.around(finger) - sight.around(grip.from) + TURN / 2).mod(TURN) - TURN / 2).coerceAtLeast(0f) / TURN
+        val around = nearest(sight.around(finger) - sight.around(grip.from)).coerceAtLeast(0f) / (2 * PI.toFloat())
         val turned = trap.turned + over
         val next = (turned + around * 360 * lerp(1f, HARD, minOf(1f, 6 * wind(turned)))).coerceAtMost(Contraption.SNAPS.toFloat())
 
@@ -517,18 +469,20 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
             val (quick, slows) = plan.loose.getValue(piece).sways
             sway.speed += (-quick * quick * sway.by - 2 * slows * sway.speed) * seconds
             sway.by = (sway.by + sway.speed * seconds).coerceIn(-0.5f, 0.5f)
+            // Too little to be seen, but it would be drawn for as long as it is any
+            if (abs(sway.by) < 0.001f && abs(sway.speed) < 0.01f) sway.stop()
         }
 
         if (highSpeed != 0f) {
-            val before = floor(high / TOOTH)
+            val before = floor(high / Cage.tooth)
             highSpeed -= 500 * seconds
             high += highSpeed * seconds
-            if (floor(high / TOOTH) != before) {
+            if (floor(high / Cage.tooth) != before) {
                 highSpeed *= 0.62f
                 hear(Softly(Cue.TOOTH_CAUGHT, 60))
             }
-            if (high <= DOWN) {
-                high = DOWN
+            if (high <= Cage.down) {
+                high = Cage.down
                 highSpeed = 0f
                 hear(Softly(Cue.CAGE_LANDED, 60))
             }
@@ -548,12 +502,12 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         }
     }
 
-    private val isMoving get() = falling != null || highSpeed != 0f || later.isNotEmpty() || sways.values.any { abs(it.by) > 0.001f || abs(it.speed) > 0.01f }
+    private val isMoving get() = falling != null || highSpeed != 0f || later.isNotEmpty() || sways.values.any { it.isMoving }
 
     /** Has a piece fall that the host says did not stay: the cage down its post, and any other to the board. */
     private fun fell(piece: LoosePiece) {
         if (piece == LoosePiece.CAGE) {
-            high = HANGS - 0.02f
+            high = Cage.hangs - 0.02f
             highSpeed = -1f
         } else {
             falling = Falling(Step.Loose(piece), 0f, to = 1 - plan.loose.getValue(piece).run { lying(first[0], 0f) }[1])
@@ -565,19 +519,19 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
     private fun things(scene: TrapScene, carried: Thing?): List<Thing> {
         val built = if (going != null) Contraption.PARTS else trap.built
         val at = scene.at.toMutableMap()
-        if (going == null && trap.isBuilt && isOffPost && LoosePiece.CAGE !in trap.lies) at[24] = Pose(plan.turns.POST.aloft + Aloft(0f, 0f, high + RING), lean = 0.02f * sin(high * 4.2f))
+        if (going == null && trap.isBuilt && isOffPost && LoosePiece.CAGE !in trap.lies) at[MovingPart.CAGE.number] = Pose(post(high + Cage.tall), lean = 0.02f * sin(high * 4.2f))
         falling?.let { at[it.step.number] = (at[it.step.number] ?: Pose(home(it.step, scene))).run { copy(at = this.at + Aloft(0f, 0f, it.up)) } }
 
-        fun put(part: Int, pose: Pose, over: FloatArray? = null) = pose.placed(scene.yaws[part] ?: 0f).let { if (over == null) Thing("$part", it) else Thing("$part", it, over = over) }
+        fun place(part: Int, pose: Pose) = pose.placed(scene.yaws[part] ?: 0f)
 
         return buildList {
             // Those that never move are where they are shaped
-            for (part in 0..built) (at[part] ?: Pose(Aloft(0f, 0f, 0f)).takeIf { part !in plan.solid.moves })?.let { add(put(part, it)) }
-            if (built >= 6) add(band(scene.yaws.getValue(6)))
+            for (part in 0..built) (at[part] ?: Pose(Aloft(0f, 0f, 0f)).takeIf { plan.loose.values.none { it.hand == part } })?.let { add(Thing("$part", place(part, it))) }
+            if (built >= MovingPart.SIGN.number) add(band(scene.yaws.getValue(MovingPart.SIGN.number)))
             for ((mouse, spot) in mice.zip(plan.under)) add(Thing("MOUSE", Pose(spot.aloft).placed(spot[3]), tint = Mice[mouse]))
             carried?.let(::add)
             add(Thing(FELT, Pose(Aloft(25f, -25f, -0.55f)).placed()))
-            hand?.step?.takeIf { it == at() }?.let { add(put(it.number, (at[it.number] ?: Pose(Aloft(0f, 0f, 0f))).copy(at = home(it, scene)), Ghost)) }
+            hand?.step?.takeIf { it == at() }?.let { add(Thing("${it.number}", place(it.number, (at[it.number] ?: Pose(Aloft(0f, 0f, 0f))).copy(at = home(it, scene))), over = Ghost)) }
         }
     }
 
@@ -585,7 +539,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
     private fun band(yaw: Float): Thing {
         val from = plan.turns.BAR.aloft + plan.turns.hook.aloft.turned(yaw)
         val way = plan.turns.peg.aloft - from
-        val side = Aloft(-way.y, way.x, 0f).let { it * (0.42f / sqrt(it dot it)) }
+        val side = Aloft(-way.y, way.x, 0f).unit() * 0.42f
 
         return Thing("BAND", column(way) + column(Aloft(0f, 0f, 1f)) + column(side) + column(from, 1f))
     }
@@ -595,7 +549,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
 
     /** The tray that what is in the hand waits in, before everything else. */
     private fun tray(hand: InHand, sight: CourtCamera, look: Aloft): List<Thing> {
-        val deep = (look - sight.eye).let { sqrt(it dot it) }
+        val deep = (look - sight.eye).length
         val size = TRAY * deep / sight.focal * hand.grown
         val place = column(sight.right * size) + column(sight.upward * size) + column(sight.forward * -size) + column(sight.eye + sight.toward(palm) * deep, 1f)
 
@@ -613,8 +567,9 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         later.filter { (at) -> at <= now }.also(later::removeAll).forEach { (_, then) -> then() }
         if (grip !is Grip.Cranks) repeat(4) { move(seconds / 4) }
         val scene = scene()
-        val isThere = gaze(goal(scene), seconds)
-        val sight = checkNotNull(eye).turned().camera(large)
+        val isThere = eye.goOn(goal(scene), seconds, holds = fingers.isNotEmpty())
+        val seen = checkNotNull(eye.seen)
+        val sight = seen.camera(large)
 
         when (val grip = grip) {
             is Grip.Sets -> set(grip, sight, scene)
@@ -626,13 +581,12 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         val hand = hand
         val (carried, real) = hand?.let { carry(it, sight, scene, seconds) } ?: (null to 0f)
         val isBefore = carried != null && real < 0.55f
-        val before = if (hand == null || !isBefore) emptyList() else (if (grip == Grip.Carries || hand.goes) emptyList() else tray(hand, sight, checkNotNull(eye).look)) + checkNotNull(carried)
+        val before = if (hand == null || !isBefore) emptyList() else (if (grip == Grip.Carries || hand.goes) emptyList() else tray(hand, sight, seen.look)) + checkNotNull(carried)
         val rolls = going?.rolling(frame)
         if (rolls != null) keep(Cue.GUTTER_ROLLING, (rolls / ROLLS).coerceAtMost(1f))
 
         val isWaiting = hand == null || !hand.goes && grip == null && hand.grown > 0.99f && hand.at.nears(palm) < 0.5f
         val isOver = going?.let { now - since > it.millis / 1000f + 2 } != false
-        val isGliding = now - glides.first < glides.second
         if (!isThere || fingers.isNotEmpty() || isMoving || isAdmired || !isWaiting || !isOver || isGliding) redraw()
 
         mark()
@@ -657,8 +611,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
     private fun show(taking: Float) {
         val to = Stance(trap).let { if (own != null) it.copy(turned = it.turned + over) else it }
         if (to != stances.second) {
-            val by = if (glides.second > 0) ((now - glides.first) / glides.second).coerceIn(0f, 1f) else 1f
-            stances = between(stances.first, stances.second, by) to to
+            stances = stance to to
             glides = now to taking
         }
         redraw()
@@ -676,8 +629,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
             // Seen from its start only by those who saw the trap before it
             since = if (before != null) now else now - reaction.millis / 1000f - 2
             going = reaction
-            high = HANGS
-            isHasty = true
+            high = Cage.hangs
             turnedTo = null
             hand = null
             falling = null
@@ -706,14 +658,14 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
 
     fun down(id: Long, at: Offset) {
         fingers[id] = at
-        spin = Offset.Zero
+        eye.rest()
         movedAt = now
         if (fingers.size > 1) {
             pinched = spread()
         } else {
             val scene = scene()
             holder = id
-            grip = eye?.let { touched(it.turned().camera(large), scene, at) }
+            grip = eye.seen?.let { touched(it.camera(large), scene, at) }
             if (grip == Grip.Carries) hand?.let(::pickUp)
         }
         redraw()
@@ -728,34 +680,30 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         if (grip != null) return
 
         if (fingers.size > 1) {
-            zoom = (zoom * spread() / pinched).coerceIn(FAR, NEAR)
+            eye.zoom(spread() / pinched)
             pinched = spread()
         }
-        val by = (at - was) * (TURNS / fingers.size)
-        yaw -= by.x
-        pitch += by.y
-        spin = Offset((-by.x / seconds).coerceIn(-SPINS, SPINS), (by.y / seconds).coerceIn(-SPINS, SPINS))
+        eye.turn((at - was) / fingers.size.toFloat(), seconds)
     }
 
     fun up(id: Long) {
         // What it did last may be yet to be seen
-        val eye = eye
-        if (eye != null && id == holder) (grip as? Grip.Sets)?.let { set(it, eye.turned().camera(large), scene()) }
+        val sight = eye.seen?.camera(large)
+        if (sight != null && id == holder) (grip as? Grip.Sets)?.let { set(it, sight, scene()) }
 
         fingers.remove(id)
         if (fingers.size > 1) pinched = spread()
         redraw()
         if (if (grip != null) id != holder else fingers.isNotEmpty()) return
         // One that rested before it was lifted leaves the trap where it is
-        if (now - movedAt > 0.09f) spin = Offset.Zero
-        if (eye != null) letGo(eye.turned().camera(large), scene())
+        if (now - movedAt > 0.09f) eye.rest()
+        if (sight != null) letGo(sight, scene())
         reach()
     }
 
     /** Has the view go to where what is in the hand belongs, unless that is well in sight. */
     private fun pickUp(hand: InHand) {
         hand.goes = false
-        isHasty = true
-        if (hand.step is Step.Loose && at() != hand.step) turnTo(hand.step) else if (abs(yaw) + abs(pitch) > ASTRAY || zoom !in 0.8f..1.6f) straighten()
+        if (hand.step is Step.Loose && at() != hand.step) turnTo(hand.step) else if (eye.isAstray) eye.straighten()
     }
 }

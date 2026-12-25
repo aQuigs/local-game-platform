@@ -107,10 +107,8 @@ class ContraptionTest {
     }
 
     @Test
-    fun theLastPieceTurnsToTheCrankAndAnyIsTurnedToByItsTab() {
-        show(set.copy(lies = set.lies - LoosePiece.MARBLE))
-        put(LoosePiece.MARBLE)
-        after(1000)
+    fun aPieceIsTurnedToByItsTab() {
+        show(set)
         compose.onNodeWithText("Crank").assertIsSelected()
 
         compose.onNodeWithText("Bucket").performClick()

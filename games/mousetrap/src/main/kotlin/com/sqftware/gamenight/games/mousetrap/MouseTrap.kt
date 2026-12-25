@@ -39,7 +39,7 @@ object MouseTrap : Game<MouseTrapState> {
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
     override val hasHands = false
-    override val wire = 247
+    override val wire = 264
     override val inPlay = MidGame(60)
 
     internal val die = PileId("die")

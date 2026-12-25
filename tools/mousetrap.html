@@ -58,7 +58,7 @@ const stadium = (length, width, y, n = 24) => Array.from({ length: 2 * n + 3 }, 
 
 // Where things are that move or are met
 const at = { bucket: V(10.6, 11.9, 34.5), boot: V(10.6, 18, 39.3), seat: V(36.8, 25.1, 26), hole: V(38.4, 23.7, 19.8), bath: V(40, 15.6, 15.7), tub: V(22.6, .9, 10.7), post: V(10.6, 0, 10.2), tip: 22.6, crank: V(36.6, 6, 42.2) };
-const R = .8;
+const R = .8, TOOTH = .75;
 /** How many pegs a gear has, how far they are from its middle, how far the lug of the yellow one is, and where around it from the near side, for it to have pulled the stop sign all the way back as that is let go. */
 const PEGS = 10, REACH = 2.8, LUG = 3.7, BEHIND = 130 / 180 * Math.PI;
 
@@ -117,7 +117,7 @@ function fixed(scene, board) {
   // Washtub, its base and the cage's post
   const barrel = mesh(new THREE.LatheGeometry([[0, .3], [3.5, .3], [3.9, 4.8], [4.15, 4.9], [4.05, 5.1], [3.75, 4.9], [3.35, .1], [3.35, -.2]].map(p => new THREE.Vector2(...p)), 40), YELLOW, [at.tub.x, at.tub.y, at.tub.z]);
   add(22, barrel); add(21, cyl(4, 4.1, .7, RED, [at.tub.x, .4, at.tub.z], 40), sweep(new THREE.CatmullRomCurve3([V(19, .3, 10.6), V(12.6, .3, 10.2)]), [[-1.3, -.3], [-1.3, -.08], [1.3, -.08], [1.3, -.3]], RED), cyl(.62, .8, 2.6, RED, [13, 1.3, 10.2]));
-  const post = group([at.post.x, 0, at.post.z], tube([[2.4, 2.4, 0], [2.3, 4, 0], [.3, 5.6, 0], [0, 7.4, 0], [0, 14, 0], [0, at.tip, 0]], .3, YELLOW, .3)); for (let y = 7.6; y < at.tip - 1.5; y += .75) post.add(box(1.15, .22, .3, YELLOW, [0, y, 0]));
+  const post = group([at.post.x, 0, at.post.z], tube([[2.4, 2.4, 0], [2.3, 4, 0], [.3, 5.6, 0], [0, 7.4, 0], [0, 14, 0], [0, at.tip, 0]], .3, YELLOW, .3)); for (let y = 7.6; y < at.tip - 1.5; y += TOOTH) post.add(box(1.15, .22, .3, YELLOW, [0, y, 0]));
   add(23, post);
   return parts;
 }
@@ -166,7 +166,6 @@ function moving(scene) {
   it.cage.add(mesh(new THREE.LatheGeometry([[3.66, -.2], [4.1, -.2], [4.05, .55], [3.72, .55], [3.66, -.2]].map(p => new THREE.Vector2(...p)), 48), RED));
   it.one = ball(R, STEEL); it.two = ball(R, STEEL);
   it.mice = MICE.map(color => mouse(plastic(color)));
-  [[10.6, 10.2, .6], [3.9, 11.4, -.4], [4.3, 30.4, 3.1], [7, 6.8, 2.2]].forEach(([x, z, a], i) => { it.mice[i].position.set(x, .05, z); it.mice[i].rotation.y = a; });
   scene.add(...['bucket', 'boot', 'lever', 'flat', 'gear', 'crank', 'hand', 'board', 'diver', 'cage', 'one', 'two'].map(k => it[k]), ...it.mice);
   it.numbers = { boot: 8, bucket: 10, lever: 6, flat: 5, gear: 3, crank: 4, hand: 15, board: 19, diver: 20, cage: 24, one: 11, two: 18 };
   return it;
@@ -241,11 +240,11 @@ function dyed(material) {
 }
 
 const FINER = 500, corners = [], triangles = [], known = new Map();
-/** Adds all of a shape as it lies in [frame], and says from which corner of a triangle to how many further it goes. */
-function baked(shapes, frame = new THREE.Matrix4()) {
+/** Adds all of a [shape] as it lies in [frame], and says from which corner of a triangle to how many further it goes. */
+function baked(shape, frame) {
     const from = triangles.length, back = frame.clone().invert(), v = V(0, 0, 0), n = V(0, 0, 0);
     known.clear();
-    for (const shape of shapes) { shape.updateWorldMatrix(true, true); shape.traverse(m => {
+    shape.traverse(m => {
         if (!m.isMesh) return;
         let { geometry } = m; if (m.material.flatShading) { geometry = geometry.toNonIndexed(); geometry.computeVertexNormals(); }
         const to = back.clone().multiply(m.matrixWorld), turned = new THREE.Matrix3().getNormalMatrix(to), { position, normal } = geometry.attributes, dye = dyed(m.material), order = geometry.index?.array ?? Array.from({ length: position.count }, (_, i) => i), isOver = to.determinant() < 0, at = [];
@@ -255,15 +254,15 @@ function baked(shapes, frame = new THREE.Matrix4()) {
             if (!known.has(key)) known.set(key, corners.push(corner) - 1); at.push(known.get(key));
         }
         for (let i = 0; i + 2 < order.length; i += 3) { const [a, b, c] = [at[order[i]], at[order[i + 1]], at[order[i + 2]]]; if (a !== b && b !== c && a !== c) triangles.push(...isOver ? [a, c, b] : [a, b, c]); }
-    }); }
-    return [from, triangles.length - from];
+    });
+    return { from, count: triangles.length - from };
 }
 
 async function solid() {
     const parts = {}, lone = o => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); return o; }, box = new THREE.Box3();
     const add = (name, o) => {
-        const frame = new THREE.Matrix4().setPosition(HOLDS[name] ?? V(0, 0, 0)); o.updateWorldMatrix(true, true); box.setFromObject(o, true);
-        parts[name] = { from: triangles.length, count: 0, middle: box.getCenter(V(0, 0, 0)).sub(HOLDS[name] ?? V(0, 0, 0)).toArray(), size: Math.max(...box.getSize(V(0, 0, 0)).toArray()) }; parts[name].count = baked([o], frame)[1];
+        const held = HOLDS[name] ?? V(0, 0, 0); o.updateWorldMatrix(true, true); box.setFromObject(o, true);
+        parts[name] = { ...baked(o, new THREE.Matrix4().setPosition(held)), middle: box.getCenter(V(0, 0, 0)).sub(held).toArray(), size: Math.max(...box.getSize(V(0, 0, 0)).toArray()) };
     };
     for (const [number, shape] of Object.entries(standing)) add(number, shape);
     for (const [name, number] of Object.entries(it.numbers)) if (name !== 'two') add(number, lone(it[name]));
@@ -281,12 +280,11 @@ async function solid() {
     corners.forEach((corner, i) => corner.forEach((v, j) => j < 4 ? lying.setInt16(i * 12 + j * 2, v, true) : lying.setInt8(i * 12 + 4 + j, v)));
     const file = new Blob([lying.buffer, new Uint16Array(triangles).buffer]);
 
-    return [await read(file), { fine: FINER, dyes: DYES.map(({ color, kind }) => [color, kind]), mice: MICE, moves: Object.values(it.numbers), corners: corners.length, parts }];
+    return [await read(file), { fine: FINER, dyes: DYES.map(({ color, kind }) => [color, kind]), mice: MICE, corners: corners.length, parts }];
 }
 
 /** From where it is looked at, by the name of what for: the middle of what is in sight, or the moving part that is followed there, the way from that to the eye, and how many centimeters are in sight across and down. */
 const VIEWS = {
-    BOARD: [[25, 6, 25], [-.1, .95, 1], 54, 50],
     BOOT: [[10.6, 13.8, 37.6], [-1, .3, .16], 14, 16], BUCKET: [[10.6, 11.6, 35], [-1, .85, .1], 13, 14], MARBLE: [[37.4, 24.2, 24], [-.35, .75, 1], 11, 12], DIVER: [[27.6, 5, 11.4], [-.12, .5, 1], 18, 15], CAGE: [[11.6, 14, 10.2], [-.3, .4, 1], 17, 26], CRANK: [[25, 7, 39.5], [1.25, .5, .72], 20, 23],
     KICK: [[10.6, 13.2, 37], [-1, .34, .2], 14, 16], STAIRS: ['MARBLE', [-.75, .75, .8], 13, 14], GUTTER: ['MARBLE', [-.15, 2.1, 1], 17, 16], FOOT: [[36, 3, 26.5], [-.6, .55, 1], 11, 11], TOWER: [[37.4, 23.5, 22.6], [-.55, .55, 1], 12, 14], BATH: [[39.4, 18.5, 16.5], [-.8, .7, .9], 13, 13], DIVE: [[33, 7, 12], [-.15, .45, 1], 22, 19], THROWN: ['DIVER', [-.15, .4, 1], 20, 19], DROP: [[14.5, 11, 10.4], [-.45, .38, 1], 20, 27], CAUGHT: [[10.6, 6, 10.2], [-1, .42, .28], 14, 18],
 };
@@ -308,11 +306,14 @@ const LOOSE = {
     CAGE: { part: 'CAGE', number: 24, at: [10.6, at.tip, 10.2, 0, 0], along: [.55, 0, 0, 0, -.12], drags: [[2.6, 0, 0], [0, 1, 0]], reach: [[-1.15, 1.15], [-1, 1]], hand: 24, first: [0, 0], home: [10.6, at.tip, 10.2], sways: [8, 1.2, .3] },
 };
 
-/** Where what else moves is while the trap waits, by its number or as a moving part, and how those are turned for good that go askew. */
-const RESTS = { SIGN: [10.6, 13.4, 41.7, 0, 0], BOARD: [36, 2.5, 12.1, 0, .15] }, STANDS = { 15: [36.3, 0, 27.3], 23: at.post.toArray() }, YAWS = { 8: ACROSS, 19: -.155 };
+/** Where what else moves is while the trap waits, and how those parts are turned for good that go askew. */
+const RESTS = { SIGN: [10.6, 13.4, 41.7, 0, 0], HAND: [36.3, 0, 27.3, 0, 0], BOARD: [36, 2.5, 12.1, 0, .15], POST: [...at.post.toArray(), 0, 0] }, YAWS = { 8: ACROSS, 19: -.155 };
 
 /** What the crank turns, and about where, how long its arm is and how near the plane that its handle turns in, how far it pulls the stop sign back and how long the lever of that is, and where on that and on its base the rubber band is hooked. */
-const CRANKS = { CRANK: at.crank.toArray(), POST: at.post.toArray(), GEAR: [36.6, 6, 40.4], FLAT: [35, 2.2, 36.3], BAR: [22.5, 1.6, 40], arm: 4.4, near: 43.4, pulls: 2.04, lever: 11.9, hook: [-2.4, .8, -.4], peg: [23.5, 4.95, 36.6] };
+const CRANKS = { CRANK: at.crank.toArray(), GEAR: [36.6, 6, 40.4], FLAT: [35, 2.2, 36.3], BAR: [22.5, 1.6, 40], arm: 4.4, near: 43.4, pulls: 2.04, lever: 11.9, hook: [-2.4, .8, -.4], peg: [23.5, 4.95, 36.6] };
+
+/** How high the foot of the cage is on its post as it hangs and as it is down, how tall it is up to its ring, and how far from one tooth of the post to the next. */
+const CAGE = { hangs: at.tip - HOLDS[24].y, down: .65, tall: HOLDS[24].y, tooth: TOOTH };
 
 /** Where up to three mice stand on the Cheese Wheel under the cage, and how each is turned. */
 const UNDER = [[8.9, 0, 10.6, .5], [11.8, 0, 11.6, -.7], [10.7, 0, 8, 2.1]];
@@ -338,7 +339,7 @@ async function trap() {
     const cuts = [], seenAbove = above(cuts), views = Object.fromEntries(Object.entries(VIEWS).map(([name, [middle, toward, wide, tall]]) => [name, { ...(Array.isArray(middle) ? { middle } : { follows: middle, middle: BESIDE[middle] }), toward, wide, tall }]));
     const [picture, [shapes, told]] = [await url(packed(cuts, 1400)), await solid()];
 
-    return { above: picture, shapes, plan: rounded({ views, loose: LOOSE, rests: RESTS, stands: STANDS, yaws: YAWS, turns: CRANKS, under: UNDER, above: seenAbove, solid: told }) };
+    return { above: picture, shapes, plan: rounded({ views, loose: LOOSE, rests: RESTS, yaws: YAWS, turns: CRANKS, cage: CAGE, under: UNDER, above: seenAbove, solid: told }) };
 }
 
 /** All of [pictures] on one sheet, from the tallest down, each in the first room left that it fits in and told where it has been [cut][cut]. */

@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.Way
 import java.util.EnumMap
+import java.util.TreeMap
 import kotlin.math.exp
 import kotlin.math.roundToInt
 
@@ -27,7 +28,7 @@ internal class Reel(private val isReal: Boolean = false) {
 
     private val takes = EnumMap<MovingPart, Take>(MovingPart::class.java)
     private val heard = mutableListOf<Triple<Clack, Int, Double>>()
-    private val moments = sortedMapOf<Int, Moment>()
+    private val moments = TreeMap<Int, Moment>()
 
     /** Has a [moment] begin, so many [seconds] after a [step]. */
     fun comes(moment: Moment, step: Int, seconds: Double = 0.0) {
@@ -60,7 +61,7 @@ internal class Reel(private val isReal: Boolean = false) {
         var pace = moments[0]?.pace ?: 1.0
 
         for (step in 0 until steps) {
-            val now = moments.headMap(step + (pace * SOON / STEP).toInt() + 1).let { if (it.isEmpty()) 1.0 else it.getValue(it.lastKey()).pace }
+            val now = moments.floorEntry(step + (pace * SOON / STEP).toInt())?.value?.pace ?: 1.0
             pace += (now - pace) * (1 - exp(-EASES * STEP / pace))
             seen[step + 1] = seen[step] + STEP / pace
         }

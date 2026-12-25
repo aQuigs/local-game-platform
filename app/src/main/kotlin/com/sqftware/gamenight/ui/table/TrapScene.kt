@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.Way
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
@@ -22,6 +23,7 @@ import kotlin.math.tan
 // board, whose parts go by their numbers
 
 private val plan = ContraptionPlan.drawn
+private const val HALF_TURN = PI.toFloat()
 
 /** How far the crank has gone, in degrees, when its lug meets the lever and begins to pull the stop sign back. */
 private const val HEAVY = 500
@@ -29,19 +31,10 @@ private const val HEAVY = 500
 private const val SIGN = 6
 private const val BUCKET = 10
 private const val MARBLE = 11
-private const val HAND = 15
 private const val SECOND = 18
 private const val BOARD = 19
 private const val DIVER = 20
-private const val POST = 23
 private const val CAGE = 24
-
-/** How far the hand is under the plate that it knocks, how many frames it falls for, and how far, how quickly and how long the post shakes as the diver lands. */
-private const val LIFTS = 0.4f
-private const val FALLS = 8
-private const val SHAKES = 0.012f
-private const val QUICK = 0.5f
-private const val FADES = 0.05f
 
 /** How many degrees the camera sees from top to bottom, how much room is left over and under what is in sight, and how far up the middle of that is. */
 private const val FOV = 32f
@@ -49,14 +42,16 @@ private const val ROOM = 1.35f
 private const val MIDDLE = 0.43f
 private val HALF = tan(FOV * PI / 360).toFloat()
 
-private val MovingPart.number get() = when (this) {
+internal val MovingPart.number get() = when (this) {
     MovingPart.SIGN -> SIGN
     MovingPart.BOOT -> 8
     MovingPart.BUCKET -> BUCKET
     MovingPart.MARBLE -> MARBLE
+    MovingPart.HAND -> 15
     MovingPart.SECOND_MARBLE -> SECOND
     MovingPart.BOARD -> BOARD
     MovingPart.DIVER -> DIVER
+    MovingPart.POST -> 23
     MovingPart.CAGE -> CAGE
 }
 
@@ -72,6 +67,9 @@ internal val List<Float>.offset get() = Offset(this[0], getOrElse(1) { 0f })
 
 /** By the two numbers that say how a piece lies, in whole ones. */
 internal val Placement.offset get() = Offset(along.toFloat(), aside.toFloat()) / Placement.FINE.toFloat()
+
+/** As an [angle] in radians, but at most half a turn either way. */
+internal fun nearest(angle: Float) = (angle + HALF_TURN).mod(2 * HALF_TURN) - HALF_TURN
 
 /** How far along the last of the crank's way, on which it pulls the stop sign back, it is. */
 internal fun wind(turned: Float) = ((turned - HEAVY) / (Contraption.SNAPS - HEAVY)).coerceIn(0f, 1f)
@@ -103,13 +101,12 @@ internal class TrapScene(stance: Stance, private val going: ChainReaction? = nul
 
     init {
         val angle = stance.turned * PI.toFloat() / 180
-        val rest = plan.rests.getValue(MovingPart.SIGN).pose
         val ways = going?.ways.orEmpty()
-        val sign = ways[MovingPart.SIGN]?.pose(frame)?.at ?: (rest.at - Aloft(0f, if (going == null) wind(stance.turned) * plan.turns.pulls else 0f, 0f))
+        val pulled = if (going == null) wind(stance.turned) * plan.turns.pulls else ways[MovingPart.SIGN]?.let { plan.rests.getValue(MovingPart.SIGN).aloft.y - it.pose(frame).at.y } ?: 0f
 
         at = buildMap {
-            for ((number, stands) in plan.stands) put(number, stands.pose)
-            put(BOARD, plan.rests.getValue(MovingPart.BOARD).pose.let { it.copy(lean = it.lean - 0.15f * swayed(LoosePiece.DIVER)) })
+            for ((part, rest) in plan.rests) put(part.number, rest.pose)
+            put(BOARD, getValue(BOARD).let { it.copy(lean = it.lean - 0.15f * swayed(LoosePiece.DIVER)) })
             put(4, Pose(plan.turns.CRANK.aloft, lean = -angle))
             put(3, Pose(plan.turns.GEAR.aloft, lean = -angle))
             put(5, plan.turns.FLAT.pose)
@@ -123,27 +120,13 @@ internal class TrapScene(stance: Stance, private val going: ChainReaction? = nul
             if (LoosePiece.BUCKET in stance.lies) put(MARBLE, inBucket(getValue(BUCKET)))
 
             for ((part, way) in ways) put(part.number, way.pose(frame))
-            if (MovingPart.MARBLE in ways && getValue(MARBLE).at.x > 34.2f) put(HAND, getValue(HAND).let { it.copy(at = it.at + Aloft(0f, 0f, lifted(ways))) })
-            if (MovingPart.CAGE in ways) ways[MovingPart.DIVER]?.let { put(POST, getValue(POST).copy(lean = shaken(frame - it.from - it.frames))) }
             put(SIGN, plan.turns.BAR.pose)
         }
-        yaws = plan.yaws + mapOf(5 to -angle, SIGN to (rest.at.y - sign.y) / plan.turns.lever)
+        yaws = plan.yaws + mapOf(5 to -angle, SIGN to pulled / plan.turns.lever)
     }
 
     /** Where the marble in the bucket is, which keeps to its lowest side as that tips. */
     private fun inBucket(bucket: Pose) = Pose(bucket.at + Aloft(0f, 0.4f * sin(bucket.tip), 0.4f * cos(bucket.tip) - 0.4f * sin(bucket.tip.coerceIn(0f, 1.6f))))
-
-    /** How high the first marble has knocked the hand, which lifts the second out of its dent, or falls short of that. */
-    private fun lifted(ways: Map<MovingPart, Way>): Float {
-        val knocked = ways.getValue(MovingPart.MARBLE).let { it.from + it.frames - 1f }
-        val goes = ways[MovingPart.SECOND_MARBLE]
-        val top = goes?.from?.toFloat() ?: (knocked + FALLS / 2)
-        val high = if (goes != null) LIFTS else LIFTS / 2
-
-        return high * (if (frame < top) (frame - knocked) / maxOf(top - knocked, 1f) else 1 - (frame - top) / FALLS).coerceIn(0f, 1f)
-    }
-
-    private fun shaken(since: Float) = if (since > 0) SHAKES * sin(QUICK * since) * exp(-FADES * since) else 0f
 
     /** What there is to see as it goes off, by the name of its view: what that has come to, and then what came of it. */
     fun shot(): String {
@@ -179,4 +162,73 @@ internal data class Gaze(val look: Aloft, val yaw: Float, val pitch: Float, val 
 
     /** What sees so, onto a picture so [large]. */
     fun camera(large: Size) = CourtCamera(look + Aloft(sin(yaw) * cos(pitch), -cos(yaw) * cos(pitch), sin(pitch)) * far, look, FOV, large, Offset(large.width / 2, large.height * MIDDLE))
+}
+
+/** How far a finger turns what it looks at, in radians, how fast that goes on by itself at most and how soon that is over, how near and far it is looked at, and how low and high. */
+private const val TURNS = 0.0085f
+private const val SPINS = 5f
+private const val SLOWS = 4f
+private const val NEAR = 3.5f
+private const val FAR = 0.45f
+private const val LOW = 0.06f
+private const val HIGH = 1.5f
+
+/** How soon the eye is where it is wanted, and from how far turned from there it is well away. */
+private const val GOES = 7f
+private const val ASTRAY = 0.6f
+
+/** From where a player looks at something solid: on the way to where that is wanted, and as far from that as their fingers have turned it, which goes on for a while as they let go. */
+internal class Onlooker {
+    private var gaze: Gaze? = null
+    private var yaw = 0f
+    private var pitch = 0f
+    private var zoom = 1f
+    private var spin = Offset.Zero
+
+    /** From where it looks now, once it has been told [where to][goOn]. */
+    val seen get() = gaze?.run { copy(yaw = yaw + this@Onlooker.yaw, pitch = pitch + this@Onlooker.pitch, far = far / zoom) }
+
+    val isAstray get() = abs(yaw) + abs(pitch) > ASTRAY || zoom !in 0.8f..1.6f
+
+    /** Goes on to where it is wanted for so many [seconds], and as it was turned if no finger [holds] it. Says whether it is there. */
+    fun goOn(to: Gaze, seconds: Float, holds: Boolean): Boolean {
+        val now = (gaze ?: to).toward(to, 1 - exp(-seconds * GOES)).also { gaze = it }
+
+        if (!holds) {
+            yaw += spin.x * seconds
+            pitch += spin.y * seconds
+            spin *= exp(-seconds * SLOWS)
+        }
+        pitch = pitch.coerceIn(LOW - now.pitch, HIGH - now.pitch)
+
+        return spin.getDistance() < 0.01f && (now.look - to.look).length + abs(now.far - to.far) < 0.05f && abs(now.yaw - to.yaw) + abs(now.pitch - to.pitch) < 0.002f
+    }
+
+    /** Turns with fingers that moved [by] so much in so many [seconds]. */
+    fun turn(by: Offset, seconds: Float) {
+        val (aside, up) = by * TURNS
+
+        yaw -= aside
+        pitch += up
+        spin = Offset((-aside / seconds).coerceIn(-SPINS, SPINS), (up / seconds).coerceIn(-SPINS, SPINS))
+    }
+
+    /** Has what it looks at look so many times as large. */
+    fun zoom(by: Float) {
+        zoom = (zoom * by).coerceIn(FAR, NEAR)
+    }
+
+    /** Turns no further by itself. */
+    fun rest() {
+        spin = Offset.Zero
+    }
+
+    /** Goes on from how it was turned to where it is wanted. */
+    fun straighten() {
+        gaze = seen?.run { copy(yaw = nearest(yaw)) }
+        yaw = 0f
+        pitch = 0f
+        zoom = 1f
+        spin = Offset.Zero
+    }
 }

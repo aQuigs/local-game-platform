@@ -1,5 +1,5 @@
 import { dot, minus } from './live.js';
-import { programmed } from './shader.js';
+import { printed, programmed, uniformsOf } from './shader.js';
 import { LONG, WIDE } from './timber.js';
 
 // Draws blocks of wood on a table, all as in the app's Wood.kt: boxes with photos of real ones on them, the shadow of them all on the table, and where one
@@ -104,10 +104,7 @@ function setUp(gl, program, sheet) {
         gl.vertexAttribPointer(place, size, gl.FLOAT, false, 40, from);
         from += 4 * size;
     }
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, sheet);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    printed(gl, sheet);
     for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, way, gl.CLAMP_TO_EDGE);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -115,7 +112,7 @@ function setUp(gl, program, sheet) {
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
     gl.stencilFunc(gl.EQUAL, 0, 255);
 
-    return Object.fromEntries(['places', 'seen', 'pointedAt', 'isShadow', 'tone'].map((name) => [name, gl.getUniformLocation(program, name)]));
+    return uniformsOf(gl, program, ['places', 'seen', 'pointedAt', 'isShadow', 'tone']);
 }
 
 /** Draws blocks with `gl` as a `camera` sees them, the one with the number `pointedAt` lighter, and if one is `carried` over the top, where that would come `down`, so high. */

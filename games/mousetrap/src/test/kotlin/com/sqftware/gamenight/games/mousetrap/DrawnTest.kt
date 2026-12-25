@@ -36,6 +36,13 @@ class DrawnTest {
         assertEquals(Contraption.PARTS, plan.above.parts.size)
     }
 
+    @Test
+    fun theCageGoesUpAndDownItsPostInTheHandAsItComesDown() {
+        val cage = with(plan.cage) { listOf(hangs, down, tall, tooth) }
+
+        assertEquals(with(Ring) { listOf(HANGS, DOWN, TALL, TOOTH) }.map(Double::toFloat), cage)
+    }
+
     private fun assertClose(pose: Pose, drawn: List<Float>, said: String) {
         val worked = listOf(pose.at.x, pose.at.z, -pose.at.y, pose.tip, pose.lean)
 
