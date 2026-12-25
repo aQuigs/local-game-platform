@@ -11,7 +11,9 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.takenInHand
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -26,6 +28,7 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.most
@@ -55,6 +58,8 @@ object GermanWhist : TrickGame<GermanWhistState>() {
     val allCountOption = RuleOption.Switch("germanwhist.allCount", "All 26 tricks count", default = false)
 
     override val name = "German Whist"
+    override val overview = "Whist for two. In the first half you fight over the cards from the deck, and in the second you play the hand you've won."
+    override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val players = 2..2
     override val options = listOf(handsOption, followOption, allCountOption)
     override val inPlay = MidGame(13)

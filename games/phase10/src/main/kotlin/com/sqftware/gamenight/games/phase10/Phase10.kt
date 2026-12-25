@@ -12,7 +12,9 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -30,6 +32,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiebreaker
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.adding
@@ -82,6 +85,8 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     val phasesOption = RuleOption.Pick("phase10.phases", "Phases that win the game", choices = listOf(5, 10), default = 10)
 
     override val name = "Phase 10"
+    override val overview = "Rummy in ten steps. Finish each phase, such as two sets of three or a run of seven, before you can move on to the next."
+    override val traits = Traits(Length.LONG, Difficulty.MODERATE)
     override val wire = 60
     override val players = 2..6
     override val options = listOf(phasesOption, showMoves)

@@ -1,10 +1,13 @@
 package com.sqftware.gamenight.games.blackjack
 
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Traits
 
 /** [TwentyOne] as most know it. */
 object Blackjack : TwentyOne() {
@@ -29,8 +32,11 @@ object Blackjack : TwentyOne() {
     val tiesOption = RuleOption.Switch("blackjack.ties", "Dealer wins ties", default = false)
 
     override val name = "Blackjack"
+    override val overview = "Get closer to 21 than the dealer without going over. Hit, stand, double or split, and hope for an ace and a ten."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 1..7
     override val inPlay = MidGame(12, deal = 2)
+    override val glimpse = MidGame(4, deal = 1, seats = 1)
     override val options = limits.options + listOf(
         decksOption,
         shuffleOption,

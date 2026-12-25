@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.platform.CueSettings
+import com.sqftware.gamenight.platform.Mood
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.TurnSign
 import com.sqftware.gamenight.shoot
@@ -130,12 +131,14 @@ class SoundScreenTest {
         compose.onNodeWithTag("sound").assertIsOn().performClick()
         compose.onNodeWithTag("soundVolume").assert(hasStateDescription("100%")).performSemanticsAction(SemanticsActions.SetProgress) { it(0.1f) }
         compose.onNodeWithTag("turnSound").assertIsOn().performClick()
-        compose.onNodeWithTag("music").assertIsOn().performClick()
+        compose.onNodeWithTag("music:CALM").assertIsSelected()
+        compose.tap("Intense")
+        compose.onNodeWithTag("music:null").performClick()
         compose.onNodeWithTag("musicVolume").assert(hasStateDescription("50%")).performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
         compose.onNodeWithTag("vibration").assertIsOff().performClick()
         compose.onNodeWithText("45 sec").assertIsSelected()
         compose.tap("20 sec")
-        compose.tap("Off")
+        compose.onNodeWithTag("reminder:null").performScrollTo().performClick()
         compose.tap("Glowing rim")
 
         assertEquals(
@@ -143,7 +146,8 @@ class SoundScreenTest {
                 settings.copy(sound = false),
                 settings.copy(soundVolume = 0.1f),
                 settings.copy(turnSound = false),
-                settings.copy(music = false),
+                settings.copy(music = Mood.INTENSE),
+                settings.copy(music = null),
                 settings.copy(musicVolume = 1f),
                 settings.copy(vibration = true),
                 settings.copy(reminder = 20.seconds),
@@ -156,7 +160,7 @@ class SoundScreenTest {
 
     @Test
     fun whatIsOffHasNoVolumeToChooseNorHaveSoundsATurnSound() {
-        compose.show { SoundScreen(settings.copy(sound = false, music = false), premoves = false, onChange = {}, onPremoves = {}, onBack = {}, you = null, onRename = {}) }
+        compose.show { SoundScreen(settings.copy(sound = false, music = null), premoves = false, onChange = {}, onPremoves = {}, onBack = {}, you = null, onRename = {}) }
         compose.shoot("sound-off")
 
         listOf("turnSound", "soundVolume", "musicVolume").forEach { compose.onNodeWithTag(it).assertIsNotEnabled() }

@@ -2,7 +2,9 @@ package com.sqftware.gamenight.games.wheeloffortune
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -19,6 +21,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
@@ -105,6 +108,8 @@ object WheelOfFortune : Stocked<WheelState> {
     val puzzlesOption = RuleOption.Pick("wheelOfFortune.puzzles", "Puzzles", choices = listOf(2, 3, 4, 6), default = 4)
 
     override val name = "Wheel of Fortune"
+    override val overview = "Spin the wheel, call a letter, and solve the puzzle on the board. Watch out for Bankrupt."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 2..6
     override val options = listOf(puzzlesOption)
     override val category = GameCategory.SHOWS

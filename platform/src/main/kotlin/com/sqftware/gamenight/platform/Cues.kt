@@ -14,6 +14,9 @@ private const val VIBRATION = "vibration"
 private const val REMINDER = "reminder"
 private const val NO_REMINDER = "off"
 
+/** As phones saved it when music was only on or off. */
+private const val NO_MUSIC = "false"
+
 /** What a player hears of a game. */
 sealed interface Heard {
     /** Whether it is only the sound of play going on, and nothing for its player to come back to the table for. */
@@ -349,11 +352,11 @@ interface Cues {
     suspend fun stayAwake(wait: suspend () -> Unit)
 }
 
-/** How a player is shown that it is their turn, besides the tag on the name of everyone the table waits on. The page always has the [BAR]. */
+/** How a player is shown that it is their turn, besides the tag on the name of everyone the table waits on. */
 enum class TurnSign { BAR, RIM, TAG }
 
 /**
- * Which cues a player wants, and whether [music] with them. Of the sounds, the one for their turn also takes [turnSound], and they see it by the [turnSign].
+ * Which cues a player wants, and what [music] with them, if any. Of the sounds, the one for their turn also takes [turnSound], and they see it by the [turnSign].
  * One kept waiting on is reminded each time another [reminder] goes by, unless that is null.
  */
 data class CueSettings(
@@ -361,7 +364,7 @@ data class CueSettings(
     val turnSound: Boolean = true,
     val vibration: Boolean = true,
     val reminder: Duration? = 45.seconds,
-    val music: Boolean = true,
+    val music: Mood? = Mood.CALM,
     val soundVolume: Float = 1f,
     val musicVolume: Float = 0.5f,
     val turnSign: TurnSign = TurnSign.BAR,
@@ -384,8 +387,7 @@ class SavedCueSettings(private val store: KeyValueStore) {
             turnSound = store[TURN_SOUND]?.toBooleanStrictOrNull() ?: true,
             vibration = store[VIBRATION]?.toBooleanStrictOrNull() ?: true,
             reminder = reminder(),
-            // A player who wanted quiet before there was music still does
-            music = (store[MUSIC] ?: store[SOUND])?.toBooleanStrictOrNull() ?: true,
+            music = music(),
             soundVolume = volume(SOUND_VOLUME) ?: CueSettings().soundVolume,
             musicVolume = volume(MUSIC_VOLUME) ?: CueSettings().musicVolume,
             turnSign = TurnSign.entries.find { it.name == store[TURN_SIGN] } ?: CueSettings().turnSign,
@@ -394,7 +396,7 @@ class SavedCueSettings(private val store: KeyValueStore) {
             store[SOUND] = chosen.sound.toString()
             store[TURN_SOUND] = chosen.turnSound.toString()
             store[VIBRATION] = chosen.vibration.toString()
-            store[MUSIC] = chosen.music.toString()
+            store[MUSIC] = chosen.music?.name ?: NO_MUSIC
             store[REMINDER] = chosen.reminder?.inWholeSeconds?.toString() ?: NO_REMINDER
             store[SOUND_VOLUME] = chosen.soundVolume.toString()
             store[MUSIC_VOLUME] = chosen.musicVolume.toString()
@@ -404,6 +406,12 @@ class SavedCueSettings(private val store: KeyValueStore) {
     private fun reminder() = when (val kept = store[REMINDER]) {
         NO_REMINDER -> null
         else -> kept?.toIntOrNull()?.seconds?.takeIf { it in CueSettings.reminders } ?: CueSettings().reminder
+    }
+
+    // A player who wanted quiet before there was music still does
+    private fun music() = when (val kept = store[MUSIC] ?: store[SOUND]) {
+        NO_MUSIC -> null
+        else -> Mood.entries.find { it.name == kept } ?: CueSettings().music
     }
 
     private fun volume(key: String) = store[key]?.toFloatOrNull()?.takeIf { it in CueSettings.volumes }

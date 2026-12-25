@@ -4,9 +4,12 @@ import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.most
 
 /** Uno Show 'Em No Mercy: with harsher cards, draw cards that add up from player to player, and too many cards in hand putting a player out, unless the table plays on. */
@@ -19,6 +22,8 @@ object UnoNoMercy : UnoGame() {
     val mercy = RuleOption.Switch("unoNoMercy.mercy", "$LIMIT cards put you out", default = true)
 
     override val name = "Uno No Mercy"
+    override val overview = "Uno with the gloves off. Draw cards go up to ten and stack up, and if you ever hold 25 cards, you're out."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 2..6
     override val playedWith = Deck.MERCILESS
     override val options = listOf(mercy, target)

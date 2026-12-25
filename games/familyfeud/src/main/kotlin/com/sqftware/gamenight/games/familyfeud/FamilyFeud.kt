@@ -2,7 +2,9 @@ package com.sqftware.gamenight.games.familyfeud
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -17,6 +19,7 @@ import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Teams
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.most
@@ -149,6 +152,8 @@ data class FeudState(
 /** Family Feud, as on US television: two families guess what 100 people said, and the winners play Fast Money. */
 object FamilyFeud : Stocked<FeudState> {
     override val name = "Family Feud"
+    override val overview = "Survey says! Two families guess the most popular answers on the board, and three strikes let the other side steal."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 4..10
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS

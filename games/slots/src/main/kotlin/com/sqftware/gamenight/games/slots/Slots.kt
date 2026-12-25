@@ -7,9 +7,11 @@ import com.sqftware.gamenight.games.slots.oceanmagic.OceanMagicGrand
 import com.sqftware.gamenight.games.slots.redhot.TripleRedHot
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
@@ -28,6 +30,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.buyInOption
@@ -92,10 +95,13 @@ object Slots : GamblingGame<SlotsState> {
     internal val slotOption = RuleOption.Pick("slots.slot", "Slot machine", slots.indices.toList(), default = 0, words = slots.indices.associateWith { slots[it].name })
 
     override val name = "Slots"
+    override val overview = "Famous slot machines, side by side. Set your bet, pull, and see who leaves with the most."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 1..12
     override val options = listOf(slotOption, buyInOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(deal = 4_684) { slot(it).inPlay }
+    override val glimpse = MidGame(1, deal = 46, seats = 1)
     // Each seat's own machine
     override val hasHands = true
     override val takesTurns = false

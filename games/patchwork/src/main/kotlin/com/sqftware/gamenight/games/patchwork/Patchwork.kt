@@ -1,10 +1,12 @@
 package com.sqftware.gamenight.games.patchwork
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Laid
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -25,6 +27,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.TimeBoard
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.lying
@@ -63,6 +66,8 @@ data class PatchworkState(
 /** Patchwork: two quilts are sewn from patches that cost buttons and time, and whoever is behind in time is to play. */
 object Patchwork : Game<PatchworkState> {
     override val name = "Patchwork"
+    override val overview = "Two players sew quilts from odd-shaped patches, paid for with buttons and time. Leave as few holes as you can."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

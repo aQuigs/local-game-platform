@@ -121,10 +121,15 @@ interface Game<S> {
     val players: IntRange
     val options: List<RuleOption<*>>
 
+    /** What kind of game it is, in a sentence or two, for someone who wonders whether to play it and may know it by another name. What it is all for is [howToPlay]'s to say. */
+    val overview: String
+
     val category: GameCategory
 
     /** Whether most people would not know it by name, however hard it is, so that it is listed after the games of its [category] that they would. */
     val isNiche: Boolean get() = false
+
+    val traits: Traits
 
     /** Whether a seat ever holds what the others may not see, which one screen could not show to everyone. */
     val hasHands: Boolean
@@ -298,4 +303,7 @@ interface Game<S> {
 
     /** What How to play opens with, which every game chooses for itself, or it does not compile. A [Recording] only as it is asked for, since the app makes every game as it opens, and never in Mao, whose rules are never told. */
     val inPlay: InPlay
+
+    /** What plays over and over beside its [overview], a few moves of it from there on. A [Recording] only as it is asked for here too. Another than [inPlay] only where little that the game is known for comes right after that. */
+    val glimpse: InPlay get() = inPlay
 }

@@ -23,6 +23,9 @@ import org.junit.Test
 /** For a test that plays whole games, as those take most of the rules' test time: the commit hook leaves them to CI by `-Pquick`. */
 fun leaveToCiWhenQuick() = assumeFalse("Left to CI", System.getProperty("quick").toBoolean())
 
+/** A couple of sentences, which a pop-up shows beside a few moves of the game. */
+private const val LONGEST_OVERVIEW = 200
+
 /** How a plain object is written, by where it is in memory. A saved game is known again by how its state is written. */
 private val WRITTEN_BY_PLACE = Regex("@[0-9a-f]{5,8}\\b")
 
@@ -300,6 +303,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     @Test
     fun theNameIsShownWholeOnAnotherPhone() = assertTrue(game.name, game.name.length <= LONGEST_GAME_NAME)
+
+    @Test
+    fun theOverviewIsReadAtAGlance() = assertTrue("${game.name}: ${game.overview}", game.overview.length in 40..LONGEST_OVERVIEW && game.overview.last() in ".!?")
 
     @Test
     fun everyHouseRuleHasAKeyOfItsOwn() {

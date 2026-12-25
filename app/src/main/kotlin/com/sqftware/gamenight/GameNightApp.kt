@@ -113,9 +113,10 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
 
     val hasMusic by remember(model.screen) { model.screen.hasMusic }.collectAsState(initial = false)
 
-    if (model.cues.music && hasMusic) {
-        LaunchedEffect(lifecycle) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { music.play(snapshotFlow { model.cues.musicVolume }) }
+    val mood = model.cues.music
+    if (mood != null && hasMusic) {
+        LaunchedEffect(lifecycle, mood) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { music.play(mood, snapshotFlow { model.cues.musicVolume }) }
         }
     }
 
@@ -162,12 +163,12 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
                 Catalog,
                 model.favorites,
                 model.category,
-                model.playing,
+                model.filter,
                 asksName = model.interrupted != null,
                 offersUpdate = model.offersUpdate,
                 onRename = { model.rename(it)?.let(go) },
                 onCategory = { model.category = it },
-                onPlaying = { model.playing = it },
+                onFilter = { model.filter = it },
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
                 onFavorite = model::favorite,
                 model.leftOut,

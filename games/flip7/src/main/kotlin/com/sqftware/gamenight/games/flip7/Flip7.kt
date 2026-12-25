@@ -10,7 +10,9 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -26,6 +28,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
@@ -90,6 +93,8 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     val chances = RuleOption.Switch("flip7.chances", "Keep every Second Chance", default = false, onlyWith = { !it[vengeance] })
 
     override val name = "Flip 7"
+    override val overview = "Draw cards for as long as you dare. The same number twice and you're out of the round, but seven different ones win you a bonus."
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 3..12
     override val playedWith = Deck.DECO
     override val options = listOf(targetOption, playOn, chances, vengeance, brutal)

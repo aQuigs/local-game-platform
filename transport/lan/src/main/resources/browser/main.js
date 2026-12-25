@@ -168,8 +168,8 @@ let isAside;
 // The pile whose cards are laid out over the middle to be read, and whether what lies there was clicked when it was
 let opened = null;
 let wasAsked = false;
-// Whether all of the board is seen in place of the part of it to look at closely, until that is another
-let isWhole = false;
+// What its player sees of the board in place of the part of it to look at closely, as map.js has it: all of it, or where a hand moved a map, until that part is another
+let looked;
 // What everyone says at the table, and what this seat and the `only` ones it now confides in, if any, do: the number of the last of its remarks that has been read, and
 // that of the `newest` there was, once what was said before has been told
 const everyone = { only: [], read: 0, say: (text) => act.say(text) };
@@ -188,8 +188,9 @@ let goalDue = null;
 let isFirstGame = false;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
-// Which games are looked through in a vote: those of a medium, for so many players. That is null for any number, and undefined for as many as are seated.
-let browsing = { medium: 'CARD' };
+// Which games are looked through in a vote: those of a medium, for so many players, of these lengths and difficulties. The number is null for any, and undefined for as many as are seated.
+const UNFILTERED = { difficulty: [], length: [], isFiltering: false };
+let browsing = { medium: 'CARD', ...UNFILTERED };
 let offered = {};
 let made = null;
 // The pieces that was made with, until it is seen: not what is picked by then, which may be the next already
@@ -403,8 +404,8 @@ const act = {
         show();
     },
 
-    see(whole) {
-        isWhole = whole;
+    see(look) {
+        looked = look;
         show();
     },
 
@@ -510,7 +511,7 @@ function changed() {
     const isAsked = moves.some(({ type, pile, word }) => type === 'pointat' && !word && view.piles.some(({ id, place }) => keyOf(id) === keyOf(pile) && place?.type === 'cell'));
     if (isAsked !== wasAsked || !isOpen(view?.piles ?? [], opened)) opened = null;
     wasAsked = isAsked;
-    if (JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) isWhole = false;
+    if (showing?.match !== last?.match || JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) looked = undefined;
     let [won, added] = [[], []];
     if (showing && last?.match === showing.match && !isCut) {
         won = [
@@ -767,7 +768,7 @@ function show(news = { won: [] }) {
     const now = offer();
 
     // The next vote starts from as many as are seated then
-    if (!place?.ballot) browsing.playing = undefined;
+    if (!place?.ballot) browsing = { medium: browsing.medium, ...UNFILTERED };
     picked = now?.pick ?? null;
     // What is held over a board is kept as it waits for its turn, and until the host says that it lies there
     if (!showing?.isReplay) chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' && (now?.held || showing?.unsure) ? chosen : null);
@@ -779,7 +780,7 @@ function show(news = { won: [] }) {
     const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
     for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, isWhole, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
     keep(piles.filter(({ place: at }) => at?.type === 'cell'), now?.spots ?? [], act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
@@ -861,6 +862,12 @@ addEventListener('click', ({ target }) => {
 
     shake(piece, 6, '4px', 300);
     if (!line.state.showing.view.piles.some(({ id, secret }) => secret && keyOf(id) === pile)) SAID.KNOCK();
+});
+
+// A map moves with the hand by itself, and is drawn anew only for the way back to where play is
+addEventListener('looked', ({ detail: look }) => {
+    if (look) looked = look;
+    else show();
 });
 
 addEventListener('arrange', ({ detail: { order, raised } }) => {

@@ -17,7 +17,8 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
 4. **Constructs.** Write the game with what exists: its state, piles, moves, steps and words. Then name anything missing, the gameplay's first and then the medium's. Most games need nothing new.
    Order what a seat may say for its buttons, which lie from left to right: the one pressed most last, as Turn a card in War, and the one that a slip would cost most first, as Execute there, Cash out or Accuse. Look at which button comes up where another was just pressed, too, so that a second tap there does no harm.
    Choose its `stats` here as well: what friends would compare once it is over, such as hands won or the worst one, and a chart of its points where it has rounds. Few and telling, or `Stats.none()` where there is nothing to tell.
-   Choose too what How to play opens with, `inPlay`: the moment that tells a newcomer at a glance what the game is about, as the first word crossing another, a king in check or a pile about to burn. A `MidGame` a few moves in often has it, and a `Recording` where only good play gets there.
+   Rate its length and difficulty, `traits`, by what `Length` and `Difficulty` say, next to a few games like it. Ask the owner about one on the fence.
+   Choose too what How to play opens with, `inPlay`: the moment that tells a newcomer at a glance what the game is about, as the first word crossing another, a king in check or a pile about to burn. A `MidGame` a few moves in often has it, and a `Recording` where only good play gets there. The same moment plays on in the pop-up of whoever holds the game's tile, for about 7 seconds, beside its `overview`: a sentence or two that say what the game is to someone who has never heard of it, not its rules. Give it a `glimpse` of its own where the next few moves show nothing that anyone would know it by, as a table still waiting for bets, or where one seat shows it larger.
    Then plan the pictures among its rules, `howToPlay`, as in Chess, Shithead and Yahtzee:
    - Draw what a newcomer would otherwise have to work out or memorize: how a piece moves, what goes on what, what each hand or card does, what happens in which order. One picture for each such rule, of the fewest pieces that show it.
    - Keep the text for what a picture can't show, as exceptions and what a turn is. Don't say what the picture shows, but leave out no rule.
@@ -32,7 +33,7 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
 6. **Build** it by the recipes in `CLAUDE.md`. You cannot hear, so use the sounds there are. Where none fits, find CC0 recordings of the real thing, never synthesize one, and have the owner pick from a page that plays several before the PR.
 7. **Code review:** the adversarial review and `/simplify`, before any playtest, since emulator time is the slow part.
 8. **Playtest,** below. Fix what it finds, and play that part again.
-9. **PR.** Its decisions include the variants and anything left out of the real table.
+9. **PR.** Its decisions include the variants and anything left out of the real table. Its media start with a film of the pop-up that holding the game's tile opens, one loop of it with its words in view, so that the owner sees both before merging.
 
 ## Playtest
 

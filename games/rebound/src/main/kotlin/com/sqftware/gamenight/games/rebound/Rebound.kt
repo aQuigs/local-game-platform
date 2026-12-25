@@ -3,10 +3,12 @@ package com.sqftware.gamenight.games.rebound
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -22,6 +24,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Teams
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcomeAt
@@ -83,6 +86,8 @@ internal fun worth(puck: Puck): Int = if (puck.isDown || puck.at.x > 0) 0 else L
 /** Rebound, Ideal's game of 1971: push pucks up an alley to bounce off two rubber cushions and roll back down the other onto lines worth points. */
 object Rebound : Game<ReboundState> {
     override val name = "Rebound"
+    override val overview = "Slide your pucks down the lane so that they bounce off two rubber bands and stop on the high scores. Bump the others off on the way."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..4
     override val options = emptyList<Nothing>()
     override val category = GameCategory.MARBLES

@@ -3,6 +3,7 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Illustration
+import com.sqftware.gamenight.table.InPlay
 import com.sqftware.gamenight.table.LONGEST_PARAGRAPH
 import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.Lesson
@@ -20,6 +21,8 @@ import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.replayed
 import com.sqftware.gamenight.table.sizes
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -28,18 +31,17 @@ import kotlinx.serialization.Serializable
 internal const val MOST_EXAMPLE_PILES = 1_000
 internal const val MOST_EXAMPLE_PIECES = 2_000
 
-/** Who sits at the table of an [Example], from the seat it is seen from. */
-private val EXAMPLE_PLAYERS = listOf("Ann", "Bea", "Cy", "Dee", "Eve", "Finn", "Gus", "Hal", "Ivy", "Jo", "Kai", "Lou", "Max", "Nia", "Oz", "Pam")
+private val PLAYERS = listOf("Ann", "Bea", "Cy", "Dee", "Eve", "Finn", "Gus", "Hal", "Ivy", "Jo", "Kai", "Lou", "Max", "Nia", "Oz", "Pam")
 
 // As many as sit at most tables
-private const val EXAMPLE_SEATS = 4
+internal const val EXAMPLE_SEATS = 4
 
 // Several times what a recording comes to
 private const val MOST_STEPS = 300
 private const val LONGEST_STEP = 10_000
 
 // Long enough to read what is said of a move
-private const val MOVE_SHOWS = 2_000
+private val MOVE_SHOWS = 2.seconds
 
 /**
  * A table in the middle of a game, still, as the first of its [players] sees it there without a peek. Where the game has a [Recording], it is
@@ -72,42 +74,49 @@ data class ExampleStep(val view: TableView, val after: Int, val said: String? = 
  * no longer plays, which a test finds.
  */
 fun Game<*>.example(rules: Rules, players: Int = EXAMPLE_SEATS): Example? = when (val shown = inPlay) {
-    is Recording -> replay(shown)
-    is MidGame -> shownBy(rules, players).let { (by, seats) -> Example(played(shown, seats, by).seen, EXAMPLE_PLAYERS.take(seats)) }
+    is Recording -> replay(shown, MOVE_SHOWS)
+    is MidGame -> shownBy(shown, rules, players).let { (by, seats) -> Example(played(shown, seats, by).seen, seated(seats)) }
 }?.copy(
     // Each scene worked out here, rather than on the main thread once it is drawn
     lessons = howToPlay(rules).onEach { it.shows?.scenes?.size },
 )
 
 /**
- * The rules and seats that How to play shows the game with, at a table of these: a recording's own, and the usual ones for a [Stocked] game, for what is
- * [drewForExample] to be known. With as many seats as [players], or as near as the rules are for.
+ * The rules and seats that [shown] has at a table of these: a recording's own, and the usual ones for a [Stocked] game, for what is [drewForExample]
+ * to be known. With as many seats as it asks for itself, or else as [players], or as near as the rules are for.
  */
-private fun Game<*>.shownBy(rules: Rules, players: Int): Pair<Rules, Int> = when (val shown = inPlay) {
+internal fun Game<*>.shownBy(shown: InPlay, rules: Rules, players: Int): Pair<Rules, Int> = when (shown) {
     is Recording -> Rules.DEFAULT to shown.seats
-    is MidGame -> if (this is Stocked<*>) Rules.DEFAULT to EXAMPLE_SEATS.coerceIn(this.players) else rules to (sizes.filter { rules.playedBy(this, it) == rules }.nearestTo(players) ?: players.coerceIn(this.players))
+    is MidGame -> if (this is Stocked<*>) Rules.DEFAULT to (shown.seats ?: EXAMPLE_SEATS).coerceIn(this.players) else rules to (shown.seats ?: players).let { seats ->
+        sizes.filter { rules.playedBy(this, it) == rules }.nearestTo(seats) ?: seats.coerceIn(this.players)
+    }
 }
 
-/** What its [example] was dealt, by the names of [Stocked.drew], none of which is new to a player who has read How to play. */
-internal fun <S> Stocked<S>.drewForExample(): List<String> = shownBy(Rules.DEFAULT, EXAMPLE_SEATS).let { (rules, seats) -> drew(start(seats, rules, inPlay.seed)) }
+/** Who sits at the table of an [Example] with so many [seats], from the seat it is seen from. */
+internal fun seated(seats: Int): List<String> = PLAYERS.take(seats)
 
-private fun <S> Game<S>.replay(recording: Recording): Example? {
+/** What its [example] was dealt, by the names of [Stocked.drew], none of which is new to a player who has read How to play. */
+internal fun <S> Stocked<S>.drewForExample(): List<String> = shownBy(inPlay, Rules.DEFAULT, EXAMPLE_SEATS).let { (rules, seats) -> drew(start(seats, rules, inPlay.seed)) }
+
+/** The whole of a [recording], with the table before each of its moves shown for as long as [moveShows]. */
+internal fun <S> Game<S>.replay(recording: Recording, moveShows: Duration): Example? {
     val played = replayed(recording) ?: return null
     val views = played.map { (match, _) -> match.seen }
     // What happens by itself goes on under what was said of the move that led to it
     val said = played.runningFold(recording.said) { last, (_, move) -> move?.said?.ifEmpty { null } ?: last }.drop(1)
     val steps = (1..played.lastIndex).map { at ->
-        val after = if (played[at].second == null) played[at - 1].first.pause.inWholeMilliseconds.toInt() else MOVE_SHOWS
+        val after = if (played[at].second == null) played[at - 1].first.pause else moveShows
 
-        step(views[at - 1], views[at], after, said[at]).copy(drawings = played[at].second?.drawings.orEmpty())
+        step(views[at - 1], views[at], after.inWholeMilliseconds.toInt(), said[at]).copy(drawings = played[at].second?.drawings.orEmpty())
     }
     // Once what its last move led to has happened by itself, which is just before the next
     val still = played.indices.filter { played[it].second != null }.getOrElse(recording.still) { played.size } - 1
 
-    return Example(views.first(), EXAMPLE_PLAYERS.take(recording.seats), steps, recording.said, guide(Rules.DEFAULT).rules, still)
+    return Example(views.first(), seated(recording.seats), steps, recording.said, guide(Rules.DEFAULT).rules, still)
 }
 
-private val Match<*>.seen get() = snapshot(Seat(0)).view.unpeeked.copy(ticks = null, draws = null)
+/** What its first seat sees, without a peek and with nothing ticking. */
+internal val Match<*>.seen get() = snapshot(Seat(0)).view.unpeeked.copy(ticks = null, draws = null)
 
 /** The step from [before] to [view], with only the piles that changed, unless they would not then lie in the same order, where it has them all. */
 internal fun step(before: TableView, view: TableView, after: Int, said: String): ExampleStep {
@@ -160,12 +169,16 @@ internal class Answer(val example: Example) {
  */
 object Examples {
     private val made = ConcurrentHashMap<Triple<Game<*>, Rules, Pair<Rules, Int>>, Lazy<Answer?>>()
+    private val glimpses = ConcurrentHashMap<Game<*>, Lazy<Example?>>()
 
     /** As [Game.example] for so many [players], or as many as sit at most tables where that is not known. */
     suspend fun of(game: Game<*>, rules: Rules, players: Int? = null): Example? = answer(game, rules, players ?: EXAMPLE_SEATS)?.example
 
+    /** As [Game.glimpsed]. */
+    suspend fun glimpseOf(game: Game<*>): Example? = withContext(Dispatchers.Default) { glimpses.computeIfAbsent(game) { lazy { game.glimpsed() } }.value }
+
     internal suspend fun answer(game: Game<*>, rules: Rules, players: Int): Answer? = withContext(Dispatchers.Default) {
         // What it is told by is the table's own rules, whatever it is shown by
-        made.computeIfAbsent(Triple(game, rules, game.shownBy(rules, players))) { lazy { game.example(rules, players)?.let(::Answer) } }.value
+        made.computeIfAbsent(Triple(game, rules, game.shownBy(game.inPlay, rules, players))) { lazy { game.example(rules, players)?.let(::Answer) } }.value
     }
 }

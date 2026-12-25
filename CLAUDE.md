@@ -38,7 +38,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Each category lists the games most people know by name first, from A to Z, then the rest under "Extra games for nerds" (`Game.isNiche`), the only heading there is. It goes by how well a game is known, never by its age or how hard it is, so Catan is not niche.
 - A game looks as it does in person: its cards, board and pieces are drawn to match photos of the real ones, in the app and on the page, never to a design of our own.
 - A game sounds as it does in person: each sound is a recording that the owner picked by ear.
-- Every device at a table plays music, if its player wants it, and ticks with its timer, a browser too. The app's music gives way to anything else its phone plays, which a page cannot tell.
+- Every device at a table plays music, calm or intense, if its player wants it, and ticks with its timer, a browser too. The app's music gives way to anything else its phone plays, which a page cannot tell.
 - Players are friends on Android 14 or newer. No accounts: a player is a name kept on the device.
 - Play nearby is over a shared Wi-Fi or a hotspot, which a browser can join too. Nearby Connections, for Android alone, could be a second transport.
 - A phone hears of a table opening nearby only while its app is open, and is offered it at home: Android wakes no closed app for what is on the Wi-Fi, and there is no server to push from.
@@ -136,7 +136,7 @@ build-logic/         # the Gradle setup modules share
 
 ## Recipes
 
-- **A new game:** follow the `new-game` skill, from the rules to the PR. In code it is a folder under `games/` with the one-line build file, a line in `Catalog`, a picture in `pictures.svg` beside it, and its place in `CatalogTest`. A card game is a `CardGame` whose tests extend `CardGameContract`, or with a deck of its own a `DeckGame` and `DeckGameContract`; any other is a `Game` that makes its own views and extends `GameContract`. Rule tests deal known cards, bottom first: `cards("7H KS")`.
+- **A new game:** follow the `new-game` skill, from the rules to the PR. The PR shows a film of the game's overview, the pop-up that holding its tile opens. In code it is a folder under `games/` with the one-line build file, a line in `Catalog`, a picture in `pictures.svg` beside it, and its place in `CatalogTest`. A card game is a `CardGame` whose tests extend `CardGameContract`, or with a deck of its own a `DeckGame` and `DeckGameContract`; any other is a `Game` that makes its own views and extends `GameContract`. Rule tests deal known cards, bottom first: `cards("7H KS")`.
 - **A new medium,** as dominoes were: a `Piece` and its `PieceKind`, its look in the app (`PieceLook`) and on the page (`pieces.js`), its sounds (`Cue`, `DeviceCues`, `TableSounds.kt`, the page), then its games. Declare it in `wire-words.txt`. A square of a board is a pile of its own, at a `PilePlace.Cell`.
 - **A new kind of move:** a case of `Move`. `Offer`, `TableView.atOnce` and the contract then fail to compile until they know of it, and `PageWordsTest` fails until `offer.js` names it; nothing tells you of `table.js` and `SensibleMove`. Declare it in `wire-words.txt`.
 - **A new transport:** a `Neighborhood`, which fails only with an `IOException`, and whose tests extend `NeighborhoodContract`.

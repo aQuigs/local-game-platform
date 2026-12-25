@@ -3,9 +3,11 @@ package com.sqftware.gamenight.games.werewolf
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -20,6 +22,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
@@ -78,6 +81,8 @@ data class WerewolfState(
 /** Werewolf: the village votes out whom it suspects by day, and the werewolves among them kill by night. Every seat points at night, so that nobody sees who has a reason to. */
 object Werewolf : Game<WerewolfState> {
     override val name = "Werewolf"
+    override val overview = "Each night the werewolves pick a victim, and each day the village argues over whom to hang for it. Nobody knows whom to trust."
+    override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val wire = 46
     override val players = 5..16
     override val category = GameCategory.SOCIAL

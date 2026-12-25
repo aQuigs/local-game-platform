@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sqftware.gamenight.platform.CueSettings
+import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Internet
@@ -137,7 +138,7 @@ val Screen.games: Flow<List<SeatLink>> get() = when (this) {
     Screen.Home, is Screen.Stats, Screen.Look, Screen.Sound, is Screen.Setup, is Screen.Finding -> emptyFlow()
 }
 
-/** Every phone at a table plays music, if its player wants it. The sound screen does too, to let its switch be heard. */
+/** Every phone at a table plays music, if its player wants it. The sound screen does too, to let each choice of it be heard. */
 val Screen.hasMusic: Flow<Boolean> get() = when (this) {
     is Screen.Playing, is Screen.Hosting, Screen.Sound -> flowOf(true)
     is Screen.Visiting -> visited.visit.map { it.place != null && it.parted == null }
@@ -207,8 +208,8 @@ class GameNightModel(
     /** Which games the player last looked through, to go on from there after a look at one of them, or a search. */
     var category: GameCategory by mutableStateOf(GameCategory.CARDS)
 
-    /** How many are playing, to be shown only the games for so many, or null for every game. */
-    var playing: Int? by mutableStateOf(null)
+    /** Which games home shows, until the app is closed. */
+    var filter: GameFilter by mutableStateOf(GameFilter(sharing = false))
 
     var look: Look by mutableStateOf(looks.current)
         private set

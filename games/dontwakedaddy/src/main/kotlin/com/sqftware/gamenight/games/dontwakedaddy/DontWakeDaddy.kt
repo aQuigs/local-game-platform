@@ -4,9 +4,11 @@ import com.sqftware.gamenight.table.Arrow
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -27,6 +29,7 @@ import com.sqftware.gamenight.table.Sleeper.Rest
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
@@ -74,6 +77,8 @@ object DontWakeDaddy : Game<DontWakeDaddyState> {
     private val FUSES = 1..20
 
     override val name = "Don't Wake Daddy"
+    override val overview = "Tiptoe to the refrigerator for a midnight snack. Land on something noisy and you have to press Daddy's alarm clock, and he may sit bolt upright."
+    override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..4
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

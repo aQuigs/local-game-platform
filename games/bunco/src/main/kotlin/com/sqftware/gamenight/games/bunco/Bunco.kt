@@ -2,9 +2,11 @@ package com.sqftware.gamenight.games.bunco
 
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -24,6 +26,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiebreaker
+import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
@@ -74,6 +77,8 @@ data class BuncoState(
 /** Bunco, as one table plays it: six rounds, each for one number, in which seats roll three dice in turn for as long as they roll it, until one reaches 21 and rings the bell. */
 object Bunco : Game<BuncoState> {
     override val name = "Bunco"
+    override val overview = "A fast dice party game that is all luck. Everyone rolls for the same number, and three of it at once is a Bunco!"
+    override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val players = 2..4
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.DICE
