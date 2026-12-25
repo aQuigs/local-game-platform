@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
@@ -35,10 +37,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -52,40 +56,100 @@ private val NameWidth = 72.dp..140.dp
 /** How much of a lane's height a piece held by its seat is wide. */
 private const val HELD = 0.5f
 
-/** At least so many pieces of a chain are to show. */
+/** At least so many pieces of a chain are to show, unless it parts. */
 private const val FEWEST = 3
 
-/** A [chain] that lies straight, in a row of its own across the table, after the [seat] that owns it, if one does, and what that holds. */
-data class Lane(val chain: PileView, val seat: SeatUi?, val hand: Spot?)
+/** How many ends of a chain that parts may be abreast, and how wide each is, in pieces, for its rails to show past it. */
+internal val ENDS_ABREAST = 2..7
+private const val END = 2.4f
 
-/** How much of the [room] there is so many lanes take. */
-fun lanesHeight(count: Int, room: Dp): Dp = min((TallLane + Gap) * count - Gap, room).coerceAtLeast(1.dp)
+/** How many of those a parting is across: a piece that lies across the chain, and what goes on from it, one under another. */
+private const val PARTING = 2
+
+/** Where a [chain] parts into [others], not all of which have a piece yet. */
+data class Parting(val chain: PileView, val others: List<PileView>)
+
+/**
+ * The row across the table of the [seat] that owns a chain, if one does, and what that holds. The [chain] lies straight, but of one that parts into
+ * others of the [chains] only how it ends is shown, for want of room. The page has the same in `parting.js`, a change to one is a change to both.
+ */
+class Lane(chains: List<PileView>, val seat: SeatUi?, val hand: Spot?) {
+    val chain = chains.first { it.place !is PilePlace.Branch }
+    private val goingOn = chains.groupBy { (it.place as? PilePlace.Branch)?.pile }
+    val partings = chains.mapNotNull { from -> goingOn[from.id]?.takeIf { others -> others.any { it.pieces.isEmpty() } }?.let { Parting(from, it) } }
+    val ends = chains.filter { it.id !in goingOn } - partings.flatMap { it.others }.toSet()
+
+    /** How many rows the [partings] take, one under another. */
+    private val parting = partings.sumOf { it.others.size }
+
+    /** How many rows it takes with so many ends [abreast], beside the [partings] and then below them. */
+    fun rows(abreast: Int): Int = maxOf(parting, (ends.size + parting * PARTING + abreast - 1) / abreast)
+
+    /** The column and the row of each of the [ends]. */
+    fun places(abreast: Int): List<Pair<Int, Int>> = List(rows(abreast) * abreast) { it % abreast to it / abreast }.filter { (column, row) -> column >= PARTING || row >= parting }.take(ends.size)
+}
+
+/** How [lanes] share the [width] and the [room] below it, with so many ends [abreast]. */
+class LanesFit(val lanes: List<Lane>, width: Dp, room: Dp, val abreast: Int) {
+    val name = (width / 4).coerceIn(NameWidth.start, NameWidth.endInclusive)
+    val beside = width - name - Gap
+
+    /** How tall a lane is that doesn't part. */
+    val tall = min(TallLane, (room + Gap) / lanes.sumOf { it.rows(abreast) } - Gap).coerceAtLeast(1.dp)
+    val held = tall * HELD
+    val fan = held * (lanes.mapNotNull { it.hand }.maxOfOrNull { it.firstInCards } ?: 0f)
+    val piece = min(tall, (beside - fan - Gap) / maxOf(FEWEST * (ALONG + BETWEEN), abreast * END)).coerceAtLeast(1.dp)
+    val height = lanes.fold(Gap * (lanes.size - 1)) { all, lane -> all + heightOf(lane) }
+
+    fun heightOf(lane: Lane): Dp = max(tall, endsHeight(lane))
+
+    fun endsHeight(lane: Lane): Dp = (piece + Gap) * lane.rows(abreast) - Gap
+}
+
+/** With as many ends abreast as leave a piece widest. */
+fun List<Lane>.fit(width: Dp, room: Dp): LanesFit = ENDS_ABREAST.map { LanesFit(this, width, room, it) }.maxBy { it.piece }
 
 /** Each seat in a row with its chain, which says who is at the table and how each stands. */
 @Composable
-fun Lanes(lanes: List<Lane>, view: TableView, touches: Map<PileId, Touch>, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxWidth()) {
-    val tall = ((maxHeight + Gap) / lanes.size - Gap).coerceAtLeast(1.dp)
-    val name = (maxWidth / 4).coerceIn(NameWidth.start, NameWidth.endInclusive)
-    val room = maxWidth - name - Gap
-    val held = tall * HELD
-    val fan = held * (lanes.mapNotNull { it.hand }.maxOfOrNull { it.firstInCards } ?: 0f)
-    val piece = min(tall, (room - fan - Gap) / (FEWEST * (ALONG + BETWEEN))).coerceAtLeast(1.dp)
-
-    Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap)) {
-        for (lane in lanes) {
-            Row(Modifier.height(tall), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
+fun Lanes(fit: LanesFit, view: TableView, touches: Map<PileId, Touch>) {
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap)) {
+        for (lane in fit.lanes) {
+            Row(Modifier.height(fit.heightOf(lane)), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
                 val turnedUp = lane.hand?.takeUnless { it.fanned || it.pile.pieces.isEmpty() }
 
-                LaneName(lane, view, if (tall < LowLane) 1 else 2, Modifier.width(name).fillMaxHeight())
+                LaneName(lane, view, if (fit.tall < LowLane) 1 else 2, Modifier.width(fit.name).fillMaxHeight())
                 if (turnedUp != null) {
-                    Rack(turnedUp, lane.seat, touch = null, room, tall, color = null)
+                    Rack(turnedUp, lane.seat, touch = null, fit.beside, fit.tall, color = null)
                 } else {
-                    Box(Modifier.width(fan)) { lane.hand?.takeIf { it.fanned }?.let { Hand(it, lane.seat, touch = null, held, held * it.firstInCards) } }
-                    Track(lane, touches[lane.chain.id], piece, Modifier.weight(1f))
+                    Box(Modifier.width(fit.fan)) { lane.hand?.takeIf { it.fanned }?.let { Hand(it, lane.seat, touch = null, fit.held, fit.held * it.firstInCards) } }
+                    // In any language, or the halves that touch would not be those that match
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        if (lane.ends.singleOrNull() != lane.chain) Ends(lane, fit, touches, Modifier.weight(1f).height(fit.endsHeight(lane))) else Track(lane.chain, lane.seat, touches[lane.chain.id], fit.piece, Modifier.weight(1f))
+                    }
                 }
             }
         }
     }
+}
+
+/** How a chain that parts ends. What lies on the chain lies on all of its branches. */
+@Composable
+private fun Ends(lane: Lane, fit: LanesFit, touches: Map<PileId, Touch>, modifier: Modifier) = Box(modifier) {
+    val (across, down) = fit.piece * END to fit.piece + Gap
+
+    @Composable
+    fun End(pile: PileView, modifier: Modifier = Modifier) = Track(pile, lane.seat, touches[pile.id], fit.piece, modifier.width(across))
+
+    Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
+        for ((from, others) in lane.partings) {
+            Row(horizontalArrangement = Arrangement.spacedBy(fit.piece * BETWEEN), verticalAlignment = Alignment.CenterVertically) {
+                PilePieces(from.copy(chips = emptyList()), listOf(from.pieces.lastIndex), lane.seat, touch = null, fit.piece, Modifier.size(fit.piece, fit.piece * ALONG), countedIn = null, at = { Offset.Zero })
+                Column(verticalArrangement = Arrangement.spacedBy(Gap)) { others.forEach { End(it) } }
+            }
+        }
+    }
+    lane.ends.zip(lane.places(fit.abreast)) { end, (column, row) -> End(end, Modifier.offset(across * column, down * row)) }
+    Stake(lane.chain, lane.seat, fit.piece, Modifier.align(Alignment.BottomStart))
 }
 
 /** Whose lane it is and how that seat stands, as large as there is room for on so many [lines]. */
@@ -121,17 +185,14 @@ private fun LaneName(lane: Lane, view: TableView, lines: Int, modifier: Modifier
 
 /** As many of the last of a chain as there is room for, since what matters is where it ends, on rails that show where it goes on. */
 @Composable
-private fun Track(lane: Lane, touch: Touch?, piece: Dp, modifier: Modifier) = BoxWithConstraints(modifier.height(piece)) {
+private fun Track(chain: PileView, seat: SeatUi?, touch: Touch?, piece: Dp, modifier: Modifier) = BoxWithConstraints(modifier.height(piece)) {
     val step = piece * (ALONG + BETWEEN)
     val fitting = ((maxWidth + piece * BETWEEN) / step).toInt().coerceAtLeast(1)
     val rails = Modifier.fillMaxSize().rails(LocalTableColors.current.slot)
 
-    // In any language, or the halves that touch would not be those that match
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        PilePieces(lane.chain, lane.chain.pieces.indices.toList().takeLast(fitting), lane.seat, touch, piece, rails, countedIn = null, turn = { -90f }, at = { index ->
-            Offset((step * index + piece / 2).toPx(), (piece / -2).toPx())
-        })
-    }
+    PilePieces(chain, chain.pieces.indices.toList().takeLast(fitting), seat, touch, piece, rails, countedIn = null, turn = { -90f }, at = { index ->
+        Offset((step * index + piece / 2).toPx(), (piece / -2).toPx())
+    })
 }
 
 private fun Modifier.rails(color: Color) = drawBehind {

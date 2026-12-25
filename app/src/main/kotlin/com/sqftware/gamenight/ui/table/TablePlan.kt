@@ -369,14 +369,14 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
     /** The far seats' in turn, then any that is nobody's, then the near one's. They lie apart from all the rest. */
     val lanes: List<Lane> = (far + null + near).mapNotNull { seat ->
-        val (chains, others) = view.piles.filter { it.id.seat == seat?.seat }.partition { it.isLane }
+        val (chains, others) = view.piles.filter { it.id.seat == seat?.seat }.partition { it.isInLane }
         val hand = others.firstOrNull().takeIf { seat in far || seat == near && !near.here }?.let { Spot(it, fanned = isFanned(seat, it)) }
 
-        chains.firstOrNull()?.let { Lane(it, seat, hand) }
+        if (chains.isEmpty()) null else Lane(chains, seat, hand)
     }
     val wholes: List<PileView> = view.piles.filter { it.isWhole }
     val sets: List<PileView> = view.piles.filter { it.layout == PileLayout.JOINED && it.id.seat == null }
-    private val piles = view.piles.filter { it.layout != PileLayout.ASIDE && it !in wholes } - lanes.flatMap { listOfNotNull(it.chain, it.hand?.pile) }.toSet() - sets.toSet()
+    private val piles = view.piles.filter { it.layout != PileLayout.ASIDE && it !in wholes && !it.isInLane } - lanes.mapNotNull { it.hand?.pile }.toSet() - sets.toSet()
     val board: Board? = piles.cells.ifEmpty { null }?.let { Board(it, view.board, view.turned, view.closely.takeUnless { seesWhole }) }
 
     /** Whether it has a board drawn whole with what there is to lay on it. */
@@ -540,8 +540,8 @@ fun PileView.lean(position: Int): Float = if (isThrown) LEANS[position % LEANS.s
 /** Whether its cards lie one on another, and not over all of a cell. */
 internal val PileView.isThrown get() = layout == PileLayout.HEAP && place !is PilePlace.Cell
 
-/** Whether it is a chain with nothing to go out from. */
-private val PileView.isLane get() = layout == PileLayout.CHAIN && place !is PilePlace.Around
+/** Whether it is a chain with nothing to go out from, or goes on from one. */
+private val PileView.isInLane get() = layout == PileLayout.CHAIN && place !is PilePlace.Around
 
 /** On so many [lines]. */
 data class Fit(val lines: Int, val card: Dp)

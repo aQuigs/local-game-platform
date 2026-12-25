@@ -80,7 +80,7 @@ class PageWordsTest {
     fun everySoundOfAPiece() = assertNamed("main.js", Regex("[A-Z]+_[A-Z]+(?=:)").findAll(textOf("heard.js")).map { it.value }.toList()) { "$it: sound(" }
 
     @Test
-    fun everyPlaceOfAPile() = assertNamed("table.js", PilePlace.serializer().names()) { "'$it'" }
+    fun everyPlaceOfAPile() = assertNamed(listOf("table.js", "parting.js"), PilePlace.serializer().names()) { "'$it'" }
 
     @Test
     fun everyLayoutButTheOneWithNothingToIt() = assertNamed("table.js", (PileLayout.entries - PileLayout.ROW).map { it.name }) { "'$it'" }

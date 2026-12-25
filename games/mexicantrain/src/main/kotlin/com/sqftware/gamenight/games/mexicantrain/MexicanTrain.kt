@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -50,12 +51,15 @@ import kotlin.random.Random
 /** The highest half of a tile, and so the number of the double the first round starts from. */
 internal const val HIGHEST = 12
 
+/** How many tiles a chicken foot takes on its double. */
+private const val TOES = 3
+
 data class MexicanTrainState(
     val hands: Map<Seat, List<Domino>>,
     val boneyard: List<Domino>,
     /** The double that every train starts from. */
     val engine: Domino,
-    /** Each seat's, and the one that is everyone's, with the tile nearest the engine first. */
+    /** Each seat's, and the one that is everyone's, with the tile nearest the engine first. The three that go on from a chicken foot are trains of their own. */
     val trains: Map<PileId, List<Domino>>,
     /** Who has started this round. */
     val starter: Seat,
@@ -83,15 +87,16 @@ object MexicanTrain : Game<MexicanTrainState> {
     val roundsOption = RuleOption.Pick("train.rounds", "Rounds", choices = listOf(3, 5, 9, HIGHEST + 1), default = 5)
     val doublesOption = RuleOption.Switch("train.doubles", "Doubles have to be covered", default = true)
     val anywhereOption = RuleOption.Switch("train.anywhere", "Play anywhere after your double", default = false, onlyWith = { it[doublesOption] })
+    val footOption = RuleOption.Switch("train.foot", "Chicken foot", default = false, onlyWith = { it[doublesOption] })
 
     override val name = "Mexican Train"
     override val overview = "Everyone builds a line of dominoes out from the hub in the middle. When you can't play, yours opens up to the others, and anyone can add to the Mexican Train."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
-    override val wire = 60
+    override val wire = 268
     override val category = GameCategory.TILES
     override val inPlay = MidGame(50, deal = 1)
     override val players = 2..8
-    override val options = listOf(roundsOption, doublesOption, anywhereOption, showMoves)
+    override val options = listOf(roundsOption, doublesOption, anywhereOption, footOption, showMoves)
     override val hasHands = true
     override val deals = true
 
@@ -109,6 +114,15 @@ object MexicanTrain : Game<MexicanTrainState> {
     fun train(seat: Seat) = PileId("train", seat)
 
     fun hand(seat: Seat) = PileId("hand", seat)
+
+    /** Whether a double takes a chicken foot. */
+    internal val Rules.hasFeet: Boolean get() = this[doublesOption] && this[footOption]
+
+    /** The trains that go on from a chicken foot at the end of [train], one from each of its toes. */
+    internal fun toesOf(train: PileId): List<PileId> = (1..TOES).map { train.copy(name = "${train.name}$it") }
+
+    /** The train whose chicken foot this one goes on from, if it does. */
+    internal val PileId.foot: PileId? get() = if (name.last().isDigit()) copy(name = name.dropLast(1)) else null
 
     override fun start(players: Int, rules: Rules, seed: Long): MexicanTrainState {
         val random = Random(seed)
@@ -145,18 +159,24 @@ object MexicanTrain : Game<MexicanTrainState> {
 
         val held = state.hands.getValue(seat)
         val allowed = state.allowed(seat)
-        fun refusal(train: PileId) = if (train in allowed) "That doesn't match" else if (state.toCover != null) "The double has to be covered first" else "That train isn't open"
+        fun refusal(train: PileId) = when {
+            train in allowed -> "That doesn't match"
+            state.toCover == null -> "That train isn't open"
+            state.rules.hasFeet -> "The chicken foot has to be finished first"
+            else -> "The double has to be covered first"
+        }
 
-        return state.trains.keys.map { train -> tryAny(hand(seat), held.size, train, word = held.goingOut ?: "Play") { refusal(train) } } + Try(state.givingUp(seat).move) { "You have a tile that fits" }
+        return state.ends.map { train -> tryAny(hand(seat), held.size, train, word = held.goingOut ?: "Play") { refusal(train) } } + Try(state.givingUp(seat).move) { "You have a tile that fits" }
     }
 
     /** A tile for its own train: one that fits it where moves are shown, and any where they are not, so as not to tell. */
     override fun premoves(state: MexicanTrainState, seat: Seat): List<Premove> {
         val held = state.hands.getValue(seat)
-        val own = train(seat)
-        val fitting = held.indices.filter { !state.rules[showMoves] || held[it].from(state.end(own)) != null }
+        val own = state.told(state.ends.filter { it.seat == seat })
 
-        return if (state.turn == null || seat == state.turn) emptyList() else fitting.map { Premove(state.playing(seat, it, own)) }
+        return if (state.turn == null || seat == state.turn) emptyList() else held.flatMapIndexed { position, tile ->
+            own.filter { !state.rules[showMoves] || tile.from(state.end(it)) != null }.map { Premove(state.playing(seat, position, it)) }
+        }
     }
 
     override fun outcome(state: MexicanTrainState): Outcome? =
@@ -182,7 +202,11 @@ object MexicanTrain : Game<MexicanTrainState> {
 
     override fun view(state: MexicanTrainState, seat: Seat): TableView {
         val isOver = state.turn == null
-        val trains = state.trains.map { (id, tiles) -> dominoPile(id, if (id == mexicanTrain) name else "Train", PileLayout.CHAIN, tiles).copy(chips = if (id.seat in state.open) marker else emptyList()) }
+        val trains = state.laid.map { id ->
+            val label = if (id.foot != null) "Branch" else if (id == mexicanTrain) name else "Train"
+
+            dominoPile(id, label, PileLayout.CHAIN, state.trains[id].orEmpty(), id.foot?.let(PilePlace::Branch) ?: PilePlace.AtSeat).copy(chips = if (id.foot == null && id.seat in state.open) marker else emptyList())
+        }
         val middle = listOf(dominoPile(engine, "Engine", PileLayout.STACK, listOf(state.engine)), dominoPile(boneyard, "Boneyard", PileLayout.STACK, state.boneyard.map { null }))
         val round = Fact("Round", "${state.round} of ${state.rules[roundsOption]}")
         val uncovered = state.toCover?.let { Fact("Cover the", "${state.trains.getValue(it).last()}") }
@@ -196,8 +220,14 @@ object MexicanTrain : Game<MexicanTrainState> {
 
     private val MexicanTrainState.everyone get() = seats(hands.size)
 
-    /** The half that a tile has to match to go on [train]. */
-    private fun MexicanTrainState.end(train: PileId): Int = (trains.getValue(train).lastOrNull() ?: engine).second
+    /** Every train, with the toes that no tile is on yet of each chicken foot still to be finished. */
+    private val MexicanTrainState.laid: List<PileId> get() = (trains.keys + uncovered.flatMap { bare(it) }).sortedBy { it.name }
+
+    /** The trains but for those that end in a chicken foot, from which others go on. */
+    private val MexicanTrainState.ends: List<PileId> get() = laid.toSet().let { all -> all.filter { train -> toesOf(train).none { it in all } } }
+
+    /** The half that a tile has to match to go on [train], which for a toe with none yet is its double's. */
+    private fun MexicanTrainState.end(train: PileId): Int = (trains[train]?.lastOrNull() ?: train.foot?.let { trains.getValue(it).last() } ?: engine).second
 
     private fun MexicanTrainState.nextRound() = copy(engine = Domino(engine.first - 1, engine.first - 1), starter = everyone.inTurnAfter(starter).first()).dealtAgain()
 
@@ -215,9 +245,10 @@ object MexicanTrain : Game<MexicanTrainState> {
 
     private fun MexicanTrainState.plays(seat: Seat): List<Choice<MexicanTrainState>> {
         val held = hands.getValue(seat)
+        val allowed = told(allowed(seat))
 
         return held.flatMapIndexed { position, tile ->
-            allowed(seat).mapNotNull { train ->
+            allowed.mapNotNull { train ->
                 tile.from(end(train))?.let { turned -> playing(seat, position, train).then { played(seat, position, train, turned) } }
             }
         }
@@ -228,23 +259,29 @@ object MexicanTrain : Game<MexicanTrainState> {
     /** The train that the next tile has to go on, for a double to be covered. */
     private val MexicanTrainState.toCover: PileId? get() = if (playsAgain) null else uncovered.firstOrNull()
 
+    /** Where a tile can still go to cover the double that [train] ends in, or ended in. */
+    private fun MexicanTrainState.bare(train: PileId): List<PileId> = if (rules.hasFeet) toesOf(train) - trains.keys else listOf(train).filter { trains.getValue(it).last().isDouble }
+
     /** The trains that [seat] may play on. */
-    private fun MexicanTrainState.allowed(seat: Seat): List<PileId> = toCover?.let(::listOf) ?: trains.keys.filter { it.seat == null || it.seat == seat || it.seat in open }
+    private fun MexicanTrainState.allowed(seat: Seat): List<PileId> = toCover?.let { bare(it) } ?: ends.filter { it.seat == null || it.seat == seat || it.seat in open }
+
+    /** The bare toes of a foot all come to the same, so where moves are shown, the first of them stands for the rest. */
+    private fun MexicanTrainState.told(ends: List<PileId>) = ends.distinctBy { train -> train.foot.takeIf { rules[showMoves] && train !in trains } ?: train }
 
     private fun MexicanTrainState.played(seat: Seat, position: Int, train: PileId, tile: Domino): MexicanTrainState {
         val kept = hands.getValue(seat).filterIndexed { at, _ -> at != position }
         val played = copy(
             hands = hands + (seat to kept),
-            trains = trains + (train to trains.getValue(train) + tile),
+            trains = trains + (train to trains[train].orEmpty() + tile),
             open = if (train.seat == seat) open - seat else open,
             playsAgain = tile.isDouble && rules[doublesOption] && rules[anywhereOption],
             drew = false,
-        ).run { copy(uncovered = (uncovered - train + listOf(train).filter { tile.isDouble }).filter { canCover(it) }) }
+        ).run { copy(uncovered = (uncovered + listOf(train).filter { tile.isDouble }).filter { bare(it).isNotEmpty() && canCover(it) }) }
 
         return when {
             kept.isEmpty() -> played.over(Notice("goes out", seat))
             played.playsAgain -> played.copy(notice = Notice("plays $tile and goes again", seat))
-            train in played.uncovered -> played.copy(notice = Notice("plays $tile and has to cover it", seat))
+            train in played.uncovered -> played.copy(notice = Notice(if (rules.hasFeet) "plays $tile for a chicken foot" else "plays $tile and has to cover it", seat))
             else -> played.passedOn(Notice("plays $tile", seat))
         }
     }
@@ -256,17 +293,20 @@ object MexicanTrain : Game<MexicanTrainState> {
         copy(hands = hands + (seat to hands.getValue(seat) + boneyard.last()), boneyard = boneyard.dropLast(1), drew = true, notice = Notice("draws a tile", seat)).unlessBlocked()
     }
 
+    /** Whether what has to be covered is a chicken foot with a toe already, for which nobody opens their train. */
+    private val MexicanTrainState.isFootBegun get() = toCover?.let(::toesOf).orEmpty().any { it in trains }
+
     private fun MexicanTrainState.givingUp(seat: Seat): Choice<MexicanTrainState> =
-        if (!drew && boneyard.isNotEmpty()) drawing(seat) else if (seat in open) pass.then { passedOn(Notice("passes", seat)) } else opening(seat).then { copy(open = open + seat).passedOn(Notice("opens their train", seat)) }
+        if (!drew && boneyard.isNotEmpty()) drawing(seat) else if (seat in open || isFootBegun) pass.then { passedOn(Notice("passes", seat)) } else opening(seat).then { copy(open = open + seat).passedOn(Notice("opens their train", seat)) }
 
     /** To the seat after the one in turn, which has done what [notice] says. */
     private fun MexicanTrainState.passedOn(notice: Notice) = copy(turn = everyone.inTurnAfter(checkNotNull(turn)).first(), playsAgain = false, drew = false, notice = notice).unlessBlocked()
 
     /** The round goes on while any tile fits any train: whoever cannot play opens theirs, so in the end it can be played on. */
     private fun MexicanTrainState.unlessBlocked(): MexicanTrainState {
-        val ends = trains.keys.map { end(it) }
+        val numbers = ends.map { end(it) }
 
-        return if (boneyard.isNotEmpty() || hands.values.flatten().any { tile -> ends.any { tile.from(it) != null } }) this else over(Notice("Nobody can play, so the round is over"))
+        return if (boneyard.isNotEmpty() || hands.values.flatten().any { tile -> numbers.any { tile.from(it) != null } }) this else over(Notice("Nobody can play, so the round is over"))
     }
 
     private fun MexicanTrainState.over(notice: Notice) = copy(turn = null, notice = notice, scores = scores.adding { side -> hands.getValue(side.single()).dots })
