@@ -52,7 +52,7 @@ private const val WHOLE = 4_000
 private const val ASKED_EVERY = 10
 
 /** What an offer tells that follows from the rest of it or is in its view, or that only makes a touch. */
-private val FOLLOWS = setOf("bids", "bidKinds", "picks", "played", "isEmpty", "isLive", "onlyTurns", "press", "picking", "lifting", "touch", "lift", "type", "showsMoves")
+private val FOLLOWS = setOf("bids", "bidKinds", "picks", "isEmpty", "isLive", "onlyTurns", "press", "picking", "lifting", "touch", "lift", "type", "showsMoves")
 
 /** What a seat can do is worked out by `Offer` for the app and by `offer.js` for the page, which must come to the same. */
 class OfferedAlikeTest {
@@ -246,6 +246,7 @@ class OfferedAlikeTest {
             // The page picks a pile that goes whole without its positions
             "pick" to pick?.run { mapOf("from" to from, "positions" to if (from in lifts) emptyList() else positions) },
             "ready" to ready,
+            "played" to played,
             "touches" to touches,
             "shows" to touches.mapValues { (_, move) -> shows(move) },
         )

@@ -83,7 +83,7 @@ private fun splitting(rules: Rules): Illustration {
     fun RummikubState.shown() = TableView(Rummikub.view(this, you).piles.filter { it.id in listOf(whole, apart, rack) && it.pieces.isNotEmpty() }.map { it.lit() }.sortedBy { it.id == rack })
 
     val began = Rummikub.deal(hands = listOf(run(TileColor.BLUE, 5..5)), sets = listOf(run(TileColor.BLUE, 3..7)), opened = setOf(you), rules = rules)
-    val split = began.making(Move.Play(whole, listOf(3, 4), apart)).making(Move.Play(rack, listOf(0), apart))
+    val split = began.making(Move.Play(whole, listOf(3, 4), apart, word = Rummikub.NEW_SET)).making(Move.Play(rack, listOf(0), apart))
 
     val scenes = listOf(Scene(began.shown(), "A run is on the table, and you have another 5."), Scene(split.shown(), "Split the run, and your 5 starts a new one."))
 

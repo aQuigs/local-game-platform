@@ -65,7 +65,7 @@ internal fun List<Notice>.hearing(before: Notice?, now: TableView): List<Notice>
 }
 
 /** Whether what is said is why a try was refused, as it mostly is of no seat while moves are hidden. */
-private val TableView.tellsWhy: Boolean get() = hidesMoves && notice.let { it != null && it.seat == null }
+internal val TableView.tellsWhy: Boolean get() = hidesMoves && notice.let { it != null && it.seat == null }
 
 /** This without why a try was refused where seats race, who have no time to read it. The page's `hushed` has it the same. */
 internal fun Snapshot.hushed(): Snapshot = if (view.tellsWhy && raced.isNotEmpty()) copy(view = view.copy(notice = null)) else this
@@ -76,7 +76,10 @@ internal fun TableView.isRefused(before: TableView?): Boolean = hidesMoves && co
 /** Whether the host answers with this a move its seat made on [tried], and does not only tell it of someone else's. The page's `answers` has it the same. */
 internal fun Snapshot.answers(tried: Snapshot): Boolean = version > tried.version && offeredSince == version
 
-/** The pile a try of it is made at: where it goes, or else what it moves. The page's `triedAt` has it the same. */
+/** Where the button is that says it. The page's `buttonOf` has it the same. */
+internal val Move.Say.button: PileId get() = PileId("say $word")
+
+/** Where a try of it is made: the pile it goes to, or else the one it moves, or the button that says it. The page's `triedAt` has it the same. */
 internal val Move.triedAt: PileId? get() = when (this) {
     is Move.Play -> to
     is Move.Take -> to
@@ -88,6 +91,7 @@ internal val Move.triedAt: PileId? get() = when (this) {
     is Move.Strike -> pile
     is Move.Pull -> pile
     is Move.Lay -> pile
+    is Move.Say -> button
     else -> null
 }
 

@@ -380,7 +380,7 @@ private fun WordPages(pages: List<List<Press>>, line: Dp, rows: Int) {
 private fun SayButton(press: Press) {
     val ahead = LocalPremoves.current.look(press.move)
 
-    FilledTonalButton(press.onClick, Modifier.widthIn(min = LeastWord).testTag(press.tag).draining(press.timer), press.live, colors = ahead?.first ?: ButtonDefaults.filledTonalButtonColors().of(press.say?.color), border = ahead?.second, contentPadding = PaddingValues(horizontal = WordPadding)) { Text(press.words) }
+    FilledTonalButton(press.onClick, Modifier.drawnAs(press).widthIn(min = LeastWord).testTag(press.tag).draining(press.timer), press.live, colors = ahead?.first ?: ButtonDefaults.filledTonalButtonColors().of(press.say?.color), border = ahead?.second, contentPadding = PaddingValues(horizontal = WordPadding)) { Text(press.words) }
 }
 
 /** Pixels to spare beside each word, for anything in how a row lays them out that [inLines] does not foresee. */
@@ -450,7 +450,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         // As the board is tilted on this phone, which a phone that cannot tell how it is held leaves to a finger
         offer.tilt != null -> stringResource(if (LocalGravity.current?.up != null) R.string.table_tilt_phone else R.string.table_tilt_press)
         offer.points.isNotEmpty() && !offer.picks -> stringResource(R.string.table_point)
-        offer.ready.isNotEmpty() && offer.played == null -> stringResource(R.string.table_tap)
+        offer.ready.size > 1 || offer.ready.isNotEmpty() && offer.played == null -> stringResource(R.string.table_tap)
         offer.score != null -> ""
         seat.toAct && offer.scores.isNotEmpty() -> stringResource(if (offer.keeps) R.string.table_keep_or_score else R.string.table_score_hint)
         // Until a pick is a whole play there is nothing to press, which a player new to the table should not have to guess
@@ -490,6 +490,10 @@ private class Press(val words: String, val lesser: Boolean, val tag: String = ""
     val say = move as? Move.Say
     val key = say?.takeIf { it.token != null }
 }
+
+/** Known by where it is on screen, for why what it says was refused to be said there. */
+@Composable
+private fun Modifier.drawnAs(press: Press): Modifier = press.say?.let { drawnAs(it.button) } ?: this
 
 /** Over the part of a button whose time has run. */
 private val Drained = Color.Black.copy(alpha = 0.4f)
@@ -594,7 +598,7 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
             }
 
             // As much of the line as its words need of it, so that all of them shrink alike
-            val fit = Modifier.testTag(press.tag).unread(press.unread).weight((words + margin * 2).value, fill = false).widthIn(min = ButtonWidth).draining(press.timer)
+            val fit = Modifier.drawnAs(press).testTag(press.tag).unread(press.unread).weight((words + margin * 2).value, fill = false).widthIn(min = ButtonWidth).draining(press.timer)
             val margins = PaddingValues(horizontal = margin)
             val label: @Composable RowScope.() -> Unit = { Text(press.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest)) }
 

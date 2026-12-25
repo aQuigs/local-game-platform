@@ -89,10 +89,10 @@ class ToldTest {
     }
 
     @Test
-    fun aTryIsMadeWhereItGoesOrElseAtWhatItMoves() {
+    fun aTryIsMadeWhereItGoesOrElseAtWhatItMovesOrTheButtonThatSaysIt() {
         val (hand, pile, dice) = listOf("hand", "pile", "dice").map(::PileId)
-        val moves = listOf(Move.Play(hand, listOf(0), pile), Move.Take(pile, hand), Move.Flip(pile, hand), Move.Swap(hand, 0, pile, 1), Move.Roll(dice), Move.Say("pass"))
-        val expected = listOf("pile", "hand", "hand", "pile", "dice", "")
+        val moves = listOf(Move.Play(hand, listOf(0), pile), Move.Take(pile, hand), Move.Flip(pile, hand), Move.Swap(hand, 0, pile, 1), Move.Roll(dice), Move.Say("pass"), Move.Point(ann))
+        val expected = listOf("pile", "hand", "hand", "pile", "dice", "say pass", "")
 
         assertEquals(expected, moves.map { it.triedAt?.name.orEmpty() })
         assertEquals(expected, onThePage("import { triedAt } from './told.mjs'; console.log(${Json.encodeToString(moves)}.map((move) => triedAt(move)?.name ?? '').join('\\n'));"))

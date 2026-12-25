@@ -221,6 +221,10 @@ export class Offer {
         this.ready = new Map(ready.map((move) => [keyOf(move.to), move]));
 
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
+        const places = [...this.ready.values()];
+        const areAlike = new Set(view.piles.filter(({ id }) => this.ready.has(keyOf(id))).map(({ label }) => label)).size === 1;
+        const [only, ...others] = places.length > 1 ? places.filter((move) => areAlike && isWorded(move)) : places;
+        this.played = only?.type === 'play' && !others.length && (only.word || !cells.has(keyOf(only.to))) ? only : null;
         const taken = whole.filter((take) => (!this.pick || cells.has(from(take)) && !this.staysPicked) && !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));
         const said = words.flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say]));
         const pointed = view.piles.filter(({ id, secret }) => !secret && this.points.has(id.seat)).map(({ id }) => [keyOf(id), this.points.get(id.seat)]);

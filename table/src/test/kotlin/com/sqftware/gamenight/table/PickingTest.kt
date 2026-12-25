@@ -521,6 +521,19 @@ class PickingTest {
     }
 
     @Test
+    fun aPickWithSeveralPlacesToGoHasAButtonOnlyWhereTheyAreCalledTheSameAndThereIsAWordForOne() {
+        val (toHeap, toOther) = listOf(play(1).copy(word = "New set"), play(1, to = other))
+
+        fun played(vararg moves: Move, beside: String = "Heap") =
+            touching(moves.toList(), 1, view = view().run { copy(piles = piles.map { if (it.id == other) it.copy(label = beside) else it }) }).played
+
+        assertEquals(toHeap, played(toHeap, toOther))
+        assertNull(played(toHeap.copy(word = null), toOther))
+        assertNull(played(toHeap, toOther.copy(word = "Discard")))
+        assertNull(played(toHeap, toOther, beside = "Discards"))
+    }
+
+    @Test
     fun noPileIsTouchedToPlayAPickThatIsNotWhole() = assertEquals(emptyMap<PileId, Move>(), touching(listOf(play(1, 2)), 1).touches)
 
     @Test
