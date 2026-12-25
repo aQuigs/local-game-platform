@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Writes sheets of pictures that repeat each other as SVGs that hold what repeats once: python3 tools/repeats.py <folder>, which has them as tools/catan.html
-draws them, as PNG, and gets the SVGs, for app/src/main/res/raw. With cwebp, numpy, Pillow, scipy and what vectors.py needs."""
+draws them, as PNG, and gets the SVGs, for app/src/main/res/raw. The pieces that are made of wood are drawn here, by catanpieces.py. With cwebp, numpy, Pillow,
+scipy and what vectors.py needs."""
 import base64
 import functools
 import io
@@ -12,6 +13,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
+import catanpieces
 from vectors import Drawing
 
 # What is dyed is kept in blue, since a matrix makes every other color of that to within a shade or two, but not the other way round. Nearly as it is, since
@@ -27,8 +29,11 @@ SQUARE, BLUR, SAME = 16, 3, 4
 
 
 class Sheet:
-    def __init__(self, file, across, wide, tall, quality):
-        self.picture = np.asarray(Image.open(file).convert("RGBA")).astype(float)
+    """The pictures of [file], if there is any, so many [across], with room for as many [rows] as there are to be."""
+
+    def __init__(self, file, across, wide, tall, quality, rows):
+        picture = np.asarray(Image.open(file).convert("RGBA")).astype(float) if file else np.zeros((0, across * wide, 4))
+        self.picture = np.pad(picture, ((0, max(0, rows * tall - len(picture))), (0, 0), (0, 0)))
         self.across, self.wide, self.tall, self.options = across, wide, tall, ("-q", f"{quality}")
         self.drawn = {}
 
@@ -46,6 +51,9 @@ class Sheet:
             Image.fromarray(np.clip(picture, 0, 255).round().astype(np.uint8)).save(png, "PNG")
             picture = {"src": webp(png.getvalue(), options or self.options), "wide": self.wide, "tall": self.tall, "at": self.corner(cell), "matrix": matrix}
             self.drawn.setdefault(cell, []).append({"picture": picture})
+
+    def draw(self, cell, piece):
+        self.drawn[cell] = piece.within(self.corner(cell), self.wide, self.tall)
 
     def text(self):
         for cell in range(self.picture.shape[0] // self.tall * self.across):
@@ -134,14 +142,20 @@ def repeat(sheet, alike):
 
 
 def main(folder):
-    def write(name, across, wide, tall, quality, change, *how):
-        sheet = Sheet(folder / f"{name}.png", across, wide, tall, quality)
+    def write(name, across, wide, tall, quality, change, *how, rows=0, is_all_wood=False):
+        sheet = Sheet(None if is_all_wood else folder / f"{name}.png", across, wide, tall, quality, rows)
         change(sheet, *how)
         (folder / f"{name}.svg").write_text(sheet.text())
 
     # A ship and a harbor settlement, each alone and with its hauls and sacks
     write("explorertokens", 12, 200, 200, 80, dye, 1, [(0, 78, 84, 90), (24, 102, 108, 114), *((piece,) for piece in (6, 12, 18, *range(30, 72, 6), 96, 120))])
-    write("knighttokens", 9, 200, 200, 80, dye, 7, [range(6), (6,)])
+    write("knighttokens", 9, 200, 200, 80, lambda sheet: (dye(sheet, 7, [range(6)]), catanpieces.knights(sheet)))
+    write("catantokens", 7, 200, 200, 80, catanpieces.base, rows=13)
+    write("seafarertokens", 9, 200, 200, 80, catanpieces.seafarers, rows=10)
+    write("rivertokens", 9, 200, 200, 80, catanpieces.rivers, rows=5)
+    write("invasiontokens", 8, 200, 200, 80, catanpieces.invasion)
+    write("wagontokens", 11, 200, 200, 80, catanpieces.wagons)
+    write("camels", 2, 200, 200, 80, catanpieces.caravans, rows=1, is_all_wood=True)
     write("event", 12, 400, 560, 50, repeat, [range(14, 22), (7, 9), (10, 13), (11, 12)])
     write("traders", 15, 300, 420, 80, repeat, [range(2, 5), range(5, 9), range(9, 14)])
 

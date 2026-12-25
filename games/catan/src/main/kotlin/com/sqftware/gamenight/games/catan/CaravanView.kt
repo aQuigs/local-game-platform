@@ -12,8 +12,8 @@ private fun camel(on: Side, to: Corner) = if (to.x < on.other(to).x) camelToken.
 
 internal val camelToken = Token(TokenSheet.CAMELS.picture(0), "Camel")
 
-/** What says where the votes of that [color] are. */
-internal fun voteToken(color: Color) = circleToken(color, "vote")
+/** What says where the votes of that [color] are, which lies on a road there. */
+internal fun voteToken(color: Color) = discToken(color, "vote")
 
 /** The camels on the paths, each facing the way its caravan goes, a faint one wherever else the next may go while that is voted on, and how many are yet to come. */
 internal fun CatanState.caravanPiles(own: Caravans): List<PileView> {

@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -809,6 +810,14 @@ class BoardTest {
         assertEquals(listOf(PileId("spinner"), PileId("middle")), board.cells.values.map { it.id }.filter { it.name in setOf("spinner", "middle") })
     }
 
+    @Test
+    fun whatIsOfWoodLiesOverWhatIsFlatHoweverFarUpTheBoard() {
+        val piles = listOf("harbor" to 7, "near" to 1, "far" to 0, "chit" to 8).zip(listOf(26, 24, 20, 22)) { (name, picture), at -> lying(name, at, 14, Token(TokenSheet.SEAFARERTOKENS.picture(picture), name)) }
+        val board = TablePlan(TableView(piles, board = PrintedBoard.SEA_7), listOf(SeatUi(Seat(0), "", toAct = false, here = true))).board
+
+        assertEquals(listOf("chit", "harbor", "far", "near"), checkNotNull(board).cells.values.map { it.id.name })
+    }
+
     private fun showAttackFrom(vararg mine: Territory) {
         val start = dealtRisk(3).copy(turn = Seat(0), phase = RiskPhase.Attacking())
         val match = start.copy(armies = Territory.entries.associateWith { if (it in mine) Army(Seat(0), 5) else Army(Seat(1)) }).match()
@@ -942,10 +951,23 @@ class BoardTest {
         assertEquals(listOf<Move>(into), played)
     }
 
+    private fun lying(name: String, at: Int, across: Int, vararg pieces: Token) =
+        PileView(PileId(name), name, PileLayout.STACK, pieces.toList(), PilePlace.Cell(at, at, Shade.SPACE, columns = across, rows = across), kind = PieceKind.TOKEN)
+
+    @Test
+    fun whatIsDroppedGoesToAPlaceThoughAPieceWithAMoveOfItsOwnStandsOverTheMiddleOfIt() {
+        val ship = Token(TokenSheet.SEAFARERTOKENS.picture(0), "ship")
+        val piles = listOf(lying("mine", 20, 20, ship), lying("place", 100, 12), lying("beside", 97, 14, ship))
+        val moves = listOf(Move.Play(piles[0].id, listOf(0), piles[1].id), Move.Flip(piles[2].id, piles[2].id))
+        compose.show { GameTable(TableUi(TableView(piles, board = PrintedBoard.SEA_7), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to moves)), onMove = { _, made -> played += made }) }
+
+        val (from, to) = piles.map { compose.onNodeWithTag(pileTag(it.id)).bounds().center }
+        compose.onRoot().performTouchInput { swipe(from, to) }
+        assertEquals(moves.take(1), played)
+    }
+
     @Test
     fun whatIsPickedGoesToAPlaceThatAPieceBesideItStandsPartlyOver() {
-        fun lying(name: String, at: Int, across: Int, vararg pieces: Token) =
-            PileView(PileId(name), name, PileLayout.STACK, pieces.toList(), PilePlace.Cell(at, at, Shade.SPACE, columns = across, rows = across), kind = PieceKind.TOKEN)
         val token = Token(TokenSheet.SEAFARERTOKENS.picture(0), "ship")
         val piles = listOf(lying("mine", 20, 20, token), lying("place", 100, 12), lying("beside", 104, 14, token), lying("away", 150, 14))
         val moves = listOf(0 to 1, 2 to 3).map { (from, to) -> Move.Play(piles[from].id, listOf(0), piles[to].id) }

@@ -30,6 +30,9 @@ private const val LADEN_FROM = 4
 
 private fun token(kind: Int, color: Color, name: String, turn: Int = 0) = Token(TokenSheet.EXPLORERTOKENS.picture(kind * EACH + color.ordinal), "${color.title} $name", turn)
 
+/** One of wood. */
+internal fun discToken(color: Color, what: String) = token(MARKERS, color, what)
+
 /** After those, what is nobody's. */
 private fun nobodys(at: Int, name: String) = Token(TokenSheet.EXPLORERTOKENS.picture((MARKERS + 1) * EACH + at), name)
 
@@ -118,7 +121,7 @@ private fun CatanState.missionPiles(own: Explorers) = own.missions.entries.zip(f
     val (mission, track) = entry
 
     listOf(pile(Piles.mission(mission), mission.title, mission.token, place, PieceKind.SECTION)) + seats.groupBy { track.steps[it.index] }.map { (step, those) ->
-        PileView(Piles.step(mission, step), "Step $step", PileLayout.SPREAD, those.map { token(MARKERS, color(it), "marker") }, step(place, step), kind = PieceKind.TOKEN)
+        PileView(Piles.step(mission, step), "Step $step", PileLayout.SPREAD, those.map { discToken(color(it), "marker") }, step(place, step), kind = PieceKind.TOKEN)
     }
 }
 
