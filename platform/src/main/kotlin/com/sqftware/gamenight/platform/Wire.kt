@@ -123,6 +123,11 @@ internal sealed interface FromGuest {
     @Serializable
     @SerialName("askExample")
     data class AskExample(val asked: Int) : FromGuest
+
+    /** Asks what a [game] on the ballot is, which comes in a [FromHost.OverviewOf]. Only the page does, since an app has each game itself. */
+    @Serializable
+    @SerialName("askOverview")
+    data class AskOverview(val game: String) : FromGuest
 }
 
 /** As much as is [left] of the time that seats have, in milliseconds of so many in all. */
@@ -239,6 +244,11 @@ internal sealed interface FromHost {
     @Serializable
     @SerialName("exampleFor")
     data class ExampleFor(val asked: Int, val example: Example?) : FromHost
+
+    /** Answers a [FromGuest.AskOverview] with the [overview][com.sqftware.gamenight.table.Game.overview] of the [game] and a [glimpse] of it. */
+    @Serializable
+    @SerialName("overviewOf")
+    data class OverviewOf(val game: String, val overview: String, val glimpse: Example?) : FromHost
 }
 
 // Unknown keys are let through, and unknown cases read as the default where there is one, so that a later version can add to a message without leaving this one behind

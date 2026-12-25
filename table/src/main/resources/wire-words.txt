@@ -613,17 +613,20 @@
 263 Candidate length:Length?=
 263 Difficulty EASY HARD MODERATE
 263 Length LONG MEDIUM SHORT
-264 Dart turn:Int x:Int y:Int
-264 Deck SCRAWLED
-264 FingerSpot dye:Dye?= isDown:Boolean= seat:Seat y:Int=
-264 Flight from:Int millis:Int
-264 PanelMake BLUE_TAPE GOLD_TAPE STOPWATCH
-264 Paper BLACK RULED
-264 PieceKind FINGER_SPOTS
-264 PondLook GRAPES HIPPOS
-264 PrintedBoard BROKEN_BOTTLE PLANK
-264 dartboard flies:Flight?= stuck:list<Dart>=
-264 fingerSpots phase:Int= seconds:Int?= spots:list<FingerSpot>
-264 pond look:PondLook=
-264 token.picture 54000 54001 54002 54003 54004 54005 54006 54007 55000 55001 55002 55003 55004 55005 56000 56001 57000 57001 57002 57003 57004 57005 57006 57007 57008 57009 57010 57011 57012 57013 57014 57015 57016 57017 57018 57019 57020 57021 57022 57023 58000 58001 58002 58003 58004 58005
-264 type Dart FingerSpot Flight dartboard fingerSpots
+264 FromGuest.askOverview game:String
+264 FromHost.overviewOf game:String glimpse:Example? overview:String
+264 type FromGuest.askOverview FromHost.overviewOf
+265 Dart turn:Int x:Int y:Int
+265 Deck SCRAWLED
+265 FingerSpot dye:Dye?= isDown:Boolean= seat:Seat y:Int=
+265 Flight from:Int millis:Int
+265 PanelMake BLUE_TAPE GOLD_TAPE STOPWATCH
+265 Paper BLACK RULED
+265 PieceKind FINGER_SPOTS
+265 PondLook GRAPES HIPPOS
+265 PrintedBoard BROKEN_BOTTLE PLANK
+265 dartboard flies:Flight?= stuck:list<Dart>=
+265 fingerSpots phase:Int= seconds:Int?= spots:list<FingerSpot>
+265 pond look:PondLook=
+265 token.picture 54000 54001 54002 54003 54004 54005 54006 54007 55000 55001 55002 55003 55004 55005 56000 56001 57000 57001 57002 57003 57004 57005 57006 57007 57008 57009 57010 57011 57012 57013 57014 57015 57016 57017 57018 57019 57020 57021 57022 57023 58000 58001 58002 58003 58004 58005
+265 type Dart FingerSpot Flight dartboard fingerSpots
