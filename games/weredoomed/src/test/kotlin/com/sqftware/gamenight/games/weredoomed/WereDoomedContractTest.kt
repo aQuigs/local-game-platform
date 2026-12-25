@@ -17,7 +17,7 @@ private object Brief : Stocked<DoomedState> by WereDoomed {
 }
 
 class WereDoomedContractTest : GameContract<DoomedState>(Brief) {
-    override val seeds = 1L..(System.getenv("SEEDS")?.toLong() ?: 1L)
+    override val seeds = 1L..2L
 
     override fun sizes(rules: Rules) = listOf(5)
 
