@@ -343,7 +343,7 @@ export class Offer {
     #inHand(view, playing, flips) {
         const plays = this.#plays;
         const [first] = plays;
-        if (!first || this.#supplies.has(keyOf(first.from)) || !plays.every(({ from, positions }) => isSame([from, positions], [first.from, first.positions]))) return null;
+        if (!first || this.#supplies.has(keyOf(first.from)) || first.word && view.piles.some(({ id, layout }) => layout === 'SUPPLY' && keyOf(id) === keyOf(first.from)) || !plays.every(({ from, positions }) => isSame([from, positions], [first.from, first.positions]))) return null;
 
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
         const turned = new Set(flips.map((flip) => keyOf(flip.from)));

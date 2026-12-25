@@ -108,7 +108,7 @@ class Doing(var realm: Realm, heard: List<Heard>) {
     fun put(seat: Seat, cards: List<Card>, to: Goes) = when (to) {
         Goes.DISCARD -> change(seat) { copy(discard = discard + cards) }
         Goes.DECK -> change(seat) { copy(deck = deck + cards) }
-        Goes.HAND -> change(seat) { copy(hand = hand + cards) }
+        Goes.HAND -> change(seat) { copy(hand = (hand + cards).sortedWith(Card.IN_HAND)) }
         Goes.TRASH -> realm = realm.copy(trash = realm.trash + cards)
         Goes.PLAY -> change(seat) { copy(inPlay = inPlay + cards) }
     }
@@ -187,7 +187,7 @@ class Doing(var realm: Realm, heard: List<Heard>) {
         changeTurn { copy(actions = 0, buys = 0, coins = 0) }
         // All that the others then see of it is on top, which they have seen already
         change(me) { copy(discard = discard + hand + inPlay, hand = emptyList(), inPlay = emptyList(), turns = turns + 1) }
-        realm = realm.copy(told = null)
+        if (!realm.turn.hasBought) tell("buys nothing")
         // Swept up before any of it is shuffled
         beat()
         draw(Player.HAND)
@@ -207,10 +207,13 @@ class Doing(var realm: Realm, heard: List<Heard>) {
         return card
     }
 
-    /** Up to so many cards that [are] so from a player's own hand, or with [not] none of them, which that says. */
+    /** Up to so many cards that [are] so from a player's own hand, or with [not] none of them, which that says. Where there is nothing to choose, it happens by itself. */
     suspend fun picks(says: String, word: String, to: Goes, most: Int = 1, not: String? = null, are: (Card) -> Boolean = { true }): List<Card> {
         val at = realm.inHand(me, are).ifEmpty { return emptyList() }
-        if (not == null && realm.areAlike(me, at)) return move(me, at.take(1), to)
+        if (not == null && realm.areAlike(me, at)) {
+            beat()
+            return move(me, at.take(1), to)
+        }
         val answer = ask(me, says, listOfNotNull(not?.let { Option.Word(it) }, Option.FromHand(at, to, word, minOf(most, at.size))))
 
         return if (answer.option is Option.Word) emptyList() else move(me, answer.at, to)
@@ -219,7 +222,9 @@ class Doing(var realm: Realm, heard: List<Heard>) {
     /** Each of [seats] throws away cards of their choice, all at once, until they have only so many. */
     suspend fun discardDownTo(many: Int, seats: List<Seat>) {
         fun over(seat: Seat) = realm[seat].hand.size - many
-        for (seat in seats) realm.inHand(seat).let { if (over(seat) > 0 && (many == 0 || realm.areAlike(seat, it))) move(seat, it.take(over(seat)), Goes.DISCARD) }
+        val forced = seats.filter { over(it) > 0 && (many == 0 || realm.areAlike(it, realm.inHand(it))) }
+        if (forced.isNotEmpty()) beat()
+        forced.forEach { move(it, realm.inHand(it).take(over(it)), Goes.DISCARD) }
 
         askEach(
             seats,

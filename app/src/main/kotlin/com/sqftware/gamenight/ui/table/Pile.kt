@@ -258,6 +258,8 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
                 val over = Modifier.offset { at(index).round() }
 
                 when {
+                    // Which is there to be read
+                    pile.place is PilePlace.Cell && pile.kind.isCard -> Counters(count, over.offset(-Gap, -Gap).wrapContentSize(Alignment.TopStart, unbounded = true))
                     pile.place is PilePlace.Cell -> CountOver(count, card, over.size(card, card * pile.kind.look.aspect))
                     count == 1 -> Unit
                     // It would hide so small a piece, which then says nothing of what there are so many of

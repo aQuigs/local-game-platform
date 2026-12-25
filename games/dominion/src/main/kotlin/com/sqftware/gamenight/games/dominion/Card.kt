@@ -68,6 +68,9 @@ enum class Card(val cost: Int, vararg val types: Type, /** What a Treasure is wo
     }
 
     companion object {
+        /** As a player holds them: what can be played first comes first. */
+        val IN_HAND: Comparator<Card> = compareBy({ !it.isAction }, { it })
+
         /** As many as the rules are for without that. */
         const val USUAL = 4
 

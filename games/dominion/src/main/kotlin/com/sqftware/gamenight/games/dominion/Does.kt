@@ -179,7 +179,7 @@ private val KEEP = Option.Word("Keep")
 private suspend fun Doing.guards() {
     var cards = take(me, 2)
     while (cards.isNotEmpty()) {
-        val says = if (cards.size > 1) "What you put back last is on top" else "Trash it, discard it or put it back?"
+        val says = if (cards.size > 1) "The last one put back is on top" else "Trash, discard or put back"
         val pick = ask(me, says, cards.indices.flatMap { at -> GUARDED.keys.map { Option.Laid(at, it) } }, cards).option as Option.Laid
 
         put(me, listOf(cards[pick.at]), GUARDED.getValue(pick.says))

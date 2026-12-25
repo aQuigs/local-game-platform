@@ -8,6 +8,7 @@ import kotlin.random.Random
 
 /** All that a player has. The last of the [deck] and of the [discard] pile is on top. */
 data class Player(
+    /** In the order of [Card.IN_HAND]. */
     val hand: List<Card> = emptyList(),
     val deck: List<Card> = emptyList(),
     val discard: List<Card> = emptyList(),
@@ -70,8 +71,8 @@ data class Realm(
     /** Whether the game ends with this turn. */
     val isLast: Boolean get() = supply.getValue(Card.PROVINCE) == 0 || empties >= if (players.size > Card.USUAL) 4 else 3
 
-    /** What can be had for at most so much. */
-    fun costingUpTo(coins: Int): List<Card> = supply.filter { (card, left) -> left > 0 && card.cost <= coins }.keys.toList()
+    /** What can be had for at most so much, the dearest last. */
+    fun costingUpTo(coins: Int): List<Card> = supply.filter { (card, left) -> left > 0 && card.cost <= coins }.keys.sortedBy { it.cost }
 
     /** Where in a hand lie the cards that [are] so. */
     fun inHand(seat: Seat, are: (Card) -> Boolean = { true }): List<Int> = this[seat].hand.run { indices.filter { are(this[it]) } }
@@ -96,7 +97,7 @@ data class Realm(
             val random = Random(seed)
             val supply = (Card.entries.filter { it.isBasic } + kingdom.sorted()).associateWith { it.copies(players) }
             val own = List(Player.COPPERS) { Card.COPPER } + List(Player.ESTATES) { Card.ESTATE }
-            val starting = seats(players).map { own.shuffled(random).run { Player(hand = takeLast(Player.HAND), deck = dropLast(Player.HAND)) } }
+            val starting = seats(players).map { own.shuffled(random).run { Player(hand = takeLast(Player.HAND).sortedWith(Card.IN_HAND), deck = dropLast(Player.HAND)) } }
 
             return Realm(supply, starting, Turn(Seat(random.nextInt(players))), random.nextLong()).settled()
         }
