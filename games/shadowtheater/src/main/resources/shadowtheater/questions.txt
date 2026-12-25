@@ -6,29 +6,235 @@
 0|What is a group of crows called?|A murder|A pride|A gaggle|A school
 0|Which bone is the longest in the human body?|The thigh bone|The shin bone|The upper arm bone|The collarbone
 0|In which country would you find the city of Timbuktu?|Mali|Peru|Nepal|Oman
-0|Which of these animals sleeps hanging upside down?|A bat|An owl|A badger|A newt
 0|What do you call a word that reads the same backward?|A palindrome|A synonym|An acronym|A homonym
+0|Why must an owl turn its whole head to look around?|Its eyes are fixed|It is nearly blind|Its neck is stiff|Its beak blocks its view
+0|Which animal has fingerprints that look almost human?|The koala|The sloth|The raccoon|The hedgehog
+0|What color is a polar bear's skin beneath its fur?|Black|White|Pink|Pale blue
+0|Which of these mammals lays eggs?|The platypus|The armadillo|The opossum|The sloth
+0|Where do flamingos get their pink color?|From their food|From strong sunlight|From salty mud|From cold nights
+0|What does the rex in Tyrannosaurus rex mean?|King|Lizard|Giant|Tooth
+0|Which plant's root was said to shriek when pulled from the ground?|Mandrake|Garlic|Hemlock|Foxglove
+0|A rhino's horn is made of the same stuff as your what?|Fingernails|Teeth|Bones|Eyeballs
+0|What do you really hit when you bang your funny bone?|A nerve|A tendon|A gland|An artery
+0|What is the largest organ of the human body?|The skin|The liver|The brain|The lungs
+0|What do your pupils do when the lights go out?|They widen|They shrink|They close|They stay the same
+0|A lack of which vitamin gave sailors scurvy?|Vitamin C|Vitamin A|Vitamin D|Vitamin K
+0|What is tofu made from?|Soybeans|Rice|Wheat|Coconut
+0|Which spice is the dried inner bark of a tree?|Cinnamon|Nutmeg|Ginger|Pepper
+0|Which fruit smells so strong that many hotels in Asia ban it?|Durian|Lychee|Papaya|Mango
+0|What gives black pudding its dark color?|Blood|Molasses|Black beans|Prunes
+0|What is the smallest country in the world?|Vatican City|Monaco|San Marino|Malta
+0|In which country is Transylvania?|Romania|Hungary|Bulgaria|Austria
+0|Which US state's name has only one syllable?|Maine|Ohio|Texas|Utah
+0|On which island do the giant stone heads called moai stand?|Easter Island|Madagascar|Tasmania|Crete
+0|Which people built Machu Picchu?|The Inca|The Maya|The Aztecs|The Olmecs
+0|Which queen of Egypt is said to have died of a snakebite?|Cleopatra|Nefertiti|Hatshepsut|Nefertari
+0|What did the mask of a plague doctor look like?|A bird's beak|A wolf's snout|A human skull|A goat's head
+0|Which king of England had six wives?|Henry VIII|Charles II|Richard III|George III
+0|Which ship brought the Pilgrims to America in 1620?|The Mayflower|The Santa Maria|The Beagle|The Bounty
+0|Who patented the telephone in 1876?|Alexander Graham Bell|Thomas Edison|Nikola Tesla|Samuel Morse
+0|What does the French phrase déjà vu mean?|Already seen|Long ago|Half asleep|Once more
+0|What is the sign & called?|An ampersand|An asterisk|An ellipsis|A tilde
+0|What does a somnambulist do?|Walks while asleep|Talks to spirits|Tells fortunes|Swallows swords
+0|Someone with triskaidekaphobia fears which number?|13|7|3|666
+0|Which Shakespeare play is it bad luck to name inside a theater?|Macbeth|Hamlet|Othello|King Lear
+0|In which city is The Phantom of the Opera set?|Paris|London|Vienna|Venice
+0|In Mary Shelley's novel, who is Frankenstein?|The monster's maker|The monster|The monster's victim|The village priest
+0|What one word does the bird keep saying in Poe's poem The Raven?|Nevermore|Farewell|Midnight|Forever
+0|What is a puppet worked by strings from above called?|A marionette|A mannequin|A figurine|A gargoyle
+0|Where do actors wait when they are not needed on stage?|The green room|The blue room|The red room|The gold room
+0|On which London street does Sherlock Holmes live?|Baker Street|Fleet Street|Harley Street|Downing Street
+0|What is dry ice made of?|Carbon dioxide|Nitrogen|Ammonia|Helium
+0|Whose notebooks are still radioactive today?|Marie Curie's|Albert Einstein's|Charles Darwin's|Isaac Newton's
+0|What is the core of a lead pencil mostly made of?|Graphite|Lead|Charcoal|Slate
+0|What is ordinary window glass mostly made from?|Sand|Clay|Chalk|Salt
+0|What is mixed into the clay of true bone china?|Animal bone ash|Crushed shells|Ground ivory|Powdered pearls
+0|What is special about a skeleton key?|It opens many locks|It works only once|It is made of bone|It fits no lock at all
+0|What is a sarcophagus?|A stone coffin|A stone altar|A burial robe|A temple gate
+0|What does a taxidermist do?|Stuffs dead animals|Treats skin diseases|Classifies species|Studies poisons
+0|After spilling what do you throw a pinch over your left shoulder?|Salt|Sugar|Pepper|Flour
+0|What is the wail of a banshee said to foretell?|A death|A storm|A birth|A wedding
+0|What is a score of zero called in tennis?|Love|Deuce|Duck|Let
+0|How long is a marathon, to the nearest mile?|26 miles|22 miles|24 miles|30 miles
+0|What are three strikes in a row called in bowling?|A turkey|A spare|An eagle|A triple crown
+0|In which sport do players sweep the ice with brooms?|Curling|Ice hockey|Bandy|Speed skating
 1|How many sides does a hexagon have?|Six|Five|Seven|Eight
-1|What do bees make?|Honey|Milk|Silk|Wax paper
-1|Which season comes after winter?|Spring|Summer|Fall|Winter again
-1|What is frozen water called?|Ice|Steam|Dew|Fog
+1|What do honeybees make out of flower nectar?|Honey|Pollen|Sap|Silk
 1|Which animal is known for its black and white stripes?|The zebra|The giraffe|The lion|The moose
 1|How many minutes are in an hour?|60|30|90|100
-1|What do caterpillars turn into?|Butterflies or moths|Beetles|Worms|Spiders
-1|Which direction does a compass needle point?|North|East|West|Down
+1|What does a caterpillar turn into?|A butterfly or moth|A beetle or ladybug|A wasp or hornet|A spider or mite
+1|Which way does the needle of a magnetic compass point?|North|East|West|Toward the sun
+1|How many legs does a spider have?|Eight|Six|Ten|Twelve
+1|Which ocean is the largest?|The Pacific|The Atlantic|The Indian|The Arctic
+1|What does a sundial use to tell the time?|A shadow|Dripping water|Falling sand|A coiled spring
+1|What is a group of wolves called?|A pack|A flock|A swarm|A pod
+1|What is the largest animal in the world?|The blue whale|The elephant|The giant squid|The whale shark
+1|What do giant pandas eat most?|Bamboo|Fish|Honey|Berries
+1|Which nut grows on an oak tree?|The acorn|The walnut|The hazelnut|The cashew
+1|What can you count in a tree stump to learn the tree's age?|Rings|Roots|Knots|Cracks
+1|What is the fastest animal on land?|The cheetah|The lion|The greyhound|The ostrich
+1|Which organ pumps blood around the body?|The heart|The lungs|The liver|The stomach
+1|Which bones protect the brain?|The skull|The ribs|The spine|The pelvis
+1|Which teeth usually come in last?|Wisdom teeth|Baby teeth|Front teeth|Eyeteeth
+1|What do we call the little bumps that cold or fright raise on the skin?|Goosebumps|Freckles|Dimples|Blisters
+1|What is claustrophobia a fear of?|Tight spaces|High places|Large crowds|Thunderstorms
+1|Which fruit is dried to make raisins?|Grapes|Plums|Cherries|Figs
+1|What is the main ingredient of guacamole?|Avocado|Cucumber|Green pepper|Lime
+1|What is added to bread dough to make it rise?|Yeast|Salt|Butter|Pepper
+1|Which food is said to keep vampires away?|Garlic|Pepper|Ginger|Basil
+1|Which vegetable is known for making cooks cry?|The onion|The carrot|The cabbage|The potato
+1|Which country is shaped like a boot?|Italy|Greece|Spain|Portugal
+1|In which country are the pyramids of Giza?|Egypt|Mexico|Iraq|Morocco
+1|On which continent is the South Pole?|Antarctica|Australia|Africa|South America
+1|In which sea do swimmers float with ease because it is so salty?|The Dead Sea|The Black Sea|The Baltic Sea|The North Sea
+1|What is the main language of Brazil?|Portuguese|Spanish|French|Italian
+1|What do we call a dead body the ancient Egyptians wrapped in linen?|A mummy|A pharaoh|A sphinx|A scarab
+1|What were the fighters in the arenas of ancient Rome called?|Gladiators|Senators|Samurai|Knights
+1|Which seafaring raiders came from Scandinavia in longships?|The Vikings|The Romans|The Greeks|The Mongols
+1|Who flew the first powered airplane in 1903?|The Wright brothers|Charles Lindbergh|Amelia Earhart|Howard Hughes
+1|What is the ditch of water around a castle called?|A moat|A canal|A lagoon|A trough
+1|What does RIP on a gravestone stand for?|Rest in peace|Rise in peace|Return in peace|Remain in prayer
+1|How many letters are in the English alphabet?|26|24|25|28
+1|What do you call a word that means the same as another?|A synonym|An antonym|A pronoun|A consonant
+1|What is the made-up name an author writes under called?|A pen name|A maiden name|A middle name|A place name
+1|Who painted the Mona Lisa?|Leonardo da Vinci|Michelangelo|Rembrandt|Claude Monet
+1|Who painted The Starry Night?|Vincent van Gogh|Pablo Picasso|Salvador Dali|Andy Warhol
+1|What do you say to an actor to wish them luck?|Break a leg|Mind the gap|Hold your tongue|Bite the dust
+1|How many strings does a standard guitar have?|Six|Four|Five|Seven
+1|Which color do you get by mixing blue and yellow paint?|Green|Purple|Orange|Brown
+1|Who loses a glass slipper at the ball?|Cinderella|Rapunzel|Snow White|Goldilocks
+1|Which planet is known as the Red Planet?|Mars|Venus|Jupiter|Neptune
+1|Which force makes a dropped apple fall?|Gravity|Friction|Magnetism|Electricity
+1|What is H2O better known as?|Water|Salt|Air|Rust
+1|How many planets go around our sun?|Eight|Six|Seven|Twelve
+1|How many colors is a rainbow usually said to have?|Seven|Four|Five|Ten
+1|What does a cobbler mend?|Shoes|Clocks|Roofs|Pots
+1|What does a thermometer measure?|Temperature|Time|Weight|Distance
+1|What does a hearse carry?|A coffin|Mail|Prisoners|Firewood
+1|How many years of bad luck does a broken mirror bring?|Seven|Three|Ten|Thirteen
+1|In legend, a bullet of which metal kills a werewolf?|Silver|Gold|Lead|Copper
+1|What happened to anyone who looked at the face of Medusa?|They turned to stone|They fell asleep|They went mad|They grew old
+1|How many players does a soccer team have on the field?|11|9|10|12
+1|In which sport do you score a touchdown?|Football|Baseball|Basketball|Tennis
+1|How many rings are on the Olympic flag?|Five|Four|Six|Seven
+1|How many cards are in a standard deck, without the jokers?|52|48|50|54
 2|Which gas do plants take in from the air to make food?|Carbon dioxide|Oxygen|Helium|Hydrogen
 2|What is the capital of Australia?|Canberra|Sydney|Melbourne|Perth
 2|How many strings does a standard violin have?|Four|Five|Six|Seven
 2|Which is the smallest prime number?|Two|One|Three|Zero
-2|What is the hardest natural substance?|Diamond|Quartz|Iron|Granite
-2|Which ocean is the largest?|The Pacific|The Atlantic|The Indian|The Arctic
-2|What does a sundial use to tell the time?|A shadow|Water|Sand|A spring
-2|How many legs does a spider have?|Eight|Six|Ten|Twelve
+2|Which is the hardest mineral on the Mohs scale?|Diamond|Quartz|Topaz|Corundum
+2|What is the only mammal that can truly fly?|The bat|The flying squirrel|The sugar glider|The colugo
+2|What color is a horseshoe crab's blood once it meets the air?|Blue|Green|Yellow|Black
+2|What is a group of owls called?|A parliament|A court|A jury|A choir
+2|What shape are the droppings of a wombat?|Cubes|Rings|Cones|Stars
+2|What kind of animal is an axolotl?|A salamander|A lizard|A fish|A toad
+2|What is the tusk of a narwhal?|A tooth|A horn|A rib|An antler
+2|What is another name for deadly nightshade?|Belladonna|Oleander|Wolfsbane|Hemlock
+2|Which bird is the fastest of all when it dives?|The peregrine falcon|The barn owl|The bald eagle|The albatross
+2|How many bones does an adult human usually have?|206|186|226|256
+2|Where is the smallest bone in the human body?|In the ear|In the nose|In the little toe|In the wrist
+2|What is the medical name for the kneecap?|The patella|The scapula|The tibia|The ulna
+2|What are the pointed teeth, long in Dracula, called?|Canines|Molars|Incisors|Premolars
+2|What does rigor mortis do to a dead body?|Stiffens it|Cools it|Turns it pale|Dries it out
+2|Which organ makes insulin?|The pancreas|The liver|The spleen|The gallbladder
+2|Which spice comes from an orchid?|Vanilla|Saffron|Cardamom|Star anise
+2|What in tonic water makes it glow under a black light?|Quinine|Sugar|Citric acid|Carbonation
+2|Which meat sets shepherd's pie apart from cottage pie?|Lamb|Beef|Pork|Chicken
+2|What does al dente mean word for word in Italian?|To the tooth|In the pot|Of the day|With a fork
+2|Which nut is ground up to make marzipan?|Almonds|Walnuts|Cashews|Pecans
+2|What is the capital of Canada?|Ottawa|Toronto|Montreal|Vancouver
+2|In which country is Mount Kilimanjaro?|Tanzania|Kenya|Uganda|Ethiopia
+2|Which canal joins the Mediterranean to the Red Sea?|The Suez Canal|The Panama Canal|The Kiel Canal|The Corinth Canal
+2|Which country used to be called Ceylon?|Sri Lanka|Myanmar|Thailand|Cambodia
+2|Which country has a flag that is not a rectangle?|Nepal|Bhutan|Mongolia|Sri Lanka
+2|What did the ancient Egyptians keep in canopic jars?|Organs of the dead|Perfumed oils|Ink for scribes|Sacred snakes
+2|Which writing did the Rosetta Stone help scholars to read?|Hieroglyphs|Runes|Cuneiform|Sanskrit
+2|In which year did a person first walk on the moon?|1969|1959|1965|1972
+2|Which Roman emperor had a wall built across northern England?|Hadrian|Nero|Augustus|Caligula
+2|Which Viking reached North America long before Columbus?|Leif Erikson|Harald Bluetooth|Ragnar Lothbrok|Ivar the Boneless
+2|What are words like buzz and splash, which sound like what they mean?|Onomatopoeia|Alliteration|Hyperbole|Oxymoron
+2|What is a word blended from two others, like brunch, called?|A portmanteau|A pseudonym|A homophone|An anagram
+2|What does it mean to defenestrate someone?|Throw from a window|Shut in a tower|Bury at a crossroads|Chase with dogs
+2|What is kept in an ossuary?|Bones|Eggs|Bells|Scrolls
+2|Quarantine comes from the Italian word for which number?|Forty|Four|Fourteen|One hundred
+2|Which phrase was shortened over time into goodbye?|God be with you|Good be your way|Go by the road|Good night to you
+2|What is the lamp left burning on an empty stage called?|A ghost light|A limelight|A footlight|A gaslight
+2|Who wrote Dracula?|Bram Stoker|H. G. Wells|Edgar Allan Poe|Oscar Wilde
+2|Who composed The Nutcracker?|Tchaikovsky|Mozart|Beethoven|Chopin
+2|Who painted The Scream?|Edvard Munch|Gustav Klimt|Paul Klee|Henri Matisse
+2|Whose skull does Hamlet hold in the graveyard?|Yorick's|Polonius's|Ophelia's|Laertes's
+2|How many keys does a standard piano have?|88|76|84|96
+2|What is the chemical symbol for gold?|Au|Ag|Go|Gd
+2|Which gas makes up most of the air we breathe?|Nitrogen|Oxygen|Carbon dioxide|Argon
+2|About how long does sunlight take to reach Earth?|Eight minutes|Eight seconds|Eight hours|Eight days
+2|What does a farrier fit?|Horseshoes|Barrel hoops|Church bells|Door locks
+2|How many dots are on a standard die in all?|21|18|24|36
+2|Which number is unlucky in China because it sounds like death?|Four|Six|Eight|Thirteen
+2|Who ferries the dead across the river to the Greek underworld?|Charon|Hades|Cerberus|Orpheus
+2|Which Egyptian god of the dead has the head of a jackal?|Anubis|Horus|Thoth|Ra
+2|What does the hut of the witch Baba Yaga stand on?|Chicken legs|Stacked skulls|Tree roots|Iron wheels
+2|What is a perfect score in ten-pin bowling?|300|200|250|360
+2|How many points is the very center of a dartboard worth?|50|25|60|100
+2|Which martial art has a name that means empty hand?|Karate|Judo|Aikido|Kendo
+2|Which chess piece can jump over the others?|The knight|The bishop|The rook|The queen
+2|What is one stroke under par on a hole of golf called?|A birdie|An eagle|A bogey|An albatross
 3|Which element has the chemical symbol W?|Tungsten|Tin|Titanium|Thallium
 3|What is the study of flags called?|Vexillology|Philately|Heraldry|Cartography
 3|Which country has the most time zones, counting its territories overseas?|France|Russia|The United States|China
-3|What is the only mammal that can truly fly?|The bat|The flying squirrel|The sugar glider|The colugo
-3|How many squares of every size are on a chessboard?|204|64|128|256
-3|What does a luthier make?|Stringed instruments|Clocks|Hats|Lamps
-3|Which planet has a day longer than its year?|Venus|Mars|Jupiter|Neptune
+3|Counting squares of every size, how many are on a chessboard?|204|64|128|256
+3|What does a luthier make?|Stringed instruments|Pocket watches|Leather gloves|Stained glass
+3|Which planet takes longer to spin once than to go around the sun?|Venus|Mars|Jupiter|Neptune
 3|What is the dot over a lowercase i called?|A tittle|A jot|A serif|A cedilla
+3|What is a group of flamingos called?|A flamboyance|A clowder|A skulk|A charm
+3|Which songbird spears its prey on thorns?|The shrike|The wren|The nuthatch|The thrush
+3|Which sea creature can turn back into its young form and start over?|A jellyfish|A squid|A lobster|An eel
+3|How does the deathwatch beetle make its ticking in old houses?|Bangs its head|Rubs its wings|Snaps its jaws|Taps its feet
+3|Which poisonous tree is often found in English churchyards?|The yew|The oak|The elm|The birch
+3|Which small furry animal is one of the elephant's closest relatives?|The hyrax|The guinea pig|The hedgehog|The meerkat
+3|Which bone in the human body is joined to no other bone?|The hyoid|The collarbone|The tailbone|The heel bone
+3|What is a person doing in sternutation?|Sneezing|Snoring|Yawning|Blushing
+3|What is borborygmus?|A rumbling stomach|A ringing ear|A twitching eye|A cracking knuckle
+3|Where in the body is the scaphoid bone?|The wrist|The skull|The knee|The spine
+3|What is the white of the eye called?|The sclera|The cornea|The retina|The iris
+3|Which flower does saffron come from?|A crocus|A lily|A poppy|A marigold
+3|What kind of food is Bombay duck?|A fish|A bird|A flatbread|A pickled fruit
+3|What do you get if you order sweetbreads?|Glands|Pastries|Candied fruit|Sweet potatoes
+3|Which part of its plant is a caper?|The flower bud|The seed|The root|The leaf
+3|Which nut comes from a relative of poison ivy?|The cashew|The walnut|The pecan|The chestnut
+3|Which river flows through Baghdad?|The Tigris|The Euphrates|The Jordan|The Indus
+3|What is the capital of Mongolia?|Ulaanbaatar|Astana|Bishkek|Tashkent
+3|Which tiny country is surrounded only by landlocked countries?|Liechtenstein|Andorra|San Marino|Luxembourg
+3|Which African capital is named after a US president?|Monrovia|Freetown|Gaborone|Libreville
+3|Which is the deepest lake in the world?|Lake Baikal|Lake Superior|Lake Victoria|Lake Titicaca
+3|Against which birds did Australia send soldiers in 1932?|Emus|Magpies|Cockatoos|Pelicans
+3|What was a knocker-up paid to do in old British towns?|Wake people up|Light street lamps|Sweep chimneys|Collect the rent
+3|What did a resurrection man steal and sell?|Dead bodies|Church silver|Holy relics|Stray dogs
+3|What did a gong farmer clear out by night in Tudor England?|Privies|Stables|Chimneys|Bell towers
+3|What was above the lost grave of King Richard III when it was found?|A parking lot|A theater|A train station|A bakery
+3|What did the Inca use the knotted cords called quipus for?|Keeping records|Catching fish|Binding wounds|Taming llamas
+3|Which three animals flew in a hot-air balloon in 1783?|Sheep, duck, and rooster|Cat, dog, and rabbit|Pig, goose, and goat|Mouse, owl, and lamb
+3|What is a sentence that uses every letter of the alphabet called?|A pangram|An anagram|An epigram|A lipogram
+3|When is a crepuscular animal most active?|At dawn and dusk|At midnight|At noon|In the dead of winter
+3|The word muscle comes from the Latin for a little what?|Mouse|Rope|Fish|Stone
+3|The word window comes from Old Norse words that mean what?|Wind eye|Wall hole|Light door|Cold gap
+3|What is the space above a stage where scenery hangs called?|The fly loft|The proscenium|The wings|The orchestra pit
+3|Which American invented an instrument of spinning glass bowls?|Benjamin Franklin|Thomas Edison|Samuel Morse|Eli Whitney
+3|Which instrument is played without being touched?|The theremin|The celesta|The zither|The hurdy-gurdy
+3|Which instrument rattles like bones in the orchestral Danse macabre?|The xylophone|The harp|The tuba|The bassoon
+3|Which kind of paint is traditionally mixed with egg yolk?|Tempera|Gouache|Watercolor|Acrylic
+3|What is hidden, stretched out of shape, in Holbein's The Ambassadors?|A skull|A snake|A dagger|A spider
+3|At which temperature do Fahrenheit and Celsius read the same?|-40|-10|0|100
+3|What is the smell of rain on dry ground called?|Petrichor|Virga|Zephyr|Miasma
+3|Apart from the sun, which star is nearest to Earth?|Proxima Centauri|Sirius|The North Star|Betelgeuse
+3|Which planet is less dense than water?|Saturn|Mercury|Mars|Venus
+3|What does a fletcher make?|Arrows|Flutes|Fences|Flasks
+3|What is the plastic tip of a shoelace called?|An aglet|An eyelet|A grommet|A toggle
+3|What does a cenotaph lack that a tomb has?|A body|A name|A door|A roof
+3|In Spain, the 13th is unlucky when it falls on which day?|Tuesday|Friday|Monday|Sunday
+3|On which night are witches said to gather for Walpurgis Night?|April 30|October 31|June 21|December 13
+3|In Norse myth, what is the ship Naglfar made of?|Nails of the dead|Dragon bones|Giants' teeth|Frozen tears
+3|How many double stitches hold a major league baseball together?|108|88|96|120
+3|Which of these was once an Olympic event?|Tug-of-war|Arm wrestling|Dodgeball|Darts
+3|In which country did table tennis begin?|England|China|Japan|Sweden
+3|Which two pairs make the dead man's hand in poker?|Aces and eights|Kings and jacks|Queens and tens|Nines and fours
+3|Which king in a standard deck has no mustache?|The king of hearts|The king of spades|The king of clubs|The king of diamonds
