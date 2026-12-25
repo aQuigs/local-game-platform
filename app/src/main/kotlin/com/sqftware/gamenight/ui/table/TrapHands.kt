@@ -294,6 +294,8 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         val home = middle(hand.step, scene)
         val place = sight.see(home)
         val isCarried = grip == Grip.Carries
+        // Where its tray is may not have been known before
+        if (hand.grown == 0f) hand.at = palm
         val to = if (isCarried) finger - Offset(0f, within(OVER, place)) else if (hand.goes) place else palm
 
         hand.at = lerp(hand.at, to, 1 - exp(-seconds * if (isCarried) CARRIED else COMES))

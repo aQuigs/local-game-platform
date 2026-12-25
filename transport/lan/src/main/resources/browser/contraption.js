@@ -39,7 +39,7 @@ const told = gliding((from, to, by) => ({
     lies: Object.fromEntries(Object.entries(to.lies).map(([piece, at]) => [piece, from.lies[piece] ? mix(from.lies[piece], at, by) : at])),
 }));
 
-// The shapes of its parts, once this page has asked for those, as it does only where there is a trap to show
+// The shapes of its parts, once this page has asked for those, as it does only where there is a trap or its board to show
 let isAsked = false;
 let shapes;
 
@@ -194,6 +194,8 @@ function carry(seen, now, seconds) {
     const { middle, size } = solid.parts[seenOf(piece)];
     const home = middleOf(piece, now);
     const place = pixel(seen, home);
+    // Where its tray is may not have been known before
+    if (!hand.grown) hand.at = palm();
     const to = holds?.carries ? minus(holds.at, [0, within(OVER, place)]) : hand.goes ? place : palm();
 
     hand.at = mix(hand.at, to, 1 - Math.exp(-seconds * (holds?.carries ? CARRIED : COMES)));
@@ -640,6 +642,8 @@ function pickUp() {
 /** The trap as it is on its board, from straight above: the parts it has, and once it has been handled, those that lie loose where they come down. */
 export function contraptionOn(pile, position, how = '') {
     const { built = 0, lies: at = {}, told = 0 } = pile.pieces[position];
+    // For the trap not to be waited for once it is its turn
+    if (!isAsked) ask();
     const down = Object.fromEntries(Object.entries(loose).filter(([piece]) => told && !at[piece]).map(([, { number }]) => [number, above.fallen[number]]));
     const cuts = above.parts.slice(0, built).map((cut, index) => down[index + 1] ?? cut).sort((one, other) => one.high - other.high);
 

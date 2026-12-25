@@ -124,6 +124,15 @@ class TrapHandsTest {
     }
 
     @Test
+    fun thePieceThatWaitsComesUpInItsTrayFromTheFirstFrameOn() {
+        trap = whole
+        frame()
+        val (right, up, near) = sight.before.last().place.slice(12..14)
+
+        assertTrue((sight.camera.see(Aloft(right, -near, up)) - palm).getDistance() < 20)
+    }
+
+    @Test
     fun theLastPieceTurnsToTheCrankHoweverLateTheHostAnswers() {
         show(set.copy(lies = set.lies - LoosePiece.CAGE))
         answers = false
