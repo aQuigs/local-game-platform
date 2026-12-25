@@ -12,8 +12,8 @@ sealed interface Option {
     data class Card(val event: Event, val holder: Seat? = null) : Option
 }
 
-/** An [event] that [by] drew or played, to answer a [deed] if there was one, as it is played on with what its questions were [answered] so far. One [isLater] that has lain on the table since. */
-data class Case(val event: Event, val by: Seat, val answered: List<Option> = emptyList(), val each: Map<Seat, Option> = emptyMap(), val isLater: Boolean = false, val deed: Deed? = null) {
+/** An [event] that [by] drew or played, to answer a [deed] if there was one, as it is played on with what its questions were [answered] so far. */
+data class Case(val event: Event, val by: Seat, val answered: List<Option> = emptyList(), val each: Map<Seat, Option> = emptyMap(), val deed: Deed? = null) {
     val step: Int get() = answered.size
     val last: Option? get() = answered.lastOrNull()
 
@@ -21,6 +21,9 @@ data class Case(val event: Event, val by: Seat, val answered: List<Option> = emp
     fun who(at: Int = answered.lastIndex): Seat = (answered[at] as Option.Who).seat
 
     fun isLast(word: String): Boolean = last == Option.Word(word)
+
+    /** Those of [each] who said [word]. */
+    fun whoSaid(word: String): Set<Seat> = each.filterValues { it == Option.Word(word) }.keys
 
     fun told(option: Option, each: Map<Seat, Option> = emptyMap()): Case = copy(answered = answered + option, each = each)
 }
@@ -76,7 +79,7 @@ sealed interface Ask {
         override val awaited get() = setOf(case.by)
     }
 
-    /** One of the [options] is to be picked by those [of] whom it is [asks]ed, who have been [tied] so often. Once a vote is in, everyone sees it for so many seconds more, in which it may still be swayed to [outcome]. */
+    /** One of the [options] is to be picked by those [of] whom it is [asks]ed, who have been [tied] so often. Once a vote is in, everyone sees it for so many seconds more, in which it may still be swayed to [outcome]. One that [isForOthers] nobody picks themselves for, but where there are only two. */
     data class Pick(
         val matter: Matter,
         val of: Set<Seat>,
@@ -87,16 +90,14 @@ sealed interface Ask {
         val tied: Int = 0,
         val outcome: Option? = null,
         val wait: Int = 0,
+        val isForOthers: Boolean = false,
     ) : Ask {
         override val case get() = (matter as? Matter.Of)?.case
         override val awaited get() = if (outcome != null) emptySet() else if (settling == Settling.ALL) of else of - picks.keys
         override val deciding get() = if (outcome != null) emptySet() else of - picks.keys
         override val isAnyones get() = settling == Settling.FIRST && of.size > 1
 
-        val isVote: Boolean get() = settling == Settling.MOST || settling == Settling.ALL
-
-        /** What [seat] may pick. Nobody votes for their own anthem, but where there are only two. */
-        fun optionsFor(seat: Seat): List<Option> = if (settling == Settling.MOST && case?.event == Event.SONG_OF_MY_PEOPLE && options.size > 2) options - Option.Who(seat) else options
+        fun optionsFor(seat: Seat): List<Option> = if (isForOthers && options.size > 2) options - Option.Who(seat) else options
     }
 
     /** Tokens go one at a time, so many more from or to each that [owed] says: to the bag, to themselves from any of those [with], or to any of those. With a [token], only of that. */

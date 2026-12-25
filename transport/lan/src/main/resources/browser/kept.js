@@ -38,17 +38,14 @@ export function keep(board, touches, act) {
     }
 }
 
-const cellOf = (key) => document.querySelector(`.cell[data-at="${CSS.escape(key)}"]`);
+/** Whether a finger is, or was, to be kept on this pile, though it may not be while a line is down or a game paused. */
+export const isKept = (key) => fingers.has(key);
 
-function isOff(key, { clientX, clientY }) {
-    const { left, top, right, bottom } = cellOf(key)?.getBoundingClientRect() ?? {};
-
-    return !(clientX >= left - SLACK && clientX <= right + SLACK && clientY >= top - SLACK && clientY <= bottom + SLACK);
-}
+const isOff = ({ left, top, right, bottom }, { clientX, clientY }) => clientX < left - SLACK || clientX > right + SLACK || clientY < top - SLACK || clientY > bottom + SLACK;
 
 addEventListener('pointerdown', (down) => {
-    const key = down.target.closest?.('.cell.kept')?.dataset.at;
-    const each = fingers.get(key);
+    const cell = down.target.closest?.('.cell.kept');
+    const each = fingers.get(cell?.dataset.at);
     if (!each || down.button) return;
 
     down.preventDefault();
@@ -60,9 +57,11 @@ addEventListener('pointerdown', (down) => {
     const isMouse = down.pointerType === 'mouse';
     if (isMouse && each.finger.pointer !== undefined) return void letGo();
 
+    // Where it lies now, since the board may move under a finger that does not
+    const lies = cell.getBoundingClientRect();
     each.finger.down(down.pointerId, true);
     settle(each);
-    if (!isMouse) follow(down, (move) => isOff(key, move) && letGo(down.pointerId), ({ type }) => letGo(down.pointerId, type === 'pointercancel'));
+    if (!isMouse) follow(down, (move) => isOff(lies, move) && letGo(down.pointerId), ({ type }) => letGo(down.pointerId, type === 'pointercancel'));
 });
 
 /** The last finger put down while another is kept, a tap of which browsers make no click of, or not all of them. */
@@ -80,5 +79,7 @@ addEventListener('touchend', (event) => {
     if (Math.hypot(clientX - beside.clientX, clientY - beside.clientY) > SLOP) return;
 
     event.preventDefault();
-    document.elementFromPoint(clientX, clientY)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX, clientY }));
+    const under = document.elementFromPoint(clientX, clientY);
+    under?.closest('input, textarea')?.focus();
+    under?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX, clientY }));
 }, { passive: false });

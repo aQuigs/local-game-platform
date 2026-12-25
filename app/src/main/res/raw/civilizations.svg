@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="3500" height="409" viewBox="0 0 3500 409" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="3500" height="409" viewBox="0 0 3500 409" preserveAspectRatio="none" stroke-linejoin="round">
 <radialGradient id="a0" gradientUnits="userSpaceOnUse" cx="420" cy="225" r="420"><stop offset="0" stop-color="#f6d66b"/><stop offset="0.55" stop-color="#d9a632"/><stop offset="1" stop-color="#b27a25"/></radialGradient>
 <radialGradient id="a1" gradientUnits="userSpaceOnUse" cx="1120" cy="225" r="420"><stop offset="0" stop-color="#f9b08c"/><stop offset="0.55" stop-color="#ef7a52"/><stop offset="1" stop-color="#e0512f"/></radialGradient>
 <radialGradient id="a2" gradientUnits="userSpaceOnUse" cx="1820" cy="225" r="420"><stop offset="0" stop-color="#c9d6ae"/><stop offset="0.55" stop-color="#7f9e6a"/><stop offset="1" stop-color="#4e7a45"/></radialGradient>

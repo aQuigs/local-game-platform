@@ -70,7 +70,7 @@ internal val Event.face: Phrase
     get() = if (isClandestine) Phrase(text, "Clandestine – Read Silently\n$title", Paper.BLACK) else Phrase(text, "Public – Read Aloud\n$title", Paper.CREAM)
 
 internal fun DoomedState.seenBy(seat: Seat): TableView =
-    TableView(middle(seat) + everyone.flatMap { at(it, seat) } + listOf(reptilians to Event.REPTILIAN_OVERLORDS, ai to Event.ARTIFICIAL_INTELLIGENCE).filter { (other) -> isIn(other) }.flatMap { (other, event) -> playingAlong(other, event) }, notice, facts(seat), deck = Deck.DOOM, ask = ask(seat))
+    TableView(middle(seat) + everyone.flatMap { at(it, seat) } + players.filterNot(::isReal).flatMap(::playingAlong), notice, facts(seat), deck = Deck.DOOM, ask = ask(seat))
 
 private fun pile(id: PileId, piece: TokenPiece, place: PilePlace, kind: PieceKind = PieceKind.KEY) = PileView(id, piece.name, PileLayout.STACK, listOf(piece), place, kind = kind)
 
@@ -112,19 +112,21 @@ private fun DoomedState.at(seat: Seat, viewer: Seat): List<PileView> {
     val hand = hands[seat.index]
 
     return listOf(PileView(WereDoomed.civilization(seat), "", PileLayout.ROW, if (seat == coin && stage != Stage.Flip) listOf(firstCoin) else emptyList(), kind = PieceKind.TOKEN, on = civilizations[seat.index].card)) +
-        tokens(seat) { WereDoomed.tokens(seat, it) } +
+        tokens(seat) +
         PileView(WereDoomed.held(seat), "", if (seat == viewer) PileLayout.SPREAD else PileLayout.ROW, hand.map { null }, secret = if (seat == viewer) hand.map { it.face } else emptyList()) +
         before +
         laid.filter { it.hasButton && it.before == seat && seat != viewer }.map { cards(WereDoomed.mined(it.event, seat), listOf(it), PilePlace.AtSeat, PileLayout.ROW) }
 }
 
 /** What [seat] has, or only that it won't say. */
-private fun DoomedState.tokens(seat: Seat, id: (Token) -> PileId) = Token.entries.map { token ->
-    lying(id(token), token, seen(seat, token)).run { if (isHidden(seat, token)) copy(counters = emptyMap(), tags = mapOf(0 to Tag("?"))) else this }
+private fun DoomedState.tokens(seat: Seat) = Token.entries.map { token ->
+    lying(tokensOf(seat, token), token, seen(seat, token)).run { if (isHidden(seat, token)) copy(counters = emptyMap(), tags = mapOf(0 to Tag("?"))) else this }
 }
 
-private fun DoomedState.playingAlong(other: Seat, event: Event) =
-    listOf(PileView(WereDoomed.other(event), "", PileLayout.ROW, listOf(event.face))) + tokens(other) { WereDoomed.otherTokens(event, it) }
+/** Whether [at] is the Influence of whoever has [Event.COVER_UP]. */
+internal fun TableView.isCoveredUp(at: PileId): Boolean = at.seat?.let { at == WereDoomed.tokens(it, Token.INFLUENCE) && Event.COVER_UP.face in pile(WereDoomed.before(it))?.pieces.orEmpty() } == true
+
+private fun DoomedState.playingAlong(other: Seat) = listOf(PileView(cardOf(other), "", PileLayout.ROW, listOf(eventOf(other)?.face))) + tokens(other)
 
 private fun DoomedState.facts(viewer: Seat): List<Fact> {
     val falling = asks.lastOrNull() as? Ask.Falling
@@ -155,7 +157,7 @@ private val DoomedState.seated: List<Seat> get() = when (stage) {
 }
 
 /** The card whose button [seat] has yet to put a finger on. */
-private fun DoomedState.untouched(seat: Seat): Laid? = laid.firstOrNull { it.hasButton && !it.held && it.before == seat && left > 0 }
+private fun DoomedState.untouched(seat: Seat): Laid? = laid.firstOrNull { it.isUntouched && it.before == seat && left > 0 }
 
 private fun DoomedState.ask(seat: Seat): String = if (untouched(seat) != null) "Put a finger on the button, and keep it there" else when (val ask = asks.lastOrNull()) {
     is Ask.Read -> if (seat == ask.case.by) "Read it aloud" else ""

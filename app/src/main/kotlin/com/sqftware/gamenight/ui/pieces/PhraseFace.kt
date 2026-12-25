@@ -112,8 +112,6 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
     }
 }
 
-private val Paper.isPage get() = this == Paper.CREAM || this == Paper.BLACK
-
 /** The typeface of a heading, and what is written under it. */
 private val Heading = FontFamily(Font(R.font.raleway))
 private val Slab = FontFamily(Font(R.font.solway))

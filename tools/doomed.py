@@ -12,12 +12,13 @@ import numpy as np
 import potrace
 from fontTools import subset
 from fontTools.pens.recordingPen import DecomposingRecordingPen
-from fontTools.pens.basePen import decomposeQuadraticSegment
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image, ImageFilter
 from playwright.sync_api import sync_playwright
 from scipy import ndimage
+
+from vectors import Drawing, steps_of, written
 
 FOLDER = pathlib.Path(sys.argv[1])
 ROOT = pathlib.Path(__file__).parent.parent
@@ -65,12 +66,7 @@ class Font:
             x += self.kern(last, name) if last else 0
             pen = DecomposingRecordingPen(self.glyphs)
             self.glyphs[name].draw(pen)
-            place = lambda point: ((x + point[0]) * scale, -point[1] * scale)
-            for command, points in pen.value:
-                if command == "qCurveTo":
-                    steps += [("Q", [place(point) for point in part]) for part in decomposeQuadraticSegment(points)]
-                else:
-                    steps.append(({"moveTo": "M", "lineTo": "L", "curveTo": "C", "closePath": "Z"}[command], [place(point) for point in points]))
+            steps += steps_of(pen, lambda px, py: ((x + px) * scale, -py * scale))
             x += self.glyphs[name].width + spacing * self.em
             last = name
         return steps, (x - spacing * self.em) * scale
@@ -78,25 +74,6 @@ class Font:
 
 HEAVY, BOLD, SLAB = Font("raleway.ttf", wght=850), Font("raleway.ttf", wght=700), Font("solway-l.ttf")
 INK, PAPER = "#33231c", "#fbecd8"
-
-
-def short(number):
-    text = f"{number:.1f}".removesuffix(".0")
-    return "0" if text == "-0" else text.replace("0.", ".", 1) if abs(number) < 1 else text
-
-
-def written(steps):
-    """In steps from where each part starts, so that the same shape elsewhere is written alike."""
-    words, start, last = [], (0, 0), (0, 0)
-    for command, points in steps:
-        if command == "M":
-            start, last = points[0], (0, 0)
-            words.append(f"M{short(start[0])} {short(start[1])}".replace(" -", "-"))
-            continue
-        placed = [(round(px - start[0], 1), round(py - start[1], 1)) for px, py in points]
-        words.append(command.lower() + " ".join(short(each - before) for point in placed for each, before in zip(point, last)).replace(" -", "-"))
-        last = placed[-1] if placed else (0, 0)
-    return "".join(words)
 
 
 def turned(steps, degrees, about=(0, 0)):
@@ -134,9 +111,11 @@ def traced(mask, speck=20, scale=1.0):
     return steps
 
 
-class Sheet:
+class Sheet(Drawing):
+    """Some pictures beside each other."""
+
     def __init__(self, wide, tall):
-        self.wide, self.tall, self.definitions, self.paths = wide, tall, {}, []
+        super().__init__(wide, tall, [])
         self.place()
 
     def place(self, left=0, size=1.0):
@@ -146,23 +125,18 @@ class Sheet:
     def laid(self, x, y):
         return self.left + x * self.size, y * self.size
 
-    def defined(self, definition):
-        return f"url(#{self.definitions.setdefault(definition, f'a{len(self.definitions)}')})"
-
     def glow(self, x, y, radius, *stops):
         """From its middle out, each stop a place, a color and how solid that is."""
-        written_stops = "".join(f'<stop offset="{at}" stop-color="{color}"' + (f' stop-opacity="{solid}"' if solid != 1 else "") + "/>" for at, color, solid in stops)
-        x, y = self.laid(x, y)
-        return self.defined(f'<radialGradient id="{{id}}" gradientUnits="userSpaceOnUse" cx="{short(x)}" cy="{short(y)}" r="{short(radius * self.size)}">{written_stops}</radialGradient>')
+        return self.paint("fill", {"kind": "radial", "at": [self.laid(x, y)], "reach": radius * self.size, "stops": stops})
 
     def fade(self, x, y, to_x, to_y, *stops):
-        written_stops = "".join(f'<stop offset="{at}" stop-color="{color}"' + (f' stop-opacity="{solid}"' if solid != 1 else "") + "/>" for at, color, solid in stops)
-        (x, y), (to_x, to_y) = self.laid(x, y), self.laid(to_x, to_y)
-        return self.defined(f'<linearGradient id="{{id}}" gradientUnits="userSpaceOnUse" x1="{short(x)}" y1="{short(y)}" x2="{short(to_x)}" y2="{short(to_y)}">{written_stops}</linearGradient>')
+        return self.paint("fill", {"kind": "linear", "at": [self.laid(x, y), self.laid(to_x, to_y)], "stops": stops})
 
     def draw(self, steps, fill, x=0, y=0, scale=1.0, solid=1.0, holes=False):
+        """In a color, or as [glow] or [fade] has it."""
         steps = [(command, [self.laid(x + px * scale, y + py * scale) for px, py in points]) for command, points in steps]
-        self.paths.append(f'<path fill="{fill}"' + (f' fill-opacity="{solid}"' if solid != 1 else "") + (' fill-rule="evenodd"' if holes else "") + f' d="{written(steps)}"/>')
+        paint = self.paint("fill", {"color": fill, "solid": solid}) if fill.startswith("#") else fill
+        self.paths.append(paint + (' fill-rule="evenodd"' if holes else "") + f' d="{written(steps)}"')
 
     def words(self, font, words, size, x, y, fill, align=.5, spacing=0, widest=None, shadow=None):
         steps, wide = font.set(words, size, spacing)
@@ -174,11 +148,6 @@ class Sheet:
                 self.draw(steps, color, left + across * layer / many, y + down * layer / many, scale)
         self.draw(steps, fill, left, y, scale)
         return left, wide * scale
-
-    @property
-    def text(self):
-        return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.wide}" height="{self.tall}" viewBox="0 0 {self.wide} {self.tall}" preserveAspectRatio="none">\n'
-                + "".join(definition.format(id=id_) + "\n" for definition, id_ in self.definitions.items()) + "\n".join(self.paths) + "\n</svg>\n")
 
     def write(self, name):
         (RAW / f"{name}.svg").write_text(self.text)
@@ -292,7 +261,7 @@ def civilizations():
 
         many = len(sheet.paths)
         icon(sheet, action, 560, 300, 430, ink, near)
-        sheet.paths[many:] = [path.replace("<path ", '<path fill-opacity=".1" ') for path in sheet.paths[many:]]
+        sheet.paths[many:] = [f'fill-opacity=".1" {path}' for path in sheet.paths[many:]]
 
         sheet.draw(polygon((0, BAND - 3), (SLOPE, 0), (WIDE, 0), (0, BAND + 33)), edge)
         sheet.draw(polygon((0, 0), (SLOPE, 0), (0, BAND)), ink)

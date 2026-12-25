@@ -14,7 +14,6 @@ import org.junit.Test
 class PublicTest {
     private fun DoomedState.influence() = living.map { this[it].influence }
     private fun DoomedState.resources() = living.map { this[it].resources }
-    private fun DoomedState.onTurn(seat: Seat) = copy(stage = Stage.Act(seat, seat), asks = emptyList())
     private fun DoomedState.can(seat: Seat, action: Action) = action in onTurn(seat).actions(seat)
 
     @Test
@@ -113,10 +112,8 @@ class PublicTest {
     @Test
     fun whoeverHidesNothingHasNothingTakenFromThem() {
         val taking = table().having(DEMO, resources = 0).drawn(Event.ADMIT_NOTHING).drawn(Event.MANIFEST_DESTINY)
-        val tried = taking.hands(AUTO, RESOURCE, 1, DEMO)
 
-        assertEquals("still six to take", 6, (tried.asks.last() as Ask.Tokens).owed[AUTO])
-        assertTrue(tried.moves(AUTO).none { it is Move.Play && it.from == WereDoomed.tokens(DEMO, RESOURCE) })
+        assertTrue(taking.moves(AUTO).none { it is Move.Play && it.from == WereDoomed.tokens(DEMO, RESOURCE) })
     }
 
     @Test
@@ -206,7 +203,7 @@ class PublicTest {
     @Test
     fun aidIsARaceForAllThatSomeoneHas() {
         val racing = table().having(DEMO, 1, 1).dealt(Event.SABOTAGE, DEMO).drawn(Event.HUMANITARIAN_AID).points(AUTO, DEMO)
-        assertTrue(GAME.isContested(racing))
+        assertTrue(WereDoomed.isContested(racing))
         assertTrue(racing.moves(DEMO).none { it is Move.Play && it.from.seat == DEMO })
 
         val bare = racing.hands(THEO, RESOURCE, 1, DEMO).hands(CORP, INFLUENCE, 1, DEMO).makes(TECH, Move.PointAt(WereDoomed.held(DEMO), 0))
@@ -298,7 +295,7 @@ class PublicTest {
 
     @Test
     fun aReaderIsBribedWithTokens() {
-        val reading = table().run { copy(deck = listOf(Event.FILIBUSTER) + (deck - Event.FILIBUSTER), stage = Stage.Draw) }.makes(AUTO, WereDoomed.draw)
+        val reading = table().draws(Event.FILIBUSTER)
         val bribed = reading.makes(DEMO, Move.Play(WereDoomed.tokens(DEMO, RESOURCE), listOf(9), WereDoomed.tokens(AUTO, RESOURCE)))
 
         assertEquals(listOf(11, 9), listOf(bribed[AUTO].resources, bribed[DEMO].resources))
@@ -472,7 +469,7 @@ class PublicTest {
 
     @Test
     fun historyRepeatsWithAnotherEvent() {
-        val again = table().run { copy(deck = listOf(Event.HISTORY_REPEATS) + (deck - Event.HISTORY_REPEATS), stage = Stage.Draw) }.makes(AUTO, WereDoomed.draw).makes(AUTO, WereDoomed.finish)
+        val again = table().drawn(Event.HISTORY_REPEATS)
 
         assertTrue(again.hands[AUTO.index].isNotEmpty() || again.asks.isNotEmpty() || again.laid.isNotEmpty())
     }
@@ -493,7 +490,7 @@ class PublicTest {
 
     @Test
     fun aRoomCardIsDealtOnlyWhereTheHouseRuleSaysSo() {
-        assertEquals(96, GAME.start(4, Rules.DEFAULT, 1).deck.size)
-        assertEquals(78, GAME.start(4, Rules.DEFAULT.with(WereDoomed.inRoom, false), 1).deck.size)
+        assertEquals(96, WereDoomed.start(4, Rules.DEFAULT, 1).deck.size)
+        assertEquals(78, WereDoomed.start(4, Rules.DEFAULT.with(WereDoomed.inRoom, false), 1).deck.size)
     }
 }

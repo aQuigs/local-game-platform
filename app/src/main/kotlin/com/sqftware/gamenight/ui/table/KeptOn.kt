@@ -10,11 +10,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.changedToDown
-import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.sqftware.gamenight.table.PileId
 
 /** How far a finger may roll off what it is kept on, as in the page's kept.js. */
@@ -39,19 +42,27 @@ internal fun KeptOn(pile: PileId, touches: Touches, modifier: Modifier) {
     LaunchedEffect(offered, live) { settle() }
     // Read only then, since it is another with each drawing, which would draw this again
     OnceDue(due) { settle() }
+    val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
 
     Box(
-        modifier.systemGestureExclusion().pointerInput(kept) {
+        modifier.systemGestureExclusion().onPlaced { placed[0] = it }.pointerInput(kept) {
             awaitPointerEventScope {
+                // Where it lay as the finger came down, since the board may move under one that does not
+                var lay = Rect.Zero
+
                 while (true) {
                     for (change in awaitPointerEvent().changes) {
                         val id = change.id.value
+                        val here = checkNotNull(placed[0])
 
                         when {
-                            change.changedToDown() -> kept.down(id, isOn = true)
+                            change.changedToDown() -> {
+                                lay = Rect(here.positionInRoot(), size.toSize()).inflate(Slack.toPx())
+                                kept.down(id, isOn = true)
+                            }
                             // The system takes it with that already heard
                             !change.pressed -> kept.letGo(id, isTaken = change.isConsumed)
-                            change.isOutOfBounds(size, Size(Slack.toPx(), Slack.toPx())) -> kept.letGo(id)
+                            here.localToRoot(change.position) !in lay -> kept.letGo(id)
                         }
                         change.consume()
                     }

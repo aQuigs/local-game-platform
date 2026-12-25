@@ -338,7 +338,7 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 .far .name { position: relative; max-width: 100%; }
 .far .name span { overflow: hidden; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; }
 /* It comes and goes, as with a peek, so it moves nothing */
-[data-beside-hand=true] .far .facts { position: absolute; z-index: 1; top: 100%; left: 50%; translate: -50%; overflow: hidden; max-width: 20vw; padding: 0 .5em; border-radius: 99px; background: var(--tag, var(--felt)); white-space: nowrap; text-overflow: ellipsis; }
+[data-beside-hand=true] .far .facts, .own-cards .far .facts { position: absolute; z-index: 1; top: 100%; left: 50%; translate: -50%; overflow: hidden; max-width: 20vw; padding: 0 .5em; border-radius: 99px; background: var(--tag, var(--felt)); white-space: nowrap; text-overflow: ellipsis; }
 .far .secret { --tag: var(--gold); color: var(--gold); font-weight: 700; }
 [data-beside-hand=true] .far .secret { color: var(--ink); }
 .name.away span { opacity: .6; }
@@ -528,7 +528,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .bill i { width: 12px; height: 8px; }
 .bill b { position: absolute; inset: 1px 24%; border-radius: 50%; font-size: 15px; }
 /* To be read on any color, as the app's OutlinedLine has it */
-:is(.chip, .cell > .slot) > b { color: #fff; -webkit-text-stroke: .19em #14100a; paint-order: stroke; }
+.counters.over, :is(.chip, .cell > .slot) > b { color: #fff; -webkit-text-stroke: .19em #14100a; paint-order: stroke; }
 .chip > b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 calc(var(--card) * .55 * min(.6, 1.4 / var(--figures)))/1 Jost, sans-serif; }
 /* What lies on a place to bet, from its lower left corner */
 .bet { --card: calc(var(--space) * var(--chip-wide) / .55); position: absolute; z-index: 1; left: calc(var(--space) * var(--left)); bottom: calc(var(--space) * var(--under)); pointer-events: none; }
@@ -1714,7 +1714,7 @@ button.slideboard { cursor: pointer; }
     font: 600 calc(var(--card) * .27)/1 ui-serif, "Times New Roman", serif;
     transition: transform .12s;
 }
-button.card:not(.back, .empty, .die, .odd, .domino, .tile, .letter-tile, .bag, .pouch, .spoon, .ink):hover { background: #fff; }
+button.card:not(.back, .empty, .die, .odd, .domino, .tile, .letter-tile, .bag, .pouch, .spoon, .ink, .page):hover { background: #fff; }
 .card.red { color: var(--red); }
 .card.back { border: calc(var(--card) * .05) solid var(--cream); background: var(--pattern), var(--back); }
 .card.empty { border: 2px dashed #fff3; background: none; box-shadow: none; }
@@ -1765,7 +1765,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .slot:has(> .counters, > .tag) { position: relative; }
 .counters { position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: 18px; padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 12px/17px system-ui; text-align: center; -webkit-text-stroke: 0; }
 /* On a token, which is seen around it */
-.counters.over { inset: 0; display: grid; place-items: end center; border: 0; background: none; color: #fff; font: 700 max(calc(var(--card) * .54), 13px)/1 Jost, sans-serif; -webkit-text-stroke: .19em #14100a; paint-order: stroke; pointer-events: none; }
+.counters.over { inset: 0; display: grid; place-items: end center; border: 0; background: none; color: #fff; font: 700 max(calc(var(--card) * .54), 13px)/1 Jost, sans-serif; -webkit-text-stroke-width: .19em; pointer-events: none; }
 /* At the foot, over what the top corner says too, and clear of any card beside it. Its size is as in the app's CardTag */
 .tag { --dye: #3b3f46; position: absolute; z-index: 2; inset: auto auto -3px -3px; padding: 0 .35em; border: 1px solid #000a; border-radius: .7em; background: var(--dye); color: #fff; font: 700 max(calc(var(--card) * .34), min(13px, var(--card) * .75))/1.2 system-ui; pointer-events: none; }
 .tag:is(.YELLOW, .WHITE, .ORANGE, .IVORY) { color: var(--ink); }
@@ -1862,13 +1862,12 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 .phrase b { font-size: calc(var(--card) * var(--size)); font-weight: inherit; }
 @font-face { font-family: Heading; src: url(raleway.ttf); }
 @font-face { font-family: Slab; src: url(solway.ttf); }
-.card.phrase.paged { height: calc(var(--card) * 1.4); }
-.phrase .page { position: absolute; inset: 0; padding: calc(var(--card) * .07) calc(var(--card) * .08); border-radius: inherit; background: var(--paper); color: var(--ink); font: 400 calc(var(--card) * .05)/1.12 Slab, serif; -webkit-text-stroke: 0; text-transform: none; }
+.card.page { display: flex; flex-direction: column; justify-content: flex-start; padding: calc(var(--card) * .07) calc(var(--card) * .08); background: var(--paper); color: var(--ink); font: 400 calc(var(--card) * .05)/1.12 Slab, serif; text-align: left; }
 .page.CREAM { --paper: #f9f0dd; --ink: #1e1b16; }
 .page.BLACK { --paper: #1d1c1c; --ink: #f4f1ea; }
-.page small, .page b { display: block; text-align: center; text-wrap: balance; }
-.page b { margin: calc(var(--card) * .02) 0 calc(var(--card) * .025); padding-bottom: calc(var(--card) * .025); border-bottom: calc(var(--card) * .008) solid; font: 800 calc(var(--card) * var(--title))/1 Heading, sans-serif; text-transform: uppercase; }
-.page span { position: static; display: block; transform: none; font-size: calc(var(--card) * var(--size)); }
+.page :is(small, b) { text-align: center; text-wrap: balance; }
+.page b { margin: calc(var(--card) * .02) 0 calc(var(--card) * .025); padding-bottom: calc(var(--card) * .025); border-bottom: calc(var(--card) * .008) solid; font: 800 calc(var(--card) * var(--size))/1 Heading, sans-serif; text-transform: uppercase; }
+.page div { font-size: calc(var(--card) * var(--size)); }
 .page p { margin: 0 0 calc(var(--card) * .02); }
 .faceless i { --bulbs: radial-gradient(circle closest-side, #fff 60%, #0000 65%); --line: linear-gradient(#fff, #fff); position: absolute; inset: 7%; display: grid; place-items: center; border-radius: calc(var(--card) * .1); background: var(--bulbs) 0 4% / 25% 22% repeat-x, var(--bulbs) 0 96% / 25% 22% repeat-x, var(--line) 0 27% / 100% 2% no-repeat, var(--line) 0 73% / 100% 2% no-repeat, var(--marquee, #dcd016); color: #fff; font: 900 calc(var(--card) * .42)/1 Jost, sans-serif; }
 .poster .printed .phrase { --card: calc(var(--space) * .95); }
@@ -2115,7 +2114,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
     @media (orientation: landscape) and (max-height: 520px) {
         :is(header strong, .sort) { display: none; }
         /* But for cards to read, which are what a seat can do, or to point at */
-        &:not(:has(.worded, .far .on-card)) .far .group, &:not(:has(.worded)) .hint { display: none; }
+        &:not(.own-cards, :has(.worded)) :is(.far .group, .hint) { display: none; }
         &:has(.worded) .far { flex-wrap: nowrap; }
         &:has(.worded) .far > .seat { flex: 1 1 0; }
         &:has(.worded) .far .facts { font-size: .7rem; line-height: 1.15; }
@@ -2228,23 +2227,26 @@ button.strewn .card { pointer-events: auto; }
 .on-card .slot { position: absolute; width: var(--card); min-width: 0; }
 /* Where a finger is kept, by which nothing else is to be done */
 .cell.kept { z-index: 1; cursor: pointer; touch-action: none; user-select: none; -webkit-touch-callout: none; }
-/* Wide enough to be read, so in more rows than one where there are many */
-.far:has(.on-card) { flex-wrap: wrap; gap: 6px 10px; }
-.far:has(.on-card) > .seat { flex: 0 1 calc(100% / var(--abreast) - 10px); }
-.far .pile:has(> .on-card) { flex: 0 0 100%; }
-/* What is seldom said lies over the card, or each row would keep a line free for it, and the board has the height that they leave */
-.table:has(.laid):has(.hand) .far:has(.on-card) .name { min-height: 0; }
-.table:has(.laid):has(.hand) .far:has(.on-card) .facts { position: absolute; z-index: 1; top: 100%; left: 50%; translate: -50%; padding: 0 .5em; border-radius: 99px; background: var(--felt); text-wrap: nowrap; }
-@media (orientation: portrait) {
-    .table:has(.laid):has(.hand) .far:has(.on-card) ~ .shared .board.laid { --beside: 480px; --room: calc(max(200px, 100dvh - var(--beside)) / var(--rows)); }
-    .table:has(.laid):has(.hand) .far:has(.on-card):has(> :nth-child(6)) ~ .shared .board.laid { --beside: 600px; }
-}
-@media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.laid):has(.hand) .far:has(.on-card) .group { --card: 18px; gap: 3px; }
-    .table:has(.laid):has(.hand) .far:has(.on-card) ~ .near .group { --card: 20px; }
-    .table:has(.laid):has(.hand) .far:has(.on-card) ~ .shared .board { position: sticky; top: 17px; align-self: start; }
-    .table:has(.laid):has(.hand) .far:has(.on-card):has(> :nth-child(6)) .group { --card: 14px; }
-    .table:has(.laid) .far:has(.on-card):has(> :nth-child(4)) > .seat { flex: 0 1 calc(100% / var(--abreast) - 10px); }
+.table.own-cards.own-cards:has(.laid) {
+    /* Wide enough to be read, so in more rows than one where there are many */
+    .far { flex-wrap: wrap; gap: 6px 10px; }
+    .far > .seat { flex: 0 1 calc(100% / var(--abreast) - 10px); }
+    .far .pile:has(> .on-card) { flex: 0 0 100%; }
+    /* What is seldom said lies over the card, or each row would keep a line free for it, and the board has the height that they leave */
+    .far .name { min-height: 0; }
+    .far .facts { max-width: none; text-wrap: nowrap; }
+    @media (orientation: portrait) {
+        .shared .board.laid { --room: calc(max(200px, 100dvh - 360px - 120px * var(--seat-rows)) / var(--rows)); }
+    }
+    @media (orientation: landscape) and (max-height: 520px) {
+        .far .group { --card: calc(22px - 4px * var(--seat-rows)); gap: 3px; }
+        .near .group { --card: 20px; }
+        .shared .board { position: sticky; top: 17px; align-self: start; }
+        .controls { flex-wrap: nowrap; }
+        .hint { flex: 1; min-width: 0; }
+        .buttons { flex: 0 1 auto; }
+        .controls:has(.bidder) .hint { display: none; }
+    }
 }
 .on-card:has(> .slot > .card.whole:not(.untold)) { box-shadow: 0 0 0 3px var(--gold), 0 2px 8px #0008; cursor: pointer; }
 .on-card > .slot > .card.whole { --ring: none; box-shadow: none; }

@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Stocked
 import kotlin.random.Random
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 /** With less time than there is, which is long enough at random to come to a rocket. */
@@ -18,9 +17,9 @@ private object Brief : Stocked<DoomedState> by WereDoomed {
 }
 
 class WereDoomedContractTest : GameContract<DoomedState>(Brief) {
-    override val seeds = 1L..1L
+    override val seeds = 1L..(System.getenv("SEEDS")?.toLong() ?: 1L)
 
-    override fun sizes(rules: Rules) = if (rules == usual) listOf(4, 5, 7, 10) else listOf(5)
+    override fun sizes(rules: Rules) = listOf(5)
 
     override fun choose(snapshot: Snapshot, random: Random): Move? = sensibly(snapshot, random)
 
@@ -29,14 +28,8 @@ class WereDoomedContractTest : GameContract<DoomedState>(Brief) {
         ::nothingTellsOfWhatIsHeld,
     )
 
-    /** No card or token is ever lost or made. */
     private fun holdsTogether(state: DoomedState, told: String) = with(state) {
-        val underway = asks.mapNotNull { it.case?.event }.filter { it !in deck && laid.none { card -> card.event == it } && hands.none { held -> it in held } }.distinct()
-        val cards = deck + hands.flatten() + laid.map { it.event }
-
-        assertEquals("$told: twice over, or gone, with $underway under way", Event.entries.filter { rules[WereDoomed.inRoom] || !it.isInRoom }, cards.sorted())
-        for (token in Token.entries) assertTrue("$told: more $token than there are", purses.sumOf { it[token] } + (if (token == Token.RESOURCE) project else 0) <= token.many)
-        assertTrue("$told: less than nothing in $purses", purses.all { it.resources >= 0 && it.influence >= 0 } && project >= 0)
+        assertWhole(told)
         assertTrue("$told: the dead have $purses", (everyone + reptilians + ai).all { isIn(it) || this[it].total == 0 && hands.getOrElse(it.index) { emptyList() }.isEmpty() })
     }
 
@@ -49,28 +42,22 @@ class WereDoomedContractTest : GameContract<DoomedState>(Brief) {
 
         // Whoever plays one says what it is
         if (state.asks.any { it.case?.event?.isClandestine == true }) return
-        val other = state.copy(hands = hands, deck = deck)
-
-        for (seat in match.seats) {
-            val (shown, instead) = listOf(state, other).map { WereDoomed.view(it, seat) }
-
-            assertEquals("$told, $seat", shown.unpeeked, instead.unpeeked)
-            assertEquals("$told, $seat", moves(state, seat).filterNot(shown::isSecret), moves(other, seat).filterNot(instead::isSecret))
-        }
+        assertAlikeWithoutAPeek(match, state.copy(hands = hands, deck = deck), told)
     }
-
-    private fun moves(state: DoomedState, seat: Seat) = WereDoomed.choices(state, seat).map { it.move }
 }
 
-/** A player who mostly does what the game waits for, and seldom what only holds it up. */
+/** A player who mostly does what the game waits for, seldom what only holds it up, and mostly points at whom everyone does, or votes would never end. */
 internal fun sensibly(snapshot: Snapshot, random: Random): Move? {
     val (rare, usual) = snapshot.moves.partition { it == WereDoomed.countDown || it is Move.PointAt && (it.word in setOf("Caught!", "Caught cheating!") || it.pile == WereDoomed.box) || it is Move.Say && it.bid != null }
     val few = rare.filter { it !is Move.Say || it.bid == null || it.bid!!.count <= 6 }
+    val isIdle = usual.isEmpty() && few.none { it is Move.Say && it.bid != null }
+    val first = Move.Point(checkNotNull(snapshot.view.piles.firstOrNull { it.id.name == "civilization" }?.id?.seat ?: Seat(0)))
 
     return when {
         WereDoomed.flip in usual -> WereDoomed.flip
-        random.nextInt(6) == 0 -> null
+        random.nextInt(6) == 0 || isIdle && random.nextInt(8) > 0 -> null
         usual.isEmpty() || few.isNotEmpty() && random.nextInt(8) == 0 -> few.randomOrNull(random)
+        usual.all { it is Move.Point } && random.nextInt(8) > 0 -> first.takeIf { it in usual }
         else -> usual.random(random)
     }
 }

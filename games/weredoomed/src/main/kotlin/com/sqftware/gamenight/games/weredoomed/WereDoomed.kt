@@ -75,7 +75,8 @@ object WereDoomed : Stocked<DoomedState> {
     override fun choices(state: DoomedState, seat: Seat): List<Choice<DoomedState>> = when {
         state.stage is Stage.Over -> emptyList()
         state.stage == Stage.Flip -> listOf(flip.then(prompt = hourglass) { state.copy(coin = seat).saying("turned the hourglass first, and starts", seat, Sound.CLICK).nextRound() })
-        !state.isIn(seat) -> state.answers(seat)
+        // Someone has to be able to count down the only one left
+        !state.isIn(seat) -> state.answers(seat) + state.hurrying(seat)
         seat in state.calling -> state.accusing(seat) + state.fingers(seat)
         else -> state.answers(seat).let { answers ->
             // A touch on what is asked about can only answer that
@@ -93,8 +94,8 @@ object WereDoomed : Stocked<DoomedState> {
     /** Only who is first to the hourglass, and to what is looted. */
     override fun isContested(state: DoomedState) = state.stage == Stage.Flip || (state.asks.lastOrNull() as? Ask.Tokens)?.way == Way.LOOT
 
-    /** A token goes where it is put, but what an action does, or a card played from the hand, only the host knows. */
-    override fun showsAtOnce(move: Move, view: TableView) = move is Move.Play && view.pile(move.from)?.kind == PieceKind.TOKEN
+    /** A token goes where it is put, but for Influence to whoever can't have any. What an action does, or a card played from the hand, only the host knows. */
+    override fun showsAtOnce(move: Move, view: TableView) = move is Move.Play && view.pile(move.from)?.kind == PieceKind.TOKEN && !view.isCoveredUp(move.to)
 
     override fun timer(state: DoomedState) = 1.seconds.takeUnless { state.stage == Stage.Flip || state.stage is Stage.Over || state.stage is Stage.Board && state.asks.isEmpty() }
 
@@ -102,7 +103,7 @@ object WereDoomed : Stocked<DoomedState> {
 
     override fun isDeadline(state: DoomedState) = state.isLastSecond
 
-    override fun timeUp(state: DoomedState) = state.ticked().goingOn()
+    override fun timeUp(state: DoomedState) = state.ticked().goingOn().since(state)
 
     /** With a while for every finger to find its button again. */
     override fun resumed(state: DoomedState) = state.copy(laid = state.laid.map { if (it.hasButton) it.copy(held = false, grace = Laid.GRACE) else it })
@@ -111,12 +112,12 @@ object WereDoomed : Stocked<DoomedState> {
 
     override fun pause(state: DoomedState) = 1800.milliseconds
 
-    override fun outcome(state: DoomedState): Outcome? = (state.stage as? Stage.Over)?.let { over -> wonBy(state.winners(over).ifEmpty { state.everyone.toSet() }, state.everyone.size) }
+    override fun outcome(state: DoomedState): Outcome? = (state.stage as? Stage.Over)?.let { over -> state.everyone.size.let { wonBy(state.winners(over), it) ?: drawn(it) } }
 
     override val stats: Stats<DoomedState> = Stats(
         sum("Resources contributed") { seat -> if (before.stage is Stage.Contribute && after.stage is Stage.Contribute) after.given[seat.index] - before.given[seat.index] else 0 },
-        count("Nukes launched") { seat -> after.asks.filterIsInstance<Ask.Falling>().any { it.by == seat && it !in before.asks && it.copy(wait = it.wait + 1) !in before.asks } },
-        count("Events drawn") { seat -> before.stage == Stage.Draw && before.coin == seat && after.stage != Stage.Draw && moveOf(seat) == draw },
+        count("Nukes launched") { seat -> starts { state -> state.asks.any { it is Ask.Falling && it.by == seat } } },
+        count("Events drawn") { seat -> moveOf(seat) == draw },
         rounds = Rounds("round", label = "Influence", points = { state -> state.everyone.associate { setOf(it) to state[it].influence } }) { after.round > before.round },
     )
 

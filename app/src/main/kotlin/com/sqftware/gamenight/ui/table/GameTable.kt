@@ -404,7 +404,7 @@ private fun OpenTable(
                         Strips(plan, plan.strips, plan.board, ui, touches, wholeBoards, corner, Modifier.weight(1f)) { FarSeats(it) }
                     }
                     val name = MaterialTheme.typography.pileName.height()
-                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight || plan.board?.isLaid == true && !plan.hasMats) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard(maxWidth, name)) }, least = leastStrips(plan, ui, this@BoxWithConstraints.maxWidth))
+                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight || plan.board?.isLaid == true && !plan.hasOwnCards) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard(maxWidth, name)) }, least = leastStrips(plan, ui, this@BoxWithConstraints.maxWidth))
                 }
             }
 
@@ -441,7 +441,7 @@ private const val AMPLE = 0.9f
  * cards that are all picture, or that pieces lie by, need all of it. Three rows of seats have no height to spare for a line that is seldom used.
  */
 private fun TableView.linesOver(strip: Strip, plan: TablePlan) = when {
-    facts.isEmpty() || deck in Print.sheets || plan.isAllDrawn || plan.hasMats -> 1
+    facts.isEmpty() || deck in Print.sheets || plan.isAllDrawn || plan.hasOwnCards -> 1
     plan.scrolls -> 2
     board != null -> if (plan.farRows.size > 1) 1 else 2
     plan.farRows.size > 2 -> if (plan.wholes.isNotEmpty() && plan.isBrief) 1 else 2

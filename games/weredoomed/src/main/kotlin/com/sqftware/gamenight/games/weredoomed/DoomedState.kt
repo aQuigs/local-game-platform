@@ -23,21 +23,21 @@ enum class Action(val does: String) {
 }
 
 /** In the order that they join as players do: the first four with four players, and each once more past five. */
-enum class Civilization(val word: String, val plural: String, val bonus: Action) {
-    AUTOCRACY("Autocracy", "Autocracies", Action.NUKE),
-    DEMOCRACY("Democracy", "Democracies", Action.INVADE),
-    CORPORATOCRACY("Corporatocracy", "Corporatocracies", Action.PROPAGANDIZE),
-    THEOCRACY("Theocracy", "Theocracies", Action.INDOCTRINATE),
-    TECHNOCRACY("Technocracy", "Technocracies", Action.PRODUCE),
+enum class Civilization(val word: String, val bonus: Action) {
+    AUTOCRACY("Autocracy", Action.NUKE),
+    DEMOCRACY("Democracy", Action.INVADE),
+    CORPORATOCRACY("Corporatocracy", Action.PROPAGANDIZE),
+    THEOCRACY("Theocracy", Action.INDOCTRINATE),
+    TECHNOCRACY("Technocracy", Action.PRODUCE),
 }
 
-enum class Token(val word: String, val many: Int) {
-    RESOURCE("Resource", 130),
-    INFLUENCE("Influence", 100),
+enum class Token(val word: String, val several: String, val many: Int) {
+    RESOURCE("Resource", "Resources", 130),
+    INFLUENCE("Influence", "Influence", 100),
 }
 
 /** So [many] of these in words. */
-fun Token.counted(many: Int): String = "$many $word" + if (this == Token.RESOURCE && many != 1) "s" else ""
+fun Token.counted(many: Int): String = "$many ${if (many == 1) word else several}"
 
 data class Purse(val resources: Int = 0, val influence: Int = 0) {
     val total: Int get() = resources + influence
@@ -56,11 +56,15 @@ enum class Fate {
 }
 
 /**
- * An event on the table, since so many [round]s, that [by] drew or played, and that lies [before] a player if it is about them. One that [isDown] nobody has looked at.
- * One with a button is [held] by whoever it lies before, or has to be in so many seconds of [grace].
+ * An event on the table, since so many [round]s, that [by] drew or played, and that lies [before] a player if it is about them. One that [isDown] nobody has looked at. One
+ * with a button is [held] by whoever it lies before, or has to be in so many seconds of [grace].
  */
-data class Laid(val event: Event, val by: Seat, val round: Int, val before: Seat? = null, val isDown: Boolean = false, val held: Boolean = false, val grace: Int = GRACE) {
+data class Laid(val event: Event, val by: Seat, val round: Int, val before: Seat? = null, val held: Boolean = false, val grace: Int = GRACE) {
+    val isDown: Boolean get() = event.liesDown
     val hasButton: Boolean get() = event in BUTTONS
+
+    /** Whether a finger is still to come. */
+    val isUntouched: Boolean get() = hasButton && !held
 
     companion object {
         const val GRACE = 10
@@ -102,6 +106,9 @@ sealed interface Stage {
     data class Over(val seated: List<Seat>) : Stage
 }
 
+/** The Reptilians and the AI, who play along as seats of their own beyond everyone's, in this order, once their cards are out. */
+internal val PLAYING_ALONG = listOf(Event.REPTILIAN_OVERLORDS, Event.ARTIFICIAL_INTELLIGENCE)
+
 data class DoomedState(
     val rules: Rules,
     val seed: Long,
@@ -110,9 +117,9 @@ data class DoomedState(
     val civilizations: List<Civilization>,
     /** The top card first. */
     val deck: List<Event>,
-    /** Each seat's, and then those of the [REPTILIANS] and the [AI], who play along once their cards are out. */
-    val purses: List<Purse> = List(civilizations.size + OTHERS) { Purse() },
-    val fates: List<Fate> = List(civilizations.size) { Fate.IN } + List(OTHERS) { Fate.OUT },
+    /** Each seat's, and then those of whoever is [PLAYING_ALONG]. */
+    val purses: List<Purse> = List(civilizations.size + PLAYING_ALONG.size) { Purse() },
+    val fates: List<Fate> = List(civilizations.size) { Fate.IN } + List(PLAYING_ALONG.size) { Fate.OUT },
     val project: Int = 0,
     /** Who has the 1st Player Coin. */
     val coin: Seat = Seat(0),
@@ -150,6 +157,11 @@ data class DoomedState(
     val reptilians: Seat get() = Seat(everyone.size)
     val ai: Seat get() = Seat(everyone.size + 1)
 
+    /** The card of a [seat] that only plays along, and whose card such an [event] is. */
+    fun eventOf(seat: Seat): Event? = PLAYING_ALONG.getOrNull(seat.index - everyone.size)
+
+    fun playerOf(event: Event): Seat? = PLAYING_ALONG.indexOf(event).takeIf { it >= 0 }?.let { Seat(everyone.size + it) }
+
     val living: List<Seat> = everyone.filter { fates[it.index] == Fate.IN }
 
     /** With whoever else counts as a player. */
@@ -172,11 +184,14 @@ data class DoomedState(
     }
 
     /** Whether [event] lies face up for everyone, or one for the next round is in force in this. */
-    fun isUp(event: Event): Boolean = laid.any { it.event == event && !it.isDown && (event.kind != Kind.NEXT_ROUND || it.round == round - 1) }
+    fun isUp(event: Event): Boolean = lies(event).let { it != null && (event.kind != Kind.NEXT_ROUND || it.round == round - 1) }
 
-    fun lies(event: Event): Laid? = laid.firstOrNull { it.event == event && !it.isDown }
+    fun lies(event: Event): Laid? = laid.firstOrNull { it.event == event }
 
-    fun isBefore(seat: Seat, event: Event): Boolean = laid.any { it.event == event && it.before == seat && !it.isDown }
+    fun isBefore(seat: Seat, event: Event): Boolean = lies(event)?.before == seat
+
+    /** Whether [seat] has a finger on the button of [event]. */
+    fun isHeld(seat: Seat, event: Event): Boolean = isBefore(seat, event) && lies(event)?.held == true
 
     /** Who may vote. */
     val voters: List<Seat> get() = living.filter { !isBefore(it, Event.SACRED_CATACLYSM) && !(isUp(Event.GERRYMANDERING) && isA(it, Civilization.DEMOCRACY)) }
@@ -189,10 +204,12 @@ data class DoomedState(
     }
 
     /** The next seats that still play, clockwise after [seat], up to that itself. */
-    fun after(seat: Seat): List<Seat> = circle.let { it.drop(it.indexOf(seat) + 1) + it.take(it.indexOf(seat) + 1) }.filter(::isIn)
+    fun after(seat: Seat): List<Seat> = circle.around(seat).filter(::isIn)
 
     /** The living, clockwise from [seat] on. */
     fun from(seat: Seat): List<Seat> = listOf(seat).filter { it in living } + living.minus(seat).inTurnAfter(seat)
+
+    fun rightOf(seat: Seat): Seat = living.reversed().around(seat).first()
 
     val random: Random get() = Random(seed * 31 + chances)
 
@@ -203,7 +220,7 @@ data class DoomedState(
         (isUp(if (token == Token.RESOURCE) Event.ADMIT_NOTHING else Event.DENY_EVERYTHING) || isBefore(seat, Event.OFFSHORE_ACCOUNT)) && shown[seat to token].let { it == null || left < it }
 
     /** The actions that a card may still answer, as a nuke is for as long as it falls. */
-    val fresh: List<Deed> get() = if (left == 0) emptyList() else deeds.values.filter { deed -> deed.left - left < ANSWERING || asks.any { it is Ask.Falling && it.by == deed.by && it.at == deed.at } }
+    val fresh: List<Deed> get() = deeds.values.filter { deed -> deed.left - left < ANSWERING || asks.any { it is Ask.Falling && it.by == deed.by && it.at == deed.at } }
 
     /** Whoever everyone can see that play waits on. */
     val awaited: Set<Seat> get() = when (val ask = asks.lastOrNull()) {
@@ -220,12 +237,28 @@ data class DoomedState(
     val deciding: Set<Seat> get() = asks.lastOrNull()?.deciding ?: if (stage is Stage.Act || stage is Stage.Draw) awaited else emptySet()
 
     /** Whoever can be counted down for that, once they have taken a while. */
-    val stalling: Set<Seat> get() = if (left > 0 && moved - left < (if (isSlow) SLOW else PATIENCE)) emptySet() else deciding
+    val stalling: Set<Seat> get() = if (left > 0 && moved - left < patience) emptySet() else deciding
 
-    private val isSlow: Boolean get() = asks.lastOrNull().let { ask -> if (ask == null) stage is Stage.Act && isBefore(stage.turn, Event.RED_TAPE) else ask.case?.event?.isSlow == true }
+    private val patience: Int get() = asks.lastOrNull().let { ask ->
+        when {
+            if (ask == null) stage is Stage.Act && isBefore(stage.turn, Event.RED_TAPE) else ask.case?.event?.isSlow == true -> SLOW
+            ask is Ask.Read -> PATIENCE + ask.case.event.text.length / ALOUD
+            else -> PATIENCE
+        }
+    }
+
+    /** What is waited for, whoever has answered it so far. */
+    private val asked: Any get() = when (val ask = asks.lastOrNull()) {
+        null -> (stage as? Stage.Act)?.turn ?: stage::class
+        is Ask.Pick -> ask.matter to ask.tied
+        else -> ask::class to ask.case
+    }
+
+    /** Nobody is counted down for something else than they were asked [before], but has a while for that again. */
+    fun since(before: DoomedState): DoomedState = if (asked == before.asked) this else copy(moved = left, countdown = null)
 
     /** Who chooses what [seat] does on its turn. */
-    fun chooser(seat: Seat): Seat = ordered[seat] ?: if (isReal(seat) && isUp(Event.SCRAMBLE)) living.reversed().let { it[(it.indexOf(seat) + 1) % it.size] } else seat
+    fun chooser(seat: Seat): Seat = ordered[seat] ?: if (isReal(seat) && isUp(Event.SCRAMBLE)) rightOf(seat) else seat
 
     /** How many seats on the rocket the Project makes. */
     val built: Int get() = if (project < FIRST_SEAT) 0 else minOf(1 + (project - FIRST_SEAT) / EACH_SEAT, MOST_SEATS)
@@ -235,17 +268,20 @@ data class DoomedState(
         const val EACH_SEAT = 10
         const val MOST_SEATS = 10
 
-        /** The Reptilians and the AI. */
-        const val OTHERS = 2
-
         /** For how many seconds an action can be answered. */
         const val ANSWERING = 5
 
         /** For how many seconds nobody is counted down, and for what takes its time. */
         const val PATIENCE = 5
         const val SLOW = 75
+
+        /** How many letters are read aloud in a second. */
+        private const val ALOUD = 15
     }
 }
+
+/** Those that come after [seat] in this order, and at last that itself. */
+internal fun List<Seat>.around(seat: Seat): List<Seat> = indexOf(seat).let { drop(it + 1) + take(it + 1) }
 
 /** What becomes of tokens: nothing to spend or win is ever less than none, or more than its bag has. */
 
@@ -277,7 +313,11 @@ internal fun DoomedState.saying(text: String, seat: Seat? = null, sound: Sound? 
 /** What one does, as it is said of several. */
 private fun String.ofMany(): String {
     val does = substringBefore(' ')
-    val each = if (does == "is") "are" else if (does.endsWith("ches")) does.dropLast(2) else does.removeSuffix("s")
+    val each = when (does) {
+        "is" -> "are"
+        "has" -> "have"
+        else -> does.removeSuffix("s")
+    }
 
     return each + removePrefix(does)
 }

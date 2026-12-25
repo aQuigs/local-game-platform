@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.settled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,16 +17,16 @@ import org.junit.Test
 class WereDoomedTest {
     @Test
     fun whoeverTurnsTheHourglassFirstStarts() {
-        val dealt = GAME.start(5, Rules.DEFAULT, seed = 3)
-        assertTrue(GAME.isContested(dealt))
-        assertEquals(null, GAME.timer(dealt))
+        val dealt = WereDoomed.start(5, Rules.DEFAULT, seed = 3)
+        assertTrue(WereDoomed.isContested(dealt))
+        assertEquals(null, WereDoomed.timer(dealt))
 
         assertEquals(Stage.Act(CORP, CORP), dealt.makes(CORP, WereDoomed.flip).stage)
     }
 
     @Test
     fun thereIsOneOfEachCivilizationAndNoMoreThanTwo() {
-        val counts = (4..10).associateWith { players -> GAME.start(players, Rules.DEFAULT, seed = 5).civilizations.groupingBy { it }.eachCount() }
+        val counts = (4..10).associateWith { players -> WereDoomed.start(players, Rules.DEFAULT, seed = 5).civilizations.groupingBy { it }.eachCount() }
 
         assertTrue(counts.getValue(4).keys.none { it == Civilization.TECHNOCRACY })
         for ((players, each) in counts) assertEquals("$players", List(players) { it % 5 }.groupingBy { it }.eachCount().values.sorted(), each.values.sorted())
@@ -33,7 +34,7 @@ class WereDoomedTest {
 
     @Test
     fun eachCivilizationIsBetterAtOneAction() {
-        fun did(seat: Seat, action: Action, at: Seat? = null) = table().copy(stage = Stage.Act(seat, seat)).does(seat, action, at)
+        fun did(seat: Seat, action: Action, at: Seat? = null) = table().onTurn(seat).does(seat, action, at)
 
         assertEquals(listOf(12, 13), listOf(AUTO, TECH).map { did(it, Action.PRODUCE)[it].resources })
         assertEquals(listOf(11, 12), listOf(AUTO, THEO).map { did(it, Action.INDOCTRINATE)[it].influence })
@@ -113,6 +114,16 @@ class WereDoomedTest {
         assertTrue("acts just in time", AUTO in counted.passing(9).does(AUTO, Action.PRODUCE).passing(5).living)
         assertTrue("nobody counts themselves down", WereDoomed.countDown !in table().passing(DoomedState.PATIENCE).moves(AUTO))
         assertTrue("nor anyone who has just been asked", WereDoomed.countDown !in table().moves(DEMO))
+        assertTrue("even as another has taken long", WereDoomed.countDown !in counted.passing(10).also { assertEquals(setOf(DEMO), it.deciding) }.moves(CORP))
+    }
+
+    @Test
+    fun whoeverIsAskedSomethingElseIsNotCountedDownForIt() {
+        val counted = table().drawn(Event.BLOCKADE).points(AUTO, DEMO).onTurn(AUTO).passing(DoomedState.PATIENCE).makes(THEO, WereDoomed.countDown).passing(8)
+        val charged = counted.makes(CORP, Move.PointAt(WereDoomed.before(DEMO), 0, word = "Caught!"))
+
+        assertTrue(AUTO in charged.deciding)
+        assertEquals(charged.asks, charged.passing(DoomedState.PATIENCE).asks)
     }
 
     @Test
@@ -174,7 +185,7 @@ class WereDoomedTest {
         assertEquals(setOf(Option.Who(AUTO), Option.Who(TECH)), (tied.asks.single() as Ask.Pick).options.toSet())
         val again = listOf(AUTO, DEMO).fold(tied.copy(asks = tied.asks.map { (it as Ask.Pick).copy(of = setOf(AUTO, DEMO)) })) { state, seat -> state.points(seat, if (seat == AUTO) AUTO else TECH) }
         val twice = again.points(AUTO, AUTO).points(DEMO, TECH)
-        assertEquals("nearest clockwise from the first", listOf(CORP, TECH), generateSequence(twice) { GAME.onward(it) }.last().seated)
+        assertEquals("nearest clockwise from the first", listOf(CORP, TECH), WereDoomed.settled(twice).seated)
 
         assertEquals("with room for all, nobody has to vote", 5, rocket(80, 1, 1, 1, 1, 1).boarded().seated.size)
     }
@@ -213,7 +224,7 @@ class WereDoomedTest {
         assertEquals(listOf(TECH, AUTO), rocket(50, 5, 4, 3, 2, 1).having(TECH, resources = 4).with(Event.ONE_PERCENT).boarded().seated)
 
         val chosen = rocket(50, 5, 4, 3, 2, 1).with(Event.EXECUTOR, before = THEO).boarded().points(THEO, TECH)
-        assertEquals(listOf(TECH), generateSequence(generateSequence(chosen) { GAME.onward(it) }.last().says(THEO, "Nobody else")) { GAME.onward(it) }.last().seated)
+        assertEquals(listOf(TECH), WereDoomed.settled(WereDoomed.settled(chosen).says(THEO, "Nobody else")).seated)
     }
 
     @Test
@@ -234,7 +245,7 @@ class WereDoomedTest {
     @Test
     fun aRocketWithNobodyAboardIsAWinForTheOrderAlone() {
         val none = rocket(30, 5, 4, 3, 2, 1)
-        assertEquals("nobody won", 1, checkNotNull(GAME.outcome(none.boarded())).places.size)
+        assertEquals("nobody won", 1, checkNotNull(WereDoomed.outcome(none.boarded())).places.size)
 
         assertEquals(setOf(CORP), none.with(Event.SACRED_CATACLYSM, by = CORP, before = CORP).boarded().run { winners(stage as Stage.Over) })
         assertEquals(setOf(AUTO), rocket(40, 5, 4, 3, 2, 1).with(Event.SACRED_CATACLYSM, by = CORP, before = CORP).boarded().run { winners(stage as Stage.Over) })
@@ -242,7 +253,7 @@ class WereDoomedTest {
 
     @Test
     fun everyoneSeatedWinsAndTheRestLose() {
-        val outcome: Outcome = checkNotNull(GAME.outcome(rocket(50, 5, 4, 3, 2, 1).boarded()))
+        val outcome: Outcome = checkNotNull(WereDoomed.outcome(rocket(50, 5, 4, 3, 2, 1).boarded()))
 
         assertEquals(listOf(setOf(AUTO, DEMO), setOf(CORP, THEO, TECH)), outcome.places.map { it.toSet() })
     }
@@ -250,7 +261,7 @@ class WereDoomedTest {
     @Test
     fun aFingerHasTimeToFindItsButtonOnceTheGameGoesOn() {
         val held = table().copy(laid = listOf(Laid(Event.MINEFIELD, DEMO, 1, AUTO, held = true)))
-        val resumed = GAME.resumed(held)
+        val resumed = WereDoomed.resumed(held)
 
         assertTrue(AUTO in resumed.passing(9).living)
         assertFalse(AUTO in resumed.passing(10).living)
@@ -258,11 +269,20 @@ class WereDoomedTest {
 
     @Test
     fun aWholeMatchIsTimedByTheHost() {
-        val match = Match.start(GAME, 4, Rules.DEFAULT, seed = 2)
+        val match = Match.start(WereDoomed, 4, Rules.DEFAULT, seed = 2)
         val going = checkNotNull(match.play(Seat(0), WereDoomed.flip, match.version))
 
         assertEquals(899, going.timeUp().state.left)
         assertEquals(seats(4), going.seats)
         assertEquals(0, going.state[Seat(1)][INFLUENCE])
+    }
+
+    @Test
+    fun aTokenIsShownToGoAtOnceButToWhoeverCantHaveIt() {
+        val giving = table().run { copy(laid = listOf(Laid(Event.COVER_UP, DEMO, round, before = DEMO)), asks = listOf(Ask.Tokens(Case(Event.BOYCOTT, AUTO), Way.GIVE, mapOf(AUTO to 1), living.toSet()))) }
+        val shown = giving.moves(AUTO).filterIsInstance<Move.Play>().filter { it.from.seat == AUTO && it.to.seat != null }.partition { WereDoomed.showsAtOnce(it, WereDoomed.view(giving, AUTO)) }
+
+        assertEquals(listOf(WereDoomed.tokens(DEMO, INFLUENCE)), shown.second.map { it.to })
+        assertEquals(7, shown.first.size)
     }
 }

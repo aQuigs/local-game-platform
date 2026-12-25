@@ -496,10 +496,10 @@ data class Portrait(val person: Person?, val frame: Frame? = null, val isUp: Boo
 data class Phrase(val words: String, val lead: String = "", val paper: Paper = Paper.POSTER, val isCrossed: Boolean = false) : Piece
 
 /**
- * What words are printed on: in fat letters on white, as on a [POSTER], or in plain ones on a color. On [CREAM], and in white on [BLACK], they are set as on a page:
- * from the left, under what leads up to them, whose last line is a heading over a rule.
+ * What words are printed on: in fat letters on white, as on a [POSTER], or in plain ones on a color. On one that [isPage] they are set from the left,
+ * in white on [BLACK], under what leads up to them, whose last line is a heading over a rule.
  */
-enum class Paper { POSTER, ORANGE, YELLOW, GREEN, BLUE, RED, WHITE, CREAM, BLACK }
+enum class Paper(val isPage: Boolean = false) { POSTER, ORANGE, YELLOW, GREEN, BLUE, RED, WHITE, CREAM(isPage = true), BLACK(isPage = true) }
 
 /**
  * The [picture] of somebody, by its place among those there are, over their [name]. A card of it has what is true of them printed

@@ -17,34 +17,20 @@ import com.sqftware.gamenight.table.with
 
 /** [effect] as this move of [seat]'s, after which whatever then follows by itself does, and nobody counts them down any more if they [decide] with it. */
 private inline fun DoomedState.on(move: Move, seat: Seat, prompt: Any? = null, decide: Boolean = true, crossinline effect: DoomedState.() -> DoomedState): Choice<DoomedState> =
-    move.then(prompt) { (if (decide) copy(moved = left, countdown = countdown?.run { copy(on = on - seat) }?.takeIf { it.on.isNotEmpty() }) else this).effect().goingOn() }
+    move.then(prompt) { (if (decide) copy(moved = left, countdown = countdown?.run { copy(on = on - seat) }?.takeIf { it.on.isNotEmpty() }) else this).effect().goingOn().since(this) }
 
 /** Where [seat], or whoever else plays along, is touched to be pointed at. */
-private fun DoomedState.pointingAt(seat: Seat): Move = when (seat) {
-    reptilians -> Move.PointAt(WereDoomed.other(Event.REPTILIAN_OVERLORDS), 0)
-    ai -> Move.PointAt(WereDoomed.other(Event.ARTIFICIAL_INTELLIGENCE), 0)
-    else -> Move.Point(seat)
-}
+private fun DoomedState.pointingAt(seat: Seat): Move = if (isReal(seat)) Move.Point(seat) else Move.PointAt(cardOf(seat), 0)
 
-private fun DoomedState.cardOf(seat: Seat): PileId = when (seat) {
-    reptilians -> WereDoomed.other(Event.REPTILIAN_OVERLORDS)
-    ai -> WereDoomed.other(Event.ARTIFICIAL_INTELLIGENCE)
-    else -> civilization(seat)
-}
+internal fun DoomedState.cardOf(seat: Seat): PileId = eventOf(seat)?.let(WereDoomed::other) ?: civilization(seat)
 
-internal fun DoomedState.tokensOf(seat: Seat, token: Token): PileId = when (seat) {
-    reptilians -> WereDoomed.otherTokens(Event.REPTILIAN_OVERLORDS, token)
-    ai -> WereDoomed.otherTokens(Event.ARTIFICIAL_INTELLIGENCE, token)
-    else -> tokens(seat, token)
-}
+internal fun DoomedState.tokensOf(seat: Seat, token: Token): PileId = eventOf(seat)?.let { WereDoomed.otherTokens(it, token) } ?: tokens(seat, token)
 
 /** How many of [token] are seen to lie before [seat]: one alone where it won't say how many there are, for its own player too, or a watcher could tell when that is all there is. */
 internal fun DoomedState.seen(seat: Seat, token: Token): Int = if (isHidden(seat, token)) 1 else this[seat][token]
 
 /** One [token] of [from]'s goes to that pile. */
 private fun DoomedState.passing(token: Token, from: Seat, to: PileId) = Move.Play(tokensOf(from, token), listOf(seen(from, token) - 1), to)
-
-private val PLAYING_ALONG = setOf(Event.REPTILIAN_OVERLORDS, Event.ARTIFICIAL_INTELLIGENCE)
 
 /** The events that lie [before] a player, or for everyone, but for those that play along or have a button, which lie by themselves. */
 internal fun DoomedState.lying(before: Seat?): List<Laid> = laid.filter { it.before == before && !it.hasButton && it.event !in PLAYING_ALONG }
@@ -60,7 +46,7 @@ internal fun DoomedState.answers(seat: Seat): List<Choice<DoomedState>> = when (
     null, is Ask.Falling -> emptyList()
 
     is Ask.Read -> when (seat) {
-        ask.case.by -> listOf(on(WereDoomed.finish, seat) { copy(asks = asks.dropLast(1)).playing(ask.case) })
+        ask.case.by -> listOf(on(WereDoomed.finish, seat) { askingInstead().playing(ask.case) })
         // The reader reads faster for a token or two
         in living if ask.case.event == Event.FILIBUSTER -> handingOver(seat, setOf(ask.case.by)) { token, to -> moving(seat, to, token, 1).saying("pays ${to.named} to read faster", seat) }
         else -> emptyList()
@@ -80,7 +66,7 @@ private fun DoomedState.picked(option: Option): Move = when (option) {
     is Option.Who -> pointingAt(option.seat)
     is Option.Word -> Move.Say(option.text)
     is Option.Card -> {
-        val lying = laid.firstOrNull { it.event == option.event }
+        val lying = lies(option.event)
 
         when {
             option.holder != null -> Move.PointAt(held(option.holder), hands[option.holder.index].indexOf(option.event))
@@ -153,7 +139,7 @@ internal fun DoomedState.anytime(seat: Seat): List<Choice<DoomedState>> = buildL
         }
     }
 
-    if (laid.any { it.event == Event.TERRORIST_DEMANDS && it.before == seat && it.held }) for (many in LOTS.filter { it <= project }) add(on(WereDoomed.demanding(many), seat, decide = false) { removing(many).saying("removes $many from the Project", seat) })
+    if (isHeld(seat, Event.TERRORIST_DEMANDS)) for (many in LOTS.filter { it <= project }) add(on(WereDoomed.demanding(many), seat, decide = false) { removing(many).saying("removes $many from the Project", seat) })
 
     // It takes a card to cheat, and any that they hold could be that
     if (rules[WereDoomed.inRoom]) for (accused in living - seat) for (at in hands[accused.index].indices) {
@@ -179,15 +165,13 @@ internal fun DoomedState.accusing(seat: Seat): List<Choice<DoomedState>> =
 private fun DoomedState.playingFrom(case: Case): DoomedState = copy(hands = hands.with(case.by, hands[case.by.index] - case.event), deck = deck + case.event)
     .saying("plays ${if (case.event.liesDown) "a card" else case.event.title}", case.by).playing(case)
 
-private val Event.liesDown get() = this == Event.EMBEDDED_AGENT || this == Event.ENTRAPMENT
-
 /** Says whose action it answers, as others may act in the meantime. */
 private fun DoomedState.wordOf(case: Case) = case.deed?.let { "Play on ${nameOf(if (it.by == case.by) checkNotNull(it.at) else it.by)}" } ?: "Play"
 
 /** The event that is being read aloud, which its reader may do as they decide what it leaves to them. */
 internal val DoomedState.reading: Case? get() = when (val ask = asks.lastOrNull()) {
     is Ask.Read -> ask.case
-    is Ask.Pick -> ask.case?.takeIf { it == underway && it.step == 0 && !it.isLater && ask.of == setOf(it.by) }
+    is Ask.Pick -> ask.case?.takeIf { it == underway && it.step == 0 && ask.of == setOf(it.by) }
     else -> null
 }
 
