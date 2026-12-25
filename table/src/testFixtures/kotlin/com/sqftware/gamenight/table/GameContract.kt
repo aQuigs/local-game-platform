@@ -110,6 +110,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::everyPlaceOnAPrintedBoardIsWithinIt,
         ::aPileAroundAnotherIsARowOrAChainAloneInItsDirectionFromASquaredUpPileOfTheSameOwner,
         ::aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile,
+        ::aChainThatPartsIsShownAndPlayedToOnlyAtItsEnds,
         ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice,
         ::whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry,
         ::whatLiesOverABoardHidesNothingToTouchAndIsGoneAtTheEnd,
@@ -509,7 +510,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** As a table lays out a row for each seat. */
     fun aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile(match: Match<S>, told: String) {
         val view = match.snapshot(match.seats.first()).view
-        val (straight, others) = view.piles.partition { it.layout == PileLayout.CHAIN && it.place !is PilePlace.Around }
+        val (straight, others) = view.piles.filter { it.place !is PilePlace.Branch }.partition { it.layout == PileLayout.CHAIN && it.place !is PilePlace.Around }
         val owners = straight.map { it.id.seat }
         val beside = others.filter { it.id.seat != null && it.id.seat in owners }
 
@@ -517,6 +518,19 @@ abstract class GameContract<S>(private val game: Game<S>) {
             assertTrue("$told: $piles", piles.all { it.place == PilePlace.AtSeat } && piles.distinctBy { it.id.seat } == piles)
         }
         assertTrue(told, straight.isEmpty() || view.sheet == null)
+    }
+
+    /** As a table lays out the lane of one, where a parting is seen only until each of its branches has a piece. */
+    fun aChainThatPartsIsShownAndPlayedToOnlyAtItsEnds(match: Match<S>, told: String) {
+        val snapshots = match.seats.map(match::snapshot)
+        val chains = snapshots.first().view.piles.filter { it.layout == PileLayout.CHAIN }.associateBy { it.id }
+        val partings = snapshots.first().view.piles.filter { it.place is PilePlace.Branch }.groupBy { (it.place as PilePlace.Branch).pile }
+
+        for ((from, branches) in partings) {
+            assertTrue("$told: $branches", chains[from]?.pieces.orEmpty().isNotEmpty() && branches.all { it.id in chains && it.id.seat == from.seat })
+            assertTrue("$told: a branch of $from parts before that is filled", branches.none { it.pieces.isEmpty() } || branches.none { it.id in partings })
+        }
+        assertEquals(told, emptyList<Move>(), snapshots.flatMap { it.moves }.filter { it is Move.Play && it.to in partings })
     }
 
     // What the slow checks turn on, so that each is made once
@@ -684,9 +698,14 @@ abstract class GameContract<S>(private val game: Game<S>) {
         if (offered.ahead(move, before.version) != null) {
             assertTrue("$description: a guest that makes $move sees at once what the host then does not show: make it what happens first, or have Game.showsAtOnce leave it to the host", isBorneOut)
         } else {
-            // By the piles it is made between, where any cell of a board is one, as what comes of a move on one may not show in a few. An
-            // arrangement is shown at once or not as a whole
-            val way = if (offered.moves.first { it.covers(move) } is Move.Arrange) "Arrange" else "${move::class.simpleName} ${move.piles.joinToString(" to ") { if (offered.view.pile(it)?.place is PilePlace.Cell) "a cell" else it.name }}"
+            // By the piles it is made between, where any cell of a board is one, and any branch of a chain, as what comes of a move on one may not
+            // show in a few. An arrangement is shown at once or not as a whole
+            fun nameOf(pile: PileId) = when (offered.view.pile(pile)?.place) {
+                is PilePlace.Cell -> "a cell"
+                is PilePlace.Branch -> "a branch"
+                else -> pile.name
+            }
+            val way = if (offered.moves.first { it.covers(move) } is Move.Arrange) "Arrange" else "${move::class.simpleName} ${move.piles.joinToString(" to ", transform = ::nameOf)}"
             heldBack[way] = heldBack[way] != false && isBorneOut
         }
     }

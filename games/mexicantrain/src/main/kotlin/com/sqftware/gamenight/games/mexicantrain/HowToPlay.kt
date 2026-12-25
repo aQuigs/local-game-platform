@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.mexicantrain
 
+import com.sqftware.gamenight.games.mexicantrain.MexicanTrain.hasFeet
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
@@ -14,6 +15,7 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.dominoPile
 import com.sqftware.gamenight.table.endToEnd
 
 private val engine = Domino(HIGHEST, HIGHEST)
@@ -31,13 +33,19 @@ internal fun lessons(rules: Rules) = listOfNotNull(
         title = "Where you can play",
         shows = trains,
     ),
-    Lesson(
+    (if (rules.hasFeet) Lesson(
+        "A double needs three tiles on it, and nothing else can be played until it has them, or no more are left that fit. If you play one, you have to " +
+            (if (rules[MexicanTrain.anywhereOption]) "play another tile right away, on it or on any train you can." else "put the first tile on it right away.") +
+            " Then everyone in turn adds one if they can. If you can't, draw a tile. Your train opens only if the double still has nothing on it. Each of the three goes on as a branch of that train.",
+        title = "Chicken foot",
+        shows = foot,
+    ) else Lesson(
         "If you play a double, you have to " +
             (if (rules[MexicanTrain.anywhereOption]) "play another tile right away, on it or on any train you can. If you leave it uncovered" else "cover it with another tile right away. If you can't") +
             ", the next player has to cover it, and nothing else can be played until someone does.",
         title = "Doubles",
         shows = double,
-    ).takeIf { rules[MexicanTrain.doublesOption] },
+    )).takeIf { rules[MexicanTrain.doublesOption] },
 )
 
 private val matching: Illustration get() {
@@ -85,6 +93,20 @@ private val double get() = Illustration(
     listOf(Scene(endToEnd(listOf(engine, Domino(HIGHEST, 4), Domino(4, 4), Domino(4, 9))), "The last tile covers the double four.")),
     "A double four lies across a train that ended in a 4. The tile after it, with a 4 and a 9, covers it.",
 )
+
+private val foot: Illustration get() {
+    val train = listOf(Domino(HIGHEST, 4), Domino(4, 4))
+    // Slanted off the corners of the double, as they are laid on a real table
+    val toes = listOf(Domino(4, 9), Domino(4, 1), Domino(4, 6)).mapIndexed { row, tile ->
+        dominoPile(PileId("$tile"), "", PileLayout.STACK, listOf(tile), PilePlace.Cell(3, row, Shade.BARE, columns = 2, turn = 225 + 45 * row))
+    }
+    val lying = endToEnd(train).piles.map { it.copy(place = (it.place as PilePlace.Cell).copy(row = 1)) }
+
+    return Illustration(
+        listOf(Scene(TableView(lying + toes), "Three tiles on the double four")),
+        "A double four lies across a train that ended in a 4. Three tiles with a 4 go out from its other side, one straight on and one slanted off each corner, like the toes of a chicken's foot.",
+    )
+}
 
 /** A train of these [tiles], and past one that [isOpen] its marker. */
 private fun lane(tiles: List<Domino>, isOpen: Boolean): TableView {

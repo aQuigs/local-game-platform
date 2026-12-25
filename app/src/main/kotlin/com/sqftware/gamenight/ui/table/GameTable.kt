@@ -527,9 +527,9 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
         val beside = board?.let { plan.besideBoard(maxWidth, name, spare = room - it.height(maxWidth * AMPLE, Dp.Infinity), strips) } ?: 0.dp
         val boarded = board?.let { it.height(maxWidth, room - beside - if (whole.isEmpty()) 0.dp else LeastWhole) + Gap } ?: 0.dp
         val wholes = Wholes(whole, maxWidth, room - boarded - beside, ui.here)
-        val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
+        val lanes = if (plan.lanes.isEmpty()) null else plan.lanes.fit(maxWidth, room)
         val sets = if (plan.sets.isEmpty()) 0.dp else room - BesideSets
-        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - wholes.height - boarded - lanes - sets, name, strips)
+        val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - wholes.height - boarded - (lanes?.run { height + Gap } ?: 0.dp) - sets, name, strips)
         // The height of the middle, which the standing card is beside
         val amid = strips.filter { it == plan.shared || it == plan.nearMiddle }.let { plan.height(maxWidth, name, middle, it) + Gap * it.size } + saidInMiddle(plan, ui, LocalDensity.current)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
@@ -551,9 +551,7 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
             }
 
             ui.view.sheet?.let { ScoreSheet(it, plan.seats, Modifier.height(sheet - Gap), touches) }
-            if (plan.lanes.isNotEmpty()) {
-                Lanes(plan.lanes, ui.view, touches.piles, Modifier.height(lanes - Gap))
-            }
+            lanes?.let { Lanes(it, ui.view, touches.piles) }
             if (plan.scrolls) {
                 val words = saidOver(plan.farTable, plan, ui, LocalDensity.current)
                 val high = words + plan.farTable.height(this@BoxWithConstraints.maxWidth, name, middle)
