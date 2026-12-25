@@ -580,7 +580,7 @@ function answered(showing) {
     const isSameGame = showing?.match === tried?.on.match;
     if (!tried || (isSameGame && !answers(showing, tried.on))) return;
 
-    const why = isSameGame && isRefused(showing.view, tried.on.view) && hushed(showing.view).notice;
+    const why = isSameGame && isRefused(showing.view, tried.on.view) && tellsWhy(showing.view) && hushed(showing.view).notice;
     const key = CSS.escape(tried.at);
     const at = why && document.querySelector(`#page :is([data-at="${key}"], [data-pile="${key}"]):not(.preview *)`);
 

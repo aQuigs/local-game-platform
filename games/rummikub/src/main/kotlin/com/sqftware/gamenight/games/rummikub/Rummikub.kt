@@ -105,6 +105,7 @@ object Rummikub : Game<RummikubState> {
     internal val goOut = Move.Say("Rummikub!")
     internal val startOver = Move.Say("Start over")
     internal val pass = Move.Say("Pass")
+    internal const val NEW_SET = "New set"
 
     val pool = PileId("pool")
 
@@ -149,17 +150,24 @@ object Rummikub : Game<RummikubState> {
         else -> emptyList()
     }
 
-    /** Only adding to a set can go wrong. All else that is legal is so whatever its player holds. */
+    /** Only adding to a set, using one too soon and ending the turn can go wrong. All else that is legal is so whatever its player holds. */
     override fun tries(state: RummikubState, seat: Seat): List<Try> {
         if (seat != state.turn) return emptyList()
 
+        val standing = state.standing
         val reached = state.reached(seat)
-        val adding = (reached + (hand(seat) to state.hands.getValue(seat))).filterValues { it.isNotEmpty() }.flatMap { (from, tiles) ->
-            (reached.keys - from).map { tryAny(from, tiles.size, it, most = tiles.size) { "That can't be part of that set" } }
-        }
-        val others = choices(state, seat).map { it.move }.filterNot { it is Move.Play && it.to in reached }
+        val locked = standing.keys - reached.keys
 
-        return adding + others.map { Try(it) }
+        val moving = (standing + (hand(seat) to state.hands.getValue(seat))).filterValues { it.isNotEmpty() }.flatMap { (from, tiles) ->
+            val adding = (standing.keys - from).map { to -> tryAny(from, tiles.size, to, most = tiles.size) { if (from in locked || to in locked) state.whyLocked else "That can't be part of that set" } }
+            val splitting = if (from in locked) listOf(tryAny(from, tiles.size, state.spare, most = tiles.size - 1, word = NEW_SET) { state.whyLocked }) else emptyList()
+
+            adding + splitting
+        }
+        val ending = if (state.isUntouched) null else state.ending(seat)
+        val others = choices(state, seat).map { it.move }.filterNot { it is Move.Play && it.to in reached || it == ending }
+
+        return moving + others.map { Try(it) } + listOfNotNull(ending?.let { Try(it) { state.unready.orEmpty() } })
     }
 
     override fun onward(state: RummikubState): RummikubState? = if (state.drawing.isNotEmpty() && state.drawn.keys.containsAll(state.drawing)) state.drawnForTurn() else null
@@ -236,12 +244,21 @@ object Rummikub : Game<RummikubState> {
 
     /** What the seat in turn is told to do, until it could be done. */
     private val RummikubState.ask: String get() = when {
-        isUnfinished -> "The pink tiles aren't a set yet"
         isUntouched -> "${if (turn in opened) "Play" else "Lay $TO_OPEN"} or ${if (pool.isEmpty()) "pass" else "draw"}"
-        !isOpen -> "$opening of $TO_OPEN points"
-        laid.isEmpty() -> "Play a tile of your own"
-        else -> ""
+        !isUnfinished && !isOpen -> "$opening of $TO_OPEN points"
+        else -> unready.orEmpty()
     }
+
+    /** Why the turn can't end as the sets are now, if it can't. */
+    private val RummikubState.unready: String? get() = when {
+        isUnfinished -> "The pink tiles aren't a set yet"
+        !isOpen -> "Your first sets need $TO_OPEN points. You have $opening"
+        laid.isEmpty() -> "Play a tile of your own"
+        else -> null
+    }
+
+    /** Why the sets that were on the table are not yet for the seat in turn to use. */
+    private val RummikubState.whyLocked get() = if (isOpen) "You can use these from your next turn" else "First lay $TO_OPEN points of your own. You have $opening"
 
     private fun List<NumberTile>.glow(fresh: List<NumberTile>): Map<Int, Glow> =
         if (isUnfinished) indices.associateWith { Glow.THREATENED } else indices.filter { this[it] in fresh }.associateWith { Glow.MOVED }
@@ -292,13 +309,13 @@ object Rummikub : Game<RummikubState> {
         val next = spare
         val played = laid.groupingBy { it }.eachCount()
 
-        fun laying(from: PileId, positions: List<Int>, to: PileId, most: Int = positions.size) =
-            if (most == 0) null else Move.Play(from, positions, to, most).then { made -> moved(seat, from, made.positions, to) }
+        fun laying(from: PileId, positions: List<Int>, to: PileId, most: Int = positions.size, word: String? = null) =
+            if (most == 0) null else Move.Play(from, positions, to, most, word).then { made -> moved(seat, from, made.positions, to) }
 
         return piles.flatMap { (from, tiles) ->
             val all = tiles.indices.toList()
             // All of a set, moved, would be as it was
-            val apart = laying(from, all, next, if (from == rack) tiles.size else tiles.size - 1)
+            val apart = laying(from, all, next, if (from == rack) tiles.size else tiles.size - 1, NEW_SET)
             val joined = (reached - from).map { (to, there) -> laying(from, all.filter { (there + tiles[it]).couldBeSet() }, to) }
             val back = if (from == rack) null else laying(from, all.groupBy(tiles::get).flatMap { (tile, at) -> at.take(played[tile] ?: 0) }.sorted(), rack)
 
@@ -318,11 +335,11 @@ object Rummikub : Game<RummikubState> {
     private fun RummikubState.endings(seat: Seat): List<Choice<RummikubState>> {
         if (isUntouched) return listOf(if (pool.isEmpty()) pass.then { passed(seat) } else Move.Flip(Rummikub.pool, hand(seat), "Draw a tile").then { drawing(seat) })
 
-        val ending = (if (hands.getValue(seat).isEmpty()) goOut else done).then { played(seat) }
-
         // Last what ends the turn, as whoever plays at random goes by
-        return listOfNotNull(startOver.then { copy(hands = hands + (seat to began.held), sets = began.sets) }, ending.takeIf { ask.isEmpty() })
+        return listOfNotNull(startOver.then { copy(hands = hands + (seat to began.held), sets = began.sets) }, ending(seat).then { played(seat) }.takeIf { unready == null })
     }
+
+    private fun RummikubState.ending(seat: Seat) = if (hands.getValue(seat).isEmpty()) goOut else done
 
     private fun RummikubState.drawing(seat: Seat) =
         copy(hands = hands + (seat to hands.getValue(seat) + pool.last()), pool = pool.dropLast(1), notice = Notice("draws a tile", seat)).turnPassed(seat)

@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -95,6 +96,14 @@ class RefusedTest {
         link.shows(1, answer)
     }
 
+    /** That why the try came back is said right over where it was made, as near its middle as the edge of the screen allows. */
+    private fun assertOver(made: SemanticsNode) {
+        val tip = compose.onAllNodesWithText(WHY).fetchSemanticsNodes().single { it.root != made.root }
+        val (over, under) = listOf(tip, made).map { Rect(it.positionOnScreen, it.size.toSize()) }
+
+        assertTrue("$over over $under", over.bottom <= under.top && under.center.x in over.left..over.right)
+    }
+
     @Test
     fun aCardThatCannotBePlayedShakesWithAKnockAndPlaysNothing() {
         val link = WrittenLink(table.me, table.view(hand = "3C 7H 7S 9D"), aboveTheSix)
@@ -135,13 +144,23 @@ class RefusedTest {
 
         // Beside the player's name too
         compose.waitUntil(5_000) { said(WHY) == 2 }
-        val pile = compose.onNodeWithTag(pileTag(table.pile)).fetchSemanticsNode()
-        val tip = compose.onAllNodesWithText(WHY).fetchSemanticsNodes().single { it.root != pile.root }
-        val (over, under) = listOf(tip, pile).map { Rect(it.positionOnScreen, it.size.toSize()) }
-        assertTrue("$over over $under", over.bottom <= under.top && abs(over.center.x - under.center.x) < 1f)
+        assertOver(compose.onNodeWithTag(pileTag(table.pile)).fetchSemanticsNode())
 
         compose.mainClock.advanceTimeBy(3_000)
         compose.waitUntil(5_000) { said(WHY) == 1 }
+    }
+
+    @Test
+    fun whyAWordCameBackIsSaidOverItsButton() {
+        val done = Move.Say("Done")
+        val link = WrittenLink(table.me, tried, listOf(anyOnThePile, done))
+        sit(link)
+
+        compose.makeByTouch(done)
+        link.shows(1, tried.copy(notice = Notice(WHY)))
+
+        compose.waitUntil(5_000) { said(WHY) == 2 }
+        assertOver(compose.onNodeWithTag(buttonTag(done)).fetchSemanticsNode())
     }
 
     @Test
