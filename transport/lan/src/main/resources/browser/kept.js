@@ -39,7 +39,7 @@ export function keep(board, touches, act) {
 }
 
 /** Whether a finger is, or was, to be kept on this pile, though it may not be while a line is down or a game paused. */
-export const isKept = (key) => fingers.has(key);
+export const hasFinger = (key) => fingers.has(key);
 
 const isOff = ({ left, top, right, bottom }, { clientX, clientY }) => clientX < left - SLACK || clientX > right + SLACK || clientY < top - SLACK || clientY > bottom + SLACK;
 

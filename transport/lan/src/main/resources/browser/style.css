@@ -1874,6 +1874,7 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 .page.CREAM { --paper: #f9f0dd; --ink: #1e1b16; }
 .page.BLACK { --paper: #1d1c1c; --ink: #f4f1ea; }
 .page :is(small, b) { text-align: center; text-wrap: balance; }
+.page small { color: inherit; font-size: inherit; }
 .page b { margin: calc(var(--card) * .02) 0 calc(var(--card) * .025); padding-bottom: calc(var(--card) * .025); border-bottom: calc(var(--card) * .008) solid; font: 800 calc(var(--card) * var(--size))/1 Heading, sans-serif; text-transform: uppercase; }
 .page div { font-size: calc(var(--card) * var(--size)); }
 .page p { margin: 0 0 calc(var(--card) * .02); }

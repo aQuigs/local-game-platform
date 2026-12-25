@@ -7,7 +7,7 @@ import { chatButton, me, talkButton } from './chat.js';
 import { wordPages } from './fit.js';
 import { isToBetOn } from './chips.js';
 import { h, listed, overAll, style } from './dom.js';
-import { isKept } from './kept.js';
+import { hasFinger } from './kept.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
 import { filingsBoard } from './filings.js';
 import { formSheet } from './form.js';
@@ -523,7 +523,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             }
 
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${isGrid ? 'grid' : ''} ${pile.place.turn ? 'strewn' : ''} ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${look.isRound && wide === tall && wide > 1 ? 'round' : ''} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? (look.isRacked ? 'loose' : 'small') : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''} ${isBet ? 'to-bet-on' : ''} ${pile.layout === 'FAN' && row + tall === rows ? 'to-end' : ''} ${printed && (isBet || look.isCard) ? 'framed' : ''} ${offer.spots.some((touch) => keyOf(touch.pile) === keyOf(pile.id)) || isKept(keyOf(pile.id)) ? 'kept' : ''}`;
+            const marked = `cell ${isGrid ? 'grid' : ''} ${pile.place.turn ? 'strewn' : ''} ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${look.isRound && wide === tall && wide > 1 ? 'round' : ''} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? (look.isRacked ? 'loose' : 'small') : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''} ${isBet ? 'to-bet-on' : ''} ${pile.layout === 'FAN' && row + tall === rows ? 'to-end' : ''} ${printed && (isBet || look.isCard) ? 'framed' : ''} ${offer.spots.some((touch) => keyOf(touch.pile) === keyOf(pile.id)) || hasFinger(keyOf(pile.id)) ? 'kept' : ''}`;
             // Each as so many of its widths and heights from it, for the page to glide its piece along
             const via = pile.via?.map(({ column: across, row: down, columns = 1, rows = 1 }) => [(across + columns / 2 - column - wide / 2) / wide, (down + rows / 2 - row - tall / 2) / tall]);
             const held = isBet ? spokenBets(pile) : !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : ['SPREAD', 'SUPPLY', 'FAN'].includes(pile.layout) ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
