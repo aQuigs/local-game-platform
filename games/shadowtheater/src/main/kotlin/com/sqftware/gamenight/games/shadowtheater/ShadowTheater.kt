@@ -34,7 +34,7 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     val stringsOption = RuleOption.Pick("shadowtheater.strings", "Strings", choices = listOf(1, 2), default = 2)
 
     override val name = "Shadow Theater"
-    override val overview = "You're a paper puppet, locked overnight in a haunted theater. Miss a question and face a deadly act, then race everyone, ghosts too, to the stage door."
+    override val overview = "You're a puppet, locked overnight in a haunted theater. Miss a question and face a deadly act, then race everyone, ghosts too, to the stage door."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..10
     override val options = listOf(stringsOption)
@@ -78,6 +78,7 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
             acts = Act.dealt(ACTS, random),
             finale = Dare.entries.associateWith { asked(it, TURNS) },
             strings = List(players) { rules[stringsOption] },
+            remarks = remarks.mapValues { (_, said) -> said.shuffled(random) },
         )
     }
 
@@ -113,7 +114,9 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
             Phase.LOCKED -> judged()
             Phase.JUDGED -> copy(phase = Phase.SHOWING)
             Phase.SHOWING -> if (shown == act.shown.lastIndex) copy(phase = Phase.ACTING) else copy(shown = shown + 1)
-            Phase.FATE -> fated()
+            Phase.FATE -> copy(phase = Phase.TRIAL)
+            Phase.TRIAL -> cut()
+            Phase.CUT -> fated()
             Phase.HELD -> ran()
             Phase.RAN -> nextTurn()
             Phase.ANSWERING, Phase.ACTING, Phase.DARING, Phase.RUNNING -> null
@@ -123,6 +126,8 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     override fun pause(state: ShadowTheaterState): Duration = when (state.phase) {
         Phase.SHOWING -> state.act.shown[state.shown]
         Phase.LOCKED, Phase.HELD -> 1.seconds
+        Phase.FATE -> 3.seconds
+        Phase.TRIAL -> 2.seconds
         else -> 4.seconds
     }
 

@@ -18,6 +18,13 @@ sealed interface Act {
     /** How long there is to act. */
     val time: Duration
 
+    /** What the Stage Manager has to say of it. */
+    val moment: Moment
+
+    /** What one is told who was right, or wrong. */
+    val passed: String
+    val failed: String
+
     companion object {
         /** So [many], with none again until each has come, nor twice running. */
         fun dealt(many: Int, random: Random): List<Act> {
@@ -36,23 +43,29 @@ data class LooseEnds(val tangle: Int, val slipping: Int) : Act {
     override val ask get() = "Grab the rope that holds the sandbag"
     override val shown get() = listOf(TITLE)
     override val time get() = 9.seconds
+    override val moment get() = Moment.LOOSE_ENDS
+    override val passed get() = "You caught the sandbag"
+    override val failed get() = "Wrong rope"
 
     companion object {
         const val ROPES = 4
 
-        /** Which rope holds the sandbag in each picture, as `tools/shadowtheater.py` drew them. */
+        /** Which rope holds the sandbag in each picture, as `tools/shadowtheater.html` drew them. */
         val SLIPPING = listOf(2, 0, 3, 1, 1, 3, 0, 2, 3, 2, 1, 0)
 
         fun dealt(random: Random) = SLIPPING.indices.random(random).let { LooseEnds(it, SLIPPING[it]) }
     }
 }
 
-/** Props that light up one at a time, in the [order] of their places. */
+/** The first [PROPS] of the props, which light up one at a time, in the [order] of their places. */
 data class LearnYourLines(val order: List<Int>) : Act {
     override val title get() = "Learn Your Lines"
     override val ask get() = "Tap the props in the order they lit up"
     override val shown get() = listOf(TITLE) + order.map { 900.milliseconds }
     override val time get() = 14.seconds
+    override val moment get() = Moment.LEARN_YOUR_LINES
+    override val passed get() = "Word perfect"
+    override val failed get() = "That's not in the script"
 
     companion object {
         const val PROPS = 6
@@ -71,6 +84,9 @@ data object OnCue : Act {
     override val ask get() = "Step into the light after exactly ${CUE.inWholeSeconds} seconds"
     override val shown get() = listOf(TITLE)
     override val time get() = CUE + 5.seconds
+    override val moment get() = Moment.ON_CUE
+    override val passed get() = "Right on cue"
+    override val failed get() = "Off cue"
 
     fun isOnCue(took: Duration) = (took - CUE).absoluteValue <= CLOSE
 }
@@ -81,6 +97,9 @@ data class QuickChange(val props: List<Int>, val changed: Int, val into: Int) : 
     override val ask get() = "Tap what changed while the lights were out"
     override val shown get() = listOf(TITLE, 5.seconds, 1.seconds)
     override val time get() = 9.seconds
+    override val moment get() = Moment.QUICK_CHANGE
+    override val passed get() = "Nothing gets past you"
+    override val failed get() = "That one never moved"
 
     /** What stands there now that the lights are back on. */
     val after: List<Int> get() = props.mapIndexed { at, prop -> if (at == changed) into else prop }
@@ -95,4 +114,4 @@ data class QuickChange(val props: List<Int>, val changed: Int, val into: Int) : 
     }
 }
 
-private val TITLE = 3.seconds
+private val TITLE = 4.seconds

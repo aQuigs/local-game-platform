@@ -90,6 +90,17 @@ class ShadowTheaterTest : GameContract<ShadowTheaterState>(ShadowTheater) {
         assertEquals(daring.played(bob, touch(dare(Dare.EASY))).seen(), daring.played(bob, touch(dare(Dare.HARD))).seen())
     }
 
+    /** What a view says of an act it says of its picture alone, or anyone who hears the table read out would be told which rope it is. */
+    @Test
+    fun nothingButThePictureTellsWhichRopeHoldsTheSandbag() {
+        val seen = List(LooseEnds.ROPES) { slipping -> ShadowTheater.view(night(LooseEnds(0, slipping)).until(Phase.ANSWERING).answering(1, 1, 1).until(Phase.ACTING), ann) }
+
+        assertEquals(1, seen.distinct().size)
+    }
+
+    @Test
+    fun theStageManagerHasALineForEveryMoment() = assertEquals(Moment.entries.toSet(), remarks.keys)
+
     @Test
     fun noActComesTwiceRunning() {
         for (seed in 0..200) Act.dealt(ShadowTheater.ACTS, Random(seed)).map { it.title }.zipWithNext { one, next -> assertNotEquals(one, next) }

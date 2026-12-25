@@ -33,5 +33,5 @@ private val strings: Illustration get() {
     val table = ShadowTheater.start(players = 3, Rules.DEFAULT, seed = 1).copy(strings = listOf(2, 1, 0)).view(Seat(0))
     val captions = listOf("Both strings hold.", "One has been cut, and an arm hangs limp.", "With none left, it's a ghost.")
 
-    return captions.mapIndexed { at, caption -> Scene(table.part((27 + at * 22)..(48 + at * 22), 33..74), caption) }.captioned(inOrder = true)
+    return captions.mapIndexed { at, caption -> Scene(table.part((26 + at * WIDE)..(48 + at * WIDE), 36..73), caption) }.captioned(inOrder = true)
 }

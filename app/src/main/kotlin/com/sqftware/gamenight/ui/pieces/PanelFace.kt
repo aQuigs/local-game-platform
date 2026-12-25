@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -79,8 +80,8 @@ internal class PanelLook(
     val draw: DrawScope.(left: Float) -> Unit = {},
 )
 
-/** Where what leads up to the words is: over them and smaller, or as large as they are, either beside them or at the other end. */
-internal enum class Lead { OVER, BESIDE, APART }
+/** Where what leads up to the words is: over them and smaller, or as large as they are, either beside them, with both in the middle or not, or at the other end. */
+internal enum class Lead { OVER, BESIDE, MIDDLE, APART }
 
 internal val PanelMake.look get() = when (this) {
     PanelMake.PLAIN -> Plain
@@ -186,13 +187,13 @@ private val TornPaper = torn(Color(0xFFF6E3B8), Color(0xFFE0C48C))
 private val PickedPaper = torn(Color(0xFFFFD27A), Color(0xFFE79D2F))
 private val LitPaper = torn(Color.White, Color(0xFFFFF0BE))
 
-private fun torn(top: Color, foot: Color) = PanelLook(Color(0xFF2A160B), across = 0.92f, high = 0.8f, lead = Lead.BESIDE) {
-    val paper = Path().apply {
-        TornEdge.forEachIndexed { at, (x, y) -> if (at == 0) moveTo(size.width * x / 100, size.height * y / 100) else lineTo(size.width * x / 100, size.height * y / 100) }
-        close()
-    }
+private fun torn(top: Color, foot: Color) = PanelLook(Color(0xFF2A160B), across = 0.9f, high = 0.8f, lead = Lead.MIDDLE, outline = GenericShape { size, _ -> tear(size) }) {
+    drawPath(Path().apply { tear(size) }, Brush.verticalGradient(listOf(top, foot)))
+}
 
-    drawPath(paper, Brush.verticalGradient(listOf(top, foot)))
+private fun Path.tear(size: Size) {
+    TornEdge.forEachIndexed { at, (x, y) -> if (at == 0) moveTo(size.width * x / 100, size.height * y / 100) else lineTo(size.width * x / 100, size.height * y / 100) }
+    close()
 }
 
 /** Where the paper ends, in hundredths of its width and height. As in style.css. */
@@ -307,9 +308,9 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
         Box(Modifier.size(maxWidth, maxHeight * look.above + height), Alignment.BottomCenter) {
             if (look.lead != Lead.OVER) {
                 // Panels of a kind lie side by side, where one line must not dwarf another panel's two
-                val size = minOf(sizeOf(words, width / height, 1f, beside = lead), if (look.lead == Lead.BESIDE) 0.5f else 1f)
+                val size = minOf(sizeOf(words, width / height, 1f, beside = lead), if (look.lead == Lead.APART) 1f else 0.5f)
 
-                Row(Modifier.size(width, height), if (look.lead == Lead.APART) Arrangement.SpaceBetween else Arrangement.spacedBy(height * size * SPACE), Alignment.CenterVertically) {
+                Row(Modifier.size(width, height), if (look.lead == Lead.APART) Arrangement.SpaceBetween else Arrangement.spacedBy(height * size * SPACE, if (look.lead == Lead.MIDDLE) Alignment.CenterHorizontally else Alignment.Start), Alignment.CenterVertically) {
                     Print(lead, 1f, size, look.leadInk)
                     Print(words, 1f, size)
                 }

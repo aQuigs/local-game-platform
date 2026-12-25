@@ -555,7 +555,24 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
 function drawModel(pile, position, looks = '') {
     const { picture, name, turn } = pile.pieces[position];
 
-    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${looks}`, role: 'img', 'aria-label': name, style: tokenAt(picture, turn) });
+    const { sways = '', swing = '' } = hanging(pile, picture);
+
+    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${sways} ${looks}`, role: 'img', 'aria-label': name, style: `${tokenAt(picture, turn)}${swing}` });
+}
+
+// What each that hangs last showed, and since when it is another
+const hung = new Map();
+
+/** How one that hangs sways from its top, which goes on wherever it is drawn anew, and swings for a moment once it shows another picture. As the app's `hanging`. */
+function hanging({ id }, picture) {
+    if (!sheetOf(picture)?.[5]) return {};
+
+    const [key, now] = [keyOf(id), performance.now()];
+    const { shown = picture, since = -Infinity } = hung.get(key) ?? {};
+    const changed = shown === picture ? since : now;
+    hung.set(key, { shown: picture, since: changed });
+
+    return { sways: now - changed < 1600 ? 'hangs jolted' : 'hangs', swing: `; --into: ${-Math.round(now + picture * 370)}ms; --jolted: ${-Math.round(Math.min(now - changed, 1e6))}ms` };
 }
 
 function drawToken(pile, position, looks = '', onclick = undefined) {

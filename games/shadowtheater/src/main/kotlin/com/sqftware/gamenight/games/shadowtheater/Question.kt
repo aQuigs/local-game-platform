@@ -3,6 +3,14 @@ package com.sqftware.gamenight.games.shadowtheater
 import com.sqftware.gamenight.table.stock
 import kotlin.random.Random
 
+/** When the Stage Manager has something to say, which is never over a question. */
+enum class Moment { LOOSE_ENDS, LEARN_YOUR_LINES, ON_CUE, QUICK_CHANGE, SCISSORS, CUT, SPARED, DOOR }
+
+/** What he says at each of them. */
+internal val remarks: Map<Moment, List<String>> by lazy {
+    stock("shadowtheater/remarks.txt").map { it.split('|') }.groupBy({ (moment) -> Moment.valueOf(moment) }) { (_, said) -> said }
+}
+
 /** One to be asked: its [answers] as they are shown, and which of them is [right]. */
 data class Question(val ask: String, val answers: List<String>, val right: Int)
 

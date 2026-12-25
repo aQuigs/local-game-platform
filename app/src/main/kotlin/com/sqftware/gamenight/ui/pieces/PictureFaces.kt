@@ -1,5 +1,15 @@
 package com.sqftware.gamenight.ui.pieces
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.StartOffsetType
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,15 +17,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +51,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.StandingTower
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
+import kotlin.math.abs
 
 private val tokens = TokenSheet.entries.map { sheet ->
     val file = when (sheet) {
@@ -105,6 +121,8 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.TSUROTILES -> R.drawable.tsurotiles
         TokenSheet.TSUROSTONES -> R.drawable.tsurostones
         TokenSheet.PUPPETS -> R.drawable.puppets
+        TokenSheet.STAGEPROPS -> R.drawable.stageprops
+        TokenSheet.ROPETANGLES -> R.drawable.ropetangles
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -168,6 +186,8 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.TSURO -> R.drawable.tsuro
         PrintedBoard.THEATER -> R.drawable.theater
         PrintedBoard.THEATER_RED -> R.drawable.theater_red
+        PrintedBoard.THEATER_DARK -> R.drawable.theater_dark
+        PrintedBoard.THEATER_DOOR -> R.drawable.theater_door
     }
 
     file?.let { PictureSheet(it) }
@@ -225,6 +245,35 @@ internal object ModelLook : FillingLook()
 
 internal object SectionLook : FillingLook(isBuiltIn = true)
 
+/** Swaying from its top, no two pictures alike, and swinging for a moment once another [picture] has taken the place of the one before, as when a string is cut. As `hanging` in pieces.js. */
+@Composable
+private fun Modifier.hanging(picture: Int): Modifier {
+    if (isStillWanted) return this
+
+    val sway by rememberInfiniteTransition().animateFloat(-1f, 1f, infiniteRepeatable(tween(SWAY_MILLIS, easing = EaseInOutSine), RepeatMode.Reverse, StartOffset(picture * 370 % SWAY_MILLIS, StartOffsetType.FastForward)))
+    val jolt = remember { Animatable(0f) }
+    val first = remember { picture }
+
+    LaunchedEffect(picture) {
+        if (picture != first) {
+            jolt.snapTo(1f)
+            jolt.animateTo(0f, spring(dampingRatio = 0.16f, stiffness = 90f))
+        }
+    }
+
+    return graphicsLayer {
+        transformOrigin = TransformOrigin(0.5f, 0f)
+        rotationZ = sway * SWAY + jolt.value * JOLT
+        translationY = abs(jolt.value) * size.height * 0.05f
+    }
+}
+
+private const val SWAY_MILLIS = 1900
+
+/** How many degrees to either side. */
+private const val SWAY = 1.6f
+private const val JOLT = 11f
+
 /** The picture of [token], over all of [modifier]'s box, turned as it says. */
 @Composable
 internal fun TokenFace(token: Token, modifier: Modifier, speaks: Boolean = true) {
@@ -232,7 +281,7 @@ internal fun TokenFace(token: Token, modifier: Modifier, speaks: Boolean = true)
     val said = token.name.shown().takeIf { speaks }
     val (picture, _, turn) = token.asSeen
 
-    Box(modifier.rotate(turn.toFloat()).clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(sheet, picture % TokenSheet.ROOM))
+    Box(modifier.rotate(turn.toFloat()).then(if (token.sheet?.hangs == true) Modifier.hanging(token.picture) else Modifier).clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(sheet, picture % TokenSheet.ROOM))
 }
 
 internal object PouchLook : PieceLook(aspect = 0.4875f, corner = 0.2f, R.plurals.tiles_described) {

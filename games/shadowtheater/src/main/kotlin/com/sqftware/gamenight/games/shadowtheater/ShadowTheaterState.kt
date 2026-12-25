@@ -4,8 +4,8 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.seats
 import kotlin.time.Duration
 
-/** Where the night is: the first four for each question, the next three for the act after it, and the last four for each turn of the finale. */
-enum class Phase { READING, ANSWERING, LOCKED, JUDGED, SHOWING, ACTING, FATE, DARING, RUNNING, HELD, RAN }
+/** Where the night is: the first four for each question, the next five for the act after it, and the last four for each turn of the finale. */
+enum class Phase { READING, ANSWERING, LOCKED, JUDGED, SHOWING, ACTING, FATE, TRIAL, CUT, DARING, RUNNING, HELD, RAN }
 
 /** How far to run for a right answer to a question of its level. */
 enum class Dare(val boards: Int, val word: String) { EASY(2, "Easy"), MEDIUM(3, "Medium"), HARD(4, "Hard") }
@@ -33,6 +33,10 @@ data class ShadowTheaterState(
     val shown: Int = 0,
     /** Whether each has passed it, of those who are done. */
     val passed: Map<Seat, Boolean> = emptyMap(),
+    /** How long after the lamp went out each has stepped into the light. */
+    val stepped: Map<Seat, Duration> = emptyMap(),
+    /** What the Stage Manager says at each [Moment], a line for each time that it comes. */
+    val remarks: Map<Moment, List<String>> = emptyMap(),
     val dares: Map<Seat, Dare> = emptyMap(),
     val isOver: Boolean = false,
 ) {
@@ -61,7 +65,7 @@ data class ShadowTheaterState(
     fun performed(seat: Seat, hasPassed: Boolean): ShadowTheaterState = copy(passed = passed + (seat to hasPassed)).let { if (it.passed.size == seats.size) it.fate() else it }
 
     /** [seat]'s step into the light, now that it is known how long that [took]. */
-    fun stepped(seat: Seat, took: Duration): ShadowTheaterState = if (seat !in passed) this else copy(passed = passed + (seat to OnCue.isOnCue(took)))
+    fun stepped(seat: Seat, took: Duration): ShadowTheaterState = if (seat !in passed) this else copy(passed = passed + (seat to OnCue.isOnCue(took)), stepped = stepped + (seat to took))
 
     fun fate(): ShadowTheaterState = copy(phase = Phase.FATE)
 
@@ -70,14 +74,21 @@ data class ShadowTheaterState(
     /** Whether [seat] is a ghost that this act takes a board nearer to the stage door. */
     fun isHastened(seat: Seat) = isGhost(seat) && passed[seat] == true && boards[seat.index] < MOST_AHEAD
 
+    fun cut(): ShadowTheaterState = copy(
+        phase = Phase.CUT,
+        strings = strings.mapIndexed { index, had -> if (isCut(Seat(index))) had - 1 else had },
+        boards = boards.mapIndexed { index, had -> if (isHastened(Seat(index))) had + 1 else had },
+    )
+
     /** Once the strings are cut: the next question, or the finale. */
     fun fated(): ShadowTheaterState {
-        val left = strings.mapIndexed { index, had -> if (isCut(Seat(index))) had - 1 else had }
-        val ahead = boards.mapIndexed { index, had -> if (isHastened(Seat(index))) had + 1 else had }
-        val next = copy(strings = left, boards = ahead, asked = asked + 1, replies = emptyMap(), onStage = emptySet(), shown = 0, passed = emptyMap(), phase = Phase.READING)
+        val next = copy(asked = asked + 1, replies = emptyMap(), onStage = emptySet(), shown = 0, passed = emptyMap(), stepped = emptyMap(), phase = Phase.READING)
 
-        return if (next.asked < questions.size && next.living.size > 1) next else next.copy(asked = 0, phase = Phase.DARING, boards = seats.map { if (next.isGhost(it)) ahead[it.index] else left[it.index] })
+        return if (next.asked < questions.size && living.size > 1) next else next.copy(asked = 0, phase = Phase.DARING, boards = seats.map { if (isGhost(it)) boards[it.index] else strings[it.index] })
     }
+
+    /** What the Stage Manager says at this [moment], or nothing where nobody has written him any lines. */
+    fun remark(moment: Moment): String = remarks[moment]?.let { it[asked % it.size] }.orEmpty()
 
     fun dared(seat: Seat, dare: Dare): ShadowTheaterState = copy(dares = dares + (seat to dare)).let { if (it.dares.size == seats.size) it.running() else it }
 
