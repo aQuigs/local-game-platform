@@ -30,7 +30,9 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.Traits
+import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.buyInOption
+import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.inReds
@@ -47,12 +49,17 @@ data class IndianPokerState(
     val rules: Rules,
     /** Feeds each shuffle and moves on with every use, so a replay shuffles the same way. */
     val seed: Long,
-    /** Which of the game's hands is on the table, or about to be. */
+    /** Which hand is on the table, or about to be. */
     val hand: Int,
     val dealer: Seat,
+    /** Out of them are those who have lost every chip. */
     val contenders: Contenders,
     /** What each seat has besides what it has put in the pot. */
     val chips: Map<Seat, Int>,
+    /** Those who have cashed out, and may buy back in while others play. */
+    val cashedOut: Set<Seat> = emptySet(),
+    /** Whether the next hand is yet to begin, which whoever comes back amid one waits for. */
+    val isAnteing: Boolean = true,
     /** What each seat has put in the pot this hand: at least an ante, for which it got its card. */
     val bets: Map<Seat, Int> = emptyMap(),
     /** The seats yet to bet or answer a bet, in turn. */
@@ -66,16 +73,11 @@ data class IndianPokerState(
 
 /** Indian Poker: everyone holds a card to their forehead, where all but they can see it, and bets that it is the highest. */
 object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> {
-    internal const val ENDLESS = 0
     internal const val NO_LIMIT = Int.MAX_VALUE
     internal const val ANTE = 1
 
-    /** How many hands an endless game goes before its ante goes up, so that it does end. */
-    internal const val ANTE_RISES = 10
-
     private const val USUAL_RAISE = 5
 
-    val handsOption = RuleOption.Pick("indianpoker.hands", "Hands", choices = listOf(10, 20, ENDLESS), default = 10, words = mapOf(ENDLESS to "No limit"))
     val chipsOption = RuleOption.Pick("indianpoker.chips", "Chips to start with", choices = listOf(10, 20, 50), default = 20)
     val raiseOption = RuleOption.Pick("indianpoker.raise", "Biggest raise", choices = listOf(1, 2, USUAL_RAISE, NO_LIMIT), default = USUAL_RAISE, words = mapOf(NO_LIMIT to "No limit"))
 
@@ -83,7 +85,7 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
     override val overview = "Hold your card to your forehead, where everyone can see it but you. Then bet on it by the look on their faces."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..10
-    override val options = listOf(buyInOption, chipsOption, handsOption, raiseOption)
+    override val options = listOf(buyInOption, chipsOption, raiseOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(10, deal = 3)
     override val hasHands = true
@@ -107,7 +109,7 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
     val pot = PileId("pot")
     val deck = PileId("deck")
 
-    fun ante(seat: Seat, chips: Int = ANTE) = Move.Flip(deck, card(seat), "Ante $chips")
+    val ante = Move.Say("Ante $ANTE", listOf(deck))
 
     val fold = Move.Say("Fold")
     val check = Move.Say("Check")
@@ -139,10 +141,7 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
     override fun notice(state: IndianPokerState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: state.said ?: Notice("Ante up").takeIf { state.isAnteing }
 
     override fun facts(state: IndianPokerState, seat: Seat): List<Fact> = buildList {
-        val hands = state.rules[handsOption]
-        val hand = if (state.isSpent) state.hand - 1 else state.hand
-
-        add(Fact("Hand", if (hands == ENDLESS) "$hand" else "$hand of $hands"))
+        add(Fact("Hand", "${if (state.isSpent) state.hand - 1 else state.hand}"))
         add(Fact("Pot", "${state.inPot}"))
         add(Fact("Chip", chip(state.rules).dollars))
         for ((owner, chips) in state.chips) {
@@ -151,6 +150,7 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
             add(Fact("Chips", "$chips", whose))
             when {
                 owner !in state.contenders.stillIn -> add(Fact("Out", seats = whose))
+                owner in state.cashedOut -> add(Fact("Cashed out", seats = whose))
                 owner in state.folded -> add(Fact("Folded", seats = whose))
                 owner in state.bets && state.won.isEmpty() -> add(if (chips == 0) Fact("All in", seats = whose) else Fact("Bet", "${state.bets.getValue(owner)}", whose))
             }
@@ -161,21 +161,22 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
 
     override fun choices(state: IndianPokerState, seat: Seat): List<Choice<IndianPokerState>> = when (seat) {
         in state.won -> listOf(take(state.won.getValue(seat)).then { state.taken(seat) })
+        in state.cashedOut -> listOf(buyIn.then { state.copy(cashedOut = state.cashedOut - seat) })
         state.dealer.takeIf { state.isSpent } -> listOf(shuffle.then { state.shuffled() })
-        in state.toAnte -> listOf(ante(seat, state.ante(seat)).then { state.anted(seat) })
+        in state.toAnte -> listOf(cashOut.then { state.leaving(seat) }, ante.then { state.anted(seat) })
         state.toBet.firstOrNull() -> state.bids(seat)
         else -> emptyList()
     }
+
+    override fun waitingOn(state: IndianPokerState, able: Set<Seat>) = able - state.cashedOut
 
     /** Everyone sees the last bet before the cards. */
     override fun onward(state: IndianPokerState): IndianPokerState? = if (state.isBettingOver) state.settled() else null
 
     override fun outcome(state: IndianPokerState): Outcome? {
-        val (stillIn, out) = state.contenders.run { stillIn to out }
-        val over = stillIn.size == 1 || state.rules[handsOption] in ENDLESS + 1 until state.hand
-        val lasted = Tiebreaker("lasted longer") { seat -> out.indexOfFirst { seat in it } }
+        val lasted = Tiebreaker("lasted longer") { seat -> state.contenders.out.indexOfFirst { seat in it } }
 
-        return if (over) placedByHighest(state.chips.size, lasted, score = state.chips::getValue) else null
+        return if (state.playing.size < 2) placedByHighest(state.chips.size, lasted, score = state.chips::getValue) else null
     }
 
     /** A pot that has been won is nobody's until it is taken, for the win to be seen as its chips go over. */
@@ -196,23 +197,20 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
 
     private val Change<IndianPokerState>.isSettled get() = starts { it.won.isNotEmpty() }
 
-    private val IndianPokerState.ante get() = ANTE + if (rules[handsOption] == ENDLESS) (hand - 1) / ANTE_RISES else 0
-
-    private fun IndianPokerState.ante(seat: Seat) = minOf(ante, chips.getValue(seat))
-
-    private val IndianPokerState.isAnteing get() = bets.keys != contenders.stillIn
+    /** Those who play on, of whom there have to be two. */
+    private val IndianPokerState.playing get() = contenders.stillIn - cashedOut
 
     /** Whether the cards of the last hand still lie where they were. */
     private val IndianPokerState.isSpent get() = bets.isEmpty() && chips.keys.any { table[card(it)].isNotEmpty() }
 
-    private val IndianPokerState.toAnte get() = if (isSpent) emptySet() else contenders.stillIn - bets.keys
+    private val IndianPokerState.toAnte get() = if (isAnteing && !isSpent) playing - bets.keys else emptySet()
 
     /** Nobody is left to bet, or only one who has nothing to call and nobody who could answer a bet. */
     private val IndianPokerState.isBettingOver get() = !isAnteing && won.isEmpty() && (toBet.isEmpty() || toBet.all { bets.getValue(it) == highest } && funded.size <= 1)
 
     private val IndianPokerState.inPot get() = won.ifEmpty { bets }.values.sum()
 
-    private val IndianPokerState.live get() = contenders.stillIn - folded
+    private val IndianPokerState.live get() = bets.keys - folded
 
     private val IndianPokerState.funded get() = live.filter { chips.getValue(it) > 0 }
 
@@ -224,10 +222,13 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
 
     private fun IndianPokerState.paying(seat: Seat, amount: Int) = copy(chips = chips + (seat to chips.getValue(seat) - amount), bets = bets + (seat to (bets[seat] ?: 0) + amount))
 
-    private fun IndianPokerState.anted(seat: Seat): IndianPokerState {
-        val held = paying(seat, ante(seat)).copy(table = table.moveTop(deck, 1, card(seat)))
+    private fun IndianPokerState.anted(seat: Seat) = paying(seat, ANTE).copy(table = table.moveTop(deck, 1, card(seat))).begunOnceAllHaveAnted()
 
-        return if (held.isAnteing) held else held.copy(toBet = held.funded.inTurnAfter(dealer))
+    private fun IndianPokerState.begunOnceAllHaveAnted() = if (toAnte.isEmpty()) copy(isAnteing = false, toBet = funded.inTurnAfter(dealer)) else this
+
+    /** Whoever is then alone puts back their card for their ante, as nobody is left to play the hand. */
+    private fun IndianPokerState.leaving(seat: Seat) = copy(cashedOut = cashedOut + seat).run {
+        if (playing.size < 2) copy(table = table.gathered(deck), chips = chips.mapValues { (seat, has) -> has + (bets[seat] ?: 0) }, bets = emptyMap()) else begunOnceAllHaveAnted()
     }
 
     private fun IndianPokerState.shuffled(): IndianPokerState {
@@ -240,7 +241,7 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
         val owed = highest - bets.getValue(seat)
         val left = chips.getValue(seat) - owed
         val rivals = funded - seat
-        val verb = if (highest <= ante) "Bet" else "Raise"
+        val verb = if (highest <= ANTE) "Bet" else "Raise"
 
         fun raising(move: Move.Say, by: Int, words: String) = move.then { answered(seat, owed + by, Notice(words, seat)).copy(toBet = rivals.inTurnAfter(seat)) }
 
@@ -298,8 +299,9 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
     }
 
     private fun IndianPokerState.handOver(): IndianPokerState {
-        val left = contenders.without(contenders.stillIn.filterTo(mutableSetOf()) { chips.getValue(it) == 0 })
+        val broke = contenders.stillIn.filterTo(mutableSetOf()) { chips.getValue(it) == 0 }
+        val next = copy(hand = hand + 1, contenders = contenders.without(broke), isAnteing = true, bets = emptyMap(), folded = emptySet())
 
-        return copy(hand = hand + 1, dealer = left.stillIn.inTurnAfter(dealer).first(), contenders = left, bets = emptyMap(), folded = emptySet())
+        return next.copy(dealer = next.playing.inTurnAfter(dealer).first())
     }
 }

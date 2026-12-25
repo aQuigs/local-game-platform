@@ -16,6 +16,7 @@ import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.indianpoker.IndianPoker
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.phase10.Phase10
 import com.sqftware.gamenight.table.RuleOption
@@ -146,11 +147,11 @@ class HostedNightTest {
         closesTheTable()
     }
 
-    /** One that ends after so many hands, whatever is dealt. */
+    /** One that is soon over, with few chips to lose. */
     @Test
     fun aHostOpensATablePlaysTwoGamesWithItsGuestsAndClosesIt() {
         tap("Gambling")
-        val players = opensATableOf("Indian Poker")
+        val players = opensATableOf("Indian Poker", IndianPoker.chipsOption to 10)
 
         playsByTouch()
         assertTheResultNames(players)
