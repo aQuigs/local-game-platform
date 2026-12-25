@@ -23,7 +23,7 @@ internal fun lessons(rules: Rules) = listOfNotNull(
         shows = following,
     ),
     Lesson(
-        "A stone whose path leads to the edge is out. You can't lay a tile that does that to your own stone, unless every tile you hold does, whichever way you turn it. Two stones that run into each other are both out, and you may lay a tile that does that.",
+        "A stone whose path leads to the edge is out. You can't lay a tile that does that to your own stone, unless every tile you hold does, whichever way you turn it. You may run into another stone, though.",
         title = "Off the board",
         shows = leaving,
     ),
