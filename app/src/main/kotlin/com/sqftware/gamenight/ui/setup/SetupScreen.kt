@@ -122,7 +122,7 @@ private fun RowScope.WayToPlay(@DrawableRes picture: Int, @StringRes words: Int,
 }
 
 /**
- * The page of [setup]'s game, as played by so many [players] if that is known, maybe [sharing] this phone, from setting it up to waiting at its table: its name and how to play it
+ * The page of [setup]'s game, as played by so many [players] if that is known, maybe [sharing] this phone, from setting it up to waiting at its table: its picture, name and how to play it
  * at the head of it, then [content] over its house rules, which [onChange] changes, and its [footer]. [onTell] tells the player something in passing.
  */
 @Composable
@@ -142,6 +142,7 @@ fun GamePage(
     Page(
         LocalWording.current.of(game.name),
         onBack,
+        game.name,
         beside = {
             CompositionLocalProvider(LocalExample provides remember(game, played, players) { suspend { Examples.of(game, played, players) } }) {
                 GuideButton(game.name, remember(game, played) { game.guide(played) })

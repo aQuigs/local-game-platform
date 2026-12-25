@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
@@ -80,10 +81,11 @@ import kotlinx.coroutines.launch
 
 /**
  * A screen of things to read and choose between, which scrolls when they do not all fit. At the head of it, staying in view, is what it is called, after
- * the way [back] from it if it has one, where the phone's own back goes too, with something more [beside] it. Its [footer] stays in view under the rest.
+ * the way [back] from it if it has one, where the phone's own back goes too, and the picture of the [game] it is for, if any, with something more [beside]
+ * it. Its [footer] stays in view under the rest.
  */
 @Composable
-fun Page(title: String, back: (() -> Unit)? = null, beside: @Composable () -> Unit = {}, footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Page(title: String, back: (() -> Unit)? = null, game: String? = null, beside: @Composable () -> Unit = {}, footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     val view = remember(scroll, density) { with(density) { PageView(scroll, Margin.roundToPx(), Fade.roundToPx()) } }
@@ -92,7 +94,7 @@ fun Page(title: String, back: (() -> Unit)? = null, beside: @Composable () -> Un
 
     BoxWithConstraints(Modifier.fillMaxSize().insideRail()) {
         Column(Modifier.readable()) {
-            Box(Modifier.padding(start = 16.dp, top = Margin, end = 16.dp)) { PageTitle(title, back, beside) }
+            Box(Modifier.padding(start = 16.dp, top = Margin, end = 16.dp)) { PageTitle(title, back, game, beside) }
             Column(
                 Modifier.weight(1f).fillMaxWidth().fadingScroll(scroll, view).padding(horizontal = 16.dp, vertical = Margin).onPlaced { view.content = it },
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -207,14 +209,20 @@ fun Modifier.fadingEdges(scroll: ScrollState, orientation: Orientation, deep: Dp
     if (scroll.canScrollForward) fade(from = end, to = end - deep.toPx())
 }
 
-/** What a page is called, after the way [back] from it if it has one, with something more [beside] it, or under it where both do not fit. */
+/** What a page is called, after the way [back] from it if it has one and the picture of the [game] it is for, if any, with something more [beside] it, or under it where both do not fit. */
 @Composable
-fun PageTitle(title: String, back: (() -> Unit)? = null, beside: @Composable () -> Unit = {}) {
+fun PageTitle(title: String, back: (() -> Unit)? = null, game: String? = null, beside: @Composable () -> Unit = {}) {
     FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         // The arrow itself, not the room around it to touch, lines up with the page under it, and with the first line of a title that takes two
         Row(Modifier.offset(x = if (back == null) 0.dp else (-12).dp)) {
             if (back != null) PageButton(R.string.back, R.drawable.ic_back, back)
-            Text(title, style = MaterialTheme.typography.displaySmall)
+            if (game == null) {
+                Text(title, style = MaterialTheme.typography.displaySmall)
+            } else {
+                GamePicture(game, Modifier.padding(top = 4.dp, end = 12.dp).size(40.dp))
+                // Smaller, to leave as much room beside it as without the picture, and lower, for its first line to be level with that
+                Text(title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall)
+            }
         }
         beside()
     }
