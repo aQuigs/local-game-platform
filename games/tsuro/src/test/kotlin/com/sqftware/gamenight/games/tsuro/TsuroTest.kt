@@ -43,8 +43,12 @@ class TsuroTest : GameContract<TsuroState>(Tsuro) {
     private fun turn(vararg stones: Spot, hands: List<List<Tile>> = stones.map { listOf(straight) }, pile: List<Tile> = emptyList(), rules: Rules = Rules.DEFAULT, laid: Map<Square, Tile> = emptyMap(), dragon: Seat? = null) =
         TsuroState(rules, 1, ann, hands.map { held -> held.map { it.number } }, pile.map { it.number }, laid, stones.withIndex().associate { (index, spot) -> Seat(index) to spot }, dragon = dragon, phase = Phase.Laying)
 
+    /** With [tile] laid and the stones on their ways. */
     private fun TsuroState.lay(tile: Tile = straight) =
-        Tsuro.play(this, turn, Move.Play(hand(turn), listOf(hands[turn.index].indexOf(tile.number)), stones.getValue(turn).square.pile, word = "Lay it", turn = tile.degrees))
+        Tsuro.play(this, turn, Move.Play(hand(turn), listOf(hands[turn.index].indexOf(tile.number)), stones.getValue(turn).square.pile, word = "Lay it", turn = tile.degrees)).let { laid ->
+            assertEquals("the tile lies there first", stones, laid.stones)
+            checkNotNull(Tsuro.onward(laid))
+        }
 
     /** Once all that happens by itself has. */
     private fun TsuroState.settled() = Tsuro.settled(this)

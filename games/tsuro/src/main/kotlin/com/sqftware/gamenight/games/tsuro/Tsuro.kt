@@ -64,6 +64,9 @@ sealed interface Phase {
 
     data object Laying : Phase
 
+    /** A tile has just been laid, which is seen to lie before any stone sets off. */
+    data object Laid : Phase
+
     /** The stones that touch the last tile go their ways. */
     data class Walking(val walks: Map<Seat, Walk>) : Phase
 
@@ -87,7 +90,7 @@ object Tsuro : Game<TsuroState> {
     override val options = listOf(bonus, showMoves)
     override val category = GameCategory.BOARD
     override val isNiche = true
-    override val inPlay = MidGame(40)
+    override val inPlay = MidGame(14, deal = 48, seats = 4)
     override val hasHands = true
     override val wire = 272
 
@@ -128,7 +131,7 @@ object Tsuro : Game<TsuroState> {
             is Phase.Swapping -> hands[seat.index].indices.flatMap { mine ->
                 phase.theirs.indices.map { other -> Move.Swap(hand(seat), mine, theirs, other).then { swapped(mine, other, phase) } }
             } + done.then { returned(phase.theirs) }
-            is Phase.Walking, Phase.Returned, Phase.Over -> emptyList()
+            Phase.Laid, is Phase.Walking, Phase.Returned, Phase.Over -> emptyList()
         }
     }
 
@@ -157,22 +160,27 @@ object Tsuro : Game<TsuroState> {
         return if (now.stones.size == hands.size) now.copy(phase = Phase.Laying) else now
     }
 
-    internal fun TsuroState.lay(position: Int, tile: Tile): TsuroState {
-        val walks = walks(tile)
+    internal fun TsuroState.lay(position: Int, tile: Tile): TsuroState = copy(
+        hands = hands.with(turn, hands[turn.index].filterIndexed { at, _ -> at != position }),
+        laid = laid + (stones.getValue(turn).square to tile),
+        phase = Phase.Laid,
+        said = null,
+    )
+
+    private fun TsuroState.settingOff(): TsuroState {
+        val walks = walks(laid.getValue(stones.getValue(turn).square))
         val left = walks.filterValues { it.ending != Ending.OPEN }.keys
 
         return copy(
-            hands = hands.with(turn, hands[turn.index].filterIndexed { at, _ -> at != position }),
-            laid = laid + (stones.getValue(turn).square to tile),
             stones = stones.mapValues { (seat, spot) -> walks[seat]?.spots?.last() ?: spot } - left,
             out = if (left.isEmpty()) out else out + setOf(left),
             phase = Phase.Walking(walks),
-            said = null,
         )
     }
 
     override fun onward(state: TsuroState): TsuroState? = with(state) {
         when (phase) {
+            Phase.Laid -> settingOff()
             is Phase.Walking -> walked(phase.walks)
             Phase.Returned -> drawn()
             else -> null
@@ -181,6 +189,7 @@ object Tsuro : Game<TsuroState> {
 
     /** Each stone is seen all the way, and then for a moment where it came to. */
     override fun pause(state: TsuroState): Duration = when (val phase = state.phase) {
+        Phase.Laid -> 250.milliseconds
         is Phase.Walking -> phase.walks.values.maxOf { it.takes } + if (phase.walks.values.any { it.ending != Ending.OPEN }) 500.milliseconds else 150.milliseconds
         else -> 900.milliseconds
     }
@@ -242,11 +251,11 @@ object Tsuro : Game<TsuroState> {
         count("Tiles laid") { seat -> before.phase == Phase.Laying && moveOf(seat) != null },
         sum("Tiles crossed") { seat -> crossed(seat) },
         most("Longest walk") { seat -> crossed(seat).takeIf { it > 0 } },
-        sum("Others sent off") { seat -> if (before.phase == Phase.Laying && moveOf(seat) != null && after.out.size > before.out.size) (after.out.last() - seat).size else 0 },
+        sum("Others sent off") { seat -> if (before.turn == seat && after.out.size > before.out.size) (after.out.last() - seat).size else 0 },
     )
 
     /** How many tiles this took the stone of [seat] across. */
-    private fun Change<TsuroState>.crossed(seat: Seat) = if (before.phase == Phase.Laying) (after.phase as? Phase.Walking)?.walks?.get(seat)?.crossed ?: 0 else 0
+    private fun Change<TsuroState>.crossed(seat: Seat) = if (before.phase == Phase.Laid) (after.phase as Phase.Walking).walks[seat]?.crossed ?: 0 else 0
 
     override fun view(state: TsuroState, seat: Seat): TableView = state.seenBy(seat)
 }

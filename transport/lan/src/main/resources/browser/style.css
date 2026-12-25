@@ -995,6 +995,7 @@ div.cell.fan { pointer-events: none; }
 .cell.bare .slot:empty { width: var(--card); height: var(--card); }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
 .cell.bare.round.can::after { border-radius: 50%; }
+.cell.can:has(.square-tile)::after { z-index: 1; border-radius: 4%; }
 /* Around what nearly fills its cell, not under it */
 .cell.bare.round.can:has(.orb)::after { inset: -2px; }
 /* A piece stands wider than its place, and so over the middle of the next one, which is to be tapped */
@@ -1474,6 +1475,11 @@ button.slideboard { cursor: pointer; }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
+    /* With tiles in every hand, and all seven others in one row */
+    &:has(.tsuro) {
+        --rest: 373px;
+        .far:has(> :nth-child(7)) { gap: 2px 4px; & > .seat { flex-basis: calc(100% / 7 - 4px); } .group { --card: min(34px, 100vw / 13); } }
+    }
     /* With a pile of cheese for each */
     &:has(.mousetrap) { --rest: 346px; }
     /* As tall as where a rival can be touched, for the board to stay where it is */
@@ -1610,6 +1616,7 @@ button.slideboard { cursor: pointer; }
         &:has(.far > :nth-child(7)) { --rest: 306px; }
         &:has(.far > :nth-child(13)) { --rest: 318px; }
         &:has(.slides) { --rest: 232px; }
+        &:has(.tsuro) { --rest: 303px; }
         /* With no cards and one line for the other player, all the room there is */
         &:has(.battleship, .ocean_grid) { --rest: 248px; }
         &:has(.shelves) { --rest: 308px; }

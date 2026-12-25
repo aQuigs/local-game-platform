@@ -47,8 +47,8 @@ private fun turn(tile: Tile, stones: Map<Seat, Spot>, laid: Map<Square, Tile> = 
 
 private fun TsuroState.shown(columns: Int = 3): TableView = Tsuro.view(this, Seat(2)).part(0..columns * 36 + 10, 0..columns * 36 + 10)
 
-/** What comes of laying [tile] there. */
-private fun TsuroState.laying(tile: Tile) = with(Tsuro) { lay(0, tile) }
+/** With [tile] laid there and the stones on their ways. */
+private fun TsuroState.laying(tile: Tile) = checkNotNull(Tsuro.onward(with(Tsuro) { lay(0, tile) }))
 
 private val following: Illustration get() {
     val tile = Tile(9)
