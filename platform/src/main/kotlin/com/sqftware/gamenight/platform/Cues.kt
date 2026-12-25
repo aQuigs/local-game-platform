@@ -352,7 +352,7 @@ interface Cues {
     suspend fun stayAwake(wait: suspend () -> Unit)
 }
 
-/** How a player is shown that it is their turn, besides the tag on the name of everyone the table waits on. The page always has the [BAR]. */
+/** How a player is shown that it is their turn, besides the tag on the name of everyone the table waits on. */
 enum class TurnSign { BAR, RIM, TAG }
 
 /**
