@@ -674,8 +674,8 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
 
                             // What is tried there has left its hand
                             val tried = touches.tried(pile.id)
-                            val shown = if (tried == null) pile else pile.copy(pieces = pile.pieces + tried.second)
-                            val held = if (tried == null) Modifier else Modifier.drawnAs(tried.first)
+                            val shown = if (tried == null) pile else pile.copy(pieces = pile.pieces + tried.piece)
+                            val held = if (tried == null) Modifier else Modifier.drawnAs(tried.from)
 
                             BoardCell(shown, owner, touches.piles[pile.id], spread, drag, at(spread.all).then(held).zIndex(height).rotate(cell.turn.toFloat()).hopping(why.takeIf { !isFramed }, cell.column / cell.columns).then(ring).then(disc))
                             if (board.printed == null && (touches.piles[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {

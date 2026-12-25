@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.tsuro
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PieceKind
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
@@ -24,7 +23,7 @@ internal fun lessons(rules: Rules) = listOfNotNull(
         shows = following,
     ),
     Lesson(
-        "A stone whose path leads to the edge is out. So are two stones that run into each other. You can't lay a tile that takes your own stone off the board, unless every tile you hold does, whichever way you turn it.",
+        "A stone whose path leads to the edge is out. You can't lay a tile that does that to your own stone, unless every tile you hold does, whichever way you turn it. Two stones that run into each other are both out, and you may lay a tile that does that.",
         title = "Off the board",
         shows = leaving,
     ),
@@ -42,17 +41,21 @@ private val white = Seat(0)
 private val blue = Seat(1)
 
 /** White's turn, near the top left corner, with other stones and tiles as given. */
-private fun turn(tile: Tile, stones: Map<Seat, Spot>, laid: Map<Square, Tile> = emptyMap()) =
+private fun turn(tile: Tile, stones: Map<Seat, Spot>, laid: Map<Square, Tile>) =
     TsuroState(Rules.DEFAULT, 0, white, List(3) { listOf(tile.number, tile.number) }, emptyList(), laid, stones + (Seat(2) to Spot(square("f1"), 5)), phase = Phase.Laying)
 
-private fun TsuroState.shown(columns: Int = 3): TableView = Tsuro.view(this, Seat(2)).part(0..columns * 36 + 10, 0..columns * 36 + 10)
+/** White's turn, with Blue's stone in front of the same square. */
+private fun meeting(tile: Tile) = turn(tile, mapOf(white to Spot(square("b5"), 6), blue to Spot(square("b5"), 1)), mapOf(square("a5") to Tile(26), square("b6") to Tile(9)))
+
+/** The top left of the board, so many squares each way. */
+private fun TsuroState.shown(squares: Int = 3): TableView = (0..squares * SQUARE + MARGIN - 4).let { Tsuro.view(this, Seat(2)).part(it, it) }
 
 /** With [tile] laid there and the stones on their ways. */
 private fun TsuroState.laying(tile: Tile) = checkNotNull(Tsuro.onward(with(Tsuro) { lay(0, tile) }))
 
 private val following: Illustration get() {
     val tile = Tile(9)
-    val before = turn(tile, mapOf(white to Spot(square("b5"), 6), blue to Spot(square("b5"), 1)), mapOf(square("a5") to Tile(26), square("b6") to Tile(9)))
+    val before = meeting(tile)
     val after = checkNotNull(Tsuro.onward(before.laying(tile)))
 
     return Illustration(listOf(Scene(before.shown(), next = after.shown())), "White lays a tile on the square that its stone and Blue's both face. Each stone follows its own path across the new tile to the far end of that.")
@@ -61,7 +64,6 @@ private val following: Illustration get() {
 private val leaving: Illustration get() {
     val corner = Tile(16)
     val byTheEdge = turn(corner, mapOf(white to Spot(square("a6"), 5)), mapOf(square("a5") to Tile(26)))
-    val between = turn(Tile(1), mapOf(white to Spot(square("b5"), 6), blue to Spot(square("b5"), 1)), mapOf(square("a5") to Tile(26), square("b6") to Tile(9)))
 
     // Turned so, it may not be laid, for what that would come to
     val off = byTheEdge.laying(corner.copy(quarters = 1))
@@ -69,6 +71,6 @@ private val leaving: Illustration get() {
     return listOf(
         Scene(byTheEdge.laying(corner).shown(2), "This way, the stone stays on the board."),
         Scene(off.shown(2), "Turned a quarter, the same tile takes it off.", isAllowed = false),
-        Scene(between.laying(Tile(1)).shown(), "These two stones run into each other, and both are out."),
+        Scene(meeting(Tile(1)).laying(Tile(1)).shown(), "These two stones run into each other, and both are out."),
     ).captioned()
 }

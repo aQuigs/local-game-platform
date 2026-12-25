@@ -1,11 +1,11 @@
 package com.sqftware.gamenight.games.tsuro
 
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Foot
 import com.sqftware.gamenight.table.Pawns
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
@@ -14,15 +14,15 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
+import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.glide
 import com.sqftware.gamenight.table.lastWord
-import kotlin.math.hypot
 import kotlin.time.Duration
 
 // Of the board, in its cells
-private const val SQUARE = 36
-private const val MARGIN = 14
+internal const val SQUARE = 36
+internal const val MARGIN = 14
 private const val UNDER = 2 * MARGIN + SIZE * SQUARE + 4
 
 private const val STONE = 16
@@ -34,8 +34,8 @@ private const val STANDING = 58
 private const val FOOT = 3.0
 
 /** How far a stone goes past the edge, and aside for another that it runs into. */
-private const val PAST = 10
-private const val ASIDE = 5
+private const val PAST = 10.0
+private const val ASIDE = 5.0
 
 private val STONES = Pawns(PrintedBoard.TSURO, TokenSheet.TSUROSTONES, STONE, spots = emptyList())
 
@@ -45,88 +45,72 @@ private val STONE_TOKENS = COLORS.mapIndexed { index, color -> Token(TokenSheet.
 private val BACK = Token(TokenSheet.TSUROTILES.picture(Tile.COUNT), "Tile")
 internal val DRAGON = Token(TokenSheet.TSUROTILES.picture(Tile.COUNT + 1), "Dragon tile")
 
-internal fun stoneOf(seat: Seat) = STONE_TOKENS[seat.index]
+private fun stoneOf(seat: Seat) = STONE_TOKENS[seat.index]
 
-internal val Tile.token get() = Token(TokenSheet.TSUROTILES.picture(number), "Tile", turn = degrees, back = BACK)
+private val Tile.token get() = Token(TokenSheet.TSUROTILES.picture(number), "Tile", turn = degrees, back = BACK)
 
 private val Square.top get() = MARGIN + (SIZE - 1 - row) * SQUARE
 private val Square.left get() = MARGIN + column * SQUARE
 
-internal val Square.place get() = bare(left, top, SQUARE, SQUARE)
+private val Square.place get() = bare(left, top, SQUARE, SQUARE)
 
 internal val Spot.id get() = PileId("${square.name} $end")
 
 /** Where it is on the board. */
-private val Spot.point: Foot get() {
-    val along = SQUARE / 3.0 * (1 + end % 2)
-    val (x, y) = when (end.side) {
-        Side.TOP -> along to 0.0
-        Side.RIGHT -> SQUARE.toDouble() to along
-        Side.BOTTOM -> SQUARE - along to SQUARE.toDouble()
-        Side.LEFT -> 0.0 to SQUARE - along
-    }
-
-    return square.left + x to square.top + y
-}
+private val Spot.point get() = Vector(square.left + SQUARE / 2.0, square.top + SQUARE / 2.0) + Vector(SQUARE / 3.0 * (1 + end % 2) - SQUARE / 2.0, -SQUARE / 2.0).turned(end / 2)
 
 /** So far on from it into its square, as a path sets out straight across the side it is on. */
-private fun Spot.inward(far: Double): Foot = point.let { (x, y) -> x - end.side.across * far to y + end.side.up * far }
+private fun Spot.inward(far: Double) = point + Vector(0.0, far).turned(end / 2)
 
-/** The path from this spot to [other] on the same tile, bent as those on its picture are, at each of these [parts] of the way. */
-private fun Spot.path(other: Spot, parts: List<Double> = listOf(0.25, 0.5, 0.75)): List<Foot> {
-    val (from, to) = point to other.point
-    val far = hypot(to.first - from.first, to.second - from.second) * 0.45
-    val (setsOut, comesIn) = inward(far) to other.inward(far)
+/** A few points of the path from this spot to [other] on the same tile, bent as those on its picture are. */
+private fun Spot.path(other: Spot): List<Vector> {
+    val far = (other.point - point).length * 0.45
 
-    fun mixed(part: Double, of: (Foot) -> Double) = (1 - part).let { rest ->
-        rest * rest * rest * of(from) + 3 * rest * rest * part * of(setsOut) + 3 * rest * part * part * of(comesIn) + part * part * part * of(to)
+    return listOf(0.25, 0.5, 0.75).map { part ->
+        val rest = 1 - part
+        point * (rest * rest * rest) + inward(far) * (3 * rest * rest * part) + other.inward(far) * (3 * rest * part * part) + other.point * (part * part * part)
     }
-
-    return parts.map { part -> mixed(part) { it.first } to mixed(part) { it.second } }
 }
 
+/** Where a stone stands with its foot there. */
+private fun Vector.standing() = STONES.place(x to y + FOOT)
+
 /** All that its stone comes by, from where it stood to where it ends up: past the edge, or halfway to another that it runs into, on the side it came from. */
-private val Walk.way: List<Foot> get() {
+private val Walk.way: List<PilePlace.Cell> get() {
     val all = listOf(spots.first().point) + spots.zipWithNext().flatMap { (from, to) -> from.path(to.beyond) + to.point }
+    val isFromLeft = compareValuesBy(all.first(), all.last(), { it.x }, { it.y }) < 0
 
     return when (ending) {
         Ending.OPEN -> all
-        Ending.EDGE -> all + spots.last().inward(PAST.toDouble())
-        Ending.MET -> all.take(all.size / 2 + 1).let { way -> way.dropLast(1) + way.last().let { (x, y) -> x + (if (isFromLeft(all)) -ASIDE else ASIDE) to y } }
-    }
+        Ending.EDGE -> all + spots.last().inward(PAST)
+        Ending.MET -> all.take(all.size / 2) + (all[all.size / 2] + Vector(if (isFromLeft) -ASIDE else ASIDE, 0.0))
+    }.map { it.standing() }
 }
-
-private fun isFromLeft(way: List<Foot>) = compareValuesBy(way.first(), way.last(), { it.first }, { it.second }) < 0
-
-private fun Foot.standing() = STONES.place(first to second + FOOT)
 
 /** How long it is seen to. */
-internal val Walk.takes: Duration get() = way.map { it.standing() }.let { way -> glide(way.first(), way.drop(1).dropLast(1), way.last()) }
+internal val Walk.takes: Duration get() = way.run { glide(first(), drop(1).dropLast(1), last()) }
 
 /** Each stone in the place that it stands in, which is another once it goes, for it to be seen to go there. */
-private fun TsuroState.standing(): List<PileView> {
-    val walks = (phase as? Phase.Walking)?.walks.orEmpty().mapValues { (_, walk) -> walk.way }
-    val spots = stones + (phase as? Phase.Walking)?.walks.orEmpty().mapValues { (_, walk) -> walk.spots.last() }
+private fun TsuroState.standing(): List<PileView> =
+    (stones.mapValues { (_, spot) -> Walk(listOf(spot), Ending.OPEN) } + (phase as? Phase.Walking)?.walks.orEmpty()).map { (seat, walk) ->
+        val way = walk.way
 
-    return spots.map { (seat, spot) ->
-        val way = walks[seat] ?: listOf(spot.point)
-
-        spot.standing(way.last(), stoneOf(seat)).copy(via = way.drop(1).dropLast(1).map { it.standing() })
+        walk.spots.last().holding(stoneOf(seat), way.last()).copy(via = way.drop(1).dropLast(1))
     }
-}
 
 /** Every mark, with the stone that is set on it, and then those that are yet to be, on the table under the board. */
 private fun TsuroState.setting(): List<PileView> {
     val set = stones.entries.associate { (seat, mark) -> mark to stoneOf(seat) }
 
-    return MARKS.map { it.standing(stone = set[it]) } + (seats - stones.keys).map { seat ->
+    return MARKS.map { it.holding(set[it]) } + (seats - stones.keys).map { seat ->
         // Between the pile and the dragon, for the board to stay where it is as they go
         PileView(Tsuro.stone(seat), "Stone", PileLayout.STACK, listOf(stoneOf(seat)), bare(STANDING + STONE * seat.index, UNDER + (SQUARE - STONE) / 2, STONE, STONE), kind = PieceKind.TOKEN)
     }
 }
 
-private fun Spot.standing(foot: Foot = point, stone: Token? = null) =
-    PileView(id, if (stone == null) "Mark" else "Stone", PileLayout.STACK, listOfNotNull(stone), foot.standing().run { if (stone == null) copy(shade = Shade.GRID) else this }, kind = PieceKind.TOKEN)
+/** A place for a stone, a mark while there is none. */
+private fun Spot.holding(stone: Token?, place: PilePlace.Cell = point.standing()) =
+    PileView(id, if (stone == null) "Mark" else "Stone", PileLayout.STACK, listOfNotNull(stone), if (stone == null) place.copy(shade = Shade.GRID) else place, kind = PieceKind.TOKEN)
 
 internal fun TsuroState.seenBy(viewer: Seat): TableView {
     val isMine = viewer == turn
@@ -137,15 +121,15 @@ internal fun TsuroState.seenBy(viewer: Seat): TableView {
     val tiles = laid.map { (square, tile) -> square.lying(tile) }
 
     val open = when (phase) {
-        Phase.Laying -> if (isMine) listOf(stones.getValue(turn).square.lying(null)) else emptyList()
+        Phase.Laying -> if (isMine) listOf(facing.lying(null)) else emptyList()
         is Phase.Swapping -> listOf(PileView(Tsuro.theirs, "Their tiles", PileLayout.SPREAD, phase.theirs.map { if (isMine) Tile(it).token else BACK }, bare(MARGIN + SQUARE + 6, UNDER, 4 * SQUARE - 12, SQUARE), kind = PieceKind.SQUARE_TILE))
         else -> emptyList()
     }
 
     return TableView(
         inHands + tiles + open + (if (phase == Phase.Setting) setting() else standing()) + beside(),
-        outcome(this)?.lastWord() ?: said,
-        seats.map { seat -> Fact(if (out.any { seat in it }) "Out" else COLORS[seat.index], seats = setOf(seat)) } + Fact("Draw pile", "${pile.size}"),
+        Tsuro.outcome(this)?.lastWord() ?: said,
+        seats.map { seat -> Fact(if (seat !in contenders.stillIn) "Out" else COLORS[seat.index], seats = setOf(seat)) } + Fact("Draw pile", "${pile.size}"),
         ask = when (phase) {
             Phase.Setting -> "Set your stone on a mark"
             is Phase.Swapping -> "Swap tiles for theirs, or keep yours"
@@ -155,17 +139,13 @@ internal fun TsuroState.seenBy(viewer: Seat): TableView {
     )
 }
 
-private fun outcome(state: TsuroState) = Tsuro.outcome(state)
-
-internal fun Square.lying(tile: Tile?) = PileView(pile, "Square", PileLayout.STACK, listOfNotNull(tile?.token), place, kind = PieceKind.SQUARE_TILE)
+private fun Square.lying(tile: Tile?) = holding(tile?.token, PieceKind.SQUARE_TILE, place)
 
 /** The draw pile, and the dragon tile while nobody has it, on the table under the board. */
 private fun TsuroState.beside(): List<PileView> {
     fun under(column: Int) = bare(column, UNDER, SQUARE, SQUARE)
-    val waiting = PileView(Tsuro.dragon, "Dragon tile", PileLayout.STACK, listOf(DRAGON), under(MARGIN + (SIZE - 1) * SQUARE), kind = PieceKind.SQUARE_TILE)
-
     return listOfNotNull(
         PileView(Tsuro.pile, "Draw pile", PileLayout.STACK, pile.map { BACK }, under(MARGIN), kind = PieceKind.SQUARE_TILE),
-        waiting.takeIf { dragon == null && hands.size >= Tsuro.DRAGONS_FROM },
+        PileView(Tsuro.dragon, "Dragon tile", PileLayout.STACK, listOf(DRAGON), under(MARGIN + (SIZE - 1) * SQUARE), kind = PieceKind.SQUARE_TILE).takeIf { dragon == null && hands.size >= Tsuro.DRAGONS_FROM },
     )
 }

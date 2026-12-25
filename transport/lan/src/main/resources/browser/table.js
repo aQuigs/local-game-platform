@@ -1,4 +1,4 @@
-import { placesOf, turnedBy } from './atonce.js';
+import { placesOf } from './atonce.js';
 import { blockTowerBoard } from './blocktower.js';
 import { contraptionBoard } from './contraption.js';
 import { PRINTED } from './boards.js';
@@ -309,9 +309,9 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // Where its player is to find out what can be done, what may be tried looks like anything else
     const can = view.hidesMoves ? 'untold' : 'can';
 
-    /** How a card of a pile looks and what clicking it does. A pile that a pick can go to is clicked for that, even one to pick from. */
-    const triedOn = offer.tried && keyOf(offer.tried.to);
+    const triedOn = offer.tried && keyOf(offer.tried.play.to);
 
+    /** How a card of a pile looks and what clicking it does. A pile that a pick can go to is clicked for that, even one to pick from. */
     function touch(pile, position) {
         const key = keyOf(pile.id);
         // A click closes one that is open, whatever it would do to it where it lies
@@ -320,7 +320,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         if (isHidden && pile.secret) return ['whole', act.peek];
         if (move?.type === 'write') return [move.text.length < offer.typed.text.length ? 'whole picked' : 'whole can', () => act.choose(move)];
         // It turns there what is tried on it
-        if (key === triedOn) return ['whole can', () => act.touch(keyOf(offer.tried.from), offer.tried.positions[0])];
+        if (key === triedOn) return ['whole can', () => act.touch(keyOf(offer.tried.play.from), offer.tried.play.positions[0])];
         // Their name alone is ringed
         if (move) return [move.type === 'point' ? 'whole' : `whole ${offer.shows(move) ? 'can' : 'untold'} ${offer.ready.has(key) ? 'goal' : ''}`, () => act.play(move)];
         if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : `whole ${can}`, () => act.lift(key)];
@@ -332,12 +332,12 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         return [looks, offer.canTouch(key, position) ? () => act.touch(key, position) : undefined];
     }
 
-    /** What is picked as it lies on its place already, which has left the hand for it, as the app's `Touches.tried`. */
-    const tried = triedOn && [offer.tried].map(({ from, positions: [position], turn }) => {
-        const held = view.piles.find(({ id }) => keyOf(id) === keyOf(from));
+    /** What is picked as it lies on its place already, which has left the hand for it. */
+    function drawTried({ play: { from, positions: [position] }, piece }) {
+        const held = pileAt(from);
 
-        return drawPiece({ ...held, pieces: held.pieces.with(position, turnedBy(held.pieces[position], turn)) }, position);
-    });
+        return drawPiece({ ...held, pieces: held.pieces.with(position, piece) }, position);
+    }
 
     /** Clicked where nothing else is, one whose cards are to be read has them laid out, or put back. */
     const opening = (pile) => {
@@ -575,7 +575,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 alongRow(shown, pile.gaps).map((position) => h('div', { class: `slot ${isUpright || look.isCard ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${slant ? levels(pile.pieces.slice(0, position)) : position}` }, position !== undefined && drawn(position), pile.counts && h('b', {}, `${pile.counts[position]}`), marks(pile, position))),
                 pile.tally && ['scan', 'die'].includes(pile.pieces[last]?.type) && h('b', { class: `tally ${pile.pieces[last].type === 'die' ? 'beside' : ''}` }, pile.tally),
                 preview && h('div', { class: 'slot preview' }, drawPiece({ ...pile, pieces: [preview] }, 0, 'whole')),
-                keyOf(pile.id) === triedOn && h('div', { class: 'slot' }, tried),
+                keyOf(pile.id) === triedOn && h('div', { class: 'slot' }, drawTried(offer.tried)),
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`),
                 corners && space(view.board, corners, column, row));
         }

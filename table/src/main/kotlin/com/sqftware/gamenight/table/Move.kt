@@ -39,8 +39,8 @@ sealed interface Move {
      * is offered instead, and made with only the positions chosen, at most so many. [word] is as for [Take]. One that [isSpelled] is
      * of letters, two or more, and made with them in the order that they were chosen in, which its button spells.
      *
-     * One with a [turn] lays its piece so many degrees clockwise from how it is held, and there is another for each way that it may lie. Picked, that lies
-     * where it goes for its own player alone, who turns it there by touching it, and only the button for its [word] lays it.
+     * One with a [turn] lays its piece so many degrees clockwise from how it is held, and there is another, to the same place, for each way that it may lie.
+     * Picked, that lies there for its own player alone, who turns it by touching it, and only the button for its [word] lays it.
      */
     @Serializable
     @SerialName("play")

@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -7,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.change
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Move
@@ -39,29 +43,34 @@ class SquareTileTest {
 
     private fun laying(position: Int, turn: Int) = Move.Play(hand, listOf(position), square, word = "Lay it", turn = turn)
 
-    private fun show() {
-        val tiles = listOf(0, 1).map { Token(TokenSheet.TSUROTILES.picture(it), "Tile $it") }
+    private val tiles = listOf(0, 1).map { Token(TokenSheet.TSUROTILES.picture(it), "Tile $it") }
+    private val moves = listOf(0, 1).flatMap { position -> listOf(0, 90, 180, 270).map { laying(position, it) } }
+
+    private fun table(held: List<Token> = tiles, laid: List<Token> = emptyList(), offered: Int = 0, isAhead: Boolean = false): TableUi {
         val view = TableView(
             listOf(
-                PileView(hand, "Hand", PileLayout.SPREAD, tiles, kind = PieceKind.SQUARE_TILE),
-                PileView(square, "Square", PileLayout.STACK, emptyList(), PilePlace.Cell(50, 50, Shade.BARE, columns = 36, rows = 36), kind = PieceKind.SQUARE_TILE),
+                PileView(hand, "Hand", PileLayout.SPREAD, held, kind = PieceKind.SQUARE_TILE),
+                PileView(square, "Square", PileLayout.STACK, laid, PilePlace.Cell(50, 50, Shade.BARE, columns = 36, rows = 36), kind = PieceKind.SQUARE_TILE),
             ),
             board = PrintedBoard.TSURO,
         )
-        val moves = listOf(0, 1).flatMap { position -> listOf(0, 90, 180, 270).map { laying(position, it) } }
 
-        compose.show { GameTable(TableUi(view, listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(Seat(1), "Bea", toAct = false, here = false)), mapOf(ann to moves)), onMove = { _, move -> played += move }) }
+        return TableUi(view, listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(Seat(1), "Bea", toAct = false, here = false)), mapOf(ann to moves), offered = mapOf(ann to offered), isAhead = isAhead)
     }
 
-    private fun tiles() = compose.onAllNodesWithTag(pieceTag(square, 0), useUnmergedTree = true).fetchSemanticsNodes().size
+    private var ui by mutableStateOf(table())
+
+    private fun show() = compose.show { GameTable(ui, onMove = { _, move -> played += move }) }
+
+    private fun onSquare() = compose.onAllNodesWithTag(pieceTag(square, 0), useUnmergedTree = true).fetchSemanticsNodes().size
 
     @Test
     fun aTilePickedLiesOnItsSquareAndIsLaidOnlyByItsButton() {
         show()
-        assertEquals(0, tiles())
+        assertEquals(0, onSquare())
 
         compose.onNodeWithTag(pieceTag(hand, 0)).performClick()
-        assertEquals(1, tiles())
+        assertEquals(1, onSquare())
         compose.onNodeWithText("Tap it again to turn it").assertIsDisplayed()
 
         compose.onNodeWithTag(pileTag(square)).performClick()
@@ -81,7 +90,7 @@ class SquareTileTest {
 
         compose.onNodeWithTag(pieceTag(hand, 1)).performClick()
         compose.onNodeWithTag(buttonTag(laying(1, 0))).assertIsDisplayed()
-        assertEquals(1, tiles())
+        assertEquals(1, onSquare())
     }
 
     @Test
@@ -90,5 +99,22 @@ class SquareTileTest {
         compose.makeByTouch(laying(1, 270))
 
         assertEquals(listOf(laying(1, 270)), played)
+    }
+
+    @Test
+    fun oneThatIsRefusedStillLiesThereAsItWasTurned() {
+        show()
+        compose.onNodeWithTag(pieceTag(hand, 0)).performClick()
+        compose.onNodeWithTag(pileTag(square)).performClick()
+        compose.onNodeWithText("Lay it").performClick()
+
+        // A guest's own screen shows it laid until the host answers
+        compose.change { ui = table(tiles.drop(1), listOf(tiles[0].copy(turn = 90)), isAhead = true) }
+        compose.change { ui = table(offered = 1) }
+        compose.onNodeWithTag(buttonTag(laying(0, 90))).assertIsDisplayed()
+
+        compose.change { ui = table(tiles.drop(1), listOf(tiles[0].copy(turn = 90)), offered = 2) }
+        compose.onNodeWithText("Lay it").assertDoesNotExist()
+        assertEquals(listOf(laying(0, 90)), played)
     }
 }

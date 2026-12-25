@@ -2,7 +2,7 @@
 
 import { WORTHS, fewest, isToBetOn, sum } from './chips.js';
 import { after, handledBy } from './handling.js';
-import { covers, isSame, keyOf, piecesOf } from './offer.js';
+import { covers, isSame, keyOf, piecesOf, turnedBy } from './offer.js';
 import { laying } from './layingboards.js';
 import { isRunning, stopped } from './slides.js';
 
@@ -57,14 +57,6 @@ function without(pile, named) {
         rolls: kept(pile.rolls),
         counts: kept(pile.counts?.map((count, at) => (named.includes(at) ? count - 1 : count))),
     };
-}
-
-/** A piece as it lies once its player has turned it so many degrees clockwise, if at all, as the app's `Piece.turned`. */
-export function turnedBy(piece, by) {
-    if (piece?.type !== 'token' || !by) return piece;
-    const { type, picture, name, turn = 0, ...rest } = piece;
-
-    return { type, picture, name, turn: (turn + by) % 360 || undefined, ...rest };
 }
 
 function moved(view, from, named, to, turn) {

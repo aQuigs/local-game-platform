@@ -248,7 +248,7 @@ class OfferedAlikeTest {
             "pick" to pick?.run { mapOf("from" to from, "positions" to if (from in lifts) emptyList() else positions, "turn" to turn) },
             "ready" to ready,
             "played" to played,
-            "tried" to tried,
+            "tried" to tried?.run { mapOf("play" to play, "piece" to piece) },
             "touches" to touches,
             "shows" to touches.mapValues { (_, move) -> shows(move) },
         )

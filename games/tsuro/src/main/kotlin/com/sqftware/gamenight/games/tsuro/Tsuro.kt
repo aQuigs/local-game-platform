@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.tsuro
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -24,7 +25,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -45,17 +45,20 @@ data class TsuroState(
     val laid: Map<Square, Tile> = emptyMap(),
     /** Where each stone stands that is on the board. */
     val stones: Map<Seat, Spot> = emptyMap(),
-    /** Those whose stones have left it, together where they went by one tile. */
-    val out: List<Set<Seat>> = emptyList(),
+    /** Out are those whose stones have left it. */
+    val contenders: Contenders = Contenders(hands.size),
     /** Who has the dragon tile, while anyone does. */
     val dragon: Seat? = null,
     val phase: Phase = Phase.Setting,
     val said: Notice? = null,
 ) {
-    internal val seats: List<Seat> get() = seats(hands.size)
+    internal val seats: List<Seat> get() = contenders.seats
 
-    /** Those still in it who hold fewer tiles than they may, from [first] on around the table. */
-    internal fun lacking(first: Seat): List<Seat> = (listOf(first) + stones.keys.inTurnAfter(first)).distinct().filter { it in stones && hands[it.index].size < Tsuro.HELD }
+    /** The square in front of the stone of whoever's turn it is. */
+    internal val facing: Square get() = stones.getValue(turn).square
+
+    /** From [first] on around the table, the next one still in it who holds fewer tiles than they may. */
+    internal fun lacking(first: Seat): Seat? = (listOf(first) + stones.keys.inTurnAfter(first)).firstOrNull { it in stones && hands[it.index].size < Tsuro.HELD }
 }
 
 sealed interface Phase {
@@ -68,7 +71,10 @@ sealed interface Phase {
     data object Laid : Phase
 
     /** The stones that touch the last tile go their ways. */
-    data class Walking(val walks: Map<Seat, Walk>) : Phase
+    data class Walking(val walks: Map<Seat, Walk>) : Phase {
+        /** Those who leave the board by it. */
+        val left: Set<Seat> get() = walks.filterValues { it.ending != Ending.OPEN }.keys
+    }
 
     /** Whoever sent others off may swap tiles for some of [theirs]. */
     data class Swapping(val theirs: List<Int>) : Phase
@@ -138,20 +144,19 @@ object Tsuro : Game<TsuroState> {
     override fun tries(state: TsuroState, seat: Seat): List<Try> =
         if (state.phase != Phase.Laying || seat != state.turn) emptyList() else state.ways(seat).map { (position, tile) -> Try(state.laying(position, tile)) { "That takes you off the board" } }
 
-    private fun TsuroState.laying(position: Int, tile: Tile) = Move.Play(hand(turn), listOf(position), stones.getValue(turn).square.pile, word = "Lay it", turn = tile.degrees)
+    private fun TsuroState.laying(position: Int, tile: Tile) = Move.Play(hand(turn), listOf(position), facing.pile, word = "Lay it", turn = tile.degrees)
 
     /** Each tile that [seat] holds, with its position there, each way that it can be turned. */
     private fun TsuroState.ways(seat: Seat): List<Pair<Int, Tile>> = hands[seat.index].flatMapIndexed { position, number -> (0..3).map { position to Tile(number, it) } }
 
-    /** Those of them that it may lay: any that keeps it on the board, or with none, all of them. */
-    internal fun TsuroState.allowed(seat: Seat): List<Pair<Int, Tile>> = ways(seat).let { ways -> ways.filter { (_, tile) -> walks(tile).getValue(seat).ending != Ending.EDGE }.ifEmpty { ways } }
+    /** Those of them that it may lay: any whose path doesn't take it to the edge, or with none, all of them. */
+    private fun TsuroState.allowed(seat: Seat): List<Pair<Int, Tile>> = ways(seat).let { ways -> ways.filter { (_, tile) -> walks(tile).getValue(seat).spots.last().isOnBoard }.ifEmpty { ways } }
 
     /** The ways of all stones that touch [tile], once whoever's turn it is lays it. */
     private fun TsuroState.walks(tile: Tile): Map<Seat, Walk> {
-        val square = stones.getValue(turn).square
-        val board = laid + (square to tile)
+        val board = laid + (facing to tile)
 
-        return stones.filterValues { it.square == square }.let { touching -> touching.mapValues { (_, spot) -> board.walk(spot, touching.values - spot) } }
+        return stones.filterValues { it.square == facing }.let { touching -> touching.mapValues { (_, spot) -> board.walk(spot, touching.values - spot) } }
     }
 
     private fun TsuroState.set(mark: Spot): TsuroState {
@@ -162,26 +167,25 @@ object Tsuro : Game<TsuroState> {
 
     internal fun TsuroState.lay(position: Int, tile: Tile): TsuroState = copy(
         hands = hands.with(turn, hands[turn.index].filterIndexed { at, _ -> at != position }),
-        laid = laid + (stones.getValue(turn).square to tile),
+        laid = laid + (facing to tile),
         phase = Phase.Laid,
         said = null,
     )
 
     private fun TsuroState.settingOff(): TsuroState {
-        val walks = walks(laid.getValue(stones.getValue(turn).square))
-        val left = walks.filterValues { it.ending != Ending.OPEN }.keys
+        val walking = Phase.Walking(walks(laid.getValue(facing)))
 
         return copy(
-            stones = stones.mapValues { (seat, spot) -> walks[seat]?.spots?.last() ?: spot } - left,
-            out = if (left.isEmpty()) out else out + setOf(left),
-            phase = Phase.Walking(walks),
+            stones = stones.mapValues { (seat, spot) -> walking.walks[seat]?.spots?.last() ?: spot } - walking.left,
+            contenders = contenders.without(walking.left),
+            phase = walking,
         )
     }
 
     override fun onward(state: TsuroState): TsuroState? = with(state) {
         when (phase) {
             Phase.Laid -> settingOff()
-            is Phase.Walking -> walked(phase.walks)
+            is Phase.Walking -> walked(phase)
             Phase.Returned -> drawn()
             else -> null
         }
@@ -190,18 +194,18 @@ object Tsuro : Game<TsuroState> {
     /** Each stone is seen all the way, and then for a moment where it came to. */
     override fun pause(state: TsuroState): Duration = when (val phase = state.phase) {
         Phase.Laid -> 250.milliseconds
-        is Phase.Walking -> phase.walks.values.maxOf { it.takes } + if (phase.walks.values.any { it.ending != Ending.OPEN }) 500.milliseconds else 150.milliseconds
+        is Phase.Walking -> phase.walks.values.maxOf { it.takes } + if (phase.left.isEmpty()) 150.milliseconds else 500.milliseconds
         else -> 900.milliseconds
     }
 
     /** Those who left the board give up their tiles, and the dragon with them. */
-    private fun TsuroState.walked(walks: Map<Seat, Walk>): TsuroState {
-        val left = walks.filterValues { it.ending != Ending.OPEN }.keys
+    private fun TsuroState.walked(walking: Phase.Walking): TsuroState {
+        val left = walking.left
         if (left.isEmpty()) return drawn()
 
         val given = left.flatMap { hands[it.index] }
-        val now = copy(hands = hands.mapIndexed { index, hand -> if (Seat(index) in left) emptyList() else hand }, said = farewell(walks, left))
-        val next = if (dragon in left) now.copy(dragon = now.lacking(checkNotNull(dragon)).firstOrNull()) else now
+        val now = copy(hands = hands.mapIndexed { index, hand -> if (Seat(index) in left) emptyList() else hand }, said = farewell(walking))
+        val next = if (dragon in left) now.copy(dragon = now.lacking(checkNotNull(dragon))) else now
 
         return when {
             next.isOver -> next.copy(pile = pile + given, phase = Phase.Over)
@@ -210,8 +214,9 @@ object Tsuro : Game<TsuroState> {
         }
     }
 
-    private fun farewell(walks: Map<Seat, Walk>, left: Set<Seat>): Notice {
-        val how = if (left.all { walks.getValue(it).ending == Ending.MET }) "run into each other" else if (left.size == 1) "goes off the board" else "go off the board"
+    private fun farewell(walking: Phase.Walking): Notice {
+        val left = walking.left
+        val how = if (left.all { walking.walks.getValue(it).ending == Ending.MET }) "run into each other" else if (left.size == 1) "goes off the board" else "go off the board"
 
         return if (left.size == 1) Notice(how, left.single(), Sound.BUST) else Notice("${left.named} $how", sound = Sound.BUST)
     }
@@ -227,11 +232,11 @@ object Tsuro : Game<TsuroState> {
     /** Everyone with fewer than three draws in turn, one tile at a time, the holder of the dragon first, and it is the next one's turn. */
     private fun TsuroState.drawn(): TsuroState {
         var now = this
-        var next = lacking(dragon ?: turn).firstOrNull()
+        var next = lacking(dragon ?: turn)
 
         while (next != null && now.pile.isNotEmpty()) {
             now = now.copy(hands = now.hands.with(next, now.hands[next.index] + now.pile.first()), pile = now.pile.drop(1), dragon = now.dragon.takeIf { it != next })
-            next = now.lacking(now.stones.keys.inTurnAfter(next).first()).firstOrNull()
+            next = now.lacking(now.stones.keys.inTurnAfter(next).first())
         }
 
         val taker = next?.takeIf { now.dragon == null && hands.size >= DRAGONS_FROM }
@@ -244,14 +249,13 @@ object Tsuro : Game<TsuroState> {
     private val TsuroState.isOver get() = stones.size < 2 || laid.size == Tile.COUNT
 
     /** Whoever stays longest is ahead, and those who go together, or are still there at the end, share a place. */
-    override fun outcome(state: TsuroState): Outcome? =
-        if (state.phase != Phase.Over) null else placedByHighest(state.hands.size) { seat -> state.out.indexOfFirst { seat in it }.takeIf { it >= 0 } ?: state.out.size }
+    override fun outcome(state: TsuroState): Outcome? = if (state.phase == Phase.Over) state.contenders.placed { 0 } else null
 
     override val stats: Stats<TsuroState> = Stats(
         count("Tiles laid") { seat -> before.phase == Phase.Laying && moveOf(seat) != null },
         sum("Tiles crossed") { seat -> crossed(seat) },
         most("Longest walk") { seat -> crossed(seat).takeIf { it > 0 } },
-        sum("Others sent off") { seat -> if (before.turn == seat && after.out.size > before.out.size) (after.out.last() - seat).size else 0 },
+        sum("Others sent off") { seat -> if (before.turn == seat) ((after.contenders.out - before.contenders.out).flatten() - seat).size else 0 },
     )
 
     /** How many tiles this took the stone of [seat] across. */

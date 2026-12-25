@@ -111,6 +111,14 @@ const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most 
 /** The plays that an offer to arrange pieces stands for, as the app's `Move.Arrange.plays`. */
 const playsOf = ({ pieces, to }) => pieces.flatMap(({ pile: from, position }) => to.filter((pile) => keyOf(pile) !== keyOf(from)).map((pile) => ({ type: 'play', from, positions: [position], to: pile, most: 1 })));
 
+/** A piece as it lies once its player has turned it so many degrees clockwise, if at all, as the app's `Piece.turned`. */
+export function turnedBy(piece, by) {
+    if (piece?.type !== 'token' || !by) return piece;
+    const { type, picture, name, turn = 0, ...rest } = piece;
+
+    return { type, picture, name, turn: (turn + by) % 360 || undefined, ...rest };
+}
+
 /**
  * What this seat can do, worked out from its legal moves alone. It is the app's `Offer` (Picking.kt), which says why each
  * thing is as it is, over again: a change to either is a change to both. A pick is cards at `positions` of the pile with
@@ -226,14 +234,14 @@ export class Offer {
         const areAlike = new Set(view.piles.filter(({ id }) => this.ready.has(keyOf(id))).map(({ label }) => label)).size === 1;
         const [only, ...others] = places.length > 1 ? places.filter((move) => areAlike && isWorded(move)) : places;
         this.played = only?.type === 'play' && !others.length && (only.word || !cells.has(keyOf(only.to))) ? only : null;
-        // Where its piece lies on its place already, for its own player alone to turn it by a click
-        this.tried = this.played?.turn === undefined ? null : this.played;
+        // Where its player may turn its piece, which lies there already, for them alone
+        this.tried = this.played?.turn === undefined ? null : { play: this.played, piece: turnedBy(JSON.parse(this.pick.among)[this.played.positions[0]], this.played.turn) };
         const taken = whole.filter((take) => (!this.pick || cells.has(from(take)) && !this.staysPicked) && !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));
         const said = words.flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say]));
         const pointed = view.piles.filter(({ id, secret }) => !secret && this.points.has(id.seat)).map(({ id }) => [keyOf(id), this.points.get(id.seat)]);
         const touches = [...[...flips, ...taken].map((move) => [from(move), move]), ...said, ...(typed ? touched(this.typed) : []), ...pointed];
         const once = touches.filter(([pile]) => !this.sources.has(pile) && touches.filter(([other]) => other === pile).length === 1);
-        this.touches = new Map([...once, ...[...this.ready].filter(([, move]) => move !== this.tried)]);
+        this.touches = new Map([...once, ...[...this.ready].filter(([, move]) => move !== this.tried?.play)]);
     }
 
     /** A bid of each face or suit there is to bid on, from low to high. */

@@ -1236,7 +1236,7 @@ button.slideboard { cursor: pointer; }
 .card:is(.token, .car, .spinner) { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
 .car i { position: absolute; background-image: url(cars.webp); background-size: 800% 100%; }
 .card.square-tile { width: var(--card); height: var(--card); border: 0; border-radius: 4%; background: none; }
-.card.square-tile.tried { opacity: .3; }
+.card.tried { opacity: .3; }
 .token i, .square-tile i, .car > i, .spinner i { position: absolute; inset: 0; }
 .card.token { height: var(--card); }
 .car i i { width: 17%; height: 17%; translate: -50% -50%; }

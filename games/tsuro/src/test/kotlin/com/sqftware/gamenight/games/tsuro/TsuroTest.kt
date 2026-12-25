@@ -3,10 +3,9 @@ package com.sqftware.gamenight.games.tsuro
 import com.sqftware.gamenight.games.tsuro.Tsuro.hand
 import com.sqftware.gamenight.games.tsuro.Tsuro.pile
 import com.sqftware.gamenight.games.tsuro.Tsuro.theirs
+import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.PieceKind
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Square
@@ -25,6 +24,8 @@ class TsuroTest : GameContract<TsuroState>(Tsuro) {
     private val ann = Seat(0)
     private val bob = Seat(1)
     private val cat = Seat(2)
+
+    private val withoutCat = Contenders(3).without(setOf(cat))
 
     private val everyEnd = 0 until ENDS
 
@@ -45,7 +46,7 @@ class TsuroTest : GameContract<TsuroState>(Tsuro) {
 
     /** With [tile] laid and the stones on their ways. */
     private fun TsuroState.lay(tile: Tile = straight) =
-        Tsuro.play(this, turn, Move.Play(hand(turn), listOf(hands[turn.index].indexOf(tile.number)), stones.getValue(turn).square.pile, word = "Lay it", turn = tile.degrees)).let { laid ->
+        Tsuro.play(this, turn, Move.Play(hand(turn), listOf(hands[turn.index].indexOf(tile.number)), facing.pile, word = "Lay it", turn = tile.degrees)).let { laid ->
             assertEquals("the tile lies there first", stones, laid.stones)
             checkNotNull(Tsuro.onward(laid))
         }
@@ -108,8 +109,10 @@ class TsuroTest : GameContract<TsuroState>(Tsuro) {
     @Test
     fun nobodyMayLeaveTheBoardWhileATileKeepsThemOnIt() {
         val state = turn(at("a1", 5), at("f6", 0), hands = listOf(listOf(loops, straight), listOf(straight)))
+        fun legal(state: TsuroState) = Tsuro.legalMoves(state, ann).map { (it as Move.Play).positions.single() }.toSet()
 
-        assertEquals("the loops lead back to the edge whichever way they lie", setOf(1), Tsuro.legalMoves(state, ann).map { (it as Move.Play).positions.single() }.toSet())
+        assertEquals("the loops lead back to the edge whichever way they lie", setOf(1), legal(state))
+        assertEquals("even to where another stone waits", setOf(1), legal(state.copy(stones = mapOf(ann to at("a1", 5), bob to at("a1", 4)))))
         assertEquals("That takes you off the board", Tsuro.tries(state, ann).first().run { refusal(move) })
         assertEquals("with nothing else, any way will do", 4, Tsuro.legalMoves(turn(at("a1", 5), at("f6", 0), hands = listOf(listOf(loops), listOf(straight))), ann).size)
     }
@@ -126,16 +129,15 @@ class TsuroTest : GameContract<TsuroState>(Tsuro) {
 
     @Test
     fun theLastOnTheBoardWinsAndThoseBeforeArePlacedByWhenTheyWent() {
-        val state = turn(at("a1", 5), at("a1", 6), at("f6", 0)).copy(out = listOf(setOf(cat)), stones = mapOf(ann to at("a2", 5), bob to at("a2", 6)))
-        val over = state.copy(hands = listOf(listOf(turnsBack.number), emptyList(), emptyList())).lay(turnsBack).settled()
+        val going = turn(at("a2", 5), at("a2", 6), hands = listOf(listOf(turnsBack), emptyList(), emptyList())).copy(contenders = withoutCat).lay(turnsBack)
 
-        assertEquals(listOf(setOf(ann), setOf(bob), setOf(cat)), Tsuro.outcome(over)?.places)
-        assertNull("not before the stones are seen to go", Tsuro.outcome(state.lay()))
+        assertNull("not before the stones are seen to go", Tsuro.outcome(going))
+        assertEquals(listOf(setOf(ann), setOf(bob), setOf(cat)), Tsuro.outcome(going.settled())?.places)
     }
 
     @Test
     fun theLastTwoToLeaveTogetherShareTheWin() {
-        val over = turn(at("a1", 5), at("a1", 4), at("f6", 0), hands = List(3) { listOf(loops) }).copy(out = listOf(setOf(cat)), stones = mapOf(ann to at("a1", 5), bob to at("a1", 4))).lay(loops).settled()
+        val over = turn(at("a1", 5), at("a1", 4), hands = List(3) { listOf(loops) }).copy(contenders = withoutCat).lay(loops).settled()
 
         assertEquals(listOf(setOf(ann, bob), setOf(cat)), Tsuro.outcome(over)?.places)
         assertEquals(setOf(0), Tsuro.outcome(over)?.tied)
@@ -160,8 +162,8 @@ class TsuroTest : GameContract<TsuroState>(Tsuro) {
     }
 
     /** Bob, sent off by Ann, had two tiles. */
-    private fun sendingBobOff(dragon: Seat?, rules: Rules = Rules.DEFAULT, cats: Int = 2) =
-        turn(at("a1", 5), at("a1", 6), at("f6", 0), hands = listOf(listOf(turnsBack, straight), listOf(loops, corners), List(cats) { straight }), rules = rules, dragon = dragon)
+    private fun sendingBobOff(dragon: Seat?, rules: Rules = Rules.DEFAULT) =
+        turn(at("a1", 5), at("a1", 6), at("f6", 0), hands = listOf(listOf(turnsBack, straight), listOf(loops, corners), List(2) { straight }), rules = rules, dragon = dragon)
 
     @Test
     fun whoeverHasTheDragonDrawsFirstOnceThereAreTilesAgain() {
@@ -174,7 +176,7 @@ class TsuroTest : GameContract<TsuroState>(Tsuro) {
     @Test
     fun theDragonPassesFromWhoeverIsOut() {
         assertEquals("to Cat, who draws first and gives it up, for Ann to take", ann, sendingBobOff(dragon = bob).lay(turnsBack).settled().dragon)
-        assertNull("back beside the board where nobody lacks a tile", Tsuro.onward(sendingBobOff(dragon = bob, cats = 3).run { copy(hands = hands.map { hand -> if (hand.size == 2) hand + hand else hand }) }.lay(turnsBack))?.dragon)
+        assertNull("back beside the board where nobody lacks a tile", Tsuro.onward(sendingBobOff(dragon = bob).copy(hands = List(3) { List(4) { turnsBack.number } }).lay(turnsBack))?.dragon)
     }
 
     @Test
@@ -203,6 +205,5 @@ class TsuroTest : GameContract<TsuroState>(Tsuro) {
         val backs = listOf(hand(bob), pile).flatMap { view.pile(it)!!.pieces }.map { (it as Token).picture }
 
         assertEquals(setOf(Tile.COUNT), backs.map { it % 1000 }.toSet())
-        assertTrue(view.piles.filter { it.kind == PieceKind.SQUARE_TILE && it.id == square("a1").pile }.all { (it.place as PilePlace.Cell).columns == 36 })
     }
 }

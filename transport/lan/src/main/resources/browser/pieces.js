@@ -726,7 +726,7 @@ export const LOOKS = {
     SPINNER: { draw: drawSpinner, pile: '', isBuiltIn: true, spoken: ({ number, on = number }) => `at ${on}` },
     TOKEN: { draw: drawToken, pile: '', isRound: true, pick: 'Click a piece', spoken: ({ name }) => name },
     PART: { draw: drawToken, pile: '', isRound: true, pick: 'Click a piece', spoken: ({ name }) => name },
-    SQUARE_TILE: { draw: drawSquareTile, pile: 'square-tiles', isCard: true, pick: 'Pick a tile', spoken: ({ name }) => name },
+    SQUARE_TILE: { draw: drawSquareTile, pile: '', isCard: true, pick: 'Pick a tile', spoken: ({ name }) => name },
     MODEL: { draw: drawModel, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     BADGE: { draw: drawBadge, pile: 'badges', isCard: true, aspect: .64, pick: 'Pick a card', spoken: ({ word, agent, name }) => [word ?? name, agent?.toLowerCase()].filter(Boolean).join(', ') },

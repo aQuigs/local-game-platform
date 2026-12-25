@@ -18,6 +18,12 @@ val PileView.isNamed: Boolean get() = layout in setOf(PileLayout.STACK, PileLayo
 /** Pieces picked out of [from], in the order they were touched, for one of the moves [offered]. [among] is all it then held, since a position names a piece only while the pile stays the same, or is only added to where it is [arranged][Move.Arrange]. Those that nobody [touched][isTouched] were picked already. One that its player may lay as they like is [turned][Move.Play.turn] so far. */
 data class Pick(val from: PileId, val positions: List<Int>, val among: List<Piece?>, val offered: List<Move> = emptyList(), val isTouched: Boolean = false, val turn: Int? = null)
 
+/** A [piece] as it lies where [play] would take it. */
+data class Preview(val play: Move.Play, val piece: Piece?) {
+    /** Where it is held for now. */
+    val from get() = PiecePlace(play.from, play.positions.single())
+}
+
 /** The [piles] of a view by what a touch on them may mean, the same for every [Offer] of it: each piece picked makes another. */
 internal class SortedPiles(piles: List<PileView>) {
     val pieces = piles.associate { it.id to it.pieces }
@@ -243,8 +249,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** The play that has a button: a pick with several places to go is played by touching one of them, as is one that goes to a cell of a board, unless there is a word for it. */
     val played: Move.Play? = ((ready.values.singleOrNull() ?: worded) as? Move.Play)?.takeIf { it.to !in cells || it.word != null }
 
-    /** That, where its piece lies on its place already, for its own player alone to turn it by a touch. */
-    val tried: Move.Play? = played?.takeIf { it.turn != null }
+    /** That, where its player may turn its piece, which lies there already, for them alone. */
+    val tried: Preview? = played?.takeIf { it.turn != null }?.let { Preview(it, pick?.among?.getOrNull(it.positions.single())?.turned(it.turn)) }
 
     /** What there is a word for doing with the piece picked, each by a button. One picked already has none until it is touched, or a button could do what nobody asked for. */
     val wanted: List<Move.PointAt> = pick?.takeIf { it.isTouched }?.places?.singleOrNull()?.let(pointedAt::get).orEmpty().filter { it.word != null }
@@ -269,7 +275,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
         typed?.touched?.toList()?.let(::addAll)
         if (points.isNotEmpty()) sorted.open.forEach { pile -> points[pile.seat]?.let { add(pile to it) } }
         takes.filterNot { take -> pick != null && (take.from !in cells || staysPicked) || take in pressed && plays.any { it.to == take.from } }.mapTo(this) { it.from to it }
-    }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready.filterValues { it != tried }).filterValues { isLive(if (it is Move.Write) checkNotNull(write) else it) }
+    }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready.filterValues { it != tried?.play }).filterValues { isLive(if (it is Move.Write) checkNotNull(write) else it) }
 
     /** The piles whose pieces are touched one by one now. Where a pick can go is touched for that alone, even before it can go there. */
     val picking: Set<PileId> = sources - ready.keys
