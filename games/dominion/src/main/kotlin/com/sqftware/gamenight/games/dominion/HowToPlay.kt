@@ -23,7 +23,7 @@ internal fun lessons(rules: Rules): List<Lesson> = rules.set.let { set ->
         Lesson(
             "+1 Card draws you a card. +1 Action lets you play one more Action this turn, and +1 Buy lets you buy one more card. A coin with a plus is one more to spend. What a card costs is at its bottom left.",
             "What Actions do",
-            listOf(Scene(scene(listOf(Card.MARKET)), "A ${Card.MARKET.title} does all four, and costs ${Card.MARKET.cost}.")).captioned(),
+            listOf(Scene(scene(listOf(Card.MARKET)), "A ${Card.MARKET.title} does all of this, and costs ${Card.MARKET.cost}.")).captioned(),
         ),
         kingdom(set),
         attacks(set?.cards?.toList() ?: Card.entries),
