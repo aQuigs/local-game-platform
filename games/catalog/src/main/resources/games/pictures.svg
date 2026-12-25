@@ -417,6 +417,15 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#f0c43c" stroke="#1e1b16" d="M16 41L29 61L3 61Z"/>
     </symbol>
 
+    <symbol id="Dominion" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#c8123f" stroke="none" d="M32 5Q19 10 6 5V17C12 17 14 22 14 26C14 30 12 33 9 34C11 46 19 56 32 61Z"/>
+        <path fill="#9fb0b2" stroke="none" d="M9 34.1L10.4 39.3L32 58.8L32 54.8ZM13.9 27.5L13.8 27.9L13.4 29.6L12.9 30.6L32 47.8L32 43.8ZM6 9.4L6 13.4L32 36.8L32 32.8ZM15.9 7.3L11.2 6.6L10.4 6.4L32 25.8L32 21.8ZM27.2 6.5L26.8 6.6L23.5 7.1L32 14.8L32 10.8Z"/>
+        <path fill="#0f5a3a" stroke="none" d="M32 5Q45 10 58 5V17C52 17 50 22 50 26C50 30 52 33 55 34C53 46 45 56 32 61Z"/>
+        <path fill="#0b3527" stroke="none" d="M36.5 58.9L33.6 60.2L32 58.8L32 54.8ZM43.5 54.2L43.3 54.4L41.1 56L32 47.8L32 43.8ZM49 48.1L47.6 50.1L47.2 50.5L32 36.8L32 32.8ZM53.1 40.8L51.8 43.6L32 25.8L32 21.8ZM50.1 27.1L50.2 27.9L50.6 29.6L51.4 31.1L52.4 32.4L53.6 33.3L55 34L54.7 35.2L32 14.8L32 10.8ZM34 5.6L37.2 6.6L40 7L53 18.7L51.8 20L51.2 21.1ZM48.1 7.3L51.9 6.7L58 12.2L58 16.2Z"/>
+        <path fill="none" stroke="#1e1b16" d="M32 5Q19 10 6 5V17C12 17 14 22 14 26C14 30 12 33 9 34C11 46 19 56 32 61C45 56 53 46 55 34C52 33 50 30 50 26C50 22 52 17 58 17V5Q45 10 32 5Z"/>
+        <path fill="none" stroke="#fdfcf8" stroke-width="1.6" d="M32 8.500V57.500M18.500 31.500H45.500"/>
+        <path fill="none" stroke="#fdfcf8" stroke-width="7" d="M21.500 20.500h.01M26 20.500h.01M23.500 25.500h.01M21.500 42.500h.01M26 42.500h.01M23.500 37.500h.01M38 20.500h.01M42.500 20.500h.01M40.500 25.500h.01M38 42.500h.01M42.500 42.500h.01M40.500 37.500h.01"/>
+    </symbol>
     <symbol id="Dominoes" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M41.8 8.7L56.9 13Q60.4 14.1 59.4 17.6L48.7 54.7Q47.7 58.3 44.2 57.3L29.1 53Q25.6 51.9 26.6 48.4L37.3 11.3Q38.3 7.7 41.8 8.7Z"/>
         <path fill="none" stroke="#8d8778" stroke-width="1.4" d="M35 30.7L51 35.3"/>

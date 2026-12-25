@@ -59,7 +59,7 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * Of a set of polyominoes it lays one of the largest that fit, and never passes, since it is not asked where none does.
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words. Chips it seldom takes back.
  * Late at a table played for money, it goes home, and no sooner. Where cards say in words what they do, it mostly lets things happen, and does nearly anything sooner than end its
- * turn or use a card there is a word for, which may be to give something away. It resigns only late, so that a game that never would ends, or where there is nothing else to do, and gives up a hand only where it has to.
+ * turn or use a card there is a word for, which may be to give something away. What it buys is mostly among the dearest it can. It resigns only late, so that a game that never would ends, or where there is nothing else to do, and gives up a hand only where it has to.
  * Of letters it spells the longest words it can, mostly only where they leave as few over as may be.
  * It seldom stops the clock.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
@@ -126,7 +126,7 @@ private fun Snapshot.sensible(random: Random): Move? {
         return if (words.isNotEmpty() && random.nextInt(4) < if (isAll) 3 else 1) play.copy(positions = words.first()) else (moves - play).randomOrNull(random)
     }
 
-    if (view.isRead) return reading(random)
+    if (view.isRead) return reading(random)?.chosen()
 
     if (view.piles.any { pile -> pile.kind == PieceKind.NUMBER_TILE && plays.any { it.from == pile.id } }) {
         // Where moves are hidden, the last may be refused time and again, but not to start over
@@ -198,6 +198,10 @@ internal val TableView.isRead: Boolean get() = piles.any { pile -> pile.pieces.a
 
 private fun Snapshot.reading(random: Random): Move? {
     Move.Say(view.silence).takeIf { it in moves && random.nextInt(8) > 0 }?.let { return it }
+
+    // The dearest are named last
+    val bought = moves.filter { it is Move.Play && it.word != null && view.pile(it.from)?.layout == PileLayout.SUPPLY }
+    if (bought.isNotEmpty() && random.nextInt(4) > 0) return bought.takeLast(3).random(random)
 
     val (few, most) = moves.partition { it == endTurn || it is Move.PointAt && it.word != null }
     if (most.isNotEmpty() && (few.isEmpty() || random.nextInt(8) > 0)) return most.random(random)
