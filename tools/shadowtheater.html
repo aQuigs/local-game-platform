@@ -1,0 +1,352 @@
+<!doctype html>
+<!--
+Models the theater of Shadow Theater, a game of our own: its Stage Manager, whose head is a caged stage lamp, and the puppets he holds by their strings,
+of carved and painted wood with brass joints, on worn boards between velvet curtains. Nothing here is after any other game.
+Open it with ?at=0.1 for that moment of its loop, or with ?frames=36&across=6 for all of them in a sheet. window.isDrawn says when it is done.
+Lengths are in centimeters: x to the right, y up from the boards, z toward the audience.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<canvas id="sheet"></canvas>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const asked = new URLSearchParams(location.search);
+const WIDE = 390, HIGH = 700, FRAMES = +(asked.get('frames') ?? 1), ACROSS = +(asked.get('across') ?? 1), FINE = +(asked.get('fine') ?? (FRAMES > 1 ? 1 : 2));
+const TURN = Math.PI * 2;
+/** Every motion comes around a whole number of times in the loop. */
+const wave = (t, times = 1, from = 0) => Math.sin(TURN * (t * times + from));
+
+let seed = 7;
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const drawn = (wide, high, draw, isColor = true) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high });
+    draw(canvas.getContext('2d'), wide, high);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = 8;
+    if (isColor) texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+};
+
+/** Grain along the height of [base], with the paint of [paint] worn off it in chips if there is any. */
+const wood = (base, paint, wear = 0.16) => {
+    const chips = Array.from({ length: 170 }, () => [random(), random(), random()]);
+    const draw = (isBump) => (g, w, h) => {
+        g.fillStyle = isBump ? '#999' : paint ?? base;
+        g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 260; i++) {
+            const x = random() * w, bend = (random() - 0.5) * 16;
+            g.strokeStyle = isBump ? `rgba(0,0,0,${random() * 0.35})` : `rgba(28,12,4,${random() * (paint ? 0.13 : 0.3)})`;
+            g.lineWidth = 0.5 + random() * 1.6;
+            g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + bend, h * 0.3, x - bend, h * 0.7, x, h); g.stroke();
+        }
+        if (paint) for (const [x, y, size] of chips) {
+            if (size > wear * 4) continue;
+            g.fillStyle = isBump ? '#444' : base;
+            g.beginPath(); g.ellipse(x * w, y * h, 1 + size * 7, 2 + size * 17, (size - 0.3) * 0.7, 0, TURN); g.fill();
+        }
+    };
+    return new THREE.MeshPhysicalMaterial({ map: drawn(256, 256, draw(false)), bumpMap: drawn(256, 256, draw(true), false), bumpScale: 1.4, roughness: paint ? 0.46 : 0.66, clearcoat: paint ? 0.35 : 0.1, clearcoatRoughness: 0.5 });
+};
+const metal = (color, roughness = 0.34) => new THREE.MeshStandardMaterial({ color, metalness: 0.95, roughness });
+const velvet = (color, sheen) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.95, sheen: 1, sheenColor: sheen, sheenRoughness: 0.45, side: THREE.DoubleSide });
+const lit = (color, much) => new THREE.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: much });
+
+const BRASS = metal('#c98f3d'), IRON = metal('#2c2622', 0.5), COPPER = metal('#c8703c', 0.28), STRING = new THREE.MeshStandardMaterial({ color: '#e6cd9c', roughness: 0.9 }), CUT = new THREE.MeshStandardMaterial({ color: '#c3161c', emissive: '#7a0508', roughness: 0.8 });
+const BARE = wood('#8f5a2c'), EYE = new THREE.MeshPhysicalMaterial({ color: '#120a08', roughness: 0.08, clearcoat: 1 }), WHITE = new THREE.MeshPhysicalMaterial({ color: '#f4e8cf', roughness: 0.25, clearcoat: 0.8 });
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0d0705');
+scene.fog = new THREE.Fog('#3a1a0c', 500, 900);
+
+const mesh = (shape, material, into, x = 0, y = 0, z = 0) => {
+    const made = new THREE.Mesh(shape, material);
+    made.castShadow = made.receiveShadow = true;
+    made.position.set(x, y, z);
+    into.add(made);
+    return made;
+};
+const group = (into, x = 0, y = 0, z = 0) => { const made = new THREE.Group(); made.position.set(x, y, z); into.add(made); return made; };
+const turned = (outline, material, into, x, y, z, sides = 40) => mesh(new THREE.LatheGeometry(outline.map(([r, h]) => new THREE.Vector2(r, h)), sides), material, into, x, y, z);
+/** As [turned], along a smooth curve through the outline. */
+const rounded = (outline, material, into, x, y, z, sides = 64) => turned(new THREE.SplineCurve(outline.map(([r, h]) => new THREE.Vector2(r, h))).getPoints(48).map((p) => [Math.max(p.x, 0), p.y]), material, into, x, y, z, sides);
+const bent = (points, r, material, into) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 40, r, 12), material, into);
+const ball = (r, material, into, x, y, z) => mesh(new THREE.SphereGeometry(r, 28, 20), material, into, x, y, z);
+
+/** A cord that is laid anew between two points, which [sag]s in between. */
+const cord = (r, material) => {
+    const made = mesh(new THREE.BufferGeometry(), material, scene);
+    return (from, to, sag = 0) => {
+        const middle = from.clone().lerp(to, 0.5);
+        middle.y -= sag;
+        made.geometry.dispose();
+        made.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, middle, to), 14, r, 6);
+    };
+};
+
+/** A limb that hangs from a brass joint, and turns on it. */
+const limb = (long, r, material, into, x, y, z) => {
+    const joint = group(into, x, y, z);
+    ball(r * 1.12, BRASS, joint);
+    turned([[0, 0], [r * 0.7, -0.4], [r, -long * 0.25], [r * 0.82, -long * 0.6], [r * 0.95, -long * 0.85], [0, -long]], material, joint);
+    return joint;
+};
+
+// The boards, each with a tone of its own, and worn along the middle
+{
+    const planks = (isBump) => (g, w, h) => {
+        for (let i = 0; i < 16; i++) {
+            const x = i * w / 16, tone = 0.75 + random() * 0.4;
+            g.fillStyle = isBump ? '#aaa' : `rgb(${104 * tone},${61 * tone},${32 * tone})`;
+            g.fillRect(x, 0, w / 16, h);
+            for (let k = 0; k < 46; k++) { const at = x + random() * w / 16; g.strokeStyle = `rgba(20,8,2,${random() * 0.28})`; g.lineWidth = random() * 1.7; g.beginPath(); g.moveTo(at, 0); g.bezierCurveTo(at + 4, h * 0.3, at - 4, h * 0.6, at, h); g.stroke(); }
+            g.fillStyle = '#0a0402'; g.fillRect(x, 0, 2.6, h);
+            for (let k = 0; k < 4; k++) { const y = (k + random()) * h / 4; g.fillRect(x, y, w / 16, 2.4); g.beginPath(); g.arc(x + 9, y + 9, 1.8, 0, TURN); g.arc(x + w / 16 - 7, y + 9, 1.8, 0, TURN); g.fill(); }
+        }
+    };
+    const boards = mesh(new THREE.PlaneGeometry(300, 260), new THREE.MeshPhysicalMaterial({ map: drawn(1024, 1024, planks(false)), bumpMap: drawn(1024, 1024, planks(true), false), bumpScale: 2, roughness: 0.52, clearcoat: 0.25, clearcoatRoughness: 0.55 }), scene, 0, 0, 20);
+    boards.rotation.x = -Math.PI / 2;
+    mesh(new THREE.BoxGeometry(300, 24, 6), BARE, scene, 0, -12, 152);
+}
+
+// A backcloth with a painted night on it, lit from below, and stage machinery in front
+{
+    const cloth = drawn(1024, 1024, (g, w, h) => {
+        const sky = g.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#2b1a2c'); sky.addColorStop(0.55, '#80402a'); sky.addColorStop(1, '#d98b3c');
+        g.fillStyle = sky; g.fillRect(0, 0, w, h);
+        for (let layer = 0; layer < 3; layer++) {
+            g.fillStyle = ['#6b3426', '#48221c', '#2a1412'][layer];
+            g.beginPath(); g.moveTo(0, h);
+            for (let x = 0; x <= w; x += 32) { const y = h * (0.6 + layer * 0.09) - Math.abs(Math.sin(x * 0.011 + layer * 2)) * 90; g.lineTo(x, y); if (random() < 0.4) { g.lineTo(x, y - 46); g.lineTo(x + 12, y - 74); g.lineTo(x + 24, y - 46); } }
+            g.lineTo(w, h); g.fill();
+        }
+        for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${random() < 0.5 ? '0,0,0' : '255,210,150'},${random() * 0.07})`; g.fillRect(random() * w, random() * h, 1 + random() * 3, 1 + random() * 12); }
+    });
+    mesh(new THREE.PlaneGeometry(330, 330), new THREE.MeshStandardMaterial({ map: cloth, roughness: 1 }), scene, 0, 130, -96);
+}
+const wheel = (r, teeth, x, y, z) => {
+    const shape = new THREE.Shape();
+    for (let i = 0; i < teeth * 4; i++) { const a = i / teeth / 4 * TURN, far = i % 4 < 2 ? r : r * 0.86; shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * far, Math.sin(a) * far); }
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TURN, hole = new THREE.Path(); hole.absarc(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.19, 0, TURN); shape.holes.push(hole); }
+    const made = group(scene, x, y, z);
+    mesh(new THREE.ExtrudeGeometry(shape, { depth: 5, bevelSize: 0.7, bevelThickness: 0.7, bevelSegments: 2 }), wood('#7a4a24'), made);
+    mesh(new THREE.CylinderGeometry(r * 0.17, r * 0.17, 9, 24), BRASS, made, 0, 0, 3).rotation.x = Math.PI / 2;
+    return made;
+};
+const wheels = [[wheel(30, 14, -66, 168, -72), 1 / 14], [wheel(20, 10, -30, 196, -76), -1 / 10], [wheel(25, 12, 70, 186, -72), -1 / 12]];
+const hung = (x, y, z, make) => { const swing = group(scene, x, 250, z); mesh(new THREE.CylinderGeometry(0.35, 0.35, 250 - y, 8), STRING, swing, 0, (y - 250) / 2, 0); make(group(swing, 0, y - 250, 0)); return swing; };
+const moon = hung(58, 150, -48, (at) => {
+    const shape = new THREE.Shape(); shape.absarc(0, 0, 17, 0.75, TURN - 0.75); shape.absarc(9, 0, 13.6, TURN - 1.1, 1.1, true);
+    mesh(new THREE.ExtrudeGeometry(shape, { depth: 2.4, bevelSize: 0.6, bevelThickness: 0.6 }), wood('#8f5a2c', '#e8c46a'), at, 0, -14, 0);
+});
+const stars = [[-76, 128], [-50, 146], [40, 196]].map(([x, y]) => hung(x, y, -44, (at) => {
+    const shape = new THREE.Shape();
+    for (let i = 0; i < 10; i++) { const a = i / 10 * TURN + Math.PI / 2, r = i % 2 ? 3.2 : 7.4; shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+    mesh(new THREE.ExtrudeGeometry(shape, { depth: 1.4, bevelSize: 0.4, bevelThickness: 0.4 }), wood('#8f5a2c', '#d8a845'), at, 0, -6, 0);
+}));
+
+// Velvet that hangs in folds, and moves a little in the draft
+const drape = (wide, high, x, y, z, folds, deep) => {
+    const cloth = mesh(new THREE.PlaneGeometry(wide, high, 150, 40), velvet('#47252b', '#a8715f'), scene, x, y, z);
+    const rest = cloth.geometry.attributes.position.array.slice();
+    return (t) => {
+        const at = cloth.geometry.attributes.position;
+        for (let i = 0; i < at.count; i++) {
+            const across = rest[i * 3] / wide, low = 0.5 - rest[i * 3 + 1] / high, a = across * folds * TURN;
+            at.setZ(i, (Math.sin(a + 0.8 * Math.sin(a * 0.37)) + 0.3 * Math.sin(a * 2.3)) * deep * (0.7 + low * 0.5) + wave(t, 1, across) * low * 1.6);
+            at.setX(i, rest[i * 3] + Math.sin(low * 5 + a * 0.2) * 1.4 + wave(t, 1, across * 0.5) * low * 1.2);
+        }
+        at.needsUpdate = true;
+        cloth.geometry.computeVertexNormals();
+    };
+};
+const drapes = [drape(64, 250, -96, 122, 62, 6, 4.6), drape(64, 250, 96, 122, 62, 6, 4.6), drape(260, 46, 0, 250, 74, 17, 3.6)];
+{
+    const fringe = metal('#b98535', 0.55);
+    for (let x = -120; x <= 120; x += 2.4) mesh(new THREE.CylinderGeometry(0.75, 0.5, 6.4, 6), fringe, scene, x, 224 + Math.abs(Math.sin(x / 40 * Math.PI)) * 3, 78);
+}
+
+// The Stage Manager, whose lamp lights all there is
+const manager = group(scene, 0, 66, -26);
+const cloth = new THREE.MeshPhysicalMaterial({ color: '#2c1f23', roughness: 0.88, sheen: 0.8, sheenColor: '#946a5c', sheenRoughness: 0.5, side: THREE.DoubleSide });
+{
+    const coat = rounded([[40, -30], [34, -8], [27, 16], [21, 40], [18, 58], [20, 74], [21, 84], [16, 92], [7, 97], [5, 100]], cloth, manager, 0, 0, 0, 120);
+    const at = coat.geometry.attributes.position;
+    for (let i = 0; i < at.count; i++) {
+        const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)], a = Math.atan2(z, x), low = Math.max(0, (62 - y) / 86), r = 1 + Math.sin(a * 9 + y * 0.02) * 0.1 * low;
+        at.setXYZ(i, x * r, y - (y < -20 ? Math.abs(Math.sin(a * 6)) * 7 : 0), z * r * 0.72);
+    }
+    coat.geometry.computeVertexNormals();
+    for (let i = 0; i < 6; i++) ball(1.5, BRASS, manager, 0, 78 - i * 10, 14.8 + (i > 3 ? (i - 3) * 1.6 : 0));
+    for (const side of [-1, 1]) {
+        const lapel = new THREE.Shape(); lapel.moveTo(0, 0); lapel.lineTo(side * 13, 6); lapel.lineTo(side * 11, -8); lapel.lineTo(side * 1.4, -28); lapel.closePath();
+        const made = mesh(new THREE.ExtrudeGeometry(lapel, { depth: 0.8, bevelSize: 0.4, bevelThickness: 0.4 }), velvet('#5a3a22', '#b98a58'), manager, side * 1.5, 92, 13.4);
+        made.rotation.set(-0.16, side * 0.34, 0);
+    }
+}
+const head = group(manager, 0, 104, 0);
+turned([[8, -5], [9, -3], [7, -1], [6.4, 3], [8.6, 5], [8.6, 7]], BRASS, head, 0, 0, 0);
+rounded([[4, 6], [4.6, 9], [9.6, 18], [11, 26], [8.4, 34], [0, 38]], new THREE.MeshPhysicalMaterial({ color: '#fff1cf', emissive: '#ffb347', emissiveIntensity: 0.75, transparent: true, opacity: 0.5, roughness: 0.05, clearcoat: 1 }), head, 0, 0, 0).castShadow = false;
+const wire = bent([[-3, 8, 0], [-4, 22, 0], [-2, 27, 0], [-1, 21, 0], [0, 28, 0], [1, 21, 0], [2, 27, 0], [4, 22, 0], [3, 8, 0]], 0.55, lit('#ffd88a', 9), head);
+wire.castShadow = false;
+for (let i = 0; i < 8; i++) { const a = i / 8 * TURN; bent([[8.4, 5], [15, 16], [17, 27], [12, 39], [4, 45]].map(([r, y]) => [Math.cos(a) * r, y, Math.sin(a) * r]), 0.62, IRON, head); }
+for (const [y, r] of [[14, 13.8], [26, 17], [37, 13.4]]) mesh(new THREE.TorusGeometry(r, 0.62, 10, 60), IRON, head, 0, y, 0).rotation.x = Math.PI / 2;
+turned([[17, 43], [16, 44], [9.6, 45.4], [9, 60], [8.4, 61.6], [0, 62]], cloth, head, 0, 0, 0);
+turned([[9.9, 46], [9.9, 50]], BRASS, head, 0, 0, 0);
+const lamp = new THREE.PointLight('#ffb35c', 60000, 0, 2);
+lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -0.004; lamp.shadow.radius = 5; lamp.shadow.camera.near = 20; lamp.shadow.camera.far = 420;
+head.add(lamp); lamp.position.set(0, 24, 0);
+
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: drawn(256, 256, (g) => { const glow = g.createRadialGradient(128, 128, 4, 128, 128, 128); glow.addColorStop(0, 'rgba(255,214,140,0.85)'); glow.addColorStop(0.22, 'rgba(255,170,80,0.34)'); glow.addColorStop(1, 'rgba(255,130,40,0)'); g.fillStyle = glow; g.fillRect(0, 0, 256, 256); }), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false }));
+halo.scale.set(150, 150, 1); halo.position.set(0, 25, 0); head.add(halo);
+
+const arms = [-1, 1].map((side) => {
+    const upper = group(manager, side * 19, 84, 4), lower = group(upper, 0, -34, 0);
+    turned([[7.4, 3], [8, -4], [6.6, -20], [6, -35]], cloth, upper, 0, 0, 0);
+    ball(5.8, cloth, lower);
+    turned([[5.8, 0], [5.6, -14], [7.2, -27]], cloth, lower, 0, 0, 0);
+    turned([[2, -24], [2.4, -30], [3.4, -34], [0, -37]], BARE, lower, 0, 0, 0);
+    for (let i = 0; i < 5; i++) {
+        const finger = group(lower, (i - 2) * 1.5, -34, 0);
+        finger.rotation.set(0.24, 0, (i - 2) * 0.2);
+        ball(0.95, BRASS, finger); turned([[0.9, 0], [0.8, -5], [0, -6]], BARE, finger, 0, 0, 0);
+        const tip = group(finger, 0, -5.6, 0); tip.rotation.x = -0.4; ball(0.8, BRASS, tip); turned([[0.75, 0], [0.55, -5], [0, -6]], BARE, tip, 0, 0, 0);
+    }
+    const grip = group(lower, 0, -44, 0);
+    return { side, upper, lower, grip };
+});
+
+// The puppets
+const HEADS = {
+    heron(at, paint, second) {
+        bent([[0, -1, 0], [-3.4, 5, 0], [1.6, 11, 0.6], [0, 17, 1]], 2.3, paint, at);
+        ball(4.3, paint, at, 0.6, 19, 1.4).scale.set(1.1, 0.95, 0.95);
+        const beak = mesh(new THREE.ConeGeometry(1.6, 15, 18), second, at, 10, 18.4, 3); beak.rotation.set(0, -0.2, -Math.PI / 2 - 0.05);
+        for (let i = 0; i < 3; i++) { const plume = mesh(new THREE.ConeGeometry(0.8, 11 - i * 2, 8), IRON, at, -6, 21.5 + i * 1.3, 1); plume.rotation.z = 1.25 + i * 0.16; }
+        ball(1.15, WHITE, at, 2.4, 20, 5); ball(0.62, EYE, at, 2.7, 20.1, 5.9);
+    },
+    kettle(at) {
+        rounded([[5, 0], [9, 1.2], [11, 6], [9.4, 12], [5.8, 15], [5.4, 15.6]], COPPER, at, 0, 0, 0);
+        rounded([[6, 15.2], [4.6, 17], [1.4, 18], [1, 19]], COPPER, at, 0, 0, 0); ball(1.6, BRASS, at, 0, 20.4, 0);
+        bent([[9, 5, 0], [14, 7, 0], [15.6, 12, 0], [19, 15, 0]], 1.7, COPPER, at);
+        const handle = mesh(new THREE.TorusGeometry(6, 1.05, 12, 30, Math.PI * 1.1), BARE, at, -10, 7.6, 0); handle.rotation.z = Math.PI * 0.45;
+        for (const x of [-3.8, 3.8]) { ball(2, WHITE, at, x, 8.4, 9.4); ball(1.05, EYE, at, x + 0.3, 8.4, 11); }
+        const smile = mesh(new THREE.TorusGeometry(3.2, 0.42, 8, 20, 2.3), EYE, at, 0, 5.8, 10); smile.rotation.z = Math.PI + 0.42;
+    },
+    umbrella(at, paint, second) {
+        mesh(new THREE.CylinderGeometry(0.7, 0.7, 24, 10), BARE, at, 0, 10, 0);
+        ball(3.6, BARE, at, 0, 3, 0);
+        for (const x of [-1.4, 1.4]) { ball(0.9, WHITE, at, x, 3.6, 3); ball(0.48, EYE, at, x, 3.6, 3.75); }
+        const top = group(at, 0, 8, 0);
+        for (let i = 0; i < 8; i++) {
+            const part = new THREE.SphereGeometry(15, 14, 14, i / 8 * TURN, TURN / 8, 0, 1.25), p = part.attributes.position;
+            for (let k = 0; k < p.count; k++) { const a = (Math.atan2(p.getZ(k), -p.getX(k)) + TURN) % (TURN / 8) / (TURN / 8), low = 1 - p.getY(k) / 15; p.setY(k, p.getY(k) * 0.8 + Math.sin(a * Math.PI) * low * 2.2 - 3); }
+            part.computeVertexNormals();
+            mesh(part, i % 2 ? paint : second, top).material.side = THREE.DoubleSide;
+        }
+        ball(0.9, BRASS, at, 0, 21.6, 0);
+        return (t) => top.scale.set(1 + 0.05 * wave(t), 1 - 0.05 * wave(t), 1 + 0.05 * wave(t));
+    },
+    moth(at, paint, second) {
+        turned([[0, -2], [2.6, 1], [3.2, 6], [2.2, 11], [0, 13]], wood('#8f5a2c', '#5b4a33'), at, 0, 0, 0);
+        for (const x of [-1.5, 1.5]) { ball(1.3, EYE, at, x, 9.6, 2); bent([[x * 0.6, 12, 0], [x * 2, 18, 1], [x * 5, 20, 2]], 0.3, IRON, at); }
+        const wings = [-1, 1].map((side) => {
+            const hinge = group(at, side * 1.8, 5, -0.6);
+            const upper = new THREE.Shape(); upper.moveTo(0, 2); upper.bezierCurveTo(side * 5, 17, side * 22, 16, side * 19, 3); upper.bezierCurveTo(side * 14, -2, side * 6, -1, 0, 0);
+            const under = new THREE.Shape(); under.moveTo(0, 0); under.bezierCurveTo(side * 12, 1, side * 15, -8, side * 8, -12); under.bezierCurveTo(side * 3, -11, side, -6, 0, -2);
+            const cut = { depth: 0.5, bevelSize: 0.35, bevelThickness: 0.35, bevelSegments: 2, curveSegments: 24 };
+            mesh(new THREE.ExtrudeGeometry(upper, cut), paint, hinge); mesh(new THREE.ExtrudeGeometry(under, cut), second, hinge, 0, 0, -0.8);
+            for (const [r, material, z] of [[3.2, IRON, 1], [2.1, second, 1.3], [1, EYE, 1.7]]) mesh(new THREE.CylinderGeometry(r, r, 0.4, 28), material, hinge, side * 12, 7.4, z).rotation.x = Math.PI / 2;
+            return [side, hinge];
+        });
+        return (t) => wings.forEach(([side, hinge]) => (hinge.rotation.y = side * -(0.32 + 0.34 * wave(t, 3))));
+    },
+};
+const puppets = [
+    { head: 'heron', x: -45, z: 48, paint: '#1f8a86', second: '#e2a03a', from: 0.1 },
+    { head: 'kettle', x: -16, z: 62, paint: '#c65f22', second: '#e9c878', from: 0.35 },
+    { head: 'umbrella', x: 16, z: 62, paint: '#6a56b4', second: '#d9b6d6', from: 0.6, strings: 1 },
+    { head: 'moth', x: 45, z: 48, paint: '#78962f', second: '#e6bd5c', from: 0.85 },
+].map((of) => {
+    const paint = wood('#a87440', of.paint), second = wood('#a87440', of.second), body = group(scene, of.x, 0, of.z), trunk = group(body, 0, 26, 0);
+    // A turned wooden coat, with a hem and buttons
+    rounded([[8.8, -8.8], [9.2, -7.4], [8.2, -3], [6.1, 6], [5.3, 13], [4, 16.6], [0.4, 17.8]], paint, trunk);
+    turned([[9.2, -8.2], [9.9, -7.3], [9.2, -6.2]], second, trunk); turned([[4.6, 15], [5.4, 16], [4.2, 17.2]], second, trunk);
+    for (let i = 0; i < 3; i++) ball(0.8, BRASS, trunk, 0, 11 - i * 5, 5.7 + i * 1);
+    const legs = [-1, 1].map((side) => { const thigh = limb(9, 2, second, trunk, side * 4, -8, 0), shin = limb(8, 1.8, paint, thigh, 0, -9, 0); mesh(new RoundedBoxGeometry(4, 2.6, 7, 3, 1), IRON, shin, 0, -8.6, 1.4); return { side, thigh, shin }; });
+    const limbs = [-1, 1].map((side) => { const upper = limb(9.4, 1.8, second, trunk, side * 6.2, 13.6, 0), lower = limb(9, 1.6, paint, upper, 0, -9.6, 0); return { side, upper, lower, hand: ball(1.9, BARE, lower, 0, -10, 0) }; });
+    const neck = group(trunk, 0, 18, 0), moves = HEADS[of.head](neck, paint, second);
+    const bar = group(scene, of.x, 84, of.z - 6);
+    mesh(new RoundedBoxGeometry(24, 1.8, 2.6, 3, 0.7), BARE, bar); mesh(new RoundedBoxGeometry(2.6, 1.8, 13, 3, 0.7), BARE, bar); ball(1.3, BRASS, bar, 0, 1.2, 0);
+    return { ...of, trunk, legs, limbs, neck, bar, moves, held: cord(0.4, STRING), ties: [cord(0.22, STRING), cord(0.22, STRING)], cut: cord(0.3, CUT) };
+});
+
+// Footlights in brass shells, along the edge of the stage
+const footlights = [-72, -36, 0, 36, 72].map((x, i) => {
+    const shell = mesh(new THREE.SphereGeometry(8, 28, 14, 0, Math.PI, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b9812f', metalness: 0.9, roughness: 0.35, side: THREE.DoubleSide }), scene, x, 0, 138);
+    ball(2.4, lit('#ffcf80', 5), scene, x, 3.2, 135).castShadow = false;
+    const light = new THREE.PointLight('#ffa650', 3400, 150, 2); light.position.set(x, 8, 126); scene.add(light);
+    shell.castShadow = false;
+    return [light, i];
+});
+const dust = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: '#ffdca0', size: 0.9, transparent: true, opacity: 0.5, depthWrite: false }));
+const motes = Array.from({ length: 150 }, () => [(random() - 0.5) * 170, 20 + random() * 180, random() * 110 - 20, random()]);
+scene.add(dust);
+
+const rim = new THREE.DirectionalLight('#7f92e0', 0.65); rim.position.set(-120, 160, 180); scene.add(rim);
+const key = new THREE.SpotLight('#ffd9a6', 150000, 0, 0.36, 0.8, 2); key.position.set(60, 250, 330); key.target.position.set(0, 30, 50); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0008; key.shadow.radius = 4; scene.add(key, key.target);
+
+const camera = new THREE.PerspectiveCamera(34, WIDE / HIGH, 1, 1200);
+camera.position.set(0, 112, 520); camera.lookAt(0, 103, 0);
+
+const pose = (t) => {
+    wheels.forEach(([made, turns]) => (made.rotation.z = TURN * t * turns));
+    moon.rotation.z = 0.07 * wave(t); stars.forEach((star, i) => (star.rotation.z = 0.08 * wave(t, 1, i * 0.3)));
+    drapes.forEach((move) => move(t));
+    manager.rotation.z = 0.02 * wave(t); head.rotation.set(0.12 + 0.05 * wave(t, 1, 0.2), 0.16 * wave(t), 0.05 * wave(t, 1, 0.4));
+    const flicker = 1 + 0.07 * wave(t, 5) + 0.05 * wave(t, 7, 0.3); lamp.intensity = 60000 * flicker; wire.material.emissiveIntensity = 9 * flicker; halo.material.opacity = 0.8 * flicker;
+    footlights.forEach(([light, i]) => (light.intensity = 3400 * (1 + 0.12 * wave(t, 3, i * 0.31))));
+    for (const { side, upper, lower } of arms) { const lift = 0.1 * wave(t, 1, side > 0 ? 0.5 : 0); upper.rotation.set(-0.72, 0, side * (0.62 + lift)); lower.rotation.set(-0.5, 0, -side * (0.36 + lift)); }
+    for (const p of puppets) {
+        const isCut = p.strings === 1, bob = 1.1 * wave(t, 2, p.from), sway = 0.05 * wave(t, 1, p.from);
+        p.trunk.position.y = 27.4 + bob; p.trunk.rotation.set(0, -p.x * 0.004 + 0.12 * wave(t, 1, p.from + 0.3), sway + (isCut ? 0.07 : 0)); p.neck.rotation.set(0.05, 0.1 * wave(t, 1, p.from), -sway * 1.6 + (isCut ? 0.16 : 0));
+        p.legs.forEach(({ side, thigh, shin }) => { const step = 0.16 * wave(t, 2, p.from + (side > 0 ? 0.5 : 0)); thigh.rotation.set(-0.12 + step, 0, side * 0.06); shin.rotation.x = 0.2 - step * 0.8; });
+        p.limbs.forEach(({ side, upper, lower }) => { const limp = isCut && side > 0, wag = 0.22 * wave(t, 1, p.from + side * 0.12); upper.rotation.set(limp ? 0.1 * wave(t, 2) : -0.3, 0, side * (limp ? 0.16 : 0.95 + wag)); lower.rotation.set(limp ? 0 : -0.5, 0, side * (limp ? 0.03 : 0.95 + wag * 0.6)); });
+        p.bar.position.y = 84 + 0.8 * wave(t, 2, p.from); p.bar.rotation.set(0.1, 0, 0.09 * wave(t, 1, p.from) + (isCut ? 0.1 : 0));
+        p.moves?.(t);
+    }
+    scene.updateMatrixWorld(true);
+    const where = (thing, x = 0, y = 0, z = 0) => thing.localToWorld(new THREE.Vector3(x, y, z));
+    for (const p of puppets) {
+        p.held(where(arms[p.x < 0 ? 0 : 1].grip), where(p.bar, 0, 1.4), 2);
+        p.limbs.forEach(({ side, hand }, i) => { const end = where(p.bar, side * 11.4, -0.6); if (p.strings === 1 && side > 0) p.cut(end, end.clone().add(new THREE.Vector3(2 + 1.6 * wave(t, 2), -17, 1)), -3 * wave(t, 1)); else p.ties[i](end, where(hand, 0, 1.6), 0.4); });
+    }
+    dust.geometry.setAttribute('position', new THREE.Float32BufferAttribute(motes.flatMap(([x, y, z, from]) => [x + 5 * wave(t, 1, from), y + 5 * wave(t, 1, from + 0.25), z]), 3));
+};
+
+const painter = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+painter.setPixelRatio(FINE); painter.setSize(WIDE, HIGH, false);
+painter.shadowMap.enabled = true; painter.shadowMap.type = THREE.PCFSoftShadowMap;
+painter.toneMapping = THREE.ACESFilmicToneMapping; painter.toneMappingExposure = 1.05;
+scene.environment = new THREE.PMREMGenerator(painter).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.17;
+
+const sheet = document.getElementById('sheet'), into = sheet.getContext('2d');
+sheet.width = WIDE * FINE * ACROSS; sheet.height = HIGH * FINE * Math.ceil(FRAMES / ACROSS);
+const [first, last] = (asked.get('only') ?? `0-${FRAMES}`).split('-').map(Number);
+for (let i = first; i < last; i++) {
+    pose(FRAMES > 1 ? i / FRAMES : +(asked.get('at') ?? 0.12));
+    painter.render(scene, camera);
+    const left = i % ACROSS * WIDE * FINE, top = Math.floor(i / ACROSS) * HIGH * FINE;
+    into.drawImage(painter.domElement, left, top);
+    const edge = into.createRadialGradient(left + WIDE * FINE / 2, top + HIGH * FINE * 0.5, HIGH * FINE * 0.26, left + WIDE * FINE / 2, top + HIGH * FINE * 0.5, HIGH * FINE * 0.66);
+    edge.addColorStop(0, 'rgba(8,2,2,0)'); edge.addColorStop(1, 'rgba(8,2,2,0.72)');
+    into.fillStyle = edge; into.fillRect(left, top, WIDE * FINE, HIGH * FINE);
+}
+window.isDrawn = true;
+</script>
