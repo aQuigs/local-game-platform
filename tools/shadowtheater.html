@@ -2,11 +2,11 @@
 <!--
 Models the theater of Shadow Theater, a game of our own: its Stage Manager, whose head is a caged stage lamp, and the puppets he holds by their strings,
 of carved and painted wood with brass joints, on worn boards between velvet curtains. Nothing here is after any other game.
-Open it with ?at=0.1 for that moment of its loop, or with ?frames=36&across=6 for all of them in a sheet. window.isDrawn says when it is done.
+Open it with ?at=0.1 for that moment of its loop, with ?all for all ten puppets, with ?stage for it empty, with ?puppets for the sheet of them that the game has, and with ?danger as it is in a deadly act, or with ?frames=36&across=6 for all of them in a sheet. window.isDrawn says when it is done.
 Lengths are in centimeters: x to the right, y up from the boards, z toward the audience.
 -->
 <meta charset="utf-8">
-<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<style>body { margin: 0; background: transparent; } canvas { display: block; }</style>
 <canvas id="sheet"></canvas>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <script type="module">
@@ -15,6 +15,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const asked = new URLSearchParams(location.search);
+/** Red is for the deadly acts alone, with ?danger. */
+const isDanger = asked.has('danger');
 const WIDE = 390, HIGH = 700, FRAMES = +(asked.get('frames') ?? 1), ACROSS = +(asked.get('across') ?? 1), FINE = +(asked.get('fine') ?? (FRAMES > 1 ? 1 : 2));
 const TURN = Math.PI * 2;
 /** Every motion comes around a whole number of times in the loop. */
@@ -81,12 +83,13 @@ const ball = (r, material, into, x, y, z) => mesh(new THREE.SphereGeometry(r, 28
 /** A cord that is laid anew between two points, which [sag]s in between. */
 const cord = (r, material) => {
     const made = mesh(new THREE.BufferGeometry(), material, scene);
-    return (from, to, sag = 0) => {
+    const lay = (from, to, sag = 0) => {
         const middle = from.clone().lerp(to, 0.5);
         middle.y -= sag;
         made.geometry.dispose();
         made.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, middle, to), 14, r, 6);
     };
+    return Object.assign(lay, { made });
 };
 
 /** A limb that hangs from a brass joint, and turns on it. */
@@ -118,10 +121,10 @@ const limb = (long, r, material, into, x, y, z) => {
 {
     const cloth = drawn(1024, 1024, (g, w, h) => {
         const sky = g.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, '#2b1a2c'); sky.addColorStop(0.55, '#80402a'); sky.addColorStop(1, '#d98b3c');
+        for (const [at, color] of isDanger ? [[0, '#2c0508'], [0.55, '#8a1518'], [1, '#d8402c']] : [[0, '#0e1626'], [0.55, '#1f3a52'], [1, '#5d7f86']]) sky.addColorStop(at, color);
         g.fillStyle = sky; g.fillRect(0, 0, w, h);
         for (let layer = 0; layer < 3; layer++) {
-            g.fillStyle = ['#6b3426', '#48221c', '#2a1412'][layer];
+            g.fillStyle = (isDanger ? ['#6b1a1c', '#480f12', '#2a080a'] : ['#24435a', '#182d40', '#0e1b29'])[layer];
             g.beginPath(); g.moveTo(0, h);
             for (let x = 0; x <= w; x += 32) { const y = h * (0.6 + layer * 0.09) - Math.abs(Math.sin(x * 0.011 + layer * 2)) * 90; g.lineTo(x, y); if (random() < 0.4) { g.lineTo(x, y - 46); g.lineTo(x + 12, y - 74); g.lineTo(x + 24, y - 46); } }
             g.lineTo(w, h); g.fill();
@@ -153,7 +156,7 @@ const stars = [[-76, 128], [-50, 146], [40, 196]].map(([x, y]) => hung(x, y, -44
 
 // Velvet that hangs in folds, and moves a little in the draft
 const drape = (wide, high, x, y, z, folds, deep) => {
-    const cloth = mesh(new THREE.PlaneGeometry(wide, high, 150, 40), velvet('#47252b', '#a8715f'), scene, x, y, z);
+    const cloth = mesh(new THREE.PlaneGeometry(wide, high, 150, 40), isDanger ? velvet('#6e0d14', '#d8483c') : velvet('#33262c', '#8f7468'), scene, x, y, z);
     const rest = cloth.geometry.attributes.position.array.slice();
     return (t) => {
         const at = cloth.geometry.attributes.position;
@@ -268,13 +271,8 @@ const HEADS = {
         return (t) => wings.forEach(([side, hinge]) => (hinge.rotation.y = side * -(0.32 + 0.34 * wave(t, 3))));
     },
 };
-const puppets = [
-    { head: 'heron', x: -45, z: 48, paint: '#1f8a86', second: '#e2a03a', from: 0.1 },
-    { head: 'kettle', x: -16, z: 62, paint: '#c65f22', second: '#e9c878', from: 0.35 },
-    { head: 'umbrella', x: 16, z: 62, paint: '#6a56b4', second: '#d9b6d6', from: 0.6, strings: 1 },
-    { head: 'moth', x: 45, z: 48, paint: '#78962f', second: '#e6bd5c', from: 0.85 },
-].map((of) => {
-    const paint = wood('#a87440', of.paint), second = wood('#a87440', of.second), body = group(scene, of.x, 0, of.z), trunk = group(body, 0, 26, 0);
+function cast(of) {
+    const paint = wood('#a87440', of.paint), second = wood('#a87440', of.second), body = group(scene, of.x, of.high ?? 0, of.z), trunk = group(body, 0, 26, 0);
     // A turned wooden coat, with a hem and buttons
     rounded([[8.8, -8.8], [9.2, -7.4], [8.2, -3], [6.1, 6], [5.3, 13], [4, 16.6], [0.4, 17.8]], paint, trunk);
     turned([[9.2, -8.2], [9.9, -7.3], [9.2, -6.2]], second, trunk); turned([[4.6, 15], [5.4, 16], [4.2, 17.2]], second, trunk);
@@ -282,10 +280,63 @@ const puppets = [
     const legs = [-1, 1].map((side) => { const thigh = limb(9, 2, second, trunk, side * 4, -8, 0), shin = limb(8, 1.8, paint, thigh, 0, -9, 0); mesh(new RoundedBoxGeometry(4, 2.6, 7, 3, 1), IRON, shin, 0, -8.6, 1.4); return { side, thigh, shin }; });
     const limbs = [-1, 1].map((side) => { const upper = limb(9.4, 1.8, second, trunk, side * 6.2, 13.6, 0), lower = limb(9, 1.6, paint, upper, 0, -9.6, 0); return { side, upper, lower, hand: ball(1.9, BARE, lower, 0, -10, 0) }; });
     const neck = group(trunk, 0, 18, 0), moves = HEADS[of.head](neck, paint, second);
-    const bar = group(scene, of.x, 84, of.z - 6);
+    const bar = group(scene, of.x, 84 + (of.high ?? 0), of.z - 6);
     mesh(new RoundedBoxGeometry(24, 1.8, 2.6, 3, 0.7), BARE, bar); mesh(new RoundedBoxGeometry(2.6, 1.8, 13, 3, 0.7), BARE, bar); ball(1.3, BRASS, bar, 0, 1.2, 0);
     return { ...of, trunk, legs, limbs, neck, bar, moves, held: cord(0.4, STRING), ties: [cord(0.22, STRING), cord(0.22, STRING)], cut: cord(0.3, CUT) };
+}
+
+Object.assign(HEADS, {
+    snail(at, paint, second) {
+        bent([[-7, 0, 0], [0, 0.4, 1], [6, 2, 2], [8.4, 8, 2], [8, 13, 2]], 2.7, second, at);
+        const coil = Array.from({ length: 60 }, (_, i) => { const a = i / 59 * TURN * 2.4, r = 9.4 * (1 - i / 66); return [-3.4 + Math.cos(a) * r, 9.6 + Math.sin(a) * r, i * 0.06]; });
+        mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil.map((p) => new THREE.Vector3(...p))), 160, 3, 14), paint, at);
+        for (const x of [6.4, 10]) { bent([[x, 13, 2], [x + (x - 8.2) * 0.4, 17, 2.4], [x + (x - 8.2) * 0.9, 20, 2.6]], 0.5, second, at); ball(1.5, WHITE, at, x + (x - 8.2) * 0.9, 20.6, 2.8); ball(0.8, EYE, at, x + (x - 8.2) * 0.9 + 0.2, 20.7, 4); }
+    },
+    bell(at) {
+        rounded([[10.4, 0], [10, 1.6], [7.8, 5], [6.6, 11], [5.2, 15], [0.4, 17]], BRASS, at, 0, 0, 0); turned([[10.2, -0.4], [11.2, 0.6], [10.2, 1.8]], IRON, at);
+        mesh(new THREE.TorusGeometry(2.4, 0.8, 12, 24), IRON, at, 0, 18.6, 0);
+        for (const x of [-2.9, 2.9]) { ball(1.8, WHITE, at, x, 9.4, 6.4); ball(0.95, EYE, at, x, 9.2, 7.9); }
+        const clapper = group(at, 0, 8, 0); mesh(new THREE.CylinderGeometry(0.4, 0.4, 8, 8), IRON, clapper, 0, -5, 0); ball(1.9, IRON, clapper, 0, -9.4, 0);
+        return (t) => (clapper.rotation.z = 0.5 * wave(t, 2));
+    },
+    boot(at) {
+        const hide = new THREE.MeshPhysicalMaterial({ color: '#6b3a1e', roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.4 }), shape = new THREE.Shape();
+        shape.moveTo(-6, 0); shape.lineTo(11, 0); shape.bezierCurveTo(14, 1, 13, 7, 8, 7.6); shape.bezierCurveTo(4, 8.6, 3.4, 11, 3.6, 20); shape.lineTo(-6.4, 20); shape.bezierCurveTo(-5.4, 12, -7, 6, -6, 0);
+        mesh(new THREE.ExtrudeGeometry(shape, { depth: 5.4, bevelSize: 1.7, bevelThickness: 1.7, bevelSegments: 6, curveSegments: 20 }), hide, at, 0, 1.6, -2.7);
+        mesh(new RoundedBoxGeometry(20.6, 1.8, 9.4, 3, 0.8), IRON, at, 3, 0, 0); mesh(new RoundedBoxGeometry(7, 2.6, 9, 3, 0.8), IRON, at, -3.6, -1.4, 0);
+        for (let i = 0; i < 4; i++) { const lace = mesh(new THREE.CylinderGeometry(0.32, 0.32, 6, 8), STRING, at, 1.6, 10.6 + i * 2.6, 4.7); lace.rotation.z = Math.PI / 2 + (i % 2 ? 0.3 : -0.3); }
+        for (const x of [6, 9.8]) { ball(1.5, WHITE, at, x, 8.6, 4); ball(0.8, EYE, at, x + 0.2, 8.6, 5.3); }
+        const tongue = mesh(new RoundedBoxGeometry(6, 5, 1.2, 3, 0.5), hide, at, 0.4, 23, 1.6); return (t) => (tongue.rotation.z = 0.12 * wave(t, 2));
+    },
+    cactus(at, paint, second) {
+        const ribbed = (r, high, x, y, z, tilt) => { const made = rounded([[r * 0.7, 0], [r, high * 0.25], [r * 0.96, high * 0.7], [0.3, high]], paint, at, x, y, z, 72), p = made.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.09 * Math.cos(a * 10); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } made.geometry.computeVertexNormals(); made.rotation.z = tilt; return made; };
+        turned([[6, -1], [7.6, 3], [8.2, 3], [8.2, 5], [0, 5]], wood('#a5532c'), at, 0, 0, 0); ribbed(5.6, 19, 0, 4, 0, 0); ribbed(2.7, 9, 4.6, 10, 0, -0.75); ribbed(2.4, 8, -4.4, 12, 0, 0.8);
+        for (let i = 0; i < 46; i++) { const a = random() * TURN, y = 7 + random() * 13, r = 5.5 * (y > 17 ? 0.7 : 1), thorn = mesh(new THREE.ConeGeometry(0.12, 1.7, 5), WHITE, at, Math.cos(a) * r, y, Math.sin(a) * r); thorn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a), 0.2, Math.sin(a)).normalize()); }
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TURN; ball(1.7, second, at, Math.cos(a) * 2, 23.4, Math.sin(a) * 2).scale.set(1, 0.5, 1); }
+        for (const x of [-2.2, 2.2]) { ball(1.5, WHITE, at, x, 13.6, 5); ball(0.8, EYE, at, x, 13.6, 6.2); }
+    },
+    fish(at, paint, second) {
+        ball(8, paint, at, 0, 9, 0).scale.set(1.06, 1.16, 0.62); const fins = [];
+        const fan = (long, spread, x, y, z, turn) => { const shape = new THREE.Shape(); shape.moveTo(0, 0); for (let i = 0; i <= 8; i++) { const a = (i / 8 - 0.5) * spread; shape.lineTo(Math.cos(a) * long * (i % 2 ? 0.88 : 1), Math.sin(a) * long); } const made = mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.6, bevelSize: 0.2, bevelThickness: 0.2 }), second, at, x, y, z); made.rotation.z = turn; fins.push(made); };
+        fan(10, 1.5, 0, 16.4, 0, Math.PI / 2); fan(8, 1.4, 7, 7, 0, -0.3); fan(8, 1.4, -7, 7, 0, Math.PI + 0.3);
+        for (let row = 0; row < 3; row++) for (let i = -2; i <= 2; i++) { const scale = mesh(new THREE.TorusGeometry(1.5, 0.22, 6, 14, Math.PI), second, at, (i + (row % 2) / 2) * 2.7, 6.6 - row * 1.9, 4.7 - Math.abs(i) * 0.6 - row * 0.4); scale.rotation.z = Math.PI; }
+        for (const x of [-3.6, 3.6]) { ball(2.1, WHITE, at, x, 12, 4); ball(1.15, EYE, at, x, 12, 5.7); } mesh(new THREE.TorusGeometry(1.5, 0.55, 10, 20), second, at, 0, 8.4, 5.2);
+        return (t) => fins.forEach((fin, i) => (fin.rotation.y = 0.35 * wave(t, 2, i * 0.3)));
+    },
+    key(at) {
+        for (const x of [-4.4, 4.4]) { mesh(new THREE.TorusGeometry(3.9, 1.15, 14, 32), IRON, at, x, 16, 0); ball(1.9, WHITE, at, x, 16, 0.6); ball(1, EYE, at, x, 16, 2.2); }
+        mesh(new THREE.TorusGeometry(3.4, 1.1, 14, 32), IRON, at, 0, 22, 0); mesh(new THREE.CylinderGeometry(1.5, 1.5, 15, 20), IRON, at, 0, 6, 0); turned([[1.5, 9.4], [2.6, 10.4], [1.5, 11.4]], BRASS, at);
+        for (const [y, long] of [[1.4, 7], [4.6, 5]]) mesh(new RoundedBoxGeometry(long, 2, 1.8, 2, 0.4), IRON, at, long / 2, y, 0);
+    },
 });
+const CAST = [['heron', '#1f8a86', '#e2a03a'], ['kettle', '#c65f22', '#e9c878'], ['umbrella', '#6a56b4', '#d9b6d6'], ['moth', '#78962f', '#e6bd5c'], ['snail', '#b8577f', '#e8cfa0'], ['bell', '#2f5f9e', '#d9c08a'], ['boot', '#d8a52a', '#5d3a20'], ['cactus', '#3f7d47', '#e58aa6'], ['fish', '#d9d2c4', '#4fa3c4'], ['key', '#4a4f58', '#b9c2cf']];
+// All ten, in two rows, with ?all
+const puppets = asked.has('puppets') ? [2, 1, 0].flatMap((strings) => CAST.map(([head, paint, second]) => cast({ head, paint, second, x: 0, z: 40, from: 0.1, strings }))) : asked.has('stage') ? [] : asked.has('all') ? CAST.map(([head, paint, second], i) => cast({ head, paint, second, x: (i % 5 - 2) * 33, z: i < 5 ? 14 : 74, from: i * 0.13 % 1, strings: i % 4 === 2 ? 1 : 2, high: i < 5 ? 34 : 0 })) : [
+    { head: 'heron', x: -45, z: 48, paint: '#1f8a86', second: '#e2a03a', from: 0.1 },
+    { head: 'kettle', x: -16, z: 62, paint: '#c65f22', second: '#e9c878', from: 0.35 },
+    { head: 'umbrella', x: 16, z: 62, paint: '#6a56b4', second: '#d9b6d6', from: 0.6, strings: 1 },
+    { head: 'moth', x: 45, z: 48, paint: '#78962f', second: '#e6bd5c', from: 0.85 },
+].map(cast);
 
 // Footlights in brass shells, along the edge of the stage
 const footlights = [-72, -36, 0, 36, 72].map((x, i) => {
@@ -314,23 +365,23 @@ const pose = (t) => {
     footlights.forEach(([light, i]) => (light.intensity = 3400 * (1 + 0.12 * wave(t, 3, i * 0.31))));
     for (const { side, upper, lower } of arms) { const lift = 0.1 * wave(t, 1, side > 0 ? 0.5 : 0); upper.rotation.set(-0.72, 0, side * (0.62 + lift)); lower.rotation.set(-0.5, 0, -side * (0.36 + lift)); }
     for (const p of puppets) {
-        const isCut = p.strings === 1, bob = 1.1 * wave(t, 2, p.from), sway = 0.05 * wave(t, 1, p.from);
+        const isCut = (p.strings ?? 2) < 2, isFree = p.strings === 0, bob = 1.1 * wave(t, 2, p.from), sway = 0.05 * wave(t, 1, p.from);
         p.trunk.position.y = 27.4 + bob; p.trunk.rotation.set(0, -p.x * 0.004 + 0.12 * wave(t, 1, p.from + 0.3), sway + (isCut ? 0.07 : 0)); p.neck.rotation.set(0.05, 0.1 * wave(t, 1, p.from), -sway * 1.6 + (isCut ? 0.16 : 0));
         p.legs.forEach(({ side, thigh, shin }) => { const step = 0.16 * wave(t, 2, p.from + (side > 0 ? 0.5 : 0)); thigh.rotation.set(-0.12 + step, 0, side * 0.06); shin.rotation.x = 0.2 - step * 0.8; });
-        p.limbs.forEach(({ side, upper, lower }) => { const limp = isCut && side > 0, wag = 0.22 * wave(t, 1, p.from + side * 0.12); upper.rotation.set(limp ? 0.1 * wave(t, 2) : -0.3, 0, side * (limp ? 0.16 : 0.95 + wag)); lower.rotation.set(limp ? 0 : -0.5, 0, side * (limp ? 0.03 : 0.95 + wag * 0.6)); });
-        p.bar.position.y = 84 + 0.8 * wave(t, 2, p.from); p.bar.rotation.set(0.1, 0, 0.09 * wave(t, 1, p.from) + (isCut ? 0.1 : 0));
+        p.limbs.forEach(({ side, upper, lower }) => { const limp = isFree || isCut && side > 0, wag = 0.22 * wave(t, 1, p.from + side * 0.12); upper.rotation.set(limp ? 0.1 * wave(t, 2) : -0.3, 0, side * (limp ? 0.16 : 0.95 + wag)); lower.rotation.set(limp ? 0 : -0.5, 0, side * (limp ? 0.03 : 0.95 + wag * 0.6)); });
+        p.bar.position.y = 84 + (p.high ?? 0) + 0.8 * wave(t, 2, p.from); p.bar.rotation.set(0.1, 0, 0.09 * wave(t, 1, p.from) + (isCut ? 0.1 : 0));
         p.moves?.(t);
     }
     scene.updateMatrixWorld(true);
     const where = (thing, x = 0, y = 0, z = 0) => thing.localToWorld(new THREE.Vector3(x, y, z));
     for (const p of puppets) {
         p.held(where(arms[p.x < 0 ? 0 : 1].grip), where(p.bar, 0, 1.4), 2);
-        p.limbs.forEach(({ side, hand }, i) => { const end = where(p.bar, side * 11.4, -0.6); if (p.strings === 1 && side > 0) p.cut(end, end.clone().add(new THREE.Vector3(2 + 1.6 * wave(t, 2), -17, 1)), -3 * wave(t, 1)); else p.ties[i](end, where(hand, 0, 1.6), 0.4); });
+        p.limbs.forEach(({ side, hand }, i) => { const end = where(p.bar, side * 11.4, -0.6); if (p.strings === 0) return; if (p.strings === 1 && side > 0) p.cut(end, end.clone().add(new THREE.Vector3(2 + 1.6 * wave(t, 2), -17, 1)), -3 * wave(t, 1)); else p.ties[i](end, where(hand, 0, 1.6), 0.4); });
     }
     dust.geometry.setAttribute('position', new THREE.Float32BufferAttribute(motes.flatMap(([x, y, z, from]) => [x + 5 * wave(t, 1, from), y + 5 * wave(t, 1, from + 0.25), z]), 3));
 };
 
-const painter = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const painter = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
 painter.setPixelRatio(FINE); painter.setSize(WIDE, HIGH, false);
 painter.shadowMap.enabled = true; painter.shadowMap.type = THREE.PCFSoftShadowMap;
 painter.toneMapping = THREE.ACESFilmicToneMapping; painter.toneMappingExposure = 1.05;
@@ -338,15 +389,41 @@ scene.environment = new THREE.PMREMGenerator(painter).fromScene(new RoomEnvironm
 
 const sheet = document.getElementById('sheet'), into = sheet.getContext('2d');
 sheet.width = WIDE * FINE * ACROSS; sheet.height = HIGH * FINE * Math.ceil(FRAMES / ACROSS);
-const [first, last] = (asked.get('only') ?? `0-${FRAMES}`).split('-').map(Number);
-for (let i = first; i < last; i++) {
-    pose(FRAMES > 1 ? i / FRAMES : +(asked.get('at') ?? 0.12));
-    painter.render(scene, camera);
-    const left = i % ACROSS * WIDE * FINE, top = Math.floor(i / ACROSS) * HIGH * FINE;
-    into.drawImage(painter.domElement, left, top);
-    const edge = into.createRadialGradient(left + WIDE * FINE / 2, top + HIGH * FINE * 0.5, HIGH * FINE * 0.26, left + WIDE * FINE / 2, top + HIGH * FINE * 0.5, HIGH * FINE * 0.66);
-    edge.addColorStop(0, 'rgba(8,2,2,0)'); edge.addColorStop(1, 'rgba(8,2,2,0.72)');
-    into.fillStyle = edge; into.fillRect(left, top, WIDE * FINE, HIGH * FINE);
+if (asked.has('puppets')) drawPuppets(); else drawFrames();
+
+function drawFrames() {
+    const [first, last] = (asked.get('only') ?? `0-${FRAMES}`).split('-').map(Number);
+    for (let i = first; i < last; i++) {
+        pose(FRAMES > 1 ? i / FRAMES : +(asked.get('at') ?? 0.12));
+        painter.render(scene, camera);
+        const left = i % ACROSS * WIDE * FINE, top = Math.floor(i / ACROSS) * HIGH * FINE;
+        into.drawImage(painter.domElement, left, top);
+        const edge = into.createRadialGradient(left + WIDE * FINE / 2, top + HIGH * FINE * 0.5, HIGH * FINE * 0.26, left + WIDE * FINE / 2, top + HIGH * FINE * 0.5, HIGH * FINE * 0.66);
+        edge.addColorStop(0, 'rgba(8,2,2,0)'); edge.addColorStop(1, 'rgba(8,2,2,0.72)');
+        into.fillStyle = edge; into.fillRect(left, top, WIDE * FINE, HIGH * FINE);
+    }
+}
+
+/** A cell for each puppet across, with two strings, with one, and down the last row as a ghost, each clear around it, with its bar at the top. */
+function drawPuppets() {
+    const [wide, high] = [144, 336], seen = new THREE.OrthographicCamera(-20.5, 20.5, 91.5, -4.2, 1, 600);
+    sheet.width = wide * CAST.length; sheet.height = high * 3;
+    painter.setPixelRatio(1); painter.setSize(wide, high, false); painter.setClearColor(0, 0);
+    seen.position.set(0, 12, 400); seen.lookAt(0, 0, 40);
+    scene.background = scene.fog = null;
+    pose(0.12);
+    const lights = scene.children.filter((it) => it.isLight || it === key.target), all = scene.children.filter((it) => !lights.includes(it));
+    // The lamp stays, for its light, though who holds it is not seen
+    const unseen = []; manager.traverse((it) => { if (it.isMesh || it.isSprite) unseen.push(it); });
+    unseen.forEach((it) => (it.visible = false));
+    const ghostly = new THREE.MeshPhysicalMaterial({ color: '#9fd8ff', emissive: '#4f9fd0', emissiveIntensity: 0.55, transparent: true, opacity: 0.5, roughness: 0.3, side: THREE.DoubleSide });
+    puppets.forEach((p, i) => {
+        const mine = [p.trunk.parent, ...(p.strings ? [p.bar] : []), ...[...p.ties, p.cut].map((tie) => tie.made)];
+        all.forEach((it) => (it.visible = it === manager || mine.includes(it)));
+        if (p.strings === 0) p.trunk.traverse((it) => { if (it.isMesh && it.material !== EYE && it.material !== WHITE) it.material = ghostly; });
+        painter.render(scene, seen);
+        into.drawImage(painter.domElement, i % CAST.length * wide, Math.floor(i / CAST.length) * high);
+    });
 }
 window.isDrawn = true;
 </script>
