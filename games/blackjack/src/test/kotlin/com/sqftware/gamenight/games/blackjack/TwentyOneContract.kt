@@ -3,19 +3,13 @@ package com.sqftware.gamenight.games.blackjack
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MatchCheck
-import com.sqftware.gamenight.table.Snapshot
-import com.sqftware.gamenight.table.goingHome
-import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.seats
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 /** What holds of every [TwentyOne]. */
 abstract class TwentyOneContract(private val twentyOne: TwentyOne) : CardGameContract<TwentyOneState>(twentyOne) {
     override val seeds = 1L..2L
-
-    override fun choose(snapshot: Snapshot, random: Random) = snapshot.goingHome(random) ?: snapshot.mostlyStaying(random)
 
     override fun checks(playthrough: Playthrough<TwentyOneState>): List<MatchCheck<TwentyOneState>> =
         super.checks(playthrough) + ::chipsAreNeverOwedAndOnlySeatsThatHaveBetAreDealtCards + ::theChipsOnTheTableAreWhatEachSeatHasUp + noMoreThanOneCardIsDealtAtATimeAndNoneAsABetIsSettled()
