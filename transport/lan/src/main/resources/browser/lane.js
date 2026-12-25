@@ -4,18 +4,17 @@ import { BEDS, DISKS, FINE } from './lanes.js';
 import { camera, clamp, live, mix } from './live.js';
 import { FASTEST, SLOWEST, isSame, thousandths, toward, twist } from './offer.js';
 import { spinBetween, spunBetween } from './spin.js';
-import { tracing } from './traced.js';
+import { pixelsOf, tracing } from './traced.js';
 
 // All as in the app's LaneBoard.kt, which says why, in meters to the right of the middle of a bed, along it from its near end, and up
 
 const [SWING, JUMP] = [700, .5];
 const [ASIDE, OVER_WIDE, MARGIN, HIGH] = [.133, .267, .036, 60];
 const PUSHES = 500;
-// In radii of a disk from between the two
-const PAIR = [-1.19, 1.19];
-const [PAIR_EYE, PAIR_DEGREES, PAIR_WIDE] = [[0, -6.8, 5.44], 24, 1.6];
-// Where the scoreboard is, in pixels of the page from the upper left, and how wide
-const [BOARD_IN, BOARD_WIDE] = [8, 96];
+// In radii of a disk from its middle
+const [SWATCH_EYE, SWATCH_DEGREES, SWATCH_WIDE] = [[0, -6.8, 5.44], 24, .8];
+// Where the scoreboard is, in pixels of the page from the upper left, and how wide for each side at the most, of two or of more
+const [BOARD_IN, OF_TWO, OF_MORE] = [8, 48, 36];
 // As much taller than wide as the app's LaneBoard
 const TALL = 1.9;
 const RIM = [1, 1, 1, .6];
@@ -50,6 +49,23 @@ function corner({ long, gutter, sight: { over } }, wide) {
     const degrees = 2 * Math.atan(area[3] / 2 / (across / over.wide * HIGH)) * 180 / Math.PI;
 
     return [area, camera([0, middle, HIGH], [0, middle, 0], degrees, area.slice(2), undefined, [0, 1, 0])];
+}
+
+/** How wide the scoreboard of so many `sides` is at the most, in pixels of the page, and at the most of the picture less its margins, to stay clear of the corner. */
+const mostWide = (sides) => sides * (sides > 2 ? OF_MORE : OF_TWO);
+const CLEAR = 1 - MARGIN - OVER_WIDE;
+
+/** Where on the scoreboard each side's disk is, as `[left, top, wide, high]` in pixels of the page, in a picture so `wide`. */
+const swatchesOf = (scores = [], wide) => scores.map((_, side) => {
+    const each = Math.min(mostWide(scores.length), wide * CLEAR - 2 * BOARD_IN) / scores.length;
+    return [BOARD_IN + side * each, BOARD_IN, each, each / SWATCH_WIDE];
+});
+
+/** What each side has scored, under its disk there. */
+function scoresOf(scores) {
+    const wide = `min(${mostWide(scores.length)}px, ${CLEAR * 100}% - ${2 * BOARD_IN}px)`;
+
+    return h('div', { class: 'lane-scores', style: `inset: ${BOARD_IN}px auto auto ${BOARD_IN}px; width: ${wide}; padding-top: calc(${wide} / ${scores.length * SWATCH_WIDE})` }, ...scores.map((score) => h('span', {}, `${score}`)));
 }
 
 const isFar = (was, now) => Math.hypot(was.x - now.x, was.y - now.y) / FINE > JUMP;
@@ -124,17 +140,17 @@ function draw(gl) {
     const all = lying(lane);
     const [over, overCamera] = corner(bed, wide);
     const unit = wide / gl.canvas.clientWidth;
-    const board = [BOARD_IN, BOARD_IN, BOARD_WIDE, BOARD_WIDE / PAIR_WIDE].map((each) => each * unit);
-    const pair = PAIR.map((x, side) => ({ x: x * bed.radius * FINE, y: 0, side }));
+    const swatches = swatchesOf(lane.scores, gl.canvas.clientWidth).map((area) => area.map((each) => each * unit));
+    const swatched = swatches.length && uniformsOf(camera(SWATCH_EYE.map((each) => each * bed.radius), [0, 0, bed.tall / 2], SWATCH_DEGREES, swatches[0].slice(2)));
     const areas = [
         [[0, 0, wide, high], { ...uniformsOf(cameraOf(pose, [wide, high])), ...disksOf(all, lane.next), isBare: [0] }],
         ...(isOverSeen(pose) ? [[over, { ...uniformsOf(overCamera), ...disksOf(all.filter((disk) => isOver(bed, disk))), isBare: [0] }]] : []),
-        ...(lane.scores?.length === PAIR.length ? [[board, { ...uniformsOf(camera(PAIR_EYE.map((each) => each * bed.radius), [0, 0, bed.tall / 2], PAIR_DEGREES, board.slice(2))), ...disksOf(pair), isBare: [1] }]] : []),
+        ...swatches.map((area, side) => [area, { ...swatched, ...disksOf([{ x: 0, y: 0, side }]), isBare: [1] }]),
     ];
     if (!picture.paint(gl, bed.shader, TAKES, areas, isStill) || !isOverSeen(pose)) return;
 
     // A thin rim around the corner, as the app draws it
-    const [left, top, across, tall] = over.map(Math.round);
+    const [left, top, across, tall] = pixelsOf(over);
     const line = Math.max(1, Math.round(unit));
     gl.enable(gl.SCISSOR_TEST);
     gl.clearColor(...RIM.map((each, index) => (index < 3 ? each * RIM[3] : each)));
@@ -172,7 +188,7 @@ export function laneBoard({ label, pieces: [lane] }, shoot, act) {
         'div',
         { class: 'lane-board live', role: 'img', 'aria-label': label },
         h('canvas', { width: picture.size[0], height: picture.size[1] }),
-        lane.scores?.length === PAIR.length && h('div', { class: 'lane-scores', style: `top: ${BOARD_IN + BOARD_WIDE / PAIR_WIDE}px; left: ${BOARD_IN}px; width: ${BOARD_WIDE}px` }, ...lane.scores.map((score) => h('span', {}, `${score}`))),
+        lane.scores && scoresOf(lane.scores),
     );
 }
 

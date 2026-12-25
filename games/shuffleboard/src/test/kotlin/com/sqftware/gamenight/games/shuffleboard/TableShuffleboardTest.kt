@@ -77,6 +77,23 @@ class TableShuffleboardTest : ShuffleboardContract(TableShuffleboard, behind = M
     }
 
     @Test
+    fun inAFreeForAllOnlyWhoeverIsNearestTheEndScoresForWhatIsAheadOfEveryoneElsesBest() {
+        val out = List(12) { at(it % 4, end - 1.0 - it * 0.1, 0.1) }
+        val scored = free().scoredWith(*(out + at(0, 0.5) + at(1, 0.25) + at(2, 0.1) + at(3, 1.0)).toTypedArray())
+
+        assertEquals(listOf(0, 0, 3, 0), scored.sides.map(scored.scores::getValue))
+        assertEquals(cat, scored.said?.seat)
+        assertEquals(cat, checkNotNull(game.onward(scored)).shooter())
+    }
+
+    @Test
+    fun nobodyScoringInAFreeForAllHasTheNextPlayerSlideFirst() {
+        val scored = free().scoredWith(*List(16) { at(it % 4, end - 2.0 - it * 0.1) }.toTypedArray())
+
+        assertEquals(bob, checkNotNull(game.onward(scored)).shooter())
+    }
+
+    @Test
     fun nobodyScoringChangesTheHammer() {
         val scored = fresh().scoredWith(*List(8) { at(it % 2, end - 2.0 - it * 0.1) }.toTypedArray())
 

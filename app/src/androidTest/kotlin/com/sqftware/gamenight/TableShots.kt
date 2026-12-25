@@ -79,6 +79,7 @@ import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shuffleboard.DeckShuffleboard
 import com.sqftware.gamenight.games.shuffleboard.Shuffleboard
 import com.sqftware.gamenight.games.shuffleboard.TableShuffleboard
+import com.sqftware.gamenight.games.shuffleboard.freeForAll
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.solitaire.Column
@@ -690,9 +691,10 @@ class TableShots {
         // Past where a disk is let go, since a court's disks wait on it
         fun Snapshot.lying() = view.piles.firstNotNullOf { it.pieces.singleOrNull() as? Lane }.let { lane -> lane.disks.count { it.z == 0 && it.y > lane.bed.limit * Lane.FINE } }
 
-        for (table in listOf(HandTable(2), HandTable(4))) {
-            val shot = "$name-${table.players.size}"
-            val board = game.shoot(table, "$shot-aim") { it.lying() >= 4 }.view.piles.single().id
+        for ((kind, players, rules) in listOf(Triple("2", 2, Rules.DEFAULT), Triple("4", 4, Rules.DEFAULT), Triple("4-alone", 4, Rules.DEFAULT.with(freeForAll, true)))) {
+            val table = HandTable(players)
+            val shot = "$name-$kind"
+            val board = game.shoot(table, "$shot-aim", rules) { it.lying() >= 4 }.view.piles.single().id
 
             compose.onNodeWithTag(pileTag(board)).performTouchInput {
                 down(Offset(width * 0.5f, height * 0.85f))
@@ -702,13 +704,14 @@ class TableShots {
             compose.onNodeWithTag(pileTag(board)).performTouchInput { cancel() }
 
             // A round is scored between turns, when nobody has a move
-            val scored = game.playedAt(table).first { "scores" in it.view.notice?.text.orEmpty() }
+            val scored = game.playedAt(table, rules = rules).first { "scores" in it.view.notice?.text.orEmpty() }
             show(table, listOf(WrittenLink(table.me, scored.view)), host, game = game)
             compose.shoot("$shot-scored")
         }
 
         window = DpSize(360.dp, 640.dp)
         game.shoot(HandTable(2), "$name-2-small") { it.lying() >= 4 }
+        game.shoot(HandTable(4), "$name-4-alone-small", Rules.DEFAULT.with(freeForAll, true)) { it.lying() >= 4 }
         window = null
 
         game.shootWon(name)

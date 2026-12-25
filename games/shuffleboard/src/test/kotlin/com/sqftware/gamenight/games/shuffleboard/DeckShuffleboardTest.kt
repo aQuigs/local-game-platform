@@ -13,8 +13,8 @@ class DeckShuffleboardTest : ShuffleboardContract(DeckShuffleboard, behind = 0) 
     /** What a disc so far from the far baseline and the middle is worth, by what one [on] a line scores. */
     private fun worth(back: Double, across: Double, on: OnALine = OnALine.NOTHING) = DeckShuffleboard.worth(at(0, back, across), on)
 
-    /** These, and then discs that score nothing and lie out of the way, for a whole frame. */
-    private fun frame(vararg laid: Slider) = (laid.toList() + (laid.size until 8).map { at(it % 2, DEAD_LINE - 0.2 - it * 0.2, 0.6) }).toTypedArray()
+    /** These, and then discs that score nothing and lie out of the way, for a whole frame of so many [sides]. */
+    private fun frame(vararg laid: Slider, sides: Int = 2) = (laid.toList() + (laid.size until EACH * sides).map { at(it % sides, DEAD_LINE - 0.2 - it * 0.2, 0.6) }).toTypedArray()
 
     @Test
     fun aCueSpinsADiscAlikeHoweverTheFingerTwists() {
@@ -130,6 +130,26 @@ class DeckShuffleboardTest : ShuffleboardContract(DeckShuffleboard, behind = 0) 
 
         assertEquals(listOf(0, 0, 1, 1), leads.map { it.first })
         assertEquals(listOf(0, 2, 1, 3), leads.map { it.shooter(it.first).index })
+    }
+
+    @Test
+    fun inAFreeForAllEveryColorScoresAndTheLeadPassesOnEveryFrame() {
+        val scored = free().scoredWith(*frame(at(0, 2.6), at(1, 0.9, 0.3), at(2, 1.8, -0.2), at(3, 0.25, -0.5), sides = 4))
+
+        assertEquals(listOf(10, 7, 8, -10), scored.sides.map(scored.scores::getValue))
+        assertEquals("Yellow scores 10, black scores 7, red scores 8 and blue scores −10", scored.said?.text)
+
+        val leads = generateSequence(free()) { state -> game.onward(state.scoredWith(*frame(sides = 4)))?.takeIf { it.round < 5 } }.toList()
+        assertEquals(listOf(ann, bob, cat, dan, ann), leads.map { it.shooter() })
+    }
+
+    @Test
+    fun aTieInAFreeForAllIsPlayedOnUntilEveryoneHasLedOnceMore() {
+        val tied = free().copy(scores = mapOf(setOf(ann) to 65, setOf(bob) to 75, setOf(cat) to 20, setOf(dan) to 0)).scoredWith(*frame(at(0, 2.6), sides = 4))
+        assertEquals("It's a tie at 75, so play another four frames", tied.said?.text)
+
+        val frames = generateSequence(tied) { state -> game.onward(state)?.scoredWith(*frame(at(0, 2.6), sides = 4)) }.toList()
+        assertEquals(listOf(false, false, false, false, true), frames.map { game.outcome(it) != null })
     }
 
     @Test

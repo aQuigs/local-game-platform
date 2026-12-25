@@ -2774,7 +2774,7 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 /* As tall to its width as the canvas in lane.js, with the scores under the scoreboard's disks, where lane.js puts them, and the plate they lie on, as the app's */
 .lane-board { position: relative; width: fit-content; margin: 0 auto; background: #1b1410; }
 .lane-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.9); aspect-ratio: 1 / 1.9; cursor: grab; }
-.lane-scores { position: absolute; display: flex; color: #fff; font-size: 1.1rem; font-weight: 600; text-align: center; pointer-events: none; }
+.lane-scores { position: absolute; box-sizing: border-box; display: flex; color: #fff; font-size: 1.1rem; font-weight: 600; text-align: center; pointer-events: none; }
 .lane-scores span { flex: 1; }
 .alley canvas { width: min(100cqw, (100cqh - 2.4rem) * 300 / 803); background: url(alley.webp) 0 0 / 100%; cursor: grab; }
 /* As tall as there is room, and no wider than leaves as much above the felt as monkeys.js has to show at the least */

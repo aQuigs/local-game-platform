@@ -30,7 +30,7 @@ float profile(vec2 p) {
 }
 
 // Each side's disc in the classic look, as sold for courts
-vec3 discOf(float side) { return side == 0.0 ? vec3(0.86, 0.50, 0.012) : vec3(0.016, 0.016, 0.018); }
+vec3 discOf(float side) { return whose(side, vec3(0.86, 0.50, 0.012), vec3(0.016, 0.016, 0.018), vec3(0.62, 0.010, 0.012), vec3(0.008, 0.075, 0.52)); }
 
 // What is at a point of a disc: its plastic, scuffed by the court and the cue, most at its rim
 Stuff stuffOf(vec3 p, vec3 n, float side, float pixel) {
