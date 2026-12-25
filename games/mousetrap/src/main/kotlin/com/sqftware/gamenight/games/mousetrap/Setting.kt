@@ -123,8 +123,8 @@ internal object Boot {
     const val STRUCK = 4.1
     const val TOE = 5.1
 
-    /** How far past its own rest the stop sign meets the boot's back: by its top as it swings forward, by its heel as it hangs back. */
-    fun back(boot: Double) = 1.5 + (if (boot > 0) 3.25 else 5.4) * boot
+    /** How far past its own rest the stop sign meets the back of a boot that hangs so far aside: by its top as it swings forward, by its heel as it hangs back. */
+    fun back(boot: Double, aside: Double) = 1.5 + (if (boot > 0) 3.1 else 5.3) * boot + 0.33 * aside
 
     /** How far the boot has swung when its toe meets the rim of a bucket that tips so far. */
     fun meets(bucket: Double) = (2.05 + Bucket.RIM * sin(bucket)) / TOE
@@ -147,8 +147,11 @@ internal object Bucket {
     const val DOWN = 1.6
     const val RIM = 2.3
 
+    /** From where on its rim is down under the toe of the boot. */
+    const val UNDER = 0.6
+
     /** Where the marble in it is, which keeps to its lowest side as it tips. */
-    fun marble(bucket: Double) = pivot + Vector3(0.0, 0.4 * sin(bucket), 0.4 * cos(bucket) - 0.4 * sin(bucket.coerceIn(0.0, DOWN)))
+    fun marble(bucket: Double) = bucket.coerceIn(0.0, DOWN).let { tipped -> pivot + Vector3(0.0, 0.4 * sin(bucket), 0.4 * cos(bucket) - 0.4 * sin(tipped) + 0.2 * sin(2 * tipped)) }
 }
 
 /** Where the second marble lies: in a dent at the top of the thing-a-ma-jig, a chute down to the hole over the bathtub. */

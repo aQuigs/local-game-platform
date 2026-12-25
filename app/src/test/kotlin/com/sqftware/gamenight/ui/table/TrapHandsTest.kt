@@ -5,10 +5,13 @@ import androidx.compose.ui.geometry.Size
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.Softly
+import com.sqftware.gamenight.table.ChainReaction
 import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.ContraptionPlan
 import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.MovingPart
+import com.sqftware.gamenight.table.Standing
+import com.sqftware.gamenight.table.Way
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -35,13 +38,14 @@ class TrapHandsTest {
     private lateinit var sight: SolidSight
 
     private val hands = TrapHands({
+        assertTrue("What is told is of the trap alone", it.beside.isEmpty())
         told += it
         if (answers) trap = it
     }, { heard += it }, { cue, part -> kept += cue to part }, {})
 
     private fun frame(seconds: Float = 1 / 60f) {
         now += seconds
-        hands.show(trap, null, emptyList(), isOffered, now)
+        hands.show(trap.copy(beside = mapOf(0 to Standing(2_000, 4_600))), null, isOffered, now)
         sight = hands.sight(large, now)
     }
 
@@ -360,6 +364,54 @@ class TrapHandsTest {
         after(0.3f)
         crank(turns = 0.25, pace = 1.0)
         assertTrue("${trap.turned}", trap.turned in 280..292)
+    }
+
+    /** The diver falls toward the player. */
+    private val diverFalls = ChainReaction(mapOf(MovingPart.DIVER to Way(0, 30, listOf(3_000), List(30) { 465 - it * 12 }, List(30) { 1_200 + it * 6_000 / 29 }, listOf(0), listOf(0))))
+
+    private fun Contraption.losing(piece: LoosePiece, how: ChainReaction? = diverFalls) = copy(lies = lies - piece, told = told + 1, falls = falls + 1, slip = how)
+
+    @Test
+    fun aPieceThatDoesNotStayFallsAsItsHostHasItUnlessItsPlayerGoesOn() {
+        fun near() = sight.things.filter { it.part == "20" }.map { it.place[14] }
+        fun fall() {
+            show(set.copy(told = trap.told + 1))
+            trap = trap.losing(LoosePiece.DIVER)
+            after(0.5f)
+        }
+
+        fall()
+        assertEquals("half its way", 42f, near().single(), 2.5f)
+        after(1f)
+        assertTrue("and then is only the ghost of where it goes: ${near()}", near().single() < 16)
+
+        fall()
+        down(palm)
+        up()
+        assertTrue("${near()}", near().none { it > 30 })
+        assertTrue("none of it is told", told.all { it.slip == null })
+    }
+
+    @Test
+    fun whatFellUnseenIsNotTakenForTheCage() {
+        isOffered = false
+        show(set)
+        trap = trap.losing(LoosePiece.DIVER, how = null)
+        after(1f)
+        assertEquals(emptyList<Heard>(), heard)
+
+        trap = trap.losing(LoosePiece.CAGE, how = null)
+        after(1f)
+        assertTrue("$heard", Softly(Cue.CAGE_LANDED, 60) in heard)
+    }
+
+    @Test
+    fun thePieceInHandStaysThereAsTheOneBeforeFalls() {
+        show(set.copy(lies = set.lies - LoosePiece.CAGE))
+        down(palm)
+        trap = trap.losing(LoosePiece.DIVER)
+        after(0.3f)
+        assertEquals(listOf("24"), sight.before.map { it.part })
     }
 
     @Test

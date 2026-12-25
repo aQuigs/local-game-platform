@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.ContraptionPlan
 import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Placement
+import com.sqftware.gamenight.table.Standing
 import com.sqftware.gamenight.ui.pieces.eased
 import kotlin.math.PI
 import kotlin.math.abs
@@ -114,8 +115,8 @@ private sealed interface Grip {
 /** What waits in the hand: where on the screen, how large by now, and whether it goes on to its place by itself. */
 private class InHand(val step: Step.Put, var at: Offset, var grown: Float = 0f, var goes: Boolean = false)
 
-/** What falls [to] where it belongs from so far [up], bouncing a little. */
-private class Falling(val step: Step.Put, var up: Float, val to: Float? = null, var speed: Float = 0f, var bounces: Int = 0)
+/** A [part] that was put on and falls into its place from so far [up], bouncing a little. */
+private class Falling(val part: Int, var up: Float, var speed: Float = 0f, var bounces: Int = 0)
 
 private class Sway(var by: Float = 0f, var speed: Float = 0f) {
     val isMoving get() = by != 0f || speed != 0f
@@ -164,8 +165,11 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
 
     private var shows: Contraption? = null
     private var going: ChainReaction? = null
+    /** How a piece falls off it that a hand let go of. */
+    private var slip: ChainReaction? = null
+    private val film get() = going ?: slip
     private var since = 0f
-    private var mice = emptyList<Int>()
+    private var beside = emptyMap<Int, Standing>()
 
     private var own: Contraption? = null
     private var told: Contraption? = null
@@ -227,12 +231,12 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         val isHandled = shows?.isBuilt == true && (own != null || trap.told > 0)
         val shown = if (isHandled || going != null) stance else stance.copy(lies = plan.loose.mapValues { (_, one) -> one.first.offset })
 
-        return TrapScene(shown, going, frame) { sways.getValue(it).by }
+        return TrapScene(shown, film, frame) { sways.getValue(it).by }
     }
 
     private fun goal(scene: TrapScene): Gaze {
         val step = at()
-        val view = if (going != null) plan.views.getValue(scene.shot()) else when (step) {
+        val view = if (film != null) plan.views.getValue(scene.shot()) else when (step) {
             // From where a part is put on, so that it and what is around it are in sight
             is Step.Part -> part(step.number).run { ContraptionPlan.View(middle(step, scene).let { listOf(it.x, it.z, -it.y) }, toward = listOf(-0.15f, 0.75f, 1f), wide = maxOf(size * 1.7f, 18f), tall = maxOf(size * 1.2f, 15f)) }
             is Step.Loose -> plan.views.getValue(step.piece.name)
@@ -245,6 +249,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
     /** Turns to a piece or the crank, which is then looked at from its own side. */
     fun turnTo(next: Step) {
         if (turnedTo != next) eye.straighten()
+        slip = null
         turnedTo = next
         reach()
         redraw()
@@ -253,7 +258,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
     /** Has the next piece or part wait in the hand, or nothing if there is none, or it is on its post. */
     private fun reach() {
         // Whether there is another part to put on is the host's to say
-        val next = own?.takeIf { going == null && falling == null && it.built == shows?.built }?.run { if (!isBuilt) Step.Part(built + 1) else (turnedTo as? Step.Loose)?.takeIf { it.piece !in lies } ?: missing?.let(Step::Loose) }
+        val next = own?.takeIf { going == null && falling == null && slip == null && it.built == shows?.built }?.run { if (!isBuilt) Step.Part(built + 1) else (turnedTo as? Step.Loose)?.takeIf { it.piece !in lies } ?: missing?.let(Step::Loose) }
 
         if (next == null || next == Step.Loose(LoosePiece.CAGE) && isOffPost) hand = null else if (hand?.step != next) hand = InHand(next, palm)
         mark()
@@ -321,7 +326,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         when (step) {
             is Step.Part -> {
                 own = trap.copy(built = step.number)
-                falling = Falling(step, DROPS)
+                falling = Falling(step.number, DROPS)
                 addedAt = now
                 if (grip != null) grip = Grip.Spent
                 tell()
@@ -490,30 +495,39 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
             }
         }
 
+        if (slip?.let { now - since > it.millis / 1000f } == true) landed()
+
         val falling = falling ?: return
         falling.speed -= WEIGHS * seconds
         falling.up += falling.speed * seconds
-        if (falling.up > (falling.to ?: 0f)) return
-        if (falling.to == null) hear(Softly(Cue.PART_SET, if (falling.bounces > 0) 30 else 100))
-        falling.up = falling.to ?: 0f
+        if (falling.up > 0) return
+        hear(Softly(Cue.PART_SET, if (falling.bounces > 0) 30 else 100))
+        falling.up = 0f
         falling.speed *= BOUNCES
-        if (++falling.bounces > 2) {
-            this.falling = null
-            turnedTo = null
-            reach()
-        }
+        if (++falling.bounces > 2) landed()
     }
 
-    private val isMoving get() = falling != null || highSpeed != 0f || later.isNotEmpty() || sways.values.any { it.isMoving }
+    /** Goes on to the next, once what fell lies still. */
+    private fun landed() {
+        falling = null
+        slip = null
+        turnedTo = null
+        reach()
+    }
 
-    /** Has a piece fall that the host says did not stay: the cage down its post, and any other to the board. */
-    private fun fell(piece: LoosePiece) {
-        if (piece == LoosePiece.CAGE) {
+    private val isMoving get() = falling != null || slip != null || highSpeed != 0f || later.isNotEmpty() || sways.values.any { it.isMoving }
+
+    /** Has a piece fall that the host says did not stay: the cage down its post, and any other [as the host has it][how], unless that went by unseen. */
+    private fun fell(isCage: Boolean, how: ChainReaction?) {
+        if (isCage) {
             high = Cage.hangs - 0.02f
             highSpeed = -1f
-        } else {
-            falling = Falling(Step.Loose(piece), 0f, to = 1 - plan.loose.getValue(piece).run { lying(first[0], 0f) }[1])
         }
+        // Whoever has the next one in hand by then has gone on
+        if (grip == Grip.Carries || grip is Grip.Sets) return
+
+        slip = how
+        since = now
         hand = null
     }
 
@@ -522,7 +536,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         val built = if (going != null) Contraption.PARTS else trap.built
         val at = scene.at.toMutableMap()
         if (going == null && trap.isBuilt && isOffPost && LoosePiece.CAGE !in trap.lies) at[MovingPart.CAGE.number] = Pose(post(high + Cage.tall), lean = 0.02f * sin(high * 4.2f))
-        falling?.let { at[it.step.number] = (at[it.step.number] ?: Pose(home(it.step, scene))).run { copy(at = this.at + Aloft(0f, 0f, it.up)) } }
+        falling?.let { at[it.part] = (at[it.part] ?: Pose(Aloft(0f, 0f, 0f))).run { copy(at = this.at + Aloft(0f, 0f, it.up)) } }
 
         fun place(part: Int, pose: Pose) = pose.placed(scene.yaws[part] ?: 0f)
 
@@ -530,7 +544,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
             // Those that never move are where they are shaped
             for (part in 0..built) (at[part] ?: Pose(Aloft(0f, 0f, 0f)).takeIf { plan.loose.values.none { it.hand == part } })?.let { add(Thing("$part", place(part, it))) }
             if (built >= MovingPart.SIGN.number) add(band(scene.yaws.getValue(MovingPart.SIGN.number)))
-            for ((mouse, spot) in mice.zip(plan.under)) add(Thing("MOUSE", Pose(spot.aloft).placed(spot[3]), tint = Mice[mouse]))
+            for ((mouse, at) in beside) add(Thing("MOUSE", Pose(Aloft(at.right / 100f, -at.near / 100f, 0f)).placed(Math.toRadians(at.turn.toDouble()).toFloat()), tint = Mice[mouse]))
             carried?.let(::add)
             add(Thing(FELT, Pose(Aloft(25f, -25f, -0.55f)).placed()))
             hand?.step?.takeIf { it == at() }?.let { add(Thing("${it.number}", place(it.number, (at[it.number] ?: Pose(Aloft(0f, 0f, 0f))).copy(at = home(it, scene))), over = Ghost)) }
@@ -619,9 +633,10 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         redraw()
     }
 
-    /** The trap as its host now [shown] it, and how it goes off, if it does, seen here from when that comes, or else once it has. While this is [offered], a seat here builds it, or sets and cranks it. Its [time] is in seconds, as that of a frame. */
-    fun show(shown: Contraption, reaction: ChainReaction?, under: List<Int>, offered: Boolean, time: Float) {
+    /** The [whole] trap as its host now shows it, and how it goes off, if it does, seen here from when that comes, or else once it has. While this is [offered], a seat here builds it, or sets and cranks it. Its [time] is in seconds, as that of a frame. */
+    fun show(whole: Contraption, reaction: ChainReaction?, offered: Boolean, time: Float) {
         val before = shows?.let { trap }
+        val shown = whole.alone
 
         now = time
         if (reaction == null) {
@@ -635,15 +650,16 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
             turnedTo = null
             hand = null
             falling = null
+            slip = null
         }
 
-        val lost = before?.takeIf { going == null && shown.falls > it.falls }?.let { was -> LoosePiece.entries.firstOrNull { it in was.lies && it !in shown.lies } }
+        val isLost = before != null && going == null && shown.falls > before.falls
         if (before != null && own == null && shown.built > before.built) {
-            falling = Falling(Step.Part(shown.built), DROPS)
+            falling = Falling(shown.built, DROPS)
             addedAt = now
         }
         shows = shown
-        mice = under
+        beside = whole.beside
         if (offered) {
             take(shown)
         } else {
@@ -653,7 +669,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
             hand = null
             turnedTo = null
         }
-        lost?.let(::fell)
+        if (isLost) fell(isCage = LoosePiece.CAGE in before.lies.keys - shown.lies.keys, whole.slip) else if (whole.slip == null && slip != null) landed()
         reach()
         show(if (own == null) GLIDE_MILLIS / 1000f else if (grip != null) 0f else 0.2f)
     }
@@ -665,6 +681,8 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
         if (fingers.size > 1) {
             pinched = spread()
         } else {
+            // Nobody has to wait for it
+            if (slip != null) landed()
             val scene = scene()
             holder = id
             grip = eye.seen?.let { touched(it.camera(large), scene, at) }
@@ -707,5 +725,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
     private fun pickUp(hand: InHand) {
         hand.goes = false
         if (hand.step is Step.Loose && at() != hand.step) turnTo(hand.step) else if (eye.isAstray) eye.straighten()
+        // It stays in the hand though one set before it falls
+        if (hand.step is Step.Loose) turnedTo = hand.step
     }
 }

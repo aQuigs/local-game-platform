@@ -44,5 +44,11 @@ internal val TRACK: List<Space> = run {
     )
 }
 
+/** The most that a die takes a mouse on. */
+private const val FARTHEST = 6
+
+/** All that a mouse may come to from a [space] by one roll, and that space. */
+internal fun reach(space: Int): List<Int> = generateSequence(space, ::next).take(FARTHEST + 1).toList()
+
 /** The space after this one. */
 internal fun next(space: Int) = if (space == TRACK.lastIndex) SAFE else space + 1

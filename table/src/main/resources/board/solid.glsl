@@ -108,7 +108,7 @@ void main() {
     float rough = 0.32;
 
     if (dye.a == PRINT) {
-        own *= linear(texture(print, vec2(lying.x / 50.0, lying.z / 50.0 * 1320.0 / 1632.0)).rgb);
+        own *= linear(texture(print, lying.xz / 50.0).rgb);
         rough = 0.8;
     }
     if (dye.a == WOOD) {
