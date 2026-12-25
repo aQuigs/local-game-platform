@@ -660,6 +660,8 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 :is(.squares, .poster, .painted) .cell { align-items: center; justify-content: center; border-radius: 0; }
 /* Or two quick taps would zoom */
 .cell { touch-action: manipulation; }
+/* What only stands in front of something is out of the way of a click on that, as the app's BoardGround has it */
+div.cell:has(.model):not([tabindex], :has(.can, .picked)) { pointer-events: none; }
 button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .dragged .card { pointer-events: none; }
 .squares .cell::before { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; }
@@ -983,6 +985,9 @@ div.cell.fan { pointer-events: none; }
 .cell.framed.won::before { border-radius: 0; background: none; box-shadow: inset 0 0 0 4px var(--gold); }
 .cell.can:has(.spinner, .TIMER, .popDie)::after { border-radius: 50%; }
 .cell.can:has(.sleeper)::after { content: none; }
+.cell.can:has(.TORN_PAPER, .PICKED_PAPER)::after { content: none; }
+/* Along its torn edge */
+.cell.can .panel:is(.TORN_PAPER, .PICKED_PAPER) { filter: drop-shadow(1.5px 0 var(--gold)) drop-shadow(-1.5px 0 var(--gold)) drop-shadow(0 1.5px var(--gold)) drop-shadow(0 -1.5px var(--gold)); }
 .cell.grid.can:not(:has(.card))::after { content: none; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 :is(.choices .cell, .to-bet-on).can::after { content: none; }

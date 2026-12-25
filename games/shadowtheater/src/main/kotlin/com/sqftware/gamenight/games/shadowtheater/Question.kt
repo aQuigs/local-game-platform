@@ -4,7 +4,7 @@ import com.sqftware.gamenight.table.stock
 import kotlin.random.Random
 
 /** When the Stage Manager has something to say, which is never over a question. */
-enum class Moment { LOOSE_ENDS, LEARN_YOUR_LINES, ON_CUE, QUICK_CHANGE, SCISSORS, CUT, SPARED, DOOR }
+enum class Moment { LOOSE_ENDS, LEARN_YOUR_LINES, ON_CUE, QUICK_CHANGE, SCISSORS, CUT, SPARED, DOOR, EXIT }
 
 /** What he says at each of them. */
 internal val remarks: Map<Moment, List<String>> by lazy {

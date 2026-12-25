@@ -158,7 +158,7 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
         count("Right answers") { seat -> after.rights[seat.index] > before.rights[seat.index] },
         count("Acts passed") { seat -> starts { it.phase == Phase.FATE } && after.passed[seat] == true },
         count("Strings lost") { seat -> after.strings[seat.index] < before.strings[seat.index] },
-        count("Hard questions dared") { seat -> starts { it.phase == Phase.RUNNING } && after.dares[seat] == Dare.HARD },
+        count("Cruel questions dared") { seat -> starts { it.phase == Phase.RUNNING } && after.dares[seat] == Dare.HARD },
     )
 
     internal val door get() = DOOR

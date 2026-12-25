@@ -33,7 +33,7 @@ internal fun ShadowTheaterState.view(seat: Seat): TableView = TableView(
         Phase.TRIAL -> onStage(seat) + spoken(Moment.SCISSORS, row = 90)
         Phase.CUT -> onStage(seat) + sign(fates()) + spoken(if (onStage.any(::isCut)) Moment.CUT else Moment.SPARED)
         Phase.DARING -> race(seat) + sign("How far will you run?") + dares(seat) + spoken(Moment.DOOR, row = 125, rows = 11)
-        Phase.RUNNING, Phase.HELD, Phase.RAN -> race(seat) + sign(question(seat)?.ask.orEmpty()) + answers(seat)
+        Phase.RUNNING, Phase.HELD, Phase.RAN -> if (isOver) race(seat) + sign(ending()) + spoken(Moment.EXIT, row = 104, rows = 22) else race(seat) + sign(question(seat)?.ask.orEmpty()) + answers(seat)
         Phase.JUDGED -> onStage(seat) + sign(questions[asked].ask) + answers(seat)
         else -> line(seats, seat) + sign(questions[asked].ask) + answers(seat)
     } + listOfNotNull(Panel(PanelMake.CLOCK).at(bare(3, 3, 14, 14), PileId("clock"), "Clock").takeIf { ShadowTheater.timer(this) != null && ShadowTheater.showsTimer(this) }),
@@ -48,7 +48,7 @@ internal fun ShadowTheaterState.view(seat: Seat): TableView = TableView(
     ask = when (phase) {
         Phase.ANSWERING, Phase.RUNNING -> "Pick an answer"
         Phase.ACTING -> act.ask
-        Phase.DARING -> "Pick how hard a question to dare"
+        Phase.DARING -> "Pick how far to run"
         else -> ""
     },
 )
@@ -75,11 +75,18 @@ private fun ShadowTheaterState.fates(): String {
     ).joinToString(". ").ifEmpty { "Every string holds" }
 }
 
+private fun ShadowTheaterState.ending(): String = seats.filter { boards[it.index] == DOOR }.let { if (it.isEmpty()) "Nobody got out" else "${it.named} got out!" }
+
 private fun ShadowTheaterState.notice(seat: Seat): Notice? = when (phase) {
     Phase.JUDGED -> Notice(if (living.all(::isRight)) "Everyone was right. How dull. Everyone on stage!" else "On stage: ${onStage.toList().named}")
+    Phase.SHOWING -> Notice(if (seat in onStage) "Your string is on the line" else if (isGhost(seat)) "Pass this and you're a board nearer to the stage door" else "You're safe, but play along", sound = Sound.NIGHTFALL).takeIf { shown == 0 }
     Phase.FATE -> Notice("That puts you a board nearer to the stage door").takeIf { isHastened(seat) }
-    Phase.CUT -> if (isCut(seat)) Notice(if (isGhost(seat)) "Snip. You're a ghost." else "Snip. You have a string left.", sound = Sound.BUST) else if (seat in onStage) Notice("You keep your strings", sound = Sound.CHEER) else null
-    Phase.RAN -> if (isRight(seat)) Notice("Right! You run ${dares.getValue(seat).boards} boards.", sound = Sound.CHEER) else Notice("Wrong. You stay where you are.")
+    Phase.CUT -> when {
+        isCut(seat) -> Notice(if (isGhost(seat)) "Snip. You're a ghost." else "Snip. You have a string left.", sound = Sound.BUST)
+        seat in onStage -> Notice("You keep your strings", sound = Sound.CHEER)
+        else -> Notice("Snip.", sound = Sound.TWANG).takeIf { onStage.any(::isCut) }
+    }
+    Phase.RAN -> if (isOver) null else if (isRight(seat)) Notice("Right! You run ${dares.getValue(seat).boards} boards.", sound = Sound.CHEER) else Notice("Wrong. You stay where you are.")
     else -> null
 }
 

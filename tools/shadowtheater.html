@@ -459,10 +459,12 @@ function drawSheet(things, across, wide, high, seen) {
 
 /** A cell for each puppet across, with two strings, with one, and down the last row as a ghost, with its bar at the top. */
 function drawPuppets() {
-    const seen = new THREE.OrthographicCamera(-30, 30, 91.5, -4.5, 1, 600), ghostly = new THREE.MeshPhysicalMaterial({ color: '#9fd8ff', emissive: '#4f9fd0', emissiveIntensity: 0.55, transparent: true, opacity: 0.5, roughness: 0.3, side: THREE.DoubleSide });
+    const seen = new THREE.OrthographicCamera(-30, 30, 91.5, -4.5, 1, 600);
+    // Pale, but in a color of its own, to be told from the others
+    const ghostly = (paint) => { const color = new THREE.Color(paint).lerp(new THREE.Color('#a8dcff'), 0.22); return new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.5, transparent: true, opacity: 0.55, roughness: 0.3, side: THREE.DoubleSide }); };
     seen.position.set(0, 12, 400); seen.lookAt(0, 0, 40);
     pose(0.12);
-    for (const p of puppets) if (p.strings === 0) p.trunk.traverse((it) => { if (it.isMesh && it.material !== EYE && it.material !== WHITE) it.material = ghostly; });
+    for (const p of puppets) if (p.strings === 0) { const pale = ghostly(p.paint); p.trunk.traverse((it) => { if (it.isMesh && it.material !== EYE && it.material !== WHITE) it.material = pale; }); }
     drawSheet(puppets.map((p) => [p.trunk.parent, ...(p.strings ? [p.bar] : []), ...[...p.ties, p.cut].map((tie) => tie.made)]), CAST.length, 210, 336, seen);
 }
 

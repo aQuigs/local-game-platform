@@ -8,7 +8,7 @@ import kotlin.time.Duration
 enum class Phase { READING, ANSWERING, LOCKED, JUDGED, SHOWING, ACTING, FATE, TRIAL, CUT, DARING, RUNNING, HELD, RAN }
 
 /** How far to run for a right answer to a question of its level. */
-enum class Dare(val boards: Int, val word: String) { EASY(2, "Easy"), MEDIUM(3, "Medium"), HARD(4, "Hard") }
+enum class Dare(val boards: Int, val word: String) { EASY(2, "Easy"), MEDIUM(3, "Tough"), HARD(4, "Cruel") }
 
 data class ShadowTheaterState(
     /** For before each act. */

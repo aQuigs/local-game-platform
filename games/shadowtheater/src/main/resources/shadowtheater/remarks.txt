@@ -46,3 +46,9 @@ DOOR|Ghosts may use the door too. They rarely open it.
 DOOR|The last one out turns off my head.
 DOOR|Mind the step. Someone didn't.
 DOOR|You may keep the costume.
+EXIT|Until tomorrow night. It is always tomorrow night.
+EXIT|The rest of you are on again at eight.
+EXIT|I never say goodbye. I say encore.
+EXIT|Somebody always gets out. It is in the contract.
+EXIT|Keep the costume. I kept the strings.
+EXIT|And that was only the matinee.
