@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Quilt
 import com.sqftware.gamenight.table.Quilting
 import com.sqftware.gamenight.table.Ring
+import com.sqftware.gamenight.table.SharedPaper
 import com.sqftware.gamenight.table.Spots
 import com.sqftware.gamenight.table.StandingTower
 import com.sqftware.gamenight.table.TimeBoard
@@ -121,9 +122,9 @@ fun Route.page(browsers: Browsers) {
     send("/contraption.bin", ContentType.Application.OctetStream) { ContraptionPlan.shapes }
     get("/cards/{set}/{card...}") {
         val path = "${call.parameters["set"]}/${call.parameters.getAll("card").orEmpty().joinToString("/")}"
-        val picture = SCANNED.matchEntire(path)?.let { Browsers::class.java.classLoader?.getResource("cards/$path") } ?: return@get call.respond(HttpStatusCode.NotFound)
+        val picture = SCANNED.matchEntire(path)?.let { Browsers::class.java.classLoader?.getResource(SharedPaper.file("cards/$path")) } ?: return@get call.respond(HttpStatusCode.NotFound)
 
-        // Hundreds of them, each the same in every version that has it
+        // Hundreds of them, each the same in every version that has it, but for those that papers.js has an edition of
         call.response.header(HttpHeaders.CacheControl, "max-age=86400")
         call.respondOutputStream(ContentType.Image.WEBP) { picture.openStream().use { it.copyTo(this) } }
     }
@@ -167,6 +168,7 @@ internal val WRITTEN by lazy {
         "fireworks.js" to Fireworks.all.entries.joinToString(prefix = "export const FIREWORKS = { ", postfix = " };\n") { (card, front) ->
             "$card: { at: ${front.at}, ink: '${front.ink}', bursts: ${front.bursts.map { listOf(it.left, it.top, it.wide) }}, symbols: ${Json.encodeToString(front.symbols)} }"
         },
+        "papers.js" to papers,
         "ice.js" to with(IceView) {
             "export const SHADER = ${Json.encodeToString(IceTray.shader)};\nexport const [BLOCK, ACROSS, SWING] = [${IceTray.BLOCK}, ${IceTray.ACROSS}, ${IceTray.SWING}];\n" +
                 "export const [WIDE, HIGH, MIDDLE_X, MIDDLE_Y, FOCAL, SIN, COS] = [$WIDE, $HIGH, $MIDDLE_X, $MIDDLE_Y, $FOCAL, $SIN, $COS];\nexport const EYE = $EYE;\n"
@@ -192,6 +194,16 @@ internal val WRITTEN by lazy {
         "tower.js" to "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\nexport const TUNES = [${TowerTune.entries.joinToString { "'$it'" }}];\nexport const GETS_UP = ${Tower.GETS_UP};\nexport const LIES_DOWN = ${Tower.LIES_DOWN};\nexport const AWAY = ${Tower.AWAY};\n",
     )
 }
+
+/** With an edition that is another once any card is on other paper, as a browser keeps what it was sent at an address before. */
+private val papers: String
+    get() {
+        val all = SharedPaper.all.entries.joinToString { (picture, shared) ->
+            "'$picture': { papers: ${Json.encodeToString(shared.papers)}, patches: ${shared.patches.map { listOf(it.left, it.top, it.right, it.bottom) }} }"
+        }
+
+        return "export const SQUARE = ${SharedPaper.SQUARE};\nexport const INK = '#%06x';\n".format(SharedPaper.INK) + "export const EDITION = '${all.hashCode().toUInt()}';\nexport const PAPERS = { $all };\n"
+    }
 
 private val List<MarbleLook>.ofEveryMake
     get() = MarbleMake.entries.joinToString(prefix = "{ ", postfix = " }") { make ->

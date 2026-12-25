@@ -81,7 +81,7 @@ class Card(
     override fun toString() = id
 }
 
-/** One of the copies of a [card], which each have a picture of their own. */
+/** One of the copies of a [card], many of which have a picture of their own. */
 data class Copy(val card: Card, val number: Int = 1) {
     /** Made once, since every view shows most of them. */
     val piece: Piece by lazy(LazyThreadSafetyMode.PUBLICATION) { ScannedCard((card.boxes.getOrNull(number - 1) ?: card.boxes.first()).pictures, "${card.kind.name.lowercase()}/${card.id}${if (number > 1) "-$number" else ""}", card.name, isWide = card.kind == Kind.ROOM) }
