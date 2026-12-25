@@ -40,7 +40,9 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     override val options = listOf(stringsOption)
     override val category = GameCategory.SOCIAL
     override val isNiche = true
-    override val inPlay = MidGame(after = 0)
+    // Once all four have answered, with an act under way
+    override val inPlay = MidGame(after = 5, seats = 4)
+    override val wire = 273
     override val hasHands = true
     override val takesTurns = false
     // Each is shown its own answers and what it did in an act under names that every seat shares
