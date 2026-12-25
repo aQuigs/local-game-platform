@@ -2195,7 +2195,7 @@ button.strewn .card { pointer-events: auto; }
 .cell:not(.aimed, :hover) .preview, .table:has(.aimed .preview) .card.picked[style*=translate] { visibility: hidden; }
 .triangular .card.triomino { width: calc(var(--card) * 2); height: calc(var(--card) * 1.732); }
 .triangular .cell.moved .slab { fill: #ffe39a; stroke: #ffe39a; }
-.lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); width: min(100%, 900px); margin: 0 auto; --tall: min(44px, calc((100vw - 190px) / 6.3), max(22px, calc((100vh - 420px) / var(--lanes) - var(--gap)))); --card: var(--tall); }
+.lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); width: min(100%, 900px); margin: 0 auto; --wide: (min(100vw, 900px) - clamp(104px, 22vw, 150px) - 86px); --card: var(--tall); }
 .lane { display: flex; align-items: center; gap: 8px; min-height: var(--tall); }
 .lane > .name { flex: none; flex-flow: column; align-items: flex-start; gap: 0; width: clamp(104px, 22vw, 150px); line-height: 1.1; }
 .lane > .name > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2213,8 +2213,13 @@ button.strewn .card { pointer-events: auto; }
 .track > span { display: grid; flex: none; place-content: center; width: calc(var(--card) * 2); }
 .track > span:last-of-type { margin-right: auto; }
 .track .card { rotate: -90deg; }
+/* How a chain that parts ends, and before that any parting still to be filled, with a place for each that goes on from it */
+.tracks { display: grid; flex: 1; position: relative; grid-template-columns: repeat(auto-fill, calc(var(--card) * var(--end))); grid-auto-flow: dense; gap: var(--gap) 0; }
+.parting { display: flex; grid-area: auto / 1 / span var(--down) / span var(--across); align-items: center; gap: calc(var(--card) * .08); }
+.parting > span { flex: none; width: var(--card); }
+.parting > div { display: grid; flex: none; gap: var(--gap); width: calc(var(--card) * var(--end)); }
 .track:disabled { cursor: default; }
-.track .chips { z-index: 1; left: 0; bottom: 0; }
+:is(.track, .tracks) > .chips { z-index: 1; left: 0; bottom: 0; }
 /* Dominoes of a chain are turned themselves, and not what they lie in, so that they fly straight */
 .chains { --card: min(var(--base), calc((100vw - 40px) / (var(--left) + var(--right))), max(24px, calc((71vh - 230px - var(--pegs, 0px)) / (var(--up) + var(--down))))); }
 .chains { margin-bottom: calc(var(--card) * .4); }

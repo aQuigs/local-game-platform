@@ -50,6 +50,7 @@ import { alleyBoard } from './alley.js';
 import { matBoard, matOf } from './mat.js';
 import { hoopsBoard } from './hoops.js';
 import { laneBoard } from './lane.js';
+import { END, PARTING, laneOf, tallOf } from './parting.js';
 import { ringBoard } from './ring.js';
 
 const PLACES = ['1st', '2nd', '3rd'];
@@ -290,8 +291,9 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const looming = view.piles.find((pile) => placeOf(pile) === 'looming');
     const hand = view.piles.find((pile) => isHand(pile) && pile.id.seat === place.seat);
 
-    // Chains with nothing to go out from, each in a row with the seat that owns it
+    // Chains with nothing to go out from, each in a row with the seat that owns it, and with those that it parts into
     const lanes = view.piles.filter((pile) => pile.layout === 'CHAIN' && placeOf(pile) === 'seat');
+    const partedOf = ({ id }) => laneOf(view.piles.filter((pile) => pile.layout === 'CHAIN' && pile.id.seat === id.seat));
 
     const pilesOf = (seat, where) => view.piles.filter((pile) => pile.id.seat === seat && pile.layout !== 'ASIDE' && pile !== hand && !lanes.includes(pile) && !isSet(pile) && !(pile.kind in whole) && where.includes(placeOf(pile)));
 
@@ -402,18 +404,29 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         );
     }
 
+    /** The pieces of a chain from so many of them on. */
+    function track(chain, from = 0) {
+        const [looks = '', onclick] = touch(chain);
+        const tiles = [...chain.pieces.keys()].slice(from).map((position) => h('span', {}, drawPiece(chain, position)));
+
+        return h('button', { class: `track ${looks}`, onclick, disabled: !onclick, 'aria-label': onclick && `${seats[chain.id.seat]?.name ?? ''} ${chain.label}`.trim() }, drawChips(chain.chips), tiles);
+    }
+
     /** A row with a seat, what it holds and how its chain ends, or with a chain that is nobody's. What it holds once that is turned up takes the chain's place. */
     function lane(chain) {
         const seat = seats[chain.id.seat];
         const held = seat && seat !== near ? pilesOf(seat.seat, ['seat']) : [];
         const isTurnedUp = held.some((pile) => !isFanned(pile) && pile.pieces.length);
-        const [looks = '', onclick] = touch(chain);
-        const tiles = chain.pieces.map((_, position) => h('span', {}, drawPiece(chain, position)));
+        const { ends, partings } = partedOf(chain);
 
         return h('div', { class: 'lane' },
             seat ? seatName(seat) : h('div', { class: 'name' }, h('span', {}, chain.label)),
             h('div', { class: isTurnedUp ? 'turned-up' : 'held' }, isTurnedUp ? group(held) : held.filter(isFanned).flatMap((pile) => [spot(pile), h('small', {}, pile.pieces.length)])),
-            !isTurnedUp && h('button', { class: `track ${looks}`, onclick, disabled: !onclick, 'aria-label': onclick && `${seat?.name ?? ''} ${chain.label}`.trim() }, drawChips(chain.chips), tiles),
+            !isTurnedUp && (ends[0] === chain ? track(chain) : h('div', { class: 'tracks', style: style({ end: END, across: PARTING }) },
+                drawChips(chain.chips),
+                partings.map(([from, others]) => h('div', { class: 'parting', style: style({ down: others.length }) }, h('span', {}, drawPiece(from, from.pieces.length - 1)), h('div', {}, others.map((other) => track(other, -1))))),
+                ends.map((end) => track(end, -1)),
+            )),
         );
     }
 
@@ -872,7 +885,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''} ${hasOwnCards ? 'own-cards' : ''}`, 'data-match': showing.match, style: style({ 'seat-rows': seatRows, ...(view.ticks && { ticks: `${view.ticks}ms` }) }) },
         rim, header,
-        view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : !matOf(mats, place.seat) && h('section', { class: 'far', style: style({ seats: scrolls ? IN_VIEW : far.length, abreast: Math.ceil(far.length / seatRows) }) },
+        view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--tall: ${tallOf(lanes.map(partedOf))}` }, inLanes()) : !matOf(mats, place.seat) && h('section', { class: 'far', style: style({ seats: scrolls ? IN_VIEW : far.length, abreast: Math.ceil(far.length / seatRows) }) },
             scrolls ? h('div', { class: 'seat-row', 'data-to': lookedAt === undefined ? undefined : far.findIndex(({ seat }) => seat === lookedAt) }, farSeats) : farSeats),
         h('section', { class: `shared ${view.piles.length && view.piles.every(({ kind }) => kind === 'STRIP') ? 'all-strips' : ''}`, style: style({ length: Math.max(length, 1), strips: stripCount }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), playedTo(amid, beside), watching && !showing.places && !view.piles.length && h('p', { class: 'status' }, 'Everyone is looking at their own screen'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said, isRead && h('small', {}, factsOf())), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },

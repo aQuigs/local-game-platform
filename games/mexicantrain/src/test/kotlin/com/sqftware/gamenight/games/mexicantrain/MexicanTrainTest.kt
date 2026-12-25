@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.mexicantrain
 
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain.boneyard
+import com.sqftware.gamenight.games.mexicantrain.MexicanTrain.foot
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain.hand
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain.mexicanTrain
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain.train
@@ -51,8 +52,9 @@ class MexicanTrainTest : GameContract<MexicanTrainState>(MexicanTrain) {
 
     @Test
     fun theHalvesThatTouchAlwaysMatch() = everyMatch { match, told ->
-        for (train in match.state.trains.values) {
-            assertTrue("$told: $train", (listOf(match.state.engine) + train).zipWithNext().all { (one, next) -> one.second == next.first })
+        for ((id, train) in match.state.trains) {
+            val from = id.foot?.let { match.state.trains.getValue(it).last() } ?: match.state.engine
+            assertTrue("$told: $train", (listOf(from) + train).zipWithNext().all { (one, next) -> one.second == next.first })
         }
     }
 
@@ -178,6 +180,67 @@ class MexicanTrainTest : GameContract<MexicanTrainState>(MexicanTrain) {
         val state = turn("4-4 4-1 0-0", "12-2", trains = mapOf(train(ann) to "12-4", mexicanTrain to "12-4"), rules = rules).play(ann, 0, train(ann)).play(ann, 0, mexicanTrain)
 
         assertEquals(bob to emptyList<PileId>(), state.turn to state.uncovered)
+    }
+
+    private val feet = Rules.DEFAULT.with(MexicanTrain.footOption, true)
+
+    private fun toe(seat: Seat, number: Int) = MexicanTrain.toesOf(train(seat))[number - 1]
+
+    private fun MexicanTrainState.goesTo(seat: Seat) = moves(seat).mapNotNull { (it as? Move.Play)?.to }.toSet()
+
+    @Test
+    fun aChickenFootTakesThreeTilesFromWhoeverIsInTurnBeforeAnythingElse() {
+        val started = turn("4-4 4-1 12-2 0-0", "4-3 12-3 0-1", "4-5 12-5 0-2", trains = mapOf(train(ann) to "12-4"), rules = feet).play(ann, 0, train(ann))
+        assertEquals(ann to Notice("plays 4-4 for a chicken foot", ann), started.turn to started.notice)
+        assertEquals("whichever of its toes", (1..3).map { toe(ann, it) }.toSet(), started.goesTo(ann))
+        assertTrue(Fact("Cover the", "4-4") in MexicanTrain.view(started, bob).facts)
+
+        val second = started.play(ann, 0, toe(ann, 1))
+        assertEquals(bob to setOf(toe(ann, 2), toe(ann, 3)), second.turn to second.goesTo(bob))
+
+        val third = second.play(bob, 0, toe(ann, 2))
+        assertEquals(cat to setOf(toe(ann, 3)), third.turn to third.goesTo(cat))
+
+        val done = third.play(cat, 0, toe(ann, 3))
+        assertEquals(ann to emptyList<PileId>(), done.turn to done.uncovered)
+        assertEquals("once it has three, wherever else fits", setOf(mexicanTrain), done.goesTo(ann))
+    }
+
+    @Test
+    fun eachToeOfAChickenFootGoesOnAsABranchOfItsTrain() {
+        val state = turn("1-7 4-2 4-0", "5-6 0-0", rules = feet).let { it.copy(trains = it.trains + mapOf(train(ann) to dominoes("12-4 4-4"), toe(ann, 1) to dominoes("4-1"), toe(ann, 2) to dominoes("4-3"), toe(ann, 3) to dominoes("4-5"))) }
+
+        assertEquals("but not on the double, which has its three", listOf(playing(ann, 0, toe(ann, 1))), state.moves(ann))
+        assertEquals("only while the train is open", listOf(emptySet(), setOf(toe(ann, 3))), listOf(state, state.copy(open = setOf(ann))).map { it.copy(turn = bob).goesTo(bob) })
+        assertEquals(emptySet<Seat>(), state.copy(open = setOf(ann)).play(ann, 0, toe(ann, 1)).open)
+
+        val again = state.copy(hands = state.hands + (ann to dominoes("1-1 1-7 0-0"))).play(ann, 0, toe(ann, 1))
+        assertEquals("a double on a branch has a foot of its own", MexicanTrain.toesOf(toe(ann, 1)).toSet(), again.goesTo(ann))
+    }
+
+    @Test
+    fun whoCannotAddToAChickenFootOpensTheirTrainOnlyWhileNothingIsOnIt() {
+        val bare = turn("4-4 12-2", "4-1 12-3", "0-0 4-5 4-6", trains = mapOf(train(ann) to "12-4"), rules = feet).play(ann, 0, train(ann))
+        assertEquals(listOf(MexicanTrain.opening(ann)), bare.moves(ann))
+
+        val begun = bare.make(ann, MexicanTrain.opening(ann)).play(bob, 0, toe(ann, 1)).play(cat, 1, toe(ann, 2))
+        assertEquals(listOf(MexicanTrain.pass), begun.copy(open = emptySet()).moves(ann))
+    }
+
+    @Test
+    fun aChickenFootIsDoneOnceNoTileIsLeftForIt() {
+        val state = turn("4-4 4-1 0-0", "12-2", trains = mapOf(train(ann) to "12-4"), rules = feet).play(ann, 0, train(ann)).play(ann, 0, toe(ann, 2))
+
+        assertEquals(bob to emptyList<PileId>(), state.turn to state.uncovered)
+        assertEquals("with only the toe it has", setOf(train(ann), toe(ann, 2)), state.trains.keys.filter { it.seat == ann }.toSet())
+    }
+
+    @Test
+    fun whereMovesAreShownOneToeOfThoseStillBareStandsForAllAheadOfTimeToo() {
+        val bare = turn("4-4 4-1 4-0", "12-2", trains = mapOf(train(ann) to "12-4"), rules = feet.with(showMoves, true)).play(ann, 0, train(ann))
+
+        assertEquals(setOf(toe(ann, 1)), bare.goesTo(ann))
+        assertEquals(listOf(toe(ann, 2)), MexicanTrain.premoves(bare.play(ann, 0, toe(ann, 1)), ann).map { (it.first as Move.Play).to })
     }
 
     @Test

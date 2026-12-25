@@ -33,7 +33,7 @@ enum class PileLayout {
 
     /**
      * End to end, as dominoes lie. To the left or right of a domino, which lies across if it is a double, it turns back at the table's edge, as it does up
-     * or down from one with others on both sides. Otherwise it is the only one its owner has, and lies straight in a row with them, where what shows is how it ends.
+     * or down from one with others on both sides. Otherwise it is the only one its owner has, but for any [branches][PilePlace.Branch] of it, and lies straight in a row with them, where what shows is how it ends.
      */
     CHAIN,
 
@@ -94,6 +94,11 @@ sealed interface PilePlace {
     @Serializable
     @SerialName("around")
     data class Around(val pile: PileId, val direction: Direction) : PilePlace
+
+    /** On from the end of [pile], a [PileLayout.CHAIN] with the same owner, as one of those that it parts into there. That end stays in sight until each has a piece. */
+    @Serializable
+    @SerialName("branch")
+    data class Branch(val pile: PileId) : PilePlace
 
     /** Over the table, with all the room that its board leaves, which then lies at its foot or beside it. Nothing else of the table is seen, nor any words but those of what can be done. */
     @Serializable
