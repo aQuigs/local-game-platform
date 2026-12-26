@@ -24,6 +24,9 @@ export function h(tag, attributes = {}, ...children) {
 /** The style of an element that has these `values` for what its looks are worked out from. */
 export const style = (values) => Object.entries(values).map(([name, value]) => `--${name}: ${value}`).join('; ');
 
+/** Which of these `looks` the host likes for `what`, or the classic one where this page does not know it. */
+export const liked = (what, looks) => looks[document.documentElement.dataset[what]] ?? looks.CLASSIC;
+
 /** A row of a table, with each of `columns` in a `cell`. */
 export const row = (cell, ...columns) => h('tr', {}, columns.map((words) => h(cell, {}, `${words}`)));
 

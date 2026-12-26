@@ -18,23 +18,32 @@ private enum class Rails(val dark: Pigment, val light: Pigment) {
     SNOWY(Pigment(0.480, 0.560, 0.610), Pigment(0.760, 0.820, 0.860)),
 }
 
-/** How a pool table is made: what its bed and its cushions are dyed, of what its [rails] are, and the [sights] let into them, which have to stand out, after real ones. */
-enum class PoolMake(private val felt: Pigment, private val rails: Rails, private val sights: Pigment = Pearl, private val bed: List<String> = listOf("poolplain", "poolcloth")) {
+/**
+ * How a pool table is made, after real ones: of what color its [cloth] is and what is printed on it, of what its [rails] are, the [sights] let into them, which have
+ * to stand out, and its [bed]. Its [print] and its [bed] are each a file that pooltable.glsl leaves something to.
+ */
+enum class PoolMake(
+    private val cloth: Pigment,
+    private val rails: Rails,
+    private val sights: Pigment = Pearl,
+    private val print: String = "poolplain",
+    private val bed: String = "poolcloth",
+) {
     CLASSIC(Pigment(0.006, 0.155, 0.070), Rails.MAHOGANY),
     BLUE(Pigment(0.010, 0.130, 0.330), Rails.BLACK),
     BURGUNDY(Pigment(0.105, 0.006, 0.016), Rails.WALNUT),
     TEAL(Pigment(0.004, 0.120, 0.145), Rails.WHITE, Ebony),
-    LAGOON(Pigment(0.004, 0.100, 0.160), Rails.DRIFTWOOD, bed = listOf("poolwater", "poolcloth")),
-    LIGHTS(Pigment(0.006, 0.013, 0.048), Rails.BLACK, Pigment(0.30, 0.90, 0.60), bed = listOf("poollights", "poolcloth")),
-    ICE(Pigment(0.260, 0.460, 0.550), Rails.SNOWY, Ebony, bed = listOf("poolice", "poolcloth")),
-    GLASS(Pigment(0.012, 0.012, 0.013), Rails.WHITE, Ebony, bed = listOf("poolglass")),
+    LAGOON(Pigment(0.004, 0.100, 0.160), Rails.DRIFTWOOD, print = "poolwater"),
+    LIGHTS(Pigment(0.006, 0.013, 0.048), Rails.BLACK, Pigment(0.30, 0.90, 0.60), print = "poollights"),
+    ICE(Pigment(0.260, 0.460, 0.550), Rails.SNOWY, Ebony, print = "poolice"),
+    GLASS(Pigment(0.012, 0.012, 0.013), Rails.WHITE, Ebony, bed = "poolglass"),
     ;
 
     /** What draws a table made so on either screen, in what the shaders of a browser and of Android have in common. Each has its own, as Android takes none that is too long. */
     val shader: String by lazy {
-        val colors = mapOf("FELT" to felt, "RAIL_DARK" to rails.dark, "RAIL_LIGHT" to rails.light, "SIGHTS" to sights)
+        val colors = mapOf("CLOTH" to cloth, "RAIL_DARK" to rails.dark, "RAIL_LIGHT" to rails.light, "SIGHTS" to sights)
 
         PoolTable.sizes + colors.entries.joinToString("") { (name, dye) -> "const vec3 $name = ${dye.written};\n" } +
-            (listOf("traced", "pool") + bed + "pooltable").joinToString("\n") { resource("board/$it.glsl").readText() }
+            listOf("traced", "pooltable", print, bed).joinToString("\n") { resource("board/$it.glsl").readText() }
     }
 }

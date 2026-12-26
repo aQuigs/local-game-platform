@@ -1,8 +1,5 @@
 // A bed of clear glass, after photos of a Nottage G-1: it mirrors the balls, and through it is seen the white steel that it lies on, over a floor of gray tiles
 
-// Of the cushions, as the glass itself has none
-vec3 bedAt(vec2 q) { return FELT; }
-
 // How far a point is from the steel, by its place in the upper right quarter, or less than 0 on it: the rim, the beams under that, and the thin braces and feet far below
 float rimAt(vec2 a) { return min(HALF_WIDE - a.x, HALF_LONG - a.y) - 0.05; }
 float beamAt(vec2 a) {

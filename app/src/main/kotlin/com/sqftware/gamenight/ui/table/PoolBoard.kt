@@ -184,7 +184,7 @@ private data class PoolScene(
     val pocket: Pocket?,
 )
 
-/** All the uniforms of pool.glsl. */
+/** All the uniforms of pooltable.glsl. */
 private fun RuntimeShader.show(scene: PoolScene, camera: CourtCamera) {
     val (tip, butt) = scene.stick ?: (Vector3.NONE to Vector3.NONE)
     val (from, to) = (scene.aim ?: (Vector.NONE to Vector.NONE)).let { (from, to) -> from.seen to to.seen }

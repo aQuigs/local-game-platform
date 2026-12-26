@@ -1,1 +1,1 @@
-vec3 bedAt(vec2 q) { return FELT; }
+vec3 clothAt(vec2 q) { return CLOTH; }

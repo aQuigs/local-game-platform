@@ -1,4 +1,4 @@
-import { h, style } from './dom.js';
+import { h, liked, style } from './dom.js';
 import { coalesced, flicked, follow, hasMoved } from './drag.js';
 import { GLIDE, REPORTS, camera, clamp, eased, length, lerp, live, minus, mix, nearest, plus, times } from './live.js';
 import { ALL, BALL, BALLS, FACE, FARTHEST, FINE, HALF_TURN, POCKETS, SHADERS, TRAVELS, VIEW } from './poolplan.js';
@@ -128,8 +128,7 @@ function draw(gl) {
     // Where it was called is still to be seen as the balls roll
     const pocket = POCKETS[aims ? call?.[1] : cue.pocket];
 
-    // Made as the host likes it
-    picture.paint(gl, SHADERS[document.documentElement.dataset.pool] ?? SHADERS.CLASSIC, TAKES, [[[0, 0, wide, high], {
+    picture.paint(gl, liked('pool', SHADERS), TAKES, [[[0, 0, wide, high], {
         ...uniformsOf(cameraOf(last, [wide, high], taken)),
         at: Array.from({ length: BALLS }, (_, index) => (balls[index] ? [...at(balls[index]), (balls[index].z ?? 0) / FINE + BALL, balls[index].number] : [0, 0, -9, -1])).flat(),
         turn: turnsOf(balls, BALLS),

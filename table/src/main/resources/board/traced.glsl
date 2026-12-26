@@ -23,6 +23,9 @@ vec3 unturned(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) - 
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
+// A point in a square of its own, one across, somewhere in the middle of it that is so wide
+vec2 strewn(vec2 cell, float wide) { return 0.5 + wide * (vec2(hash2(cell), hash2(cell + 17.3)) - 0.5); }
+
 float noise(vec2 p) {
     vec2 i = floor(p);
     vec2 f = p - i;

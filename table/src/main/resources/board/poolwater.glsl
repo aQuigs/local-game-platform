@@ -12,4 +12,4 @@ float rippled(vec2 q) {
     return clamp(pow(abs(1.17 - pow(sum / 4.0, 1.4)), 8.0), 0.0, 1.0);
 }
 
-vec3 bedAt(vec2 q) { return mix(FELT, vec3(0.12, 0.46, 0.50), rippled(q) * 0.6) * (0.9 + 0.2 * noise(q * 5.0)); }
+vec3 clothAt(vec2 q) { return mix(CLOTH, vec3(0.12, 0.46, 0.50), rippled(q) * 0.6) * (0.9 + 0.2 * noise(q * 5.0)); }
