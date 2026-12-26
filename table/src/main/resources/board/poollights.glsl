@@ -13,5 +13,5 @@ vec3 bedAt(vec2 q) {
     // Each somewhere in a square of its own, in one of four
     vec2 cell = floor(q * 30.0);
     float star = length(fract(q * 30.0) - 0.2 - 0.6 * vec2(hash2(cell + 3.0), hash2(cell + 20.3))) / 30.0;
-    return dye + vec3(0.6, 0.7, 0.9) * step(0.75, hash2(cell)) * smoothstep(0.0020, 0.0004, star);
+    return dye + vec3(0.6, 0.7, 0.9) * step(0.75, hash2(cell)) * (1.0 - smoothstep(0.0004, 0.0020, star));
 }

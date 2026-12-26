@@ -39,13 +39,10 @@ vec3 bed(vec3 p, vec3 ray, float pixel) {
     float grazing = pow(1.0 - max(-ray.z, 0.0), 3.0);
     vec4 ball = ballAlong(p, back, FAR, pixel);
     vec4 stick = cue(p, back);
-    vec3 seen = through(p, ray, pixel);
-    // Faint, as the glass is not all clear
-    vec3 dust = litBed(spotted(vec3(0.0), p.xy, pixel), p, room(p.xy));
-
-    if (min(ball.w, stick.w) < FAR) return dust + seen * 0.5 + (ball.w < stick.w ? ball.xyz : stick.xyz) * (0.55 + 0.30 * grazing);
+    vec3 seen = spotted(through(p, ray, pixel), p.xy, pixel);
+    if (min(ball.w, stick.w) < FAR) return seen * 0.5 + (ball.w < stick.w ? ball.xyz : stick.xyz) * (0.55 + 0.30 * grazing);
 
     // The lamps far dimmer than they are, or they would hide what lies there
     vec3 over = mirrored(p, back, 0.02);
-    return dust + seen + (min(over, 0.05) + over * 0.014) * (0.35 + 0.65 * grazing);
+    return seen + (min(over, 0.05) + over * 0.014) * (0.35 + 0.65 * grazing);
 }

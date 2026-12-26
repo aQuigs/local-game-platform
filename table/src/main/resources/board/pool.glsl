@@ -216,11 +216,3 @@ vec3 spotted(vec3 dye, vec2 q, float pixel) {
     dye = mix(dye, vec3(0.004), inked(length(q - vec2(0.0, FOOT_SPOT)), 0.005, pixel) * 0.8);
     return mix(dye, markedOn(dye, vec3(0.75), vec3(0.02)), inked(q.y - HEAD_STRING, 0.0012, pixel) * 0.55 * lines.y);
 }
-
-// What a bed so dyed is lit by there, so far from what stands around it, which keeps light from it
-vec3 litBed(vec3 dye, vec3 p, float wall) {
-    vec2 light = shaded(p);
-    light.y *= 0.45 + 0.55 * smoothstep(0.0, 0.045, wall);
-    light.x *= 0.55 + 0.45 * smoothstep(0.0, 0.020, wall);
-    return dye * (vec3(1.0, 0.95, 0.86) * shone(p, vec3(0.0, 0.0, 1.0)) * light.x + vec3(0.16) * light.y);
-}
