@@ -21,6 +21,9 @@ export const isNamed = ({ layout, label, place }) => ['STACK', 'HEAP', 'LOOSE'].
 /** Whether most of its cards, which have words on them, lie under others, so that a click lays them out to be read, as the app's `isToRead`. */
 export const isToRead = ({ layout, pieces }) => layout !== 'SPREAD' && pieces.filter((piece) => piece?.type === 'scan').length > 1;
 
+/** Only a place for chips, as a pot is. */
+export const isForChips = ({ layout, label, pieces }) => layout === 'STACK' && !label && !pieces.length;
+
 export const isHand = ({ layout, id, place }) => layout === 'SPREAD' && id.seat !== undefined && place?.type !== 'cell';
 
 /** Whether the card at `position` of the pile with the key `pile` is one of the two a swap is of. */

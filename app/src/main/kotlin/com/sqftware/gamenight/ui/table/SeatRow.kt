@@ -63,7 +63,7 @@ data class LookedAt(val seat: Seat, val isUp: Boolean)
 val TableUi.lookedAt: LookedAt? get() = seats.singleOrNull { it.toAct }?.let { LookedAt(it.seat, isUp = true) } ?: view.notice?.seat?.let { LookedAt(it, isUp = false) }
 
 /**
- * The seats of [strip] in one row that scrolls through the [margin] to the table's edges, each with what is said [over] it, so many [words] high with the gaps around it. It goes to the one
+ * The seats of [strip] in one row that scrolls through the [margin] to the table's edges, each with what is said [over] it, so many [words] high with the gap under it. It goes to the one
  * [lookedAt], but never from under a finger. As it is scrolled on, one that is up stays at its edge, over the others.
  * `seatrow.js` does the same on the page.
  */
@@ -77,7 +77,7 @@ fun SeatRow(strip: Strip, lookedAt: LookedAt?, touches: Map<PileId, Touch>, name
         val places = with(LocalDensity.current) { SeatPlaces((margin - Gap).roundToPx(), (room + Gap * 2).roundToPx(), constraints.maxWidth + margin.roundToPx() * 2) }
 
         Following(scroll, strip, lookedAt?.seat, touches.keys.mapNotNull { it.seat }.toSet(), places)
-        Row(Modifier.testTag(FAR_SEATS_TAG).reaching(margin).fadingEdges(scroll, Orientation.Horizontal, deep = margin - Gap).horizontalScroll(scroll).padding(horizontal = margin - Gap, vertical = margin)) {
+        Row(Modifier.testTag(FAR_SEATS_TAG).reaching(margin).fadingEdges(scroll, Orientation.Horizontal, deep = margin - Gap).horizontalScroll(scroll).padding(margin - Gap)) {
             strip.groups.forEachIndexed { index, group ->
                 val seat = checkNotNull(group.seat)
                 val isUp = lookedAt?.isUp == true && lookedAt.seat == seat.seat

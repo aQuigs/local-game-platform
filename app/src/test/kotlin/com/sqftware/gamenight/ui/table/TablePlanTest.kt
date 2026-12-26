@@ -74,38 +74,53 @@ class TablePlanTest {
     }
 
     @Test
-    fun manySeatsAcrossTheTableTakeTwoRowsOrMoreInTurn() {
-        fun rows(players: Int) = plan(players = players).farRows.map { row -> row.groups.map { it.seat?.seat?.index } }
+    fun manySeatsWhosePlayersAreAllAtThisPhoneTakeTwoRowsInTurn() {
+        fun rows(players: Int) = plan(players = players, here = (0..<players).toSet()).farRows.map { row -> row.groups.map { it.seat?.seat?.index } }
 
         assertEquals(listOf(listOf(1, 2, 3, 4)), rows(5))
         assertEquals(listOf(listOf(1, 2, 3), listOf(4, 5, 6, 7)), rows(8))
-        assertEquals(listOf(3, 4, 4), rows(12).map { it.size })
-        assertEquals(listOf(5, 5, 5), rows(16).map { it.size })
     }
 
     @Test
-    fun moreThanFiveSeatsWithCardsToTellApartAreInOneRowThatScrolls() {
-        fun rows(vararg piles: PileView, players: Int = 7, here: Set<Int> = setOf(0)) = plan(*piles, players = players, here = here).run { scrolls to farRows.size }
+    fun fourSeatsOrMoreAcrossTheTableAreInOneRowThatScrolls() {
+        fun rows(vararg piles: PileView, players: Int = 5) = plan(*piles, players = players).run { scrolls to farRows.size }
 
+        assertEquals(false to 1, rows(hand(bea, null, null), players = 4))
         assertEquals(true to 1, rows(hand(bea, null, null)))
-        assertEquals(true to 1, rows(down(bea), stack("deck"), players = 16))
-        assertEquals("cards one over another", true to 1, rows(stack("lower", bea), stack("upper", bea).copy(place = PilePlace.Over(PileId("lower", bea)))))
-        assertEquals("before there are any", true to 1, rows(down(bea, count = 0), stack("deck")))
-
-        assertEquals(false to 2, rows(hand(bea, null, null), players = 6))
-        assertEquals("all are read by their own players", false to 2, rows(down(bea), stack("deck"), here = (0..6).toSet()))
+        assertEquals(true to 1, rows(hand(bea, null, null), players = 16))
+        assertEquals("with nothing but their names", true to 1, rows())
+        assertEquals("over a board and a hand", true to 1, rows(hand(ann, seven), stack("space").copy(place = PilePlace.Cell(0, 0, Shade.PLAIN)), players = 12))
+        assertEquals("over a drawing", true to 1, rows(stack("pad", bea).copy(kind = PieceKind.PAD), players = 10))
     }
 
     @Test
     fun seatsThatHaveToBeSeenAtOnceDoNotScroll() {
-        fun scrolls(vararg piles: PileView) = plan(*piles, players = 10).scrolls
+        val others = seats(10) - ann
+        fun scrolls(vararg piles: PileView, here: Set<Int> = setOf(0)) = plan(*piles, players = 10, here = here).scrolls
 
-        assertFalse("a deck each", scrolls(stack("deck", bea)))
-        assertFalse("as in a war", scrolls(hand(bea, null, null), played(bea)))
-        assertFalse("with bets on each", scrolls(down(bea, count = 1), stack("deck"), PileView(PileId("chips", bea), "", PileLayout.STACK, emptyList(), chips = listOf(5))))
-        assertFalse("a role each, of which the player holds theirs", scrolls(down(bea, count = 1), hand(ann, seven)))
-        assertFalse("over a board", scrolls(hand(bea, null, null), stack("space").copy(place = PilePlace.Cell(0, 0, Shade.PLAIN))))
+        assertFalse("each read by its own player", scrolls(down(bea), here = (0..9).toSet()))
+        assertFalse("as in a war", scrolls(*others.map { played(it) }.toTypedArray()))
+        for (whose in listOf(bea, null)) {
+            assertFalse("with bets on each, though all is in the pot", scrolls(down(bea, count = 1), PileView(PileId("chips", bea), "", PileLayout.STACK, emptyList()), PileView(PileId("chips", whose), "", PileLayout.STACK, emptyList(), chips = listOf(5))))
+        }
         assertFalse("each handled for the rest to see", scrolls(hand(bea, null, null).copy(isHandled = true)))
+        assertFalse("a toy each", scrolls(*others.map { stack("maze", it).copy(kind = PieceKind.MAZE) }.toTypedArray()))
+    }
+
+    @Test
+    fun besideABoardAPileInARowThatScrollsHasNoNameForTheNextSeatToCover() {
+        fun named(vararg piles: PileView) = plan(stack("tiles", bea), *piles, players = 5).farTable.groups.first().spots.single().named
+
+        assertTrue(named())
+        assertFalse(named(stack("space").copy(place = PilePlace.Cell(0, 0, Shade.PLAIN))))
+    }
+
+    @Test
+    fun whatOneSeatInARowThatScrollsPlaysToTheMiddleStaysByIt() {
+        val plan = plan(played(bea), players = 5)
+
+        assertEquals(emptyList<Strip>(), plan.farMiddle)
+        assertEquals(listOf("played"), plan.farTable.groups.first().names)
     }
 
     @Test
@@ -128,43 +143,9 @@ class TablePlanTest {
 
     @Test
     fun aBoardHasTheHeightOfASecondRowOfSeatsButWhatIsLaidOutOnTheTableDoesNot() {
-        fun rows(shade: Shade) = plan(stack("word").copy(place = PilePlace.Cell(0, 0, shade)), players = 8).farRows.size
+        fun rows(shade: Shade) = plan(stack("word").copy(place = PilePlace.Cell(0, 0, shade)), players = 8, here = (0..7).toSet()).farRows.size
 
         assertEquals(1 to 2, rows(Shade.PLAIN) to rows(Shade.BARE))
-    }
-
-    @Test
-    fun aDrawingHasTheHeightOfASecondRowOfSeatsUnlessThereIsMoreThanALineToSayOfOne() {
-        val pad = stack("pad", bea).copy(kind = PieceKind.PAD)
-        val all = seats(8)
-        fun rows(vararg facts: Fact) = TablePlan(TableView(listOf(pad), facts = facts.toList()), all.map { SeatUi(it, "", toAct = false, here = it == ann) }).farRows.size
-
-        assertEquals(1, rows(Fact("Round 1 of 2"), Fact("Points", "0", all.toSet())))
-        assertEquals(2, rows(Fact("Red", "", all.toSet()), Fact("Drawing", "", setOf(bea))))
-    }
-
-    @Test
-    fun moreThanSevenSeatsOverADrawingTakeTwoRows() {
-        fun rows(players: Int) = plan(stack("pad", bea).copy(kind = PieceKind.PAD), players = players).farRows.map { it.groups.size }
-
-        assertEquals(listOf(7), rows(8))
-        assertEquals(listOf(4, 5), rows(10))
-    }
-
-    @Test
-    fun theMostSeatsOverABoardTakeSeveralRowsEvenSo() {
-        fun rows(players: Int) = plan(stack("space").copy(place = PilePlace.Cell(0, 0, Shade.PLAIN)), players = players).farRows.map { it.groups.size }
-
-        assertEquals(listOf(9), rows(10))
-        assertEquals(listOf(5, 5, 5), rows(16))
-    }
-
-    @Test
-    fun manySeatsOverABoardAndAHandTakeTwoRowsEvenSo() {
-        fun rows(players: Int) = plan(hand(ann, seven), stack("space").copy(place = PilePlace.Cell(0, 0, Shade.PLAIN)), players = players).farRows.map { it.groups.size }
-
-        assertEquals(listOf(7), rows(8))
-        assertEquals(listOf(5, 6), rows(12))
     }
 
     @Test
@@ -175,7 +156,7 @@ class TablePlanTest {
 
     @Test
     fun whatMoreThanFiveSeatsPlayToTheMiddleLiesInRowsLikeTheirs() {
-        fun rows(players: Int) = plan(played(bea), players = players).farMiddle.map { row -> row.groups.size }
+        fun rows(players: Int) = plan(*seats(players).map { played(it) }.toTypedArray(), players = players).farMiddle.map { row -> row.groups.size }
 
         assertEquals(listOf(5), rows(6))
         assertEquals(listOf(3, 4), rows(8))

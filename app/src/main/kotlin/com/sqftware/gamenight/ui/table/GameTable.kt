@@ -459,13 +459,12 @@ private const val AMPLE = 0.9f
 
 /**
  * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room, and
- * cards that are all picture, or that pieces lie by, need all of it. Three rows of seats have no height to spare for a line that is seldom used.
+ * cards that are all picture, or that pieces lie by, need all of it.
  */
 private fun TableView.linesOver(strip: Strip, plan: TablePlan) = when {
     facts.isEmpty() || deck in Print.sheets || plan.isAllDrawn || plan.hasOwnCards -> 1
     plan.scrolls -> 2
     board != null -> if (plan.farRows.size > 1) 1 else 2
-    plan.farRows.size > 2 -> if (plan.wholes.isNotEmpty() && plan.isBrief) 1 else 2
     else -> strip.groups.size / 2 + 1
 }
 
@@ -488,17 +487,17 @@ private fun TableView.hasFactsAmid(plan: TablePlan) = facts.any { it.seats.isEmp
 @Composable
 private fun said(plan: TablePlan, strips: List<Strip>, ui: TableUi, density: Density): Dp = with(density) {
     val type = MaterialTheme.typography
-    val seated = plan.rowsAmid.fold(0.dp) { sum, strip -> sum + saidOver(strip, plan, ui, density) + Gap }
+    val seated = plan.rowsAmid.fold(0.dp) { sum, strip -> sum + saidOver(strip, plan, ui, density) + if (plan.scrolls) 0.dp else Gap }
 
     saidInMiddle(plan, ui, density) + Gap * strips.size + seated
 }
 
-/** The height of what is said of each seat over [strip], with the gaps around it in a row that scrolls. */
+/** The height of what is said of each seat over [strip], with the gap under it in a row that scrolls. */
 @Composable
 private fun saidOver(strip: Strip, plan: TablePlan, ui: TableUi, density: Density): Dp = with(density) {
     val type = MaterialTheme.typography
 
-    type.seatName.lineHeight.toDp() + type.smallPrint.lineHeight.toDp() * ui.view.linesOver(strip, plan) + if (plan.scrolls) Gap * 3 else 0.dp
+    type.seatName.lineHeight.toDp() + type.smallPrint.lineHeight.toDp() * ui.view.linesOver(strip, plan) + if (plan.scrolls) Gap else 0.dp
 }
 
 /** The height of what the game says, the facts and what is aside, with the gaps between them. */
@@ -507,11 +506,8 @@ private fun saidInMiddle(plan: TablePlan, ui: TableUi, density: Density): Dp = w
     val type = MaterialTheme.typography
     val lines = plan.aside.size + if (ui.view.hasFactsAmid(plan)) 1 else 0
 
-    type.titleMedium.lineHeight.toDp() * plan.noticeLines + (type.smallPrint.lineHeight.toDp() + Gap) * lines
+    type.titleMedium.lineHeight.toDp() + (type.smallPrint.lineHeight.toDp() + Gap) * lines
 }
-
-// Rows of cards fill the table, with no slack for a second line to take
-private val TablePlan.noticeLines get() = if (farRows.size > 2 && wholes.isEmpty()) 2 else 1
 
 /** The height of the cards on the table before the near seat, beside the rest of the table, where they keep their size. */
 @Composable
@@ -597,7 +593,7 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
                 if (ui.apart) {
                     Text(stringResource(R.string.table_apart), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = type.titleMedium, textAlign = TextAlign.Center)
                 } else {
-                    Words(ui.view.notice, ui.seats, plan.noticeLines, isShort = ui.view.board != null || standing != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews(ui.view.notice) }) 1f else 0f))
+                    Words(ui.view.notice, ui.seats, isShort = ui.view.board != null || standing != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews(ui.view.notice) }) 1f else 0f))
                 }
                 if (hasFacts) {
                     SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
@@ -633,7 +629,7 @@ internal fun Density.amongTheCards() = Density(density, min(fontScale, 1.3f))
 
 /** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line, and what [isShort] of room shrinks to fit on it. */
 @Composable
-private fun Words(notice: Notice?, seats: List<SeatUi>, lines: Int, isShort: Boolean, onTouch: (() -> Unit)?, modifier: Modifier) {
+private fun Words(notice: Notice?, seats: List<SeatUi>, isShort: Boolean, onTouch: (() -> Unit)?, modifier: Modifier) {
     val words = notice?.about(seats.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current).orEmpty()
     val style = MaterialTheme.typography.titleMedium
     val cheered = notice?.sound == Sound.CHEER
@@ -652,7 +648,6 @@ private fun Words(notice: Notice?, seats: List<SeatUi>, lines: Int, isShort: Boo
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
         maxLines = if (cheered || isShort) 1 else Int.MAX_VALUE,
-        minLines = if (cheered || isShort) 1 else lines,
         autoSize = if (cheered || isShort) TextAutoSize.StepBased(style.fontSize * 0.45f, if (cheered) style.lineHeight * 0.85f else style.fontSize) else null,
         onTextLayout = { it.run { end = Offset(getLineRight(lineCount - 1), (getLineTop(lineCount - 1) + getLineBottom(lineCount - 1)) / 2) } },
     )

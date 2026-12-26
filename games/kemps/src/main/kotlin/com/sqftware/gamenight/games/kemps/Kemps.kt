@@ -143,7 +143,7 @@ object Kemps : CardGame<KempsState> {
 
     override fun table(state: KempsState) = state.table
 
-    /** Partners talk alone until the deal. From then on everyone sees how each hand is handled, until it is shown or taken in. */
+    /** Partners talk alone until the deal. Everyone sees how each hand is handled until it is shown, the empty ones before the deal too, for nobody's place to change with it. */
     override fun view(state: KempsState, seat: Seat): TableView {
         val seen = super.view(state, seat)
 
@@ -154,7 +154,7 @@ object Kemps : CardGame<KempsState> {
 
         // Never what the hand has come to, which anyone near the phone could read
         return when (state.stage) {
-            Stage.TALKING -> seen.copy(ask = "Agree on a secret signal", confides = state.side(seat) - seat)
+            Stage.TALKING -> seen.copy(piles = piles, ask = "Agree on a secret signal", confides = state.side(seat) - seat)
             Stage.PLAYING -> seen.copy(piles = piles, ask = if (owed == 0) "Collect four of a kind" else "Put ${if (owed == 1) "a card" else "$owed cards"} back")
             else -> seen.copy(piles = piles)
         }

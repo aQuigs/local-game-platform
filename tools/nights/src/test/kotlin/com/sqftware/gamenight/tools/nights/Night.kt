@@ -17,10 +17,10 @@ import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.Visit
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.anyRules
 import com.sqftware.gamenight.table.hasGoneHome
 import com.sqftware.gamenight.table.held
 import com.sqftware.gamenight.table.isFor
@@ -89,7 +89,7 @@ private class Screen(val link: SeatLink, val now: Snapshot)
 internal class Night(private val seed: Long, private val world: World, private val random: Random = Random(seed)) {
     // By twos, since odd nights go wrong more often than even ones
     private val game: Watched<*> = Watched(Catalog[(seed / 2 % Catalog.size).toInt()])
-    private val rules = game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option) }
+    private val rules = game.anyRules(random)
     private val timers = ConcurrentLinkedQueue<() -> Unit>()
     // A generator of their own, as a game may be dealt on another thread than the one that picks what happens next
     private val room = Room(game, host = "Host", rules, seeds = Random(random.nextLong())::nextLong, clock = world.clock, pace = { pause, next -> if (pause == Duration.ZERO) next() else timers += next })
@@ -492,8 +492,6 @@ internal class Night(private val seed: Long, private val world: World, private v
         say("the host puts the game away")
         room.gather()
     }
-
-    private fun <T : Any> Rules.withAny(option: RuleOption<T>) = with(option, option.choices.random(random))
 
     private fun playAGame() {
         if (place.match == null || random.nextBoolean()) {

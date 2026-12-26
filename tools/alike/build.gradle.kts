@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     testImplementation(project(":games:catalog"))
+    testImplementation(testFixtures(project(":table")))
     testImplementation(testFixtures(project(":transport:lan")))
     testImplementation(libs.kotlinx.serialization.json)
 }

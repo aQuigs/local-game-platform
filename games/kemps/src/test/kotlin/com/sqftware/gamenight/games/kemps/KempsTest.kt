@@ -109,10 +109,10 @@ class KempsTest {
     }
 
     @Test
-    fun everyoneSeesEveryHandHandledFromTheDealUntilItIsShown() {
+    fun everyoneSeesEveryHandHandledUntilItIsShown() {
         fun KempsState.handled() = seats(4).map { seat -> Kemps.view(this, seat).piles.filter { it.isHandled }.map { it.id.seat }.toSet() }.distinct()
 
-        assertEquals(listOf(emptySet<Seat>()), Kemps.start(4, Rules.DEFAULT, seed = 1).handled())
+        assertEquals(listOf(setOf(a, b, c, d)), Kemps.start(4, Rules.DEFAULT, seed = 1).handled())
         assertEquals(listOf(setOf(a, b, c, d)), hand().taking(a, 0).handled())
         assertEquals(listOf(setOf(a, b, d)), hand().making(a, Kemps.kemps).settled().handled())
     }

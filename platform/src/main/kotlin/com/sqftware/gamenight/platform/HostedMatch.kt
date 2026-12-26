@@ -246,14 +246,14 @@ internal class HostedMatch(
         }
     }
 
-    /** How each hand lies that is handled in [match]: as it did, but for the cards that have come and gone since, or untouched. */
+    /** How each hand lies that is handled in [match] and has any cards: as it did, but for those that have come and gone since, or untouched. */
     private fun handledIn(match: Match<*>): Map<Seat, Handling> {
         if (match.snapshot(match.seats.first()).view.piles.none { it.isHandled }) return emptyMap()
 
         fun Match<*>.hand(seat: Seat) = snapshot(seat).view.handledBy(seat)?.pieces
 
         return match.seats.mapNotNull { seat ->
-            val hand = match.hand(seat) ?: return@mapNotNull null
+            val hand = match.hand(seat)?.ifEmpty { null } ?: return@mapNotNull null
 
             seat to (state.value.handled[seat]?.after(playing.hand(seat).orEmpty(), hand) ?: numbered(hand.size, from = match.version * MOST_IN_HAND))
         }.toMap()

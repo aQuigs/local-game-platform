@@ -98,23 +98,19 @@ private const val HEAD = 0.95f
 private const val BESIDE_BOARD = 0.4f
 private const val CARDS_BESIDE_BOARD = 0.9f
 
-/** More seats than this across the table take two rows, or more to have at most [MOST_ABREAST] in each, unless a board or what is drawn has the height. */
+/** So many seats across the table are in one row that scrolls. Where they all have to be in view, more take two rows, unless a board or a toy each needs the height. */
 private const val ABREAST = 4
-private const val MOST_ABREAST = 5f
+
+/** What more of them than this play to the middle is in two rows too. */
+private const val MOST_ABREAST = 5
 
 /** How many of a row of seats that scrolls are in view, so that a little of the next tells that there are more, and the widest that each is. */
 private const val IN_VIEW = 3.4f
 private val WidestSeat = 104.dp
 
-/** More than this take several rows even over a board. */
-private const val MOST_OVER_BOARD = 9
-
-/** More than this do over what is drawn, or over a board and a hand. */
-private const val MOST_OVER_DRAWING_OR_HAND = 7
-
 /**
  * A pile where it lies, under any that lies [over] it and amid those [around] it or in [chains] from it. A pile [fanned] is a hand whose cards
- * this device may not see, and one that is handled lies as its [handling] says. It lies in so many [rows]. One in the middle that is its [owner]'s is over that name. The card its pieces lie [PileView.on] is on its side, unless it [isUpright].
+ * this device may not see, and one that is handled lies as its [handling] says. It lies in so many [rows]. One in the middle that is its [owner]'s is over that name. The card its pieces lie [PileView.on] is on its side, unless it [isUpright]. One that [isNameless] goes by its look alone.
  */
 data class Spot(
     val pile: PileView,
@@ -133,6 +129,7 @@ data class Spot(
     val isUpright: Boolean = false,
     val handling: Handling? = null,
     private val isAhead: Boolean = false,
+    private val isNameless: Boolean = false,
 ) {
     val look: PieceLook get() = pile.kind.look
 
@@ -189,7 +186,7 @@ data class Spot(
     val vacant: Boolean get() = pile.pieces.isEmpty() && pile.chips.isEmpty() && pile.gaps.isEmpty() && pile.place == PilePlace.InMiddle
 
     /** Amid others there is no room for a name. */
-    val named: Boolean get() = pile.isNamed && around.isEmpty()
+    val named: Boolean get() = pile.isNamed && around.isEmpty() && !isNameless
 
     fun width(card: Dp, step: Dp): Dp = card * firstInCards + step * (places - 1)
 
@@ -405,7 +402,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     private val across = if ((view.sheet != null || lanes.isNotEmpty() || view.piles.any { it.isMatOf(near.seat) }) && seats.count { it.here } <= 1) emptyList() else far
 
     /** Whether there is no more than a line to say of each player. */
-    val isBrief: Boolean = seats.all { seat -> view.facts.count { seat.seat in it.seats } <= 1 }
+    private val isBrief: Boolean = seats.all { seat -> view.facts.count { seat.seat in it.seats } <= 1 }
 
     /** Whether what is drawn, and any words under it, is all that the middle of the table has to leave room for, with no more than a line to say of each player. */
     val isAllDrawn: Boolean = (isFine || wholes.any { it.kind == PieceKind.PAD }) && piles.none { it.id.seat == null } && isBrief
@@ -413,21 +410,22 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Whether the names across the table have little room. */
     val isCrowded: Boolean = across.size > ABREAST
 
-    /** Whether they are in one row even so. */
-    private val isInOneRow = isCrowded && (board?.isLaid == false || isAllDrawn) && across.size <= if (isTight || isAllDrawn) MOST_OVER_DRAWING_OR_HAND else MOST_OVER_BOARD
+    /** Whether each has a toy of their own drawn whole, which lie in one row. */
+    private val hasToyEach = across.all { seat -> wholes.any { it.id.seat == seat.seat } }
 
-    private val isForChips = piles.any { it.isForChips && it.chips.isNotEmpty() && it.id.seat != null }
-    private val hasDeck = piles.any { it.id.seat == null && it.layout == PileLayout.STACK && it.kind.isCard }
+    private val chips = piles.filter { it.isForChips && it.chips.isNotEmpty() }
 
-    /**
-     * Whether they are in one row that scrolls, as several would leave their cards too small to tell apart: those they hold, lay one over another, or
-     * add to from a deck. Not where all have to be seen at once, as those who all play to the middle, bet on what each has or see how each handles their hand.
-     */
-    val scrolls: Boolean = across.size > MOST_ABREAST && board == null && wholes.isEmpty() && !isForChips && across.none { it.here } && piles.none { it.isHandled } &&
-        piles.filter { pile -> across.any { it.seat == pile.id.seat } }.run { none { it.place == PilePlace.InMiddle } && any { it.isHand || it.id in covers || it.layout == PileLayout.ROW && it.kind.isCard && hasDeck } }
+    private val theirs = piles.filter { pile -> pile.place !is PilePlace.Cell && across.any { it.seat == pile.id.seat } }
+
+    /** Whether what they have is there to compare all at once: a toy of each one's own, what each plays to the middle, unless a board is there, bets on or handles for the rest to see. */
+    private val isCompared = hasToyEach || board == null && across.all { seat -> theirs.any { it.id.seat == seat.seat && it.place == PilePlace.InMiddle } } ||
+        chips.any { it.place !is PilePlace.Cell } && theirs.any { !it.isForChips } || piles.any { it.isHandled }
+
+    /** Whether they are in one row that scrolls, as so many side by side would leave each too little room. Not where each is played here, by whoever sits there, or what they have [isCompared]. */
+    val scrolls: Boolean = across.size >= ABREAST && across.none { it.here } && !isCompared
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
-    private val rowCount = if (!isCrowded || isInOneRow || scrolls) 1 else if (isTight && board?.isLaid == false) 2 else maxOf(2, ceil(across.size / MOST_ABREAST).toInt())
+    private val rowCount = if (!isCrowded || scrolls || hasToyEach || board?.isLaid == false) 1 else 2
     private val rows = List(rowCount) { across.subList(across.size * it / rowCount, across.size * (it + 1) / rowCount) }
 
     /** Whether one seat's cards are held out for another to choose from, which are in play as none at the seats are. */
@@ -440,8 +438,8 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Those named among the cards, as only the first row's names are over them all. */
     val rowsAmid: List<Strip> = if (scrolls) farRows else farRows.drop(1)
 
-    /** What those play to the middle: in one row, or in theirs where they are too many for that. */
-    val farMiddle: List<Strip> = (if (across.size > MOST_ABREAST) rows else listOf(far)).map { row -> Strip(row.map { group(it, PilePlace.InMiddle) }) }
+    /** What those play to the middle: in one row, or in theirs where they are too many for that. In one that scrolls it stays by its seat. */
+    val farMiddle: List<Strip> = (if (scrolls) emptyList() else if (across.size > MOST_ABREAST) rows else listOf(far)).map { row -> Strip(row.map { group(it, PilePlace.InMiddle) }) }
     val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle || it.place is PilePlace.Owned }.map { it.laidOut() })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
     val nearTable = atSeats(listOf(near), isLarge = if (near.here) hand?.isSpent != false else isAllToSee)
@@ -494,7 +492,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     private fun isFanned(seat: SeatUi?, pile: PileView) = seat?.here == false && pile.isHand && pile.pieces.all { it == null }
 
     /** Where seats play for chips, what else they have is all there is to see, and is as large as the rest if that fits. */
-    private val isAllToSee get() = rows.last().size < ABREAST && isForChips
+    private val isAllToSee get() = rows.last().size < ABREAST && chips.any { it.id.seat != null }
 
     private fun atSeats(seats: List<SeatUi>, isLarge: Boolean = isAllToSee): Strip {
         val groups = seats.map { group(it, PilePlace.AtSeat) }
@@ -503,10 +501,13 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     }
 
     private fun group(seat: SeatUi, place: PilePlace): Group {
-        val spots = spots(seat.seat) { it.place == place && it != hand?.pile }.map { spot ->
+        val isInRow = scrolls && seat != near
+        val spots = spots(seat.seat) { (it.place == place || isInRow && it.place == PilePlace.InMiddle && it.pieces.isNotEmpty()) && it != hand?.pile }.map { spot ->
             val fanned = isFanned(seat, spot.pile)
+            // Beside a board, small as they are, a name would run into the next seat's
+            val isNameless = isInRow && board != null
 
-            if (fanned || seat == near || far.size == 1) spot.copy(fanned = fanned) else spot.crowded()
+            (if (fanned || seat == near || far.size == 1) spot.copy(fanned = fanned) else spot.crowded()).copy(isNameless = isNameless)
         }
 
         return Group(seat, spots, joined = place == PilePlace.InMiddle, turned = seat.here && seat != near)
@@ -577,11 +578,11 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f, private val 
 
     /** What leaves its cards widest if names are [name] high. They overlap before they shrink. */
     fun fit(width: Dp, height: Dp, name: Dp, middle: Dp): Fit =
-        ways.map { Fit(it.lines, minOf(it.across(room(width)), it.down(height, name), middle * scale).coerceAtLeast(1.dp)) }.maxBy { it.card }
+        if (isBare) Fit(lines = 1, middle * scale) else ways.map { Fit(it.lines, minOf(it.across(room(width)), it.down(height, name), middle * scale).coerceAtLeast(1.dp)) }.maxBy { it.card }
 
     /** The least height that leaves its cards as wide as they can be, on at [most] so many lines. */
     fun height(width: Dp, name: Dp, middle: Dp, most: Int = Int.MAX_VALUE): Dp =
-        ways.filter { it.lines <= most }.map { way -> min(way.across(room(width)), middle * scale).let { it to way.height(it, name) } }.sortedBy { it.second }.maxBy { it.first }.second
+        if (isBare) 0.dp else ways.filter { it.lines <= most }.map { way -> min(way.across(room(width)), middle * scale).let { it to way.height(it, name) } }.sortedBy { it.second }.maxBy { it.first }.second
 
     private inner class Way(val lines: Int, private val overlapping: Boolean) {
         private val groups = laid.map { lines(it, lines) }
