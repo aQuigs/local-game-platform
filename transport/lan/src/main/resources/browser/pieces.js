@@ -310,7 +310,7 @@ function drawDeed(pile, position, looks = '', onclick = undefined) {
         h('span', {}, 'Card must be turned this side\nup if property is mortgaged'),
     ];
 
-    return h(onclick ? 'button' : 'div', { class: `card deed ${isMortgaged ? 'mortgaged' : group} ${looks}`, onclick, 'aria-label': LOOKS.DEED.spoken(pile.pieces[position]), ...followed(pile, title) }, isMortgaged ? back() : face());
+    return h(onclick ? 'button' : 'div', { class: `card deed ${isMortgaged ? 'mortgaged' : group} ${looks}`, onclick, 'aria-label': LOOKS.DEED.spoken(pile.pieces[position]), ...followed(pile, title) }, h('span', { class: 'print' }, isMortgaged ? back() : face()));
 }
 
 export function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
