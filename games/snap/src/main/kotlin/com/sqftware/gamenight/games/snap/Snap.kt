@@ -127,7 +127,7 @@ object Snap : CardGame<SnapState> {
 
     /** The call is always offered, so that a seat's moves stay the same, and its call good, whatever the others do. */
     override fun choices(state: SnapState, seat: Seat): List<Choice<SnapState>> {
-        val flip = Move.Flip(deck(seat), faceUp(seat)).then { state.flipped(seat) }
+        val flip = Move.Flip(deck(seat), faceUp(seat)).then { if (state.table[deck(seat)].isEmpty()) state.reshuffled(seat) else state.flipped(seat) }
         val snap = call.then(prompt = state.calledAt) { state.called(seat) }
 
         return if (seat in state.contenders.stillIn) listOfNotNull(flip.takeIf { seat == state.turn }, snap) else emptyList()
@@ -164,12 +164,11 @@ object Snap : CardGame<SnapState> {
         else -> snappedWrong(seat)
     }
 
-    private fun SnapState.flipped(seat: Seat): SnapState {
-        val ready = restocked(seat)
-        val flipped = ready.copy(table = ready.table.moveTop(deck(seat), 1, faceUp(seat)), turn = contenders.stillIn.inTurnAfter(seat).first(), called = false, notice = null)
+    private fun SnapState.flipped(seat: Seat) =
+        copy(table = table.moveTop(deck(seat), 1, faceUp(seat)), turn = contenders.stillIn.inTurnAfter(seat).first(), called = false, notice = null)
 
-        return if (table[deck(seat)].isEmpty() && !flipped.canEverMatch) flipped.endedByCount() else flipped
-    }
+    /** [seat] is still in turn, since a card turned in the same move would start a race while the pile is yet on its way. */
+    private fun SnapState.reshuffled(seat: Seat): SnapState = restocked(seat).run { if (canEverMatch) this else endedByCount() }
 
     private fun SnapState.held(seat: Seat) = table[deck(seat)] + table[faceUp(seat)]
 

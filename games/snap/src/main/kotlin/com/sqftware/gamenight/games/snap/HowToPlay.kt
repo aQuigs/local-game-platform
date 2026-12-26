@@ -15,7 +15,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Win all the cards."),
     Lesson(
         "${dealtOutWhole(rules[decks])} " +
-            "Take turns turning over your top card onto a pile of your own. When your deck runs out, that pile is shuffled and becomes your new deck.",
+            "Take turns turning over your top card onto a pile of your own. When your deck runs out, tap its place to shuffle that pile into a new deck, then turn a card.",
         title = "Your turn",
     ),
     Lesson(

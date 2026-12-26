@@ -202,14 +202,28 @@ class SnapTest {
     }
 
     @Test
-    fun aDeckThatHasRunOutIsTheFaceUpPileShuffledOnceItsSeatTurnsACard() {
+    fun aSeatWhoseDeckHasRunOutShufflesItsFaceUpPileIntoItBeforeItTurnsACard() {
         val spent = game("4C | 2C 3C", "5C 2D").flipping(a)
         spent.assertPile("", Snap.deck(a))
 
-        val next = spent.flipping(b).flipping(a)
+        val shuffled = spent.flipping(b).flipping(a)
 
-        assertEquals(2, next.table[Snap.deck(a)].size)
-        assertEquals(cards("2C 3C 4C").toSet(), (next.table[Snap.deck(a)] + next.table[Snap.faceUp(a)]).toSet())
+        shuffled.assertPile("", Snap.faceUp(a))
+        assertEquals(cards("2C 3C 4C").toSet(), shuffled.table[Snap.deck(a)].toSet())
+        assertEquals(a, shuffled.turn)
+
+        val turned = shuffled.flipping(a)
+
+        assertEquals(listOf(2, 1), listOf(Snap.deck(a), Snap.faceUp(a)).map { turned.table[it].size })
+        assertEquals(b, turned.turn)
+    }
+
+    @Test
+    fun aSnapBeatenToAMatchStillCostsNothingOnceAPileIsShuffled() {
+        val shuffled = game("| 3C 4C", "3D | 9C", "6C | 9D").snapping(b).flipping(a)
+
+        assertTrue(Snap.isContested(shuffled))
+        assertEquals(shuffled, shuffled.snapping(c))
     }
 
     @Test
