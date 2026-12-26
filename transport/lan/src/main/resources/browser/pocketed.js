@@ -32,11 +32,11 @@ const LOOK = {
 
         return {
             at: Array.from({ length: RINGS }, (_, index) => (rings[index] ? [...at(rings[index]), (rings[index].z ?? 0) / FINE, (rings[index].team ?? -1) + 1] : [0, 0, -9, -1])).flat(),
-            hasAim: hasAim ? 1 : 0,
+            hasAim: [hasAim ? 1 : 0],
         };
     },
 };
 
 /** The board, with how many rings each team has left, by one of them. */
 export const pocketedBoard = (pile, seat, move, act, players) => cueBoard(LOOK, pile, seat, move, act, h('div', { class: 'rings-left' }, pile.pieces[1].teams.map((seats, team) =>
-    h('div', {}, h('i', { style: style({ paint: TEAMS[team] }) }), h('b', {}, String(left(pile.pieces[1], team))), h('span', {}, seats.map((each) => players[each]).join(' + '))))));
+    h('div', {}, h('b', {}, h('i', { style: style({ paint: TEAMS[team] }) }), String(left(pile.pieces[1], team))), seats.map((each) => h('span', {}, players[each]))))));

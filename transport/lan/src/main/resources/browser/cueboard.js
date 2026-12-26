@@ -12,7 +12,7 @@ const [SWING, GONE] = [700, 2];
 /** How near something still counts as clicked, in pixels of the page. */
 export const NEAR = 26;
 // How wide what the cue is handled with is, in pixels of the page, but for a lesson's table alone, which nobody plays at
-const beside = () => (document.body.classList.contains('alone') ? 0 : 72);
+const taking = () => (document.body.classList.contains('alone') ? 0 : 72);
 
 const TAKES = { ...SEES, at: 4, tip: 4, butt: 3, aim: 4 };
 
@@ -109,7 +109,7 @@ function draw(gl) {
     const sinceStrike = cue.fast ? (performance.now() - (struckAt ?? 0)) / GLIDE : 1;
     const isMoving = way.isMoving() || shown.isMoving() || leaving.isMoving() || swungBy() < 1 || isDragged || (cue.fast && sinceStrike < 1);
     const [wide, high, isStill] = picture.sized(gl.canvas, isMoving, gl.canvas.clientHeight / Math.max(gl.canvas.clientWidth, 1));
-    const taken = beside() * wide / Math.max(gl.canvas.clientWidth, 1);
+    const taken = taking() * wide / Math.max(gl.canvas.clientWidth, 1);
     last = poseOf([wide, high], taken, cue);
 
     const aims = !cue.fast;
@@ -172,9 +172,9 @@ export function dragged(is) {
 
 /**
  * What a cue is used on as its pile has it, shown as `as` has it and as the app's Shooting does, from the seat `here`, where while `move`, which holds the cue, is offered, a
- * pointer turns that, carries what it strikes where that may be put down, or names what it clicks, and beside it draws the cue back and strikes with it, all with `act`.
+ * pointer turns that, carries what it strikes where that may be put down, or names what it clicks, and beside it draws the cue back and strikes with it, all with `act`. What is told `beside` it is over that.
  */
-export function cueBoard(as, { label, pieces: [cue, lies] }, here, move, act, over) {
+export function cueBoard(as, { label, pieces: [cue, lies] }, here, move, act, beside) {
     const wasStruck = Boolean(table && cueNow().fast);
     isAbove ??= Boolean(as.isPicturedFromAbove) && document.body.classList.contains('alone');
 
@@ -193,7 +193,6 @@ export function cueBoard(as, { label, pieces: [cue, lies] }, here, move, act, ov
 
     return h('div', { class: 'cue-board live' },
         h('canvas', { width: picture.size[0], height: picture.size[1], role: 'img', 'aria-label': label }),
-        over,
         h('div', { class: 'cue-hand', style: handled(now) },
             h('button', {
                 class: 'cue-look',
@@ -203,10 +202,11 @@ export function cueBoard(as, { label, pieces: [cue, lies] }, here, move, act, ov
                     swing();
                 },
             }, otherView()),
-            move && !isStruck && [
+            beside,
+            move && !isStruck && h('div', { class: 'cue-held' },
                 look.handles?.(now),
                 h('div', { class: 'cue-stroke', role: 'img', 'aria-label': 'Draw the cue back and push it through' }, h('b', { style: look.painted }), h('i')),
-            ]),
+            )),
     );
 }
 
@@ -220,8 +220,8 @@ addEventListener('pointerdown', (down) => {
     down.preventDefault();
     const { left: x, top: y, width, height } = canvas.getBoundingClientRect();
     const point = ({ clientX, clientY }) => [clientX - x, clientY - y];
-    const pose = poseOf([width, height], beside(), cueNow());
-    const seen = cameraOf(pose, [width, height], beside());
+    const pose = poseOf([width, height], taking(), cueNow());
+    const seen = cameraOf(pose, [width, height], taking());
     const from = at(cueNow());
     const start = point(down);
     const isOnStruck = look.isInHand(table) && beyond(seen, [...from, look.RADIUS], look.RADIUS, start) < NEAR;

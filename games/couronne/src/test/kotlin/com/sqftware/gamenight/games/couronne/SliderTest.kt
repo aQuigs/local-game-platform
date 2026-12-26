@@ -48,7 +48,7 @@ class SliderTest {
             val goes = atan2(hit.speed.x, hit.speed.y)
 
             // They rub, by which it is thrown some way off
-            assertEquals("$degrees° at $fast m/s", cut, goes, asin(0.2) + 0.005)
+            assertEquals("$degrees° at $fast m/s", cut, goes, asin(0.1) + 0.005)
             if (degrees == 0) assertEquals(0.0, goes, 1e-9)
         }
     }
@@ -79,8 +79,18 @@ class SliderTest {
         val toward = Vector(1.0, 1.0).to(1.0)
         fun shot(from: Vector, fast: Double) = listOf(ring(1, from, toward * fast)).atRest().single().pocket
 
+        // Over the pocket the first time, it is off the corner behind that it falls
         assertEquals(2, shot(Vector.NONE, 3.0))
         assertNull(shot(Vector(0.28, 0.35) - toward * 0.1, 0.3).takeIf { it != 2 })
+    }
+
+    /** As films have it, where nothing behind the pocket stops the ring. */
+    @Test
+    fun aRingLeapsOverAPocketFromAboutTheSpeedThatItDoesInFilms() {
+        val (start, middle) = Vector(0.31 - 0.06, 0.31) to PocketBoard.POCKETS[2]
+        fun isOver(fast: Double) = listOf(ring(1, start, Vector(fast, 0.0))).untilStill().map { it.rings.single() }.first { it.pocket != null || it.at.x > middle.x + PocketBoard.HOLE || it.speed.x < 0 }.pocket == null
+
+        assertEquals(listOf(false, false, true, true), listOf(1.0, 1.6, 1.9, 3.0).map(::isOver))
     }
 
     @Test

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -136,9 +137,9 @@ internal interface CueLook<T> where T : Piece, T : CueTable {
     @Composable
     fun Handles(hands: Hands) = Unit
 
-    /** What is told over a corner of it. */
+    /** What is told beside it. */
     @Composable
-    fun Over(table: T, ui: TableUi, modifier: Modifier) = Unit
+    fun Told(table: T, ui: TableUi) = Unit
 }
 
 /** All of something half so [wide] and [long] from over it, so [high] up, as large as there is room for it in a picture so large with so much taken off its right side. */
@@ -351,11 +352,11 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
                 },
         )
         if (isPictured) return@Box
-        look.Over(lies, ui, Modifier.align(Alignment.TopStart).padding(end = HandWidth).padding(8.dp))
-        // No wider than the rest, or it would lie over the table
-        SmallButton(if (isAbove) R.string.cue_from_behind else R.string.cue_from_above, Modifier.align(Alignment.TopEnd).width(HandWidth).padding(4.dp)) { isAbove = !isAbove }
-        Column(Modifier.align(Alignment.BottomEnd).fillMaxHeight().width(HandWidth).padding(4.dp).padding(top = 56.dp), Arrangement.spacedBy(8.dp, Alignment.Bottom), Alignment.CenterHorizontally) {
-            if (hold != null && !isStruck) {
+        // Nothing is any wider, or it would lie over the table
+        Column(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(HandWidth).padding(4.dp), Arrangement.spacedBy(8.dp)) {
+            SmallButton(if (isAbove) R.string.cue_from_behind else R.string.cue_from_above, Modifier.fillMaxWidth()) { isAbove = !isAbove }
+            look.Told(lies, ui)
+            if (hold != null && !isStruck) Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp, Alignment.Bottom), Alignment.CenterHorizontally) {
                 look.Handles(hands)
                 Stroke(hands, lies.strays, { fast, astray -> hands.hold(lying.struck(hands.cue, fast, astray), isDone = true) }, Modifier.weight(1f, fill = false)) { middle, radius -> look.run { drawStruck(middle, radius) } }
             }

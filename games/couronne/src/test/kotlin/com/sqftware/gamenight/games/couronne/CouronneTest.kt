@@ -96,7 +96,7 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
         fun both(rules: Rules) = lying(1 to PocketBoard.POCKETS[2] - Vector(0.036, 0.036), 2 to PocketBoard.POCKETS[1] + Vector(0.036, -0.036), 3 to away, 4 to Vector(0.0, 0.0), rules = rules, sunk = listOf(5))
             .let { state -> state.copy(rings = state.rings.map { if (it.number <= 2) it.copy(speed = (PocketBoard.POCKETS[if (it.number == 1) 2 else 1] - it.at).to(0.6)) else it }, under = Under(isBlown = false, before = setOf(5))) }.settled()
 
-        assertEquals("sinks a ring and sinks one of theirs", both(Rules.DEFAULT).said?.text)
+        assertEquals("sinks a ring and one of theirs", both(Rules.DEFAULT).said?.text)
         assertEquals(1, both(Rules.DEFAULT).left(0))
         assertEquals(1, both(Rules.DEFAULT).team)
         assertEquals(2, both(Rules.DEFAULT.with(Couronne.costOption, true)).left(0))

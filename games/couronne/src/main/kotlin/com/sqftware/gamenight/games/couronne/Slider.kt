@@ -19,22 +19,30 @@ private const val STEP = 0.001
 
 private const val GRAVITY = 9.81
 
-// To be measured in films
+// All as measured in films of games on real boards, but for what says otherwise
 /** How much speed a ring loses each second on the floured board. */
-private const val SLOWING = 1.35
+private const val SLOWING = 1.55
 
 /** How much of how fast two rings come together they part with, and how much of it a ring keeps off the rim. */
-private const val WOOD = 0.75
-private const val RIM = 0.6
+private const val WOOD = 0.73
+private const val RIM = 0.51
 
-/** How much rings and the rim grip each other for how hard they are pressed together. */
-private const val GRIPS = 0.2
+/** How much two rings, and a ring and the rim, grip each other for how hard they are pressed together. The first is a guess: little. */
+private const val GRIPS = 0.1
+private const val RIM_GRIPS = 0.3
 
-/** How fast the cue ring goes for how fast the cue does, which is far heavier. */
+/** How heavy the cue ring is for one of the others. */
+private const val HEAVIER = 1.35
+
+/** How fast the cue ring goes for how fast the cue does, which is far heavier. A guess, by which a stroke that feels like most sends it about as fast as most are. */
 private const val SENT = 0.8
 
-/** How far a ring may drop on its way over a pocket and still ride up on the other side, in meters, and how much speed it keeps off the wall of one. */
-private const val LIP = 0.0025
+/**
+ * How a ring past the edge of a pocket goes down, in meters a second each second, as it tips before it falls, and how far it may on its way across and still leap out on the
+ * other side, half as far as it is high: one faster than 1.7 meters a second does. How much speed it keeps off the wall of a pocket is a guess.
+ */
+private const val TIPS = 3.2
+private const val LIP = PocketBoard.TALL / 2
 private const val CLOTH = 0.25
 
 /** The slowest that anything slides, in meters a second, before it is at rest, and the slowest clash that is heard. */
@@ -78,8 +86,8 @@ data class Slider(
 
     internal val radius get() = if (number == 0) PocketBoard.CUE_RING else PocketBoard.RING
 
-    /** For its size, as all are of one wood and as thick for it. */
-    internal val weight get() = (radius / PocketBoard.RING).let { it * it }
+    /** In rings of a team. */
+    internal val weight get() = if (number == 0) HEAVIER else 1.0
 
     /** How hard it is to turn, as a ring whose hole is so wide. */
     internal val turning get() = weight * (radius * radius + PocketBoard.HOLLOW * PocketBoard.HOLLOW) / 2
@@ -230,7 +238,7 @@ private class Sliding(start: List<Slider>) {
             val along = out.turned(1)
             val push = (1 + RIM) * coming
             val sliding = (now.speed dot along) + now.spins * now.radius
-            val rub = (sliding / (1 + now.weight * now.radius * now.radius / now.turning)).coerceIn(-GRIPS * push, GRIPS * push)
+            val rub = (sliding / (1 + now.weight * now.radius * now.radius / now.turning)).coerceIn(-RIM_GRIPS * push, RIM_GRIPS * push)
             now = now.copy(speed = now.speed - out * push - along * rub, spins = now.spins - rub * now.weight * now.radius / now.turning).bent()
         }
 
@@ -243,7 +251,7 @@ private class Sliding(start: List<Slider>) {
         val pocket = PocketBoard.POCKETS.indexOfFirst { (at - it).length < PocketBoard.HOLE }
         if (pocket < 0) return if (down == 0.0) this else copy(down = 0.0, falling = 0.0)
 
-        val fallen = copy(falling = falling + GRAVITY * STEP, down = down + falling * STEP)
+        val fallen = copy(falling = falling + TIPS * STEP, down = down + falling * STEP)
         return if (fallen.down > LIP) fallen.copy(pocket = pocket, spins = 0.0) else fallen
     }
 

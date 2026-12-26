@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -82,15 +83,15 @@ private object PocketLook : CueLook<PocketBoard> {
 
     /** How many rings each team has left, by one of them. */
     @Composable
-    override fun Over(table: PocketBoard, ui: TableUi, modifier: Modifier) {
-        Column(modifier.background(Plate, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 4.dp), Arrangement.spacedBy(2.dp)) {
+    override fun Told(table: PocketBoard, ui: TableUi) {
+        Column(Modifier.fillMaxWidth().background(Plate, RoundedCornerShape(10.dp)).padding(horizontal = 6.dp, vertical = 4.dp), Arrangement.spacedBy(4.dp)) {
             table.teams.forEachIndexed { team, seats ->
-                val names = seats.mapNotNull { seat -> ui.seats.firstOrNull { it.seat == seat }?.name?.shown() }
-
-                Row(Modifier.testTag("rings left"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Canvas(Modifier.size(18.dp)) { drawRing(PocketMake.CLASSIC.colorOf(team), center, size.minDimension / 2) }
-                    Text("${table.left(team)}", color = Color.White, maxLines = 1, style = MaterialTheme.typography.titleMedium)
-                    Text(names.joinToString(" + "), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                Column(Modifier.testTag("rings left")) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Canvas(Modifier.size(18.dp)) { drawRing(PocketMake.CLASSIC.colorOf(team), center, size.minDimension / 2) }
+                        Text("${table.left(team)}", color = Color.White, maxLines = 1, style = MaterialTheme.typography.titleMedium)
+                    }
+                    for (seat in seats) Text(ui.seats.firstOrNull { it.seat == seat }?.name?.shown().orEmpty(), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

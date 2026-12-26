@@ -4,7 +4,6 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Cueing
 import com.sqftware.gamenight.table.Difficulty
-import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
@@ -29,6 +28,7 @@ import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.teamsAcross
@@ -115,14 +115,14 @@ object Couronne : Game<CouronneState> {
 
     override fun howToPlay(rules: Rules) = howToPlayCouronne(rules)
 
-    override fun start(players: Int, rules: Rules, seed: Long): CouronneState {
-        val seats = List(players) { Seat(it) }
-        val teams = seats.groupBy { it.index % 2 }.values.toList()
+    override fun start(players: Int, rules: Rules, seed: Long): CouronneState = dealt(rules, List(players) { it % 2 }, first = Seat(Random(seed).nextInt(players)))
 
-        return dealt(rules, teams.shuffled(Random(seed)))
+    /** With each seat on one of the [teams], which shoot in the order that they sit from the [first] on. */
+    private fun dealt(rules: Rules, teams: List<Int>, first: Seat): CouronneState {
+        val (with, against) = teams.indices.map { Seat((first.index + it) % teams.size) }.partition { teams[it.index] == teams[first.index] }
+
+        return CouronneState(rules, listOf(with, against), laid(rules[ringsOption]), PoolCue(first)).toAim().copy(said = Notice("breaks", first))
     }
-
-    private fun dealt(rules: Rules, teams: List<List<Seat>>) = CouronneState(rules, teams, laid(rules[ringsOption]), PoolCue(teams.first().first())).toAim().let { it.copy(said = Notice("breaks", it.seat)) }
 
     /** Partners shoot from sides that lie across from each other, and one who plays against two has both of the others. */
     override fun teams(players: Int, rules: Rules) = when (players) {
@@ -131,12 +131,8 @@ object Couronne : Game<CouronneState> {
         else -> teamsAcross(2, each = 2)
     }
 
-    /** As they were picked, with the same seat to break where it can. */
-    override fun teamed(state: CouronneState, teams: List<Int>): CouronneState {
-        val first = teams[state.seat.index]
-
-        return dealt(state.rules, listOf(first, 1 - first).map { team -> teams.indices.filter { teams[it] == team }.map(::Seat) })
-    }
+    /** As they were picked, with the same seat to break. */
+    override fun teamed(state: CouronneState, teams: List<Int>): CouronneState = dealt(state.rules, teams, state.seat)
 
     /** With the cue in the hands of whoever shoots next, straight ahead from the middle of their line, or as near to that as there is room. */
     private fun CouronneState.toAim(): CouronneState {
@@ -202,18 +198,17 @@ object Couronne : Game<CouronneState> {
 
     private fun CouronneState.told(under: Under, isScratched: Boolean, own: Int, theirs: Int, back: Int): String {
         val sunk = listOfNotNull(
-            when {
-                own == 0 -> null
-                under.isBlown -> "blows it in"
-                own == 1 -> "sinks a ring"
-                else -> "sinks $own rings"
-            },
-            if (theirs == 0) null else "sinks ${if (theirs == 1) "one" else "$theirs"} of theirs",
-            if (isScratched) "sinks the cue ring" else null,
+            if (own == 0) null else if (own == 1) "a ring" else "$own rings",
+            if (theirs == 0) null else "${if (theirs == 1) "one" else "$theirs"} of theirs",
+            if (isScratched) "the cue ring" else null,
         )
-        val puts = if (back == 0) null else "puts ${if (back == 1) "one" else "$back"} back"
+        val puts = if (back == 0) "" else " and puts ${if (back == 1) "one" else "$back"} back"
 
-        return (sunk + listOfNotNull(puts)).let { if (it.size < 2) it.joinToString() else it.dropLast(1).joinToString() + " and " + it.last() }
+        return when {
+            sunk.isEmpty() -> ""
+            under.isBlown -> "blows it in"
+            else -> "sinks ${sunk.listed()}${if (sunk.size > 1 && back > 0) "," else ""}$puts"
+        }
     }
 
     /** With one of the rings that whoever's turn it is has sunk back in the middle, if they have any. */
@@ -256,13 +251,12 @@ object Couronne : Game<CouronneState> {
         return TableView(
             listOf(PileView(board, "Couronne board, with ${left.first()} rings left to sink and ${left.last()}", PileLayout.STACK, listOf(state.cue, state.table), kind = PieceKind.POCKET_BOARD)),
             state.said,
-            facts = state.teams.zip(left) { seats, count -> Fact("Rings left", "$count", seats.toSet()) },
             partners = state.teams.single { seat in it }.toSet() - seat,
             // Nobody shoots by mistake
             holdsTaps = false,
             ask = when {
                 seat != state.seat || !state.isAiming -> ""
-                state.isBreak -> "Break: slide the cue ring along your line, then push the cue through it"
+                state.isBreak -> "Break: slide the cue ring along your line, then shoot"
                 state.isLast -> "Last turn: sink all of your rings to tie"
                 else -> "Sink one of your rings"
             },

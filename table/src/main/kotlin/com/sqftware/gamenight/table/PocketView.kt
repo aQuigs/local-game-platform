@@ -6,7 +6,7 @@ import kotlin.math.hypot
 /** How a [PocketBoard] is seen and its cue lies on either screen, as [PoolView] has it for a pool table. */
 object PocketView {
     /** From behind the cue. */
-    val AIMING = PoolView.Sight(back = 0.40, up = 0.52, ahead = 0.20, degrees = 61.0, down = 0.42, inward = 0.0)
+    val AIMING = PoolView.Sight(back = 0.52, up = 0.62, ahead = 0.20, degrees = 61.0, down = 0.42, inward = 0.0)
 
     /** All of the board, from the side that it was shot from. */
     val WATCHING = PoolView.Sight(back = 0.62, up = 1.30, ahead = 0.0, degrees = 61.0, down = 0.44, inward = 1.0)
