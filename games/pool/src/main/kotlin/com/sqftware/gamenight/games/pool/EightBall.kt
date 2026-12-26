@@ -43,7 +43,7 @@ data class Eight(
     /** What may be done about the break that was just made, where that is asked. */
     val after: List<After> = emptyList(),
 ) : Kept {
-    override val isAsking get() = after.isNotEmpty()
+    override val asks get() = if (after.isEmpty()) null else "What now?"
 
     fun groupOf(seat: Seat): Group? = if (seat.index == 0) group else group?.other
 }

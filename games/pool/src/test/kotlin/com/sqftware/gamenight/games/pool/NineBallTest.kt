@@ -157,7 +157,8 @@ class NineBallTest : PoolContract<Nine>(NineBall) {
         val sunk = lying(9 to atPocket, 3 to away, kept = called).sink(9)
         assertNull(sunk.winner)
         assertEquals(footSpot, sunk.at(9))
-        assertTrue(sunk.kept.isAsking)
+        assertEquals(PushOut.PLAYED, sunk.kept.pushOut)
+        assertEquals("what has to be hit first shows as they decide", 3, sunk.table.first)
 
         val scratched = lying(9 to atPocket, 3 to away, kept = called).scratch(9)
         assertEquals("scratches", scratched.foul)

@@ -35,8 +35,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /** What one game of pool keeps beside what lies on the table, such as whose balls are whose. */
 interface Kept {
-    /** Whether whoever's turn it is has something to settle before anyone shoots. */
-    val isAsking: Boolean
+    /** What whoever's turn it is has to settle before anyone shoots, if anything. */
+    val asks: String?
 }
 
 /** The table with the [cue] in the hands of whoever's turn it is, at [seat], or once that has struck, so many ticks into the [shot]. */
@@ -62,7 +62,7 @@ data class PoolState<out T : Kept>(
 ) {
     val isRolling: Boolean get() = shot != null
 
-    val isAiming: Boolean get() = !isRolling && !kept.isAsking && winner == null
+    val isAiming: Boolean get() = !isRolling && kept.asks == null && winner == null
 
     /** The numbers of the object balls that are left, from the lowest. */
     val left: List<Int> get() = balls.map { it.number }.filter { it != 0 }.sorted()
@@ -91,7 +91,7 @@ abstract class Pool<T : Kept>(private val last: Int, private val fresh: T) : Gam
     /** Those that they may call, where they have to call what they sink. */
     protected abstract fun PoolState<T>.calls(): List<Int>
 
-    /** What they may say, instead of a shot while the game [is asking][Kept.isAsking], or else beside it. */
+    /** What they may say, in answer to what the game [asks][Kept.asks], or else instead of a shot. */
     protected abstract fun PoolState<T>.sayings(): List<Choice<PoolState<T>>>
 
     /** Once all lie still, with what [shot] comes to by the rules. */
@@ -112,7 +112,7 @@ abstract class Pool<T : Kept>(private val last: Int, private val fresh: T) : Gam
 
     override fun choices(state: PoolState<T>, seat: Seat): List<Choice<PoolState<T>>> = when {
         seat != state.seat || state.isRolling || state.winner != null -> emptyList()
-        state.kept.isAsking -> state.sayings()
+        state.kept.asks != null -> state.sayings()
         else -> state.sayings() + Move.Hold(board).then { state.held(it.held as? PoolCue) }
     }
 
@@ -192,7 +192,7 @@ abstract class Pool<T : Kept>(private val last: Int, private val fresh: T) : Gam
             inHand.takeIf { isAiming },
             calls = if (isAiming && !isBreak) calls() else emptyList(),
             hasLine = rules[lineOption],
-            first = if (isAiming) first() else null,
+            first = if (isRolling || winner != null) null else first(),
         )
 
     override fun view(state: PoolState<T>, seat: Seat): TableView = TableView(
@@ -200,10 +200,10 @@ abstract class Pool<T : Kept>(private val last: Int, private val fresh: T) : Gam
         state.said,
         facts = state.facts(),
         // Nobody shoots by mistake
-        holdsTaps = state.kept.isAsking,
+        holdsTaps = state.kept.asks != null,
         ask = when {
             seat != state.seat || state.isRolling || state.winner != null -> ""
-            state.kept.isAsking -> "What now?"
+            state.kept.asks != null -> state.kept.asks.orEmpty()
             state.isBreak -> "Break: place the cue ball behind the line"
             state.inHand == Reach.BEHIND_LINE -> "Ball in hand: place it behind the line"
             state.inHand != null -> "Ball in hand: place it anywhere"

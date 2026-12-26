@@ -29,7 +29,7 @@ data class Nine(
     val fouls: List<Int> = listOf(0, 0),
     val pushOut: PushOut = PushOut.NONE,
 ) : Kept {
-    override val isAsking get() = pushOut == PushOut.PLAYED
+    override val asks get() = if (pushOut == PushOut.PLAYED) "Who shoots?" else null
 }
 
 /** Pool in the order of the balls' numbers, by the rules of the World Pool-Billiard Association of 2025. */
@@ -105,7 +105,7 @@ object NineBall : Pool<Nine>(NINE, Nine()) {
     /** Whether the 9 that a good shot sank wins by it. */
     private fun PoolState<Nine>.isNineGood(shot: Shot) = if (isBreak) rules[breakOption] else rules[callOption] == NOTHING || cue.ball == NINE && hasSunkCall(shot)
 
-    override fun PoolState<Nine>.facts() = if (rules[threeOption]) seats(2).map { Fact("Fouls in a row", COUNTED[kept.fouls[it.index]], setOf(it)) } else emptyList()
+    override fun PoolState<Nine>.facts() = if (rules[threeOption]) seats(2).map { Fact(COUNTED[kept.fouls[it.index]], seats = setOf(it)) } else emptyList()
 
     override fun PoolState<Nine>.described() = left.told
 
@@ -119,6 +119,5 @@ object NineBall : Pool<Nine>(NINE, Nine()) {
 
     private const val MOST_FOULS = 3
 
-    /** In words, as a number beside a name is taken for a score. */
-    private val COUNTED = listOf("none", "one", "two", "three")
+    private val COUNTED = listOf("No fouls", "1 foul", "2 fouls in a row", "3 fouls in a row")
 }
