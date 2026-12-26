@@ -1848,8 +1848,10 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 /* The deed to a property, as the app's DeedFace has it */
 @font-face { font-family: Jost; src: url(jost.ttf); font-weight: 100 900; }
 .card.deed, .deeds .card.empty { height: calc(var(--card) * 1.14); border-radius: calc(var(--card) * .03); }
-.card.deed { --on-band: #fff; display: flex; flex-direction: column; align-items: center; padding: calc(var(--card) * .08); border-width: calc(var(--card) * .015); background: #fff; font: 400 calc(var(--card) * .06)/1.15 Jost, sans-serif; text-align: center; white-space: pre; }
-.deed:not(.unseen, .mortgaged)::after { content: ""; position: absolute; inset: calc(var(--card) * .045); box-shadow: inset 0 0 0 calc(var(--card) * .006) var(--ink); pointer-events: none; }
+.card.deed { --on-band: #fff; --laid-out: calc(var(--card) * 8); border-width: calc(var(--card) * .015); background: #fff; }
+/* Laid out at eight times its size, since a browser puts each line at a whole pixel, which in small print is half a line off, and in Safari on the one before */
+.deed .print { --card: var(--laid-out); position: absolute; inset: 0 auto auto 0; display: flex; flex-direction: column; align-items: center; width: 800%; height: 800%; padding: calc(var(--card) * .08); font: 400 calc(var(--card) * .06)/1.15 Jost, sans-serif; text-align: center; white-space: pre; scale: .125; transform-origin: 0 0; }
+.deed:not(.mortgaged) .print::after { content: ""; position: absolute; inset: calc(var(--card) * .045); box-shadow: inset 0 0 0 calc(var(--card) * .006) var(--ink); pointer-events: none; }
 .deed .band, .deed .pictured { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
 .deed .band { flex: none; height: calc(var(--card) * .18); box-shadow: inset 0 0 0 calc(var(--card) * .008) var(--ink); background: var(--band); color: var(--on-band); }
 .deed .pictured svg { width: calc(var(--card) * .32); }
@@ -1861,8 +1863,8 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 .deed .terms > span { min-height: 1.15em; }
 .deed .split { display: flex; justify-content: space-between; }
 .deed .note { font-size: calc(var(--card) * .034); white-space: normal; }
-.deed.mortgaged { justify-content: space-evenly; font-size: calc(var(--card) * .055); }
-.deed.mortgaged > span { display: grid; justify-items: center; }
+.deed.mortgaged .print { justify-content: space-evenly; font-size: calc(var(--card) * .055); }
+.deed.mortgaged .print > span { display: grid; justify-items: center; }
 .deed .loan { font-size: calc(var(--card) * .08); }
 .deed i { width: calc(var(--card) * .018); height: calc(var(--card) * .018); border-radius: 50%; background: currentColor; }
 .card.unseen { color: #fff; }
