@@ -74,6 +74,9 @@ function welcome(act) {
     );
 }
 
+/** The picture of `game`, as the app's `GamePicture`. */
+const pictureOf = (game) => h('svg', {}, h('use', { href: `#${game.replace(/[^a-z]/gi, '')}` }));
+
 function lobby(state, act) {
     const { place, returning, chat } = state;
     const { game, host, players, seat, watchers = [], watching, free = 0, teams, picks = [] } = place;
@@ -84,7 +87,7 @@ function lobby(state, act) {
 
     return h('section', { class: 'sheet' },
         // Friends may sit down before the host has picked a game
-        h('h1', {}, game || `${host}'s table`),
+        h('h1', {}, game ? [pictureOf(game), game] : `${host}'s table`),
         h('h2', {}, game ? `${host}'s table` : 'Players'),
         roster(players, seat),
         crowded(place),
@@ -174,7 +177,7 @@ function vote({ place, returning, chat }, browsing, act) {
         const isFor = votes.includes(seat);
 
         return h('button', { role: 'checkbox', 'aria-checked': isFor ? 'true' : 'false', 'data-game': game, onclick: () => act.vote(game, !isFor) },
-            h('svg', {}, h('use', { href: `#${game.replace(/[^a-z]/gi, '')}` })),
+            pictureOf(game),
             h('span', {}, game),
             h('small', {}, votes.map((voter) => players[voter]).join(', ')),
             h('strong', {}, votes.length > 0 && `${votes.length}`),

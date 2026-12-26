@@ -79,6 +79,8 @@ body {
 
 h1, h2, h3, p, ol { margin: 0; padding: 0; }
 h1 { font-size: 1.6rem; line-height: 1.2; }
+h1:has(svg) { display: flex; align-items: center; gap: 12px; }
+h1 svg { flex: none; width: 40px; height: 40px; }
 h2 { font-size: 1.1rem; font-weight: 500; color: var(--soft); }
 h3 { margin-top: 8px; font-size: 1rem; color: var(--gold); }
 small { color: var(--soft); font-size: .8rem; }

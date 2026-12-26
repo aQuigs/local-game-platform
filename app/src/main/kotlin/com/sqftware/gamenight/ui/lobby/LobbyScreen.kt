@@ -398,7 +398,7 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
 
     if (ballot == null) {
         KeepScreenOn()
-        Page(named, leave, beside = { GuideButton(place.game.orEmpty(), place.guide) }, footer = { Waiting(if (hasGame) R.string.lobby_waiting else R.string.lobby_waiting_pick) }) {
+        Page(named, leave, place.game, beside = { GuideButton(place.game.orEmpty(), place.guide) }, footer = { Waiting(if (hasGame) R.string.lobby_waiting else R.string.lobby_waiting_pick) }) {
             Seated(place, if (hasGame) table else stringResource(R.string.setup_players)) { player -> onPick.takeIf { player == place.me && (place.teams != null || place.sitsOut) } }
             Tonight(place)
             if (hasGame && place.watching != null) {
