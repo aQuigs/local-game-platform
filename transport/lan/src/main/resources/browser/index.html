@@ -5,18 +5,71 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Game Night</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='15'>🃏</text></svg>">
-    <link rel="stylesheet" href="style.css">
-    <!-- Asked for at once, alongside one another: the scripts, and the pictures that the first draw waits for -->
-    <link rel="preload" href="scripts" as="fetch" crossorigin>
-    <link rel="preload" href="app.js" as="fetch" crossorigin>
-    <link rel="preload" href="pictures.svg" as="fetch" crossorigin>
-    <script defer src="sjcl.js"></script>
-    <script defer src="start.js"></script>
 </head>
 <body>
     <noscript>Game Night needs JavaScript turned on.</noscript>
-    <main id="page">
+    <main id="page" hidden>
         <section class="sheet loading"><h1>Game Night</h1><i role="progressbar" aria-label="Loading"></i></section>
     </main>
+    <script>
+        // How long until what did not come is asked for again, for as long as it takes, and how long nothing at all may come of it before it counts as lost
+        const [AGAIN, SILENT] = [3_000, 120_000];
+        const underway = new Set();
+
+        /** The file at that address, once it has come whole. Frames in the page ask here too, since one may be gone before it has. */
+        async function arriving(address, options) {
+            for (;;) {
+                const asking = new AbortController();
+                let silence;
+                const heard = () => {
+                    clearTimeout(silence);
+                    silence = setTimeout(() => asking.abort(), SILENT);
+                };
+
+                underway.add(asking);
+                heard();
+                try {
+                    // Or Chrome has it wait for an earlier one of the same file, which may be lost
+                    const answer = await fetch(address, { cache: 'no-store', ...options, signal: asking.signal });
+                    const parts = [];
+                    for (const reader = answer.body.getReader(); answer.ok;) {
+                        const { done, value } = await reader.read();
+                        if (done) return new Blob(parts, { type: answer.headers.get('Content-Type') });
+                        parts.push(value);
+                        heard();
+                    }
+                } catch {
+                    // As one that the host answered with an error
+                } finally {
+                    clearTimeout(silence);
+                    underway.delete(asking);
+                }
+                await new Promise((go) => setTimeout(go, AGAIN));
+            }
+        }
+
+        // What was under way as the line to the host was lost may neither come nor fail
+        addEventListener('returned', () => underway.forEach((asking) => asking.abort()));
+
+        const add = (tag, looks) => document.head.append(Object.assign(document.createElement(tag), looks));
+        // What the page cannot start without, and a frame in it neither
+        window.files = {};
+        const read = async (name) => (files[name] = await (await arriving(name)).text());
+
+        (async () => {
+            const styled = read('style.css').then((textContent) => {
+                add('style', { textContent });
+                document.getElementById('page').hidden = false;
+            });
+            await Promise.all([styled, ...['scripts', 'app.js', 'pictures.svg', 'sjcl.js', 'still.html'].map(read)]);
+
+            // The modules come in one answer, each made a module of its own under its name in an import map
+            const imports = Object.fromEntries(Object.entries({ ...JSON.parse(files.scripts), 'app.js': files['app.js'] }).map(([name, source]) => [name, URL.createObjectURL(new Blob([`${source}\n//# sourceURL=${name}`], { type: 'text/javascript' }))]));
+            delete files.scripts;
+            add('script', { textContent: files['sjcl.js'] });
+            add('script', { type: 'importmap', textContent: JSON.stringify({ imports }) });
+            await import('main.js');
+        })();
+    </script>
 </body>
 </html>

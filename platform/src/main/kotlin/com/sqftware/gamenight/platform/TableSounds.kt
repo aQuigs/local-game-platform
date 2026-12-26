@@ -1,10 +1,5 @@
-package com.sqftware.gamenight
+package com.sqftware.gamenight.platform
 
-import com.sqftware.gamenight.platform.Cue
-import com.sqftware.gamenight.platform.Heard
-import com.sqftware.gamenight.platform.LensTone
-import com.sqftware.gamenight.platform.OceanCue
-import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Climb
 import com.sqftware.gamenight.table.HorseRace
@@ -12,6 +7,7 @@ import com.sqftware.gamenight.table.LitSum
 import com.sqftware.gamenight.table.MoneyReels
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PopDie
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.RouletteWheel
@@ -26,18 +22,22 @@ import com.sqftware.gamenight.table.TowerTune
 /** So many dice sound like one that is rolled, and more like a handful. */
 private const val A_FEW = 2
 
-/** What may be heard at any table: a timer, a move refused, bets, and what becomes of pieces of most kinds. */
-private val ANYWHERE = listOf(Cue.TICK, Cue.KNOCK, Cue.CHIPS_MOVED, Cue.COIN_MOVED, Cue.HANDFUL_TAKEN, Cue.PIECE_TAKEN, Cue.PIECE_TURNED, Cue.PIECE_DROPPED)
+/** What may be heard at any table: a timer, bets, what becomes of pieces of most kinds, and what is told of, as a move refused. */
+val ANYWHERE: List<Heard> = listOf(Cue.TICK, Cue.CHIPS_MOVED, Cue.COIN_MOVED, Cue.HANDFUL_TAKEN, Cue.PIECE_TAKEN, Cue.PIECE_TURNED, Cue.PIECE_DROPPED) +
+    Sound.entries.map { it.cue }
 
 /**
- * All that may be heard at this table by what is on it, its own first and what is only told of last. `HeardAlikeTest` fails a game that is heard with anything else,
+ * All that may be heard at this table by what is on it, its own first. `HeardAlikeTest` fails a game that is heard with anything else,
  * which may not be loaded by then, but for what a board plays itself as it is touched.
  */
-internal val TableView.sounds: List<Heard> get() =
-    (piles.map { it.kind }.distinct().flatMap { SOUNDINGS.getValue(it).all } + piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.sounds } + ANYWHERE + Sound.entries.map { it.cue }).distinct()
+val TableView.sounds: List<Heard> get() =
+    (piles.map { it.kind }.distinct().flatMap { it.sounds } + piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.sounds } + ANYWHERE).distinct()
+
+/** What pieces of this kind and their boards may be heard with, but for a prop. */
+val PieceKind.sounds: List<Heard> get() = SOUNDINGS.getValue(this).all
 
 /** What is heard as a piece comes to another pile, or so many [dice] are rolled. */
-internal fun PieceKind.heard(dice: Int): Cue? = with(SOUNDINGS.getValue(this)) { if (dice > A_FEW) many else moved }
+fun PieceKind.heard(dice: Int): Cue? = with(SOUNDINGS.getValue(this)) { if (dice > A_FEW) many else moved }
 
 /** What a piece is heard as when it has [moved] to another pile, or when [many] are rolled, and what [else][others] a board of its kind may be heard with. */
 private class Sounding(val moved: Cue?, val others: List<Heard> = emptyList(), val many: Cue? = moved) {
@@ -93,13 +93,46 @@ private val PieceKind.sounding: Sounding get() = when (this) {
     PieceKind.PROP, PieceKind.FINGER_SPOTS, PieceKind.DISC, PieceKind.FORM, PieceKind.KEY, PieceKind.WHEEL -> board()
 }
 
+// In `wanted.js` too: a change to one is a change to both, as `HeardAlikeTest` makes sure
 private val Prop.sounds: List<Heard> get() = when (this) {
     is RouletteWheel -> listOf(Cue.BALL_ROLLED, Cue.BALL_STRUCK, Cue.BALL_RATTLED)
     is PrizeWheel -> listOf(Cue.PIN_PASSED)
     is PopDie -> listOf(Cue.DIE_POPPED)
     is Tower -> listOf(Cue.MOTOR_TURNED, Cue.MOTOR_STOPPED, Cue.MOTOR_STOPPED_SOON) + TowerTune.entries.map(::Tune)
     is SlotScreen -> if (isAside) emptyList() else OceanCue.entries
-    is MoneyReels -> if (isAside) emptyList() else machineSounds
+    is MoneyReels -> if (isAside) emptyList() else cabinet.sounds
     is HorseRace -> listOf(Cue.BUGLE_BLOWN, Cue.GATE_OPENED, Cue.HORSES_GALLOPED, Cue.HORSES_SLOWED, Cue.CROWD_ROARED)
     is ChipDrop, is Climb, is LitSum, is Sleeper, is SlideBoard -> listOf(Cue.PROP_HIT)
+}
+
+/** All that a machine may be heard with, whose names start with what it is called, and a press of its buttons. */
+private val PrintedBoard.sounds: List<Heard> get() {
+    val called = when (this) {
+        PrintedBoard.CASH_MACHINE -> "CASH"
+        PrintedBoard.GREEN_MACHINE -> "GREEN"
+        else -> "REDHOT"
+    }
+
+    return MoneyCue.entries.filter { it.name.startsWith(called) } + OceanCue.PRESSED
+}
+
+val Sound.cue: Cue get() = when (this) {
+    Sound.KNOCK -> Cue.KNOCK
+    Sound.BUST -> Cue.BUST
+    Sound.JEER -> Cue.JEER
+    Sound.BLAST -> Cue.BLAST
+    Sound.CHEER -> Cue.CHEER
+    Sound.NIGHTFALL -> Cue.NIGHTFALL
+    Sound.DAWN -> Cue.DAWN
+    Sound.TIME_UP -> Cue.TIME_UP
+    Sound.BUZZER -> Cue.BUZZER
+    Sound.CLICK -> Cue.CLICK
+    Sound.TWANG -> Cue.TWANG
+    Sound.PULL -> Cue.PULL
+    Sound.DROP -> Cue.DROP
+    Sound.POUR -> Cue.POUR
+    Sound.FLICK -> Cue.FLICK
+    Sound.SLIDE -> Cue.SLIDE
+    Sound.LAND -> Cue.LAND
+    Sound.SHOT -> Cue.SHOT
 }

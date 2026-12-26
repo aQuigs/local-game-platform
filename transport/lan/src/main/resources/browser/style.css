@@ -1969,10 +1969,7 @@ symbol[id$=_HEARTS] path[stroke-width="12"] { stroke-opacity: var(--wash, 1); }
 .table:has(.odd) .group > .dice.row:has(.slot:nth-child(4)) { --card: min(15vw, 11vh, 80px); }
 /* A picture has room in it for a shadow */
 .card.pig { border: 0; background: none; box-shadow: none; }
-/* Fetched before there are any, which would be blank until it came */
-body::before { content: ""; position: absolute; }
-body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
-.pig i { position: absolute; inset: -8%; }
+.pig i { position: absolute; inset: -8%; background: url(pigs.webp) 0 0 / 600% 400%; }
 .pig.touching i { translate: 26%; }
 .pig.touching.turned i { translate: -26%; }
 /* One that lay on another would hide its face */

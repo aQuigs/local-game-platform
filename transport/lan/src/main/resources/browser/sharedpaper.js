@@ -1,20 +1,16 @@
 // Cards that are printed on the same paper as others, put together as the app's Scans does it
+import { pictureFrom } from './arriving.js';
 import { EDITION, INK, PAPERS, SQUARE } from './papers.js';
 
 async function read(path) {
-    const picture = Object.assign(new Image(), { src: `${path}?${EDITION}` });
-    await picture.decode();
+    const { target } = await new Promise((come) => pictureFrom(`${path}?${EDITION}`, come));
+    await target.decode();
 
-    return picture;
+    return target;
 }
 
 const sheets = {};
-
-/** Read once, unless that failed, as over a line that was down. */
-const paper = (path) => sheets[path] ??= read(path).catch((failure) => {
-    delete sheets[path];
-    throw failure;
-});
+const paper = (path) => sheets[path] ??= read(path);
 
 async function together(path) {
     const { papers, patches } = PAPERS[path];
@@ -53,7 +49,7 @@ export function scan(path) {
 
     if (!shown.has(path)) {
         shown.add(path);
-        together(path).then((address) => looks.insertRule(`.scanned [data-scan="${path}"] { background-image: url("${address}"); }`), () => shown.delete(path));
+        together(path).then((address) => looks.insertRule(`.scanned [data-scan="${path}"] { background-image: url("${address}"); }`));
     }
 
     return { 'data-scan': path };

@@ -1,3 +1,5 @@
+import { pictureFrom } from './arriving.js';
+
 // How long what is in a pile that is live takes to get to where it is now, and how long a move let go is shown made until its host shows it,
 // as in the app's Whole.kt
 export const [GLIDE, AHEAD] = [66, 1000];
@@ -195,9 +197,12 @@ export function live(selector, paint, between, penOf = (canvas) => canvas.getCon
         isDue = true;
     }
 
+    // A canvas draws with another font until its own has come
+    document.fonts?.addEventListener('loading', () => document.fonts.ready.then(redraw));
+
     /** A picture once it has been read, when all is drawn again. */
     function picture(name) {
-        pictures[name] ??= Object.assign(new Image(), { src: `${name}.webp`, onload: redraw });
+        pictures[name] ??= pictureFrom(`${name}.webp`, redraw);
 
         return pictures[name].complete && pictures[name].naturalWidth ? pictures[name] : undefined;
     }

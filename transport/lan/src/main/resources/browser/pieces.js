@@ -232,7 +232,7 @@ const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': p
 export const deckOf = (pile) => pile.deck ?? document.documentElement.dataset.deck;
 
 /** Puts the pictures on pieces in the page, since a card that fetched its own would be blank until it came, and for good if it did not. */
-export const keepPictures = async () => document.body.insertAdjacentHTML('beforeend', await (await fetch('pictures.svg')).text());
+export const keepPictures = () => document.body.insertAdjacentHTML('beforeend', parent.files['pictures.svg']);
 
 /** What a page is marked with, for its pieces to be drawn by, at a table of `view` as `seat` sees it where the host likes this `look`. */
 export function pageLooks(look, view, seat) {
