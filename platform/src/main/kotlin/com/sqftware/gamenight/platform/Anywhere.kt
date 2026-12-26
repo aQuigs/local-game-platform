@@ -8,8 +8,10 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.shareIn
@@ -21,6 +23,9 @@ private val TRY_AGAIN = 1.seconds
 
 // Longer than a guest waits between tries, so that a search too slow for one is over by the next
 private val LOOKS_ON_FOR = 3.seconds
+
+// Sooner than that, for one search to serve every check
+private val CHECK_AGAIN = 2.seconds
 
 /**
  * The ways to a [table] elsewhere: over the [internet], or in the [neighborhood], where it may be found once this device has joined its host's
@@ -65,5 +70,22 @@ internal class Anywhere(private val table: () -> OpenTable, private val internet
             }
         }
         here.start()
+    }
+}
+
+/** Whether a guest who comes back to this table would reach it, by the ways that [VisitedTable.stay] has, tried again and again while this is collected. */
+fun OpenTable.isLive(internet: Route, neighborhood: Neighborhood): Flow<Boolean> = channelFlow {
+    val anywhere = Anywhere({ this@isLive }, internet, neighborhood, scope = this)
+
+    while (true) {
+        val isReached = try {
+            if (far) anywhere.visit {} else neighborhood.visit(this@isLive) {}
+            true
+        } catch (unreachable: IOException) {
+            false
+        }
+
+        send(isReached)
+        delay(CHECK_AGAIN)
     }
 }

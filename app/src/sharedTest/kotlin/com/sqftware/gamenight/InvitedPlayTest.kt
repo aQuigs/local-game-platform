@@ -139,7 +139,7 @@ class InvitedPlayTest : PhonesNearby() {
         show(bea)
         awaitText("Rejoin Ann's table")
         compose.onNodeWithText("Join Ann's table?").assertDoesNotExist()
-        tap("Rejoin Ann's table")
+        rejoin("Rejoin Ann's table")
 
         await("Bea's seat") { bea.link()?.seat == Seat(1) }
     }

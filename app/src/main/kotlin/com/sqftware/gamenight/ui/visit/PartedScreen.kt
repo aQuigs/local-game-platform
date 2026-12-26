@@ -18,6 +18,7 @@ import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.Message
+import com.sqftware.gamenight.ui.RejoinButton
 import com.sqftware.gamenight.ui.appVersion
 import com.sqftware.gamenight.wordsFor
 
@@ -36,9 +37,9 @@ fun JoiningScreen(table: OpenTable, onLeave: () -> Unit) {
     }
 }
 
-/** Why this phone is not, or is no longer, at [table], with a way back to a seat it may still have there, or to an update. */
+/** Why this phone is not, or is no longer, at [table], with a way back to a seat it may still have there while that [isLive], or to an update. */
 @Composable
-fun PartedScreen(table: OpenTable, why: Parting, onRejoin: () -> Unit, onUpdate: () -> Unit, onLeave: () -> Unit) {
+fun PartedScreen(table: OpenTable, why: Parting, isLive: Boolean, onRejoin: () -> Unit, onTell: (String) -> Unit, onUpdate: () -> Unit, onLeave: () -> Unit) {
     val words = LocalResources.current.wordsFor(table)
 
     BackHandler(onBack = onLeave)
@@ -62,7 +63,7 @@ fun PartedScreen(table: OpenTable, why: Parting, onRejoin: () -> Unit, onUpdate:
         when (why) {
             Parting.LOST -> Buttons(alignment = Alignment.CenterHorizontally) {
                 OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave)) }
-                Button(onClick = onRejoin) { Text(stringResource(R.string.parted_rejoin)) }
+                RejoinButton(stringResource(R.string.parted_rejoin), table, isLive, onRejoin, onTell)
             }
 
             Parting.OTHER_VERSION -> Buttons(alignment = Alignment.CenterHorizontally) {

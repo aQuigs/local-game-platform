@@ -427,13 +427,12 @@ class NearbyPlayTest : PhonesNearby() {
             awaitText("Lost the connection to Ann's table.")
             shoot("parted-lost")
 
-            // A seat is not lost by asking for it back too soon, while the table still cannot be reached
-            tap("Rejoin")
-            awaitText("Lost the connection to Ann's table.")
+            // Nor can it be asked for too soon, while the table still cannot be reached
+            compose.onNodeWithText("Rejoin").assertIsNotEnabled()
         },
         found = {
             neighborhood.cannotReach = false
-            tap("Rejoin")
+            rejoin("Rejoin")
         },
     )
 
@@ -460,7 +459,7 @@ class NearbyPlayTest : PhonesNearby() {
                 compose.onNodeWithText("Join Ann's table?").assertDoesNotExist()
                 shoot("home-rejoin")
             },
-            found = { tap("Rejoin Ann's table") },
+            found = { rejoin("Rejoin Ann's table") },
         )
     }
 

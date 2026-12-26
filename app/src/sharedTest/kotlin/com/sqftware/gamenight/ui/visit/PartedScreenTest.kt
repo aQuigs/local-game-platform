@@ -28,6 +28,8 @@ class PartedScreenTest {
     private var rejoined = 0
     private var left = 0
     private var updated = 0
+    private var isLive by mutableStateOf(true)
+    private val told = mutableListOf<String>()
 
     private val anns = OpenTable("a", Sign("Ann", "War"))
     private val typed = OpenTable("10.0.2.2", sign = null)
@@ -35,7 +37,7 @@ class PartedScreenTest {
 
     private fun show(why: Parting) {
         parted = anns to why
-        compose.show { PartedScreen(parted.first, parted.second, onRejoin = { rejoined++ }, onUpdate = { updated++ }, onLeave = { left++ }) }
+        compose.show { PartedScreen(parted.first, parted.second, isLive, onRejoin = { rejoined++ }, onTell = { told += it }, onUpdate = { updated++ }, onLeave = { left++ }) }
     }
 
     @Test
@@ -89,6 +91,17 @@ class PartedScreenTest {
 
         compose.onNodeWithText("Leave").performClick()
         assertEquals(1, left)
+    }
+
+    @Test
+    fun aSeatCannotBeRejoinedWhileItsTableIsNotLive() {
+        isLive = false
+        show(Parting.LOST)
+
+        compose.onNodeWithText("Rejoin").performClick()
+
+        assertEquals(listOf("Ann's table isn't live right now"), told)
+        assertEquals(0, rejoined)
     }
 
     @Test
