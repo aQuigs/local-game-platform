@@ -116,6 +116,6 @@ vec4 traced(vec2 point) {
     vec4 stick = cue(eye, ray);
     if (stick.w < seen.w) seen = stick;
 
-    vec4 ball = ballAlong(eye, ray, seen.w, spread);
+    vec4 ball = ballAlong(eye, ray, seen.w, vec2(0.0, spread));
     return exposed(ball.w < seen.w ? ball.xyz : seen.xyz);
 }

@@ -174,8 +174,8 @@ vec4 cue(vec3 from, vec3 ray) {
 // Gold as a ring around a point so far off, in paint so wide
 float ring(vec2 p, vec3 about, float wide, float pixel) { return about.z > 0.0 ? inked(length(p - about.xy) - about.z, wide, pixel) : 0.0; }
 
-// The nearest ball that a ray meets short of so far: its color, and how far off it is
-vec4 ballAlong(vec3 from, vec3 ray, float far, float spread) {
+// The nearest ball that a ray meets short of so far: its color, and how far off it is. A pixel is so wide where the ray starts, and so much wider each meter on
+vec4 ballAlong(vec3 from, vec3 ray, float far, vec2 pixel) {
     // What it looks like only once it is known which, or a phone would work that out for each of them
     float near = far;
     float nearest = -1.0;
@@ -205,7 +205,7 @@ vec4 ballAlong(vec3 from, vec3 ray, float far, float spread) {
     vec3 n = (p - ball.xyz) / R;
     // What the others and the cloth keep from it, and the dark of a pocket
     vec2 light = vec2(1.0, 0.55 + 0.45 * smoothstep(-1.0, 0.4, n.z)) * smoothstep(-2.5 * R, 0.8 * R, ball.z);
-    return vec4(polished(dyed(unturned(lies, n), ball.w, max(spread * near / R / max(-dot(ray, n), 0.15), 0.004)), 0.045, 0.0, p, ray, n, light) * smoothstep(-3.0 * R, 0.6 * R, ball.z), near);
+    return vec4(polished(dyed(unturned(lies, n), ball.w, max((pixel.x + pixel.y * near) / R / max(-dot(ray, n), 0.15), 0.004)), 0.045, 0.0, p, ray, n, light) * smoothstep(-3.0 * R, 0.6 * R, ball.z), near);
 }
 
 // What is marked on something so bright: as light as chalk, or dark where that would be lost, as on ice

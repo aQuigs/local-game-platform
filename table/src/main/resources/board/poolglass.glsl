@@ -37,7 +37,7 @@ vec3 through(vec3 p, vec3 ray, float pixel) {
 vec3 bed(vec3 p, vec3 ray, float pixel) {
     vec3 back = vec3(ray.xy, -ray.z);
     float grazing = pow(1.0 - max(-ray.z, 0.0), 3.0);
-    vec4 ball = ballAlong(p, back, FAR, pixel);
+    vec4 ball = ballAlong(p, back, FAR, vec2(pixel, 0.0));
     vec4 stick = cue(p, back);
     vec3 seen = spotted(through(p, ray, pixel), p.xy, pixel);
     if (min(ball.w, stick.w) < FAR) return seen * 0.5 + (ball.w < stick.w ? ball.xyz : stick.xyz) * (0.55 + 0.30 * grazing);
