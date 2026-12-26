@@ -6,7 +6,7 @@ addEventListener('error', async ({ target }) => {
     const name = { IMG: 'src', image: 'href' }[target.nodeName];
     const file = name && target.getAttribute(name);
 
-    if (file && !file.startsWith('blob:')) target.setAttribute(name, await bring(file));
+    if (file && !file.startsWith('blob:')) target.setAttribute(name, await bring(file, { cache: 'reload' }));
 }, true);
 
 // Without the fonts, which a browser would ask for anew whenever a rule changes, and Safari does not say which it has given up. They are few and small

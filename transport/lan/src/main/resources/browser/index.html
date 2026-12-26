@@ -11,6 +11,7 @@
     <main id="page" hidden>
         <section class="sheet loading"><h1>Game Night</h1><i role="progressbar" aria-label="Loading"></i></section>
     </main>
+    <i id="coming" role="progressbar" aria-label="Loading pictures" hidden></i>
     <script>
         // How long until what did not come is asked for again, for as long as it takes, and how long nothing at all may come of it before it counts as lost
         const [AGAIN, SILENT] = [3_000, 120_000];
@@ -18,7 +19,8 @@
 
         /** The file at that address, once it has come whole. Frames in the page ask here too, since one may be gone before it has. */
         async function arriving(address, options) {
-            for (;;) {
+            // Asked for again, it is sent anew, or Chrome has it wait for the earlier one, which may be lost
+            for (let cache = 'default';; cache = 'reload') {
                 const asking = new AbortController();
                 let silence;
                 const heard = () => {
@@ -29,8 +31,7 @@
                 underway.add(asking);
                 heard();
                 try {
-                    // Or Chrome has it wait for an earlier one of the same file, which may be lost
-                    const answer = await fetch(address, { cache: 'no-store', ...options, signal: asking.signal });
+                    const answer = await fetch(address, { cache, ...options, signal: asking.signal });
                     const parts = [];
                     for (const reader = answer.body.getReader(); answer.ok;) {
                         const { done, value } = await reader.read();

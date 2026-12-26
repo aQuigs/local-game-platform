@@ -73,9 +73,21 @@ class PageTest {
         val files = Regex("""'([a-z]+\.[a-z]+)'""").findAll(page.text()).map { it.groupValues[1] }.toSet() - "main.js"
         val answers = files.associateWith { get("$address/$it") } + ("" to page)
 
-        answers.forEach { (file, answer) -> assertEquals("$file is fetched afresh", "no-store", answer.getHeaderField("Cache-Control")) }
+        answers.forEach { (file, answer) -> assertEquals("$file is asked for at every use", if (file in setOf("", "app.js")) "no-store" else "no-cache", answer.getHeaderField("Cache-Control")) }
         val types = mapOf("" to "text/html", "style.css" to "text/css", "app.js" to "text/javascript", "pictures.svg" to "image/svg+xml", "sjcl.js" to "text/javascript", "still.html" to "text/html")
         assertEquals(types, answers.mapValues { (_, answer) -> answer.contentType.substringBefore(";") })
+    }
+
+    @Test
+    fun aBrowserIsSentNothingOfAFileThatItHasAlready() = hosting(browsers) { address ->
+        fun again(file: String, edition: String) = get("$address/$file").apply { setRequestProperty("If-None-Match", edition) }
+
+        for (file in listOf("scripts", "pictures.svg", "desk.webp", "tick_1.ogg")) {
+            val edition = get("$address/$file").getHeaderField("ETag")
+
+            assertEquals(file, 304, again(file, edition).responseCode)
+            assertEquals("another host's $file", 200, again(file, get("$address/jost.ttf").getHeaderField("ETag")).responseCode)
+        }
     }
 
     @Test
