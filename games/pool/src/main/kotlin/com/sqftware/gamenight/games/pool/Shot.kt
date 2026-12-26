@@ -15,6 +15,9 @@ private const val TIP = 0.75
 /** How near a cushion a ball lies that is frozen to it, in meters. */
 private const val FROZEN = 0.0005
 
+/** How many object balls a break that sinks none has to drive to a cushion. */
+private const val DRIVEN = 4
+
 /** Struck with [cue], level: the farther from its middle, the more of the stroke spins it rather than sends it on. */
 internal fun Ball.struckWith(cue: PoolCue): Ball {
     val (aside, above) = cue.aside / 1000.0 to cue.above / 1000.0
@@ -68,12 +71,14 @@ data class Shot(
     /** What it hit first instead of what it had to, if it did. */
     internal val miss: String? get() = if (first in targets) null else if (first == null) "hits no ball" else "hits the $first first"
 
-    /** What is wrong with it as a break, if anything, for which it takes no more than to hit the rack. */
-    internal val foulOnBreak: String? get() = if (isScratched) "scratches" else if (first == null) "fouls: $miss" else null
+    internal val scratch: String? get() = if (isScratched) "scratches" else null
+
+    /** What is weak about it as a break, if anything. */
+    internal val weakness: String? get() = if (made.isEmpty() && railed.size < DRIVEN) "drives fewer than four balls to a cushion" else null
 
     /** What its player did wrong by [rules], if anything. */
     internal fun foul(rules: Rules): String? = when {
-        isScratched -> "scratches"
+        scratch != null -> scratch
         miss != null -> "fouls: $miss".takeIf { rules[Pool.missOption] }
         fromBehind && !hasPassed -> "fouls: doesn't pass the line"
         !hasRailed && made.isEmpty() && rules[Pool.cushionOption] -> "fouls: drives no ball to a cushion"

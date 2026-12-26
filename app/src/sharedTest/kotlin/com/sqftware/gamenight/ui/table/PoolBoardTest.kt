@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.games.pool.Pool
+import com.sqftware.gamenight.games.pool.EightBall
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
@@ -38,7 +38,7 @@ class PoolBoardTest {
     val compose = createComposeRule()
 
     /** As the host has it, which answers each move as it comes. */
-    private var match by mutableStateOf(Match.start(Pool, 2, Rules.DEFAULT, 1))
+    private var match by mutableStateOf(Match.start(EightBall, 2, Rules.DEFAULT, 1))
     private val shooter = match.state.seat
     private val played = mutableListOf<PoolCue>()
     private val cue get() = played.last()
@@ -56,11 +56,11 @@ class PoolBoardTest {
     /** The same table to break at again, once the last shot there was seen. */
     private fun again() {
         compose.waitForIdle()
-        match = Match.start(Pool, 2, Rules.DEFAULT, 1)
+        match = Match.start(EightBall, 2, Rules.DEFAULT, 1)
         compose.waitForIdle()
     }
 
-    private val board get() = compose.onNodeWithTag(pileTag(Pool.board))
+    private val board get() = compose.onNodeWithTag(pileTag(EightBall.board))
 
     private fun drag(from: Offset, to: Offset) = board.performTouchInput {
         fun at(share: Offset) = Offset(share.x * width, share.y * height)

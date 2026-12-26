@@ -1,9 +1,9 @@
 <!--
-A picture of each game, 64 wide and tall, called by the letters of its name.
+A picture of each game, 64 wide and tall, called by the letters and digits of its name.
 The app reads this file itself, so it holds only symbols made of paths that each give their own fill and stroke.
 -->
 <svg xmlns="http://www.w3.org/2000/svg">
-    <symbol id="BallPool" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <symbol id="8BallPool" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#e3bd83" stroke="#1e1b16" d="M57.6 2.4L61.6 6.4L12 58.5L5.5 52Z"/>
         <path fill="#f6f2e4" stroke="#1e1b16" stroke-width="1.6" d="M9.2 48.2L15.8 54.8L10.6 60.2L3.8 53.4Z"/>
         <path fill="#3f7fb5" stroke="#1e1b16" stroke-width="1.6" d="M5.6 51.6L12.4 58.4L10.2 60.6Q8.4 62.4 6.6 60.6L3.4 57.4Q1.6 55.6 3.4 53.8Z"/>
@@ -13,7 +13,18 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#1e1b16" stroke-width="2.8" d="M38.5 33.4C34.6 32.4 34.6 26.6 38.5 26.6C42.4 26.6 42.4 32.4 38.5 33.4C33.4 34.6 33.4 41.4 38.5 41.4C43.6 41.4 43.6 34.6 38.5 33.4Z"/>
     </symbol>
 
-    <symbol id="DTicTacToe" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <symbol id="9BallPool" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#e3bd83" stroke="#1e1b16" d="M57.6 2.4L61.6 6.4L12 58.5L5.5 52Z"/>
+        <path fill="#f6f2e4" stroke="#1e1b16" stroke-width="1.6" d="M9.2 48.2L15.8 54.8L10.6 60.2L3.8 53.4Z"/>
+        <path fill="#3f7fb5" stroke="#1e1b16" stroke-width="1.6" d="M5.6 51.6L12.4 58.4L10.2 60.6Q8.4 62.4 6.6 60.6L3.4 57.4Q1.6 55.6 3.4 53.8Z"/>
+        <path fill="#fbf7ec" stroke="none" d="M14 33A23 23 0 1 1 60 33A23 23 0 1 1 14 33Z"/>
+        <path fill="#f2b21b" stroke="none" d="M18 20A23 23 0 0 0 18 46L56 46A23 23 0 0 0 56 20Z"/>
+        <path fill="none" stroke="#1e1b16" d="M14 33A23 23 0 1 1 60 33A23 23 0 1 1 14 33Z"/>
+        <path fill="#fbf7ec" stroke="none" d="M27 34A11.5 11.5 0 1 1 50 34A11.5 11.5 0 1 1 27 34Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="2.8" d="M42.9 30.8A4.4 4.4 0 1 1 34.1 30.8A4.4 4.4 0 1 1 42.9 30.8C42.9 36.6 41.4 40.2 37.6 41.4"/>
+    </symbol>
+
+    <symbol id="3DTicTacToe" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="none" stroke="#1e1b16" stroke-width="4.4" d="M7 18L7 56M57 18L57 56"/>
         <path fill="none" stroke="#a9d3cf" stroke-width="1.8" d="M7 18L7 56M57 18L57 56"/>
         <path fill="#cfe9e6" stroke="#1e1b16" d="M12 5L52 5L59 18L5 18ZM12 24.5L52 24.5L59 37.5L5 37.5ZM12 44L52 44L59 57L5 57Z"/>
@@ -561,7 +572,7 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#ff5a4d" stroke-width="5" d="M50.5 27.8L50.5 14"/>
     </symbol>
 
-    <symbol id="Flip" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <symbol id="Flip7" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#2fb5c0" stroke="#1e1b16" d="M4.8 15.6L29 9.5Q32.9 8.6 33.9 12.5L43.1 49.3Q44.1 53.2 40.2 54.2L15.9 60.2Q12 61.2 11.1 57.3L1.9 20.4Q0.9 16.6 4.8 15.6Z"/>
         <path fill="#fbf3df" stroke="#1e1b16" d="M25.8 5.4L54.6 9Q59 9.5 58.5 14L53.2 56.7Q52.7 61.1 48.2 60.6L19.4 57Q15 56.5 15.5 52L20.8 9.3Q21.3 4.9 25.8 5.4Z"/>
         <path fill="none" stroke="#e3ab35" stroke-width="1.6" d="M27.8 9.7L51.6 12.6L51.2 15.6L54.2 16L49.6 53.7L46.6 53.3L46.2 56.3L22.4 53.4L22.8 50.4L19.8 50L24.4 12.3L27.4 12.7Z"/>
@@ -1041,7 +1052,7 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#e0ac12" stroke="#1e1b16" stroke-width="1.4" d="M31 46L31 40Q32 38.500 33 40L33 46ZM32 16L32 10Q33 8.500 34 10L34 16Z"/>
     </symbol>
 
-    <symbol id="Phase" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <symbol id="Phase10" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#1d4fa5" stroke="#1e1b16" d="M5.2 12L27.3 5.6Q30.6 4.7 31.6 8L41.2 41.7Q42.2 45.1 38.8 46L16.7 52.4Q13.4 53.3 12.4 50L2.8 16.3Q1.8 12.9 5.2 12Z"/>
         <path fill="none" stroke="#c0362c" stroke-width="2.2" d="M11.7 36.6L24.5 30.4"/>
         <path fill="none" stroke="#3f86d8" stroke-width="2.2" d="M12.6 39.9L25.4 33.6"/>
@@ -1400,7 +1411,7 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#26232a" stroke="#fbf7ec" stroke-width="2.6" d="M32 6C47.6 19 58 26.8 58 36.2C58 43.4 51.2 47.6 45 47.6C40.8 47.6 37.2 46 35.1 44L40.3 58L23.7 58L28.9 44C26.8 46 23.2 47.6 19 47.6C12.8 47.6 6 43.4 6 36.2C6 26.8 16.4 19 32 6Z"/>
     </symbol>
 
-    <symbol id="Spanish" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <symbol id="Spanish21" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M2.8 15L16.3 10.6Q19.5 9.5 20.6 12.8L28.4 36.7Q29.4 40 26.2 41L12.7 45.4Q9.5 46.5 8.4 43.2L0.6 19.3Q-0.4 16 2.8 15Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="3.4" d="M9 24L16.6 21.5L15.6 34.5"/>
         <path fill="#fbf7ec" stroke="#1e1b16" d="M47.7 10.6L61.2 15Q64.4 16 63.4 19.3L55.6 43.2Q54.5 46.5 51.3 45.4L37.8 41Q34.6 40 35.6 36.7L43.4 12.8Q44.5 9.5 47.7 10.6Z"/>
@@ -1691,7 +1702,7 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#fbf7ec" stroke="none" d="M33.7 35.7C33.7 34.4 34.9 33.2 36.2 33.2C37.6 33.2 38.7 34.4 38.7 35.7C38.7 37.1 37.6 38.2 36.2 38.2C34.9 38.2 33.7 37.1 33.7 35.7ZM32.3 43.7C32.3 42.4 33.4 41.2 34.8 41.2C36.2 41.2 37.3 42.4 37.3 43.7C37.3 45.1 36.2 46.2 34.8 46.2C33.4 46.2 32.3 45.1 32.3 43.7ZM30.9 51.7C30.9 50.4 32 49.2 33.4 49.2C34.8 49.2 35.9 50.4 35.9 51.7C35.9 53.1 34.8 54.2 33.4 54.2C32 54.2 30.9 53.1 30.9 51.7ZM48.1 38.3C48.1 36.9 49.2 35.8 50.6 35.8C52 35.8 53.1 36.9 53.1 38.3C53.1 39.6 52 40.8 50.6 40.8C49.2 40.8 48.1 39.6 48.1 38.3ZM46.7 46.3C46.7 44.9 47.8 43.8 49.2 43.8C50.6 43.8 51.7 44.9 51.7 46.3C51.7 47.6 50.6 48.8 49.2 48.8C47.8 48.8 46.7 47.6 46.7 46.3ZM45.3 54.3C45.3 52.9 46.4 51.8 47.8 51.8C49.1 51.8 50.3 52.9 50.3 54.3C50.3 55.6 49.1 56.8 47.8 56.8C46.4 56.8 45.3 55.6 45.3 54.3Z"/>
     </symbol>
 
-    <symbol id="CardPickup" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <symbol id="52CardPickup" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#ffffff" stroke="#1e1b16" d="M0.8 14.3L17.2 2.8L33.2 25.7L16.8 37.2Z"/>
         <path fill="#2f62b5" stroke="none" d="M4.6 14.9L16.5 6.6L29.4 25.1L17.5 33.4Z"/>
         <path fill="#ffffff" stroke="#1e1b16" d="M53.7 1.6L63.1 19.3L38.3 32.4L28.9 14.7Z"/>

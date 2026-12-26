@@ -75,7 +75,7 @@ function welcome(act) {
 }
 
 /** The picture of `game`, as the app's `GamePicture`. */
-const pictureOf = (game) => h('svg', {}, h('use', { href: `#${game.replace(/[^a-z]/gi, '')}` }));
+const pictureOf = (game) => h('svg', {}, h('use', { href: `#${game.replace(/[^a-z\d]/gi, '')}` }));
 
 function lobby(state, act) {
     const { place, returning, chat } = state;
