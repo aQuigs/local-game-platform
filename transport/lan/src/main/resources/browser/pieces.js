@@ -328,7 +328,7 @@ export function drawCard(pile, position, looks = '', onclick = undefined, faces 
     const color = !card ? 'back' : card.suit === 'HEARTS' || card.suit === 'DIAMONDS' ? 'red' : '';
     const name = !card ? 'face-down card' : joker ? `${color || 'black'} joker` : `${card.rank} of ${card.suit}`.toLowerCase();
 
-    return h(onclick ? 'button' : 'div', { class: `card ${color} ${traditional ? 'traditional' : ''} ${looks}`, onclick, 'aria-label': name, ...followed(pile, card && name) },
+    return h(onclick ? 'button' : 'div', { class: `card playing ${color} ${traditional ? 'traditional' : ''} ${looks}`, onclick, 'aria-label': name, ...followed(pile, card && name) },
         card && (traditional ? traditionalFace : storybookFace)(card, symbol, corner),
     );
 }

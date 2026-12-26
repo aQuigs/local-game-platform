@@ -576,7 +576,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
                 isPlace && h('div', { class: `slot ${look.pile}` }, emptyPlace()),
                 alongRow(shown, pile.gaps).map((position) => h('div', { class: `slot ${isUpright || look.isCard ? glow(position) : ''}`, style: isHeap ? style(strewn(position, pile.place)) : `--at: ${slant ? levels(pile.pieces.slice(0, position)) : position}` }, position !== undefined && drawn(position), pile.counts && h(...(look.isCard || look.isMeshed ? ['span', { class: 'counters' }] : ['b', {}]), `${pile.counts[position]}`), marks(pile, position))),
-                pile.tally && ['scan', 'die'].includes(pile.pieces[last]?.type) && h('b', { class: `tally ${pile.pieces[last].type === 'die' ? 'beside' : ''}` }, pile.tally),
+                pile.tally && (isPlace || ['scan', 'die'].includes(pile.pieces[last]?.type)) && h('b', { class: `tally ${pile.pieces[last]?.type === 'die' ? 'beside' : ''}` }, pile.tally),
                 preview && h('div', { class: 'slot preview' }, drawPiece({ ...pile, pieces: [preview] }, 0, 'whole')),
                 keyOf(pile.id) === triedOn && h('div', { class: 'slot' }, drawTried(offer.tried)),
                 isHeap && shown.length > 1 && h('b', {}, `${shown.length}`),

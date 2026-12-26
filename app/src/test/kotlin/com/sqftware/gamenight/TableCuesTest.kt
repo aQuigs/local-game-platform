@@ -89,6 +89,7 @@ import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Yard
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.atOnce
+import com.sqftware.gamenight.table.backToYours
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
@@ -661,6 +662,15 @@ class CueTest {
 
         assertCues(before = null, withOneOut(shown(mine = true, bothMayAct = true)))
         assertCues(before = null, withOneOut(shown(mine = true)), Cue.YOUR_TURN)
+    }
+
+    /** Whose cards alone are shown, though they are done. */
+    @Test
+    fun aLookAtTheCardsOfAnotherIsNoTurn() {
+        val look = shown(mine = true).copy(view = TableView(listOf(PileView(PileId("hand", other), "Hand", PileLayout.SPREAD, cards("8H")))), toAct = setOf(me, Seat(2)))
+
+        assertCues(before = null, look, Cue.YOUR_TURN)
+        assertCues(before = null, look.copy(moves = listOf(backToYours)))
     }
 
     @Test

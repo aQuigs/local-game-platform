@@ -6,7 +6,6 @@ import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Bid
-import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
@@ -243,11 +242,8 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
     /** Those who play on, of whom there have to be two. */
     private val AceyDeuceyState.playing get() = here.filter { canBet(it) }
 
-    /** Aces are high. */
-    private fun value(card: Card) = card.rank.ordinal + 2
-
     /** Of the cards turned up, with a first ace called low as 1. */
-    private val AceyDeuceyState.values get() = listOf(left, right).mapNotNull { pile -> table[pile].singleOrNull()?.let { if (pile == left && aceLow == true) 1 else value(it) } }
+    private val AceyDeuceyState.values get() = listOf(left, right).mapNotNull { pile -> table[pile].singleOrNull()?.let { if (pile == left && aceLow == true) 1 else it.rank.aceHigh } }
 
     /** How far apart the two cards turned up are, once both are. */
     private val AceyDeuceyState.spread get() = values.takeIf { it.size == 2 }?.let { (one, other) -> abs(one - other) }
@@ -263,9 +259,9 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
             val third = table[middle].single()
             val (lowest, highest) = values.sorted()
             val between = when (callsHigher) {
-                null -> value(third) in lowest + 1 until highest
-                true -> value(third) > highest
-                false -> value(third) < lowest
+                null -> third.rank.aceHigh in lowest + 1 until highest
+                true -> third.rank.aceHigh > highest
+                false -> third.rank.aceHigh < lowest
             }
 
             return when {
