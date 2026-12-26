@@ -52,6 +52,11 @@ export class SealedSocket {
         return this.#isOpen ? this.#socket.readyState : WebSocket.CONNECTING;
     }
 
+    /** Whether the host can read what this sends, though this may not have heard yet that it does. */
+    get isReached() {
+        return this.#mine !== undefined;
+    }
+
     send(message) {
         this.#socket.send(this.#mine.seal(message));
     }

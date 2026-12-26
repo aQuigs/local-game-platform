@@ -32,12 +32,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -146,6 +149,23 @@ class SocketsTest {
                     room.place.first { it.players == listOf("Ann", "Bea") }
 
                     assertEquals(listOf("Ann"), room.place.first { it.players.size == 1 }.players)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aGuestThatAnswersNothingIsThereForAsLongAsItSaysAnything() = runBlocking(Dispatchers.Default) {
+        withTimeout(30_000) {
+            hostOverSocket(room::serve, port = freePort(), askEvery = 500.milliseconds) { port ->
+                knock(port).use { socket ->
+                    delay(2.seconds)
+                    socket.say(JOIN)
+                    room.place.first { it.players == listOf("Ann", "Bea") }
+
+                    val saying = launch { while (true) socket.say("").also { delay(300.milliseconds) } }
+                    assertNull("its word was not taken for a sign of life", withTimeoutOrNull(3.seconds) { room.place.first { it.players.size == 1 } })
+                    saying.cancelAndJoin()
                 }
             }
         }
