@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.MarbleMake
+import com.sqftware.gamenight.table.PocketMake
 import com.sqftware.gamenight.table.PoolMake
 import com.sqftware.gamenight.ui.pieces.row
 import org.junit.Assert.assertEquals
@@ -32,7 +33,7 @@ class LookTest {
     @Test
     fun aGuestWearsTheHostsLookButForWhatItsOwnAppDoesNotOffer() {
         val own = Look(Felt.PURPLE, CardBack.DOTS)
-        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.ONYX, DominoSet.BONE, BlockSet.GOLD, DiscSet.WOOD, MarbleMake.SOLID, PoolMake.GLASS)
+        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.ONYX, DominoSet.BONE, BlockSet.GOLD, DiscSet.WOOD, MarbleMake.SOLID, PoolMake.GLASS, PocketMake.WALNUT)
 
         assertEquals(hosts, own.with(hosts.written::get))
         assertEquals(hosts.copy(felt = Felt.PURPLE), own.with((hosts.written + ("felt" to "PLAID"))::get))

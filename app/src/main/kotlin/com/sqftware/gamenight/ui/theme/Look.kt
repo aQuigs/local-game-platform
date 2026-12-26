@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.KeyValueStore
 import com.sqftware.gamenight.table.MarbleMake
+import com.sqftware.gamenight.table.PocketMake
 import com.sqftware.gamenight.table.PoolMake
 
 private const val FELT = "felt"
@@ -16,6 +17,7 @@ private const val BLOCKS = "blocks"
 private const val DISCS = "discs"
 private const val MARBLES = "marbles"
 private const val POOL = "pool"
+private const val POCKETS = "pockets"
 
 /** How this phone's player likes a table to look. Everyone at a table they host sees it their way. */
 data class Look(
@@ -28,6 +30,7 @@ data class Look(
     val discs: DiscSet = DiscSet.CLASSIC,
     val marbles: MarbleMake = MarbleMake.CLASSIC,
     val pool: PoolMake = PoolMake.CLASSIC,
+    val pockets: PocketMake = PocketMake.CLASSIC,
 ) {
     /** As it is kept, and sent to guests. */
     val written
@@ -41,6 +44,7 @@ data class Look(
             DISCS to discs.name,
             MARBLES to marbles.name,
             POOL to pool.name,
+            POCKETS to pockets.name,
         )
 
     /** This look, but for each [written] choice of another that this app offers. */
@@ -54,6 +58,7 @@ data class Look(
         DiscSet.entries.find { it.name == written(DISCS) } ?: discs,
         MarbleMake.entries.find { it.name == written(MARBLES) } ?: marbles,
         PoolMake.entries.find { it.name == written(POOL) } ?: pool,
+        PocketMake.entries.find { it.name == written(POCKETS) } ?: pockets,
     )
 }
 
@@ -161,6 +166,15 @@ val PoolMake.title get() = when (this) {
     PoolMake.LIGHTS -> R.string.pool_lights
     PoolMake.ICE -> R.string.pool_ice
     PoolMake.GLASS -> R.string.pool_glass
+}
+
+@get:StringRes
+val PocketMake.title get() = when (this) {
+    PocketMake.CLASSIC -> R.string.pockets_classic
+    PocketMake.RED -> R.string.pockets_red
+    PocketMake.BLACK -> R.string.pockets_black
+    PocketMake.WALNUT -> R.string.pockets_walnut
+    PocketMake.MARBLE -> R.string.pockets_marble
 }
 
 /** The look kept in [store]: the app's own until a player chooses another, and for any choice it no longer offers. */

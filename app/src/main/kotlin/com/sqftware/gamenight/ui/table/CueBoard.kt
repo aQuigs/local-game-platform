@@ -130,8 +130,9 @@ internal interface CueLook<T> where T : Piece, T : CueTable {
     /** The [cue] with what a [finger] taps there named, or so [near] it, or as it was. */
     fun named(table: T, cue: PoolCue, camera: CourtCamera, finger: Offset, near: Float): PoolCue = cue
 
-    /** What is struck, as it lies before the cue that a finger draws back. */
-    fun DrawScope.drawStruck(middle: Offset, radius: Float)
+    /** What draws what is struck, as it lies before the cue that a finger draws back: its middle and how far around that it reaches. */
+    @Composable
+    fun struck(): DrawScope.(Offset, Float) -> Unit
 
     /** What else there is to handle, over that cue. */
     @Composable
@@ -352,7 +353,7 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
             look.Told(lies, ui)
             if (hold != null && !isStruck) Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp, Alignment.Bottom), Alignment.CenterHorizontally) {
                 look.Handles(hands)
-                Stroke(hands, lies.strays, { fast, astray -> hands.hold(lying.struck(hands.cue, fast, astray), isDone = true) }, Modifier.weight(1f, fill = false)) { middle, radius -> look.run { drawStruck(middle, radius) } }
+                Stroke(hands, lies.strays, { fast, astray -> hands.hold(lying.struck(hands.cue, fast, astray), isDone = true) }, look.struck(), Modifier.weight(1f, fill = false))
             }
         }
     }
@@ -400,7 +401,7 @@ internal fun SmallButton(text: Int, modifier: Modifier, isEnabled: Boolean = tru
 
 /** The cue as a finger draws it back and pushes it on, which strikes, so fast and so far astray, once it is back at what it strikes, or is let go on its way there. */
 @Composable
-private fun Stroke(hands: Hands, strays: Int, onStruck: (fast: Int, astray: Double) -> Unit, modifier: Modifier, drawStruck: DrawScope.(middle: Offset, radius: Float) -> Unit) {
+private fun Stroke(hands: Hands, strays: Int, onStruck: (fast: Int, astray: Double) -> Unit, drawStruck: DrawScope.(Offset, Float) -> Unit, modifier: Modifier) {
     val told = stringResource(R.string.cue_stroke)
     val strike by rememberUpdatedState(onStruck)
     val share by rememberUpdatedState(strays)

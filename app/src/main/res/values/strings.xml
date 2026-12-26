@@ -115,6 +115,7 @@
     <string name="look_discs">Shuffleboard</string>
     <string name="look_marbles">Marbles</string>
     <string name="look_pool">Pool table</string>
+    <string name="look_pockets">Couronne board</string>
     <string name="look_censored">Censored mode</string>
     <string name="look_censored_text">Cleans up rude game names, like Poophead for Sh*thead, on this phone only.</string>
     <string name="felt_green">Green</string>
@@ -160,6 +161,11 @@
     <string name="pool_lights">Northern lights</string>
     <string name="pool_ice">Frozen lake</string>
     <string name="pool_glass">Glass</string>
+    <string name="pockets_classic">Classic</string>
+    <string name="pockets_red">Red</string>
+    <string name="pockets_black">Black</string>
+    <string name="pockets_walnut">Walnut and brass</string>
+    <string name="pockets_marble">Marble and gold</string>
 
     <string name="sound_title">Settings</string>
     <string name="sound_sounds">Sound effects</string>

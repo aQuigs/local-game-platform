@@ -1,4 +1,4 @@
-import { h, style } from './dom.js';
+import { h, liked, style } from './dom.js';
 import { along, cueBoard, onTheWay, toward } from './cueboard.js';
 import { CUE_RING, FINE, MAKES, QUARTER, RINGS, VIEW } from './pocketplan.js';
 import { HALF_TURN } from './poolplan.js';
@@ -7,15 +7,17 @@ import { at } from './pooling.js';
 
 // All as in the app's PocketedBoard.kt, which says why
 
-const { shader: SHADER, cue: CUE, teams: TEAMS } = MAKES.CLASSIC;
+/** What the host likes the board to be made of. */
+const made = () => liked('pockets', MAKES);
 
 const LOOK = {
-    SHADER, sighted, struck, turned, holding, isInHand, stick,
+    get SHADER() { return made().shader; },
+    get painted() { return style({ paint: made().cue }); },
+    sighted, struck, turned, holding, isInHand, stick,
     TAKES: { hasAim: 1 },
     RADIUS: CUE_RING,
     ABOVE: { WIDE: VIEW.HALF, LONG: VIEW.HALF, HIGH: VIEW.ABOVE },
     isPicturedFromAbove: true,
-    painted: style({ paint: CUE }),
     between: (from, to, by) => ({
         ...to,
         rings: to.rings.map((now) => {
@@ -39,4 +41,4 @@ const LOOK = {
 
 /** The board, with how many rings each team has left, by one of them. */
 export const pocketedBoard = (pile, seat, move, act, players) => cueBoard(LOOK, pile, seat, move, act, h('div', { class: 'rings-left' }, pile.pieces[1].teams.map((seats, team) =>
-    h('div', {}, h('b', {}, h('i', { style: style({ paint: TEAMS[team] }) }), String(left(pile.pieces[1], team))), seats.map((each) => h('span', {}, players[each]))))));
+    h('div', {}, h('b', {}, h('i', { style: style({ paint: made().teams[team] }) }), String(left(pile.pieces[1], team))), seats.map((each) => h('span', {}, players[each]))))));

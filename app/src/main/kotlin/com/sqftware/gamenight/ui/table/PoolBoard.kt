@@ -103,7 +103,8 @@ private object PoolLook : CueLook<PoolTable> {
         }
     }
 
-    override fun DrawScope.drawStruck(middle: Offset, radius: Float) = drawCircle(Brush.radialGradient(Ivory, center = middle - Offset(radius, radius) * 0.3f, radius = radius * 1.5f), radius, middle)
+    @Composable
+    override fun struck(): DrawScope.(Offset, Float) -> Unit = { middle, radius -> drawCircle(Brush.radialGradient(Ivory, center = middle - Offset(radius, radius) * 0.3f, radius = radius * 1.5f), radius, middle) }
 
     @Composable
     override fun Handles(hands: Hands) {
