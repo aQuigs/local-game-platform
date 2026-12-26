@@ -39,7 +39,7 @@ import kotlin.math.PI
 
 // All as in the page's pocketed.js
 
-internal val PocketedBoard = Whole(aspect = 1.9f, isAsWide = true) { pile, ui, touches, modifier -> Shooting(pile, PocketLook, ui, touches, modifier) }
+internal val PocketedBoard = Whole(aspect = 1.9f, isAsWide = true, pictured = 1.2f) { pile, ui, touches, modifier -> Shooting(pile, PocketLook, ui, touches, modifier) }
 
 private val Plate = Color(0xB3101214)
 

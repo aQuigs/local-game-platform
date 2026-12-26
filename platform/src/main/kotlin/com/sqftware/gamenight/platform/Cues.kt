@@ -238,6 +238,13 @@ enum class Cue : Heard {
     CUSHION_HIT,
     BALL_POCKETED,
 
+    /** A cue has struck a wooden ring, rings slide on a wooden board, kept going as loud and as quick as the fastest slides, two have hit each other, or one the board's rim, or has fallen into a pocket. */
+    RING_STRUCK,
+    RING_SLIDING,
+    RINGS_MET,
+    RIM_KNOCKED,
+    RING_POCKETED,
+
     /** The hook at the end of a chain of monkeys has caught an arm, a monkey has come down on the felt, or their barrel is poured out. */
     HOOK_CAUGHT,
     MONKEY_LANDED,

@@ -1,5 +1,6 @@
 import { clamp } from './live.js';
 import { moneyHeard, moneyKept, moneySet, settled } from './money.js';
+import { isSunk } from './pocketing.js';
 import { slotHeard, slotKept, slotSet, whole } from './reels.js';
 import { TIPPED } from './swing.js';
 import { GATE, SLOWS, WIRE } from './track.js';
@@ -466,7 +467,7 @@ const tweezersHeard = (then, tweezers) => ((tweezers.grips ?? 0) > (then.grips ?
 
 // What each of `On` is heard as
 const POOL = { CUE: 'CUE_STRUCK', RACK: 'RACK_SCATTERED', BALL: 'BALLS_CLICKED', CUSHION: 'CUSHION_HIT', POCKET: 'BALL_POCKETED' };
-const POCKET = { CUE: 'CUE_STRUCK', RING: 'BALLS_CLICKED', RIM: 'CUSHION_HIT', POCKET: 'BALL_POCKETED' };
+const POCKET = { CUE: 'RING_STRUCK', RING: 'RINGS_MET', RIM: 'RIM_KNOCKED', POCKET: 'RING_POCKETED' };
 
 /** The cue as it strikes and all that the balls of a pool table hit in a tick, but never how they roll, as the app's `heard` of one. */
 const poolHeard = (then, pool) => ((pool.tick ?? 0) === (then.tick ?? 0) ? [] : (pool.hits ?? []).map(({ on, after, loud }) => [POOL[on], after, loud]));
@@ -476,8 +477,8 @@ const pocketHeard = (then, board) => ((board.tick ?? 0) === (then.tick ?? 0) ? [
 
 // How far each goes from one view to the next to be heard as loud and as quick as it was recorded, in tenths of a millimeter, as in the app's TableCues: a puck pushed at
 // medium speed as it sets off, a marble shot so, a folded sheet flicked softly, a steel ball that has rolled a hand's width down a board, a weight pushed at medium speed
-// down a shuffleboard table as it sets off, and a disc so down a court
-const [PUSHED, SHOT, FLICKED, TILTED, SLID, CUED] = [1320, 950, 500, 125, 1110, 2110];
+// down a shuffleboard table as it sets off, a disc so down a court, and a ring struck so
+const [PUSHED, SHOT, FLICKED, TILTED, SLID, CUED, SENT] = [1320, 950, 500, 125, 1110, 2110, 2500];
 
 // How many degrees a crank turned once a second goes from one view to the next, which is heard as loud and as quick as recorded, as in the app's TableCues
 const CRANKED = 36;
@@ -523,6 +524,13 @@ const paperGone = (then, desk) => (desk.near === then.near && isFlat(desk.ball) 
 // But for one that falls, and none while one is to be slid: that one is set out, held and let go, and the rest are racked
 const diskGone = (then, { disks, next }) => (next == null && then.next == null ? farthest(disks.slice(0, then.disks.length).map((disk, at) => ((disk.z ?? 0) === 0 && (then.disks[at].z ?? 0) === 0 ? apart(disk, then.disks[at]) : 0))) : 0);
 
+// But for one that falls, or that has been put back
+function ringGone(then, { rings, tick = 0 }) {
+    const were = new Map(then.rings.filter((ring) => !isSunk(ring)).map((ring) => [ring.number, ring]));
+
+    return tick === (then.tick ?? 0) ? 0 : farthest(rings.filter((ring) => !isSunk(ring) && were.has(ring.number)).map((ring) => apart(ring, were.get(ring.number))));
+}
+
 /**
  * How loud and how quick what rolls or slides on a board is heard as a table shown as one view comes to be shown as another, by what it is heard as, as the
  * app's `rolling` has it: as fast as it is seen to go, and a ball on a board that is not `seat`'s from across the table. A ball in a chute is as loud and as
@@ -552,6 +560,7 @@ export function rolling(was, shown, seat = undefined, offered = []) {
         ...fastest('tissueHoop', 'MARBLE_ROLLING', (then, hoop) => baseGone(then, hoop) / SHOT),
         ...fastest('desk', 'PAPER_SLIDING', (then, desk) => paperGone(then, desk) / FLICKED),
         ...(sliding ? [[sliding[0], heardAt(...sliding)]] : []),
+        ...fastest('pocketBoard', 'RING_SLIDING', (then, board) => ringGone(then, board) / SENT),
         ...fastest('hoops', 'CHUTE_ROLLING', (then, hoops) => (hoops.isRolling && !isSame([then, hoops]) ? 1 : 0)),
         ...fastest('contraption', 'CRANK_TURNING', (then, trap) => Math.max((trap.turned ?? 0) - (then.turned ?? 0), 0) / CRANKED),
         ...(loudest ? [['ROLLING', loudest]] : []),

@@ -202,7 +202,7 @@ internal val WRITTEN by lazy {
                 "CLEARS: $CLEARS, BESIDE: $BESIDE, REACHES: $REACHES, LEAVES: $LEAVES, LEAVING: $LEAVING, SLIDES: $SLIDES, BY_FINGER: $BY_FINGER, ASTRAY: $ASTRAY, BACKSWING: $BACKSWING };\n"
         },
         "pocketplan.js" to "export const MAKES = { ${PocketMake.entries.joinToString { "$it: { shader: ${Json.encodeToString(it.shader)}, cue: '${it.cueColor.hex}', teams: ['${it.colorOf(0).hex}', '${it.colorOf(1).hex}'] }" }} };\n" + with(PocketBoard) {
-            "export const [FINE, RINGS, RING, CUE_RING, CLEAR] = [$FINE, $RINGS, $RING, $CUE_RING, $CLEAR];\nexport const [INNER, LINE, ASIDE, HOLE, QUARTER, WIDEST] = [$INNER, $LINE, $ASIDE, $HOLE, $QUARTER, $WIDEST];\nexport const POCKETS = [${POCKETS.joinToString { it.written }}];\n"
+            "export const [FINE, RINGS, RING, CUE_RING, CLEAR, LIP] = [$FINE, $RINGS, $RING, $CUE_RING, $CLEAR, ${fine(LIP)}];\nexport const [INNER, LINE, ASIDE, HOLE, QUARTER, WIDEST] = [$INNER, $LINE, $ASIDE, $HOLE, $QUARTER, $WIDEST];\nexport const POCKETS = [${POCKETS.joinToString { it.written }}];\n"
         } + with(PocketView) {
             "export const VIEW = { aiming: ${Json.encodeToString(AIMING)}, watching: ${Json.encodeToString(WATCHING)}, ABOVE: $ABOVE, HALF: $HALF, TIP: $TIP, GAP: $GAP, SLOPE: $SLOPE, STEEPEST: $STEEPEST, THICK: $THICK, OVER_FRAME: $OVER_FRAME, OVER_RINGS: $OVER_RINGS };\n"
         },

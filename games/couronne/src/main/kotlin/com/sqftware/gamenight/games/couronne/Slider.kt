@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Vector
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sqrt
@@ -38,11 +39,10 @@ private const val HEAVIER = 1.35
 private const val SENT = 0.8
 
 /**
- * How a ring past the edge of a pocket goes down, in meters a second each second, as it tips before it falls, and how far it may on its way across and still leap out on the
- * other side, half as far as it is high: one faster than 1.7 meters a second does. How much speed it keeps off the wall of a pocket is a guess.
+ * How a ring past the edge of a pocket goes down, in meters a second each second, as it tips before it falls: one faster than 1.7 meters a second leaps out on the other side.
+ * How much speed it keeps off the wall of a pocket is a guess.
  */
 private const val TIPS = 3.2
-private const val LIP = PocketBoard.TALL / 2
 private const val CLOTH = 0.25
 
 /** The slowest that anything slides, in meters a second, before it is at rest, and the slowest clash that is heard. */
@@ -62,7 +62,7 @@ private val PocketBoard.On.loudest
     get() = when (this) {
         PocketBoard.On.CUE -> 5.0
         PocketBoard.On.RING, PocketBoard.On.RIM -> 4.0
-        PocketBoard.On.POCKET -> 2.0
+        PocketBoard.On.POCKET -> 1.4
     }
 
 /** How loud it is heard as it is met so fast, from 0 for not at all to 100: twice as loud for twice as fast. */
@@ -247,12 +247,13 @@ private class Sliding(start: List<Slider>) {
 
     /** One whose middle is past the edge of a pocket falls, which it does not come back from unless it is fast enough to be across before it has. */
     private fun Slider.overPocket(): Slider {
-        if (abs(at.x) < PocketBoard.POCKET - PocketBoard.HOLE || abs(at.y) < PocketBoard.POCKET - PocketBoard.HOLE) return if (down == 0.0) this else copy(down = 0.0, falling = 0.0)
-        val pocket = PocketBoard.POCKETS.indexOfFirst { (at - it).length < PocketBoard.HOLE }
-        if (pocket < 0) return if (down == 0.0) this else copy(down = 0.0, falling = 0.0)
+        val isNear = min(abs(at.x), abs(at.y)) >= PocketBoard.POCKET - PocketBoard.HOLE
+        val pocket = if (isNear) PocketBoard.POCKETS.indexOfFirst { (at - it).length < PocketBoard.HOLE } else -1
+        // It may have begun to fall and yet be no lower
+        if (pocket < 0) return if (falling == 0.0) this else copy(down = 0.0, falling = 0.0)
 
         val fallen = copy(falling = falling + TIPS * STEP, down = down + falling * STEP)
-        return if (fallen.down > LIP) fallen.copy(pocket = pocket, spins = 0.0) else fallen
+        return if (fallen.down > PocketBoard.LIP) fallen.copy(pocket = pocket, spins = 0.0) else fallen
     }
 
     /** On down into its pocket, off the walls, to a place of its own there. */

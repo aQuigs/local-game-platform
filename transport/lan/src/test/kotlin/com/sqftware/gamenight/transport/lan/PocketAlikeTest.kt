@@ -42,7 +42,7 @@ class PocketAlikeTest {
         val random = Random(1)
         val asked = List(500) {
             val board = PocketBoard(
-                List(random.nextInt(1, 31)) { number -> random.place().let { PocketBoard.Ring(number + 1, number % 2, PocketBoard.fine(it.x), PocketBoard.fine(it.y), z = if (random.nextInt(4) == 0) -300 else 0) } },
+                List(random.nextInt(1, 31)) { number -> random.place().let { PocketBoard.Ring(number + 1, number % 2, PocketBoard.fine(it.x), PocketBoard.fine(it.y), z = listOf(-300, -PocketBoard.fine(PocketBoard.LIP), -20, 0, 0, 0).random(random)) } },
                 sides = List(4) { Seat(it) }, teams = emptyList(), from = listOf(emptyList(), listOf(0), listOf(2, 1)).random(random), widest = listOf(45_000, PocketBoard.WIDEST).random(random),
             )
 

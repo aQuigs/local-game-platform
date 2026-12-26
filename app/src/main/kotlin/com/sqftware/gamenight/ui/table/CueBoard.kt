@@ -224,7 +224,7 @@ private fun RuntimeShader.show(scene: CueScene<*>) {
 
 /**
  * What a cue is used on as the newest snapshot has it, as [look] shows it, from behind the cue or from above, as whoever looks likes it. While a seat here has the cue, a
- * finger that is dragged turns it, finely where it goes slowly, or carries what it strikes, where that may be put down. HandWidth that is the cue to draw back and strike with,
+ * finger that is dragged turns it, finely where it goes slowly, or carries what it strikes, where that may be put down. Beside that is the cue to draw back and strike with,
  * under whatever else there is to handle.
  */
 @Composable
@@ -275,7 +275,7 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
     // Drawn away once it has struck
     val away by animateFloatAsState(if (isStruck) (lies.tick - PoolView.LEAVES).coerceAtLeast(0) * PoolView.LEAVING.toFloat() else 0f, tween(GLIDE_MILLIS, easing = LinearEasing))
     val here = ui.seats.filter { it.here }
-    val looks by rememberUpdatedState(here.singleOrNull()?.seat ?: told.seat.takeIf { here.isNotEmpty() })
+    val looks by rememberUpdatedState(here.singleOrNull()?.seat ?: if (here.isEmpty()) ui.seats.firstOrNull()?.seat else told.seat)
     val pose = { size: Size, beside: Float ->
         val cue = held.value ?: shownCue()
         val goes = if (isAbove) look.above(size, beside, look.heading(lying, cue, looks)) else if (isStruck) look.watching(lying, cue) else look.aiming(lying, cue)

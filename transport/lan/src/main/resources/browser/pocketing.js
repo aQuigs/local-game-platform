@@ -1,4 +1,4 @@
-import { ASIDE, CLEAR, CUE_RING, FINE, HOLE, INNER, LINE, POCKETS, QUARTER, RING, VIEW, WIDEST } from './pocketplan.js';
+import { ASIDE, CLEAR, CUE_RING, FINE, HOLE, INNER, LINE, LIP, POCKETS, QUARTER, RING, VIEW, WIDEST } from './pocketplan.js';
 import { HALF_TURN } from './poolplan.js';
 import { clamp, dot, minus, mod, plus, times } from './live.js';
 import { at, towardOf, wayOf } from './pooling.js';
@@ -13,12 +13,14 @@ export const ahead = (side) => [[0, 1], [1, 0], [0, -1], [-1, 0]][side];
 const asideOf = (side) => [[1, 0], [0, -1], [-1, 0], [0, 1]][side];
 const onLine = (side, far) => plus(times(ahead(side), -LINE), times(asideOf(side), far));
 const least = (all, of) => all.reduce((best, each) => (of(each) < of(best) ? each : best));
-const lying = (rings) => rings.filter(({ number, z = 0 }) => number !== 0 && z >= 0);
+/** One that only tips on its way over a pocket is not. */
+export const isSunk = ({ z = 0 }) => z <= -LIP;
+const lying = (rings) => rings.filter((ring) => ring.number !== 0 && !isSunk(ring));
 
 export const isInHand = ({ from = [] }) => from.length > 0;
 
 /** How many rings of a `team` have yet to be sunk. */
-export const left = ({ rings }, team) => rings.filter((ring) => ring.team === team && (ring.z ?? 0) >= 0).length;
+export const left = ({ rings }, team) => rings.filter((ring) => ring.team === team && !isSunk(ring)).length;
 
 /** Whose of its sides the line is, of those that the cue ring may be put down on if any, that is nearest a `place`. */
 export const sideOf = (board, place) => least(isInHand(board) ? board.from : board.sides.map((_, side) => side), (side) => {

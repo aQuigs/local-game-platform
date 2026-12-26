@@ -2787,6 +2787,8 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 /* No wider than the rest, or it would lie over the table */
 .cue-look, .pool-center { flex: none; width: 64px; min-width: 0; padding: 8px 0; border: 0; background: #101214b3; color: #fff; font-size: .8rem; white-space: nowrap; &:disabled { background: #101214b3; color: #fff6; } }
 .alone .cue-hand { display: none; }
+/* A square board needs less of what it lies on, as the app's */
+.alone .cue-board:has(.rings-left) canvas { height: min(100cqh - 2.4rem, 120cqw); }
 /* The circle that a tip may be put in, and the tip, as pool.js has them */
 .pool-face { position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fffdf4, #e4ddc8 55%, #a9a28e); cursor: grab; }
 .pool-face::before { content: ""; position: absolute; inset: calc((1 - var(--face)) * 50%); border: 1px solid #00000040; border-radius: 50%; background: linear-gradient(#00000030, #00000030) center / 1px 100% no-repeat, linear-gradient(#00000030, #00000030) center / 100% 1px no-repeat; }

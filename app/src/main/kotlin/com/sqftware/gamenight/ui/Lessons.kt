@@ -239,7 +239,7 @@ private fun Laid(table: TableView, each: Dp, goes: Set<PileId> = emptySet(), tak
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap)) {
         if (table.toys.isNotEmpty()) {
             Box {
-                Wholes(table.toys, width, Tallest, here = null).Draw(TableUi(table, seats = emptyList(), moves = emptyMap(), drawings = remember(drawings) { Drawings(mutableStateOf(drawings)) }, isExample = true), untouched)
+                Wholes(table.toys, width, Tallest, here = null, isPictured = true).Draw(TableUi(table, seats = emptyList(), moves = emptyMap(), drawings = remember(drawings) { Drawings(mutableStateOf(drawings)) }, isExample = true), untouched)
                 // Or a finger that starts on it would play with it rather than scroll the page
                 Box(Modifier.matchParentSize().pointerInput(Unit) {})
             }

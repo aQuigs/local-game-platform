@@ -38,7 +38,8 @@ data class PocketBoard(
         /** In meters. */
         val at: Vector get() = Vector(x.toDouble() / FINE, y.toDouble() / FINE)
 
-        val isSunk: Boolean get() = z < 0
+        /** One that only tips on its way over a pocket is not. */
+        val isSunk: Boolean get() = z <= -fine(LIP)
     }
 
     /** Something met that is heard, as a [PoolTable.Hit]. */
@@ -144,6 +145,9 @@ data class PocketBoard(
         const val CUE_RING = 0.0190
         const val HOLLOW = 0.0068
         const val TALL = 0.0105
+
+        /** How far down a ring over a pocket may be and still leap out of it. */
+        const val LIP = TALL / 2
 
         /** How far down the bottom of a pocket is. */
         const val DEEP = 0.034

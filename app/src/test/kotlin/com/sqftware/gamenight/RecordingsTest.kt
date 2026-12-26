@@ -18,8 +18,8 @@ private const val LINGERS = 100
 
 /** What is heard each time that physics makes something hit something. */
 private val HITS = setOf(
-    "balls", "base", "block", "border", "bounce", "bounce_soft", "cage", "clack", "cue_strike", "cushion", "disc_hit", "glass", "pocket", "pool_break", "pool_click", "rim", "stuck", "tear",
-    "wall_tick", "weights",
+    "balls", "base", "block", "border", "bounce", "bounce_soft", "cage", "clack", "cue_strike", "cushion", "disc_hit", "glass", "pocket", "pool_break", "pool_click", "rim", "ring_click",
+    "ring_pocket", "ring_rim", "ring_strike", "stuck", "tear", "wall_tick", "weights",
 )
 
 /** How many packets one hit may take to be all heard, after which it only rings on. */

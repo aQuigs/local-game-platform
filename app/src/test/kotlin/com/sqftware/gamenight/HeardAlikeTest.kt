@@ -243,6 +243,8 @@ class HeardAlikeTest {
         val court = Ring(listOf(rolling, still))
         val desk = Desk(Seat(0), Desk.Football(100, 700, 33))
         val hoop = TissueHoop("", "", marbles = listOf(TissueHoop.Marble(0, 0, 0, 190), TissueHoop.Marble(1, 300, 0, 1700)))
+        val slid = PocketBoard.Ring(0, null, 100, -900)
+        val board = PocketBoard(listOf(slid, PocketBoard.Ring(1, 0, 4_000, 4_000)), sides = emptyList(), teams = emptyList(), tick = 4)
 
         val ways = listOf(
             court to court.copy(marbles = listOf(rolling.copy(x = 350, y = -14_200), still)),
@@ -255,6 +257,9 @@ class HeardAlikeTest {
             desk to Desk(Seat(1), Desk.Football(0, 900, 33)),
             hoop to hoop.copy(marbles = listOf(TissueHoop.Marble(0, 0, 80, 190), TissueHoop.Marble(1, 300, 0, 1700))),
             hoop to hoop.copy(marbles = listOf(TissueHoop.Marble(0, 0, 0, 190), TissueHoop.Marble(1, 300, 600, 190))),
+            board to board.copy(listOf(slid.copy(y = 700), PocketBoard.Ring(1, 0, 4_000, 4_300)), tick = 5),
+            board to board.copy(listOf(slid.copy(y = 700), PocketBoard.Ring(1, 0, 4_000, 4_300))),
+            board to board.copy(listOf(slid, PocketBoard.Ring(1, 0, 6_000, 4_000, z = -200)), tick = 5),
         )
 
         for ((was, shown) in ways) ask("$was, then $shown", null, Seat(0), view(was), view(shown))

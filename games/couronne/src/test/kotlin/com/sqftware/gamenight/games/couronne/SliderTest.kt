@@ -118,6 +118,14 @@ class SliderTest {
         }
     }
 
+    /** Past its edge for a single step, in which it begins to fall but gets no lower. */
+    @Test
+    fun aRingThatOnlyClipsAPocketComesToRest() {
+        val slides = listOf(ring(1, Vector(0.25, 0.26201), Vector(1.096, 0.0))).untilStill().take(100).toList()
+
+        assertTrue("$slides", slides.size < 100 && slides.last().rings.single().pocket == null)
+    }
+
     @Test
     fun ringsSunkInOnePocketLieOnEachOther() {
         val toward = Vector(1.0, 1.0).to(1.0)

@@ -174,20 +174,21 @@ object Couronne : Game<CouronneState> {
     override fun pause(state: CouronneState) = TICK.seconds
 
     private fun CouronneState.slidOn(under: Under): CouronneState {
+        if (rings.none(Slider::isMoving)) return judged(under)
+
         val slide = rings.slid()
         // Heard as the cue has come to the ring, which it does while the board is seen as it was struck
         val strike = if (tick == 0 && !under.isBlown) listOf(PocketBoard.Hit(PocketBoard.On.CUE, 0, PocketBoard.On.CUE.loudness(rings.last().speed.length))) else emptyList()
-        val on = copy(rings = slide.rings, tick = tick + 1, hits = strike + slide.hits, bends = slide.bends)
 
-        return if (slide.rings.any(Slider::isMoving)) on else on.judged(under)
+        return copy(rings = slide.rings, tick = tick + 1, hits = strike + slide.hits, bends = slide.bends)
     }
 
-    /** Once all lie still. */
+    /** Once all lie still, and have been seen to. */
     private fun CouronneState.judged(under: Under): CouronneState {
         val fell = rings.filter { it.pocket != null && it.number !in under.before }
         val isScratched = fell.any { it.number == 0 }
         val (own, theirs) = listOf(team, 1 - team).map { whose -> fell.count { it.team == whose } }
-        val lying = copy(rings = rings.filter { it.number != 0 }, under = null)
+        val lying = copy(rings = rings.filter { it.number != 0 }, under = null, hits = emptyList(), bends = emptyMap())
         val owed = (if (isScratched) 1 else 0) + if (own > 0 && theirs > 0 && rules[costOption]) 1 else 0
         val now = (0 until owed).fold(lying) { state, _ -> state.givingBack() }
         val back = now.left(team) - lying.left(team)
@@ -239,7 +240,8 @@ object Couronne : Game<CouronneState> {
             teams,
             tick,
             hits,
-            from = if (!isAiming) emptyList() else listOfNotNull(side, (side + 1) % 4).take(if (rules[leftOption] && spots.size == 2) 2 else 1),
+            // Not only while it may be, since it stays there as a ring is blown at
+            from = if (cue.isStruck) emptyList() else listOfNotNull(side, (side + 1) % 4).take(if (rules[leftOption] && spots.size == 2) 2 else 1),
             widest = if (rules[straightOption]) STRAIGHT else PocketBoard.WIDEST,
             hasLine = rules[lineOption],
             strays = rules[strayOption],

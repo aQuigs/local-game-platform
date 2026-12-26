@@ -91,6 +91,18 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
     }
 
     @Test
+    fun allThatAShotSankIsSeenLyingThereBeforeItsTurnEnds() {
+        val state = lying(1 to away, 2 to Vector(0.0, 0.2), sunk = listOf(3, 5))
+        val from = PocketBoard.onLine(0, -0.1)
+        val shot = generateSequence(state.hold(state.cue.with(from).copy(toward = PocketBoard.toward(from, PocketBoard.POCKETS[2]), drawn = 200, fast = 2200))) { Couronne.onward(it) }.toList()
+        val (last, over) = shot.takeLast(2)
+
+        assertTrue("still under way", last.under != null && last.rings.none(Slider::isMoving))
+        assertEquals("the cue ring lies in its pocket", 2, last.rings.single { it.number == 0 }.pocket)
+        assertTrue("and is on the line of whoever is next", over.under == null && over.rings.none { it.number == 0 })
+    }
+
+    @Test
     fun sinkingBothColorsAtOnceCostsARingOnlyByAHouseRule() {
         // One behind the other, so that the first sends the second in and follows
         fun both(rules: Rules) = lying(1 to PocketBoard.POCKETS[2] - Vector(0.036, 0.036), 2 to PocketBoard.POCKETS[1] + Vector(0.036, -0.036), 3 to away, 4 to Vector(0.0, 0.0), rules = rules, sunk = listOf(5))
@@ -179,7 +191,9 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
         val ends = (0 until 40).map { nth ->
             val state = lying(1 to hanging, 3 to Vector(-0.2, 0.001 * nth), 2 to away, rules = rules)
             assertTrue(offered(state))
-            Couronne.choices(state, state.seat).single { it.move == blows }.let { it.effect(blows) }.settled().also {
+            val blown = Couronne.choices(state, state.seat).single { it.move == blows }.let { it.effect(blows) }
+            assertTrue("the cue ring stays on its line", with(Couronne) { blown.table }.isInHand)
+            blown.settled().also {
                 assertEquals("still theirs to shoot", state.seat, it.seat)
                 assertTrue("once", !offered(it))
             }

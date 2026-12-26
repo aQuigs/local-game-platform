@@ -63,8 +63,8 @@ import kotlin.math.sqrt
 import kotlin.math.tan
 import kotlinx.coroutines.delay
 
-/** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height, and one [abreast] of others so much of it. */
-internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val abreast: Float = 0.6f, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
+/** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height, and one [abreast] of others so much of it. In How to play it may be less tall, as [pictured]. */
+internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val abreast: Float = 0.6f, val pictured: Float = aspect, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
 internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && place !is PilePlace.Cell && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.POOL_TABLE, PieceKind.POCKET_BOARD, PieceKind.TILING, PieceKind.QUILTING, PieceKind.TISSUE_HOOP, PieceKind.FINGER_SPOTS, PieceKind.FILINGS, PieceKind.FORM, PieceKind.TRAY, PieceKind.CONTRAPTION)
 
@@ -373,9 +373,9 @@ private val AsOne = setOf(PieceKind.PAD, PieceKind.MAZE, PieceKind.MAT)
 
 /**
  * How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, with one that takes all the width under the rest of them, or else one over another.
- * A seat played [here] has its own maze drawn larger.
+ * A seat played [here] has its own maze drawn larger. Those that are [pictured][isPictured] are for a lesson.
  */
-internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here: Seat?) {
+internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here: Seat?, private val isPictured: Boolean = false) {
     // The first of them has the others with it
     private val piles = all.distinctBy { if (it.kind in AsOne) it.kind else it.id }
     private val areAbreast = piles.size > 1 && width > high * 1.4f
@@ -421,7 +421,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         else -> if (pieces.any { it is Gallows }) GallowsSheet else WordSheet
     }
 
-    private val PileView.tall: Dp get() = whole.run { min(width * aspect, if (kind == PieceKind.PAD) room - underPads else room * share) }
+    private val PileView.tall: Dp get() = whole.run { min(width * if (isPictured) pictured else aspect, if (kind == PieceKind.PAD) room - underPads else room * share) }
 
     // Each one's share may be more than what the others leave, so all of them give way alike
     private val heights = if (areAbreast) piles.first().whole.run { listOf(min(width * abreast * aspect, room)) } else piles.map { it.tall }.let { talls -> talls.map { it * minOf(1f, room / talls.fold(0.dp, Dp::plus)) } }
