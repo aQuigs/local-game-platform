@@ -44,8 +44,8 @@ object NineBall : Pool<Nine>(Nine()) {
     override val name = "9-Ball Pool"
     override val overview = "Every shot has to hit the lowest ball on the table first. Whoever sinks the 9 wins, even early, by knocking another ball into it."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
-    override val wire = 277
-    override val options = listOf(callOption, lineOption, weakOption, pushOption, breakOption, threeOption, missOption, cushionOption)
+    override val wire = 278
+    override val options = listOf(callOption, lineOption, strayOption, weakOption, pushOption, breakOption, threeOption, missOption, cushionOption)
     // The 1 goes in, then the 2
     override val inPlay = MidGame(7, deal = 36)
 

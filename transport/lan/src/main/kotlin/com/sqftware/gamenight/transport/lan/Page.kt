@@ -196,7 +196,7 @@ internal val WRITTEN by lazy {
         } + with(PoolCue) { "export const [HALF_TURN, ALL, FARTHEST, SLOWEST, FASTEST] = [$HALF_TURN, $ALL, $FARTHEST, $SLOWEST, $FASTEST];\n" } + with(PoolView) {
             "export const [FACE, TRAVELS] = [$FACE, $TRAVELS];\nexport const VIEW = { aiming: ${Json.encodeToString(AIMING)}, watching: ${Json.encodeToString(WATCHING)}, " +
                 "ABOVE: $ABOVE, HALF_WIDE: $HALF_WIDE, HALF_LONG: $HALF_LONG, TURNS: $TURNS, FAST: $FAST, FINELY: $FINELY, ARM: $ARM, GAP: $GAP, DRAWS: $DRAWS, SLOPE: $SLOPE, STEEPEST: $STEEPEST, " +
-                "CLEARS: $CLEARS, BESIDE: $BESIDE, REACHES: $REACHES, LEAVES: $LEAVES, LEAVING: $LEAVING, MIDDLE: $MIDDLE, BY_FINGER: $BY_FINGER, ASTRAY: $ASTRAY, BACKSWING: $BACKSWING };\n"
+                "CLEARS: $CLEARS, BESIDE: $BESIDE, REACHES: $REACHES, LEAVES: $LEAVES, LEAVING: $LEAVING, SLIDES: $SLIDES, BY_FINGER: $BY_FINGER, ASTRAY: $ASTRAY, BACKSWING: $BACKSWING };\n"
         },
         "polyominoes.js" to Polyomino.entries.joinToString(prefix = "export const SHAPES = { ", postfix = " };\n") { shape ->
             "$shape: { wide: ${shape.wide.toList()}, tall: ${shape.tall.toList()}, lies: ${List(Laid.LIES) { lie -> shape.squares(lie).map { listOf(it.column, it.row) } }} }"

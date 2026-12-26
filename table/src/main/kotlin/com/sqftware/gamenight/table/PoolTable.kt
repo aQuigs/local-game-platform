@@ -16,7 +16,8 @@ private const val INCH = 0.0254
  * A pool table with the [balls] that are on it, as those of the World Pool-Billiard Association are eight feet long, seen with the end that is broken from at the
  * bottom. This is the [tick] of that number of the shot, in which its [hits] were heard.
  * Whoever shoots may put the cue ball down [inHand] anywhere up to there, if anywhere, and has to call one of [calls], if any. [hasLine] is whether it is
- * shown where the cue points, and [first] the only ball that may be hit first, where that is marked.
+ * shown where the cue points, and [first] the only ball that may be hit first, where that is marked. Of what a finger strays from its line as it strikes, so many
+ * hundredths send the shot astray, [strays].
  */
 @Serializable
 @SerialName("poolTable")
@@ -28,6 +29,7 @@ data class PoolTable(
     val calls: List<Int> = emptyList(),
     val hasLine: Boolean = true,
     val first: Int? = null,
+    val strays: Int = 100,
 ) : Piece {
     /**
      * The ball of that [number], 0 for the cue ball, with its middle at [x] and [y], and [z] over where it is as it lies on the cloth, all in [FINE]s of a meter from
@@ -252,6 +254,12 @@ data class PoolCue(
 
     /** With the cue ball put down there. */
     fun with(at: Vector): PoolCue = copy(x = PoolTable.fine(at.x), y = PoolTable.fine(at.y))
+
+    /** Where its tip is on the cue ball, to the right of the middle and over it, in shares of as far as it may be. */
+    val tip: Vector get() = Vector(aside.toDouble() / FARTHEST, above.toDouble() / FARTHEST)
+
+    /** With its tip put there. */
+    fun tipped(at: Vector): PoolCue = copy(aside = (at.x * FARTHEST).roundToInt(), above = (at.y * FARTHEST).roundToInt())
 
     /** Whether a hand can hold a cue so. */
     val isHeldRight: Boolean

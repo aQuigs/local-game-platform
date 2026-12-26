@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -237,6 +239,7 @@ private fun Shooting(table: PileView, ui: TableUi, touches: Touches, modifier: M
     }
 
     val isStruck by remember { derivedStateOf { hands.cue.isStruck } }
+    val isCentered by remember { derivedStateOf { hands.cue.tip == Vector.NONE } }
     var isAbove by rememberSaveable { mutableStateOf(false) }
     // The camera stays where it is while a finger carries the cue ball, and then goes after it
     var carriedFrom by remember { mutableStateOf<PoolPose?>(null) }
@@ -328,13 +331,12 @@ private fun Shooting(table: PileView, ui: TableUi, touches: Touches, modifier: M
         )
         if (isPictured) return@Box
         // No wider than the rest, or it would lie over a pocket
-        Button({ isAbove = !isAbove }, Modifier.align(Alignment.TopEnd).width(Beside).padding(4.dp), colors = ButtonDefaults.buttonColors(Shade, Color.White), contentPadding = PaddingValues(4.dp)) {
-            Text(stringResource(if (isAbove) R.string.pool_from_cue else R.string.pool_from_above), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
-        }
-        Column(Modifier.align(Alignment.BottomEnd).fillMaxHeight().width(Beside).padding(4.dp).padding(top = 48.dp), Arrangement.spacedBy(8.dp, Alignment.Bottom), Alignment.CenterHorizontally) {
+        SmallButton(if (isAbove) R.string.pool_from_cue else R.string.pool_from_above, Modifier.align(Alignment.TopEnd).width(Beside).padding(4.dp)) { isAbove = !isAbove }
+        Column(Modifier.align(Alignment.BottomEnd).fillMaxHeight().width(Beside).padding(4.dp).padding(top = 56.dp), Arrangement.spacedBy(8.dp, Alignment.Bottom), Alignment.CenterHorizontally) {
             if (hold != null && !isStruck) {
                 BallFace(hands)
-                Stroke(hands, { fast, astray -> hands.hold(lying.struck(hands.cue, fast, astray), isDone = true) }, Modifier.weight(1f, fill = false))
+                SmallButton(R.string.pool_center, Modifier.fillMaxWidth(), isEnabled = !isCentered) { hands.hold(hands.cue.tipped(Vector.NONE), isDone = true) }
+                Stroke(hands, lies.strays, { fast, astray -> hands.hold(lying.struck(hands.cue, fast, astray), isDone = true) }, Modifier.weight(1f, fill = false))
             }
         }
     }
@@ -367,27 +369,32 @@ private fun PoolTable.named(cue: PoolCue, camera: CourtCamera, finger: Offset, n
     }
 }
 
-/** The cue ball as it is seen along the cue, on which a finger puts the tip, within the circle where it does not slip off. */
+@Composable
+private fun SmallButton(text: Int, modifier: Modifier, isEnabled: Boolean = true, onClick: () -> Unit) {
+    val colors = ButtonDefaults.buttonColors(Shade, Color.White, Shade, Color.White.copy(alpha = 0.38f))
+
+    Button(onClick, modifier, isEnabled, colors = colors, contentPadding = PaddingValues(4.dp)) { Text(stringResource(text), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium) }
+}
+
+/** The cue ball as it is seen along the cue, on which a finger that is dragged moves the tip from where it was, within the circle where it does not slip off. */
 @Composable
 private fun BallFace(hands: Hands) {
     val told = stringResource(R.string.pool_spin)
 
     Canvas(
         Modifier.size(Beside - 8.dp).testTag("pool spin").semantics { contentDescription = told }.systemGestureExclusion().pointerInput(Unit) {
-            fun putAt(at: Offset): PoolCue {
-                val reach = size.width / 2 * PoolView.FACE
-                val (aside, above) = PoolView.tipAt((at.x - size.width / 2) / reach, (at.y - size.height / 2) / reach)
-
-                return hands.cue.copy(aside = aside, above = above)
-            }
-
             awaitEachGesture {
                 val down = awaitFirstDown()
+                val reach = size.width / 2 * PoolView.FACE
+                var tip = hands.cue.tip
+
                 down.consume()
-                hands.hold(putAt(down.position))
                 drag(down.id) { change ->
+                    val gone = change.positionChange()
+
                     change.consume()
-                    hands.hold(putAt(change.position))
+                    tip = PoolView.slid(tip, Vector(gone.x / reach, -gone.y / reach))
+                    hands.hold(hands.cue.tipped(tip))
                 }
                 hands.hold(hands.cue, isDone = true)
             }
@@ -401,15 +408,16 @@ private fun BallFace(hands: Hands) {
         drawCircle(Color(0x40000000), reach, style = Stroke(1.dp.toPx()))
         drawLine(Color(0x30000000), center - Offset(reach, 0f), center + Offset(reach, 0f), 1.dp.toPx())
         drawLine(Color(0x30000000), center - Offset(0f, reach), center + Offset(0f, reach), 1.dp.toPx())
-        drawCircle(Chalk, 6.dp.toPx(), center + Offset(cue.aside.toFloat(), -cue.above.toFloat()) * (reach / PoolCue.FARTHEST))
+        drawCircle(Chalk, 6.dp.toPx(), center + Offset(cue.tip.x.toFloat(), -cue.tip.y.toFloat()) * reach)
     }
 }
 
 /** The cue as a finger draws it back and pushes it on, which strikes, so fast and so far astray, once it is back at the ball, or is let go on its way there. */
 @Composable
-private fun Stroke(hands: Hands, onStruck: (fast: Int, astray: Double) -> Unit, modifier: Modifier) {
+private fun Stroke(hands: Hands, strays: Int, onStruck: (fast: Int, astray: Double) -> Unit, modifier: Modifier) {
     val told = stringResource(R.string.pool_stroke)
     val strike by rememberUpdatedState(onStruck)
+    val share by rememberUpdatedState(strays)
     var off by remember { mutableFloatStateOf(0f) }
 
     Canvas(
@@ -439,7 +447,7 @@ private fun Stroke(hands: Hands, onStruck: (fast: Int, astray: Double) -> Unit, 
                     val (began, now) = trail.first().second to trail.last().second
                     val isAtBall = now.y <= began.y
 
-                    off = PoolView.off(began.lying, trail.maxBy { (_, at) -> at.y }.second.lying, now.lying).toFloat()
+                    off = PoolView.off(began.lying, trail.maxBy { (_, at) -> at.y }.second.lying, now.lying, share).toFloat()
                     if ((isAtBall || !change.pressed) && strikes()) return@awaitEachGesture
                     if (!change.pressed) break
 
