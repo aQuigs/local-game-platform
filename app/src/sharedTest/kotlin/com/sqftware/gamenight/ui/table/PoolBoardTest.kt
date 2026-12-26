@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.pool.EightBall
 import com.sqftware.gamenight.games.pool.Pool
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Cueing
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PoolCue
@@ -65,13 +66,7 @@ class PoolBoardTest {
 
     private val board get() = compose.onNodeWithTag(pileTag(EightBall.board))
 
-    private fun drag(from: Offset, to: Offset) = board.performTouchInput {
-        fun at(share: Offset) = Offset(share.x * width, share.y * height)
-
-        down(at(from))
-        for (step in 1..10) moveTo(at(from + (to - from) * (step / 10f)), delayMillis = 20)
-        up()
-    }
+    private fun drag(from: Offset, to: Offset) = board.dragged(from, to)
 
     /** From a place on the face of the cue ball that is off its middle, by so many dp. */
     private fun dragTip(right: Int = 0, down: Int = 0) = compose.onNodeWithTag("pool spin").performTouchInput {
@@ -80,17 +75,7 @@ class PoolBoardTest {
         up()
     }
 
-    /** Draws the cue back and pushes it on for so many milliseconds, back to where it was but for so many dp [aside], or as far as [until], a share of the way there. */
-    private fun stroke(millis: Int, aside: Int = 0, until: Float = 1f, slips: Int = 0) = compose.onNodeWithTag("pool stroke").performTouchInput {
-        val (ball, back) = Offset(centerX, height * 0.2f) to Offset(centerX, height * 0.7f)
-
-        down(ball)
-        for (step in 1..10) moveTo(ball + (back - ball) * (step / 10f), delayMillis = 20)
-        for (step in 1..10) moveTo(back + (ball + Offset(aside.dp.toPx(), 0f) - back) * (until * step / 10f), delayMillis = millis / 10L)
-        // As a finger does that settles before it lifts
-        if (slips > 0) for (by in listOf(1, -slips)) moveBy(Offset(0f, by.dp.toPx()), delayMillis = 16)
-        up()
-    }
+    private fun stroke(millis: Int, aside: Int = 0, until: Float = 1f, slips: Int = 0) = compose.onNodeWithTag("cue stroke").stroke(millis, aside, until, slips)
 
     @Test
     fun aFingerTurnsTheCueTheWayItGoesFromEitherView() {
@@ -134,7 +119,7 @@ class PoolBoardTest {
         val drawnOften = cue.fast
 
         again()
-        val groove = compose.onNodeWithTag("pool stroke")
+        val groove = compose.onNodeWithTag("cue stroke")
         // What is told of a history is not turned into places on the node, as all else is
         val root = groove.fetchSemanticsNode().positionInRoot
         groove.performTouchInput {
@@ -167,7 +152,7 @@ class PoolBoardTest {
     fun aCrookedPushMissesByAsMuchAsTheHouseRuleHasIt() {
         show()
 
-        val (high, low, off) = listOf(Pool.HIGH, Pool.LOW, Pool.OFF).map { stray ->
+        val (high, low, off) = listOf(Cueing.HIGH, Cueing.LOW, Cueing.OFF).map { stray ->
             again(Rules.DEFAULT.with(Pool.strayOption, stray))
             val aimed = match.state.cue.toward
             stroke(200, aside = 40)
@@ -175,7 +160,7 @@ class PoolBoardTest {
         }
 
         assertEquals(0, off)
-        assertEquals(high * Pool.LOW / 100.0, low.toDouble(), 30.0)
+        assertEquals(high * Cueing.LOW / 100.0, low.toDouble(), 30.0)
         assertTrue("$high", high >= 300)
     }
 
@@ -209,7 +194,7 @@ class PoolBoardTest {
 
         stroke(200, until = 0.6f)
         assertTrue(match.state.isRolling)
-        assertTrue(compose.onAllNodesWithTag("pool stroke").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("cue stroke").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
@@ -259,6 +244,6 @@ class PoolBoardTest {
 
         assertTrue(played.isEmpty())
         compose.onNodeWithText("Top view").performClick()
-        assertTrue(compose.onAllNodesWithTag("pool stroke").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("cue stroke").fetchSemanticsNodes().isEmpty())
     }
 }

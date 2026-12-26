@@ -1,15 +1,11 @@
 // A pool table with its balls and cue, after photos of real ones: rails with sights let into them, pockets lined with black leather, and three lamps in a row over it.
 // All is in meters from the middle of the table: to the right, up it as it is seen from above, and up from the bed. The sizes that the rules go by and the colors of
-// its make come before it, as PoolTable and PoolMake have them. It comes after traced.glsl, and before the two files that its make adds: a print and a bed.
+// its make come before it, as PoolTable and PoolMake have them. It comes after cue.glsl, and before the two files that its make adds: a print and a bed.
 
 // Where the middle of each ball is, with its number, or less than 0 for one that is not there, and how it is turned, as a quaternion
 uniform vec4 at[16];
 uniform vec4 turn[16];
-// Where the tip of the cue is, with a w below 0 for no cue, and which way its butt is from there, one long
-uniform vec4 tip;
-uniform vec3 butt;
-// From where to where the cue ball would go, and whether that is shown, and the line that a break is shot from behind
-uniform vec4 aim;
+// Whether it is shown where the cue ball would go, and the line that a break is shot from behind
 uniform vec2 lines;
 // The ball that is called and its pocket, each by where it is and how far around that it is ringed, or 0 for none
 uniform vec3 ringed[2];
@@ -19,7 +15,6 @@ const float HIGH = 0.039;
 const float RAIL = 0.133;
 const float HANGS = 0.86;
 const float FLOOR = -0.78;
-const float CUE = 1.47;
 
 const vec3 GOLD = vec3(1.0, 0.62, 0.10);
 
@@ -264,26 +259,9 @@ vec4 table(vec3 from, vec3 ray, float spread) {
     return vec4(vec3(0.034, 0.029, 0.026) * exp(-max(deep, 0.0) * 34.0) + 0.0012, min(on, (-0.2 - from.z) / ray.z));
 }
 
-// The cue, if a ray meets it: its color, and how far off it is
-vec4 cue(vec3 from, vec3 ray) {
-    vec3 to = from - tip.xyz;
-    float b = dot(ray, butt);
-    float e = dot(butt, to);
-    float s = clamp((e - b * dot(ray, to)) / max(1.0 - b * b, 0.0001), 0.0, CUE);
-    float wide = mix(0.0064, 0.0148, s / CUE);
-    vec3 way = ray - butt * b;
-    vec3 off = to - butt * e;
-    float a = dot(way, way);
-    float c = dot(off, way);
-    float h = c * c - a * (dot(off, off) - wide * wide);
-    if (tip.w < 0.0 || h <= 0.0) return vec4(0.0, 0.0, 0.0, FAR);
-    float t = (-c - sqrt(h)) / a;
-    s = e + b * t;
-    if (t < 0.02 || s < 0.0 || s > CUE) return vec4(0.0, 0.0, 0.0, FAR);
+float wide(float s) { return mix(0.0064, 0.0148, s / CUE); }
 
-    vec3 p = from + ray * t;
-    vec3 n = (off + way * t) / wide;
-    float around = atan(n.z, dot(n, vec3(-butt.y, butt.x, 0.0)));
+vec3 stained(float s, float around, vec3 p, vec3 ray, vec3 n) {
     vec3 dye = wooden(vec2(around * 0.012, s), vec3(0.52, 0.33, 0.14), vec3(0.70, 0.50, 0.26));
     float gloss = 0.03;
     if (s < 0.007) dye = vec3(0.030, 0.150, 0.330);
@@ -294,7 +272,7 @@ vec4 cue(vec3 from, vec3 ray) {
         dye = mix(vec3(0.020), vec3(0.42, 0.40, 0.36), step(0.72, hash2(floor(vec2(around * 9.0, s * 900.0)))));
         gloss = 0.01;
     }
-    return vec4(polished(dye, gloss, 0.0, p, ray, n, vec2(1.0)), t);
+    return polished(dye, gloss, 0.0, p, ray, n, vec2(1.0));
 }
 
 // The nearest ball that a ray meets short of so far: its color, and how far off it is. A pixel is so wide where the ray starts, and so much wider each meter on

@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Pond
+import com.sqftware.gamenight.table.PocketBoard
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrizeWheel
@@ -96,7 +97,7 @@ private const val ROLLED = 10
 /**
  * How far each goes from one view to the next to be heard as loud and as quick as it was recorded, in tenths of a millimeter, as in `heard.js`: a puck
  * pushed at medium speed as it sets off, a marble shot so, a folded sheet flicked softly, a steel ball that has rolled a
- * hand's width down a board, a weight pushed at medium speed down a shuffleboard table as it sets off, and a disc so down a court.
+ * hand's width down a board, a weight pushed at medium speed down a shuffleboard table as it sets off, a disc so down a court, and a ring struck so.
  */
 private const val PUSHED = 1_320.0
 private const val SHOT = 950.0
@@ -104,6 +105,7 @@ private const val FLICKED = 500.0
 private const val TILTED = 125.0
 private const val SLID = 1_110.0
 private const val CUED = 2_110.0
+private const val SENT = 2_500.0
 
 /** How many degrees a crank turned once a second goes from one view to the next, which is heard as loud and as quick as recorded, as in `heard.js`. */
 private const val CRANKED = 36.0
@@ -205,7 +207,7 @@ internal fun later(was: TableView, shown: TableView, offered: List<Move> = empty
     val (before, now) = comparable(was, shown).without(offered)
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
-    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set) + glided(before, now, MoneyReels::set) + glided(before, now, Lane::heard) + glided(before, now, TissueHoop::heard) + glided(before, now, Tweezers::heard) + glided(before, now, PoolTable::heard)
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set) + glided(before, now, MoneyReels::set) + glided(before, now, Lane::heard) + glided(before, now, TissueHoop::heard) + glided(before, now, Tweezers::heard) + glided(before, now, PoolTable::heard) + glided(before, now, PocketBoard::heard)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }, (Cue.PIECE_TURNED to ADDED_MILLIS).takeIf { addings(before, now).isNotEmpty() }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 } +
@@ -379,6 +381,16 @@ private val PoolTable.On.heard get() = when (this) {
     PoolTable.On.POCKET -> Cue.BALL_POCKETED
 }
 
+/** What its rings met on their way since [then], each as it did. */
+private fun PocketBoard.heard(then: PocketBoard): List<Pair<Heard, Int>> = if (tick == then.tick) emptyList() else hits.map { Softly(it.on.heard, it.loud) to it.after }
+
+private val PocketBoard.On.heard get() = when (this) {
+    PocketBoard.On.CUE -> Cue.RING_STRUCK
+    PocketBoard.On.RING -> Cue.RINGS_MET
+    PocketBoard.On.RIM -> Cue.RIM_KNOCKED
+    PocketBoard.On.POCKET -> Cue.RING_POCKETED
+}
+
 /**
  * How loud and how quick what rolls or slides on a board is heard as [was] comes to be shown as [shown], by what it is heard as, as `rolling` in `heard.js` has
  * it: as [fast as it is seen to go][heardAt], and a ball on a board that is not [seat]'s from across the table. A ball in a chute is as loud and as quick as
@@ -392,6 +404,7 @@ internal fun rolling(was: TableView, shown: TableView, seat: Seat? = null, offer
         fastest<TissueHoop>(before, now, Cue.MARBLE_ROLLING) { then -> gone(then) / SHOT },
         fastest<Desk>(before, now, Cue.PAPER_SLIDING) { then -> gone(then) / FLICKED },
         wholes<Lane>(before, now).map { (then, lane) -> lane.bed.sliding.run { heard to lane.gone(then) / slid } }.maxByOrNull { (_, fast) -> fast },
+        fastest<PocketBoard>(before, now, Cue.RING_SLIDING) { then -> gone(then) / SENT },
         fastest<Hoops>(before, now, Cue.CHUTE_ROLLING) { then -> if (isRolling && this != then) 1.0 else 0.0 },
         fastest<Contraption>(before, now, Cue.CRANK_TURNING) { then -> (turned - then.turned).coerceAtLeast(0) / CRANKED },
     ).associate { (heard, fast) -> heard to heardAt(heard, fast) }
@@ -434,6 +447,13 @@ private fun Desk.gone(then: Desk): Double = if (near == then.near && ball.isFlat
 /** How far the fastest disk has slid, but for one that falls, and none while one is to be slid: that one is set out, held and let go, and the rest are racked. */
 private fun Lane.gone(then: Lane): Double =
     if (next == null && then.next == null) farthest(disks.zip(then.disks).filter { (at, from) -> at.z == 0 && from.z == 0 }.map { (at, from) -> at.x - from.x to at.y - from.y }) else 0.0
+
+/** How far the fastest ring has slid, but for one that falls, or that has been put back. */
+private fun PocketBoard.gone(then: PocketBoard): Double {
+    val were = then.rings.filter { !it.isSunk }.associateBy { it.number }
+
+    return if (tick == then.tick) 0.0 else farthest(rings.filter { !it.isSunk }.mapNotNull { at -> were[at.number]?.let { at.x - it.x to at.y - it.y } })
+}
 
 private fun farthest(gone: List<Pair<Int, Int>>): Double = gone.maxOfOrNull { (x, y) -> hypot(x.toDouble(), y.toDouble()) }?.takeIf { it > ROLLED } ?: 0.0
 

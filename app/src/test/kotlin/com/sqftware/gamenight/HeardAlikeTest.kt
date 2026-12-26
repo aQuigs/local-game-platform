@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.Pond
+import com.sqftware.gamenight.table.PocketBoard
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
@@ -226,12 +227,24 @@ class HeardAlikeTest {
     }
 
     @Test
+    fun ofABoardWithPocketsAsItsRingsHitThings() {
+        val board = PocketBoard(listOf(PocketBoard.Ring(3, 0, 0, 0)), sides = emptyList(), teams = emptyList(), tick = 4)
+        val hits = PocketBoard.On.entries.mapIndexed { at, on -> PocketBoard.Hit(on, at * 13, 100 - at * 20) }
+
+        for (shown in listOf(board.copy(tick = 5, hits = hits), board.copy(hits = hits))) ask("$board, then $shown", null, Seat(0), view(board), view(shown))
+
+        assertAlike()
+    }
+
+    @Test
     fun ofWhatRollsOrSlidesOnABoardAsFastAsItGoesButNotAsItIsSetDown() {
         val rolling = Ring.Marble(100, -15_000, Seat(1), isRolling = true)
         val still = Ring.Marble(0, 0, number = 1)
         val court = Ring(listOf(rolling, still))
         val desk = Desk(Seat(0), Desk.Football(100, 700, 33))
         val hoop = TissueHoop("", "", marbles = listOf(TissueHoop.Marble(0, 0, 0, 190), TissueHoop.Marble(1, 300, 0, 1700)))
+        val slid = PocketBoard.Ring(0, null, 100, -900)
+        val board = PocketBoard(listOf(slid, PocketBoard.Ring(1, 0, 4_000, 4_000)), sides = emptyList(), teams = emptyList(), tick = 4)
 
         val ways = listOf(
             court to court.copy(marbles = listOf(rolling.copy(x = 350, y = -14_200), still)),
@@ -244,6 +257,9 @@ class HeardAlikeTest {
             desk to Desk(Seat(1), Desk.Football(0, 900, 33)),
             hoop to hoop.copy(marbles = listOf(TissueHoop.Marble(0, 0, 80, 190), TissueHoop.Marble(1, 300, 0, 1700))),
             hoop to hoop.copy(marbles = listOf(TissueHoop.Marble(0, 0, 0, 190), TissueHoop.Marble(1, 300, 600, 190))),
+            board to board.copy(listOf(slid.copy(y = 700), PocketBoard.Ring(1, 0, 4_000, 4_300)), tick = 5),
+            board to board.copy(listOf(slid.copy(y = 700), PocketBoard.Ring(1, 0, 4_000, 4_300))),
+            board to board.copy(listOf(slid, PocketBoard.Ring(1, 0, 6_000, 4_000, z = -200)), tick = 5),
         )
 
         for ((was, shown) in ways) ask("$was, then $shown", null, Seat(0), view(was), view(shown))
@@ -273,6 +289,7 @@ class HeardAlikeTest {
             is Desk -> PieceKind.DESK
             is TissueHoop -> PieceKind.TISSUE_HOOP
             is PoolTable -> PieceKind.POOL_TABLE
+            is PocketBoard -> PieceKind.POCKET_BOARD
             else -> PieceKind.PROP
         }
 

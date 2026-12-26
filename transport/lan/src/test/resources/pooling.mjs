@@ -1,7 +1,8 @@
 // Answers each line of PoolAlikeTest, a table with how its cue was held and is, how far it is drawn, and where a finger goes, with all that comes of it
 
 import { createInterface } from 'node:readline';
-import { at, called, holding, marked, off, placed, sighted, slid, stick, stroke, struck, swept, tipOf, tipped, towardOf, turned } from './pooling.js';
+import { at, off, placed, stroke, swept, towardOf } from './cueing.js';
+import { called, holding, marked, sighted, slid, stick, struck, tipOf, tipped, turned } from './pooling.js';
 
 for await (const line of createInterface({ input: process.stdin })) {
     const [table, was, now, by, finger, then] = JSON.parse(line);

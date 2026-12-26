@@ -31,6 +31,7 @@ import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.codenames.Codenames
 import com.sqftware.gamenight.games.concentration.Concentration
 import com.sqftware.gamenight.games.coup.Coup
+import com.sqftware.gamenight.games.couronne.Couronne
 import com.sqftware.gamenight.games.craps.Craps
 import com.sqftware.gamenight.games.cribbage.Cribbage
 import com.sqftware.gamenight.games.darktower.DarkTower
@@ -194,6 +195,7 @@ val Catalog: List<Game<*>> = listOf(
     Codenames,
     Concentration,
     Coup,
+    Couronne,
     Craps,
     Cribbage,
     DarkTower,

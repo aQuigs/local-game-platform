@@ -2722,22 +2722,26 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .lane-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.9); aspect-ratio: 1 / 1.9; cursor: grab; }
 .lane-scores { position: absolute; box-sizing: border-box; display: flex; color: #fff; font-size: 1.1rem; font-weight: 600; text-align: center; pointer-events: none; }
 .lane-scores span { flex: 1; }
-/* All the room there is, with what the cue is handled with down its right side, as wide as pool.js leaves clear from above */
-.pool-board { position: relative; width: fit-content; margin: 0 auto; border-radius: 6px; overflow: hidden; }
-.pool-board canvas { width: min(100cqw, (100cqh - 2.4rem) * 1.25); height: min(100cqh - 2.4rem, 190cqw); cursor: grab; }
-.pool-hand { position: absolute; inset: 0 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; width: 72px; padding: 48px 4px 4px; pointer-events: none; touch-action: none; & > * { pointer-events: auto; } }
-/* No wider than the rest, or it would lie over a pocket */
-.pool-look, .pool-center { flex: none; width: 64px; min-width: 0; padding: 8px 0; border: 0; background: #101214b3; color: #fff; font-size: .8rem; white-space: nowrap; &:disabled { background: #101214b3; color: #fff6; } }
-.pool-look { position: absolute; top: 4px; right: 4px; }
-.alone .pool-look { display: none; }
+/* All the room there is, with what the cue is handled with down its right side, as wide as cueboard.js leaves clear from above */
+.cue-board { position: relative; width: fit-content; margin: 0 auto; border-radius: 6px; overflow: hidden; }
+.cue-board canvas { width: min(100cqw, (100cqh - 2.4rem) * 1.25); height: min(100cqh - 2.4rem, 190cqw); cursor: grab; }
+.cue-hand { position: absolute; inset: 0 0 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; width: 72px; padding: 4px; pointer-events: none; touch-action: none; }
+.cue-held { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; }
+.cue-look, .cue-held > * { pointer-events: auto; }
+/* No wider than the rest, or it would lie over the table */
+.cue-look, .pool-center { flex: none; width: 64px; min-width: 0; padding: 8px 0; border: 0; background: #101214b3; color: #fff; font-size: .8rem; white-space: nowrap; &:disabled { background: #101214b3; color: #fff6; } }
+.alone .cue-hand { display: none; }
+.alone .cue-board canvas { height: min(100cqh - 2.4rem, var(--pictured, 1.9) * 100cqw); }
 /* The circle that a tip may be put in, and the tip, as pool.js has them */
 .pool-face { position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fffdf4, #e4ddc8 55%, #a9a28e); cursor: grab; }
 .pool-face::before { content: ""; position: absolute; inset: calc((1 - var(--face)) * 50%); border: 1px solid #00000040; border-radius: 50%; background: linear-gradient(#00000030, #00000030) center / 1px 100% no-repeat, linear-gradient(#00000030, #00000030) center / 100% 1px no-repeat; }
 .pool-face i { position: absolute; left: calc(50% + var(--aside) * 50%); top: calc(50% - var(--above) * 50%); width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #3f7fb5; }
-/* The cue, which goes down some of it, and the ball that it strikes */
-.pool-stroke { position: relative; flex: 0 1 260px; width: 44px; min-height: 90px; border-radius: 22px; background: #100c0a99; overflow: hidden; cursor: grab; }
-.pool-stroke b { position: absolute; top: 4px; left: 10px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fffdf4, #e4ddc8 55%, #a9a28e); }
-.pool-stroke i { position: absolute; top: calc(30px + var(--drawn) * 100%); left: calc(14px + clamp(-14px, var(--off) * 1px, 14px)); width: 16px; height: 100%; border-radius: 5px 5px 0 0; background: linear-gradient(#3f7fb5 6px, #f2eedf 6px 19px, #0000 19px), linear-gradient(90deg, #b98d55, #ebc893, #b98d55); }
+/* The cue, which goes down some of it, and what it strikes, a ball or a ring that is painted so */
+.cue-stroke { position: relative; flex: 0 1 260px; width: 44px; min-height: 90px; border-radius: 22px; background: #100c0a99; overflow: hidden; cursor: grab; }
+.cue-stroke b { position: absolute; top: 4px; left: 10px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fffdf4, #e4ddc8 55%, #a9a28e); }
+.cue-board .ringed { background: radial-gradient(closest-side, #0000 36%, color-mix(in srgb, var(--paint), #000 45%) 38%, color-mix(in srgb, var(--paint), #fff 25%) 68%, color-mix(in srgb, var(--paint), #000 45%)); }
+.rings-left { display: grid; gap: 4px; padding: 4px 6px; border-radius: 10px; background: #101214b3; color: #fff; & b { display: flex; align-items: center; gap: 6px; font-weight: 600; } & i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px #fff6; } & span { display: block; overflow: hidden; font-size: .7rem; white-space: nowrap; text-overflow: ellipsis; } }
+.cue-stroke i { position: absolute; top: calc(30px + var(--drawn) * 100%); left: calc(14px + clamp(-14px, var(--off) * 1px, 14px)); width: 16px; height: 100%; border-radius: 5px 5px 0 0; background: linear-gradient(#3f7fb5 6px, #f2eedf 6px 19px, #0000 19px), linear-gradient(90deg, #b98d55, #ebc893, #b98d55); }
 .alley canvas { width: min(100cqw, (100cqh - 2.4rem) * 300 / 803); background: url(alley.webp) 0 0 / 100%; cursor: grab; }
 /* As tall as there is room, and no wider than leaves as much above the felt as monkeys.js has to show at the least */
 .monkeys canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); height: calc(100cqh - 2.4rem); cursor: grab; }

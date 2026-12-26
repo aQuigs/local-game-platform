@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.pool
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Cueing
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -250,13 +251,8 @@ abstract class Pool<T : Kept>(private val fresh: T) : Game<PoolState<T>> {
     internal fun PoolState<T>.rolls(): Sequence<PoolState<T>> = generateSequence(this, ::onward)
 
     companion object {
-        val lineOption = RuleOption.Switch("pool.line", "Aiming line", default = true)
-
-        /** How much a push off its line counts, in hundredths. */
-        const val HIGH = 100
-        const val LOW = 25
-        const val OFF = 0
-        val strayOption = RuleOption.Pick("pool.stray", "Shot inaccuracy", listOf(HIGH, LOW, OFF), HIGH, words = mapOf(HIGH to "High", LOW to "Low", OFF to "Off"))
+        val lineOption = Cueing.line("pool.line")
+        val strayOption = Cueing.strays("pool.stray")
 
         val missOption = RuleOption.Switch("pool.miss", "Table scratch if you miss your ball", default = true)
         val cushionOption = RuleOption.Switch("pool.cushion", "Table scratch if no cushion is hit", default = true)
@@ -274,7 +270,6 @@ abstract class Pool<T : Kept>(private val fresh: T) : Game<PoolState<T>> {
 /** The cue held so that the cue ball sends that ball to the [pocket], where nothing is in the way. */
 internal fun PoolState<*>.aimedAt(ball: Int, pocket: Pocket): PoolCue {
     val at = balls.first { it.number == ball }.at
-    val way = at - (pocket.mouth - at).to(2 * PoolTable.BALL) - balls.first { it.number == 0 }.at
 
-    return cue.copy(toward = PoolCue.toward(atan2(way.x, way.y)))
+    return cue.sent(balls.first { it.number == 0 }.at, at - (pocket.mouth - at).to(2 * PoolTable.BALL))
 }

@@ -54,6 +54,7 @@ class TurnsTest {
         PieceKind.ICE_TRAY to "its blocks say how they lean, tip and turn",
         PieceKind.TISSUE_HOOP to "a marble of one color looks the same however it is turned, as in a pond",
         PieceKind.MONKEYS to "a monkey says how it hangs",
+        PieceKind.POCKET_BOARD to "a ring of one color looks the same however it is turned, and lies flat",
         PieceKind.PROP to "the Dark Tower only lights up as often as that",
     )
 

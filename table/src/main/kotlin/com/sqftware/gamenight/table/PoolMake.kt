@@ -1,10 +1,5 @@
 package com.sqftware.gamenight.table
 
-/** How much red, green and blue light something sends back, from 0 to 1, as a shader takes it, and not as a screen has it. */
-private class Pigment(val red: Double, val green: Double, val blue: Double) {
-    val written get() = "vec3($red, $green, $blue)"
-}
-
 private val Pearl = Pigment(0.72, 0.71, 0.66)
 private val Ebony = Pigment(0.020, 0.018, 0.016)
 
@@ -44,6 +39,6 @@ enum class PoolMake(
         val colors = mapOf("CLOTH" to cloth, "RAIL_DARK" to rails.dark, "RAIL_LIGHT" to rails.light, "SIGHTS" to sights)
 
         PoolTable.sizes + colors.entries.joinToString("") { (name, dye) -> "const vec3 $name = ${dye.written};\n" } +
-            listOf("traced", "pooltable", print, bed).joinToString("\n") { resource("board/$it.glsl").readText() }
+            listOf("traced", "cue", "pooltable", print, bed).joinToString("\n") { resource("board/$it.glsl").readText() }
     }
 }

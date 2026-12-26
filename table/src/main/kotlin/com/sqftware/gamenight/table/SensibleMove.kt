@@ -186,7 +186,11 @@ private fun Snapshot.sensible(random: Random): Move? {
                 is BlockTower -> toy.stacked(random)
                 is Contraption -> toy.handled(random)
                 is Tweezers -> toy.carried(view.pile(move.pile)?.pieces?.getOrNull(1) as? TissueHoop ?: return null, random)
-                is PoolCue -> toy.aimed(view.pile(move.pile)?.pieces?.getOrNull(1) as? PoolTable ?: return null, random)
+                is PoolCue -> when (val table = view.pile(move.pile)?.pieces?.getOrNull(1)) {
+                    is PoolTable -> toy.aimed(table, random)
+                    is PocketBoard -> toy.aimed(table, random)
+                    else -> return null
+                }
                 else -> null
             },
         )
@@ -284,9 +288,10 @@ private fun Tweezers.carried(hoop: TissueHoop, random: Random): Tweezers {
     return copy(x = TissueHoop.fine(next.x), y = TissueHoop.fine(next.y), z = TissueHoop.fine(TissueHoop.HELD + 2 * TissueHoop.MARBLE), drop = drop)
 }
 
-/** How far off a shot at pool a hand is, in thousandths of a degree, how far it draws the cue to sink a ball and for any other shot, and in how many places it tries a ball in hand. */
+/** How far off a shot with a cue a hand is, in thousandths of a degree, how far it draws the cue to sink a ball or a ring and for any other shot, and in how many places it tries a ball in hand. */
 private const val OFF = 500.0
 private val DRAWN = 130..290
+private val SLID = 280..450
 private val HARD = 830..PoolCue.ALL
 private const val TRIED = 12
 
@@ -299,22 +304,54 @@ private fun PoolCue.aimed(table: PoolTable, random: Random): PoolCue {
     val places = listOf(at) + if (table.inHand == null) emptyList() else List(TRIED) {
         table.holding(Vector(random.nextDouble(-PoolTable.WIDE, PoolTable.WIDE) / 2, random.nextDouble(-PoolTable.LONG, PoolTable.LONG) / 2))
     }
-    fun isClear(from: Vector, to: Vector, but: PoolTable.Ball) = balls.none { it != but && (nearest(from, to, it.at).first - it.at).length < 2 * PoolTable.BALL }
-    fun sent(from: Vector, to: Vector) = with(from).copy(toward = PoolCue.toward(atan2(to.x - from.x, to.y - from.y)))
+    val easiest = lined(places, legal.map { it.at }, balls.map { it.at }, PoolTable.Pocket.entries.map { it.mouth }, 2 * PoolTable.BALL, 2 * PoolTable.BALL).firstOrNull()
+    val shot = easiest?.let { sent(it.from, it.to).copy(ball = legal[it.target].number.takeIf { ball -> ball in table.calls }, pocket = it.pocket) } ?: sent(at, legal.minBy { (it.at - at).length }.at)
 
-    val shots = places.flatMap { from -> legal.flatMap { ball -> PoolTable.Pocket.entries.map { Triple(from, ball, it) } } }.mapNotNull { (from, ball, pocket) ->
-        val sends = pocket.mouth - ball.at
-        val ghost = ball.at - sends.to(2 * PoolTable.BALL)
-        val square = (ghost - from).to(1.0) dot sends.to(1.0)
-        if (square < 0.3 || !isClear(from, ghost, ball) || !isClear(ball.at, pocket.mouth, ball)) return@mapNotNull null
+    return shot.off(random).copy(drawn = (if (easiest == null) HARD else DRAWN).random(random))
+}
 
-        square / (sends.length * (ghost - from).length + 0.1) to sent(from, ghost).copy(ball = ball.number.takeIf { it in table.calls }, pocket = pocket.ordinal)
+/** As the other, from the best place on its line that a hand tries for a ring of its own, or at one off the far side, as those behind that line are hit. */
+private fun PoolCue.aimed(board: PocketBoard, random: Random): PoolCue {
+    if (drawn > 0) return copy(fast = drawn * PoolCue.FASTEST / PoolCue.ALL)
+
+    val rings = board.rings.filter { it.number != 0 && !it.isSunk }
+    val own = rings.filter { it.team != null && seat in board.teams[it.team] }.ifEmpty { rings }.map { it.at }
+    val places = listOf(at) + List(TRIED) { board.holding(PocketBoard.onLine(board.from.random(random), random.nextDouble(-PocketBoard.ASIDE, PocketBoard.ASIDE))) }
+    val easiest = lined(places, own, rings.map { it.at }, PocketBoard.POCKETS, PocketBoard.CUE_RING + PocketBoard.RING, 2 * PocketBoard.RING)
+        .firstOrNull { board.isHeldRight(sent(it.from, it.to)) }
+    val shot = easiest?.let { sent(it.from, it.to) } ?: places.last().let { from ->
+        val ahead = own.filter { board.isHeldRight(sent(from, it)) }
+        if (ahead.isNotEmpty() && random.nextInt(3) > 0) sent(from, ahead.minBy { (it - from).length }) else sent(from, board.mirrored(own.random(random), from))
     }
-    val easiest = shots.maxByOrNull { (ease) -> ease }?.second
-    val shot = easiest ?: sent(at, legal.minBy { (it.at - at).length }.at)
-    val off = OFF * (random.nextDouble(-1.0, 1.0) + random.nextDouble(-1.0, 1.0))
 
-    return shot.copy(toward = (shot.toward + off.roundToInt()).mod(2 * PoolCue.HALF_TURN), drawn = (if (easiest == null) HARD else DRAWN).random(random))
+    return shot.off(random).let { board.turned(it, it) }.copy(drawn = (if (easiest == null) HARD else SLID).random(random))
+}
+
+/** Where something there is seen in the far side of the board from a line that the cue ring lies on, which is what it is shot at to come back to that. */
+private fun PocketBoard.mirrored(there: Vector, from: Vector): Vector = PocketBoard.ahead(side(from)).let { there + it * (2 * (PocketBoard.INNER - PocketBoard.CUE_RING - (there dot it))) }
+
+/** Held as a hand holds it, a little off. */
+private fun PoolCue.off(random: Random) = copy(toward = (toward + (OFF * (random.nextDouble(-1.0, 1.0) + random.nextDouble(-1.0, 1.0))).roundToInt()).mod(2 * PoolCue.HALF_TURN))
+
+/** A shot from one place to another that sends one of its targets into a pocket, each by its place among them. */
+private class Lined(val from: Vector, val to: Vector, val target: Int, val pocket: Int)
+
+/**
+ * The shots from these [places] that sink one of the [targets] with none of what is [lying] there in the way, the easiest first: the straightest and shortest. What is shot
+ * is [struck] so far from the middle of what it hits, and the others are so far [apart] as they touch.
+ */
+private fun lined(places: List<Vector>, targets: List<Vector>, lying: List<Vector>, pockets: List<Vector>, struck: Double, apart: Double): List<Lined> {
+    fun isClear(from: Vector, to: Vector, but: Vector, near: Double) = lying.none { it != but && (nearest(from, to, it).first - it).length < near }
+
+    return places.flatMap { from -> targets.indices.flatMap { target -> pockets.indices.map { Triple(from, target, it) } } }.mapNotNull { (from, target, pocket) ->
+        val at = targets[target]
+        val sends = pockets[pocket] - at
+        val ghost = at - sends.to(struck)
+        val square = (ghost - from).to(1.0) dot sends.to(1.0)
+        if (square < 0.3 || !isClear(from, ghost, at, struck) || !isClear(at, pockets[pocket], at, apart)) return@mapNotNull null
+
+        square / (sends.length * (ghost - from).length + 0.1) to Lined(from, ghost, target, pocket)
+    }.sortedByDescending { (ease) -> ease }.map { it.second }
 }
 
 /** Once in so many turns a hand knocks a tower over, and how far out one draws a block at first, in millimeters. */

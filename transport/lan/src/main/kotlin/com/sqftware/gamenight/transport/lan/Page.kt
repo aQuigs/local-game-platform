@@ -7,6 +7,7 @@ import com.sqftware.gamenight.platform.WEB_ADDRESS
 import com.sqftware.gamenight.table.ChainReaction
 import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.ContraptionPlan
+import com.sqftware.gamenight.table.CueView
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fireworks
 import com.sqftware.gamenight.table.IceTray
@@ -20,6 +21,9 @@ import com.sqftware.gamenight.table.Outline
 import com.sqftware.gamenight.table.Paper
 import com.sqftware.gamenight.table.Patch
 import com.sqftware.gamenight.table.Placement
+import com.sqftware.gamenight.table.PocketBoard
+import com.sqftware.gamenight.table.PocketMake
+import com.sqftware.gamenight.table.PocketView
 import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.PoolCue
 import com.sqftware.gamenight.table.PoolMake
@@ -190,14 +194,21 @@ internal val WRITTEN by lazy {
                 "$name: { shader: ${Json.encodeToString(shader)}, long: $long, half: $half, gutter: $gutter, radius: $radius, tall: $tall, limit: $limit, start: $start, aside: $aside, clear: $clear, sight: ${Json.encodeToString(sight)} }"
             }
         },
+        "cueplan.js" to with(PoolCue) { "export const [FINE, HALF_TURN, ALL, FARTHEST, SLOWEST, FASTEST] = [${PoolTable.FINE}, $HALF_TURN, $ALL, $FARTHEST, $SLOWEST, $FASTEST];\n" } + with(CueView) {
+            "export const CUE = { TURNS: $TURNS, FAST: $FAST, FINELY: $FINELY, ARM: $ARM, DRAWS: $DRAWS, LEAVES: $LEAVES, LEAVING: $LEAVING, TRAVELS: $TRAVELS, BY_FINGER: $BY_FINGER, ASTRAY: $ASTRAY, BACKSWING: $BACKSWING };\n"
+        },
         "poolplan.js" to with(PoolTable) {
-            "export const SHADERS = ${Json.encodeToString(PoolMake.entries.associate { it.name to it.shader })};\nexport const [FINE, BALLS, BALL, WIDE, LONG] = [$FINE, $BALLS, $BALL, $WIDE, $LONG];\n" +
+            "export const SHADERS = ${Json.encodeToString(PoolMake.entries.associate { it.name to it.shader })};\nexport const [BALLS, BALL, WIDE, LONG] = [$BALLS, $BALL, $WIDE, $LONG];\n" +
                 "export const REACH = { ${PoolTable.Reach.entries.joinToString { "$it: ${it.up}" }} };\n" +
                 "export const POCKETS = [${PoolTable.Pocket.entries.joinToString { "{ at: ${it.at.written}, radius: ${it.radius}, mouth: ${it.mouth.written} }" }}];\n"
-        } + with(PoolCue) { "export const [HALF_TURN, ALL, FARTHEST, SLOWEST, FASTEST] = [$HALF_TURN, $ALL, $FARTHEST, $SLOWEST, $FASTEST];\n" } + with(PoolView) {
-            "export const [FACE, TRAVELS] = [$FACE, $TRAVELS];\nexport const VIEW = { aiming: ${Json.encodeToString(AIMING)}, watching: ${Json.encodeToString(WATCHING)}, " +
-                "ABOVE: $ABOVE, HALF_WIDE: $HALF_WIDE, HALF_LONG: $HALF_LONG, TURNS: $TURNS, FAST: $FAST, FINELY: $FINELY, ARM: $ARM, GAP: $GAP, DRAWS: $DRAWS, SLOPE: $SLOPE, STEEPEST: $STEEPEST, " +
-                "CLEARS: $CLEARS, BESIDE: $BESIDE, REACHES: $REACHES, LEAVES: $LEAVES, LEAVING: $LEAVING, SLIDES: $SLIDES, BY_FINGER: $BY_FINGER, ASTRAY: $ASTRAY, BACKSWING: $BACKSWING };\n"
+        } + with(PoolView) {
+            "export const FACE = $FACE;\nexport const VIEW = { aiming: ${Json.encodeToString(AIMING)}, watching: ${Json.encodeToString(WATCHING)}, " +
+                "ABOVE: $ABOVE, HALF_WIDE: $HALF_WIDE, HALF_LONG: $HALF_LONG, GAP: $GAP, SLOPE: $SLOPE, STEEPEST: $STEEPEST, CLEARS: $CLEARS, BESIDE: $BESIDE, REACHES: $REACHES, SLIDES: $SLIDES };\n"
+        },
+        "pocketplan.js" to "export const MAKES = { ${PocketMake.entries.joinToString { "$it: { shader: ${Json.encodeToString(it.shader)}, cue: '${it.cueColor.hex}', teams: ['${it.colorOf(0).hex}', '${it.colorOf(1).hex}'] }" }} };\n" + with(PocketBoard) {
+            "export const [RINGS, RING, CUE_RING, CLEAR, LIP] = [$RINGS, $RING, $CUE_RING, $CLEAR, ${PoolTable.fine(LIP)}];\nexport const [INNER, LINE, ASIDE, HOLE, QUARTER, WIDEST] = [$INNER, $LINE, $ASIDE, $HOLE, $QUARTER, $WIDEST];\nexport const POCKETS = [${POCKETS.joinToString { it.written }}];\n"
+        } + with(PocketView) {
+            "export const VIEW = { aiming: ${Json.encodeToString(AIMING)}, watching: ${Json.encodeToString(WATCHING)}, ABOVE: $ABOVE, HALF: $HALF, TIP: $TIP, GAP: $GAP, SLOPE: $SLOPE, STEEPEST: $STEEPEST, THICK: $THICK, OVER_FRAME: $OVER_FRAME, OVER_RINGS: $OVER_RINGS };\n"
         },
         "polyominoes.js" to Polyomino.entries.joinToString(prefix = "export const SHAPES = { ", postfix = " };\n") { shape ->
             "$shape: { wide: ${shape.wide.toList()}, tall: ${shape.tall.toList()}, lies: ${List(Laid.LIES) { lie -> shape.squares(lie).map { listOf(it.column, it.row) } }} }"
@@ -224,6 +235,9 @@ private val papers: String
     }
 
 private val Vector.written get() = "[$x, $y]"
+
+/** A color that is 0xRRGGBB, as a style has it. */
+private val Int.hex get() = "#%06x".format(this)
 
 private val List<MarbleLook>.ofEveryMake
     get() = MarbleMake.entries.joinToString(prefix = "{ ", postfix = " }") { make ->
