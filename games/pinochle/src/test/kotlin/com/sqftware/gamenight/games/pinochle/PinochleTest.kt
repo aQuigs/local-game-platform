@@ -205,6 +205,17 @@ class PinochleTest {
     }
 
     @Test
+    fun onlyACardThatMayFollowSoFarIsSetAside() {
+        val melding = alone("KC", "AC 10C QC AS", "9D").bidding()
+        assertEquals("before play", List(3) { emptyList<Move>() }, seats(3).map { seat -> Pinochle.premoves(melding, seat).map { it.first } })
+
+        fun PinochleState.setAside(seat: Seat) = Pinochle.premoves(this, seat).map { held(Tricks.hand(seat))[(it.first as Move.Play).positions.single()] }.toSet()
+        val leading = alone("KC", "9D", "AC 10C QC AS").bidding().playingOn()
+        assertEquals("any while nothing is led, but none for whoever leads", listOf(emptySet(), cards("9D").toSet(), cards("AC 10C QC AS").toSet()), seats(3).map { leading.setAside(it) })
+        assertEquals("what beats the king", cards("AC 10C").toSet(), leading.playing("KC").setAside(c))
+    }
+
+    @Test
     fun theBidderScoresAllOfItOrLosesTheBid() {
         val hands = arrayOf("AS 10S KS QS JS JD", "9C 9C KC QC 9C 9C", "9D 9D 9D 9D 9D AH")
         fun over(bid: String) = alone(*hands).bidding(bid = bid).playingOn().playing("AS 9C 9D 10S 9C 9D KS 9C 9D QS 9C 9D JS KC 9D JD QC AH")

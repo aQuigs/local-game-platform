@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -237,6 +238,18 @@ class PriceIsRightTest : GameContract<PriceState>(PriceIsRight) {
         val after = perfect.spun(15)
         assertEquals(mapOf(ann to 11_000), after.winnings)
         assertEquals(listOf(cat, ann), (after.spun(95).settled() as BigWheel).finalists)
+    }
+
+    @Test
+    fun thoseWhoWaitForTheWheelSetTheirFirstSpinAside() {
+        fun Act.setAside() = seats(3).filter { seat -> PriceIsRight.premoves(PriceIsRight.start(3, Rules.DEFAULT, seed = 1).copy(act = this), seat) == listOf(Premove(BigWheel.spin)) }
+
+        val start = wheel(emptyMap(), seats(3))
+        assertEquals(listOf(bob, cat), start.setAside())
+        assertEquals("while it turns", listOf(bob, cat), start.made(BigWheel.spin).setAside())
+        assertEquals(listOf(cat), start.spun(60).made(BigWheel.stay).setAside())
+        assertEquals("in a spin-off", listOf(bob), wheel(mapOf(ann to listOf(70), bob to listOf(70), cat to listOf(95))).settled().setAside())
+        assertEquals("for the row", emptyList<Seat>(), row(1_000).setAside())
     }
 
     @Test
