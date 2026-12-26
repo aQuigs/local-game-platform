@@ -11,10 +11,13 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.sensibleMove
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -23,6 +26,11 @@ class DotsAndBoxesTest : GameContract<DotsState>(DotsAndBoxes) {
     private val ann = Seat(0)
     private val bob = Seat(1)
     private val cy = Seat(2)
+
+    /** One that draws what it has aimed, or a large sheet would take tens of thousands of taps. */
+    override fun choose(snapshot: Snapshot, random: Random): Move = checkNotNull(snapshot.sensibleMove(random))
+
+    override fun sizes(rules: Rules) = if (rules[DotsAndBoxes.boxesOption] > ONE_TAP) listOf(4) else super.sizes(rules)
 
     /** Where a dot is on the lattice, as a player names it, from a1 at the bottom left. */
     private fun dot(name: String) = Square((name[0] - 'a') * 2, (name.drop(1).toInt() - 1) * 2)
@@ -59,6 +67,29 @@ class DotsAndBoxesTest : GameContract<DotsState>(DotsAndBoxes) {
         assertEquals(60, DotsAndBoxes.legalMoves(start, start.turn).size)
         assertEquals(emptyList<Move>(), DotsAndBoxes.legalMoves(start, Seat(1 - start.turn.index)))
     }
+
+    @Test
+    fun onALargeSheetALineIsDrawnByTheSecondTap() {
+        fun DotsState.glowing() = DotsAndBoxes.view(this, bob).piles.filter { it.glow.isNotEmpty() }.map { it.id }
+        val start = DotsState(8, 2, ann, lines("a1-a2"), last = line("a1-a2"))
+
+        val aimed = start.draw("a1-b1")
+        assertEquals(start.lines to ann, aimed.lines to aimed.turn)
+        assertEquals(listOf(line("a1-b1").pile), aimed.glowing())
+
+        val moved = aimed.draw("b1-c1")
+        assertEquals(start.lines to listOf(line("b1-c1").pile), moved.lines to moved.glowing())
+
+        val drawn = moved.draw("b1-c1")
+        assertEquals(lines("a1-a2 b1-c1") to bob, drawn.lines to drawn.turn)
+        assertNull(drawn.aimed)
+    }
+
+    @Test
+    fun aStateReadsAsItAlwaysHasSoSavedGamesResume() = assertEquals(
+        "DotsState(boxes=2, players=2, turn=Seat(index=0), lines=[Square(column=1, row=0)], taken={}, last=null, run=0, said=null)",
+        sheet("a1-b1").toString(),
+    )
 
     @Test
     fun aLineThatClosesNoBoxPassesTheTurnOn() {

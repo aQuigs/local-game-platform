@@ -12,7 +12,7 @@ import com.sqftware.gamenight.table.part
 internal fun lessons(rules: Rules) = listOf(
     Lesson("Have the most boxes once every line is drawn."),
     Lesson(
-        "Take turns drawing a line between two dots next to each other, across or down. The sheet has ${rules[DotsAndBoxes.boxesOption]} boxes each way. " +
+        "Take turns drawing a line between two dots next to each other, across or down. The sheet has ${rules[DotsAndBoxes.boxesOption]} boxes each way.${if (rules[DotsAndBoxes.boxesOption] > ONE_TAP) " Tap where your line goes, then tap there again to draw it." else ""} " +
             "Draw the fourth side of a box and it's yours: your initial goes in it, and you draw again. One line can close two boxes at once.",
         title = "Your turn",
         shows = Illustration(

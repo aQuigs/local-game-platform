@@ -246,6 +246,9 @@ private const val BEAT_MILLIS = 300
 /** How much there is left to see of a panel that is only to be looked past. */
 private const val PASSED = 0.22f
 
+/** And of a piece that is only aimed at an empty place, until a second tap puts it there. */
+private const val AIMED = 0.4f
+
 /** Where a pile lies on a board: all of it, what of that is its cell, how wide a [piece] of it is, how far those are turned, and where in it each lies. */
 class Spread(val all: DpRect, val cell: DpRect, val piece: Dp, val turn: Float = 0f, val at: (Int) -> DpOffset) {
     /** Where on the board the piece at [index] lies, which is [aspect] times as tall as it is wide. */
@@ -774,10 +777,13 @@ internal val Glow?.color: Color
 @Composable
 private fun FilledCell(pile: PileView, owner: SeatUi?, touch: Touch?, timer: Timer?, drag: Drag?, modifier: Modifier) {
     val picking = if (touch is Touch.Pieces && touch.offer.canTouch(pile.id, 0)) Modifier.picking(touch, pile, 0, 0.dp) else Modifier
+    val aimed = pile.turned[0].takeIf { pile.pieces.isEmpty() && 0 in pile.glow }
     val dragged = if (drag == null) Modifier else Modifier.graphicsLayer { if (drag.holds(PiecePlace(pile.id, 0))) drag.by.let { translationX = it.x; translationY = it.y } }
 
     Box(modifier.then(dragged).padding(1.dp).pile(pile, owner, touch, 0.dp).then(picking)) {
-        Filling(pile, timer, Modifier.alpha(if (0 in pile.faded) PASSED else 1f).then(if (pile.kind.look is FillingLook) Modifier.unseenOnItsWay(PiecePlace(pile.id, 0)) else Modifier))
+        val solid = if (aimed != null) AIMED else if (0 in pile.faded) PASSED else 1f
+
+        Filling(if (aimed == null) pile else pile.copy(pieces = listOf(aimed)), timer, Modifier.alpha(solid).then(if (pile.kind.look is FillingLook) Modifier.unseenOnItsWay(PiecePlace(pile.id, 0)) else Modifier))
     }
 }
 
