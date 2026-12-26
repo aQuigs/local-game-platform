@@ -17,16 +17,17 @@ internal object AnswerBox {
     /** In the order of its slots, and of what is behind each. */
     private val answers = listOf(true, false)
 
+    private val flat = Token(TokenSheet.ANSWERCHIPS.picture(0), "chip")
     private val shut = Token(TokenSheet.ANSWERBOX.picture(0), "Answer Box")
 
     fun slot(isYes: Boolean) = PileId(if (isYes) "yes" else "no")
 
     private fun side(isYes: Boolean) = PileId(if (isYes) "said yes" else "said no")
 
-    /** Closed, with a chip beside it for whoever it [isHere] with. Only who [answered] sees where their own went. */
+    /** Closed, with a chip on its lid for whoever it [isHere] with, where that is plain to see. Only who [answered] sees where their own went. */
     fun closed(isHere: Boolean, answered: Boolean?): List<PileView> =
-        listOf(box(shut), pile(chip, "Chip", PieceKind.TOKEN, listOf(chip(0)).filter { isHere }, bare(1, 4, columns = 2, rows = 1))) + answers.mapIndexed { index, isYes ->
-            val standing = chip(index + 1)
+        listOf(box(shut), pile(chip, "Chip", PieceKind.TOKEN, listOf(flat).filter { isHere }, bare(1, 3, columns = 2, rows = 1)).copy(playsAtTouch = true)) + answers.mapIndexed { index, isYes ->
+            val standing = flat.copy(picture = TokenSheet.ANSWERCHIPS.picture(index + 1), held = flat.picture)
 
             pile(slot(isYes), if (isYes) "YES" else "NO", PieceKind.TOKEN, listOf(standing).filter { answered == isYes }, PilePlace.Cell(index + 1, 1, Shade.SPACE)).copy(turned = mapOf(0 to standing))
         }
@@ -43,6 +44,4 @@ internal object AnswerBox {
     }
 
     private fun box(token: Token) = pile(box, "", PieceKind.MODEL, listOf(token), bare(1, 1, columns = 2, rows = 3))
-
-    private fun chip(picture: Int) = Token(TokenSheet.ANSWERCHIPS.picture(picture), "chip")
 }

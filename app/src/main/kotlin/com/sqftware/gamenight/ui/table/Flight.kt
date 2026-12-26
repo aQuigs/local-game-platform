@@ -59,6 +59,7 @@ import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.glide
+import com.sqftware.gamenight.table.inHand
 import com.sqftware.gamenight.ui.pieces.Bill
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.ChipStack
@@ -359,7 +360,9 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView, left: Set<Pi
         // Drawn as it now is, so one turned end to end sets out the other way up, to look as it did
         val lay = drawn[from]?.let { if (now[to].isTurnedFrom(before[from])) it.copy(turn = it.turn + 180) else it }
 
-        Leg(faces[to], lay, to, quickly, raised = if (now.isOnBoard(to.pile) && to !in glides) RAISED else 0f, via = glides[to]?.via.orEmpty())
+        val isRaised = now.isOnBoard(to.pile) && to !in glides
+
+        Leg(faces[to]?.let { if (isRaised) it.inHand else it }, lay, to, quickly, raised = if (isRaised) RAISED else 0f, via = glides[to]?.via.orEmpty())
     }
 
     // Each lands a little after the one before, spinning the other way
