@@ -228,6 +228,16 @@ enum class Cue : Heard {
     DISCS_MET,
     DISC_FELL,
 
+    /**
+     * A cue has struck a ball, a rack of balls has been broken, two balls have hit each other, or one a cushion, or has fallen into a pocket, or balls roll on cloth, kept
+     * going as loud and as quick as the fastest rolls.
+     */
+    CUE_STRUCK,
+    RACK_SCATTERED,
+    BALLS_CLICKED,
+    CUSHION_HIT,
+    BALL_POCKETED,
+
     /** The hook at the end of a chain of monkeys has caught an arm, a monkey has come down on the felt, or their barrel is poured out. */
     HOOK_CAUGHT,
     MONKEY_LANDED,

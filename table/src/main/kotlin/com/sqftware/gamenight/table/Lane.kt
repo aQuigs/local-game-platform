@@ -70,7 +70,7 @@ data class Lane(val bed: Bed, val disks: List<Disk>, val next: Int? = null, val 
             val sizes = mapOf("LONG" to long, "HALF" to half, "GUTTER" to gutter, "DEEP" to deep, "R" to radius, "TALL" to tall, "LIMIT" to limit, "BEYOND" to beyond)
 
             "const int DISKS = $DISKS;\n" + sizes.entries.joinToString("\n", postfix = "\nconst vec3 UNDER = vec3(${under.joinToString()});\n") { (name, size) -> "const float $name = $size;" } +
-                listOf("lane", picture, "lanetraced").joinToString("\n") { resource("board/$it.glsl").readText() }
+                listOf("traced", "lane", picture, "lanetraced").joinToString("\n") { resource("board/$it.glsl").readText() }
         }
 
         /**

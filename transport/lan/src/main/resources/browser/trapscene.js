@@ -1,4 +1,4 @@
-import { camera, clamp, length, lerp, minus, mix, mod, plus, times } from './live.js';
+import { camera, clamp, length, lerp, minus, mix, mod, nearest, plus, times } from './live.js';
 import { FINE, FRAMES, PLAN, SNAPS } from './contraptionplan.js';
 
 // Where every part of the trap is at one moment and from where it is looked at, all as in the app's TrapScene.kt, which says why: in centimeters to the right,
@@ -17,9 +17,6 @@ const [TIP, LEAN] = [3, 4];
 // How many degrees the camera sees from top to bottom, how much room is left over and under what is in sight, and how far up the middle of that is
 const [FOV, ROOM, MIDDLE] = [32, 1.35, .43];
 const HALF = Math.tan(FOV * Math.PI / 360);
-
-/** As an `angle` in radians, but at most half a turn either way. */
-export const nearest = (angle) => mod(angle + Math.PI, 2 * Math.PI) - Math.PI;
 
 /** How far along the last of the crank's way, on which it pulls the stop sign back, it is. */
 export const wind = (turned) => clamp((turned - HEAVY) / (SNAPS - HEAVY), 0, 1);

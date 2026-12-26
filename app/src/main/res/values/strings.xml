@@ -512,6 +512,10 @@
     <string name="table_peek">Tap or hold to look</string>
     <string name="table_show">Show hand</string>
     <string name="table_hide">Hide hand</string>
+    <string name="pool_from_above">Top view</string>
+    <string name="pool_from_cue">Cue view</string>
+    <string name="pool_spin">Where the cue strikes the ball</string>
+    <string name="pool_stroke">Draw the cue back and push it through the ball</string>
     <string name="table_look_closely">Look closely</string>
     <string name="table_see_whole">See all of the board</string>
     <string name="table_back_to_play">Back to where play is</string>

@@ -4,7 +4,7 @@ import { BEDS, DISKS, FINE } from './lanes.js';
 import { camera, clamp, live, mix } from './live.js';
 import { FASTEST, SLOWEST, isSame, thousandths, toward, twist } from './offer.js';
 import { spinBetween, spunBetween } from './spin.js';
-import { pixelsOf, tracing } from './traced.js';
+import { SEES, pixelsOf, tracing, turnsOf, uniformsOf } from './traced.js';
 
 // All as in the app's LaneBoard.kt, which says why, in meters to the right of the middle of a bed, along it from its near end, and up
 
@@ -20,7 +20,7 @@ const TALL = 1.9;
 const RIM = [1, 1, 1, .6];
 
 // How many numbers each uniform of the shader takes
-const TAKES = { eye: 3, forward: 3, right: 3, upward: 3, focal: 1, middle: 2, at: 4, turn: 4, look: 1, isBare: 1, aimed: 4 };
+const TAKES = { ...SEES, at: 4, turn: 4, look: 1, isBare: 1, aimed: 4 };
 
 const eased = (from, to, at) => {
     const by = clamp((at - from) / (to - from), 0, 1);
@@ -108,11 +108,7 @@ const placed = ({ x, y, z }) => [x / FINE, y / FINE, (z ?? 0) / FINE];
 /** These disks, as the uniforms have them, and where the one [aimed] is, if any: any that is not there lies far under all. */
 const disksOf = (disks, aimed) => ({
     at: Array.from({ length: DISKS }, (_, index) => (disks[index] ? [...placed(disks[index]), disks[index].side] : [0, 0, -99, 0])).flat(),
-    // As the shader has a quaternion, from the host's, which leads with how far it is turned
-    turn: Array.from({ length: DISKS }, (_, index) => {
-        const [w, x, y, z] = disks[index]?.turned ?? [1000, 0, 0, 0];
-        return [x, y, z, w].map((each) => each / 1000);
-    }).flat(),
+    turn: turnsOf(disks, DISKS),
     look: [discs],
     aimed: disks[aimed] ? [...placed(disks[aimed]), 1] : [0, 0, 0, -1],
 });
@@ -126,8 +122,6 @@ function lying(lane) {
 
 /** Whether the corner over the far end of a bed shows a disk there, or its shadow, as the app's `isOver`. */
 const isOver = ({ long, radius, sight: { over } }, { y }) => y / FINE > long - over.back - radius * 4;
-
-const uniformsOf = ({ eye, forward, right, upward, focal, middle }) => ({ eye, forward, right, upward, focal: [focal], middle });
 
 /** Draws it all, as the app's LaneBoard. */
 function draw(gl) {

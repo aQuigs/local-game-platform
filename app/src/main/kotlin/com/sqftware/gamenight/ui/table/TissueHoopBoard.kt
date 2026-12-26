@@ -140,10 +140,9 @@ private const val GATHER = 700
 private const val CARRIED = 2.4
 private const val RISES = 200f
 
-/** How fast a finger lets go to drop a marble as hard as any, in units of the picture a second, how far from a marble a finger still picks it up, and how often where it is carried is told, in milliseconds. */
+/** How fast a finger lets go to drop a marble as hard as any, in units of the picture a second, and how far from a marble a finger still picks it up. */
 private const val HARDEST = 4_000f
 private const val PICKS = 45f
-private const val REPORTS = 2 * GLIDE_MILLIS
 
 private val picture = PictureSheet(R.drawable.thinice_picture)
 private val sticker = PictureSheet(R.drawable.thinice_sticker)
