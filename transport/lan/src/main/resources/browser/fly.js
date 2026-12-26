@@ -96,10 +96,18 @@ function fly({ node, box, cell, first, turn }, { box: from, cell: left, first: w
     else if (scale < .5) way[0].translate = '0 0';
     const duration = glide?.duration ?? FLIGHT;
     node.animate(way, { duration, easing: 'ease-in-out' });
+    if (!glide) hold(node, duration);
     // Until what it takes is out from under it
     node.parentElement.animate([{ zIndex: 3 }, { zIndex: 3 }], duration * 2);
     // The glow of where it lands is drawn under it, and alone would look like a piece already there
     if (cell.matches('.moved')) for (const pseudoElement of ['::before', '::after']) cell.animate({ opacity: [0, 0] }, { duration, pseudoElement });
+}
+
+/** Has a token look for so many `ms` as it does while it is held, as the app's `Piece.inHand`. */
+function hold(node, ms) {
+    const token = node.querySelector(':scope > [data-held]');
+
+    token?.animate(Object.fromEntries(token.dataset.held.split('; ').map((each) => each.split(': ')).map(([what, is]) => [what, [is, is]])), ms);
 }
 
 /** Has a copy of a card go its way over the page, as to a row that scrolls, which would cut off the card itself until it is there, or as the `html` it was seen as. */
@@ -386,6 +394,8 @@ function cut(page, change) {
 export function flying(page, change, { played, won, added = [], rolled = [], isCut }) {
     const [shown, dice] = [panels(page), diceIn(page)];
     const [before, held, had, told] = [look(page, played), purses(page), cash(page), page.querySelector('.notice')?.textContent];
+    const cells = () => [...page.querySelectorAll('.cell[data-at]')].map(({ dataset }) => dataset.at);
+    const left = cells();
     const isChoosing = () => Boolean(page.querySelector('.choices'));
     const wasChoosing = isChoosing();
     if (isCut) return cut(page, change);
@@ -400,10 +410,11 @@ export function flying(page, change, { played, won, added = [], rolled = [], isC
     // Nothing has come from a board to the cards that take its place
     if (isChoosing() !== wasChoosing) return;
 
-    const now = look(page);
-    const [left, lies] = [before, now].map((piles) => [...piles].filter(([, { cards }]) => cards[0].cell).map(([key]) => key));
-    // Nor from one board to another that takes its place, as another player's
+    // Nor from one board to another that takes its place, as another player's, which has none of its places, as the app's `sharesBoardWith` has it
+    const lies = cells();
     if (left.length && lies.length && !lies.some((key) => left.includes(key))) return;
+
+    const now = look(page);
 
     // Where hands change seats whole, nothing else goes anywhere, as the app's `handedOn` has it
     const handedOn = [...now].filter(([key, { from }]) => before.has(from) && before.get(key)?.from !== from);

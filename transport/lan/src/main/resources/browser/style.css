@@ -731,7 +731,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .cell.column:is(.light, .dark).moved { --mark: #ffd21f; }
 .cell.column.plain.moved::before { background: linear-gradient(#ffd21f99, #ffd21f99), var(--mark); }
 .cell.can::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--gold); border-radius: calc(var(--card) / 4); }
-.long .cell.can::after { box-shadow: 0 0 0 1px #000b, inset 0 0 0 1px #000b; }
+:is(.long, .poster) .cell.can::after { box-shadow: 0 0 0 1px #000b, inset 0 0 0 1px #000b; }
 /* A frosted sheet seen at a slant, which takes the color of the table, and what stands on it */
 .board.slanted {
     --most: 92px;
@@ -877,7 +877,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 :is(.tray, .poster) .cell { flex-direction: column; border-radius: 0; }
 .tray .cell::before { inset: 4px; border-radius: 4px; background: #0005; }
 /* Any of them can be flipped, so that a ring around each would say nothing */
-:is(.tray, .poster) .cell.can::after { content: none; }
+:is(.tray .cell, .poster .cell.printed).can::after { content: none; }
 /* Playing cards dealt out each in a cell of their own lie too close for a ring around each */
 .dealt .cell.can::after { content: none; }
 .tray .portrait.picked { z-index: 1; }
@@ -937,7 +937,6 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 /* A rounded border would have its dots cut off */
 .poster::after { border-color: #f5edb8; border-style: dotted; }
 .poster .marquee > * { --card: calc(var(--space) * .7); }
-.poster .marquee.column > * { --card: calc(var(--space) * .9); }
 .poster .marquee.column > :has(.headshot) { --card: calc(var(--space) * 1.3); }
 .poster .marquee.column > :only-child { --card: calc(var(--space) * 1.52); }
 .poster .marquee.stack > * { outline: 1px solid #d8487f; outline-offset: 3px; box-shadow: 0 0 0 2px #e1d301, 0 0 0 3px #fff; }

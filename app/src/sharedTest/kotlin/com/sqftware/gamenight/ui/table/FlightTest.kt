@@ -207,6 +207,30 @@ class FlightTest {
     }
 
     @Test
+    fun aPieceIsSeenOnItsWayAsItIsWhileHeld() {
+        val (star, lying) = Token(16, "Star") to Token(41, "Star")
+        fun board(vararg pieces: Token?) = TableView(
+            pieces.mapIndexed { at, piece -> PileView(PileId("spot $at"), "", PileLayout.STACK, listOfNotNull(piece), bare(10 + at * 60, 40, 12, 12), kind = PieceKind.TOKEN) },
+            board = PrintedBoard.PERFECTION,
+        )
+
+        fun midway(landing: Token): List<Any> {
+            compose.change { view = board(star, null) }
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.change { view = board(null, landing) }
+            compose.mainClock.advanceTimeBy(100)
+            val way = compose.onNodeWithTag(flightTag(PiecePlace(PileId("spot 1"), 0)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            return compose.pixels().within(way)
+        }
+
+        view = board(star, null)
+        show()
+        val held = midway(star)
+        assertNotEquals(held, midway(lying))
+        assertEquals(held, midway(lying.copy(held = star.picture)))
+    }
+
+    @Test
     fun aPieceThatFillsItsPlaceFliesInItsOwnShapeAndIsNotSeenThereUntilItLands() {
         val landing = PiecePlace(PileId("to"), 0)
         fun box(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

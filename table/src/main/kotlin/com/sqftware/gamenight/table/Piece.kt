@@ -756,6 +756,12 @@ enum class TokenSheet(
 
     /** Four ropes in a tangle, with a sandbag at the end of one. */
     ROPETANGLES(3, 4),
+
+    /** The Answer Box of Whosit?, closed and open, and then what lies in one side of it, with one chip to five. */
+    ANSWERBOX(4, 2, isDrawn = true),
+
+    /** A chip for it, and the same as it stands in the slot for yes and in the one for no. */
+    ANSWERCHIPS(3, isDrawn = true),
     ;
 
     /** The [Token.picture] of each of its pieces as it is turned so many degrees clockwise, for those that have one. */
@@ -797,7 +803,7 @@ class Spots(val tall: Float, val spaces: List<Pair<Float, Float>>, val space: Fl
 
 /**
  * A small thing that stands on a board, as its [picture] by its place among those there are, turned so many degrees clockwise. One that
- * was thrown down there has another picture for while it is [held]. One that only some may look at is the [back] it shows the rest.
+ * was thrown down there, or put in a slot, has another picture for while it is [held], as by the hand that moves it. One that only some may look at is the [back] it shows the rest.
  */
 @Serializable
 @SerialName("token")
@@ -813,7 +819,7 @@ data class Token(val picture: Int, val name: String, val turn: Int = 0, val held
     override fun seenAlsoAs(other: Piece?): Piece? = if (other == this) this else back ?: super.seenAlsoAs(other)
 }
 
-/** As it is seen while its player has picked it. */
+/** As it is seen while its player has picked it, or moves it on a board. */
 val Piece.inHand: Piece get() = if (this is Token && held != null) copy(picture = held, held = null) else this
 
 /** As it lies once its player has turned it so many degrees clockwise, if at all. */

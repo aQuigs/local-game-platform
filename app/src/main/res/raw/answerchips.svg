@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160" viewBox="0 0 480 160" preserveAspectRatio="none" stroke-linejoin="round">
+<linearGradient id="a0" gradientUnits="userSpaceOnUse" x1="4.8" y1="4.8" x2="155.2" y2="155.2"><stop offset="0" stop-color="#fdea74"/><stop offset="0.5" stop-color="#f3d02a"/><stop offset="1" stop-color="#d9ae14"/></linearGradient>
+<linearGradient id="a1" gradientUnits="userSpaceOnUse" x1="4.8" y1="4.8" x2="155.2" y2="155.2"><stop offset="0" stop-color="#efc922"/><stop offset="0.5" stop-color="#f6d739"/><stop offset="1" stop-color="#fae362"/></linearGradient>
+<linearGradient id="a2" gradientUnits="userSpaceOnUse" x1="182.4" y1="0" x2="313.6" y2="0"><stop offset="0" stop-color="#fbe668"/><stop offset="0.5" stop-color="#f3d02a"/><stop offset="1" stop-color="#dcb219"/></linearGradient>
+<linearGradient id="a3" gradientUnits="userSpaceOnUse" x1="323.2" y1="0" x2="454.4" y2="0"><stop offset="0" stop-color="#fbe668"/><stop offset="0.5" stop-color="#f3d02a"/><stop offset="1" stop-color="#dcb219"/></linearGradient>
+<path fill="#000000" fill-opacity=".19" d="M157.5 85.3a75.2 75.2 0 0 1 -75.2 75.2a75.2 75.2 0 0 1 -75.2-75.2a75.2 75.2 0 0 1 75.2-75.2a75.2 75.2 0 0 1 75.2 75.2"/>
+<path fill="#c79a0c" d="M155.2 80a75.2 75.2 0 0 1 -75.2 75.2a75.2 75.2 0 0 1 -75.2-75.2a75.2 75.2 0 0 1 75.2-75.2a75.2 75.2 0 0 1 75.2 75.2"/>
+<path fill="url(#a0)" d="M152.6 80a72.6 72.6 0 0 1 -72.6 72.6a72.6 72.6 0 0 1 -72.5-72.6a72.6 72.6 0 0 1 72.5-72.6a72.6 72.6 0 0 1 72.6 72.6"/>
+<path fill="url(#a1)" d="M146.2 80a66.2 66.2 0 0 1 -66.2 66.2a66.2 66.2 0 0 1 -66.2-66.2a66.2 66.2 0 0 1 66.2-66.2a66.2 66.2 0 0 1 66.2 66.2"/>
+<path fill="#a87f06" d="M182.4 31.6a65.6 31.5 0 0 1 65.6-31.5a65.6 31.5 0 0 1 65.6 31.5l0 6z"/>
+<path fill="url(#a2)" d="M182.4 37.6a65.6 31.5 0 0 1 65.6-31.5a65.6 31.5 0 0 1 65.6 31.5l0 0z"/>
+<path fill="#a87f06" d="M323.2 31.6a65.6 31.5 0 0 1 65.6-31.5a65.6 31.5 0 0 1 65.6 31.5l0 6z"/>
+<path fill="url(#a3)" d="M323.2 37.6a65.6 31.5 0 0 1 65.6-31.5a65.6 31.5 0 0 1 65.6 31.5l0 0z"/>
+</svg>

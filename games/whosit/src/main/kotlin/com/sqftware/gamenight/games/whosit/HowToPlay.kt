@@ -3,7 +3,10 @@ package com.sqftware.gamenight.games.whosit
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
 
@@ -20,8 +23,10 @@ internal val howToPlay = listOf(
         shows = answers,
     ),
     Lesson(
-        "When you think you know, guess who each of the other players is. They all secretly say whether you're right, and only you see how many said yes. If they all did, you win! If not, your turn is over.",
+        "Once you think you know, say who everyone else is. You can on any turn of yours, even after a no. Then the Answer Box goes around, and each of them secretly drops a chip in YES if you're right about them, or in NO. " +
+            "Here everyone is honest, even in the corners, and only you look inside.",
         title = "Guessing",
+        shows = boxes,
     ),
 )
 
@@ -36,4 +41,13 @@ private val answers: Illustration get() {
     }
 
     return scenes.captioned("Five characters were asked “$question”")
+}
+
+private val boxes: Illustration get() {
+    // Off the board, whose squares are taller than they are wide, so on more of them for its shape
+    fun PileView.alone() = (place as PilePlace.Cell).let { copy(place = it.copy(column = (it.column - 1) * 2, row = 0, columns = it.columns * 2, rows = 7)) }
+
+    return listOf(AnswerBox.opened(yes = 2, no = 1) to "Any no, and your turn is over.", AnswerBox.opened(yes = 3, no = 0) to "All yes, and you win!")
+        .map { (box, words) -> Scene(TableView(box.map { it.alone() }), words) }
+        .captioned("Three players put a chip in the Answer Box.")
 }

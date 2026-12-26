@@ -295,7 +295,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** How it lies, unless it is seen from straight above or in front. */
     val slant = if (cells.keys.any { it.isSlanted }) Slant(columns, rows) else null
 
-    private val marquee = cells.keys.filter { it.shade == Shade.MARQUEE }.ifEmpty { null }?.let(::Marquee)
+    private val marquee = if (cells.keys.any { it.shade == Shade.PRINTED }) Marquee(columns, rows) else null
 
     val pictured = cells.keys.firstNotNullOfOrNull { it.shade.pictured(columns) }
 
@@ -363,9 +363,9 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val long = if (pile.layout == PileLayout.ROW || pile.isFannedToEnd(cell)) whole.height - corner.y else size.height * cell.rows
         val box = DpRect(corner, DpSize(across, long))
         if (pile.layout == PileLayout.FAN) return fanned(pile, size.width * minOf(cell.columns, cell.rows), box)
-        if (marquee != null) return marquee.spread(cell, pile, size, box)
         if (cell.dye != null) return inRows(pile, size, box, above = PRINT)
         if (cell.isBare) return inRows(pile, size, box, isLarge = cell.shade == Shade.SPACE || cell.shade == Shade.CHOICE && print == null)
+        if (marquee != null) return marquee.spread(cell, pile, size, box)
         if (pictured != null) return pile.spreadOver(box, cell, if (pictured.hides) 0.98f else 0.9f)
 
         val piece = if (across == long || cell.isUpright) across * IN_SQUARE else across

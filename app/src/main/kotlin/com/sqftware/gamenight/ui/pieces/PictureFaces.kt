@@ -119,6 +119,8 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.PUPPETS -> R.drawable.puppets
         TokenSheet.STAGEPROPS -> R.drawable.stageprops
         TokenSheet.ROPETANGLES -> R.drawable.ropetangles
+        TokenSheet.ANSWERBOX -> R.raw.answerbox
+        TokenSheet.ANSWERCHIPS -> R.raw.answerchips
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)

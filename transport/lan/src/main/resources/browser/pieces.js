@@ -564,8 +564,9 @@ function drawModel(pile, position, looks = '') {
 
 function drawToken(pile, position, looks = '', onclick = undefined) {
     const { picture, held = picture, turn = 0 } = pile.pieces[position];
+    const [lying, inHand] = [picture, held].map((seen) => tokenAt(seen, turn));
 
-    return drawOnBoard(pile, position, looks, 'token', h('i', { style: tokenAt(looks.includes('picked') ? held : picture, turn) }), onclick);
+    return drawOnBoard(pile, position, looks, 'token', h('i', { style: looks.includes('picked') ? inHand : lying, 'data-held': inHand === lying ? undefined : inHand }), onclick);
 }
 
 /** As the app's SquareTileLook. */

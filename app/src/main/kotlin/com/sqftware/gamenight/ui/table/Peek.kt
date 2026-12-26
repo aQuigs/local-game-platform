@@ -56,8 +56,8 @@ fun TableView.seenAlsoBy(others: List<TableView>): TableView =
     )
 
 private fun PileView.seenAlsoBy(others: List<TableView>): PileView {
-    // Whether there is anything in a hole may be a secret too
-    if (place is PilePlace.Cell && pieces.isEmpty()) return others.firstNotNullOfOrNull { other -> other.piles.find { it.id == id && it.pieces.isNotEmpty() } } ?: this
+    // Whether there is anything in a hole may be a secret too, but what another sees there may be theirs
+    if (place is PilePlace.Cell && pieces.isEmpty()) return others.firstNotNullOfOrNull { other -> other.piles.find { it.id == id && null in it.pieces } } ?: this
 
     val seen = pieces.mapIndexed { position, piece -> others.fold(piece) { seen, other -> seen?.seenAlsoAs(other[PiecePlace(id, position)]) } }
 
