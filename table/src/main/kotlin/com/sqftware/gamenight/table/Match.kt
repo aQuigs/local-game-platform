@@ -28,7 +28,7 @@ data class Snapshot(
     /** The one of them that its player has set aside, which no device but their own is told. */
     val queued: Premove? = null,
     val hold: Hold? = null,
-    /** How each seat's hand lies that [PileView.isHandled], alike for everyone. */
+    /** How each seat's hand lies that [PileView.isHandled] and has any cards, alike for everyone. */
     val handled: Map<Seat, Handling> = emptyMap(),
     /** The version to show the last move again from, just before it was made, and how far into the match this one comes as that is shown. Null in a game that is not [replayed][Game.isReplayed]. */
     val replaysFrom: Int? = null,

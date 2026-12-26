@@ -317,7 +317,7 @@ internal class Night(private val seed: Long, private val world: World, private v
                 val screen = sitting.screen?.takeIf { it.link === at.link } ?: return "$sitting shows no game"
                 val real = at.seat?.takeUnless { isOnTheHost }?.let { deal.snapshot(deal.latest, it) } ?: deal.watching(deal.latest)
                 if (!screen.now.saysWhat(real)) return "$sitting shows ${screen.now.version} when the table is at ${real?.version}"
-                if (screen.now.run { handled.keys != view.piles.filter { it.isHandled }.mapNotNull { it.holder }.toSet() }) return "$sitting sees ${screen.now.handled} in ${screen.now.view}"
+                if (screen.now.run { handled.keys != view.piles.filter { it.isHandled && it.pieces.isNotEmpty() }.mapNotNull { it.holder }.toSet() }) return "$sitting sees ${screen.now.handled} in ${screen.now.view}"
             }
         }
         live.mapNotNull { sitting -> sitting.screen?.now?.handled.takeIf { deal != null } }.distinct().takeIf { it.size > 1 }?.let {

@@ -69,6 +69,15 @@ class HandledTest {
     }
 
     @Test
+    fun nothingIsSaidOfAHandWithNoCards() = runBlocking {
+        val empty = object : Game<Countdown.State> by Countdown {
+            override fun view(state: Countdown.State, seat: Seat) = Countdown.view(state, seat).copy(piles = listOf(hand(ann, of = seat, "2C 3C 4C"), hand(bea, of = seat, "")))
+        }
+
+        assertEquals(mapOf(ann to untouched), HostedMatch(Match.start(empty, players = 2, Rules.DEFAULT, seed = 0)).links.first().snapshots.first().handled)
+    }
+
+    @Test
     fun aHandLiesAsItDidWhenACardGoesAndAnotherComesUntilItIsNoLongerHandled() = runBlocking {
         val (first, second) = HostedMatch(start).links
         first.handle { moved }
