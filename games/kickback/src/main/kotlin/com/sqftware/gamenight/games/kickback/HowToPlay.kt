@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.kickback
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.games.kickback.Kickback.handOf
+import com.sqftware.gamenight.games.kickback.Kickback.lockOption
 import com.sqftware.gamenight.games.kickback.Kickback.long
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Illustration
@@ -37,9 +38,15 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
             "A set may count for two goals, as a straight in one suit is a flush too: it knocks back everyone on either, but you finish only your current goal. " +
             "Each time a set of yours knocks anyone back, you draw 2 extra cards on your next turn.",
         title = "Knocking back",
-        shows = knockingBack(rules.long),
+        shows = knockingBack(rules),
     ),
-    Lesson("Once you've done a goal again, it's locked, and you can't lose it. You can't be knocked back while your last finished goal is locked, or before you've finished any.", title = "Locked goals", shows = locking(rules.long)),
+    Lesson(
+        "Once you've done a goal again, it's locked, and you can't lose it. " +
+            (if (rules[lockOption]) "Finishing a goal also locks the one you finished before it, so you never lose two in a row. " else "") +
+            "You can't be knocked back while your last finished goal is locked, or before you've finished any.",
+        title = "Locked goals",
+        shows = locking(rules),
+    ),
     Lesson("The game ends as soon as someone finishes their fifth goal. The others place by how many goals they've finished, and ties share a place."),
     Lesson("If the deck runs out, all the discards but the top one are shuffled into a new deck."),
 )
@@ -49,23 +56,28 @@ private fun goals(long: Int) = Illustration(
     "Two pair, such as two 8s and two kings. Three of a kind, such as three 7s. A straight of $long cards in a row, such as 5, 6, 7${if (long == LONG) ", 8 and 9" else " and 8"}. A flush of $long cards of one suit. A full house, such as three queens and two 4s.",
 )
 
-private val theirs = Progress(finished = 2)
-private val back = theirs.knockedBack()
+private fun theirs(rules: Rules) = Progress().finishing(rules[lockOption]).finishing(rules[lockOption])
 
-private fun Progress.alone(long: Int, wasHit: Boolean = false) = TableView(listOf(laid(PileId("goals"), long, wasHit)))
+private fun Progress.alone(rules: Rules, wasHit: Boolean = false) = TableView(listOf(laid(PileId("goals"), rules.long, wasHit)))
 
-private fun knockingBack(long: Int) = Illustration(
+private fun knockingBack(rules: Rules) = Illustration(
     listOf(
-        Scene(fan(cards("5H 6C 7D 8S 9H").take(long)), "You play a straight"),
-        Scene(theirs.alone(long), "Another player was on it"),
-        Scene(back.alone(long, wasHit = true), "They go back a goal"),
+        Scene(fan(cards("5H 6C 7D 8S 9H").take(rules.long)), "You play a straight"),
+        Scene(theirs(rules).alone(rules), "Another player was on it"),
+        Scene(theirs(rules).knockedBack().alone(rules, wasHit = true), "They go back a goal"),
     ),
     "You play a straight. Another player has finished two pair and three of a kind, and is on the straight. Now they have only finished two pair, and have to do three of a kind again.",
     inOrder = true,
 )
 
-private fun locking(long: Int) = Illustration(
-    listOf(Scene(back.alone(long), "Three of a kind again"), Scene(back.finishing().alone(long), "Now it's locked")),
-    "They have to do three of a kind again. Once they have, it has a lock on it.",
-    inOrder = true,
-)
+private fun locking(rules: Rules): Illustration {
+    val locksBefore = rules[lockOption]
+    val back = theirs(rules).knockedBack()
+
+    return Illustration(
+        listOf(Scene(theirs(rules).alone(rules), "Three of a kind locks two pair")).filter { locksBefore } +
+            listOf(Scene(back.alone(rules), "Three of a kind again"), Scene(back.finishing(locksBefore).alone(rules), "Now it's locked")),
+        (if (locksBefore) "Finishing three of a kind puts a lock on two pair. " else "") + "They have to do three of a kind again. Once they have, it has a lock on it.",
+        inOrder = true,
+    )
+}

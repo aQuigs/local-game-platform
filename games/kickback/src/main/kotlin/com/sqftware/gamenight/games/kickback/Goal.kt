@@ -59,7 +59,7 @@ enum class Goal(val says: String, private val print: Print, private val short: P
     }
 }
 
-/** How far a seat is with its goals: it put them in this [order], and has [finished] the first few. Each that it has [lost] once is locked as soon as it is finished again. */
+/** How far a seat is with its goals: it put them in this [order], and has [finished] the first few. Each that it has [lost] once, or that counts as lost once, is locked while it is finished. */
 @Serializable
 data class Progress(val order: List<Goal> = Goal.entries, val finished: Int = 0, val lost: Set<Goal> = emptySet()) {
     val current: Goal? get() = order.getOrNull(finished)
@@ -71,7 +71,8 @@ data class Progress(val order: List<Goal> = Goal.entries, val finished: Int = 0,
 
     fun isLocked(at: Int): Boolean = at < finished && order[at] in lost
 
-    fun finishing(): Progress = copy(finished = finished + 1)
+    /** By a house rule, it also [locksBefore]: those finished before this one count as lost once. */
+    fun finishing(locksBefore: Boolean = false): Progress = copy(finished = finished + 1, lost = if (locksBefore) lost + order.take(finished) else lost)
 
     fun knockedBack(): Progress = copy(finished = finished - 1, lost = lost + order[finished - 1])
 

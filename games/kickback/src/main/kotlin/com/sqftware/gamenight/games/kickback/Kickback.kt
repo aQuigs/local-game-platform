@@ -71,6 +71,7 @@ data class KickbackState(
  */
 object Kickback : CardGame<KickbackState> {
     val shortOption = RuleOption.Switch("kickback.short", "Straights and flushes of 4 cards", default = false)
+    val lockOption = RuleOption.Switch("kickback.lockBefore", "You can't lose two goals in a row", default = false)
 
     override val name = "Kickback"
     override val overview = "Race to finish five sets of cards, such as a flush or a full house, in an order you choose. Play a set that others are working on, and you knock them back a goal."
@@ -79,7 +80,7 @@ object Kickback : CardGame<KickbackState> {
     override val isNiche = true
     override val wire = 283
     override val players = 2..6
-    override val options = listOf(shortOption, showMoves)
+    override val options = listOf(shortOption, lockOption, showMoves)
     override val inPlay get() = recorded
     override val glimpse get() = glimpsed
     override val hasHands = true
@@ -291,7 +292,7 @@ object Kickback : CardGame<KickbackState> {
         val made = Goal.of(set.map(table[hand(turn)]::get), rules.long)
         val own = progress[turn.index]
         val finishes = own.current in made
-        val after = if (finishes) own.finishing() else own
+        val after = if (finishes) own.finishing(rules[lockOption]) else own
         val hit = if (after.isDone) emptySet() else hitBy(made)
         val goal = checkNotNull(if (finishes) own.current else progress[hit.first().index].current)
 

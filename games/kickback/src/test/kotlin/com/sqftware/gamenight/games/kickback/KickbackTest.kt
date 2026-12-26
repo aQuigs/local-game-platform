@@ -316,6 +316,20 @@ class KickbackTest {
     }
 
     @Test
+    fun aHouseRuleHasAGoalLockTheOneBeforeItSoThatNobodyLosesTwoInARow() {
+        val theirs = on(THREE_OF_A_KIND, finished = 1)
+        fun state(locks: Boolean) = game("7H 7C 7S 8S 8D KH KC 5H 6C 10D JC", "6H", progress = listOf(theirs, on(FLUSH)), rules = Rules.DEFAULT.with(Kickback.lockOption, locks)).playing("7H 7C 7S")
+        assertEquals("the one before, and only by the rule", listOf(emptySet(), setOf(0)), listOf(false, true).map { state(it).goalsSeen(of = a, by = b).tags.keys })
+
+        val third = state(true).progress[0].finishing(true)
+        assertEquals("all but the last", listOf(true, true, false), List(3, third::isLocked))
+
+        val back = third.knockedBack()
+        assertEquals("the one before stays locked", 2 to true, back.finished to back.isSafe)
+        assertTrue("the first can still be lost", !Progress().finishing(true).isSafe)
+    }
+
+    @Test
     fun theGoalsShowWhatIsFinishedLockedAndCurrent() {
         val state = game("5H", "6H", progress = listOf(Progress(), Progress().finishing().finishing().knockedBack().finishing()))
         val seen = state.goalsSeen(of = b, by = a)
