@@ -1692,6 +1692,27 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M36.8 51.3C36.9 49.8 38.2 48.7 39.7 48.8C41.2 48.9 42.3 50.2 42.2 51.7C42.1 53.2 40.8 54.3 39.3 54.2C37.8 54.1 36.7 52.8 36.8 51.3ZM22.8 50.3C22.9 48.8 24.2 47.7 25.7 47.8C27.2 47.9 28.3 49.2 28.2 50.7C28.1 52.2 26.8 53.3 25.3 53.2C23.8 53.1 22.7 51.8 22.8 50.3ZM37.8 37.3C37.9 35.8 39.2 34.7 40.7 34.8C42.2 34.9 43.3 36.2 43.2 37.7C43.1 39.2 41.8 40.3 40.3 40.2C38.8 40.1 37.7 38.8 37.8 37.3ZM23.8 36.3C23.9 34.8 25.2 33.7 26.7 33.8C28.2 33.9 29.3 35.2 29.2 36.7C29.1 38.2 27.8 39.3 26.3 39.2C24.8 39.1 23.7 37.8 23.8 36.3ZM37.3 44.3C37.4 42.8 38.7 41.7 40.2 41.8C41.7 41.9 42.8 43.2 42.7 44.7C42.6 46.2 41.3 47.3 39.8 47.2C38.3 47.1 37.2 45.8 37.3 44.3ZM23.3 43.3C23.4 41.8 24.7 40.7 26.2 40.8C27.7 40.9 28.8 42.2 28.7 43.7C28.6 45.2 27.3 46.3 25.8 46.2C24.3 46.1 23.2 44.8 23.3 43.3Z"/>
     </symbol>
 
+    <symbol id="Couronne" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#d9a866" stroke="#1e1b16" d="M6 3L58 3Q61 3 61 6L61 58Q61 61 58 61L6 61Q3 61 3 58L3 6Q3 3 6 3Z"/>
+        <path fill="#eab23c" stroke="#1e1b16" stroke-width="1.6" d="M8.5 8.5L55.5 8.5L55.5 55.5L8.5 55.5Z"/>
+        <path fill="none" stroke="#1c7a68" stroke-width="1.6" d="M19 31A13 13 0 1 1 45 31A13 13 0 1 1 19 31Z"/>
+        <path fill="#4a2c14" stroke="#1e1b16" stroke-width="1.6" d="M10.8 16A5.2 5.2 0 1 1 21.2 16A5.2 5.2 0 1 1 10.8 16Z"/>
+        <path fill="#4a2c14" stroke="#1e1b16" stroke-width="1.6" d="M10.8 48A5.2 5.2 0 1 1 21.2 48A5.2 5.2 0 1 1 10.8 48Z"/>
+        <path fill="#4a2c14" stroke="#1e1b16" stroke-width="1.6" d="M42.8 16A5.2 5.2 0 1 1 53.2 16A5.2 5.2 0 1 1 42.8 16Z"/>
+        <path fill="#4a2c14" stroke="#1e1b16" stroke-width="1.6" d="M42.8 48A5.2 5.2 0 1 1 53.2 48A5.2 5.2 0 1 1 42.8 48Z"/>
+        <path fill="#e03a2e" stroke="#1e1b16" stroke-width="1.6" d="M22 24A5 5 0 1 1 32 24A5 5 0 1 1 22 24Z"/>
+        <path fill="#4a2c14" stroke="#1e1b16" stroke-width="1.2" d="M25.2 24A1.8 1.8 0 1 1 28.8 24A1.8 1.8 0 1 1 25.2 24Z"/>
+        <path fill="#1c9a80" stroke="#1e1b16" stroke-width="1.6" d="M33 25A5 5 0 1 1 43 25A5 5 0 1 1 33 25Z"/>
+        <path fill="#4a2c14" stroke="#1e1b16" stroke-width="1.2" d="M36.2 25A1.8 1.8 0 1 1 39.8 25A1.8 1.8 0 1 1 36.2 25Z"/>
+        <path fill="#e03a2e" stroke="#1e1b16" stroke-width="1.6" d="M28.5 34A5 5 0 1 1 38.5 34A5 5 0 1 1 28.5 34Z"/>
+        <path fill="#4a2c14" stroke="#1e1b16" stroke-width="1.2" d="M31.7 34A1.8 1.8 0 1 1 35.3 34A1.8 1.8 0 1 1 31.7 34Z"/>
+        <path fill="#1c9a80" stroke="#1e1b16" stroke-width="1.6" d="M17.5 34.5A5 5 0 1 1 27.5 34.5A5 5 0 1 1 17.5 34.5Z"/>
+        <path fill="#4a2c14" stroke="#1e1b16" stroke-width="1.2" d="M20.7 34.5A1.8 1.8 0 1 1 24.3 34.5A1.8 1.8 0 1 1 20.7 34.5Z"/>
+        <path fill="#efcf9b" stroke="#1e1b16" stroke-width="1.6" d="M39.6 50.6L43.8 47.9L54 62.4L46.8 63Z"/>
+        <path fill="#f7cf2a" stroke="#1e1b16" stroke-width="1.6" d="M33.2 45A5.8 5.8 0 1 1 44.8 45A5.8 5.8 0 1 1 33.2 45Z"/>
+        <path fill="#4a2c14" stroke="#1e1b16" stroke-width="1.2" d="M36.912 45A2.088 2.088 0 1 1 41.088 45A2.088 2.088 0 1 1 36.912 45Z"/>
+    </symbol>
+
     <symbol id="Craps" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" stroke-width="3" d="M32 17C32 9.3 38.3 3 46 3C53.7 3 60 9.3 60 17C60 24.7 53.7 31 46 31C38.3 31 32 24.7 32 17Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="3" d="M37 17C37 15 38.6 13.4 40.6 13.4C42.6 13.4 44.2 15 44.2 17C44.2 19 42.6 20.6 40.6 20.6C38.6 20.6 37 19 37 17Z"/>

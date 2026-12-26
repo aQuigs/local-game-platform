@@ -23,14 +23,14 @@ private const val INCH = 0.0254
 @SerialName("poolTable")
 data class PoolTable(
     val balls: List<Ball>,
-    val tick: Int = 0,
+    override val tick: Int = 0,
     val hits: List<Hit> = emptyList(),
     val inHand: Reach? = null,
     val calls: List<Int> = emptyList(),
-    val hasLine: Boolean = true,
+    override val hasLine: Boolean = true,
     val first: Int? = null,
-    val strays: Int = 100,
-) : Piece {
+    override val strays: Int = 100,
+) : Piece, CueTable {
     /**
      * The ball of that [number], 0 for the cue ball, with its middle at [x] and [y], and [z] over where it is as it lies on the cloth, all in [FINE]s of a meter from
      * the middle of the table: to the right, up it as it is seen, and up. Since the last view it went from one of its [bends] to the next, straight between them.
@@ -77,6 +77,8 @@ data class PoolTable(
     @SerialName("PoolReach")
     enum class Reach(val up: Double) { BEHIND_LINE(HEAD_STRING - 0.001), ANYWHERE(LONG / 2 - BALL) }
 
+    override val isInHand: Boolean get() = inHand != null
+
     private fun within(at: Vector, reach: Reach) = Vector(at.x.coerceIn(BALL - WIDE / 2, WIDE / 2 - BALL), at.y.coerceIn(BALL - LONG / 2, reach.up))
 
     private fun isClear(at: Vector, by: Double) = balls.none { it.number != 0 && (at - it.at).length < 2 * BALL + by }
@@ -84,8 +86,8 @@ data class PoolTable(
     /** Whether the cue ball may be put down there, to as near as a [Ball] is told. */
     fun isFree(at: Vector): Boolean = inHand != null && (within(at, inHand) - at).length < 2.0 / FINE && isClear(at, 0.0)
 
-    /** The place nearest [at] where the cue ball may be put down, clear of the other balls. */
-    fun holding(at: Vector): Vector {
+    /** Clear of the other balls. */
+    override fun holding(at: Vector): Vector {
         val held = within(at, inHand ?: return at)
         if (isClear(held, CLEAR)) return held
 
@@ -95,8 +97,7 @@ data class PoolTable(
         }
     }
 
-    /** What the cue ball meets first as it goes the way of [cue]: where it is then, and the number of the ball it meets, or null for a cushion. */
-    fun sighted(cue: PoolCue): Pair<Vector, Int?> {
+    override fun sighted(cue: PoolCue): Pair<Vector, Int?> {
         val way = cue.way
         val met = balls.filter { it.number != 0 }.mapNotNull { ball -> meets(ball.at - cue.at, way, 2 * BALL)?.let { it to ball.number } }.minByOrNull { it.first }
         val cushion = toCushion(cue.at, way, short = BALL)
@@ -119,13 +120,15 @@ data class PoolTable(
         return Call(number, Pocket.entries[pocket])
     }
 
-    /** The cue as it is held [now], which [was] held so before: once another ball is in its way, nothing that its player named before that is still called. */
-    fun turned(was: PoolCue, now: PoolCue): PoolCue =
+    /** Once another ball is in its way, nothing that its player named before that is still called. */
+    override fun turned(was: PoolCue, now: PoolCue): PoolCue =
         if (sighted(was).second == sighted(now).second) now else now.copy(ball = null, pocket = null)
 
-    /** The [cue] as it strikes [fast], with what is called by then, and so many radians clockwise [astray] of where it was aimed. */
-    fun struck(cue: PoolCue, fast: Int = cue.fast, astray: Double = 0.0): PoolCue =
+    /** With what is called by then. */
+    override fun struck(cue: PoolCue, fast: Int, astray: Double): PoolCue =
         called(cue).let { cue.copy(ball = it?.ball, pocket = it?.pocket?.ordinal, fast = fast, toward = PoolCue.toward(cue.toward * PI / PoolCue.HALF_TURN + astray)) }
+
+    override fun stick(cue: PoolCue, by: Double) = PoolView.stick(balls, cue, by)
 
     data class Call(val ball: Int, val pocket: Pocket)
 

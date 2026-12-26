@@ -1,6 +1,6 @@
 // A square board with a pocket in each corner, its rings and cue, after photos of Swedish couronne boards: a hard board in a frame of wood, printed with the lines to
 // shoot from, on a dark table by a window. All is in meters from the middle of the board: to the right, up it as it is seen from above, and up from where the rings
-// slide. The sizes that the rules go by come before it, as PocketBoard has them. It comes after traced.glsl.
+// slide. The sizes that the rules go by and what it is made of come before it, as PocketBoard and PocketMake have them. It comes after traced.glsl.
 
 // Where the middle of each ring's foot is, with 0 for the cue ring, 1 or 2 for its team, or less than 0 for one that is not there
 uniform vec4 at[31];
@@ -10,15 +10,6 @@ uniform vec3 butt;
 // From where to where the cue ring would go, and whether that is shown
 uniform vec4 aim;
 uniform float hasAim;
-// What it is made of in these colors: hard board, or 1 for wood, 2 for marble or 3 for paint, its lines, frame and pockets, and the cue ring's paint and that of each
-// team's, with a 1 for metal
-uniform float make;
-uniform vec3 surface[2];
-uniform vec3 ink;
-uniform vec3 frame[2];
-uniform vec3 cup;
-uniform vec4 dyes[3];
-
 const float RIM = 0.021;
 const float UNDER = -0.048;
 const float CUE = 0.865;
@@ -136,16 +127,16 @@ float lined(vec2 p, float pixel) {
 }
 
 vec3 surfaced(vec2 p) {
-    if (make == 1.0) return grain(p + 8.0, surface[0], surface[1]);
-    if (make == 2.0) {
+    if (MADE == WOOD) return grain(p + 8.0, SURFACE_DARK, SURFACE_LIGHT);
+    if (MADE == MARBLE) {
         float warp = noise(p * 5.0) * 2.2 + noise(p * 13.0 + 7.0) * 0.8;
         float vein = pow(1.0 - abs(sin((p.x * 1.1 + p.y * 0.8) * 7.0 + warp * 2.3)), 7.0) + 0.45 * pow(1.0 - abs(sin((p.x - p.y * 1.4) * 9.0 + warp * 3.1 + 2.0)), 12.0);
-        return mix(surface[0], surface[1], clamp(vein * (0.35 + 0.65 * noise(p * 6.0 + 20.0)), 0.0, 1.0));
+        return mix(SURFACE_DARK, SURFACE_LIGHT, clamp(vein * (0.35 + 0.65 * noise(p * 6.0 + 20.0)), 0.0, 1.0));
     }
-    if (make == 3.0) return surface[0] * (0.97 + 0.06 * noise(p * 260.0)) * (0.95 + 0.10 * noise(p * 6.0));
+    if (MADE == PAINT) return SURFACE_DARK * (0.97 + 0.06 * noise(p * 260.0)) * (0.95 + 0.10 * noise(p * 6.0));
     float blot = noise(p * 7.0) * 0.5 + noise(p * 19.0 + 4.0) * 0.3 + noise(p * 300.0) * 0.2;
     // Flour rubbed in, for the rings to slide
-    return mix(mix(surface[0], surface[1], blot), vec3(0.86, 0.82, 0.74), 0.10 * smoothstep(0.35, 0.8, noise(p * 5.0 + 60.0)));
+    return mix(mix(SURFACE_DARK, SURFACE_LIGHT, blot), vec3(0.86, 0.82, 0.74), 0.10 * smoothstep(0.35, 0.8, noise(p * 5.0 + 60.0)));
 }
 
 // What is met where there is neither ring nor cue: how it looks, and how far off it is
@@ -166,7 +157,7 @@ vec4 board(vec3 from, vec3 ray, float spread) {
         p = from + ray * t;
         if (t > 0.0 && p.z < RIM && p.z > UNDER && max(abs(p.x), abs(p.y)) < OUTER + 0.0005) {
             n = sides.x > sides.y ? vec3(-sign(ray.x), 0.0, 0.0) : vec3(0.0, -sign(ray.y), 0.0);
-            return vec4(polished(grain(vec2(p.x + p.y, p.z), frame[0], frame[1]) * 0.35, 0.0, 0.0, p, ray, n, vec2(1.0, smoothstep(UNDER - 0.02, RIM, p.z))), t);
+            return vec4(polished(grain(vec2(p.x + p.y, p.z), FRAME_DARK, FRAME_LIGHT) * 0.35, 0.0, 0.0, p, ray, n, vec2(1.0, smoothstep(UNDER - 0.02, RIM, p.z))), t);
         }
         // The table that it lies on, with its planks
         t = (UNDER - from.z) / ray.z;
@@ -178,7 +169,7 @@ vec4 board(vec3 from, vec3 ray, float spread) {
     }
     if (over > INNER) {
         bool isSide = abs(p.x) > abs(p.y);
-        vec3 dye = grain(isSide ? p.yx : p.xy, frame[0], frame[1]) * (1.0 - 0.45 * inked(abs(p.x) - abs(p.y), 0.0004, spread * t * slant));
+        vec3 dye = grain(isSide ? p.yx : p.xy, FRAME_DARK, FRAME_LIGHT) * (1.0 - 0.45 * inked(abs(p.x) - abs(p.y), 0.0004, spread * t * slant));
         // Dark and rounded at its edge
         dye *= over > OUTER - 0.003 ? 0.3 : 1.0;
         float lean = smoothstep(0.004, 0.0, over - INNER) * -0.6 + smoothstep(0.005, 0.0, OUTER - over) * 0.8;
@@ -193,7 +184,7 @@ vec4 board(vec3 from, vec3 ray, float spread) {
     if (wall < t) {
         p = from + ray * wall;
         n = walls.x < walls.y ? vec3(-sign(ray.x), 0.0, 0.0) : vec3(0.0, -sign(ray.y), 0.0);
-        return vec4(polished(grain(vec2(p.x + p.y, p.z), frame[0], frame[1]), 0.0, 0.0, p, ray, n, shaded(p, vec4(FAR))), wall);
+        return vec4(polished(grain(vec2(p.x + p.y, p.z), FRAME_DARK, FRAME_LIGHT), 0.0, 0.0, p, ray, n, shaded(p, vec4(FAR))), wall);
     }
 
     p = from + ray * t;
@@ -203,7 +194,7 @@ vec4 board(vec3 from, vec3 ray, float spread) {
     if (dot(off, off) > HOLE * HOLE) {
         float line = lined(p.xy, pixel);
         // What is not printed but laid in is brighter
-        vec3 dye = mix(surfaced(p.xy), ink, line * 0.94);
+        vec3 dye = mix(surfaced(p.xy), INK, line * 0.94);
         vec3 seen = polished(dye, 0.0, 0.0, p, ray, n, shaded(p, vec4(FAR)));
         if (hasAim > 0.0) {
             vec2 way = normalize(aim.zw - aim.xy);
@@ -221,7 +212,7 @@ vec4 board(vec3 from, vec3 ray, float spread) {
     t = min(side, bottom);
     p = from + ray * t;
     if (side < bottom) n = vec3((mouth - p.xy) / HOLE, 0.0);
-    return vec4(polished(side < bottom && p.z > -0.006 ? frame[0] * 0.6 : cup, 0.0, 0.0, p, ray, n, shaded(p, vec4(FAR))), t);
+    return vec4(polished(side < bottom && p.z > -0.006 ? FRAME_DARK * 0.6 : CUP, 0.0, 0.0, p, ray, n, shaded(p, vec4(FAR))), t);
 }
 
 float wide(float s) { return mix(0.0058, 0.0074, clamp(s / 0.6, 0.0, 1.0)) + smoothstep(0.628, 0.655, s) * 0.0035 + 0.0028 * smoothstep(0.69, 0.84, s); }
@@ -322,7 +313,7 @@ vec4 traced(vec2 point) {
             float deep = clamp((first.z + size.z - p.z) / size.z, 0.0, 1.0);
             if (up.y < 0.0) light *= vec2(1.0 - deep * step(0.0, dot(out_, LAMP.xy - p.xy)), 1.0 - 0.6 * deep);
             light.y *= 1.0 - 0.35 * deep;
-            vec4 dye = first.w < 0.5 ? dyes[0] : first.w < 1.5 ? dyes[1] : dyes[2];
+            vec4 dye = first.w < 0.5 ? CUE_DYE : first.w < 1.5 ? FIRST_DYE : SECOND_DYE;
             seen = vec4(polished(dye.rgb, 0.05, dye.a, p, ray, normalize(vec3(out_ * up.y, up.z)), light), t);
         }
     }

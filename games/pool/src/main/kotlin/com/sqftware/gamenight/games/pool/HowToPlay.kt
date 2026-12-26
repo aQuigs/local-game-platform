@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.pool
 
+import com.sqftware.gamenight.table.Cueing
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PoolTable
@@ -103,17 +104,7 @@ internal fun howToPlayNineBall(rules: Rules) = with(NineBall) {
     )
 }
 
-private fun yourShot(rules: Rules) = Lesson(
-    "Drag on the table to aim, slowly to aim finely. Then draw the cue at the side back and push it on through the ball, in one go: the faster you push, the harder it strikes." +
-        when (rules[Pool.strayOption]) {
-            Pool.OFF -> ""
-            Pool.LOW -> " A push off its line sends the ball a little off your aim."
-            else -> " A push off its line sends the ball off your aim."
-        } +
-        " The button in the corner turns between the view from behind the cue ball and the one from above, whenever you like." +
-        if (rules[Pool.lineOption]) " The line shows where the cue ball will be as it hits something." else "",
-    title = "Your shot",
-)
+private fun yourShot(rules: Rules) = Cueing.yourShot("Drag on the table to aim, slowly to aim finely.", struck = "ball", rules[Pool.strayOption], rules[Pool.lineOption])
 
 /** What spin does, with the 1 sunk from between two others. */
 private fun <T : Kept> Pool<T>.spin(beside: Pair<Int, Int>): Lesson {

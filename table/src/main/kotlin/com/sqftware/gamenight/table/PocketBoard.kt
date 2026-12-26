@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.table
 
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.roundToInt
@@ -20,13 +21,13 @@ data class PocketBoard(
     val rings: List<Ring>,
     val sides: List<Seat?>,
     val teams: List<List<Seat>>,
-    val tick: Int = 0,
+    override val tick: Int = 0,
     val hits: List<Hit> = emptyList(),
     val from: List<Int> = emptyList(),
     val widest: Int = WIDEST,
-    val hasLine: Boolean = true,
-    val strays: Int = 100,
-) : Piece {
+    override val hasLine: Boolean = true,
+    override val strays: Int = 100,
+) : Piece, CueTable {
     /**
      * The ring of that [number], 0 for the cue ring, of a [team], with its middle at [x] and [y], and [z] over the board, all in [FINE]s of a meter from the middle of that:
      * to the right, up it as it is seen, and up. Since the last view it went from one of its [bends] to the next, straight between them. It turns unseen.
@@ -49,17 +50,22 @@ data class PocketBoard(
     @SerialName("PocketHitOn")
     enum class On { CUE, RING, RIM, POCKET }
 
+    /** How many rings of a [team] have yet to be sunk. */
+    fun left(team: Int): Int = rings.count { it.team == team && !it.isSunk }
+
     private val lying get() = rings.filter { it.number != 0 && !it.isSunk }
 
-    /** Which of the sides [from] the cue ring lies before that is put down [at] a place, by its line. */
-    private fun side(at: Vector): Int = from.minBy { side -> (at - onLine(side, 0.0)).let { off -> abs(off dot ahead(side)) + maxOf(abs(off dot aside(side)) - ASIDE, 0.0) } }
+    override val isInHand: Boolean get() = from.isNotEmpty()
+
+    /** Whose of its [sides] the line is, of those that the cue ring may be put down on if any, that is nearest [at]. */
+    fun side(at: Vector): Int = from.ifEmpty { sides.indices }.minBy { side -> (at - onLine(side, 0.0)).let { off -> abs(off dot ahead(side)) + maxOf(abs(off dot aside(side)) - ASIDE, 0.0) } }
 
     /** Whether the cue ring may be put down there, to as near as a [Ring] is told. */
-    fun isFree(at: Vector): Boolean = from.isNotEmpty() && (holding(at) - at).length < 2.0 / FINE
+    fun isFree(at: Vector): Boolean = isInHand && (holding(at) - at).length < 2.0 / FINE
 
-    /** The place nearest [at] where the cue ring may be put down: on a line that it is shot from, clear of the corners and the other rings. */
-    fun holding(at: Vector): Vector {
-        if (from.isEmpty()) return at
+    /** On a line that it is shot from, clear of the corners and the other rings. */
+    override fun holding(at: Vector): Vector {
+        if (!isInHand) return at
         val side = side(at)
         val along = (at - onLine(side, 0.0)) dot aside(side)
         // Each ring near the line keeps so much of it for itself
@@ -76,28 +82,41 @@ data class PocketBoard(
         return onLine(side, free.minByOrNull { abs(it - along) } ?: wanted)
     }
 
-    /** The way of a [cue] held [toward] there, as near as it may be to that from where it lies. */
-    fun facing(cue: PoolCue, toward: Int): PoolCue {
-        if (from.isEmpty()) return cue
-        val straight = side(cue.at) * QUARTER
-        val off = (toward - straight + PoolCue.HALF_TURN).mod(2 * PoolCue.HALF_TURN) - PoolCue.HALF_TURN
+    /** Forward from the line it is held at. */
+    override fun turned(was: PoolCue, now: PoolCue): PoolCue {
+        if (!isInHand) return now
+        val straight = side(now.at) * QUARTER
+        val off = (now.toward - straight + PoolCue.HALF_TURN).mod(2 * PoolCue.HALF_TURN) - PoolCue.HALF_TURN
 
-        return cue.copy(toward = (straight + off.coerceIn(-widest, widest)).mod(2 * PoolCue.HALF_TURN))
+        return now.copy(toward = (straight + off.coerceIn(-widest, widest)).mod(2 * PoolCue.HALF_TURN))
     }
 
-    /** Where the cue ring is as it first meets something the way of [cue], a ring, a pocket or the rim, and the number of the ring, if it is one. */
-    fun sighted(cue: PoolCue): Pair<Vector, Int?> {
+    /** Whether the [cue] is held as it may be. */
+    fun isHeldRight(cue: PoolCue): Boolean = cue.isHeldRight && isFree(cue.at) && turned(cue, cue) == cue
+
+    override fun struck(cue: PoolCue, fast: Int, astray: Double): PoolCue = turned(cue, cue.copy(fast = fast, toward = PoolCue.toward(cue.toward * PI / PoolCue.HALF_TURN + astray)))
+
+    /** Where something there is seen in the far side of the board from a line that the cue ring lies on, which is what it is shot at to come back to that. */
+    fun mirrored(there: Vector, from: Vector): Vector = ahead(side(from)).let { there + it * (2 * (INNER - CUE_RING - (there dot it))) }
+
+    /** Not past a pocket, which it would fall into. */
+    override fun sighted(cue: PoolCue): Pair<Vector, Int?> {
         val way = cue.way
         val ring = lying.mapNotNull { ring -> meets(ring.at - cue.at, way, CUE_RING + RING)?.let { it to ring.number } }.minByOrNull { it.first }
         val pocket = POCKETS.mapNotNull { meets(it - cue.at, way, HOLE) }.minOrNull()
-        val rim = listOf(cue.at.x to way.x, cue.at.y to way.y).minOf { (at, goes) -> if (goes == 0.0) Double.MAX_VALUE else (INNER - CUE_RING - at * sign(goes)) / abs(goes) }
+        val rim = toFrame(cue.at, way, CUE_RING)
         val end = listOfNotNull(ring?.first, pocket, rim).min()
 
         return cue.at + way * end to ring?.takeIf { it.first == end }?.second
     }
 
+    override fun stick(cue: PoolCue, by: Double) = PocketView.stick(rings, cue, by)
+
     companion object {
         const val FINE = PoolTable.FINE
+
+        /** The most there are, with the cue ring. */
+        const val RINGS = 31
 
         /** Of a turn, in thousandths of a degree. */
         const val QUARTER = PoolCue.HALF_TURN / 2
@@ -132,8 +151,11 @@ data class PocketBoard(
         /** How far from the middle of a line the cue ring may lie, short of touching the circle at its end. */
         val ASIDE = SPOT_AT - sqrt((SPOT + CUE_RING) * (SPOT + CUE_RING) - (LINE - SPOT_AT) * (LINE - SPOT_AT)) - 0.0002
 
+        /** How far it is from there to the rim that [way], [short] of it by so much. */
+        internal fun toFrame(from: Vector, way: Vector, short: Double): Double = listOf(from.x to way.x, from.y to way.y).minOf { (at, goes) -> if (goes == 0.0) Double.MAX_VALUE else (INNER - short - at * sign(goes)) / abs(goes) }
+
         /** How far from another ring it is put down, and what is lost as numbers are rounded. */
-        private const val CLEAR = 0.0005
+        const val CLEAR = 0.0005
         private const val ROUNDS = 1e-9
 
         val POCKETS: List<Vector> = listOf(Vector(-POCKET, -POCKET), Vector(-POCKET, POCKET), Vector(POCKET, POCKET), Vector(POCKET, -POCKET))
@@ -148,14 +170,12 @@ data class PocketBoard(
 
         fun fine(meters: Double): Int = (meters * FINE).roundToInt()
 
-        /** What draws it on either screen, in what the shaders of a browser and of Android have in common. */
-        val shader: String by lazy {
-            val sizes = mapOf(
+        /** All of the sizes that its pictures go by, as the shaders of a browser and of Android have them. */
+        internal val sizes: String by lazy {
+            mapOf(
                 "INNER" to INNER, "FRAME" to FRAME, "POCKET" to POCKET, "HOLE" to HOLE, "DEEP" to DEEP, "LINE" to LINE, "SPOT_AT" to SPOT_AT, "SPOT" to SPOT, "MIDDLE" to MIDDLE,
                 "RING" to RING, "CUE_RING" to CUE_RING, "HOLLOW" to HOLLOW, "TALL" to TALL,
-            )
-
-            sizes.entries.joinToString("") { (name, size) -> "const float $name = $size;\n" } + listOf("traced", "pocketboard").joinToString("\n") { resource("board/$it.glsl").readText() }
+            ).entries.joinToString("") { (name, size) -> "const float $name = $size;\n" }
         }
 
         /** The way from one place to another, as a [PoolCue] has it. */

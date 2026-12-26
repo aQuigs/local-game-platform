@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Pond
+import com.sqftware.gamenight.table.PocketBoard
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrizeWheel
@@ -205,7 +206,7 @@ internal fun later(was: TableView, shown: TableView, offered: List<Move> = empty
     val (before, now) = comparable(was, shown).without(offered)
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
-    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set) + glided(before, now, MoneyReels::set) + glided(before, now, Lane::heard) + glided(before, now, TissueHoop::heard) + glided(before, now, Tweezers::heard) + glided(before, now, PoolTable::heard)
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set) + glided(before, now, MoneyReels::set) + glided(before, now, Lane::heard) + glided(before, now, TissueHoop::heard) + glided(before, now, Tweezers::heard) + glided(before, now, PoolTable::heard) + glided(before, now, PocketBoard::heard)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }, (Cue.PIECE_TURNED to ADDED_MILLIS).takeIf { addings(before, now).isNotEmpty() }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 } +
@@ -377,6 +378,16 @@ private val PoolTable.On.heard get() = when (this) {
     PoolTable.On.BALL -> Cue.BALLS_CLICKED
     PoolTable.On.CUSHION -> Cue.CUSHION_HIT
     PoolTable.On.POCKET -> Cue.BALL_POCKETED
+}
+
+/** What its rings met on their way since [then], each as it did. */
+private fun PocketBoard.heard(then: PocketBoard): List<Pair<Heard, Int>> = if (tick == then.tick) emptyList() else hits.map { Softly(it.on.heard, it.loud) to it.after }
+
+private val PocketBoard.On.heard get() = when (this) {
+    PocketBoard.On.CUE -> Cue.CUE_STRUCK
+    PocketBoard.On.RING -> Cue.BALLS_CLICKED
+    PocketBoard.On.RIM -> Cue.CUSHION_HIT
+    PocketBoard.On.POCKET -> Cue.BALL_POCKETED
 }
 
 /**

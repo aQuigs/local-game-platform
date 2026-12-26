@@ -28,7 +28,7 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
     private val away = Vector(-0.2, 0.1)
 
     private fun lying(vararg rings: Pair<Int, Vector>, rules: Rules = Rules.DEFAULT, turn: Int = 0, sunk: List<Int> = emptyList()): CouronneState {
-        val start = Couronne.start(2, rules, 1).copy(isBreak = false, turn = turn)
+        val start = Couronne.start(2, rules, 1).copy(isBreak = false, turn = turn).let { it.copy(cue = it.cue.copy(seat = it.seat)) }
         val lies = rings.toMap()
         val placed = start.rings.filter { it.number in lies || it.number in sunk }.map { ring -> lies[ring.number]?.let { ring.copy(at = it) } ?: ring.copy(at = PocketBoard.POCKETS[0], pocket = 0, down = 0.03) }
 
@@ -119,14 +119,14 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
 
     @Test
     fun whoeverShotSecondAndIsDoneWinsAtOnceAndSoDoWhoseLastTheOtherSinks() {
-        val won = lying(1 to away, 2 to Vector(-0.22, -0.22), turn = 1).sinks(Vector(-0.22, -0.22))
-        assertEquals(won.teams[1].toSet(), Couronne.outcome(won)?.places?.first())
+        val won = lying(1 to Vector(0.2, 0.0), 2 to Vector(-0.22, -0.22), turn = 1).sinks(Vector(-0.22, -0.22))
+        assertEquals("${won.said}", won.teams[1].toSet(), Couronne.outcome(won)?.places?.first())
 
         val given = lying(2 to atPocket, 1 to away).sinks(atPocket)
-        assertEquals(given.teams[1].toSet(), Couronne.outcome(given)?.places?.first())
+        assertEquals("${given.said}", given.teams[1].toSet(), Couronne.outcome(given)?.places?.first())
 
         val gaveBack = lying(1 to Vector(-0.22, -0.22), 2 to Vector(0.2, 0.0), turn = 1).sinks(Vector(-0.22, -0.22))
-        assertEquals("both have shot as often", gaveBack.teams[0].toSet(), Couronne.outcome(gaveBack)?.places?.first())
+        assertEquals("both have shot as often: ${gaveBack.said}", gaveBack.teams[0].toSet(), Couronne.outcome(gaveBack)?.places?.first())
     }
 
     @Test

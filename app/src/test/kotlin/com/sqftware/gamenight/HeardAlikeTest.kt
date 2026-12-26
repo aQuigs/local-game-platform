@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.Pond
+import com.sqftware.gamenight.table.PocketBoard
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
@@ -226,6 +227,16 @@ class HeardAlikeTest {
     }
 
     @Test
+    fun ofABoardWithPocketsAsItsRingsHitThings() {
+        val board = PocketBoard(listOf(PocketBoard.Ring(3, 0, 0, 0)), sides = emptyList(), teams = emptyList(), tick = 4)
+        val hits = PocketBoard.On.entries.mapIndexed { at, on -> PocketBoard.Hit(on, at * 13, 100 - at * 20) }
+
+        for (shown in listOf(board.copy(tick = 5, hits = hits), board.copy(hits = hits))) ask("$board, then $shown", null, Seat(0), view(board), view(shown))
+
+        assertAlike()
+    }
+
+    @Test
     fun ofWhatRollsOrSlidesOnABoardAsFastAsItGoesButNotAsItIsSetDown() {
         val rolling = Ring.Marble(100, -15_000, Seat(1), isRolling = true)
         val still = Ring.Marble(0, 0, number = 1)
@@ -273,6 +284,7 @@ class HeardAlikeTest {
             is Desk -> PieceKind.DESK
             is TissueHoop -> PieceKind.TISSUE_HOOP
             is PoolTable -> PieceKind.POOL_TABLE
+            is PocketBoard -> PieceKind.POCKET_BOARD
             else -> PieceKind.PROP
         }
 

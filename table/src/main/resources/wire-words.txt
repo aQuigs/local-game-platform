@@ -662,3 +662,9 @@
 276 type PoolBall PoolBend PoolHit poolCue poolTable
 277 poolTable first:Int?=
 278 poolTable strays:Int=
+279 PieceKind POCKET_BOARD
+279 PocketHit after:Int loud:Int on:PocketHitOn
+279 PocketHitOn CUE POCKET RIM RING
+279 PocketRing bends:list<PoolBend>= number:Int team:Int? x:Int y:Int z:Int=
+279 pocketBoard from:list<Int>= hasLine:Boolean= hits:list<PocketHit>= rings:list<PocketRing> sides:list<Seat?> strays:Int= teams:list<list<Seat>> tick:Int= widest:Int=
+279 type PocketHit PocketRing pocketBoard

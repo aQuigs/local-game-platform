@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.couronne
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Cueing
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -29,7 +30,6 @@ import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.straying
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
@@ -95,8 +95,8 @@ object Couronne : Game<CouronneState> {
     val blowOption = RuleOption.Switch("couronne.blow", "Blow on a ring that hangs over a pocket", default = false)
     val straightOption = RuleOption.Switch("couronne.straight", "No shots flatter than 45°", default = false)
     val leftOption = RuleOption.Switch("couronne.left", "With two, shoot from the line on your left too", default = false)
-    val lineOption = RuleOption.Switch("couronne.line", "Aiming line", default = true)
-    val strayOption = straying("couronne.stray")
+    val lineOption = Cueing.line("couronne.line")
+    val strayOption = Cueing.strays("couronne.stray")
 
     /** 45 degrees, in thousandths. */
     private const val STRAIGHT = PocketBoard.QUARTER / 2
@@ -109,7 +109,7 @@ object Couronne : Game<CouronneState> {
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val hasHands = false
     override val options = listOf(ringsOption, lineOption, strayOption, costOption, straightOption, leftOption, blowOption)
-    override val wire = 280
+    override val wire = 279
 
     override val inPlay = MidGame(12)
 
@@ -167,7 +167,7 @@ object Couronne : Game<CouronneState> {
 
     /** With the cue as its holder says they hold it, where they can. Once it is struck, all it takes to set the rings sliding is there. */
     private fun CouronneState.held(told: PoolCue?): CouronneState {
-        if (told == null || told.seat != seat || !told.isHeldRight || !table.isFree(told.at) || table.facing(told, told.toward) != told) return this
+        if (told == null || told.seat != seat || !table.isHeldRight(told)) return this
         if (!told.isStruck) return copy(cue = told)
 
         return copy(rings = rings + struck(told), cue = told, isBreak = false, said = null).underWay(isBlown = false)

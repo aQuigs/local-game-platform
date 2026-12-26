@@ -310,7 +310,7 @@ private fun PoolCue.aimed(table: PoolTable, random: Random): PoolCue {
     return shot.off(random).copy(drawn = (if (easiest == null) HARD else DRAWN).random(random))
 }
 
-/** As the other, from the best place on its line that a hand tries for a ring of its own. */
+/** As the other, from the best place on its line that a hand tries for a ring of its own, or at one off the far side, as those behind that line are hit. */
 private fun PoolCue.aimed(board: PocketBoard, random: Random): PoolCue {
     if (drawn > 0) return copy(fast = drawn * PoolCue.FASTEST / PoolCue.ALL)
 
@@ -318,10 +318,13 @@ private fun PoolCue.aimed(board: PocketBoard, random: Random): PoolCue {
     val own = rings.filter { it.team != null && seat in board.teams[it.team] }.ifEmpty { rings }.map { it.at }
     val places = listOf(at) + List(TRIED) { board.holding(PocketBoard.onLine(board.from.random(random), random.nextDouble(-PocketBoard.ASIDE, PocketBoard.ASIDE))) }
     val easiest = lined(places, own, rings.map { it.at }, PocketBoard.POCKETS, PocketBoard.CUE_RING + PocketBoard.RING, 2 * PocketBoard.RING)
-        .firstOrNull { shot -> sent(shot.from, shot.to).let { board.facing(it, it.toward) == it } }
-    val shot = easiest?.let { sent(it.from, it.to) } ?: sent(places.last(), own.minBy { (it - places.last()).length })
+        .firstOrNull { shot -> sent(shot.from, shot.to).let { board.turned(it, it) == it } }
+    val shot = easiest?.let { sent(it.from, it.to) } ?: places.last().let { from ->
+        val ahead = own.filter { at -> sent(from, at).let { board.turned(it, it) == it } }
+        if (ahead.isNotEmpty() && random.nextInt(3) > 0) sent(from, ahead.minBy { (it - from).length }) else sent(from, board.mirrored(own.random(random), from))
+    }
 
-    return shot.off(random).let { board.facing(it, it.toward) }.copy(drawn = (if (easiest == null) HARD else SLID).random(random))
+    return shot.off(random).let { board.turned(it, it) }.copy(drawn = (if (easiest == null) HARD else SLID).random(random))
 }
 
 private fun PoolCue.sent(from: Vector, to: Vector) = with(from).copy(toward = PoolCue.toward(atan2(to.x - from.x, to.y - from.y)))
