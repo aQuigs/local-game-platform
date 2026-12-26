@@ -193,6 +193,17 @@ class KickbackTest {
     }
 
     @Test
+    fun aTapIsHeldBackBeforeTheFirstDrawAndNotBeforeTheNext() {
+        fun KickbackState.holds() = Kickback.view(this, a).holdsTaps
+        val start = game("5H 6H 7H 8S 10D JD QD KD AS", "6H").copy(draws = 2)
+        assertEquals("then there is a hand to play from", listOf(true, false, true), listOf(start, start.drawing(), start.drawing().drawing()).map { it.holds() })
+
+        val short = game("5H 6H 7H 8S 10D 10C 10S KD AS 2C", "6H", progress = listOf(on(THREE_OF_A_KIND), on(TWO_PAIR))).playing("10D 10C 10S")
+        assertEquals("back up to a whole hand", listOf(true, false), listOf(short, short.drawing()).map { it.holds() })
+        assertTrue("while goals are put in order", Kickback.view(Kickback.start(2, Rules.DEFAULT, 1), a).holdsTaps)
+    }
+
+    @Test
     fun inTheFirstRoundTheSecondPlayerDrawsThreeAndTheRestFour() {
         fun draws(players: Int) = Kickback.start(players, Rules.DEFAULT, seed = 1).run { copy(ready = seats(players).toSet(), draws = 0) }
             .let { start -> generateSequence(start) { it.copy(draws = 0).making(endTurn) } }.drop(1).take(players + 1).map { it.draws }.toList()
