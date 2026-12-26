@@ -154,8 +154,8 @@ class KickbackTest {
         fun dealt(rules: Rules) = Kickback.players.associateWith { Kickback.start(it, rules.fitted(Kickback.options, it), seed = 1) }
         val dealt = dealt(Rules.DEFAULT)
 
-        assertEquals(listOf(9, 9, 8, 8, 8), dealt.map { (players, state) -> seats(players).map { state.table[hand(it)].size }.distinct().single() })
-        assertEquals(listOf(52, 52, 104, 104, 104), dealt.values.map { it.table.cards.size })
+        assertEquals(listOf(9, 9, 8, 8, 8, 8, 8), dealt.map { (players, state) -> seats(players).map { state.table[hand(it)].size }.distinct().single() })
+        assertEquals(listOf(52, 52, 104, 104, 104, 104, 104), dealt.values.map { it.table.cards.size })
         assertTrue(dealt.values.all { it.table[discard].size == 1 })
 
         val more = dealt(Rules.DEFAULT.with(Kickback.decksOption, 3))
