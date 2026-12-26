@@ -266,7 +266,7 @@ class CatalogTest {
         leaveToCiWhenQuick()
 
         val premoved = setOf(
-            Backgammon, Battleship, Blackjack, Bridge, Bunco, CandyLand, Catan, ChutesAndLadders, ClassicWhist, Clue, Cribbage, DiceJiuJitsu, DontWakeDaddy, Euchre, Farkle, GermanWhist, Hearts, Life, MagicalAthlete, Makuta,
+            Backgammon, Battleship, Blackjack, Bridge, Bunco, CandyLand, Catan, ChutesAndLadders, ClassicWhist, Clue, Cribbage, DiceJiuJitsu, DontWakeDaddy, Euchre, Farkle, Flip7, GermanWhist, Hearts, Life, MagicalAthlete, Makuta,
             MexicanTrain, Monopoly, MouseTrap, OhHell, Parcheesi, PassThePigs, Pig, PopParade, PressYourLuck, Sequence, Shithead, ShutTheBox, Sorry, Spades, Spanish21, WheelOfFortune, Whist, Yahtzee,
         )
 

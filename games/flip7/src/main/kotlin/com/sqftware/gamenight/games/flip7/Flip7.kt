@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -177,12 +178,22 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
 
         when {
             won != null -> listOf(nextRound.together { cleared().dealt(by = everyone.inTurnAfter(dealer).first()) })
-            seat != (seven ?: task?.seat ?: stillIn.inTurnAfter(last).first()) -> emptyList()
+            seat != inTurn -> emptyList()
             seat == seven -> rewards(seat)
             task is Flips -> listOf(flip(task.left).then { flipping(task) })
             task is Act -> acts(task)
             else -> turn(seat)
         }
+    }
+
+    /**
+     * How a seat still in will start its next turn, by cards of its own that stay as they are until then, unless a card may be about to change
+     * them. The next in turn keeps what it set aside through whatever has yet to happen by itself, as someone else's bust.
+     */
+    override fun premoves(state: Flip7State, seat: Seat): List<Premove> = with(state) {
+        val isWaiting = seat in stillIn && (onward(state) != null || seat != inTurn)
+
+        if (!isWaiting || won != null || seven != null || isDealing || isMeddling) emptyList() else turn(seat).map { Premove(it.move) }
     }
 
     /** A number that comes up again, or the seventh, is seen where it lands before anything comes of it. */
@@ -235,6 +246,14 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
 
     /** Whose seven is yet to be rewarded, which waits for the end of a round that plays on. */
     private val Flip7State.seven get() = everyone.firstOrNull { it !in rewarded && table[line(it)].areSeven }.takeIf { isPlayedOut || !rules[playOn] }
+
+    /** Who is to do something, unless something happens by itself first. */
+    private val Flip7State.inTurn get() = seven ?: tasks.firstOrNull()?.seat ?: stillIn.inTurnAfter(last).firstOrNull()
+
+    private val Flip7State.isDealing get() = tasks.any { it is Flips && it.isDealt }
+
+    /** Whether a card is about to act that can change what others have with nothing for them to do, as a Freeze or a Flip Three can't. */
+    private val Flip7State.isMeddling get() = tasks.firstOrNull().let { it is Act && it.card.sign !in setOf(CardSign.FREEZE, CardSign.FLIP, CardSign.ONE_MORE) }
 
     private fun Flip7State.hasChance(seat: Seat) = table[above(seat)].any { it.sign == CardSign.HEART }
 
