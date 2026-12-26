@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.transport.internet
 
 import com.sqftware.gamenight.platform.Connection
+import com.sqftware.gamenight.transport.socket.FIRST_WORD_WITHIN
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.security.GeneralSecurityException
@@ -10,6 +11,7 @@ import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -24,9 +26,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private const val HELLO_BYTES = 32
 private const val TAG_BITS = 128
-private val HELLO_WITHIN = 5.seconds
 
-internal enum class End { HOST, GUEST }
+/** An end of a line, which has to hear the other's hello within [hello]. */
+internal enum class End(val hello: Duration) { HOST(FIRST_WORD_WITHIN), GUEST(5.seconds) }
 
 /** Whoever is at the other end of a line has not shown that it knows the secret that this end does. */
 internal open class StrangerException : IOException("The other end does not know the secret")
@@ -46,7 +48,7 @@ internal suspend fun <T> Connection.sealed(secret: ByteArray, end: End, whileSea
     val inbox = incoming.buffer(Channel.RENDEZVOUS).produceIn(this)
 
     try {
-        val line = withTimeoutOrNull(HELLO_WITHIN) { greet(inbox, secret, end) } ?: throw StrangerException()
+        val line = withTimeoutOrNull(end.hello) { greet(inbox, secret, end) } ?: throw StrangerException()
 
         whileSealed(line)
     } finally {

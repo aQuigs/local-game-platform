@@ -9,8 +9,13 @@ import { pacing } from './pacing.js';
 import { SealedSocket } from './seal.js';
 import { versions } from './versions.js';
 
-// How long the host may take to answer. Over the internet that is longer: mobile data is at times silent for seconds
-const ANSWERED_WITHIN = invite ? 10_000 : 6_000;
+// How long the host may take to answer, which over a slow line waits behind all the pictures and sounds that are still coming.
+// Far longer than that takes, since only a host that is gone without a word, as out of range, is found out by it
+const ANSWERED_WITHIN = 120_000;
+
+// How long it may take to be reached for a lost seat before it is tried again, and as much longer as the seat has been lost, for a line that is only slow.
+// Over the internet that is longer: mobile data is at times silent for seconds
+const REACHED_WITHIN = invite ? 10_000 : 6_000;
 
 // How often a lost seat is asked for, and how long before it is given up
 const ASK_EVERY = 2_000;
@@ -193,7 +198,9 @@ export class Line {
     #call() {
         const address = `ws://${location.host}/table`;
         const socket = invite ? new SealedSocket(address) : new WebSocket(address);
+        const { returning } = this.state;
         const unanswered = setTimeout(() => this.#down(socket), ANSWERED_WITHIN);
+        if (returning) setTimeout(() => socket.readyState === WebSocket.CONNECTING && this.#down(socket), REACHED_WITHIN + Date.now() - returning);
         const toWait = pacing();
         // How many races have come, and how to cut short a view held meanwhile, since a race holds up nothing, as in the app's Pacing
         let [races, cut] = [0, undefined];
@@ -374,11 +381,21 @@ export class Line {
     }
 
     /** A page cannot ping over its socket, and a phone that has gone out of range says nothing, so it is asked for a file. */
-    #check() {
+    async #check() {
         const socket = this.#socket;
+        // Nothing, for the host to hear that this page is there, as its answers to pings wait behind all that it loads. A host back from
+        // out of range has let go of this line, and says so only once something comes over it
+        if (socket?.isReached ?? socket?.readyState === WebSocket.OPEN) socket.send('');
+        // One at a time, as each takes up one of the few lines that a browser loads pictures over
+        if (socket?.readyState !== WebSocket.OPEN || socket.isAsked) return;
 
-        if (socket?.readyState === WebSocket.OPEN) {
-            fetch('app.js', { signal: AbortSignal.timeout(ANSWERED_WITHIN) }).catch(() => this.#down(socket));
+        socket.isAsked = true;
+        try {
+            await (await fetch('app.js', { signal: AbortSignal.timeout(ANSWERED_WITHIN) })).text();
+        } catch {
+            this.#down(socket);
+        } finally {
+            socket.isAsked = false;
         }
     }
 

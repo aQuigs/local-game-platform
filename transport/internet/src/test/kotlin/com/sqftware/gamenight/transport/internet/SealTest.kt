@@ -2,9 +2,11 @@ package com.sqftware.gamenight.transport.internet
 
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.connectedLines
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -77,6 +79,17 @@ class SealTest {
         val mirroring = launch { mirror.incoming.collect { mirror.send(it) } }
         assertTrue(hosting(hostEnd) { }.await().exceptionOrNull() is StrangerException)
         mirroring.cancel()
+    }
+
+    @Test
+    fun aBrowserStillLoadingIsGivenLongToSayHello() = runTest {
+        val (hostEnd, guestEnd) = connectedLines()
+        val host = hosting(hostEnd) { }
+
+        delay(1.minutes)
+        guestEnd.sealed(secret, End.GUEST) { }
+
+        host.await().getOrThrow()
     }
 
     @Test

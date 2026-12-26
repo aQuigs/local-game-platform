@@ -24,6 +24,7 @@ import java.net.BindException
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -40,8 +41,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val PATH = "/table"
 
 // A device that has gone, out of range or asleep, says nothing: only its silence shows. So each end asks the other this
-// often whether it is still there, and takes it for gone after twice as long with no answer.
+// often whether it is still there, and takes it for gone after twice as long with no answer. To the host any word is as good
+// as an answer, which a browser may be long in giving: the question waits behind all that it is loading.
 private val ASK_EVERY = 3.seconds
+
+/** How long a device that has reached the host may take to say anything at all. A browser hears that it has reached it only after all that it is loading. */
+val FIRST_WORD_WITHIN = 2.minutes
 
 /** The most a guest takes in one message: far more than a table of cards comes to, and little enough that a stranger on the network cannot fill the host's memory. */
 const val LARGEST_MESSAGE = 256 * 1024L
@@ -89,7 +94,10 @@ suspend fun <T> hostOverSocket(
                     if (call.isFromAnotherSite) {
                         close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Not from this table's page"))
                     } else {
-                        serve.loggingFailure()(SocketLine(this))
+                        val usual = timeoutMillis
+                        timeoutMillis = FIRST_WORD_WITHIN.inWholeMilliseconds
+                        // Has the library ask anew, and wait as long from now
+                        serve.loggingFailure()(SocketLine(this, onHeard = { timeoutMillis = usual }))
                     }
                 } finally {
                     // Left to itself, the library waits for the other end to hang up too, and goes on holding what it sends
@@ -189,7 +197,7 @@ suspend fun <T> visitOverSocket(
     }
 }
 
-private class SocketLine(private val socket: WebSocketSession) : Connection {
+private class SocketLine(private val socket: WebSocketSession, private val onHeard: () -> Unit = {}) : Connection {
     private val closed = CompletableDeferred<Unit>()
 
     /**
@@ -204,6 +212,7 @@ private class SocketLine(private val socket: WebSocketSession) : Connection {
             } ?: break
 
             if (frame is Frame.Text) {
+                onHeard()
                 emit(frame.readText())
             }
         }

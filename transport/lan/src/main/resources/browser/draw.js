@@ -53,7 +53,7 @@ function screen(state, offer, mine, browsing, act) {
     if (state.showing) return table(state, offer, mine, act);
     if (state.place?.ballot) return vote(state, browsing, act);
     if (state.place) return lobby(state, act);
-    if (state.joining) return h('section', { class: 'sheet' }, h('h1', {}, 'Joining…'));
+    if (state.joining) return h('section', { class: 'sheet' }, h('h1', {}, 'Joining…'), h('button', { onclick: act.leave }, 'Cancel'));
     return welcome(act);
 }
 

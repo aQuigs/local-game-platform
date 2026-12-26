@@ -30,6 +30,9 @@ SHORT_WAR = 19839
 LAPTOP = {"width": 1280, "height": 720}
 PHONE = {"width": 390, "height": 780}
 
+# Has a page give the host a twentieth of the two minutes that it may take to answer
+IMPATIENT = "(() => { const { timeout } = AbortSignal; AbortSignal.timeout = (wait) => timeout.call(AbortSignal, wait / 20); })()"
+
 errors = []
 
 
@@ -74,6 +77,12 @@ def stays_on_back(page):
         page.go_back(wait_until="commit")
     assert asked.value.message.startswith("Leave "), asked.value.message
     page.wait_for_function("history.state === 'at table'")
+
+
+def record(text, sent):
+    """Adds what a page sent to the rest, but for the nothing by which it only shows that it is there."""
+    if text:
+        sent.append(json.loads(text))
 
 
 def settle(page):
@@ -207,6 +216,7 @@ def shithead(browser):
         shot(cy, "shithead-phone")
 
         # A host that falls silent is noticed, and gives the seat back once it is heard from again
+        bea.evaluate(IMPATIENT)
         host.send_signal(signal.SIGSTOP)
         expect(bea.get_by_text("Reconnecting…")).to_be_visible(timeout=20_000)
         host.send_signal(signal.SIGCONT)
@@ -379,7 +389,7 @@ def scripted(browser):
 
             def opened(line):
                 lines.append(line)
-                line.on_message(lambda text: sent.append(json.loads(text)))
+                line.on_message(lambda text: record(text, sent))
 
             page.route_web_socket("**/table", opened)
             join(page, address, "Bea")
@@ -658,6 +668,8 @@ def form(browser):
         line.on_message(heard)
 
     def heard(text):
+        if not text:
+            return
         message = json.loads(text)
         if message["type"] == "join":
             shown()
@@ -742,7 +754,7 @@ def confiding(browser):
 
     def opened(line):
         lines.append(line)
-        line.on_message(lambda text: sent.append(json.loads(text)))
+        line.on_message(lambda text: record(text, sent))
 
     def tell(**message):
         lines[-1].send(json.dumps(message))
@@ -848,7 +860,7 @@ def held(browser):
 
     def opened(line):
         lines.append(line)
-        line.on_message(lambda text: sent.append(json.loads(text)))
+        line.on_message(lambda text: record(text, sent))
 
     def show(version, is_down, **time):
         spots = [{"seat": 0, "isDown": is_down, "dye": "YELLOW", "y": 740}, {"seat": 1, "isDown": is_down, "dye": "BLUE", "y": 260}]
@@ -893,7 +905,7 @@ def handled(browser):
 
     def opened(line):
         lines.append(line)
-        line.on_message(lambda text: sent.append(json.loads(text)))
+        line.on_message(lambda text: record(text, sent))
 
     def show(version, held, mine, theirs, moves=()):
         piles = [pile("hand", "Hand", held, "SPREAD", 1, isHandled=True), pile("hand", "Hand", [None] * 4, "SPREAD", 0, isHandled=True), *(pile(name, name, [hand[0]]) for name in ("left", "right"))]
