@@ -70,6 +70,10 @@ data class KickbackState(
  * on, costs those others the last goal that they finished.
  */
 object Kickback : CardGame<KickbackState> {
+    /** One pack is enough for so many players. */
+    private const val MOST_WITH_ONE_PACK = 3
+
+    val decksOption = RuleOption.Pick("kickback.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to MOST_WITH_ONE_PACK))
     val shortOption = RuleOption.Switch("kickback.short", "Straights and flushes of 4 cards", default = false)
     val lockOption = RuleOption.Switch("kickback.lockBefore", "You can't lose two goals in a row", default = false)
     val doubleOption = RuleOption.Switch("kickback.double", "One set can finish two goals", default = false)
@@ -81,13 +85,11 @@ object Kickback : CardGame<KickbackState> {
     override val isNiche = true
     override val wire = 283
     override val players = 2..6
-    override val options = listOf(shortOption, lockOption, doubleOption, showMoves)
+    override val options = listOf(decksOption, shortOption, lockOption, doubleOption, showMoves)
     override val inPlay get() = recorded
     override val glimpse get() = glimpsed
     override val hasHands = true
 
-    /** One pack is enough for so many players. */
-    private const val MOST_WITH_ONE_PACK = 3
     private const val DRAWN = 2
 
     /** How many more those after the first draw in the first round: one more than whoever is before them, up to so many. */
@@ -116,7 +118,7 @@ object Kickback : CardGame<KickbackState> {
     override fun start(players: Int, rules: Rules, seed: Long): KickbackState {
         val random = Random(seed)
         val everyone = seats(players)
-        val cards = pack(decks = if (players > MOST_WITH_ONE_PACK) 2 else 1).shuffled(random)
+        val cards = pack(rules[decksOption]).shuffled(random)
         val fresh = deal(everyone.map { emptyList() }, deck = cards, rules = rules, seed = random.nextLong())
         val first = everyone.random(random)
         val dealt = fresh.table.dealt(deck, everyone.map(::hand), handOf(players)).moveTop(deck, 1, discard)
