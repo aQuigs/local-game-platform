@@ -428,6 +428,9 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     private val rowCount = if (!isCrowded || scrolls || hasToyEach || board?.isLaid == false) 1 else 2
     private val rows = List(rowCount) { across.subList(across.size * it / rowCount, across.size * (it + 1) / rowCount) }
 
+    /** Whether those in two rows have stacks in the middle too. All their names would take the height that the cards need, and those of the near seat's stacks tell what they are. */
+    private val areStacksInTwoRows = rowCount > 1 && theirs.any { it.place == PilePlace.InMiddle && it.layout == PileLayout.STACK && it.isNamed }
+
     /** Whether one seat's cards are held out for another to choose from, which are in play as none at the seats are. */
     private val isHeldOut = piles.any { it.place is PilePlace.Owned }
 
@@ -505,7 +508,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
         val spots = spots(seat.seat) { (it.place == place || isInRow && it.place == PilePlace.InMiddle && it.pieces.isNotEmpty()) && it != hand?.pile }.map { spot ->
             val fanned = isFanned(seat, spot.pile)
             // Beside a board, small as they are, a name would run into the next seat's
-            val isNameless = isInRow && board != null
+            val isNameless = isInRow && board != null || seat != near && areStacksInTwoRows && spot.stacked
 
             (if (fanned || seat == near || far.size == 1) spot.copy(fanned = fanned) else spot.crowded()).copy(isNameless = isNameless)
         }

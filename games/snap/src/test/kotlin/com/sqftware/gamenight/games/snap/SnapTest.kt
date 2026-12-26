@@ -3,6 +3,8 @@ package com.sqftware.gamenight.games.snap
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -16,6 +18,7 @@ import com.sqftware.gamenight.table.prompt
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,6 +26,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SnapContractTest : CardGameContract<SnapState>(Snap) {
+    /** Nobody here is clocked. */
+    override val statsBeyondRandomPlay = setOf("Fastest snap")
+
     override fun pack(players: Int, rules: Rules) = pack(rules[Snap.decks], rules[Snap.jokers])
 }
 
@@ -72,9 +78,14 @@ class SnapTest {
     }
 
     @Test
-    fun seatsRaceOnlyForAMatch() {
+    fun seatsRaceFromAMatchToTheNextCardTurnedAfterIt() {
         assertFalse(Snap.isContested(game("2C | 3C", "4C | 9D")))
-        assertTrue(Snap.isContested(game("2C | 9C", "4C | 9D")))
+        assertFalse("a wrong snap wins no race", Snap.isContested(game("2C | 3C", "4C | 9D").snapping(a)))
+
+        val matched = game("2C | 9C", "4C | 9D")
+        assertTrue(Snap.isContested(matched))
+        assertTrue("the snaps it beat are timed", Snap.isContested(matched.snapping(b)))
+        assertFalse(Snap.isContested(matched.snapping(b).flipping(a)))
     }
 
     @Test
@@ -96,6 +107,60 @@ class SnapTest {
         assertEquals(cards("9C 9D"), Snap.prompt(matched, a, Snap.call))
         assertEquals(cards("9C 9D"), Snap.prompt(matched.copy(turn = c).flipping(c), a, Snap.call))
         assertEquals("with nothing to call, each card turned is another", cards("3C 9D 8C"), Snap.prompt(matched.flipping(a), a, Snap.call))
+    }
+
+    private fun SnapState.assertTimes(vararg times: String) = assertEquals(times.mapIndexed { seat, time -> Fact("Snap", time, setOf(Seat(seat))) }, Snap.facts(this, a))
+
+    private fun Match<SnapState>.snapping(seat: Seat, seen: Int, took: Int) = checkNotNull(play(seat, Snap.call, seen, took.milliseconds))
+
+    private fun Match<SnapState>.flipping() = checkNotNull(play(state.turn, flip(state.turn), version))
+
+    @Test
+    fun everyoneIsToldHowFastEachSeatSnappedUntilTheNextSnap() {
+        val matched = generateSequence(Match.start(Snap, players = 3, Rules.DEFAULT, seed = 1)) { it.flipping() }.first { Snap.isContested(it.state) }
+        val seen = matched.version
+        matched.state.assertTimes("–", "–", "–")
+
+        val snapped = matched.snapping(b, seen, took = 420)
+        assertEquals(Notice("snaps first in 0.42s", b), Snap.notice(snapped.state, a))
+
+        // Beaten to it, before the match was seen to be gone and after
+        val beaten = snapped.snapping(a, seen, took = 515).snapping(a, snapped.version + 1, took = 2_000).snapping(c, seen, took = 700)
+        beaten.state.assertTimes("0.52s", "0.42s", "0.70s")
+        assertEquals("a snap beaten to it costs nothing", snapped.state.table, beaten.state.table)
+        assertEquals(Notice("snaps first in 0.42s", b), Snap.notice(beaten.state, a))
+
+        assertNull("too late once another card is turned", snapped.flipping().play(c, Snap.call, seen, 900.milliseconds))
+
+        val wrong = beaten.flipping().run { snapping(b, version, took = 300) }
+        wrong.state.assertTimes("0.52s", "0.42s", "0.70s")
+        assertEquals(Notice("snaps wrong and pays a card to everyone", b), Snap.notice(wrong.state, a))
+    }
+
+    @Test
+    fun theFastestSnapOfEachSeatIsToldEvenOfOneThatIsAlwaysBeatenToIt() {
+        var match = Match.start(Snap, players = 2, Rules.DEFAULT, seed = 1)
+        var snaps = 0
+
+        while (match.outcome == null) {
+            val seen = match.version
+
+            match = if (Snap.isContested(match.state) && !match.state.called) {
+                match.snapping(a, seen, took = 500 - ++snaps).run { if (outcome == null) snapping(b, seen, took = 600) else this }
+            } else {
+                match.flipping()
+            }
+        }
+
+        assertEquals(listOf(500 - snaps, 600), checkNotNull(match.results()).line("Fastest snap"))
+    }
+
+    @Test
+    fun aStateReadsAsItDidBeforeSnapsWereTimedSoSavedGamesResume() {
+        val snapped = game("2C | 9C", "4C | 9D").snapping(b)
+        val timed = Snap.clocked(snapped, b, 420.milliseconds)
+
+        assertEquals("SnapState(table=${timed.table}, contenders=${timed.contenders}, turn=$a, seed=0, called=true, notice=${snapped.notice})", timed.toString())
     }
 
     @Test
@@ -137,14 +202,28 @@ class SnapTest {
     }
 
     @Test
-    fun aDeckThatHasRunOutIsTheFaceUpPileShuffledOnceItsSeatTurnsACard() {
+    fun aSeatWhoseDeckHasRunOutShufflesItsFaceUpPileIntoItBeforeItTurnsACard() {
         val spent = game("4C | 2C 3C", "5C 2D").flipping(a)
         spent.assertPile("", Snap.deck(a))
 
-        val next = spent.flipping(b).flipping(a)
+        val shuffled = spent.flipping(b).flipping(a)
 
-        assertEquals(2, next.table[Snap.deck(a)].size)
-        assertEquals(cards("2C 3C 4C").toSet(), (next.table[Snap.deck(a)] + next.table[Snap.faceUp(a)]).toSet())
+        shuffled.assertPile("", Snap.faceUp(a))
+        assertEquals(cards("2C 3C 4C").toSet(), shuffled.table[Snap.deck(a)].toSet())
+        assertEquals(a, shuffled.turn)
+
+        val turned = shuffled.flipping(a)
+
+        assertEquals(listOf(2, 1), listOf(Snap.deck(a), Snap.faceUp(a)).map { turned.table[it].size })
+        assertEquals(b, turned.turn)
+    }
+
+    @Test
+    fun aSnapBeatenToAMatchStillCostsNothingOnceAPileIsShuffled() {
+        val shuffled = game("| 3C 4C", "3D | 9C", "6C | 9D").snapping(b).flipping(a)
+
+        assertTrue(Snap.isContested(shuffled))
+        assertEquals(shuffled, shuffled.snapping(c))
     }
 
     @Test

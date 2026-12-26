@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -17,19 +18,25 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.RaceTimes
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Traits
+import com.sqftware.gamenight.table.clocking
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
+import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.fastest
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.timed
 import kotlin.random.Random
+import kotlin.time.Duration
 
 data class SnapState(
     val table: Table,
@@ -40,7 +47,14 @@ data class SnapState(
     /** Whether a match has been called since the last card was turned. */
     val called: Boolean = false,
     val notice: Notice? = null,
-)
+    /** What the last match was called at, which the calls beaten to it are still timed from. */
+    val snappedAt: List<Card?> = emptyList(),
+    /** How long each seat took over it. */
+    val times: RaceTimes = emptyMap(),
+) {
+    /** As it was before snaps were timed, for the games paused then to go on after the update. */
+    override fun toString() = "SnapState(table=$table, contenders=$contenders, turn=$turn, seed=$seed, called=$called, notice=$notice)"
+}
 
 /**
  * Snap: seats turn cards in turn, each onto a pile of its own. When the tops of two piles match, the first seat to say so
@@ -97,13 +111,14 @@ object Snap : CardGame<SnapState> {
 
     override fun table(state: SnapState) = state.table
 
-    override fun notice(state: SnapState, seat: Seat) = outcome(state)?.lastWord() ?: state.notice
+    override fun notice(state: SnapState, seat: Seat) = outcome(state)?.lastWord() ?: state.saidInTime
 
     override fun outcome(state: SnapState): Outcome? = state.contenders.outcome
 
     override val stats: Stats<SnapState> = Stats(
         count("Snaps won") { seat -> this.seat == seat && isSnap },
         count("Wrong snaps") { seat -> moveOf(seat) == call && !isSnap && !before.called },
+        fastest("Fastest snap") { it.times },
         most("Most won at once") { seat -> if (this.seat == seat && isSnap) before.matching.sumOf { before.table[it].size } else null },
         rounds = Rounds("snap", label = "Cards held", points = { state -> state.contenders.seats.associate { setOf(it) to state.held(it).size } }) { isSnap },
     )
@@ -112,7 +127,7 @@ object Snap : CardGame<SnapState> {
 
     /** The call is always offered, so that a seat's moves stay the same, and its call good, whatever the others do. */
     override fun choices(state: SnapState, seat: Seat): List<Choice<SnapState>> {
-        val flip = Move.Flip(deck(seat), faceUp(seat)).then { state.flipped(seat) }
+        val flip = Move.Flip(deck(seat), faceUp(seat)).then { if (state.table[deck(seat)].isEmpty()) state.reshuffled(seat) else state.flipped(seat) }
         val snap = call.then(prompt = state.calledAt) { state.called(seat) }
 
         return if (seat in state.contenders.stillIn) listOfNotNull(flip.takeIf { seat == state.turn }, snap) else emptyList()
@@ -120,7 +135,15 @@ object Snap : CardGame<SnapState> {
 
     override fun waitingOn(state: SnapState, able: Set<Seat>) = able intersect setOf(state.turn)
 
-    override fun isContested(state: SnapState) = state.matching.isNotEmpty()
+    override fun facts(state: SnapState, seat: Seat): List<Fact> = state.times.facts("Snap", state.contenders.stillIn)
+
+    override fun clocked(state: SnapState, seat: Seat, took: Duration) = if (state.called) state.copy(times = state.times.clocking(seat, took)) else state
+
+    /** Once a match has been called, the calls that were beaten to it are still to be timed. */
+    override fun isContested(state: SnapState) = state.called || state.matching.isNotEmpty()
+
+    /** The winner's time is said until the next card is turned, on one line, for the cards not to shrink meanwhile. */
+    private val SnapState.saidInTime: Notice? get() = notice?.run { times[seat]?.takeIf { called }?.let { copy(text = "snaps first").timed(it) } } ?: notice
 
     private val SnapState.isPooled get() = pool in table.ids
 
@@ -130,8 +153,8 @@ object Snap : CardGame<SnapState> {
     private val SnapState.matching: List<PileId>
         get() = turned.filter { table[it].isNotEmpty() }.groupBy { table[it].last().rank }.values.filter { it.size > 1 }.flatten()
 
-    /** The cards that match, however many others are turned beside them, and where none do, all there are. */
-    private val SnapState.calledAt get() = matching.ifEmpty { turned }.map { table[it].lastOrNull() }
+    /** The cards that match, or did until they were called, however many others are turned beside them, and where none do, all there are. */
+    private val SnapState.calledAt get() = if (called) snappedAt else matching.ifEmpty { turned }.map { table[it].lastOrNull() }
 
     private fun SnapState.called(seat: Seat): SnapState = when {
         matching.isNotEmpty() -> snapped(seat)
@@ -141,12 +164,11 @@ object Snap : CardGame<SnapState> {
         else -> snappedWrong(seat)
     }
 
-    private fun SnapState.flipped(seat: Seat): SnapState {
-        val ready = restocked(seat)
-        val flipped = ready.copy(table = ready.table.moveTop(deck(seat), 1, faceUp(seat)), turn = contenders.stillIn.inTurnAfter(seat).first(), called = false, notice = null)
+    private fun SnapState.flipped(seat: Seat) =
+        copy(table = table.moveTop(deck(seat), 1, faceUp(seat)), turn = contenders.stillIn.inTurnAfter(seat).first(), called = false, notice = null)
 
-        return if (table[deck(seat)].isEmpty() && !flipped.canEverMatch) flipped.endedByCount() else flipped
-    }
+    /** [seat] is still in turn, since a card turned in the same move would start a race while the pile is yet on its way. */
+    private fun SnapState.reshuffled(seat: Seat): SnapState = restocked(seat).run { if (canEverMatch) this else endedByCount() }
 
     private fun SnapState.held(seat: Seat) = table[deck(seat)] + table[faceUp(seat)]
 
@@ -168,7 +190,7 @@ object Snap : CardGame<SnapState> {
     private fun SnapState.snapped(seat: Seat): SnapState {
         val taken = matching.fold(table) { table, matched -> table.moveAllUnder(matched, deck(seat)) }
 
-        return copy(table = taken, called = true, notice = Notice("snaps first and takes the cards", seat)).droppingSeatsWithoutCards()
+        return copy(table = taken, called = true, notice = Notice("snaps first and takes the cards", seat), snappedAt = calledAt, times = emptyMap()).droppingSeatsWithoutCards()
     }
 
     /** Puts [seat]'s face-up pile on the pool, or its next card if it has none. */

@@ -5,25 +5,27 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.RaceTimes
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stat
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.clocking
 import com.sqftware.gamenight.table.count
-import com.sqftware.gamenight.table.fewest
+import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.fastest
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.timed
 import kotlin.time.Duration
-import kotlin.time.DurationUnit
 
 /** The cards of a [SlapGame], and what its seats do with them. */
 data class SlapTable(
@@ -39,7 +41,7 @@ data class SlapTable(
     /** How many cards have been turned, which tells each from any other, even from itself when it comes up again. */
     val turned: Int = 0,
     /** How long each seat took over the last right slap, those beaten to it among them. Null when the pile was last taken some other way. */
-    val times: Map<Seat, Duration>? = null,
+    val times: RaceTimes? = null,
 ) {
     val pile: List<Card> get() = table[SlapGame.pile]
 
@@ -56,15 +58,8 @@ data class SlapTable(
         copy(table = table.moveAllUnder(SlapGame.pile, SlapGame.deck(seat)), turn = seat, notice = Notice(said, seat), times = if (bySlap) emptyMap() else null)
 
     /** [seat]'s slap [took] so long, which counts if it took the pile or was the seat's first since another did. */
-    fun clocked(seat: Seat, took: Duration): SlapTable {
-        if (times == null || pile.isNotEmpty() || seat in times) {
-            return this
-        }
-
-        val won = notice?.takeIf { times.isEmpty() }
-
-        return copy(times = times + (seat to took), notice = won?.copy(text = "${won.text} in ${took.inSeconds()}") ?: notice)
-    }
+    fun clocked(seat: Seat, took: Duration): SlapTable =
+        if (times == null || pile.isNotEmpty()) this else copy(times = times.clocking(seat, took), notice = if (times.isEmpty()) notice?.timed(took) else notice)
 
     /**
      * [seat] slapped what it should not have, and its top cards go under those of [to]. One with no card to lose is out, or
@@ -119,7 +114,7 @@ abstract class SlapGame<S> : CardGame<S> {
         count("Slaps won") { seat -> this.seat == seat && isPileTaken && slaps(after).times != null },
         count("Wrong slaps") { seat -> moveOf(seat) is Move.Take && before.isWrongToSlap(seat) },
         most("Most won at once") { seat -> if (isPileTaken) slaps(before).pile.size.takeIf { after.held(seat) > before.held(seat) } else null },
-        fewest("Fastest slap", Measure.MILLIS) { seat -> slaps(after).times?.get(seat)?.inWholeMilliseconds?.toInt() },
+        fastest("Fastest slap") { slaps(it).times },
         *own,
         rounds = Rounds("pile", label = "Cards held", points = { state -> slaps(state).contenders.seats.associate { setOf(it) to state.held(it) } }) { isPileTaken },
     )
@@ -145,9 +140,7 @@ abstract class SlapGame<S> : CardGame<S> {
         return listOfNotNull(flip.takeIf { seat == slaps.turn }, slap)
     }
 
-    /** Every seat has one from the start, so that the table always keeps room for them. */
-    override fun facts(state: S, seat: Seat): List<Fact> =
-        slaps(state).run { contenders.stillIn.map { Fact("Slap", times?.get(it)?.inSeconds() ?: "–", setOf(it)) } }
+    override fun facts(state: S, seat: Seat): List<Fact> = slaps(state).run { times.orEmpty().facts("Slap", contenders.stillIn) }
 
     override fun clocked(state: S, seat: Seat, took: Duration): S = withSlaps(state, slaps(state).clocked(seat, took))
 
@@ -182,5 +175,3 @@ abstract class SlapGame<S> : CardGame<S> {
         }
     }
 }
-
-private fun Duration.inSeconds() = toString(DurationUnit.SECONDS, decimals = 2)
