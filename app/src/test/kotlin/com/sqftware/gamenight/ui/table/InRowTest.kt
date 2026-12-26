@@ -26,21 +26,13 @@ private const val STEPS = 80
 /** From how many players on the others are in one row that scrolls, as their owner asked: four or more of them side by side are too crowded. */
 private const val MANY = 5
 
-/** The others at a table of [MANY] or more are in one row that scrolls, all game long, in every game there is and any that is yet to come, by [TablePlan.scrolls] in the app and by `inrow.js` on the page. */
+/** The others at a table of [MANY] or more are in one row that scrolls, all game long, in every game there is and any that is yet to come, by [TablePlan.scrolls] in the app and by `inrow.js` on the page, and what they play is in as many rows in view under it. */
 class InRowTest {
     @get:Rule
     val folder = TemporaryFolder()
 
     /** Why everyone is in view at once instead. A new game is only for here if what each player has is there to compare with the rest. */
     private val excused = mapOf(
-        "Hearts" to "a trick is read by who played what",
-        "Knockout Whist" to "a trick is read by who played what",
-        "Oh Hell" to "a trick is read by who played what",
-        "War" to "everyone turns a card at once, and the highest wins",
-        "Dice Jiu-Jitsu" to "everyone shows a die at once, and the highest wins",
-        "Psychological Jiu-Jitsu" to "everyone shows a bid at once, and the highest wins",
-        "Snap" to "everyone watches for two piles that match",
-        "Spoons" to "everyone passes cards on at once, and watches for whoever takes a spoon",
         "Indian Poker" to "everyone bets on the cards of all the others",
         "Kemps" to "everyone watches how the others handle their hands",
         "Old Maid" to "everyone watches how a hand is held out",
@@ -61,7 +53,7 @@ class InRowTest {
     fun soManyOthersAreInOneRowInEveryGame() {
         val inView = mutableSetOf<String>()
         val questions = folder.newFile()
-        val expected = mutableListOf<Boolean>()
+        val expected = mutableListOf<String>()
 
         questions.bufferedWriter().use { asking ->
             for (game in Catalog) for (players in setOf(MANY, game.players.last).filter { it >= MANY && game.isFor(it) }) {
@@ -73,16 +65,16 @@ class InRowTest {
                         if (plan.farRows.all { it.groups.isEmpty() }) return@mapNotNull null
 
                         asking.appendLine("${JsonArray(listOf(Json.encodeToJsonElement(TableView.serializer(), view), JsonPrimitive(players)))}")
-                        plan.scrolls
+                        "${plan.scrolls} ${if (plan.scrolls) plan.farMiddle.joinToString("+") { "${it.groups.size}" } else ""}"
                     }.toList()
 
                     assertTrue("${game.name} with $players stays in one row or in view all game long", asked.distinct().size <= 1)
-                    if (false in asked) inView += game.name
+                    if (asked.any { it.startsWith("false") }) inView += game.name
                     expected += asked
                 }
             }
         }
-        val page = folder.answers(questions, mapOf("inrow-alike.mjs" to "/inrow-alike.mjs"), "inrow-alike.mjs").readLines().map(String::toBoolean)
+        val page = folder.answers(questions, mapOf("inrow-alike.mjs" to "/inrow-alike.mjs"), "inrow-alike.mjs").readLines()
 
         assertEquals("Have ${MANY - 1} or more others in one row in the game's every view, or say why they are all in view", excused.keys, inView)
         assertEquals("the page has as many in one row as the app", expected, page)

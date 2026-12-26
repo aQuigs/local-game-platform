@@ -332,6 +332,28 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 @media (max-width: 600px) { .seat-row { --edge: 8px; } }
 /* What is said of them leaves the rest what height a phone's browser has */
 @media (max-width: 600px) and (max-height: 800px) { .table .far > .seat-row .name.name { height: auto; min-height: 2.4rem; font-size: .85rem; line-height: 1.2; small { font-size: .7rem; line-height: 1.2; } } }
+/* What each of them plays, over their name, in view whatever of the row is */
+.grid { display: flex; flex-direction: column; gap: 6px; --card: min(var(--base), calc((100vw - 40px) / var(--abreast) - 12px)); }
+.grid > div { display: flex; justify-content: center; }
+.grid .owned { flex: 0 0 calc(100% / var(--abreast)); padding-inline: 5px; }
+.grid .pile > small { display: none; }
+.grid .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); }
+.grid .dice .slot { width: var(--card); }
+/* Two piles with their names fit beside each other */
+.far:has(+ .grid) .group { column-gap: var(--gap); }
+/* However small the cards of a grid come out, there is as much to say of each seat, and as wide as the app's `WidestSeat` it fits */
+.far:has(+ .grid) .seat-row > .seat { flex-basis: min(max(104px, var(--base) * 2.7), (100vw - 40px) / var(--seats)); }
+/* With the width for all of them in one row */
+@media (orientation: landscape) {
+    .grid { --abreast: var(--all) !important; flex-direction: row; justify-content: center; gap: 0; }
+    .grid > div { display: contents; }
+}
+/* What this seat plays, beside its other piles if there is the width */
+.pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 100%; --card: var(--base); }
+/* For the rest to stay where it is as something is played */
+.pair > .middle { min-width: var(--card); }
+/* A row of cards would look like one with what was played, where they fill the width */
+@media (orientation: portrait) { .pair:has(> :not(.middle) > .row) { flex-direction: column; } }
 /* What a seat plays to a trick is as large as what any other does */
 .far .group.middle { --card: min(var(--base), calc((100vw - 40px) / var(--seats) - 12px)); }
 /* Its piles, so many cards long laid end to end, take about three lines before they shrink */
@@ -492,7 +514,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .handled.closed .slot:not(:last-child) { width: calc(var(--card) * .25); min-width: 0; }
 .fanned.closed .slot:not(:last-child) { width: calc(var(--card) * .12); }
 /* A hand has only the room of its seat, however many cards that is for */
-.fanned .slot, .far .row .slot { min-width: 0; }
+.fanned .slot, :is(.far, .grid) .row .slot { min-width: 0; }
 .cards .slot:last-child { flex-shrink: 0; width: var(--card); }
 /* A heap's cards all lie in one place, each a little off it and turned */
 .group:has(> .heap) .cards { padding-block: calc(var(--card) * .3); }
@@ -1972,6 +1994,8 @@ symbol[id$=_HEARTS] path[stroke-width="12"] { stroke-opacity: var(--wash, 1); }
 /* What is thrown is what there is to look at, even before it is seen */
 .table:has(.odd) :is(.group > .dice.row, .shared > .group > .dice.stack) { --card: min(21vw, 13vh, 100px); }
 .table:has(.odd) .group > .dice.row:has(.slot:nth-child(4)) { --card: min(15vw, 11vh, 80px); }
+/* Two abreast, or one and a chip */
+.table:has(.grid) .grid.grid .group > .dice.row { --card: min(11vh, 80px, calc((100vw - 40px) / var(--abreast) / 2 - 10px)); }
 /* A picture has room in it for a shadow */
 .card.pig { border: 0; background: none; box-shadow: none; }
 .pig i { position: absolute; inset: -8%; background: url(pigs.webp) 0 0 / 600% 400%; }
@@ -2422,7 +2446,7 @@ button.card.can:hover { transform: translateY(-4px); }
     }
     @media (max-height: 700px) {
         /* Cards that are only looked at can be smaller, with their names over their feet, for the hand to be seen too */
-        .table:has(.far > :nth-child(6)) { --base: max(24px, var(--crowded)); }
+        .table:has(.far > :nth-child(6), .grid > :nth-child(2)) { --base: max(24px, var(--crowded)); }
         .far:has(> :nth-child(6)) .pile > small { z-index: 1; margin-top: -14px; padding: 0 5px; border-radius: 99px; background: var(--felt); line-height: 16px; }
         .table:not(:has(.hand)) .far:has(> :nth-child(8)) { --card: 21px; }
         .table:not(:has(.hand)):has(.stacks > *) .far:has(> :nth-child(8)) { --card: 32px; }

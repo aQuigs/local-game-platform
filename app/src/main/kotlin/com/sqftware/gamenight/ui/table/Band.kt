@@ -39,7 +39,7 @@ fun Band(strip: Strip, touches: Map<PileId, Touch>, name: Dp, middle: Dp, modifi
 /** Those of one [group] of a [strip], in so much [room]. */
 @Composable
 fun Piles(strip: Strip, group: Group, fit: Fit, room: Dp, touches: Map<PileId, Touch>) {
-    Column(Modifier.width(room).turned(group.turned), Arrangement.spacedBy(strip.between), Alignment.CenterHorizontally) {
+    Column(Modifier.width(room).turned(group.turned), Arrangement.spacedBy(strip.between), group.side) {
         for (line in strip.lines(group, fit.lines)) {
             val step = line.step(room, fit.card)
 
@@ -47,16 +47,20 @@ fun Piles(strip: Strip, group: Group, fit: Fit, room: Dp, touches: Map<PileId, T
             Row(Modifier.heightIn(min = fit.card * line.heightInCards), Arrangement.spacedBy(line.between(step, fit.card))) {
                 for (spots in line.spots.byOwner) {
                     val owner = spots.first().owner
+                    // Still there to be read out, but with no room kept beside the rest
+                    val (unseen, seen) = spots.partition { it.vacant && it.pile.id !in touches }
+
+                    @Composable
+                    fun Lying(spot: Spot) = SpotPiles(spot, owner ?: group.seat, touches, fit.card, fit.card * line.heightInCards(spot), step, line.showing(step, fit.card))
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
-                            for (spot in spots) {
-                                SpotPiles(spot, owner ?: group.seat, touches, fit.card, fit.card * line.heightInCards(spot), step, line.showing(step, fit.card))
-                            }
+                        Row(horizontalArrangement = Arrangement.spacedBy(if (group.joined) line.between(step, fit.card) else Gap)) {
+                            seen.forEach { Lying(it) }
                         }
+                        unseen.forEach { Lying(it) }
 
                         if (owner != null && spots.none { it.named }) {
-                            val width = spots.fold(Gap * (spots.size - 1)) { sum, spot -> sum + spot.width(fit.card, step) }
+                            val width = if (owner == group.seat) room else spots.fold(Gap * (spots.size - 1)) { sum, spot -> sum + spot.width(fit.card, step) }
 
                             Text(owner.name, Modifier.width(width).readOutWithItsPile(), style = MaterialTheme.typography.pileName, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
