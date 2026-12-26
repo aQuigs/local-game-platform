@@ -14,7 +14,7 @@ internal fun howToPlayEightBall(rules: Rules) = with(EightBall) {
     listOf(
         Lesson("Sink all seven of your balls, the solids or the stripes, and then the 8, before the other player does."),
         yourShot(rules),
-        spin(1, beside = 9 to 14, Rules.DEFAULT.with(callOption, Pool.ONLY_LAST)),
+        spin(beside = 9 to 14),
         Lesson(
             "Whoever breaks shoots from behind the line, and goes on if a ball falls. " +
                 (if (rules[weakOption]) "If none does, four have to reach a cushion, or the other player may have the balls racked again for either to break. " else "") +
@@ -39,10 +39,10 @@ internal fun howToPlayEightBall(rules: Rules) = with(EightBall) {
                 "The cue ball is lined up with the 3, which is ringed in gold, and so is the corner pocket that it is sent to.",
             ).takeIf { rules[callOption] == Pool.EVERY },
         ),
-        Lesson(
-            scratches(rules, wrong = "another ball than yours first, or the 8 while the table is open") + " After a foul on the break" + (if (rules[scratchOption]) " or a scratch" else "") +
-                ", that is only behind the line, and the shot has to pass it." + misses(rules, "another ball than yours first"),
-            title = "Fouls",
+        fouls(
+            rules,
+            wrong = "another ball than yours first, or the 8 while the table is open",
+            after = "After a foul on the break" + (if (rules[scratchOption]) " or a scratch" else "") + ", that is only behind the line, and the shot has to pass it.",
         ),
         Lesson(
             "You lose if you sink the 8 before the rest of yours, " + (if (rules[callOption] == Pool.NOTHING) "" else "in a pocket you didn't call, ") + (if (rules[Pool.missOption]) "" else "after hitting another ball first, ") + "or with a foul" + when (rules[endOption]) {
@@ -56,12 +56,12 @@ internal fun howToPlayEightBall(rules: Rules) = with(EightBall) {
 }
 
 internal fun howToPlayNineBall(rules: Rules) = with(NineBall) {
-    listOf(
+    listOfNotNull(
         Lesson(
-            "Nine balls are played in order: every shot has to hit the lowest one on the table first, which is ringed. Whoever sinks the 9 wins, so the game can be over long before the 9 is the last ball left.",
+            "Nine balls are played in order: every shot has to hit the lowest one on the table first" + (if (rules[callOption] == Pool.NOTHING) ", which is ringed" else "") + ". Whoever sinks the 9 wins, so the game can be over long before the 9 is the last ball left.",
         ),
         yourShot(rules),
-        spin(1, beside = 5 to 7, Rules.DEFAULT),
+        spin(beside = 5 to 7),
         Lesson(
             "Whoever breaks shoots from behind the line, has to hit the 1 first, and goes on if a ball falls. " +
                 (if (rules[weakOption]) "If none does, four have to reach a cushion, or it is a foul. " else "") +
@@ -71,7 +71,7 @@ internal fun howToPlayNineBall(rules: Rules) = with(NineBall) {
         ),
         Lesson(
             "Only the ball you hit first has to be the lowest. Whatever falls then counts, " + when (rules[callOption]) {
-                Pool.EVERY -> "if you called it: a shot calls a ball and a pocket, which are ringed, what you aim at unless you tap another. Sink it there and you shoot again."
+                Pool.EVERY -> "if you called it: a shot calls a ball and a pocket, which are ringed, the lowest unless you tap another. Sink it there and you shoot again. A 9 that falls uncalled comes back on the table."
                 Pool.ONLY_LAST -> "and you shoot again. Only the 9 has to be called: tap it, and then its pocket if another is ringed than you mean. A 9 that falls without that comes back on the table."
                 else -> "and you shoot again: nothing has to be called, and a lucky 9 wins too."
             },
@@ -79,29 +79,28 @@ internal fun howToPlayNineBall(rules: Rules) = with(NineBall) {
             shows = Illustration(
                 later {
                     val table = early()
-                    listOf(shown(table, "The 2 is the lowest"), shown(table.rolls().last { it.isRolling }, "It sinks the 9"))
+                    listOf(shown(table, "Aimed at the 2"), shown(table.run { hold(cue.copy(fast = 1300)) }.rolls().last { it.isRolling }, "The 9 falls"))
                 },
-                "On the left, the cue is lined up with the 2, the lowest ball, which lies close to the 9 in front of a corner pocket. On the right, the 2 has knocked the 9 into the pocket.",
+                "On the left, the cue is lined up with the 2, the lowest ball, which is ringed and lies in front of the 9 and a corner pocket. On the right, the 2 has knocked the 9 into the pocket.",
             ),
         ),
         Lesson(
-            "On the shot right after the break, whoever shoots may call a push out, as when the lowest ball is hidden. The cue ball then need not hit a thing: roll it to where the next shot is not too easy, nor too hard. " +
-                "The other player looks at it and says who shoots from there. Sinking the cue ball is still a foul.",
+            "Right after a break without a foul, whoever shoots may call a push out, as when the lowest ball is hidden. The cue ball then need not hit a thing: roll it to where the next shot is not too easy, nor too hard. " +
+                "The other player looks at it and says who shoots from there. Sinking the cue ball is still a foul, and a 9 that falls comes back.",
             title = "Push out",
             shows = Illustration(
                 later {
-                    val table = hidden()
-                    listOf(shown(table, "The 1 is hidden"), shown(table.rolls().last { it.isRolling }, "After a push out"))
+                    listOf(shown(hidden(PushOut.OFFERED), "The 1 hidden"), shown(hidden(PushOut.CALLED).run { hold(cue.copy(toward = 75_000, fast = 700)) }.rolls().last(), "Pushed out"))
                 },
-                "On the left, the 1 is hidden from the cue ball behind the 6. On the right, the cue ball has rolled aside to where the 1 can be seen.",
+                "On the left, the 1, which is ringed, is hidden from the cue ball behind the 6. On the right, the cue ball has rolled aside, and nothing is between it and the 1.",
             ),
         ).takeIf { rules[pushOption] },
-        Lesson(
-            scratches(rules, wrong = "another ball than the lowest first") + " Balls that fell stay down, but the 9 comes back." +
-                (if (rules[threeOption]) " Three fouls in a row lose the game." else "") + misses(rules, "another ball than the lowest first"),
-            title = "Fouls",
+        fouls(
+            rules,
+            wrong = "another ball than the lowest first",
+            after = "Balls that fell stay down, but the 9 comes back." + if (rules[threeOption]) " Three fouls in a row lose the game." else "",
         ),
-    ).filterNotNull()
+    )
 }
 
 private fun yourShot(rules: Rules) = Lesson(
@@ -111,15 +110,15 @@ private fun yourShot(rules: Rules) = Lesson(
     title = "Your shot",
 )
 
-/** What spin does, with the ball of that number sunk from between two others, by [rules] that have nothing called. */
-private fun <T : Kept> Pool<T>.spin(ball: Int, beside: Pair<Int, Int>, rules: Rules): Lesson {
+/** What spin does, with the 1 sunk from between two others. */
+private fun <T : Kept> Pool<T>.spin(beside: Pair<Int, Int>): Lesson {
     // As the cue ball comes to rest, while it is still seen from where it was struck
     fun straight(above: Int): PoolState<T> {
         val way = Vector(0.3, 0.95).to(1.0)
         val at = Pocket.UPPER_RIGHT.mouth - way * 0.85
         val aside = Vector(way.y, -way.x) * 0.14
 
-        return lying(at - way * 0.2, ball to at, beside.first to at + aside, beside.second to at - aside, rules = rules).shoot(ball, Pocket.UPPER_RIGHT, fast = 1550, above).rolls().last { it.isRolling }
+        return lying(at - way * 0.2, 1 to at, beside.first to at + aside, beside.second to at - aside, rules = Rules.DEFAULT.with(callOption, Pool.NOTHING)).shoot(1, Pocket.UPPER_RIGHT, fast = 1550, above).rolls().last { it.isRolling }
     }
 
     return Lesson(
@@ -134,31 +133,30 @@ private fun <T : Kept> Pool<T>.spin(ball: Int, beside: Pair<Int, Int>, rules: Ru
 
 private fun <T : Kept> Pool<T>.rack(told: String) = Illustration(later { listOf(shown(start(2, Rules.DEFAULT, seed = 1))) }, told)
 
-/** What a scratch and a table scratch are, by what is [wrong] to hit, and what follows. */
-private fun scratches(rules: Rules, wrong: String): String {
+/** What a scratch and a table scratch are, by what is [wrong] to hit, and what comes [after] either. */
+private fun fouls(rules: Rules, wrong: String, after: String): Lesson {
     val tables = listOfNotNull("to hit $wrong".takeIf { rules[Pool.missOption] }, "to sink nothing and drive no ball to a cushion after that hit".takeIf { rules[Pool.cushionOption] })
 
-    return "It is a scratch to sink the cue ball" + (if (tables.isEmpty()) ". " else ", and a table scratch ${tables.joinToString(", or ")}. ") +
-        "The other player then has the ball in hand: they put the cue ball down anywhere they like."
+    return Lesson(
+        "It is a scratch to sink the cue ball" + (if (tables.isEmpty()) ". " else ", and a table scratch ${tables.joinToString(", or ")}. ") +
+            "The other player then has the ball in hand: they put the cue ball down anywhere they like. $after" +
+            if (rules[Pool.missOption]) "" else " If you hit $wrong, your turn ends whatever falls, and the cue ball stays where it is.",
+        title = "Fouls",
+    )
 }
 
-private fun misses(rules: Rules, wrong: String) =
-    if (rules[Pool.missOption]) "" else " If you hit $wrong, your turn ends whatever falls, and the cue ball stays where it is."
-
-/** The 2 lined up to knock the 9 into a corner, as it is struck. */
+/** The cue lined up with the 2, which will knock the 9 into a corner. */
 private fun early(): PoolState<Nine> = with(NineBall) {
     val way = Vector(0.55, 0.85).to(1.0)
-    val nine = Pocket.UPPER_RIGHT.mouth - way * 0.12
-    val two = nine - way * (2 * PoolTable.BALL + 0.05)
+    val nine = Pocket.UPPER_RIGHT.mouth - way * 0.1
+    val two = nine - way * (2 * PoolTable.BALL + 0.03)
 
-    lying(two - way * 0.45, 2 to two, 9 to nine, 4 to Vector(-0.3, 0.7), 7 to Vector(-0.05, 1.0)).run { shoot(2, Pocket.UPPER_RIGHT, fast = 1300) }
+    lying(two - way * 0.3, 2 to two, 9 to nine, 4 to Vector(0.05, 1.05), 7 to Vector(0.0, 0.75)).run { hold(aimedAt(2, Pocket.UPPER_RIGHT)) }
 }
 
-/** The 1 behind the 6, as a push out is struck that brings it into sight. */
-private fun hidden(): PoolState<Nine> = with(NineBall) {
-    val table = lying(Vector(0.0, 0.0), 1 to Vector(0.02, 0.8), 6 to Vector(0.0, 0.3), 9 to Vector(-0.35, 0.9), 3 to Vector(0.4, 1.0), kept = Nine(pushOut = PushOut.CALLED))
-
-    table.run { hold(cue.copy(toward = 75_000, fast = 700)) }
+/** The 1 behind the 6 right after the break. */
+private fun hidden(pushOut: PushOut): PoolState<Nine> = with(NineBall) {
+    lying(Vector(0.0, 0.0), 1 to Vector(0.02, 0.6), 6 to Vector(0.0, 0.25), 9 to Vector(-0.3, 0.7), 3 to Vector(0.35, 0.95), kept = Nine(pushOut = pushOut)).run { hold(cue.copy(toward = 1_900)) }
 }
 
 private fun <T : Kept> Pool<T>.shown(state: PoolState<T>, caption: String = "") = Scene(TableView(view(state, state.seat).piles), caption)

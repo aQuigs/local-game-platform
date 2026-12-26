@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PoolTable.Reach
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -49,8 +48,8 @@ data class Eight(
 }
 
 /** Pool as most play it, by the rules of the World Pool-Billiard Association of 2025. */
-object EightBall : Pool<Eight>(EIGHT, Eight()) {
-    val callOption = calling("pool.call", EIGHT, default = EVERY)
+object EightBall : Pool<Eight>(Eight()) {
+    override val callOption = calling("pool.call", EIGHT, default = EVERY)
 
     val weakOption = RuleOption.Switch("pool.weak", "Weak break can be played over", default = true)
     val groupOption = RuleOption.Switch("pool.group", "Break gives you your group", default = false)
@@ -79,13 +78,14 @@ object EightBall : Pool<Eight>(EIGHT, Eight()) {
         val corners = listOf(Solids.random(random), Stripes.random(random)).shuffled(random)
         val rest = ((Solids + Stripes) - corners.toSet()).shuffled(random)
 
-        return (rest.take(4) + EIGHT + rest.subList(4, 9) + corners.first() + rest.drop(9) + corners.last()).racked(rows = 1..5, front = PoolTable.FOOT_SPOT, random)
+        return (rest.take(4) + EIGHT + rest.subList(4, 9) + corners.first() + rest.drop(9) + corners.last()).racked(rows = 1..5, random)
     }
 
     private val PoolState<Eight>.group get() = kept.groupOf(seat)
 
     /** Its own, then the 8. On an open table any but the 8, unless all of a group are gone, which can then be claimed. */
     override fun PoolState<Eight>.targets(): List<Int> {
+        val left = this.left
         val own = group
 
         return when {
@@ -97,14 +97,16 @@ object EightBall : Pool<Eight>(EIGHT, Eight()) {
 
     override fun PoolState<Eight>.calls() = if (rules[callOption] == NOTHING) emptyList() else targets().filter { it == EIGHT || rules[callOption] == EVERY }
 
+    override fun PoolState<Eight>.missing() = listOf(EIGHT) - left.toSet()
+
     override fun PoolState<Eight>.sayings() = kept.after.map { it.says.then { _ -> goingOn(it) } }
 
     override fun PoolState<Eight>.judged(shot: Shot): PoolState<Eight> {
         // A break has no more to do than to hit the rack
-        if (isBreak) return broken(shot, shot.scratch ?: shot.miss?.takeIf { shot.first == null }?.let { "fouls: $it" })
+        if (isBreak) return broken(shot, shot.scratch ?: "fouls: ${shot.miss}".takeIf { shot.first == null })
 
         val foul = shot.foul(rules)
-        val hasFinished = EIGHT in shot.made && shot.first == EIGHT && (rules[callOption] == NOTHING || cue.ball == EIGHT && hasSunkCall(shot))
+        val hasFinished = EIGHT in shot.made && shot.first == EIGHT && isAsCalled(EIGHT, shot)
         val isAtEnd = shot.targets == listOf(EIGHT) || cue.ball == EIGHT
 
         return when {
@@ -194,9 +196,11 @@ object EightBall : Pool<Eight>(EIGHT, Eight()) {
 
     override fun PoolState<Eight>.facts() = seats(2).map { each -> kept.groupOf(each)?.let { Fact(it.told, told(it), setOf(each)) } ?: Fact("Open table", seats = setOf(each)) }
 
-    private fun PoolState<Eight>.told(group: Group) = left.count { it in group.numbers }.let { if (it == 0) "all sunk" else "$it left" }
+    private fun PoolState<Eight>.told(group: Group) = left(group).let { if (it == 0) "all sunk" else "$it left" }
 
-    override fun PoolState<Eight>.described() = Group.entries.joinToString(" and ") { group -> "${left.count { it in group.numbers }} ${group.told.lowercase()}" }
+    override fun PoolState<Eight>.described() = Group.entries.joinToString(" and ") { "${left(it)} ${it.told.lowercase()}" }
+
+    private fun PoolState<Eight>.left(group: Group) = balls.count { it.number in group.numbers }
 
     override fun PoolState<Eight>.goal() = when (group?.takeUnless { targets() == listOf(EIGHT) }) {
         Group.SOLIDS -> "Sink a solid"

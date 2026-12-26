@@ -30,9 +30,6 @@ class EightBallTest : PoolContract<Eight>(EightBall) {
 
     private fun PoolState<Eight>.groupOf(seat: Seat) = kept.groupOf(seat)
 
-    /** The break, as if [balls] were all there is of the rack. */
-    private fun breaking(vararg balls: Pair<Int, Vector>, cueBall: Vector = straight, rules: Rules = Rules.DEFAULT) = lying(cueBall, *balls, rules = rules, group = null).copy(isBreak = true)
-
     @Test
     fun theRackHasTheEightInItsMiddleAndOneOfEachInTheCorners() {
         for (seed in 1L..20L) {
@@ -111,7 +108,7 @@ class EightBallTest : PoolContract<Eight>(EightBall) {
         }
 
         // Off the 9, with nothing else left to sink
-        val eight = lying(Vector(0.19, 0.67), 9 to Vector(0.32, 0.83), 8 to atPocket, rules = state.rules).sink(9)
+        val eight = lying(Vector(0.19, 0.67), 9 to between, 8 to atPocket, rules = state.rules).sink(9)
         assertEquals(bob, eight.winner)
         assertEquals("sinks the 8 but hits the 9 first", eight.said?.text)
     }
@@ -193,7 +190,7 @@ class EightBallTest : PoolContract<Eight>(EightBall) {
 
         val (spotted, still) = played(EightBall.NEVER)
         assertEquals(null to null, spotted.winner to still.winner)
-        assertEquals(Vector(0.0, PoolTable.FOOT_SPOT), spotted.balls.single { it.number == EIGHT }.at)
+        assertEquals(footSpot, spotted.at(EIGHT))
         assertEquals(bob to Reach.ANYWHERE, spotted.seat to spotted.inHand)
 
         val early = lying(atPocket, 3 to away, 8 to Vector(0.3, -0.2), rules = Rules.DEFAULT.with(EightBall.endOption, EightBall.ALWAYS)).run { hold(cue.copy(toward = PoolCue.toward(PI / 4), fast = 1000)) }.settled()
@@ -245,9 +242,9 @@ class EightBallTest : PoolContract<Eight>(EightBall) {
         assertEquals("sinks the 8 but scratches", sunk.said?.text)
         assertEquals(bob, sunk.seat)
         assertEquals(listOf(After.BREAK, After.IN_HAND), sunk.after)
-        assertEquals(Vector(0.0, PoolTable.FOOT_SPOT), sunk.say(After.IN_HAND).balls.single { it.number == EIGHT }.at)
+        assertEquals(footSpot, sunk.say(After.IN_HAND).at(EIGHT))
 
-        fun combination(rules: Rules) = breaking(1 to Vector(0.32, 0.83), 8 to atPocket, rules = rules).sink(1)
+        fun combination(rules: Rules) = breaking(1 to between, 8 to atPocket, rules = rules).sink(1)
         val good = combination(Rules.DEFAULT)
         assertEquals(listOf(After.BREAK, After.PLAY_ON), good.after)
         assertEquals(ann, good.seat)
@@ -258,7 +255,7 @@ class EightBallTest : PoolContract<Eight>(EightBall) {
 
     @Test
     fun aSpottedBallGoesBehindWhateverLiesOnTheSpot() {
-        val at = listOf(Ball(1, Vector(0.0, PoolTable.FOOT_SPOT))).withSpotted(EIGHT).last().at
+        val at = listOf(Ball(1, footSpot)).withSpotted(EIGHT).last().at
 
         assertEquals(2 * PoolTable.BALL, at.y - PoolTable.FOOT_SPOT, 0.001)
     }
@@ -270,6 +267,7 @@ class EightBallTest : PoolContract<Eight>(EightBall) {
 
         assertEquals(PoolTable.Call(3, Pocket.UPPER_RIGHT), table.called(cue))
         assertEquals(PoolTable.Call(4, Pocket.LEFT), table.called(cue.copy(ball = 4, pocket = Pocket.LEFT.ordinal)))
+        assertEquals("not one of the other's", 3, lying(straight, 3 to atPocket, 9 to away).run { hold(cue.copy(ball = 9, fast = 1000)) }.cue.ball)
         assertNull("only a cushion ahead", table.called(cue.copy(toward = 180_000, ball = null, pocket = null)))
     }
 

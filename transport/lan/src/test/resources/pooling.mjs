@@ -8,7 +8,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     const kept = turned(table, was, now);
 
     console.log(JSON.stringify([
-        sighted(table, now).flat().map((each) => each ?? -1), [...(called(table, now) ?? [-1, -1]), marked(table, now)?.number ?? -1], stick(table.balls, now, by).flat(), table.inHand ? holding(table, finger) : finger, [swept(at(now), finger, then), towardOf(by * 40 - 20)],
+        sighted(table, now).flat().map((each) => each ?? -1), [...(called(table, now) ?? [-1, -1]), marked(table, called(table, now))?.number ?? -1], stick(table.balls, now, by).flat(), table.inHand ? holding(table, finger) : finger, [swept(at(now), finger, then), towardOf(by * 40 - 20)],
         tipAt(finger), [kept.ball ?? -1, kept.pocket ?? -1], [placed(now, finger).x, placed(now, finger).y], ['ball', 'pocket', 'fast', 'toward'].map((name) => struck(table, now, 1000, by - .5)[name] ?? -1),
         [off(at(now), finger, then), stroke(finger[1] * 20, by * 40, then[1] * 20, finger[0] * 9000) ?? -1],
     ]));

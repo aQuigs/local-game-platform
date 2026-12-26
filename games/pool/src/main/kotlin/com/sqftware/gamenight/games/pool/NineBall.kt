@@ -7,10 +7,10 @@ import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PoolTable.Reach
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.other
@@ -33,8 +33,8 @@ data class Nine(
 }
 
 /** Pool in the order of the balls' numbers, by the rules of the World Pool-Billiard Association of 2025. */
-object NineBall : Pool<Nine>(NINE, Nine()) {
-    val callOption = calling("pool.nine.call", NINE, default = NOTHING)
+object NineBall : Pool<Nine>(Nine()) {
+    override val callOption = calling("pool.nine.call", NINE, default = NOTHING)
 
     val weakOption = RuleOption.Switch("pool.nine.weak", "Weak break is a foul", default = true)
     val pushOption = RuleOption.Switch("pool.nine.push", "Push out after the break", default = true)
@@ -46,8 +46,8 @@ object NineBall : Pool<Nine>(NINE, Nine()) {
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val wire = 277
     override val options = listOf(callOption, lineOption, weakOption, pushOption, breakOption, threeOption, missOption, cushionOption)
-    // The 9 goes in off the 3, with five others left
-    override val inPlay = MidGame(21, deal = 11)
+    // The 1 goes in, then the 2
+    override val inPlay = MidGame(7, deal = 36)
 
     override fun howToPlay(rules: Rules) = howToPlayNineBall(rules)
 
@@ -56,7 +56,7 @@ object NineBall : Pool<Nine>(NINE, Nine()) {
         val random = Random(seed)
         val rest = (2..8).shuffled(random)
 
-        return (listOf(1) + rest.take(3) + NINE + rest.drop(3)).racked(rows = listOf(1, 2, 3, 2, 1), front = PoolTable.FOOT_SPOT - 2 * BEHIND, random)
+        return (listOf(1) + rest.take(3) + NINE + rest.drop(3)).racked(rows = listOf(1, 2, 3, 2, 1), random, spot = 2)
     }
 
     private val PoolState<Nine>.isPushingOut get() = kept.pushOut == PushOut.CALLED
@@ -65,59 +65,58 @@ object NineBall : Pool<Nine>(NINE, Nine()) {
 
     override fun PoolState<Nine>.first() = targets().singleOrNull()
 
-    override fun PoolState<Nine>.calls() = when (rules[callOption]) {
-        EVERY -> left
-        ONLY_LAST -> listOf(NINE)
-        else -> emptyList()
+    override fun PoolState<Nine>.calls() = when {
+        isPushingOut || rules[callOption] == NOTHING -> emptyList()
+        rules[callOption] == ONLY_LAST -> listOf(NINE)
+        else -> left
     }
 
+    override fun PoolState<Nine>.missing() = listOf(NINE) - left.toSet()
+
     override fun PoolState<Nine>.sayings(): List<Choice<PoolState<Nine>>> = when (kept.pushOut) {
-        PushOut.NONE -> emptyList()
+        // It cannot be taken back: a second tap on its button would do that unseen, and the shot then be a foul
+        PushOut.NONE, PushOut.CALLED -> emptyList()
         PushOut.OFFERED -> listOf(Move.Say("Push out").then { copy(kept = kept.copy(pushOut = PushOut.CALLED), said = Notice("calls a push out", seat)) })
-        PushOut.CALLED -> listOf(Move.Say("Don't push out").then { copy(kept = kept.copy(pushOut = PushOut.OFFERED), said = null) })
         PushOut.PLAYED -> listOf(
-            Move.Say("They shoot").then { handed(seat.other, Notice("hands the shot back", seat), kept.copy(pushOut = PushOut.NONE)) },
-            Move.Say("I shoot").then { handed(seat, Notice("takes the shot", seat), kept.copy(pushOut = PushOut.NONE)) },
+            Move.Say("They shoot").then { handed(seat.other, Notice("hands the shot back", seat), Nine(kept.fouls)) },
+            Move.Say("I shoot").then { handed(seat, Notice("takes the shot", seat), Nine(kept.fouls)) },
         )
     }
 
     override fun PoolState<Nine>.judged(shot: Shot): PoolState<Nine> {
         val foul = if (isPushingOut) shot.scratch else shot.foul(rules) ?: shot.weakness?.takeIf { isBreak && rules[weakOption] }?.let { "fouls: $it" }
-        val now = Nine(
-            kept.fouls.with(seat, if (foul == null) 0 else kept.fouls[seat.index] + 1),
-            if (foul == null && isPushingOut) PushOut.PLAYED else if (foul == null && isBreak && rules[pushOption]) PushOut.OFFERED else PushOut.NONE,
-        )
+        val next = when {
+            foul != null -> PushOut.NONE
+            isPushingOut -> PushOut.PLAYED
+            isBreak && rules[pushOption] -> PushOut.OFFERED
+            else -> PushOut.NONE
+        }
+        val now = Nine(kept.fouls.with(seat, if (foul == null) 0 else kept.fouls[seat.index] + 1), next)
         val spotted = if (NINE in shot.made) ", and the 9 comes back" else ""
+        fun on(to: Seat, said: String, inHand: Reach? = null) = handed(to, Notice(said + spotted, seat), now, inHand, foul)
 
         return when {
-            foul != null && rules[threeOption] && now.fouls[seat.index] == MOST_FOULS -> copy(winner = seat.other, foul = foul, said = Notice("fouls a third time in a row and loses", seat))
-            foul != null -> handed(seat.other, Notice(foul + spotted, seat), now, Reach.ANYWHERE, foul)
-            isPushingOut -> handed(seat.other, Notice("pushes out$spotted", seat), now)
-            shot.miss != null -> handed(seat.other, Notice(shot.miss + spotted, seat), now)
-            NINE in shot.made && isNineGood(shot) -> copy(winner = seat, said = Notice("sinks the 9 and wins", seat))
+            foul != null && rules[threeOption] && now.fouls[seat.index] == MOST_FOULS -> copy(kept = now, winner = seat.other, foul = foul, said = Notice("fouls a third time in a row and loses", seat))
+            foul != null -> on(seat.other, foul, Reach.ANYWHERE)
+            isPushingOut -> on(seat.other, "pushes out")
+            shot.miss != null -> on(seat.other, shot.miss.orEmpty())
+            NINE in shot.made && (if (isBreak) rules[breakOption] else isAsCalled(NINE, shot)) -> copy(kept = now, winner = seat, said = Notice("sinks the 9 and wins", seat))
             shot.made.isEmpty() -> handed(seat.other, null, now)
-            isBreak -> handed(seat, Notice("sinks ${shot.made.size} on the break$spotted", seat), now)
-            if (rules[callOption] == EVERY) hasSunkCall(shot) else shot.made != listOf(NINE) -> handed(seat, Notice("sinks ${(shot.made - NINE).told}$spotted", seat), now)
-            else -> handed(seat.other, Notice(uncalled(shot), seat), now)
+            isBreak -> on(seat, "sinks ${shot.made.told} on the break")
+            if (rules[callOption] == EVERY) hasSunkCall(shot) else shot.made != listOf(NINE) -> on(seat, "sinks ${(shot.made - NINE).told}")
+            else -> on(seat.other, uncalled(shot))
         }
     }
 
-    /** Whether the 9 that a good shot sank wins by it. */
-    private fun PoolState<Nine>.isNineGood(shot: Shot) = if (isBreak) rules[breakOption] else rules[callOption] == NOTHING || cue.ball == NINE && hasSunkCall(shot)
-
     override fun PoolState<Nine>.facts() = if (rules[threeOption]) seats(2).map { Fact(COUNTED[kept.fouls[it.index]], seats = setOf(it)) } else emptyList()
 
-    override fun PoolState<Nine>.described() = left.told
+    override fun PoolState<Nine>.described() = left.told.ifEmpty { "no balls left" }
 
     private val List<Int>.told get() = map { "the $it" }.listed()
 
-    override fun PoolState<Nine>.goal() = when {
-        isPushingOut -> "Push out: roll the cue ball anywhere"
-        rules[threeOption] && kept.fouls[seat.index] == MOST_FOULS - 1 -> "Hit the ${left.first()} first: a third foul in a row loses"
-        else -> "Hit the ${left.first()} first"
-    }
+    override fun PoolState<Nine>.goal() = if (isPushingOut) "Roll the cue ball anywhere" else "Hit the ${left.first()} first"
 
     private const val MOST_FOULS = 3
 
-    private val COUNTED = listOf("No fouls", "1 foul", "2 fouls in a row", "3 fouls in a row")
+    private val COUNTED = listOf("No fouls", "1 foul", "2 fouls in a row, a third loses", "3 fouls in a row")
 }

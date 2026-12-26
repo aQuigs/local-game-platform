@@ -15,6 +15,9 @@ private const val TIP = 0.75
 /** How near a cushion a ball lies that is frozen to it, in meters. */
 private const val FROZEN = 0.0005
 
+/** How many object balls a break that sinks none has to drive to a cushion. */
+private const val DRIVEN = 4
+
 /** Struck with [cue], level: the farther from its middle, the more of the stroke spins it rather than sends it on. */
 internal fun Ball.struckWith(cue: PoolCue): Ball {
     val (aside, above) = cue.aside / 1000.0 to cue.above / 1000.0
@@ -80,10 +83,5 @@ data class Shot(
         fromBehind && !hasPassed -> "fouls: doesn't pass the line"
         !hasRailed && made.isEmpty() && rules[Pool.cushionOption] -> "fouls: drives no ball to a cushion"
         else -> null
-    }
-
-    private companion object {
-        /** How many object balls a break that sinks none has to drive to a cushion. */
-        const val DRIVEN = 4
     }
 }

@@ -7,31 +7,24 @@ import com.sqftware.gamenight.table.PoolTable.Pocket
 import com.sqftware.gamenight.table.PoolTable.Reach
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.legalMoves
+import kotlin.math.atan2
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NineBallTest : PoolContract<Nine>(NineBall) {
-    // Far too rare: a weak break, and the 9 sunk on one
-    override val beyondRandomPlay = setOf("pool.nine.weak=false", "pool.nine.break=false")
+    // Far too rare: a weak break, the 9 sunk on one, and shots too soft for a cushion
+    override val beyondRandomPlay = setOf("pool.nine.weak=false", "pool.nine.break=false", "pool.cushion=false")
 
     private val pushOut = Move.Say("Push out")
     private val shootIt = Move.Say("I shoot")
     private val handBack = Move.Say("They shoot")
 
-    private val footSpot = Vector(0.0, PoolTable.FOOT_SPOT)
-
-    /** In the way of a shot from [straight] at what waits [atPocket], which it knocks in. */
-    private val between = Vector(0.32, 0.83)
-
     private fun lying(vararg balls: Pair<Int, Vector>, rules: Rules = Rules.DEFAULT, kept: Nine = Nine(), cueBall: Vector = straight) = NineBall.lying(cueBall, *balls, rules = rules, kept = kept)
 
-    private fun breaking(vararg balls: Pair<Int, Vector>, rules: Rules = Rules.DEFAULT) = lying(*balls, rules = rules).copy(isBreak = true)
-
-    private fun PoolState<Nine>.at(ball: Int) = balls.single { it.number == ball }.at
-
-    private val PoolState<Nine>.says get() = NineBall.choices(this, seat).map { it.move }.filterIsInstance<Move.Say>()
+    private val PoolState<Nine>.says get() = NineBall.legalMoves(this, seat).filterIsInstance<Move.Say>()
 
     @Test
     fun theRackIsADiamondWithTheOneInFrontAndTheNineOnTheFootSpot() {
@@ -48,7 +41,7 @@ class NineBallTest : PoolContract<Nine>(NineBall) {
     fun theLowestBallIsMarkedAndAimedAt() {
         val after = lying(3 to atPocket, 4 to away, 7 to between, 9 to footSpot).sink(3)
 
-        assertEquals(4, after.table.marked(after.cue)?.number)
+        assertEquals(4, after.table.marked(null)?.number)
         assertEquals(4, after.table.sighted(after.cue).second)
     }
 
@@ -92,7 +85,7 @@ class NineBallTest : PoolContract<Nine>(NineBall) {
         val twice = Nine(fouls = listOf(2, 1))
         fun fouled(rules: Rules) = lying(9 to atPocket, 3 to away, rules = rules, kept = twice).sink(9)
 
-        assertEquals(bob, fouled(Rules.DEFAULT).winner)
+        assertEquals(bob to listOf(3, 1), fouled(Rules.DEFAULT).let { it.winner to it.kept.fouls })
         assertNull(fouled(Rules.DEFAULT.with(NineBall.threeOption, false)).winner)
         assertEquals("a good shot between them starts anew", listOf(0, 1), lying(3 to atPocket, 9 to away, kept = twice).sink(3).kept.fouls)
         assertEquals("and the other's are their own", listOf(1, 1), lying(3 to atPocket, 9 to away, kept = Nine(fouls = listOf(0, 1))).scratch(3).kept.fouls)
@@ -106,6 +99,7 @@ class NineBallTest : PoolContract<Nine>(NineBall) {
         val spotted = broken.copy(rules = Rules.DEFAULT.with(NineBall.breakOption, false)).sink(1)
         assertNull(spotted.winner)
         assertEquals("and whoever broke goes on", ann to footSpot, spotted.seat to spotted.at(9))
+        assertEquals("sinks the 9 on the break, and the 9 comes back", spotted.said?.text)
 
         val scratched = breaking(9 to atPocket).scratch(9)
         assertNull(scratched.winner)
@@ -137,10 +131,12 @@ class NineBallTest : PoolContract<Nine>(NineBall) {
         val offered = lying(3 to atPocket, 9 to away, cueBall = Vector(0.0, 0.0), kept = Nine(pushOut = PushOut.OFFERED))
         val called = offered.say(pushOut)
         assertNull("none has to be hit first", called.table.first)
-        assertEquals("and it can be taken back", offered.kept, called.say(Move.Say("Don't push out")).kept)
+        assertEquals(emptyList<Move.Say>(), called.says)
 
-        val pushed = called.hold(called.cue.copy(toward = 180_000, fast = 500)).settled()
+        val fouledBefore = called.copy(kept = called.kept.copy(fouls = listOf(2, 0)))
+        val pushed = fouledBefore.hold(called.cue.copy(toward = 180_000, fast = 500)).settled()
         assertNull(pushed.foul)
+        assertEquals("starts the count anew", listOf(0, 0), pushed.kept.fouls)
         assertEquals(bob to listOf(handBack, shootIt), pushed.seat to pushed.says)
 
         for ((said, next) in listOf(shootIt to bob, handBack to ann)) {
@@ -170,14 +166,22 @@ class NineBallTest : PoolContract<Nine>(NineBall) {
         val rules = Rules.DEFAULT.with(NineBall.callOption, Pool.ONLY_LAST)
         val early = lying(3 to between, 9 to atPocket, 5 to away, rules = rules)
         assertNull("not called as long as another has to be hit", early.table.called(early.cue))
-        assertEquals("sinks the 9 without calling it", early.sink(3).said?.text)
+        assertEquals("sinks the 9 without calling it, and the 9 comes back", early.sink(3).said?.text)
         assertEquals(bob to footSpot, early.sink(3).let { it.seat to it.at(9) })
         assertEquals(ann, early.run { copy(cue = cue.copy(ball = 9, pocket = Pocket.UPPER_RIGHT.ordinal)) }.sink(3).winner)
+        assertNull("nor is anything in a push out", early.copy(kept = Nine(pushOut = PushOut.CALLED)).run { table.called(cue.copy(ball = 9)) })
         assertEquals("called by itself once it is the lowest", ann, lying(9 to atPocket, rules = rules).sink(9).winner)
 
         val all = lying(3 to between, 6 to atPocket, 9 to away, rules = Rules.DEFAULT.with(NineBall.callOption, Pool.EVERY))
         assertEquals(bob, all.sink(3).seat)
+        for (toward in listOf(0, 180_000, PoolCue.toward(all.at(9).minus(straight).let { atan2(it.x, it.y) }))) assertEquals("whatever is aimed at", 3, all.table.called(all.cue.copy(toward = toward))?.ball)
         assertEquals(ann, all.run { copy(cue = cue.copy(ball = 6, pocket = Pocket.UPPER_RIGHT.ordinal)) }.sink(3).seat)
+
+        val way = (Pocket.UPPER_RIGHT.mouth - straight).to(1.0)
+        val nine = Pocket.UPPER_RIGHT.mouth - way * 0.02
+        val both = lying(3 to nine - way * (2 * PoolTable.BALL + 0.004), 9 to nine, rules = all.rules).sink(3)
+        assertNull("the 9 falls too, but is not called", both.winner)
+        assertEquals(ann to "sinks the 3, and the 9 comes back", both.seat to both.said?.text)
     }
 
     /** What a hard break comes to, which no rule asks but how real it looks: the 9 seldom falls, and a ball or two mostly do. */

@@ -10,7 +10,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,11 +31,20 @@ abstract class PoolContract<T : Kept>(private val game: Pool<T>) : GameContract<
     protected val straight = Vector(0.15, 0.61)
     protected val away = Vector(-0.3, 0.2)
 
-    protected fun PoolState<T>.hold(cue: PoolCue) = with(game) { this@hold.hold(cue) }
+    /** In the way of a shot from [straight] at what waits [atPocket], which it knocks in. */
+    protected val between = Vector(0.32, 0.83)
+    protected val footSpot = Vector(0.0, PoolTable.FOOT_SPOT)
+
+    /** The break, as if [balls] were all there is of the rack. */
+    protected fun breaking(vararg balls: Pair<Int, Vector>, rules: Rules = Rules.DEFAULT) = game.lying(straight, *balls, rules = rules).copy(isBreak = true)
+
+    protected fun PoolState<T>.at(ball: Int) = balls.single { it.number == ball }.at
+
+    protected fun PoolState<T>.hold(cue: PoolCue) = game.play(this, seat, Move.Hold(game.board, cue))
 
     protected fun PoolState<T>.shoot(ball: Int, fast: Int = 1750, above: Int = 0) = with(game) { this@shoot.shoot(ball, Pocket.UPPER_RIGHT, fast, above) }
 
-    protected fun PoolState<T>.settled() = with(game) { rolls() }.last()
+    protected fun PoolState<T>.settled() = game.settled(this)
 
     protected fun PoolState<T>.sink(ball: Int) = shoot(ball).settled()
 
@@ -42,7 +53,7 @@ abstract class PoolContract<T : Kept>(private val game: Pool<T>) : GameContract<
 
     protected fun PoolState<T>.breaks(fast: Int) = hold(cue.copy(fast = fast)).settled()
 
-    protected fun PoolState<T>.say(words: Move.Say) = game.choices(this, seat).single { it.move == words }.let { it.effect(it.move) }
+    protected fun PoolState<T>.say(words: Move.Say) = game.play(this, seat, words)
 
     protected val PoolState<T>.table get() = game.view(this, seat).piles.single().pieces.last() as PoolTable
 
@@ -88,7 +99,7 @@ abstract class PoolContract<T : Kept>(private val game: Pool<T>) : GameContract<
     @Test
     fun aCueIsOnlyHeldAsItCanBe() {
         val state = game.lying(straight, 3 to atPocket, 9 to away)
-        val wrong = listOf(state.cue.copy(seat = bob), state.cue.copy(toward = 360_000), state.cue.copy(drawn = 1001), state.cue.copy(fast = PoolCue.SLOWEST - 1), state.cue.copy(fast = PoolCue.FASTEST + 1), state.cue.copy(aside = 400, above = 400), state.cue.copy(ball = 8), state.cue.copy(pocket = 6))
+        val wrong = listOf(state.cue.copy(seat = bob), state.cue.copy(toward = 360_000), state.cue.copy(drawn = 1001), state.cue.copy(fast = PoolCue.SLOWEST - 1), state.cue.copy(fast = PoolCue.FASTEST + 1), state.cue.copy(aside = 400, above = 400), state.cue.copy(pocket = 6))
         for (cue in wrong) assertEquals("$cue", state, state.hold(cue))
 
         val inHand = state.copy(inHand = Reach.BEHIND_LINE, balls = state.balls.drop(1))

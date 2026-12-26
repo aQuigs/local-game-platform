@@ -121,7 +121,7 @@ function draw(gl) {
 
     const aims = !cue.fast;
     const call = aims && called(now, cue);
-    const ball = aims && marked(now, cue);
+    const ball = aims && marked(now, call);
     const away = leaving.now();
     const pulled = cue.fast ? 1 - clamp(sinceStrike, 0, 1) ** 2 : 1;
     const [tip, butt] = away < GONE ? stick(now.balls, cue, (cue.drawn ?? 0) * pulled * VIEW.DRAWS / ALL + away) : [undefined, [0, -1, 0]];

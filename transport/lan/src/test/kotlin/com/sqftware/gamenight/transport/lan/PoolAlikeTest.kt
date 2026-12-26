@@ -62,7 +62,7 @@ class PoolAlikeTest {
         val kept = table.turned(was, now)
 
         return listOf(
-            listOfNotNull(to.x, to.y, met?.toDouble()), numbers(call?.ball, call?.pocket?.ordinal, table.marked(now)?.number), listOf(tip.x, tip.y, tip.z, butt.x, butt.y, butt.z), listOf(held.x, held.y),
+            listOfNotNull(to.x, to.y, met?.toDouble()), numbers(call?.ball, call?.pocket?.ordinal, table.marked(call)?.number), listOf(tip.x, tip.y, tip.z, butt.x, butt.y, butt.z), listOf(held.x, held.y),
             listOf(PoolView.swept(now.at, finger, then), PoolCue.toward(by * 40 - 20).toDouble()), numbers(aside, above), numbers(kept.ball, kept.pocket), now.with(finger).let { numbers(it.x, it.y) },
             table.struck(now, fast = 1000, astray = by - 0.5).run { numbers(ball, pocket, fast, toward) },
             listOf(PoolView.off(now.at, finger, then)) + numbers(PoolView.stroke(finger.y * 20, by * 40, then.y * 20, finger.x * 9000)),

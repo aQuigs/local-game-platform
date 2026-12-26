@@ -69,16 +69,19 @@ data class PoolState<out T : Kept>(
 }
 
 /**
- * Pool, whichever game of it is played on the table: a break, shots at the balls that may be hit first, and one of them, the [last], that ends it. The host rolls the balls.
- * Whoever's turn it is has the cue, which their own screen moves and says here how it is held, for all to see how they line up, and is only checked. A game of it says how
- * the balls are racked, which of them may be hit, and what a shot comes to.
+ * Pool, whichever game of it is played on the table: a break, then shots at the balls that may be hit first. The host rolls the balls. Whoever's turn it is has the cue, which
+ * their own screen moves and says here how it is held, for all to see how they line up, and is only checked. A game of it says how the balls are racked, which of them may be
+ * hit, and what a shot comes to.
  */
-abstract class Pool<T : Kept>(private val last: Int, private val fresh: T) : Game<PoolState<T>> {
+abstract class Pool<T : Kept>(private val fresh: T) : Game<PoolState<T>> {
     val board = PileId("table")
 
     override val players = 2..2
     override val category = GameCategory.COORDINATION
     override val hasHands = false
+
+    /** What has to be called, as [calling] has it. */
+    abstract val callOption: RuleOption.Pick
 
     internal abstract fun racked(seed: Long): List<Ball>
 
@@ -90,6 +93,9 @@ abstract class Pool<T : Kept>(private val last: Int, private val fresh: T) : Gam
 
     /** Those that they may call, where they have to call what they sink. */
     protected abstract fun PoolState<T>.calls(): List<Int>
+
+    /** Those that come back on the table before the next shot. */
+    protected abstract fun PoolState<T>.missing(): List<Int>
 
     /** What they may say, in answer to what the game [asks][Kept.asks], or else instead of a shot. */
     protected abstract fun PoolState<T>.sayings(): List<Choice<PoolState<T>>>
@@ -120,8 +126,8 @@ abstract class Pool<T : Kept>(private val last: Int, private val fresh: T) : Gam
 
     override fun pause(state: PoolState<T>) = TICK.seconds
 
-    private fun PoolState<T>.canHold(told: PoolCue) =
-        told.seat == seat && told.isHeldRight && (told.ball == null || told.ball in table.calls) && (inHand == null || table.isFree(told.at))
+    /** Whatever ball it names, since one that may not be called is not. */
+    private fun PoolState<T>.canHold(told: PoolCue) = told.seat == seat && told.isHeldRight && (inHand == null || table.isFree(told.at))
 
     /** With the cue as its holder says they hold it, where they can. Once it is struck, all it takes to set the balls rolling is there. */
     private fun PoolState<T>.held(told: PoolCue?): PoolState<T> {
@@ -157,6 +163,9 @@ abstract class Pool<T : Kept>(private val last: Int, private val fresh: T) : Gam
     /** Whether the ball that was called went where it was. */
     protected fun PoolState<T>.hasSunkCall(shot: Shot): Boolean = shot.sunk.any { (ball, pocket) -> ball == cue.ball && pocket.ordinal == cue.pocket }
 
+    /** Whether a [ball] that has to be called went where it was, if anything has to be. */
+    protected fun PoolState<T>.isAsCalled(ball: Int, shot: Shot): Boolean = rules[callOption] == NOTHING || cue.ball == ball && hasSunkCall(shot)
+
     /** What is said of a shot whose balls did not fall as they were called. */
     protected fun PoolState<T>.uncalled(shot: Shot): String = if (cue.ball in shot.made) "sinks the ${cue.ball}, but in the wrong pocket" else "sinks the ${shot.made.first()} without calling it"
 
@@ -166,7 +175,7 @@ abstract class Pool<T : Kept>(private val last: Int, private val fresh: T) : Gam
 
         return copy(
             seat = to,
-            balls = if (lying.any { it.number == last }) lying else lying.withSpotted(last),
+            balls = missing().fold(lying, List<Ball>::withSpotted),
             kept = kept,
             isBreak = false,
             inHand = inHand,

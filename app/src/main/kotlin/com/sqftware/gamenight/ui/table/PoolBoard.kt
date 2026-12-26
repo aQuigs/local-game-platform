@@ -268,7 +268,7 @@ private fun Shooting(table: PileView, ui: TableUi, touches: Touches, modifier: M
             if (away < GONE) PoolView.stick(now.balls, cue, cue.drawn * pulled * PoolView.DRAWS / PoolCue.ALL + away) else null,
             if (now.hasLine && !cue.isStruck) cue.at to now.sighted(cue).first else null,
             isBehindLine = now.inHand == PoolTable.Reach.BEHIND_LINE,
-            if (cue.isStruck) null else now.marked(cue)?.at,
+            if (cue.isStruck) null else now.marked(call)?.at,
             if (cue.isStruck) cue.pocket?.let(Pocket.entries::get) else call?.pocket,
         )
     }

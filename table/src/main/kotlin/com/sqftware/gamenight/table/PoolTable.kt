@@ -103,13 +103,13 @@ data class PoolTable(
     }
 
     /**
-     * The ball and the pocket that a shot with [cue] calls: what its player named, and otherwise what is plain to see, the only ball there is to call or the one it will hit
-     * first, and the pocket that sends it nearest. Null where none is to be called, or the ball that it will hit is none that may be, or has to be another than the one to call.
+     * The ball and the pocket that a shot with [cue] calls: what its player named, and otherwise what is plain to see, the one it has to hit first, or else the one it
+     * will or the only one there is to call, and the pocket that sends it nearest. Null where none is to be called, or none of those may be.
      */
     fun called(cue: PoolCue): Call? {
         if (calls.isEmpty()) return null
         val (ghost, met) = sighted(cue)
-        val number = listOf(cue.ball, met).firstOrNull { it in calls } ?: calls.singleOrNull()?.takeIf { first == null || first == it } ?: return null
+        val number = (listOf(cue.ball) + if (first == null) listOf(met, calls.singleOrNull()) else listOf(first)).firstOrNull { it in calls } ?: return null
         val ball = balls.firstOrNull { it.number == number } ?: return null
         val way = if (met == number) (ball.at - ghost).to(1.0) else cue.way
         val pocket = cue.pocket ?: Pocket.entries.maxBy { (it.mouth - ball.at).to(1.0) dot way }.ordinal
@@ -127,8 +127,8 @@ data class PoolTable(
 
     data class Call(val ball: Int, val pocket: Pocket)
 
-    /** The ball that is marked on the table while it is aimed at with [cue]: what that calls, or else the one it has to hit first. */
-    fun marked(cue: PoolCue): Ball? = (called(cue)?.ball ?: first)?.let { number -> balls.firstOrNull { it.number == number } }
+    /** The ball that is marked on the table while a shot is aimed: what that [calls][call], or else the one it has to hit first. */
+    fun marked(call: Call?): Ball? = balls.firstOrNull { it.number == (call?.ball ?: first) }
 
     /** A hole in the table, by where it is as it is seen: its middle, and how far around that it reaches, in meters. */
     enum class Pocket(val at: Vector, val radius: Double) {
