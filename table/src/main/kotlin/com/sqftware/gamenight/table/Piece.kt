@@ -188,6 +188,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** Of cardboard, held as a card is, and laid on a square of a board as large as that is: a [Token] turned as it says. */
     SQUARE_TILE(isCard = true),
 
+    /** Thick and six-sided, laid edge to edge and on each other, with a corner at the top: a [Token]. */
+    HEX_TILE,
+
     /** A section of a board, laid beside those already down as play goes on: a [Token] as large as its place, turned as it says, under all that lies on it. */
     SECTION,
 
@@ -762,6 +765,9 @@ enum class TokenSheet(
 
     /** A chip for it, and the same as it stands in the slot for yes and in the one for no. */
     ANSWERCHIPS(3, isDrawn = true),
+
+    /** The tiles of Hive: a queen bee, a spider, a beetle, a grasshopper, an ant, a mosquito, a ladybug and a pillbug, on white and then on black. */
+    HIVETILES(8, 2, isDrawn = true),
     ;
 
     /** The [Token.picture] of each of its pieces as it is turned so many degrees clockwise, for those that have one. */

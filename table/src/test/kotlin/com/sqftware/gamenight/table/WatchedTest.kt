@@ -82,6 +82,22 @@ class WatchedTest {
     }
 
     @Test
+    fun whatEachSeatHasNearestToItselfOnABoardLiesAsTheFirstSeesIt() {
+        val views = seats(2).map { seat -> table(*seats(2).map { pile(cards("7H").single(), id = PileId("reserve", it)).copy(place = PilePlace.Cell(0, if (it == seat) 9 else 0, Shade.BARE)) }.toTypedArray()) }
+
+        assertEquals(views.first().piles, watched(views, before = null).piles)
+    }
+
+    @Test
+    fun whatIsLeftFromBeforeMakesWayForWhatEverySeatNowSeesInItsPlace() {
+        fun at(column: Int, name: String) = pile(id = PileId(name)).copy(place = PilePlace.Cell(column, 0, Shade.BARE))
+        val before = table(at(0, "one"), at(1, "two"))
+
+        assertEquals(before.piles, watched(listOf(table(at(0, "one")), before), before).piles)
+        assertEquals(listOf(at(1, "one")), watched(listOf(table(at(1, "one")), table(at(1, "one"), at(2, "two"))), before).piles)
+    }
+
+    @Test
     fun onAPrintedBoardAHandOnItAndTheRestLieWhereTheyArePrinted() {
         val hand = PileView(PileId("hand", Seat(1)), "Hand", PileLayout.SPREAD, listOf(null))
         val across = hand.copy(place = PilePlace.Cell(0, 9, Shade.BARE))

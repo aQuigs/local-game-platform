@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +39,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -262,8 +266,8 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
                 val over = Modifier.offset { at(index).round() }
 
                 when {
-                    // A card is there to be read, so its count keeps to a corner
-                    pile.place is PilePlace.Cell && pile.kind.isCard -> Counters(count, card, over)
+                    // A card or a tile with a picture is there to be read, so its count keeps to a corner
+                    pile.place is PilePlace.Cell && (pile.kind.isCard || pile.kind.look.isMeshed) -> Counters(count, card, over)
                     pile.place is PilePlace.Cell -> CountOver(count, card, over.size(card, card * pile.kind.look.aspect))
                     count == 1 -> Unit
                     // It would hide so small a piece, which then says nothing of what there are so many of
@@ -376,8 +380,22 @@ private fun Modifier.washed() = background(Wash).border(1.5.dp, WashEdge)
 
 private fun Modifier.dotted() = drawBehind { drawCircle(Color.White, size.width * 0.12f, alpha = 0.35f) }
 
-/** As its look has it, where it lies. */
-internal val PileView.cut: Shape? get() = if ((place as? PilePlace.Cell)?.shade == Shade.BETWEEN_DOTS) Diamond else kind.look.cut(isTurned = (place as? PilePlace.Cell)?.shade == Shade.TRIANGLE_DOWN)
+/** What a piece of it is cut to, as its look has it, where it lies. */
+private val PileView.pieceCut: Shape? get() = if ((place as? PilePlace.Cell)?.shade == Shade.BETWEEN_DOTS) Diamond else kind.look.cut(isTurned = (place as? PilePlace.Cell)?.shade == Shade.TRIANGLE_DOWN)
+
+/** Likewise for all of it, which for a stack goes on up to its top piece. */
+internal val PileView.cut: Shape? get() {
+    val raised = if (layout == PileLayout.STACK) kind.look.rise * (pieces.size - 1) else 0f
+
+    return pieceCut?.let { if (raised > 0) it.raised(raised) else it }
+}
+
+/** From where it is to so many of its widths further up. */
+private fun Shape.raised(by: Float) = GenericShape { size, direction ->
+    val foot = Path().apply { addOutline(createOutline(size, direction, Density(1f))) }
+
+    op(foot, Path().apply { addPath(foot, Offset(0f, -size.width * by)) }, PathOperation.Union)
+}
 
 /** What a ring goes around. */
 private val PileView.outline: Shape? get() = when (val piece = pieces.singleOrNull()) {
@@ -499,7 +517,7 @@ internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: In
     // What there are only words for among what lies before someone else, as a gift to them, nobody has to be told of all the time
     val isQuiet = pile.id.seat.let { it != null && it != pieces.seat } && !pieces.offer.dims(pile.id) && pieces.offer.playing(pile.id, position) == null
 
-    return (if (!pile.isOutlined && (picked || !isQuiet && pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY)) ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: pile.outline) else this).toPick(pieces, pile, position)
+    return (if (!pile.isOutlined && (picked || !isQuiet && pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY)) ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: (if (pile.pieces.size > 1) pile.pieceCut else pile.outline)) else this).toPick(pieces, pile, position)
 }
 
 /** Touched to pick the piece at [position], or to put it back. */

@@ -787,9 +787,4 @@ private fun CatanState.around() = TableView(
 )
 
 /** Only these [places] on the island, as a board of their own. */
-internal fun CatanState.part(places: Set<PileId>): TableView {
-    val view = seenBy(me).run { copy(piles = piles.filter { it.id in places }, board = null) }
-    val cells = view.piles.map { it.place as PilePlace.Cell }
-
-    return view.part(cells.minOf { it.column }..cells.maxOf { it.column }, cells.minOf { it.row }..cells.maxOf { it.row })
-}
+internal fun CatanState.part(places: Set<PileId>): TableView = seenBy(me).part(places)

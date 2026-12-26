@@ -92,8 +92,7 @@ private fun Map<Place, Triomino>.with(tile: Pair<Place, Triomino>) = this + (til
 
 private fun shown(laid: Map<Place, Triomino>): TableView {
     val round = Triominoes.deal(listOf(listOf(Triomino(0, 0, 0)), listOf(Triomino(0, 0, 1)))).copy(laid = laid)
-    val tiles = Triominoes.view(round, Seat(0)).piles.filter { it.place is PilePlace.Cell && it.pieces.isNotEmpty() }
-    val places = tiles.map { it.place as PilePlace.Cell }
+    val view = Triominoes.view(round, Seat(0))
 
-    return TableView(tiles).part(places.minOf { it.column }..places.maxOf { it.column }, places.minOf { it.row }..places.maxOf { it.row })
+    return view.part(view.piles.filter { it.place is PilePlace.Cell && it.pieces.isNotEmpty() }.map { it.id }.toSet())
 }

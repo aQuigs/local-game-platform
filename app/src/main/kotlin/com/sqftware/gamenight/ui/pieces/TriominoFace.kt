@@ -42,16 +42,8 @@ private const val THICK = 0.04f
 /** A triangle of equal sides, which points up or down. */
 private fun triangle(isUp: Boolean) = GenericShape { size, _ ->
     val (point, base) = if (isUp) 0f to size.height else size.height to 0f
-    val corners = listOf(Offset(size.width / 2, point), Offset(size.width, base), Offset(0f, base))
-    val round = size.width * TriominoLook.corner
 
-    corners.forEachIndexed { index, corner ->
-        fun toward(other: Offset) = corner + (other - corner) * (round / (other - corner).getDistance())
-        val (start, end) = toward(corners[(index + 2) % 3]) to toward(corners[(index + 1) % 3])
-
-        if (index == 0) moveTo(start.x, start.y) else lineTo(start.x, start.y)
-        quadraticTo(corner.x, corner.y, end.x, end.y)
-    }
+    addPath(outline(listOf(Offset(size.width / 2, point), Offset(size.width, base), Offset(0f, base)), round = size.width * TriominoLook.corner))
 }
 
 private val Up = triangle(isUp = true)

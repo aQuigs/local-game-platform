@@ -47,6 +47,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.LocalPopUps
 import com.sqftware.gamenight.ui.OnceTip
+import com.sqftware.gamenight.ui.pieces.SIDE_FROM
 import com.sqftware.gamenight.ui.pieces.look
 import kotlin.math.abs
 
@@ -73,14 +74,14 @@ class Closeup {
 /** The piece at this [place], if there is anything to see on it, which while seats race is only what has words to read, and a finger is not kept there for something else. */
 private fun TableUi.faceAt(place: PiecePlace) = view[place]?.takeIf { it.isFaceSeen && (!isRace || it is ScannedCard) && moves.values.flatten().none { move -> move is Move.Touch && move.pile == place.pile } }
 
-/** Whether a piece of this pile that lies as [lie] does is under [at]. The box of a triangle covers half of those beside it. */
+/** Whether a piece of this pile that lies as [lie] does is under [at]. The box of a triangle covers half of those beside it, and that of a hexagon their corners. */
 private fun PileView.isUnder(at: Offset, lie: Lie): Boolean {
     val (x, y) = (at - lie.middle).run { abs(x) / lie.wide to y / lie.high }
 
     return at in lie && when ((place as? PilePlace.Cell)?.shade) {
         Shade.TRIANGLE_UP -> x * 2 <= 0.5f + y
         Shade.TRIANGLE_DOWN -> x * 2 <= 0.5f - y
-        else -> true
+        else -> !kind.look.isMeshed || abs(y) <= 0.5f - x * 2 * SIDE_FROM
     }
 }
 

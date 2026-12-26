@@ -9,7 +9,7 @@ import { GATE, SLOWS, WIRE } from './track.js';
 // makes sure. It imports only what needs no page, since that runs it without one
 
 // Held in a hand, or on a rack
-const HELD = ['NUMBER_TILE', 'MAHJONG_TILE', 'LETTER_TILE', 'IVORY_TILE', 'TRIOMINO', 'SQUARE_TILE'];
+const HELD = ['NUMBER_TILE', 'MAHJONG_TILE', 'LETTER_TILE', 'IVORY_TILE', 'TRIOMINO', 'SQUARE_TILE', 'HEX_TILE'];
 
 // What is heard as a piece of each kind comes to another pile, but for dice, which roll.js has
 const MOVED = {
