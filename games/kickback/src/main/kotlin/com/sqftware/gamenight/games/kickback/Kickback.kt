@@ -195,7 +195,7 @@ object Kickback : CardGame<KickbackState> {
         if (isOrdering || draws > 0 || isEnding) return emptyList()
         val held = table[hand(seat)]
 
-        listOf(tryAny(hand(seat), held.size, discard, most = held.size, word = PLAY) { positions -> refusal(positions.map(held::get)) }) +
+        listOf(tryAny(hand(seat), held.size, discard, most = held.size, word = PLAY, always = true) { positions -> refusal(positions.map(held::get)) }) +
             ending().map { Try(it.move) }
     }
 
@@ -220,6 +220,11 @@ object Kickback : CardGame<KickbackState> {
 
     private val KickbackState.everyone get() = seats(progress.size)
 
+    /** All but the seat in turn. */
+    private val KickbackState.others get() = everyone - turn
+
+    private fun KickbackState.goalOf(seat: Seat) = progress[seat.index].current
+
     private val KickbackState.isOrdering get() = ready.size < progress.size
 
     private val KickbackState.isOver get() = progress.any { it.isDone }
@@ -231,7 +236,7 @@ object Kickback : CardGame<KickbackState> {
     private val KickbackState.isDrawingOn get() = draws > 0 && spare > 0 || isEnding && spare < 0
 
     /** Those that [goals] of another seat would knock back. */
-    private fun KickbackState.hitBy(goals: Set<Goal>): Set<Seat> = (everyone - turn).filterTo(mutableSetOf()) { progress[it.index].run { !isSafe && current in goals } }
+    private fun KickbackState.hitBy(goals: Set<Goal>): Set<Seat> = others.filterTo(mutableSetOf()) { progress[it.index].run { !isSafe && current in goals } }
 
     /** Low to high, so that what is played lies in order. */
     private fun Table.inOrder(seat: Seat) = sorted(hand(seat)) { it.rank.ordinal }
@@ -259,13 +264,27 @@ object Kickback : CardGame<KickbackState> {
     }
 
     private fun KickbackState.refusal(cards: List<Card>): String {
-        val made = Goal.of(cards, rules.long).firstOrNull()
+        val made = Goal.of(cards, rules.long)
         val odd = Goal.of(cards, cards.size).firstOrNull()
+        val goal = made.firstOrNull { each -> others.any { goalOf(it) == each } }
+        val on = others.filter { goalOf(it) == goal }
 
         return when {
-            made != null -> "${made.title} isn't your current goal, and would knock nobody back"
+            goal != null -> "${on.named} ${if (on.size == 1) "is" else "are"} on ${goal.says}, but ${whySafe(on)}"
+            made.isNotEmpty() -> "Nobody is on ${made.joinToString(" or ") { it.says }}"
             odd != null -> "${odd.title} takes ${rules.long} cards"
             else -> "That's not a set for any of the goals"
+        }
+    }
+
+    /** Why nothing knocks any of [seats] back. */
+    private fun KickbackState.whySafe(seats: List<Seat>): String {
+        val isOne = seats.size == 1
+
+        return when (seats.count { progress[it.index].finished == 0 }) {
+            0 -> if (isOne) "their last goal is locked" else "their last goals are locked"
+            seats.size -> if (isOne) "has no goal to lose" else "have no goals to lose"
+            else -> "none of them can lose a goal"
         }
     }
 

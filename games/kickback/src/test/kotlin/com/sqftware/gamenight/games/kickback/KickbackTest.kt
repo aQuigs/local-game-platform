@@ -294,12 +294,34 @@ class KickbackTest {
         hit.assertTold("knocks back {1} with two pair!", a, Sound.BUST)
         assertEquals(listOf(0, 0), hit.progress.map { it.finished })
 
-        for (safe in listOf(on(FLUSH, finished = 1), on(TWO_PAIR), on(TWO_PAIR, finished = 1, lost = setOf(THREE_OF_A_KIND)))) {
+        val whySafe = mapOf(
+            on(FLUSH, finished = 1) to "Nobody is on two pair",
+            on(TWO_PAIR) to "{1} is on two pair, but has no goal to lose",
+            on(TWO_PAIR, finished = 1, lost = setOf(THREE_OF_A_KIND)) to "{1} is on two pair, but their last goal is locked",
+        )
+        for ((safe, why) in whySafe) {
             assertTrue("$safe", state(safe).sets().isEmpty())
-            assertEquals("Two pair isn't your current goal, and would knock nobody back", state(safe).refusal("8S 8D KH KC"))
+            assertEquals(why, state(safe).refusal("8S 8D KH KC"))
         }
         assertEquals("That's not a set for any of the goals", state(on(FLUSH)).refusal("8S 8D KH"))
         assertEquals("A straight takes 5 cards", state(on(FLUSH)).refusal("5H 6C 7S 8D"))
+    }
+
+    @Test
+    fun aSetThatSeveralAreOnIsRefusedWithWhatKeepsThemAllSafe() {
+        val locked = on(TWO_PAIR, finished = 1, lost = setOf(THREE_OF_A_KIND))
+        fun refused(vararg theirs: Progress) = game("8S 8D KH KC 5H 6C 7S 10D JC 2C", "6H", "7H", progress = listOf(on(FLUSH), *theirs)).refusal("8S 8D KH KC")
+
+        assertEquals("{1} and {2} are on two pair, but their last goals are locked", refused(locked, locked))
+        assertEquals("{1} and {2} are on two pair, but have no goals to lose", refused(on(TWO_PAIR), on(TWO_PAIR)))
+        assertEquals("{1} and {2} are on two pair, but none of them can lose a goal", refused(locked, on(TWO_PAIR)))
+    }
+
+    @Test
+    fun anyCardsCanBeTriedEvenWhereMovesAreShown() {
+        val state = game("8S 8D KH KC 5H 6C 7S 10D JC 2C 3D", "6H", progress = listOf(on(FLUSH), on(STRAIGHT)))
+
+        assertEquals(listOf(11), Kickback.tries(state, a).filter { it.always }.map { (it.move as Move.Play).most })
     }
 
     @Test

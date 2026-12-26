@@ -304,7 +304,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const pileAt = (id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(id));
 
     // Where its player is to find out what can be done, what may be tried looks like anything else
-    const can = view.hidesMoves ? 'untold' : 'can';
+    const canIf = (shown) => (shown ? 'can' : 'untold');
 
     const triedOn = offer.tried && keyOf(offer.tried.play.to);
 
@@ -319,13 +319,13 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // It turns there what is tried on it
         if (key === triedOn) return ['whole can', () => act.touch(keyOf(offer.tried.play.from), offer.tried.play.positions[0])];
         // Their name alone is ringed
-        if (move) return [move.type === 'point' ? 'whole' : `whole ${offer.shows(move) ? 'can' : 'untold'} ${offer.ready.has(key) ? 'goal' : ''}`, () => act.play(move)];
-        if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : `whole ${can}`, () => act.lift(key)];
+        if (move) return [move.type === 'point' ? 'whole' : `whole ${canIf(offer.shows(move))} ${offer.ready.has(key) ? 'goal' : ''}`, () => act.play(move)];
+        if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : `whole ${canIf(!view.hidesMoves)}`, () => act.lift(key)];
         if (!offer.sources.has(key)) return [];
 
         // As the app's `picking`: nobody has to be told all the time of what there are only words for before someone else, as a gift to them
         const isQuiet = pile.id.seat !== undefined && pile.id.seat !== near.seat && !offer.dims(key) && !offer.playing(key, position);
-        const looks = offer.isPicked(key, position) ? (offer.tried ? 'tried' : 'picked') : offer.swap(key, position) ? 'can swap' : offer.canPlay(key, position) ? (isQuiet ? '' : can) : offer.dims(key) ? 'dim' : '';
+        const looks = offer.isPicked(key, position) ? (offer.tried ? 'tried' : 'picked') : offer.swap(key, position) ? 'can swap' : offer.canPlay(key, position) ? (isQuiet ? '' : canIf(offer.showsPiece(key, position))) : offer.dims(key) ? 'dim' : '';
         return [looks, offer.canTouch(key, position) ? () => act.touch(key, position) : undefined];
     }
 
