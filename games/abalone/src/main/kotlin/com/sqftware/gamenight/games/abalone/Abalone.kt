@@ -36,10 +36,13 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** A broadside move, made a marble at a time: the marbles that have gone the same [way] so far, [from] where they were. */
+@Serializable
 data class SideStep(val way: Hex, val from: List<Hex>)
 
+@Serializable
 data class AbaloneState(
     /** The seat that has the black marbles, and goes first. */
     val black: Seat,
@@ -86,6 +89,7 @@ object Abalone : Game<AbaloneState> {
     override val name = "Abalone"
     override val overview = "Two armies of marbles shove each other around a six-sided board. Push in lines of up to three, and be the first to knock six over the edge."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = AbaloneState.serializer()
     override val wire = 115
     override val players = 2..2
     override val options = listOf(startOption)

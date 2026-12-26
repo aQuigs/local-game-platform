@@ -57,6 +57,7 @@ object Catan : Game<CatanState> {
     override val name = "Catan"
     override val overview = "Settle an island by building roads, settlements and cities. The dice decide who gets wood, brick, sheep, wheat and ore, and you trade for the rest."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
+    override val serializer = CatanState.serializer()
     override val options = listOf(expansion, board, friendly, allBuild, harbormaster, events) + EXPANSIONS.flatMap { it.options }
     override val inPlay = MidGame(deal = 47) { expansion(it).shownAfter }
     override val wire = 227

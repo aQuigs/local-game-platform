@@ -49,7 +49,9 @@ import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.views
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class FivesAndThreesState(
     val hands: Map<Seat, List<Domino>>,
     /** Those that nobody was dealt, which stay out of the hand. */
@@ -79,6 +81,7 @@ object FivesAndThrees : Game<FivesAndThreesState> {
     override val name = "Fives and Threes"
     override val overview = "Dominoes scored on a pegboard, as played in British pubs. Make the ends of the line add up to fives or threes, and peg to exactly 61."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = FivesAndThreesState.serializer()
 
     // An app before it lays the first tile across the line, as if it were a double
     override val wire = 248

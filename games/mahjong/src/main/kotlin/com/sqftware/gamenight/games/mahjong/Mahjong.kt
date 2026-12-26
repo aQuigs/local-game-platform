@@ -46,34 +46,44 @@ import com.sqftware.gamenight.table.without
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** A set on the table. Of one that [isHidden], which was never called for, the ends lie face down. */
+@Serializable
 data class Laid(val tiles: List<MahjongTile>, val isHidden: Boolean = false)
 
 /** What a tile is called for, where the last goes before the others. */
 enum class Claim(val word: String) { CHOW("Chow"), PUNG("Pung"), KONG("Kong"), MAHJONG("Mahjong") }
 
 /** A [claim] to a tile, with the tiles in hand that make a set of it. */
+@Serializable
 data class Call(val claim: Claim, val own: List<MahjongTile> = emptyList())
 
+@Serializable
 sealed interface Stage {
     /** Each seat draws its wind, and east deals first. */
+    @Serializable
     data class Seating(val drawn: Set<Seat> = emptySet()) : Stage
 
+    @Serializable
     data class Building(val built: Set<Seat> = emptySet()) : Stage
 
     /** The dealer is to throw dice for where the wall is broken. */
+    @Serializable
     data object Breaking : Stage
 
+    @Serializable
     data object Dealing : Stage
 
     /** It is for [seat] to discard, having drawn a tile unless it called for one. */
+    @Serializable
     data class Playing(val seat: Seat, val hasDrawn: Boolean) : Stage
 
     /**
      * [tile] has been discarded, or made a kong, by [by], and is there to be called for any of the [claims] until [drawer] draws. Whoever has answered has called or, with null, reached for the wall.
      * However soon that is, it [isFresh] for so long that everyone has had a chance, whether or not anyone can call it, as how long it takes would tell.
      */
+    @Serializable
     data class Thrown(val tile: MahjongTile, val by: Seat, val drawer: Seat, val claims: Set<Claim>, val isFresh: Boolean, val answers: Map<Seat, Call?> = emptyMap()) : Stage {
         val isKong: Boolean get() = drawer == by
 
@@ -82,9 +92,11 @@ sealed interface Stage {
     }
 
     /** Nobody may have won, or someone with these [sets] from their hand. */
+    @Serializable
     data class Over(val winner: Seat?, val faan: List<Faan> = emptyList(), val sets: List<List<MahjongTile>> = emptyList()) : Stage
 }
 
+@Serializable
 data class MahjongState(
     val stage: Stage,
     /** What is left of it, in the order it is drawn in. */
@@ -119,6 +131,7 @@ object Mahjong : Game<MahjongState> {
     override val name = "Mahjong"
     override val overview = "The classic Chinese tile game for four. Draw and discard to build four sets and a pair, and call out to claim a tile that someone throws away."
     override val traits = Traits(Length.MEDIUM, Difficulty.HARD)
+    override val serializer = MahjongState.serializer()
     override val wire = 56
     override val players = 4..4
     override val options = listOf(leastOption, roundsOption, flowersOption, staysOption)

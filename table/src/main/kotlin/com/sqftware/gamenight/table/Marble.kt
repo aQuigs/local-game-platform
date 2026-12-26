@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.table
 
+import kotlinx.serialization.Serializable
+
 /** A ball rolling on a table seen from above: where it is, and how fast it rolls, in whatever its game measures them in. */
+@Serializable
 data class Marble(val at: Vector, val roll: Vector) {
     fun pushed(by: Vector) = copy(roll = roll + by)
 

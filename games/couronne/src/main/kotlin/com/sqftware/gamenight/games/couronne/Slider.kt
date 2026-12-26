@@ -13,6 +13,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sqrt
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** How long a tick is, and a step of it, in seconds: short enough that no ring goes through another within one. */
 internal const val TICK = Spun.TICK / 1000.0
@@ -72,6 +73,7 @@ internal fun PocketBoard.On.loudness(fast: Double): Int = (100 * (fast / loudest
  * The ring of that [number] and [team], or the cue ring, 0 and of none: where its middle is and how fast it goes, in meters to the right of the middle of the board
  * and up it, and meters a second, and how it [spins], in radians a second counterclockwise. One in a [pocket] is so far [down], [falling] on.
  */
+@Serializable
 data class Slider(
     val number: Int,
     val team: Int?,

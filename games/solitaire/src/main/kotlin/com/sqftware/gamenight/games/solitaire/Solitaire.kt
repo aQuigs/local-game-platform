@@ -41,8 +41,10 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** One player's game. */
+@Serializable
 data class Hand(
     val layout: Layout,
     val moves: Int = 0,
@@ -58,6 +60,7 @@ data class Hand(
     val result: String get() = if (isFinished) "in $moves moves and ${clock(checkNotNull(ended))}" else "with ${layout.home} of $PACK cards home"
 }
 
+@Serializable
 data class SolitaireState(val hands: List<Hand>, val rules: Rules, val seconds: Int = 0, val said: Said? = null) {
     val seats: List<Seat> get() = seats(hands.size)
 }
@@ -69,6 +72,7 @@ object Solitaire : Game<SolitaireState> {
     override val name = "Solitaire"
     override val overview = "The one that came with the computer. Move cards in alternating colors to dig out the aces, alone or racing friends with the same deal."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = SolitaireState.serializer()
     override val wire = 64
     override val players = 1..6
     override val options = listOf(drawOption, showMoves)

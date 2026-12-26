@@ -33,7 +33,9 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class ChutesAndLaddersState(
     /** Feeds the next spin, and moves on with it. */
     val seed: Long,
@@ -68,6 +70,7 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     override val name = "Chutes and Ladders"
     override val overview = "Spin and climb to square 100. Good deeds take you up the ladders, and bad ones send you back down the chutes."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = ChutesAndLaddersState.serializer()
     override val players = 2..4
     override val options = listOf(exact)
     override val category = GameCategory.BOARD

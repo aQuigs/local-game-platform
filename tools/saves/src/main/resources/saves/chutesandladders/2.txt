@@ -1,0 +1,3 @@
+{"game":"Chutes and Ladders","players":2,"rules":{"chutes.exact":"false"},"seed":1155993649677087104,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"seed":-272534372616550971,"rules":{"chutes.exact":"false"},"turn":0,"squares":[0,3],"degrees":111,"spins":2,"isSpinning":true,"left":0,"isRiding":false,"said":{"text":"spins","seat":0,"sound":null,"isPassing":true}}},"time":1}

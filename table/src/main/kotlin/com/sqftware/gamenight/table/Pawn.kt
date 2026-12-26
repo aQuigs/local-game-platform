@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.table
 
+import kotlinx.serialization.Serializable
+
 /** One of the pawns that a [seat] takes around a board, by its place among those it has. Its game keeps where each is by seat and then by that. */
+@Serializable
 data class Pawn(val seat: Seat, val index: Int)
 
 /** All that have a spot here. */

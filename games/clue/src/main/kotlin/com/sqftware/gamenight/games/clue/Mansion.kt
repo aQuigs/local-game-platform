@@ -8,8 +8,11 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
 import com.sqftware.gamenight.table.Token
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** One of the suspects, weapons or rooms. A crime is one of each. */
+@Serializable
 sealed interface ClueCard {
     val name: String
     val word: String
@@ -19,6 +22,7 @@ sealed interface ClueCard {
 }
 
 /** In turn from the one that starts. [mark] is where that is on the plan of the mansion. */
+@Serializable
 enum class Suspect(override val word: String, internal val mark: Char) : ClueCard {
     SCARLET("Miss Scarlet", 's'),
     MUSTARD("Colonel Mustard", 'm'),
@@ -28,6 +32,7 @@ enum class Suspect(override val word: String, internal val mark: Char) : ClueCar
     PLUM("Professor Plum", 'u'),
 }
 
+@Serializable
 enum class Weapon(override val word: String) : ClueCard {
     KNIFE("Knife"),
     CANDLESTICK("Candlestick"),
@@ -38,6 +43,7 @@ enum class Weapon(override val word: String) : ClueCard {
 }
 
 /** [mark] is what it is on the plan of the mansion, and its cell is where in it things stand. */
+@Serializable
 enum class Room(override val word: String, internal val mark: Char, column: Int, row: Int, columns: Int, rows: Int) : ClueCard {
     STUDY("Study", 'S', 0, 1, 7, 3),
     HALL("Hall", 'H', 9, 2, 6, 4),
@@ -50,6 +56,7 @@ enum class Room(override val word: String, internal val mark: Char, column: Int,
     KITCHEN("Kitchen", 'K', 18, 19, 6, 5),
     ;
 
+    @Transient
     internal val cell = PilePlace.Cell(column, row, Shade.BARE, columns, rows)
 
     val pile get() = PileId(name)

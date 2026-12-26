@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
+import kotlinx.serialization.Serializable
 
 /** Once the mover is done with its ships, a lair with enough crews falls, for gold and a step for each who has any there, and then the next, and with no more its turn is over. */
 internal fun CatanState.ashore(): CatanState {
@@ -19,6 +20,7 @@ internal fun CatanState.ashore(): CatanState {
 }
 
 /** The lair on this [hex] has fallen, and then whoever took it alone is its hero, or else each of them rolls for it. */
+@Serializable
 internal data class Overrunning(val hex: Hex) : Phase.Unfolding {
     override fun next(state: CatanState): CatanState {
         val those = state.exploring.lairs.getValue(hex).crews.toSet()
@@ -29,11 +31,13 @@ internal data class Overrunning(val hex: Hex) : Phase.Unfolding {
 }
 
 /** It is seen who that is, before anything else. */
+@Serializable
 internal data object Ashore : Phase.Unfolding {
     override fun next(state: CatanState) = state.ashore()
 }
 
 /** Each who has crews in the lair on this [hex] rolls a die, those still [rolling] in any order, and those tied for the best again: what each last rolled, and so many [times]. */
+@Serializable
 internal data class Vying(val hex: Hex, val rolling: Set<Seat>, val faces: Map<Seat, Int> = emptyMap(), val times: Int = 1) : Phase.Aside, Phase.Contest {
     override val due get() = rolling
 
@@ -56,6 +60,7 @@ internal data class Vying(val hex: Hex, val rolling: Set<Seat>, val faces: Map<S
 }
 
 /** All have rolled for it, and it is seen what. The most by the die and the crews together is the hero, or of those tied whoever has the most crews, and those tied for that too roll again. */
+@Serializable
 internal data class Judging(val vying: Vying) : Phase.Unfolding, Phase.Contest by vying {
     override fun next(state: CatanState): CatanState {
         val (hex, _, faces, times) = vying

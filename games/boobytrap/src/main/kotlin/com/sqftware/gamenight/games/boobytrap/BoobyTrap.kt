@@ -35,10 +35,12 @@ import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** How often a player alone may spring the trap and still win. */
 internal const val SPRINGS_ALONE = 3
 
+@Serializable
 data class BoobyTrapState(
     val players: Int,
     val rules: Rules,
@@ -86,6 +88,7 @@ object BoobyTrap : Game<BoobyTrapState> {
     override val name = "Booby Trap"
     override val overview = "A spring bar squeezes a tray full of round pieces. Slip them out one at a time, and don't pick the one that sets it off."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = BoobyTrapState.serializer()
     override val players = 1..8
     override val options = listOf(pointsOption, passingOption, smallestOption)
     override val category = GameCategory.COORDINATION

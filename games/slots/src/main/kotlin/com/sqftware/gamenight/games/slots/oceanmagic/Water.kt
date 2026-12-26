@@ -5,8 +5,10 @@ import com.sqftware.gamenight.table.SlotScreen.Big
 import com.sqftware.gamenight.table.SlotScreen.Bubbles
 import com.sqftware.gamenight.table.SlotScreen.Hidden
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** How likely a bubble is to come up into a reel as the next spin sets off, Neptune's horn to be blown, which blows so many in the [mean], and each of two [big] ones. */
+@Serializable
 internal data class Tide(val comes: Double, val blows: Double = 0.0, val mean: Double = 1.0, val big: Double = 0.0)
 
 /** The tide of a make in a paid spin and in a free one, each without and with Bubble Boost. */
@@ -17,6 +19,7 @@ internal class Tides(val plain: Tide, val boosted: Tide, val free: Tide, val fre
 }
 
 /** The cells with a bubble, the reels that one is about to rise into, and the [big] bubbles by the cell of the lower left quarter of each. */
+@Serializable
 internal data class Water(val bubbles: List<Int> = emptyList(), val next: List<Int> = emptyList(), val big: List<Int> = emptyList()) {
     /** As the next spin on a [grid] has it, and what is seen of how that comes. Big bubbles rise as a block, and are gone once they rise from half off the top. */
     fun risen(tide: Tide, grid: Grid, random: Random): Pair<Water, Bubbles> {

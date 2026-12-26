@@ -1,0 +1,3 @@
+{"game":"Wooly Willy","players":4,"rules":{},"seed":2577512651365090736,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"players":4,"card":953161,"shaking":[],"happy":[],"notice":{"text":"shook all of his hair off","seat":3,"sound":null,"isPassing":false},"isOver":false}},"time":1}

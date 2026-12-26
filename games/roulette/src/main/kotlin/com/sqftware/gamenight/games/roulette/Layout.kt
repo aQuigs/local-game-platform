@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.bare
+import kotlinx.serialization.Serializable
 
 /** The pocket marked 00, which no other number can stand for. */
 internal const val DOUBLE_ZERO = 37
@@ -14,6 +15,7 @@ internal const val NUMBERS = 36
 private val reds = setOf(1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36)
 
 /** Some numbers that a bet is on. */
+@Serializable
 data class Bet(val numbers: Set<Int>) {
     constructor(vararg numbers: Int) : this(numbers.toSet())
 

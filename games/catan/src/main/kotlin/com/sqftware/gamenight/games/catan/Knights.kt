@@ -7,10 +7,12 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.reached
 import com.sqftware.gamenight.table.then
+import kotlinx.serialization.Serializable
 
 private val RANKS = listOf(Build.KNIGHT, Build.STRONG_KNIGHT, Build.MIGHTY_KNIGHT)
 
 /** Of a [seat], as strong as its [rank], and of use only while it [isActive]. One that [isFresh] was activated in this part of a turn, and acts from the next on, and each is promoted once in one. */
+@Serializable
 data class Knight(val seat: Seat, val rank: Int = 1, val isActive: Boolean = false, val isFresh: Boolean = false, val isPromoted: Boolean = false) {
     val build get() = RANKS[rank - 1]
     val isGreatest get() = rank == RANKS.size
@@ -96,6 +98,7 @@ internal fun CatanState.displacing(knight: Knight, from: Corner): CatanState {
 }
 
 /** A [knight] is off the board until it is put on one of these [places], [by] its player as a rule, who may leave it there if it [isSpare]. */
+@Serializable
 internal data class Posting(val knight: Knight, val places: List<Corner>, val by: Seat = knight.seat, val isSpare: Boolean = false) : Phase.Aside {
     override val due get() = setOf(by)
 

@@ -35,6 +35,7 @@ import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** What a turn has come to. */
 enum class Phase {
@@ -59,6 +60,7 @@ enum class Phase {
     DONE,
 }
 
+@Serializable
 data class WheelState(
     /** Feeds each spin, and moves on with it. */
     val seed: Long,
@@ -110,6 +112,7 @@ object WheelOfFortune : Stocked<WheelState> {
     override val name = "Wheel of Fortune"
     override val overview = "Spin the wheel, call a letter, and solve the puzzle on the board. Watch out for Bankrupt."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = WheelState.serializer()
     override val players = 2..6
     override val options = listOf(puzzlesOption)
     override val category = GameCategory.SHOWS

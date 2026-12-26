@@ -4,8 +4,10 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.serialization.Serializable
 
 /** From a middle, or on from anywhere: so far to the right and so far down. */
+@Serializable
 data class Vector(val x: Double, val y: Double) {
     val length get() = hypot(x, y)
 
@@ -40,6 +42,7 @@ data class Vector(val x: Double, val y: Double) {
 }
 
 /** A point or a way in a game's space, in its own units: to the right, away, and up. */
+@Serializable
 data class Vector3(val x: Double, val y: Double, val z: Double) {
     val length get() = sqrt(this dot this)
 

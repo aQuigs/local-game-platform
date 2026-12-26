@@ -47,6 +47,7 @@ import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.views
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** The highest half of a tile, and so the number of the double the first round starts from. */
 internal const val HIGHEST = 12
@@ -54,6 +55,7 @@ internal const val HIGHEST = 12
 /** How many tiles a chicken foot takes on its double. */
 private const val TOES = 3
 
+@Serializable
 data class MexicanTrainState(
     val hands: Map<Seat, List<Domino>>,
     val boneyard: List<Domino>,
@@ -92,6 +94,7 @@ object MexicanTrain : Game<MexicanTrainState> {
     override val name = "Mexican Train"
     override val overview = "Everyone builds a line of dominoes out from the hub in the middle. When you can't play, yours opens up to the others, and anyone can add to the Mexican Train."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = MexicanTrainState.serializer()
     override val wire = 268
     override val category = GameCategory.TILES
     override val inPlay = MidGame(50, deal = 1)

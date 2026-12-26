@@ -40,6 +40,7 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What a turn has come to. */
 enum class Stage {
@@ -56,6 +57,7 @@ enum class Stage {
     DONE,
 }
 
+@Serializable
 data class ShutTheBoxState(
     /** Feeds each roll and moves on with every use, so a replay rolls the same dice. */
     val seed: Long,
@@ -107,6 +109,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
     override val name = "Shut the Box"
     override val overview = "An old pub game. Roll the dice and flip down numbers that add up to the roll, until nothing fits."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = ShutTheBoxState.serializer()
     override val players = 1..6
     override val options = listOf(tilesOption, cumulativeOption, roundsOption)
     override val category = GameCategory.DICE

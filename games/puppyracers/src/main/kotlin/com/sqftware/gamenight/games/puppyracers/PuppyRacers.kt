@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** In the bowl as the box shows them, the first nearest the left track. */
 internal val dyes = listOf(Dye.RED, Dye.ORANGE, Dye.YELLOW, Dye.BLUE, Dye.PURPLE)
@@ -51,6 +52,7 @@ private const val LONELY = 4 * Yard.STEPS
 private const val TIPS = 16
 
 /** The [racers] and [balls] once so many [ticks] have gone by, the first of them for the count, and how many presses each seat has made [alone]. */
+@Serializable
 data class RacersState(val racers: List<Yard.Racer>, val balls: List<Ball>, val seed: Long, val ticks: Int = 0, val alone: List<Int> = racers.map { 0 }) {
     fun home(seat: Seat) = balls.count { it.side == seat.index && it.isHome }
 
@@ -68,6 +70,7 @@ object PuppyRacers : Game<RacersState> {
     override val name = "Puppy Racers"
     override val overview = "Mash your button to send your puppy up the track, grab a ball from the yard and run it home."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = RacersState.serializer()
     override val players = 2..2
     override val options = emptyList<Nothing>()
     override val category = GameCategory.BOARD

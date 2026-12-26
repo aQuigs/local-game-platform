@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import com.sqftware.gamenight.table.without
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** The token with no fish on it but the old boot. */
 internal const val BOOT = 0
@@ -36,6 +37,7 @@ internal val LAKES = listOf(setOf(2, 3, 11, 12), setOf(4, 10))
  * The fishing [grounds], each around a corner of the coast with the number that it yields on, the [lakes] with all of theirs, and the tokens, by how many
  * fish each shows: those face down, the next first, those [spent], and what each seat has caught. Whoever has the [boot] needs a point more to win.
  */
+@Serializable
 data class Fishery(val grounds: Map<Corner, Int>, val lakes: Map<Hex, Set<Int>>, val pool: List<Int>, val spent: List<Int> = emptyList(), val catches: List<List<Int>>, val boot: Seat? = null) : Own {
     override fun tile(hex: Hex, terrain: Terrain) = lakes[hex]?.let(::lakeToken)
 
@@ -147,6 +149,7 @@ private fun CatanState.turnedOver(): CatanState {
 private fun CatanState.swapping(full: Set<Seat>) = if (full.isEmpty() || fishery.run { pool + spent }.isEmpty()) this else copy(phase = Swapping(full))
 
 /** Each of those [due] a token that has as many as it may puts one of them with those spent for the next, or keeps what it has. */
+@Serializable
 internal data class Swapping(override val due: Set<Seat>) : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat) = with(state) {
         fishery.catches[seat.index].distinct().map { token ->

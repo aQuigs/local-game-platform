@@ -2,6 +2,7 @@ package com.sqftware.gamenight.table
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 
 /** A place at the table, counted from 0 in the order the players sit. */
@@ -178,6 +179,9 @@ interface Game<S> {
      * is played again to go on with it. A newer Kotlin may shuffle differently, so whoever does that checks where it led.
      */
     fun start(players: Int, rules: Rules, seed: Long): S
+
+    /** How a state is written down, for a later version of the app to go on from it, whatever has become of the rules that led there. What one has to hold to for that, [Stand] says. */
+    val serializer: KSerializer<S>
 
     /** The teams that so many [players] pick from before the deal, or null where each plays alone, or who is with whom is a secret. */
     fun teams(players: Int, rules: Rules): Teams? = null

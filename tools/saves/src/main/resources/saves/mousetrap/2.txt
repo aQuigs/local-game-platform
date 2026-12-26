@@ -1,0 +1,3 @@
+{"game":"Mouse Trap","players":2,"rules":{},"seed":6634359781090585114,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"seed":8509252332401026337,"turn":0,"contenders":{"players":2,"out":[]},"spaces":[11,3],"cheese":[2,2],"trap":{"built":1,"lies":{},"held":null,"turned":0,"jolt":0,"told":0,"falls":0,"slip":null,"beside":{}},"phase":["com.sqftware.gamenight.games.mousetrap.Phase.Building",{"parts":1,"cheese":1}],"face":4,"rolls":5,"said":{"text":"rolls 4","seat":0,"sound":null,"isPassing":false}}},"time":1}

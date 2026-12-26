@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.backgammon
 
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.other
+import kotlinx.serialization.Serializable
 
 /** Where a checker is, by how many points it has left to go. */
 internal const val OFF = 0
@@ -15,6 +16,7 @@ internal fun across(point: Int) = BAR - point
 internal data class Step(val from: Int, val to: Int, val die: Int)
 
 /** How many checkers each seat has on each point, as that seat counts them from [OFF] to the [BAR]. */
+@Serializable
 data class Position(private val checkers: List<List<Int>>) {
     operator fun get(seat: Seat, point: Int): Int = checkers[seat.index][point]
 

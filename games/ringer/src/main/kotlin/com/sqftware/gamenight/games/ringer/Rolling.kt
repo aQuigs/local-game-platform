@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Vector3
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sign
+import kotlinx.serialization.Serializable
 
 /** How long a tick is, in seconds, and in how many steps it is worked out: enough that no marble rolls through another between two. */
 internal const val TICK = Spun.TICK / 1000.0
@@ -55,6 +56,7 @@ private fun Vector.level() = Vector3(x, y, 0.0)
  * A marble so large: where it is and how fast it goes, in meters east and north of the middle of the ring, and meters a second, how it [spins], and how it is
  * [turned]. One that [isHeld] in a rack stays put. Friction turns it wherever it touches anything, but what that does to its path is in how it slows and bounces.
  */
+@Serializable
 data class Marble(
     val radius: Double,
     val at: Vector,

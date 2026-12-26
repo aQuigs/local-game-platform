@@ -39,6 +39,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 internal const val TARGETS = 13
 
@@ -58,6 +59,7 @@ enum class Step {
     AIM,
 }
 
+@Serializable
 data class RingerState(
     /** The targets, then each seat's shooter, or null where it was picked up. */
     val marbles: List<Marble?>,
@@ -124,6 +126,7 @@ object Ringer : Game<RingerState> {
     override val name = "Ringer"
     override val overview = "Real marbles in a chalk ring. Flick your shooter to knock the others out, and keep going for as long as you do."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = RingerState.serializer()
     override val players = 2..6
     override val options = listOf(killing)
     override val category = GameCategory.MARBLES

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.table
 
 import kotlin.math.abs
+import kotlinx.serialization.Serializable
 
 /** One house rule a game lets the table set before play. */
 sealed interface RuleOption<T : Any> {
@@ -59,6 +60,7 @@ sealed interface RuleOption<T : Any> {
 val showMoves = RuleOption.Switch("showMoves", "Show possible moves", default = false)
 
 /** The house rules a table chose for one game. An option nobody set keeps its default. */
+@Serializable(with = RulesInState::class)
 data class Rules private constructor(private val chosen: Map<String, Any>) {
     /** One of the option's own choices, even from rules set for another game. */
     operator fun <T : Any> get(option: RuleOption<T>): T = option.choices.firstOrNull { it == chosen[option.key] } ?: option.default
@@ -84,6 +86,19 @@ data class Rules private constructor(private val chosen: Map<String, Any>) {
         val DEFAULT = Rules(emptyMap())
     }
 }
+
+/** What [rules] choose of each option, by its key. */
+fun List<RuleOption<*>>.written(rules: Rules): Map<String, String> = associate { it.key to rules[it].toString() }
+
+/** The rules whose choices were [saved] by their keys, with the default for any that was not, or that is no longer offered. */
+fun List<RuleOption<*>>.read(saved: (key: String) -> String?): Rules = fold(Rules.DEFAULT) { rules, option ->
+    when (option) {
+        is RuleOption.Switch -> rules.withSaved(option, saved(option.key)?.toBooleanStrictOrNull())
+        is RuleOption.Pick -> rules.withSaved(option, saved(option.key)?.toIntOrNull())
+    }
+}
+
+private fun <T : Any> Rules.withSaved(option: RuleOption<T>, saved: T?) = if (saved != null && saved in option.choices) with(option, saved) else this
 
 /** What so many [players] play [game] by, if it is known how many, maybe [sharing] one device: a choice of these rules that is not for them gives way, but not while they are still too few to start. */
 fun Rules.playedBy(game: Game<*>, players: Int?, sharing: Boolean = false): Rules = fitted(game.options, players?.takeIf { it >= game.players.first }, sharing)

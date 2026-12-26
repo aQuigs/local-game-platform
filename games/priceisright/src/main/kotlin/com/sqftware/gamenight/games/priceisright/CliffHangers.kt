@@ -15,8 +15,10 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.then
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** A climber goes a step up for each dollar that the prices of the [prizes] are guessed wrong by. The [trip] is won unless he falls. */
+@Serializable
 data class CliffHangers(
     val prizes: List<Product>,
     val trip: Product,

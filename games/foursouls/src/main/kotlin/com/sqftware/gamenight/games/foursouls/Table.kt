@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** The decks, whose cards are bought, fought or drawn, or where all of that happens, which not every game has. */
 enum class Stock(val kind: Kind, val word: String, val back: Deck) {
@@ -14,9 +15,11 @@ enum class Stock(val kind: Kind, val word: String, val back: Deck) {
 }
 
 /** A deck and its discard pile, the last of each on top. */
+@Serializable
 data class Pile(val deck: List<Copy>, val discard: List<Copy> = emptyList())
 
 /** What a player has but for the [things][Thing] before them, of which their character has their health. */
+@Serializable
 data class Player(
     val cents: Int = 0,
     val hand: List<Copy> = emptyList(),
@@ -31,29 +34,37 @@ data class Player(
 )
 
 /** Where a [Thing] lies. */
+@Serializable
 sealed interface Spot {
     /** Whose it is, if anyone's. */
     val seat: Seat? get() = null
 
     /** With a player's character, items and curses. */
+    @Serializable
     data class With(override val seat: Seat) : Spot
 
+    @Serializable
     data class SoulOf(override val seat: Seat) : Spot
 
     /** In the shop, among the monsters or as the room, over whatever lay there. */
+    @Serializable
     data class Slot(val stock: Stock, val number: Int) : Spot
 
     /** Out of play while something is made of it: a loot card being played, or a monster that is dying. */
+    @Serializable
     data object Between : Spot
 
     /** A bonus soul nobody has won yet. */
+    @Serializable
     data object Aside : Spot
 
     /** Out of play beneath the thing of that number, which keeps it. */
+    @Serializable
     data class Under(val number: Int) : Spot
 }
 
 /** A card on the table. It has a new [number] each time it enters play, so what was aimed at it before finds it gone. */
+@Serializable
 data class Thing(
     val number: Int,
     val copy: Copy,
@@ -102,6 +113,7 @@ data class Thing(
 inline fun List<Thing>.anySays(what: (Does) -> Boolean): Boolean = any { it.says(what) }
 
 /** What a thing has of another [card], and [until] when, or for good. */
+@Serializable
 data class Borrowed(val card: Card, val until: Until? = null)
 
 enum class Until { TURN_ENDS, THEIR_TURN }
@@ -110,6 +122,7 @@ enum class Until { TURN_ENDS, THEIR_TURN }
 enum class Phase { START, LOOT, ACTION, END, ROOM }
 
 /** An attack on the thing numbered [foe], which stands for the player whose character it is. */
+@Serializable
 data class Fight(
     val foe: Int,
     /** The number that hits a player. */
@@ -123,6 +136,7 @@ data class Fight(
     val isEnding: Boolean = false,
 )
 
+@Serializable
 data class Turn(
     val seat: Seat,
     val phase: Phase = Phase.START,
@@ -154,6 +168,7 @@ const val ANY = 1_000
  * What lasts a while without a card for it: so much [more] of a number, or what a card's [part] says as if that were a card in play. It is
  * [about] whom or what it was aimed at, ends with the turn unless [outlastsTurn], and is gone once used if [isOnce].
  */
+@Serializable
 data class Lasting(
     val cause: Cause,
     val about: Target? = null,
@@ -167,6 +182,7 @@ data class Lasting(
  * All of a game between two moves. It is plain data, with no function in it: what waits to happen is told by a [Part] of a card. So a saved
  * game is known to be the same by its text.
  */
+@Serializable
 data class Table(
     val seats: List<Player>,
     val things: List<Thing>,
@@ -360,23 +376,32 @@ val Thing.foeTarget: Target get() = at.seat?.takeIf { isPlayers }?.target ?: tar
 val Seat.target: Target.OfPlayer get() = Target.OfPlayer(this)
 
 /** What something may be aimed at, or a question answered with. */
+@Serializable
 sealed interface Target {
     /** Both where it is two, or else it alone. */
     val each: List<Target> get() = listOf(this)
 
+    @Serializable
     data class OfPlayer(val seat: Seat) : Target
+    @Serializable
     data class OfThing(val number: Int) : Target
 
     /** Something that waits on the stack. */
+    @Serializable
     data class OfWaiting(val number: Int) : Target
 
     /** A card out of play: in a hand or a discard, or one that is being looked at. */
+    @Serializable
     data class OfCard(val copy: Copy) : Target
+    @Serializable
     data class OfStock(val stock: Stock) : Target
+    @Serializable
     data class OfNumber(val number: Int) : Target
+    @Serializable
     data class OfWord(val word: String) : Target
 
     /** Two of them, picked one after the other. */
+    @Serializable
     data class OfBoth(val one: Target, val other: Target) : Target {
         override val each get() = listOf(one, other)
     }

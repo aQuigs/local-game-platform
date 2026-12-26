@@ -3,48 +3,59 @@ package com.sqftware.gamenight.games.foursouls
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.named
+import kotlinx.serialization.Serializable
 
 /** One thing that happens from beginning to end, with all it asks on the way. */
+@Serializable
 sealed interface Act {
     val cause: Cause
 
     /** Puts what has gone off for [seat] on the stack, or what has for the game, which whoever's turn it is orders. */
+    @Serializable
     data class Places(val seat: Seat, val areTheGames: Boolean) : Act {
         override val cause get() = Cause(seat)
     }
 
     /** The top of the stack, already off it, happens. */
+    @Serializable
     data class Happens(val waiting: Waiting) : Act {
         override val cause get() = waiting.cause
     }
 
+    @Serializable
     data class Plays(val seat: Seat, val card: Copy) : Act {
         override val cause get() = Cause(seat, copy = card)
     }
 
+    @Serializable
     data class Uses(val seat: Seat, val thing: Int) : Act {
         override val cause get() = Cause(seat, thing)
     }
 
     /** The first turn begins, once [seat] has picked an item to start with if they are Eden. */
+    @Serializable
     data class Starts(val seat: Seat) : Act {
         override val cause get() = Cause(seat)
     }
 
+    @Serializable
     data class RollsAttack(val seat: Seat) : Act {
         override val cause get() = Cause(seat)
     }
 
     /** The end of the turn begins, as it does at once for whoever died in theirs. */
+    @Serializable
     data class EndsPhase(val seat: Seat) : Act {
         override val cause get() = Cause(seat)
     }
 
     /** Their hand is cut to size, and they may leave the room where a monster died. */
+    @Serializable
     data class LeavesRoom(val seat: Seat) : Act {
         override val cause get() = Cause(seat)
     }
 
+    @Serializable
     data class EndsTurn(val seat: Seat) : Act {
         override val cause get() = Cause(seat)
     }

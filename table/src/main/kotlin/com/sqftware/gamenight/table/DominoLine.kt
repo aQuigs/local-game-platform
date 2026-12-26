@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.table
 
+import kotlinx.serialization.Serializable
+
 /** An end of a [DominoLine], at [pile], where [tile] lies with its open half last. */
 data class LineEnd(val pile: PileId, val tile: Domino) {
     /** What a tile needs to go there. */
@@ -14,6 +16,7 @@ data class LineEnd(val pile: PileId, val tile: Domino) {
  * Where it [spins], its first double is a spinner, which goes [up] and [down] too once there is a tile on both sides of it. Whatever was
  * played before that one, it is then the [first], for the line to have as much room on every side.
  */
+@Serializable
 data class DominoLine(
     val first: Domino? = null,
     val left: List<Domino> = emptyList(),

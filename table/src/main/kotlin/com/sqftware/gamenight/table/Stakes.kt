@@ -1,9 +1,12 @@
 package com.sqftware.gamenight.table
 
+import kotlinx.serialization.Serializable
+
 /** What becomes of a bet: what of it [stays] up, by where, and what is [paid] to its seat. One that is neither is lost. */
 data class Settled<P>(val stays: Map<P, Int>, val paid: Int = 0)
 
 /** What the last bets came to: what each seat [gained], or lost if less than nothing, and what each of its bets that won was [paid], by where. */
+@Serializable
 data class Settlement<P>(val gained: Map<Seat, Int>, val paid: Map<Seat, Map<P, Int>>)
 
 /** For a seat to leave with what it has, and to come back while the others still play: a casino's table has no end of its own. */
@@ -57,6 +60,7 @@ class Limits(game: String, smallest: List<Int> = listOf(1, 5, 25, 100, 1_000, 5_
  * [worths] are of the chips that there are to bet with, of which the first is the smallest bet. [last] is kept until there are no more bets to make.
  * Where everyone bets at once, [ready] are those who are done, and [before] is what each bet the last time that it did.
  */
+@Serializable
 data class Stakes<P>(
     val chips: Map<Seat, Int>,
     val bets: Map<Seat, Map<P, Int>> = chips.mapValues { emptyMap() },

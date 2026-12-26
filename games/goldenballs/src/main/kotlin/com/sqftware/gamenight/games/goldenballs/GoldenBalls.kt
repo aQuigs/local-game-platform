@@ -34,6 +34,7 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** What the table waits for. */
 enum class Phase {
@@ -64,6 +65,7 @@ enum class Phase {
 /** What is in a killer, where any other ball has a sum in dollars. */
 internal const val KILLER = 0
 
+@Serializable
 data class GoldenState(
     /** Feeds the machine, and the order that votes are read in. */
     val seed: Long,
@@ -115,6 +117,7 @@ object GoldenBalls : Game<GoldenState> {
     override val name = "Golden Balls"
     override val overview = "A game show about trust. Lie about what's in your golden balls, vote someone out, and at the end choose: split or steal?"
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = GoldenState.serializer()
     override val players = 3..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS

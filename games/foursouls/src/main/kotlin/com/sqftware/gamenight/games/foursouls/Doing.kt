@@ -5,19 +5,24 @@ import com.sqftware.gamenight.table.Questions
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.finishes
 import kotlin.coroutines.RestrictsSuspension
+import kotlinx.serialization.Serializable
 
 /**
  * What [seat] is to pick one of [options] for. [silence] is what saying nothing comes to, for a question that they may decline or whose answer matters little:
  * it has a clock then, unless it is their turn. [cards] are what they are shown to pick from, or just to see, or everyone where it [isShownToAll], and [dice] the same, of which they pick one by its index.
  * The card it is [about], if any, is there for them to read.
  */
+@Serializable
 data class Question(val seat: Seat, val says: String, val options: List<Target>, val silence: Target? = null, val cards: List<Copy> = emptyList(), val dice: List<Int> = emptyList(), val isShownToAll: Boolean = false, val canGoBack: Boolean = false, val about: Copy? = null)
 
 /** What was said since an effect began, which is said again each time it is run. */
+@Serializable
 sealed interface Said {
+    @Serializable
     data class Answered(val with: Target) : Said
 
     /** Something else that [by] did while a question was open. */
+    @Serializable
     data class Meanwhile(val by: Seat, val what: Action.Aside) : Said
 }
 
@@ -28,6 +33,7 @@ internal fun Table.after(meanwhile: Said.Meanwhile): Table = when (val what = me
 }
 
 /** That [act] has got as far as [question], having begun [from] a table and heard what was [said] since. */
+@Serializable
 data class Asked(val question: Question, val act: Act, val from: Table, val said: List<Said>)
 
 /** The table once [act] is over, or as it is when that comes to something not yet [said]. */

@@ -19,11 +19,14 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.named
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** [by] turned a face card or an ace, and the seat in turn has [chances] cards left to turn another. */
+@Serializable
 data class Challenge(val by: Seat, val chances: Int)
 
 /** Once nobody is in turn, whoever made the [challenge] has won it, and the pile is theirs to take unless it is slapped first. */
+@Serializable
 data class RatScrewState(val slaps: SlapTable, val rules: Rules, val challenge: Challenge? = null)
 
 /**
@@ -54,6 +57,7 @@ object RatScrew : SlapGame<RatScrewState>() {
     override val name = "Egyptian Rat Screw"
     override val overview = "Flip cards onto a pile and slap it when you see a pair or a sandwich. The fastest hand takes it all."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = RatScrewState.serializer()
     override val players = 2..10
     override val options = houseSlaps.map { it.option } + penalty
     override val inPlay = MidGame(40, deal = 1)

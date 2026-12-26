@@ -37,7 +37,9 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.timed
 import kotlin.random.Random
 import kotlin.time.Duration
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class SnapState(
     val table: Table,
     val contenders: Contenders,
@@ -68,6 +70,7 @@ object Snap : CardGame<SnapState> {
     override val name = "Snap"
     override val overview = "Everyone flips cards, and as soon as two match, shout Snap! The first to shout takes the piles."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = SnapState.serializer()
     override val players = 2..8
     override val options = listOf(decks, jokers, poolOption)
     override val inPlay = MidGame(30, deal = 1)

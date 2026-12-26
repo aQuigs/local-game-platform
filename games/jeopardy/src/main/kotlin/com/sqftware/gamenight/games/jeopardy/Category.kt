@@ -1,11 +1,14 @@
 package com.sqftware.gamenight.games.jeopardy
 
 import com.sqftware.gamenight.table.stock
+import kotlinx.serialization.Serializable
 
 /** A statement about something, and all that it may be called, the one to show first. */
+@Serializable
 data class Clue(val text: String, val answers: List<String>)
 
 /** What its [clues] have in common, which go from the easiest to the hardest. */
+@Serializable
 data class Category(val title: String, val clues: List<Clue>) {
     companion object {
         /** How many clues there are in each. */

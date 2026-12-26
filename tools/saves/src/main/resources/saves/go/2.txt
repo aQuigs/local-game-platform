@@ -1,0 +1,3 @@
+{"game":"Go","players":2,"rules":{"go.size":"19"},"seed":-6031288099244805461,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"size":19,"black":1,"stones":[],"turn":1,"last":null,"aimed":null,"captured":[],"taken":[0,0],"past":[],"isPassed":true,"dead":[],"agreed":[1],"isDisputed":false,"winners":[],"said":{"text":"agrees","seat":1,"sound":null,"isPassing":false}}},"time":1}

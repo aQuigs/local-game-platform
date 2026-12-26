@@ -41,7 +41,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.words.WordList
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class HangmanState(
     val rules: Rules,
     val scores: Scores,
@@ -85,6 +87,7 @@ object Hangman : Game<HangmanState> {
     override val name = "Hangman"
     override val overview = "Someone thinks of a word, and the rest guess it letter by letter. Every wrong letter adds a piece to the hanging man."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = HangmanState.serializer()
     override val wire = 59
     override val players = 2..12
     override val options = listOf(missesOption, wordsOption, numbersOption, batOption)

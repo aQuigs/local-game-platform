@@ -6,12 +6,14 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.with
 import com.sqftware.gamenight.table.without
+import kotlinx.serialization.Serializable
 
 /** The gold that the bank takes for a card, and how many it sells a player so in its part. */
 private const val PRICE = 2
 private const val PURCHASES = 2
 
 /** What the mover asks for in return for the cards it has set out, the seats that have accepted that, and the one it was [putTo], which is to answer. */
+@Serializable
 data class Trade(val asked: List<Resource> = emptyList(), val accepted: Set<Seat> = emptySet(), val putTo: Seat? = null)
 
 /** What the mover gives: the cards it has set out. */

@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Mission
 import com.sqftware.gamenight.table.MissionGame
 import com.sqftware.gamenight.table.MissionStage
+import com.sqftware.gamenight.table.MissionStages
 import com.sqftware.gamenight.table.MissionState
 import com.sqftware.gamenight.table.MissionWords
 import com.sqftware.gamenight.table.Move
@@ -29,26 +30,41 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** What the table waits for between quests and after the last. */
+@Serializable
 sealed interface CourtStage : MissionStage {
     /** For everyone to have seen how a quest went, before what comes of it. */
+    @Serializable
     data object Told : CourtStage
 
     /** For whoever has the Lady of the Lake to choose who shows them their side, and once someone has, to look [at] it and pass her on. */
+    @Serializable
     data class Looking(val at: Seat? = null) : CourtStage {
         override val isBetween get() = true
     }
 
     /** For the Assassin to name Merlin, and then for everyone to wonder whether that is right. */
+    @Serializable
     data object Naming : CourtStage
+
+    @Serializable
     data object Named : CourtStage
 }
 
+internal object QuestStages : MissionStages(
+    "avalon.Stage",
+    CourtStage.Told::class to CourtStage.Told.serializer(), CourtStage.Looking::class to CourtStage.Looking.serializer(),
+    CourtStage.Naming::class to CourtStage.Naming.serializer(), CourtStage.Named::class to CourtStage.Named.serializer(),
+)
+
+@Serializable
 data class AvalonState(
     override val roles: List<Print>,
     override val leader: Seat,
     override val seed: Long,
+    @Serializable(with = QuestStages::class)
     override val stage: MissionStage = MissionStage.Choosing,
     override val team: Set<Seat> = emptySet(),
     override val votes: Map<Seat, Boolean> = emptyMap(),
@@ -67,6 +83,7 @@ object Avalon : MissionGame<AvalonState>(MissionWords("quest", "Evil", "evil win
     override val name = "Avalon"
     override val overview = "A game of lies at King Arthur's court. The good side sends knights on quests, a few traitors sabotage them, and Merlin knows who they are but doesn't dare say so."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = AvalonState.serializer()
     override val inPlay = MidGame(25)
     override val glimpse = MidGame(25, deal = 3)
     override val wire = 229

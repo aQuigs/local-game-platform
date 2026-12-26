@@ -28,6 +28,7 @@ object Slapjack : SlapGame<SlapTable>() {
     override val name = "Slapjack"
     override val overview = "Take turns flipping cards onto a pile. When a jack comes up, slap it before anyone else does, and it's all yours."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = SlapTable.serializer()
     override val players = 2..10
     override val options = listOf(decks, jokers, penalty)
     override val inPlay = MidGame(24, deal = 15)

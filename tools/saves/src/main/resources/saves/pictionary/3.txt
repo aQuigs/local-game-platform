@@ -1,0 +1,3 @@
+{"game":"Pictionary","players":4,"rules":{"pictionary.squares":"35"},"seed":2077721506542577418,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"rules":{"pictionary.squares":"35"},"teams":[0,1,0,1],"seed":2077721506542577418,"turn":1,"squares":[5,0],"drew":[2,1],"cards":3,"stage":"ROLL","ready":[],"typing":[3],"got":null,"said":null,"rolls":1}},"time":1}

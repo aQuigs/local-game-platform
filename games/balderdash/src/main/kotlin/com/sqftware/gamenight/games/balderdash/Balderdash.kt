@@ -43,10 +43,12 @@ import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** The Dasher rolls for what the card asks, everyone else makes up an answer, the Dasher sets aside any that are right and reads the rest with the real one, each votes in turn, and the movers go on by what they earned. */
 enum class Stage { ROLL, ROLLED, CHOOSE, WRITE, JUDGE, VOTE, REVEAL, MOVE, OVER }
 
+@Serializable
 data class BalderdashState(
     val rules: Rules,
     val seed: Long,
@@ -101,6 +103,7 @@ object Balderdash : Stocked<BalderdashState> {
     override val name = "Balderdash"
     override val overview = "Everyone makes up an answer to an odd question, such as what a strange word means, and then tries to pick out the real one. You score for fooling the others."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = BalderdashState.serializer()
     override val wire = 217
     override val players = 3..10
     override val options = emptyList<Nothing>()

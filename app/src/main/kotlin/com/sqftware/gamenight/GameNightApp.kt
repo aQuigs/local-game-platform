@@ -42,6 +42,7 @@ import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalExample
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NightScores
@@ -244,7 +245,17 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
     }
 
     model.lost?.let { lost ->
-        Sorry(stringResource(R.string.paused_lost_title), stringResource(R.string.paused_lost_text, LocalWording.current.of(lost.game.name))) { model.lost = null }
+        LeaveDialog(
+            title = stringResource(R.string.paused_lost_title),
+            text = stringResource(R.string.paused_lost_text, LocalWording.current.of(lost.game.name)),
+            stay = stringResource(R.string.paused_keep),
+            leave = stringResource(R.string.paused_delete_it),
+            onStay = { model.lost = null },
+            onLeave = {
+                model.lost = null
+                model.delete(lost)
+            },
+        )
     }
     if (model.unopened) Sorry(title = null, stringResource(R.string.setup_unopened)) { model.unopened = false }
 }

@@ -37,6 +37,7 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 enum class Stage {
     ROLL,
@@ -55,6 +56,7 @@ enum class Stage {
 }
 
 /** What [seat] wrote on a [line], as something to vote on. */
+@Serializable
 data class Entry(val seat: Seat, val line: Int)
 
 /** Why an answer scores nothing: the app's own reasons, unless a vote says that it counts, or that vote. */
@@ -66,6 +68,7 @@ enum class Fault(val said: String) {
     VOTED_OUT("voted out"),
 }
 
+@Serializable
 data class ScattergoriesState(
     val rules: Rules,
     /** The list of each round, or the one that every round has, as a playoff has the last. */
@@ -158,6 +161,7 @@ object Scattergories : Stocked<ScattergoriesState> {
     override val name = "Scattergories"
     override val overview = "One letter, twelve categories, and a timer. Come up with answers that start with the letter, and that nobody else will think of."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = ScattergoriesState.serializer()
     override val wire = 184
     override val players = 2..10
     override val options = listOf(rounds, time, newLists, alliteration)

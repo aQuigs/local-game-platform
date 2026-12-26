@@ -93,6 +93,18 @@ abstract class GameContract<S>(private val game: Game<S>) {
     private fun Match<S>.offered(seat: Seat): Snapshot =
         snapshot(seat).let { it.copy(moves = if (it.view.hidesMoves) game.legalMoves(state, seat) else if (game.resigning != null) it.moves.butToResign else it.moves) }
 
+    /** Not of each match, as reading one takes longer than playing it. */
+    private fun nothingIsLostOfAMatchThatIsWrittenDown(playthrough: Playthrough<S>): MatchCheck<S> = check@{ match, told ->
+        if (match.outcome != null || match.version % 7 != 0) return@check
+        val stand = match.stand()
+        val again = Match.from(stand, game, playthrough.players, playthrough.rules)
+
+        assertEquals("$told, read back", "${match.state}", "${again.state}")
+        assertEquals("$told, read back", match.state, again.state)
+        assertEquals("$told, read back and written again", stand, again.stand())
+        match.seats.forEach { seat -> assertEquals("$told, what $seat sees once it is read back", game.view(match.state, seat), game.view(again.state, seat)) }
+    }
+
     /** Made together of each match of [playthrough], since playing takes longer than checking. */
     protected open fun checks(playthrough: Playthrough<S>): List<MatchCheck<S>> = listOf(
         ::theEndPlacesEverySeatOnceAndLeavesNoMoves,
@@ -122,6 +134,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(),
         readingTheGuideIsAMoveOfEverySeatThroughoutOrOfNone(),
         whatNoOlderDeviceKnowsIsGathered(playthrough),
+        nothingIsLostOfAMatchThatIsWrittenDown(playthrough),
     )
 
     @Test

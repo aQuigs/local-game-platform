@@ -39,6 +39,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 enum class Stage {
     /** The dice lie as the last turn left them. */
@@ -52,6 +53,7 @@ enum class Stage {
     OVER,
 }
 
+@Serializable
 data class FarkleState(
     /** Feeds each roll and moves on with every use, so a replay rolls the same dice. */
     val seed: Long,
@@ -81,6 +83,7 @@ object Farkle : Game<FarkleState> {
     override val name = "Farkle"
     override val overview = "Roll six dice, set aside the ones that score, then roll the rest or stop. Roll nothing that scores, and you lose all you made that turn."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = FarkleState.serializer()
     override val players = 2..12
     override val options = listOf(targetOption, openingOption, onesOption)
     override val category = GameCategory.DICE

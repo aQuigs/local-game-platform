@@ -33,6 +33,7 @@ object SecretHitler : Game<SecretHitlerState> {
     override val name = "Secret Hitler"
     override val overview = "Liberals and Fascists elect governments and pass policies in 1930s Germany. The Fascists know each other, the Liberals don't, and one player is secretly Hitler."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = SecretHitlerState.serializer()
     override val players = 5..10
     override val category = GameCategory.SOCIAL
     override val hasHands = true

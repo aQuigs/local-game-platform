@@ -15,6 +15,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sqrt
+import kotlinx.serialization.Serializable
 
 /** How long a tick is, in seconds, and in how many steps friction is worked out. What balls meet is worked out to the moment, however long a step is. */
 internal const val TICK = Spun.TICK / 1000.0
@@ -81,6 +82,7 @@ private val Reach = reach()
  * The ball of that [number]: where its middle is and how fast it goes, in meters to the right of the middle of the table and up it, and meters a second, how it
  * [spins], and how it is [turned]. One that is [fallen] so far into a [pocket] goes [falling] on, in meters a second.
  */
+@Serializable
 data class Ball(
     val number: Int,
     val at: Vector,

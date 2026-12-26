@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.seats
+import kotlinx.serialization.Serializable
 
 /** What a race pays, in the order of their pictures. */
 enum class Chip(val points: Int) {
@@ -19,22 +20,29 @@ enum class Chip(val points: Int) {
 /** What the first and the second of each race win, which grows. */
 internal val PRIZES = listOf(Chip.GOLD_3 to Chip.SILVER_1, Chip.GOLD_4 to Chip.SILVER_2, Chip.GOLD_4 to Chip.SILVER_2, Chip.GOLD_5 to Chip.SILVER_3)
 
+@Serializable
 sealed interface Phase {
     /** Each of those [rolling] rolls once, and the highest number that only one of them has goes first: in the draft while there is a line, or in the next race. */
+    @Serializable
     data class RollingOff(val rolling: Set<Seat>, val faces: Map<Seat, Int> = emptyMap()) : Phase
 
     /** The seats take a racer from the line in this [order]. */
+    @Serializable
     data class Drafting(val order: List<Seat>) : Phase
 
     /** Each seat picks who is to race, face down until everyone has. [first] will start. */
+    @Serializable
     data class Picking(val first: Seat, val picked: List<List<Racer>>) : Phase
 
+    @Serializable
     data class Racing(val race: Race) : Phase
 
     /** The race is over, and its prizes are given. */
+    @Serializable
     data class Raced(val race: Race) : Phase
 }
 
+@Serializable
 data class MagicalAthleteState(
     val seed: Long,
     val rules: Rules,

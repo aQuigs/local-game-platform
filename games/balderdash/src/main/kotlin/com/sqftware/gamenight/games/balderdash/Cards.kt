@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.WordCard
 import com.sqftware.gamenight.table.WordLine
 import com.sqftware.gamenight.table.stock
+import kotlinx.serialization.Serializable
 
 /** What a card asks, in the order that it lists them and the die numbers them, each in the [color] of its heading there. */
 enum class Category(val title: String, val question: String, val color: Dye) {
@@ -18,9 +19,11 @@ enum class Category(val title: String, val question: String, val color: Dye) {
 }
 
 /** What the Dasher reads out, and the real [answer] on the back of the card, written as a player could have typed it. */
+@Serializable
 data class Clue(val asks: String, val answer: String)
 
 /** A clue of each [Category], in their order. */
+@Serializable
 data class ClueCard(val clues: List<Clue>) {
     operator fun get(category: Category) = clues[category.ordinal]
 

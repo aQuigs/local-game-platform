@@ -38,7 +38,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class BuncoState(
     /** Feeds each roll and moves on with every use, so a replay rolls the same. */
     val seed: Long,
@@ -79,6 +81,7 @@ object Bunco : Game<BuncoState> {
     override val name = "Bunco"
     override val overview = "A fast dice party game that is all luck. Everyone rolls for the same number, and three of it at once is a Bunco!"
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = BuncoState.serializer()
     override val players = 2..4
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.DICE

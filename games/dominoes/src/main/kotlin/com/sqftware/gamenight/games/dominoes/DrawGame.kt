@@ -39,7 +39,9 @@ import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.views
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class DominoesState(
     val hands: Map<Seat, List<Domino>>,
     val boneyard: List<Domino>,
@@ -86,6 +88,7 @@ abstract class DrawGame : Game<DominoesState> {
     protected open fun factsOf(line: DominoLine): List<Fact> = emptyList()
 
     override val wire = 249
+    override val serializer = DominoesState.serializer()
     override val players = 2..4
     override val category = GameCategory.TILES
     override val hasHands = true

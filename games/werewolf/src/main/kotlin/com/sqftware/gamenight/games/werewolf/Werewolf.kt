@@ -30,32 +30,42 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** What the village waits for. */
+@Serializable
 sealed interface Stage {
     /** For everyone alive to point at someone, and then for what comes of it. */
+    @Serializable
     sealed interface Dark : Stage
 
+    @Serializable
     data object Night : Dark
 
     /** The witch's own, with who is [attacked]. Everyone says whether it [heals] them, so that nobody can tell who the witch is. */
+    @Serializable
     data class Witching(val attacked: Seat?, val heals: Map<Seat, Boolean> = emptyMap()) : Dark
 
     /** For two to accuse the same one. */
+    @Serializable
     data object Day : Stage
 
     /** For everyone's vote on the [accused], or with none on going to sleep, and then for it to be seen. */
+    @Serializable
     data class Voting(val accused: Seat?) : Stage
 
     /** For the [hunter], who has died, to take someone along before what comes [next]. */
+    @Serializable
     data class LastShot(val hunter: Seat, val next: Stage) : Stage
 
     /** For everyone to have seen how it ended, and then who was who. */
+    @Serializable
     enum class Ending : Stage { WON, REVEALED, OVER }
 }
 
 enum class Potion { HEAL, POISON }
 
+@Serializable
 data class WerewolfState(
     /** Of each seat in turn. */
     val roles: List<Print>,
@@ -83,6 +93,7 @@ object Werewolf : Game<WerewolfState> {
     override val name = "Werewolf"
     override val overview = "Each night the werewolves pick a victim, and each day the village argues over whom to hang for it. Nobody knows whom to trust."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = WerewolfState.serializer()
     override val wire = 46
     override val players = 5..16
     override val category = GameCategory.SOCIAL

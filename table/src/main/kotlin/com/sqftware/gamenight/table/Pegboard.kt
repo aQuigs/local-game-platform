@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.table
 
+import kotlinx.serialization.Serializable
+
 /** The board that each side pegs its points on, in a game to [target], from hole to hole along a track of its own. Of its two [pegs], the farther is at its score. */
+@Serializable
 data class Pegboard(val target: Int, val pegs: Map<Set<Seat>, List<Int>>) {
     /** With a track for each of so many [players], or for each two of four. */
     constructor(target: Int, players: Int) : this(target, (if (players == 4) partners else seats(players).map(::setOf)).associateWith { listOf(-1, 0) })

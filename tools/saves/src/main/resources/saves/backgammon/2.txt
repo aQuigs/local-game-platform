@@ -1,0 +1,3 @@
+{"game":"Backgammon","players":2,"rules":{"backgammon.points":"3","backgammon.cube":"true"},"seed":-7032759665517127140,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"seed":471696244173417362,"scores":[[0],0,[1],0],"target":3,"hasCube":true,"crawford":false,"position":{"checkers":[[0,0,0,0,0,0,5,0,3,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,2,0],[0,0,0,0,0,0,5,0,3,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,2,0]]},"stage":["com.sqftware.gamenight.games.backgammon.Stage.Opening",{"thrown":[]}],"turn":0,"dice":[3,3],"rolls":[1,1],"trips":[],"cube":{"stakes":1,"owner":null},"isPlayedOn":false,"said":{"text":"It's a tie. Roll again","seat":null,"sound":null,"isPassing":false}}},"time":1}

@@ -1,0 +1,3 @@
+{"game":"Trouble","players":2,"rules":{"popparade.pegs":"4","popparade.exact":"false","popparade.ones":"true"},"seed":65907712257011143,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"seed":-6611427703539047553,"rules":{"popparade.pegs":"4","popparade.exact":"false","popparade.ones":"true"},"turn":0,"spots":[[31,-1,-1,-1],[14,4,-1,-1]],"die":{"face":2,"x":-7,"y":8,"turn":3},"pops":26,"stage":"POPPING","moved":[{"name":"Space 12","seat":null}],"said":{"text":"goes 4","seat":1,"sound":null,"isPassing":false}}},"time":1}

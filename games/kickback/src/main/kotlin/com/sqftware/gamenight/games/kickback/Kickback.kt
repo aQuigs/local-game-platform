@@ -41,7 +41,9 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class KickbackState(
     val table: Table,
     val rules: Rules,
@@ -73,6 +75,7 @@ object Kickback : CardGame<KickbackState> {
     override val name = "Kickback"
     override val overview = "Race to finish five sets of cards, such as a flush or a full house, in an order you choose. Play a set that others are working on, and you knock them back a goal."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = KickbackState.serializer()
     override val isNiche = true
     override val wire = 283
     override val players = 2..6

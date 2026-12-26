@@ -13,17 +13,23 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** Letters that sound alike, and how many are in a code. */
 private const val ALIKE = "BCDEGPTVZ"
 private const val LONG = 5
 
 /** Each of the [ring] reads one of the [codes] to the next, who has [typed] it or is yet to. */
+@Serializable
 internal data class BadLine(val ring: List<Seat>, val codes: Map<Seat, String>, val typed: Map<Seat, String> = emptyMap()) : Challenge {
+    @Transient
     private val mistake = mistakeAmong(ring.size)
     private val mistakes get() = ring.count(::isWrong)
 
+    @Transient
     override val title = "Bad Line"
+    @Transient
     override val brief = "Your journal has a code of $LONG letters. All at once, everyone reads theirs out loud to one player, and types the one that they hear. Beat the clock! The letters sound alike, and each code that comes out wrong costs ${mistake.dollars}. The Mole may read out or type a wrong letter."
 
     override val cost get() = costOf(mistakes, mistake)

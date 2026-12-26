@@ -10,14 +10,17 @@ import com.sqftware.gamenight.table.then
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** How many spaces the barbarians sail before they land. */
 internal const val VOYAGE = 7
 
 /** Their ship is there, and they are about to attack. */
+@Serializable
 internal data object Landed : Phase.Unfolding
 
 /** What the event die brought is over, and the lands have yet to give what the others say. */
+@Serializable
 internal data object Yielding : Phase.Unfolding
 
 /** What the event die shows: the gate of an area, or for the ship none. */
@@ -83,6 +86,7 @@ private fun CatanState.fallen(city: Corner): CatanState {
 }
 
 /** Each of those [due] chooses which city it loses. */
+@Serializable
 internal data class Pillaging(override val due: Set<Seat>) : Phase.Aside {
     override val then get() = Yielding
 
@@ -108,6 +112,7 @@ private fun CatanState.defended(strengths: Map<Seat, Int>): CatanState {
 private fun CatanState.rewarding(heroes: List<Seat>) = if (heroes.isEmpty() || realm.decks.values.all { it.isEmpty() }) this else copy(phase = Rewarding(heroes))
 
 /** The first of the [heroes] draws a progress card of any kind, and then the rest. */
+@Serializable
 internal data class Rewarding(val heroes: List<Seat>) : Phase.Aside {
     override val then get() = Yielding
     override val due get() = setOf(heroes.first())

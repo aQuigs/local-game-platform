@@ -232,7 +232,7 @@ class GameNightModel(
     var paused: List<KeptGame> by mutableStateOf(emptyList())
         private set
 
-    /** The last one that could not go on, as after an update that changed its rules, until the player has been told. */
+    /** The last one that could not go on, as after an update that changed its rules, until the player has said whether to keep it for a later one. */
     var lost: KeptGame? by mutableStateOf(null)
 
     /** Whether a table could not be opened before its game was picked, until the player has been told. */
@@ -450,7 +450,8 @@ class GameNightModel(
             val live = withContext(Dispatchers.Default) { saved.resume(kept) }
             resumingAt = null
 
-            if (live == null) lost = kept else if (screen !== from || !goOn(live, from as? Screen.Hosting)) return@launch
+            if (live == null) lost = kept
+            if (live == null || screen !== from || !goOn(live, from as? Screen.Hosting)) return@launch
             paused = paused.without(kept)
         }
     }

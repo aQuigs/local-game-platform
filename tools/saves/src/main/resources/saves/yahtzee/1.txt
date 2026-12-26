@@ -1,0 +1,3 @@
+{"game":"Yahtzee","players":4,"rules":{"yahtzee.extras":"false"},"seed":-1975970203487484974,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"scored":{"0":{"boxes":{"TWOS":2,"LARGE_STRAIGHT":0,"FIVES":0,"CHANCE":21,"FULL_HOUSE":0,"SIXES":6}},"1":{"boxes":{"THREES":9,"ONES":0,"FIVES":10,"LARGE_STRAIGHT":0,"SMALL_STRAIGHT":0}},"2":{"boxes":{"FOUR_OF_A_KIND":0,"THREES":3,"THREE_OF_A_KIND":0,"SMALL_STRAIGHT":0,"FIVES":15}},"3":{"boxes":{"ONES":0,"SIXES":0,"THREES":3,"LARGE_STRAIGHT":0,"YAHTZEE":0}}},"turn":1,"seed":1572865965282253369,"dice":[{"face":5},{"face":6},{"face":1},{"face":2},{"face":3}],"rolls":[37,37,40,41,37],"extras":false,"said":{"text":"scores 6 on Sixes","seat":0,"sound":null,"isPassing":false},"rollsLeft":3}},"time":1}

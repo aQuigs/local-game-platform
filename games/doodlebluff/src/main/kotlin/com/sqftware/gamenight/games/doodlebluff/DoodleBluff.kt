@@ -43,10 +43,12 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** Everyone reads their title and draws it at once, and then each drawing in turn has titles made up for it, one of them picked by each, and all of them read. */
 enum class Stage { TITLE, DRAW, WRITE, PICK, READ, SCORED, OVER }
 
+@Serializable
 data class DoodleState(
     val rules: Rules,
     val seed: Long,
@@ -90,6 +92,7 @@ object DoodleBluff : Stocked<DoodleState> {
     override val name = "Doodle Bluff"
     override val overview = "Everyone gets a strange title to draw. Then you all make up titles for each other's drawings and try to guess which one was real."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = DoodleState.serializer()
     override val wire = 183
     override val players = 3..10
     override val options = listOf(drawingsOption, timeOption, adultOption)

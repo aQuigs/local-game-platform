@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** The corners of an oasis that its arrows point to, clockwise from its top. */
 private val ARROWS = listOf(1, 3, 5)
@@ -19,6 +20,7 @@ private val VOTES = setOf(Resource.WOOL, Resource.GRAIN)
  * The [camels] that have come from the [oases], by the path each stands on and the corner it faces, of so many in [all]. A caravan [starts] on each of these paths,
  * and goes on from where its last camel faces, which is one of the [heads]. Whoever's part it is [hasBuilt] what the next camel comes for, once that part is over.
  */
+@Serializable
 data class Caravans(
     private val oases: Set<Hex>, private val all: Int, private val starts: Map<Side, Corner>,
     val camels: Map<Side, Corner> = emptyMap(), private val heads: Set<Corner> = emptySet(), val hasBuilt: Boolean = false,
@@ -63,6 +65,7 @@ internal val CatanState.caravans get() = own as Caravans
 internal fun CatanState.led(change: Caravans.() -> Caravans) = copy(own = caravans.change())
 
 /** The path of the next camel is voted on, or chosen by whoever the vote leaves it to, while everyone sees where it may go. */
+@Serializable
 internal sealed interface Vote : Phase {
     /** The path that each who has a say has pointed at. */
     val sides: Map<Seat, Side> get() = emptyMap()
@@ -101,6 +104,7 @@ private fun CatanState.bidding(waiting: List<Seat>): CatanState {
 }
 
 /** Each of those [waiting], in turn, lays down what it votes with, once. */
+@Serializable
 internal data class Bidding(val waiting: List<Seat>) : Phase.Aside, Vote {
     override val due get() = setOf(waiting.first())
 
@@ -135,6 +139,7 @@ private fun CatanState.tallied(): CatanState {
 }
 
 /** Each of those [waiting], in turn, points at the path that all of its votes are for. */
+@Serializable
 internal data class Siding(val waiting: List<Seat>, override val sides: Map<Seat, Side> = emptyMap()) : Phase.Aside, Vote {
     override val due get() = setOf(waiting.first())
 
@@ -152,6 +157,7 @@ internal data class Siding(val waiting: List<Seat>, override val sides: Map<Seat
 }
 
 /** Everyone sees what they all pointed at. */
+@Serializable
 internal data class Counting(override val sides: Map<Seat, Side>) : Phase.Unfolding, Vote
 
 private fun CatanState.counted(phase: Counting): CatanState {
@@ -162,6 +168,7 @@ private fun CatanState.counted(phase: Counting): CatanState {
 }
 
 /** The [decider] places the camel, and [next] another, which is not to go on from the first, at [last], where both place one. */
+@Serializable
 internal data class Leading(val decider: Seat, override val sides: Map<Seat, Side> = emptyMap(), val next: Seat? = null, val last: Corner? = null) : Phase.Aside, Vote {
     override val due get() = setOf(decider)
 

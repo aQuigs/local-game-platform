@@ -37,7 +37,9 @@ import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class SpoonsState(
     val table: Table,
     val contenders: Contenders,
@@ -69,6 +71,7 @@ object Spoons : CardGame<SpoonsState> {
     override val name = "Spoons"
     override val overview = "Pass cards around the table until someone has four of a kind and grabs a spoon. Then everyone grabs, and one player is left without."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = SpoonsState.serializer()
     override val wire = 71
     override val players = 3..10
     override val options = listOf(livesOption, jokers)

@@ -1,0 +1,3 @@
+{"game":"Avalon","players":5,"rules":{"avalon.percival":"true","avalon.evil":"7","avalon.lady":"true"},"seed":485176805695139984,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"roles":["MINION_A","PERCIVAL","SERVANT_A","MERLINS_ASSASSIN","MERLIN"],"leader":1,"seed":2463747783434880576,"stage":["com.sqftware.gamenight.games.avalon.CourtStage.Told",{}],"team":[0,1,3],"votes":{"3":true,"1":false,"0":true,"4":true,"2":true},"cards":["QUEST_SUCCESS","QUEST_FAIL","QUEST_FAIL"],"rejections":0,"results":[{"team":[2,1],"fails":0,"isSuccess":true},{"team":[0,1,3],"fails":2,"isSuccess":false}],"notice":{"text":"Quest 2 fails, with 2 Fails","seat":null,"sound":"BUST","isPassing":false},"ladies":[4],"named":null}},"time":1}

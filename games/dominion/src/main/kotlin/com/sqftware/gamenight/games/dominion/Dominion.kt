@@ -34,6 +34,7 @@ object Dominion : Game<Realm> {
     override val name = "Dominion"
     override val overview = "The game that started deck building. Everyone begins with the same ten weak cards and buys better ones, to draw them again and again."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = Realm.serializer()
     override val players = 2..6
     override val category = GameCategory.CARDS
     override val isNiche = true

@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.wonByCount
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 private const val PITS = 6
 
@@ -57,6 +58,7 @@ internal fun hand(seat: Seat) = PileId("hand", seat)
 
 private fun <T> List<T>.with(index: Int, value: T) = mapIndexed { at, was -> if (at == index) value else was }
 
+@Serializable
 data class MancalaState(
     /** The stones in each hole. */
     val holes: List<List<Orb>>,
@@ -86,6 +88,7 @@ object Mancala : Game<MancalaState> {
     override val name = "Mancala"
     override val overview = "Scoop up the stones from one of your pits and drop them one by one around the board. End in your store to go again."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = MancalaState.serializer()
     override val players = 2..2
     override val options = listOf(stonesOption, avalancheOption)
     override val category = GameCategory.BOARD

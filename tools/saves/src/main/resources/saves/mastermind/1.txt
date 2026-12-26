@@ -1,0 +1,3 @@
+{"game":"Mastermind","players":2,"rules":{"mastermind.codes":"3","mastermind.repeats":"true"},"seed":-3857066265999917212,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"repeats":true,"rounds":6,"maker":0,"stage":"GUESSING","code":["RED","BLACK","YELLOW","YELLOW"],"guesses":[["GREEN","WHITE","BLUE","GREEN"],[null,null,null,null]],"needed":[0,1],"round":1}},"time":1}

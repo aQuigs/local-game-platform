@@ -35,6 +35,7 @@ import com.sqftware.gamenight.table.with
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 private val TICK = 50.milliseconds
 private const val SECOND = 20
@@ -52,6 +53,7 @@ private val SCORES = 4.seconds
  * Where everyone is in the [round] being played: so many seconds into the [count] before it starts, or so many [ticks] into it, with a [board] each.
  * Each round's [scores] are added once it is over.
  */
+@Serializable
 data class LabyrinthState(val rounds: Int, val boards: List<Board>, val round: Int = 0, val count: Int = COUNT, val ticks: Int = 0, val scores: List<List<Int>> = emptyList()) {
     val isRolling: Boolean get() = count == 0 && scores.size == round
 
@@ -68,6 +70,7 @@ object Labyrinth : Game<LabyrinthState> {
     override val name = "Labyrinth"
     override val overview = "Tilt the wooden maze to roll a steel ball along the path, past the holes. A steady hand gets it farther every time."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = LabyrinthState.serializer()
     override val wire = 128
     override val players = 1..6
     override val options = listOf(rounds)

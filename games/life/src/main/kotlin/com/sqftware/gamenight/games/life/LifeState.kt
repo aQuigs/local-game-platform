@@ -8,71 +8,99 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import kotlinx.serialization.Serializable
 
 /** What is left to do in a turn, one after another. */
+@Serializable
 sealed interface Task {
     /** One that waits for its player. The others happen by themselves. */
+    @Serializable
     sealed interface Asked : Task
 
     /** For the driver, and then for whoever marries them. */
+    @Serializable
     data object PickPeg : Asked
 
+    @Serializable
     data object PickPath : Asked
 
     /** Before one that is the [first] of a turn, there are things that may be seen to. */
+    @Serializable
     data class Spin(val first: Boolean = false) : Asked
 
+    @Serializable
     data object Shop : Asked
 
     /** For a [ware] that the mover can't pay for, before the task at which they picked it. */
+    @Serializable
     data class Borrow(val ware: Ware) : Asked
 
+    @Serializable
     data object SpinPension : Asked
 
     /** Which way to go on, where the road forks, with so many spaces [left]. */
+    @Serializable
     data class Turn(val left: Int) : Asked
 
+    @Serializable
     data object Enroll : Asked
 
+    @Serializable
     data object TradeSalary : Asked
 
+    @Serializable
     data class PickJob(val drawn: List<Job>, val mayKeep: Boolean) : Asked
 
+    @Serializable
     data object InsureHome : Asked
 
+    @Serializable
     data object PickStock : Asked
 
+    @Serializable
     data object ReturnStock : Asked
 
     /** From somebody else. */
+    @Serializable
     data object TakeTile : Asked
 
+    @Serializable
     data object PickEstate : Asked
 
     /** The wheel comes to rest. */
+    @Serializable
     data object Spun : Task
 
     /** So many more spaces. */
+    @Serializable
     data class Drive(val left: Int) : Task
 
+    @Serializable
     data object Land : Task
 
     /** Draws [count] cards of a [deck]. A single one is its player's at once, and of several they pick one, or keep their own if they [mayKeep]. */
+    @Serializable
     data class DrawJob(val deck: Deck, val count: Int = 1, val mayKeep: Boolean = false) : Task
 
     /** The card that was drawn, for all to see. */
+    @Serializable
     data class ShowJob(val job: Job) : Task
 
+    @Serializable
     data object DrawHome : Task
 
+    @Serializable
     data object DrawTile : Task
 
+    @Serializable
     data object DrawPension : Task
 
     /** To whoever is the richest at Millionaire Estates. */
+    @Serializable
     data object Award : Task
 
     /** Everyone's tiles, from [seat]'s on. */
+    @Serializable
     data class Reveal(val seat: Seat) : Task
 }
 
@@ -85,6 +113,7 @@ enum class Estate(val title: String) {
 }
 
 /** [spot] is null until its car is on the board, and once it is at an [estate]. [riders] are the driver, then whoever they married, then their children. */
+@Serializable
 data class Player(
     val cash: Int = 10_000,
     val loans: Int = 0,
@@ -106,6 +135,7 @@ data class Player(
     val left: Int get() = if (estate != null) 0 else spot?.let(Road::left) ?: Int.MAX_VALUE
 }
 
+@Serializable
 data class LifeState(
     val rules: Rules,
     val players: List<Player>,

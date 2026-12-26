@@ -1,0 +1,3 @@
+{"game":"Catch Phrase","players":4,"rules":{"catchPhrase.skips":"true"},"seed":1468316903142566980,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"rules":{"catchPhrase.skips":"true"},"teams":["TEAL","PURPLE","TEAL","PURPLE"],"seed":1468316903142566980,"turn":"TEAL","held":{"TEAL":4,"PURPLE":5},"spaces":{"TEAL":4,"PURPLE":4},"round":8,"words":9,"stage":"READY","pace":null,"said":null}},"time":1}

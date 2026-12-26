@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.faces
 import com.sqftware.gamenight.table.with
+import kotlinx.serialization.Serializable
 
 /** How many cards a straight and a flush take, and how many by a house rule. */
 internal const val LONG = 5
@@ -59,6 +60,7 @@ enum class Goal(val says: String, private val print: Print, private val short: P
 }
 
 /** How far a seat is with its goals: it put them in this [order], and has [finished] the first few. Each that it has [lost] once is locked as soon as it is finished again. */
+@Serializable
 data class Progress(val order: List<Goal> = Goal.entries, val finished: Int = 0, val lost: Set<Goal> = emptySet()) {
     val current: Goal? get() = order.getOrNull(finished)
 

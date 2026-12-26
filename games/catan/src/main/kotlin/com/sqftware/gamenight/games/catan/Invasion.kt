@@ -15,6 +15,8 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** So many barbarians conquer a hex, and no more land on it. */
 internal const val HORDE = 3
@@ -36,16 +38,20 @@ private const val NEUTRAL_ROLL = 3
 internal val ORDERS = List(14) { Print.KNIGHTHOOD } + listOf(Print.SWIFT_KNIGHT, Print.TREASON, Print.CAPTURE).flatMap { card -> List(4) { card } }
 
 /** A knight of [seat], on a path, which has [ridden] so many in this part of a turn. */
+@Serializable
 data class Rider(val seat: Seat, val ridden: Int = 0) {
     /** Whether so many [paths] more cost it the card. */
     fun tires(paths: Int) = ridden <= RIDE && ridden + paths > RIDE
 }
 
 /** So many [barbarians] of an [army] are on each hex of the coast, clockwise from the first of the [castles]. The [riders] drive them off, and each seat keeps those it takes as [prisoners]. */
+@Serializable
 data class Invasion(private val army: Int, private val castles: List<Hex>, val barbarians: Map<Hex, Int>, val prisoners: List<Int>, val riders: Map<Side, Rider> = emptyMap()) : Own {
     /** Where knights set out, and none may stay. */
+    @Transient
     val gates = castles.flatMapTo(mutableSetOf()) { it.sides }
 
+    @Transient
     override val conquered = barbarians.filterValues { it == HORDE }.keys
 
     override val stands get() = barbarians.keys
@@ -111,6 +117,7 @@ internal fun CatanState.invaded(change: Invasion.() -> Invasion) = copy(own = in
 internal fun CatanState.massing(hex: Hex, more: Int) = invaded { copy(barbarians = barbarians + (hex to barbarians.getValue(hex) + more)) }
 
 /** The mover has built, and barbarians land for that at different [numbers] of the coast, the last of them once its dice lie still, and so many [times] in all. They have [come] to these. */
+@Serializable
 internal data class Landing(val numbers: List<Int> = emptyList(), val come: List<Int> = emptyList(), val times: Int = 1) : Phase.Unfolding
 
 /** One goes on each hex with the number rolled last that isn't conquered, while there are any. */
@@ -125,7 +132,8 @@ private fun CatanState.landed(landing: Landing): CatanState {
 }
 
 /** The [card] that the mover has just bought lies played until it has done what that says. */
-internal interface Order : Phase.Aside, Phase.Progress
+@Serializable
+internal sealed interface Order : Phase.Aside, Phase.Progress
 
 /** It is played as it is bought, and the cards are shuffled again once all have been. */
 private fun CatanState.ordered(told: String = "buys"): CatanState {
@@ -146,6 +154,7 @@ private fun CatanState.reshuffled(): CatanState {
 }
 
 /** A knight goes on a side of a castle, or by one [card] on any path. */
+@Serializable
 internal data class Mustering(override val card: Print) : Order {
     override fun spots(state: CatanState) = with(state) {
         inStock(mustering(if (card == Print.KNIGHTHOOD) invasion.gates else island.sides).map { it.then { now, build -> now.copy(notice = Notice(build.told, turn)) } })
@@ -158,6 +167,7 @@ internal data class Mustering(override val card: Print) : Order {
 internal fun CatanState.mustering(paths: Set<Side>, seat: Seat = turn) = (paths - invasion.riders.keys).map { side -> Spot(Build.RIDER, Piles.path(side), seat) { invaded { copy(riders = riders + (side to Rider(seat))) } } }
 
 /** The mover has two barbarians each go from one hex to another, of which none of those they have [moved] between is one again. */
+@Serializable
 internal data class Betraying(val moved: Set<Hex>) : Order {
     override val card get() = Print.TREASON
 
@@ -176,6 +186,7 @@ private fun CatanState.transferred(from: Hex?, to: Hex, then: CatanState.() -> C
         .then { (if (from == null) this else massing(from, -1)).massing(to, 1).copy(notice = Notice("moves a barbarian", turn)).then() }
 
 /** Trade tokens have the mover send one barbarian from where it is to any other hex that they haven't conquered. */
+@Serializable
 internal data object Luring : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state.invasion) {
         camps.flatMap { from -> (barbarians.keys - conquered - from).map { to -> state.transferred(from, to) } }
@@ -195,6 +206,7 @@ private fun CatanState.betrayals(moved: Set<Hex>): List<Pair<Hex?, Hex>> = with(
 }
 
 /** The mover takes any barbarian prisoner. */
+@Serializable
 internal data object Capturing : Order {
     override val card get() = Print.CAPTURE
 
@@ -210,6 +222,7 @@ internal data object Capturing : Order {
 private fun CatanState.imprisoning(each: Map<Seat, Int>) = invaded { copy(prisoners = prisoners.mapIndexed { at, count -> count + (each[Seat(at)] ?: 0) }) }
 
 /** The mover has traded and built, and now moves its knights. */
+@Serializable
 internal data object Riding : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         val rides = rides()
@@ -253,6 +266,7 @@ private fun CatanState.ridden(from: Side, to: Side, paths: Int): CatanState {
 }
 
 /** The mover's part is over, and one hex after another is freed, once the die has said which knights around the one [at] hand have fallen. */
+@Serializable
 internal data class Battling(val at: Hex? = null) : Phase.Unfolding
 
 /** On to the next hex around which more knights stand, whoever's they are, than barbarians on it, or else the turn passes. As knights only fall, none is passed over that could be freed later. */

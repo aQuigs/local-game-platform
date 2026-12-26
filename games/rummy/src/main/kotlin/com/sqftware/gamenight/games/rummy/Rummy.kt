@@ -43,7 +43,9 @@ import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class RummyState(
     val table: Table,
     val rules: Rules,
@@ -80,6 +82,7 @@ object Rummy : CardGame<RummyState> {
     override val name = "Rummy"
     override val overview = "Draw a card, throw one away, and lay down sets and runs until your hand is empty. The cards left in the others' hands are your points."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = RummyState.serializer()
     override val wire = 60
     override val players = 2..5
     override val options = listOf(acesHighOption, jokersOption, twoPacksOption, meldFirst, discardLast, doubleOption, targetOption, showMoves)

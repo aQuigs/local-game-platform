@@ -46,6 +46,7 @@ object WereDoomed : Stocked<DoomedState> {
     override val name = "We're Doomed!"
     override val formerName = "We’re Doomed!"
     override val players = 4..10
+    override val serializer = DoomedState.serializer()
     override val overview = "The leaders of the world have 15 minutes to build a rocket off it. Its few seats go to whoever has the most influence, so steal, scheme and nuke your way on."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val category = GameCategory.SOCIAL

@@ -41,6 +41,7 @@ import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** The barrel takes so many ticks to tip and as many to stand again, and lets a monkey out every so many between. */
 private const val TIPS = 10
@@ -54,6 +55,7 @@ private val GRADES = listOf("Exceptional!", "Excellent!", "Very good!", "Good!",
  * The [toy] as whoever holds it last had it, or as it has gone on by itself since, in the [turn] of that number, or so many ticks into the
  * [pour] that starts the game. Alone, so many [seconds] have gone by since that.
  */
+@Serializable
 data class BarrelState(val scores: List<Int>, val seed: Long, val toy: Monkeys = Monkeys(emptyList()), val pour: Int? = 0, val turn: Int = 0, val seconds: Int = 0) {
     val seat: Seat get() = Seat(turn % scores.size)
 
@@ -87,6 +89,7 @@ object BarrelOfMonkeys : Game<BarrelState> {
     override val name = "Barrel of Monkeys"
     override val overview = "Pick up a plastic monkey by the arm and use it to hook the next, and the next. See how long a chain you can lift before one drops."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = BarrelState.serializer()
     override val wire = 144
     override val players = 1..6
     override val options = emptyList<RuleOption<*>>()

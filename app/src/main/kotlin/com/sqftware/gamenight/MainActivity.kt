@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
                     PlayUpdates(applicationContext),
                     HandOrders(Preferences(applicationContext, "hands")),
                     stock = Stock(Preferences(applicationContext, "stock")),
-                    saved = SavedGames(applicationContext.filesDir.keptGames(), Catalog),
+                    saved = SavedGames(applicationContext.filesDir.keptGames(), Catalog, stands = JournalFolder(applicationContext.filesDir.resolve("states"))),
                     shownOnce = ShownOnce(Preferences(applicationContext, "shown")),
                 )
             }

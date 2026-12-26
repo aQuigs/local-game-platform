@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.then
+import kotlinx.serialization.Serializable
 
 /** How many sides of a hex a ship goes in a turn, how many more for a card, once a turn each, and which card. */
 private const val SPEED = 4
@@ -23,6 +24,7 @@ private const val DRIVES_OFF = 6
  * What a ship has done in its turn: how many points it has gone, whether it [isOver] for having found something, and whether it [isFed] for more, [hasPaid] whoever's pirate ship is about, and
  * [hasRolled] to drive that off. It has shared what it and a harbor settlement hold in so many ways since it came there.
  */
+@Serializable
 internal data class Trip(val gone: Int = 0, val isOver: Boolean = false, val isFed: Boolean = false, val hasPaid: Boolean = false, val hasRolled: Boolean = false, val shared: Int = 0) {
     val hasMoved get() = gone > 0
 
@@ -31,6 +33,7 @@ internal data class Trip(val gone: Int = 0, val isOver: Boolean = false, val isF
 }
 
 /** The mover has traded and built, and moves its ships, one after another, by what each has done: one that has moved goes no farther once another is [under] way, or once the mover [hasCast] a die for fish. */
+@Serializable
 internal data class Sailing(val trips: Map<Int, Trip> = emptyMap(), val under: Int? = null, val hasCast: Boolean = false) : Phase.Aside {
     fun trip(id: Int) = trips[id] ?: Trip()
 
@@ -197,6 +200,7 @@ private fun ways(hold: List<Cargo>, basin: List<Cargo>): List<Pair<List<Cargo>, 
 }
 
 /** A die is rolled for the pirate ship, in the midst of moving ships. */
+@Serializable
 internal data class Chasing(override val then: Sailing) : Phase.Unfolding, Phase.Interim {
     override fun next(state: CatanState) = with(state) {
         if (dice.single() !in exploring.boons(turn).mapNotNull { it.drivesOff } + DRIVES_OFF) copy(phase = then, notice = Notice("The pirate ship stays")) else charted { copy(raider = null) }.copy(phase = Prowling(then), notice = Notice("drives off the pirate ship", turn))
@@ -204,6 +208,7 @@ internal data class Chasing(override val then: Sailing) : Phase.Unfolding, Phase
 }
 
 /** A die is rolled for fish, in the midst of moving ships. */
+@Serializable
 internal data class Casting(override val then: Sailing) : Phase.Unfolding, Phase.Interim {
     override fun next(state: CatanState) = with(state.copy(phase = then)) {
         val shoal = exploring.shoals.entries.firstOrNull { (hex, shoal) -> shoal.number == dice.single() && exploring.mayFill(hex) }?.key
@@ -213,6 +218,7 @@ internal data class Casting(override val then: Sailing) : Phase.Unfolding, Phase
 }
 
 /** The mover's own pirate ship goes to any hex at sea but beside the starting island, in place of any other's: after a 7, or once it has driven that off, with its ships still to move. It takes something from someone with a ship along there, and scares off any fish. */
+@Serializable
 internal data class Prowling(override val then: Sailing? = null) : Phase.Aside {
     fun open(state: CatanState): List<Hex> = with(state) { island.sea.filter { hex -> hex.beside.none(island.start::contains) && exploring.raider != Raider(turn, hex) } }
 

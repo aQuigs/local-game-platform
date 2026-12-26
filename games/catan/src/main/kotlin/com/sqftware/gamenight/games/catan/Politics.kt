@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
+import kotlinx.serialization.Serializable
 
 /** What each politics card is for. */
 internal val POLITICS = mapOf(
@@ -26,6 +27,7 @@ internal val POLITICS = mapOf(
 )
 
 /** The robber moves, and takes a card of everyone it comes to for the mover. */
+@Serializable
 internal data object Preaching : Phase.Aside {
     override val isOnLand get() = true
 
@@ -44,6 +46,7 @@ private fun CatanState.deserters(): List<Choice<CatanState>> =
         neutrals.map(::knightsOf).flatMap { all -> all.filterValues { it.rank == all.values.minOf(Knight::rank) }.keys }.map { corner -> corner.touched.then { deserted(corner) } }
 
 /** [victim] chooses which of its knights leaves. */
+@Serializable
 internal data class Deserting(val victim: Seat) : Phase.Aside {
     override val due get() = setOf(victim)
 
@@ -62,6 +65,7 @@ private fun CatanState.deserted(corner: Corner): CatanState {
 }
 
 /** An open road goes back to its player, and if that is the mover it may go somewhere else. */
+@Serializable
 internal data object Recalling : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         openRoads().map { side -> Piles.side(side).touched.then { recalled(side) } }
@@ -78,6 +82,7 @@ internal data object Recalling : Phase.Aside {
 }
 
 /** The Longest Road is not looked at until the road is down again. */
+@Serializable
 internal data object Relaying : Phase.Aside {
     override fun spots(state: CatanState) = state.laying(Build.ROAD).map { spot -> spot.then { now, _ -> now.withLongestRoad() } }
 
@@ -95,6 +100,7 @@ private fun CatanState.ousted(corner: Corner) = dismissing(corner).displacing(re
 private fun CatanState.sabotaged() = others.filter { points(it) >= points(turn) }.associateWith { hand(it).size / 2 }.filterValues { it > 0 }
 
 /** One of the progress cards of [victim], or none. */
+@Serializable
 internal data class Spying(val victim: Seat) : Taking {
     override val pile get() = Piles.held(victim)
 
@@ -115,6 +121,7 @@ private fun CatanState.guests() = others.filter { points(it) > points(turn) }.as
 private fun CatanState.feasting(owed: Map<Seat, Int>) = if (owed.isEmpty()) this else copy(phase = Giving(owed))
 
 /** Each gives the mover so many cards that it has [owed] since a wedding. */
+@Serializable
 internal data class Giving(val owed: Map<Seat, Int>) : Phase.Aside {
     override val due get() = owed.keys
 

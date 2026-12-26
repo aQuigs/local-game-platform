@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What a seat owes a trick that another led, as far as its cards allow, from the least to the most. */
 enum class Duty {
@@ -40,6 +41,7 @@ class CardOrder(val trump: Suit? = null, val suit: (Card) -> Suit = Card::suit, 
  * that seat collects it, and then leads the next. The last of a hand is left for the next deal to gather. The hand of the seat
  * [exposed], if any, lies face up for another to play from.
  */
+@Serializable
 data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, val winner: Seat? = null, val exposed: Seat? = null) {
     /** The card to follow, or null when the next card played leads a trick. */
     val led: Card? get() = if (winner == null) table[played(leader)].firstOrNull() else null

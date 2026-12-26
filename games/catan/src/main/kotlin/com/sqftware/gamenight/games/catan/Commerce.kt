@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
+import kotlinx.serialization.Serializable
 
 /** What each trade card is for. */
 internal val TRADE = mapOf(
@@ -32,6 +33,7 @@ private fun CatanState.taking(kind: Resource, most: Int): CatanState {
 private fun CatanState.bartering(left: Set<Seat>) = if (left.isEmpty() || hand(turn).all { it.isCommodity }) this else copy(phase = Bartering(left))
 
 /** The mover gives a resource to any of those [left] that it likes, for a commodity of their choice. */
+@Serializable
 internal data class Bartering(val left: Set<Seat>) : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         left.flatMap { other ->
@@ -57,6 +59,7 @@ private fun CatanState.bartered(other: Seat, resource: Resource, commodity: Reso
     giving(other, listOf(commodity)).giving(turn, listOf(resource), to = other).copy(notice = Notice("gives ${turn.named} a commodity", other)).bartering(left)
 
 /** [other] chooses which commodity to give for a [resource] that it gets only then. */
+@Serializable
 internal data class Repaying(val other: Seat, val resource: Resource, val left: Set<Seat>) : Phase.Aside {
     override val due get() = setOf(other)
 
@@ -76,6 +79,7 @@ private fun CatanState.picking(victim: Seat, left: Int): CatanState {
 }
 
 /** Any so many of all that [victim] has. */
+@Serializable
 internal data class Picking(val victim: Seat, val left: Int) : Taking {
     override val pile get() = Piles.hand(victim)
 
@@ -87,6 +91,7 @@ internal data class Picking(val victim: Seat, val left: Int) : Taking {
 }
 
 /** The merchant goes to any land that the mover has built by. */
+@Serializable
 internal data object Venturing : Phase.Aside {
     override val isOnLand get() = true
 

@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 internal const val EIGHT = 8
 internal val Solids = 1..7
@@ -35,6 +36,7 @@ enum class After(val says: Move.Say) {
     IN_HAND(Move.Say("Ball in hand")),
 }
 
+@Serializable
 data class Eight(
     /** What the first seat has, and the other the other, or null while the table is open. */
     val group: Group? = null,
@@ -65,6 +67,7 @@ object EightBall : Pool<Eight>(Eight()) {
     override val name = "8-Ball Pool"
     override val overview = "One player has the solids, the other the stripes. Clear yours off the table, then sink the 8 to win."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = PoolState.serializer(Eight.serializer())
     override val wire = 278
     override val options = listOf(callOption, lineOption, strayOption, weakOption, groupOption, eightOption, missOption, cushionOption, scratchOption, endOption)
     // Two go in, one after the other

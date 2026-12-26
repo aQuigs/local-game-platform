@@ -4,11 +4,13 @@ import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What the scenario pays for a bridge. */
 private const val FOR_A_BRIDGE = 3
 
 /** The rivers through these hexes, as each has its picture, and the [crossings] at their mouths and between one hex of them and the next. */
+@Serializable
 data class Rivers(private val hexes: Map<Hex, Token>, override val crossings: Set<Side>) : Own {
     override fun tile(hex: Hex, terrain: Terrain) = hexes[hex]
 

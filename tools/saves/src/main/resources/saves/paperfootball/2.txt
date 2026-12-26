@@ -1,0 +1,3 @@
+{"game":"Paper Football","players":2,"rules":{"paperfootball.turns":"3"},"seed":2077721506542577418,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"turns":3,"turn":0,"seed":4204985930376904425,"at":{"x":-0.017069214064599877,"y":0.18262798640561914,"z":0.00325,"turned":6.83207475059443,"tipped":0.0,"rolled":0.0},"from":{"x":-0.017069214064599877,"y":0.18262798640561914,"z":0.00325,"turned":6.83207475059443,"tipped":0.0,"rolled":0.0},"speed":null,"taken":0,"points":[0,0],"shot":"SLIDE","tries":2,"isDone":false,"said":{"text":"Off the desk","seat":null,"sound":"LAND","isPassing":false}}},"time":1}

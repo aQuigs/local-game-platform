@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.table
 
+import kotlinx.serialization.Serializable
+
 /** What sets seats apart that score alike: whoever has the most [of] it is ahead, and the result says so by its [name], such as "fewer moves". */
 class Tiebreaker(val name: String, val of: (Seat) -> Int) {
     init {
@@ -58,6 +60,7 @@ fun wonByCount(count: (Seat) -> Int): Pair<Set<Seat>, Notice> {
 }
 
 /** How many [times] each position of a game has come up. */
+@Serializable
 data class Repeats<P>(private val times: Map<P, Int> = emptyMap()) {
     val isDraw: Boolean get() = times.values.any { it >= 3 }
 

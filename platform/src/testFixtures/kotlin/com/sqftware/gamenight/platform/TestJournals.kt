@@ -11,10 +11,19 @@ class TestJournals : Journals {
     override fun get(name: String) = object : Journal {
         override fun read() = lines[name].orEmpty().toList()
 
-        override fun add(line: String) {
+        override fun add(line: String): Boolean {
             lines.getOrPut(name, ::mutableListOf) += line
             // A millisecond apart at least, however fast the test is
             addedTo[name] = addedTo.values.maxOrNull()?.plusMillis(1)?.coerceAtLeast(Instant.now()) ?: Instant.now()
+
+            return true
+        }
+
+        override fun replace(lines: List<String>): Boolean {
+            clear()
+            lines.forEach { add(it) }
+
+            return true
         }
 
         override fun clear() {

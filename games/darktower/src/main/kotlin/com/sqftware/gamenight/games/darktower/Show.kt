@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.named
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 /** How many milliseconds a picture without a tune of its own is lit, and the window is dark before a battle. */
 private const val LIT = 1_590
@@ -24,6 +25,7 @@ private val quiet = setOf(TowerTune.BEEP, TowerTune.FRONTIER, TowerTune.TURN_OVE
  * it plays: no number, nor a picture lit to a plain beep. It is held for so many milliseconds once the drum is still. While a battle is seen to be [isFought],
  * its player may call a retreat. The tower [isOut] for all but what is only heard of it.
  */
+@Serializable
 data class Beat(
     val tower: Tower = Tower(),
     val world: World,

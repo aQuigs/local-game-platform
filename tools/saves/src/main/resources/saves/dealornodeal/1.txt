@@ -1,0 +1,3 @@
+{"game":"Deal or No Deal","players":1,"rules":{"dealOrNoDeal.banker":"false"},"seed":1155993649677087104,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"seed":45949910248518579,"turn":0,"hasBanker":false,"stages":[{"cases":[10000,5000,5000000,100000000,2500000,30000000,20000,75000000,500000,500,100000,20000000,100,75000,40000,50000000,40000000,1000,10000000,7500000,7500,2500,1000000,30000,50000,1],"own":21,"opened":[1,15,17,16,3],"offers":[],"won":null,"isDeal":false}],"phase":"OPENING","isRefused":false,"notice":{"text":"Case 3 has $50,000.","seat":null,"sound":null,"isPassing":false}}},"time":1}

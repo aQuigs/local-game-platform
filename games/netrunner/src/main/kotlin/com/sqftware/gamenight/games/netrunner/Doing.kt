@@ -4,30 +4,43 @@ import com.sqftware.gamenight.table.Questions
 import com.sqftware.gamenight.table.finishes
 import kotlin.coroutines.RestrictsSuspension
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** One answer to a question. */
+@Serializable
 sealed interface Pick {
     /** The card in play of that number. */
+    @Serializable
     data class It(val number: Int) : Pick
 
     /** Turning it up, or scoring it, for what that takes, or what it can do. A player may do all three in their own turn unasked. */
+    @Serializable
     data class Rezzes(val number: Int) : Pick, Action
+    @Serializable
     data class Scores(val number: Int) : Pick, Action
+    @Serializable
     data class Uses(val number: Int, val ability: Int) : Pick, Action
 
     /** One of the cards that are laid out for the question. */
+    @Serializable
     data class Laid(val at: Int) : Pick
+    @Serializable
     data class InHand(val card: Card) : Pick
+    @Serializable
     data class Place(val spot: Spot) : Pick
 
     /** So many, which its button [says]. */
+    @Serializable
     data class Many(val number: Int, val says: String) : Pick
+    @Serializable
     data class Word(val word: String) : Pick
 
     /** Breaking that line of the ice, or all of them where it is null, with the card of number [with], which may be the ice itself. */
+    @Serializable
     data class Breaks(val with: Int, val line: Int?) : Pick
 
     /** What everyone just saw, which goes on by itself. */
+    @Serializable
     data object Seen : Pick
 }
 
@@ -35,9 +48,11 @@ sealed interface Pick {
  * What a side is asked. The [cards] are laid out for them alone, to pick from or to see, and what is asked [about] is the card in play of that number, which both know. Nobody is
  * asked where what happened is only to be seen for a moment.
  */
+@Serializable
 data class Question(val by: Side?, val says: String, val options: List<Pick>, val cards: List<Card> = emptyList(), val about: Int? = null)
 
 /** That [deed] has got as far as [question], having begun [from] a table and heard what was [said] since. */
+@Serializable
 data class Asked(val question: Question, val deed: Deed, val from: Table, val said: List<Pick>)
 
 fun Table.does(deed: Deed, said: List<Pick> = emptyList()): Table {

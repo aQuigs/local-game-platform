@@ -5,8 +5,10 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.words.WordList
 import com.sqftware.gamenight.words.lines
 import com.sqftware.gamenight.words.spelled
+import kotlinx.serialization.Serializable
 
 /** The words that one player has made, on a table without edges. */
+@Serializable
 data class Grid(val laid: Map<Square, LetterTile> = emptyMap(), val window: Window = Window()) {
     /** Across and then down, by the squares they lie on. */
     private val words get() = laid.lines().flatten().filter { it.size > 1 }
@@ -23,6 +25,7 @@ data class Grid(val laid: Map<Square, LetterTile> = emptyMap(), val window: Wind
 }
 
 /** As much of the table as its player sees: so many squares each way from the one at the upper [left]. */
+@Serializable
 data class Window(val left: Int = 0, val top: Int = 0, val across: Int = LEAST) {
     val squares: List<Square> get() = (0 until across).flatMap { down -> (0 until across).map { Square(left + it, top - down) } }
 

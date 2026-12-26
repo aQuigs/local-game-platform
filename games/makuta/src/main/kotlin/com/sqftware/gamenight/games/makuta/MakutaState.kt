@@ -5,62 +5,81 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.choices
 import com.sqftware.gamenight.table.seats
+import kotlinx.serialization.Serializable
 
 /** How far the turn of a seat has come. Its Toa stays where it stands until the turn is over, unless it steps back from a Rahi. */
+@Serializable
 sealed interface Phase {
     /** It picks its Toa, each seat in turn from the first. */
+    @Serializable
     data object Choosing : Phase
 
+    @Serializable
     data object Starting : Phase
 
     /** Its Toa may go to any of [targets], each by way of the space before it, after a [roll] or flying with Kanohi Miru. */
+    @Serializable
     data class Moving(val targets: Map<Spot, Spot>, val roll: Int? = null) : Phase
 
     /** It takes what lies where it stands, and goes [again] if it beat a Rahi for it. */
+    @Serializable
     data class Taking(val again: Boolean) : Phase
 
     /** It has more than it may keep, and puts one of them on the start. */
+    @Serializable
     data class Forfeiting(val again: Boolean) : Phase
 
     /** It may take one of the tokens face down on the start. */
+    @Serializable
     data object Gleaning : Phase
 
     /** With Kanohi Akaku it has come to another Toa, and looks at what they carry to take one. */
+    @Serializable
     data object Stealing : Phase
 
     /** It turns [section] about beyond the portal it stands on, to the first of the [turns] that it fits at, and lays it. */
+    @Serializable
     data class Laying(val section: Section, val turns: List<Int>) : Phase {
         val turn get() = turns.first()
     }
 
     /** It has come to a Rahi from [back], and rolls against it. */
+    @Serializable
     data class Fighting(val back: Spot) : Phase
 
     /**
      * It rolled [roll] and showed [shown] against what was [against] it, a Rahi it came to from [back] or Makuta beyond its gate. Carrying nothing, the
      * highest a die has beats any Rahi: the real rules can wall every Toa in behind Rahi that the white die never beats, and then nobody wins.
      */
+    @Serializable
     data class Fought(val back: Spot?, val roll: Int, val shown: List<Held>, val total: Int, val against: Int, val isTop: Boolean) : Phase {
         val isWon get() = total > against || back != null && isTop
     }
 
     /** It lost to a Rahi it came to from [back], and the seat on its left puts one of its tokens under it. */
+    @Serializable
     data class Losing(val back: Spot) : Phase
 
     /** It stands on a gate, whose lock it may turn over first. */
+    @Serializable
     data object AtGate : Phase
 
     /** It challenges Makuta from its gate: it turns the temple with the white die, and then rolls against his [Challenging.power]. */
+    @Serializable
     data object Turning : Phase
 
+    @Serializable
     data class Challenging(val power: Int) : Phase
 
     /** Makuta beat it: the seat on its left takes one of its tokens to the start, and then puts its Toa where it likes. */
+    @Serializable
     data object Defeated : Phase
 
+    @Serializable
     data object Placing : Phase
 }
 
+@Serializable
 data class MakutaState(
     val turn: Seat,
     /** Feeds each roll and moves on with every use. */
