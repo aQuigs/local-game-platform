@@ -32,6 +32,7 @@ import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** Where the game is: the first four for each question, and the others for a tie. */
 enum class Phase {
@@ -56,8 +57,10 @@ enum class Phase {
 enum class Lifeline(val word: String) { HALVES("50:50"), AUDIENCE("Ask the Audience"), PHONE("Phone a Friend") }
 
 /** An order that was locked in, and how long that took if it is known. */
+@Serializable
 data class Attempt(val order: String, val took: Duration? = null)
 
+@Serializable
 data class MillionaireState(
     /** From the easiest to the hardest. */
     val questions: List<Question>,
@@ -127,6 +130,7 @@ object Millionaire : Stocked<MillionaireState> {
     override val name = "Who Wants to Be a Millionaire"
     override val overview = "Fifteen questions, from easy to a million dollars, with four answers each and three lifelines. Walk away with your money, or risk it on the next?"
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = MillionaireState.serializer()
     override val players = 2..16
     override val options = listOf(timedOption)
     override val category = GameCategory.SHOWS

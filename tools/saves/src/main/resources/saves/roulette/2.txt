@@ -1,0 +1,3 @@
+{"game":"Roulette","players":1,"rules":{"buyIn":"1000","roulette.least":"100","roulette.zeros":"2","roulette.half":"true"},"seed":-5304171633403047547,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"seed":-1914220450545680428,"rules":{"buyIn":"1000","roulette.least":"100","roulette.zeros":"2","roulette.half":"true"},"stakes":{"chips":{"0":1000},"bets":{"0":[]},"left":[],"worths":[100,500],"last":null,"ready":[],"before":{}},"spins":30,"pocket":28,"isSpinning":true},"boughtIn":[1000]},"time":1}

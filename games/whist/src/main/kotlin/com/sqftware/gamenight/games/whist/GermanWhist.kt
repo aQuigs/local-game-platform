@@ -39,7 +39,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class GermanWhistState(
     override val tricks: Tricks,
     val rules: Rules,
@@ -60,6 +62,7 @@ object GermanWhist : TrickGame<GermanWhistState>() {
     override val name = "German Whist"
     override val overview = "Whist for two. In the first half you fight over the cards from the deck, and in the second you play the hand you've won."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = GermanWhistState.serializer()
     override val players = 2..2
     override val options = listOf(handsOption, followOption, allCountOption)
     override val inPlay = MidGame(13)

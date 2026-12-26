@@ -19,7 +19,9 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class ResistanceState(
     override val roles: List<Print>,
     override val leader: Seat,
@@ -38,6 +40,7 @@ object Resistance : MissionGame<ResistanceState>(MissionWords("mission", "Spies"
     override val name = "The Resistance"
     override val overview = "A few of you are spies. Argue over who goes on each mission, see it succeed or fail, and work out who is lying."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = ResistanceState.serializer()
     override val options = emptyList<RuleOption<*>>()
     override val inPlay = MidGame(25)
     override val glimpse = MidGame(25, deal = 3)

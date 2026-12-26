@@ -44,6 +44,7 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 enum class Stage {
     PLAY,
@@ -54,8 +55,10 @@ enum class Stage {
 }
 
 /** What [seat] has to say by the tick numbered [until], and how it reads once said. */
+@Serializable
 data class Due(val seat: Seat, val phrase: String, val until: Int, val words: String = phrase)
 
+@Serializable
 data class MaoState(
     val table: Table,
     val rules: Rules,
@@ -114,6 +117,7 @@ object Mao : CardGame<MaoState> {
     override val name = "Mao"
     override val overview = "A card game whose rules nobody will tell you. Break one, and you get a penalty card and a hint, and the rest is up to you."
     override val traits = Traits(Length.MEDIUM, Difficulty.HARD)
+    override val serializer = MaoState.serializer()
     override val players = 2..8
     override val options = listOf(rounds)
     override val inPlay = MidGame(10)

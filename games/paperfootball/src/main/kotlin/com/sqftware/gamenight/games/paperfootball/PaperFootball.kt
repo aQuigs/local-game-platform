@@ -30,6 +30,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 internal const val TRIES = 4
 internal const val TOUCHDOWN = 6
@@ -37,6 +38,7 @@ internal const val TOUCHDOWN = 6
 /** What a ball is flicked for. One kicked through the goal is [worth] so many points. */
 enum class Shot(val worth: Int) { SLIDE(0), EXTRA(1), FIELD_GOAL(3) }
 
+@Serializable
 data class PaperFootballState(
     /** How many turns each player gets. */
     val turns: Int,
@@ -65,6 +67,7 @@ object PaperFootball : Game<PaperFootballState> {
     override val name = "Paper Football"
     override val overview = "The folded paper triangle from the back of the classroom. Flick it to hang over the edge of the desk for a touchdown, then kick the extra point."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = PaperFootballState.serializer()
     override val players = 2..2
     override val options = listOf(turnsOption)
     override val category = GameCategory.COORDINATION

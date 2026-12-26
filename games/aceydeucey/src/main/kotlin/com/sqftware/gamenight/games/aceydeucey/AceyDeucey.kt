@@ -43,7 +43,9 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.within
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class AceyDeuceyState(
     val table: Table,
     val rules: Rules,
@@ -81,6 +83,7 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
     override val name = "Acey Deucey"
     override val overview = "Two cards are turned up, and you bet that the next one falls between them. Hit one of them exactly, and it costs you double."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = AceyDeuceyState.serializer()
     override val players = 2..10
     override val options = listOf(buyInOption, postPaysDouble)
     override val category = GameCategory.GAMBLING

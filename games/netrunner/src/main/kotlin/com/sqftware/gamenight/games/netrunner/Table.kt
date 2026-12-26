@@ -1,21 +1,29 @@
 package com.sqftware.gamenight.games.netrunner
 
 import com.sqftware.gamenight.table.Seat
+import kotlinx.serialization.Serializable
 
 /** Where a card in play lies. */
+@Serializable
 sealed interface Spot {
     /** A remote server, or the root of a central one. */
+    @Serializable
     data class Root(val server: Int) : Spot
 
     /** Protecting a server. The last installed is the outermost. */
+    @Serializable
     data class Ice(val server: Int) : Spot
+    @Serializable
     data object Rig : Spot
 
     /** Hosted on the card of that number. */
+    @Serializable
     data class On(val number: Int) : Spot
+    @Serializable
     data class Scored(val by: Side) : Spot
 
     /** Before the player whose identity it is. */
+    @Serializable
     data object Before : Spot
 }
 
@@ -27,6 +35,7 @@ val Int.isRemote: Boolean get() = this > ARCHIVES
 val Int.serverName: String get() = listOf("HQ", "R&D", "Archives").getOrNull(this) ?: "Server ${this - ARCHIVES}"
 
 /** A card in play. It has a new [number] each time it is installed, so what was aimed at it before finds it gone. */
+@Serializable
 data class Thing(
     val number: Int,
     val card: Card,
@@ -62,9 +71,11 @@ data class Thing(
 }
 
 /** A card in a trash pile. One of the Corp's is face down there if the Runner has not seen it. */
+@Serializable
 data class Trashed(val card: Card, val isUp: Boolean = true)
 
 /** What a side has but for its cards in play. */
+@Serializable
 data class Player(
     val credits: Int = 5,
     val hand: List<Card> = emptyList(),
@@ -77,9 +88,11 @@ data class Player(
 /** What happened in a turn that some card asks about, or does only the first time. [INSTALLED] is not of a resource. */
 enum class Mark { RAN, SUCCEEDED, SUCCEEDED_ON_HQ, SCORED, INSTALLED, NET_HURT }
 
+@Serializable
 data class Turn(val side: Side, val clicks: Int = 0, val marks: Set<Mark> = emptySet(), /** Those of the turn before. */ val before: Set<Mark> = emptySet(), val number: Int = 1)
 
 /** The Runner meeting a piece of [ice]. */
+@Serializable
 data class Encounter(
     val ice: Int,
     val broken: Set<Int> = emptySet(),
@@ -95,11 +108,14 @@ data class Encounter(
 )
 
 /** What the ice before made of the next that the Runner meets: so much [stronger], with net damage [unlessBroken]. */
+@Serializable
 data class Harder(val stronger: Int, val unlessBroken: Int)
 
 /** The card the Runner looks at, which is the [thing] of that number if it was installed. */
+@Serializable
 data class Access(val card: Card, val thing: Int? = null)
 
+@Serializable
 data class Run(
     val server: Int,
     /** Money for this run alone. */
@@ -123,8 +139,10 @@ data class Run(
 )
 
 /** Who won, and how. */
+@Serializable
 data class End(val winner: Side, val how: String)
 
+@Serializable
 data class Table(
     val corp: Player,
     val runner: Player,

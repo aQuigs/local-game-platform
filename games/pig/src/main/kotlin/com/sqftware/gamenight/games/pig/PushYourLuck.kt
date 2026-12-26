@@ -33,7 +33,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class LuckState(
     /** Feeds each roll and moves on with every use, so a replay rolls the same. */
     val seed: Long,
@@ -63,6 +65,7 @@ sealed interface Roll {
 
 /** A game in which each seat in turn rolls for as long as it dares, and holds to keep what it rolled, unless a bad roll loses it all first. */
 abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: String, private val held: String) : Game<LuckState> {
+    override val serializer = LuckState.serializer()
     val targetOption = RuleOption.Pick("$key.target", "Points to win", choices = listOf(50, 100), default = 100)
 
     final override val players = 2..12

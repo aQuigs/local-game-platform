@@ -36,13 +36,17 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** The top [count] cards of the pile, which [seat] says are of [rank]. */
+@Serializable
 data class Claim(val seat: Seat, val rank: Rank, val count: Int)
 
 /** The cards of the last play lie turned over for everyone to see, as [caller] said BS on them, or with no caller as the last of a hand. */
+@Serializable
 data class Reveal(val caller: Seat?)
 
+@Serializable
 data class BsState(
     val table: Table,
     val players: Int,
@@ -68,6 +72,7 @@ object Bs : CardGame<BsState> {
     override val name = "BS"
     override val overview = "Play your cards face down and say what they are, true or not. Get caught lying and you take the whole pile, but so does whoever calls you a liar when you aren't."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = BsState.serializer()
     override val players = 3..10
     override val options = listOf(decks, jokers)
     override val inPlay = MidGame(50, deal = 1)

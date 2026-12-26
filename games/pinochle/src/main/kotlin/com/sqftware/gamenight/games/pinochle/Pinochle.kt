@@ -51,10 +51,12 @@ import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.together
+import kotlinx.serialization.Serializable
 
 /** What a hand has come to, in order. Three take the KITTY and BURY as many cards, where partners PASS four and RETURN as many, and a hand given up goes straight from DECIDE to OVER. */
 enum class Step { BID, KITTY, BURY, TRUMP, PASS, RETURN, MELD, DECIDE, PLAY, OVER }
 
+@Serializable
 data class PinochleState(
     override val tricks: Tricks,
     val rules: Rules,
@@ -82,6 +84,7 @@ object Pinochle : TrickGame<PinochleState>() {
     override val name = "Pinochle"
     override val overview = "Bid for the trump suit, lay down melds such as the jack of diamonds with the queen of spades, then take tricks. Every card comes twice."
     override val traits = Traits(Length.LONG, Difficulty.HARD)
+    override val serializer = PinochleState.serializer()
     override val wire = 259
     override val players = 3..4
     override val options = listOf(targetOption, passingOption, beatOption)

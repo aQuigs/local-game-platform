@@ -47,7 +47,9 @@ import com.sqftware.gamenight.table.with
 import com.sqftware.gamenight.table.without
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class ParcheesiState(
     /** Feeds each roll and moves on with it. */
     val seed: Long,
@@ -87,6 +89,7 @@ object Parcheesi : Game<ParcheesiState> {
     override val name = "Parcheesi"
     override val overview = "Race four pawns around the cross-shaped board. Land on others to send them back to the start, and team up two of yours to block the way."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = ParcheesiState.serializer()
     override val players = 2..4
     override val options = listOf(bonuses, penalty, togetherOption)
     override val category = GameCategory.BOARD

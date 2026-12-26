@@ -10,6 +10,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sign
 import kotlin.math.sin
+import kotlinx.serialization.Serializable
 
 /** How long a tick is, in seconds, and in how many steps it is worked out: enough that no disk slides through another between two. */
 internal const val TICK = Spun.TICK / 1000.0
@@ -46,6 +47,7 @@ class Glide(val bed: Lane.Bed, val slowing: Double, val springs: Double, val gri
  * A disk of a [side], with its middle [at] so far to the right of the middle of the bed and along it, in meters, and its [speed] in meters a second. It [spins] counterclockwise
  * as seen from above, in radians a second, and has [turned] so far. One that went over an edge is so far [down] from the bed, [falling] so fast.
  */
+@Serializable
 data class Slider(
     val side: Int,
     val at: Vector,

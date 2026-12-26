@@ -35,36 +35,47 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** A [card] that has been used to ask a [question], which one for [Question.ANY] has not got on it. */
+@Serializable
 data class Asked(val card: Question, val question: Question = card)
 
 /** How far the turn of a seat has come. */
+@Serializable
 sealed interface Phase {
     /** Whom it has said that some of the others are, in turn after it. */
     val named: List<Role> get() = emptyList()
 
     /** It asks, or guesses. If it has asked already, [yes] is who said that. */
+    @Serializable
     data class Asking(val yes: Seat? = null) : Phase
 
     /** It may ask [whom] anything. */
+    @Serializable
     data class Choosing(val whom: Seat) : Phase
 
+    @Serializable
     data class Answering(val whom: Seat, val asked: Asked) : Phase
 
     /** It may guess before its turn is over, since [no] is who said that. */
+    @Serializable
     data class Refused(val no: Seat) : Phase
 
     /** Until it has named the last, it can go back to what it did [before]. */
+    @Serializable
     data class Guessing(val before: Phase, override val named: List<Role> = emptyList()) : Phase
 
     /** The Answer Box goes around once everyone is named: so many of the others have [answered], and once all have, it goes back to be opened. */
+    @Serializable
     data class Passing(override val named: List<Role>, val answered: Int = 0) : Phase
 
     /** It has looked in the box. */
+    @Serializable
     data class Guessed(override val named: List<Role>) : Phase
 }
 
+@Serializable
 data class WhositState(
     /** Who each seat is. */
     val characters: List<Role>,
@@ -109,6 +120,7 @@ object Whosit : Game<WhositState> {
     override val name = "Whosit?"
     override val overview = "Each of you is secretly one of the people on the board. Ask yes-or-no questions to work out who everyone is, but a few of the characters lie."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = WhositState.serializer()
     override val players = 3..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

@@ -35,6 +35,7 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     override val name = "Shadow Theater"
     override val overview = "You're a puppet, locked overnight in a haunted theater. Miss a question and face a deadly act, then race everyone, ghosts too, to the stage door."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = ShadowTheaterState.serializer()
     override val players = 2..10
     override val options = listOf(stringsOption)
     override val category = GameCategory.SOCIAL

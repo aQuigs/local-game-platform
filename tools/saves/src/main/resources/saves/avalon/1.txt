@@ -1,0 +1,3 @@
+{"game":"Avalon","players":5,"rules":{"avalon.percival":"false","avalon.evil":"0","avalon.lady":"false"},"seed":1968867146052084397,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"roles":["MORGANA","SERVANT_E","MERLIN","SERVANT_B","MERLINS_ASSASSIN"],"leader":0,"seed":-7217544878658456876,"stage":["com.sqftware.gamenight.table.MissionStage.OnMission",{"played":{"0":"QUEST_FAIL","2":"QUEST_SUCCESS"}}],"team":[3,0,2],"votes":{"3":true,"1":true,"0":true,"2":true,"4":false},"cards":[],"rejections":0,"results":[{"team":[1,0],"fails":1,"isSuccess":false}],"notice":{"text":"The team is approved, 4 to 1","seat":null,"sound":null,"isPassing":false},"ladies":[],"named":null}},"time":1}

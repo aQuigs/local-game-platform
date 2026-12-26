@@ -48,7 +48,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.thenPlayed
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class CrapsState(
     /** Feeds each throw and moves on with every use, so a replay throws the same. */
     val seed: Long,
@@ -89,6 +91,7 @@ object Craps : GamblingGame<CrapsState> {
     override val name = "Craps"
     override val overview = "The loud table in the casino. Someone rolls two dice again and again, and everyone bets on what comes up before a 7 does."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = CrapsState.serializer()
     override val players = 1..12
     override val options = limits.options + listOf(oddsOption, hornOption, allOption, bigOption, fieldOption)
     override val category = GameCategory.GAMBLING

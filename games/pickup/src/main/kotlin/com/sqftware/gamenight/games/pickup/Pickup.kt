@@ -29,7 +29,9 @@ import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class PickupState(val table: Table, val heap: Heap, val players: Int, val thrower: Seat) {
     val isThrown: Boolean get() = table[Pickup.pack].isEmpty()
 
@@ -42,6 +44,7 @@ object Pickup : CardGame<PickupState> {
     override val name = "52 Card Pickup"
     override val overview = "The oldest prank in cards. One player throws the whole pack across the table, and everyone races to pick it up."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = PickupState.serializer()
     override val wire = 63
     override val players = 2..6
     override val options = listOf(showMoves)

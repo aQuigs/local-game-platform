@@ -32,6 +32,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource
+import kotlinx.serialization.Serializable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -46,6 +47,7 @@ class LastMoveTest {
     private val row = PileId("row")
 
     /** The [cards] on a table, and how many of what has yet to come of the last move by itself is [left]. */
+    @Serializable
     private data class Laid(val cards: Int = 0, val left: Int = 0, val words: Int = 0)
 
     private val lay = Move.Say("Lay")
@@ -56,6 +58,7 @@ class LastMoveTest {
     /** Either seat may lay a card, which two more follow by themselves, the last one slowly, say something that changes nothing on the table, or move a toy or let things go on, each of which is one card more. */
     private val laying = object : Game<Laid> {
         override val name = "Laying"
+        override val serializer = Laid.serializer()
         override val overview = Countdown.overview
         override val players = 2..2
         override val options = Countdown.options

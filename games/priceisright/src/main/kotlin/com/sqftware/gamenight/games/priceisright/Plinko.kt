@@ -15,8 +15,10 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** A price of two digits that is [shown] with only one of them right, whose place is [right]. */
+@Serializable
 data class Misprint(val product: Product, val shown: String) {
     val right: Int get() = shown.indices.single { shown[it] == product.dollars.toString()[it] }
 
@@ -32,6 +34,7 @@ data class Misprint(val product: Product, val shown: String) {
 }
 
 /** A chip, and one more for each of the [prizes] whose right digit is picked, to let fall through a board of pegs for money. */
+@Serializable
 data class Plinko(
     val prizes: List<Misprint>,
     /** Feeds which way the next one falls. */

@@ -34,8 +34,10 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.math.abs
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** The show so far, and all that it is yet to bring. */
+@Serializable
 data class PriceState(
     /** Feeds the Big Wheel. */
     val seed: Long,
@@ -59,6 +61,7 @@ object PriceIsRight : Stocked<PriceState> {
     override val name = "The Price Is Right"
     override val overview = "Come on down! Guess what things cost, play the pricing games, spin the Big Wheel and bid on the Showcase."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = PriceState.serializer()
     override val players = 2..8
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS

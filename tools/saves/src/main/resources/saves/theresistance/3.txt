@@ -1,0 +1,3 @@
+{"game":"The Resistance","players":5,"rules":{},"seed":5549441532664255292,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"roles":["LOYAL_C","LOYAL_D","SPY_D","SPY_A","LOYAL_E"],"leader":0,"seed":6419050943160382966,"stage":["com.sqftware.gamenight.table.MissionStage.OnMission",{"played":{}}],"team":[2,1],"votes":{"4":false,"2":true,"3":true,"0":true,"1":false},"cards":[],"rejections":0,"results":[],"notice":{"text":"The team is approved, 3 to 2","seat":null,"sound":null,"isPassing":false}}},"time":1}

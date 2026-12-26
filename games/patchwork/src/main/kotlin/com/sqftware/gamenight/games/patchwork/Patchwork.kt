@@ -41,7 +41,9 @@ import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class PatchworkState(
     val table: Quilting,
     /** How many spaces the time token of whoever's turn it is has yet to go. */
@@ -68,6 +70,7 @@ object Patchwork : Game<PatchworkState> {
     override val name = "Patchwork"
     override val overview = "Two players sew quilts from odd-shaped patches, paid for with buttons and time. Leave as few holes as you can."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = PatchworkState.serializer()
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

@@ -1,0 +1,3 @@
+{"game":"Rebound","players":2,"rules":{},"seed":-555511166805379660,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"first":0,"scores":[[0],0,[1],0],"pucks":[{"dye":"RED","by":0,"at":{"x":-0.08127809901884048,"y":0.050875563196754854},"speed":{"x":0.0,"y":0.0},"isDown":true}],"step":"AIM","clacks":0,"knocks":1,"drops":1,"downAtPush":0,"said":{"text":"puts a puck in the pit","seat":0,"sound":null,"isPassing":false}}},"time":1}

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.life
 
 import com.sqftware.gamenight.table.Print
+import kotlinx.serialization.Serializable
 
 const val STOCK = 50_000
 const val DIVIDEND = 10_000
@@ -14,10 +15,12 @@ const val LOAN = 20_000
 const val REPAYMENT = 25_000
 
 /** A card that says how someone earns their living. */
+@Serializable
 sealed interface Job {
     val print: Print
 }
 
+@Serializable
 enum class Career(override val print: Print, val needsDegree: Boolean = false) : Job {
     TRAVEL_AGENT(Print.TRAVEL_AGENT),
     ATHLETE(Print.ATHLETE),
@@ -34,6 +37,7 @@ enum class Career(override val print: Print, val needsDegree: Boolean = false) :
 }
 
 /** What its holder collects on a pay day, and pays when taxes are due. */
+@Serializable
 enum class Salary(override val print: Print, val pay: Int, val taxes: Int) : Job {
     TWENTY(Print.SALARY_20, 20_000, 5_000),
     THIRTY(Print.SALARY_30, 30_000, 10_000),
@@ -59,16 +63,19 @@ enum class Home(val print: Print, val price: Int, val insurance: Int) {
 }
 
 /** What a player may buy, with a loan if need be. */
+@Serializable
 sealed interface Ware {
     val print: Print
 }
 
+@Serializable
 enum class Policy(override val print: Print) : Ware {
     CAR(Print.CAR_INSURANCE),
     HOME(Print.HOME_INSURANCE),
 }
 
 /** By its number, which pays whenever anyone spins that. */
+@Serializable
 enum class Stock(override val print: Print) : Ware {
     ONE(Print.STOCK_1),
     TWO(Print.STOCK_2),

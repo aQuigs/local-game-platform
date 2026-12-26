@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 /** The lenses clockwise from the upper left, as the sides of a table go round. */
 private val CLOCKWISE = listOf(0, 1, 3, 2)
@@ -93,6 +94,7 @@ enum class Phase {
  * the [round], [repeated] have been pressed back, and the [presses] of that show, after the last player's, of so many [pressed] in all. [lit] is
  * the lens a razz lights or a salute flashes.
  */
+@Serializable
 data class SimonState(
     val mode: Mode,
     val contenders: Contenders,
@@ -139,6 +141,7 @@ object Simon : Game<SimonState> {
     override val name = "Simon"
     override val overview = "The electronic game with four colored lights. Repeat the pattern it plays, which gets one longer every time."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = SimonState.serializer()
     override val players = 1..8
     override val options = listOf(game, skill)
     override val category = GameCategory.BOARD

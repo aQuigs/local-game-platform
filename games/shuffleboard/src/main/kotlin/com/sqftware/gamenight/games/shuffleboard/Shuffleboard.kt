@@ -38,6 +38,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** How many disks each side slides in a round. */
 internal const val EACH = 4
@@ -60,6 +61,7 @@ enum class Step {
     SCORED,
 }
 
+@Serializable
 data class ShuffleState(
     val rules: Rules,
     /** The side that slides first this round, of [sides]. */
@@ -144,6 +146,7 @@ abstract class Shuffleboard(internal val glide: Glide, private val push: Push, t
     override val stats by lazy { Stats(*counted.toTypedArray(), mostScored("Best $called") { it.scores }, rounds = Rounds(called, points = { it.scores }) { isRoundOver }) }
 
     override val players = 2..4
+    override val serializer = ShuffleState.serializer()
     override val category = GameCategory.COORDINATION
     override val hasHands = false
 

@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import kotlin.math.max
+import kotlinx.serialization.Serializable
 
 /** With so many cards, a turn starts with a trade. With more, so does what is left of one that won them. */
 internal const val FULL_HAND = 5
@@ -16,38 +17,50 @@ internal const val MOST_DICE = 3
 internal const val LIT = 3
 
 /** One with no [owner] fills the board where two play. */
+@Serializable
 data class Army(val owner: Seat?, val count: Int = 1)
 
 /** One with no [territory] is wild. */
+@Serializable
 data class RiskCard(val territory: Territory? = null)
 
 /** The armies that a seat has [left] to place, and where it has [placed] the ones before. */
+@Serializable
 data class Reserve(val left: Int = 0, val placed: List<Territory> = emptyList())
 
 /** The way that armies attack or move. */
+@Serializable
 data class Route(val from: Territory, val to: Territory)
 
 /** How far a turn has come. */
+@Serializable
 sealed interface Phase {
     /** Territories are claimed in turn while any is left, and then everyone places armies at once. */
+    @Serializable
     data class Setup(val first: Seat) : Phase
 
     /** Not at the [isStart] of a turn where it is for cards just won from a player. */
+    @Serializable
     data class Placing(val isStart: Boolean) : Phase
 
     /** [route] is the last attack, if it can go on. */
+    @Serializable
     data class Attacking(val route: Route? = null) : Phase
 
     /** The losses are yet to be taken off, once there is a defense. [blitz] is how many rolls in a row this makes, or 0 where only one was asked for. [killed] and [lost] are of those before it. */
+    @Serializable
     data class Rolled(val route: Route, val blitz: Int = 0, val killed: Int = 0, val lost: Int = 0) : Phase
 
     /** At [least] so many have to be where [route] leads. If it is for [fortifying], the turn then ends, unless all are taken back. */
+    @Serializable
     data class Moving(val route: Route, val least: Int, val fortifying: Fortifying? = null) : Phase
 
     /** [route] is the attack to go back to. */
+    @Serializable
     data class Fortifying(val route: Route? = null) : Phase
 }
 
+@Serializable
 data class RiskState(
     val rules: Rules,
     val armies: Map<Territory, Army>,

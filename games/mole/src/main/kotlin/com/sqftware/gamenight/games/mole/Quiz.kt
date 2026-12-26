@@ -4,8 +4,10 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.stock
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** Something to ask about the Mole, with the answer that is right [of] each seat still in, should that be the Mole. */
+@Serializable
 data class Question(val words: String, val answers: List<String>, val of: Map<Seat, Int>, val about: String = "") {
     /** Whether the answer tells any of them from the others. */
     val isTelling get() = of.values.distinct().size > 1
@@ -23,6 +25,7 @@ data class Question(val words: String, val answers: List<String>, val of: Map<Se
 }
 
 /** What those still in have [given] for answers, and who has [finished], from the first. The last question is who the Mole is. */
+@Serializable
 data class Quiz(val questions: List<Question>, val given: Map<Seat, List<Int>>, val finished: List<Seat> = emptyList()) {
     val isOver get() = finished.size == given.size
 
@@ -52,6 +55,7 @@ data class Quiz(val questions: List<Question>, val given: Map<Seat, List<Int>>, 
 }
 
 /** What everyone is asked about themselves, and how the quiz asks it of the Mole: a line of `profile.txt`. */
+@Serializable
 data class Trait(val ofYou: String, val ofTheMole: String, val answers: List<String>) {
     companion object {
         val all: List<Trait> by lazy { stock("mole/profile.txt").map { it.split('|') }.map { Trait(it[0], it[1], it.drop(2)) } }

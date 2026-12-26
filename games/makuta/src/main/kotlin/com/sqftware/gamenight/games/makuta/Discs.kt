@@ -7,8 +7,10 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.without
+import kotlinx.serialization.Serializable
 
 /** A cardboard token, whose back tells everyone what kind it is. */
+@Serializable
 sealed interface Disc {
     val title: String
 
@@ -22,11 +24,13 @@ sealed interface Disc {
 }
 
 /** A token that a Toa may carry, which [bonus] adds to a roll of theirs in a challenge. */
+@Serializable
 sealed interface Held : Disc {
     fun bonus(toa: Toa): Int = 0
 }
 
 /** A mask, whose [power] is what it does for a Toa in as few words as say it. */
+@Serializable
 enum class Mask(override val title: String, val power: String, private val adds: Int = 0) : Held {
     AKAKU("Kanohi Akaku", "Take another Toa's token"),
     HAU("Kanohi Hau", "Adds 5 in a challenge", 5),
@@ -44,6 +48,7 @@ enum class Mask(override val title: String, val power: String, private val adds:
 }
 
 /** Each is the elder of one Toa, which it helps the most. */
+@Serializable
 enum class Elder(override val title: String) : Held {
     NOKAMA("Turaga Nokama"),
     WHENUA("Turaga Whenua"),
@@ -61,6 +66,7 @@ enum class Elder(override val title: String) : Held {
 }
 
 /** One with so many [spokes], or a yellow one that stands for any. */
+@Serializable
 enum class Key(val spokes: Int?) : Held {
     ONE(1),
     TWO(2),
@@ -89,6 +95,7 @@ enum class Beast(val title: String, val strengths: List<Int>) {
     val all get() = strengths.flatMap { strength -> List(if (strength == strengths.last()) 4 else 3) { Rahi(this, strength) } }
 }
 
+@Serializable
 data class Rahi(val beast: Beast, val strength: Int) : Disc {
     override val title get() = "${beast.title} $strength"
     override val front get() = beast.first + beast.strengths.indexOf(strength)
@@ -97,6 +104,7 @@ data class Rahi(val beast: Beast, val strength: Int) : Disc {
 }
 
 /** What lies on a gate of Makuta's lair: the [spokes] of the three keys that open it. */
+@Serializable
 enum class Lock(val spokes: List<Int>) : Disc {
     A(listOf(2, 3, 5)),
     B(listOf(1, 3, 5)),

@@ -1,0 +1,1481 @@
+AlleyPuck dye:table.Dye x:kotlin.Int y:kotlin.Int
+HoopsBall x:kotlin.Int y:kotlin.Int z:kotlin.Int state:HoopsBallState= turned:list<kotlin.Int>= spin:list<kotlin.Int>=
+HoopsBallState CUP LOADING FREE CHUTE
+HoopsHits rim:kotlin.Int= cage:kotlin.Int= court:kotlin.Int= tray:kotlin.Int=
+LaneBed TABLE COURT
+LaneDisk side:kotlin.Int x:kotlin.Int y:kotlin.Int z:kotlin.Int= turned:list<kotlin.Int>= spin:list<kotlin.Int>=
+LensPress lens:kotlin.Int seat:table.Seat
+Monkey x:kotlin.Int y:kotlin.Int turn:kotlin.Int= link:kotlin.Int= by:kotlin.Int= lip:kotlin.Int= floor:kotlin.Int?= dx:kotlin.Int= dy:kotlin.Int= spin:kotlin.Int=
+MonkeysHand x:kotlin.Int y:kotlin.Int dx:kotlin.Int= dy:kotlin.Int=
+PocketHit on:PocketHitOn after:kotlin.Int loud:kotlin.Int
+PocketHitOn CUE RING RIM POCKET
+PocketRing number:kotlin.Int team:kotlin.Int? x:kotlin.Int y:kotlin.Int z:kotlin.Int= bends:list<PoolBend>=
+PoolBall number:kotlin.Int x:kotlin.Int y:kotlin.Int z:kotlin.Int= turned:list<kotlin.Int>= spin:list<kotlin.Int>= bends:list<PoolBend>=
+PoolBend after:kotlin.Int x:kotlin.Int y:kotlin.Int
+PoolHit on:PoolHitOn after:kotlin.Int loud:kotlin.Int
+PoolHitOn CUE RACK BALL CUSHION POCKET
+PoolReach BEHIND_LINE ANYWHERE
+ReelSpin at:list<kotlin.Int> stops:list<kotlin.Int> from:kotlin.Int= isRed:kotlin.Boolean=
+RingMarble x:kotlin.Int y:kotlin.Int seat:table.Seat?= shot:RingShot?= number:kotlin.Int= isRolling:kotlin.Boolean= turned:list<kotlin.Int>= spin:list<kotlin.Int>=
+RingShot x:kotlin.Int y:kotlin.Int toward:kotlin.Int
+TissueHit at:kotlin.Int loud:kotlin.Int
+TissueMarble number:kotlin.Int x:kotlin.Int y:kotlin.Int z:kotlin.Int
+TowerStage TAKE LAY LEFT STOOD FELL
+YardBall dye:table.Dye x:kotlin.Int y:kotlin.Int z:kotlin.Int isHome:kotlin.Boolean=
+alley pucks:list<AlleyPuck> inHand:list<table.Dye>= slides:list<kotlin.Int>= clacks:kotlin.Int= bumps:kotlin.Int= knocks:kotlin.Int= drops:kotlin.Int=
+around pile:table.PileId direction:table.Direction
+arrow degrees:kotlin.Int on:kotlin.String
+avalon.Stage games.avalon.CourtStage.Looking games.avalon.CourtStage.Named games.avalon.CourtStage.Naming games.avalon.CourtStage.Told table.MissionStage.Choosing table.MissionStage.Ending table.MissionStage.OnMission table.MissionStage.Turning table.MissionStage.Voting
+badge word:kotlin.String agent:table.Agent?=
+block color:table.PieceColor isTall:kotlin.Boolean= number:kotlin.Int?=
+blockTower thick:list<kotlin.Int>= levels:list<list<kotlin.Int>>= rest:list<list<kotlin.Int>>= moved:map<kotlin.Int,list<kotlin.Int>>= stage:TowerStage= held:kotlin.Int?= turn:kotlin.Int= told:kotlin.Int= rubs:kotlin.Int= stuck:kotlin.Int= knocked:kotlin.Int=
+branch pile:table.PileId
+car color:table.Dye riders:list<table.Rider>= heading:kotlin.Int=
+card rank:table.Rank suit:table.Suit
+cards.Asked ASKING YES NO
+cards.Faces UP OWNER OTHERS TOP DOWN
+cards.Laying table:cards.TableOf<card> books:map<list<table.Seat>,list<table.PileId>> drew:kotlin.Boolean
+cards.PileOf<card> cards:list<card> faces:cards.Faces label:kotlin.String layout:table.PileLayout= place:table.PilePlace= keepsGaps:kotlin.Boolean= gaps:list<kotlin.Int>= kind:table.PieceKind= peekers:list<table.Seat>= covered:list<kotlin.Int>=
+cards.PileOf<colorcard> cards:list<colorcard> faces:cards.Faces label:kotlin.String layout:table.PileLayout= place:table.PilePlace= keepsGaps:kotlin.Boolean= gaps:list<kotlin.Int>= kind:table.PieceKind= peekers:list<table.Seat>= covered:list<kotlin.Int>=
+cards.PileOf<print> cards:list<print> faces:cards.Faces label:kotlin.String layout:table.PileLayout= place:table.PilePlace= keepsGaps:kotlin.Boolean= gaps:list<kotlin.Int>= kind:table.PieceKind= peekers:list<table.Seat>= covered:list<kotlin.Int>=
+cards.PileOf<scan> cards:list<scan> faces:cards.Faces label:kotlin.String layout:table.PileLayout= place:table.PilePlace= keepsGaps:kotlin.Boolean= gaps:list<kotlin.Int>= kind:table.PieceKind= peekers:list<table.Seat>= covered:list<kotlin.Int>=
+cards.PileOf<table.Piece> cards:list<table.Piece> faces:cards.Faces label:kotlin.String layout:table.PileLayout= place:table.PilePlace= keepsGaps:kotlin.Boolean= gaps:list<kotlin.Int>= kind:table.PieceKind= peekers:list<table.Seat>= covered:list<kotlin.Int>=
+cards.SlapTable table:cards.TableOf<card> contenders:table.Contenders turn:table.Seat? turner:table.Seat?= notice:table.Notice?= penalty:kotlin.Int= turned:kotlin.Int= times:map<table.Seat,kotlin.time.Duration>?=
+cards.TableOf<card> piles:map<table.PileId,cards.PileOf<card>>
+cards.TableOf<colorcard> piles:map<table.PileId,cards.PileOf<colorcard>>
+cards.TableOf<print> piles:map<table.PileId,cards.PileOf<print>>
+cards.TableOf<scan> piles:map<table.PileId,cards.PileOf<scan>>
+cards.TableOf<table.Piece> piles:map<table.PileId,cards.PileOf<table.Piece>>
+cards.Tricks table:cards.TableOf<card> playing:list<table.Seat> leader:table.Seat winner:table.Seat?= exposed:table.Seat?=
+casinoChip worth:kotlin.Int
+cell column:kotlin.Int row:kotlin.Int shade:table.Shade= columns:kotlin.Int= rows:kotlin.Int= part:kotlin.Int= dye:table.Dye?= turn:kotlin.Int=
+chainReaction ways:map<table.MovingPart,table.Way> heard:list<table.Clacked>=
+checker color:table.PieceColor crowned:kotlin.Boolean= under:table.PieceColor?=
+chessman role:table.ChessRole color:table.PieceColor
+chipDrop path:list<kotlin.Int>=
+climb from:kotlin.Int= to:kotlin.Int=
+coin
+colorcard sign:table.CardSign number:kotlin.Int= color:table.CardColor?=
+contraption built:kotlin.Int= lies:map<table.LoosePiece,table.Placement>= held:table.LoosePiece?= turned:kotlin.Int= jolt:kotlin.Int= told:kotlin.Int= falls:kotlin.Int= slip:chainReaction?= beside:map<kotlin.Int,table.Standing>=
+darktower.Space a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 A-Bazaar A-Citadel A-DarkTower A-Ruin A-Sanctuary A-Tomb b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 b14 b15 b16 b17 b18 b19 b20 b21 b22 b23 b24 b25 B-Bazaar B-Citadel B-DarkTower B-Ruin B-Sanctuary B-Tomb d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 d14 d15 d16 d17 d18 d19 d20 d21 d22 D-Bazaar D-Citadel D-DarkTower D-Ruin D-Sanctuary D-Tomb F1 F2 F3 F4 z1 z2 z3 z4 z5 z6 z7 z8 z9 z10 z11 z12 z13 z14 z15 z16 z17 z18 z19 z20 z21 z22 z23 z24 z25 z26 Z-Bazaar Z-Citadel Z-DarkTower Z-Ruin Z-Sanctuary Z-Tomb
+dartboard stuck:list<table.Dartboard.Dart>= flies:table.Dartboard.Flight?=
+deed property:table.Property isMortgaged:kotlin.Boolean=
+desk near:table.Seat ball:table.Desk.Football isGoal:kotlin.Boolean=
+die face:kotlin.Int
+disc size:table.DiscSize
+domino first:kotlin.Int second:kotlin.Int
+filings number:kotlin.Int
+fingerSpots spots:list<table.FingerSpot> seconds:kotlin.Int?= phase:kotlin.Int=
+flap number:kotlin.Int isUp:kotlin.Boolean
+form lines:list<table.FormLine> start:kotlin.String= title:kotlin.String=
+foursouls.Card amgine_eht apollyon azazel bethany blue_baby bum_bo_fsp2 cain dark_judas eden eve flash_isaac guppy isaac jacob_and_esau judas lazarus lilith maggy samson the_baleful the_benighted the_broken the_capricious the_curdled the_dauntless the_deceiver the_deserter the_empty the_enigma the_fettered the_forgotten the_harlot the_hoarder the_keeper the_lost the_miser the_savage the_soiled the_zealot whore_of_babylon abyss anima_sola bag_o_trash bag_of_crafting berserk blood_lust book_of_belial book_of_virtues ceremonial_blade classic_roller dark_arts dead_weight flip forever_alone gello gimpy glitch hemoptysis holy_mantle hypercoagulation ibs incubus infestation keepers_bargain lazarus_rags lemegeton lord_of_the_pit sibling_rivalry sleight_of_hand soulbond spindown_dice sumptorium the_bone the_curse the_d6 the_revenant void wooden_nickel yum_heart a_dime a_lucky_penny a_nickel a_penny a_sack aaa_battery ace_of_diamonds algiz ansuz bag_lunch berkano black_heart black_rune blank_rune bloody_penny bomb broken_ankh broken_remote butter_bean cains_eye callus cancer charged_penny counterfeit_penny credit_card curved_horn dads_note dagaz dice_shard ehwaz emergency_contact four_cents get_out_of_jail_card gold_bomb gold_key golden_horseshoe golden_trinket guppys_hairball hagalaz holy_card i_the_magician ii_the_high_priestess iii_the_empress iv_the_emperor ix_the_hermit jera joker key lil_battery lost_soul lucky_toe magic_marker mega_battery mega_bomb o_the_fool perthro pills pills_2 pills_2_fsp2 pills_2_r pills_3 pills_3_fsp2 pills_fsp2 pills_g2 pills_r pink_eye poker_chip purple_heart questionmark_card rib_of_greed soul_heart sticky_nickel swallowed_penny tape_worm the_left_hand three_cents tick two_cents two_of_diamonds two_of_spades v_the_hierophant vi_the_lovers vii_the_chariot viii_justice wishbone x_wheel_of_fortune xi_strength xii_the_hanged_man xiii_death xiv_temperance xix_the_sun xv_the_devil xvi_the_tower xvii_the_stars xviii_the_moon xx_judgement xxi_the_world 1_up 20_20 9_volt abaddon abel alabaster_box athame auction_gavel baby_haunt backstabber ball_of_bandages battery_bum battery_pack belly_button birthright black_candle blank_card blood_puppy bobby_bomb bobs_brain book_of_sin book_of_the_dead boomerang box breakfast brimstone bum_bo bum_friend cambion_conception car_battery champion_belt chaos chaos_card charged_baby cheese_grater chocolate_milk compost consolation_prize contract_from_below crooked_penny crystal_ball curse_of_the_tower cursed_eye cursed_soul daddy_haunt daddy_long_legs_fsp2 dads_key dads_lost_coin damocles dark_bum dead_bird decoy dinner diplopia distant_admiration divorce_papers donation_machine dry_baby edens_blessing empty_vessel eternal_d6 euthanasia experimental_treatment eye_of_greed fanny_pack fetal_haunt finger fire_mind flush forget_me_now friendly_ball friendly_sack fruitcake game_breaking_bug glass_cannon gnawed_leaf goat_head godhead golden_razor_blade greeds_gullet guppys_collar guppys_eye guppys_head guppys_paw guppys_tail hallowed_ground halo_of_flies hand_me_downs handicapped_placard head_of_krampus head_of_the_keeper host_hat hourglass i_cant_believe_its_not_butter_bean infamy ipecac jar_of_flies jawbone judas_shadow keepers_box keepers_penny keepers_sack lard lemon_mishap libra library_card lil_chest lodestone lucky_foot lunch magic_skin magnet mama_haunt mama_mega marbles meat member_card mini_mush modeling_clay moms_bottle_of_pills moms_box moms_bra moms_coin_purse moms_eye_shadow moms_knife moms_purse moms_razor moms_shovel monster_manual monstros_tooth more_options mr_boom mutant_spider mystery_sack no ouija_board pageant_boy pandoras_box pay_to_play phd placebo placenta plan_c playdough_cookie polydactyly polyphemus portable_slot_machine potato_peeler punching_bag r_key rainbow_baby razor_blade red_candle red_key remote_detonator restock rock_bottom rubber_cement sack_head sack_of_pennies sacred_heart sacrificial_dagger shadow shiny_rock skeleton_key smart_fly smelter soy_milk spelunker_hat spider_mod spoon_bender starter_deck steamy_sale succubus suicide_king synthoil tarot_cloth tech_x telepathy_for_dummies the_battery the_bible the_blue_map the_butter_bean the_chest the_clicker the_compass the_d10 the_d100 the_d20 the_d4 the_dead_cat the_habit the_jar the_map the_midas_touch the_missing_page the_polaroid the_poop the_relic the_shovel the_wiz theres_options trick_penny trinity_shield two_of_clubs ultra_flesh_kid undefined x_ray_vision ambush angel_room baby_plum begotten betrayal big_spider black_bony blastocyst boil bony boom_fly boss_rush brain brownie carrion_queen charger charmed_bony charmed_clotty charmed_dip charmed_fat_bat charmed_fatty charmed_globin charmed_greedling charmed_keeper charmed_monstro chest chest_2 chub clog clotty cod_worm conjoined_fatty conquest corny curse_of_amnesia curse_of_blood_lust curse_of_empathy curse_of_fatigue curse_of_greed curse_of_impulse curse_of_loss curse_of_pain curse_of_the_blind curse_of_the_hollow curse_of_the_hunted curse_of_the_soulless curse_of_tiny_hands cursed_chest cursed_dople cursed_fatty cursed_gaper cursed_globin cursed_horf cursed_keeper_head cursed_lil_haunt cursed_moms_hand cursed_mulliboom cursed_mulligan cursed_psy_horf cursed_tumor daddy_long_legs dank_globin dark_chest dark_chest_2 dark_one death deaths_head delirium devil_deal dinga dingle dip dogma dople double_treasure dressing_table envy evil_twin famine fat_bat fatty fistula flaming_hopper fly gaper gemini globin gluttony gold_chest gold_chest_2 golden_troll_bomb greed greed_event greedling gurdy gurdy_jr gurglings gutted_fatty hanger head_trauma headless_horseman holy_bony holy_brain holy_chest holy_dinga holy_dip holy_greedling holy_keeper_head holy_moms_eye holy_mulligan holy_portal holy_psy_horf holy_squirt hopper horf hornfel hush i_am_error i_can_see_forever imp isaac_fsp2 keeper_head knight krampus larry_jr leaper leech little_horn lust lust_for_blood mama_gurdy mask_of_infamy mega_fatty mega_satan mega_troll_bomb mom moms_dead_hand moms_eye moms_hand moms_heart monstro monstro_ii mother mothers_shadow mulliboom mulligan mushroom nerve_ending null overflow pale_fatty parabite peep peeping_fatty pestilence pin pitfall polycephalus pooter portal pride psy_horf rag_man rag_mega rage_creep ragling red_ghost red_host ring_of_flies round_worm roundy satan scolex secret_room shop_upgrade sisters_vis sloth spider spiked_chest squirt steven stoney sucker swarm_of_flies swarmer the_beast the_bloat the_cage the_duke_of_flies the_fallen the_harbingers the_haunt the_lamb the_rainmaker the_scourge the_siren tnt_barrel trap_door trite troll_bombs tumor turdlings ultra_greed war we_need_to_go_deeper whipper widow wizoob wrath xl_floor soul_of_envy soul_of_gluttony soul_of_greed soul_of_guppy soul_of_lust soul_of_pride soul_of_sloth soul_of_wrath all_hallows_eve angelic_intervention battle_royale battle_royale_2 battle_royale_3 beggar black_champions blessing_of_gluttony blessing_of_greed blessing_of_steam blessing_of_the_inner_eye blessing_of_the_sack blind_rage blood_donation blood_lust_r blood_money bomb_bum bum_bo_is_loose butter_fingers challenge_room conjoined_twin devil_beggar dice_room_1 dice_room_2 dice_room_3 dice_room_4 dice_room_5 dice_room_6 edens_blessing_r equality eternal_chest floor_spikes fortune_teller greed_looms gus haunted heavy_is_the_head i_am_error_r isaacs_blessing key_master laser_eye maggys_blessing might_for_the_meek pity_for_the_poor planetarium red_champions red_vise restock_machine samsons_blessing shadow_of_famine shadow_of_war shell_game slot_machine social_goals spider_webs splash_damage spoils_of_war static_shock tax_for_the_mighty the_mirror white_champions
+gallows strokes:kotlin.Int
+games.abalone.AbaloneState black:table.Seat marbles:map<table.Hex,table.Seat> turn:table.Seat= gutters:list<list<table.Seat>>= stepping:games.abalone.SideStep?= moved:list<table.Hex>= talk:table.Talk= winners:list<table.Seat>= said:table.Notice?=
+games.abalone.SideStep way:table.Hex from:list<table.Hex>
+games.aceydeucey.AceyDeuceyState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long round:kotlin.Int dealer:table.Seat toPlay:list<table.Seat> chips:map<table.Seat,kotlin.Int> pot:kotlin.Int= bet:kotlin.Int?= aceLow:kotlin.Boolean?= callsHigher:kotlin.Boolean?= cashedOut:list<table.Seat>= isSplit:kotlin.Boolean= isOver:kotlin.Boolean= said:table.Notice?=
+games.avalon.AvalonState roles:list<table.Print> leader:table.Seat seed:kotlin.Long stage:avalon.Stage= team:list<table.Seat>= votes:map<table.Seat,kotlin.Boolean>= cards:list<table.Print>= rejections:kotlin.Int= results:list<table.Mission>= notice:table.Notice?= ladies:list<table.Seat>= named:table.Seat?=
+games.avalon.CourtStage.Looking at:table.Seat?=
+games.avalon.CourtStage.Named
+games.avalon.CourtStage.Naming
+games.avalon.CourtStage.Told
+games.baccarat.BaccaratState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long stakes:table.Stakes<games.baccarat.Bet> hands:kotlin.Int= isPlaying:kotlin.Boolean= results:list<games.baccarat.Bet>= owed:map<table.Seat,kotlin.Int>=
+games.baccarat.Bet PLAYER BANKER TIE PLAYER_PAIR BANKER_PAIR PANDA DRAGON
+games.backgammon.BackgammonState seed:kotlin.Long scores:map<list<table.Seat>,kotlin.Int> target:kotlin.Int hasCube:kotlin.Boolean crawford:kotlin.Boolean= position:games.backgammon.Position= stage:games.backgammon.Stage= turn:table.Seat= dice:list<kotlin.Int>= rolls:list<kotlin.Int>= trips:list<games.backgammon.Trip>= cube:games.backgammon.Cube?= isPlayedOn:kotlin.Boolean= said:table.Notice=
+games.backgammon.Cube stakes:kotlin.Int= owner:table.Seat?=
+games.backgammon.Position checkers:list<list<kotlin.Int>>
+games.backgammon.Stage games.backgammon.Stage.Doubled games.backgammon.Stage.Moving games.backgammon.Stage.Opening games.backgammon.Stage.Over games.backgammon.Stage.Resigned games.backgammon.Stage.Rolling
+games.backgammon.Stage.Doubled
+games.backgammon.Stage.Moving left:list<kotlin.Int> before:games.backgammon.BackgammonState?=
+games.backgammon.Stage.Opening thrown:list<table.Seat>=
+games.backgammon.Stage.Over
+games.backgammon.Stage.Resigned
+games.backgammon.Stage.Rolling
+games.backgammon.Trip by:table.Seat from:kotlin.Int to:kotlin.Int hits:kotlin.Boolean
+games.balderdash.BalderdashState rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long cards:list<games.balderdash.ClueCard> spaces:list<kotlin.Int> dasher:table.Seat stage:games.balderdash.Stage= drawn:kotlin.Int= category:games.balderdash.Category?= written:map<table.Seat,kotlin.String>= close:list<table.Seat>= answers:list<table.Answer>= votes:map<table.Seat,kotlin.Int>= earned:list<kotlin.Int>= owed:list<kotlin.Int>=
+games.balderdash.Category WORDS PEOPLE INITIALS MOVIES LAWS
+games.balderdash.Clue asks:kotlin.String answer:kotlin.String
+games.balderdash.ClueCard clues:list<games.balderdash.Clue>
+games.balderdash.Stage ROLL ROLLED CHOOSE WRITE JUDGE VOTE REVEAL MOVE OVER
+games.bananagrams.BananagramsState rules:kotlinx.serialization.ContextualSerializer<Rules> hands:list<games.bananagrams.Hand> bunch:list<letterTile> isSplit:kotlin.Boolean= seconds:kotlin.Int= said:table.Notice?= caller:table.Seat?= isJudged:kotlin.Boolean=
+games.bananagrams.Grid laid:map<table.Square,letterTile>= window:games.bananagrams.Window=
+games.bananagrams.Hand held:list<letterTile> grid:games.bananagrams.Grid= isChecked:kotlin.Boolean= isResigning:kotlin.Boolean= out:kotlin.String?= watched:table.Seat?=
+games.bananagrams.Window left:kotlin.Int= top:kotlin.Int= across:kotlin.Int=
+games.barrelofmonkeys.BarrelState scores:list<kotlin.Int> seed:kotlin.Long toy:monkeys= pour:kotlin.Int?= turn:kotlin.Int= seconds:kotlin.Int=
+games.battleship.BattleshipState rules:kotlinx.serialization.ContextualSerializer<Rules> first:table.Seat seed:kotlin.Long fleets:list<map<games.battleship.Ship,games.battleship.Lying>>= ready:list<table.Seat>= turn:table.Seat= aimed:list<table.Square>= isFiring:kotlin.Boolean= volleys:list<games.battleship.Volley>= winners:list<table.Seat>= said:table.Notice?=
+games.battleship.Lying first:table.Square isDown:kotlin.Boolean=
+games.battleship.Ship CARRIER BATTLESHIP CRUISER SUBMARINE DESTROYER
+games.battleship.Volley seat:table.Seat at:list<table.Square>
+games.blackjack.Stage BETTING DEALING MATCHING CHECKING PLAYING OVER
+games.blackjack.TwentyOneState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> hand:kotlin.Int seed:kotlin.Long stakes:table.Stakes<table.PileId> stage:games.blackjack.Stage= brought:map<table.Seat,kotlin.Int>= toDeal:list<table.PileId>= toMatch:list<table.Seat>= toInsure:list<table.Seat>= toPlay:list<table.PileId>= isDoubled:kotlin.Boolean= undecided:list<table.PileId>= surrendered:list<table.PileId>= said:table.Notice?=
+games.blokus.BlokusState rules:kotlinx.serialization.ContextualSerializer<Rules> players:kotlin.Int first:table.Seat laid:list<table.Laid>= turn:kotlin.Int?= out:list<kotlin.Int>= passes:kotlin.Int= sharedPasses:kotlin.Int= said:table.Notice?=
+games.boggle.BoggleState rules:kotlinx.serialization.ContextualSerializer<Rules> scores:map<list<table.Seat>,kotlin.Int> seed:kotlin.Long shaker:table.Seat shakes:kotlin.Int= isShaken:kotlin.Boolean= tray:list<letterDie>= found:map<table.Seat,list<kotlin.String>>= done:list<table.Seat>= finds:list<games.boggle.Find>?= beats:kotlin.Int= missed:kotlin.String?= round:kotlin.Int= isOver:kotlin.Boolean=
+games.boggle.Find word:kotlin.String by:list<table.Seat> isReal:kotlin.Boolean
+games.boobytrap.BoobyTrapState players:kotlin.Int rules:kotlinx.serialization.ContextualSerializer<Rules> turn:table.Seat pack:games.boobytrap.Pack shown:games.boobytrap.Pack?= held:kotlin.Int?= passes:kotlin.Int= kept:list<list<table.DiscSize>>= springs:list<kotlin.Int>= discard:list<table.DiscSize>= popped:list<table.SpringTray.Spot>= said:table.Notice?=
+games.boobytrap.Pack xs:list<kotlin.Int> ys:list<kotlin.Int> present:list<kotlin.Boolean> bar:kotlin.Int
+games.bridge.Auction dealer:table.Seat calls:list<say>=
+games.bridge.BridgeState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long auction:games.bridge.Auction hands:kotlin.Int= scores:map<list<table.Seat>,kotlin.Int>= below:map<list<table.Seat>,kotlin.Int>= games:map<list<table.Seat>,kotlin.Int>= gained:kotlin.Int=
+games.bs.BsState table:cards.TableOf<card> players:kotlin.Int turn:table.Seat rank:table.Rank claim:games.bs.Claim? notice:table.Notice? most:kotlin.Int reveal:games.bs.Reveal?=
+games.bs.Claim seat:table.Seat rank:table.Rank count:kotlin.Int
+games.bs.Reveal caller:table.Seat?
+games.bunco.BuncoState seed:kotlin.Long turn:table.Seat said:table.Notice points:map<list<table.Seat>,kotlin.Int> total:list<kotlin.Int> buncos:list<kotlin.Int> won:list<table.Seat>= fuzzy:table.Seat?= dice:list<kotlin.Int>= rolls:kotlin.Int= turnPoints:kotlin.Int= isRolling:kotlin.Boolean=
+games.canasta.CanastaState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long scores:map<list<table.Seat>,kotlin.Int> books:map<list<table.Seat>,list<table.PileId>> dealer:table.Seat turn:table.Seat before:map<table.PileId,kotlin.Int>= began:cards.Laying= drawn:kotlin.Boolean= isTaking:kotlin.Boolean= asked:cards.Asked?= laidDown:list<list<table.Seat>>= melded:list<table.Seat>= isOver:kotlin.Boolean= wentOut:table.Seat?= notice:table.Notice?=
+games.candyland.CandyLandState seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> turn:table.Seat table:cards.TableOf<print> spaces:list<kotlin.Int> isDrawn:kotlin.Boolean= left:kotlin.Int= passed:kotlin.Int= said:table.Notice
+games.casinowar.Bet CARD TIE WAR
+games.casinowar.CasinoWarState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long stakes:table.Stakes<games.casinowar.Bet> hands:kotlin.Int= isPlaying:kotlin.Boolean= toAnswer:list<table.Seat>=
+games.catan.Area TRADE POLITICS SCIENCE
+games.catan.Ashore
+games.catan.Assisting due:list<table.Seat>
+games.catan.Bargaining
+games.catan.Bartering left:list<table.Seat>
+games.catan.Battling at:table.Hex?=
+games.catan.Betraying moved:list<table.Hex>
+games.catan.Bidding waiting:list<table.Seat>
+games.catan.Boon VOYAGE GOLD FIVE FOUR
+games.catan.Brewing first:kotlin.Int?=
+games.catan.Build ROAD SETTLEMENT CITY SHIP DEVELOPMENT WALL KNIGHT STRONG_KNIGHT MIGHTY_KNIGHT BRIDGE HARBOR MERCHANT METROPOLIS HARBOR_SETTLEMENT VESSEL SETTLER CREW RIDER
+games.catan.Building seat:table.Seat isCity:kotlin.Boolean= chits:kotlin.Int= isToppled:kotlin.Boolean=
+games.catan.Capturing
+games.catan.Caravans oases:list<table.Hex> all:kotlin.Int starts:map<games.catan.Side,games.catan.Corner> camels:map<games.catan.Side,games.catan.Corner>= heads:list<games.catan.Corner>= hasBuilt:kotlin.Boolean=
+games.catan.Cargo SETTLER CREW HAUL SACK
+games.catan.Casting then:games.catan.Sailing
+games.catan.CatanState scenario:games.catan.Scenario island:games.catan.Island colors:list<games.catan.Color> awards:list<table.Print>= isFriendly:kotlin.Boolean allBuild:kotlin.Boolean seed:kotlin.Long turn:table.Seat partIn:table.Seat?= phase:games.catan.Phase aimed:table.PileId?= robber:table.Hex? pirate:table.Hex?= hands:list<list<games.catan.Resource>> setOut:list<list<games.catan.Resource>>= trade:games.catan.Trade= purchases:kotlin.Int= sales:kotlin.Int= deck:list<table.Print> held:list<list<table.Print>>= bought:kotlin.Int= hasRolled:kotlin.Boolean= hasPlayed:kotlin.Boolean= knights:list<kotlin.Int>= buildings:map<games.catan.Corner,games.catan.Building>= routes:map<games.catan.Side,games.catan.Laid>= launched:list<games.catan.Side>= hasSailed:kotlin.Boolean= longest:table.Seat?= largest:table.Seat?= harbormaster:table.Seat?= events:games.catan.Events?= duel:games.catan.Duel?= dice:list<kotlin.Int>= rolls:kotlin.Int= notice:table.Notice?= own:games.catan.Own= resignedTo:table.Seat?=
+games.catan.Charging at:games.catan.Side then:games.catan.Hauling
+games.catan.Chasing then:games.catan.Sailing
+games.catan.Choosing
+games.catan.Cloth villages:map<games.catan.Corner,games.catan.Village> supply:kotlin.Int bolts:list<kotlin.Int>
+games.catan.Color RED BLUE WHITE ORANGE GREEN BROWN
+games.catan.Compensating any:kotlin.Boolean left:kotlin.Int=
+games.catan.Corner x:kotlin.Int y:kotlin.Int
+games.catan.Counting sides:map<table.Seat,games.catan.Side>
+games.catan.Deserting victim:table.Seat
+games.catan.Duel tokens:list<kotlin.Int>= earlier:kotlin.Int?= hasActed:kotlin.Boolean= hasParted:kotlin.Boolean=
+games.catan.Embarking first:table.Seat left:list<games.catan.Placement>
+games.catan.Events deck:list<table.Print> turned:list<table.Print>= open:table.Print?=
+games.catan.Explorers missions:map<games.catan.Mission,games.catan.Track> numbers:list<kotlin.Int>= ships:map<kotlin.Int,games.catan.Vessel>= basins:map<games.catan.Corner,list<games.catan.Cargo>>= lairs:map<table.Hex,games.catan.Lair>= raider:games.catan.Raider?= shoals:map<table.Hex,games.catan.Shoal>= villages:map<table.Hex,games.catan.SpiceVillage>=
+games.catan.Fishery grounds:map<games.catan.Corner,kotlin.Int> lakes:map<table.Hex,list<kotlin.Int>> pool:list<kotlin.Int> spent:list<kotlin.Int>= catches:list<list<kotlin.Int>> boot:table.Seat?=
+games.catan.Founding area:games.catan.Area
+games.catan.Given
+games.catan.Giving owed:map<table.Seat,kotlin.Int>
+games.catan.Hauling left:kotlin.Int isFed:kotlin.Boolean= tried:list<games.catan.Side>= card:table.Print?= neutral:kotlin.Int=
+games.catan.Invasion army:kotlin.Int castles:list<table.Hex> barbarians:map<table.Hex,kotlin.Int> prisoners:list<kotlin.Int> riders:map<games.catan.Side,games.catan.Rider>=
+games.catan.Inventing
+games.catan.Island terrain:map<table.Hex,games.catan.Terrain> numbers:map<table.Hex,kotlin.Int> harbors:map<games.catan.Side,games.catan.Resource?> start:list<table.Hex>= areas:list<list<table.Hex>>= robber:table.Hex?= pirate:table.Hex?= hidden:map<table.Hex,kotlin.Pair<games.catan.Terrain,kotlin.Int?>>= unplaced:list<games.catan.Resource?>= barren:list<table.Hex>= also:map<table.Hex,kotlin.Int>= plazas:map<table.Hex,list<games.catan.Corner>>=
+games.catan.Judging vying:games.catan.Vying
+games.catan.Knight seat:table.Seat rank:kotlin.Int= isActive:kotlin.Boolean= isFresh:kotlin.Boolean= isPromoted:kotlin.Boolean=
+games.catan.Laid seat:table.Seat build:games.catan.Build isDamaged:kotlin.Boolean=
+games.catan.Lair crews:list<table.Seat>= isCaptured:kotlin.Boolean=
+games.catan.Landed
+games.catan.Landing numbers:list<kotlin.Int>= come:list<kotlin.Int>= times:kotlin.Int=
+games.catan.Leading decider:table.Seat sides:map<table.Seat,games.catan.Side>= next:table.Seat?= last:games.catan.Corner?=
+games.catan.Luring
+games.catan.Merchant seat:table.Seat hex:table.Hex
+games.catan.Mission LAIRS FISH SPICES
+games.catan.Mustering card:table.Print
+games.catan.Neighboring due:list<table.Seat>
+games.catan.Overrunning hex:table.Hex
+games.catan.Own games.catan.Caravans games.catan.Cloth games.catan.Explorers games.catan.Fishery games.catan.Invasion games.catan.Pirates games.catan.Plain games.catan.Realm games.catan.Rivers games.catan.Tribe games.catan.Wagons games.catan.Wonders
+games.catan.Phase games.catan.Ashore games.catan.Assisting games.catan.Bargaining games.catan.Bartering games.catan.Battling games.catan.Betraying games.catan.Bidding games.catan.Brewing games.catan.Capturing games.catan.Casting games.catan.Charging games.catan.Chasing games.catan.Choosing games.catan.Compensating games.catan.Counting games.catan.Deserting games.catan.Embarking games.catan.Founding games.catan.Given games.catan.Giving games.catan.Hauling games.catan.Inventing games.catan.Judging games.catan.Landed games.catan.Landing games.catan.Leading games.catan.Luring games.catan.Mustering games.catan.Neighboring games.catan.Overrunning games.catan.Phase.Discarding games.catan.Phase.Harboring games.catan.Phase.Mining games.catan.Phase.Monopoly games.catan.Phase.Opening games.catan.Phase.Placing games.catan.Phase.Playing games.catan.Phase.Plundering games.catan.Phase.RoadBuilding games.catan.Phase.Robbing games.catan.Phase.Rolled games.catan.Phase.Stealing games.catan.Phase.YearOfPlenty games.catan.Picking games.catan.Pillaging games.catan.Placing games.catan.Posting games.catan.Preaching games.catan.Profiting games.catan.Prowling games.catan.Quaking games.catan.Raiding games.catan.Recalling games.catan.Relaying games.catan.Repaying games.catan.Returning games.catan.Rewarding games.catan.Riding games.catan.Sailing games.catan.Seconding games.catan.Shifting games.catan.Siding games.catan.Smithing games.catan.Spying games.catan.Storming games.catan.Swapping games.catan.Turned games.catan.Venturing games.catan.Vying games.catan.Yielding
+games.catan.Phase.Discarding owed:map<table.Seat,kotlin.Int> toRob:kotlin.Boolean=
+games.catan.Phase.Harboring harbor:games.catan.Resource? then:games.catan.Phase
+games.catan.Phase.Mining owed:map<table.Seat,kotlin.Int> then:games.catan.Phase?= why:kotlin.String=
+games.catan.Phase.Monopoly
+games.catan.Phase.Opening round:list<table.Seat> rolling:list<table.Seat> faces:list<list<kotlin.Int>> times:list<kotlin.Int>
+games.catan.Phase.Placing first:table.Seat later:list<table.Seat>= settlement:games.catan.Corner?=
+games.catan.Phase.Playing
+games.catan.Phase.Plundering victim:table.Seat
+games.catan.Phase.RoadBuilding left:kotlin.Int card:table.Print?=
+games.catan.Phase.Robbing
+games.catan.Phase.Rolled
+games.catan.Phase.Stealing victims:list<table.Seat> isPirate:kotlin.Boolean= then:games.catan.Phase?=
+games.catan.Phase.YearOfPlenty left:kotlin.Int
+games.catan.Picking victim:table.Seat left:kotlin.Int
+games.catan.Pillaging due:list<table.Seat>
+games.catan.Pirates quests:list<games.catan.Quest> round:list<table.Hex> calm:table.Hex? warships:list<games.catan.Side>=
+games.catan.Placement by:table.Seat build:games.catan.Build of:table.Seat=
+games.catan.Placing
+games.catan.Plain
+games.catan.Posting knight:games.catan.Knight places:list<games.catan.Corner> by:table.Seat= isSpare:kotlin.Boolean=
+games.catan.Preaching
+games.catan.Profiting taker:table.Seat
+games.catan.Prowling then:games.catan.Sailing?=
+games.catan.Quaking due:list<table.Seat>
+games.catan.Quest port:games.catan.Corner landing:games.catan.Corner fortress:games.catan.Corner lairs:kotlin.Int=
+games.catan.Raider seat:table.Seat at:table.Hex
+games.catan.Raiding left:kotlin.Int
+games.catan.Realm levels:list<map<games.catan.Area,kotlin.Int>> metropolises:map<games.catan.Area,games.catan.Corner>= walls:list<games.catan.Corner>= knights:map<games.catan.Corner,games.catan.Knight>= ship:kotlin.Int= hasLanded:kotlin.Boolean= decks:map<games.catan.Area,list<table.Print>> laid:list<list<table.Print>> merchant:games.catan.Merchant?= played:list<table.Print>= cranes:kotlin.Int= fleets:list<games.catan.Resource>=
+games.catan.Recalling
+games.catan.Relaying
+games.catan.Repaying other:table.Seat resource:games.catan.Resource left:list<table.Seat>
+games.catan.Resource BRICK LUMBER WOOL GRAIN ORE PAPER CLOTH COIN GOLD
+games.catan.Returning due:list<table.Seat> then:games.catan.Phase?
+games.catan.Rewarding heroes:list<table.Seat>
+games.catan.Rider seat:table.Seat ridden:kotlin.Int=
+games.catan.Riding
+games.catan.Rivers hexes:map<table.Hex,token> crossings:list<games.catan.Side>
+games.catan.Sailing trips:map<kotlin.Int,games.catan.Trip>= under:kotlin.Int?= hasCast:kotlin.Boolean=
+games.catan.Scenario CATAN KNIGHTS FISHERMEN RIVERS CARAVANS ATTACK LAND_HO PIRATE_LAIRS FISH SPICES MISSIONS WAGONS NEW_SHORES ISLANDS FOG DESERT TRIBE CLOTH PIRATES WONDERS NEW_WORLD
+games.catan.Seconding built:games.catan.Build then:games.catan.Phase
+games.catan.Shifting driven:games.catan.Side?= then:games.catan.Hauling?= isLured:kotlin.Boolean=
+games.catan.Shoal number:kotlin.Int hasHaul:kotlin.Boolean=
+games.catan.Side ends:list<games.catan.Corner>
+games.catan.Siding waiting:list<table.Seat> sides:map<table.Seat,games.catan.Side>=
+games.catan.Smithing left:kotlin.Int
+games.catan.SpiceVillage boon:games.catan.Boon friends:list<table.Seat>=
+games.catan.Spying victim:table.Seat
+games.catan.Storming
+games.catan.Swapping due:list<table.Seat>
+games.catan.Terrain FOREST PASTURE FIELDS HILLS MOUNTAINS DESERT GOLD SEA FOG LAKE SWAMP CASTLE QUARRY GLASSWORKS OASIS SHOAL JUNGLE COUNCIL
+games.catan.Track steps:list<kotlin.Int> first:table.Seat?=
+games.catan.Trade asked:list<games.catan.Resource>= accepted:list<table.Seat>= putTo:table.Seat?=
+games.catan.Train FIRST SECOND THIRD FOURTH FIFTH
+games.catan.Tribe chits:list<games.catan.Side> cards:map<games.catan.Side,table.Print> taken:list<kotlin.Int> kept:list<list<games.catan.Resource?>>
+games.catan.Trip gone:kotlin.Int= isOver:kotlin.Boolean= isFed:kotlin.Boolean= hasPaid:kotlin.Boolean= hasRolled:kotlin.Boolean= shared:kotlin.Int=
+games.catan.Turned
+games.catan.Venturing
+games.catan.Vessel seat:table.Seat at:games.catan.Side hold:list<games.catan.Cargo>=
+games.catan.Village number:kotlin.Int cloth:kotlin.Int=
+games.catan.Vying hex:table.Hex rolling:list<table.Seat> faces:map<table.Seat,kotlin.Int>= times:kotlin.Int=
+games.catan.Wagon at:games.catan.Corner train:games.catan.Train= load:games.catan.Ware?= delivered:kotlin.Int=
+games.catan.Wagons tiles:map<table.Hex,token> stocks:map<games.catan.Terrain,list<games.catan.Ware>> barbarians:list<games.catan.Side> wagons:map<table.Seat,games.catan.Wagon>=
+games.catan.Ware TOOLS SAND MARBLE GLASS
+games.catan.Wonder CATHEDRAL BRIDGE WALL MONUMENT THEATER
+games.catan.Wonders works:list<games.catan.Work> strait:list<games.catan.Corner> wasteland:list<games.catan.Corner> closed:list<games.catan.Corner>
+games.catan.Work wonder:games.catan.Wonder builder:table.Seat?= levels:kotlin.Int=
+games.catan.Yielding
+games.catchphrase.CatchPhraseState rules:kotlinx.serialization.ContextualSerializer<Rules> teams:list<games.catchphrase.Team> seed:kotlin.Long turn:games.catchphrase.Team held:map<games.catchphrase.Team,kotlin.Int>= spaces:map<games.catchphrase.Team,kotlin.Int>= round:kotlin.Int= words:kotlin.Int= stage:games.catchphrase.Stage= pace:games.catchphrase.Pace?= said:table.Notice?=
+games.catchphrase.Pace SLOW MEDIUM FAST
+games.catchphrase.Stage BOARD READY CLUES STEAL
+games.catchphrase.Team TEAL PURPLE
+games.chardee.Bottle card:games.chardee.Card cast:games.chardee.Cast scattered:list<kotlin.Int> placed:list<kotlin.Int>= left:kotlin.Int= notice:table.Notice?= ending:games.chardee.Ending?=
+games.chardee.Card category:kotlin.String task:games.chardee.Task text:kotlin.String answer:kotlin.String= seconds:kotlin.Int=
+games.chardee.Cast teams:list<kotlin.Int> by:kotlin.Int sent:list<table.Seat>
+games.chardee.ChardeeState rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long teams:list<kotlin.Int> dealt:map<games.chardee.Level,list<games.chardee.Card>> turn:kotlin.Int left:kotlin.Int sides:list<games.chardee.Side>= decks:map<games.chardee.Level,list<games.chardee.Card>>= stage:games.chardee.Stage= timeOut:games.chardee.TimeOut?= spoken:games.chardee.Spoken?= drawn:kotlin.Int= said:table.Notice?=
+games.chardee.Clue card:games.chardee.Card cast:games.chardee.Cast ready:list<table.Seat>= looking:kotlin.Int= left:kotlin.Int?= ending:games.chardee.Ending?=
+games.chardee.Contest card:games.chardee.Card cast:games.chardee.Cast ending:games.chardee.Ending?=
+games.chardee.Dare card:games.chardee.Card cast:games.chardee.Cast left:kotlin.Int?= ending:games.chardee.Ending?=
+games.chardee.Darts card:games.chardee.Card cast:games.chardee.Cast seed:kotlin.Int isDown:kotlin.Boolean= thrown:kotlin.Int= isFlying:kotlin.Boolean= waited:kotlin.Int= ending:games.chardee.Ending?=
+games.chardee.Ending games.chardee.Ending.Failed games.chardee.Ending.Nobody games.chardee.Ending.Renamed games.chardee.Ending.Speaking games.chardee.Ending.Won
+games.chardee.Ending.Failed how:kotlin.String sound:table.Sound?=
+games.chardee.Ending.Nobody how:kotlin.String sound:table.Sound?=
+games.chardee.Ending.Renamed name:kotlin.String how:kotlin.String=
+games.chardee.Ending.Speaking accents:list<kotlin.String> how:kotlin.String=
+games.chardee.Ending.Won team:kotlin.Int how:kotlin.String
+games.chardee.Globe card:games.chardee.Card cast:games.chardee.Cast landing:list<kotlin.String> spun:kotlin.Int= step:kotlin.Int?= ending:games.chardee.Ending?=
+games.chardee.Gobble card:games.chardee.Card cast:games.chardee.Cast feeding:table.Feeding ending:games.chardee.Ending?=
+games.chardee.Holding card:games.chardee.Card cast:games.chardee.Cast phase:kotlin.Int down:list<table.Seat>= held:kotlin.Int?= waited:kotlin.Int= ending:games.chardee.Ending?=
+games.chardee.Level MIND BODY SPIRIT
+games.chardee.Offense QUESTION CURSE SPILL ACCENT CHEAT
+games.chardee.Rename card:games.chardee.Card cast:games.chardee.Cast typist:table.Seat?= ending:games.chardee.Ending?=
+games.chardee.Side name:kotlin.String passed:kotlin.Int= won:list<games.chardee.Card>= total:kotlin.Int= eaten:list<kotlin.Int>?= sent:kotlin.Int=
+games.chardee.Spoken card:games.chardee.Card accents:list<kotlin.String>
+games.chardee.Stage games.chardee.Stage.BlackCard games.chardee.Stage.Break games.chardee.Stage.Chance games.chardee.Stage.Draw games.chardee.Stage.Ended games.chardee.Stage.Jail games.chardee.Stage.Playing games.chardee.Stage.Ritual games.chardee.Stage.Smash games.chardee.Stage.Steal
+games.chardee.Stage.BlackCard isHeads:kotlin.Boolean?= times:kotlin.Int=
+games.chardee.Stage.Break team:kotlin.Int why:kotlin.String
+games.chardee.Stage.Chance card:games.chardee.Card
+games.chardee.Stage.Draw
+games.chardee.Stage.Ended trial:games.chardee.Trial isAtPlank:kotlin.Boolean=
+games.chardee.Stage.Jail left:kotlin.Int?=
+games.chardee.Stage.Playing trial:games.chardee.Trial
+games.chardee.Stage.Ritual
+games.chardee.Stage.Smash winner:kotlin.Int how:kotlin.String hits:kotlin.Int= left:kotlin.Int=
+games.chardee.Stage.Steal card:games.chardee.Card how:kotlin.String
+games.chardee.Task TRIVIA DARE CLUE CONTEST RENAME BOTTLE GRAPES DARTS FINGERS GLOBE JAIL SKIP GAIN LOSE
+games.chardee.TimeOut caller:table.Seat offense:games.chardee.Offense?= culprit:table.Seat?= drunk:kotlin.Int=
+games.chardee.Trial games.chardee.Bottle games.chardee.Clue games.chardee.Contest games.chardee.Dare games.chardee.Darts games.chardee.Globe games.chardee.Gobble games.chardee.Holding games.chardee.Rename games.chardee.Trivia
+games.chardee.Trivia card:games.chardee.Card cast:games.chardee.Cast isShown:kotlin.Boolean= ending:games.chardee.Ending?=
+games.checkers.CheckersState black:table.Seat rules:kotlinx.serialization.ContextualSerializer<Rules> position:map<table.Square,checker> turn:table.Seat= stage:games.checkers.Stage= taken:list<list<checker>>= path:list<table.Square>= quiet:kotlin.Int= seen:table.Repeats<map<table.Square,checker>>= talk:table.Talk= winners:list<table.Seat>= said:table.Notice?=
+games.checkers.Stage games.checkers.Stage.Crowning games.checkers.Stage.Jumping games.checkers.Stage.Moving
+games.checkers.Stage.Crowning at:table.Square
+games.checkers.Stage.Jumping at:table.Square
+games.checkers.Stage.Moving
+games.chess.ChessState white:table.Seat position:games.chess.Position= promoting:table.Square?= taken:list<list<chessman>>= path:list<table.Square>= quiet:kotlin.Int= seen:table.Repeats<games.chess.Position>= talk:table.Talk= winners:list<table.Seat>= said:table.Notice?=
+games.chess.Position men:map<table.Square,chessman> turn:table.PieceColor= unmoved:list<table.Square>= passed:table.Square?= isShuffled:kotlin.Boolean=
+games.chinesecheckers.ChineseCheckersState players:kotlin.Int marbles:map<table.Hex,table.Seat> turn:table.Seat way:list<table.Hex>= ahead:list<table.Hex>= winner:table.Seat?= said:table.Notice?=
+games.chutesandladders.ChutesAndLaddersState seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> turn:table.Seat squares:list<kotlin.Int> degrees:kotlin.Int= spins:kotlin.Int= isSpinning:kotlin.Boolean= left:kotlin.Int= isRiding:kotlin.Boolean= said:table.Notice
+games.clue.ClueCard games.clue.Room games.clue.Suspect games.clue.Weapon
+games.clue.ClueState solution:list<games.clue.ClueCard> hands:list<list<games.clue.ClueCard>> where:map<games.clue.ClueCard,table.PileId> first:table.Seat seed:kotlin.Long dice:list<kotlin.Int> rolls:kotlin.Int= turn:table.Seat= phase:games.clue.Phase= out:list<table.Seat>= summoned:list<table.Seat>= suggestion:games.clue.Suggestion= shown:list<games.clue.Shown>= winners:list<table.Seat>=
+games.clue.Phase games.clue.Phase.Answered games.clue.Phase.Looking games.clue.Phase.Moving games.clue.Phase.Naming games.clue.Phase.Passed games.clue.Phase.Showing games.clue.Phase.Starting games.clue.Phase.Suggested
+games.clue.Phase.Answered
+games.clue.Phase.Looking accused:list<games.clue.ClueCard>
+games.clue.Phase.Moving from:table.PileId targets:list<table.PileId>
+games.clue.Phase.Naming picked:list<games.clue.ClueCard> before:games.clue.Phase?=
+games.clue.Phase.Passed seat:table.Seat
+games.clue.Phase.Showing seat:table.Seat
+games.clue.Phase.Starting
+games.clue.Phase.Suggested
+games.clue.Room STUDY HALL LOUNGE LIBRARY BILLIARD_ROOM DINING_ROOM CONSERVATORY BALLROOM KITCHEN
+games.clue.Shown card:games.clue.ClueCard by:table.Seat to:table.Seat
+games.clue.Suggestion cards:list<games.clue.ClueCard>= shown:games.clue.Shown?= isNews:kotlin.Boolean=
+games.clue.Suspect SCARLET MUSTARD WHITE GREEN PEACOCK PLUM
+games.clue.Weapon KNIFE CANDLESTICK REVOLVER ROPE PIPE WRENCH
+games.codenames.CodenamesState words:list<kotlin.String> key:list<table.Agent> turn:games.codenames.Team teams:map<games.codenames.Team,list<table.Seat>> stage:games.codenames.Stage= covered:list<kotlin.Int>= notice:table.Notice?=
+games.codenames.Stage games.codenames.Stage.Clue games.codenames.Stage.Guessing games.codenames.Stage.Leading games.codenames.Stage.Touched games.codenames.Stage.Won games.codenames.Stage.Wording
+games.codenames.Stage.Clue
+games.codenames.Stage.Guessing clue:kotlin.Int? word:kotlin.String?= guessed:kotlin.Int=
+games.codenames.Stage.Leading
+games.codenames.Stage.Touched at:kotlin.Int during:games.codenames.Stage.Guessing
+games.codenames.Stage.Won by:games.codenames.Team isKeyShown:kotlin.Boolean=
+games.codenames.Stage.Wording clue:kotlin.Int? isRefused:kotlin.Boolean=
+games.codenames.Team RED BLUE
+games.concentration.ConcentrationState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> turn:table.Seat pairs:list<kotlin.Int> turned:list<kotlin.Int>= misses:kotlin.Int= said:table.Notice?=
+games.coup.Action INCOME FOREIGN_AID TAX STEAL EXCHANGE ASSASSINATE COUP
+games.coup.Claim seat:table.Seat card:table.Print
+games.coup.CoupState table:cards.TableOf<table.Piece> contenders:table.Contenders turn:table.Seat seed:kotlin.Long stage:games.coup.Stage= action:games.coup.Action?= target:table.Seat?= claim:games.coup.Claim?= notice:table.Notice?=
+games.coup.Stage games.coup.Stage.Aiming games.coup.Stage.Choosing games.coup.Stage.Losing games.coup.Stage.Lost games.coup.Stage.Objecting games.coup.Stage.Proven games.coup.Stage.Proving games.coup.Stage.PutBack games.coup.Stage.Swapping
+games.coup.Stage.Aiming action:games.coup.Action
+games.coup.Stage.Choosing
+games.coup.Stage.Losing seat:table.Seat upshot:games.coup.Upshot
+games.coup.Stage.Lost upshot:games.coup.Upshot
+games.coup.Stage.Objecting allowed:list<table.Seat>=
+games.coup.Stage.Proven challenger:table.Seat
+games.coup.Stage.Proving challenger:table.Seat
+games.coup.Stage.PutBack challenger:table.Seat
+games.coup.Stage.Swapping
+games.coup.Upshot MAY_BE_BLOCKED HAPPENS CALLED_OFF OVER
+games.couronne.CouronneState rules:kotlinx.serialization.ContextualSerializer<Rules> teams:list<list<table.Seat>> rings:list<games.couronne.Slider> cue:poolCue turn:kotlin.Int= isBreak:kotlin.Boolean= under:list<kotlin.Int>?= tick:kotlin.Int= hits:list<PocketHit>= bends:map<kotlin.Int,list<PoolBend>>= blown:list<kotlin.Int>= winners:list<kotlin.Int>= said:table.Notice?=
+games.couronne.Slider number:kotlin.Int team:kotlin.Int? at:table.Vector speed:table.Vector= spins:kotlin.Double= pocket:kotlin.Int?= down:kotlin.Double= falling:kotlin.Double=
+games.craps.Bet games.craps.Bet.Big games.craps.Bet.Come games.craps.Bet.ComeOn games.craps.Bet.Every games.craps.Bet.Hard games.craps.Bet.Line games.craps.Bet.Odds games.craps.Bet.OneThrow games.craps.Bet.Place
+games.craps.Bet.Big number:kotlin.Int
+games.craps.Bet.Come isDont:kotlin.Boolean
+games.craps.Bet.ComeOn number:kotlin.Int isDont:kotlin.Boolean
+games.craps.Bet.Every numbers:list<kotlin.Int> pays:games.craps.Pays
+games.craps.Bet.Hard number:kotlin.Int
+games.craps.Bet.Line isDont:kotlin.Boolean
+games.craps.Bet.Odds isDont:kotlin.Boolean number:kotlin.Int?=
+games.craps.Bet.OneThrow pays:map<kotlin.Int,games.craps.Pays>
+games.craps.Bet.Place number:kotlin.Int
+games.craps.CrapsState seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> stakes:table.Stakes<games.craps.Bet> shooter:table.Seat dice:games.craps.Throw said:table.Notice point:kotlin.Int?= since:list<kotlin.Int>= idle:list<table.Seat>= throws:kotlin.Int= throwsInTurn:kotlin.Int= isRolling:kotlin.Boolean= isOver:kotlin.Boolean=
+games.craps.Pays win:kotlin.Int per:kotlin.Int=
+games.craps.Throw first:kotlin.Int second:kotlin.Int
+games.cribbage.CribbageState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long board:table.Pegboard step:games.cribbage.Step= dealer:table.Seat= kept:map<table.Seat,list<card>>= turn:table.Seat= gone:list<table.Seat>= due:games.cribbage.Due?= toCount:list<table.PileId>= said:table.Notice?=
+games.cribbage.Due seat:table.Seat points:kotlin.Int
+games.cribbage.Step CUT DEAL LAY_AWAY STARTER PLAY SHOW
+games.darktower.Band home:games.darktower.Kingdom at:darktower.Space= warriors:kotlin.Int= gold:kotlin.Int= food:kotlin.Int= stage:kotlin.Int= items:list<games.darktower.Item>= curse:games.darktower.Purse?= isRested:kotlin.Boolean=
+games.darktower.Beat tower:tower= world:games.darktower.World said:table.Notice?= heard:table.Notice?= hold:kotlin.Int= isFought:kotlin.Boolean= isOut:kotlin.Boolean=
+games.darktower.DarkTowerState rules:kotlinx.serialization.ContextualSerializer<Rules> players:kotlin.Int seed:kotlin.Long first:table.Seat brigands:kotlin.Int riddle:list<games.darktower.Key> now:games.darktower.Beat= shown:kotlin.Int= turn:table.Seat= round:kotlin.Int= phase:games.darktower.Phase=
+games.darktower.Goods WARRIOR FOOD BEAST SCOUT HEALER
+games.darktower.Item BEAST SCOUT HEALER SWORD PEGASUS
+games.darktower.Key BRASS SILVER GOLD
+games.darktower.Kingdom ARISILON BRYNTHIA DURNIN ZENON
+games.darktower.Phase games.darktower.Phase.Banishing games.darktower.Phase.Battle games.darktower.Phase.Choosing games.darktower.Phase.Cursing games.darktower.Phase.Over games.darktower.Phase.Riddle games.darktower.Phase.Showing games.darktower.Phase.Stepping games.darktower.Phase.Trading games.darktower.Phase.TurnOver
+games.darktower.Phase.Banishing
+games.darktower.Phase.Battle brigands:kotlin.Int besiegers:kotlin.Int?= isRetreating:kotlin.Boolean=
+games.darktower.Phase.Choosing
+games.darktower.Phase.Cursing
+games.darktower.Phase.Over score:kotlin.Int?
+games.darktower.Phase.Riddle offered:games.darktower.Key at:kotlin.Int
+games.darktower.Phase.Showing beats:list<games.darktower.Beat> next:games.darktower.Phase
+games.darktower.Phase.Stepping from:darktower.Space
+games.darktower.Phase.Trading goods:games.darktower.Goods prices:map<games.darktower.Goods,kotlin.Int> haggled:kotlin.Int= count:kotlin.Int=
+games.darktower.Phase.TurnOver
+games.darktower.Purse warriors:kotlin.Int gold:kotlin.Int
+games.darktower.World bands:map<table.Seat,games.darktower.Band>= hoard:games.darktower.Purse= dragon:darktower.Space?=
+games.dealornodeal.DealState seed:kotlin.Long turn:table.Seat hasBanker:kotlin.Boolean stages:list<games.dealornodeal.Stage> phase:games.dealornodeal.Phase= isRefused:kotlin.Boolean= notice:table.Notice
+games.dealornodeal.Phase ENTERING PICKING OPENING CALLING NAMING OFFERED DEALING TRADING SETTLED OPENED DONE
+games.dealornodeal.Stage cases:list<kotlin.Int> own:kotlin.Int?= opened:list<kotlin.Int>= offers:list<kotlin.Int>= won:kotlin.Int?= isDeal:kotlin.Boolean=
+games.dicejiujitsu.DiceJiuJitsuState sides:map<table.Seat,games.dicejiujitsu.Side> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long step:games.dicejiujitsu.Step= order:list<table.Seat>= starter:table.Seat= ring:list<table.Seat?>= warred:map<table.Seat,games.dicejiujitsu.Thrown>= surrendered:list<table.Seat>= standing:games.dicejiujitsu.Thrown?= squareOff:table.Seat?= king:table.Seat?= loser:table.Seat?= owed:list<kotlin.String>= winner:table.Seat?= said:table.Notice?= executed:list<games.dicejiujitsu.Sort>= contenders:table.Contenders=
+games.dicejiujitsu.Side hat:list<games.dicejiujitsu.Sort> graveyard:list<games.dicejiujitsu.Sort>= thrown:list<games.dicejiujitsu.Thrown>= pick:games.dicejiujitsu.Sort?=
+games.dicejiujitsu.Sort LARGE_RED LARGE_WHITE MEDIUM_BLUE MEDIUM_GREEN MEDIUM_BLACK SMALL_ORANGE SMALL_PURPLE SMALL_YELLOW DOUBLING FOUR EIGHT TEN TWELVE TWENTY COLORS LETTERS CARDS
+games.dicejiujitsu.Step games.dicejiujitsu.Step.Aiming games.dicejiujitsu.Step.Calling games.dicejiujitsu.Step.LastResort games.dicejiujitsu.Step.Meeting games.dicejiujitsu.Step.Ordering games.dicejiujitsu.Step.Picked games.dicejiujitsu.Step.Picking games.dicejiujitsu.Step.Rolling games.dicejiujitsu.Step.Standing games.dicejiujitsu.Step.Swapping games.dicejiujitsu.Step.Taking games.dicejiujitsu.Step.Won
+games.dicejiujitsu.Step.Aiming among:list<table.Seat>
+games.dicejiujitsu.Step.Calling left:map<table.Seat,list<games.dicejiujitsu.Sort>> calls:map<table.Seat,kotlin.String>=
+games.dicejiujitsu.Step.LastResort
+games.dicejiujitsu.Step.Meeting
+games.dicejiujitsu.Step.Ordering
+games.dicejiujitsu.Step.Picked
+games.dicejiujitsu.Step.Picking due:list<table.Seat> isWar:kotlin.Boolean=
+games.dicejiujitsu.Step.Rolling
+games.dicejiujitsu.Step.Standing
+games.dicejiujitsu.Step.Swapping
+games.dicejiujitsu.Step.Taking dice:list<games.dicejiujitsu.Thrown>
+games.dicejiujitsu.Step.Won by:table.Seat beaten:games.dicejiujitsu.Thrown?=
+games.dicejiujitsu.Thrown sort:games.dicejiujitsu.Sort face:kotlin.String from:table.Seat
+games.dominion.Answer by:table.Seat option:games.dominion.Option at:list<kotlin.Int>=
+games.dominion.Ask says:kotlin.String options:list<games.dominion.Option> laid:list<games.dominion.Card>=
+games.dominion.Asked question:games.dominion.Question deed:games.dominion.Deed from:games.dominion.Realm answers:list<games.dominion.Answer?>
+games.dominion.Card COPPER SILVER GOLD ESTATE DUCHY PROVINCE CURSE CELLAR CHAPEL MOAT HARBINGER MERCHANT VASSAL VILLAGE WORKSHOP BUREAUCRAT GARDENS MILITIA MONEYLENDER POACHER REMODEL SMITHY THRONE_ROOM BANDIT COUNCIL_ROOM FESTIVAL LABORATORY LIBRARY MARKET MINE SENTRY WITCH ARTISAN
+games.dominion.Deed games.dominion.Deed.Buys games.dominion.Deed.CleansUp games.dominion.Deed.GoesToBuy games.dominion.Deed.PlaysAction games.dominion.Deed.PlaysTreasures
+games.dominion.Deed.Buys card:games.dominion.Card
+games.dominion.Deed.CleansUp
+games.dominion.Deed.GoesToBuy
+games.dominion.Deed.PlaysAction at:kotlin.Int
+games.dominion.Deed.PlaysTreasures at:list<kotlin.Int>
+games.dominion.Goes DISCARD DECK HAND TRASH PLAY
+games.dominion.Option games.dominion.Option.FromHand games.dominion.Option.Gain games.dominion.Option.Laid games.dominion.Option.Word
+games.dominion.Option.FromHand at:list<kotlin.Int> to:games.dominion.Goes says:kotlin.String most:kotlin.Int=
+games.dominion.Option.Gain card:games.dominion.Card to:games.dominion.Goes
+games.dominion.Option.Laid at:kotlin.Int says:kotlin.String
+games.dominion.Option.Word says:kotlin.String isPassing:kotlin.Boolean=
+games.dominion.Player hand:list<games.dominion.Card>= deck:list<games.dominion.Card>= discard:list<games.dominion.Card>= shown:list<games.dominion.Card>= inPlay:list<games.dominion.Card>= turns:kotlin.Int=
+games.dominion.Question asks:map<table.Seat,games.dominion.Ask> isToRead:kotlin.Boolean=
+games.dominion.Realm supply:map<games.dominion.Card,kotlin.Int> players:list<games.dominion.Player> turn:games.dominion.Turn seed:kotlin.Long trash:list<games.dominion.Card>= asked:games.dominion.Asked?= told:games.dominion.Told?= isOver:kotlin.Boolean=
+games.dominion.Told text:kotlin.String seat:table.Seat
+games.dominion.Turn seat:table.Seat actions:kotlin.Int= buys:kotlin.Int= coins:kotlin.Int= hasGoneToBuy:kotlin.Boolean= hasBought:kotlin.Boolean= merchants:kotlin.Int=
+games.dominoes.DominoesState hands:map<table.Seat,list<domino>> boneyard:list<domino> line:table.DominoLine turn:table.Seat? notice:table.Notice? scores:map<list<table.Seat>,kotlin.Int> before:map<list<table.Seat>,kotlin.Int> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long winner:table.Seat?=
+games.dontbreaktheice.Body down:kotlin.Double= lean:kotlin.Double= tip:kotlin.Double= sinking:kotlin.Double= leaning:kotlin.Double= tipping:kotlin.Double= loose:games.dontbreaktheice.Loose?=
+games.dontbreaktheice.Ice fit:list<kotlin.Double> bodies:list<games.dontbreaktheice.Body>= holds:list<kotlin.Double>= mallet:games.dontbreaktheice.Mallet?=
+games.dontbreaktheice.IceState players:kotlin.Int rules:kotlinx.serialization.ContextualSerializer<Rules> turn:table.Seat seed:kotlin.Long ice:games.dontbreaktheice.Ice stage:games.dontbreaktheice.Stage= ticks:kotlin.Int= out:list<table.Seat>= target:kotlin.Int?= strike:strike?= strikes:kotlin.Int= hits:list<kotlin.Int>= crash:kotlin.Int?= had:kotlin.Int= said:table.Notice?=
+games.dontbreaktheice.Loose x:kotlin.Double y:kotlin.Double z:kotlin.Double i:kotlin.Double j:kotlin.Double k:kotlin.Double w:kotlin.Double going:list<kotlin.Double>= spinning:list<kotlin.Double>= hasLanded:kotlin.Boolean=
+games.dontbreaktheice.Mallet x:kotlin.Double y:kotlin.Double high:kotlin.Double speed:kotlin.Double
+games.dontbreaktheice.Stage AIMING SWINGING MOVING BROKEN
+games.dontwakedaddy.DontWakeDaddyState seed:kotlin.Long turn:table.Seat spots:list<kotlin.Int> owners:map<table.Print,table.Seat?> fuse:kotlin.Int presses:kotlin.Int= arrow:kotlin.Int= spins:kotlin.Int= isSpinning:kotlin.Boolean= rest:table.Sleeper.Rest= stirs:kotlin.Int= said:table.Notice?=
+games.doodlebluff.DoodleState rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long scores:map<list<table.Seat>,kotlin.Int> prompts:list<games.doodlebluff.Prompt> at:kotlin.Int= stage:games.doodlebluff.Stage= finished:list<table.Seat>= written:map<table.Seat,kotlin.String>= tooClose:list<table.Seat>= titles:list<table.Answer>= picks:map<table.Seat,kotlin.Int>= read:kotlin.Int=
+games.doodlebluff.Prompt line:kotlin.String title:kotlin.String others:list<kotlin.String>
+games.doodlebluff.Stage TITLE DRAW WRITE PICK READ SCORED OVER
+games.dotsandboxes.DotsState boxes:kotlin.Int players:kotlin.Int turn:table.Seat lines:list<table.Square>= taken:map<table.Square,table.Seat>= last:table.Square?= run:kotlin.Int= said:table.Notice?= aimed:table.Square?=
+games.euchre.EuchreState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long dealer:table.Seat passes:kotlin.Int trump:table.Suit? maker:games.euchre.Maker? scores:map<list<table.Seat>,kotlin.Int> said:table.Notice? calledOff:kotlin.Boolean= farmed:kotlin.Boolean= due:table.Seat?= dealing:kotlin.Int=
+games.euchre.Maker seat:table.Seat alone:kotlin.Boolean?=
+games.familyfeud.Answer points:kotlin.Int name:kotlin.String others:list<kotlin.String>
+games.familyfeud.Family RED BLUE
+games.familyfeud.FastMoney players:list<table.Seat>= said:map<kotlin.Int,games.familyfeud.Said>= left:list<kotlin.Int>= opened:kotlin.Int= isWon:kotlin.Boolean=
+games.familyfeud.FeudState rounds:list<games.familyfeud.Survey> finals:list<games.familyfeud.Survey> lines:map<games.familyfeud.Family,list<table.Seat>> phase:games.familyfeud.Phase= number:kotlin.Int= scores:map<games.familyfeud.Family,kotlin.Int>= round:games.familyfeud.Round= fast:games.familyfeud.FastMoney= isAgain:kotlin.Boolean= notice:table.Notice=
+games.familyfeud.Phase MEETING READING BUZZING FACING CHOOSING PLAYING STEALING HEARD JUDGED OPENING SETTLED PAIRING READY RUSHING TALLYING ASKED DONE
+games.familyfeud.Round said:list<kotlin.Pair<games.familyfeud.Family,games.familyfeud.Said>>= turn:table.Seat?= playing:games.familyfeud.Family?= strikes:kotlin.Int= bank:kotlin.Int= open:list<kotlin.Int>= winner:games.familyfeud.Family?=
+games.familyfeud.Said text:kotlin.String at:kotlin.Int?
+games.familyfeud.Survey ask:kotlin.String answers:list<games.familyfeud.Answer>
+games.farkle.FarkleState seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> scores:map<list<table.Seat>,kotlin.Int> turn:table.Seat said:table.Notice loose:list<kotlin.Int>= kept:list<kotlin.Int>= points:kotlin.Int= stage:games.farkle.Stage= rolls:kotlin.Int= leader:table.Seat?=
+games.farkle.Stage STARTING THROWN KEEPING OVER
+games.fivesandthrees.FivesAndThreesState hands:map<table.Seat,list<domino>> boneyard:list<domino> board:table.Pegboard starter:table.Seat rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long line:table.DominoLine= turn:table.Seat?= due:kotlin.Int= notice:table.Notice?=
+games.flip7.Act seat:table.Seat card:colorcard thief:games.flip7.Thief=
+games.flip7.Flip7State table:cards.TableOf<colorcard> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long dealer:table.Seat last:table.Seat standings:map<table.Seat,games.flip7.Standing> scores:map<list<table.Seat>,kotlin.Int> tasks:list<games.flip7.Task>= rewarded:map<table.Seat,table.Seat>= won:map<table.Seat,kotlin.Int>?= notice:table.Notice?=
+games.flip7.Flips seat:table.Seat left:kotlin.Int= isDealt:kotlin.Boolean= isLast:kotlin.Boolean=
+games.flip7.Standing IN STAYED FROZEN BUST
+games.flip7.Task games.flip7.Act games.flip7.Flips
+games.flip7.Thief ANYONE SOMEONE_ELSE ITS_SEAT
+games.fourinarow.FourInARowState red:table.Seat columns:list<list<table.Seat>>= turn:table.Seat= last:table.Square?= line:list<table.Square>= winners:list<table.Seat>= said:table.Notice?=
+games.foursouls.Act games.foursouls.Act.EndsPhase games.foursouls.Act.EndsTurn games.foursouls.Act.Happens games.foursouls.Act.LeavesRoom games.foursouls.Act.Places games.foursouls.Act.Plays games.foursouls.Act.RollsAttack games.foursouls.Act.Starts games.foursouls.Act.Uses
+games.foursouls.Act.EndsPhase seat:table.Seat
+games.foursouls.Act.EndsTurn seat:table.Seat
+games.foursouls.Act.Happens waiting:games.foursouls.Waiting
+games.foursouls.Act.LeavesRoom seat:table.Seat
+games.foursouls.Act.Places seat:table.Seat areTheGames:kotlin.Boolean
+games.foursouls.Act.Plays seat:table.Seat card:games.foursouls.Copy
+games.foursouls.Act.RollsAttack seat:table.Seat
+games.foursouls.Act.Starts seat:table.Seat
+games.foursouls.Act.Uses seat:table.Seat thing:kotlin.Int
+games.foursouls.Action.Aside games.foursouls.Action.Gives games.foursouls.Action.LetsGo
+games.foursouls.Action.Gives to:table.Seat cents:kotlin.Int
+games.foursouls.Action.LetsGo isOn:kotlin.Boolean
+games.foursouls.Asked question:games.foursouls.Question act:games.foursouls.Act from:games.foursouls.Table said:list<games.foursouls.Said>
+games.foursouls.Borrowed card:foursouls.Card until:games.foursouls.Until?=
+games.foursouls.Cause me:table.Seat source:kotlin.Int?= part:games.foursouls.Part?= aim:games.foursouls.Target?= fixed:list<kotlin.Int>= event:games.foursouls.Event?= copy:games.foursouls.Copy?=
+games.foursouls.Copy card:foursouls.Card number:kotlin.Int=
+games.foursouls.Declaration ATTACK BUY END
+games.foursouls.Due cause:games.foursouls.Cause isTheGames:kotlin.Boolean
+games.foursouls.Event games.foursouls.Event.AboutTo games.foursouls.Event.Arrived games.foursouls.Event.Attacks games.foursouls.Event.Bought games.foursouls.Event.Counted games.foursouls.Event.DeclaredAttack games.foursouls.Event.Destroyed games.foursouls.Event.Died games.foursouls.Event.Flipped games.foursouls.Event.Gained games.foursouls.Event.GainedSoul games.foursouls.Event.GainedTreasure games.foursouls.Event.Gave games.foursouls.Event.Hurt games.foursouls.Event.KeptBack games.foursouls.Event.Looted games.foursouls.Event.Paid games.foursouls.Event.PlayedLoot games.foursouls.Event.Reached games.foursouls.Event.Rolled games.foursouls.Event.TurnEnded games.foursouls.Event.TurnStarted games.foursouls.Event.Used
+games.foursouls.Event.AboutTo waiting:kotlin.Int
+games.foursouls.Event.Arrived thing:kotlin.Int
+games.foursouls.Event.Attacks seat:table.Seat monster:kotlin.Int isFromDeck:kotlin.Boolean=
+games.foursouls.Event.Bought seat:table.Seat thing:kotlin.Int?
+games.foursouls.Event.Counted thing:kotlin.Int total:kotlin.Int
+games.foursouls.Event.DeclaredAttack seat:table.Seat
+games.foursouls.Event.Destroyed thing:kotlin.Int counters:kotlin.Int
+games.foursouls.Event.Died who:games.foursouls.Target killer:table.Seat? roll:kotlin.Int?
+games.foursouls.Event.Flipped thing:kotlin.Int
+games.foursouls.Event.Gained seat:table.Seat
+games.foursouls.Event.GainedSoul seat:table.Seat
+games.foursouls.Event.GainedTreasure seat:table.Seat
+games.foursouls.Event.Gave cents:kotlin.Int
+games.foursouls.Event.Hurt who:games.foursouls.Target amount:kotlin.Int by:table.Seat? from:kotlin.Int? isCombat:kotlin.Boolean roll:kotlin.Int?
+games.foursouls.Event.KeptBack thing:kotlin.Int? cents:kotlin.Int
+games.foursouls.Event.Looted seat:table.Seat
+games.foursouls.Event.Paid who:games.foursouls.Target
+games.foursouls.Event.PlayedLoot seat:table.Seat waiting:kotlin.Int
+games.foursouls.Event.Reached thing:kotlin.Int
+games.foursouls.Event.Rolled by:table.Seat number:kotlin.Int fight:kotlin.Int?
+games.foursouls.Event.TurnEnded seat:table.Seat
+games.foursouls.Event.TurnStarted seat:table.Seat
+games.foursouls.Event.Used seat:table.Seat item:kotlin.Int
+games.foursouls.Fight foe:kotlin.Int dice:kotlin.Int= helpers:list<table.Seat>= toRoll:list<table.Seat>= sharers:list<table.Seat>= isEnding:kotlin.Boolean=
+games.foursouls.Lasting cause:games.foursouls.Cause about:games.foursouls.Target?= what:games.foursouls.Stat?= more:kotlin.Int= isOnce:kotlin.Boolean= outlastsTurn:kotlin.Boolean=
+games.foursouls.Opening offered:list<list<foursouls.Card>> picked:list<foursouls.Card?> rolling:list<table.Seat> rolls:map<table.Seat,kotlin.Int>=
+games.foursouls.Part card:foursouls.Card number:kotlin.Int
+games.foursouls.Phase START LOOT ACTION END ROOM
+games.foursouls.Pile deck:list<games.foursouls.Copy> discard:list<games.foursouls.Copy>=
+games.foursouls.Player cents:kotlin.Int= hand:list<games.foursouls.Copy>= isDead:kotlin.Boolean= played:kotlin.Int= skips:kotlin.Int= extraTurns:kotlin.Int= hasPlayed:kotlin.Boolean= hasUsed:kotlin.Boolean=
+games.foursouls.Question seat:table.Seat says:kotlin.String options:list<games.foursouls.Target> silence:games.foursouls.Target?= cards:list<games.foursouls.Copy>= dice:list<kotlin.Int>= isShownToAll:kotlin.Boolean= canGoBack:kotlin.Boolean= about:games.foursouls.Copy?=
+games.foursouls.Rest REWARDS PENALTY PAID REMAINS
+games.foursouls.Said games.foursouls.Said.Answered games.foursouls.Said.Meanwhile
+games.foursouls.Said.Answered with:games.foursouls.Target
+games.foursouls.Said.Meanwhile by:table.Seat what:games.foursouls.Action.Aside
+games.foursouls.Spot games.foursouls.Spot.Aside games.foursouls.Spot.Between games.foursouls.Spot.Slot games.foursouls.Spot.SoulOf games.foursouls.Spot.Under games.foursouls.Spot.With
+games.foursouls.Spot.Aside
+games.foursouls.Spot.Between
+games.foursouls.Spot.Slot stock:games.foursouls.Stock number:kotlin.Int
+games.foursouls.Spot.SoulOf seat:table.Seat
+games.foursouls.Spot.Under number:kotlin.Int
+games.foursouls.Spot.With seat:table.Seat
+games.foursouls.Stat HEALTH ATTACK DICE ATTACK_ROLL ROLL LOOT_PLAYS ATTACKS PURCHASES LOOT_STEP DISCOUNT ATTACK_IS FOUGHT_DICE SHIELD LOOT_FROM_DISCARD DICE_TO_PICK SILENCE ATTACKED_AT HELPS GIVES_ITEM ATTACK_TAX RECHARGES_ONE REWARDS USE_DISCOUNT ETERNAL MARKED
+games.foursouls.Stock LOOT TREASURE MONSTERS ROOMS
+games.foursouls.Table seats:list<games.foursouls.Player> things:list<games.foursouls.Thing> piles:map<games.foursouls.Stock,games.foursouls.Pile> slots:map<games.foursouls.Stock,kotlin.Int> turn:games.foursouls.Turn seed:kotlin.Long seconds:kotlin.Int?= stack:list<games.foursouls.Waiting>= due:list<games.foursouls.Due>= rounds:map<kotlin.Pair<kotlin.Int?,games.foursouls.Part?>,kotlin.Int>= lasting:list<games.foursouls.Lasting>= window:games.foursouls.Window?= asked:games.foursouls.Asked?= opening:games.foursouls.Opening?= isShowing:kotlin.Boolean= outside:list<foursouls.Card>= won:kotlin.Int?= letting:list<table.Seat>= born:kotlin.Int= winners:list<table.Seat>= wipesShop:kotlin.Boolean=
+games.foursouls.Target games.foursouls.Target.OfBoth games.foursouls.Target.OfCard games.foursouls.Target.OfNumber games.foursouls.Target.OfPlayer games.foursouls.Target.OfStock games.foursouls.Target.OfThing games.foursouls.Target.OfWaiting games.foursouls.Target.OfWord
+games.foursouls.Target.OfBoth one:games.foursouls.Target other:games.foursouls.Target
+games.foursouls.Target.OfCard copy:games.foursouls.Copy
+games.foursouls.Target.OfNumber number:kotlin.Int
+games.foursouls.Target.OfPlayer seat:table.Seat
+games.foursouls.Target.OfStock stock:games.foursouls.Stock
+games.foursouls.Target.OfThing number:kotlin.Int
+games.foursouls.Target.OfWaiting number:kotlin.Int
+games.foursouls.Target.OfWord word:kotlin.String
+games.foursouls.Thing number:kotlin.Int copy:games.foursouls.Copy at:games.foursouls.Spot isUsed:kotlin.Boolean= counters:kotlin.Int= gold:kotlin.Int= levels:kotlin.Int= tally:list<kotlin.Int>= hurt:kotlin.Int= most:kotlin.Int= timesHurt:kotlin.Int= lastHit:games.foursouls.Event.Hurt?= copying:games.foursouls.Borrowed?= gained:list<games.foursouls.Borrowed>= isDone:kotlin.Boolean= isBlank:kotlin.Boolean= isMadeEternal:kotlin.Boolean=
+games.foursouls.Turn seat:table.Seat phase:games.foursouls.Phase= attacks:kotlin.Int= deckAttacks:kotlin.Int= bought:kotlin.Int= hasShopped:kotlin.Boolean= hasMonsterDied:kotlin.Boolean= rolls:list<games.foursouls.Event.Rolled>= fight:games.foursouls.Fight?= attacked:list<kotlin.Int>= moreDeckAttacks:kotlin.Int= owed:kotlin.Int= owedToDeck:kotlin.Int= owedTo:list<list<kotlin.Int>>=
+games.foursouls.Turned card:foursouls.Card? many:kotlin.Int from:kotlin.Int to:kotlin.Int
+games.foursouls.Until TURN_ENDS THEIR_TURN
+games.foursouls.Waiting games.foursouls.Waiting.Declared games.foursouls.Waiting.Dying games.foursouls.Waiting.Hit games.foursouls.Waiting.Loot games.foursouls.Waiting.Roll games.foursouls.Waiting.Step games.foursouls.Waiting.Use games.foursouls.Waiting.WentOff
+games.foursouls.Waiting.Declared number:kotlin.Int cause:games.foursouls.Cause what:games.foursouls.Declaration
+games.foursouls.Waiting.Dying number:kotlin.Int cause:games.foursouls.Cause who:games.foursouls.Target killer:table.Seat? roll:kotlin.Int? hasBeenSeen:kotlin.Boolean=
+games.foursouls.Waiting.Hit number:kotlin.Int cause:games.foursouls.Cause who:games.foursouls.Target amount:kotlin.Int from:kotlin.Int? doer:table.Seat?= isCombat:kotlin.Boolean= roll:kotlin.Int?= hasBeenSeen:kotlin.Boolean=
+games.foursouls.Waiting.Loot number:kotlin.Int cause:games.foursouls.Cause
+games.foursouls.Waiting.Roll number:kotlin.Int cause:games.foursouls.Cause value:kotlin.Int fight:kotlin.Int?= throws:kotlin.Int= turnedBy:list<kotlin.Int>= hasBeenSeen:kotlin.Boolean= next:list<table.Seat>= hasLanded:kotlin.Boolean= turned:list<games.foursouls.Turned>= tale:list<games.foursouls.Turned>= told:kotlin.Int=
+games.foursouls.Waiting.Step number:kotlin.Int cause:games.foursouls.Cause what:games.foursouls.Rest who:games.foursouls.Target monster:foursouls.Card?= slot:games.foursouls.Spot?= roll:kotlin.Int?=
+games.foursouls.Waiting.Use number:kotlin.Int cause:games.foursouls.Cause
+games.foursouls.Waiting.WentOff number:kotlin.Int cause:games.foursouls.Cause
+games.foursouls.Window number:kotlin.Int okayed:list<table.Seat> holding:list<table.Seat>= turns:kotlin.Int=
+games.fs.Ask from:table.PileId group:table.Group
+games.fs.Calling seat:table.Seat call:say
+games.fs.Claim seat:table.Seat group:table.Group card:table.Piece caught:kotlin.Boolean
+games.fs.Due games.fs.Due.Drawing games.fs.Due.Giving
+games.fs.Due.Drawing seat:table.Seat count:kotlin.Int
+games.fs.Due.Giving seat:table.Seat to:table.Seat positions:list<kotlin.Int>
+games.fs.Exposed seat:table.Seat cards:list<table.Piece> hidden:kotlin.Boolean= seenBy:table.Seat?=
+games.fs.FsState table:cards.TableOf<table.Piece> players:kotlin.Int turn:table.Seat step:games.fs.Step calling:games.fs.Calling? settling:games.fs.Settling? claim:games.fs.Claim? slippery:list<table.Piece> exposed:games.fs.Exposed? lastAsks:map<table.Seat,games.fs.Ask> undrawn:map<table.Seat,kotlin.Int> setsLaid:kotlin.Int returned:map<table.Seat,kotlin.Int> notice:table.Notice? rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long
+games.fs.Settling dues:list<games.fs.Due> taking:games.fs.Taking?
+games.fs.Step games.fs.Step.Answering games.fs.Step.Asking games.fs.Step.Closing games.fs.Step.Telling games.fs.Step.Weighing
+games.fs.Step.Answering ask:games.fs.Ask called:kotlin.Boolean=
+games.fs.Step.Asking group:table.Group?=
+games.fs.Step.Closing seat:table.Seat group:table.Group sets:kotlin.Int
+games.fs.Step.Telling group:table.Group card:table.Piece
+games.fs.Step.Weighing ask:games.fs.Ask given:kotlin.Int
+games.fs.Taking seat:table.Seat group:table.Group before:kotlin.Int
+games.ginrummy.GinRummyState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long scores:map<list<table.Seat>,kotlin.Int> dealer:table.Seat turn:table.Seat stage:games.ginrummy.Stage limit:kotlin.Int worth:kotlin.Int notice:table.Notice? resignedTo:table.Seat?=
+games.ginrummy.Stage games.ginrummy.Stage.Answering games.ginrummy.Stage.Discarding games.ginrummy.Stage.Drawing games.ginrummy.Stage.Gathered games.ginrummy.Stage.Knocked games.ginrummy.Stage.Over games.ginrummy.Stage.Upcard
+games.ginrummy.Stage.Answering
+games.ginrummy.Stage.Discarding taken:card?=
+games.ginrummy.Stage.Drawing refused:kotlin.Boolean=
+games.ginrummy.Stage.Gathered
+games.ginrummy.Stage.Knocked
+games.ginrummy.Stage.Over
+games.ginrummy.Stage.Upcard passed:kotlin.Boolean=
+games.go.GoState size:kotlin.Int black:table.Seat stones:map<table.Square,table.Seat>= turn:table.Seat= last:table.Square?= aimed:table.Square?= captured:list<list<table.Square>>= taken:list<kotlin.Int>= past:list<kotlin.Long>= isPassed:kotlin.Boolean= dead:list<table.Square>?= agreed:list<table.Seat>= isDisputed:kotlin.Boolean= winners:list<table.Seat>= said:table.Notice?=
+games.gofish.Ask of:table.Seat rank:table.Rank
+games.gofish.GoFishState table:cards.TableOf<card> players:kotlin.Int turn:table.Seat ask:games.gofish.Ask? fishingFor:table.Rank? notice:table.Notice? rules:kotlinx.serialization.ContextualSerializer<Rules>
+games.goldenballs.GoldenState seed:kotlin.Long players:kotlin.Int bank:list<kotlin.Int> hands:map<table.Seat,list<kotlin.Int>>= out:list<table.Seat>= phase:games.goldenballs.Phase= opened:list<table.PileId>= votes:map<table.Seat,table.Seat>= read:kotlin.Int= tied:list<table.Seat>= loser:table.Seat?= table:list<kotlin.Int>= taken:list<kotlin.Int>= turn:table.Seat= steals:map<table.Seat,kotlin.Boolean>= notice:table.Notice?=
+games.goldenballs.Phase OPENING VOTING READING DRAWING DRAWN BARED BINNING TABLE CHOOSING OPENED DONE
+games.golf.GolfState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> hole:kotlin.Int seed:kotlin.Long turn:table.Seat? fromDeck:kotlin.Boolean out:table.Seat? scores:map<table.Seat,kotlin.Int>
+games.guesswho.GuessWhoState forgives:kotlin.Boolean people:list<table.Person> secrets:list<table.Person> turn:table.Seat falls:list<kotlin.Int> ready:list<table.Seat>= up:list<list<table.Person>>= isGuessing:kotlin.Boolean= said:table.Notice?= winner:table.Seat?=
+games.hanabi.FireworkColor RED YELLOW GREEN BLUE WHITE MULTICOLOR
+games.hanabi.HanabiState table:cards.TableOf<scan> rules:kotlinx.serialization.ContextualSerializer<Rules> told:map<table.Seat,list<games.hanabi.Told>> turn:table.Seat= clues:kotlin.Int= storms:kotlin.Int= turnsLeft:kotlin.Int?= said:table.Notice?= lit:kotlin.Pair<table.PileId,list<kotlin.Int>>?=
+games.hanabi.Told colors:list<games.hanabi.FireworkColor>= number:kotlin.Int?=
+games.handsandfeet.HandsAndFeetState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long scores:map<list<table.Seat>,kotlin.Int> books:map<list<table.Seat>,list<table.PileId>> round:kotlin.Int= step:games.handsandfeet.Step= cutting:list<table.Seat>= starter:table.Seat= turn:table.Seat= began:cards.Laying= drawn:kotlin.Boolean= mustDraw:kotlin.Boolean= asked:cards.Asked?= laidDown:list<list<table.Seat>>= exact:list<table.Seat>= wentOut:table.Seat?= notice:table.Notice?=
+games.handsandfeet.Step CUT GRAB PLAY OVER
+games.hangman.HangmanState rules:kotlinx.serialization.ContextualSerializer<Rules> scores:map<list<table.Seat>,kotlin.Int> setter:table.Seat guesser:table.Seat?= isSolving:kotlin.Boolean= done:kotlin.Int= word:kotlin.String= unlisted:kotlin.String?= written:list<kotlin.Int>= missed:list<kotlin.String>= guess:kotlin.String?= said:table.Notice?= isOver:kotlin.Boolean=
+games.hearts.HeartsState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long handsDealt:kotlin.Int passing:kotlin.Boolean scores:map<list<table.Seat>,kotlin.Int>
+games.hippos.HipposState feeding:table.Feeding golden:kotlin.Boolean chomped:kotlin.Int=
+games.hive.Bug QUEEN SPIDER BEETLE GRASSHOPPER ANT MOSQUITO LADYBUG PILLBUG
+games.hive.HiveState white:table.Seat rules:kotlinx.serialization.ContextualSerializer<Rules> swarm:games.hive.Swarm= turns:kotlin.Int= last:table.Hex?= rests:kotlin.Boolean= span:games.hive.Span= seen:table.Repeats<kotlin.Pair<games.hive.Swarm,table.Seat>>= talk:table.Talk= winners:list<table.Seat>= said:table.Notice?=
+games.hive.Span across:kotlin.Pair<kotlin.Int,kotlin.Int> down:kotlin.Pair<kotlin.Int,kotlin.Int>
+games.hive.Swarm stacks:map<table.Hex,list<games.hive.Tile>>=
+games.hive.Tile bug:games.hive.Bug owner:table.Seat
+games.horseracing.Bet kind:games.horseracing.Kind horses:list<kotlin.Int>
+games.horseracing.Field title:kotlin.String horses:list<kotlin.String> weights:list<kotlin.Int>
+games.horseracing.HorseRacingState seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> horses:list<kotlin.String> titles:list<kotlin.String> stakes:table.Stakes<games.horseracing.Bet> picks:map<table.Seat,list<kotlin.Int?>> field:games.horseracing.Field race:kotlin.Int= stage:games.horseracing.Stage= last:horseRace?= backed:map<table.Seat,list<kotlin.Int>>=
+games.horseracing.Kind WIN PLACE SHOW QUINELLA TRIO EXACTA TRIFECTA SUPERFECTA
+games.horseracing.Stage BETTING RUNNING SETTLED
+games.hothoops.Ball at:table.Vector3 lying:games.hothoops.Lying speed:table.Vector3= spins:table.Vector3= turned:table.Quaternion= shooter:kotlin.Int?= isAloft:kotlin.Boolean= still:kotlin.Int= loose:kotlin.Int= isRollingOut:kotlin.Boolean=
+games.hothoops.HoopsState players:kotlin.Int balls:list<games.hothoops.Ball> seed:kotlin.Long count:kotlin.Int= ticks:kotlin.Int= waited:list<kotlin.Int>= snaps:list<kotlin.Int>= hits:HoopsHits= said:table.Notice?= settling:kotlin.Int?= rested:kotlin.Int=
+games.hothoops.Lying games.hothoops.Lying.Carried games.hothoops.Lying.Chute games.hothoops.Lying.Cup games.hothoops.Lying.Loose games.hothoops.Lying.Out games.hothoops.Lying.Tray
+games.hothoops.Lying.Carried end:kotlin.Int isToLever:kotlin.Boolean way:list<table.Vector3> ticks:kotlin.Int gone:kotlin.Int=
+games.hothoops.Lying.Chute toward:kotlin.Int left:kotlin.Int= across:kotlin.Double=
+games.hothoops.Lying.Cup end:kotlin.Int
+games.hothoops.Lying.Loose
+games.hothoops.Lying.Out end:kotlin.Int isShot:kotlin.Boolean
+games.hothoops.Lying.Tray end:kotlin.Int
+games.indianpoker.IndianPokerState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long hand:kotlin.Int dealer:table.Seat contenders:table.Contenders chips:map<table.Seat,kotlin.Int> cashedOut:list<table.Seat>= isAnteing:kotlin.Boolean= bets:map<table.Seat,kotlin.Int>= toBet:list<table.Seat>= folded:list<table.Seat>= won:map<table.Seat,kotlin.Int>= said:table.Notice?=
+games.jenga.JengaState players:kotlin.Int tower:blockTower first:kotlin.Int isDone:kotlin.Boolean=
+games.jeopardy.Category title:kotlin.String clues:list<games.jeopardy.Clue>
+games.jeopardy.Clue text:kotlin.String answers:list<kotlin.String>
+games.jeopardy.JeopardyState boards:list<list<games.jeopardy.Category>> doubles:list<list<kotlin.Int>> last:games.jeopardy.Category picker:table.Seat before:list<kotlin.Int> round:kotlin.Int= gone:list<kotlin.Int>= at:kotlin.Int= phase:games.jeopardy.Phase= asked:list<table.Seat>= wagers:map<table.Seat,kotlin.Int>= refused:list<table.Seat>= sealed:map<table.Seat,kotlin.String>= read:table.Seat?= replies:list<games.jeopardy.Reply>= isSettled:kotlin.Boolean= notice:table.Notice
+games.jeopardy.Phase PICKING WAGERING READING BUZZING ANSWERING OPENING SHOWN DONE
+games.jeopardy.Reply seat:table.Seat said:kotlin.String stake:kotlin.Int isRight:kotlin.Boolean
+games.jiujitsu.JiuJitsuState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> players:kotlin.Int
+games.kemps.Call by:table.Seat isStop:kotlin.Boolean
+games.kemps.KempsState table:cards.TableOf<card> letters:map<list<table.Seat>,kotlin.Int> word:kotlin.String seed:kotlin.Long stage:games.kemps.Stage= ready:list<table.Seat>= gaps:map<table.PileId,table.Seat>= passed:list<table.Seat>= call:games.kemps.Call?= given:list<list<table.Seat>>=
+games.kemps.Stage TALKING PLAYING CALLED SHOWN OVER
+games.kerplunk.KerPlunkState players:kotlin.Int dye:table.Dye turn:table.Seat seed:kotlin.Long sticks:list<stick>= marbles:list<games.kerplunk.Marble>= isFilling:kotlin.Boolean= isMoving:kotlin.Boolean= ticks:kotlin.Int= hits:list<kotlin.Int>= had:kotlin.Int= said:table.Notice?=
+games.kerplunk.Marble at:table.Vector3 speed:table.Vector3= wait:kotlin.Int= tray:table.Seat?= spins:table.Vector3= turned:table.Quaternion=
+games.kickback.Goal TWO_PAIR THREE_OF_A_KIND STRAIGHT FLUSH FULL_HOUSE
+games.kickback.KickbackState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long progress:list<games.kickback.Progress> ready:list<table.Seat> turn:table.Seat draws:kotlin.Int isEnding:kotlin.Boolean= extra:list<kotlin.Int>= hit:list<table.Seat>= notice:table.Notice?=
+games.kickback.Progress order:list<games.kickback.Goal>= finished:kotlin.Int= lost:list<games.kickback.Goal>=
+games.kings.KingsState table:cards.TableOf<card> players:kotlin.Int turn:table.Seat moved:kotlin.Boolean idle:kotlin.Int notice:table.Notice? rules:kotlinx.serialization.ContextualSerializer<Rules>
+games.labyrinth.Board at:table.Vector= speed:table.Vector= along:kotlin.Double= aside:kotlin.Int= ahead:kotlin.Int= hole:kotlin.Int?= isHome:kotlin.Boolean= knocks:kotlin.Int=
+games.labyrinth.LabyrinthState rounds:kotlin.Int boards:list<games.labyrinth.Board> round:kotlin.Int= count:kotlin.Int= ticks:kotlin.Int= scores:list<list<kotlin.Int>>=
+games.liarsdice.LiarsDiceState dice:map<table.Seat,list<die>> contenders:table.Contenders seed:kotlin.Long turn:table.Seat rules:kotlinx.serialization.ContextualSerializer<Rules> rounds:kotlin.Int bids:list<kotlin.Pair<table.Seat,table.Bid>>= reveal:games.liarsdice.Reveal?=
+games.liarsdice.Reveal losers:list<table.Seat> said:table.Notice
+games.life.Career TRAVEL_AGENT ATHLETE SALESPERSON POLICE_OFFICER DOCTOR ARTIST TEACHER SUPERSTAR ACCOUNTANT
+games.life.Estate COUNTRYSIDE MILLIONAIRE
+games.life.Home SPLIT_LEVEL MOBILE_HOME LOG_CABIN COUNTRY_COTTAGE DUTCH_COLONIAL BEACH_HOUSE FARMHOUSE TUDOR VICTORIAN
+games.life.Job games.life.Career games.life.Salary
+games.life.LifeState rules:kotlinx.serialization.ContextualSerializer<Rules> players:list<games.life.Player> tiles:list<games.life.Tile> prize:list<games.life.Tile> seed:kotlin.Long turn:table.Seat todo:list<games.life.Task> spun:kotlin.Int= spins:kotlin.Int= speeder:table.Seat?= revealed:list<table.Seat>= lastMoved:table.Seat?= notice:table.Notice?=
+games.life.Player cash:kotlin.Int= loans:kotlin.Int= spot:kotlin.Int?= estate:games.life.Estate?= riders:list<table.Rider>= hasDegree:kotlin.Boolean= career:games.life.Career?= salary:games.life.Salary?= home:games.life.Home?= policies:list<games.life.Policy>= stocks:list<games.life.Stock>= tiles:list<games.life.Tile>= losesTurn:kotlin.Boolean=
+games.life.Policy CAR HOME
+games.life.Salary TWENTY THIRTY FORTY FIFTY SIXTY SEVENTY EIGHTY NINETY HUNDRED
+games.life.Stock ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE
+games.life.Task games.life.Task.Award games.life.Task.Borrow games.life.Task.DrawHome games.life.Task.DrawJob games.life.Task.DrawPension games.life.Task.DrawTile games.life.Task.Drive games.life.Task.Enroll games.life.Task.InsureHome games.life.Task.Land games.life.Task.PickEstate games.life.Task.PickJob games.life.Task.PickPath games.life.Task.PickPeg games.life.Task.PickStock games.life.Task.ReturnStock games.life.Task.Reveal games.life.Task.Shop games.life.Task.ShowJob games.life.Task.Spin games.life.Task.SpinPension games.life.Task.Spun games.life.Task.TakeTile games.life.Task.TradeSalary games.life.Task.Turn
+games.life.Task.Award
+games.life.Task.Borrow ware:games.life.Ware
+games.life.Task.DrawHome
+games.life.Task.DrawJob deck:table.Deck count:kotlin.Int= mayKeep:kotlin.Boolean=
+games.life.Task.DrawPension
+games.life.Task.DrawTile
+games.life.Task.Drive left:kotlin.Int
+games.life.Task.Enroll
+games.life.Task.InsureHome
+games.life.Task.Land
+games.life.Task.PickEstate
+games.life.Task.PickJob drawn:list<games.life.Job> mayKeep:kotlin.Boolean
+games.life.Task.PickPath
+games.life.Task.PickPeg
+games.life.Task.PickStock
+games.life.Task.ReturnStock
+games.life.Task.Reveal seat:table.Seat
+games.life.Task.Shop
+games.life.Task.ShowJob job:games.life.Job
+games.life.Task.Spin first:kotlin.Boolean=
+games.life.Task.SpinPension
+games.life.Task.Spun
+games.life.Task.TakeTile
+games.life.Task.TradeSalary
+games.life.Task.Turn left:kotlin.Int
+games.life.Tile PRESIDENT PEACE POLLUTION COLD ENERGY SPECIES TEACHING SYMPHONY DERBY MASTERPIECE TOY NOVEL COMPUTER PLANET HUMANITARIAN LIFETIME HEALTH_FOOD PULITZER MOUSETRAP EVEREST ICE_CREAM SPORT MILE CHANNEL DANCE
+games.life.Ware games.life.Policy games.life.Stock
+games.magicalathlete.Chip GOLD_3 GOLD_4 GOLD_5 SILVER_1 SILVER_2 SILVER_3
+games.magicalathlete.Deed games.magicalathlete.Deed.Asks games.magicalathlete.Deed.Earns games.magicalathlete.Deed.Goes games.magicalathlete.Deed.GoesNext games.magicalathlete.Deed.Lands games.magicalathlete.Deed.Leaves games.magicalathlete.Deed.Stays games.magicalathlete.Deed.Trips games.magicalathlete.Deed.Warps
+games.magicalathlete.Deed.Asks by:kotlin.Int power:games.magicalathlete.Racer move:games.magicalathlete.Followed?=
+games.magicalathlete.Deed.Earns who:kotlin.Int chips:kotlin.Int by:kotlin.Int?
+games.magicalathlete.Deed.Goes steps:map<kotlin.Int,kotlin.Int> by:kotlin.Int? says:kotlin.String helped:list<kotlin.Int>= along:kotlin.Int?=
+games.magicalathlete.Deed.GoesNext by:kotlin.Int extra:kotlin.Boolean
+games.magicalathlete.Deed.Lands events:list<games.magicalathlete.Event>
+games.magicalathlete.Deed.Leaves who:kotlin.Int by:kotlin.Int
+games.magicalathlete.Deed.Stays who:kotlin.Int by:kotlin.Int? says:kotlin.String
+games.magicalathlete.Deed.Trips who:list<kotlin.Int> by:kotlin.Int?
+games.magicalathlete.Deed.Warps to:map<kotlin.Int,kotlin.Int> by:kotlin.Int says:kotlin.String
+games.magicalathlete.Duel by:kotlin.Int against:kotlin.Int rolled:map<kotlin.Int,kotlin.Int>=
+games.magicalathlete.Event games.magicalathlete.Event.Ended games.magicalathlete.Event.Happened games.magicalathlete.Event.Passed games.magicalathlete.Event.Rolled games.magicalathlete.Event.Started games.magicalathlete.Event.Stopped
+games.magicalathlete.Event.Ended who:kotlin.Int from:kotlin.Int
+games.magicalathlete.Event.Happened who:kotlin.Int
+games.magicalathlete.Event.Passed who:kotlin.Int other:kotlin.Int
+games.magicalathlete.Event.Rolled who:kotlin.Int face:kotlin.Int
+games.magicalathlete.Event.Started
+games.magicalathlete.Event.Stopped who:kotlin.Int together:kotlin.Boolean
+games.magicalathlete.Followed who:kotlin.Int from:kotlin.Int to:kotlin.Int
+games.magicalathlete.MagicalAthleteState seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> phase:games.magicalathlete.Phase deck:list<games.magicalathlete.Racer> teams:list<list<games.magicalathlete.Racer>> line:list<games.magicalathlete.Racer?>= trophies:list<list<games.magicalathlete.Chip>>= bronze:list<kotlin.Int>= races:kotlin.Int= champions:list<games.magicalathlete.Racer>=
+games.magicalathlete.Phase games.magicalathlete.Phase.Drafting games.magicalathlete.Phase.Picking games.magicalathlete.Phase.Raced games.magicalathlete.Phase.Racing games.magicalathlete.Phase.RollingOff
+games.magicalathlete.Phase.Drafting order:list<table.Seat>
+games.magicalathlete.Phase.Picking first:table.Seat picked:list<list<games.magicalathlete.Racer>>
+games.magicalathlete.Phase.Raced race:games.magicalathlete.Race
+games.magicalathlete.Phase.Racing race:games.magicalathlete.Race
+games.magicalathlete.Phase.RollingOff rolling:list<table.Seat> faces:map<table.Seat,kotlin.Int>=
+games.magicalathlete.Race track:games.magicalathlete.Track runners:list<games.magicalathlete.Runner> bronze:list<kotlin.Int> deck:list<games.magicalathlete.Racer>= champions:list<games.magicalathlete.Racer>= seed:kotlin.Long rolls:kotlin.Int= turn:games.magicalathlete.Turn gone:list<kotlin.Int>= next:games.magicalathlete.Deed.GoesNext?= queue:list<games.magicalathlete.Deed>= later:list<games.magicalathlete.Deed>= duel:games.magicalathlete.Duel?= places:list<kotlin.Int>= said:table.Notice?= cause:kotlin.Int?= walked:map<kotlin.Int,list<kotlin.Int>>= trail:list<kotlin.Pair<list<kotlin.Pair<kotlin.Int,kotlin.Boolean>>,games.magicalathlete.Deed>>=
+games.magicalathlete.Racer ALCHEMIST BABA_YAGA BANANA BLIMP CENTAUR CHEERLEADER COACH COPYCAT DICEMONGER DUELIST EGG FLIP_FLOP GENIUS GUNK HARE HECKLER HUGE_BABY HYPNOTIST INCHWORM LACKEY LEAPTOAD LEGS LOVABLE_LOSER MAGICIAN MASTERMIND MOUTH PARTY_ANIMAL ROCKET_SCIENTIST ROMANTIC SCOOCHER SISYPHUS SKIPPER STICKLER SUCKERFISH THIRD_WHEEL TWIN
+games.magicalathlete.Runner id:kotlin.Int seat:table.Seat racer:games.magicalathlete.Racer held:games.magicalathlete.Racer= space:kotlin.Int= isTripped:kotlin.Boolean= place:kotlin.Int?= out:kotlin.Int?= copies:kotlin.Int?= predicted:kotlin.Int?= hasRun:kotlin.Boolean=
+games.magicalathlete.Stage READY CHOOSING BEFORE ROLLING ROLLED MOVING ENDING ENDED
+games.magicalathlete.Track MILD_MILE WILD_WILDS
+games.magicalathlete.Turn up:kotlin.Int stage:games.magicalathlete.Stage from:kotlin.Int= used:list<games.magicalathlete.Racer>= crowd:kotlin.Int= guess:kotlin.Int?= face:kotlin.Int?= rerolled:map<kotlin.Int,kotlin.Int>= use:games.magicalathlete.Use?= tally:kotlin.String=
+games.magicalathlete.Use steps:kotlin.Int word:kotlin.String?= trips:kotlin.Boolean=
+games.mahjong.Call claim:games.mahjong.Claim own:list<mahjongTile>=
+games.mahjong.Claim CHOW PUNG KONG MAHJONG
+games.mahjong.Faan DRAGONS OWN_WIND ROUND_WIND OWN_FLOWER NO_FLOWERS SELF_DRAWN ALL_CHOWS ALL_PUNGS SUIT_AND_HONORS SEVEN_PAIRS ONE_SUIT THREE_DRAGONS FOUR_WINDS ALL_HONORS ALL_ENDS ORPHANS NINE_GATES FOUR_KONGS
+games.mahjong.Laid tiles:list<mahjongTile> isHidden:kotlin.Boolean=
+games.mahjong.MahjongState stage:games.mahjong.Stage wall:list<mahjongTile> taken:kotlin.Int broken:kotlin.Int dice:list<kotlin.Int> hands:map<table.Seat,list<mahjongTile>> laid:map<table.Seat,list<games.mahjong.Laid>> flowers:map<table.Seat,list<mahjongTile>> discards:list<mahjongTile> dealer:table.Seat first:table.Seat round:kotlin.Int scores:map<list<table.Seat>,kotlin.Int> notice:table.Notice? rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long
+games.mahjong.Stage games.mahjong.Stage.Breaking games.mahjong.Stage.Building games.mahjong.Stage.Dealing games.mahjong.Stage.Over games.mahjong.Stage.Playing games.mahjong.Stage.Seating games.mahjong.Stage.Thrown
+games.mahjong.Stage.Breaking
+games.mahjong.Stage.Building built:list<table.Seat>=
+games.mahjong.Stage.Dealing
+games.mahjong.Stage.Over winner:table.Seat? faan:list<games.mahjong.Faan>= sets:list<list<mahjongTile>>=
+games.mahjong.Stage.Playing seat:table.Seat hasDrawn:kotlin.Boolean
+games.mahjong.Stage.Seating drawn:list<table.Seat>=
+games.mahjong.Stage.Thrown tile:mahjongTile by:table.Seat drawer:table.Seat claims:list<games.mahjong.Claim> isFresh:kotlin.Boolean answers:map<table.Seat,games.mahjong.Call?>=
+games.makuta.Beast MUAKA NUI_RAMA NUI_JAGA
+games.makuta.Dice WHITE RED GREEN
+games.makuta.Disc games.makuta.Elder games.makuta.Key games.makuta.Lock games.makuta.Mask games.makuta.Rahi
+games.makuta.Elder NOKAMA WHENUA MATAU VAKAMA ONEWA NUJU
+games.makuta.Ground PORTAL GATE KANOHI TURAGA KEY NUI_RAMA NUI_JAGA MUAKA BLANK LANDING
+games.makuta.Held games.makuta.Elder games.makuta.Key games.makuta.Mask
+games.makuta.Island laid:map<table.Hex,games.makuta.Laid>=
+games.makuta.Key ONE TWO THREE FOUR FIVE ANY
+games.makuta.Laid section:games.makuta.Section turn:kotlin.Int
+games.makuta.Lock A B C D E F G H I
+games.makuta.MakutaState turn:table.Seat seed:kotlin.Long toa:list<games.makuta.Toa?> pile:list<games.makuta.Section> unplaced:map<games.makuta.Ground,list<games.makuta.Disc>> temple:kotlin.Int island:games.makuta.Island= on:map<games.makuta.Spot,list<games.makuta.Disc>>= opened:list<games.makuta.Spot>= returned:list<games.makuta.Held>= at:list<games.makuta.Spot>= held:list<list<games.makuta.Held>>= die:games.makuta.Dice= face:kotlin.Int?= rolls:kotlin.Int= phase:games.makuta.Phase= winner:table.Seat?=
+games.makuta.Mask AKAKU HAU KAKAMA KAUKAU MIRU PAKARI
+games.makuta.Phase games.makuta.Phase.AtGate games.makuta.Phase.Challenging games.makuta.Phase.Choosing games.makuta.Phase.Defeated games.makuta.Phase.Fighting games.makuta.Phase.Forfeiting games.makuta.Phase.Fought games.makuta.Phase.Gleaning games.makuta.Phase.Laying games.makuta.Phase.Losing games.makuta.Phase.Moving games.makuta.Phase.Placing games.makuta.Phase.Starting games.makuta.Phase.Stealing games.makuta.Phase.Taking games.makuta.Phase.Turning
+games.makuta.Phase.AtGate
+games.makuta.Phase.Challenging power:kotlin.Int
+games.makuta.Phase.Choosing
+games.makuta.Phase.Defeated
+games.makuta.Phase.Fighting back:games.makuta.Spot
+games.makuta.Phase.Forfeiting again:kotlin.Boolean
+games.makuta.Phase.Fought back:games.makuta.Spot? roll:kotlin.Int shown:list<games.makuta.Held> total:kotlin.Int against:kotlin.Int isTop:kotlin.Boolean
+games.makuta.Phase.Gleaning
+games.makuta.Phase.Laying section:games.makuta.Section turns:list<kotlin.Int>
+games.makuta.Phase.Losing back:games.makuta.Spot
+games.makuta.Phase.Moving targets:map<games.makuta.Spot,games.makuta.Spot> roll:kotlin.Int?=
+games.makuta.Phase.Placing
+games.makuta.Phase.Starting
+games.makuta.Phase.Stealing
+games.makuta.Phase.Taking again:kotlin.Boolean
+games.makuta.Phase.Turning
+games.makuta.Place column:kotlin.Int row:kotlin.Int
+games.makuta.Rahi beast:games.makuta.Beast strength:kotlin.Int
+games.makuta.Section TREN_KROM LE_KORO FAU SEA DESERT_COAST JUNGLE_COAST JUNGLE_BAY JUNGLE HURA_MAFA TA_KORO MOUNTAINS ONU_KORO DESERT MOTARA KO_KORO SANDY_COAST LEVA NAHO MAKUTA START
+games.makuta.Spot hex:table.Hex place:games.makuta.Place
+games.makuta.Toa TAHU GALI LEWA POHATU ONUA KOPAKA
+games.mancala.MancalaState holes:list<list<orb>> turn:table.Seat last:kotlin.Int?= hand:list<orb>= won:list<kotlin.Int>= winners:list<table.Seat>= said:table.Notice?= avalanche:kotlin.Boolean=
+games.mao.Draft kind:kotlin.String?= trigger:games.mao.When?= says:kotlin.Boolean=
+games.mao.Due seat:table.Seat phrase:kotlin.String until:kotlin.Int words:kotlin.String=
+games.mao.MaoState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long dealer:table.Seat turn:table.Seat wins:map<list<table.Seat>,kotlin.Int> owed:list<kotlin.Int> made:list<games.mao.SecretRule>= stage:games.mao.Stage= draft:games.mao.Draft= clockwise:kotlin.Boolean= wild:kotlin.Boolean= due:list<games.mao.Due>= said:list<table.Said>= ticks:kotlin.Int= turnSince:kotlin.Int= inOrder:kotlin.Boolean= talkUntil:kotlin.Int= thanksUntil:map<table.Seat,kotlin.Int>= dry:table.Seat?= notice:table.Notice?=
+games.mao.SecretRule trigger:games.mao.When then:games.mao.Then phrase:kotlin.String?=
+games.mao.Stage PLAY MAKING OVER
+games.mao.Then SAY SKIP REVERSE AGAIN DRAW WILD
+games.mao.When games.mao.When.FaceCard games.mao.When.OfColor games.mao.When.OfRank games.mao.When.OfSuit games.mao.When.SameRank
+games.mao.When.FaceCard
+games.mao.When.OfColor isRed:kotlin.Boolean
+games.mao.When.OfRank rank:table.Rank
+games.mao.When.OfSuit suit:table.Suit
+games.mao.When.SameRank
+games.mastermind.MastermindState repeats:kotlin.Boolean rounds:kotlin.Int maker:table.Seat stage:games.mastermind.Stage= code:list<table.Dye?>= guesses:list<list<table.Dye?>>= needed:list<kotlin.Int>= round:kotlin.Int=
+games.mastermind.Stage HIDING GUESSING SCORING SHOWN
+games.mexicantrain.MexicanTrainState hands:map<table.Seat,list<domino>> boneyard:list<domino> engine:domino trains:map<table.PileId,list<domino>> starter:table.Seat turn:table.Seat? scores:map<list<table.Seat>,kotlin.Int> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long open:list<table.Seat>= uncovered:list<table.PileId>= playsAgain:kotlin.Boolean= drew:kotlin.Boolean= notice:table.Notice?=
+games.millionaire.Attempt order:kotlin.String took:kotlin.time.Duration?=
+games.millionaire.Lifeline HALVES AUDIENCE PHONE
+games.millionaire.MillionaireState questions:list<games.millionaire.Question> orders:list<games.millionaire.Ordering> isTimed:kotlin.Boolean won:list<kotlin.Int?> phase:games.millionaire.Phase= asked:kotlin.Int= replies:map<table.Seat,kotlin.Int?>= leaving:list<table.Seat>= used:map<kotlin.Pair<table.Seat,games.millionaire.Lifeline>,kotlin.Int>= friends:map<table.Seat,table.Seat>= attempts:map<table.Seat,games.millionaire.Attempt>= isOver:kotlin.Boolean= notice:table.Notice=
+games.millionaire.Ordering ask:kotlin.String answers:list<kotlin.String> right:kotlin.String
+games.millionaire.Phase READING ANSWERING LOCKED JUDGED LINING_UP RACING RANKED
+games.millionaire.Question ask:kotlin.String answers:list<kotlin.String> right:kotlin.Int decoy:kotlin.Int
+games.mole.BadLine ring:list<table.Seat> codes:map<table.Seat,kotlin.String> typed:map<table.Seat,kotlin.String>=
+games.mole.Challenge games.mole.BadLine games.mole.InOrder games.mole.TheOffer games.mole.Trapdoors
+games.mole.Down number:kotlin.Int seat:table.Seat isPassed:kotlin.Boolean=
+games.mole.InOrder mistake:kotlin.Int hands:map<table.Seat,list<kotlin.Int>> down:list<games.mole.Down>= notice:table.Notice?=
+games.mole.Kind TRAPDOORS BAD_LINE IN_ORDER THE_OFFER
+games.mole.MoleState seed:kotlin.Long players:kotlin.Int mole:table.Seat traits:list<games.mole.Trait> kinds:list<games.mole.Kind> challenges:list<games.mole.Challenge>= about:map<table.Seat,list<kotlin.Int>>= phase:games.mole.Phase= ready:list<table.Seat>= safe:table.Seat?= quizzes:list<games.mole.Quiz>= prints:list<table.Seat>= leaving:list<table.Seat>= shown:kotlin.Int= out:list<table.Seat>= notice:table.Notice?=
+games.mole.Phase ABOUT BRIEFING CHALLENGE TALK QUIZ PRINTS UNMASKING CONFESSING MONEY DONE
+games.mole.Question words:kotlin.String answers:list<kotlin.String> of:map<table.Seat,kotlin.Int> about:kotlin.String=
+games.mole.Quiz questions:list<games.mole.Question> given:map<table.Seat,list<kotlin.Int>> finished:list<table.Seat>=
+games.mole.TheOffer left:list<table.Seat> cost:kotlin.Int= safe:table.Seat?=
+games.mole.Trait ofYou:kotlin.String ofTheMole:kotlin.String answers:list<kotlin.String>
+games.mole.Trapdoors turns:list<table.Seat> traps:map<table.Seat,list<kotlin.Int>> opened:list<kotlin.Int>= tried:kotlin.Int?=
+games.monopoly.Auction property:table.Property bidders:list<table.Seat> high:kotlin.Int=
+games.monopoly.Debt from:table.Seat to:table.Seat? amount:kotlin.Int on:table.Property?=
+games.monopoly.Desk games.monopoly.Desk.Managing games.monopoly.Desk.Pointing games.monopoly.Desk.Trading
+games.monopoly.Desk.Managing picked:table.Property?=
+games.monopoly.Desk.Pointing
+games.monopoly.Desk.Trading with:table.Seat properties:list<table.Property>= pardons:list<games.monopoly.DrawPile>= cash:kotlin.Int= isOffered:kotlin.Boolean=
+games.monopoly.DrawPile CHANCE CHEST
+games.monopoly.Holding owner:table.Seat houses:kotlin.Int= isMortgaged:kotlin.Boolean= hasPaidInterest:kotlin.Boolean=
+games.monopoly.MonopolyCard games.monopoly.MonopolyCard.Arrest games.monopoly.MonopolyCard.Back games.monopoly.MonopolyCard.Collect games.monopoly.MonopolyCard.Fine games.monopoly.MonopolyCard.Gain games.monopoly.MonopolyCard.GoTo games.monopoly.MonopolyCard.Nearest games.monopoly.MonopolyCard.Pardon games.monopoly.MonopolyCard.Repairs games.monopoly.MonopolyCard.Treat
+games.monopoly.MonopolyCard.Arrest
+games.monopoly.MonopolyCard.Back words:kotlin.String spaces:kotlin.Int
+games.monopoly.MonopolyCard.Collect words:kotlin.String amount:kotlin.Int
+games.monopoly.MonopolyCard.Fine words:kotlin.String amount:kotlin.Int why:kotlin.String
+games.monopoly.MonopolyCard.Gain words:kotlin.String amount:kotlin.Int why:kotlin.String
+games.monopoly.MonopolyCard.GoTo words:kotlin.String spot:kotlin.Int how:kotlin.String=
+games.monopoly.MonopolyCard.Nearest words:kotlin.String group:table.DeedGroup
+games.monopoly.MonopolyCard.Pardon
+games.monopoly.MonopolyCard.Repairs words:kotlin.String house:kotlin.Int hotel:kotlin.Int why:kotlin.String
+games.monopoly.MonopolyCard.Treat words:kotlin.String amount:kotlin.Int
+games.monopoly.MonopolyState rules:kotlinx.serialization.ContextualSerializer<Rules> players:list<games.monopoly.Player> piles:map<games.monopoly.DrawPile,list<games.monopoly.MonopolyCard>> seed:kotlin.Long turn:table.Seat holdings:map<table.Property,games.monopoly.Holding>= pardons:map<games.monopoly.DrawPile,table.Seat>= phase:games.monopoly.Phase= dice:list<kotlin.Int>= rolls:kotlin.Int= doubles:kotlin.Int= debts:list<games.monopoly.Debt>= auction:games.monopoly.Auction?= toAuction:list<table.Property>= desk:games.monopoly.Desk?= pot:kotlin.Int= contenders:table.Contenders= lastMoved:table.Seat?= notice:table.Notice?=
+games.monopoly.Phase games.monopoly.Phase.Buying games.monopoly.Phase.Drawn games.monopoly.Phase.Ending games.monopoly.Phase.Moved games.monopoly.Phase.Rolled games.monopoly.Phase.Starting
+games.monopoly.Phase.Buying property:table.Property
+games.monopoly.Phase.Drawn pile:games.monopoly.DrawPile
+games.monopoly.Phase.Ending
+games.monopoly.Phase.Moved isNearest:kotlin.Boolean=
+games.monopoly.Phase.Rolled
+games.monopoly.Phase.Starting
+games.monopoly.Player cash:kotlin.Int= spot:kotlin.Int= jailed:kotlin.Int?=
+games.mousetrap.MouseTrapState seed:kotlin.Long turn:table.Seat contenders:table.Contenders spaces:list<kotlin.Int> cheese:list<kotlin.Int> trap:contraption= phase:games.mousetrap.Phase= face:kotlin.Int= rolls:kotlin.Int= said:table.Notice
+games.mousetrap.Phase games.mousetrap.Phase.Building games.mousetrap.Phase.Caught games.mousetrap.Phase.Cranking games.mousetrap.Phase.Launched games.mousetrap.Phase.Placed games.mousetrap.Phase.Robbing games.mousetrap.Phase.Roll games.mousetrap.Phase.Rolling games.mousetrap.Phase.Sent games.mousetrap.Phase.Walking
+games.mousetrap.Phase.Building parts:kotlin.Int cheese:kotlin.Int=
+games.mousetrap.Phase.Caught reaction:chainReaction
+games.mousetrap.Phase.Cranking move:table.Seat?=
+games.mousetrap.Phase.Launched reaction:chainReaction catches:kotlin.Boolean
+games.mousetrap.Phase.Placed parts:kotlin.Int cheese:kotlin.Int
+games.mousetrap.Phase.Robbing rivals:list<table.Seat> pieces:kotlin.Int
+games.mousetrap.Phase.Roll
+games.mousetrap.Phase.Rolling mouse:table.Seat
+games.mousetrap.Phase.Sent from:kotlin.Int to:kotlin.Int
+games.mousetrap.Phase.Walking mouse:table.Seat left:kotlin.Int from:kotlin.Int
+games.netrunner.Access card:netrunner.Card thing:kotlin.Int?=
+games.netrunner.Action.Advances number:kotlin.Int
+games.netrunner.Action.Draws
+games.netrunner.Action.EndsTurn
+games.netrunner.Action.Gains
+games.netrunner.Action.Installs card:netrunner.Card at:games.netrunner.Spot over:kotlin.Int?=
+games.netrunner.Action.Plays card:netrunner.Card
+games.netrunner.Action.Purges
+games.netrunner.Action.RemovesTag
+games.netrunner.Action.Runs server:kotlin.Int
+games.netrunner.Action.TrashesResource number:kotlin.Int
+games.netrunner.Asked question:games.netrunner.Question deed:games.netrunner.Deed from:games.netrunner.Table said:list<games.netrunner.Pick>
+games.netrunner.Deed games.netrunner.Action.Advances games.netrunner.Action.Draws games.netrunner.Action.EndsTurn games.netrunner.Action.Gains games.netrunner.Action.Installs games.netrunner.Action.Plays games.netrunner.Action.Purges games.netrunner.Action.RemovesTag games.netrunner.Action.Runs games.netrunner.Action.TrashesResource games.netrunner.Deed.Deals games.netrunner.Pick.Rezzes games.netrunner.Pick.Scores games.netrunner.Pick.Uses
+games.netrunner.Deed.Deals
+games.netrunner.Encounter ice:kotlin.Int broken:list<kotlin.Int>= change:kotlin.Int= boosts:map<kotlin.Int,kotlin.Int>= spare:map<kotlin.Int,kotlin.Int>= firing:kotlin.Int?= unlessBroken:kotlin.Int=
+games.netrunner.End winner:games.netrunner.Side how:kotlin.String
+games.netrunner.Harder stronger:kotlin.Int unlessBroken:kotlin.Int
+games.netrunner.Mark RAN SUCCEEDED SUCCEEDED_ON_HQ SCORED INSTALLED NET_HURT
+games.netrunner.Pick games.netrunner.Pick.Breaks games.netrunner.Pick.InHand games.netrunner.Pick.It games.netrunner.Pick.Laid games.netrunner.Pick.Many games.netrunner.Pick.Place games.netrunner.Pick.Rezzes games.netrunner.Pick.Scores games.netrunner.Pick.Seen games.netrunner.Pick.Uses games.netrunner.Pick.Word
+games.netrunner.Pick.Breaks with:kotlin.Int line:kotlin.Int?
+games.netrunner.Pick.InHand card:netrunner.Card
+games.netrunner.Pick.It number:kotlin.Int
+games.netrunner.Pick.Laid at:kotlin.Int
+games.netrunner.Pick.Many number:kotlin.Int says:kotlin.String
+games.netrunner.Pick.Place spot:games.netrunner.Spot
+games.netrunner.Pick.Rezzes number:kotlin.Int
+games.netrunner.Pick.Scores number:kotlin.Int
+games.netrunner.Pick.Seen
+games.netrunner.Pick.Uses number:kotlin.Int ability:kotlin.Int
+games.netrunner.Pick.Word word:kotlin.String
+games.netrunner.Player credits:kotlin.Int= hand:list<netrunner.Card>= deck:list<netrunner.Card>= trash:list<games.netrunner.Trashed>=
+games.netrunner.Question by:games.netrunner.Side? says:kotlin.String options:list<games.netrunner.Pick> cards:list<netrunner.Card>= about:kotlin.Int?=
+games.netrunner.Run server:kotlin.Int credits:kotlin.Int= bypasses:kotlin.Boolean= more:kotlin.Int= trashesAll:kotlin.Boolean= endsOnHq:kotlin.Boolean= at:kotlin.Int?= ahead:list<kotlin.Int>= encounter:games.netrunner.Encounter?= boosts:map<kotlin.Int,kotlin.Int>= next:games.netrunner.Harder?= herrings:kotlin.Int= access:games.netrunner.Access?= isOver:kotlin.Boolean= isSuccessful:kotlin.Boolean=
+games.netrunner.Side CORP RUNNER
+games.netrunner.Spot games.netrunner.Spot.Before games.netrunner.Spot.Ice games.netrunner.Spot.On games.netrunner.Spot.Rig games.netrunner.Spot.Root games.netrunner.Spot.Scored
+games.netrunner.Spot.Before
+games.netrunner.Spot.Ice server:kotlin.Int
+games.netrunner.Spot.On number:kotlin.Int
+games.netrunner.Spot.Rig
+games.netrunner.Spot.Root server:kotlin.Int
+games.netrunner.Spot.Scored by:games.netrunner.Side
+games.netrunner.Table corp:games.netrunner.Player runner:games.netrunner.Player things:list<games.netrunner.Thing> turn:games.netrunner.Turn tags:kotlin.Int= brain:kotlin.Int= badPublicity:kotlin.Int= playing:netrunner.Card?= trace:kotlin.Int?= won:kotlin.Int?= installing:netrunner.Card?= run:games.netrunner.Run?= exposed:kotlin.Int?= opening:map<games.netrunner.Side,netrunner.Card>?= asked:games.netrunner.Asked?= end:games.netrunner.End?= born:kotlin.Int seed:kotlin.Long sides:list<games.netrunner.Side>=
+games.netrunner.Thing number:kotlin.Int card:netrunner.Card at:games.netrunner.Spot isUp:kotlin.Boolean= advanced:kotlin.Int= counters:kotlin.Int= credits:kotlin.Int= aim:kotlin.Int?= lent:kotlin.Int= everyKindBy:netrunner.Card?= scoredIn:kotlin.Int?=
+games.netrunner.Trashed card:netrunner.Card isUp:kotlin.Boolean=
+games.netrunner.Turn side:games.netrunner.Side clicks:kotlin.Int= marks:list<games.netrunner.Mark>= before:list<games.netrunner.Mark>= number:kotlin.Int=
+games.nocca.Cube seat:table.Seat? levels:kotlin.Int= limit:kotlin.Int?=
+games.nocca.NoccaState white:table.Seat position:games.nocca.Position left:list<games.nocca.Cube>= path:list<table.Square>= seen:table.Repeats<games.nocca.Position>= talk:table.Talk= winners:list<table.Seat>= said:table.Notice?=
+games.nocca.Position towers:map<table.Square,list<games.nocca.Cube>> turn:table.Seat highest:kotlin.Int
+games.ohhell.OhHellState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long dealer:table.Seat hand:kotlin.Int bids:map<table.Seat,kotlin.Int> scores:map<list<table.Seat>,kotlin.Int>
+games.oldmaid.OldMaidState table:cards.TableOf<card> players:kotlin.Int seed:kotlin.Long turn:table.Seat holder:table.Seat out:list<list<table.Seat>> notice:table.Notice? rules:kotlinx.serialization.ContextualSerializer<Rules> hasChosen:kotlin.Boolean=
+games.open.OpenState table:cards.TableOf<card> players:kotlin.Int seed:kotlin.Long ended:kotlin.Boolean notice:table.Notice? ending:list<table.Seat>=
+games.paperfootball.PaperFootballState turns:kotlin.Int turn:table.Seat seed:kotlin.Long at:games.paperfootball.Pose from:games.paperfootball.Pose= speed:games.paperfootball.Pose?= taken:kotlin.Int= points:list<kotlin.Int>= shot:games.paperfootball.Shot= tries:kotlin.Int= isDone:kotlin.Boolean= said:table.Notice?=
+games.paperfootball.Pose x:kotlin.Double y:kotlin.Double z:kotlin.Double= turned:kotlin.Double= tipped:kotlin.Double= rolled:kotlin.Double=
+games.paperfootball.Shot SLIDE EXTRA FIELD_GOAL
+games.parcheesi.ParcheesiState seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> turn:table.Seat spots:list<list<kotlin.Int>> dice:list<kotlin.Int>= bottoms:list<kotlin.Int>= rolls:kotlin.Int= doublets:kotlin.Int= left:list<kotlin.Int>= earned:list<kotlin.Int>= blockades:list<list<kotlin.Int>>= moved:list<table.Pawn>= said:table.Notice
+games.patchwork.PatchworkState table:quilting toGo:kotlin.Int= gone:kotlin.Int= isPayday:kotlin.Boolean= firstDone:table.Seat?= said:table.Notice?=
+games.perfection.PerfectionState lying:map<games.perfection.Shape,kotlin.Int> landing:map<games.perfection.Shape,cell> fitted:list<list<games.perfection.Shape>> ready:list<table.Seat>= phase:games.perfection.Phase= took:map<table.Seat,kotlin.time.Duration>=
+games.perfection.Phase READY RACING POPPED
+games.perfection.Shape HALF_CIRCLE SQUARE S HEXAGON ASTERISK STAR PILL RIGHT_TRIANGLE PROPELLER RECTANGLE PARALLELOGRAM ARCH CIRCLE CROSS BACKWARD_S QUARTER_CIRCLE TRAPEZOID SIX_POINTED_STAR DIAMOND OCTAGON KITE PENTAGON OVAL X TRIANGLE
+games.phase10.Phase10State table:cards.TableOf<colorcard> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long scores:map<list<table.Seat>,kotlin.Int> made:list<kotlin.Int> turn:table.Seat? handsDealt:kotlin.Int= drawn:kotlin.Boolean= skipped:list<table.Seat>= missed:list<table.Seat>= contenders:table.Contenders= spare:games.phase10.Spare?= notice:table.Notice?=
+games.phase10.Spare place:table.PileId wilds:kotlin.Int
+games.pickup.Heap spots:list<games.pickup.Spot>
+games.pickup.PickupState table:cards.TableOf<card> heap:games.pickup.Heap players:kotlin.Int thrower:table.Seat
+games.pickup.Spot column:kotlin.Int row:kotlin.Int turn:kotlin.Int
+games.pictionary.PictionaryState rules:kotlinx.serialization.ContextualSerializer<Rules> teams:list<kotlin.Int> seed:kotlin.Long turn:kotlin.Int squares:list<kotlin.Int>= drew:list<kotlin.Int>= cards:kotlin.Int= stage:games.pictionary.Stage= ready:list<table.Seat>= typing:list<table.Seat>= got:kotlin.Int?= said:table.Notice?= rolls:kotlin.Int=
+games.pictionary.Stage CARD LOOK DRAW LATE READ ROLL ROLLED OVER
+games.pig.LuckState seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> scores:map<list<table.Seat>,kotlin.Int> turn:table.Seat dice:list<table.Piece> said:table.Notice rolls:kotlin.Int= points:kotlin.Int= isRolling:kotlin.Boolean=
+games.pinochle.Auction dealer:table.Seat stillIn:list<table.Seat> turn:table.Seat= bids:map<table.Seat,kotlin.Int>=
+games.pinochle.Kind SEQUENCE AROUND PINOCHLE
+games.pinochle.Meld kind:games.pinochle.Kind name:kotlin.String points:kotlin.Int cards:list<card>
+games.pinochle.PinochleState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long auction:games.pinochle.Auction scores:map<list<table.Seat>,kotlin.Int> earned:map<list<table.Seat>,kotlin.Int>= step:games.pinochle.Step= trump:table.Suit?= melds:map<table.Seat,list<games.pinochle.Meld>>= said:table.Notice?=
+games.pinochle.Step BID KITTY BURY TRUMP PASS RETURN MELD DECIDE PLAY OVER
+games.pool.After SEND_BACK BREAK PLAY_ON IN_HAND
+games.pool.Ball number:kotlin.Int at:table.Vector speed:table.Vector= spins:table.Vector3= turned:table.Quaternion= pocket:table.PoolTable.Pocket?= fallen:kotlin.Double= falling:kotlin.Double=
+games.pool.Eight group:games.pool.Group?= after:list<games.pool.After>=
+games.pool.Group SOLIDS STRIPES
+games.pool.Nine fouls:list<kotlin.Int>= pushOut:games.pool.PushOut=
+games.pool.PoolState<games.pool.Eight> rules:kotlinx.serialization.ContextualSerializer<Rules> seat:table.Seat balls:list<games.pool.Ball> cue:poolCue kept:games.pool.Eight isBreak:kotlin.Boolean= inHand:PoolReach?= shot:games.pool.Shot?= tick:kotlin.Int= hits:list<PoolHit>= bends:map<kotlin.Int,list<PoolBend>>= foul:kotlin.String?= winner:table.Seat?= said:table.Notice?=
+games.pool.PoolState<games.pool.Nine> rules:kotlinx.serialization.ContextualSerializer<Rules> seat:table.Seat balls:list<games.pool.Ball> cue:poolCue kept:games.pool.Nine isBreak:kotlin.Boolean= inHand:PoolReach?= shot:games.pool.Shot?= tick:kotlin.Int= hits:list<PoolHit>= bends:map<kotlin.Int,list<PoolBend>>= foul:kotlin.String?= winner:table.Seat?= said:table.Notice?=
+games.pool.PushOut NONE OFFERED CALLED PLAYED
+games.pool.Shot targets:list<kotlin.Int> fromBehind:kotlin.Boolean frozen:list<kotlin.Int> first:kotlin.Int?= sunk:list<kotlin.Pair<kotlin.Int,table.PoolTable.Pocket>>= railed:list<kotlin.Int>= hasRailed:kotlin.Boolean= hasPassed:kotlin.Boolean=
+games.popparade.PopParadeState seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> turn:table.Seat spots:list<list<kotlin.Int>> die:popDie pops:kotlin.Int= stage:games.popparade.PopParadeState.Stage= moved:list<table.PileId>= said:table.Notice
+games.popparade.PopParadeState.Stage POP POPPING MOVE
+games.pressyourluck.Contestant money:kotlin.Int= earned:kotlin.Int= passed:kotlin.Int= whammies:kotlin.Int=
+games.pressyourluck.LuckState questions:list<games.pressyourluck.Question> seed:kotlin.Long contestants:list<games.pressyourluck.Contestant> round:kotlin.Int= at:kotlin.Int= phase:games.pressyourluck.Phase= buzzer:table.Seat?= said:kotlin.String= isAccepted:kotlin.Boolean= answers:list<kotlin.String>= picks:map<table.Seat,kotlin.Int>= line:list<table.Seat>= turn:table.Seat?= board:slideBoard spare:list<games.pressyourluck.Slide> spun:kotlin.Int= landed:kotlin.Int?= taken:kotlin.Int?= notice:table.Notice
+games.pressyourluck.Phase BUZZING ANSWERING PICKING TOLD READY PASSING RUNNING LANDED DONE
+games.pressyourluck.Question asked:kotlin.String right:list<kotlin.String> wrong:list<list<kotlin.String>>
+games.pressyourluck.Slide index:kotlin.Int name:kotlin.String worth:kotlin.Int hasSpin:kotlin.Boolean goesTo:list<kotlin.Int>
+games.priceisright.Act games.priceisright.BigWheel games.priceisright.CliffHangers games.priceisright.ContestantsRow games.priceisright.HiLo games.priceisright.Plinko games.priceisright.Showcases
+games.priceisright.BigWheel seed:kotlin.Long inLine:list<table.Seat> results:map<table.Seat,list<kotlin.Int>>= sums:list<kotlin.Int>= stop:kotlin.Int= turned:kotlin.Int= spins:kotlin.Int= isSpinning:kotlin.Boolean= isBonus:kotlin.Boolean= winnings:map<table.Seat,kotlin.Int>= finalists:list<table.Seat>= notice:table.Notice=
+games.priceisright.CliffHangers prizes:list<games.priceisright.Product> trip:games.priceisright.Product contestant:table.Seat= guesses:list<kotlin.Int>= isClimbing:kotlin.Boolean= notice:table.Notice=
+games.priceisright.ContestantsRow prize:games.priceisright.Product inLine:list<table.Seat> due:list<table.Seat> notice:table.Notice stage:games.priceisright.ContestantsRow.Stage= bids:map<table.Seat,kotlin.Int>= below:kotlin.Int?= refusal:kotlin.String?=
+games.priceisright.ContestantsRow.Stage SHUT OPEN PRICED
+games.priceisright.HiLo groceries:list<games.priceisright.Product> prize:games.priceisright.Product contestant:table.Seat= picks:list<games.priceisright.Product>= told:kotlin.Int= notice:table.Notice=
+games.priceisright.Kind GROCERY SMALL PRIZE CAR TRIP
+games.priceisright.Misprint product:games.priceisright.Product shown:kotlin.String
+games.priceisright.Plinko prizes:list<games.priceisright.Misprint> seed:kotlin.Long contestant:table.Seat= picks:list<kotlin.Int>= drops:list<chipDrop>= isPending:kotlin.Boolean= isTold:kotlin.Boolean= notice:table.Notice=
+games.priceisright.PriceState seed:kotlin.Long act:games.priceisright.Act prizes:list<games.priceisright.Product> games:list<games.priceisright.PricingGame> showcases:list<list<games.priceisright.Product>> won:list<kotlin.Int> played:list<games.priceisright.PricingGame>= isDone:kotlin.Boolean=
+games.priceisright.PricingGame games.priceisright.CliffHangers games.priceisright.HiLo games.priceisright.Plinko
+games.priceisright.Product kind:games.priceisright.Kind cents:kotlin.Int name:kotlin.String line:kotlin.String
+games.priceisright.Showcases finalists:list<table.Seat> showcases:list<list<games.priceisright.Product>> owners:list<table.Seat>= bids:list<kotlin.Int>= shown:kotlin.Int= told:kotlin.Int= isOver:kotlin.Boolean= notice:table.Notice=
+games.puppyracers.Ball marble:table.Marble side:kotlin.Int?= place:kotlin.Int?= isHome:kotlin.Boolean=
+games.puppyracers.RacersState racers:list<table.Yard.Racer> balls:list<games.puppyracers.Ball> seed:kotlin.Long ticks:kotlin.Int= alone:list<kotlin.Int>=
+games.quiddler.QuiddlerState table:cards.TableOf<scan> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long scores:map<list<table.Seat>,kotlin.Int> turn:table.Seat? hand:kotlin.Int= hasDrawn:kotlin.Boolean= out:table.Seat?= refused:kotlin.String?= notice:table.Notice?=
+games.ratscrew.Challenge by:table.Seat chances:kotlin.Int
+games.ratscrew.RatScrewState slaps:cards.SlapTable rules:kotlinx.serialization.ContextualSerializer<Rules> challenge:games.ratscrew.Challenge?=
+games.rebound.Puck dye:table.Dye by:table.Seat at:table.Vector speed:table.Vector= isDown:kotlin.Boolean=
+games.rebound.ReboundState first:kotlin.Int scores:map<list<table.Seat>,kotlin.Int> pucks:list<games.rebound.Puck>= step:games.rebound.Step= clacks:kotlin.Int= knocks:kotlin.Int= drops:kotlin.Int= downAtPush:kotlin.Int= said:table.Notice?=
+games.rebound.Step AIM ROLL SCORED
+games.resistance.ResistanceState roles:list<table.Print> leader:table.Seat seed:kotlin.Long stage:table.MissionStage= team:list<table.Seat>= votes:map<table.Seat,kotlin.Boolean>= cards:list<table.Print>= rejections:kotlin.Int= results:list<table.Mission>= notice:table.Notice?=
+games.reversi.ReversiState black:table.Seat discs:map<table.Square,table.Seat> turn:table.Seat= last:table.Square?= caught:list<list<table.Square>>= winners:list<table.Seat>= said:table.Notice?=
+games.ringer.Marble radius:kotlin.Double at:table.Vector speed:table.Vector= isHeld:kotlin.Boolean= spins:table.Vector3= turned:table.Quaternion=
+games.ringer.RingerState marbles:list<games.ringer.Marble?> isKilling:kotlin.Boolean step:games.ringer.Step= lagged:list<shoot?> order:list<table.Seat>= turn:table.Seat?= shots:list<RingShot?> scores:list<kotlin.Int> inTurn:kotlin.Int= scored:kotlin.Boolean= out:list<table.Seat>= touched:list<table.Seat>= strikes:kotlin.Int= knocks:kotlin.Int= said:table.Notice?=
+games.ringer.Step LAG ROLL SEEN AIM
+games.risk.Army owner:table.Seat? count:kotlin.Int=
+games.risk.Phase games.risk.Phase.Attacking games.risk.Phase.Fortifying games.risk.Phase.Moving games.risk.Phase.Placing games.risk.Phase.Rolled games.risk.Phase.Setup
+games.risk.Phase.Attacking route:games.risk.Route?=
+games.risk.Phase.Fortifying route:games.risk.Route?=
+games.risk.Phase.Moving route:games.risk.Route least:kotlin.Int fortifying:games.risk.Phase.Fortifying?=
+games.risk.Phase.Placing isStart:kotlin.Boolean
+games.risk.Phase.Rolled route:games.risk.Route blitz:kotlin.Int= killed:kotlin.Int= lost:kotlin.Int=
+games.risk.Phase.Setup first:table.Seat
+games.risk.Reserve left:kotlin.Int= placed:list<games.risk.Territory>=
+games.risk.RiskCard territory:games.risk.Territory?=
+games.risk.RiskState rules:kotlinx.serialization.ContextualSerializer<Rules> armies:map<games.risk.Territory,games.risk.Army> reserves:list<games.risk.Reserve> deck:list<games.risk.RiskCard> turn:table.Seat seed:kotlin.Long phase:games.risk.Phase= hands:list<list<games.risk.RiskCard>>= traded:list<games.risk.RiskCard>= sets:kotlin.Int= attack:list<kotlin.Int>= defense:list<kotlin.Int>= rolls:kotlin.Int= dice:kotlin.Int= hasTaken:kotlin.Boolean= contenders:table.Contenders= notice:table.Notice?= deal:list<kotlin.Pair<games.risk.Territory,games.risk.Army>>=
+games.risk.Route from:games.risk.Territory to:games.risk.Territory
+games.risk.Territory ALASKA NORTHWEST_TERRITORY GREENLAND ALBERTA ONTARIO QUEBEC WESTERN_US EASTERN_US CENTRAL_AMERICA VENEZUELA PERU BRAZIL ARGENTINA ICELAND GREAT_BRITAIN SCANDINAVIA NORTHERN_EUROPE WESTERN_EUROPE SOUTHERN_EUROPE UKRAINE NORTH_AFRICA EGYPT EAST_AFRICA CONGO SOUTH_AFRICA MADAGASCAR URAL SIBERIA YAKUTSK KAMCHATKA IRKUTSK MONGOLIA JAPAN AFGHANISTAN CHINA MIDDLE_EAST INDIA SIAM INDONESIA NEW_GUINEA WESTERN_AUSTRALIA EASTERN_AUSTRALIA
+games.roulette.Bet numbers:list<kotlin.Int>
+games.roulette.RouletteState seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> stakes:table.Stakes<games.roulette.Bet> spins:kotlin.Int= pocket:kotlin.Int= isSpinning:kotlin.Boolean=
+games.rummikub.Laying held:list<numberTile> sets:map<table.PileId,list<numberTile>>
+games.rummikub.RummikubState hands:map<table.Seat,list<numberTile>> pool:list<numberTile> sets:map<table.PileId,list<numberTile>> drawing:list<table.Seat>= drawn:map<table.Seat,numberTile>= first:table.Seat?= turn:table.Seat? began:games.rummikub.Laying left:map<table.Seat,map<table.PileId,list<numberTile>>>= opened:list<table.Seat> passes:kotlin.Int= notice:table.Notice?= handsPlayed:kotlin.Int= won:map<list<table.Seat>,kotlin.Int> scores:map<list<table.Seat>,kotlin.Int> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long
+games.rummy.RummyState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long handsDealt:kotlin.Int turn:table.Seat? drawn:kotlin.Boolean taken:card? melded:list<table.Seat> isFresh:kotlin.Boolean restocked:kotlin.Boolean notice:table.Notice? scores:map<list<table.Seat>,kotlin.Int>
+games.scattergories.Category asks:kotlin.String isName:kotlin.Boolean=
+games.scattergories.Entry seat:table.Seat line:kotlin.Int
+games.scattergories.ScattergoriesState rules:kotlinx.serialization.ContextualSerializer<Rules> lists:list<list<games.scattergories.Category>> letters:list<kotlin.Char> scores:map<list<table.Seat>,kotlin.Int> roller:table.Seat sheets:list<list<kotlin.String>> round:kotlin.Int= stage:games.scattergories.Stage= done:list<table.Seat>= at:kotlin.Int= doubted:games.scattergories.Entry?= votes:map<table.Seat,kotlin.Boolean>= verdicts:map<games.scattergories.Entry,kotlin.Boolean?>= told:table.Notice?= playoff:map<table.Seat,kotlin.Int>=
+games.scattergories.Stage ROLL ROLLED WRITE READ VOTE MARKED OVER
+games.scoundrel.Delve unseen:list<card> avoided:list<card>= room:list<card?>= weapon:list<card>= discards:list<card>= health:kotlin.Int= faced:kotlin.Int= hasHealed:kotlin.Boolean= hasAvoided:kotlin.Boolean= last:games.scoundrel.Faced?=
+games.scoundrel.Faced slot:kotlin.Int card:card changed:kotlin.Int= blocked:kotlin.Int= isWasted:kotlin.Boolean=
+games.scoundrel.Hand delve:games.scoundrel.Delve watched:table.Seat?=
+games.scoundrel.ScoundrelState hands:list<games.scoundrel.Hand> rules:kotlinx.serialization.ContextualSerializer<Rules>
+games.scrabble.End PLAYED COUNTED OVER
+games.scrabble.ScrabbleState rules:kotlinx.serialization.ContextualSerializer<Rules> scores:map<list<table.Seat>,kotlin.Int> turn:table.Seat bag:list<letterTile> racks:map<table.Seat,list<letterTile>> board:map<table.Square,letterTile>= laid:map<table.Square,letterTile>= isSkipping:kotlin.Boolean= exchanged:list<letterTile>= judges:list<table.Seat>= missing:list<table.Seat>= last:list<table.Square>= scoreless:kotlin.Int= said:table.Notice?= end:games.scrabble.End?= resignedTo:table.Seat?=
+games.secrethitler.Enacted policy:games.secrethitler.Policy by:list<table.Seat>=
+games.secrethitler.Government president:table.Seat chancellor:table.Seat
+games.secrethitler.Policy LIBERAL FASCIST
+games.secrethitler.Power PEEK INVESTIGATE SPECIAL_ELECTION EXECUTION
+games.secrethitler.SecretHitlerState roles:list<table.Print> president:table.Seat seed:kotlin.Long deck:list<games.secrethitler.Policy> discarded:list<games.secrethitler.Policy>= tiles:list<games.secrethitler.Policy>= enacted:list<games.secrethitler.Enacted>= stage:games.secrethitler.Stage= chancellor:table.Seat?= votes:map<table.Seat,kotlin.Boolean>= failures:kotlin.Int= last:games.secrethitler.Government?= turn:table.Seat= dead:list<table.Seat>= investigated:map<table.Seat,table.Seat>= cleared:list<table.Seat>= notice:table.Notice?=
+games.secrethitler.Stage games.secrethitler.Stage.Asked games.secrethitler.Stage.Discarding games.secrethitler.Stage.Enacting games.secrethitler.Stage.Ending games.secrethitler.Stage.Executed games.secrethitler.Stage.Failed games.secrethitler.Stage.Looking games.secrethitler.Stage.Nominating games.secrethitler.Stage.Peeking games.secrethitler.Stage.Told games.secrethitler.Stage.Using games.secrethitler.Stage.Vetoing games.secrethitler.Stage.Voting
+games.secrethitler.Stage.Asked
+games.secrethitler.Stage.Discarding
+games.secrethitler.Stage.Enacting isRefused:kotlin.Boolean=
+games.secrethitler.Stage.Ending WON REVEALED OVER
+games.secrethitler.Stage.Executed seat:table.Seat
+games.secrethitler.Stage.Failed
+games.secrethitler.Stage.Looking at:table.Seat
+games.secrethitler.Stage.Nominating
+games.secrethitler.Stage.Peeking
+games.secrethitler.Stage.Told
+games.secrethitler.Stage.Using power:games.secrethitler.Power at:table.Seat?=
+games.secrethitler.Stage.Vetoing
+games.secrethitler.Stage.Voting
+games.sequence.Five side:games.sequence.Side squares:list<table.Square>
+games.sequence.SequenceState table:cards.TableOf<card> teams:list<games.sequence.Side> seed:kotlin.Long turns:kotlin.Int= step:games.sequence.Step= hasTurnedIn:kotlin.Boolean= chips:map<table.Square,games.sequence.Side>= fives:list<games.sequence.Five>= last:table.Square?= notice:table.Notice?=
+games.sequence.Side BLUE GREEN RED
+games.sequence.Step PLAY REPLACE DRAW
+games.shadowtheater.Act games.shadowtheater.LearnYourLines games.shadowtheater.LooseEnds games.shadowtheater.OnCue games.shadowtheater.QuickChange
+games.shadowtheater.Dare EASY MEDIUM HARD
+games.shadowtheater.Done hasPassed:kotlin.Boolean pick:kotlin.Int?= took:kotlin.time.Duration?=
+games.shadowtheater.LearnYourLines title:kotlin.String ask:kotlin.String time:kotlin.time.Duration moment:games.shadowtheater.Moment passed:kotlin.String failed:kotlin.String order:list<kotlin.Int>
+games.shadowtheater.LooseEnds title:kotlin.String ask:kotlin.String time:kotlin.time.Duration moment:games.shadowtheater.Moment passed:kotlin.String failed:kotlin.String tangle:kotlin.Int
+games.shadowtheater.Moment LOOSE_ENDS LEARN_YOUR_LINES ON_CUE QUICK_CHANGE SCISSORS CUT SPARED DOOR EXIT
+games.shadowtheater.OnCue
+games.shadowtheater.Phase READING ANSWERING LOCKED JUDGED SHOWING ACTING FATE TRIAL CUT DARING RUNNING HELD RAN OVER
+games.shadowtheater.Question ask:kotlin.String answers:list<kotlin.String> right:kotlin.Int
+games.shadowtheater.QuickChange title:kotlin.String ask:kotlin.String time:kotlin.time.Duration moment:games.shadowtheater.Moment passed:kotlin.String failed:kotlin.String props:list<kotlin.Int> changed:kotlin.Int into:kotlin.Int
+games.shadowtheater.ShadowTheaterState questions:list<games.shadowtheater.Question> acts:list<games.shadowtheater.Act> finale:map<games.shadowtheater.Dare,list<games.shadowtheater.Question>> strings:list<kotlin.Int> boards:list<kotlin.Int>= rights:list<kotlin.Int>= phase:games.shadowtheater.Phase= asked:kotlin.Int= replies:map<table.Seat,kotlin.Int>= onStage:list<table.Seat>= shown:kotlin.Int= done:map<table.Seat,games.shadowtheater.Done>= dares:map<table.Seat,games.shadowtheater.Dare>= firstRemark:kotlin.Int=
+games.shithead.Due BURN BLIND_CARD PILE_TAKEN
+games.shithead.ShitheadState table:cards.TableOf<card> players:kotlin.Int rules:kotlinx.serialization.ContextualSerializer<Rules> turn:table.Seat? out:list<table.Seat> notice:table.Notice? ready:list<table.Seat>= due:games.shithead.Due?=
+games.shuffleboard.ShuffleState rules:kotlinx.serialization.ContextualSerializer<Rules> first:kotlin.Int scores:map<list<table.Seat>,kotlin.Int> opened:kotlin.Int= tied:kotlin.Int?= round:kotlin.Int= disks:list<games.shuffleboard.Slider>= slid:kotlin.Int= before:list<games.shuffleboard.Slider>= step:games.shuffleboard.Step= along:kotlin.Double= strikes:kotlin.Int= falls:kotlin.Int= said:table.Notice?=
+games.shuffleboard.Slider side:kotlin.Int at:table.Vector speed:table.Vector= spins:kotlin.Double= turned:kotlin.Double= down:kotlin.Double= falling:kotlin.Double=
+games.shuffleboard.Step AIM SLIDE STOPPED SCORED
+games.shutthebox.ShutTheBoxState seed:kotlin.Long tiles:kotlin.Int rounds:kotlin.Int? first:table.Seat scores:map<list<table.Seat>,kotlin.Int> boxes:map<table.Seat,list<kotlin.Int>> up:list<kotlin.Int> said:table.Notice turns:kotlin.Int= stage:games.shutthebox.Stage= shut:list<kotlin.Int>= dice:list<kotlin.Int>= rolls:list<kotlin.Int>= thrown:kotlin.Int=
+games.shutthebox.Stage ROLLING THROWN SHUTTING OVER DONE
+games.simon.Mode SAYS ADDS COLORS
+games.simon.Phase READY STARTING PLAYING REPEATING REPEATED RAZZING SALUTING OVER
+games.simon.SimonState mode:games.simon.Mode contenders:table.Contenders toWin:kotlin.Int seed:kotlin.Long turn:table.Seat owners:list<table.Seat?> phase:games.simon.Phase= sequence:list<kotlin.Int>= round:kotlin.Int= repeated:kotlin.Int= presses:list<LensPress>= pressed:kotlin.Int= lit:kotlin.Int?= said:table.Notice?=
+games.skipbo.SkipBoState table:cards.TableOf<colorcard> players:kotlin.Int seed:kotlin.Long turn:table.Seat= isDrawing:kotlin.Boolean= notice:table.Notice?=
+games.slots.SlotsState seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> machines:list<slots.Machine> at:map<table.Seat,kotlin.Int> purse:table.Stakes<kotlin.Unit> walks:map<table.Seat,games.slots.Walk>= late:list<kotlin.Int>=
+games.slots.Walk to:kotlin.Int left:kotlin.Int=
+games.slots.money.Bet costs:kotlin.Int reels:kotlin.Int
+games.slots.money.MoneyMachine slot:slots.MoneySlot wager:games.slots.money.Bet screen:moneyReels rolls:kotlin.Int= gone:kotlin.Int?=
+games.slots.oceanmagic.OceanMachine ocean:slots.Ocean wager:games.slots.oceanmagic.Wager waters:map<games.slots.oceanmagic.Wager,games.slots.oceanmagic.Water> screen:slotScreen rolls:kotlin.Int= stage:games.slots.oceanmagic.Stage= left:kotlin.Int= freeWater:games.slots.oceanmagic.Water?=
+games.slots.oceanmagic.Stage IDLE TURNING COUNTING PICKING PICKED TOLD
+games.slots.oceanmagic.Wager times:kotlin.Int isBoosted:kotlin.Boolean
+games.slots.oceanmagic.Water bubbles:list<kotlin.Int>= next:list<kotlin.Int>= big:list<kotlin.Int>=
+games.snap.SnapState table:cards.TableOf<card> contenders:table.Contenders turn:table.Seat seed:kotlin.Long called:kotlin.Boolean= notice:table.Notice?= snappedAt:list<card?>= times:map<table.Seat,kotlin.time.Duration>=
+games.solitaire.Column down:list<card> up:list<card>
+games.solitaire.Hand layout:games.solitaire.Layout moves:kotlin.Int= ended:kotlin.Int?= isResigning:kotlin.Boolean= watched:table.Seat?=
+games.solitaire.Layout stock:list<card> columns:list<games.solitaire.Column> waste:list<card>= drawn:list<card>= homes:list<list<card>>= wasTurnedBack:kotlin.Boolean=
+games.solitaire.SolitaireState hands:list<games.solitaire.Hand> rules:kotlinx.serialization.ContextualSerializer<Rules> seconds:kotlin.Int= said:table.Said?=
+games.sorry.SorryState seed:kotlin.Long turn:table.Seat spots:list<list<kotlin.Int>> table:cards.TableOf<print> left:kotlin.Int= moved:table.Pawn?= said:table.Notice
+games.spades.SpadesState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long dealer:table.Seat bids:map<table.Seat,kotlin.Int> scores:map<list<table.Seat>,kotlin.Int> bags:map<list<table.Seat>,kotlin.Int> earned:map<list<table.Seat>,kotlin.Int>
+games.speed.SpeedState table:cards.TableOf<card> seed:kotlin.Long rules:kotlinx.serialization.ContextualSerializer<Rules> asked:list<table.Seat>=
+games.spoons.SpoonsState table:cards.TableOf<card> contenders:table.Contenders seed:kotlin.Long dealer:table.Seat spooned:list<table.Seat> lives:kotlin.Int lost:map<table.Seat,kotlin.Int>= loser:table.Seat?=
+games.stratego.Man seat:table.Seat role:table.SoldierRole
+games.stratego.Step from:table.Square to:table.Square
+games.stratego.StrategoState red:table.Seat rules:kotlinx.serialization.ContextualSerializer<Rules> men:map<table.Square,games.stratego.Man> seed:kotlin.Long ready:list<table.Seat>= turn:table.Seat= steps:list<list<games.stratego.Step>>= last:games.stratego.Step?= lost:list<list<table.SoldierRole>>= quiet:kotlin.Int= talk:table.Talk= winners:list<table.Seat>= said:table.Notice?=
+games.tens.TensState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> scores:map<list<table.Seat>,kotlin.Int> dealer:table.Seat turn:table.Seat seed:kotlin.Long round:kotlin.Int= outIn:map<table.Seat,kotlin.Int>= passes:kotlin.Int= isRoundOver:kotlin.Boolean= notice:table.Notice?=
+games.thinice.Laid seed:kotlin.Long tissue:kotlin.Int before:games.thinice.Laid?= after:kotlin.Int= number:kotlin.Int= x:kotlin.Int= y:kotlin.Int= drop:kotlin.Int=
+games.thinice.ThinIceState letters:list<kotlin.Int> tweezers:tweezers laid:games.thinice.Laid ticks:kotlin.Int= passed:kotlin.Int= tornAt:kotlin.Int?= isStill:kotlin.Boolean= out:list<table.Seat>=
+games.threecardpoker.Bet PAIR_PLUS ANTE PLAY
+games.threecardpoker.ThreeCardPokerState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long stakes:table.Stakes<games.threecardpoker.Bet> hands:kotlin.Int= isPlaying:kotlin.Boolean= toAnswer:list<table.Seat>=
+games.tictactoe3d.Space shelf:kotlin.Int row:kotlin.Int column:kotlin.Int
+games.tictactoe3d.TicTacToe3DState red:table.Seat endsAtLine:kotlin.Boolean= marbles:map<games.tictactoe3d.Space,table.Seat>= winners:list<table.Seat>= said:table.Notice?=
+games.triominoes.Place across:kotlin.Int down:kotlin.Int
+games.triominoes.TriominoesState hands:map<table.Seat,list<triomino>> pool:list<triomino> laid:map<games.triominoes.Place,triomino>= turn:table.Seat?= drawn:kotlin.Int= notice:table.Notice?= scores:map<list<table.Seat>,kotlin.Int> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long
+games.tsuro.Ending OPEN EDGE MET
+games.tsuro.Phase games.tsuro.Phase.Laid games.tsuro.Phase.Laying games.tsuro.Phase.Over games.tsuro.Phase.Returned games.tsuro.Phase.Setting games.tsuro.Phase.Swapping games.tsuro.Phase.Walking
+games.tsuro.Phase.Laid
+games.tsuro.Phase.Laying
+games.tsuro.Phase.Over
+games.tsuro.Phase.Returned
+games.tsuro.Phase.Setting
+games.tsuro.Phase.Swapping theirs:list<kotlin.Int>
+games.tsuro.Phase.Walking walks:map<table.Seat,games.tsuro.Walk>
+games.tsuro.Spot square:table.Square end:kotlin.Int
+games.tsuro.Tile number:kotlin.Int quarters:kotlin.Int=
+games.tsuro.TsuroState rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long turn:table.Seat hands:list<list<kotlin.Int>> pile:list<kotlin.Int> laid:map<table.Square,games.tsuro.Tile>= stones:map<table.Seat,games.tsuro.Spot>= contenders:table.Contenders= dragon:table.Seat?= phase:games.tsuro.Phase= said:table.Notice?=
+games.tsuro.Walk spots:list<games.tsuro.Spot> ending:games.tsuro.Ending
+games.twister.Mats ONE SHARED EACH
+games.twister.Spin call:table.Mat.Call degrees:kotlin.Int
+games.twister.TwisterState way:games.twister.Mats contenders:table.Contenders mats:map<kotlin.Int,list<table.Mat.Fingertip?>> spin:games.twister.Spin called:list<table.Seat> spins:kotlin.Int isSpinning:kotlin.Boolean seed:kotlin.Long said:table.Notice?=
+games.ultimate.UltimateState x:table.Seat marks:map<table.Square,table.Seat>= won:map<table.Square,table.Seat>= turn:table.Seat= last:table.Square?= line:list<table.Square>= winners:list<table.Seat>= said:table.Notice?=
+games.uno.Debt seat:table.Seat cards:kotlin.Int
+games.uno.Stage PLAY SWEEP DREW NAME_COLOR SWAP_HANDS HAND_ON ANSWER CALL REVEAL OVER
+games.uno.UnoState table:cards.TableOf<colorcard> rules:kotlinx.serialization.ContextualSerializer<Rules> scores:map<list<table.Seat>,kotlin.Int> contenders:table.Contenders turn:table.Seat seed:kotlin.Long starter:table.Seat?= stage:games.uno.Stage= clockwise:kotlin.Boolean= named:table.CardColor?= penalty:kotlin.Int= debt:games.uno.Debt?= bluff:kotlin.Boolean?= silent:table.Seat?= said:kotlin.Boolean= came:map<table.Seat,table.Seat>= notice:table.Notice?=
+games.war.Ended games.war.Ended.Abandoned games.war.Ended.WonBy
+games.war.Ended.Abandoned
+games.war.Ended.WonBy seat:table.Seat
+games.war.WarState table:cards.TableOf<card> contenders:table.Contenders rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long toFlip:list<table.Seat> fighting:list<table.Seat> ended:games.war.Ended?
+games.weredoomed.Action PRODUCE INDOCTRINATE PROPAGANDIZE INVADE NUKE
+games.weredoomed.Ask games.weredoomed.Ask.Falling games.weredoomed.Ask.Pick games.weredoomed.Ask.Read games.weredoomed.Ask.Tokens
+games.weredoomed.Ask.Falling by:table.Seat at:table.Seat wait:kotlin.Int=
+games.weredoomed.Ask.Pick matter:games.weredoomed.Matter of:list<table.Seat> options:list<games.weredoomed.Option> settling:games.weredoomed.Settling asks:kotlin.String picks:map<table.Seat,games.weredoomed.Option>= tied:kotlin.Int= outcome:games.weredoomed.Option?= wait:kotlin.Int= isForOthers:kotlin.Boolean=
+games.weredoomed.Ask.Read case:games.weredoomed.Case
+games.weredoomed.Ask.Tokens case:games.weredoomed.Case way:games.weredoomed.Way owed:map<table.Seat,kotlin.Int> with:list<table.Seat>= token:games.weredoomed.Token?= mayStop:kotlin.Boolean=
+games.weredoomed.Case event:games.weredoomed.Event by:table.Seat answered:list<games.weredoomed.Option>= each:map<table.Seat,games.weredoomed.Option>= deed:games.weredoomed.Deed?=
+games.weredoomed.Civilization AUTOCRACY DEMOCRACY CORPORATOCRACY THEOCRACY TECHNOCRACY
+games.weredoomed.Countdown left:kotlin.Int on:list<table.Seat>
+games.weredoomed.Deed by:table.Seat action:games.weredoomed.Action at:table.Seat? took:kotlin.Int left:kotlin.Int denied:list<games.weredoomed.Event>=
+games.weredoomed.DoomedState rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long left:kotlin.Int civilizations:list<games.weredoomed.Civilization> deck:list<games.weredoomed.Event> purses:list<games.weredoomed.Purse>= fates:list<games.weredoomed.Fate>= project:kotlin.Int= coin:table.Seat= round:kotlin.Int= stage:games.weredoomed.Stage= asks:list<games.weredoomed.Ask>= hands:list<list<games.weredoomed.Event>>= laid:list<games.weredoomed.Laid>= deeds:map<table.Seat,games.weredoomed.Deed>= given:list<kotlin.Int>= idle:list<kotlin.Int>= skipped:list<table.Seat>= ordered:map<table.Seat,table.Seat>= vengeful:list<table.Seat>= shown:map<kotlin.Pair<table.Seat,games.weredoomed.Token>,kotlin.Int>= countdown:games.weredoomed.Countdown?= moved:kotlin.Int= slipped:games.weredoomed.Slipped?= calling:map<table.Seat,games.weredoomed.Event>= chances:kotlin.Int= notice:table.Notice?=
+games.weredoomed.Event AIRTIGHT_ALIBI ASSASSINATION_ATTEMPT BALANCE_OF_POWER CORRUPT_OFFICIAL COUNTERMEASURES DARK_WHISPERS DOOMSDAY_MACHINE EMBEDDED_AGENT ENTRAPMENT FAKE_DOCUMENTS INDUSTRIAL_ESPIONAGE SEASONED_DIPLOMAT MINEFIELD PREMATURE_EVACUATION PSYCHOLOGICAL_WARFARE REDISTRIBUTION SABOTAGE SMELL_OF_NAPALM SECRET_BUNKER STRATEGIC_DEFENSE CONSPIRACY_EXPOSED UNDER_THE_RADAR MUTUALLY_ASSURED_DESTRUCTION TERRORIST_DEMANDS CATASTROPHIC_MELTDOWN OUT_OF_FUEL STRIKE COVER_UP RIGHTFUL_ADDRESS DECORUM_IN_THE_FORUM FALLOUT FORM_AN_ALLIANCE CHAOS SWORN_ENEMIES ONE_PERCENT SACRED_CATACLYSM ADMIT_NOTHING RISE_OF_THE_MACHINES ANARCHY FAREWELL_TO_ARMS AT_ATTENTION BUREAUCRATIC_HELL CHAIN_REACTION ARMCHAIR_CRITIC CORPORATE_TAKEOVER COLD_WAR HEAVY_IS_THE_HEAD DEATH_BY_COMMITTEE DENY_EVERYTHING HUMANITARIAN_AID ELECT_PROJECT_HEAD THERE_IS_NO_GOD FILIBUSTER GERRYMANDERING GLADIATORIAL_COMBAT RESOURCES_FROM_CHERNOBYL SHORTAGE TERROR_CAMPAIGN INFLATION PORTAL_TO_HELL LAISSEZ_FAIRE SATELLITE_NETWORK SCRAMBLE BOYCOTT MANIFEST_DESTINY MARAUDERS MAX_CAPACITY TOUCHING_SPEECH NEO_LUDDISM NUCLEAR_ZONE OFFSHORE_ACCOUNT POPULATION_CONTROL RED_TAPE REPTILIAN_OVERLORDS REVOLUTION ARTIFICIAL_INTELLIGENCE BLAME TINFOIL_HATS BLOCKADE STARE_DOWN SYCOPHANTS SYSTEM_REBOOT EXECUTOR RAPTURE RICH_GET_RICHER SINGULARITY SLEEPING_GIANT SONG_OF_MY_PEOPLE TOO_BIG_TO_FAIL TRICKLE_DOWN UNEXPECTED_COSTS UNITED_FRONT WE_COME_IN_PEACE RELIABLE_SOURCES WORLD_DOMINATION HISTORY_REPEATS
+games.weredoomed.Fate IN OUT AWAY
+games.weredoomed.Laid event:games.weredoomed.Event by:table.Seat round:kotlin.Int before:table.Seat?= held:kotlin.Boolean= grace:kotlin.Int=
+games.weredoomed.Matter games.weredoomed.Matter.Charge games.weredoomed.Matter.Of games.weredoomed.Matter.Overboard games.weredoomed.Matter.Seat games.weredoomed.Matter.Tie
+games.weredoomed.Matter.Charge event:games.weredoomed.Event accused:table.Seat
+games.weredoomed.Matter.Of case:games.weredoomed.Case
+games.weredoomed.Matter.Overboard
+games.weredoomed.Matter.Seat
+games.weredoomed.Matter.Tie
+games.weredoomed.Option games.weredoomed.Option.Card games.weredoomed.Option.Who games.weredoomed.Option.Word
+games.weredoomed.Option.Card event:games.weredoomed.Event holder:table.Seat?=
+games.weredoomed.Option.Who seat:table.Seat
+games.weredoomed.Option.Word text:kotlin.String
+games.weredoomed.Purse resources:kotlin.Int= influence:kotlin.Int=
+games.weredoomed.Settling FIRST EACH MOST ALL
+games.weredoomed.Slipped seat:table.Seat purse:games.weredoomed.Purse left:kotlin.Int
+games.weredoomed.Stage games.weredoomed.Stage.Act games.weredoomed.Stage.Board games.weredoomed.Stage.Contribute games.weredoomed.Stage.Draw games.weredoomed.Stage.Flip games.weredoomed.Stage.Over games.weredoomed.Stage.Resolve games.weredoomed.Stage.Trade
+games.weredoomed.Stage.Act turn:table.Seat first:table.Seat
+games.weredoomed.Stage.Board seats:kotlin.Int seated:list<table.Seat>= barred:list<table.Seat>=
+games.weredoomed.Stage.Contribute quiet:kotlin.Int=
+games.weredoomed.Stage.Draw
+games.weredoomed.Stage.Flip
+games.weredoomed.Stage.Over seated:list<table.Seat>
+games.weredoomed.Stage.Resolve
+games.weredoomed.Stage.Trade before:list<games.weredoomed.Civilization> offers:map<table.Seat,table.Seat>= seconds:kotlin.Int=
+games.weredoomed.Token RESOURCE INFLUENCE
+games.weredoomed.Way DISCARD TAKE LOOT GIVE
+games.werewolf.Potion HEAL POISON
+games.werewolf.Stage games.werewolf.Stage.Day games.werewolf.Stage.Ending games.werewolf.Stage.LastShot games.werewolf.Stage.Night games.werewolf.Stage.Voting games.werewolf.Stage.Witching
+games.werewolf.Stage.Day
+games.werewolf.Stage.Ending WON REVEALED OVER
+games.werewolf.Stage.LastShot hunter:table.Seat next:games.werewolf.Stage
+games.werewolf.Stage.Night
+games.werewolf.Stage.Voting accused:table.Seat?
+games.werewolf.Stage.Witching attacked:table.Seat? heals:map<table.Seat,kotlin.Boolean>=
+games.werewolf.WerewolfState roles:list<table.Print> seed:kotlin.Long stage:games.werewolf.Stage= dead:list<table.Seat>= points:map<table.Seat,table.Seat?>= votes:map<table.Seat,kotlin.Boolean>= spared:list<table.Seat>= killed:list<table.Seat>= visions:list<table.Seat>= potions:list<games.werewolf.Potion>= notice:table.Notice?=
+games.wheeloffortune.Phase DECIDING SPINNING CALLING BUYING TURNING SOLVING OVER DONE
+games.wheeloffortune.Puzzle category:kotlin.String text:kotlin.String
+games.wheeloffortune.WheelState seed:kotlin.Long puzzles:list<games.wheeloffortune.Puzzle> prize:kotlin.Int number:kotlin.Int turn:table.Seat kept:list<kotlin.Int> earned:list<kotlin.Int>= solvers:list<table.Seat>= starter:table.Seat= phase:games.wheeloffortune.Phase= called:list<kotlin.Char>= shown:list<kotlin.Int>= lit:list<kotlin.Int>= stop:kotlin.Int= turned:kotlin.Int= spins:kotlin.Int= missed:kotlin.String= notice:table.Notice
+games.whist.ClassicWhistState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long dealer:table.Seat trump:table.Suit scores:map<list<table.Seat>,kotlin.Int>
+games.whist.GermanWhistState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long dealer:table.Seat trump:table.Suit won:map<list<table.Seat>,kotlin.Int>
+games.whist.WhistState tricks:cards.Tricks seed:kotlin.Long cards:kotlin.Int trump:table.Suit? contenders:table.Contenders rules:kotlinx.serialization.ContextualSerializer<Rules>
+games.whosit.Asked card:games.whosit.Question question:games.whosit.Question=
+games.whosit.Phase games.whosit.Phase.Answering games.whosit.Phase.Asking games.whosit.Phase.Choosing games.whosit.Phase.Guessed games.whosit.Phase.Guessing games.whosit.Phase.Passing games.whosit.Phase.Refused
+games.whosit.Phase.Answering whom:table.Seat asked:games.whosit.Asked
+games.whosit.Phase.Asking yes:table.Seat?=
+games.whosit.Phase.Choosing whom:table.Seat
+games.whosit.Phase.Guessed named:list<games.whosit.Role>
+games.whosit.Phase.Guessing before:games.whosit.Phase named:list<games.whosit.Role>=
+games.whosit.Phase.Passing named:list<games.whosit.Role> answered:kotlin.Int=
+games.whosit.Phase.Refused no:table.Seat
+games.whosit.Question CHILD ADULT MALE FEMALE RED_ROOM BLUE_ROOM GOLD_ROOM BLACK WHITE ORIENTAL MOUSTACHE SMOKE HOLDING JEWELRY GLASSES TIE HAT ANY
+games.whosit.Role GANGSTER DANCER COWBOY STARLET JUDGE CENSOR DETECTIVE SINGER GENIUS VAMPIRE DIRECTOR STUNT_MAN FOOTBALL_PLAYER MUSICAL_STAR WAITER SPY HERO GEISHA_GIRL ROCK_STAR SUPER_WOMAN
+games.whosit.WhositState characters:list<games.whosit.Role> hands:list<list<games.whosit.Question>> deck:list<games.whosit.Question> turn:table.Seat seed:kotlin.Long phase:games.whosit.Phase= yeses:list<list<games.whosit.Question>>= discards:list<games.whosit.Asked>=
+games.woolywilly.WillyState players:kotlin.Int card:kotlin.Int shaking:list<table.Seat>= happy:list<table.Seat>= notice:table.Notice?= isOver:kotlin.Boolean=
+games.yahtzee.Box ONES TWOS THREES FOURS FIVES SIXES THREE_OF_A_KIND FOUR_OF_A_KIND FULL_HOUSE SMALL_STRAIGHT LARGE_STRAIGHT YAHTZEE CHANCE
+games.yahtzee.Scored boxes:map<games.yahtzee.Box,kotlin.Int>=
+games.yahtzee.YahtzeeState scored:map<table.Seat,games.yahtzee.Scored> turn:table.Seat seed:kotlin.Long dice:list<die> rolls:list<kotlin.Int> extras:kotlin.Boolean said:table.Notice rollsLeft:kotlin.Int=
+headshot picture:kotlin.Int name:kotlin.String aside:kotlin.String= traits:kotlin.String?=
+hoops balls:list<HoopsBall> snaps:list<kotlin.Int>= hits:HoopsHits= isRolling:kotlin.Boolean=
+horseRace number:kotlin.Int title:kotlin.String horses:list<kotlin.String> ways:list<list<kotlin.Int>>= calls:list<table.HorseRace.RaceCall>= backed:list<kotlin.Int>?=
+iceBlock x:kotlin.Int y:kotlin.Int down:kotlin.Int= lean:kotlin.Int= tip:kotlin.Int= turn:kotlin.Int= isBig:kotlin.Boolean= isOut:kotlin.Boolean=
+iceTray target:kotlin.Int?= strikes:kotlin.Int= x:kotlin.Int= y:kotlin.Int= fast:kotlin.Int= hits:list<kotlin.Int>= crash:kotlin.Int?= landed:kotlin.Int=
+initial seat:table.Seat
+kotlin.Pair<games.catan.Terrain,kotlin.Int?> first:games.catan.Terrain second:kotlin.Int?
+kotlin.Pair<games.familyfeud.Family,games.familyfeud.Said> first:games.familyfeud.Family second:games.familyfeud.Said
+kotlin.Pair<games.hive.Swarm,table.Seat> first:games.hive.Swarm second:table.Seat
+kotlin.Pair<games.risk.Territory,games.risk.Army> first:games.risk.Territory second:games.risk.Army
+kotlin.Pair<kotlin.Int,kotlin.Boolean> first:kotlin.Int second:kotlin.Boolean
+kotlin.Pair<kotlin.Int,kotlin.Int> first:kotlin.Int second:kotlin.Int
+kotlin.Pair<kotlin.Int,table.PoolTable.Pocket> first:kotlin.Int second:table.PoolTable.Pocket
+kotlin.Pair<kotlin.Int?,games.foursouls.Part?> first:kotlin.Int? second:games.foursouls.Part?
+kotlin.Pair<list<kotlin.Pair<kotlin.Int,kotlin.Boolean>>,games.magicalathlete.Deed> first:list<kotlin.Pair<kotlin.Int,kotlin.Boolean>> second:games.magicalathlete.Deed
+kotlin.Pair<table.PileId,list<kotlin.Int>> first:table.PileId second:list<kotlin.Int>
+kotlin.Pair<table.Seat,games.millionaire.Lifeline> first:table.Seat second:games.millionaire.Lifeline
+kotlin.Pair<table.Seat,games.weredoomed.Token> first:table.Seat second:games.weredoomed.Token
+kotlin.Pair<table.Seat,table.Bid> first:table.Seat second:table.Bid
+kotlin.Unit
+lane bed:LaneBed disks:list<LaneDisk> next:kotlin.Int?= along:kotlin.Int= scores:list<kotlin.Int>= strikes:kotlin.Int= falls:kotlin.Int=
+lenses signals:list<kotlin.Int>= on:kotlin.Int= off:kotlin.Int= presses:list<LensPress>= pressed:kotlin.Int= isBuzzing:kotlin.Boolean=
+letterDie letters:kotlin.String turns:kotlin.Int
+letterTile letter:kotlin.Char? points:kotlin.Int
+line isAcross:kotlin.Boolean
+litSum dollars:kotlin.Int isTaken:kotlin.Boolean=
+looming
+mahjongTile suit:table.MahjongSuit number:kotlin.Int
+mark sign:table.Sign
+mat held:list<table.Mat.Fingertip?> turn:table.Seat? call:table.Mat.Call degrees:kotlin.Int landing:list<table.Seat>?=
+maze x:kotlin.Int y:kotlin.Int hole:kotlin.Int?= knocks:kotlin.Int= round:kotlin.Int=
+middle
+moneyReels cabinet:table.PrintedBoard rings:list<kotlin.String> from:list<kotlin.Int> played:kotlin.Int bet:kotlin.Int spins:list<ReelSpin>= pays:kotlin.Int= credits:kotlin.Int= waits:kotlin.Int= counts:kotlin.Int= grows:kotlin.Int= lines:list<table.SlotScreen.LineWin>= won:kotlin.Int= free:table.SlotScreen.FreeGames?= isAside:kotlin.Boolean=
+monkeys monkeys:list<Monkey> hand:MonkeysHand?= tip:kotlin.Int= catches:kotlin.Int= landings:kotlin.Int= hangs:kotlin.Int= kept:kotlin.Int?= isClear:kotlin.Boolean=
+netrunner.Card noise deja_vu demolition_run stimhack cyberfeeder grimoire corroder datasucker djinn medium mimic parasite wyrm yog_0 ice_carver wyldside gabriel_santiago account_siphon easy_mark forged_activation_orders inside_job special_order lemuria_codecracker desperado aurora femme_fatale ninja sneakdoor_beta bank_job crash_space data_dealer decoy kate_mac_mccaffrey diesel modded the_makers_eye tinkering akamatsu_mem_chip rabbit_hole the_personal_touch the_toolbox battering_ram gordian_blade magnum_opus net_shield pipeline aesops_pawnshop sacrificial_construct infiltration sure_gamble crypsis access_to_globalsec armitage_codebusting engineering_the_future accelerated_beta_test adonis_campaign aggressive_secretary archived_memories biotic_labor shipment_from_mirrormorph heimdall_1_0 ichi_1_0 viktor_1_0 rototurret corporate_troubleshooter experiential_data personal_evolution nisei_mk_ii project_junebug snare zaibatsu_loyalty neural_emp precognition cell_portal chum data_mine neural_katana wall_of_thorns akitaro_watanabe making_news astroscript_pilot_program breaking_news anonymous_tip closed_accounts psychographics sea_source ghost_branch data_raven matrix_analyzer tollbooth red_herrings sansan_city_grid building_a_better_world hostile_takeover posted_bounty security_subcontract aggressive_negotiation beanstalk_royalties scorched_earth shipment_from_kaguya archer hadrians_wall ice_wall shadow research_station priority_requisition private_security_force melange_mining_corp pad_campaign hedge_fund enigma hunter wall_of_static
+numberTile color:table.TileColor number:kotlin.Int?=
+oddDie shape:table.DieShape color:table.Dye face:kotlin.String= ink:table.Dye?=
+orb color:table.Dye isMark:kotlin.Boolean=
+over pile:table.PileId
+owned seat:table.Seat
+panel make:table.PanelMake words:kotlin.String= lead:kotlin.String=
+peg track:kotlin.Int hole:kotlin.Int
+pen
+phrase words:kotlin.String lead:kotlin.String= paper:table.Paper= isCrossed:kotlin.Boolean=
+pictureCard picture:kotlin.Int name:kotlin.String
+pig pose:table.PigPose isTurned:kotlin.Boolean= isTouching:kotlin.Boolean=
+pocketBoard rings:list<PocketRing> sides:list<table.Seat?> teams:list<list<table.Seat>> tick:kotlin.Int= hits:list<PocketHit>= from:list<kotlin.Int>= widest:kotlin.Int= hasLine:kotlin.Boolean= strays:kotlin.Int=
+pond marbles:list<table.Pond.Marble> heads:list<table.Pond.Head> strikes:kotlin.Int= eaten:kotlin.Int= look:table.PondLook=
+poolCue seat:table.Seat toward:kotlin.Int= drawn:kotlin.Int= aside:kotlin.Int= above:kotlin.Int= x:kotlin.Int= y:kotlin.Int= ball:kotlin.Int?= pocket:kotlin.Int?= fast:kotlin.Int=
+poolTable balls:list<PoolBall> tick:kotlin.Int= hits:list<PoolHit>= inHand:PoolReach?= calls:list<kotlin.Int>= hasLine:kotlin.Boolean= first:kotlin.Int?= strays:kotlin.Int=
+popDie face:kotlin.Int x:kotlin.Int y:kotlin.Int turn:kotlin.Int
+portrait person:table.Person? frame:table.Frame?= isUp:kotlin.Boolean=
+print print:table.Print
+prizeWheel wedges:list<table.Wedge> stop:kotlin.Int= turned:kotlin.Int= isOnEdge:kotlin.Boolean=
+quilting quilts:list<table.Quilt> ring:list<table.Patch>= turn:kotlin.Int?= hasLeather:kotlin.Boolean=
+ring marbles:list<RingMarble> shooting:table.Seat?= strikes:kotlin.Int= knocks:kotlin.Int=
+roulette stop:kotlin.Int= pocket:kotlin.String= hasDoubleZero:kotlin.Boolean= strikes:list<table.RouletteWheel.Strike>=
+rules.3dtictactoe tictactoe3d.firstLine=false tictactoe3d.firstLine=true
+rules.52cardpickup showMoves=false showMoves=true
+rules.8ballpool pool.call=2 pool.call=1 pool.call=0 pool.line=false pool.line=true pool.stray=100 pool.stray=25 pool.stray=0 pool.weak=false pool.weak=true pool.group=false pool.group=true pool.eight=false pool.eight=true pool.miss=false pool.miss=true pool.cushion=false pool.cushion=true pool.scratch=false pool.scratch=true pool.end=0 pool.end=1 pool.end=2
+rules.9ballpool pool.nine.call=2 pool.nine.call=1 pool.nine.call=0 pool.line=false pool.line=true pool.stray=100 pool.stray=25 pool.stray=0 pool.nine.weak=false pool.nine.weak=true pool.nine.push=false pool.nine.push=true pool.nine.break=false pool.nine.break=true pool.nine.three=false pool.nine.three=true pool.miss=false pool.miss=true pool.cushion=false pool.cushion=true
+rules.abalone abalone.start=0 abalone.start=1 abalone.start=2
+rules.aceydeucey buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000 aceydeucey.post=false aceydeucey.post=true
+rules.allfives allfives.drawAnyway=false allfives.drawAnyway=true allfives.target=100 allfives.target=150 allfives.target=200 allfives.target=250 showMoves=false showMoves=true
+rules.avalon avalon.percival=false avalon.percival=true avalon.evil=0 avalon.evil=1 avalon.evil=2 avalon.evil=3 avalon.evil=4 avalon.evil=5 avalon.evil=6 avalon.evil=7 avalon.lady=false avalon.lady=true
+rules.baccarat buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000 baccarat.least=1 baccarat.least=5 baccarat.least=25 baccarat.least=100 baccarat.least=1000 baccarat.least=5000 baccarat.decks=6 baccarat.decks=8 baccarat.commission=0 baccarat.commission=5 baccarat.pairs=false baccarat.pairs=true baccarat.threes=false baccarat.threes=true
+rules.backgammon backgammon.points=1 backgammon.points=3 backgammon.points=5 backgammon.points=7 backgammon.cube=false backgammon.cube=true
+rules.balderdash
+rules.bananagrams bananagrams.peel=false bananagrams.peel=true bananagrams.rotten=false bananagrams.rotten=true
+rules.barrelofmonkeys
+rules.battleship battleship.shots=1 battleship.shots=2 battleship.shots=3 battleship.touch=false battleship.touch=true battleship.naming=false battleship.naming=true
+rules.bioniclequestformakuta
+rules.blackjack buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000 blackjack.least=10 blackjack.least=50 blackjack.least=100 blackjack.least=1000 blackjack.least=10000 blackjack.shoe=1 blackjack.shoe=2 blackjack.shoe=4 blackjack.shoe=6 blackjack.shoe=8 blackjack.penetration=0 blackjack.penetration=50 blackjack.penetration=65 blackjack.penetration=75 blackjack.penetration=85 blackjack.blackjackPays=150 blackjack.blackjackPays=120 blackjack.blackjackPays=100 blackjack.double=0 blackjack.double=9 blackjack.double=10 blackjack.split=false blackjack.split=true blackjack.surrender=false blackjack.surrender=true blackjack.insuring=false blackjack.insuring=true blackjack.fiveCards=false blackjack.fiveCards=true blackjack.soft=false blackjack.soft=true blackjack.ties=false blackjack.ties=true
+rules.blokus blokus.advanced=false blokus.advanced=true blokus.teams=false blokus.teams=true showMoves=false showMoves=true
+rules.boggle boggle.points=0 boggle.points=50 boggle.points=100 boggle.penalty=0 boggle.penalty=1 boggle.penalty=2 boggle.penalty=3 boggle.upright=false boggle.upright=true
+rules.boobytrap boobytrap.points=1 boobytrap.points=5 boobytrap.passing=false boobytrap.passing=true boobytrap.smallest=false boobytrap.smallest=true
+rules.bridge bridge.rubber=false bridge.rubber=true
+rules.bs bs.decks=1 bs.decks=2 bs.jokers=false bs.jokers=true
+rules.bunco
+rules.canasta canasta.target=3000 canasta.target=5000 canasta.target=7500 canasta.alwaysFrozen=false canasta.alwaysFrozen=true showMoves=false showMoves=true
+rules.candyland candyland.back=false candyland.back=true
+rules.casinowar buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000 casinowar.least=1 casinowar.least=5 casinowar.least=25 casinowar.least=100 casinowar.least=1000 casinowar.least=5000 casinowar.decks=1 casinowar.decks=6 casinowar.decks=8 casinowar.tie=10 casinowar.tie=11 casinowar.bonus=false casinowar.bonus=true
+rules.catan catan.expansion=0 catan.expansion=1 catan.expansion=2 catan.expansion=3 catan.expansion=4 catan.board=0 catan.board=1 catan.board=2 catan.friendly=false catan.friendly=true catan.allBuild=false catan.allBuild=true catan.harbormaster=false catan.harbormaster=true catan.events=false catan.events=true seafarers.scenario=1 seafarers.scenario=2 seafarers.scenario=3 seafarers.scenario=4 seafarers.scenario=5 seafarers.scenario=6 seafarers.scenario=7 seafarers.scenario=8 seafarers.scenario=9 seafarers.varied=false seafarers.varied=true traders.scenario=1 traders.scenario=2 traders.scenario=3 traders.scenario=4 traders.scenario=5 explorers.scenario=1 explorers.scenario=2 explorers.scenario=3 explorers.scenario=4 explorers.scenario=5
+rules.catchphrase catchPhrase.skips=false catchPhrase.skips=true
+rules.chardeemacdennis chardee.clock=5 chardee.clock=15 chardee.drinks=false chardee.drinks=true
+rules.checkers checkers.jump=false checkers.jump=true
+rules.chess chess.960=false chess.960=true
+rules.chinesecheckers showMoves=false showMoves=true
+rules.chutesandladders chutes.exact=false chutes.exact=true
+rules.classicwhist classicwhist.target=5 classicwhist.target=7 classicwhist.target=10
+rules.clue clue.dice=1 clue.dice=2
+rules.codenames
+rules.concentration concentration.color=false concentration.color=true concentration.again=false concentration.again=true concentration.jokers=false concentration.jokers=true
+rules.coup
+rules.couronne couronne.rings=9 couronne.rings=15 couronne.line=false couronne.line=true couronne.stray=100 couronne.stray=25 couronne.stray=0 couronne.cost=false couronne.cost=true couronne.straight=false couronne.straight=true couronne.left=false couronne.left=true couronne.blow=false couronne.blow=true
+rules.craps buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000 craps.least=1 craps.least=5 craps.least=25 craps.least=100 craps.least=1000 craps.least=5000 craps.odds=2 craps.odds=345 craps.odds=10 craps.horn=false craps.horn=true craps.all=false craps.all=true craps.big=false craps.big=true craps.field=false craps.field=true
+rules.cribbage cribbage.target=61 cribbage.target=121
+rules.darktower darktower.level=1 darktower.level=2 darktower.level=3 darktower.level=4 darktower.pegasus=0 darktower.pegasus=1 darktower.pegasus=2 darktower.fast=false darktower.fast=true
+rules.dealornodeal dealOrNoDeal.banker=false dealOrNoDeal.banker=true
+rules.deckshuffleboard deckshuffleboard.target=50 deckshuffleboard.target=75 deckshuffleboard.target=100 shuffleboard.freeForAll=false shuffleboard.freeForAll=true deckshuffleboard.line=0 deckshuffleboard.line=1 deckshuffleboard.line=2
+rules.dicejiujitsu dicejiujitsu.dice=10 dicejiujitsu.dice=20 dicejiujitsu.cards=false dicejiujitsu.cards=true dicejiujitsu.execution=false dicejiujitsu.execution=true dicejiujitsu.surrender=false dicejiujitsu.surrender=true dicejiujitsu.everyone=false dicejiujitsu.everyone=true dicejiujitsu.goesOn=0 dicejiujitsu.goesOn=1
+rules.dominion dominion.kingdom=0 dominion.kingdom=1 dominion.kingdom=2 dominion.kingdom=3 dominion.kingdom=4 dominion.kingdom=5 dominion.kingdom=6
+rules.dominoes dominoes.draw=false dominoes.draw=true dominoes.drawAnyway=false dominoes.drawAnyway=true dominoes.spinner=false dominoes.spinner=true dominoes.target=50 dominoes.target=100 dominoes.target=200 showMoves=false showMoves=true
+rules.dontbreaktheice dontbreaktheice.oneRound=false dontbreaktheice.oneRound=true
+rules.dontwakedaddy
+rules.doodlebluff doodlebluff.drawings=1 doodlebluff.drawings=2 doodlebluff.drawings=3 doodlebluff.time=60 doodlebluff.time=90 doodlebluff.time=120 doodlebluff.adult=false doodlebluff.adult=true
+rules.dotsandboxes dotsandboxes.boxes=3 dotsandboxes.boxes=4 dotsandboxes.boxes=5 dotsandboxes.boxes=6 dotsandboxes.boxes=8 dotsandboxes.boxes=10
+rules.egyptianratscrew ratscrew.sandwiches=false ratscrew.sandwiches=true ratscrew.marriages=false ratscrew.marriages=true ratscrew.tens=false ratscrew.tens=true ratscrew.runs=false ratscrew.runs=true ratscrew.penalty=1 ratscrew.penalty=2 ratscrew.penalty=3
+rules.euchre euchre.stickTheDealer=false euchre.stickTheDealer=true euchre.alone=false euchre.alone=true euchre.sureWinners=false euchre.sureWinners=true euchre.joker=false euchre.joker=true euchre.farmer=false euchre.farmer=true euchre.steal=false euchre.steal=true euchre.target=5 euchre.target=7 euchre.target=10
+rules.familyfeud
+rules.farkle farkle.target=5000 farkle.target=10000 farkle.opening=0 farkle.opening=500 farkle.opening=1000 farkle.ones=300 farkle.ones=1000
+rules.fivesandthrees fivesAndThrees.target=61 fivesAndThrees.target=121 fivesAndThrees.exact=false fivesAndThrees.exact=true showMoves=false showMoves=true
+rules.flip7 flip7.target=100 flip7.target=200 flip7.playOn=false flip7.playOn=true flip7.chances=false flip7.chances=true flip7.vengeance=false flip7.vengeance=true flip7.brutal=false flip7.brutal=true
+rules.fourinarow
+rules.fs fs.properties=false fs.properties=true fs.set=2 fs.set=4 fs.fishingScores=false fs.fishingScores=true fs.hiding=false fs.hiding=true fs.buried=0 fs.buried=1 fs.buried=2 fs.shortSets=false fs.shortSets=true fs.jokers=false fs.jokers=true fs.dummy=0 fs.dummy=1 fs.endsAfter=0 fs.endsAfter=3 fs.endsAfter=5 fs.endsAfter=10 fs.endsAfter=15
+rules.germanwhist germanwhist.hands=1 germanwhist.hands=2 germanwhist.hands=3 germanwhist.follow=false germanwhist.follow=true germanwhist.allCount=false germanwhist.allCount=true
+rules.ginrummy ginRummy.target=50 ginRummy.target=100 ginRummy.target=200 ginRummy.knock=10 ginRummy.knock=1 ginRummy.knock=0 showMoves=false showMoves=true
+rules.go go.size=9 go.size=13 go.size=19
+rules.gofish gofish.book=2 gofish.book=4 gofish.decks=1 gofish.decks=2 gofish.goAgain=false gofish.goAgain=true
+rules.goldenballs
+rules.golf golf.holes=3 golf.holes=6 golf.holes=9 golf.cards=4 golf.cards=6 golf.decks=1 golf.decks=2 golf.twos=false golf.twos=true golf.jokers=false golf.jokers=true
+rules.guesswho guessWho.custom=false guessWho.custom=true guessWho.forgives=false guessWho.forgives=true
+rules.hanabi hanabi.multicolor=0 hanabi.multicolor=1 hanabi.multicolor=2 hanabi.multicolor=3 hanabi.storms=3 hanabi.storms=2 hanabi.storms=1 hanabi.pastClues=false hanabi.pastClues=true
+rules.handsandfeet handsandfeet.partners=false handsandfeet.partners=true showMoves=false showMoves=true
+rules.hangman hangman.misses=6 hangman.misses=10 hangman.words=1 hangman.words=2 hangman.words=3 hangman.numbers=false hangman.numbers=true hangman.bat=false hangman.bat=true
+rules.hearts hearts.target=50 hearts.target=100 hearts.passing=false hearts.passing=true hearts.jack=false hearts.jack=true hearts.queenBreaks=false hearts.queenBreaks=true hearts.moonTakesOff=false hearts.moonTakesOff=true
+rules.hive hive.mosquito=false hive.mosquito=true hive.ladybug=false hive.ladybug=true hive.pillbug=false hive.pillbug=true hive.queen=false hive.queen=true
+rules.horseracing buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000 horseracing.least=5 horseracing.least=25 horseracing.least=100 horseracing.least=1000 horseracing.least=5000
+rules.hothoops
+rules.hungryhungryhippos hippos.golden=false hippos.golden=true
+rules.indianpoker buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000 indianpoker.chips=10 indianpoker.chips=20 indianpoker.chips=50 indianpoker.raise=1 indianpoker.raise=2 indianpoker.raise=5 indianpoker.raise=2147483647
+rules.isaacfoursouls foursouls.characters=1 foursouls.characters=2 foursouls.clock=3 foursouls.clock=5 foursouls.clock=8 foursouls.clock=0 foursouls.bonusSouls=false foursouls.bonusSouls=true foursouls.wipesShop=false foursouls.wipesShop=true foursouls.goldBox=false foursouls.goldBox=true foursouls.fourSoulsPlus=false foursouls.fourSoulsPlus=true foursouls.requiem=false foursouls.requiem=true foursouls.rooms=false foursouls.rooms=true
+rules.jenga
+rules.jeopardy jeopardy.rounds=1 jeopardy.rounds=2
+rules.kemps kemps.letters=3 kemps.letters=5
+rules.kerplunk kerplunk.tube=0 kerplunk.tube=1 kerplunk.tube=2
+rules.kickback kickback.short=false kickback.short=true showMoves=false showMoves=true
+rules.kingsinthecorner kings.hand=5 kings.hand=7 kings.hand=10 kings.drawIfIdle=false kings.drawIfIdle=true showMoves=false showMoves=true
+rules.knockoutwhist whist.cards=5 whist.cards=7 whist.cards=10 whist.winnerNames=false whist.winnerNames=true
+rules.labyrinth labyrinth.rounds=1 labyrinth.rounds=3 labyrinth.rounds=5
+rules.liarsdice liarsdice.dice=3 liarsdice.dice=4 liarsdice.dice=5 liarsdice.dice=6 liarsdice.wild=false liarsdice.wild=true liarsdice.ones=false liarsdice.ones=true liarsdice.spoton=false liarsdice.spoton=true
+rules.life life.officer=false life.officer=true life.tiles=false life.tiles=true
+rules.magicalathlete magicalathlete.tracks=0 magicalathlete.tracks=1 magicalathlete.tracks=2 magicalathlete.draft=false magicalathlete.draft=true magicalathlete.double=2 magicalathlete.double=3
+rules.mahjong mahjong.least=0 mahjong.least=1 mahjong.least=3 mahjong.rounds=1 mahjong.rounds=4 mahjong.flowers=false mahjong.flowers=true mahjong.stays=false mahjong.stays=true
+rules.mancala mancala.stones=3 mancala.stones=4 mancala.stones=5 mancala.stones=6 mancala.avalanche=false mancala.avalanche=true
+rules.mao mao.rounds=1 mao.rounds=3 mao.rounds=5
+rules.mastermind mastermind.codes=1 mastermind.codes=2 mastermind.codes=3 mastermind.repeats=false mastermind.repeats=true
+rules.mexicantrain train.rounds=3 train.rounds=5 train.rounds=9 train.rounds=13 train.doubles=false train.doubles=true train.anywhere=false train.anywhere=true train.foot=false train.foot=true showMoves=false showMoves=true
+rules.monopoly monopoly.auctions=false monopoly.auctions=true monopoly.pot=false monopoly.pot=true monopoly.doubleGo=false monopoly.doubleGo=true monopoly.noJailRent=false monopoly.noJailRent=true monopoly.short=false monopoly.short=true
+rules.mousetrap
+rules.netrunner
+rules.noccanocca nocca.tall=0 nocca.tall=1 nocca.tall=2 nocca.tall=3 nocca.highest=2 nocca.highest=3 nocca.highest=4 nocca.higher=0 nocca.higher=1 nocca.higher=2 nocca.lower=0 nocca.lower=1 nocca.lower=2 nocca.setup=0 nocca.setup=1 nocca.setup=2 nocca.walls=0 nocca.walls=2 nocca.walls=4
+rules.ohhell ohhell.cards=5 ohhell.cards=7 ohhell.cards=10 ohhell.backUp=false ohhell.backUp=true ohhell.unevenBids=false ohhell.unevenBids=true ohhell.missesScoreNothing=false ohhell.missesScoreNothing=true
+rules.oldmaid oldmaid.joker=false oldmaid.joker=true oldmaid.colors=false oldmaid.colors=true oldmaid.choose=false oldmaid.choose=true
+rules.opentable open.decks=1 open.decks=2 open.decks=3 open.jokers=false open.jokers=true
+rules.paperfootball paperfootball.turns=3 paperfootball.turns=5 paperfootball.turns=7
+rules.parcheesi parcheesi.bonuses=false parcheesi.bonuses=true parcheesi.penalty=false parcheesi.penalty=true parcheesi.together=false parcheesi.together=true
+rules.passthepigs passThePigs.target=50 passThePigs.target=100 passThePigs.touching=false passThePigs.touching=true
+rules.patchwork
+rules.perfection showMoves=false showMoves=true
+rules.phase10 phase10.phases=5 phase10.phases=10 showMoves=false showMoves=true
+rules.pictionary pictionary.squares=35 pictionary.squares=55
+rules.pig pig.target=50 pig.target=100 pig.twoDice=false pig.twoDice=true
+rules.pinochle pinochle.target=1000 pinochle.target=1500 pinochle.passing=false pinochle.passing=true pinochle.beat=false pinochle.beat=true
+rules.pressyourluck pressyourluck.questions=3 pressyourluck.questions=4 pressyourluck.questions=5 pressyourluck.questions=6
+rules.psychologicaljiujitsu jiujitsu.cancel=false jiujitsu.cancel=true
+rules.puppyracers
+rules.quiddler quiddler.bonus=0 quiddler.bonus=1 quiddler.bonus=2
+rules.rebound
+rules.reversi showMoves=false showMoves=true
+rules.ringer ringer.kill=false ringer.kill=true
+rules.risk risk.thirty=false risk.thirty=true risk.rising=false risk.rising=true risk.anywhere=false risk.anywhere=true risk.defense=false risk.defense=true risk.claim=false risk.claim=true risk.fortieth=false risk.fortieth=true
+rules.roulette buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000 roulette.least=1 roulette.least=5 roulette.least=25 roulette.least=100 roulette.least=1000 roulette.least=5000 roulette.zeros=2 roulette.zeros=1 roulette.half=false roulette.half=true
+rules.rummikub rummikub.hands=1 rummikub.hands=2 rummikub.hands=3 rummikub.hands=4 showMoves=false showMoves=true
+rules.rummy rummy.acesHigh=false rummy.acesHigh=true rummy.jokers=false rummy.jokers=true rummy.twoPacks=false rummy.twoPacks=true rummy.meldFirst=false rummy.meldFirst=true rummy.discardLast=false rummy.discardLast=true rummy.double=false rummy.double=true rummy.target=50 rummy.target=100 rummy.target=200 showMoves=false showMoves=true
+rules.scattergories scattergories.rounds=1 scattergories.rounds=2 scattergories.rounds=3 scattergories.rounds=4 scattergories.rounds=5 scattergories.time=120 scattergories.time=150 scattergories.time=180 scattergories.time=240 scattergories.newLists=false scattergories.newLists=true scattergories.alliteration=false scattergories.alliteration=true
+rules.scoundrel scoundrel.equal=false scoundrel.equal=true
+rules.scrabble scrabble.wrong=0 scrabble.wrong=1 scrabble.wrong=2
+rules.secrethitler secrethitler.rebalanced=false secrethitler.rebalanced=true
+rules.sequence sequence.threeSides=false sequence.threeSides=true
+rules.shadowtheater shadowtheater.strings=1 shadowtheater.strings=2
+rules.shithead shithead.chooseFaceUp=false shithead.chooseFaceUp=true shithead.twoResets=false shithead.twoResets=true shithead.tenBurns=false shithead.tenBurns=true shithead.fourOfAKindBurns=false shithead.fourOfAKindBurns=true shithead.playUnder=0 shithead.playUnder=5 shithead.playUnder=7 shithead.underOnAnything=false shithead.underOnAnything=true shithead.eightSkips=false shithead.eightSkips=true shithead.jokers=false shithead.jokers=true shithead.decks=1 shithead.decks=2 shithead.decks=3 shithead.decks=4
+rules.shutthebox shutTheBox.tiles=9 shutTheBox.tiles=10 shutTheBox.tiles=12 shutTheBox.cumulative=false shutTheBox.cumulative=true shutTheBox.rounds=1 shutTheBox.rounds=3 shutTheBox.rounds=5
+rules.simon simon.game=0 simon.game=1 simon.game=2 simon.skill=8 simon.skill=14 simon.skill=20 simon.skill=31
+rules.skipbo skipBo.stock=30 skipBo.stock=20 skipBo.stock=10
+rules.slapjack slapjack.decks=1 slapjack.decks=2 slapjack.jokers=false slapjack.jokers=true slapjack.penalty=1 slapjack.penalty=2 slapjack.penalty=3
+rules.slots slots.slot=0 slots.slot=1 slots.slot=2 slots.slot=3 slots.slot=4 buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000
+rules.snap snap.decks=1 snap.decks=2 snap.jokers=false snap.jokers=true snap.pool=false snap.pool=true
+rules.solitaire solitaire.draw=1 solitaire.draw=3 showMoves=false showMoves=true
+rules.sorry sorry.pawns=3 sorry.pawns=4
+rules.spades spades.target=300 spades.target=500 spades.nil=false spades.nil=true spades.bags=false spades.bags=true spades.breakFirst=false spades.breakFirst=true spades.jokers=false spades.jokers=true
+rules.spanish21 buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000 spanish21.least=10 spanish21.least=50 spanish21.least=100 spanish21.least=1000 spanish21.least=10000 spanish21.decks=6 spanish21.decks=8 spanish21.match=false spanish21.match=true spanish21.insurance=false spanish21.insurance=true spanish21.soft=false spanish21.soft=true
+rules.speed speed.sameRank=false speed.sameRank=true speed.acesOnKings=false speed.acesOnKings=true speed.jokers=false speed.jokers=true
+rules.spoons spoons.lives=1 spoons.lives=3 spoons.lives=5 spoons.jokers=false spoons.jokers=true
+rules.stratego stratego.low=false stratego.low=true
+rules.tableshuffleboard tableshuffleboard.target=7 tableshuffleboard.target=15 tableshuffleboard.target=21 shuffleboard.freeForAll=false shuffleboard.freeForAll=true
+rules.tens tens.limit=50 tens.limit=100 tens.limit=200 showMoves=false showMoves=true
+rules.themole
+rules.thepriceisright
+rules.theresistance
+rules.thinice
+rules.threecardpoker buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000 threecardpoker.least=1 threecardpoker.least=5 threecardpoker.least=25 threecardpoker.least=100 threecardpoker.least=1000 threecardpoker.least=5000
+rules.triominoes triominoes.target=0 triominoes.target=200 triominoes.target=400 triominoes.extend=false triominoes.extend=true showMoves=false showMoves=true
+rules.trouble popparade.pegs=3 popparade.pegs=4 popparade.exact=false popparade.exact=true popparade.ones=false popparade.ones=true
+rules.tsuro tsuro.bonus=false tsuro.bonus=true tsuro.leaving=false tsuro.leaving=true showMoves=false showMoves=true
+rules.twister twister.mat=0 twister.mat=1 twister.mat=2
+rules.ultimatetictactoe
+rules.uno uno.stack=false uno.stack=true uno.drawUntil=false uno.drawUntil=true uno.sevenZero=false uno.sevenZero=true uno.target=0 uno.target=200 uno.target=500
+rules.unonomercy unoNoMercy.mercy=false unoNoMercy.mercy=true unoNoMercy.target=0 unoNoMercy.target=500 unoNoMercy.target=1000
+rules.war war.decks=1 war.decks=2 war.decks=3 war.decks=4 war.stake=1 war.stake=2 war.stake=3 war.everyone=false war.everyone=true war.jokers=false war.jokers=true war.execution=false war.execution=true
+rules.weredoomed weredoomed.room=false weredoomed.room=true
+rules.werewolf hunter=false hunter=true witch=false witch=true
+rules.wheeloffortune wheelOfFortune.puzzles=2 wheelOfFortune.puzzles=3 wheelOfFortune.puzzles=4 wheelOfFortune.puzzles=6
+rules.whosit
+rules.whowantstobeamillionaire millionaire.timed=false millionaire.timed=true
+rules.woolywilly
+rules.yahtzee yahtzee.extras=false yahtzee.extras=true
+say word:kotlin.String at:list<table.PileId>= bid:table.Bid?= color:table.CardColor?= token:token?=
+scan set:table.CardSet card:kotlin.String name:kotlin.String isWide:kotlin.Boolean=
+seat
+shoot pile:table.PileId toward:kotlin.Int= fast:kotlin.Int= from:kotlin.Int?= behind:kotlin.Int?= twist:kotlin.Int=
+sketch number:kotlin.Int color:table.PieceColor?= pens:list<table.Dye>=
+sleeper rest:table.Sleeper.Rest
+slideBoard slides:list<list<kotlin.Int>> seed:kotlin.Int= after:kotlin.Int?= lit:list<kotlin.Int>=
+slotScreen reels:list<table.SlotScreen.Reel> held:list<kotlin.Int>= land:list<kotlin.Int>= wilds:list<kotlin.Int>= lines:list<table.SlotScreen.LineWin>= lit:list<kotlin.Int>= pays:kotlin.Int= credits:kotlin.Int= won:kotlin.Int= bet:kotlin.Int= free:table.SlotScreen.FreeGames?= bonus:table.SlotScreen.Bonus?= bubbles:table.SlotScreen.Bubbles= cabinet:table.PrintedBoard= isStill:kotlin.Boolean= isHurried:kotlin.Boolean= isAside:kotlin.Boolean=
+slots.Machine games.slots.money.MoneyMachine games.slots.oceanmagic.OceanMachine
+slots.MoneySlot Cash_Machine Green_Machine Triple_Red_Hot_7s
+slots.Ocean Ocean_Magic Ocean_Magic_Grand
+soldier color:table.Dye role:table.SoldierRole?= lowIsBest:kotlin.Boolean=
+spinner number:kotlin.Int
+spoon
+springTray discs:list<table.SpringTray.Spot?> bar:kotlin.Int held:kotlin.Int?= popped:list<table.SpringTray.Spot>=
+stick from:table.Stick.Hole to:table.Stick.Hole dye:table.Dye out:kotlin.Int=
+strike pile:table.PileId position:kotlin.Int x:kotlin.Int= y:kotlin.Int= fast:kotlin.Int=
+table.Agent RED BLUE BYSTANDER ASSASSIN
+table.Answer words:kotlin.String writers:list<table.Seat>= isReal:kotlin.Boolean=
+table.Bid count:kotlin.Int face:kotlin.Int?= suit:table.Suit?=
+table.CardColor RED YELLOW GREEN BLUE
+table.CardSet FOUR_SOULS FOUR_SOULS_GOLD_BOX FOUR_SOULS_PLUS FOUR_SOULS_REQUIEM UNO_NO_MERCY NETRUNNER HANABI MAGICAL_ATHLETE QUIDDLER WERE_DOOMED DOMINION
+table.CardSign NUMBER LUCKY UNLUCKY PLUS TIMES MINUS DIVIDE SKIP SKIP_ALL REVERSE DISCARD_ALL WILD WILD_REVERSE_DRAW WILD_DRAW WILD_ROULETTE FREEZE FLIP HEART ONE_MORE SWAP STEAL DISCARD
+table.ChessRole PAWN KNIGHT BISHOP ROOK QUEEN KING
+table.Clack SNAP KICK TIP STEP TUB BOARD DIVE TOOTH CAGE FALL
+table.Clacked clack:table.Clack at:kotlin.Int loud:kotlin.Int=
+table.Contenders players:kotlin.Int out:list<list<table.Seat>>=
+table.Dartboard.Dart x:kotlin.Int y:kotlin.Int turn:kotlin.Int
+table.Dartboard.Flight millis:kotlin.Int from:kotlin.Int
+table.Deck PLAYING OVAL MERCILESS BANDED NUMERAL DECO COURT LOYALTY MISSION TABLEAU CAMELOT QUEST REGALIA WEIMAR ARTICLES BALLOTS VILLAGE CAREER SALARY HOME STOCK PAPER NOISE PACE CANDY RESOURCE DEVELOPMENT PROGRESS INVASION TRADERS EVENT CLUES LOOT TREASURE MONSTER ROOM CORP RUNNER FIREWORKS RACERS DOOM ILLUMINATED SCRAWLED KINGDOM GOALS
+table.DeedGroup BROWN LIGHT_BLUE PINK ORANGE RED YELLOW GREEN DARK_BLUE RAILROAD UTILITY
+table.Desk.Football x:kotlin.Int y:kotlin.Int z:kotlin.Int= turned:kotlin.Int= tipped:kotlin.Int= rolled:kotlin.Int=
+table.DieShape SMALL MEDIUM LARGE CUBE FOUR EIGHT TEN TWELVE TWENTY ROUNDED
+table.Direction UP UP_RIGHT RIGHT DOWN_RIGHT DOWN DOWN_LEFT LEFT UP_LEFT
+table.DiscSize SMALL MEDIUM LARGE
+table.DominoLine first:domino?= left:list<domino>= right:list<domino>= up:list<domino>= down:list<domino>= spins:kotlin.Boolean=
+table.Dye RED ORANGE YELLOW GREEN BLUE PURPLE WHITE BLACK IVORY BROWN PINK
+table.Eater side:kotlin.Int step:kotlin.Int= mouth:list<kotlin.Int>= tray:list<kotlin.Int>=
+table.Feeding eaters:list<table.Eater> roll:map<kotlin.Int,table.Marble> seed:kotlin.Long ticks:kotlin.Int= hungry:kotlin.Int= strikes:kotlin.Int=
+table.Finger INDEX MIDDLE RING PINKY
+table.FingerSpot seat:table.Seat isDown:kotlin.Boolean= dye:table.Dye?= y:kotlin.Int=
+table.FormLine asks:kotlin.String text:kotlin.String= mark:kotlin.String= isCrossed:kotlin.Boolean=
+table.Frame RED BLUE
+table.Group table.DeedGroup table.Rank
+table.Hex right:kotlin.Int down:kotlin.Int
+table.HorseRace.RaceCall at:kotlin.Int words:kotlin.String
+table.Laid set:kotlin.Int shape:table.Polyomino lie:kotlin.Int= x:kotlin.Int= y:kotlin.Int=
+table.LoosePiece BOOT BUCKET MARBLE DIVER CAGE
+table.MahjongSuit CHARACTERS BAMBOO CIRCLES WINDS DRAGONS FLOWERS
+table.Marble at:table.Vector roll:table.Vector
+table.Mat.Call finger:table.Finger dye:table.Dye
+table.Mat.Fingertip seat:table.Seat finger:table.Finger
+table.Mission team:list<table.Seat> fails:kotlin.Int isSuccess:kotlin.Boolean
+table.MissionStage table.MissionStage.Choosing table.MissionStage.Ending table.MissionStage.OnMission table.MissionStage.Turning table.MissionStage.Voting
+table.MissionStage.Choosing
+table.MissionStage.Ending WON REVEALED OVER
+table.MissionStage.OnMission played:map<table.Seat,table.Print>=
+table.MissionStage.Turning turned:kotlin.Int=
+table.MissionStage.Voting
+table.MovingPart SIGN BOOT BUCKET MARBLE HAND SECOND_MARBLE BOARD DIVER POST CAGE
+table.Notice text:kotlin.String seat:table.Seat?= sound:table.Sound?= isPassing:kotlin.Boolean=
+table.PanelMake PLAIN CASE OPEN_CASE SUM CLOCK SPARE_TILE LETTER_TILE LIT_TILE CAPTION SCREEN PRICE LIGHT QUESTION ANSWER FINAL_ANSWER RIGHT_ANSWER WINNINGS RUNG SAFE_RUNG LIT_RUNG BAR HELP AUDIENCE PHONE CROSS SLOT OPEN_SLOT COUNT FRAME STRIKE BALL YELLOW_BALL RED_BALL PLATE DISH STAGE DOORS RED_LECTERN GREEN_LECTERN GOLD_LECTERN BLUE_LECTERN TAG SHELF CHIP DARK_SCREEN GREEN_SCREEN RED_SCREEN YELLOW_SCREEN PRINT DARK_PRINT TRAPDOOR JOURNAL PAGE WINDOW TIMER DIAL ENTRY ODDS GOLD_TAPE BLUE_TAPE STOPWATCH TORN_PAPER PICKED_PAPER LIT_PAPER
+table.Paper POSTER ORANGE YELLOW GREEN BLUE RED WHITE CREAM BLACK RULED INKED
+table.Patch MEDALLIONS SQUARES OGEES VINES PLAID TRELLIS SUNFLOWERS LILACS PINSTRIPES WAVES DAISIES SCALES ROSETTES BUTTERCUPS LINEN ARGYLE VALENTINES CANDY_STRIPES PEACHES SNOWFLAKES PETALS POLKA_DOTS PINWHEELS CIRCLES LILIES TILES SPECKLES RINGS RIBBONS DIAMONDS MOSS HEARTS LEAVES LEATHER
+table.Pawn seat:table.Seat index:kotlin.Int
+table.Pegboard target:kotlin.Int pegs:map<list<table.Seat>,list<kotlin.Int>>
+table.Person ALEX ALFRED ANITA ANNE BERNARD BILL CHARLES CLAIRE DAVID ERIC FRANS GEORGE HERMAN JOE MARIA MAX PAUL PETER PHILIP RICHARD ROBERT SAM SUSAN TOM ABBY AISHA AMARA AMIR ANGUS ARCHIE ARJUN BARRY BASIL BELLA BORIS BRENDA BRUNO CARLOS CARMEN CHESTER CHLOE CLYDE COCO CORA DAISY DAMIEN DEXTER DIANA DIEGO DUNCAN EARL EDNA ELVIS ERNIE FARAH FELIX FINN FIONA FLORA FLOYD FRANCO GINA GRACE GUS HANA HAZEL HUGO IGOR INGRID IRIS IVAN JACK JADE JAMAL JANET JENNY JINX KATE KENT KEVIN KIRA KITTY KOFI LAYLA LENA LEO LILY LOLA LOUIS LUCY MABEL MARCUS MAYA MEI MERLIN MILO MONA NADIA NICK NORA OLIVE OSCAR PEARL PENNY RAJ ROCKY ROSA RUBY RUSTY SHADOW SOFIA STAN STELLA TESS THEO TOBY TUT VERA VICTOR WANDA WINSTON ZACK ZIGGY ZOE
+table.Piece alley arrow badge block blockTower car card casinoChip chainReaction checker chessman chipDrop climb coin colorcard contraption dartboard deed desk die disc domino filings fingerSpots flap form gallows headshot hoops horseRace iceBlock iceTray initial lane lenses letterDie letterTile line litSum mahjongTile mark mat maze moneyReels monkeys numberTile oddDie orb panel peg pen phrase pictureCard pig pocketBoard pond poolCue poolTable popDie portrait print prizeWheel quilting ring roulette scan sketch sleeper slideBoard slotScreen soldier spinner spoon springTray stick tiling tissueHoop token tower triomino tube tweezers wordCard written yard
+table.PieceColor WHITE BLACK RED YELLOW GRAY
+table.PieceKind CARD WIDE_CARD DEED DIE DOMINO NUMBER_TILE MAHJONG_TILE TRIOMINO CHECKER FLAP PIG MARK CHESSMAN BLOCK PORTRAIT TRAY HEADSHOT PHRASE SLIP STRIP TOKEN PART MODEL PICTURE_CARD BADGE COIN SPOON GEM PIN PEG PAPER PAD WORD_CARD INK LETTER_DIE STONE CHIP CASINO_CHIP SOLDIER MARBLE OPAQUE_MARBLE LETTER_TILE IVORY_TILE BAG POUCH POND TUBE SPRING_TRAY DISC DESK RING MAZE ALLEY ICE_TRAY MONKEYS BLOCK_TOWER HOOPS LANE FILINGS CAR SPINNER PANEL WHEEL PROP YARD MAT KEY SQUARE_TILE HEX_TILE SECTION LENSES TILING QUILTING FORM CONTRAPTION TISSUE_HOOP FINGER_SPOTS POOL_TABLE POCKET_BOARD
+table.PigPose DOT PLAIN RAZORBACK TROTTER SNOUTER JOWLER
+table.PileId name:kotlin.String seat:table.Seat?=
+table.PileLayout STACK HEAP LOOSE ROW JOINED SPREAD SUPPLY CHAIN COLUMN FAN ASIDE
+table.PilePlace around branch cell looming middle over owned seat
+table.Placement along:kotlin.Int aside:kotlin.Int=
+table.Polyomino I5 L5 F T5 V5 W X Z5 N Y P U I4 O4 T4 S4 L4 I3 V3 I2 I1 F6 M6 P6 S6 T6 U6 W6 X6 Y6 Z6 H7 X7 X8
+table.Pond.Head seat:table.Seat?= reach:kotlin.Int= isUp:kotlin.Boolean=
+table.Pond.Marble x:kotlin.Int y:kotlin.Int isGold:kotlin.Boolean=
+table.PondLook HIPPOS GRAPES
+table.PoolTable.Pocket LOWER_LEFT LEFT UPPER_LEFT UPPER_RIGHT RIGHT LOWER_RIGHT
+table.Print DUKE ASSASSIN CAPTAIN AMBASSADOR CONTESSA SPY_A SPY_B SPY_C SPY_D LOYAL_A LOYAL_B LOYAL_C LOYAL_D LOYAL_E LOYAL_F SUCCESS FAIL MISSION_2 MISSION_3 MISSION_4 MISSION_5 MISSION_4_TWICE MISSION_5_TWICE SUCCEEDED FAILED LEADER TEAM APPROVE REJECT MERLIN PERCIVAL SERVANT_A SERVANT_B SERVANT_C SERVANT_D SERVANT_E MERLINS_ASSASSIN MORGANA MORDRED OBERON MINION_A MINION_B MINION_C QUEST_SUCCESS QUEST_FAIL QUEST_2 QUEST_3 QUEST_4 QUEST_5 QUEST_4_TWICE QUEST_5_TWICE QUEST_SUCCEEDED QUEST_FAILED CROWN SHIELD WHITE_BALL BLACK_BALL LADY_OF_THE_LAKE GOOD EVIL LIBERAL_A LIBERAL_B LIBERAL_C LIBERAL_D LIBERAL_E LIBERAL_F FASCIST_A FASCIST_B FASCIST_C HITLER PARTY_CARD LIBERAL_PARTY FASCIST_PARTY LIBERAL_POLICY FASCIST_POLICY JA NEIN PRESIDENT CHANCELLOR WEREWOLF VILLAGER SEER DOCTOR HUNTER WITCH TRAVEL_AGENT ATHLETE SALESPERSON POLICE_OFFICER PHYSICIAN ARTIST TEACHER SUPERSTAR ACCOUNTANT SALARY_20 SALARY_30 SALARY_40 SALARY_50 SALARY_60 SALARY_70 SALARY_80 SALARY_90 SALARY_100 SPLIT_LEVEL MOBILE_HOME LOG_CABIN COUNTRY_COTTAGE DUTCH_COLONIAL BEACH_HOUSE FARMHOUSE TUDOR VICTORIAN STOCK_1 STOCK_2 STOCK_3 STOCK_4 STOCK_5 STOCK_6 STOCK_7 STOCK_8 STOCK_9 CAR_INSURANCE HOME_INSURANCE SKATES BASEBALL BABY TELEVISION DOG TRICYCLE VASE CUCKOO_CLOCK PARROT PICTURE_FRAME KEYBOARD FRUIT_BOWL CAT CAKE RADIO POTS PACE_1 PACE_2 PACE_3 PACE_4 PACE_5 PACE_7 PACE_8 PACE_10 PACE_11 PACE_12 PACE_SORRY RED_SINGLE PURPLE_SINGLE YELLOW_SINGLE BLUE_SINGLE ORANGE_SINGLE GREEN_SINGLE RED_DOUBLE PURPLE_DOUBLE YELLOW_DOUBLE BLUE_DOUBLE ORANGE_DOUBLE GREEN_DOUBLE CANDY_HEART PEPPERMINT_STICK GINGERBREAD GUMDROP PEANUT_BRITTLE LOLLIPOP ICE_CREAM_FLOAT BRICK LUMBER WOOL GRAIN ORE PAPER CLOTH COIN KNIGHT LIBRARY MARKET CHAPEL GREAT_HALL UNIVERSITY ROAD_BUILDING YEAR_OF_PLENTY MONOPOLY LONGEST_ROAD LARGEST_ARMY HARBORMASTER SCIENCE_CARD POLITICS_CARD TRADE_CARD ALCHEMIST CRANE ENGINEER INVENTOR IRRIGATION MEDICINE MINING PRINTER ROADS SMITH BISHOP CONSTITUTION DESERTER DIPLOMAT INTRIGUE SABOTEUR SPY WARLORD WEDDING COMMERCIAL_HARBOR MASTER_MERCHANT MERCHANT MERCHANT_FLEET RESOURCE_MONOPOLY TRADE_MONOPOLY DEFENDER KNIGHTHOOD SWIFT_KNIGHT TREASON CAPTURE PATROL SWIFT_JOURNEY TOOLMAKING GLASSMAKING QUARRY TRAIN_BACK_2 TRAIN_BACK_3 TRAIN_BACK_4 TRAIN_BACK_5 TRAIN_1 TRAIN_2 TRAIN_3 TRAIN_4 TRAIN_5 PLENTIFUL_YEAR CONFLICT ROBBER_FLEES TOURNAMENT TRADE_ADVANTAGE EARTHQUAKE GOOD_NEIGHBORS EPIDEMIC_6 ROBBER_ATTACKS EPIDEMIC_8 CALM_SEAS_9 NEIGHBORLY_ASSISTANCE_10 NEIGHBORLY_ASSISTANCE_11 CALM_SEAS_12 LABOR_3 LABOR_4 LABOR_5 LABOR_6 LABOR_8 LABOR_9 LABOR_10 LABOR_11 NEW_YEAR TWO_PAIR THREE_OF_A_KIND STRAIGHT FLUSH FULL_HOUSE STRAIGHT_OF_4 FLUSH_OF_4
+table.PrintedBoard MANSION STREETS WORLD ROAD CARDMAT HORSESHOE DISC BEDROOM PERFECTION SLIDES CHUTES CANDYLAND CRAPS ROULETTE ROULETTE_SINGLE CASINO_WAR BACCARAT THREE_CARD_POKER HORSE_RACING POPPER DARKTOWER TOWERPAD STUDIO BATTLESHIP OCEAN_GRID ABALONE BALDERDASH CATAN CATAN_LARGE KNIGHTS KNIGHTS_LARGE CATAN_TALL CATAN_LARGE_TALL CATAN_LARGEST_TALL SEA_9 SEA_11 SEA_7 SEA_8 SEA_10 SEA_12 OCEAN_13 OCEAN_11 OCEAN_12 SEA_9_CARDS SEA_11_CARDS SHELVES PARCHEESI OCEAN_MAGIC OCEAN_MAGIC_GRAND CASH_MACHINE GREEN_MACHINE TRIPLE_RED_HOT MOUSETRAP MILDMILE WILDWILDS PLANK BROKEN_BOTTLE REICHSTAG REICHSTAG_7 REICHSTAG_9 TSURO THEATER THEATER_RED THEATER_DARK THEATER_DOOR
+table.Property MEDITERRANEAN BALTIC ORIENTAL VERMONT CONNECTICUT ST_CHARLES STATES VIRGINIA ST_JAMES TENNESSEE NEW_YORK KENTUCKY INDIANA ILLINOIS ATLANTIC VENTNOR MARVIN_GARDENS PACIFIC NORTH_CAROLINA PENNSYLVANIA PARK_PLACE BOARDWALK READING PENNSYLVANIA_RAILROAD B_AND_O SHORT_LINE ELECTRIC WATER_WORKS
+table.Quaternion w:kotlin.Double x:kotlin.Double y:kotlin.Double z:kotlin.Double
+table.Quilt buttons:kotlin.Int laid:list<table.Laid>= at:kotlin.Int= hasTile:kotlin.Boolean=
+table.Rank TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN JACK QUEEN KING ACE JOKER
+table.Repeats<games.chess.Position> times:map<games.chess.Position,kotlin.Int>=
+table.Repeats<games.nocca.Position> times:map<games.nocca.Position,kotlin.Int>=
+table.Repeats<kotlin.Pair<games.hive.Swarm,table.Seat>> times:map<kotlin.Pair<games.hive.Swarm,table.Seat>,kotlin.Int>=
+table.Repeats<map<table.Square,checker>> times:map<map<table.Square,checker>,kotlin.Int>=
+table.Rider PINK BLUE
+table.RouletteWheel.Strike at:kotlin.Int before:kotlin.Int high:kotlin.Int=
+table.Said notice:table.Notice until:kotlin.Int
+table.Seat index:kotlin.Int
+table.Settlement<games.baccarat.Bet> gained:map<table.Seat,kotlin.Int> paid:map<table.Seat,map<games.baccarat.Bet,kotlin.Int>>
+table.Settlement<games.casinowar.Bet> gained:map<table.Seat,kotlin.Int> paid:map<table.Seat,map<games.casinowar.Bet,kotlin.Int>>
+table.Settlement<games.craps.Bet> gained:map<table.Seat,kotlin.Int> paid:map<table.Seat,map<games.craps.Bet,kotlin.Int>>
+table.Settlement<games.horseracing.Bet> gained:map<table.Seat,kotlin.Int> paid:map<table.Seat,map<games.horseracing.Bet,kotlin.Int>>
+table.Settlement<games.roulette.Bet> gained:map<table.Seat,kotlin.Int> paid:map<table.Seat,map<games.roulette.Bet,kotlin.Int>>
+table.Settlement<games.threecardpoker.Bet> gained:map<table.Seat,kotlin.Int> paid:map<table.Seat,map<games.threecardpoker.Bet,kotlin.Int>>
+table.Settlement<kotlin.Unit> gained:map<table.Seat,kotlin.Int> paid:map<table.Seat,map<kotlin.Unit,kotlin.Int>>
+table.Settlement<table.PileId> gained:map<table.Seat,kotlin.Int> paid:map<table.Seat,map<table.PileId,kotlin.Int>>
+table.Shade PLAIN LIGHT DARK FELT HOLES SHEET RED_TRAY BLUE_TRAY PRINTED MARQUEE BARE ADDED GRID OUTLINED SPACE CHOICE DOTTED BETWEEN_DOTS PIT PEGHOLE CROSSING FIELD DIMPLE LETTERS DOUBLE_LETTER TRIPLE_LETTER DOUBLE_WORD TRIPLE_WORD STAR TRIANGLE_UP TRIANGLE_DOWN
+table.Sign X O
+table.Sleeper.Rest ASLEEP STIRRED AWAKE
+table.SlotScreen.Big before:list<kotlin.Int>= blown:list<kotlin.Int>= bursts:list<kotlin.Int>=
+table.SlotScreen.Bonus picks:kotlin.Int popped:list<table.SlotScreen.Hidden>= isOver:kotlin.Boolean=
+table.SlotScreen.Bubbles before:list<kotlin.Int>= rose:list<kotlin.Int>= blown:list<kotlin.Int>= bursts:list<kotlin.Int>= next:list<kotlin.Int>= big:table.SlotScreen.Big= isBoosted:kotlin.Boolean=
+table.SlotScreen.FreeGames played:kotlin.Int of:kotlin.Int isOver:kotlin.Boolean= times:kotlin.Int=
+table.SlotScreen.Hidden games:kotlin.Int picks:kotlin.Int=
+table.SlotScreen.LineWin line:kotlin.Int rows:kotlin.String count:kotlin.Int pays:kotlin.Int
+table.SlotScreen.Reel ring:kotlin.String at:kotlin.Int from:kotlin.String
+table.SoldierRole FLAG SPY SCOUT MINER SERGEANT LIEUTENANT CAPTAIN MAJOR COLONEL GENERAL MARSHAL BOMB
+table.Sound KNOCK BUST JEER CHEER BLAST TIME_UP BUZZER CLICK TWANG PULL DROP POUR FLICK SLIDE LAND SHOT NIGHTFALL DAWN
+table.SpringTray.Spot size:table.DiscSize x:kotlin.Int y:kotlin.Int
+table.Square column:kotlin.Int row:kotlin.Int
+table.Stakes<games.baccarat.Bet> chips:map<table.Seat,kotlin.Int> bets:map<table.Seat,map<games.baccarat.Bet,kotlin.Int>>= left:list<table.Seat>= worths:list<kotlin.Int>= last:table.Settlement<games.baccarat.Bet>?= ready:list<table.Seat>= before:map<table.Seat,map<games.baccarat.Bet,kotlin.Int>>=
+table.Stakes<games.casinowar.Bet> chips:map<table.Seat,kotlin.Int> bets:map<table.Seat,map<games.casinowar.Bet,kotlin.Int>>= left:list<table.Seat>= worths:list<kotlin.Int>= last:table.Settlement<games.casinowar.Bet>?= ready:list<table.Seat>= before:map<table.Seat,map<games.casinowar.Bet,kotlin.Int>>=
+table.Stakes<games.craps.Bet> chips:map<table.Seat,kotlin.Int> bets:map<table.Seat,map<games.craps.Bet,kotlin.Int>>= left:list<table.Seat>= worths:list<kotlin.Int>= last:table.Settlement<games.craps.Bet>?= ready:list<table.Seat>= before:map<table.Seat,map<games.craps.Bet,kotlin.Int>>=
+table.Stakes<games.horseracing.Bet> chips:map<table.Seat,kotlin.Int> bets:map<table.Seat,map<games.horseracing.Bet,kotlin.Int>>= left:list<table.Seat>= worths:list<kotlin.Int>= last:table.Settlement<games.horseracing.Bet>?= ready:list<table.Seat>= before:map<table.Seat,map<games.horseracing.Bet,kotlin.Int>>=
+table.Stakes<games.roulette.Bet> chips:map<table.Seat,kotlin.Int> bets:map<table.Seat,map<games.roulette.Bet,kotlin.Int>>= left:list<table.Seat>= worths:list<kotlin.Int>= last:table.Settlement<games.roulette.Bet>?= ready:list<table.Seat>= before:map<table.Seat,map<games.roulette.Bet,kotlin.Int>>=
+table.Stakes<games.threecardpoker.Bet> chips:map<table.Seat,kotlin.Int> bets:map<table.Seat,map<games.threecardpoker.Bet,kotlin.Int>>= left:list<table.Seat>= worths:list<kotlin.Int>= last:table.Settlement<games.threecardpoker.Bet>?= ready:list<table.Seat>= before:map<table.Seat,map<games.threecardpoker.Bet,kotlin.Int>>=
+table.Stakes<kotlin.Unit> chips:map<table.Seat,kotlin.Int> bets:map<table.Seat,map<kotlin.Unit,kotlin.Int>>= left:list<table.Seat>= worths:list<kotlin.Int>= last:table.Settlement<kotlin.Unit>?= ready:list<table.Seat>= before:map<table.Seat,map<kotlin.Unit,kotlin.Int>>=
+table.Stakes<table.PileId> chips:map<table.Seat,kotlin.Int> bets:map<table.Seat,map<table.PileId,kotlin.Int>>= left:list<table.Seat>= worths:list<kotlin.Int>= last:table.Settlement<table.PileId>?= ready:list<table.Seat>= before:map<table.Seat,map<table.PileId,kotlin.Int>>=
+table.Standing right:kotlin.Int near:kotlin.Int turn:kotlin.Int=
+table.Stick.Hole column:kotlin.Int row:kotlin.Int
+table.Suit CLUBS DIAMONDS HEARTS SPADES
+table.Talk isOffered:kotlin.Boolean= declined:kotlin.Boolean=
+table.TileColor BLACK RED BLUE ORANGE
+table.TileSet dye:table.Dye seat:table.Seat left:list<table.Polyomino> isOut:kotlin.Boolean=
+table.TowerPicture WARRIOR FOOD BEAST SCOUT HEALER GOLD GOLD_KEY SILVER_KEY BRASS_KEY DRAGON SWORD PEGASUS WIZARD BAZAAR_CLOSED KEY_MISSING VICTORY WARRIORS BRIGANDS CURSED LOST PLAGUE
+table.TowerTune BEEP TURN_OVER DOOR_OPENS DOOR_SHUTS DOOR_OPENS_AND_SHUTS HORN ROUND_WON ROUND_LOST DEATH_MARCH DRAGON DRAGON_SLAIN FAILURE PEGASUS BAZAAR SANCTUARY FRONTIER LOW_FOOD SIEGE THEME
+table.Tube.Ball x:kotlin.Int y:kotlin.Int z:kotlin.Int turned:list<kotlin.Int>= spin:list<kotlin.Int>=
+table.Vector x:kotlin.Double y:kotlin.Double
+table.Vector3 x:kotlin.Double y:kotlin.Double z:kotlin.Double
+table.Way from:kotlin.Int frames:kotlin.Int right:list<kotlin.Int> up:list<kotlin.Int> near:list<kotlin.Int> tip:list<kotlin.Int> lean:list<kotlin.Int> rolls:list<kotlin.Int>=
+table.Wedge words:kotlin.String color:table.WedgeColor
+table.WedgeColor RED ORANGE YELLOW GREEN BLUE PURPLE PINK BLACK WHITE SILVER GOLD
+table.WordLine mark:kotlin.String color:table.Dye word:kotlin.String
+table.Yard.Racer step:kotlin.Int= isComingBack:kotlin.Boolean= presses:kotlin.Int=
+tiling size:kotlin.Int sets:list<table.TileSet> laid:list<table.Laid>= turn:kotlin.Int?=
+tissueHoop sag:kotlin.String wet:kotlin.String torn:list<kotlin.Int>= marbles:list<TissueMarble>= tick:kotlin.Int= tissues:kotlin.Int= knocks:list<TissueHit>= clatter:list<TissueHit>= rips:list<kotlin.Int>=
+token picture:kotlin.Int name:kotlin.String turn:kotlin.Int= held:kotlin.Int?= back:token?=
+tower from:kotlin.Int= to:kotlin.Int= picture:table.TowerPicture?= digits:kotlin.String= isFlashing:kotlin.Boolean= tune:table.TowerTune?= isFast:kotlin.Boolean= isOut:kotlin.Boolean= faces:kotlin.Int=
+triomino first:kotlin.Int second:kotlin.Int third:kotlin.Int isUp:kotlin.Boolean=
+tube marbles:list<table.Tube.Ball> sides:list<table.Seat?> dye:table.Dye hits:list<kotlin.Int>=
+tweezers seat:table.Seat x:kotlin.Int= y:kotlin.Int= z:kotlin.Int= marble:kotlin.Int?= drop:kotlin.Int?= grips:kotlin.Int=
+wordCard lines:list<table.WordLine> at:kotlin.Int
+written text:kotlin.String isCrossed:kotlin.Boolean=
+yard racers:list<table.Yard.Racer> balls:list<YardBall>

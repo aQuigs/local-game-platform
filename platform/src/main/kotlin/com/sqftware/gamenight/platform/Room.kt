@@ -200,8 +200,8 @@ class Room(
     private inner class Dealt(live: () -> LiveGame) {
         val live by lazy(live)
 
-        /** So that a move made in one game can never be taken for a move in another, at this table or the next it is resumed at. */
-        val number get() = live.kept.id.hashCode()
+        /** Of its own at this table and the next it is resumed at. */
+        val number get() = live.number
 
         val match by lazy {
             HostedMatch(this.live.match, clock, hearOut = { upTo, atMost -> hearOut(number, upTo, atMost) }, pace, isPutAway = { seating.value.dealt !== this }, onOver = { outcome, takings -> over(this, outcome, takings) }, this.live.log, away = { seating.value.away })

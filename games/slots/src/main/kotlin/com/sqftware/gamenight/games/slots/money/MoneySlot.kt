@@ -5,17 +5,22 @@ import com.sqftware.gamenight.games.slots.Key
 import com.sqftware.gamenight.games.slots.Machine
 import com.sqftware.gamenight.games.slots.Slot
 import com.sqftware.gamenight.games.slots.Slots
+import com.sqftware.gamenight.table.ById
 import com.sqftware.gamenight.table.MoneyReels
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.ReelSpin
 import com.sqftware.gamenight.table.TokenSheet
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** What a spin [costs], and how many reels it plays. */
+@Serializable
 internal data class Bet(val costs: Int, val reels: Int)
 
 /** A make that a [MoneyMachine] plays from what it is: its [rings], what can be [bet][bets], how it is [spun], and what that may lead to. */
+@Serializable(with = MoneySlotById::class)
 internal abstract class MoneySlot(
     override val name: String,
     override val cabinet: PrintedBoard,
@@ -26,6 +31,7 @@ internal abstract class MoneySlot(
     override val smallestBet get() = bets.first().costs
 
     /** How many free games it wins at a time, if any. */
+    @Transient
     open val freeGames = 0
 
     /** A place that [reel] may stop at, so many of which there are for each time it is drawn. */
@@ -49,7 +55,10 @@ internal abstract class MoneySlot(
         bets.first { it.reels == bets.last().reels }.let { all -> MoneyMachine(this, all, standing(all, List(all.reels) { stop(it, random) }, credits = 0)) }
 }
 
+internal object MoneySlotById : ById<MoneySlot>("slots.MoneySlot", { it.name }, { Slots.slots.filterIsInstance<MoneySlot>() })
+
 /** One machine set to a [wager], whose screen has [gone] for so many ticks since it set off, or null once what that came to is paid. */
+@Serializable
 internal data class MoneyMachine(
     private val slot: MoneySlot,
     private val wager: Bet,

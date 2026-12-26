@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What the seat in turn has to do. */
 enum class Stage {
@@ -63,6 +64,7 @@ enum class Stage {
 }
 
 /** So many [cards] that [seat] has yet to draw, one at a time, before play goes on. */
+@Serializable
 data class Debt(val seat: Seat, val cards: Int)
 
 /** Which draw cards a seat may add to another rather than draw. */
@@ -81,6 +83,7 @@ internal class House(
     val limit: Int = Int.MAX_VALUE,
 )
 
+@Serializable
 data class UnoState(
     val table: TableOf<ColorCard>,
     val rules: Rules,
@@ -122,6 +125,7 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
 
     /** From which a hand says where it came from. */
     override val wire = 221
+    override val serializer = UnoState.serializer()
     override val hasHands = true
     override val isSortedBySuit = true
     override val takesTurns = false

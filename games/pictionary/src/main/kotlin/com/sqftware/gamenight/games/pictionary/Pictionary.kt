@@ -41,6 +41,7 @@ import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** What is going on: at the board until a card is taken, and then at the pads until everyone has read the word. */
 enum class Stage {
@@ -49,6 +50,7 @@ enum class Stage {
     val isAtBoard: Boolean get() = this !in setOf(LOOK, DRAW, LATE, READ)
 }
 
+@Serializable
 data class PictionaryState(
     val rules: Rules,
     /** The team of each seat in turn. */
@@ -90,6 +92,7 @@ object Pictionary : Game<PictionaryState> {
     override val name = "Pictionary"
     override val overview = "Draw, and get your team to guess what it is before the sand runs out. No letters, no numbers, no talking."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = PictionaryState.serializer()
     override val players = 4..16
     override val options = listOf(squaresOption)
     override val category = GameCategory.WORDS

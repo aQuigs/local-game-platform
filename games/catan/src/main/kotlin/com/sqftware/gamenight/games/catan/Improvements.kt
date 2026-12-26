@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
+import kotlinx.serialization.Serializable
 
 /** What cities learn, paid for with a [commodity]: the [titles] of its levels, and the progress [cards] it draws, as many of each as there are, with this [back]. */
 enum class Area(val commodity: Resource, val titles: List<String>, val back: Print, cards: Map<Print, Int>) {
@@ -80,6 +81,7 @@ private fun CatanState.founded(area: Area, city: Corner) =
     ruled { copy(metropolises = metropolises + (area to city)) }.copy(notice = Notice("has the metropolis of ${area.name.lowercase()}", turn))
 
 /** The mover says which of its cities is the metropolis of [area]. */
+@Serializable
 internal data class Founding(val area: Area) : Phase.Aside {
     override fun spots(state: CatanState) = with(state) { plainCities(turn).map { city -> Spot(Build.METROPOLIS, Piles.corner(city), turn) { founded(area, city) } } }
 

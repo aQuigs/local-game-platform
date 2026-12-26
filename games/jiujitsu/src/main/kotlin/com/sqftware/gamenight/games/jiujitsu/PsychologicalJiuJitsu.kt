@@ -34,7 +34,9 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class JiuJitsuState(val table: Table, val rules: Rules, val players: Int)
 
 /** Psychological Jiu-Jitsu: everyone holds the same thirteen cards, and bids one of them for each prize. */
@@ -44,6 +46,7 @@ object PsychologicalJiuJitsu : CardGame<JiuJitsuState> {
     override val name = "Psychological Jiu-Jitsu"
     override val overview = "Everyone bids in secret for each prize, with the same thirteen cards. There's no luck in your hand, only guessing what the others will do."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = JiuJitsuState.serializer()
     override val players = 2..7
     override val options = listOf(cancel)
     override val inPlay = MidGame(25)

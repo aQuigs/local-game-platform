@@ -40,6 +40,7 @@ object MouseTrap : Game<MouseTrapState> {
     override val name = "Mouse Trap"
     override val overview = "Build a crazy contraption piece by piece as you go around the board, then turn the crank to drop the cage on the other mice."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = MouseTrapState.serializer()
     override val players = 2..4
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

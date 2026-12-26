@@ -33,7 +33,9 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class CandyLandState(
     /** Feeds the next shuffle, and moves on with it. */
     val seed: Long,
@@ -69,6 +71,7 @@ object CandyLand : Game<CandyLandState> {
     override val name = "Candy Land"
     override val overview = "The first board game many people play. Draw a card, move to its color, and wind through the candy to Home Sweet Home."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = CandyLandState.serializer()
     override val players = 2..4
     override val options = listOf(back)
     override val category = GameCategory.BOARD

@@ -36,6 +36,7 @@ import kotlin.math.hypot
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** The letters a seat gets, one for each tissue that tears while it has the tweezers, which put it out once it has them all. */
 private const val ICE = "ICE"
@@ -49,6 +50,7 @@ private const val HIGHEST = 26
  * [holds] the [tweezers] has them as it says, and was [passed] them at that tick of the tissue. Each seat has so many [letters], and those [out] have
  * all of them, in that order.
  */
+@Serializable
 data class ThinIceState(
     val letters: List<Int>,
     val tweezers: Tweezers,
@@ -93,6 +95,7 @@ object ThinIce : Game<ThinIceState> {
     override val name = "Thin Ice"
     override val overview = "Wet marbles go one by one onto a stretched tissue. It sags lower and lower, until somebody's marble breaks through."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = ThinIceState.serializer()
     override val wire = 243
     override val players = 2..8
     override val options = emptyList<RuleOption<*>>()

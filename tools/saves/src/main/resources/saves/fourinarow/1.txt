@@ -1,0 +1,3 @@
+{"game":"Four in a Row","players":2,"rules":{},"seed":1704459845426737554,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"red":0,"columns":[[0,0],[1,0],[1],[1,1],[],[],[0]],"turn":0,"last":{"column":2,"row":0},"line":[],"winners":[],"said":null}},"time":1}

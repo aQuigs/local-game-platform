@@ -6,6 +6,8 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** How many cells of the table a card takes up, both across and down, since each of those is as long for its width as a card is. */
 private const val CARD = 10
@@ -24,18 +26,22 @@ internal val middle = cell((COLUMNS - CARD) / 2, (ROWS - CARD) / 2, turn = 0)
 
 private fun cell(column: Int, row: Int, turn: Int) = PilePlace.Cell(column, row, Shade.BARE, CARD, CARD, turn = turn)
 
+@Serializable
 private data class Point(val x: Double, val y: Double) {
     /** How far it is along a line at this [angle]. */
     fun along(angle: Double) = x * cos(angle) + y * sin(angle)
 }
 
 /** Where a card lies, turned so many degrees clockwise about its middle. */
+@Serializable
 data class Spot(val column: Int, val row: Int, val turn: Int) {
     val cell get() = cell(column, row, turn)
 
+    @Transient
     private val angle = turn * PI / 180
 
     /** In card widths from the corner of the table. */
+    @Transient
     private val corners = listOf(-1 to -1, 1 to -1, 1 to 1, -1 to 1).map { (right, down) ->
         val x = right * SOLID / 2
         val y = down * SOLID / 2 * ASPECT
@@ -53,8 +59,10 @@ data class Spot(val column: Int, val row: Int, val turn: Int) {
 }
 
 /** The [spots] that the cards of a thrown pack land on, each over those before it. */
+@Serializable
 data class Heap(val spots: List<Spot>) {
     /** Those that lie over each. */
+    @Transient
     private val over = spots.mapIndexed { at, spot -> (at + 1..spots.lastIndex).filter { spot.overlaps(spots[it]) } }
 
     /** The spots, of those where a card is still [lying], whose card has no other on it. */

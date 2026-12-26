@@ -14,6 +14,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** How long a tick is, in seconds, and in how many steps it is worked out. */
 internal const val TICK = 0.066
@@ -45,6 +46,7 @@ private const val STANDING = 0.0385
 private const val LYING = Desk.THICK / 2
 
 /** Where the ball is and how it lies, as a [Football] does but in meters and radians, or how fast all that changes. */
+@Serializable
 data class Pose(val x: Double, val y: Double, val z: Double = 0.0, val turned: Double = 0.0, val tipped: Double = 0.0, val rolled: Double = 0.0) {
     internal val isOnDesk get() = abs(x) < Desk.WIDE / 2 && y in 0.0..Desk.LONG
     internal val isOnFloor get() = z <= FLOOR

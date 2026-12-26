@@ -2,6 +2,8 @@
 
 plugins {
     id("gamenight.kotlin-module")
+    // A game that is under way is kept as its state, which an update can go on from
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 dependencies {

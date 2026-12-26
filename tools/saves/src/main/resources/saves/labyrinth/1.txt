@@ -1,0 +1,3 @@
+{"game":"Labyrinth","players":1,"rules":{"labyrinth.rounds":"3"},"seed":5795172056288468207,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"rounds":3,"boards":[{"at":{"x":150.0,"y":216.3},"speed":{"x":0.0,"y":0.0},"along":0.0,"aside":1000,"ahead":0,"hole":null,"isHome":false,"knocks":0}],"round":0,"count":0,"ticks":0,"scores":[]}},"time":1}

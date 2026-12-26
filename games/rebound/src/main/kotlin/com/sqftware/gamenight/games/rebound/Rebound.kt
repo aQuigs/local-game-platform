@@ -36,6 +36,7 @@ import com.sqftware.gamenight.table.unscored
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 internal const val TARGET = 500
 private const val EACH = 4
@@ -51,6 +52,7 @@ enum class Step {
     SCORED,
 }
 
+@Serializable
 data class ReboundState(
     /** The side that plays first this round, of [sides]. */
     val first: Int,
@@ -88,6 +90,7 @@ object Rebound : Game<ReboundState> {
     override val name = "Rebound"
     override val overview = "Slide your pucks down the lane so that they bounce off two rubber bands and stop on the high scores. Bump the others off on the way."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = ReboundState.serializer()
     override val players = 2..4
     override val options = emptyList<Nothing>()
     override val category = GameCategory.MARBLES

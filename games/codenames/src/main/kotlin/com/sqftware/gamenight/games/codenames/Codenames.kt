@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 enum class Team(val agent: Agent, val word: String, val sign: String) {
     RED(Agent.RED, "Red", "🔴"),
@@ -49,29 +50,37 @@ enum class Team(val agent: Agent, val word: String, val sign: String) {
 private val Agent.team get() = Team.entries.find { it.agent == this }
 
 /** What the table waits for. */
+@Serializable
 sealed interface Stage {
     /** For each team to have the spymaster it wants. */
+    @Serializable
     data object Leading : Stage
 
     /** For its spymaster to think of a clue, and say how many words it fits. */
+    @Serializable
     data object Clue : Stage
 
     /** For the spymaster to type it, or to say it aloud. One that they typed may have been refused. */
+    @Serializable
     data class Wording(val clue: Int?, val isRefused: Boolean = false) : Stage
 
     /** For the team to guess by a clue for so many words, or where [clue] is null for any number of them, and by its [word] unless that was said aloud. They have [guessed] so many times by it, and do so at least once. */
+    @Serializable
     data class Guessing(val clue: Int?, val word: String? = null, val guessed: Int = 0) : Stage {
         /** How many more times they may, or null if as often as they like: a clue for no words tells them only what to avoid. */
         val left: Int? get() = clue?.takeIf { it > 0 }?.let { it + 1 - guessed }
     }
 
     /** For everyone to see whose the word [at] that place is, which was guessed [during] a turn. */
+    @Serializable
     data class Touched(val at: Int, val during: Guessing) : Stage
 
     /** For everyone to see why, and then the key. */
+    @Serializable
     data class Won(val by: Team, val isKeyShown: Boolean = false) : Stage
 }
 
+@Serializable
 data class CodenamesState(
     /** In rows, and whose each of them is. */
     val words: List<String>,
@@ -90,6 +99,7 @@ object Codenames : Game<CodenamesState> {
     override val name = "Codenames"
     override val overview = "Two spymasters know which words on the table are theirs. Each gives one-word clues to get their team to find them, and to stay off the assassin."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = CodenamesState.serializer()
     // The first to show what is typed over a board
     override val wire = 62
     override val players = 4..16

@@ -1,26 +1,40 @@
 package com.sqftware.gamenight.games.netrunner
 
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** Something that is done from its beginning to its end, whatever is asked in between. */
+@Serializable
 sealed interface Deed {
+    @Serializable
     data object Deals : Deed
 }
 
 /** What a player may do in their own turn, with what they may at other times too, as [Pick.Uses]. */
+@Serializable
 sealed interface Action : Deed {
     /** Takes a credit, draws a card, removes a tag or purges the virus counters. */
+    @Serializable
     data object Gains : Action
+    @Serializable
     data object Draws : Action
+    @Serializable
     data object RemovesTag : Action
+    @Serializable
     data object Purges : Action
+    @Serializable
     data object EndsTurn : Action
+    @Serializable
     data class Plays(val card: Card) : Action
 
     /** A card of the Corp's may go in the place of the one numbered [over], which is trashed first. */
+    @Serializable
     data class Installs(val card: Card, val at: Spot, val over: Int? = null) : Action
+    @Serializable
     data class Advances(val number: Int) : Action
+    @Serializable
     data class TrashesResource(val number: Int) : Action
+    @Serializable
     data class Runs(val server: Int) : Action
 }
 

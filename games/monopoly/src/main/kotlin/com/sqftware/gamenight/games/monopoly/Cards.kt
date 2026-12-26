@@ -13,20 +13,27 @@ import com.sqftware.gamenight.games.monopoly.MonopolyCard.Treat
 import com.sqftware.gamenight.table.DeedGroup
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.dollars
-
+import kotlinx.serialization.Serializable
 
 /** What whoever draws a card is to do, in its [words]. */
+@Serializable
 sealed class MonopolyCard(val words: String) {
+    @Serializable
     data class Gain(val amount: Int, val why: String) : MonopolyCard("$why\nCollect ${amount.dollars}")
 
+    @Serializable
     data class Fine(val amount: Int, val why: String) : MonopolyCard("$why\nPay ${amount.dollars}")
 
+    @Serializable
     data class Collect(val amount: Int) : MonopolyCard("It's your birthday\nCollect ${amount.dollars} from every player")
 
+    @Serializable
     data class Treat(val amount: Int) : MonopolyCard("You are elected chairman of the board\nPay each player ${amount.dollars}")
 
+    @Serializable
     data class Repairs(val house: Int, val hotel: Int, val why: String) : MonopolyCard("$why\nPay ${house.dollars} per house and ${hotel.dollars} per hotel")
 
+    @Serializable
     data class GoTo(val spot: Int, val how: String = "Advance to") : MonopolyCard(
         "$how ${Board.spaces[spot].title}" + when (spot) {
             0 -> "\nCollect $200"
@@ -35,13 +42,17 @@ sealed class MonopolyCard(val words: String) {
         },
     )
 
+    @Serializable
     data class Nearest(val group: DeedGroup) :
         MonopolyCard("Advance to the nearest ${group.word}\nIf someone else owns it, pay them ${if (group == DeedGroup.UTILITY) "ten times a new roll" else "twice the rent"}")
 
+    @Serializable
     data class Back(val spaces: Int) : MonopolyCard("Go back $spaces spaces")
 
+    @Serializable
     data object Arrest : MonopolyCard("Go directly to jail\nDo not pass GO, do not collect $200")
 
+    @Serializable
     data object Pardon : MonopolyCard("Get Out of Jail Free\nKeep this card until you use or trade it")
 }
 

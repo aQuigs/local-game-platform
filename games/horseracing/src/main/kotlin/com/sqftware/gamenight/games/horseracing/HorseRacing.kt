@@ -53,10 +53,12 @@ import com.sqftware.gamenight.table.thenPlayed
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** Where a race stands: bets are taken, it is run, and then everyone sees what came of it. */
 enum class Stage { BETTING, RUNNING, SETTLED }
 
+@Serializable
 data class HorseRacingState(
     /** Feeds each race and moves on with every use, so a replay runs the same. */
     val seed: Long,
@@ -94,6 +96,7 @@ object HorseRacing : Stocked<HorseRacingState>, GamblingGame<HorseRacingState> {
     override val name = "Horse Racing"
     override val overview = "Study the odds, back a horse to win, place or show, and cheer it down the stretch."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = HorseRacingState.serializer()
     override val players = 1..12
     override val options = limits.options
     override val category = GameCategory.GAMBLING

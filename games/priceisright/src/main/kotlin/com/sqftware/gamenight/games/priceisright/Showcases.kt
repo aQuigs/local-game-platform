@@ -15,8 +15,10 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** The two [finalists] bid on one of two [showcases] each, of which the better of them may pass on the first. */
+@Serializable
 data class Showcases(
     val finalists: List<Seat>,
     val showcases: List<List<Product>>,

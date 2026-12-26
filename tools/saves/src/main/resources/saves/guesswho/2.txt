@@ -1,0 +1,3 @@
+{"game":"Guess Who","players":2,"rules":{"guessWho.custom":"true","guessWho.forgives":"true"},"seed":-392713508887028723,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"forgives":true,"people":["AMARA","BARRY","CARMEN","CHLOE","CLYDE","CORA","DIANA","FINN","HUGO","IGOR","IVAN","JINX","KENT","KOFI","LENA","NORA","OLIVE","PENNY","RUBY","STAN","TOBY","TUT","VERA","WANDA"],"secrets":["DIANA","BARRY"],"turn":1,"falls":[4,12,22,8,15,0,17,21,18,2,13,16,11,20,10,14,1,5,19,9,6,7,23,3],"ready":[0,1],"up":[["AMARA","BARRY","CARMEN","CHLOE","FINN","HUGO","KENT","OLIVE","TUT","VERA","LENA"],["CARMEN","CLYDE","CORA","FINN","IVAN","KENT","KOFI","VERA","WANDA","JINX","TUT","IGOR"]],"isGuessing":false,"said":null,"winner":null}},"time":1}

@@ -44,7 +44,7 @@
     <string name="paused_delete_it">Delete</string>
     <string name="paused_keep">Keep it</string>
     <string name="paused_lost_title">This game can\'t be resumed</string>
-    <string name="paused_lost_text">An update changed the rules of %1$s since it was paused. The game has been deleted.</string>
+    <string name="paused_lost_text">This version of the app can\'t go on with this game of %1$s. A later one may, if you keep it.</string>
     <string name="home_join">Join a table</string>
     <string name="home_host">Host a table</string>
     <string name="home_or_more">%1$d+</string>

@@ -1,0 +1,3 @@
+{"game":"Pass the Pigs","players":2,"rules":{"passThePigs.target":"100","passThePigs.touching":"true"},"seed":-8307801916948173232,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"seed":3558327228114011728,"rules":{"passThePigs.target":"100","passThePigs.touching":"true"},"scores":[[0],5,[1],0],"turn":0,"dice":[["pig",{"pose":"PLAIN","isTurned":false,"isTouching":false}],["pig",{"pose":"TROTTER","isTurned":true,"isTouching":false}]],"said":{"text":"is rolling","seat":0,"sound":null,"isPassing":false},"rolls":28,"points":31,"isRolling":true}},"time":1}

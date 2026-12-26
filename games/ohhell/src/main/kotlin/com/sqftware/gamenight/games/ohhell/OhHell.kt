@@ -37,7 +37,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class OhHellState(
     override val tricks: Tricks,
     val rules: Rules,
@@ -59,6 +61,7 @@ object OhHell : TrickGame<OhHellState>() {
     override val name = "Oh Hell"
     override val overview = "Call exactly how many tricks you'll take, then take that many. One too many is as bad as one too few, and the others will see to it."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = OhHellState.serializer()
     override val wire = 258
     override val players = 3..7
     override val options = listOf(cardsOption, backUp, unevenBids, missesScoreNothing)

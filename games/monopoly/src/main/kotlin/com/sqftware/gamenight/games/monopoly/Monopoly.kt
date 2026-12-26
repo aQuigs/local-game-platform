@@ -38,6 +38,7 @@ object Monopoly : Game<MonopolyState> {
     override val name = "Monopoly"
     override val overview = "Buy streets, build houses and hotels, and collect rent until everyone else is broke. Don't land on Boardwalk."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
+    override val serializer = MonopolyState.serializer()
     override val wire = 58
     override val players = 2..8
     override val options = listOf(auctions, parkingPot, doubleGo, noJailRent, shortGame)

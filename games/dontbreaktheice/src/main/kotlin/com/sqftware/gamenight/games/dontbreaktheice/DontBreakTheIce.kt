@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** How many ticks are waited at most for all to lie still, as a block that is jammed in the heap may never quite. */
 internal const val PATIENCE = 90
@@ -50,6 +51,7 @@ enum class Stage {
     BROKEN,
 }
 
+@Serializable
 data class IceState(
     val players: Int,
     val rules: Rules,
@@ -86,6 +88,7 @@ object DontBreakTheIce : Game<IceState> {
     override val name = "Don't Break the Ice"
     override val overview = "Tap out the ice blocks one at a time with a little hammer. Knock out one too many, and the polar bear falls through."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = IceState.serializer()
     override val players = 2..8
     override val options = listOf(oneRoundOption)
     override val category = GameCategory.COORDINATION

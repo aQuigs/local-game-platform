@@ -36,10 +36,12 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 /** Cards in a row: on an upright phone of the usual size, any more and they are narrower, any fewer and their rows are too many for its height. */
 private const val ACROSS = 8
 
+@Serializable
 data class ConcentrationState(
     val table: Table,
     val rules: Rules,
@@ -75,6 +77,7 @@ object Concentration : CardGame<ConcentrationState> {
     override val name = "Concentration"
     override val overview = "All the cards lie face down. Turn up two at a time, and remember where everything was to find the pairs."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = ConcentrationState.serializer()
     override val players = 1..6
     override val options = listOf(sameColor, goAgain, jokers)
     override val inPlay = MidGame(120, deal = 2)

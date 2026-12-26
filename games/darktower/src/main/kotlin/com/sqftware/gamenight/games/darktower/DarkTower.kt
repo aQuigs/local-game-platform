@@ -43,6 +43,7 @@ object DarkTower : Game<DarkTowerState> {
     override val name = "Dark Tower"
     override val overview = "Lead your warriors through three foreign kingdoms to find their keys, and fight off Brigands on the way. The electronic tower says how it all turns out."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
+    override val serializer = DarkTowerState.serializer()
     override val players = 1..4
     override val options = listOf(level, pegasus, isFast)
     override val category = GameCategory.BOARD

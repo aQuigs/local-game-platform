@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.with
+import kotlinx.serialization.Serializable
 
 internal const val ROOM = 4
 internal const val TO_FACE = 3
@@ -21,12 +22,14 @@ internal val Card.strength get() = rank.aceHigh
 internal val dungeon: List<Card> get() = standardDeck().filterNot { it.suit.isRed && it.rank > Rank.TEN }
 
 /** The last [card] faced, which lay at [slot] of the room: by how much it [changed] the health, after the weapon [blocked] some of it, or as a potion that [isWasted] on a room that had one. */
+@Serializable
 data class Faced(val slot: Int, val card: Card, val changed: Int = 0, val blocked: Int = 0, val isWasted: Boolean = false)
 
 /**
  * One player's way through the dungeon. Under what is [unseen] of that lie the rooms they [avoided], and each is in the order that its cards come up.
  * On the [weapon] lie the monsters it slew. So many cards of this room have been [faced].
  */
+@Serializable
 data class Delve(
     val unseen: List<Card>,
     val avoided: List<Card> = emptyList(),

@@ -19,14 +19,17 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.with
 import com.sqftware.gamenight.table.without
 import com.sqftware.gamenight.table.wonBy
+import kotlinx.serialization.Serializable
 
 /** How far a turn has come, or play before the first. */
+@Serializable
 sealed interface Phase {
     /** Those who are to choose or to give something before anything else happens, if not the mover. */
     val due: Set<Seat> get() = emptySet()
 
     /** Several seats roll so many [dice] each, in front of them. */
-    interface Contest : Phase {
+    @Serializable
+    sealed interface Contest : Phase {
         val dice: Int
 
         /** What [seat] last rolled, or nothing if it is yet to, unless it has no part in this. */
@@ -37,6 +40,7 @@ sealed interface Phase {
     }
 
     /** The seats of the [round] roll for who starts, those [rolling] yet to: each last rolled its [faces], so many [times], and those tied for the highest roll again. */
+    @Serializable
     data class Opening(val round: Set<Seat>, val rolling: Set<Seat>, val faces: List<List<Int>>, val times: List<Int>) : SettingUp, Contest {
         override val dice get() = 2
 
@@ -46,15 +50,18 @@ sealed interface Phase {
     }
 
     /** Before the first turn. */
-    interface SettingUp : Phase
+    @Serializable
+    sealed interface SettingUp : Phase
 
     /** In the midst of what [then] goes on, or where that is not said, of play. */
+    @Serializable
     sealed interface Interim : Phase {
         val then: Phase?
     }
 
     /** What only one scenario has the mover, or those it is [due] from, in the midst of, with its own rules for that, by which the state it is given is already [past][CatanState.past] it. */
-    interface Aside : Interim {
+    @Serializable
+    sealed interface Aside : Interim {
         override val then: Phase? get() = null
 
         /** Whether anything may go on a hex. */
@@ -74,53 +81,67 @@ sealed interface Phase {
     }
 
     /** The mover places a settlement and then, by that [settlement], a road or a ship, as those [later] do after it, before the [first] takes the first turn. */
+    @Serializable
     data class Placing(val first: Seat, val later: List<Seat> = emptyList(), val settlement: Corner? = null) : SettingUp
 
     /** The mover places a [harbor], of those a new map has none of yet or one it was given. */
+    @Serializable
     data class Harboring(val harbor: Resource?, override val then: Phase) : Interim
 
     /** Its seat rolls, trades and builds, and may play a development card. */
+    @Serializable
     data object Playing : Phase
 
     /** Something is to be seen, and then what comes of it happens by itself. */
+    @Serializable
     sealed interface Unfolding : Phase {
         fun next(state: CatanState): CatanState = state.own.unfolded(state)
     }
 
     /** The dice roll, and what they bring comes once they lie still. */
+    @Serializable
     data object Rolled : Unfolding
 
     /** Everyone with too many cards gives back half, so many [owed] yet by each, after a 7 [toRob] next, or by a card. */
+    @Serializable
     data class Discarding(val owed: Map<Seat, Int>, val toRob: Boolean = true) : Phase {
         override val due get() = owed.keys
     }
 
     /** Each seat in turn from the roller takes so many cards [owed] of its choice, and is told [why]: for gold that a roll brought or that the fog had in the midst of something, or whatever else gives any. */
+    @Serializable
     data class Mining(val owed: Map<Seat, Int>, override val then: Phase? = null, val why: String = "for your gold") : Interim {
         override val due get() = owed.keys
     }
 
+    @Serializable
     data object Robbing : Phase
 
     /** The robber, or the pirate if it [isPirate], stands by several [victims], of whom its mover takes something from one. */
+    @Serializable
     data class Stealing(val victims: Set<Seat>, val isPirate: Boolean = false, override val then: Phase? = null) : Interim
 
     /** The mover takes a card from the [victim] or what else the pirate may, of which they have both. */
+    @Serializable
     data class Plundering(val victim: Seat) : Phase
 
     /** A [card] of progress, if it was one that gave this, lies played until all that it gives is taken. */
+    @Serializable
     sealed interface Progress : Phase {
         val card: Print?
     }
 
     /** So many roads, or ships in place of any. */
+    @Serializable
     data class RoadBuilding(val left: Int, override val card: Print? = Print.ROAD_BUILDING) : Progress
 
     /** So many cards of any kind from the bank. */
+    @Serializable
     data class YearOfPlenty(val left: Int) : Progress {
         override val card get() = Print.YEAR_OF_PLENTY
     }
 
+    @Serializable
     data object Monopoly : Progress {
         override val card get() = Print.MONOPOLY
     }
@@ -162,12 +183,14 @@ enum class Build(val title: String, val cost: List<Resource>, val points: String
 }
 
 /** A road or a ship, whichever its [build] is, of a [seat], lying sideways while it [isDamaged]. */
+@Serializable
 data class Laid(val seat: Seat, val build: Build, val isDamaged: Boolean = false)
 
 /**
  * Of a [seat], which may be past those at the table, with so many [chits] under it, each worth a point. A city that has fallen is a
  * settlement, and where its seat has no more of those to put there, it [isToppled]: the city on its side, which is the next to be a city again.
  */
+@Serializable
 data class Building(val seat: Seat, val isCity: Boolean = false, val chits: Int = 0, val isToppled: Boolean = false) {
     val points get() = chits + if (isCity) 2 else 1
 }
@@ -182,6 +205,7 @@ internal val Print.isPoint get() = this in POINT_CARDS || this in CRAFTS
 /** The colors of the seats in turn, of which fewer players leave out the first: brown and green come with the extension, and three leave out red. */
 internal val COLORS = listOf(Color.BROWN, Color.GREEN, Color.RED, Color.BLUE, Color.WHITE, Color.ORANGE)
 
+@Serializable
 data class CatanState(
     val scenario: Scenario,
     val island: Island,

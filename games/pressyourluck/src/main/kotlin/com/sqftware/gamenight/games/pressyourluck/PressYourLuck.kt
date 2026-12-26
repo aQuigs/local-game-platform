@@ -36,6 +36,7 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 enum class Phase {
     /** For everyone to read a question, and the first who knows it to buzz in. */
@@ -65,11 +66,13 @@ enum class Phase {
 }
 
 /** What a player has: cash and prizes worth so much [money], and spins, those they [earned] and those [passed] to them. */
+@Serializable
 data class Contestant(val money: Int = 0, val earned: Int = 0, val passed: Int = 0, val whammies: Int = 0) {
     val spins: Int get() = earned + passed
     val isOut: Boolean get() = whammies == PressYourLuck.MOST_WHAMMIES
 }
 
+@Serializable
 data class LuckState(
     val questions: List<Question>,
     /** Feeds every spin, and the order of the answers. */
@@ -141,6 +144,7 @@ object PressYourLuck : Stocked<LuckState> {
     override val name = "Press Your Luck"
     override val overview = "Big bucks, no Whammies! Win spins with trivia, then stop the flashing board on cash and prizes, and not on the Whammy."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = LuckState.serializer()
     override val players = 2..6
     override val options = listOf(questionsOption)
     override val category = GameCategory.SHOWS

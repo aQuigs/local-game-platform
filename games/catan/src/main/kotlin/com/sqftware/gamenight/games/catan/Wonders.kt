@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.then
+import kotlinx.serialization.Serializable
 
 /** What each of its levels [cost], and what a seat [needs] to start it, in the order of the cards' pictures. */
 enum class Wonder(val title: String, val cost: List<Resource>, val needs: String) {
@@ -21,11 +22,13 @@ enum class Wonder(val title: String, val cost: List<Resource>, val needs: String
 }
 
 /** So many [levels] of a [wonder], with a ship of its [builder]'s on its card once it has one. */
+@Serializable
 data class Work(val wonder: Wonder, val builder: Seat? = null, val levels: Int = 0) {
     val isFinished get() = levels == 4
 }
 
 /** The wonders that each seat may build one of, two of which need a building at the [strait] or the [wasteland]. Nobody starts there, nor at the rest of the [closed] corners. */
+@Serializable
 data class Wonders(val works: List<Work>, val strait: Set<Corner>, val wasteland: Set<Corner>, override val closed: Set<Corner>) : Own {
     fun of(seat: Seat) = works.firstOrNull { it.builder == seat }
 

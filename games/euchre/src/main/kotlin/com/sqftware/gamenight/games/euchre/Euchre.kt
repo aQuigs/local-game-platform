@@ -43,10 +43,13 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 /** Who named the trump suit, and whether they play without their partner, once they have said. */
+@Serializable
 data class Maker(val seat: Seat, val alone: Boolean? = null)
 
+@Serializable
 data class EuchreState(
     override val tricks: Tricks,
     val rules: Rules,
@@ -84,6 +87,7 @@ object Euchre : TrickGame<EuchreState>(partnered = true) {
     override val name = "Euchre"
     override val overview = "A quick game of tricks for two teams with only 24 cards. Someone names the trump suit, and its jack beats everything."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = EuchreState.serializer()
     override val players = 4..4
     override val options = listOf(stickTheDealer, aloneOption, sureWinners, jokerOption, farmersHand, stealing, targetOption)
     override val inPlay = MidGame(25, deal = 2)

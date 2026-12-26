@@ -1,32 +1,47 @@
 package com.sqftware.gamenight.games.foursouls
 
 import com.sqftware.gamenight.table.Seat
+import kotlinx.serialization.Serializable
 
 /** What a player may do. */
+@Serializable
 sealed interface Action {
     /** Picks one of the characters they were offered. */
+    @Serializable
     data class Picks(val character: Card) : Action
 
     /** Throws the die for who goes first. */
+    @Serializable
     data object RollsToStart : Action
+    @Serializable
     data object RollsAttack : Action
 
+    @Serializable
     data class Plays(val card: Copy) : Action
+    @Serializable
     data class Uses(val thing: Int) : Action
+    @Serializable
     data class Declares(val what: Declaration) : Action
 
+    @Serializable
     data class Answers(val with: Target) : Action
 
     /** Puts back a card they have yet to aim. */
+    @Serializable
     data object PutsBack : Action
 
     /** Has nothing to say to the top of the stack, or not any more, or will want longer for it. */
+    @Serializable
     data object SaysOkay : Action
+    @Serializable
     data object Waits : Action
 
     /** What anyone may do at any time, whoever is asked something. */
+    @Serializable
     sealed interface Aside : Action
+    @Serializable
     data class LetsGo(val isOn: Boolean) : Aside
+    @Serializable
     data class Gives(val to: Seat, val cents: Int) : Aside
 }
 

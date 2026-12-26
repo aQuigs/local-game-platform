@@ -32,10 +32,13 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** The dice are shown once a bid is called: the [losers] lose one each, for the reason [said]. */
+@Serializable
 data class Reveal(val losers: Set<Seat>, val said: Notice)
 
+@Serializable
 data class LiarsDiceState(
     val dice: Map<Seat, List<Die>>,
     val contenders: Contenders,
@@ -68,6 +71,7 @@ object LiarsDice : Game<LiarsDiceState> {
     override val name = "Liar's Dice"
     override val overview = "Everyone rolls under a cup and bids on what's under all of them. Raise the bid or call the last one a lie, and whoever is wrong loses a die."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = LiarsDiceState.serializer()
     override val players = 2..10
     override val options = listOf(diceOption, wildOption, onesOption, spotOnOption)
     override val category = GameCategory.DICE

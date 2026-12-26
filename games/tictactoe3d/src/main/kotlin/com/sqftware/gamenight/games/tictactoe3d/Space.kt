@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.cellAt
 import com.sqftware.gamenight.table.outlines
+import kotlinx.serialization.Serializable
 
 private const val SIDE = 3
 
@@ -15,6 +16,7 @@ private const val MARBLE = 24
 private const val ABOVE = 18
 
 /** One of nine on each of three shelves: the [shelf] from the top, the [row] from the back and the [column] from the left. */
+@Serializable
 data class Space(val shelf: Int, val row: Int, val column: Int) {
     /** As the outlines of its board call it. */
     val pile: PileId get() = PileId("${shelf + 1}${row + 1}${column + 1}")

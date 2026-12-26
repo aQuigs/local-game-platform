@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.added
 import com.sqftware.gamenight.table.bare
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 /** What a seat can bet on, what that [pays] to one and where it is on the felt, as tools/baccarat.html draws it. Every hand comes to one of the first three. */
 enum class Bet(internal val label: String, internal val pays: Int, internal val cell: PilePlace.Cell) {
@@ -49,6 +50,7 @@ enum class Bet(internal val label: String, internal val pays: Int, internal val 
     DRAGON("Dragon 7", 40, added(95, 72, 23, 18)),
 }
 
+@Serializable
 data class BaccaratState(
     override val table: Table,
     override val rules: Rules,
@@ -78,6 +80,7 @@ object Baccarat : HouseGame<Bet, BaccaratState>() {
     override val name = "Baccarat"
     override val overview = "Bet on the Player's hand, the Banker's or a tie, then watch the cards come. The hand closest to 9 wins."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = BaccaratState.serializer()
     override val players = 1..12
     override val options = limits.options + listOf(decksOption, commissionOption, pairsOption, threesOption)
     override val inPlay = MidGame(25, deal = 1)

@@ -18,8 +18,10 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** Those [inLine] spin in turn, once or twice, to come as near to a dollar as they can without going over. The best two go on to the Showcase. */
+@Serializable
 data class BigWheel(
     /** Feeds the next spin. */
     val seed: Long,

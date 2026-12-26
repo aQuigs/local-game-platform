@@ -35,6 +35,7 @@ import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** The color in each hole of a row, or null where there is none yet. */
 internal typealias Pegs = List<Dye?>
@@ -67,6 +68,7 @@ enum class Stage {
     SHOWN,
 }
 
+@Serializable
 data class MastermindState(
     val repeats: Boolean,
     val rounds: Int,
@@ -100,6 +102,7 @@ object Mastermind : Game<MastermindState> {
     override val name = "Mastermind"
     override val overview = "Crack a secret code of colored pegs. After each guess you're told only how many are right, and how many are the right color in the wrong place."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = MastermindState.serializer()
     override val players = 2..2
     override val options = listOf(codesOption, repeatsOption)
     override val category = GameCategory.BOARD

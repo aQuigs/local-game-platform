@@ -46,30 +46,40 @@ import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What a hand waits on the seat in turn for. */
+@Serializable
 sealed interface Stage {
     /** To take the first card turned up or pass, which the other seat may have [passed]. */
+    @Serializable
     data class Upcard(val passed: Boolean = false) : Stage
 
     /** To draw a card, which is from the deck if both seats have [refused] the first discard. */
+    @Serializable
     data class Drawing(val refused: Boolean = false) : Stage
 
     /** To discard, but not the card it has [taken] from the discards, or to knock. */
+    @Serializable
     data class Discarding(val taken: Card? = null) : Stage
 
     /** For nobody, while its melds are laid for the seat in turn, which has knocked. */
+    @Serializable
     data object Knocked : Stage
 
     /** To lay its melds, and to lay off on the other seat's, which has knocked. */
+    @Serializable
     data object Answering : Stage
 
+    @Serializable
     data object Over : Stage
 
     /** For nobody: the cards are gathered, so that nobody's go straight into another's hand. */
+    @Serializable
     data object Gathered : Stage
 }
 
+@Serializable
 data class GinRummyState(
     val table: Table,
     val rules: Rules,
@@ -96,6 +106,7 @@ object GinRummy : CardGame<GinRummyState> {
     override val name = "Gin Rummy"
     override val overview = "A fast duel of rummy. Draw and discard until your cards fit into sets and runs, then knock before the other player does."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = GinRummyState.serializer()
     override val wire = 60
     override val players = 2..2
     override val options = listOf(targetOption, knockOption, showMoves)

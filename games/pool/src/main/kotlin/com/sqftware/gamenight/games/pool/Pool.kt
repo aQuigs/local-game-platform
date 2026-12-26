@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.wonBy
 import kotlin.math.atan2
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** What one game of pool keeps beside what lies on the table, such as whose balls are whose. */
 interface Kept {
@@ -41,6 +42,7 @@ interface Kept {
 }
 
 /** The table with the [cue] in the hands of whoever's turn it is, at [seat], or once that has struck, so many ticks into the [shot]. */
+@Serializable
 data class PoolState<out T : Kept>(
     val rules: Rules,
     val seat: Seat,

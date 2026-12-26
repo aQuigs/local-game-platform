@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.tsuro
 
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
+import kotlinx.serialization.Serializable
 
 internal const val SIZE = 6
 internal val BOARD = SquareBoard(SIZE)
@@ -28,6 +29,7 @@ private val PATHS = """
 }
 
 /** A path tile by its [number], as it lies so many [quarters] clockwise from how it is pictured. */
+@Serializable
 data class Tile(val number: Int, val quarters: Int = 0) {
     internal val degrees get() = 90 * quarters
 
@@ -40,6 +42,7 @@ data class Tile(val number: Int, val quarters: Int = 0) {
 }
 
 /** Where a stone is: at this [end] of the paths of a [square], which is what it goes on across. */
+@Serializable
 data class Spot(val square: Square, val end: Int) {
     /** The same place, as the square on its other side has it. */
     val beyond: Spot get() = end.side.let { side -> Spot(square.toward(side.across, side.up), (side.ordinal + 2) % 4 * 2 + 1 - end % 2) }
@@ -55,6 +58,7 @@ internal val MARKS: List<Spot> = Side.entries.flatMap { side ->
 enum class Ending { OPEN, EDGE, MET }
 
 /** The way a stone goes: each spot it comes to, from where it stood, as the next square has it. */
+@Serializable
 data class Walk(val spots: List<Spot>, val ending: Ending) {
     internal val crossed get() = spots.size - 1
 }

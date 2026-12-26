@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.games.netrunner
 
+import com.sqftware.gamenight.table.ById
 import com.sqftware.gamenight.table.stock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 enum class Side { CORP, RUNNER }
 
@@ -20,6 +23,7 @@ enum class Kind(val side: Side?) {
 }
 
 /** A card as it was printed in 2012. */
+@Serializable(with = CardById::class)
 class Card(
     val id: String,
     val name: String,
@@ -55,6 +59,7 @@ class Card(
     val isVirus: Boolean get() = "virus" in words
 
     /** What a piece of ice does to a Runner who does not break it, line by line. */
+    @Transient
     val subroutines: List<String> = text.split(" / ").filter { it.startsWith(SUBROUTINE) }.map { it.removePrefix(SUBROUTINE) }
 
     val does: Does by lazy { Does().apply { deeds[id]?.invoke(this) } }
@@ -85,6 +90,8 @@ private val cards: Map<String, Card> by lazy {
 val allCards: Collection<Card> get() = cards.values
 
 fun card(id: String): Card = cards.getValue(id)
+
+internal object CardById : ById<Card>("netrunner.Card", Card::id, ::allCards)
 
 /** Those that [side] picks from, each of which comes with a deck. */
 fun identities(side: Side): List<Card> = allCards.filter { it.kind == Kind.IDENTITY && it.side == side }

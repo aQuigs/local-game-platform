@@ -39,7 +39,9 @@ import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class BridgeState(
     override val tricks: Tricks,
     val rules: Rules,
@@ -67,7 +69,7 @@ data class BridgeState(
     /** Which hand this is, from 1. */
     val hand: Int get() = if (tricks.over) hands else hands + 1
 
-    private companion object {
+    internal companion object {
         val none = partners.associateWith { 0 }
     }
 }
@@ -79,6 +81,7 @@ object Bridge : TrickGame<BridgeState>(partnered = true) {
     override val name = "Bridge"
     override val overview = "The classic game of tricks for two teams of two. Bid on how many you'll take, then play it out with your partner's cards face up on the table."
     override val traits = Traits(Length.LONG, Difficulty.HARD)
+    override val serializer = BridgeState.serializer()
     override val players = 4..4
     override val options = listOf(isRubber)
     override val inPlay = MidGame(25, deal = 2)

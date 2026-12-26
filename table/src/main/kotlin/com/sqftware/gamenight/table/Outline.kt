@@ -2,8 +2,10 @@ package com.sqftware.gamenight.table
 
 import kotlin.math.ceil
 import kotlin.math.hypot
+import kotlinx.serialization.Serializable
 
 /** A point of a [PrintedBoard], in thousandths of how wide that is, from the upper left corner of the square at its foot. */
+@Serializable
 data class Point(val x: Int, val y: Int) {
     /** Where it lies once the board is turned so many [quarters] clockwise about the middle of that square. */
     fun turned(quarters: Int): Point = (0 until quarters).fold(this) { (x, y), _ -> Point(1_000 - y, x) }

@@ -1,0 +1,3 @@
+{"game":"Avalon","players":5,"rules":{"avalon.percival":"false","avalon.evil":"7","avalon.lady":"true"},"seed":3568079834722848718,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"roles":["SERVANT_B","MERLINS_ASSASSIN","MERLIN","MINION_C","SERVANT_C"],"leader":1,"seed":-3989709478955072089,"stage":["com.sqftware.gamenight.table.MissionStage.Choosing",{}],"team":[2],"votes":{},"cards":[],"rejections":0,"results":[{"team":[4,0],"fails":0,"isSuccess":true}],"notice":{"text":"Quest 1 succeeds","seat":null,"sound":"CHEER","isPassing":false},"ladies":[2],"named":null}},"time":1}

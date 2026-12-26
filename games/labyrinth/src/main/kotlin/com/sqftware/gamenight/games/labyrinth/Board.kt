@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.nearest
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlinx.serialization.Serializable
 
 // All in millimeters and seconds
 private const val BALL = 6.0
@@ -52,6 +53,7 @@ private val FRAME = listOf(Vector(1.0, 0.0) to 0.0, Vector(-1.0, 0.0) to -Maze.W
  * line it has got. It may have dropped through a [hole], by its number among the board's, or be home at the end of the line. [knocks] counts its
  * hits on the walls.
  */
+@Serializable
 data class Board(
     val at: Vector = Layout.line.start,
     val speed: Vector = Vector.NONE,

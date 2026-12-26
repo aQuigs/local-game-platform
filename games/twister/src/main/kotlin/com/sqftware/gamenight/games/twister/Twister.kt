@@ -34,6 +34,14 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /** As long as the arrow takes to come to rest on a screen, which shows the call only then, and how long a player then has to land the finger called. */
 private val SPIN = 1200.milliseconds
@@ -56,16 +64,30 @@ enum class Mats(val word: String) {
 /** Whose finger is on each dot of a mat, if any. */
 internal typealias Held = List<Fingertip?>
 
+/** With nobody's mat as that of seat -1, as null is no key. */
+internal object MatsBySeat : KSerializer<Map<Seat?, Held>> {
+    private val written = MapSerializer(Int.serializer(), ListSerializer(Fingertip.serializer().nullable))
+
+    override val descriptor = written.descriptor
+
+    override fun serialize(encoder: Encoder, value: Map<Seat?, Held>) = written.serialize(encoder, value.mapKeys { (seat) -> seat?.index ?: -1 })
+
+    override fun deserialize(decoder: Decoder): Map<Seat?, Held> = written.deserialize(decoder).mapKeys { (index) -> if (index < 0) null else Seat(index) }
+}
+
 /** The arrow at rest on a [call], so many [degrees] clockwise from straight up. */
+@Serializable
 data class Spin(val call: Call, val degrees: Int)
 
 /**
  * What is held on [mats], one that everyone plays on, which is nobody's, or one for each seat, after so many [spins], the last of which called the [called] who have yet
  * to land, while its arrow [isSpinning] still. What is [said] of someone who went out is until the next call stands.
  */
+@Serializable
 data class TwisterState(
     val way: Mats,
     val contenders: Contenders,
+    @Serializable(with = MatsBySeat::class)
     val mats: Map<Seat?, Held>,
     val spin: Spin,
     val called: Set<Seat>,
@@ -115,6 +137,7 @@ object Twister : Game<TwisterState> {
     override val name = "Twister"
     override val overview = "Twister for your fingers, on a phone lying flat. Put the finger that's called on the color that's called, and don't slip."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = TwisterState.serializer()
     override val players = 2..8
     override val options = listOf(mats)
     override val category = GameCategory.COORDINATION

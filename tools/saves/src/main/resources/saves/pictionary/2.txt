@@ -1,0 +1,3 @@
+{"game":"Pictionary","players":4,"rules":{"pictionary.squares":"55"},"seed":-5179501147849623065,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"rules":{"pictionary.squares":"55"},"teams":[0,1,0,1],"seed":-5179501147849623065,"turn":1,"squares":[0,17],"drew":[0,5],"cards":5,"stage":"LATE","ready":[],"typing":[],"got":null,"said":{"text":"Time's up! Did they get it?","seat":null,"sound":"TIME_UP","isPassing":false},"rolls":5}},"time":1}

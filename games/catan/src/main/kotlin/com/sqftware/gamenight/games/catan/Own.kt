@@ -12,8 +12,10 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 /** What only one scenario has going on, and its rules for that. */
+@Serializable
 sealed interface Own {
     /** The points [seat] has from it, which everyone can see. */
     fun points(state: CatanState, seat: Seat): Int = 0
@@ -168,4 +170,5 @@ sealed interface Own {
 class Ending(val outcome: Outcome, val word: Notice)
 
 /** Most have nothing. */
+@Serializable
 data object Plain : Own

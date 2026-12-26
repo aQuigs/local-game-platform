@@ -45,6 +45,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** Whoever plays with chips of one color. */
 enum class Side(val dye: Dye, val sign: String) {
@@ -54,11 +55,13 @@ enum class Side(val dye: Dye, val sign: String) {
 }
 
 /** Five chips that nobody can take off again, where a corner may stand for one. */
+@Serializable
 data class Five(val side: Side, val squares: Set<Square>)
 
 /** What the turn waits for: its seat, a card for the dead one it turned in, or the card that ends it. */
 enum class Step { PLAY, REPLACE, DRAW }
 
+@Serializable
 data class SequenceState(
     val table: Table,
     /** Of each seat in turn. */
@@ -105,6 +108,7 @@ object Sequence : Game<SequenceState> {
     override val name = "Sequence"
     override val overview = "Half cards, half board game. Play a card to put a chip on its square, and get five in a row before the other side blocks you."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = SequenceState.serializer()
     override val players = 2..12
     override val options = listOf(threeSides)
     override val category = GameCategory.BOARD

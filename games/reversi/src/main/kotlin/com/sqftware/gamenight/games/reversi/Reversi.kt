@@ -41,12 +41,14 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.table.wonByCount
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 internal val board = SquareBoard(8)
 private val corners = listOf(0, 7).flatMap { column -> listOf(0, 7).map { Square(column, it) } }
 
 private val ways = (-1..1).flatMap { across -> (-1..1).map { across to it } } - (0 to 0)
 
+@Serializable
 data class ReversiState(
     /** The seat that goes first. */
     val black: Seat,
@@ -66,6 +68,7 @@ object Reversi : Game<ReversiState> {
     override val name = "Reversi"
     override val overview = "Trap a line of the other player's discs between two of yours, and they all flip to your color. The lead can turn around with one move."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = ReversiState.serializer()
     override val wire = 60
     override val players = 2..2
     override val options = listOf(showMoves)

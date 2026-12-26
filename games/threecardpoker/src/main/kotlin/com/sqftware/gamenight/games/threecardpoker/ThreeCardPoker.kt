@@ -38,6 +38,7 @@ import com.sqftware.gamenight.table.short
 import com.sqftware.gamenight.table.then
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** What a seat can bet on, and where that is on the felt, as tools/threecardpoker.html draws it. */
 enum class Bet(internal val label: String, internal val cell: PilePlace.Cell) {
@@ -46,6 +47,7 @@ enum class Bet(internal val label: String, internal val cell: PilePlace.Cell) {
     PLAY("Play", bare(5, 106, 28, 22)),
 }
 
+@Serializable
 data class ThreeCardPokerState(
     override val table: Table,
     override val rules: Rules,
@@ -69,6 +71,7 @@ object ThreeCardPoker : HouseGame<Bet, ThreeCardPokerState>() {
     override val name = "Three Card Poker"
     override val overview = "Poker against the dealer with only three cards. Look at yours, then play or fold."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = ThreeCardPokerState.serializer()
     override val players = 1..6
     override val options = limits.options
     override val inPlay = MidGame(32, deal = 32)

@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
+import kotlinx.serialization.Serializable
 
 /** How many progress cards a seat may hold for long. */
 private const val MOST_HELD = 4
@@ -22,7 +23,8 @@ internal open class Use(val isAny: CatanState.() -> Boolean, val made: CatanStat
 private val USES: Map<Print, Use> = SCIENCE + POLITICS + TRADE
 
 /** The mover sees what another has in this [pile], which is held out to it as [Piles.heldOut], and takes from that. */
-internal interface Taking : Phase.Aside {
+@Serializable
+internal sealed interface Taking : Phase.Aside {
     val pile: PileId
 }
 
@@ -75,6 +77,7 @@ internal fun CatanState.opened(area: Area): CatanState {
 internal fun CatanState.returning(seats: Set<Seat>) = seats.filterTo(mutableSetOf()) { isPlenty(it) && it != roller && it != paired }.let { if (it.isEmpty()) this else copy(phase = Returning(it, then = phase)) }
 
 /** Those [due] each put a progress card back, and where there is no more to come, the mover's part is over with that. */
+@Serializable
 internal data class Returning(override val due: Set<Seat>, override val then: Phase?) : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         heldBy(seat).mapIndexed { at, card -> Move.Play(Piles.held(seat), listOf(at), Piles.deck(Area.of(card))).then { without(seat, at).returned(seat) } }
@@ -96,6 +99,7 @@ internal class On<T : Any>(val ask: String, val those: CatanState.() -> Collecti
     fun choices(state: CatanState): List<Choice<CatanState>> = with(state) { those().map { one -> touch(one).then { done(one) } } }
 }
 
+@Serializable
 internal data object Choosing : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat) = state.inUse<On<*>>().choices(state)
 
@@ -108,6 +112,7 @@ internal class Placed(val ask: String, cost: List<Resource> = emptyList(), val p
     { paid(cost).run { places().singleOrNull()?.effect() ?: copy(phase = Placing) } },
 )
 
+@Serializable
 internal data object Placing : Phase.Aside {
     override fun spots(state: CatanState) = with(state) { inUse<Placed>().places(this) }
 

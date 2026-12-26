@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.time.Duration
+import kotlinx.serialization.Serializable
 
 /** How many there are with no chomp before time stops until the next, for a game left open to cost a phone nothing. */
 private const val IDLE = 10 * SECOND
@@ -40,6 +41,7 @@ private const val MARBLES = 20
 private val colors = listOf("Yellow", "Pink", "Green", "Orange")
 
 /** [chomped] is the last tick with a chomp. */
+@Serializable
 data class HipposState(val feeding: Feeding, val golden: Boolean, val chomped: Int = COUNT) {
     fun isGold(marble: Int) = golden && marble == 0
 
@@ -53,6 +55,7 @@ object Hippos : Game<HipposState> {
     override val name = "Hungry Hungry Hippos"
     override val overview = "Mash your hippo's lever to gobble up the marbles bouncing around in the middle. No plan, just noise."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = HipposState.serializer()
     override val wire = 101
     override val players = 2..4
     override val options = listOf(golden)

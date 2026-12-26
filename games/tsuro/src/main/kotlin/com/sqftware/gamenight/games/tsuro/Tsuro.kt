@@ -33,7 +33,9 @@ import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class TsuroState(
     val rules: Rules,
     /** Feeds the next shuffle. */
@@ -61,27 +63,35 @@ data class TsuroState(
     internal fun lacking(first: Seat): Seat? = (listOf(first) + stones.keys.inTurnAfter(first)).firstOrNull { it in stones && hands[it.index].size < Tsuro.HELD }
 }
 
+@Serializable
 sealed interface Phase {
     /** Everyone has yet to set their stone on a mark, in turn. */
+    @Serializable
     data object Setting : Phase
 
+    @Serializable
     data object Laying : Phase
 
     /** A tile has just been laid, which is seen to lie before any stone sets off. */
+    @Serializable
     data object Laid : Phase
 
     /** The stones that touch the last tile go their ways. */
+    @Serializable
     data class Walking(val walks: Map<Seat, Walk>) : Phase {
         /** Those who leave the board by it. */
         val left: Set<Seat> get() = walks.filterValues { it.ending != Ending.OPEN }.keys
     }
 
     /** Whoever sent others off may swap tiles for some of [theirs]. */
+    @Serializable
     data class Swapping(val theirs: List<Int>) : Phase
 
     /** Tiles of those who are out are back in the pile, and everyone is yet to draw. */
+    @Serializable
     data object Returned : Phase
 
+    @Serializable
     data object Over : Phase
 }
 
@@ -93,6 +103,7 @@ object Tsuro : Game<TsuroState> {
     override val name = "Tsuro"
     override val overview = "Lay a tile to carry your stone along its path, and others' stones along theirs. Whoever stays on the board longest wins."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = TsuroState.serializer()
     override val players = 2..8
     override val options = listOf(bonus, leaving, showMoves)
     override val category = GameCategory.BOARD

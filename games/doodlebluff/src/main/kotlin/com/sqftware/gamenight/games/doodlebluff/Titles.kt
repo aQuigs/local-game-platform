@@ -3,8 +3,10 @@ package com.sqftware.gamenight.games.doodlebluff
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.stock
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What to draw, and other titles that a drawing of it could pass for, from the line that begins with [line]. */
+@Serializable
 data class Prompt(val line: String, val title: String, val others: List<String>)
 
 /**

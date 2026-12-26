@@ -31,7 +31,9 @@ import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class SkipBoState(
     val table: TableOf<ColorCard>,
     val players: Int,
@@ -50,6 +52,7 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
     override val name = "Skip-Bo"
     override val overview = "Everyone builds the same piles from 1 to 12. Use your hand to dig through your own stock of cards, and be first to the bottom."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = SkipBoState.serializer()
     override val wire = 73
     override val players = 2..6
     override val options = listOf(stockOption)

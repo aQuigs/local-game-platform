@@ -34,6 +34,7 @@ object Makuta : Game<MakutaState> {
     override val name = "Bionicle: Quest for Makuta"
     override val overview = "Lead a Toa hero across the island of Mata Nui, collecting masks and keys and facing wild Rahi, to defeat Makuta in his temple."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
+    override val serializer = MakutaState.serializer()
     override val players = 2..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

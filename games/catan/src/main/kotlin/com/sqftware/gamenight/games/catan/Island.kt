@@ -14,6 +14,8 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.capitalized
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** What a seat has to pay and to trade with: what the lands yield, then the commodities that the cities of Cities & Knights make of some of it, and gold. */
 enum class Resource {
@@ -93,6 +95,7 @@ enum class Color {
 }
 
 /** Where three hexes meet, so many half widths of a hex right of the middle one and quarter heights down, whether or not there is land on all of them, or the plaza in the middle of a trade hex. */
+@Serializable
 data class Corner(val x: Int, val y: Int) {
     val isPlaza get() = y.mod(3) == 0
 
@@ -105,9 +108,12 @@ data class Corner(val x: Int, val y: Int) {
 }
 
 /** The edge between two corners. */
+@Serializable
 data class Side(val ends: Set<Corner>) {
     // Twice its middle, which no other side has, since the roads and the piles' names are looked up by sides all the time
+    @Transient
     private val x = ends.sumOf { it.x }
+    @Transient
     private val y = ends.sumOf { it.y }
 
     override fun equals(other: Any?) = other is Side && x == other.x && y == other.y
@@ -140,6 +146,7 @@ val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one,
  * harbors still [unplaced] are for the players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either. A hex
  * may have another number [also]. The [plazas] of some have paths of their own to these corners, and what other corners such a hex has are open to nothing but a wagon.
  */
+@Serializable
 data class Island(
     val terrain: Map<Hex, Terrain>,
     val numbers: Map<Hex, Int>,
@@ -154,39 +161,54 @@ data class Island(
     val also: Map<Hex, Int> = emptyMap(),
     val plazas: Map<Hex, List<Corner>> = emptyMap(),
 ) {
+    @Transient
     val land: Set<Hex> = terrain.filterValues { it.isLand }.keys
+    @Transient
     val open: Set<Hex> = land - barren
+    @Transient
     val sea: Set<Hex> = terrain.filterValues { it.isSea }.keys
+    @Transient
     val fog: Set<Hex> = terrain.filterValues { it == Terrain.FOG }.keys
+    @Transient
     private val shut: Set<Corner> = plazas.flatMapTo(mutableSetOf()) { (hex, corners) -> hex.corners - corners.toSet() }
+    @Transient
     private val inner: List<Side> = plazas.flatMap { (hex, corners) -> corners.map { Side(setOf(hex.plaza, it)) } }
+    @Transient
     val corners: Set<Corner> = land.flatMapTo(linkedSetOf()) { it.corners } - shut
 
+    @Transient
     val sides: Set<Side> = land.flatMapTo(linkedSetOf()) { it.sides } + inner
 
     /** Where a road may lie. */
+    @Transient
     private val roadways: Set<Side> = open.flatMapTo(linkedSetOf()) { it.sides }.filterNotTo(linkedSetOf()) { it.ends.any(shut::contains) } + inner
 
     /** Where a ship may, along the coast or out at sea, but not where there is no more of that than the frame. */
+    @Transient
     val seaways: Set<Side> = if (land.size == terrain.size) emptySet() else terrain.keys.flatMap { it.sides }.filterNotTo(linkedSetOf()) { it.hexes.all(land::contains) }
 
     /** The most hexes in a row, and how many rows there are. */
+    @Transient
     val widest = terrain.keys.groupingBy { it.down }.eachCount().values.max()
+    @Transient
     val across = terrain.keys.distinctBy { it.down }.size
 
     /** Where another harbor may go: along the coast, but not right beside one. */
     val openCoast: List<Side> get() = harbors.keys.flatMap { it.ends }.toSet().let { taken -> sides.filter { side -> side in seaways && side.ends.none(taken::contains) } }
 
     /** Where there is nothing for a robber to keep from anyone. */
+    @Transient
     val deserts: List<Hex> = land.filter { terrain[it] == Terrain.DESERT || terrain[it] == Terrain.SWAMP }
 
     /** Where the robber goes to bother nobody, if there is such a land here. */
+    @Transient
     val home: Hex? = deserts.firstOrNull(open::contains)
 
     /** The sides of the coast that meet at [corner]. */
     fun shore(corner: Corner): List<Side> = sidesAt(corner).filter { side -> side.hexes.count(land::contains) == 1 }
 
     // Kept, since every road is looked for by them
+    @Transient
     private val sidesAt = (sides + seaways).flatMap { side -> side.ends.map { it to side } }.groupBy({ it.first }, { it.second })
 
     /** The sides of a hex that a ship goes on to from each, and those where it finds something. */
@@ -212,7 +234,9 @@ data class Island(
     }
 
     /** Where the Council of Catan is, if there is one, and the corners it has a dock at. */
+    @Transient
     val council: Hex? = terrain.keys.firstOrNull { terrain[it] == Terrain.COUNCIL }
+    @Transient
     val docks: List<Corner> = council?.corners?.filterIndexed { at, _ -> at % 3 == 0 }.orEmpty()
 
     /** What each hex around [corner] yields. */

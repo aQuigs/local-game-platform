@@ -7,6 +7,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.serialization.Serializable
 
 /**
  * A round thing that its host's physics moves, as a view tells of it. What has a pattern is seen to turn as it rolls, flies and is hit, which no screen can work
@@ -32,6 +33,7 @@ interface Spun {
 }
 
 /** How something is turned from how it was made, or a turn of it, as a unit quaternion. */
+@Serializable
 data class Quaternion(val w: Double, val x: Double, val y: Double, val z: Double) {
     /** As a [Spun] has it. */
     val told: List<Int> get() = listOf(w, x, y, z).map { (it * Spun.TURNED).roundToInt() }

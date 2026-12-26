@@ -42,7 +42,9 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.words.WordList
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class QuiddlerState(
     val table: TableOf<ScannedCard>,
     val rules: Rules,
@@ -86,6 +88,7 @@ object Quiddler : DeckGame<QuiddlerState, ScannedCard> {
     override val name = "Quiddler"
     override val overview = "Spell words with your whole hand of letter cards, which gets one card bigger every round. Hard letters score more."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = QuiddlerState.serializer()
     override val wire = 257
     override val category = GameCategory.WORDS
     override val players = 2..8

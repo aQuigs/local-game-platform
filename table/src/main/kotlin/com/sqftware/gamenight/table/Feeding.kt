@@ -9,6 +9,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 private const val RIM = 300.0
 private const val RADIUS = 18.0
@@ -40,6 +41,7 @@ private const val LOUD = 5.0
 private const val SLOPE = 0.25
 
 /** What eats at one of the four sides of a [Pond], clockwise from the bottom, so many steps into a chomp, with the marbles in its mouth and those it has eaten. */
+@Serializable
 data class Eater(val side: Int, val step: Int = 0, val mouth: List<Int> = emptyList(), val tray: List<Int> = emptyList()) {
     val isOut: Boolean get() = step > 0
     val slaps: Boolean get() = step == 3
@@ -74,6 +76,7 @@ data class Eater(val side: Int, val step: Int = 0, val mouth: List<Int> = emptyL
  * What goes on in a [Pond]: the marbles that still [roll], by their numbers, and those that eat them, after so many [ticks]. [hungry] counts the ticks
  * with a head out since a marble was eaten, and [strikes] how often two marbles have been heard to hit each other.
  */
+@Serializable
 data class Feeding(val eaters: List<Eater>, val roll: Map<Int, Marble>, val seed: Long, val ticks: Int = 0, val hungry: Int = 0, val strikes: Int = 0) {
     /** Whether everything has been eaten, and nobody's head is still out. */
     val isOver: Boolean get() = roll.isEmpty() && eaters.none { it.isOut }

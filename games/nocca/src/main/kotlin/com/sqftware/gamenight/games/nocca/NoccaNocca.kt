@@ -38,7 +38,9 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.math.abs
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class NoccaState(
     /** The seat that goes first. */
     val white: Seat,
@@ -84,6 +86,7 @@ object NoccaNocca : Game<NoccaState> {
     override val name = "Nocca Nocca"
     override val overview = "Move your blocks across a tiny board, climbing on top of the other player's to pin them down. The first to get one past the far side wins."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = NoccaState.serializer()
     override val players = 2..2
     override val options = listOf(tallOption, highestOption, higherOption, lowerOption, setupOption, wallsOption)
     override val category = GameCategory.BOARD

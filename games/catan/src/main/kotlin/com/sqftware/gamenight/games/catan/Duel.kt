@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** How many colors there are with two players that nobody plays, whose pieces both put on the board. */
 private const val NEUTRALS = 2
@@ -24,6 +25,7 @@ internal const val FOR_A_KNIGHT = 2
  * What only two players have: the trade [tokens] of each, but where there is something else to spend, and what the mover has done of its turn: what its first
  * roll of two [earlier] came to, and whether it [hasActed] for tokens or [hasParted] with a knight for some, each of which it may once.
  */
+@Serializable
 data class Duel(val tokens: List<Int> = List(2) { STARTING_TOKENS }, val earlier: Int? = null, val hasActed: Boolean = false, val hasParted: Boolean = false) {
     /** With so many [more] for [seat], as far as any are left, or fewer. */
     internal fun paying(seat: Seat, more: Int) = if (tokens.isEmpty()) this else copy(tokens = tokens.with(seat, tokens[seat.index] + minOf(more, TOKENS - tokens.sum())))
@@ -83,6 +85,7 @@ private fun CatanState.seconds(built: Build): List<Spot> {
 }
 
 /** The mover puts what it has [built] on the board for a neutral color as well, before [then] goes on. */
+@Serializable
 internal data class Seconding(val built: Build, override val then: Phase) : Phase.Aside {
     override fun spots(state: CatanState) = state.seconds(built).map { spot ->
         spot.then { now, build -> now.withLongestRoad().copy(notice = Notice("${build.told} for ${now.color(spot.seat).title.lowercase()}", now.turn)).pressingOn().run { own.seconded(this, build) } }
@@ -123,6 +126,7 @@ private fun CatanState.actions(): List<Choice<CatanState>> = duel!!.run {
 private fun CatanState.partings() = if (duel!!.hasParted) emptyList() else own.partings(this)
 
 /** The mover chooses what to do for its tokens, or thinks better of it. */
+@Serializable
 internal data object Bargaining : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) { bargains() + Say.back.then { this } }
 
@@ -147,6 +151,7 @@ private fun CatanState.forcing(any: Boolean): CatanState {
 }
 
 /** The mover gives so many of its cards for those as are [left] to give, or all it has, of [any] kind or no commodity. */
+@Serializable
 internal data class Compensating(val any: Boolean, val left: Int = 2) : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         listOf(

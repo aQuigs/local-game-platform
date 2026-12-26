@@ -37,6 +37,7 @@ object Risk : Game<RiskState> {
     override val name = "Risk"
     override val overview = "Spread your armies over a map of the world, attack your neighbors with dice, and break your alliances at the right time."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
+    override val serializer = RiskState.serializer()
     override val wire = 50
     override val players = 2..6
     override val options = listOf(thirty, rising, anywhere, defense, claim, fortieth)

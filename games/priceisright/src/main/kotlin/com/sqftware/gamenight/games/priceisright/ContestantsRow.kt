@@ -16,8 +16,10 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** Everyone [inLine] bids on the [prize] in turn, and whoever does best of those still [due] on stage plays a pricing game next. */
+@Serializable
 data class ContestantsRow(
     val prize: Product,
     val inLine: List<Seat>,

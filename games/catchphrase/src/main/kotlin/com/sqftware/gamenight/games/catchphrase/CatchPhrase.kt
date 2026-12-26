@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** The two sides, in the colors of their movers. */
 enum class Team(val title: String, val sign: String, picture: Int) {
@@ -57,6 +58,7 @@ enum class Pace(val ticks: Int, val seconds: IntRange) {
 /** Everyone looks at the board, or the holder of the disc is to press for a word, gets it said, or hears the others' one guess at it. */
 enum class Stage { BOARD, READY, CLUES, STEAL }
 
+@Serializable
 data class CatchPhraseState(
     val rules: Rules,
     /** Of each seat in turn. */
@@ -96,6 +98,7 @@ object CatchPhrase : Game<CatchPhraseState> {
     override val name = "Catch Phrase"
     override val overview = "Get your team to say the word on the disc without saying it yourself, then pass it on quickly. Whoever has it when the timer goes off loses the round."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = CatchPhraseState.serializer()
     override val players = 4..16
     override val options = listOf(skips)
     override val category = GameCategory.WORDS

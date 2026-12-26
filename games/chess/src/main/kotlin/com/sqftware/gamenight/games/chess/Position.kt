@@ -7,10 +7,12 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
 import kotlin.math.abs
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 internal val board = SquareBoard(8)
 
 /** A man moved from one square to another. A king that castles with a [rook] moves two, or onto that rook where the men started shuffled. */
+@Serializable
 internal data class Step(val from: Square, val to: Square, val rook: Square? = null)
 
 internal val PieceColor.other get() = if (this == PieceColor.WHITE) PieceColor.BLACK else PieceColor.WHITE
@@ -42,6 +44,7 @@ private val ChessRole.steps get() = when (this) {
  * [unmoved] have yet to move, and a pawn that has just gone two squares can be taken on the one it has [passed]. Two alike allow the same moves.
  * Where the men behind the pawns started [shuffled][isShuffled], as in Chess960, a king castles by moving onto its rook, since it may not move two.
  */
+@Serializable
 data class Position(val men: Map<Square, Chessman>, val turn: PieceColor = PieceColor.WHITE, val unmoved: Set<Square> = emptySet(), val passed: Square? = null, val isShuffled: Boolean = false) {
     /** Every move that does not leave the mover's own king in check. */
     internal val legal: List<Step> by lazy { men.filterValues { it.color == turn }.keys.flatMap(::stepsFrom).filterNot { after(it).isInCheck(turn) } }

@@ -53,7 +53,9 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class Phase10State(
     val table: TableOf<ColorCard>,
     val rules: Rules,
@@ -78,6 +80,7 @@ data class Phase10State(
 )
 
 /** So many [wilds] have just gone at the high end of the run in [place], where there is room for them at its low end too. */
+@Serializable
 data class Spare(val place: PileId, val wilds: Int)
 
 /** Phase 10: make ten phases in order, at most one a hand, with as few points as can be. */
@@ -87,6 +90,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     override val name = "Phase 10"
     override val overview = "Rummy in ten steps. Finish each phase, such as two sets of three or a run of seven, before you can move on to the next."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
+    override val serializer = Phase10State.serializer()
     override val wire = 60
     override val players = 2..6
     override val options = listOf(phasesOption, showMoves)

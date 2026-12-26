@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.games.craps
 
 import com.sqftware.gamenight.table.Settled
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** The numbers that can be a point. */
 internal val POINTS = listOf(4, 5, 6, 8, 9, 10)
@@ -10,12 +12,14 @@ internal const val SEVEN = 7
 private val craps = setOf(2, 3, 12)
 
 /** As two dice came to lie. */
+@Serializable
 data class Throw(val first: Int, val second: Int) {
     val total get() = first + second
     val isPair get() = first == second
 }
 
 /** What a bet wins: so many for every so many, in whole chips. */
+@Serializable
 data class Pays(val win: Int, val per: Int = 1) {
     /** What is won by betting on the other side of it. */
     val against: Pays get() = Pays(per, per = win)
@@ -49,16 +53,19 @@ internal fun trueOdds(point: Int): Pays = when (point) {
 }
 
 /** Something to bet on. */
+@Serializable
 sealed interface Bet {
     /** What [thrown] does to it, where [point] was the one to make, or null on a come-out, and [since] is all that came up since the last seven, this included. */
     fun after(thrown: Throw, point: Int?, since: Set<Int>): Verdict
 
     /** A bet with the shooter, or if it [isDont], against. */
+    @Serializable
     data class Line(val isDont: Boolean) : Bet {
         override fun after(thrown: Throw, point: Int?, since: Set<Int>) = if (point == null) first(thrown.total, isDont) ?: Verdict.Stands else later(thrown.total, point, isDont)
     }
 
     /** A line bet of its own, for which the next throw is the first. Nobody makes one on a come-out, so a seven takes it down. */
+    @Serializable
     data class Come(val isDont: Boolean) : Bet {
         override fun after(thrown: Throw, point: Int?, since: Set<Int>): Verdict = when (val verdict = first(thrown.total, isDont)) {
             null -> Verdict.Travels(ComeOn(thrown.total, isDont))
@@ -68,11 +75,13 @@ sealed interface Bet {
     }
 
     /** A [Come] that has a point of its own. */
+    @Serializable
     data class ComeOn(val number: Int, val isDont: Boolean) : Bet {
         override fun after(thrown: Throw, point: Int?, since: Set<Int>) = later(thrown.total, number, isDont, Verdict.Wins(even, comesDown = true))
     }
 
     /** What is added to a [Line], or with a [number] to a [ComeOn]. With the shooter, it is off on a come-out. */
+    @Serializable
     data class Odds(val isDont: Boolean, val number: Int? = null) : Bet {
         /** The bet it goes with. */
         val flat: Bet get() = if (number == null) Line(isDont) else ComeOn(number, isDont)
@@ -86,7 +95,9 @@ sealed interface Bet {
     }
 
     /** Off on a come-out. */
+    @Serializable
     data class Place(val number: Int) : Bet {
+        @Transient
         val pays = when (number) {
             4, 10 -> Pays(9, per = 5)
             5, 9 -> Pays(7, per = 5)
@@ -97,7 +108,9 @@ sealed interface Bet {
     }
 
     /** On a pair, before any other way to come to its [number]. Off on a come-out. */
+    @Serializable
     data class Hard(val number: Int) : Bet {
+        @Transient
         val pays = Pays(if (number == 4 || number == 10) 7 else 9)
 
         override fun after(thrown: Throw, point: Int?, since: Set<Int>) = when {
@@ -108,11 +121,13 @@ sealed interface Bet {
     }
 
     /** As a [Place], for less, but never off. */
+    @Serializable
     data class Big(val number: Int) : Bet {
         override fun after(thrown: Throw, point: Int?, since: Set<Int>) = later(thrown.total, number)
     }
 
     /** On all of the [numbers] coming up before a seven. */
+    @Serializable
     data class Every(val numbers: Set<Int>, val pays: Pays) : Bet {
         override fun after(thrown: Throw, point: Int?, since: Set<Int>) = when {
             thrown.total == SEVEN -> Verdict.Loses
@@ -122,6 +137,7 @@ sealed interface Bet {
     }
 
     /** On the next throw alone, by what it comes to. */
+    @Serializable
     data class OneThrow(val pays: Map<Int, Pays>) : Bet {
         override fun after(thrown: Throw, point: Int?, since: Set<Int>) = pays[thrown.total]?.let { Verdict.Wins(it) } ?: Verdict.Loses
     }

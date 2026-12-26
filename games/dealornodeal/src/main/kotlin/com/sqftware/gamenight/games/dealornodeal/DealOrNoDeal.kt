@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** What the contestant on stage has come to. */
 enum class Phase {
@@ -65,6 +66,7 @@ enum class Phase {
 }
 
 /** A contestant's own cases, and how far they have come with them. Every sum is in cents. */
+@Serializable
 data class Stage(
     /** What is in each case, by its number less one. */
     val cases: List<Int>,
@@ -85,6 +87,7 @@ data class Stage(
     fun sum(case: Int) = cases[case - 1]
 }
 
+@Serializable
 data class DealState(
     /** Feeds what the banker offers, and moves on with each call. */
     val seed: Long,
@@ -121,6 +124,7 @@ object DealOrNoDeal : Game<DealState> {
     override val name = "Deal or No Deal"
     override val overview = "Pick one of 26 cases and open the rest a few at a time. After each round the Banker makes an offer: deal, or no deal?"
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = DealState.serializer()
     override val players = 1..6
     override val options = listOf(bankerOption)
     override val category = GameCategory.SHOWS

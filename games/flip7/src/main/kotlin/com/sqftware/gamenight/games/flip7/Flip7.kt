@@ -43,6 +43,7 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.written
+import kotlinx.serialization.Serializable
 
 /** How a seat is doing in a round. */
 enum class Standing(val word: String) {
@@ -53,19 +54,23 @@ enum class Standing(val word: String) {
 }
 
 /** What [seat] does before anyone has another turn. */
+@Serializable
 sealed interface Task {
     val seat: Seat
 }
 
 /** To flip so many more, which for a first card is done for it, and then to stay if it [isLast]. */
+@Serializable
 data class Flips(override val seat: Seat, val left: Int = 1, val isDealt: Boolean = false, val isLast: Boolean = false) : Task
 
 /** To say whom [card] acts on, and if that is a Steal, by which [thief]. */
+@Serializable
 data class Act(override val seat: Seat, val card: ColorCard, val thief: Thief = Thief.ANYONE) : Task
 
 /** Who may steal by a Steal: anyone, until its seat gives it away, and then only whoever it is given to. */
 enum class Thief { ANYONE, SOMEONE_ELSE, ITS_SEAT }
 
+@Serializable
 data class Flip7State(
     val table: TableOf<ColorCard>,
     val rules: Rules,
@@ -96,6 +101,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     override val name = "Flip 7"
     override val overview = "Draw cards for as long as you dare. The same number twice and you're out of the round, but seven different ones win you a bonus."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = Flip7State.serializer()
     override val players = 3..16
     override val playedWith = Deck.DECO
     override val options = listOf(targetOption, playOn, chances, vengeance, brutal)

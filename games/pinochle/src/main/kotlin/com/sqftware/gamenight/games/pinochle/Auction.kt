@@ -5,12 +5,14 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.inTurnAfter
+import kotlinx.serialization.Serializable
 
 internal val pass = Move.Say("Pass")
 
 internal fun bidding(points: Int) = Move.Say("Bid ${points.grouped}", bid = Bid(points))
 
 /** The last bid of each seat [stillIn], in turn from the one after the [dealer]. Whoever passes is out of it. */
+@Serializable
 data class Auction(val dealer: Seat, val stillIn: List<Seat>, val turn: Seat = stillIn.inTurnAfter(dealer).first(), val bids: Map<Seat, Int> = emptyMap()) {
     /** Who has it, once the others have passed: the dealer, if nobody bids. */
     val winner: Seat? get() = stillIn.singleOrNull()

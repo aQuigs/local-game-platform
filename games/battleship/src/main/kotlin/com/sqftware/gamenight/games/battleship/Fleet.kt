@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
 import kotlin.math.min
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 internal const val SIZE = 10
 
@@ -25,6 +26,7 @@ enum class Ship(val size: Int) {
 }
 
 /** Where a ship lies, from its [first] square, the one at its left or top, along a row or [isDown] a column. */
+@Serializable
 data class Lying(val first: Square, val isDown: Boolean = false) {
     fun squares(ship: Ship): List<Square> = List(ship.size) { if (isDown) first.toward(0, 1, it) else first.toward(1, 0, it) }
 

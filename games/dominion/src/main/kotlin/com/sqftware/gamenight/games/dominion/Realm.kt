@@ -5,8 +5,10 @@ import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** All that a player has. The last of the [deck] and of the [discard] pile is on top. */
+@Serializable
 data class Player(
     /** In the order of [Card.IN_HAND]. */
     val hand: List<Card> = emptyList(),
@@ -37,6 +39,7 @@ data class Player(
     }
 }
 
+@Serializable
 data class Turn(
     val seat: Seat,
     val actions: Int = 1,
@@ -51,8 +54,10 @@ data class Turn(
 )
 
 /** What everyone reads of what was done last, by [seat]. */
+@Serializable
 data class Told(val text: String, val seat: Seat)
 
+@Serializable
 data class Realm(
     /** How many are left of each card, in the order that they lie in. */
     val supply: Map<Card, Int>,

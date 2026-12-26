@@ -41,6 +41,7 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 enum class Stage {
     /** Partners agree on a signal, until everyone is ready. */
@@ -56,8 +57,10 @@ enum class Stage {
 }
 
 /** That [by] says their partner has four of a kind, or where it [isStop], that an opponent does. */
+@Serializable
 data class Call(val by: Seat, val isStop: Boolean)
 
+@Serializable
 data class KempsState(
     val table: Table,
     /** Letters each side has been given. */
@@ -97,6 +100,7 @@ object Kemps : CardGame<KempsState> {
     override val name = "Kemps"
     override val overview = "You and your partner agree on a secret signal. Swap cards until one of you has four of a kind, then signal it without the other team catching on."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = KempsState.serializer()
     override val players = 4..8
     override val options = listOf(wordOption)
     override val inPlay = MidGame(10, deal = 3591)

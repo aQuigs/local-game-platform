@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.horseracing
 
 import com.sqftware.gamenight.table.HorseRace.Companion.LANES
+import kotlinx.serialization.Serializable
 
 /** What a bet is on: so many [picks] that come in first, just as they were picked where it [isInOrder], or else in any order among so many [places]. */
 enum class Kind(val label: String, val picks: Int, val places: Int = picks, val isInOrder: Boolean = false) {
@@ -25,6 +26,7 @@ enum class Kind(val label: String, val picks: Int, val places: Int = picks, val 
     }
 }
 
+@Serializable
 data class Bet(val kind: Kind, val horses: List<Int>) {
     /** Whether it wins as the horses came in, in this [order]. */
     fun wins(order: List<Int>): Boolean = order.take(kind.places).let { if (kind.isInOrder) it == horses else it.containsAll(horses) }

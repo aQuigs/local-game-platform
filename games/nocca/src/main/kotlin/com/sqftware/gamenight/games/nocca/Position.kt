@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
 import com.sqftware.gamenight.table.other
+import kotlinx.serialization.Serializable
 
 internal const val COLUMNS = 5
 internal const val ROWS = 8
@@ -18,11 +19,13 @@ internal val field = board.squares.filter { it.row in 1 until ROWS - 1 }
 internal fun goal(seat: Seat) = Square(COLUMNS / 2, if (seat.index == 0) ROWS - 1 else 0)
 
 /** A block of [seat]'s, or of nobody's, that is so many [levels] high, and may make a tower no higher than its [limit], if it has one of its own. */
+@Serializable
 data class Cube(val seat: Seat?, val levels: Int = 1, val limit: Int? = null)
 
 internal data class Step(val from: Square, val to: Square)
 
 /** The blocks of every tower, from the bottom, where there are any, whose [turn] it is, and how high a tower most blocks may make. */
+@Serializable
 data class Position(val towers: Map<Square, List<Cube>>, val turn: Seat, val highest: Int) {
     /** Only the top of a tower can move. */
     internal val steps: List<Step> get() =

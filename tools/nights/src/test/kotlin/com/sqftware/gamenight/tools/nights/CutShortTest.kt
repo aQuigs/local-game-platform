@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.platform.Play
 import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Stock
@@ -11,7 +12,6 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.offered
-import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.first
@@ -45,28 +45,16 @@ class CutShortTest {
 
     private fun goesOn(game: Game<*>, players: Int, rules: Rules, random: Random) {
         val saved = SavedGames(TestJournals(), Catalog)
-        val due = mutableListOf<() -> Unit>()
         val deal = stock.deal(game, players, rules.fitted(game.options, players), random.nextLong())
-        val links = saved.keep(deal, emptyMap()).hosted({ _, next -> due += next })
-
-        repeat(random.nextInt(STEPS)) {
-            val able = links.filter { it.now().moves.isNotEmpty() }
-
-            if (able.isEmpty() || due.isNotEmpty() && random.nextInt(8) == 0) {
-                due.removeFirstOrNull()?.invoke()
-            } else {
-                val link = able.random(random)
-                link.now().let { now -> now.sensibleMove(random)?.let { link.play(it, now.version) } }
-            }
-        }
+        val play = Play(saved.keep(deal, emptyMap()), random).apply { on(random.nextInt(STEPS)) }
+        val links = play.links
 
         val told = "${game.name}, $players players, $rules, after ${links.first().now().version} steps"
         val again = saved.unfinished().singleOrNull()?.let(saved::resume)?.hosted({ _, _ -> })
-        val isOver = links.first().now().outcome != null
         val log = again?.first()?.log?.toList().orEmpty()
         val wentOn = log.lastOrNull()?.contains(" Resumed: ") == true
 
-        if (!wentOn) assertEquals(told, if (isOver) null else links.map { it.now() }, again?.map { it.now() })
+        if (!wentOn) assertEquals(told, if (play.isOver) null else links.map { it.now() }, again?.map { it.now() })
         if (again != null) assertEquals(told, links.first().log?.last(), log[log.lastIndex - if (wentOn) 1 else 0])
     }
 

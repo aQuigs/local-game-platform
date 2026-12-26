@@ -1,8 +1,10 @@
 package com.sqftware.gamenight.table
 
 import kotlin.math.abs
+import kotlinx.serialization.Serializable
 
 /** A hole of a board of hexagons, by how far it is from the center: so many holes to the right along its row, and so many down the row slanting to the right. */
+@Serializable
 data class Hex(val right: Int, val down: Int) {
     val pile: PileId get() = PileId("$right,$down")
 

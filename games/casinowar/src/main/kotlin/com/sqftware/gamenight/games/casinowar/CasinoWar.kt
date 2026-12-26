@@ -32,6 +32,7 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import kotlinx.serialization.Serializable
 
 /** What a seat can bet on, each in a circle of its own: that its card is the higher, that the two tie, and as much again as on its card to go to war. */
 enum class Bet(internal val label: String) {
@@ -40,6 +41,7 @@ enum class Bet(internal val label: String) {
     WAR("War"),
 }
 
+@Serializable
 data class CasinoWarState(
     override val table: Table,
     override val rules: Rules,
@@ -66,6 +68,7 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
     override val name = "Casino War"
     override val overview = "The simplest game in the casino: your card against the dealer's, and the higher one wins. On a tie, you can go to war."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = CasinoWarState.serializer()
     override val players = 1..7
     override val options = limits.options + listOf(decksOption, tieOption, bonusOption)
     override val inPlay = MidGame(50, deal = 3)

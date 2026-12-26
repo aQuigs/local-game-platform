@@ -19,8 +19,10 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** Who takes a card on: the team that tries it is [by], [sent] is who each team sends, and [teams] has that of each seat. */
+@Serializable
 data class Cast(val teams: List<Int>, val by: Int, val sent: List<Seat>) {
     val triers: Set<Seat> get() = teams.members(by)
 
@@ -31,26 +33,33 @@ data class Cast(val teams: List<Int>, val by: Int, val sent: List<Seat>) {
 }
 
 /** What came of a card, told of a team by [how] it went. */
+@Serializable
 sealed interface Ending {
     val how: String
     val sound: Sound? get() = null
 
+    @Serializable
     data class Won(val team: Int, override val how: String) : Ending
 
     /** The team that tried it did not make it. */
+    @Serializable
     data class Failed(override val how: String, override val sound: Sound? = null) : Ending
 
     /** What this tells is a sentence of its own. */
+    @Serializable
     data class Nobody(override val how: String, override val sound: Sound? = null) : Ending
 
     /** The card goes to the team that keeps its accent the longest. */
+    @Serializable
     data class Speaking(val accents: List<String>, override val how: String = "Both teams keep that up from now on") : Ending
 
+    @Serializable
     data class Renamed(val name: String, override val how: String = "are now called $name") : Ending
 }
 
 /** A card as it is played. It knows the players only as its [cast], and never what else is going on. */
-interface Trial {
+@Serializable
+sealed interface Trial {
     val card: Card
     val cast: Cast
 
@@ -89,7 +98,8 @@ interface Trial {
 }
 
 /** One that keeps hands busy on a screen, where nobody calls a time-out. It takes the place of the plank, on a [board] of its own if it has one, and [facts] are told of it. */
-internal interface HandsOn : Trial {
+@Serializable
+internal sealed interface HandsOn : Trial {
     val board: PrintedBoard? get() = null
     val facts: List<Fact> get() = emptyList()
 }
@@ -117,6 +127,7 @@ private fun verdict(seat: Seat, judges: Set<Seat>, how: String, ended: (Ending) 
     if (seat !in judges) emptyList()
     else listOf(nobody.then { ended(Ending.Nobody("Nobody gets the card")) }) + (0..1).map { team -> Move.PointAt(tape(team), 0).then { ended(Ending.Won(team, how)) } }
 
+@Serializable
 internal data class Trivia(override val card: Card, override val cast: Cast, val isShown: Boolean = false, override val ending: Ending? = null) : Trial {
     override fun ask(seat: Seat) = if (isShown) if (seat in cast.judges) "Touch the team that had it" else "" else if (seat in cast.triers) "Answer out loud" else "Hear their answer first"
 
@@ -134,6 +145,7 @@ internal data class Trivia(override val card: Card, override val cast: Cast, val
     }
 }
 
+@Serializable
 internal data class Dare(override val card: Card, override val cast: Cast, override val left: Int? = null, override val ending: Ending? = null) : Trial {
     private val start get() = Move.Say("Start the ${card.seconds} seconds")
 
@@ -157,6 +169,7 @@ internal data class Dare(override val card: Card, override val cast: Cast, overr
 }
 
 /** One of each team looks at the clue on their own screen, for at most so many seconds more as are [looking], and has a teammate guess it. */
+@Serializable
 internal data class Clue(override val card: Card, override val cast: Cast, val ready: Set<Seat> = emptySet(), val looking: Int = 30, override val left: Int? = null, override val ending: Ending? = null) : Trial {
     override val awaited get() = cast.sent.toSet() - ready
     override val isContested get() = left != null
@@ -195,6 +208,7 @@ internal data class Clue(override val card: Card, override val cast: Cast, val r
     }
 }
 
+@Serializable
 internal data class Contest(override val card: Card, override val cast: Cast, override val ending: Ending? = null) : Trial {
     override fun ask(seat: Seat) = if (seat in cast.sent) "You are up!" else "Touch the team that wins"
 
@@ -202,6 +216,7 @@ internal data class Contest(override val card: Card, override val cast: Cast, ov
 }
 
 /** Whoever is first to say so, the [typist], writes it. */
+@Serializable
 internal data class Rename(override val card: Card, override val cast: Cast, val typist: Seat? = null, override val ending: Ending? = null) : Trial {
     override fun ask(seat: Seat) = if (seat in cast.judges) "New name?" else "Brace yourselves"
 

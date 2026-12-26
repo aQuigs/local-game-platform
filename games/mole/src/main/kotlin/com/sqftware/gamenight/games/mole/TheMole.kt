@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** What the table does now. */
 enum class Phase {
@@ -53,6 +54,7 @@ enum class Phase {
     DONE,
 }
 
+@Serializable
 data class MoleState(
     val seed: Long,
     val players: Int,
@@ -99,6 +101,7 @@ object TheMole : Stocked<MoleState> {
     override val name = "The Mole"
     override val overview = "Complete challenges together to win money, while one of you is secretly sabotaging them. Work out who, or be sent home."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
+    override val serializer = MoleState.serializer()
     override val players = 4..10
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS

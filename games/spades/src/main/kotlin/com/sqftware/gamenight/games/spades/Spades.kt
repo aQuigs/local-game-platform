@@ -40,7 +40,9 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.together
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class SpadesState(
     override val tricks: Tricks,
     val rules: Rules,
@@ -65,6 +67,7 @@ object Spades : TrickGame<SpadesState>(partnered = true) {
     override val name = "Spades"
     override val overview = "Bid how many tricks you and your partner will take, and then make it. Spades always trump, and bidding nothing at all is worth a lot."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = SpadesState.serializer()
     override val players = 4..4
     override val options = listOf(targetOption, nilOption, bagsOption, breakFirst, jokersOption)
     override val inPlay = MidGame(27)

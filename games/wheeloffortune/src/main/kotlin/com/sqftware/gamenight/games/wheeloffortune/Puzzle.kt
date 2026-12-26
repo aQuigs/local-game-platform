@@ -1,8 +1,10 @@
 package com.sqftware.gamenight.games.wheeloffortune
 
 import com.sqftware.gamenight.table.stock
+import kotlinx.serialization.Serializable
 
 /** What a puzzle is, in capitals, and its [category], which is all that is told of it. */
+@Serializable
 data class Puzzle(val category: String, val text: String) {
     /** The puzzle board, row after row, with a space wherever nothing goes. */
     val board: String by lazy { checkNotNull(laidOut(text)) { "$text does not fit on the board" } }

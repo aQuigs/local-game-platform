@@ -36,10 +36,13 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** The seat whose turn it is asks another, [of], for a [rank]. */
+@Serializable
 data class Ask(val of: Seat, val rank: Rank)
 
+@Serializable
 data class GoFishState(
     val table: Table,
     val players: Int,
@@ -64,6 +67,7 @@ object GoFish : CardGame<GoFishState> {
     override val name = "Go Fish"
     override val overview = "Ask someone for a card you want. If they have it, they hand it over, and if not: go fish!"
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = GoFishState.serializer()
     override val players = 2..10
     override val options = listOf(bookOption, decks, goAgain)
     override val inPlay = MidGame(105, deal = 2)

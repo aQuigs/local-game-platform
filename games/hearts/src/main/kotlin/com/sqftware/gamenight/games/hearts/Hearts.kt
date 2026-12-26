@@ -35,7 +35,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class HeartsState(
     override val tricks: Tricks,
     val rules: Rules,
@@ -57,6 +59,7 @@ object Hearts : TrickGame<HeartsState>() {
     override val name = "Hearts"
     override val overview = "Every trick with hearts in it costs you, and the queen of spades costs the most. Duck them all, or be bold and take every last one."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = HeartsState.serializer()
     override val players = 3..5
     override val options = listOf(targetOption, passingOption, jackOption, queenBreaks, moonTakesOff)
     override val inPlay get() = recorded

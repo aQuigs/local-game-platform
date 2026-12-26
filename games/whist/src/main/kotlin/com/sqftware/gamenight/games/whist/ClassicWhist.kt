@@ -33,7 +33,9 @@ import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.together
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class ClassicWhistState(
     override val tricks: Tricks,
     val rules: Rules,
@@ -51,6 +53,7 @@ object ClassicWhist : TrickGame<ClassicWhistState>(partnered = true) {
     override val name = "Classic Whist"
     override val overview = "The trick-taking game that bridge grew out of, without any bidding. Follow suit or play a trump, and take more tricks than the other side."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = ClassicWhistState.serializer()
     override val players = 4..4
     override val options = listOf(targetOption)
     override val inPlay = MidGame(23)

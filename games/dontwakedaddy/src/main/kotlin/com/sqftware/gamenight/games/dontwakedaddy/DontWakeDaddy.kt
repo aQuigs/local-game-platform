@@ -41,7 +41,9 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class DontWakeDaddyState(
     /** Feeds the next thing drawn at random, and moves on with it. */
     val seed: Long,
@@ -79,6 +81,7 @@ object DontWakeDaddy : Game<DontWakeDaddyState> {
     override val name = "Don't Wake Daddy"
     override val overview = "Tiptoe to the refrigerator for a midnight snack. Land on something noisy and you have to press Daddy's alarm clock, and he may sit bolt upright."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = DontWakeDaddyState.serializer()
     override val players = 2..4
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

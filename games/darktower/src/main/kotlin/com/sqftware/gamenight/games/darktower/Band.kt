@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.capitalized
+import kotlinx.serialization.Serializable
 
 /** In the order that they are found. */
 enum class Key(val picture: TowerPicture) {
@@ -36,6 +37,7 @@ enum class PegasusMode(val word: String, val isKept: Boolean = true, val isOverF
 internal val Rules.pegasusMode get() = PegasusMode.entries[this[DarkTower.pegasus]]
 
 /** What can be robbed. */
+@Serializable
 data class Purse(val warriors: Int, val gold: Int) {
     /** A quarter of each, which is what a robber takes, and what that leaves. */
     val robbed: Pair<Purse, Purse> get() = Purse(quarter(warriors), quarter(gold)).let { taken -> taken to Purse(warriors - taken.warriors, gold - taken.gold) }
@@ -50,6 +52,7 @@ internal const val MOST = 99
 internal fun quarter(count: Int) = count / 10 * 10 / 4 + count % 10 / 4
 
 /** The warriors of a player, with all that they carry. */
+@Serializable
 data class Band(
     val home: Kingdom,
     val at: Space = Realm.space(Place.CITADEL, home),

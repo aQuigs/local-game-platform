@@ -42,13 +42,16 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What the table is doing: cutting for the deal, waiting for it, laying cards away in the crib, cutting the starter, playing, or counting the hands. */
 enum class Step { CUT, DEAL, LAY_AWAY, STARTER, PLAY, SHOW }
 
 /** [points] that [seat] has scored and is yet to peg. In the show there may be none. */
+@Serializable
 data class Due(val seat: Seat, val points: Int)
 
+@Serializable
 data class CribbageState(
     val table: Table,
     val rules: Rules,
@@ -79,6 +82,7 @@ object Cribbage : CardGame<CribbageState> {
     override val name = "Cribbage"
     override val overview = "Make fifteens, pairs and runs with your cards, and race your pegs around the wooden board with every point."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = CribbageState.serializer()
     override val players = 2..4
     override val options = listOf(targetOption)
     override val inPlay = MidGame(25)

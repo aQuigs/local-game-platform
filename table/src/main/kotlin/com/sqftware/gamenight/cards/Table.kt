@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.filledPlaces
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 enum class Faces {
     UP,
@@ -31,6 +32,7 @@ typealias Pile = PileOf<Card>
 typealias Table = TableOf<Card>
 
 /** [cards] run from the bottom to the top. One that leaves a row that [keepsGaps] leaves its place empty, where in any other pile the rest close up. [peekers] may look at cards that lie face down. Whoever sees the rest, nobody sees those at the [covered] positions. */
+@Serializable
 data class PileOf<C : Piece>(
     val cards: List<C>,
     val faces: Faces,
@@ -64,6 +66,7 @@ data class PileOf<C : Piece>(
  * does melds, which its view leaves out while they are empty. After that cards only move between them or are
  * turned over where they lie, so none can be made or lost, and what a seat sees follows from each pile's [Faces], peekers and covered cards alone.
  */
+@Serializable
 data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
     val ids: Set<PileId> get() = piles.keys
 

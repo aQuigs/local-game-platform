@@ -31,7 +31,9 @@ import com.sqftware.gamenight.table.then
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class HanabiState(
     val table: TableOf<ScannedCard>,
     val rules: Rules,
@@ -65,6 +67,7 @@ object Hanabi : DeckGame<HanabiState, ScannedCard> {
     override val name = "Hanabi"
     override val overview = "Build a fireworks show together, playing cards in order. The catch: you hold your hand facing away from you, so only the others can see it."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = HanabiState.serializer()
     override val players = 2..5
     override val isNiche = true
     override val options = listOf(multicolorOption, stormsOption, pastCluesOption)

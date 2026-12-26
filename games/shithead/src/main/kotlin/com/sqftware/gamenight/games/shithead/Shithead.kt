@@ -36,12 +36,14 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonByGoingOut
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 internal data class Dealt(val blind: List<Card>, val faceUp: List<Card>, val hand: List<Card>)
 
 /** What the last move has yet to come to: what happens by itself once the table has seen it, but for the pile, which the seat in turn takes. */
 enum class Due { BURN, BLIND_CARD, PILE_TAKEN }
 
+@Serializable
 data class ShitheadState(
     val table: Table,
     val players: Int,
@@ -76,6 +78,7 @@ object Shithead : CardGame<ShitheadState> {
     override val name = "Shithead"
     override val overview = "Shed your hand, then the cards face up in front of you, then the ones you've never seen. There's no winner, only a loser: the Shithead."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = ShitheadState.serializer()
     override val players = 2..16
     override val options = listOf(chooseFaceUp, twoResets, tenBurns, fourOfAKindBurns, playUnder, underOnAnything, eightSkips, jokers, decks)
     override val inPlay get() = recorded

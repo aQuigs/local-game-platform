@@ -3,12 +3,17 @@ package com.sqftware.gamenight.games.slots.oceanmagic
 import com.sqftware.gamenight.games.slots.Weights
 import com.sqftware.gamenight.table.SlotScreen.Big
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** So many [reels] side by side, of which so many [rows] show. A cell is counted along the rows, from the top left. */
+@Serializable
 internal data class Grid(val reels: Int, val rows: Int) {
+    @Transient
     private val cells = 0 until reels * rows
 
     /** Where a big bubble may be blown to, by the cell of its lower left quarter: none of it in the top row, and then up a row. */
+    @Transient
     val landings: List<Int> = cells.filter { it / reels in 1..rows - 2 && it % reels < reels - 1 }
 
     /** This cell and all around it. */

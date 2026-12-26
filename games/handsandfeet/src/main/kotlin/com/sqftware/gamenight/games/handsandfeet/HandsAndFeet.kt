@@ -53,10 +53,12 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What the table is doing: flipping for who starts the first round, grabbing the cards for a round, playing it, or done with it. */
 enum class Step { CUT, GRAB, PLAY, OVER }
 
+@Serializable
 data class HandsAndFeetState(
     override val table: Table,
     val rules: Rules,
@@ -90,6 +92,7 @@ object HandsAndFeet : BookGame<HandsAndFeetState>(words) {
     override val name = "Hands and Feet"
     override val overview = "A big, friendly cousin of canasta. Everyone has two sets of cards, a hand to play first and a foot waiting under it."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = HandsAndFeetState.serializer()
     override val wire = 60
     override val players = 2..6
     override val options = listOf(partnersOption, showMoves)

@@ -1,0 +1,3 @@
+{"game":"Hangman","players":4,"rules":{"hangman.misses":"6","hangman.words":"1","hangman.numbers":"true","hangman.bat":"false"},"seed":3409932080469969120,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"rules":{"hangman.misses":"6","hangman.words":"1","hangman.numbers":"true","hangman.bat":"false"},"scores":[[0],1,[1],0,[2],0,[3],0],"setter":0,"guesser":null,"isSolving":false,"done":0,"word":"U79C9F32TBHA931P6R","unlisted":null,"written":[11,6,13,14],"missed":["Z","W","E","S","X","I"],"guess":null,"said":{"text":"The man hangs. A point for {0}","seat":null,"sound":"BUST","isPassing":false},"isOver":false}},"time":1}

@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.capitalized
+import kotlinx.serialization.Serializable
 
 /** How high a firework goes, a card at a time. */
 internal const val HIGHEST = 5
@@ -66,6 +67,7 @@ internal fun cluesOn(card: HanabiCard, hasWild: Boolean): List<Clue> =
     FireworkColor.entries.filterNot { hasWild && it == FireworkColor.MULTICOLOR }.map { Clue.OfColor(it) }.filter { it.fits(card, hasWild) } + Clue.OfNumber(card.number)
 
 /** All that has been said of a card in someone's hand. */
+@Serializable
 data class Told(val colors: Set<FireworkColor> = emptySet(), val number: Int? = null) {
     internal operator fun plus(clue: Clue) = when (clue) {
         is Clue.OfColor -> copy(colors = colors + clue.color)

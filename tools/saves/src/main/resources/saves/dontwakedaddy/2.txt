@@ -1,0 +1,3 @@
+{"game":"Don't Wake Daddy","players":2,"rules":{},"seed":8084014362440537672,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"seed":4657178579402138555,"turn":0,"spots":[14,10],"owners":{"PICTURE_FRAME":0,"FRUIT_BOWL":0,"TRICYCLE":0,"SKATES":0,"VASE":0,"CUCKOO_CLOCK":0,"TELEVISION":0,"CAKE":0,"RADIO":1,"BASEBALL":0,"PARROT":1,"POTS":1,"KEYBOARD":1,"BABY":1,"CAT":1,"DOG":1},"fuse":7,"presses":4,"arrow":258,"spins":7,"isSpinning":false,"rest":"STIRRED","stirs":10,"said":{"text":"has 4 more to press","seat":0,"sound":"CLICK","isPassing":false}}},"time":1}

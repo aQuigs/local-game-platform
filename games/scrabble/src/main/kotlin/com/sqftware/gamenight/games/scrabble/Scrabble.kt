@@ -49,7 +49,9 @@ import com.sqftware.gamenight.words.spelled
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class ScrabbleState(
     val rules: Rules,
     val scores: Scores,
@@ -105,6 +107,7 @@ object Scrabble : Game<ScrabbleState> {
     override val name = "Scrabble"
     override val overview = "Build words across the board from seven letter tiles. Save the big letters for the triple word scores."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
+    override val serializer = ScrabbleState.serializer()
     override val wire = 45
     override val players = 2..4
     override val options = listOf(wrongOption)

@@ -25,10 +25,13 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** One player's game, with whose cards they look at in place of their own, if anyone's. */
+@Serializable
 data class Hand(val delve: Delve, val watched: Seat? = null)
 
+@Serializable
 data class ScoundrelState(val hands: List<Hand>, val rules: Rules) {
     val seats: List<Seat> get() = seats(hands.size)
 }
@@ -42,6 +45,7 @@ object Scoundrel : Game<ScoundrelState> {
     override val name = "Scoundrel"
     override val overview = "A dungeon crawl with a pack of cards. Fight monsters, find weapons and drink potions, alone or against friends in the same dungeon."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = ScoundrelState.serializer()
     override val wire = 221
     override val players = 1..6
     override val options = listOf(equalOption)

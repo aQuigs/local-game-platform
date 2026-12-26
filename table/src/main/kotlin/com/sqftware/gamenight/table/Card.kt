@@ -17,7 +17,8 @@ enum class Suit(val symbol: Char) {
 }
 
 /** What some cards of a deck have in common, by which a player asks for them. */
-interface Group {
+@Serializable
+sealed interface Group {
     val word: String
 
     /** As a player says it: "8s", "kings". */

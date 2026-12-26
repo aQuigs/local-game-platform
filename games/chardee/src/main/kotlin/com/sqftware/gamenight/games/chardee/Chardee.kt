@@ -40,6 +40,7 @@ object Chardee : Stocked<ChardeeState> {
 
     override val name = "CharDee MacDennis"
     override val players = 4..16
+    override val serializer = ChardeeState.serializer()
     override val options = listOf(clockOption, drinksOption)
     override val category = GameCategory.BOARD
     override val isNiche = true

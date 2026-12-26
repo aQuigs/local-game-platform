@@ -14,18 +14,25 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** How many doors of each player's are traps, with one more door for each to open. */
 private const val TRAPS = 2
 
 /** Numbered doors, of which each player knows the [traps] of their own. They are [opened] one each, by [turns], and one is [tried] before it opens. */
+@Serializable
 internal data class Trapdoors(val turns: List<Seat>, val traps: Map<Seat, List<Int>>, val opened: List<Int> = emptyList(), val tried: Int? = null) : Challenge {
+    @Transient
     private val doors = 1..turns.size * (TRAPS + 1)
     private val turn get() = turns.getOrNull(opened.size)
+    @Transient
     private val mistake = mistakeAmong(turns.size)
     private val mistakes get() = opened.count(::isTrap)
 
+    @Transient
     override val title = "Trapdoors"
+    @Transient
     override val brief = "Everyone has $TRAPS traps among these doors, and only their own journal says which. Tell the others yours, out loud! Then everyone opens one door in turn. Listen well: each trap that opens costs ${mistake.dollars}. The Mole may hide a trap, name a wrong door, or open a trap."
 
     override val cost get() = costOf(mistakes, mistake)

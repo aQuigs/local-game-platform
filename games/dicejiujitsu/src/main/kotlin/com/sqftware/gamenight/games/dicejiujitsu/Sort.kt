@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
+import kotlinx.serialization.Serializable
 
 private fun upTo(highest: Int) = (1..highest).map(Int::toString)
 
@@ -45,6 +46,7 @@ enum class Sort(val shape: DieShape, val color: Dye, val faces: List<String>, va
 }
 
 /** A die as it was thrown, [from] whosever hat it was in. */
+@Serializable
 data class Thrown(val sort: Sort, val face: String, val from: Seat) {
     val isCard get() = sort == Sort.CARDS
     val isAce get() = isCard && face == "A"

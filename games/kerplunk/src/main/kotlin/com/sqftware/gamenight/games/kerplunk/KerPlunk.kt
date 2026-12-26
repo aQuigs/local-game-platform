@@ -43,6 +43,7 @@ import com.sqftware.gamenight.table.toldAsSpin
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 internal const val MARBLES = 32
 
@@ -57,6 +58,7 @@ internal const val PATIENCE = 100
 private const val PLUNK = 5
 
 /** Where a marble is, in its radii to the right, away and up from where the holes of the tube start, how far it falls in a second, how it [spins] and how it is [turned]. It goes in at the top after its [wait], in ticks, and is out of play in a [tray]. */
+@Serializable
 data class Marble(val at: Vector3, val speed: Vector3 = Vector3.NONE, val wait: Int = 0, val tray: Seat? = null, val spins: Vector3 = Vector3.NONE, val turned: Quaternion = Quaternion.NONE) {
     internal val isLoose get() = wait == 0 && tray == null
 
@@ -69,6 +71,7 @@ data class Marble(val at: Vector3, val speed: Vector3 = Vector3.NONE, val wait: 
     }
 }
 
+@Serializable
 data class KerPlunkState(
     val players: Int,
     val dye: Dye,
@@ -101,6 +104,7 @@ object KerPlunk : Game<KerPlunkState> {
     override val name = "KerPlunk"
     override val overview = "Marbles rest on a web of sticks in a clear tube. Pull the sticks out one by one, and try not to let the marbles drop."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = KerPlunkState.serializer()
     override val players = 2..4
     override val options = listOf(tubeOption)
     override val category = GameCategory.MARBLES

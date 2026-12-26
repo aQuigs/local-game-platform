@@ -5,6 +5,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.serialization.Serializable
 
 /** What is printed on a space. */
 enum class Ground(val letter: Char, val word: String) {
@@ -21,6 +22,7 @@ enum class Ground(val letter: Char, val word: String) {
 }
 
 /** A space of a section, so many columns right of its middle and rows down, as it is printed. */
+@Serializable
 data class Place(val column: Int, val row: Int)
 
 /**
@@ -72,12 +74,15 @@ val ways = listOf(Hex(0, -1), Hex(1, -1), Hex(1, 0), Hex(0, 1), Hex(-1, 1), Hex(
 private val outward = mapOf(Place(0, -2) to 0, Place(2, -1) to 1, Place(2, 1) to 2, Place(0, 2) to 3, Place(-2, 1) to 4, Place(-2, -1) to 5)
 
 /** A [section] as it lies, turned so many sixths clockwise. */
+@Serializable
 data class Laid(val section: Section, val turn: Int)
 
 /** A space of the island: [place] on the section at [hex]. */
+@Serializable
 data class Spot(val hex: Hex, val place: Place)
 
 /** The sections laid so far by where they lie, the start in the middle and the others each beside one as a hex of a grid with straight tops. */
+@Serializable
 data class Island(val laid: Map<Hex, Laid> = mapOf(Hex(0, 0) to Laid(Section.START, 0))) {
     val spots: List<Spot> get() = laid.flatMap { (hex, it) -> it.section.spots.map { place -> Spot(hex, place) } }
 

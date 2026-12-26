@@ -3,11 +3,13 @@ package com.sqftware.gamenight.games.pressyourluck
 import com.sqftware.gamenight.table.SlideBoard
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.stock
+import kotlinx.serialization.Serializable
 
 /**
  * What a square of the Big Board may show, by its place among their pictures: cash or a prize [worth] so much, maybe with another spin, or
  * a way to other squares, one of which its player gets. A Whammy is none of those.
  */
+@Serializable
 data class Slide(val index: Int, val name: String, val worth: Int, val hasSpin: Boolean, val goesTo: List<Int>) {
     val picture: Int get() = TokenSheet.SHOWSLIDES.picture(index)
     val isWhammy: Boolean get() = worth == 0 && goesTo.isEmpty()

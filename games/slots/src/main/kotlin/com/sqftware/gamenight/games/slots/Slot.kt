@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.games.slots
 
+import com.sqftware.gamenight.games.slots.money.MoneyMachine
+import com.sqftware.gamenight.games.slots.oceanmagic.OceanMachine
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.OneOf
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
@@ -9,6 +12,7 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Worth
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** Looks closely at what is on the screen of a cabinet. */
 internal typealias Shown = (Prop) -> TableView
@@ -38,7 +42,10 @@ internal interface Slot {
     val worths: List<Worth> get() = emptyList()
 }
 
+internal object AnyMachine : OneOf<Machine>("slots.Machine", Machine::class, OceanMachine::class to OceanMachine.serializer(), MoneyMachine::class to MoneyMachine.serializer())
+
 /** One slot machine, whoever plays it, as a value. */
+@Serializable(with = AnyMachine::class)
 internal interface Machine {
     /** What a spin at it costs, and the key that it is set so by, which stays lit. */
     val bet: Int
@@ -77,18 +84,25 @@ internal interface Machine {
 }
 
 /** What a player presses on a machine. */
+@Serializable
 internal sealed interface Key {
     /** Sets it to the bet at that place among those on its deck. */
+    @Serializable
     data class Bet(val at: Int) : Key
 
+    @Serializable
     data object Spin : Key
+    @Serializable
     data object Stop : Key
 
     /** Starts the free games that a spin has won, and goes on to what comes after one of them, which costs nothing. */
+    @Serializable
     data object Start : Key
+    @Serializable
     data object Next : Key
 
     /** On its screen, not on its deck. */
+    @Serializable
     data object Bubble : Key
 }
 

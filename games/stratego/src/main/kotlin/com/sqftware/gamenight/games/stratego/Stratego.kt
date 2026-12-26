@@ -42,6 +42,7 @@ import kotlin.math.sign
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 internal val board = SquareBoard(10)
 
@@ -51,13 +52,16 @@ private val ways = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 internal val lakes = listOf(2, 3, 6, 7).flatMap { column -> listOf(4, 5).map { Square(column, it) } }
 
 /** A soldier of [seat]'s army. */
+@Serializable
 data class Man(val seat: Seat, val role: SoldierRole)
 
 /** A soldier's move, or its attack on the one at [to]. */
+@Serializable
 data class Step(val from: Square, val to: Square) {
     val back get() = Step(to, from)
 }
 
+@Serializable
 data class StrategoState(
     /** The seat that goes first. */
     val red: Seat,
@@ -93,6 +97,7 @@ object Stratego : Game<StrategoState> {
     override val name = "Stratego"
     override val overview = "Two hidden armies face each other. Find and capture the flag, without knowing which piece is a scout, a bomb or the marshal until you attack it."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = StrategoState.serializer()
     override val wire = 94
     override val players = 2..2
     override val options = listOf(lowOption)

@@ -3,11 +3,13 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.with
+import kotlinx.serialization.Serializable
 
 /**
  * The forgotten tribe's gifts to whoever comes by ship to where they lie on the coasts of its islands: the [chits], each a point, the development
  * [cards], and any harbor there. Each seat has [taken] so many chits, and has [kept] the harbors that there is no room for by its buildings.
  */
+@Serializable
 data class Tribe(val chits: Set<Side>, val cards: Map<Side, Print>, val taken: List<Int>, val kept: List<List<Resource?>>) : Own {
     override fun points(state: CatanState, seat: Seat) = taken[seat.index]
 

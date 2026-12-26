@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
 import kotlin.math.abs
+import kotlinx.serialization.Serializable
 
 /** How heavy a ball is for a cue, and how much of its speed the tip bounces back with. */
 private const val LIGHTER = 6.0 / 19
@@ -34,6 +35,7 @@ internal fun List<Ball>.frozen(): Set<Int> = filter { it.isFrozen }.map { it.num
 private val Vector.isPastLine get() = y > PoolTable.HEAD_STRING
 
 /** What came of a shot so far that the rules ask of it. */
+@Serializable
 data class Shot(
     /** Those that its player may hit first. */
     val targets: List<Int>,

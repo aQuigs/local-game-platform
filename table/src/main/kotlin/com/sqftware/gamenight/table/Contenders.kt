@@ -1,9 +1,15 @@
 package com.sqftware.gamenight.table
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+
 /** The seats of a game that is played until one is left in it. [out] is first out first, and seats that went out together share an entry. */
+@Serializable
 data class Contenders(val players: Int, val out: List<Set<Seat>> = emptyList()) {
+    @Transient
     val seats: List<Seat> = seats(players)
 
+    @Transient
     val stillIn: Set<Seat> = seats.toSet() - out.flatten().toSet()
 
     /** Nobody is still in when the last seats went out together, which then share first place. */

@@ -28,6 +28,7 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 // The cards that are played on the screens
 
@@ -42,6 +43,7 @@ private fun counted(count: Int, what: String) = if (count == 1) "1 $what" else "
 private fun toy(id: PileId, label: String, kind: PieceKind, vararg pieces: Piece) = listOf(PileView(id, label, PileLayout.STACK, pieces.toList(), kind = kind))
 
 /** The whole team puts the bottle together, whose shards lie [scattered] around it, each at its place in that. */
+@Serializable
 internal data class Bottle(override val card: Card, override val cast: Cast, val scattered: List<Int>, val placed: Set<Int> = emptySet(), override val left: Int = card.seconds, override val notice: Notice? = null, override val ending: Ending? = null) : HandsOn {
     override val board get() = PrintedBoard.BROKEN_BOTTLE
 
@@ -82,6 +84,7 @@ internal data class Bottle(override val card: Card, override val cast: Cast, val
 internal fun grapes(seed: Long) = Feeding.starting(sides = listOf(0, 2), marbles = 22, seed)
 
 /** Everyone who is sent eats grapes out of one bowl, once a count is down. */
+@Serializable
 internal data class Gobble(override val card: Card, override val cast: Cast, val feeding: Feeding, override val ending: Ending? = null) : HandsOn {
     override val tick get() = Feeding.TICK
     override val isSecond get() = feeding.ticks % Feeding.SECOND == 0
@@ -117,6 +120,7 @@ internal data class Gobble(override val card: Card, override val cast: Cast, val
 }
 
 /** A finger stays on the bullseye until each dart is on its way, and is off it before that lands. */
+@Serializable
 internal data class Darts(
     override val card: Card, override val cast: Cast, val seed: Int, val isDown: Boolean = false, val thrown: Int = 0, val isFlying: Boolean = false, val waited: Int = 0,
     override val ending: Ending? = null,
@@ -182,6 +186,7 @@ internal data class Darts(
 }
 
 /** A finger from each team on a spot of its own, both of which wander off after a while. */
+@Serializable
 internal data class Holding(override val card: Card, override val cast: Cast, val phase: Int, val down: Set<Seat> = emptySet(), val held: Int? = null, val waited: Int = 0, override val ending: Ending? = null) : HandsOn {
     override val awaited get() = cast.sent.toSet().let { if (held == null) it - down else it }
     override val isContested get() = held != null
@@ -231,6 +236,7 @@ internal data class Holding(override val card: Card, override val cast: Cast, va
 }
 
 /** Each team spins the globe in turn, the one that drew the card first, and it stops at its place in [landing]. */
+@Serializable
 internal data class Globe(override val card: Card, override val cast: Cast, val landing: List<String>, val spun: Int = 0, val step: Int? = null, override val ending: Ending? = null) : Trial {
     private val turn get() = if (spun == 0) cast.by else cast.by.other
     private val isAtRest get() = step == null && spun < landing.size

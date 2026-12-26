@@ -38,12 +38,14 @@ import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 /** The point that each seat starts in, in turn, for so many. */
 private val points = mapOf(2 to listOf(0, 3), 3 to listOf(0, 2, 4), 4 to listOf(0, 1, 3, 4), 5 to (0..4).toList(), 6 to (0..5).toList())
 
 private val colors = listOf(Dye.RED, Dye.BLUE, Dye.YELLOW, Dye.GREEN, Dye.BLACK, Dye.WHITE)
 
+@Serializable
 data class ChineseCheckersState(
     val players: Int,
     val marbles: Map<Hex, Seat>,
@@ -68,6 +70,7 @@ object ChineseCheckers : Game<ChineseCheckersState> {
     override val name = "Chinese Checkers"
     override val overview = "Race your marbles across a star to the point on the other side, hopping over anyone's marbles in long chains to get there faster."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = ChineseCheckersState.serializer()
     override val wire = 60
     override val players = 2..6
     override val options = listOf(showMoves)

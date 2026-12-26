@@ -11,20 +11,25 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 /** The fleet has so many hexes [left] to go, and after that the lands give what was rolled. */
+@Serializable
 internal data class Raiding(val left: Int) : Phase.Unfolding
 
 /** The mover attacks its fortress, and a die rolls for how strong the pirates are. */
+@Serializable
 internal data object Storming : Phase.Unfolding
 
 /** Where the ships of a seat set out, where they land on the way, and the fortress they are bound for, which so many [lairs] of pirates still hold. */
+@Serializable
 data class Quest(val port: Corner, val landing: Corner, val fortress: Corner, val lairs: Int = 3)
 
 /**
  * The one line of ships that each seat has is on a quest of its own, and some of them are [warships]. The pirates' fleet sails around the [round] with
  * every roll, and raids whoever has built where it stops, but not in the [calm].
  */
+@Serializable
 data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?, val warships: Set<Side> = emptySet()) : Own {
     fun strength(state: CatanState, seat: Seat) = warships.count { state.routes[it]?.seat == seat }
 

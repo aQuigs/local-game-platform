@@ -2,13 +2,16 @@ package com.sqftware.gamenight.games.familyfeud
 
 import com.sqftware.gamenight.table.isAnswer
 import com.sqftware.gamenight.table.stock
+import kotlinx.serialization.Serializable
 
 /** What so many [points] of 100 people said, and [others] of their words that mean the same. */
+@Serializable
 data class Answer(val points: Int, val name: String, val others: List<String>) {
     val words: List<String> get() = listOf(name) + others
 }
 
 /** What they were asked, with their answers from the top one on down. */
+@Serializable
 data class Survey(val ask: String, val answers: List<Answer>) {
     /** Which of the answers somebody means who [typed] this, if any. One that it is comes before one that it is nearly: walking is not talking. */
     fun find(typed: String): Int? {

@@ -8,6 +8,7 @@ import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.serialization.Serializable
 
 // In meters, kilograms, seconds and newtons, to the right, away and up from the inner near-left corner at the top of the ice. Worked out with + − × ÷ and
 // square roots alone, as in Ice.kt, but for how it is shown
@@ -47,6 +48,7 @@ private const val BEYOND = ACROSS * SIDE
  * A block that has come out of the ice, as it tumbles and comes to lie: where the middle of its weight is, how it is turned, as a quaternion, and how fast
  * it goes and spins.
  */
+@Serializable
 data class Loose(
     val x: Double,
     val y: Double,

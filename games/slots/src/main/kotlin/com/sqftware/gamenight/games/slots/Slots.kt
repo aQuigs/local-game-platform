@@ -48,13 +48,16 @@ import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.serialization.Serializable
 
 /**
  * A player on the way to machine [to], who gets there in so many ticks: long enough for a tap over the slowest line to reach the host while the
  * first is on the way, for all of them to be in the draw, so that a host is no sooner there.
  */
+@Serializable
 internal data class Walk(val to: Int, val left: Int = 5)
 
+@Serializable
 data class SlotsState internal constructor(
     /** Feeds each machine and moves on with every use, so a replay plays the same. */
     val seed: Long,
@@ -90,13 +93,14 @@ object Slots : GamblingGame<SlotsState> {
     /** How many machines there are more than players. */
     private const val SPARE = 2
 
-    private val slots: List<Slot> = listOf(OceanMagic, OceanMagicGrand, CashMachine, GreenMachine, TripleRedHot)
+    internal val slots: List<Slot> = listOf(OceanMagic, OceanMagicGrand, CashMachine, GreenMachine, TripleRedHot)
 
     internal val slotOption = RuleOption.Pick("slots.slot", "Slot machine", slots.indices.toList(), default = 0, words = slots.indices.associateWith { slots[it].name })
 
     override val name = "Slots"
     override val overview = "Famous slot machines, side by side. Set your bet, pull, and see who leaves with the most."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = SlotsState.serializer()
     override val players = 1..12
     override val options = listOf(slotOption, buyInOption)
     override val category = GameCategory.GAMBLING

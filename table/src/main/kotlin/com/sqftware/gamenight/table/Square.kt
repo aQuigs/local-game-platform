@@ -1,6 +1,10 @@
 package com.sqftware.gamenight.table
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+
 /** A square of a [SquareBoard], by how far it is from the left and up from the near side, as the board lies in front of whoever sees it unturned. */
+@Serializable
 data class Square(val column: Int, val row: Int) {
     val name: String get() = "${'a' + column}${row + 1}"
     val pile: PileId get() = PileId(name)
@@ -36,7 +40,9 @@ data class Square(val column: Int, val row: Int) {
 }
 
 /** A board of so many squares each way, with a seat at either end of it. */
+@Serializable
 class SquareBoard(private val columns: Int, private val rows: Int = columns) {
+    @Transient
     val squares: List<Square> = (0 until rows).flatMap { row -> (0 until columns).map { Square(it, row) } }
 
     operator fun contains(square: Square): Boolean = square.column in 0 until columns && square.row in 0 until rows

@@ -50,7 +50,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class BoggleState(
     val rules: Rules,
     val scores: Scores,
@@ -77,6 +79,7 @@ data class BoggleState(
 )
 
 /** A [word] that was written down, and [by] whom. It counts only if it [isReal] and nobody else has it. */
+@Serializable
 data class Find(val word: String, val by: List<Seat>, val isReal: Boolean) {
     val counts get() = isReal && by.size == 1
 
@@ -115,6 +118,7 @@ object Boggle : Game<BoggleState> {
     override val name = "Boggle"
     override val overview = "Shake the tray of letter dice and hunt for words in it before the sand runs out. Only words that nobody else found score."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = BoggleState.serializer()
     override val wire = 281
     override val players = 1..16
     override val options = listOf(pointsOption, penaltyOption, uprightOption)

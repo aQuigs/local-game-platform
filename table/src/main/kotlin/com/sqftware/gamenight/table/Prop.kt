@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
  * Part of a board, or of the set of a game show, in which something moves by itself, once each time that its pile is rolled, and then stays where it came to.
  * As a [Panel], it takes up all of its place. Where it goes is settled before it starts, for every screen to show the same.
  */
+@Serializable
 sealed interface Prop : Piece {
     /** How long that takes. The page works out the same in `props.js`. */
     val millis: Int

@@ -35,7 +35,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class ChessState(
     val white: Seat,
     val position: Position = Position.START,
@@ -63,6 +65,7 @@ object Chess : Game<ChessState> {
     override val name = "Chess"
     override val overview = "Two armies of sixteen pieces, each kind with a move of its own, and no luck at all. Trap the other player's king to win."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = ChessState.serializer()
     override val wire = 60
     override val players = 2..2
     override val options = listOf(chess960)

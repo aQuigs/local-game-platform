@@ -43,7 +43,9 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.within
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class IndianPokerState(
     val table: Table,
     val rules: Rules,
@@ -84,6 +86,7 @@ object IndianPoker : CardGame<IndianPokerState>, GamblingGame<IndianPokerState> 
     override val name = "Indian Poker"
     override val overview = "Hold your card to your forehead, where everyone can see it but you. Then bet on it by the look on their faces."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = IndianPokerState.serializer()
     override val players = 2..10
     override val options = listOf(buyInOption, chipsOption, raiseOption)
     override val category = GameCategory.GAMBLING

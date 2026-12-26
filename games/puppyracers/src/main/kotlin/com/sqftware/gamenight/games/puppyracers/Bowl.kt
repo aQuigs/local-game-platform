@@ -22,6 +22,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
+import kotlinx.serialization.Serializable
 
 // In centimeters across the yard from its middle, up it from the near edge of the buttons and up from the table, as tools/puppyracers.html
 // draws it, and in seconds
@@ -84,6 +85,7 @@ private const val FASTER = 120.0
  * A ball rolling in the bowl as its [marble] has it, or once through the gate on [side], behind the wall beside its track until it is out the
  * so manyth [place] in its side yard, on its way there until it [isHome].
  */
+@Serializable
 data class Ball(val marble: Marble, val side: Int? = null, val place: Int? = null, val isHome: Boolean = false) {
     val isInBowl: Boolean get() = side == null
 

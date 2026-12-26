@@ -13,6 +13,12 @@ import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.PairSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /** How large a tile is, in cells of the board, and how far apart its rows are. */
 private const val WIDE = 2
@@ -22,8 +28,19 @@ private const val ROW = 3
 /** What a row of tiles yet to be placed takes, with a gap to the hive. */
 private const val RESERVE = TALL + 1
 
+/** Written as where it starts and ends. */
+internal object Stretch : KSerializer<IntRange> {
+    private val ends = PairSerializer(Int.serializer(), Int.serializer())
+    override val descriptor = ends.descriptor
+
+    override fun serialize(encoder: Encoder, value: IntRange) = ends.serialize(encoder, value.first to value.last)
+
+    override fun deserialize(decoder: Decoder): IntRange = ends.deserialize(decoder).let { (first, last) -> first..last }
+}
+
 /** The part of the table in view, by how far [across] tiles in it are and how far [down], as [Hex] has them. */
-data class Span(val across: IntRange, val down: IntRange) {
+@Serializable
+data class Span(@Serializable(with = Stretch::class) val across: IntRange, @Serializable(with = Stretch::class) val down: IntRange) {
     val columns: Int get() = across.last - across.first + WIDE
     val rows: Int get() = (down.last - down.first) * ROW + TALL
 

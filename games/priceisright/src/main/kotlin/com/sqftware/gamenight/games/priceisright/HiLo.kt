@@ -12,8 +12,10 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.then
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** To win the [prize], the [HIGH] dearest of twice as many [groceries] have to be picked: the cheapest of them has to cost more than any of the others. */
+@Serializable
 data class HiLo(
     val groceries: List<Product>,
     val prize: Product,

@@ -36,6 +36,8 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * Where everything on the sheet is, on a lattice twice as fine as its boxes and one more: a dot where both are even, a box where both
@@ -59,6 +61,7 @@ private val Square.label get() = when {
 internal const val ONE_TAP = 6
 private const val ONE_TAP_PILES = ONE_TAP * ONE_TAP + 2 * ONE_TAP * (ONE_TAP + 1) + 4
 
+@Serializable
 data class DotsState(
     val boxes: Int,
     val players: Int,
@@ -72,6 +75,7 @@ data class DotsState(
     /** Where a line of a larger sheet goes once its place is tapped again. */
     val aimed: Square? = null,
 ) {
+    @Transient
     val lattice = SquareBoard(boxes * 2 + 1)
 
     /** The boxes that are closed, until the initial of whoever closed them is written in. */
@@ -92,6 +96,7 @@ object DotsAndBoxes : Game<DotsState> {
     override val name = "Dots and Boxes"
     override val overview = "The pencil-and-paper game. Take turns drawing lines between dots, and when you close a box, it's yours and you go again."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = DotsState.serializer()
     override val wire = 114
     override val players = 2..4
     override val options = listOf(boxesOption)

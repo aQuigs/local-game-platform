@@ -1,0 +1,3 @@
+{"game":"Farkle","players":2,"rules":{"farkle.target":"5000","farkle.opening":"500","farkle.ones":"1000"},"seed":-3768718222601106811,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"seed":-5084093745318520518,"rules":{"farkle.target":"5000","farkle.opening":"500","farkle.ones":"1000"},"scores":[[0],0,[1],0],"turn":1,"said":{"text":"farkles and loses 300","seat":0,"sound":"BUST","isPassing":false},"loose":[6,6,3],"kept":[3,3,3],"points":0,"stage":"STARTING","rolls":5,"leader":null}},"time":1}

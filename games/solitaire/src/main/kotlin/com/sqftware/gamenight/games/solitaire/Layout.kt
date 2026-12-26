@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.runsDownTo
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
+import kotlinx.serialization.Serializable
 
 internal const val COLUMNS = 7
 internal const val HOMES = 4
@@ -28,6 +29,7 @@ internal sealed interface Goal : Place {
 internal data class Start(val from: Place, val position: Int)
 
 /** Cards that lie face down and those that lie face up on them, of which there are some unless it is empty. Each runs from the bottom. */
+@Serializable
 data class Column(val down: List<Card>, val up: List<Card>) {
     /** What is left without the cards from [position] on, whose last is turned up if it has to be. */
     internal fun without(position: Int): Column {
@@ -41,6 +43,7 @@ data class Column(val down: List<Card>, val up: List<Card>) {
  * The cards of one player, each pile from the bottom. Those [drawn] were last turned over from the [stock] and lie on the [waste], each with its
  * rank in sight. Once the waste [wasTurnedBack] as the stock, all of that has been seen.
  */
+@Serializable
 data class Layout(
     val stock: List<Card>,
     val columns: List<Column>,

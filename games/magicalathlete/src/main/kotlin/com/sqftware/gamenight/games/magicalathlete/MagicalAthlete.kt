@@ -44,6 +44,7 @@ object MagicalAthlete : Game<MagicalAthleteState> {
     override val name = "Magical Athlete"
     override val overview = "A silly race of heroes who each bend the rules in some way. Draft a team, roll the die, and watch their powers trip over each other."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = MagicalAthleteState.serializer()
     override val players = 2..6
     override val options = listOf(tracks, drafts, double)
     override val category = GameCategory.BOARD

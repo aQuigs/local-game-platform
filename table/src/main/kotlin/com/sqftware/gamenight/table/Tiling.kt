@@ -117,6 +117,7 @@ data class Laid(val set: Int, val shape: Polyomino, val lie: Int = 0, val x: Int
 }
 
 /** A board that shapes are laid on, each held over it first. */
+@Serializable
 sealed interface LayingBoard : Piece {
     /** How many squares it has each way. */
     val size: Int

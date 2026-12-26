@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.hive
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.reached
+import kotlinx.serialization.Serializable
 
 /** How many of each kind a player has. Those of an expansion come last, one each. */
 enum class Bug(val word: String, val each: Int = 1) {
@@ -16,9 +17,11 @@ enum class Bug(val word: String, val each: Int = 1) {
     PILLBUG("pillbug"),
 }
 
+@Serializable
 data class Tile(val bug: Bug, val owner: Seat)
 
 /** Every tile in play, those of each stack from the bottom up, and how they may move, but for whose turn it is and what rests. */
+@Serializable
 data class Swarm(val stacks: Map<Hex, List<Tile>> = emptyMap()) {
     /** The empty places beside it. */
     val edge: Set<Hex> get() = stacks.keys.flatMapTo(mutableSetOf()) { it.beside } - stacks.keys

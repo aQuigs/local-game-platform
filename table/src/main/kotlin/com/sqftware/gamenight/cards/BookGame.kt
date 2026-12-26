@@ -19,11 +19,13 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sideOf
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tryAny
+import kotlinx.serialization.Serializable
 
 /** Where "Can I go out?" stands this turn. */
 enum class Asked { ASKING, YES, NO }
 
 /** The table and each team's book places as the seat in turn began its plays, once it [drew] or before it picked up. Start over goes back to it. */
+@Serializable
 data class Laying(val table: Table, val books: Map<Set<Seat>, List<PileId>>, val drew: Boolean)
 
 /** Where a round of a [BookGame] stands. */

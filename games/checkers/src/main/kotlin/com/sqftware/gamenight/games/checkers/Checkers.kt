@@ -37,18 +37,24 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What the seat whose turn it is has to do. */
+@Serializable
 sealed interface Stage {
+    @Serializable
     data object Moving : Stage
 
     /** To go on with the checker that has jumped to [at]. */
+    @Serializable
     data class Jumping(val at: Square) : Stage
 
     /** To king the man that has come to [at]. */
+    @Serializable
     data class Crowning(val at: Square) : Stage
 }
 
+@Serializable
 data class CheckersState(
     /** The seat that goes first. */
     val black: Seat,
@@ -77,6 +83,7 @@ object Checkers : Game<CheckersState> {
     override val name = "Checkers"
     override val overview = "Move diagonally, jump over the other player's checkers to take them, and get one of yours to the far side to make it a king."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = CheckersState.serializer()
     override val wire = 60
     override val players = 2..2
     override val options = listOf(jumpOption)

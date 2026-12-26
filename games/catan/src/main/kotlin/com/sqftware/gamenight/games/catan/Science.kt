@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.then
+import kotlinx.serialization.Serializable
 
 private val TREATMENT = listOf(ORE, ORE, GRAIN)
 
@@ -37,6 +38,7 @@ private fun harvest(terrain: Terrain): Use {
 }
 
 /** The mover says what each of the two numbered dice shows, the [first] of them once it has, and the last then rolls. */
+@Serializable
 internal data class Brewing(val first: Int? = null) : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         Die.faces.map { face -> Move.Say("$face").then { if (first == null) copy(phase = Brewing(face)) else thrown(1).run { starting().copy(dice = listOf(first, face) + dice) }.lying() } }
@@ -46,6 +48,7 @@ internal data class Brewing(val first: Int? = null) : Phase.Aside {
 }
 
 /** Two numbers change places. */
+@Serializable
 internal data object Inventing : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         val open = island.numbers.filterValues { it !in FIXED }.toList()
@@ -65,6 +68,7 @@ internal data object Inventing : Phase.Aside {
 private fun CatanState.smithing() = inStock(promoting())
 
 /** So many knights are still [left] to promote for free. */
+@Serializable
 internal data class Smithing(val left: Int) : Phase.Aside {
     override fun spots(state: CatanState) = state.smithing().map { spot -> spot.then { now, build -> now.copy(notice = Notice(build.told, now.turn)).run { if (left > 1 && smithing().isNotEmpty()) copy(phase = Smithing(left - 1)) else this } } }
 

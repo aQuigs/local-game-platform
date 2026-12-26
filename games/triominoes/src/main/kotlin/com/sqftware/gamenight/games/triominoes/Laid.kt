@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.triominoes
 
 import com.sqftware.gamenight.table.Triomino
+import kotlinx.serialization.Serializable
 
 internal const val BRIDGE = 40
 internal const val HEXAGON = 50
@@ -13,6 +14,7 @@ data class Corner(val across: Int, val down: Int) {
 }
 
 /** Where a tile may lie: so many rows [down], and so many half sides [across], so that every other one points up. */
+@Serializable
 data class Place(val across: Int, val down: Int) {
     val isUp: Boolean get() = (across + down).mod(2) == 0
 

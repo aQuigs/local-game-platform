@@ -10,11 +10,13 @@ import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** How many cards lie under the new year, for nobody to know which don't come before it. */
 private const val UNKNOWN = 5
 
 /** The event cards yet to be turned over in place of a roll, the next first, those that have been this year, and the [open] one that the lands go by, if no dice took its place. */
+@Serializable
 data class Events(val deck: List<Print>, val turned: List<Print> = emptyList(), val open: Print? = null) {
     internal val event: Event? get() = open?.let(EVENTS::getValue)
 
@@ -58,6 +60,7 @@ internal val EVENTS: Map<Print, Event> = mapOf(
 )
 
 /** Everyone reads the card before what it says happens. */
+@Serializable
 internal data object Turned : Phase.Unfolding {
     override fun next(state: CatanState) = state.happening()
 }
@@ -105,10 +108,12 @@ private fun CatanState.profiting(taker: Seat?): CatanState {
 }
 
 /** What an event has some of the seats do before the lands go by its number. */
+@Serializable
 internal sealed interface Eventful : Phase.Aside {
     override val then get() = Phase.Rolled
 }
 
+@Serializable
 internal data class Profiting(val taker: Seat) : Eventful {
     override val due get() = setOf(taker)
 
@@ -129,6 +134,7 @@ private val CatanState.richest get() = foremost { publicPoints(it) }
 private fun CatanState.assisting(due: Set<Seat> = richest.filterTo(mutableSetOf(), ::hasCards)) = if (due.isEmpty() || richest.size == seats.size) this else copy(phase = Assisting(due))
 
 /** Each of those it is [due] from chooses a card and who with fewer points gets it. */
+@Serializable
 internal data class Assisting(override val due: Set<Seat>) : Eventful {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         (seats - richest).flatMap { other -> eachOf(seat, to = Piles.hand(other)) { giving(seat, listOf(it), to = other).copy(notice = Notice("gives ${other.named} a card", seat)).assisting(due - seat) } }
@@ -138,11 +144,13 @@ internal data class Assisting(override val due: Set<Seat>) : Eventful {
 }
 
 /** A card for a neighbor is on its way there, which only whoever gives it sees. */
+@Serializable
 internal sealed interface Passing : Phase
 
 private fun CatanState.neighboring(due: Set<Seat>) = if (due.isEmpty()) this else copy(phase = Neighboring(due))
 
 /** Each of those it is [due] from sets out a card for the player to their left. */
+@Serializable
 internal data class Neighboring(override val due: Set<Seat>) : Eventful, Passing {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         eachOf(seat, to = Piles.setOut(seat)) { settingOut(seat, listOf(it)).copy(phase = if (due.size > 1) Neighboring(due - seat) else Given) }
@@ -152,6 +160,7 @@ internal data class Neighboring(override val due: Set<Seat>) : Eventful, Passing
 }
 
 /** They all have, and the cards go on at once, for nobody to pass on what they get. */
+@Serializable
 internal data object Given : Phase.Unfolding, Passing {
     override fun next(state: CatanState) = state.passedOn()
 }
@@ -162,6 +171,7 @@ private fun CatanState.passedOn(): CatanState =
 private fun CatanState.quaking(due: Set<Seat>) = if (due.isEmpty()) this else copy(phase = Quaking(due))
 
 /** Each of those [due] turns a road of its own sideways. */
+@Serializable
 internal data class Quaking(override val due: Set<Seat>) : Eventful {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         roads(seat).map { side -> Piles.side(side).touched.then { copy(routes = routes + (side to routes.getValue(side).copy(isDamaged = true)), notice = Notice("has a damaged road", seat)).quaking(due - seat) } }
