@@ -554,10 +554,10 @@ data class Fact(val label: String, val value: String = "", val seats: Set<Seat> 
     val words: String get() = "$label $value".trim()
 }
 
-private val Amount = Regex("^-?\\$?\\d")
+private val Amount = Regex("^[−-]?\\$?\\d")
 
 /** What the last hand brought, which a score may say after what it came to. */
-private val Gain = Regex(" \\([+-]?[\\d,]+\\)$")
+private val Gain = Regex(" \\([+−-]?[\\d,]+\\)$")
 
 /** The [points] of one [side] of two, kept as is customary in Euchre: by how many marks show of two fives, one lying on the other. */
 @Serializable

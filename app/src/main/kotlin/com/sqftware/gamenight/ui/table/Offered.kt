@@ -4,7 +4,8 @@ import com.sqftware.gamenight.table.Move
 
 /**
  * The moves of a seat's latest [offer], each by the offer it is new in. The one the seat has just [made] is new when it is
- * offered again, since a second tap must not make it twice. The rest of what was offered before stays as it was, so that a
+ * offered again, since a second tap must not make it twice, but for what it wrote: that is no longer typed, and its next word may
+ * follow at once. The rest of what was offered before stays as it was, so that a
  * slap is not held back by its own player's flip, but for words: the buttons beside one that has gone may now be where it
  * was, with a tap meant for it on its way. What seats race to do by a word is new whenever something else prompts it, as what it answers is, and so is a
  * piece that lay under another, once seats come to race for it. A [quick] one, which seats race to make, is held back only from a tap
@@ -29,7 +30,7 @@ data class Offered(
 
         val areMoved = newIn.keys.any { it is Move.Say && it !in moves }
         // As a play's own button goes, too, but for a race
-        fun Move.isHeld() = made != null && covers(made) || this is Move.Say && (areMoved || made is Move.Play && this in newIn && this !in raced)
+        fun Move.isHeld() = made != null && made !is Move.Write && covers(made) || this is Move.Say && (areMoved || made is Move.Play && this in newIn && this !in raced)
         val before = this.raced
         fun Move.isNew() = this !in newIn || this in raced && if (isWorded) before.getOrDefault(this, raced[this]) != raced[this] else this !in before
         val arranged = newIn.entries.firstOrNull { it.key is Move.Arrange }?.value

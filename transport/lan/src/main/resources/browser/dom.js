@@ -84,6 +84,11 @@ export function update(old, fresh) {
     for (const name of HANDLERS) old[name] = fresh[name];
 
     const children = [...fresh.childNodes];
+    // What is gone by its key goes first, for none of the rest to be drawn anew as they close up
+    if (old.lastElementChild?.hasAttribute('data-key')) {
+        const keys = new Set(children.map((child) => child.dataset?.key));
+        [...old.children].filter(({ dataset: { key } }) => key && !keys.has(key)).forEach((node) => node.remove());
+    }
     // What is drawn over a piece as it turns, and chips on their way, go by themselves
     const were = [...old.childNodes].filter((node) => !node.matches?.('.was, .thrown'));
     were.splice(children.length).forEach((node) => node.remove());

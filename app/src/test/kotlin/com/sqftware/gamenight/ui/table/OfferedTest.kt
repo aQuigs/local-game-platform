@@ -49,6 +49,15 @@ class OfferedTest {
     fun theSlapAfterOnesOwnFlipStaysLive() = assertEquals(listOf(slap), both.making(flip).then(1, listOf(slap)).live(seen = 0))
 
     @Test
+    fun aWordIsWrittenRightAfterAnotherThoughThatIsNewOnTheList() {
+        val write = Move.Write("Write it", least = 3, most = 17)
+        val remove = Move.PointAt(PileId("paper"), 0, "Remove")
+        val written = Offered().then(0, listOf(write), raced = mapOf(write to 0)).making(write.copy(text = "STAR")).then(1, listOf(remove, write), raced = mapOf(remove to 1, write to 0))
+
+        assertEquals(listOf(write), written.live(seen = 0))
+    }
+
+    @Test
     fun theWordsBesideOneThatHasGoneAreHeld() {
         val (uno, draw) = listOf("Uno!", "Draw").map { Move.Say(it) }
         val all = Offered().then(0, listOf(uno, draw, flip), raced = mapOf(uno to 0))

@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,7 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -72,6 +78,10 @@ private const val LINE = 2.3f
 private const val LIST_TOP = 4f
 private const val LIST_LEFT = 12f
 
+/** How far a word's place goes beside and above its letters, in their widths. */
+private const val BESIDE = 0.5f
+private const val ABOVE = 0.45f
+
 private const val FIRST_RULE = 13f
 private const val RULE = 7.5f
 private const val MARGIN = 9f
@@ -80,6 +90,8 @@ private const val PEN_MILLIS = 500
 
 private val Rule = Color(0xFFB9CBE0)
 private val Margin = Color(0xFFE58AA8)
+private val Marker = Color(0xFFFFE9A8)
+private val MarkerEdge = Color(0xFFA86F00)
 
 /** A [sign] off the sheet, in a box ten wide and fourteen tall. */
 @Composable
@@ -87,8 +99,8 @@ internal fun Penned(sign: Char, ink: Color, modifier: Modifier) = Canvas(modifie
     scale(size.width / LETTER_BOX, Offset.Zero) { drawPath(penned.getValue("PEN_$sign"), ink, style = Stroke(PEN, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
 }
 
-/** All that is on a sheet, whose rules are from [firstRule] on down. */
-private class Page(val inked: List<Inked>, val firstRule: Float = FIRST_RULE, val rule: Float = RULE)
+/** All that is on a sheet, whose rules are from [firstRule] on down, and the [places] of the words of a list. */
+private class Page(val inked: List<Inked>, val firstRule: Float = FIRST_RULE, val rule: Float = RULE, val places: List<Rect> = emptyList())
 
 private fun word(text: String): List<Inked> {
     val lines = broken(text)
@@ -141,13 +153,12 @@ private fun listed(words: List<Written>, high: Float): Page {
     val rule = generateSequence(RULE) { it * 0.9f }.first { LIST_LEFT + widths(it).sum() <= WIDE }
     val lefts = widths(rule).runningFold(LIST_LEFT, Float::plus)
     val letter = rule / LINE
-    val inked = words.flatMapIndexed { index, (text, isCrossed) ->
-        val at = Offset(lefts[index / rows(rule)], LIST_TOP + index % rows(rule) * rule)
+    val corners = words.indices.map { Offset(lefts[it / rows(rule)], LIST_TOP + it % rows(rule) * rule) }
+    // By its word and not its place, for those that close up as one is taken off not to be written anew
+    val inked = words.zip(corners).flatMap { (word, at) -> letters(word.text, "line ${word.text}", at, letter, if (word.isCrossed) "STRUCK" else null) }
+    val places = words.zip(corners).map { (word, at) -> Rect(at - Offset(BESIDE, ABOVE) * letter, Size((word.text.length * PITCH + BESIDE) * letter, rule)) }
 
-        letters(text, "line $index", at, letter, if (isCrossed) "STRUCK" else null)
-    }
-
-    return Page(inked, LIST_TOP + letter * 1.7f, rule)
+    return Page(inked, LIST_TOP + letter * 1.7f, rule, places)
 }
 
 private fun drawn(pieces: List<Piece?>): Page {
@@ -160,13 +171,34 @@ private fun drawn(pieces: List<Piece?>): Page {
 /** A sheet with a gallows on it, and the word it is drawn for. */
 internal val GallowsSheet = Whole(HIGH / WIDE) { pile, _, touches, modifier -> Sheet(pile, remember(pile.pieces) { drawn(pile.pieces) }, touches.piles[pile.id], modifier) }
 
-/** One with a list of words. */
+/** One with a list of words, each of which may be picked. */
 internal val WordSheet = Whole(aspect = 0.42f, share = 0.3f) { pile, _, touches, modifier ->
     BoxWithConstraints(modifier) {
         val high = WIDE * (maxHeight / maxWidth)
+        val unit = maxWidth / WIDE
+        val words = pile.pieces.filterIsInstance<Written>()
+        val page = remember(pile.pieces, high) { listed(words, high) }
+        val touch = touches.piles[pile.id]
 
-        Sheet(pile, remember(pile.pieces, high) { listed(pile.pieces.filterIsInstance<Written>().filter { it.text.isNotEmpty() }, high) }, touches.piles[pile.id], Modifier.fillMaxSize())
+        Sheet(pile, page, touch as? Touch.Whole, Modifier.fillMaxSize())
+        if (touch is Touch.Pieces) {
+            page.places.forEachIndexed { position, place ->
+                if (!touch.offer.canTouch(pile.id, position)) return@forEachIndexed
+
+                val marked = if (touch.offer.isPicked(pile.id, position)) Modifier.marked() else Modifier
+
+                Box(Modifier.offset(unit * place.left, unit * place.top).size(unit * place.width, unit * place.height).testTag(pieceTag(pile.id, position)).semantics { contentDescription = words[position].text.shown(longest = Move.Write.LONGEST) }.then(marked).toPick(touch, pile, position))
+            }
+        }
     }
+}
+
+/** As with a marker, which leaves the ink as dark, and within its own line, for the words close above and below to be read. */
+private fun Modifier.marked() = drawBehind {
+    val corner = CornerRadius(3.dp.toPx())
+
+    drawRoundRect(Marker, cornerRadius = corner, blendMode = BlendMode.Multiply)
+    drawRoundRect(MarkerEdge, cornerRadius = corner, style = Stroke(2.dp.toPx()))
 }
 
 private fun keysOf(inked: List<Inked>) = inked.map { it.key }.toSet()
