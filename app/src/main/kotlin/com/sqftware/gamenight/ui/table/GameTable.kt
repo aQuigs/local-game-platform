@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -174,21 +174,22 @@ fun GameTable(
         // One for either table, or an open one would close as a tower gets up or lies down
         val menuMark = remember {
             movableContentOf { isUpright: Boolean ->
-                val marks = buildList<@Composable () -> Unit> {
-                    if (items.isNotEmpty()) add { TableMenu(items, heading = title) }
-                    guide?.let { add { Mark(stringResource(R.string.how_to_play), "?", it) } }
-                    replay?.let { add { Mark(stringResource(R.string.table_replay), R.drawable.ic_replay, it.onTouch, isLive = it.isLive) } }
-                }
+                val marks = listOf<@Composable () -> Unit>(
+                    { replay?.let { Mark(stringResource(R.string.table_replay), R.drawable.ic_replay, it.onTouch, isLive = it.isLive) } },
+                    { guide?.let { Mark(stringResource(R.string.how_to_play), "?", it) } },
+                    { if (items.isNotEmpty()) TableMenu(items, heading = title) },
+                )
+                // The menu is in the corner either way, and stays open as the phone is turned
+                val order = if (isUpright) marks.indices.reversed() else marks.indices
 
-                // The menu is in the corner either way
-                if (replay?.isOn == true) ReplaySign() else (if (isUpright) marks else marks.asReversed()).forEach { it() }
+                if (replay?.isOn == true) ReplaySign(isUpright) else order.forEach { key(it) { marks[it]() } }
             }
         }
 
         Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
             TurnRim(isLit = ui.turn == TurnSign.RIM)
             tables.firstOrNull { it.view.looming == null }?.let { table ->
-                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright) { if (!looms) menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
+                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright, isEmpty = looms) { menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
             }
             if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
             tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
@@ -222,21 +223,24 @@ private fun Marked(marks: @Composable (isUpright: Boolean) -> Unit, isBeside: Bo
     }
 }
 
-/** The ways into the chat and the [menu] in one line, down the side of a table if it [isUpright]. */
+/** The ways into the chat and the [menu] in one line, down the side of a table if it [isUpright]. It keeps its room while it [isEmpty]. */
 @Composable
-private fun MarkLine(isUpright: Boolean, menu: @Composable () -> Unit) {
+private fun MarkLine(isUpright: Boolean, isEmpty: Boolean, menu: @Composable () -> Unit) {
     val chat = LocalChat.current
     // Over a row that scrolls, which reaches as far up
     val line = Modifier.zIndex(1f).reaching(Out)
 
     if (isUpright) {
-        // No wider for the sign that takes the place of the menu for a while
-        Column(line.padding(start = Gap).width(MarkSize).wrapContentWidth(Alignment.End, unbounded = true), Arrangement.spacedBy(Gap), Alignment.End) {
+        Column(line.padding(start = Gap).width(MarkSize), Arrangement.spacedBy(Gap)) {
+            if (isEmpty) return@Column
+
             menu()
             chat?.let { ChatMark(it) }
         }
     } else {
         Row(line.fillMaxWidth().padding(bottom = Gap).height(MarkSize), Arrangement.spacedBy(Gap)) {
+            if (isEmpty) return@Row
+
             chat?.let { ChatMark(it) }
             Spacer(Modifier.weight(1f))
             menu()

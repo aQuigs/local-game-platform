@@ -4,11 +4,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,11 +35,18 @@ internal fun Rewatching(onEnd: () -> Unit) {
     Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClickLabel = stringResource(R.string.table_replay_end), onClick = onEnd))
 }
 
-/** Says that the table shows the last move again, where its marks are at any other time. */
+/** Says that the table shows the last move again, where its marks are at any other time: [isUpright], by the icon of its mark, as words would lie over the table. */
 @Composable
-internal fun ReplaySign() = Surface(Modifier.height(MarkSize), CircleShape, MaterialTheme.colorScheme.primary) {
-    Row(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        Text(stringResource(R.string.table_replay), style = MaterialTheme.typography.labelLarge)
-        Icon(painterResource(R.drawable.ic_close), contentDescription = null, Modifier.size(16.dp))
+internal fun ReplaySign(isUpright: Boolean) = Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+    if (isUpright) {
+        Column(Modifier.width(MarkSize).padding(vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+            Icon(painterResource(R.drawable.ic_replay), stringResource(R.string.table_replay), Modifier.size(16.dp))
+            Icon(painterResource(R.drawable.ic_close), contentDescription = null, Modifier.size(16.dp))
+        }
+    } else {
+        Row(Modifier.height(MarkSize).padding(horizontal = 10.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            Text(stringResource(R.string.table_replay), style = MaterialTheme.typography.labelLarge)
+            Icon(painterResource(R.drawable.ic_close), contentDescription = null, Modifier.size(16.dp))
+        }
     }
 }

@@ -12,9 +12,12 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.bottomCenter
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -39,8 +42,11 @@ class MarkLineTest {
     val compose = createComposeRule()
 
     private val chat = ChatState(Chat(MutableStateFlow(emptyList()), say = {}))
-    private var phone by mutableStateOf(DpSize(360.dp, 570.dp))
+    private val upright = DpSize(360.dp, 570.dp)
+    private val sideways = DpSize(780.dp, 360.dp)
+    private var phone by mutableStateOf(upright)
     private var players by mutableStateOf(5)
+    private var isReplay by mutableStateOf(false)
 
     private fun show() = compose.show {
         val table = HandTable(players)
@@ -49,30 +55,56 @@ class MarkLineTest {
         DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone)) {
             CompositionLocalProvider(LocalChat provides chat) {
                 key(players) {
-                    GameTable(TableUi(table.view("7H 8S", others = { Holding(up = "4D JC 2S") }), seats, emptyMap()), onMove = { _, _ -> }, menu = listOf(MenuItem(R.string.leave) {}), onGuide = {}, again = Again(isOn = false, isLive = true) {})
+                    GameTable(TableUi(table.view("7H 8S", others = { Holding(up = "4D JC 2S") }), seats, emptyMap()), onMove = { _, _ -> }, menu = listOf(MenuItem(R.string.leave) {}), onGuide = {}, again = Again(isReplay, isLive = true) {})
                 }
             }
         }
+    }
+
+    private fun assertClear(vararg marks: String) {
+        val boxes = marks.map { compose.onNode(hasContentDescription(it) or hasText(it), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
+        val laid = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag), useUnmergedTree = true).fetchSemanticsNodes()
+            .associate { it.config.getOrNull(SemanticsProperties.TestTag).orEmpty() to it.boundsInRoot }.filterKeys { it.startsWith("seat:") || it.startsWith("pile:") }
+
+        assertTrue("$players at $phone", laid.size > players)
+        assertEquals("$players at $phone", emptyMap<String, Any>(), laid.filterValues { box -> boxes.any { it.overlaps(box) } })
     }
 
     @Test
     fun nothingOnTheTableLiesUnderThem() {
         show()
 
-        for (held in listOf(DpSize(360.dp, 570.dp), DpSize(780.dp, 360.dp))) {
+        for (held in listOf(upright, sideways)) {
             // In a row, and in one that scrolls
             for (many in listOf(5, 12)) {
                 compose.change {
                     phone = held
                     players = many
                 }
-                val marks = listOf("Chat", "Replay", "How to play", "Menu").map { compose.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot }
-                val laid = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag), useUnmergedTree = true).fetchSemanticsNodes()
-                    .associate { it.config.getOrNull(SemanticsProperties.TestTag).orEmpty() to it.boundsInRoot }.filterKeys { it.startsWith("seat:") || it.startsWith("pile:") }
-
-                assertTrue("$many at $held", laid.size > many)
-                assertEquals("$many at $held", emptyMap<String, Any>(), laid.filterValues { box -> marks.any { it.overlaps(box) } })
+                assertClear("Chat", "Replay", "How to play", "Menu")
             }
+        }
+    }
+
+    @Test
+    fun norUnderTheSignOfAReplay() {
+        isReplay = true
+        show()
+
+        for (held in listOf(upright, sideways)) {
+            compose.change { phone = held }
+            assertClear("Replay")
+        }
+    }
+
+    @Test
+    fun anOpenMenuStaysOpenAsThePhoneIsTurned() {
+        show()
+        compose.onNodeWithContentDescription("Menu").performClick()
+
+        for (held in listOf(sideways, upright)) {
+            compose.change { phone = held }
+            compose.onNodeWithText("Leave").assertExists()
         }
     }
 
