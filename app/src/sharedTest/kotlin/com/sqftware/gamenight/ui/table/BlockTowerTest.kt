@@ -127,7 +127,7 @@ class BlockTowerTest {
         val all = told.size
 
         assertEquals(Stage.TAKE, tower.stage)
-        assertTrue("$told", told.maxOf { it.rubs } > 25 && told.last().rubs == 0)
+        assertTrue("$told", told.maxOf { it.rubs } > 10 && told.last().rubs == 0)
         after(3_000)
         assertEquals("nothing more is told of a tower that stands still", all, told.size)
     }

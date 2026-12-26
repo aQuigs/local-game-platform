@@ -164,7 +164,7 @@ private fun Modifier.pinned(by: () -> Int): Modifier {
 }
 
 /** With so much more [around] it, which takes no room. */
-private fun Modifier.reaching(around: Dp) = layout { measurable, constraints ->
+internal fun Modifier.reaching(around: Dp) = layout { measurable, constraints ->
     val past = around.roundToPx()
     val placed = measurable.measure(constraints.offset(past * 2, past * 2))
 

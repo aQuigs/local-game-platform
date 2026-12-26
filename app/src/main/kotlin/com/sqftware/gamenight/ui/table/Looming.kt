@@ -120,9 +120,9 @@ private fun Modifier.bared(stone: Rect?, come: () -> Float) = drawWithContent {
 
 /** The ways into the chat and the [menu], where they are on any table, over whatever looms. */
 @Composable
-internal fun BoxScope.MarksOver(menu: @Composable (Modifier) -> Unit) {
+internal fun BoxScope.MarksOver(menu: @Composable () -> Unit) {
     LocalChat.current?.let { ChatMark(it, Modifier.align(Alignment.TopStart).then(OverPicture)) }
-    menu(Modifier.align(Alignment.TopEnd).then(OverPicture))
+    Row(Modifier.align(Alignment.TopEnd).then(OverPicture), Arrangement.spacedBy(Gap)) { menu() }
 }
 
 @Composable

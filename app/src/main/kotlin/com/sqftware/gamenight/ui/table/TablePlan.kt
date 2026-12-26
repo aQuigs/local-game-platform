@@ -18,7 +18,6 @@ import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Spots
@@ -417,9 +416,6 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Whether they are in one row even so. */
     private val isInOneRow = isCrowded && (board?.isLaid == false || isAllDrawn) && across.size <= if (isTight || isAllDrawn) MOST_OVER_DRAWING_OR_HAND else MOST_OVER_BOARD
 
-    /** Whether those in the first row share what the table's corners take of its width, as where only printed pictures lie under their names, small enough even so: the last would have no room for its own. */
-    val sharesCorners: Boolean = isInOneRow || across.size >= ABREAST && board == null && piles.filter { pile -> across.any { it.seat == pile.id.seat } }.run { isNotEmpty() && all { it.layout == PileLayout.ROW && view.deckOf(it) in Print.sheets } }
-
     private val isForChips = piles.any { it.isForChips && it.chips.isNotEmpty() && it.id.seat != null }
     private val hasDeck = piles.any { it.id.seat == null && it.layout == PileLayout.STACK && it.kind.isCard }
 
@@ -437,11 +433,11 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Whether one seat's cards are held out for another to choose from, which are in play as none at the seats are. */
     private val isHeldOut = piles.any { it.place is PilePlace.Owned }
 
-    /** Those across the table. None of the rows is shorter than the first, which has the corner to keep clear of. */
+    /** Those across the table. None of the rows is shorter than the first. */
     val farRows: List<Strip> = rows.map { atSeats(it) }
     val farTable = farRows.first()
 
-    /** Those named among the cards, as only the first row's names are over them all, between the table's corners. */
+    /** Those named among the cards, as only the first row's names are over them all. */
     val rowsAmid: List<Strip> = if (scrolls) farRows else farRows.drop(1)
 
     /** What those play to the middle: in one row, or in theirs where they are too many for that. */

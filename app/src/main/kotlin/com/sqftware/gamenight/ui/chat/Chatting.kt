@@ -288,7 +288,7 @@ fun ChatButton() {
 
 /** As [ChatButton], from a game's table, where it keeps out of the way: what is unread is a dot. */
 @Composable
-fun ChatMark(chat: ChatState, modifier: Modifier) {
+fun ChatMark(chat: ChatState, modifier: Modifier = Modifier) {
     val described = if (chat.unread == 0) stringResource(R.string.chat) else stringResource(R.string.chat_unread, chat.unread)
 
     BadgedBox(badge = { if (chat.unread > 0) Unread(Modifier.offset((-2).dp, 2.dp)) }, modifier) {
