@@ -126,7 +126,7 @@ interface Game<S> {
 
     val category: GameCategory
 
-    /** Whether most people would not know it by name, however hard it is, so that it is listed after the games of its [category] that they would. */
+    /** Whether most people would not know it by name, however hard it is, so that it is listed after the games of its [category] that they would. Never a social game: those are all listed together. */
     val isNiche: Boolean get() = false
 
     val traits: Traits
