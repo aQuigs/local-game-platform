@@ -47,6 +47,9 @@ abstract class Flip7Tests(private val rules: Rules) {
 
     protected fun Flip7State.moves(seat: Seat) = Flip7.legalMoves(this, seat)
 
+    /** What each seat may set aside. */
+    protected val Flip7State.setAside get() = listOf(a, b, c).map { seat -> Flip7.premoves(this, seat).map { it.first } }
+
     protected fun Flip7State.scoring(vararg points: Int) = copy(scores = seats(points.size).associate { setOf(it) to points[it.index] })
 
     protected fun Flip7State.assertPile(expected: String, pile: PileId) = assertEquals(cards(expected), table[pile])

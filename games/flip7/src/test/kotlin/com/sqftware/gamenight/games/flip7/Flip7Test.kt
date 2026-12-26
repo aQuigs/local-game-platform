@@ -76,6 +76,35 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
     }
 
     @Test
+    fun aTurnIsSetAsideByThoseWhoWaitForOne() {
+        val both = listOf(stay, hit)
+        val start = game("5", "", "9", next = "5 12")
+        assertEquals("with no cards to stay on", listOf(emptyList(), listOf(hit), both), start.setAside)
+        assertEquals(listOf(emptyList(), emptyList(), both), start.stays(a).setAside)
+        assertEquals("before all have a card", List(3) { emptyList<Move>() }, dealing("5 8 4").onward.setAside)
+
+        val busting = Flip7.play(start, a, hit)
+        assertEquals("while the next in turn sees a bust", both, busting.setAside[2])
+        assertEquals(listOf(hit), busting.setAside[1])
+        assertEquals("once out, and once in turn", listOf(emptyList(), emptyList(), both), busting.onward.setAside)
+    }
+
+    @Test
+    fun whatIsSetAsideIsDroppedByWhatChangesItsSeatsCards() {
+        val both = listOf(stay, hit)
+
+        val freezing = game("5", "8", "9", next = "freeze 1").hits(a)
+        assertEquals(listOf(emptyList(), both, both), freezing.setAside)
+        assertEquals(listOf(both, emptyList(), emptyList()), freezing.gives(a, to = c).setAside)
+
+        val flipping = game("5", "8", "9", next = "flip3 1 2 3").hits(a).gives(a, to = c)
+        assertEquals("while it flips", listOf(both, both, emptyList()), flipping.setAside)
+
+        val sparing = game("5 secondchance", "8", "9", next = "secondchance").hits(a)
+        assertEquals("while it may get a Second Chance", List(3) { emptyList<Move>() }, sparing.setAside)
+    }
+
+    @Test
     fun everyoneSeesWhatEachSeatsCardsComeTo() {
         val shown = Flip7.view(game("5 ×2 +4", "", "9"), b).piles.associate { it.id to it.tally }
 

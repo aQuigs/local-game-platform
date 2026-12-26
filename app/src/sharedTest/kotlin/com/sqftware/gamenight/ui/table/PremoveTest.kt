@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.change
 import com.sqftware.gamenight.makeByTouch
+import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Premove
@@ -40,7 +41,10 @@ class PremoveTest {
         snapshots.value = snapshots.value.copy(premoves = listOf(seven, table.play(1), hit).map { Premove(it) })
     }
 
-    private fun show(premoves: Boolean, role: Role = guest) = compose.show { TableScreen(table.players, listOf(link), role, premoves = premoves) }
+    private fun show(premoves: Boolean, role: Role = guest) {
+        compose.show { TableScreen(table.players, listOf(link), role, premoves = premoves) }
+        compose.settle()
+    }
 
     private fun chip() = compose.onNodeWithTag(PREMOVE_TAG)
 
@@ -126,6 +130,27 @@ class PremoveTest {
         compose.onNodeWithText("Hit").performClick()
         chip().assertDoesNotExist()
         assertEquals(emptyList<Move>(), link.played)
+    }
+
+    @Test
+    fun aSecondTapOnAMoveDoesNotSetTheSameAside() {
+        val waiting = link.snapshots.value
+        link.snapshots.value = waiting.copy(version = 1, moves = listOf(hit), offeredSince = 1, toAct = setOf(table.me), premoves = emptyList())
+        show(premoves = true)
+        compose.mainClock.autoAdvance = false
+
+        compose.onNodeWithText("Hit").performClick()
+        link.snapshots.value = waiting.copy(version = 2, offeredSince = 2)
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("Hit").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals(listOf(hit), link.played)
+        chip().assertDoesNotExist()
+
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Hit").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        chip().assertTextContains("Premove: Hit")
     }
 
     @Test

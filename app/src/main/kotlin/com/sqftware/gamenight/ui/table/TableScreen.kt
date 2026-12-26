@@ -296,7 +296,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                             isResultAside -> Holdup(words = null, stringResource(R.string.over_result), onWayOut = { isResultAside = false })
                             else -> null
                         },
-                        live = settled.mapValues { openly(it.value.live) + first },
+                        live = settled.mapValues { openly(it.value.live) + if (it.value.isSeen) first else emptyList() },
                         offered = settled.mapValues { it.value.offer },
                         peek = peek,
                         timer = shown.timer,
@@ -487,8 +487,11 @@ private object AlikeButForMarbles : SnapshotMutationPolicy<Snapshot?> {
     private fun PileView.still() = copy(pieces = pieces.map { (it as? Stick)?.copy(out = 0) })
 }
 
-/** A seat's [moves], the version it was last [offered][offer] them at, those of them that are [live], and what is to be told of one it makes. */
-private class Settled(val moves: List<Move>, val offer: Int, val live: List<Move>, val onMove: (Move) -> Unit)
+/**
+ * A seat's [moves], the version it was last [offered][offer] them at, those of them that are [live], and what is to be told of one it makes.
+ * Until the offer [isSeen], a second tap on what its own last move was may still be on its way, and is not to set the same aside.
+ */
+private class Settled(val moves: List<Move>, val offer: Int, val live: List<Move>, val isSeen: Boolean, val onMove: (Move) -> Unit)
 
 /**
  * A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing, or at once on a table that holds none back.
@@ -518,11 +521,11 @@ private fun settled(snapshot: Snapshot?): Settled {
         }
     }
 
-    if (snapshot?.isAhead == true) return Settled(snapshot.moves, now.offer, live = emptyList(), onMove = {})
+    if (snapshot?.isAhead == true) return Settled(snapshot.moves, now.offer, live = emptyList(), isSeen = false, onMove = {})
 
     val live = if (snapshot?.view?.holdsTaps == false) now.moves else now.live(seen) { glimpsed }
 
-    return Settled(now.moves, now.offer, live, onMove = { offered = offered.making(it) })
+    return Settled(now.moves, now.offer, live, isSeen = now.offer <= seen, onMove = { offered = offered.making(it) })
 }
 
 /** How the game ended, over the table as the last [view] has it. What that says comes first, since only the game knows what its result means. */

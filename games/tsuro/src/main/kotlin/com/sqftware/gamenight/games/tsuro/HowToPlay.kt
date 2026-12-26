@@ -23,9 +23,11 @@ internal fun lessons(rules: Rules) = listOfNotNull(
         shows = following,
     ),
     Lesson(
-        "A stone whose path leads to the edge is out. You can't lay a tile that does that to your own stone, unless every tile you hold does, whichever way you turn it. You may run into another stone, though.",
+        "A stone whose path leads to the edge is out. " +
+            if (rules[Tsuro.leaving]) "You may lay a tile that does that to your own stone, or that runs it into another."
+            else "You can't lay a tile that does that to your own stone, unless every tile you hold does, whichever way you turn it. You may run into another stone, though.",
         title = "Off the board",
-        shows = leaving,
+        shows = leaving(rules),
     ),
     Lesson(
         "The tiles of a player who is out are shuffled into the draw pile. With ${Tsuro.DRAGONS_FROM} or more players, the first who can't draw because the pile is empty takes the dragon tile. " +
@@ -61,16 +63,16 @@ private val following: Illustration get() {
     return Illustration(listOf(Scene(before.shown(), next = after.shown())), "White lays a tile on the square that its stone and Blue's both face. Each stone follows its own path across the new tile to the far end of that.")
 }
 
-private val leaving: Illustration get() {
+private fun leaving(rules: Rules): Illustration {
     val corner = Tile(16)
     val byTheEdge = turn(corner, mapOf(white to Spot(square("a6"), 5)), mapOf(square("a5") to Tile(26)))
 
-    // Turned so, it may not be laid, for what that would come to
+    // Turned so, it may usually not be laid, for what that would come to
     val off = byTheEdge.laying(corner.copy(quarters = 1))
 
     return listOf(
         Scene(byTheEdge.laying(corner).shown(2), "This way, the stone stays on the board."),
-        Scene(off.shown(2), "Turned a quarter, the same tile takes it off.", isAllowed = false),
+        Scene(off.shown(2), "Turned a quarter, the same tile takes it off.", isAllowed = if (rules[Tsuro.leaving]) null else false),
         Scene(meeting(Tile(1)).laying(Tile(1)).shown(), "These two stones run into each other, and both are out."),
     ).captioned()
 }

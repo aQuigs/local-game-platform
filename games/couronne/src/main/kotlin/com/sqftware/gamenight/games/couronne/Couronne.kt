@@ -103,7 +103,6 @@ object Couronne : Game<CouronneState> {
     override val overview = "Swedish pool with rings: strike the cue ring from your side of a wooden board, and knock all the rings of your color into the corner pockets first. Danes know it as bob."
     override val players = 2..4
     override val category = GameCategory.COORDINATION
-    override val isNiche = true
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val hasHands = false
     override val options = listOf(ringsOption, lineOption, strayOption, costOption, straightOption, leftOption, blowOption)
