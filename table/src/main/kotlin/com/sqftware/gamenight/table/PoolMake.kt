@@ -15,6 +15,7 @@ private enum class Rails(val dark: Dye, val light: Dye) {
     DRIFTWOOD(Dye(0.260, 0.170, 0.095), Dye(0.480, 0.360, 0.230)),
     BLACK(Dye(0.012, 0.011, 0.011), Dye(0.032, 0.030, 0.030)),
     WHITE(Dye(0.560, 0.550, 0.530), Dye(0.640, 0.630, 0.610)),
+    SNOWY(Dye(0.480, 0.560, 0.610), Dye(0.760, 0.820, 0.860)),
 }
 
 /** How a pool table is made: what its bed and its cushions are dyed, of what its [rails] are, and the [sights] let into them, which have to stand out, after real ones. */
@@ -24,6 +25,8 @@ enum class PoolMake(private val felt: Dye, private val rails: Rails, private val
     BURGUNDY(Dye(0.105, 0.006, 0.016), Rails.WALNUT),
     TEAL(Dye(0.004, 0.120, 0.145), Rails.WHITE, Ebony),
     LAGOON(Dye(0.004, 0.100, 0.160), Rails.DRIFTWOOD, bed = listOf("poolwater", "poolcloth")),
+    LIGHTS(Dye(0.006, 0.013, 0.048), Rails.BLACK, Dye(0.30, 0.90, 0.60), bed = listOf("poollights", "poolcloth")),
+    ICE(Dye(0.260, 0.460, 0.550), Rails.SNOWY, Ebony, bed = listOf("poolice", "poolcloth")),
     GLASS(Dye(0.012, 0.012, 0.013), Rails.WHITE, Ebony, bed = listOf("poolglass")),
     ;
 

@@ -157,6 +157,8 @@
     <string name="pool_burgundy">Burgundy and walnut</string>
     <string name="pool_teal">Teal and white</string>
     <string name="pool_lagoon">Lagoon</string>
+    <string name="pool_lights">Northern lights</string>
+    <string name="pool_ice">Frozen lake</string>
     <string name="pool_glass">Glass</string>
 
     <string name="sound_title">Settings</string>

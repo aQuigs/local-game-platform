@@ -1,15 +1,15 @@
 // A pool table as it is seen, whatever its bed: that with the aiming line and what is called on it, its cushions, rails and pockets, and the room around it. It comes after
 // pool.glsl and the files of its bed, which give what that is dyed at a point, with bedAt(), and how it is seen there, with bed().
 
-// Gold around what is called, and the line that the cue points along
+// The line that the cue points along, and gold around the ball that is called
 vec3 marked(vec3 seen, vec2 q, float pixel) {
     if (lines.x > 0.0) {
         vec2 way = aim.zw - aim.xy;
         float on = step(R, length(q - aim.xy)) * step(R, length(q - aim.zw));
         float ink = max(inked(stroke(q, aim.xy, aim.zw), 0.0011, pixel) * on * step(0.0001, dot(way, way)), inked(length(q - aim.zw) - R, 0.0011, pixel));
-        seen = mix(seen, vec3(0.85), ink * 0.75);
+        seen = mix(seen, markedOn(seen, vec3(0.85), vec3(0.02)), ink * 0.75);
     }
-    return mix(seen, GOLD, ring(q, ringed[0], 0.0028, pixel) * 0.9);
+    return mix(seen, markedOn(seen, GOLD, vec3(0.62, 0.14, 0.01)), ring(q, ringed[0], 0.0028, pixel) * 0.9);
 }
 
 // How wide a pixel that is so wide straight on is where a ray comes down to the table, taken over all its ways there

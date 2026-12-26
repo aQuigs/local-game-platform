@@ -208,10 +208,13 @@ vec4 ballAlong(vec3 from, vec3 ray, float far, float spread) {
     return vec4(polished(dyed(unturned(lies, n), ball.w, max(spread * near / R / max(-dot(ray, n), 0.15), 0.004)), 0.045, 0.0, p, ray, n, light) * smoothstep(-3.0 * R, 0.6 * R, ball.z), near);
 }
 
+// What is marked on something so bright: as light as chalk, or dark where that would be lost, as on ice
+vec3 markedOn(vec3 under, vec3 light, vec3 dark) { return mix(light, dark, smoothstep(0.28, 0.34, under.g)); }
+
 // The bed with the spot that the rack is put on, and the line
 vec3 spotted(vec3 dye, vec2 q, float pixel) {
     dye = mix(dye, vec3(0.004), inked(length(q - vec2(0.0, FOOT_SPOT)), 0.005, pixel) * 0.8);
-    return mix(dye, vec3(0.75), inked(q.y - HEAD_STRING, 0.0012, pixel) * 0.55 * lines.y);
+    return mix(dye, markedOn(dye, vec3(0.75), vec3(0.02)), inked(q.y - HEAD_STRING, 0.0012, pixel) * 0.55 * lines.y);
 }
 
 // What a bed so dyed is lit by there, so far from what stands around it, which keeps light from it

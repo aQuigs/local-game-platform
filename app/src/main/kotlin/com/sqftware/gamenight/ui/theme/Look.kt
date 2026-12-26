@@ -158,6 +158,8 @@ val PoolMake.title get() = when (this) {
     PoolMake.BURGUNDY -> R.string.pool_burgundy
     PoolMake.TEAL -> R.string.pool_teal
     PoolMake.LAGOON -> R.string.pool_lagoon
+    PoolMake.LIGHTS -> R.string.pool_lights
+    PoolMake.ICE -> R.string.pool_ice
     PoolMake.GLASS -> R.string.pool_glass
 }
 
