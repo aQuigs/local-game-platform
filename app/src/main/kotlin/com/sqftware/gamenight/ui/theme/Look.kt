@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.KeyValueStore
 import com.sqftware.gamenight.table.MarbleMake
+import com.sqftware.gamenight.table.PoolMake
 
 private const val FELT = "felt"
 private const val BACK = "back"
@@ -14,6 +15,7 @@ private const val DOMINOES = "dominoes"
 private const val BLOCKS = "blocks"
 private const val DISCS = "discs"
 private const val MARBLES = "marbles"
+private const val POOL = "pool"
 
 /** How this phone's player likes a table to look. Everyone at a table they host sees it their way. */
 data class Look(
@@ -25,6 +27,7 @@ data class Look(
     val blocks: BlockSet = BlockSet.WHITE,
     val discs: DiscSet = DiscSet.CLASSIC,
     val marbles: MarbleMake = MarbleMake.CLASSIC,
+    val pool: PoolMake = PoolMake.CLASSIC,
 ) {
     /** As it is kept, and sent to guests. */
     val written
@@ -37,6 +40,7 @@ data class Look(
             BLOCKS to blocks.name,
             DISCS to discs.name,
             MARBLES to marbles.name,
+            POOL to pool.name,
         )
 
     /** This look, but for each [written] choice of another that this app offers. */
@@ -49,6 +53,7 @@ data class Look(
         BlockSet.entries.find { it.name == written(BLOCKS) } ?: blocks,
         DiscSet.entries.find { it.name == written(DISCS) } ?: discs,
         MarbleMake.entries.find { it.name == written(MARBLES) } ?: marbles,
+        PoolMake.entries.find { it.name == written(POOL) } ?: pool,
     )
 }
 
@@ -144,6 +149,16 @@ val MarbleMake.title get() = when (this) {
     MarbleMake.CATS_EYE -> R.string.marbles_cats_eye
     MarbleMake.SWIRL -> R.string.marbles_swirl
     MarbleMake.SOLID -> R.string.marbles_solid
+}
+
+@get:StringRes
+val PoolMake.title get() = when (this) {
+    PoolMake.CLASSIC -> R.string.pool_classic
+    PoolMake.BLUE -> R.string.pool_blue
+    PoolMake.BURGUNDY -> R.string.pool_burgundy
+    PoolMake.TEAL -> R.string.pool_teal
+    PoolMake.LAGOON -> R.string.pool_lagoon
+    PoolMake.GLASS -> R.string.pool_glass
 }
 
 /** The look kept in [store]: the app's own until a player chooses another, and for any choice it no longer offers. */

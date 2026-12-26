@@ -40,6 +40,7 @@ import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PoolMake
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.Caption
@@ -52,6 +53,7 @@ import com.sqftware.gamenight.ui.pieces.DominoFace
 import com.sqftware.gamenight.ui.pieces.PlayingCard
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.table.DiscSwatch
+import com.sqftware.gamenight.ui.table.PoolSwatch
 import com.sqftware.gamenight.ui.theme.BlockSet
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.DiceSet
@@ -130,6 +132,12 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
                         kind.look.Face(Orb(color), width = 36.dp, Modifier, speaks = false, dimmed = false, step = 0)
                     }
                 }
+            }
+        }
+
+        Choices(R.string.look_pool, PoolMake.entries, look.pool, PoolMake::title, onChoose = { onChange(look.copy(pool = it)) }) { pool ->
+            CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(pool = pool)) {
+                PoolSwatch(Modifier.size(48.dp, 86.dp))
             }
         }
 
