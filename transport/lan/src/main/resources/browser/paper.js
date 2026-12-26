@@ -8,6 +8,8 @@ const MISSES = { x: 64, y: 12, width: 30, height: 44, letter: 6 };
 const WORD = { x: 14, y: 60, width: 80, letter: 7, line: 14 };
 const LONGEST = 13;
 const LIST = { x: 12, y: 4, high: 42 };
+const BESIDE = .5;
+const ABOVE = .45;
 const RULE = 7.5;
 
 // How far apart letters are, and lines of them, and how tall they are, in their widths
@@ -73,8 +75,8 @@ function misses(texts, most = MISSES.letter) {
     return y + line > MISSES.height ? misses(texts, most * .9) : crossed;
 }
 
-/** In columns, on rules as far apart as leaves room for them all. */
-function listed(words, onclick) {
+/** In columns, on rules as far apart as leaves room for them all. `touch` says how the word at a position looks and what clicking it does. */
+function listed(words, touch) {
     const rows = (rule) => Math.floor((LIST.high - LIST.y) / rule);
     // How far from the left each column starts, and the last ends
     const lefts = (rule) => words.reduce((all, _, at) => {
@@ -86,26 +88,35 @@ function listed(words, onclick) {
     let rule = RULE;
     while (lefts(rule).at(-1) > WIDE) rule *= .9;
 
-    const list = words.map(({ text, isCrossed }, at) => h('g', {}, letters(text, lefts(rule)[Math.floor(at / rows(rule))], LIST.y + at % rows(rule) * rule, rule / LINE, isCrossed && 'STRUCK')));
+    const size = rule / LINE;
+    const starts = lefts(rule);
+    const list = words.map(({ text, isCrossed }, at) => {
+        const [x, y] = [starts[Math.floor(at / rows(rule))], LIST.y + at % rows(rule) * rule];
+        const [looks = '', onclick] = touch(at);
 
-    return sheet('list', onclick, LIST.high, LIST.y + rule / LINE * 1.7, rule, words, list);
+        return h('g', { class: `word ${looks}`, 'data-key': text, onclick, ...(onclick && { role: 'button', 'aria-label': text, 'aria-pressed': `${looks === 'picked'}` }) },
+            h('rect', { x: x - BESIDE * size, y: y - ABOVE * size, width: (text.length * PITCH + BESIDE) * size, height: rule, rx: 1 }),
+            letters(text, x, y, size, isCrossed && 'STRUCK'));
+    });
+
+    return sheet('list', undefined, LIST.high, LIST.y + size * 1.7, rule, words, list);
 }
 
-const sheet = (looks, onclick, high, firstRule, rule, written, ...drawn) => h('svg', { class: `paper ${looks} ${onclick ? 'can' : ''}`, onclick, viewBox: `0 0 ${WIDE} ${high}`, role: 'img', 'aria-label': readable(['Paper', ...written.map(({ text, isCrossed }) => (isCrossed ? `no ${text}` : text))].join(', ')) },
+const sheet = (looks, onclick, high, firstRule, rule, written, ...drawn) => h('svg', { class: `paper ${looks} ${onclick ? 'can' : ''}`, onclick, viewBox: `0 0 ${WIDE} ${high}`, role: looks ? 'group' : 'img', 'aria-label': readable(['Paper', ...written.map(({ text, isCrossed }) => (isCrossed ? `no ${text}` : text))].join(', ')) },
     h('path', { class: 'rules', d: Array.from({ length: Math.ceil((high - 2 - firstRule) / rule) }, (_, at) => `M0 ${firstRule + at * rule}H${WIDE}`).join('') }),
     h('path', { class: 'margin', d: `M9 0V${high}` }),
     ...drawn.flat(),
 );
 
-/** A sheet of paper with all that is put down on it. */
-export function paper({ pieces }, onclick) {
+/** A sheet of paper with all that is put down on it, which `touch` says what clicking does, or each word of a list. */
+export function paper({ pieces }, touch) {
     const gallows = pieces.find(({ type }) => type === 'gallows');
     const written = pieces.filter(({ type }) => type === 'written');
-    if (!gallows) return listed(written, onclick);
+    if (!gallows) return listed(written, touch);
 
     const [missed, shown] = [true, false].map((crossed) => written.filter(({ isCrossed = false }) => isCrossed === crossed).map(({ text }) => text));
 
-    return sheet('', onclick, HIGH, 13, RULE, written,
+    return sheet('', touch()[1], HIGH, 13, RULE, written,
         h('g', {}, Array.from({ length: gallows.strokes }, (_, at) => pen(`GALLOWS_${at + 1}`, GALLOWS.x, GALLOWS.y, GALLOWS.size, 100, 1))),
         h('g', {}, misses(missed)),
         h('g', {}, shown.flatMap(word)),

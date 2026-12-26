@@ -506,7 +506,8 @@ function changed() {
             if (move.type === 'arrange') return [text, arranged ?? now + settle];
             if (isTurnedInRace(move)) return [text, now];
 
-            const held = (made && covers(move, made)) || (move.type === 'say' && (areMoved || (made?.type === 'play' && before.has(text) && !raced.has(text))));
+            // What was written is no longer typed, for a second click to write it again
+            const held = (made && made.type !== 'write' && covers(move, made)) || (move.type === 'say' && (areMoved || (made?.type === 'play' && before.has(text) && !raced.has(text))));
             const since = isNew(move, text) ? undefined : before.get(text);
 
             return [text, held ? now + settle : (since ?? now + (raced.has(text) ? glimpse : settle))];

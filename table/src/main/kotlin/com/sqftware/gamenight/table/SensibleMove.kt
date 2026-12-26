@@ -62,7 +62,7 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * Late at a table played for money, it goes home, and no sooner. Where cards say in words what they do, it mostly lets things happen, and does nearly anything sooner than end its
  * turn or use a card there is a word for, which may be to give something away. What it buys is mostly among the dearest it can. It resigns only late, so that a game that never would ends, or where there is nothing else to do, and gives up a hand only where it has to.
  * Of letters it spells the longest words it can, mostly only where they leave as few over as may be.
- * It seldom stops the clock. With a pen, it mostly draws the line it has aimed.
+ * It seldom stops the clock, or takes a word it wrote off its paper. With a pen, it mostly draws the line it has aimed.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
  */
 fun Snapshot.sensibleMove(random: Random): Move? {
@@ -78,6 +78,9 @@ fun Snapshot.sensibleMove(random: Random): Move? {
 private fun Snapshot.sensible(random: Random): Move? {
     goingHome(random)?.let { return it }
     if (callTimeOut in moves && moves.size > 1 && random.nextInt(40) > 0) return copy(moves = moves - callTimeOut).sensible(random)
+
+    val (erasing, kept) = moves.partition { it is Move.PointAt && view.pile(it.pile)?.kind == PieceKind.PAPER }
+    if (erasing.isNotEmpty() && kept.isNotEmpty() && random.nextInt(8) > 0) return copy(moves = kept).sensible(random)
 
     val bids = (if (view.hasKeyboard) emptyList() else moves).mapNotNull { (it as? Move.Say)?.word?.takeIf { word -> word.all(Char::isDigit) }?.toIntOrNull() }.sorted().take(3)
     if (bids.isNotEmpty()) {

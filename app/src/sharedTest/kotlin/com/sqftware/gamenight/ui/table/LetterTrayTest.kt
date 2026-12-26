@@ -5,13 +5,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Move
@@ -21,6 +27,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Written
 import com.sqftware.gamenight.table.letterDice
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -37,9 +44,22 @@ class LetterTrayTest {
     private val tray = PileView(PileId("tray"), "Tray", PileLayout.ROW, letterDice("STAR EINE QTSG XZVU"), kind = PieceKind.LETTER_DIE)
     private val played = mutableListOf<Move>()
 
-    private fun show() = compose.show {
-        GameTable(TableUi(TableView(listOf(tray)), listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(Seat(1), "Bea", toAct = true, here = false)), mapOf(ann to listOf(write))), onMove = { _, move -> played += move })
+    private fun show(piles: List<PileView> = listOf(tray), moves: List<Move> = listOf(write), phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() }) = compose.show {
+        DeviceConfigurationOverride(phone) {
+            GameTable(TableUi(TableView(piles), listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(Seat(1), "Bea", toAct = true, here = false)), mapOf(ann to moves)), onMove = { _, move -> played += move })
+        }
     }
+
+    /** With so many words on Ann's list, each of which can be taken off, on a small phone. */
+    private fun showList(count: Int) {
+        val paper = PileView(PileId("paper"), "Words", PileLayout.ROW, List(count) { Written("WORD".take(3 + it % 2) + ('A' + it)) }, kind = PieceKind.PAPER)
+
+        show(listOf(tray, paper), List(count, ::remove) + write + Move.Say("I'm done"), DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 560.dp)))
+    }
+
+    private fun remove(at: Int) = Move.PointAt(PileId("paper"), at, "Remove")
+
+    private fun word(at: Int) = compose.onNodeWithTag(pieceTag(PileId("paper"), at))
 
     private fun lit() = (0 until 16).filter { die(it).fetchSemanticsNode().config[SemanticsProperties.Selected] }
 
@@ -109,6 +129,30 @@ class LetterTrayTest {
 
         drag(0, 2, 1, 2)
         assertEquals(listOf<Move>(write.copy(text = "STA")), played)
+    }
+
+    @Test
+    fun aWordOnTheListIsPickedAndThenRemoved() {
+        showList(count = 26)
+        compose.onNodeWithText("Remove").assertDoesNotExist()
+
+        word(3).performClick()
+        word(25).performClick()
+        word(25).assertIsOn()
+        assertEquals(emptyList<Move>(), played)
+
+        compose.onNodeWithText("Remove").performClick()
+        assertEquals(listOf<Move>(remove(25)), played)
+    }
+
+    @Test
+    fun theOtherButtonsStayWhereTheyAreAsAWordIsPicked() {
+        showList(count = 3)
+        fun places() = listOf("I'm done", "Write it").map { compose.onNodeWithText(it).getUnclippedBoundsInRoot() }
+        val before = places()
+
+        word(1).performClick()
+        assertEquals(before, places())
     }
 
     @Test

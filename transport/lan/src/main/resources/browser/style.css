@@ -2481,7 +2481,9 @@ button.card.can:hover { transform: translateY(-4px); }
 @media (max-width: 480px) { .paper { --rest: 445px; } }
 /* Another row of keys */
 :where(.table:has(.keyboard > :nth-child(5))) .paper { --more: 49px; }
-.paper.can { cursor: pointer; touch-action: manipulation; }
+.paper.can, .paper .word:is(.can, .picked) { cursor: pointer; touch-action: manipulation; }
+.paper .word > rect { stroke: none; pointer-events: all; }
+.paper .word.picked > rect { stroke: #a86f00; stroke-width: 1; fill: #ffd65c80; }
 .paper .rules { stroke: #b9cbe0; stroke-width: .25; }
 .paper .margin { stroke: #e58aa8; stroke-width: .3; }
 @media (prefers-reduced-motion: no-preference) { .paper .stroke { animation: pen .5s ease-in-out; } }

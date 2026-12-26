@@ -83,12 +83,52 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
         assertEquals(setOf(0), turns(Rules.DEFAULT.with(Boggle.uprightOption, true)))
     }
 
-    @Test
-    fun wordsAreWrittenFasterThanTheirPlayerSeesThemOnTheList() {
-        val lifted = Match.start(Boggle, players = 2, Rules.DEFAULT, seed = 0).play(ann, Boggle.shake, seen = 0)?.play(ann, Boggle.lift, seen = 1)
-        val written = lifted?.play(ann, Boggle.write.copy(text = "STAR"), seen = 2)?.play(ann, Boggle.write.copy(text = "TIN"), seen = 2)
+    /** With the lid off since version 2, and [words] written by Ann who has yet to see any of them on her list. */
+    private fun written(vararg words: String) = checkNotNull(words.fold(Match.start(Boggle, players = 2, Rules.DEFAULT, seed = 0).play(ann, Boggle.shake, seen = 0)?.play(ann, Boggle.lift, seen = 1)) { match, word -> match?.play(ann, Boggle.write.copy(text = word), seen = 2) })
 
-        assertEquals(listOf("STAR", "TIN"), written?.state?.found?.get(ann))
+    @Test
+    fun aWordIsTakenOffItsPlayersListAloneAndIsNotReadOut() {
+        val removed = shaken().write(ann, "STAR", "STA", "TIN").write(bea, "STAR").say(ann, Boggle.remove(0))
+
+        assertEquals(listOf(Written("STA"), Written("TIN")), removed.paper(ann))
+        assertEquals(listOf(Written("STAR")), removed.paper(bea))
+        assertEquals(listOf("0 (+1)", "0 (+1)"), removed.readOut().points())
+        assertEquals(listOf(Written("STA"), Written("TIN"), Written("STAR")), removed.write(ann, "STAR").paper(ann))
+    }
+
+    @Test
+    fun aSecondTapOnRemoveTakesNoOtherWordOff() {
+        val listed = written("STAR", "TIN", "RAT")
+        val removed = checkNotNull(listed.play(ann, Boggle.remove(0), listed.version))
+
+        assertNull(removed.play(ann, Boggle.remove(0), listed.version))
+        assertEquals(listOf("TIN", "RAT"), removed.state.found[ann])
+    }
+
+    @Test
+    fun wordsAreWrittenAndTakenOffFasterThanTheirPlayerSeesTheList() {
+        val listed = written("STAR", "TIN")
+        val written = listed.play(ann, Boggle.remove(1), listed.version)?.play(ann, Boggle.write.copy(text = "RAT"), listed.version)
+        val done = written?.play(ann, imDone, listed.version)
+
+        assertEquals(listOf("STAR", "RAT"), done?.state?.found?.get(ann))
+        assertEquals(setOf(ann), done?.state?.done)
+    }
+
+    @Test
+    fun aMadeUpWordCostsAllWhoWroteItWhatTheRulesSay() {
+        val reading = shaken(rules = Rules.DEFAULT.with(Boggle.penaltyOption, 2)).write(ann, "STA", "TIN").write(bea, "STA", "RAT", "TAR", "RATS").reading()
+
+        assertEquals(Phrase("STA", "{0} and {1}: not a word, −2 points", Paper.RED, isCrossed = true), reading[3].strip())
+        assertEquals(listOf("0 (−1)", "0 (+1)"), reading.last().points())
+        assertEquals(listOf("−1", "1"), reading.last().say(ann, nextRound).points())
+    }
+
+    @Test
+    fun nobodyHasTheMostWhereMadeUpWordsCostMoreThanTheRestScore() {
+        val round = shaken(rules = Rules.DEFAULT.with(Boggle.penaltyOption, 1)).write(ann, "STA").write(bea, "STA").readOut()
+
+        assertEquals("Nobody scores this round", Boggle.view(round, ann).notice?.text)
     }
 
     @Test
@@ -179,7 +219,7 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
     @Test
     fun whoeverIsDoneMayStillFindAWordAndOnceAllAreDoneTimeIsUp() {
         val done = shaken().say(ann, imDone).write(ann, "TIN")
-        assertEquals(listOf(Boggle.write), Boggle.legalMoves(done, ann))
+        assertEquals(listOf(Boggle.remove(0), Boggle.write), Boggle.legalMoves(done, ann))
         assertEquals(setOf(bea), Boggle.waitingOn(done, setOf(ann, bea)))
 
         val over = done.say(bea, imDone)
@@ -212,6 +252,15 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
         val over = shaken(rules = Rules.DEFAULT.with(Boggle.pointsOption, 0)).write(ann, "TIN").readOut().say(ann, Boggle.finish)
 
         assertEquals(listOf(setOf(ann), setOf(bea)), Boggle.outcome(over)?.places)
+    }
+
+    @Test
+    fun oneRoundIsAllThoughNobodyScoresInIt() {
+        val rules = Rules.DEFAULT.with(Boggle.pointsOption, Boggle.ONE_ROUND).with(Boggle.penaltyOption, 1)
+        val over = shaken(rules = rules).write(ann, "STA").write(bea, "STA", "XZV").readOut().say(ann, Boggle.finish)
+
+        assertEquals(listOf(setOf(ann), setOf(bea)), Boggle.outcome(over)?.places)
+        assertEquals("Points −1", Boggle.view(over, bea).scoreOf(setOf(ann)))
     }
 
     @Test

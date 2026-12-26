@@ -259,7 +259,7 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val chat = LocalChat.current
         val talk = chat?.confiding?.let { Press(stringResource(R.string.chat_talk, allOf(it.only)), lesser = true, unread = it.unread) { chat.open = it } }
         // Ahead of the rest, which stay where they are as these come and go
-        val first = listOfNotNull(talk, offer.turn?.let { Press(ui.view.turning(it), offer, it, onMove) })
+        val first = listOfNotNull(talk, offer.turn?.let { Press(ui.view.turning(it), offer, it, onMove) }) + wanted(offer, onMove)
         // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
         val keepsHeight = shared || bidding != null || ui.view.hasSecrets
         val resign = resigning(offer, onMove)
@@ -455,7 +455,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         offer.score != null -> ""
         seat.toAct && offer.scores.isNotEmpty() -> stringResource(if (offer.keeps) R.string.table_keep_or_score else R.string.table_score_hint)
         // Until a pick is a whole play there is nothing to press, which a player new to the table should not have to guess
-        !seat.toAct && moves.all { it is Move.PointAt || it is Move.Say } -> waitingWords(waitingOn)
+        !seat.toAct && moves.all { it is Move.PointAt || it is Move.Say || it is Move.Write } -> waitingWords(waitingOn)
         offer.picks -> if (offer.ready.isEmpty() && !offer.staysPicked) ui.view.piles.first { it.id in offer.sources }.kind.let { stringResource(if (touchesPiles && it.isCard) R.string.table_pick_or_tap_pile else it.look.pick) } else ""
         seat.toAct && offer.turns.isNotEmpty() && turn != null -> stringResource(turn)
         seat.toAct && offer.turns.isNotEmpty() && null !in offer.turns -> stringResource(R.string.table_tap_named, oneOf(offer.turns.filterNotNull()))
@@ -528,6 +528,10 @@ private fun turns(offer: Offer, onChoose: (Move) -> Unit): List<Press> = if (off
     Press(stringResource(R.string.table_flip_piece), lesser = true) { offer.holding(Laid::flipped)?.let(onChoose) },
 )
 
+/** What the piece that is picked is there for. */
+@Composable
+private fun wanted(offer: Offer, onMove: (Move) -> Unit): List<Press> = offer.wanted.map { Press(LocalWording.current.of(checkNotNull(it.word)), offer, it, onMove) }
+
 /** What a seat can do besides saying a word. Beside cards to pick, taking a pile is the lesser choice. With none, it is all there is to do, and says so. */
 @Composable
 private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit): List<Press> = buildList {
@@ -542,7 +546,6 @@ private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> U
     }
     offer.pressed.forEach { add(Press(ui.view.taking(it), offer, it, onMove, lesser = offer.picks)) }
     offer.played?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
-    offer.wanted.forEach { add(Press(LocalWording.current.of(checkNotNull(it.word)), offer, it, onMove)) }
     offer.rolling?.let { add(Press(stringResource(R.string.table_roll), offer, it, onMove, lesser = offer.score != null)) }
     offer.score?.let { add(Press(stringResource(R.string.table_score, it.points), offer, it, onMove)) }
     offer.onlyTurn?.let { add(Press(ui.view.turning(it), offer, it, onMove)) }
@@ -622,7 +625,7 @@ internal fun WordsBeside(ui: TableUi, touches: Touches, modifier: Modifier) {
             val offer = touches.offers.getValue(seat.seat)
             val onMove = { move: Move -> touches.onMove(seat.seat, move) }
 
-            for (press in listOfNotNull(resigning(offer, onMove)) + offer.says.map { Press(LocalWording.current.of(it.word), offer, it, onMove) } + turns(offer) { touches.onChoose(seat.seat, it) } + presses(seat, ui, offer, onMove)) WordButton(press)
+            for (press in listOfNotNull(resigning(offer, onMove)) + offer.says.map { Press(LocalWording.current.of(it.word), offer, it, onMove) } + turns(offer) { touches.onChoose(seat.seat, it) } + wanted(offer, onMove) + presses(seat, ui, offer, onMove)) WordButton(press)
         }
         // Which a seat that is here has among its own
         if (ui.watching != null) ui.holdup?.let { WordButton(Press(it.wayOut, lesser = true, onClick = it.onWayOut)) }
