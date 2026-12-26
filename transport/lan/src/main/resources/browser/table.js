@@ -8,7 +8,7 @@ import { wordPages } from './fit.js';
 import { isToBetOn } from './chips.js';
 import { h, listed, overAll, style } from './dom.js';
 import { hasFinger } from './kept.js';
-import { scrolls } from './inrow.js';
+import { MOST_ABREAST, gridOf, scrolls } from './inrow.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
 import { filingsBoard } from './filings.js';
 import { formSheet } from './form.js';
@@ -59,10 +59,7 @@ import { ringBoard } from './ring.js';
 
 const PLACES = ['1st', '2nd', '3rd'];
 
-// The most seats across the table in each of several rows, as in TablePlan.kt
-const MOST_ABREAST = 5;
-
-// So many piles that everyone plays to make a row, as there
+// So many piles that everyone plays to make a row, as in TablePlan.kt
 const ROW_OF_PILES = 4;
 
 // How many of a row of them that scrolls are in view, as there
@@ -377,13 +374,16 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         return () => act.handle((now) => put(now, { up: now.up?.includes(card) ? now.up.filter((each) => each !== card) : [...now.up ?? [], card] }));
     }
 
-    /** A pile where it lies, under any that lies over it. */
-    function spot(pile) {
+    /** As the app's `Spot.vacant`. */
+    const isVacant = (pile) => !pile.pieces.length && !pile.chips?.length && !pile.gaps?.length && placeOf(pile) === 'middle';
+
+    /** A pile where it lies, under any that lies over it. In the middle there is nothing to see of an empty one, unless its place is to be. */
+    function spot(pile, isPlaceSeen) {
         const over = covers.get(keyOf(pile.id));
         // With nothing yet over it, it is clicked for both
         const clicked = over?.pieces.length === 0 && offer.touches.has(keyOf(over.id)) ? over : pile;
         const [looks, press] = touch(clicked);
-        if (!pile.pieces.length && !pile.chips?.length && !pile.gaps?.length && placeOf(pile) === 'middle' && !looks) return null;
+        if (isVacant(pile) && !looks && !isPlaceSeen) return null;
 
         const { pile: kind, isOne } = lookOf(pile);
         const stacked = pile.layout === 'STACK';
@@ -618,6 +618,9 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     const group = (piles, looks = '') => piles.length > 0 && h('div', { class: `group ${looks}` }, piles.map(wheel));
 
+    /** What one player has, over their name unless that is said there already. */
+    const owned = (drawn, name) => h('div', { class: 'owned' }, drawn, name && h('small', {}, name));
+
     /** What everyone plays to, under what only lies there. Enough to make a row lie in rows, each beside the last with the room for it. */
     function playedTo(piles, beside) {
         if (!beside.length || piles.length < ROW_OF_PILES) return [inMiddle(beside), group(piles, 'middle')];
@@ -629,14 +632,14 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     /** Everyone's piles, and those of one owner together, over one name. */
     function inMiddle(piles) {
         const whose = (pile) => pile.place?.seat;
-        const owned = (seat) => {
+        const ownedBy = (seat) => {
             const theirs = piles.filter((pile) => whose(pile) === seat);
 
-            return h('div', { class: 'owned' }, group(theirs), !theirs.some(isNamed) && h('small', {}, place.players[seat]));
+            return owned(group(theirs), !theirs.some(isNamed) && place.players[seat]);
         };
 
         return piles.length > 0 && h('div', { class: 'group' }, piles.map((pile, at) =>
-            (whose(pile) === undefined ? wheel(pile) : piles.findIndex((other) => whose(other) === whose(pile)) === at && owned(whose(pile)))));
+            (whose(pile) === undefined ? wheel(pile) : piles.findIndex((other) => whose(other) === whose(pile)) === at && ownedBy(whose(pile)))));
     }
 
     /** Marks where the cash of a seat is, or with none the bank's, as the app's `purse`. */
@@ -864,6 +867,22 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const length = Math.max(...[amid, beside].map((piles) => piles.reduce((sum, pile) => sum + across(pile), 0)));
     const sets = view.piles.filter(isSet);
     const played = group(pilesOf(near.seat, ['middle']), 'middle');
+    const atSeat = group(pilesOf(near.seat, ['seat']));
+
+    /** What each seat across the table plays, over its name, in these `rows` of them. */
+    function inGrid(rows) {
+        const places = ({ seat, name }) => {
+            const piles = pilesOf(seat, ['middle']);
+            const counts = piles.filter((pile) => isNamed(pile) && pile.pieces.length > 1).map(({ pieces }) => pieces.length);
+
+            const open = piles.every(isVacant) && piles.find((pile) => !isForChips(pile));
+
+            return owned(open ? h('div', { class: 'group' }, spot(open, true)) : group(piles), [name, ...counts].join(' '));
+        };
+
+        return h('section', { class: 'grid', style: style({ abreast: rows.at(-1).length, all: far.length }) }, rows.map((row) => h('div', {}, row.map(places))));
+    }
+
     const scores = (ours) => (view.scores ?? []).filter(({ side }) => side.includes(near.seat) === ours).map((score) => scoreCards(score, ours ? 'Us' : 'Them'));
     const aside = view.piles.filter((pile) => pile.layout === 'ASIDE' && pile.pieces.length).map((pile) => `${pile.label}: ${pile.pieces.length}`);
 
@@ -891,13 +910,14 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     ];
 
     const isInRow = scrolls(view, far);
+    const grid = gridOf(view, far);
     // As the app's `Strip.hasOwnCards`
     const hasOwnCards = far.map(({ seat }) => pilesOf(seat, ['seat'])).some((piles) => piles.length > 1 && piles.some(({ on }) => on));
     const seatRows = Math.ceil(far.length / MOST_ABREAST);
     // As the app's `lookedAt`
     const [up, ...others] = seats.filter(({ toAct }) => toAct);
     const lookedAt = up && !others.length ? up.seat : view.notice?.seat;
-    const farSeats = far.map((seat) => h('div', { class: `seat ${seat === up && !others.length ? 'up' : ''}` }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')));
+    const farSeats = far.map((seat) => h('div', { class: `seat ${seat === up && !others.length ? 'up' : ''}` }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), !grid.length && group(pilesOf(seat.seat, ['middle']), 'middle')));
 
     if (looming) return h('div', { class: 'loom' }, rim, header, loom(looming, view.board, { drawn: board(), told: said, buttons: buttons(), hint: returning ? 'Reconnecting…' : offline || watching && 'Watching' }), over);
 
@@ -905,10 +925,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         rim, header,
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--tall: ${tallOf(lanes.map(partedOf))}` }, inLanes()) : !matOf(mats, place.seat) && h('section', { class: 'far', style: style({ seats: isInRow ? IN_VIEW : far.length, abreast: Math.ceil(far.length / seatRows) }) },
             isInRow ? h('div', { class: 'seat-row', 'data-to': lookedAt === undefined ? undefined : far.findIndex(({ seat }) => seat === lookedAt) }, farSeats) : farSeats),
+        grid.length > 0 && inGrid(grid),
         h('section', { class: `shared ${view.piles.length && view.piles.every(({ kind }) => kind === 'STRIP') ? 'all-strips' : ''}`, style: style({ length: Math.max(length, 1), strips: stripCount }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), playedTo(amid, beside), watching && !showing.places && !view.piles.length && h('p', { class: 'status' }, 'Everyone is looking at their own screen'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said, isRead && h('small', {}, factsOf())), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
-            view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
-            group(pilesOf(near.seat, ['seat'])),
+            grid.length ? h('div', { class: 'pair' }, played, atSeat) : [view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played, atSeat],
             h('div', { class: `controls ${isOnBar ? 'turn' : ''}` },
                 seatName(near, isOnBar && !offer.points.has(near.seat) ? 'Your turn' : undefined),
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),

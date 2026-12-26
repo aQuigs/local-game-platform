@@ -16,10 +16,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -37,9 +43,9 @@ class SeatRowTest {
     private val played = mutableListOf<Move>()
     private var toAct by mutableStateOf(setOf(1))
 
-    private fun show(moves: List<Move> = emptyList(), view: TableView = table.view("7H 8S", others = { Holding(up = "4D JC 2S") })) = compose.show {
+    private fun show(moves: List<Move> = emptyList(), view: TableView = table.view("7H 8S", others = { Holding(up = "4D JC 2S") }), players: Int = 12) = compose.show {
         DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(width, 640.dp))) {
-            GameTable(TableUi(view, table.players.map { SeatUi(it.seat, it.name, it.seat.index in toAct, here = it.seat == table.me) }, mapOf(table.me to moves)), onMove = { _, move -> played += move })
+            GameTable(TableUi(view, table.players.take(players).map { SeatUi(it.seat, it.name, it.seat.index in toAct, here = it.seat == table.me) }, mapOf(table.me to moves)), onMove = { _, move -> played += move })
         }
     }
 
@@ -62,6 +68,19 @@ class SeatRowTest {
             assertTrue(bounds(seat + 1).run { left.isInView && right.isInView })
             assertTrue(bounds(seat + 2).run { !right.isInView })
         }
+    }
+
+    @Test
+    fun whatEachPlaysIsAllInViewUnderItAndClearOfTheNextSeats() {
+        fun played(name: String, seat: Seat) = PileView(PileId(name, seat), name, PileLayout.STACK, cards("7H"), PilePlace.InMiddle)
+        val names = listOf("won", "bid")
+
+        show(view = TableView(seats(5).flatMap { seat -> names.map { played(it, seat) } }), players = 5)
+
+        val cards = (1..4).flatMap { seat -> names.map { compose.onNodeWithTag(pieceTag(PileId(it, Seat(seat)), 0), useUnmergedTree = true).getUnclippedBoundsInRoot() } }
+        assertTrue("$cards", cards.all { it.left.isInView && it.right.isInView })
+        for (card in cards) assertEquals("as wide as the others in $cards", cards.first().run { right - left }.value, (card.right - card.left).value, 1f)
+        for ((bid, next) in cards.drop(1).chunked(2).filter { it.size == 2 }) assertTrue("$bid is clear of $next", bid.right <= next.left)
     }
 
     @Test

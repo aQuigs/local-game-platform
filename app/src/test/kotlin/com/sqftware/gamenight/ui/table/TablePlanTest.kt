@@ -66,22 +66,6 @@ class TablePlanTest {
     private val bea = Seat(1)
 
     @Test
-    fun stacksOfOthersInTwoRowsAndInTheMiddleLeaveTheirNamesToThoseOfTheNearSeat() {
-        fun named(players: Int, inMiddle: (Seat) -> PileView): Pair<Set<String>, Set<String>> {
-            val piles = seats(players).flatMap { listOf(stack("deck", it), stack("won", it).copy(layout = PileLayout.HEAP), inMiddle(it).copy(place = PilePlace.InMiddle)) }
-            val plan = plan(*piles.toTypedArray(), players = players)
-            fun List<Strip>.named() = flatMap { it.groups }.flatMap { it.spots }.filter { it.named }.map { it.pile.id.name }.toSet()
-
-            return listOf(plan.nearTable, plan.nearMiddle).named() to (plan.farRows + plan.farMiddle).named()
-        }
-        val all = setOf("deck", "won", "played")
-
-        assertEquals("in one row", all to all, named(players = 5) { stack("played", it) })
-        assertEquals("in two, but for a heap, whose name has its count", all to setOf("won"), named(players = 6) { stack("played", it) })
-        assertEquals("with no names in the middle", setOf("deck", "won").let { it to it }, named(players = 6) { played(it) })
-    }
-
-    @Test
     fun theSeatPlayedHereIsNearAndTheOthersFollowItInTurnAcrossTheTable() {
         val plan = plan(here = setOf(2), players = 4)
 
@@ -115,7 +99,6 @@ class TablePlanTest {
         fun scrolls(vararg piles: PileView, here: Set<Int> = setOf(0)) = plan(*piles, players = 10, here = here).scrolls
 
         assertFalse("each read by its own player", scrolls(down(bea), here = (0..9).toSet()))
-        assertFalse("as in a war", scrolls(*others.map { played(it) }.toTypedArray()))
         for (whose in listOf(bea, null)) {
             assertFalse("with bets on each, though all is in the pot", scrolls(down(bea, count = 1), PileView(PileId("chips", bea), "", PileLayout.STACK, emptyList()), PileView(PileId("chips", whose), "", PileLayout.STACK, emptyList(), chips = listOf(5))))
         }
@@ -171,11 +154,36 @@ class TablePlanTest {
     }
 
     @Test
-    fun whatMoreThanFiveSeatsPlayToTheMiddleLiesInRowsLikeTheirs() {
-        fun rows(players: Int) = plan(*seats(players).map { played(it) }.toTypedArray(), players = players).farMiddle.map { row -> row.groups.size }
+    fun whatFourSeatsOrMoreEachPlayToTheMiddleStaysInViewUnderTheirNamesWhileTheRestScrolls() {
+        fun plan(players: Int) = plan(*seats(players).flatMap { listOf(stack("deck", it), stack("won", it).copy(layout = PileLayout.HEAP), if (it == bea) played(it, count = 0) else played(it)) }.toTypedArray(), players = players)
+        val many = plan(players = 5)
+        val others = many.farMiddle.single().groups.map { it.spots.single() }
+
+        assertEquals("in one row of a few", false to listOf(null, null, null), plan(players = 4).run { scrolls to farMiddle.single().groups.map { it.spots.single().owner } })
+        assertTrue(many.scrolls)
+        assertEquals(many.seats.drop(1), others.map { it.owner })
+        assertFalse("a place for whoever has played nothing", others.first().vacant)
+        assertEquals("a heap's name has its count, and this seat's tell what the others are", listOf("won"), many.farTable.groups.first().spots.filter { it.named }.map { it.pile.id.name })
+        assertEquals(listOf("deck", "won"), many.nearTable.groups.single().spots.filter { it.named }.map { it.pile.id.name })
+    }
+
+    @Test
+    fun whatMoreThanFiveSeatsPlayToTheMiddleLiesInTwoRowsAsOfMoreThanFourWithSeveralPilesEach() {
+        fun rows(players: Int, vararg more: String) = plan(*seats(players).flatMap { seat -> more.map { stack(it, seat).copy(place = PilePlace.InMiddle) } + played(seat) }.toTypedArray(), players = players).farMiddle.map { row -> row.groups.size }
 
         assertEquals(listOf(5), rows(6))
         assertEquals(listOf(3, 4), rows(8))
+        assertEquals(listOf(4), rows(5, "bid"))
+        assertEquals(listOf(2, 3), rows(6, "bid"))
+    }
+
+    @Test
+    fun whatTheNearSeatPlaysUnderAGridLiesBesideItsPilesButNotBesideARow() {
+        fun strips(players: Int, mine: PileView) = plan(mine, *seats(players).map { played(it) }.toTypedArray(), players = players).strips.last().groups.map { it.names }
+
+        assertEquals(listOf(listOf("played"), listOf("deck")), strips(players = 5, stack("deck", ann)))
+        assertEquals(listOf(listOf("deck")), strips(players = 4, stack("deck", ann)))
+        assertEquals(listOf(listOf("down")), strips(players = 5, down(ann)))
     }
 
     @Test

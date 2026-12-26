@@ -395,7 +395,7 @@ private fun OpenTable(
                         Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                             AmongTheCards {
                                 FarthestSeats()
-                                Strips(plan, plan.strips - plan.nearTable, board = null, ui, touches, wholeBoards, Modifier.weight(1f)) { FarSeats(it) }
+                                Strips(plan, plan.stripsBeside, board = null, ui, touches, wholeBoards, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
                     } else if (plan.board == null) {
@@ -407,8 +407,8 @@ private fun OpenTable(
                         AmongTheCards {
                             if (!plan.isBoardBeside) {
                                 Box(Modifier.weight(1f), Alignment.BottomCenter) {
-                                    if (plan.nearTable in plan.strips) {
-                                        Band(plan.nearTable, touches.piles, MaterialTheme.typography.pileName.height(), TableCard, Modifier, Alignment.BottomCenter)
+                                    plan.nearOnTable?.let {
+                                        Band(it, touches.piles, MaterialTheme.typography.pileName.height(), TableCard, Modifier, Alignment.BottomCenter)
                                     }
                                 }
                             } else {
@@ -511,7 +511,7 @@ private fun saidInMiddle(plan: TablePlan, ui: TableUi, density: Density): Dp = w
 
 /** The height of the cards on the table before the near seat, beside the rest of the table, where they keep their size. */
 @Composable
-private fun TablePlan.nearTableHeight(width: Dp): Dp = if (nearTable !in strips) 0.dp else with(LocalDensity.current.amongTheCards()) { height(width, MaterialTheme.typography.pileName.lineHeight.toDp(), TableCard, listOf(nearTable)) }
+private fun TablePlan.nearTableHeight(width: Dp): Dp = with(LocalDensity.current.amongTheCards()) { height(width, MaterialTheme.typography.pileName.lineHeight.toDp(), TableCard, listOfNotNull(nearOnTable)) }
 
 /**
  * The least height that the strips take, among the cards, with cards in the middle [LeastMiddle] wide, or null where they hold what takes
@@ -610,7 +610,7 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
                     Column(Modifier.weight(1f), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) { Middle() }
                 }
             }
-            Across(plan.nearTable, Alignment.BottomCenter)
+            Across(plan.nearAbreast ?: plan.nearTable, Alignment.BottomCenter)
         }
     }
 }
