@@ -38,7 +38,6 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     override val players = 2..10
     override val options = listOf(stringsOption)
     override val category = GameCategory.SOCIAL
-    override val isNiche = true
     // The second question, with strings cut and one yet to answer it, before three go on stage by their last string
     override val inPlay = MidGame(after = 11, deal = 7, seats = 4)
     override val wire = 275

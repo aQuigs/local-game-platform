@@ -156,6 +156,7 @@ import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.woolywilly.WoolyWilly
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MidGame
@@ -218,6 +219,11 @@ class CatalogTest {
         for (names in listOf(Catalog.map { it.name }, Catalog.flatMap { it.options }.distinct().map { it.key })) {
             assertEquals(names.distinct(), names)
         }
+    }
+
+    @Test
+    fun socialGamesAreAllListedTogetherAndNeverAsExtraOnes() {
+        assertEquals(emptyList<Game<*>>(), Catalog.filter { it.category == GameCategory.SOCIAL && it.isNiche })
     }
 
     @Test
