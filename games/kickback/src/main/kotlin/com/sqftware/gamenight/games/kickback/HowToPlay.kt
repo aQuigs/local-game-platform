@@ -37,14 +37,15 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
         title = "Your turn",
     ),
     Lesson(
-        "If the set you play is your current goal, you finish it. Everyone else on that goal is knocked back, and has to do the last goal they finished again. You can also play a set that isn't your current goal, as long as it knocks someone back. " +
-            "A set may count for two goals, as a straight in one suit is a flush too: it knocks back everyone on either${if (rules[doubleOption]) "" else ", but you finish only your current goal"}. " +
+        "If your current goal is in the set you play, you finish it. Everyone else whose current goal is in it is knocked back, and has to do the last goal they finished again. " +
+            "So a full house also counts as two pair and three of a kind, and a straight in one suit as a flush. ${if (rules[doubleOption]) "" else "You never finish more than one goal with a set. "}" +
+            "You can also play a set that doesn't finish your goal, as long as it knocks someone back. " +
             "Each time a set of yours knocks anyone back, you draw 2 extra cards on your next turn.",
         title = "Knocking back",
         shows = knockingBack(rules),
     ),
     Lesson(
-        "A set that counts for both your current goal and the one after it finishes both. A full house counts only as a full house, not as two pair or three of a kind.",
+        "A set that counts for both your current goal and the one after it finishes both. The exception is a full house, which never finishes more than one goal.",
         title = "Two goals at once",
         shows = finishingTwo(rules),
     ).takeIf { rules[doubleOption] },

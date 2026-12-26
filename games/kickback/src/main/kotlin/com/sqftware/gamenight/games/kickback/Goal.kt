@@ -54,8 +54,12 @@ enum class Goal(val says: String, private val print: Print, private val short: P
     }
 
     companion object {
-        /** What all of [cards] together are, which may be more than one, as a straight in one suit is a flush too. */
-        fun of(cards: List<Card>, long: Int): Set<Goal> = entries.filterTo(mutableSetOf()) { cards.indices.toList() in it.among(cards, long) }
+        /** Every goal that is in [cards], if all of them together are a set of one, as two pair and three of a kind are in a full house. */
+        fun of(cards: List<Card>, long: Int): Set<Goal> {
+            val sets = entries.associateWith { it.among(cards, long) }.filterValues { it.isNotEmpty() }
+
+            return if (sets.values.any { cards.indices.toList() in it }) sets.keys else emptySet()
+        }
     }
 }
 
@@ -71,7 +75,7 @@ data class Progress(val order: List<Goal> = Goal.entries, val finished: Int = 0,
 
     fun isLocked(at: Int): Boolean = at < finished && order[at] in lost
 
-    /** Those that a set finishes which is all of [made]: the current one, then any right after it. */
+    /** Those that a set finishes which has all of [made] in it: the current one, then any right after it. */
     fun finishedBy(made: Set<Goal>): List<Goal> = order.drop(finished).takeWhile { it in made }
 
     /** By a house rule, it also [locksBefore]: those finished before this one count as lost once. */
