@@ -1,0 +1,71 @@
+package com.sqftware.gamenight.games.kickback
+
+import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.fan
+import com.sqftware.gamenight.games.kickback.Kickback.handOf
+import com.sqftware.gamenight.games.kickback.Kickback.long
+import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Illustration
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.faces
+import com.sqftware.gamenight.table.laid
+
+internal fun lessons(rules: Rules): List<Lesson> = listOf(
+    Lesson("Be the first to finish five goals. Everyone has the same five, but you choose the order you do yours in."),
+    Lesson(
+        "Each goal is a set of cards. Two pair takes two different ranks. A straight can be of any suits, and a flush of any ranks, and each takes ${rules.long} cards. In a straight, an ace goes below a 2 or above a king, but never between the two.",
+        title = "The goals",
+        shows = goals(rules.long),
+    ),
+    Lesson(
+        "With two or three players, everyone gets ${handOf(2)} cards. With four or more, everyone gets ${handOf(4)}, from two decks. One card is turned up to start the discards, and chance picks who goes first. Look at your cards, then put your goals in order: tap a goal, then the one to swap it with. " +
+            "Nobody sees your order until everyone has tapped Ready. The first goal you haven't finished is your current goal.",
+        title = "The start",
+    ),
+    Lesson(
+        "First, draw 2 cards, one at a time, each from the deck or the top of the discards. In the first round only, the second player draws 3, and everyone after them draws 4. " +
+            "Next, play as many sets as you like onto the discards, one set at a time. " +
+            "Then discard, or draw from the deck, until you have as many cards as you were dealt. You can't play the cards you draw then until your next turn.",
+        title = "Your turn",
+    ),
+    Lesson(
+        "If the set you play is your current goal, you finish it. Everyone else on that goal is knocked back, and has to do the last goal they finished again. You can also play a set that isn't your current goal, as long as it knocks someone back. " +
+            "A set may count for two goals, as a straight in one suit is a flush too: it knocks back everyone on either, but you finish only your current goal. " +
+            "Each time a set of yours knocks anyone back, you draw 2 extra cards on your next turn.",
+        title = "Knocking back",
+        shows = knockingBack(rules.long),
+    ),
+    Lesson("Once you've done a goal again, it's locked, and you can't lose it. You can't be knocked back while your last finished goal is locked, or before you've finished any.", title = "Locked goals", shows = locking(rules.long)),
+    Lesson("The game ends as soon as someone finishes their fifth goal. The others place by how many goals they've finished, and ties share a place."),
+    Lesson("If the deck runs out, all the discards but the top one are shuffled into a new deck."),
+)
+
+private fun goals(long: Int) = Illustration(
+    listOf(Scene(laid(Goal.entries.map { it.card(long) }.faces, deck = Deck.GOALS))),
+    "Two pair, such as two 8s and two kings. Three of a kind, such as three 7s. A straight of $long cards in a row, such as 5, 6, 7${if (long == LONG) ", 8 and 9" else " and 8"}. A flush of $long cards of one suit. A full house, such as three queens and two 4s.",
+)
+
+private val theirs = Progress(finished = 2)
+private val back = theirs.knockedBack()
+
+private fun Progress.alone(long: Int, wasHit: Boolean = false) = TableView(listOf(laid(PileId("goals"), long, wasHit)))
+
+private fun knockingBack(long: Int) = Illustration(
+    listOf(
+        Scene(fan(cards("5H 6C 7D 8S 9H").take(long)), "You play a straight"),
+        Scene(theirs.alone(long), "Another player was on it"),
+        Scene(back.alone(long, wasHit = true), "They go back a goal"),
+    ),
+    "You play a straight. Another player has finished two pair and three of a kind, and is on the straight. Now they have only finished two pair, and have to do three of a kind again.",
+    inOrder = true,
+)
+
+private fun locking(long: Int) = Illustration(
+    listOf(Scene(back.alone(long), "Three of a kind again"), Scene(back.finishing().alone(long), "Now it's locked")),
+    "They have to do three of a kind again. Once they have, it has a lock on it.",
+    inOrder = true,
+)

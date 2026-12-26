@@ -57,8 +57,8 @@ class TablePlanTest {
 
     private fun stack(name: String, seat: Seat? = null) = PileView(PileId(name, seat), name, PileLayout.STACK, List(9) { null })
 
-    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK, deck: Deck = Deck.PLAYING, highToLow: List<Rank> = emptyList()) =
-        TablePlan(TableView(piles.toList(), deck = deck, highToLow = highToLow), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order)
+    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK, deck: Deck = Deck.PLAYING, highToLow: List<Rank> = emptyList(), isTall: Boolean = true) =
+        TablePlan(TableView(piles.toList(), deck = deck, highToLow = highToLow), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order, isTall = isTall)
 
     private val Group.names get() = spots.map { it.pile.id.name }
 
@@ -175,6 +175,14 @@ class TablePlanTest {
         assertEquals(listOf(3, 4), rows(8))
         assertEquals(listOf(4), rows(5, "bid"))
         assertEquals(listOf(2, 3), rows(6, "bid"))
+    }
+
+    @Test
+    fun whatLiesInRowsItselfInTheMiddleIsInTwoLinesWhereThereIsTheHeight() {
+        val goals = seats(6).map { PileView(PileId("goals", it), "", PileLayout.ROW, List(5) { null }, PilePlace.InMiddle, deck = Deck.GOALS) }.toTypedArray()
+        fun lines(isTall: Boolean) = plan(*goals, players = 6, isTall = isTall).farMiddle.map { it.groups.size }
+
+        assertEquals(listOf(2, 3) to listOf(5), lines(isTall = true) to lines(isTall = false))
     }
 
     @Test

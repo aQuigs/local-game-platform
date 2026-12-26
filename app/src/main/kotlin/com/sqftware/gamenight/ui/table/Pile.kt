@@ -162,7 +162,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
         // Several dice, or two large ones, leave a tally no room at their side
         val tallyAbove = card > TableCard || LocalTallyAbove.current
 
-        PilePieces(pile, positions, owner, touches[pile.id], piece, modifier.size(size), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, turn = { spot.turn }, handling = spot.handling.takeIf { pile == spot.pile }, at = { at(it) }) {
+        PilePieces(pile, positions, owner, touches[pile.id], piece, modifier.size(size), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, turn = { spot.turn }, handling = spot.handling.takeIf { pile == spot.pile }, shows = spot.shows, at = { at(it) }) {
             if (spots != null) pile.on?.let {
                 // Clipped once it is turned, or that would be to where it lay
                 val turned = if (spot.isUpright) Modifier.requiredSize(size.height, size.width).rotate(-90f) else Modifier
@@ -253,15 +253,16 @@ internal fun Modifier.slot(pile: PileView, card: Dp): Modifier =
 
 /**
  * A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on, over what is printed [under] them. Those of a
- * hand that is handled go to where its [handling] has them, and a touch that does nothing else with one here is to [onLift] it.
+ * hand that is handled go to where its [handling] has them, and a touch that does nothing else with one here is to [onLift] it. So much of each
+ * [shows] over the row under it, in card widths.
  */
 @Composable
-fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, tallyAbove: Boolean = false, turn: (Int) -> Float = { 0f }, handling: Handling? = null, onLift: ((position: Int) -> Unit)? = null, at: Density.(Int) -> Offset, under: @Composable () -> Unit = {}) {
+fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, tallyAbove: Boolean = false, turn: (Int) -> Float = { 0f }, handling: Handling? = null, onLift: ((position: Int) -> Unit)? = null, shows: Float = pile.kind.look.aspect, at: Density.(Int) -> Offset, under: @Composable () -> Unit = {}) {
     Box(modifier.pile(pile, owner, touch, card)) {
         under()
         if (handling != null) HandledPieces(pile, handling, touch, card, onLift, at) else positions.forEachIndexed { index, position ->
             // As large as ever, even where there is only room for it turned
-            PilePiece(pile, position, if (pile.layout == PileLayout.LOOSE) card * LOOSE_WIDTH else card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)))
+            PilePiece(pile, position, if (pile.layout == PileLayout.LOOSE) card * LOOSE_WIDTH else card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)), shows)
             pile.counts.getOrNull(position)?.let { count ->
                 val over = Modifier.offset { at(index).round() }
 
@@ -426,9 +427,9 @@ internal val PileView.isAmongOthers get() = isChained && pieces.isNotEmpty()
 internal fun PileView.Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) =
     CompositionLocalProvider(LocalDeck provides (deck ?: LocalDeck.current)) { kind.look.Face(piece, width, modifier, speaks, dimmed, step) }
 
-/** The piece at [position] in [pile]. Where pieces are picked, one that no play holds is dimmed, and off a board shakes at a touch that does nothing else. */
+/** The piece at [position] in [pile], of which so much [shows], in its widths, for a tag to lie on. Where pieces are picked, one that no play holds is dimmed, and off a board shakes at a touch that does nothing else. */
 @Composable
-fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: Modifier = Modifier) {
+fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: Modifier = Modifier, shows: Float = pile.kind.look.aspect) {
     val piece = pile.pieces[position]
     val offer = (touch as? Touch.Pieces)?.offer
     val playable = offer?.canPlay(pile.id, position) == true
@@ -481,7 +482,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
         dimmed,
         step,
     )
-    pile.tags[position]?.let { CardTag(it, width, modifier.offset(y = -lift).size(width, width * pile.kind.look.aspect).zIndex(1f), Modifier.testTag(tagTag(pile.id, position))) }
+    pile.tags[position]?.let { CardTag(it, width, modifier.offset(y = -lift).size(width, width * shows).zIndex(1f), Modifier.testTag(tagTag(pile.id, position))) }
 }
 
 /** Turned a quarter in its place, or back, for all to see it go. */

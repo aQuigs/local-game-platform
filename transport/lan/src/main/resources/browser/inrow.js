@@ -1,10 +1,14 @@
 import { isForChips } from './offer.js';
+import { ALL_FACE } from './prints.js';
 
 // From how many on the seats across the table are in one row that scrolls, as in the app's TablePlan
 const MANY = 4;
 
 // The most of them in each of several rows, as there
 export const MOST_ABREAST = 5;
+
+// More pieces than this that cannot overlap lie in rows, as there
+const MOST_IN_ROW = 3;
 
 // The toys of which every seat may have one of its own, all drawn in one row
 const TOYS = ['MAZE', 'MAT'];
@@ -20,6 +24,9 @@ export function scrolls({ piles }, far) {
     return far.length >= MANY && !isCompared;
 }
 
+/** Whether a pile in the middle lies in rows itself at one of several seats, since its cards are all picture and too many for one, as the app's `Spot.rows` has it. */
+export const isInRows = ({ place, layout, deck, pieces }, view) => place?.type === 'middle' && layout === 'ROW' && ALL_FACE.includes(deck ?? view.deck) && pieces.length > MOST_IN_ROW;
+
 /** The `far` seats in rows, of which none is shorter than the first, for what each plays to the middle to be all in view under the row that scrolls, as the app's `TablePlan.farMiddle` has it, or none where it is not. */
 export function gridOf(view, far) {
     const { piles } = view;
@@ -27,5 +34,7 @@ export function gridOf(view, far) {
     if (!scrolls(view, far) || piles.some(({ place }) => place?.type === 'cell') || !far.every(playedBy)) return [];
     const half = Math.floor(far.length / 2);
 
-    return far.length > (far.every((seat) => playedBy(seat) > 1) ? MANY : MOST_ABREAST) ? [far.slice(0, half), far.slice(half)] : [far];
+    const isWide = (each) => playedBy(each) > 1 || piles.some((pile) => pile.id.seat === each.seat && isInRows(pile, view));
+
+    return far.length > (far.every(isWide) ? MANY : MOST_ABREAST) ? [far.slice(0, half), far.slice(half)] : [far];
 }
