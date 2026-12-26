@@ -84,7 +84,7 @@ object Kickback : CardGame<KickbackState> {
     override val serializer = KickbackState.serializer()
     override val isNiche = true
     override val wire = 283
-    override val players = 2..6
+    override val players = 2..8
     override val options = listOf(decksOption, shortOption, lockOption, doubleOption, showMoves)
     override val inPlay get() = recorded
     override val glimpse get() = glimpsed
