@@ -118,6 +118,15 @@ class TsuroTest : GameContract<TsuroState>(Tsuro) {
     }
 
     @Test
+    fun byAHouseRuleAnyoneMayLeaveTheBoardByChoice() {
+        val state = turn(at("a1", 5), at("a1", 4), at("f6", 0), hands = List(3) { listOf(loops, straight) }, rules = Rules.DEFAULT.with(Tsuro.leaving, true))
+        assertEquals("either tile, any way", 8, Tsuro.legalMoves(state, ann).size)
+
+        val left = state.copy(stones = state.stones - bob, contenders = Contenders(3).without(setOf(bob))).lay(loops).settled()
+        assertEquals(listOf(setOf(cat), setOf(ann), setOf(bob)), Tsuro.outcome(left)?.places)
+    }
+
+    @Test
     fun runningIntoAnotherStoneIsAllowedAndSendsBothOff() {
         val state = turn(at("b2", 4), at("b2", 5), at("f6", 0), hands = listOf(listOf(loops, straight), listOf(straight), listOf(straight)))
         assertTrue(Tsuro.legalMoves(state, ann).any { (it as Move.Play).positions == listOf(0) })

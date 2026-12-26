@@ -88,12 +88,13 @@ sealed interface Phase {
 /** Tsuro: stones follow the paths of the tiles laid before them, and the last one on the board wins. */
 object Tsuro : Game<TsuroState> {
     val bonus = RuleOption.Switch("tsuro.bonus", "Elimination bonus", default = false)
+    val leaving = RuleOption.Switch("tsuro.leaving", "Go off the board by choice", default = false)
 
     override val name = "Tsuro"
     override val overview = "Lay a tile to carry your stone along its path, and others' stones along theirs. Whoever stays on the board longest wins."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 2..8
-    override val options = listOf(bonus, showMoves)
+    override val options = listOf(bonus, leaving, showMoves)
     override val category = GameCategory.BOARD
     override val isNiche = true
     override val inPlay = MidGame(14, deal = 48, seats = 4)
@@ -149,8 +150,8 @@ object Tsuro : Game<TsuroState> {
     /** Each tile that [seat] holds, with its position there, each way that it can be turned. */
     private fun TsuroState.ways(seat: Seat): List<Pair<Int, Tile>> = hands[seat.index].flatMapIndexed { position, number -> (0..3).map { position to Tile(number, it) } }
 
-    /** Those of them that it may lay: any whose path doesn't take it to the edge, or with none, all of them. */
-    private fun TsuroState.allowed(seat: Seat): List<Pair<Int, Tile>> = ways(seat).let { ways -> ways.filter { (_, tile) -> walks(tile).getValue(seat).spots.last().isOnBoard }.ifEmpty { ways } }
+    /** Those of them that it may lay: any whose path doesn't take it to the edge, or with none, or where it may leave by choice, all of them. */
+    private fun TsuroState.allowed(seat: Seat): List<Pair<Int, Tile>> = ways(seat).let { ways -> ways.filter { (_, tile) -> rules[leaving] || walks(tile).getValue(seat).spots.last().isOnBoard }.ifEmpty { ways } }
 
     /** The ways of all stones that touch [tile], once whoever's turn it is lays it. */
     private fun TsuroState.walks(tile: Tile): Map<Seat, Walk> {
