@@ -105,7 +105,10 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
         assertEquals("sinks a ring and one of theirs", both(Rules.DEFAULT).said?.text)
         assertEquals(1, both(Rules.DEFAULT).left(0))
         assertEquals(1, both(Rules.DEFAULT).team)
-        assertEquals(2, both(Rules.DEFAULT.with(Couronne.costOption, true)).left(0))
+
+        val paid = both(Rules.DEFAULT.with(Couronne.costOption, true))
+        assertEquals("sinks both colors and puts one back", paid.said?.text)
+        assertEquals(2, paid.left(0))
     }
 
     @Test

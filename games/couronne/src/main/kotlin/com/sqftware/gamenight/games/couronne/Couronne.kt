@@ -196,18 +196,21 @@ object Couronne : Game<CouronneState> {
         return now.copy(said = said).next(goesOn = !cue.isStruck || own > 0 && theirs == 0 && !isScratched)
     }
 
+    /** In words that fit one line of a phone, as how many each has left is seen anyway. */
     private fun CouronneState.told(isScratched: Boolean, own: Int, theirs: Int, back: Int): String {
-        val sunk = listOfNotNull(
-            if (own == 0) null else if (own == 1) "a ring" else "$own rings",
-            if (theirs == 0) null else "${if (theirs == 1) "one" else "$theirs"} of theirs",
-            if (isScratched) "the cue ring" else null,
-        )
-        val puts = if (back == 0) "" else " and puts ${if (back == 1) "one" else "$back"} back"
+        val sunk = when {
+            isScratched -> "the cue ring"
+            back > 0 -> "both colors"
+            else -> listOfNotNull(
+                if (own == 0) null else if (own == 1) "a ring" else "$own rings",
+                if (theirs == 0) null else "${if (theirs == 1) "one" else "$theirs"} of theirs",
+            ).listed()
+        }
 
         return when {
             sunk.isEmpty() -> ""
             !cue.isStruck -> "blows it in"
-            else -> "sinks ${sunk.listed()}${if (sunk.size > 1 && back > 0) "," else ""}$puts"
+            else -> "sinks $sunk${if (back == 0) "" else " and puts ${if (back == 1) "one" else "$back"} back"}"
         }
     }
 
