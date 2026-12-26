@@ -1,7 +1,7 @@
-import { h, style } from './dom.js';
+import { h, liked, style } from './dom.js';
 import { coalesced, flicked, follow, hasMoved } from './drag.js';
 import { GLIDE, REPORTS, camera, clamp, eased, length, lerp, live, minus, mix, nearest, plus, times } from './live.js';
-import { ALL, BALL, BALLS, FACE, FARTHEST, FINE, HALF_TURN, POCKETS, SHADER, TRAVELS, VIEW } from './poolplan.js';
+import { ALL, BALL, BALLS, FACE, FARTHEST, FINE, HALF_TURN, POCKETS, SHADERS, TRAVELS, VIEW } from './poolplan.js';
 import { at, called, finely, holding, marked, off, placed, sighted, slid, stick, stroke, struck, swept, tipOf, tipped, towardOf, turned, wayOf } from './pooling.js';
 import { isSame } from './offer.js';
 import { spinBetween, spunBetween } from './spin.js';
@@ -129,7 +129,7 @@ function draw(gl) {
     // Where it was called is still to be seen as the balls roll
     const pocket = POCKETS[aims ? call?.[1] : cue.pocket];
 
-    picture.paint(gl, SHADER, TAKES, [[[0, 0, wide, high], {
+    picture.paint(gl, liked('pool', SHADERS), TAKES, [[[0, 0, wide, high], {
         ...uniformsOf(cameraOf(last, [wide, high], taken)),
         at: Array.from({ length: BALLS }, (_, index) => (balls[index] ? [...at(balls[index]), (balls[index].z ?? 0) / FINE + BALL, balls[index].number] : [0, 0, -9, -1])).flat(),
         turn: turnsOf(balls, BALLS),

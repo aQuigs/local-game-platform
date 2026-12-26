@@ -2,10 +2,10 @@ const made = new WeakMap();
 
 /**
  * What `setUp` makes of a program of these two shaders for `gl`, once: made again after the browser has taken it away, as it may from a page in the
- * background, when the last `redraw` given is called. One that names its version says how precise it is by itself.
+ * background, when the last `redraw` given is called, or once another is to be drawn there. One that names its version says how precise it is by itself.
  */
 export function programmed(gl, vertex, fragment, setUp, redraw) {
-    if (!made.has(gl)) {
+    if (made.get(gl)?.fragment !== fragment) {
         const program = gl.createProgram();
 
         for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment.startsWith('#version') ? fragment : `precision highp float;\n${fragment}`]]) {
@@ -17,13 +17,15 @@ export function programmed(gl, vertex, fragment, setUp, redraw) {
         gl.linkProgram(program);
         gl.useProgram(program);
 
-        gl.canvas.addEventListener('webglcontextlost', (lost) => lost.preventDefault(), { once: true });
-        gl.canvas.addEventListener('webglcontextrestored', () => {
-            const { redraw } = made.get(gl);
-            made.delete(gl);
-            redraw();
-        }, { once: true });
-        made.set(gl, setUp(program));
+        if (!made.has(gl)) {
+            gl.canvas.addEventListener('webglcontextlost', (lost) => lost.preventDefault(), { once: true });
+            gl.canvas.addEventListener('webglcontextrestored', () => {
+                const { redraw } = made.get(gl);
+                made.delete(gl);
+                redraw();
+            }, { once: true });
+        }
+        made.set(gl, Object.assign(setUp(program), { fragment }));
     }
 
     return Object.assign(made.get(gl), { redraw });

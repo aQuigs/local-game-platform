@@ -203,8 +203,8 @@ data class PoolTable(
 
         fun fine(meters: Double): Int = (meters * FINE).roundToInt()
 
-        /** What draws it on either screen, in what the shaders of a browser and of Android have in common. */
-        val shader: String by lazy {
+        /** All of the sizes that its pictures go by, as the shaders of a browser and of Android have them. */
+        internal val sizes: String by lazy {
             val sizes = mapOf(
                 "R" to BALL, "HALF_WIDE" to WIDE / 2, "HALF_LONG" to LONG / 2, "DEEP" to DEEP, "CORNER_MOUTH" to CORNER_MOUTH, "SIDE_MOUTH" to SIDE_MOUTH, "CORNER_X" to CORNER_X,
                 "CORNER_Y" to CORNER_Y, "CORNER_HOLE" to CORNER_HOLE, "SIDE_X" to SIDE_X, "SIDE_HOLE" to SIDE_HOLE, "HEAD_STRING" to HEAD_STRING, "FOOT_SPOT" to FOOT_SPOT,
@@ -212,8 +212,7 @@ data class PoolTable(
             val faces = mapOf("CORNER_FACE" to CORNER_CUT, "SIDE_FACE" to SIDE_CUT).mapValues { (_, degrees) -> (degrees * PI / 180).let { cos(it) to sin(it) } }
 
             sizes.entries.joinToString("") { (name, size) -> "const float $name = $size;\n" } +
-                faces.entries.joinToString("") { (name, way) -> "const vec2 $name = vec2(${way.first}, ${way.second});\n" } +
-                listOf("traced", "pooltable").joinToString("\n") { resource("board/$it.glsl").readText() }
+                faces.entries.joinToString("") { (name, way) -> "const vec2 $name = vec2(${way.first}, ${way.second});\n" }
         }
     }
 }

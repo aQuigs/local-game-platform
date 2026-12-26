@@ -1,6 +1,6 @@
-// A pool table with its balls and cue, after photos of real ones: green cloth, rails of dark wood with sights of pearl, pockets lined with black leather, and three
-// lamps in a row over it. All is in meters from the middle of the table: to the right, up it as it is seen from above, and up from the cloth. The sizes that the
-// rules go by come before it, as PoolTable has them. It comes after traced.glsl.
+// A pool table with its balls and cue, after photos of real ones: rails with sights let into them, pockets lined with black leather, and three lamps in a row over it.
+// All is in meters from the middle of the table: to the right, up it as it is seen from above, and up from the bed. The sizes that the rules go by and the colors of
+// its make come before it, as PoolTable and PoolMake have them. It comes after traced.glsl, and before the two files that its make adds: a print and a bed.
 
 // Where the middle of each ball is, with its number, or less than 0 for one that is not there, and how it is turned, as a quaternion
 uniform vec4 at[16];
@@ -21,8 +21,13 @@ const float HANGS = 0.86;
 const float FLOOR = -0.78;
 const float CUE = 1.47;
 
-const vec3 CLOTH = vec3(0.006, 0.155, 0.070);
 const vec3 GOLD = vec3(1.0, 0.62, 0.10);
+
+// How the cloth of the bed and of the cushions is dyed at a point of the table, which the print says
+vec3 clothAt(vec2 q);
+
+// What is seen at a point of the bed without what is called or aimed at, which the bed says
+vec3 bed(vec3 p, vec3 ray, float pixel);
 
 vec3 lampAt(float i) { return vec3(0.0, (i - 1.0) * 0.62, HANGS); }
 
@@ -142,27 +147,24 @@ vec3 wooden(vec2 p, vec3 dark, vec3 light) {
 // Gold as a ring around a point so far off, in paint so wide
 float ring(vec2 p, vec3 about, float wide, float pixel) { return about.z > 0.0 ? inked(length(p - about.xy) - about.z, wide, pixel) : 0.0; }
 
-vec3 cloth(vec3 p, vec3 ray, float pixel) {
-    vec2 q = p.xy;
-    float near = clamp(1.4 - pixel * 700.0, 0.0, 1.0);
-    vec3 dye = CLOTH * (1.0 + 0.30 * (noise(q * 900.0) - 0.5) * near + 0.10 * (noise(q * 24.0) - 0.5));
-    // The spot that the rack is put on, and the line
+// What is marked on something so bright: as light as chalk, or dark where that would be lost, as on ice
+vec3 markedOn(vec3 under, vec3 light, vec3 dark) { return mix(light, dark, smoothstep(0.28, 0.34, under.g)); }
+
+// The bed with the spot that the rack is put on, and the line
+vec3 spotted(vec3 dye, vec2 q, float pixel) {
     dye = mix(dye, vec3(0.004), inked(length(q - vec2(0.0, FOOT_SPOT)), 0.005, pixel) * 0.8);
-    dye = mix(dye, vec3(0.75), inked(q.y - HEAD_STRING, 0.0012, pixel) * 0.55 * lines.y);
+    return mix(dye, markedOn(dye, vec3(0.75), vec3(0.02)), inked(q.y - HEAD_STRING, 0.0012, pixel) * 0.55 * lines.y);
+}
 
-    vec2 light = shaded(p);
-    float wall = room(q);
-    light.y *= 0.45 + 0.55 * smoothstep(0.0, 0.045, wall);
-    light.x *= 0.55 + 0.45 * smoothstep(0.0, 0.020, wall);
-    vec3 seen = dye * (vec3(1.0, 0.95, 0.86) * shone(p, vec3(0.0, 0.0, 1.0)) * light.x + vec3(0.16) * light.y);
-
+// The line that the cue points along, and a ring around the ball that is called
+vec3 marked(vec3 seen, vec2 q, float pixel) {
     if (lines.x > 0.0) {
         vec2 way = aim.zw - aim.xy;
         float on = step(R, length(q - aim.xy)) * step(R, length(q - aim.zw));
         float ink = max(inked(stroke(q, aim.xy, aim.zw), 0.0011, pixel) * on * step(0.0001, dot(way, way)), inked(length(q - aim.zw) - R, 0.0011, pixel));
-        seen = mix(seen, vec3(0.85), ink * 0.75);
+        seen = mix(seen, markedOn(seen, vec3(0.85), vec3(0.02)), ink * 0.75);
     }
-    return mix(seen, GOLD, ring(q, ringed[0], 0.0028, pixel) * 0.9);
+    return mix(seen, markedOn(seen, GOLD, vec3(0.62, 0.14, 0.01)), ring(q, ringed[0], 0.0028, pixel) * 0.9);
 }
 
 // How wide a pixel that is so wide straight on is where a ray comes down to the table, taken over all its ways there
@@ -185,7 +187,7 @@ vec4 table(vec3 from, vec3 ray, float spread) {
         vec3 on = from + ray * side;
         if (side > 0.0 && on.z < HIGH && on.z > -0.14 && abs(on.x) < outer.x + 0.001 && abs(on.y) < outer.y + 0.001) {
             vec3 n = sides.x > sides.y ? vec3(-sign(ray.x), 0.0, 0.0) : vec3(0.0, -sign(ray.y), 0.0);
-            return vec4(wooden(on.yz + on.xz, vec3(0.045, 0.012, 0.005), vec3(0.110, 0.034, 0.013)) * (0.35 + 0.65 * smoothstep(-0.14, HIGH, on.z)), side);
+            return vec4(wooden(on.yz + on.xz, RAIL_DARK, RAIL_LIGHT) * 0.7 * (0.35 + 0.65 * smoothstep(-0.14, HIGH, on.z)), side);
         }
         float down = (FLOOR - from.z) / ray.z;
         if (down > 7.0) return vec4(WALL, down);
@@ -213,16 +215,16 @@ vec4 table(vec3 from, vec3 ray, float spread) {
             vec2 down = vec2(room(p.xy + e.xy) - room(p.xy - e.xy), room(p.xy + e.yx) - room(p.xy - e.yx)) / (2.0 * e.x);
             float nose = 1.0 - smoothstep(0.0, 0.011, -away);
             vec3 n = normalize(vec3(down * nose * 0.9, 1.0));
-            seen = CLOTH * 1.05 * (vec3(1.0, 0.95, 0.86) * shone(p, n) + 0.16) * (1.0 - 0.6 * smoothstep(DEEP - 0.004, DEEP, over));
+            seen = clothAt(p.xy) * 1.05 * (vec3(1.0, 0.95, 0.86) * shone(p, n) + 0.16) * (1.0 - 0.6 * smoothstep(DEEP - 0.004, DEEP, over));
         } else {
             vec2 along = q.x - HALF_WIDE > q.y - HALF_LONG ? p.xy : p.yx;
-            vec3 dye = wooden(along, vec3(0.060, 0.014, 0.006), vec3(0.165, 0.050, 0.018));
+            vec3 dye = wooden(along, RAIL_DARK, RAIL_LIGHT);
             // Its sights, an eighth of the way along from one to the next
             float eighth = HALF_LONG / 4.0;
             vec2 sight = q.x - HALF_WIDE > q.y - HALF_LONG ? vec2(q.x - HALF_WIDE - 0.092, q.y - eighth * clamp(floor(q.y / eighth + 0.5), 1.0, 3.0)) : vec2(q.y - HALF_LONG - 0.092, q.x - eighth * floor(q.x / eighth + 0.5));
             float diamond = abs(sight.x) + abs(sight.y) * 0.55;
             float pearl = clamp((0.0085 - diamond) / pixel + 0.5, 0.0, 1.0);
-            dye = mix(dye, vec3(0.72, 0.71, 0.66) * (0.85 + 0.3 * noise(p.xy * 260.0)), pearl);
+            dye = mix(dye, SIGHTS * (0.85 + 0.3 * noise(p.xy * 260.0)), pearl);
             float rim = smoothstep(RAIL - 0.016, RAIL, max(over, length(max(past + 0.06, 0.0)) - 0.06 + RAIL));
             vec2 out_ = q.x - HALF_WIDE > q.y - HALF_LONG ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y));
             seen = polished(dye, 0.045, 0.25, p, ray, normalize(vec3(out_ * rim * 0.9, 1.0)), vec2(shaded(p).x, 1.0));
@@ -230,7 +232,7 @@ vec4 table(vec3 from, vec3 ray, float spread) {
         return vec4(mix(seen, GOLD, ring(p.xy, ringed[1], 0.0045, pixel)), t);
     }
 
-    // Down past the edge of the cushions, to the cloth or to what stands around it
+    // Down past the edge of the cushions, to the bed or to what stands around it
     float flat_ = length(ray.xy);
     float ends = -from.z / ray.z;
     for (int i = 0; i < 24; i++) {
@@ -242,7 +244,8 @@ vec4 table(vec3 from, vec3 ray, float spread) {
     q = abs(p.xy);
     pocket = hole(q);
     float in_ = pocket.z - length(q - pocket.xy);
-    if (t >= ends && in_ <= 0.0) return vec4(cloth(p, ray, pixelAt(ray, spread * t)), t);
+    pixel = pixelAt(ray, spread * t);
+    if (t >= ends && in_ <= 0.0) return vec4(marked(bed(p, ray, pixel), p.xy, pixel), t);
 
     if (t < ends && in_ < -0.002) {
         // The face of a cushion, which is cut back under its nose
@@ -294,19 +297,13 @@ vec4 cue(vec3 from, vec3 ray) {
     return vec4(polished(dye, gloss, 0.0, p, ray, n, vec2(1.0)), t);
 }
 
-// What is seen at a point of the picture, in pixels from its upper left, and how much of it that covers
-vec4 traced(vec2 point) {
-    vec3 ray = rayTo(point);
-    float spread = 1.0 / focal;
-    vec4 seen = table(eye, ray, spread);
-    vec4 stick = cue(eye, ray);
-    if (stick.w < seen.w) seen = stick;
-
-    // The nearest ball, and only then what it looks like, or a phone would work that out for each of them
-    float near = seen.w;
+// The nearest ball that a ray meets short of so far: its color, and how far off it is. A pixel is so wide where the ray starts, and so much wider each meter on
+vec4 ballAlong(vec3 from, vec3 ray, float far, vec2 pixel) {
+    // What it looks like only once it is known which, or a phone would work that out for each of them
+    float near = far;
     float nearest = -1.0;
     for (int i = 0; i < 16; i++) {
-        vec3 to = at[i].xyz - eye;
+        vec3 to = at[i].xyz - from;
         float along = dot(to, ray);
         float h = R * R - dot(to, to) + along * along;
         if (at[i].w >= 0.0 && h > 0.0) {
@@ -317,23 +314,31 @@ vec4 traced(vec2 point) {
             }
         }
     }
+    if (nearest < 0.0) return vec4(0.0, 0.0, 0.0, FAR);
 
-    vec3 color = seen.xyz;
-    if (nearest >= 0.0) {
-        vec4 ball = at[0];
-        vec4 lies = turn[0];
-        for (int i = 1; i < 16; i++) {
-            if (float(i) == nearest) {
-                ball = at[i];
-                lies = turn[i];
-            }
+    vec4 ball = at[0];
+    vec4 lies = turn[0];
+    for (int i = 1; i < 16; i++) {
+        if (float(i) == nearest) {
+            ball = at[i];
+            lies = turn[i];
         }
-        vec3 p = eye + ray * near;
-        vec3 n = (p - ball.xyz) / R;
-        // What the others and the cloth keep from it, and the dark of a pocket
-        vec2 light = vec2(1.0, 0.55 + 0.45 * smoothstep(-1.0, 0.4, n.z)) * smoothstep(-2.5 * R, 0.8 * R, ball.z);
-        color = polished(dyed(unturned(lies, n), ball.w, max(spread * near / R / max(-dot(ray, n), 0.15), 0.004)), 0.045, 0.0, p, ray, n, light) * smoothstep(-3.0 * R, 0.6 * R, ball.z);
     }
+    vec3 p = from + ray * near;
+    vec3 n = (p - ball.xyz) / R;
+    // What the others and the cloth keep from it, and the dark of a pocket
+    vec2 light = vec2(1.0, 0.55 + 0.45 * smoothstep(-1.0, 0.4, n.z)) * smoothstep(-2.5 * R, 0.8 * R, ball.z);
+    return vec4(polished(dyed(unturned(lies, n), ball.w, max((pixel.x + pixel.y * near) / R / max(-dot(ray, n), 0.15), 0.004)), 0.045, 0.0, p, ray, n, light) * smoothstep(-3.0 * R, 0.6 * R, ball.z), near);
+}
 
-    return exposed(color);
+// What is seen at a point of the picture, in pixels from its upper left, and how much of it that covers
+vec4 traced(vec2 point) {
+    vec3 ray = rayTo(point);
+    float spread = 1.0 / focal;
+    vec4 seen = table(eye, ray, spread);
+    vec4 stick = cue(eye, ray);
+    if (stick.w < seen.w) seen = stick;
+
+    vec4 ball = ballAlong(eye, ray, seen.w, vec2(0.0, spread));
+    return exposed(ball.w < seen.w ? ball.xyz : seen.xyz);
 }

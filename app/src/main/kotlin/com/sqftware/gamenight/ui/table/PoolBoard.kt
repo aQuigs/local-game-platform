@@ -66,6 +66,7 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.spinBetween
 import com.sqftware.gamenight.table.spunBetween
+import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.atan2
@@ -276,7 +277,7 @@ private fun Shooting(table: PileView, ui: TableUi, touches: Touches, modifier: M
         )
     }
     val isSettled by settled { listOf(balls(), held.value ?: shownCue(), carriedFrom, swing.value, pulled, away) }
-    val picture = rememberTracedPicture(PoolTable.shader)
+    val picture = rememberTracedPicture(LocalTableColors.current.pool.shader)
     val isPictured = isPictured
     val beside = if (isPictured) 0.dp else Beside
 
@@ -340,6 +341,21 @@ private fun Shooting(table: PileView, ui: TableUi, touches: Touches, modifier: M
             }
         }
     }
+}
+
+/** The whole table, without its balls, in the look of the table. */
+@Composable
+internal fun PoolSwatch(modifier: Modifier) {
+    val picture = rememberTracedPicture(LocalTableColors.current.pool.shader)
+
+    Box(
+        modifier.drawBehind {
+            val scene = PoolScene(above(size, beside = 0f), emptyList(), stick = null, aim = null, isBehindLine = false, ball = null, pocket = null)
+            val camera = scene.pose.camera(size, beside = 0f)
+
+            picture.draw(this, scene, isStill = true) { show(scene, camera) }
+        },
+    )
 }
 
 /** What handles the cue of a seat here: how it is held as this screen has it, and to hold it another way, which others are told now and then, and once that is done. */
