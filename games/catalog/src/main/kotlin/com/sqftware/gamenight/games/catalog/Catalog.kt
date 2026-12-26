@@ -121,6 +121,7 @@ import com.sqftware.gamenight.games.roulette.Roulette
 import com.sqftware.gamenight.games.rummikub.Rummikub
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.scattergories.Scattergories
+import com.sqftware.gamenight.games.scoundrel.Scoundrel
 import com.sqftware.gamenight.games.scrabble.Scrabble
 import com.sqftware.gamenight.games.secrethitler.SecretHitler
 import com.sqftware.gamenight.games.sequence.Sequence
@@ -285,6 +286,7 @@ val Catalog: List<Game<*>> = listOf(
     Rummikub,
     Rummy,
     Scattergories,
+    Scoundrel,
     Scrabble,
     SecretHitler,
     Sequence,

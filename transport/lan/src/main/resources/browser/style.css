@@ -1770,7 +1770,7 @@ button.slideboard { cursor: pointer; }
     border: 1px solid #b9b2a0;
     border-radius: calc(var(--card) * .09);
     background: var(--cream);
-    box-shadow: 0 1px 3px #0006;
+    box-shadow: var(--ring, 0 1px 3px #0006);
     color: var(--ink);
     font: 600 calc(var(--card) * .27)/1 ui-serif, "Times New Roman", serif;
     transition: transform .12s;
@@ -2344,8 +2344,8 @@ button.strewn .card { pointer-events: auto; }
 .crown { position: absolute; inset: 24%; width: 52%; height: 52%; fill: #e2b347; stroke: #9a6b14; stroke-width: 5; stroke-linejoin: round; filter: drop-shadow(1px 2px 1px #000a); }
 .stack .deep .card.checker { box-shadow: 0 calc(var(--card) * .09) 0 -1px var(--cut), 0 calc(var(--card) * .14) calc(var(--card) * .1) #000a; }
 .card.checker.BLACK { --cut: #000c; --lip: #b9b2ae99; --hollow: #3f3b3c, #1f1c1e; --body: #66605f, #332f31 40%, #171517 80%, #0b0a0b; }
-.cell :is(.man, .portrait, .headshot, .badge, .scanned).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #000b; }
-.cell :is(.man, .portrait, .headshot, .badge, .scanned).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #000b; transform: translateY(max(-8px, calc(var(--card) * -.2))); }
+.cell :is(.man, .portrait, .headshot, .badge, .scanned, .stack .playing).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #000b; }
+.cell :is(.man, .portrait, .headshot, .badge, .scanned, .stack .playing).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #000b; transform: translateY(max(-8px, calc(var(--card) * -.2))); }
 .squares .man.picked, .tray .portrait.picked, .poster .headshot.picked, .laid .badge.picked { transform: scale(1.1); }
 :is(.squares, .slanted) .man:is(.can, .untold, .picked) { cursor: grab; }
 

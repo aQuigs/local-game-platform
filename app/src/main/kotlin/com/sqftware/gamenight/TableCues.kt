@@ -57,6 +57,7 @@ import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.Yard
+import com.sqftware.gamenight.table.backToYours
 import com.sqftware.gamenight.ui.table.ADDED_MILLIS
 import com.sqftware.gamenight.ui.table.GLIDE_MILLIS
 import com.sqftware.gamenight.ui.table.GOES_ON
@@ -540,9 +541,9 @@ private fun isDropped(now: TableView, came: Set<PiecePlace>) = came.any { now.is
 
 /**
  * Whether the table waits on [seat] alone, or while another still in the game, as far as its piles tell, is not waited on.
- * Where every seat is, as to turn a card each, nobody is kept waiting. Nor is it while the game [goes on without][goesOnWithout] it. The page's `heard.js` has the same.
+ * Where every seat is, as to turn a card each, nobody is kept waiting. Nor is it while the game [goes on without][goesOnWithout] it, and the cards of another that it looks at tell nothing of that. The page's `heard.js` has the same.
  */
-internal fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && !goesOnWithout(seat) && (toAct.size == 1 || view.seatsWithPieces.any { it !in toAct })
+internal fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && !goesOnWithout(seat) && (toAct.size == 1 || backToYours !in moves && view.seatsWithPieces.any { it !in toAct })
 
 /** Whether the game soon goes on by itself unless [seat] speaks up, as while it may respond to what someone does. Nobody's turn comes with that, nor is anyone's over. */
 private fun Snapshot.goesOnWithout(seat: Seat): Boolean = view.silence.isNotEmpty() && (toAct.isEmpty() || timer != null && (seat !in toAct || moves.all { it in raced }))

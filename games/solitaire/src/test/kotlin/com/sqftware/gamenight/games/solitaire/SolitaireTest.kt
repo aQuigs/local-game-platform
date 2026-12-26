@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.solitaire
 
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.standardDeck
-import com.sqftware.gamenight.games.solitaire.Solitaire.back
 import com.sqftware.gamenight.games.solitaire.Solitaire.column
 import com.sqftware.gamenight.games.solitaire.Solitaire.drawn
 import com.sqftware.gamenight.games.solitaire.Solitaire.finish
@@ -23,6 +22,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.backToYours
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.movesShown
@@ -243,8 +243,8 @@ class SolitaireTest {
         assertEquals(cards("AC"), watching.shown(home(b, 0)))
         assertEquals(listOf(null), watching.shown(drawn(b)))
         assertEquals(cards("KS"), ahead.resigned().making(Move.Point(b)).shown(drawn(b)))
-        assertEquals(listOf(back), Solitaire.legalMoves(watching, a))
-        assertEquals(ahead, watching.making(back))
+        assertEquals(listOf(backToYours), Solitaire.legalMoves(watching, a))
+        assertEquals(ahead, watching.making(backToYours))
     }
 
     @Test

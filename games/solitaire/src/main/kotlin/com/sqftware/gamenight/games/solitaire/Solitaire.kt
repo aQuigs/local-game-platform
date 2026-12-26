@@ -31,8 +31,9 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.lookingAt
+import com.sqftware.gamenight.table.looks
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -93,7 +94,6 @@ object Solitaire : Game<SolitaireState> {
     override fun howToPlay(rules: Rules) = lessons(rules)
 
     val finish = Move.Say("Finish")
-    val back = Move.Say("Back to your cards")
 
     fun stock(seat: Seat) = PileId("stock", seat)
 
@@ -116,16 +116,15 @@ object Solitaire : Game<SolitaireState> {
 
     override fun choices(state: SolitaireState, seat: Seat): List<Choice<SolitaireState>> {
         val hand = state.hands[seat.index]
-        val visits = (state.seats - seat - setOfNotNull(hand.watched)).map { other -> Move.Point(other).then { state.with(seat) { copy(watched = other) } } }
+        val looks = looks(state.hands.size, seat, hand.watched) { state.with(seat) { copy(watched = it) } }
 
         return when {
-            hand.watched != null -> visits + back.then { state.with(seat) { copy(watched = null) } }
-            hand.ended != null -> visits
+            hand.watched != null || hand.ended != null -> looks
             hand.isResigning -> listOf(
                 EarlyEnd.RESIGNING.yes.then { state.with(seat) { copy(isResigning = false, ended = state.seconds) }.saying(Notice("resigns", seat)) },
                 EarlyEnd.RESIGNING.no.then { state.with(seat) { copy(isResigning = false) } },
             )
-            else -> state.plays(seat) + visits + EarlyEnd.RESIGNING.ask.then { state.with(seat) { copy(isResigning = true) } }
+            else -> state.plays(seat) + looks + EarlyEnd.RESIGNING.ask.then { state.with(seat) { copy(isResigning = true) } }
         }
     }
 
@@ -191,7 +190,7 @@ object Solitaire : Game<SolitaireState> {
     }
 
     private fun SolitaireState.notice(hand: Hand): Notice? = outcome(this)?.let { lastWord(it.places.first()) } ?: when {
-        hand.watched != null -> Notice("These are ${hand.watched.named}'s cards")
+        hand.watched != null -> lookingAt(hand.watched)
         hand.isResigning -> Notice("Resign the game?")
         else -> said?.notice
     }

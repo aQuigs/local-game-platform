@@ -182,7 +182,7 @@ export const gains = (before, now) =>
 /** What each pile whose words, as "+1", have gone on to another's die since `before` says, and both their keys, as the app's `addings`. */
 export function addings(before, now) {
     const were = new Map(before.piles.filter(({ pieces }) => pieces.length).map(({ id, sources = [] }) => [write(id), write(sources)]));
-    const isAdded = ({ id, sources = [], pieces }) => pieces[0]?.type === 'die' && were.has(write(id)) && were.get(write(id)) !== write(sources);
+    const isAdded = ({ id, sources = [], kind }) => kind === 'DIE' && were.has(write(id)) && were.get(write(id)) !== write(sources);
 
     return now.piles.filter(isAdded).flatMap(({ id: to, sources = [] }) => sources.map((from) => ({ words: now.piles.find(({ id }) => write(id) === write(from))?.tally, from, to }))).filter(({ words }) => words);
 }
@@ -261,11 +261,14 @@ export const goesOnWithout = ({ toAct, moves, promptedSince = [], timer, view },
 
 const seatsWithPieces = ({ view }) => solid(view).map(({ id }) => id.seat).filter((seat) => seat !== undefined);
 
+/** Whether it can go back from looking at another's cards, as the app's `backToYours` has it. */
+const isLooking = ({ moves }) => moves.some(({ type, word }) => type === 'say' && word === 'Back to your cards');
+
 /** Whether the table waits on `seat` and not on everyone, as the app's `isTurnOf`. */
 export function isTurnOf(showing, seat) {
     const { toAct } = showing;
 
-    return toAct.includes(seat) && !goesOnWithout(showing, seat) && (toAct.length === 1 || seatsWithPieces(showing).some((other) => !toAct.includes(other)));
+    return toAct.includes(seat) && !goesOnWithout(showing, seat) && (toAct.length === 1 || !isLooking(showing) && seatsWithPieces(showing).some((other) => !toAct.includes(other)));
 }
 
 /** What tells one wait on `seat` from the next, if the table waits on it to choose: from when it could, and what props have done since, which its player watches. */

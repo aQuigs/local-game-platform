@@ -53,6 +53,9 @@ enum class Rank(val symbol: String) : Group {
     /** Its number in a game where aces are low: from 1 for an ace to 13 for a king. A joker has none. */
     val aceLow: Int get() = if (this == JOKER) error("A joker has no number") else (ordinal + 1) % 13 + 1
 
+    /** Its number in a game where they are high: up to 14 for an ace. */
+    val aceHigh: Int get() = if (this == JOKER) error("A joker has no number") else ordinal + 2
+
     override val word get() = if (this > TEN) name.lowercase() else symbol
 
     companion object {
