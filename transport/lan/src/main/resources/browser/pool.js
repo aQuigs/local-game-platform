@@ -2,7 +2,7 @@ import { h, style } from './dom.js';
 import { coalesced, flicked, follow, hasMoved } from './drag.js';
 import { GLIDE, REPORTS, camera, clamp, eased, length, lerp, live, minus, mix, nearest, plus, times } from './live.js';
 import { ALL, BALL, BALLS, FACE, FARTHEST, FINE, HALF_TURN, POCKETS, SHADER, TRAVELS, VIEW } from './poolplan.js';
-import { at, called, finely, holding, off, placed, sighted, stick, stroke, struck, swept, tipAt, towardOf, turned, wayOf } from './pooling.js';
+import { at, called, finely, holding, marked, off, placed, sighted, stick, stroke, struck, swept, tipAt, towardOf, turned, wayOf } from './pooling.js';
 import { isSame } from './offer.js';
 import { spinBetween, spunBetween } from './spin.js';
 import { SEES, tracing, turnsOf, uniformsOf } from './traced.js';
@@ -121,6 +121,7 @@ function draw(gl) {
 
     const aims = !cue.fast;
     const call = aims && called(now, cue);
+    const ball = aims && marked(now, cue);
     const away = leaving.now();
     const pulled = cue.fast ? 1 - clamp(sinceStrike, 0, 1) ** 2 : 1;
     const [tip, butt] = away < GONE ? stick(now.balls, cue, (cue.drawn ?? 0) * pulled * VIEW.DRAWS / ALL + away) : [undefined, [0, -1, 0]];
@@ -136,7 +137,7 @@ function draw(gl) {
         butt,
         aim: aims ? [...at(cue), ...sighted(now, cue)[0]] : [0, 0, 0, 0],
         lines: [aims && now.hasLine !== false ? 1 : 0, now.inHand === 'BEHIND_LINE' ? 1 : 0],
-        ringed: [...ringed(call && at(now.balls.find(({ number }) => number === call[0])), BALL * 1.4), ...ringed(pocket?.at, (pocket?.radius ?? 0) + .007)],
+        ringed: [...ringed(ball && at(ball), BALL * 1.4), ...ringed(pocket?.at, (pocket?.radius ?? 0) + .007)],
     }]], isStill);
 }
 

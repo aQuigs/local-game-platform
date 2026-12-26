@@ -178,7 +178,7 @@ private data class PoolScene(
     val aim: Pair<Vector, Vector>?,
     val isBehindLine: Boolean,
 
-    /** What is called, the ball only until the cue strikes. */
+    /** What is called, or has to be hit first, the ball only until the cue strikes. */
     val ball: Vector?,
     val pocket: Pocket?,
 )
@@ -268,7 +268,7 @@ private fun Shooting(table: PileView, ui: TableUi, touches: Touches, modifier: M
             if (away < GONE) PoolView.stick(now.balls, cue, cue.drawn * pulled * PoolView.DRAWS / PoolCue.ALL + away) else null,
             if (now.hasLine && !cue.isStruck) cue.at to now.sighted(cue).first else null,
             isBehindLine = now.inHand == PoolTable.Reach.BEHIND_LINE,
-            call?.let { called -> now.balls.first { it.number == called.ball }.at },
+            if (cue.isStruck) null else now.marked(cue)?.at,
             if (cue.isStruck) cue.pocket?.let(Pocket.entries::get) else call?.pocket,
         )
     }

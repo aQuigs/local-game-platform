@@ -56,7 +56,7 @@ export function called(table, cue) {
     if (!table.calls?.length) return undefined;
 
     const [ghost, met] = sighted(table, cue);
-    const number = [cue.ball, met].find((each) => table.calls.includes(each)) ?? (table.calls.length === 1 ? table.calls[0] : undefined);
+    const number = [cue.ball, met].find((each) => table.calls.includes(each)) ?? (table.calls.length === 1 && (table.first ?? table.calls[0]) === table.calls[0] ? table.calls[0] : undefined);
     const ball = table.balls.find((each) => each.number === number);
     if (!ball) return undefined;
 
@@ -66,6 +66,9 @@ export function called(table, cue) {
 
     return [number, cue.pocket ?? straight.indexOf(Math.max(...straight))];
 }
+
+/** The ball that is marked on the table while it is aimed at with `cue`, if any. */
+export const marked = (table, cue) => table.balls.find(({ number }) => number === (called(table, cue)?.[0] ?? table.first));
 
 /** The cue as it strikes so `fast`, with what is called by then, and so many radians clockwise `astray` of where it was aimed. */
 export function struck(table, cue, fast, astray) {
