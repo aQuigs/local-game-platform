@@ -53,6 +53,16 @@ class VengeanceTest : Flip7Tests(vengeful) {
     }
 
     @Test
+    fun nothingIsSetAsideWhileACardCanChangeWhatASeatHas() {
+        val none = List(3) { emptyList<Move>() }
+
+        for (card in listOf("swap", "steal", "discard", "−4")) {
+            assertEquals(card, none, game("5", "8", "9", next = card).hits(a).setAside)
+        }
+        assertEquals("one more leaves its seat to flip it", listOf(stay, hit), game("5", "8", "9", next = "justonemore 1").hits(a).setAside[2])
+    }
+
+    @Test
     fun theUnluckySevenCostsAllElseButNeverBusts() {
         val landed = Flip7.play(game("5 7 −4", "8", "9", next = "unlucky7 1"), a, hit)
         landed.assertTold("flips the Unlucky 7 and loses all else", a)
