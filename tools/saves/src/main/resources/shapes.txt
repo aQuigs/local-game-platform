@@ -1248,7 +1248,7 @@ rules.jenga
 rules.jeopardy jeopardy.rounds=1 jeopardy.rounds=2
 rules.kemps kemps.letters=3 kemps.letters=5
 rules.kerplunk kerplunk.tube=0 kerplunk.tube=1 kerplunk.tube=2
-rules.kickback kickback.short=false kickback.short=true kickback.lockBefore=false kickback.lockBefore=true showMoves=false showMoves=true
+rules.kickback kickback.short=false kickback.short=true kickback.lockBefore=false kickback.lockBefore=true kickback.double=false kickback.double=true showMoves=false showMoves=true
 rules.kingsinthecorner kings.hand=5 kings.hand=7 kings.hand=10 kings.drawIfIdle=false kings.drawIfIdle=true showMoves=false showMoves=true
 rules.knockoutwhist whist.cards=5 whist.cards=7 whist.cards=10 whist.winnerNames=false whist.winnerNames=true
 rules.labyrinth labyrinth.rounds=1 labyrinth.rounds=3 labyrinth.rounds=5
