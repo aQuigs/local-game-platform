@@ -16,7 +16,7 @@ const canvas = { clientWidth: WIDE, clientHeight: HIGH, getContext: () => anythi
 Object.assign(globalThis, {
     innerWidth: WIDE,
     devicePixelRatio: 1,
-    Image: class { complete = true; naturalWidth = 1; },
+    Image: class { complete = true; naturalWidth = 1; set src(_) { this.onload(); } },
     document: { querySelector: () => canvas, createElementNS: () => ({ setAttribute() {}, append() {} }) },
     addEventListener: (type, does, { signal } = {}) => (listening[type] ??= []).push({ does, signal }),
     requestAnimationFrame: (does) => due.push(does),

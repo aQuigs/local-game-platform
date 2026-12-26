@@ -1,3 +1,4 @@
+import { arriving } from './arriving.js';
 import { settings } from './settings.js';
 
 // A browser that cannot play a recording is only silent
@@ -13,21 +14,39 @@ addEventListener('set', setVolume);
 // Nor is any page heard before its first click
 for (const touch of ['click', 'keydown']) addEventListener(touch, () => audio?.resume());
 
-// All of them, by name, in one answer that comes once the page is first drawn, so that over a slow line the page does not wait behind them
-export const recordings = new Promise((resolve) => addEventListener('drawn', resolve, { once: true })).then(async () => {
-    const all = await (await fetch('recordings')).arrayBuffer();
-    // A line of how long each is, as Page.kt has it, then each in turn
-    const line = new Uint8Array(all).indexOf(10);
-    let at = line + 1;
+// Those yet to be asked for, in that order, each with what is told once it is here
+let coming = new Map();
+// How many at once, since a host far away takes a while to answer each, and the rest of the page is to come alongside
+const AT_ONCE = 3;
 
-    return Object.fromEntries(Object.entries(JSON.parse(new TextDecoder().decode(all.slice(0, line)))).map(([file, length]) => [file, all.slice(at, (at += length))]));
-});
+/** What is recorded in that file, which comes after all that is seen. */
+export const recorded = async (file) => (await arriving(file, { priority: 'low' })).arrayBuffer();
+
+async function bringAll() {
+    while (coming.size) {
+        const [[file, come]] = coming;
+        coming.delete(file);
+        // One that this browser cannot play is not asked for again
+        await recorded(file).then((bytes) => audio.decodeAudioData(bytes)).then(come, () => {});
+    }
+}
+
+/** Once all are here, which is after the page is first drawn, so that over a slow line it does not wait behind them. */
+export const recordings = new Promise((resolve) => addEventListener('drawn', resolve, { once: true })).then(() => Promise.all(Array.from({ length: AT_ONCE }, bringAll)));
+
+/** Has the recordings of those `sounds` come before all others. */
+export function hurry(sounds) {
+    const files = sounds.flatMap((sound) => sound?.files ?? []).filter((file) => coming.has(file));
+
+    // A key that comes twice keeps its first place
+    if (files.length) coming = new Map([...files.map((file) => [file, coming.get(file)]), ...coming]);
+}
 
 const isSilent = (isCall) => audio.state !== 'running' || (document.hidden && !isCall);
 
-// Each decoded once, however many play it, since that takes its bytes away
+// Each asked for once, however many play it
 const decoded = {};
-const recording = (file) => (decoded[file] ??= recordings.then((all) => audio.decodeAudioData(all[file])));
+const recording = (file) => (decoded[file] ??= new Promise((come) => audio && coming.set(file, come)));
 
 // How long a sound that is kept going takes to come most of the way to how loud and how quick it is kept, in seconds, so that it changes without a click
 const EASED = .01;
@@ -46,11 +65,12 @@ function count(more) {
  * as the app's `keep`, from its start or from `anywhere` in it, which the app cannot. It says whether it `isTune`, as the app's `Heard.isMusic`.
  */
 export function kept(name, { anywhere = false, isTune = false } = {}) {
+    const files = [`${name}_1.ogg`];
     let buffer;
-    recording(`${name}_1.ogg`).then((it) => (buffer = it), () => {});
+    recording(files[0]).then((it) => (buffer = it));
     let playing;
 
-    return (volume, pace) => {
+    function keep(volume, pace) {
         if (!volume || !buffer || isSilent()) {
             if (!playing) return;
 
@@ -71,7 +91,9 @@ export function kept(name, { anywhere = false, isTune = false } = {}) {
         }
         playing.gain.gain.setTargetAtTime(volume, audio.currentTime, EASED);
         playing.source.playbackRate.setTargetAtTime(pace, audio.currentTime, EASED);
-    };
+    }
+
+    return Object.assign(keep, { files });
 }
 
 // How long a sound that is kept going goes on for want of more, as when the line to the host is lost, as in the app's TableCues
@@ -81,13 +103,15 @@ export function keptGoing(name, anywhere = true) {
     const going = kept(name, { anywhere });
     let stilled;
 
-    return function keep(volume, pace) {
+    function keep(volume, pace) {
         if (!volume && !stilled) return;
 
         clearTimeout(stilled);
         going(volume, pace);
         stilled = volume ? setTimeout(() => keep(0, pace), STILL) : undefined;
-    };
+    }
+
+    return Object.assign(keep, { files: going.files });
 }
 
 /**
@@ -98,15 +122,17 @@ export function keptGoing(name, anywhere = true) {
 export function sound(name, takes, { volume = 1, varies = 0, isCall = false } = {}) {
     const files = takes ? Array.from({ length: takes }, (_, take) => `${name}_${take + 1}.ogg`) : [`${name}.ogg`];
     const buffers = [];
-    files.forEach((file, at) => recording(file).then((buffer) => (buffers[at] = buffer), () => {}));
+    files.forEach((file) => recording(file).then((buffer) => buffers.push(buffer)));
 
     // One that has not come yet is not heard late, after what it is the sound of
-    return (percent = 100) => {
-        const buffer = buffers[Math.floor(Math.random() * files.length)];
+    function play(percent = 100) {
+        const buffer = buffers[Math.floor(Math.random() * buffers.length)];
         if (!buffer || isSilent(isCall)) return;
 
         const source = new AudioBufferSourceNode(audio, { buffer, playbackRate: 1 + varies * (2 * Math.random() - 1) });
         source.connect(new GainNode(audio, { gain: volume * percent / 100 })).connect(effects);
         source.start();
-    };
+    }
+
+    return Object.assign(play, { files });
 }

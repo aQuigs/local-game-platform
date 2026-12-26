@@ -7,6 +7,9 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
+import com.sqftware.gamenight.platform.cue
+import com.sqftware.gamenight.platform.heard
+import com.sqftware.gamenight.platform.sounds
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.BlockTower
 import com.sqftware.gamenight.table.ChainReaction
@@ -46,7 +49,6 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SlideBoard
 import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.Snapshot
-import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiling
@@ -522,27 +524,6 @@ private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.
 private val TableView.goings get() = piles.filter { it.kind == PieceKind.PROP }.associate { it.id to it.rolls }
 
 private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() || it.theirs.isNotEmpty() }.associate { it.id to (it.chips to it.theirs) }
-
-internal val Sound.cue: Cue get() = when (this) {
-    Sound.KNOCK -> Cue.KNOCK
-    Sound.BUST -> Cue.BUST
-    Sound.JEER -> Cue.JEER
-    Sound.BLAST -> Cue.BLAST
-    Sound.CHEER -> Cue.CHEER
-    Sound.NIGHTFALL -> Cue.NIGHTFALL
-    Sound.DAWN -> Cue.DAWN
-    Sound.TIME_UP -> Cue.TIME_UP
-    Sound.BUZZER -> Cue.BUZZER
-    Sound.CLICK -> Cue.CLICK
-    Sound.TWANG -> Cue.TWANG
-    Sound.PULL -> Cue.PULL
-    Sound.DROP -> Cue.DROP
-    Sound.POUR -> Cue.POUR
-    Sound.FLICK -> Cue.FLICK
-    Sound.SLIDE -> Cue.SLIDE
-    Sound.LAND -> Cue.LAND
-    Sound.SHOT -> Cue.SHOT
-}
 
 private fun isHeardOtherwise(before: TableView, now: TableView): Boolean {
     val came = travels(before, now).keys

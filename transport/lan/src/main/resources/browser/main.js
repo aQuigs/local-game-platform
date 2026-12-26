@@ -17,17 +17,19 @@ import { wantMusic } from './music.js';
 import { keep } from './kept.js';
 import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
 import { overviews } from './overview.js';
+import { bringPictures } from './pictures.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS, SHEETS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
-import { SLOT_CUES, jolt, roll, rolled, shake } from './roll.js';
+import { ROLL_CUES, SLOT_CUES, jolt, roll, rolled, shake } from './roll.js';
 import { set } from './settings.js';
 import { countLines, showDrawings } from './sketch.js';
-import { kept, keptGoing, sound } from './sound.js';
+import { hurry, kept, keptGoing, sound } from './sound.js';
 import { isOpen, isWide, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
-import { callTo } from './turn.js';
+import { YOUR_TURN, callTo } from './turn.js';
+import { wanted } from './wanted.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
 // way lands on nothing, or at once on a table that holds none back
@@ -143,14 +145,16 @@ const KEPT = {
     BLOCK_SLIDING: keptGoing('block_slide'),
     CRANK_TURNING: keptGoing('trap_crank'),
     GUTTER_ROLLING: keptGoing('trap_gutter'),
+    FILINGS_DRAGGED: keptGoing('filings_drag'),
 };
 
 const OVER = sound('game_over', undefined, { isCall: true });
 
-const FILINGS_DRAGGED = keptGoing('filings_drag');
-
 // What each lens is heard with while it is lit, as the app's `LensTone`
-const TONES = ['green', 'red', 'yellow', 'blue'].map((name) => kept(`lens_${name}`));
+const TONES = { GREEN: kept('lens_green'), RED: kept('lens_red'), YELLOW: kept('lens_yellow'), BLUE: kept('lens_blue') };
+
+// Every sound of a table, by what the app calls it
+const HEARD = { ...ROLL_CUES, ...CUES, ...KEPT, ...TONES };
 
 // Whether seats race to make a move
 const isRace = () => offered.raced?.size > 0;
@@ -290,15 +294,13 @@ const act = {
 
     // And of a lens while it is lit, until what it gives stops it
     tone(lens) {
-        TONES[lens](1, 1);
-        return () => TONES[lens](0);
+        const tone = Object.values(TONES)[lens];
+        tone(1, 1);
+        return () => tone(0);
     },
 
     // And of what goes on and on, as wood that slides on wood, as loud and as quick as its board has it now
     keep: (cue, volume, pace) => KEPT[cue](volume, pace),
-
-    // And of iron filings as magnets drag them
-    comb: FILINGS_DRAGGED,
 
     // Only where it is offered, which a host that knows no such move never does
     use(feature) {
@@ -626,9 +628,6 @@ function fade() {
     }, FRESH);
 }
 
-/** Kept, since a page that shows none of a picture may let go of it. */
-const sheets = {};
-
 // All that comes into sight at once as a tower gets up from its board, or lies down on it again
 const TOWERS = ['DARKTOWER', 'TOWERPAD', 'TOWERBASE', 'TOWERDRUM', 'TOWEROUT', 'TOWERRISE', 'TOWERTOP'];
 
@@ -790,10 +789,11 @@ function show(news = { won: [] }) {
     Object.assign(document.documentElement.dataset, pageLooks(place?.look, showing?.view, place?.seat));
     const piles = showing?.view.piles ?? [];
     const form = piles.find(({ kind }) => kind === 'FORM');
-    // Fetched before the first card of a deck is in play
+    // Fetched before the first card of a deck is in play, or pig is thrown
     const decks = piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)]).filter((deck) => deck in PRINTS);
     const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
-    for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: SHEETS[deck]?.[0] ?? `${deck.toLowerCase()}.webp` });
+    const pigs = piles.some(({ kind }) => kind === 'PIG') ? ['PIGS'] : [];
+    const ahead = [...decks, ...towers, ...pigs].map((deck) => SHEETS[deck]?.[0] ?? `${deck.toLowerCase()}.webp`);
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
     keep(piles.filter(({ place: at }) => at?.type === 'cell'), now?.spots ?? [], act);
@@ -805,6 +805,8 @@ function show(news = { won: [] }) {
         piece?.classList.add('unsure');
         piece?.style.setProperty('animation-delay', `${aheadSince + UNSURE_AFTER - performance.now()}ms`);
     }
+    bringPictures(ahead);
+    hurry([...wanted(piles).map((cue) => HEARD[cue]), YOUR_TURN, OVER]);
     tell();
     wantMusic(isAtTable());
     dispatchEvent(new Event('drawn'));
@@ -823,7 +825,7 @@ function liftPicked() {
     line.handle((lying) => put(lying, { up: [...(lying.up ?? []).filter((card) => !were.includes(card)), ...now] }));
 }
 
-await keepPictures();
+keepPictures();
 
 // Another invite to the same home is to another table
 addEventListener('hashchange', () => location.href !== stayed && location.reload());

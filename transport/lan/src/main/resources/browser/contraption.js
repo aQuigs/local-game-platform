@@ -1,3 +1,4 @@
+import { bring } from './arriving.js';
 import { h } from './dom.js';
 import { follow } from './drag.js';
 import { rubbed } from './heard.js';
@@ -512,19 +513,12 @@ function show(taking) {
     redraw();
 }
 
-/** Has the shapes of its parts sent, once for this page and every picture of a table in it, and again as long as that fails. */
+/** Has the shapes of its parts sent, once for this page and every picture of a table in it. */
 async function ask() {
     isAsked = true;
-    parent.trapShapes ??= parent.fetch('contraption.bin');
-    try {
-        const answer = await parent.trapShapes;
-        if (!answer.ok) throw new Error(answer.status);
-        shapes = { ...solid, file: await answer.clone().arrayBuffer(), shader: SHADER };
-        redraw();
-    } catch {
-        parent.trapShapes = undefined;
-        setTimeout(ask, AHEAD);
-    }
+    const file = await fetch(await bring('contraption.bin'));
+    shapes = { ...solid, file: await file.arrayBuffer(), shader: SHADER };
+    redraw();
 }
 
 /**

@@ -4,6 +4,7 @@ import { dieAt, drawSpots, pictureAt } from './pieces.js';
 import { act } from './props.js';
 import { isStillWanted } from './screens.js';
 import { kept, sound } from './sound.js';
+import { MONEY, OCEAN } from './soundings.js';
 import { TUNES } from './tower.js';
 
 // How long the first die of a roll takes to come to rest, how much longer each one after it, and how often it shows another face
@@ -22,15 +23,12 @@ const SHAKING = 1430;
 const SHAKES = 20;
 
 // What a slot machine is heard with, as the app's `OceanCue`
-const OCEAN = ['PRESSED', 'BOOSTED', 'HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'HORN_BIG', 'STOPPED', 'CHEST', 'HELD', 'BURST', 'WILD', 'CHORD', 'COUNTING', 'COUNTED', 'SPLASH', 'OPENED', 'POPPED', 'TUNE', 'FREE_TUNE'];
 const OCEAN_CUES = Object.fromEntries(OCEAN.map((name) => [name, sound(`slot_${name.toLowerCase()}`, 1)]));
 // Those that are kept going, as the app's `Kept`
 const KEPT = Object.fromEntries(['HORN_FEW', 'HORN_SOME', 'HORN_MANY', 'HORN_BIG', 'HELD', 'COUNTING', 'TUNE', 'FREE_TUNE'].map((name) => [name, kept(`slot_${name.toLowerCase()}`, { isTune: name.endsWith('TUNE') })]));
 
 // What a Cash Machine, a Green Machine and Triple Red Hot 7s are heard with, as the app's `MoneyCue`, of which the reels of the first stop with any of four, and those of these that are kept going
-const MONEY = ['CASH_ONE', 'CASH_TWO', 'CASH_FIVE', 'CASH_ZERO', 'CASH_COUNTED', 'GREEN_PRESSED', 'GREEN_STOPPED', 'GREEN_SMALL', 'GREEN_MIDDLE', 'GREEN_LARGE', 'GREEN_COUNTED',
-    ...['PRESSED', 'SET', 'STOPPED_1', 'STOPPED_2', 'STOPPED_3', 'BONUS_1', 'BONUS_2', 'BONUS_3', 'BELL', 'WILD_1', 'WILD_2', 'WILD_3', 'COUNTED', 'WON', 'START', 'TIMES', 'TOLD'].map((name) => `REDHOT_${name}`)];
-const MONEY_CUES = { CASH_STOPPED: sound('cash_stopped', 4), ...Object.fromEntries(MONEY.map((name) => [name, sound(name.toLowerCase(), 1)])) };
+const MONEY_CUES = { ...Object.fromEntries(MONEY.map((name) => [name, sound(name.toLowerCase(), 1)])), CASH_STOPPED: sound('cash_stopped', 4) };
 // All that any of them is heard with, whether as it goes or as a key of it is pressed
 export const SLOT_CUES = { ...OCEAN_CUES, ...MONEY_CUES };
 const MONEY_KEPT = ['CASH_TURNING', 'CASH_TEN', 'CASH_WAITING', 'CASH_ZEROS', 'CASH_RED', 'CASH_WIN_2', 'CASH_WIN_5', 'CASH_WIN_15', 'CASH_WIN_20', 'CASH_WIN_25', 'CASH_WIN_99', 'CASH_WIN_199', 'CASH_WIN_499', 'CASH_WIN_ON',
@@ -45,6 +43,8 @@ const patter = sound('pigs', 3);
 const rattle = sound('tray', 1);
 const ticking = sound('wheel', 1);
 const BEATS = { ...SLOT_CUES, PROP_HIT: sound('claves', 1), PIN_PASSED: sound('flapper', 3), BALL_ROLLED: sound('rolling', 1), BALL_STRUCK: sound('ball', 3), BALL_RATTLED: sound('rattle', 3), DIE_POPPED: sound('pop', 1), BUGLE_BLOWN: sound('bugle', 1), GATE_OPENED: sound('bell', 1), HORSES_GALLOPED: sound('hooves', 3), HORSES_SLOWED: sound('hooves_slowed', 1), CROWD_ROARED: sound('crowd', 1), MOTOR_TURNED: sound('tower_motor', 3), MOTOR_STOPPED: sound('tower_motor_stopped', 1), MOTOR_STOPPED_SOON: sound('tower_motor_stopped_soon', 1), ...Object.fromEntries(TUNES.map((tune) => [tune, sound(`tower_${tune.toLowerCase()}`, 1)])) };
+// All of these, as the app's `Cue`, `OceanCue`, `MoneyCue` and `TowerTune`
+export const ROLL_CUES = { ...BEATS, ...KEPT, DIE_ROLLED: clack, DICE_ROLLED: clatter, PIGS_ROLLED: patter, TRAY_SHAKEN: rattle, WHEEL_SPUN: ticking };
 
 // How long what is kept going takes to fade away once it is over, if it does not say, in so many steps, as in the app's TableCues
 const [FADING, FADES] = [600, 12];

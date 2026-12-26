@@ -53,6 +53,8 @@ export class Line {
     #name;
     #socket;
     #nextCall;
+    // Whether the host has answered before, on a socket that was lost or left
+    #isReturning = false;
     // When each version of the game being played was shown on this socket, oldest first
     #shown = [];
     // Since when the game has held, while it does, which time stands still for
@@ -222,7 +224,8 @@ export class Line {
             const [message, came, racesBefore] = [JSON.parse(data), performance.now(), races];
 
             clearTimeout(unanswered);
-            isAnswered = true;
+            if (!isAnswered && this.#isReturning) dispatchEvent(new Event('returned'));
+            isAnswered = this.#isReturning = true;
             if (socket !== this.#socket) return;
 
             if (message.type === 'showing' && message.promptedSince?.length > 0) {

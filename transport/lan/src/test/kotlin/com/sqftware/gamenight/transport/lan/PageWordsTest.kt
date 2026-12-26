@@ -1,7 +1,10 @@
 package com.sqftware.gamenight.transport.lan
 
+import com.sqftware.gamenight.platform.ANYWHERE
+import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Example
 import com.sqftware.gamenight.platform.ExampleStep
+import com.sqftware.gamenight.platform.sounds
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Deck
@@ -78,6 +81,9 @@ class PageWordsTest {
 
     @Test
     fun everySoundOfAPiece() = assertNamed("main.js", Regex("[A-Z]+_[A-Z]+(?=:)").findAll(textOf("heard.js")).map { it.value }.toList()) { "$it: sound(" }
+
+    @Test
+    fun everySoundThatATableWantsFirst() = assertNamed(listOf("main.js", "roll.js"), (PieceKind.entries.flatMap { it.sounds } + ANYWHERE).filterIsInstance<Cue>().map { it.name }) { " $it: " }
 
     @Test
     fun everyPlaceOfAPile() = assertNamed(listOf("table.js", "parting.js"), PilePlace.serializer().names()) { "'$it'" }

@@ -241,7 +241,7 @@ function houseRules({ guide: { rules = [] } = {} }) {
 }
 
 /** A phone's window held upright, which still.html draws a table in where nothing answers a click. */
-const stillFrame = (attributes = {}) => h('iframe', { src: 'still.html', sandbox: 'allow-scripts allow-same-origin', tabindex: '-1', 'aria-hidden': 'true', ...attributes });
+const stillFrame = (attributes = {}) => h('iframe', { srcdoc: files['still.html'], sandbox: 'allow-scripts allow-same-origin', tabindex: '-1', 'aria-hidden': 'true', ...attributes });
 
 /** Has `frame` show that, at once or, if it is not there yet, as soon as it is. */
 function showIn(frame, shown) {
