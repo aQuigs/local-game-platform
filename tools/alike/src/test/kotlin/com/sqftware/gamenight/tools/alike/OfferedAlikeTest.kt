@@ -15,12 +15,12 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.anyRules
 import com.sqftware.gamenight.table.movers
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.transport.lan.answers
@@ -141,7 +141,7 @@ class OfferedAlikeTest {
     private fun <S> play(game: Game<S>, players: Int, seed: Long, steps: Int) {
         val random = Random(seed)
         // First by those that most tables have, which a few at random may all miss
-        val rules = (if (seed == 1L) Rules.DEFAULT else game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option, random) }).fitted(game.options, players)
+        val rules = (if (seed == 1L) Rules.DEFAULT else game.anyRules(random)).fitted(game.options, players)
         var last: Seat? = null
         var played = 0
 
@@ -158,8 +158,6 @@ class OfferedAlikeTest {
         }
         matches.take(steps).last()
     }
-
-    private fun <T : Any> Rules.withAny(option: RuleOption<T>, random: Random) = with(option, option.choices.random(random))
 
     /** What a seat is offered that is shown [view] and [moves], and again after each of a few touches. Unless it is [fresh], it may still have picked something. */
     private fun ask(told: String, view: TableView, moves: List<Move>, fresh: Boolean, random: Random) {

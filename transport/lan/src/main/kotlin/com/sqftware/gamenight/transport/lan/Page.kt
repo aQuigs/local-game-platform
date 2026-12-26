@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.PocketMake
 import com.sqftware.gamenight.table.PocketView
 import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.PoolCue
+import com.sqftware.gamenight.table.PoolMake
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PoolView
 import com.sqftware.gamenight.table.Print
@@ -193,7 +194,7 @@ internal val WRITTEN by lazy {
             }
         },
         "poolplan.js" to with(PoolTable) {
-            "export const SHADER = ${Json.encodeToString(shader)};\nexport const [FINE, BALLS, BALL, WIDE, LONG] = [$FINE, $BALLS, $BALL, $WIDE, $LONG];\n" +
+            "export const SHADERS = ${Json.encodeToString(PoolMake.entries.associate { it.name to it.shader })};\nexport const [FINE, BALLS, BALL, WIDE, LONG] = [$FINE, $BALLS, $BALL, $WIDE, $LONG];\n" +
                 "export const REACH = { ${PoolTable.Reach.entries.joinToString { "$it: ${it.up}" }} };\n" +
                 "export const POCKETS = [${PoolTable.Pocket.entries.joinToString { "{ at: ${it.at.written}, radius: ${it.radius}, mouth: ${it.mouth.written} }" }}];\n"
         } + with(PoolCue) { "export const [HALF_TURN, ALL, FARTHEST, SLOWEST, FASTEST] = [$HALF_TURN, $ALL, $FARTHEST, $SLOWEST, $FASTEST];\n" } + with(PoolView) {

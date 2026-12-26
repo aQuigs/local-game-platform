@@ -342,13 +342,7 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
                     }
                 }
                 .drawBehind {
-                    val seen = scene(size, beside.toPx())
-                    val camera = seen.pose.camera(size, beside.toPx())
-                    picture.draw(this, seen, isSettled && !isTouched) {
-                        show(camera)
-                        show(seen)
-                        look.run { show(seen.table, seen.cue, hasAim = seen.aim != null) }
-                    }
+                    draw(scene(size, beside.toPx()), look, picture, beside.toPx(), isStill = isSettled && !isTouched)
                 },
         )
         if (isPictured) return@Box
@@ -362,6 +356,25 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
             }
         }
     }
+}
+
+private fun <T> DrawScope.draw(scene: CueScene<T>, look: CueLook<T>, picture: TracedPicture, beside: Float, isStill: Boolean) where T : Piece, T : CueTable {
+    val camera = scene.pose.camera(size, beside)
+
+    picture.draw(this, scene, isStill) {
+        show(camera)
+        show(scene)
+        look.run { show(scene.table, scene.cue, hasAim = scene.aim != null) }
+    }
+}
+
+/** An [empty] one from above, in the look of the table. */
+@Composable
+internal fun <T> Swatch(empty: T, look: CueLook<T>, modifier: Modifier) where T : Piece, T : CueTable {
+    val picture = rememberTracedPicture(look.shader)
+
+    // Struck, so that nothing is aimed at
+    Box(modifier.drawBehind { draw(CueScene(look.above(size, beside = 0f, heading = 0f), empty, PoolCue(Seat(0), fast = PoolCue.SLOWEST), stick = null, aim = null), look, picture, beside = 0f, isStill = true) })
 }
 
 /** What handles the cue of a seat here: how it is held as this screen has it, and to hold it another way, which others are told now and then, and once that is done. */

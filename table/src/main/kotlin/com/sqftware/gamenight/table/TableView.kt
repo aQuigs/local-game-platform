@@ -75,7 +75,7 @@ sealed interface PilePlace {
     @SerialName("seat")
     data object AtSeat : PilePlace
 
-    /** In the middle of the table, in front of its seat. */
+    /** In the middle of the table, in front of its seat. Where every seat has one, they are kept in view rather than in a row that scrolls, so a game has them there from start to end or not at all. */
     @Serializable
     @SerialName("middle")
     data object InMiddle : PilePlace
@@ -411,6 +411,7 @@ enum class Glow {
  * [sources] are the piles that what comes to it is seen to come from, though they keep what they have: a piece like its own, or what they say, as "+1", which goes on to its die and turns that into another. Off a board, it is [cameFrom].
  * [tags] are what everyone has been told of those at these positions, whoever sees them.
  * Where it [isHandled], it is a hand of cards that lies as its holder puts it, which everyone sees them do, as [Snapshot.handled] says.
+ * Everyone is then kept in view, so a game says it from start to end, of an empty hand too.
  */
 @Serializable
 data class PileView(

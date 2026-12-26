@@ -4,7 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.PocketMake
-import com.sqftware.gamenight.table.PoolTable
+import com.sqftware.gamenight.table.PoolMake
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
@@ -15,6 +15,6 @@ class TracedPictureTest {
     /** As the app would close where Android refuses one. */
     @Test
     fun androidTakesEveryShaderThatThePageHasToo() {
-        for (shader in listOf(IceTray.shader) + Lane.Bed.entries.map { it.shader } + PoolTable.shader + PocketMake.entries.map { it.shader }) traced(shader)
+        for (shader in listOf(IceTray.shader) + Lane.Bed.entries.map { it.shader } + PoolMake.entries.map { it.shader } + PocketMake.entries.map { it.shader }) traced(shader)
     }
 }

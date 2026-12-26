@@ -383,17 +383,17 @@ class GameTableTest {
             }
         }
 
-        fun assertEachHasALine() {
+        fun assertSaid(lines: Int) {
             val far = compose.onAllNodes(hasText("Chips", substring = true)).fetchSemanticsNodes().map { it.layout }.filter { it.layoutInput.style.textAlign == TextAlign.Center }
             val wide = with(compose.density) { far.map { (it.getLineRight(0) - it.getLineLeft(0)).toDp() } }
 
-            assertEquals(seats.drop(1).map { said.size }, far.map { it.lineCount })
+            assertEquals(seats.drop(1).map { lines }, far.map { it.lineCount })
             assertTrue("the first is $wide wide", wide.all { it > 60.dp })
         }
 
-        assertEachHasALine()
+        assertSaid(lines = 1)
         said += listOf("Bet" to "25", "Total" to "20")
-        assertEachHasALine()
+        assertSaid(lines = 2)
     }
 
     @Test
@@ -475,15 +475,15 @@ class GameTableTest {
 
     @Test
     fun nothingMovesAsAPlayerWithALongNameBesideTheCornerIsWaitedOnAndGoesOffline() {
-        val five = HandTable(5)
-        val others = five.players.dropLast(1).map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == ann) }
-        var last by mutableStateOf(SeatUi(five.seats.last(), "Bartholomew Fitzgerald", toAct = false, here = false))
+        val four = HandTable(4)
+        val others = four.players.dropLast(1).map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == ann) }
+        var last by mutableStateOf(SeatUi(four.seats.last(), "Bartholomew Fitzgerald", toAct = false, here = false))
         compose.show {
             DeviceConfigurationOverride(smallPhone then DeviceConfigurationOverride.FontScale(1.3f)) {
-                GameTable(TableUi(five.view(hand = "3C"), others + last, emptyMap()), onMove = { _, _ -> }, menu = listOf(MenuItem(R.string.how_to_play) {}))
+                GameTable(TableUi(four.view(hand = "3C"), others + last, emptyMap()), onMove = { _, _ -> }, menu = listOf(MenuItem(R.string.how_to_play) {}))
             }
         }
-        val piles = five.seats.flatMap { listOf(five.hand(it), five.up(it), five.down(it)) } + five.deck + five.pile
+        val piles = four.seats.flatMap { listOf(four.hand(it), four.up(it), four.down(it)) } + four.deck + four.pile
         fun places() = piles.map { compose.onNodeWithTag(pileTag(it)).fetchSemanticsNode().boundsInRoot }
         val before = places()
 
@@ -571,7 +571,9 @@ class GameTableTest {
     fun theHandLiesLowerBeforeTheCardsInTheMiddleShrinkPastMakingOut() {
         val eight = HandTable(8)
         val seats = eight.players.map { SeatUi(it.seat, it.name, toAct = it.seat == ann, here = it.seat == ann) }
-        val view = eight.view(hand = "3C 4D 5H 6S 7C 8D 9H", up = "", down = 0, others = { Holding(hand = 7, up = "", down = 0) })
+        val dealt = eight.view(hand = "3C 4D 5H 6S 7C 8D 9H", up = "", down = 0, others = { Holding(hand = 7, up = "", down = 0) })
+        // For all of them to be kept in view, in two rows
+        val view = dealt.copy(piles = dealt.piles.map { if (it.id == eight.hand(it.id.seat ?: ann) && it.id.seat != ann) it.copy(isHandled = true) else it })
         compose.show { DeviceConfigurationOverride(smallPhone) { GameTable(TableUi(view, seats, mapOf(ann to words(16))), onMove = { _, _ -> }, Modifier.testTag("table")) } }
         val table = compose.onNodeWithTag("table").fetchSemanticsNode().boundsInRoot
         val deck = compose.onNodeWithTag(pileTag(eight.deck)).fetchSemanticsNode().boundsInRoot

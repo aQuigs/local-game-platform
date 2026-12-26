@@ -1,3 +1,4 @@
+import { liked } from './dom.js';
 import { SHADER } from './glass.js';
 import { times } from './live.js';
 import { painter } from './shader.js';
@@ -24,7 +25,7 @@ void main() {
 let canvas;
 
 /** Of the `looks` of a game's marbles by their make, those of the make that the host likes. */
-export const made = (looks) => looks[document.documentElement.dataset.marbles] ?? looks.CLASSIC;
+export const made = (looks) => liked('marbles', looks);
 
 /**
  * Draws glass marbles, however they are turned, with the shader that the app has too, all at once for the sake of a slow device: each looks as its `look`

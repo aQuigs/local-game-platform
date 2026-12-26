@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.then
@@ -582,7 +583,11 @@ class BoardTest {
                     val said = compose.onAllNodesWithText(yeses.first(), substring = true).fetchSemanticsNodes().map { it.layout }
                     assertEquals(told, List(count) { false }, said.map { it.hasVisualOverflow || it.isLineEllipsized(it.lineCount - 1) })
 
-                    asks.forEach { compose.onNodeWithTag(pileTag(it.to)).performClick() }
+                    for (ask in asks) {
+                        val card = compose.onNodeWithTag(pileTag(ask.to))
+                        if (count > 4) card.performScrollTo()
+                        card.performClick()
+                    }
                     assertEquals(told, asks, played)
                 }
             }

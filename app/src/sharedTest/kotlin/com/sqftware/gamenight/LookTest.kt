@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.PoolMake
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.ui.Wording
@@ -82,6 +83,7 @@ class LookTest : PhonesNearby() {
         choose("Amber")
         choose("Maple and walnut")
         choose("Cat's eye")
+        choose("Lagoon")
         compose.onNodeWithText("Green").assertIsNotSelected()
         compose.onNodeWithText("Burgundy").assertIsSelected()
         compose.onNodeWithText("Stripes").assertIsSelected()
@@ -90,7 +92,8 @@ class LookTest : PhonesNearby() {
         compose.onNodeWithText("Amber").assertIsSelected()
         compose.onNodeWithText("Maple and walnut").assertIsSelected()
         compose.onNodeWithText("Cat's eye").assertIsSelected()
-        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.RUBY, DominoSet.AMBER, BlockSet.MAPLE, marbles = MarbleMake.CATS_EYE), ann.look)
+        compose.onNodeWithText("Lagoon").assertIsSelected()
+        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.RUBY, DominoSet.AMBER, BlockSet.MAPLE, marbles = MarbleMake.CATS_EYE, pool = PoolMake.LAGOON), ann.look)
         assertOn(Felt.BURGUNDY)
         shoot("look-burgundy-stripes")
 

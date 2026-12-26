@@ -1,15 +1,5 @@
 package com.sqftware.gamenight.table
 
-import kotlin.math.pow
-import kotlin.math.roundToInt
-
-/** How much red, green and blue light something sends back, from 0 to 1, as a shader takes it, and not as a screen has it. */
-private class Tint(val red: Double, val green: Double, val blue: Double, val isMetal: Boolean = false) {
-    val written get() = "vec3($red, $green, $blue)"
-    val painted get() = "vec4($red, $green, $blue, ${if (isMetal) 1.0 else 0.0})"
-    val shown get() = listOf(red, green, blue).fold(0) { all, light -> all * 256 + (light.pow(1 / 2.2) * 255).roundToInt() }
-}
-
 /** What the rings slide on. */
 private enum class Surface { HARD_BOARD, WOOD, MARBLE, PAINT }
 
@@ -18,11 +8,11 @@ private enum class Surface { HARD_BOARD, WOOD, MARBLE, PAINT }
  * pockets, [cup], and what the [cue] ring and those of each team are painted, which have to be told apart and stand out.
  */
 enum class PocketMake(
-    private val surface: Surface, private val from: Tint, private val to: Tint, private val ink: Tint, private val frame: Pair<Tint, Tint>, private val cup: Tint, private val cue: Tint, private val first: Tint, private val second: Tint,
+    private val surface: Surface, private val from: Pigment, private val to: Pigment, private val ink: Pigment, private val frame: Pair<Pigment, Pigment>, private val cup: Pigment, private val cue: Pigment, private val first: Pigment, private val second: Pigment,
 ) {
     CLASSIC(
-        Surface.HARD_BOARD, Tint(0.62, 0.300, 0.040), Tint(0.74, 0.410, 0.072), Tint(0.0, 0.100, 0.085), Tint(0.36, 0.180, 0.050) to Tint(0.52, 0.290, 0.100), Tint(0.21, 0.102, 0.031),
-        Tint(1.0, 0.70, 0.020), Tint(0.80, 0.020, 0.016), Tint(0.006, 0.270, 0.190),
+        Surface.HARD_BOARD, Pigment(0.62, 0.300, 0.040), Pigment(0.74, 0.410, 0.072), Pigment(0.0, 0.100, 0.085), Pigment(0.36, 0.180, 0.050) to Pigment(0.52, 0.290, 0.100), Pigment(0.21, 0.102, 0.031),
+        Pigment(1.0, 0.70, 0.020), Pigment(0.80, 0.020, 0.016), Pigment(0.006, 0.270, 0.190),
     ),
     ;
 

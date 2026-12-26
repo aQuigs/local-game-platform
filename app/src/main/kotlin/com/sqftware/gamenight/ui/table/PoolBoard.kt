@@ -37,15 +37,20 @@ import com.sqftware.gamenight.table.PoolView
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.spinBetween
 import com.sqftware.gamenight.table.spunBetween
+import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 // All as in the page's pool.js
 
 internal val PoolBoard = Whole(aspect = 1.9f, isAsWide = true) { pile, ui, touches, modifier -> Shooting(pile, PoolLook, ui, touches, modifier) }
 
+/** The whole table, without its balls, in the look of the table. */
+@Composable
+internal fun PoolSwatch(modifier: Modifier) = Swatch(PoolTable(emptyList()), PoolLook, modifier)
+
 private val Ivory = listOf(Color(0xFFFFFDF4), Color(0xFFE4DDC8), Color(0xFFA9A28E))
 
 private object PoolLook : CueLook<PoolTable> {
-    override val shader: String @Composable get() = PoolTable.shader
+    override val shader: String @Composable get() = LocalTableColors.current.pool.shader
     override val radius = RADIUS
 
     override fun of(piece: Piece) = piece as? PoolTable

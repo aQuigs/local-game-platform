@@ -1,7 +1,7 @@
-import { h } from './dom.js';
+import { h, liked } from './dom.js';
 import { follow } from './drag.js';
 import { NEAR, along, beyond, cueBoard, dragged, heldCue, hold, onTheWay } from './cueboard.js';
-import { BALL, BALLS, FACE, FARTHEST, FINE, POCKETS, SHADER, VIEW } from './poolplan.js';
+import { BALL, BALLS, FACE, FARTHEST, FINE, POCKETS, SHADERS, VIEW } from './poolplan.js';
 import { at, called, holding, marked, sighted, slid, stick, struck, tipOf, tipped, turned } from './pooling.js';
 import { spinBetween, spunBetween } from './spin.js';
 import { turnsOf } from './traced.js';
@@ -12,7 +12,8 @@ const ringed = (place, radius) => (place ? [...place, radius] : [0, 0, 0]);
 const isCentered = (cue) => !cue.aside && !cue.above;
 
 const LOOK = {
-    SHADER, sighted, struck, turned, holding,
+    get SHADER() { return liked('pool', SHADERS); },
+    sighted, struck, turned, holding,
     TAKES: { turn: 4, lines: 2, ringed: 3 },
     RADIUS: BALL,
     ABOVE: { WIDE: VIEW.HALF_WIDE, LONG: VIEW.HALF_LONG, HIGH: VIEW.ABOVE },

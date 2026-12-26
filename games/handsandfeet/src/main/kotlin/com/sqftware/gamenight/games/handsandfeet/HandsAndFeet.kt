@@ -34,6 +34,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
@@ -172,6 +173,13 @@ object HandsAndFeet : BookGame<HandsAndFeetState>(words) {
     }
 
     override fun teams(players: Int, rules: Rules) = sides(players, rules).size.takeIf { it < players }?.let { teamsAcross(it, each = 2) }
+
+    // By their seats, or everyone's would all be kept in view for that moment alone. Not in the state, as a paused game has to come out as it was
+    override fun view(state: HandsAndFeetState, seat: Seat): TableView {
+        val view = super.view(state, seat)
+
+        return view.copy(piles = view.piles.map { if (it.place == PilePlace.InMiddle && it.id.seat != null) it.copy(place = PilePlace.AtSeat) else it })
+    }
 
     override fun notice(state: HandsAndFeetState, seat: Seat): Notice? =
         outcome(state)?.lastWord() ?: state.takeIf { it.step == Step.PLAY && seat == it.turn }?.fault?.let(::Notice) ?: state.notice

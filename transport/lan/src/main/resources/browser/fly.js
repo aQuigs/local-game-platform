@@ -295,9 +295,12 @@ function payments(before, now) {
 
 function payChips(before, page) {
     for (const { from, to: { node, box }, amount } of payments(before, purses(page))) {
-        const thrown = h('div', { class: 'thrown' }, drawChips(fewest(amount, WORTHS.filter((worth) => worth <= from.most))));
+        // Over the page to a row that scrolls, as a card is, and as large as there
+        const isOver = node.closest('.seat-row');
+        const style = isOver && `position: fixed; inset: ${box.y}px auto auto ${box.x}px; width: ${box.width}px; height: ${box.height}px; --card: ${getComputedStyle(node).getPropertyValue('--card')}`;
+        const thrown = h('div', { class: 'thrown', ...(style && { style }) }, drawChips(fewest(amount, WORTHS.filter((worth) => worth <= from.most))));
 
-        node.append(thrown);
+        (isOver ? document.getElementById('page') : node).append(thrown);
         send(thrown, [{ translate: `${from.box.x - box.x}px ${from.box.y - box.y}px` }, { translate: '0 0' }], { duration: PAYMENT, easing: 'ease-out' });
     }
 }
