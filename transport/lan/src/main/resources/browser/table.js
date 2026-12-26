@@ -8,7 +8,7 @@ import { wordPages } from './fit.js';
 import { isToBetOn } from './chips.js';
 import { h, listed, overAll, style } from './dom.js';
 import { hasFinger } from './kept.js';
-import { MOST_ABREAST, gridOf, scrolls } from './inrow.js';
+import { MOST_ABREAST, gridOf, isInRows, scrolls } from './inrow.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
 import { filingsBoard } from './filings.js';
 import { formSheet } from './form.js';
@@ -413,7 +413,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // As of a bid
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips(pile) ? 'for-chips' : ''} ${handling ? 'handled' : ''} ${pile === hand && isKept(pile) && !lookOf(pile).isRacked ? 'kept' : ''} ${handling?.isClosed ? 'closed' : ''}`, 'data-at': keyOf(pile.id), 'data-sources': cameBy(pile), ...(isForChips(pile) && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${pile.deck && isInRows(pile, view) ? 'in-rows' : ''} ${over ? 'covered' : ''} ${isForChips(pile) ? 'for-chips' : ''} ${handling ? 'handled' : ''} ${pile === hand && isKept(pile) && !lookOf(pile).isRacked ? 'kept' : ''} ${handling?.isClosed ? 'closed' : ''}`, 'data-at': keyOf(pile.id), 'data-sources': cameBy(pile), ...(isForChips(pile) && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
             h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside && !card ? 'deep' : ''} ${card ? 'on-card' : ''}`, style: card?.picture, ...(pressed ? { onclick: ({ target }) => target.closest('button') || pressed() } : opening(pile)), 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             isForChips(pile) ? drawStacks(pile.chips) : drawChips(pile.chips),

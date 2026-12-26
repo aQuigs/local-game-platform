@@ -105,6 +105,9 @@ private const val ABREAST = 4
 /** What more of them than this play to the middle is in two rows too. */
 private const val MOST_ABREAST = 5
 
+/** How high a phone is that has room for two lines of what lies in rows itself. */
+internal val TallPhone = 700.dp
+
 /** How many of a row of seats that scrolls are in view, so that a little of the next tells that there are more, and the widest that each is. */
 private const val IN_VIEW = 3.4f
 private val WidestSeat = 104.dp
@@ -203,6 +206,9 @@ data class Spot(
 
     /** How far it is from row to row, in card widths. */
     val rowStep: Float get() = if (isAllFaceCards) HEAD else look.aspect + ROWS_APART
+
+    /** How much of each piece shows over the row under it, in card widths. */
+    val shows: Float get() = if (rows > 1) minOf(rowStep, look.aspect) else look.aspect
 
     /** As it lies at one of several seats across the table. */
     fun crowded() = copy(rows = if (!isAllFace || shown.size <= MOST_IN_ROW) 1 else if (isAllFaceCards) rowsOf(MOST_IN_ROW) else 2)
@@ -362,9 +368,9 @@ private val List<Group>.hasCards get() = any { group -> group.spots.any { it.pil
 
 /**
  * Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. A device that
- * only watches sees it from the first seat, whose piles lie as a far seat's do, its hand among them. Its board is seen whole where it [seesWhole].
+ * only watches sees it from the first seat, whose piles lie as a far seat's do, its hand among them. Its board is seen whole where it [seesWhole], and what lies in the middle takes more of its height where it [isTall].
  */
-class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet(), seesWhole: Boolean = false, private val handled: Map<Seat, Handling> = emptyMap(), isAhead: Boolean = false) {
+class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet(), seesWhole: Boolean = false, private val handled: Map<Seat, Handling> = emptyMap(), isAhead: Boolean = false, isTall: Boolean = true) {
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.inTurnFrom(near).drop(1)
 
@@ -448,8 +454,8 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
     /** What those play to the middle: in one row, or in two where they are too many for that. Of a row that scrolls it is in view over their names, unless only some of them play there, when it stays by its seat. */
     val farMiddle: List<Strip> = when {
-        // Fewer fit in one where each plays to several piles, whether or not there is anything on them yet
-        isOverGrid -> across.inRows(if (across.size > if (across.all { playedBy(it) > 1 }) ABREAST else MOST_ABREAST) 2 else 1)
+        // Fewer fit in one where each plays to several piles, whether or not there is anything on them yet, or has one there that lies in rows itself, if there is height for that
+        isOverGrid -> across.inRows(if (across.size > if (across.all { playedBy(it) > 1 || isTall && isInRows(it) }) ABREAST else MOST_ABREAST) 2 else 1)
         scrolls -> emptyList()
         across.size > MOST_ABREAST -> rows
         else -> listOf(far)
@@ -514,6 +520,8 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
     /** To how many piles in the middle it plays. */
     private fun playedBy(seat: SeatUi) = theirs.count { it.id.seat == seat.seat && it.place == PilePlace.InMiddle }
+
+    private fun isInRows(seat: SeatUi) = group(seat, PilePlace.InMiddle).spots.any { it.rows > 1 }
 
     private fun handling(pile: PileView) = handled[pile.holder]?.takeIf { pile.isHandled && it.isOf(pile) }
 

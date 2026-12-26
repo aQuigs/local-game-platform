@@ -25,3 +25,6 @@ fun Card.runsDownTo(next: Card): Boolean = next.rank.aceLow == rank.aceLow - 1 &
 /** Every choice of [count] of these, each in the order they are in. */
 fun <T> List<T>.choose(count: Int): List<List<T>> =
     if (count == 0) listOf(emptyList()) else indices.flatMap { first -> drop(first + 1).choose(count - 1).map { listOf(this[first]) + it } }
+
+/** Every way to take one of each of these, in their order. */
+fun <T> List<List<T>>.oneOfEach(): List<List<T>> = fold(listOf(emptyList())) { ways, each -> ways.flatMap { way -> each.map { way + it } } }

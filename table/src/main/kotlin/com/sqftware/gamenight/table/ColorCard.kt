@@ -127,6 +127,9 @@ enum class Deck(
 
     /** What a medieval realm is built of in Dominion, with the name of the game both ways on the back. */
     KINGDOM(back = ScannedCard(CardSet.DOMINION, "back", "Dominion")),
+
+    /** What sets of cards to finish, each by its name in poker over an example of it. */
+    GOALS(isAllFace = true, isDrawn = true),
 }
 
 enum class CardColor {

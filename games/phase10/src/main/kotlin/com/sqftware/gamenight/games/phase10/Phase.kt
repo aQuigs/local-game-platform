@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.phase10
 
+import com.sqftware.gamenight.cards.oneOfEach
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
@@ -79,7 +80,7 @@ private fun List<Any>.counted() = groupingBy { it }.eachCount()
 data class Phase(val parts: List<Part>) {
     constructor(vararg parts: Part) : this(parts.toList())
 
-    private val ways = parts.fold(listOf(emptyList<List<Any>>())) { ways, part -> ways.flatMap { way -> part.ways.map { way + listOf(it) } } }.map { Way(it) }
+    private val ways = parts.map { it.ways }.oneOfEach().map { Way(it) }
 
     override fun toString() = if (parts.size > parts.distinct().size) "${parts.size} ${parts.first()}".replace("set", "sets") else parts.joinToString(" + ")
 
