@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What a tile is of, and how many of those passed win the game. */
 enum class Policy(val word: String, val toWin: Int, val print: Print) {
@@ -37,52 +38,69 @@ enum class Power(val does: String, val asks: String = "", val says: String = "")
 }
 
 /** What the table waits for. */
+@Serializable
 sealed interface Stage {
     /** For whoever runs for President to pick a Chancellor. */
+    @Serializable
     data object Nominating : Stage
 
     /** For everyone's vote, and then for them to be turned up together. */
+    @Serializable
     data object Voting : Stage
 
     /** For everyone to wonder whether the new Chancellor is Hitler. */
+    @Serializable
     data object Asked : Stage
 
     /** For the President to discard one of three tiles. */
+    @Serializable
     data object Discarding : Stage
 
     /** For the Chancellor to enact one of two, or to ask for a veto unless one [isRefused]. */
+    @Serializable
     data class Enacting(val isRefused: Boolean = false) : Stage
 
     /** For the President to agree to a veto or refuse it. */
+    @Serializable
     data object Vetoing : Stage
 
     /** For everyone to have seen who voted a government down, or that it agreed on a veto. */
+    @Serializable
     data object Failed : Stage
 
     /** For everyone to have seen a policy pass, before what comes of it. */
+    @Serializable
     data object Told : Stage
 
     /** For the President to pick someone to use a [power] on, now [at] one, which may change. */
+    @Serializable
     data class Using(val power: Power, val at: Seat? = null) : Stage
 
     /** For the President to have seen the next three tiles. */
+    @Serializable
     data object Peeking : Stage
 
     /** For the President to have seen the party card of the one [at] whom they looked. */
+    @Serializable
     data class Looking(val at: Seat) : Stage
 
     /** For everyone to wonder whether whoever was just executed was Hitler. */
+    @Serializable
     data class Executed(val seat: Seat) : Stage
 
     /** For everyone to have seen how it ended, and then who was who. */
+    @Serializable
     enum class Ending : Stage { WON, REVEALED, OVER }
 }
 
+@Serializable
 data class Government(val president: Seat, val chancellor: Seat)
 
 /** A policy on its track, and the two who passed it, or nobody where the people did or the game started with it. */
+@Serializable
 data class Enacted(val policy: Policy, val by: Set<Seat> = emptySet())
 
+@Serializable
 data class SecretHitlerState(
     /** Of each seat in turn. */
     val roles: List<Print>,

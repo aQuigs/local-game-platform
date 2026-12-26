@@ -1,58 +1,78 @@
 package com.sqftware.gamenight.games.magicalathlete
 
+import kotlinx.serialization.Serializable
+
 /** What has just happened in a race, for every power to make of what it will. */
+@Serializable
 sealed interface Event {
     /** Everyone is on Start, before the first turn. */
+    @Serializable
     data object Started : Event
 
     /** [who] rolled [face] for its main move, and keeps it. */
+    @Serializable
     data class Rolled(val who: Int, val face: Int) : Event
 
     /** [who] started a move on one side of [other] and ended it on the other. */
+    @Serializable
     data class Passed(val who: Int, val other: Int) : Event
 
     /** [who] came to a space, by itself or [together] with another that did at the same time. */
+    @Serializable
     data class Stopped(val who: Int, val together: Boolean) : Event
 
+    @Serializable
     data class Ended(val who: Int, val from: Int) : Event
 
     /** The power of [who] made a difference. */
+    @Serializable
     data class Happened(val who: Int) : Event
 }
 
 /** What is yet to happen in a race: by the power of the racer [by], or where that is null by a roll, the track or what a power has done before. It [says] so as it does. */
+@Serializable
 sealed interface Deed {
     val by: Int?
 
     /** Each moves so many [steps], all at once. In a main move, those that [helped] added to it. It may go [along] with another that has just moved. */
+    @Serializable
     data class Goes(val steps: Map<Int, Int>, override val by: Int?, val says: String, val helped: List<Int> = emptyList(), val along: Int? = null) : Deed
 
     /** What comes of a move or of the start is seen to, once a Copycat has picked and everyone who may go along has said whether they do. */
+    @Serializable
     data class Lands(val events: List<Event>) : Deed {
         override val by get() = null
     }
 
     /** Each is put on the space it is given, all at once. */
+    @Serializable
     data class Warps(val to: Map<Int, Int>, override val by: Int, val says: String) : Deed
 
+    @Serializable
     data class Trips(val who: List<Int>, override val by: Int?) : Deed
 
     /** It takes so many bronze chips, or gives them back. */
+    @Serializable
     data class Earns(val who: Int, val chips: Int, override val by: Int?) : Deed
 
+    @Serializable
     data class Leaves(val who: Int, override val by: Int) : Deed
 
     /** It has no main move this turn, and if that is by no power but because it had tripped, it stands up instead. */
+    @Serializable
     data class Stays(val who: Int, override val by: Int?, val says: String) : Deed
 
     /** It has the next turn: one more, or where that is not [extra], in place of all those before it. */
+    @Serializable
     data class GoesNext(override val by: Int, val extra: Boolean) : Deed
 
     /** Its player decides what to do with its [power], which is lost on it once it has another: for a Suckerfish, on which move to go along. */
+    @Serializable
     data class Asks(override val by: Int, val power: Racer, val move: Followed? = null) : Deed
 }
 
 /** A move that [who] made, on which another may go along. */
+@Serializable
 data class Followed(val who: Int, val from: Int, val to: Int)
 
 /** What a player says, or points at, to choose something. */

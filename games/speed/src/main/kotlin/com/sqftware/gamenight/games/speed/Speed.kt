@@ -30,7 +30,9 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.math.abs
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class SpeedState(
     val table: Table,
     /** Feeds each shuffle of a new reserve and moves on with every use, so a replay shuffles the same way. */
@@ -52,6 +54,7 @@ object Speed : CardGame<SpeedState> {
     override val name = "Speed"
     override val overview = "No turns, just two players throwing cards onto the same two piles, one up or one down, as fast as they can."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = SpeedState.serializer()
     override val players = 2..2
     override val options = listOf(sameRank, acesOnKings, jokers)
     override val inPlay = MidGame(10)

@@ -44,6 +44,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
+import kotlinx.serialization.Serializable
 
 /** How long a tick is, and in how many steps it is worked out: enough that no ball moves more than a few millimeters a step. */
 internal val TICK = 66.milliseconds
@@ -144,21 +145,28 @@ private val Vector3.mirrored: Vector3 get() = Vector3(x, -y, z)
  * Where a ball is: in an end's cup, loose in the toy, in an end's tray, rolling still or at rest, in a hand, down the chute toward an end, having
  * dropped through its rim so far [across] its middle, or out on the table, to be fetched to an [end]'s tray, a shot that [isShot] there or not.
  */
+@Serializable
 sealed interface Lying {
+    @Serializable
     data class Cup(val end: Int) : Lying
 
+    @Serializable
     data object Loose : Lying
 
+    @Serializable
     data class Tray(val end: Int) : Lying
 
     /**
      * In a hand, which carries it along its [way] from where it lay to where it puts it down in [end]'s tray or, [isToLever], in its lever's cup, in
      * so many [ticks], [gone] so far, letting go of it on the last.
      */
+    @Serializable
     data class Carried(val end: Int, val isToLever: Boolean, val way: List<Vector3>, val ticks: Int, val gone: Int = 0) : Lying
 
+    @Serializable
     data class Chute(val toward: Int, val left: Int = CHUTE_TICKS, val across: Double = 0.0) : Lying
 
+    @Serializable
     data class Out(val end: Int, val isShot: Boolean) : Lying
 }
 
@@ -168,6 +176,7 @@ sealed interface Lying {
  * on a court or a tray, and a basket [isRollingOut] from its chute until it lies in a tray. A loose one, or one in a tray, has been [still] so
  * many ticks, and loose [loose] so many.
  */
+@Serializable
 data class Ball(
     val at: Vector3,
     val lying: Lying,

@@ -33,7 +33,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class WhistState(
     override val tricks: Tricks,
     /** Feeds the next deal, and breaks a tie for who names its trump. */
@@ -54,6 +56,7 @@ object Whist : TrickGame<WhistState>() {
     override val name = "Knockout Whist"
     override val overview = "Each hand has one card fewer than the last. Take no tricks and you're knocked out, until only one player is left."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = WhistState.serializer()
     override val players = 2..7
     override val options = listOf(cardsOption, winnerNames)
     override val inPlay = MidGame(50)

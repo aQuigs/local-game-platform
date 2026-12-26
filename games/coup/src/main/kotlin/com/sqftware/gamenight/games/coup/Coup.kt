@@ -40,6 +40,7 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /**
  * What a seat can do in its turn, as a [button] for it reads and as everyone is [told] of it, and then of the [deed] once its claim
@@ -66,6 +67,7 @@ enum class Action(
 }
 
 /** That [seat] has a [card]. */
+@Serializable
 data class Claim(val seat: Seat, val card: Print)
 
 /** What becomes of the action once a card has been lost over it. */
@@ -79,33 +81,44 @@ enum class Upshot {
 }
 
 /** What the table waits for. */
+@Serializable
 sealed interface Stage {
     /** For the seat in turn to choose what it does. */
+    @Serializable
     data object Choosing : Stage
 
+    @Serializable
     data class Aiming(val action: Action) : Stage
 
     /** For all who may object to it, but for those who have [allowed] it. */
+    @Serializable
     data class Objecting(val allowed: Set<Seat> = emptySet()) : Stage
 
     /** For whoever made the claim to turn up a card: the one claimed, or else one to lose. */
+    @Serializable
     data class Proving(val challenger: Seat) : Stage
 
     /** For everyone to have seen that it was the one claimed. */
+    @Serializable
     data class Proven(val challenger: Seat) : Stage
 
     /** For everyone to have seen it go, or its replacement would seem to be the same card. */
+    @Serializable
     data class PutBack(val challenger: Seat) : Stage
 
+    @Serializable
     data class Losing(val seat: Seat, val upshot: Upshot) : Stage
 
     /** For everyone to have seen what was lost. */
+    @Serializable
     data class Lost(val upshot: Upshot) : Stage
 
     /** For the seat in turn to put back as many cards as it drew. */
+    @Serializable
     data object Swapping : Stage
 }
 
+@Serializable
 data class CoupState(
     val table: TableOf<Piece>,
     val contenders: Contenders,
@@ -125,6 +138,7 @@ object Coup : DeckGame<CoupState, Piece> {
     override val name = "Coup"
     override val overview = "Bluff your way through a corrupt court. Claim to be any character you like to take coins or lives, but if you're caught lying, you lose a card."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = CoupState.serializer()
     override val players = 2..10
     override val category = GameCategory.SOCIAL
     override val inPlay = MidGame(18, deal = 1)

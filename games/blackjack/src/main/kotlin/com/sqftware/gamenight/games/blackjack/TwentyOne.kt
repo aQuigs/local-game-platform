@@ -46,6 +46,7 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 internal const val DEALER_STANDS = 17
 private const val MANY_CARDS = 5
@@ -62,6 +63,7 @@ private const val CARDS_A_HAND = 4
 /** How far a hand has come. While [CHECKING], those asked insure their bets or not, and then the dealer looks for a blackjack. Once there is no hand left to play while [PLAYING], it is the dealer's turn. */
 enum class Stage { BETTING, DEALING, MATCHING, CHECKING, PLAYING, OVER }
 
+@Serializable
 data class TwentyOneState(
     val table: Table,
     val rules: Rules,
@@ -136,6 +138,7 @@ abstract class TwentyOne : CardGame<TwentyOneState>, GamblingGame<TwentyOneState
 
     override val category = GameCategory.GAMBLING
     override val hasHands = false
+    override val serializer = TwentyOneState.serializer()
     // The first to tell of what each seat has in all
     override val wire = 99
 

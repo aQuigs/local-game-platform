@@ -6,8 +6,8 @@ plugins {
 }
 
 dependencies {
-    // Moves and views can be written down, to cross between devices
-    implementation(libs.kotlinx.serialization.json)
+    // Moves and views can be written down, to cross between devices, and so can the state of a game, to be kept
+    api(libs.kotlinx.serialization.json)
 
     testFixturesApi(libs.junit)
     // What a watcher is shown is checked field by field, whatever fields there are

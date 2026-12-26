@@ -45,7 +45,10 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
+@Serializable
 data class TensState(
     val table: Table,
     val rules: Rules,
@@ -62,9 +65,11 @@ data class TensState(
     val isRoundOver: Boolean = false,
     val notice: Notice? = null,
 ) {
+    @Transient
     val stillIn: List<Seat> = seats(scores.size) - outIn.keys
 
     /** Those dealt into this round, which may since have put them out. */
+    @Transient
     val playing: List<Seat> = seats(scores.size).filter { (outIn[it] ?: round) == round }
 
     /** Whether the cards of the last round are back in the deck, to be dealt again. */
@@ -81,6 +86,7 @@ object Tens : CardGame<TensState> {
     override val name = "Tens"
     override val overview = "Play cards that add up to exactly the top card of a stack, then leave the highest one on top for the next player. Whatever is still in your hand when someone goes out counts against you."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = TensState.serializer()
     override val wire = 60
     override val players = 2..8
     override val options = listOf(limitOption, showMoves)

@@ -4,11 +4,11 @@ import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.rules
 import com.sqftware.gamenight.table.BoardPictures
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.isFor
+import com.sqftware.gamenight.table.read
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.OpenedByHand
 import com.sqftware.gamenight.transport.lan.Browsers
@@ -64,7 +64,7 @@ fun main(args: Array<String>) {
 /** The house rules [said] as `key=choice`, apart, as `catan.board=1 catan.friendly=true`, and the rest as the game has them. */
 private fun Game<*>.chosen(said: String): Rules {
     val choices = said.split(' ').filter { it.isNotBlank() }.associate { it.substringBefore('=') to it.substringAfter('=') }
-    val rules = rules(choices::get)
+    val rules = options.read(choices::get)
     val wrong = choices.filterNot { (key, choice) -> options.any { it.key == key && "${rules[it]}" == choice } }
     require(wrong.isEmpty()) { "$name has no $wrong, only ${options.associate { it.key to it.choices }}" }
 

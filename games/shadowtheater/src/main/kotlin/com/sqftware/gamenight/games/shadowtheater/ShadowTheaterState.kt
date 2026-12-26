@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.shadowtheater
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.seats
 import kotlin.time.Duration
+import kotlinx.serialization.Serializable
 
 /** Where the night is: the first four for each question, the next five for the act after it, the next four for each turn of the finale, and then the end. */
 enum class Phase { READING, ANSWERING, LOCKED, JUDGED, SHOWING, ACTING, FATE, TRIAL, CUT, DARING, RUNNING, HELD, RAN, OVER }
@@ -11,8 +12,10 @@ enum class Phase { READING, ANSWERING, LOCKED, JUDGED, SHOWING, ACTING, FATE, TR
 enum class Dare(val boards: Int, val word: String) { EASY(2, "Easy"), MEDIUM(3, "Tough"), HARD(4, "Cruel") }
 
 /** What one did in an act: which rope or prop it took, or how long after the lamp went out it stepped into the light, where the act is to do so. */
+@Serializable
 data class Done(val hasPassed: Boolean, val pick: Int? = null, val took: Duration? = null)
 
+@Serializable
 data class ShadowTheaterState(
     /** For before each act. */
     val questions: List<Question>,

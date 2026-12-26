@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.worded
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
+import kotlinx.serialization.KSerializer
 
 /** One state of a game being watched, and the move that led to it from the one [before]. */
 internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val seat: Seat?, val move: Move?, val before: Step<S>?) {
@@ -171,6 +172,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override val isNiche get() = game.isNiche
     override val formerName get() = game.formerName
     override val traits get() = game.traits
+    override val serializer: KSerializer<Step<S>> get() = error("A night keeps no states")
     override val hasHands: Boolean get() = game.hasHands
     override val deals: Boolean get() = game.deals
     override val isWatched: Boolean get() = game.isWatched

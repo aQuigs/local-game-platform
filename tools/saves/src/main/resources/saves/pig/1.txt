@@ -1,0 +1,3 @@
+{"game":"Pig","players":2,"rules":{"pig.target":"100","pig.twoDice":"false"},"seed":-8307801916948173232,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"seed":4297297193219081145,"rules":{"pig.target":"100","pig.twoDice":"false"},"scores":[[0],45,[1],9],"turn":1,"dice":[["die",{"face":1}]],"said":{"text":"rolls a 1","seat":0,"sound":"BUST","isPassing":false},"rolls":27,"points":0,"isRolling":false}},"time":1}

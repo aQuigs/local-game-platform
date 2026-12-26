@@ -11,8 +11,10 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** One of the two teams, and how far it has come. */
+@Serializable
 data class Side(
     val name: String,
     /** How many levels it is past. */
@@ -29,36 +31,48 @@ data class Side(
 }
 
 /** The [card] that goes to the team that keeps its accent the longest, of the [accents] that the teams have. */
+@Serializable
 data class Spoken(val card: Card, val accents: List<String>)
 
 /** What is going on. */
+@Serializable
 sealed interface Stage {
     /** The clock stands still until someone starts it, as at the start or once the team is past a level. */
+    @Serializable
     data object Ritual : Stage
+    @Serializable
     data class Break(val team: Int, val why: String) : Stage
 
+    @Serializable
     data object Draw : Stage
 
     /** A card that only says what becomes of whoever drew it. */
+    @Serializable
     data class Chance(val card: Card) : Stage
 
+    @Serializable
     data class Playing(val trial: Trial) : Stage
 
     /** The team that drew [card] failed at it as that says, and the other may try. */
+    @Serializable
     data class Steal(val card: Card, val how: String) : Stage
 
     /** How a card ended is told for a moment: first on the screen it was played on, if that was one of its own. */
+    @Serializable
     data class Ended(val trial: Trial, val isAtPlank: Boolean = trial !is HandsOn) : Stage {
         val ending: Ending get() = checkNotNull(trial.ending)
     }
 
     /** So many seconds are [left] this turn, from the first bite. */
+    @Serializable
     data class Jail(val left: Int? = null) : Stage
 
     /** A coin is flipped once it is called, and has turned over so many [times]. */
+    @Serializable
     data class BlackCard(val isHeads: Boolean? = null, val times: Int = 0) : Stage
 
     /** The [winner] hits the others' piece until it is in pieces. */
+    @Serializable
     data class Smash(val winner: Int, val how: String, val hits: Int = 0, val left: Int = 20) : Stage
 }
 
@@ -72,8 +86,10 @@ enum class Offense(val did: String, val costs: String) {
 }
 
 /** The clock stands still for its [caller], who says what somebody did, and then who. That one's whole team then drinks for so many seconds. */
+@Serializable
 data class TimeOut(val caller: Seat, val offense: Offense? = null, val culprit: Seat? = null, val drunk: Int = 0)
 
+@Serializable
 data class ChardeeState(
     val rules: Rules,
     val seed: Long,

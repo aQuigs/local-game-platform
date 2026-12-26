@@ -35,8 +35,11 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** The board as it is before the [turn]th shot from a new place, or while something is [under] way: a shot, or where the [cue] has not struck, a breath at a ring that hangs over a pocket. */
+@Serializable
 data class CouronneState(
     val rules: Rules,
 
@@ -63,6 +66,7 @@ data class CouronneState(
     val said: Notice? = null,
 ) {
     /** Who shoots from which side, in turn: the teams by turns, all around the board, or across it where only two play. */
+    @Transient
     val spots: List<Pair<Seat, Int>> = (if (teams.sumOf { it.size } == 2) listOf(0, 2) else listOf(0, 1, 2, 3)).mapIndexed { nth, side ->
         teams[nth % 2].let { it[nth / 2 % it.size] } to side
     }
@@ -102,6 +106,7 @@ object Couronne : Game<CouronneState> {
     override val name = "Couronne"
     override val overview = "Swedish pool with rings: strike the cue ring from your side of a wooden board, and knock all the rings of your color into the corner pockets first. Danes know it as bob."
     override val players = 2..4
+    override val serializer = CouronneState.serializer()
     override val category = GameCategory.COORDINATION
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val hasHands = false

@@ -3,8 +3,10 @@ package com.sqftware.gamenight.games.foursouls
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.endTurn
+import kotlinx.serialization.Serializable
 
 /** Something that waits to happen, which everyone may respond to first. */
+@Serializable
 sealed interface Waiting {
     val number: Int
 
@@ -13,12 +15,15 @@ sealed interface Waiting {
     val by: Seat get() = cause.me
 
     /** A loot card that is played, or a copy of one, which comes from no thing. */
+    @Serializable
     data class Loot(override val number: Int, override val cause: Cause) : Waiting
 
     /** An ability that was used. */
+    @Serializable
     data class Use(override val number: Int, override val cause: Cause) : Waiting
 
     /** One that went off by itself. */
+    @Serializable
     data class WentOff(override val number: Int, override val cause: Cause) : Waiting
 
     /**
@@ -26,6 +31,7 @@ sealed interface Waiting {
      * once and has is among [turnedBy]. Whoever is [next] throws one of their own after it, for the same card. Once it [has landed][hasLanded],
      * it may be [turned]. Of all that makes it another number, which is its [tale], everyone has seen so many steps [told]: each card as it comes, and then what that does.
      */
+    @Serializable
     data class Roll(
         override val number: Int, override val cause: Cause, val value: Int, val fight: Int? = null, val throws: Int = 1, val turnedBy: Set<Int> = emptySet(), val hasBeenSeen: Boolean = false,
         val next: List<Seat> = emptyList(), val hasLanded: Boolean = false, val turned: List<Turned> = emptyList(), val tale: List<Turned> = emptyList(), val told: Int = 0,
@@ -39,20 +45,25 @@ sealed interface Waiting {
     }
 
     /** Damage that comes [from] a thing and is some player's doing, where that is so. */
+    @Serializable
     data class Hit(
         override val number: Int, override val cause: Cause, val who: Target, val amount: Int, val from: Int?, val doer: Seat? = null, val isCombat: Boolean = false, val roll: Int? = null, val hasBeenSeen: Boolean = false,
     ) : Waiting
 
+    @Serializable
     data class Dying(override val number: Int, override val cause: Cause, val who: Target, val killer: Seat?, val roll: Int?, val hasBeenSeen: Boolean = false) : Waiting
 
     /** What whoever's turn it is says they will do, before they pick what to do it to. */
+    @Serializable
     data class Declared(override val number: Int, override val cause: Cause, val what: Declaration) : Waiting
 
     /** Part of the rest of a death, which nobody responds to. The [slot] is where that [monster] lay, which is not filled before it is over. */
+    @Serializable
     data class Step(override val number: Int, override val cause: Cause, val what: Rest, val who: Target, val monster: Card? = null, val slot: Spot? = null, val roll: Int? = null) : Waiting
 }
 
 /** That a [card], if it is one, makes a roll of [from] one of [to], by adding so [many], or 0 where it does something else. It is no more than a 6 and no less than a 1. */
+@Serializable
 data class Turned(val card: Card?, val many: Int, val from: Int, val to: Int) {
     val isCut: Boolean get() = from + many !in Die.faces
 
@@ -75,12 +86,14 @@ enum class Declaration(val word: String, val told: String) { ATTACK("Attack", "i
 enum class Rest { REWARDS, PENALTY, PAID, REMAINS }
 
 /** An ability that has gone off, and is yet to go on the stack. */
+@Serializable
 data class Due(val cause: Cause, val isTheGames: Boolean)
 
 /**
  * A moment for everyone to respond to the top of the stack, with a [number] that no other has. It has closed once all have said OK, as whoever can't respond or lets things go does at once.
  * Those who are [holding] have said to wait, for as long as they like. It starts anew each time that ends, which [turns] counts.
  */
+@Serializable
 data class Window(val number: Int, val okayed: Set<Seat>, val holding: Set<Seat> = emptySet(), val turns: Int = 0)
 
 /** The table with all that has gone off with [event] due to go on the stack. */

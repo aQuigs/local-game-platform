@@ -6,6 +6,7 @@ import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 internal const val PER_SIZE = 20
 internal const val DISCS = 3 * PER_SIZE
@@ -67,6 +68,7 @@ internal data class Taken(val pack: Pack, val travel: Int, val popped: List<Int>
  * only by what its net force exceeds its grip. Each rest is rounded to Ints, and only + − × ÷ and sqrt are used, written as the prototype
  * has them, for a saved game to be played again alike on any JVM.
  */
+@Serializable
 data class Pack(val xs: List<Int>, val ys: List<Int>, val present: List<Boolean>, val bar: Int) {
     internal val left get() = present.count { it }
 

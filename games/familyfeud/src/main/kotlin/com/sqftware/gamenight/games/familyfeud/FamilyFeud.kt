@@ -31,6 +31,7 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 enum class Family(val word: String, val sign: String) {
     RED("Red", "🔴"),
@@ -79,11 +80,13 @@ enum class Phase {
 }
 
 /** What someone typed, which is nothing if their time ran out, and [at] which place among the answers it is, if any. */
+@Serializable
 data class Said(val text: String, val at: Int?) {
     /** Whether it may have been right all the same. */
     val isArguable: Boolean get() = at == null && text.isNotEmpty()
 }
 
+@Serializable
 data class Round(
     /** What was said so far, and by which family. */
     val said: List<Pair<Family, Said>> = emptyList(),
@@ -100,6 +103,7 @@ data class Round(
     val missed: List<Said> get() = said.filter { (by, said) -> by == winner?.other && said.isArguable }.map { it.second }
 }
 
+@Serializable
 data class FastMoney(
     val players: List<Seat> = emptyList(),
     /** What they said, by its place: the first player's answer to each survey, and after those the second's. */
@@ -111,6 +115,7 @@ data class FastMoney(
     val isWon: Boolean = false,
 )
 
+@Serializable
 data class FeudState(
     val rounds: List<Survey>,
     val finals: List<Survey>,
@@ -154,6 +159,7 @@ object FamilyFeud : Stocked<FeudState> {
     override val name = "Family Feud"
     override val overview = "Survey says! Two families guess the most popular answers on the board, and three strikes let the other side steal."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = FeudState.serializer()
     override val players = 4..10
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS

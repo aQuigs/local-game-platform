@@ -7,44 +7,60 @@ import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.finishes
 import kotlin.coroutines.RestrictsSuspension
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** Where a card goes to. */
 enum class Goes { DISCARD, DECK, HAND, TRASH, PLAY }
 
 /** One thing that a seat may do for what it is asked. */
+@Serializable
 sealed interface Option {
     /** Up to so many cards of its hand, from those [at] these positions, go there. A button [says] so. */
+    @Serializable
     data class FromHand(val at: List<Int>, val to: Goes, val says: String, val most: Int = 1) : Option
 
     /** One from the supply. */
+    @Serializable
     data class Gain(val card: Card, val to: Goes) : Option
 
     /** One of the cards laid out for it alone. */
+    @Serializable
     data class Laid(val at: Int, val says: String) : Option
 
     /** One that [isPassing] lets what another did go on. */
+    @Serializable
     data class Word(val says: String, val isPassing: Boolean = false) : Option
 }
 
 /** What a seat is asked, with [laid] before it alone to pick from. */
+@Serializable
 data class Ask(val says: String, val options: List<Option>, val laid: List<Card> = emptyList())
 
 /** What [by] chose, and [at] which positions where that is of its hand. */
+@Serializable
 data class Answer(val by: Seat, val option: Option, val at: List<Int> = emptyList())
 
 /** What each of several seats is asked at once, whoever answers first. With none, there is only something to see, for longer where it [isToRead]. */
+@Serializable
 data class Question(val asks: Map<Seat, Ask>, val isToRead: Boolean = false)
 
 /** What a player does in their turn, that everything else comes of. */
+@Serializable
 sealed interface Deed {
+    @Serializable
     data class PlaysAction(val at: Int) : Deed
+    @Serializable
     data object GoesToBuy : Deed
+    @Serializable
     data class PlaysTreasures(val at: List<Int>) : Deed
+    @Serializable
     data class Buys(val card: Card) : Deed
+    @Serializable
     data object CleansUp : Deed
 }
 
 /** That [deed] has got as far as [question], having begun [from] a table and heard these [answers] since, of which one to what was only there to be seen is null. */
+@Serializable
 data class Asked(val question: Question, val deed: Deed, val from: Realm, val answers: List<Answer?>)
 
 fun Realm.does(deed: Deed, answers: List<Answer?> = emptyList()): Realm {

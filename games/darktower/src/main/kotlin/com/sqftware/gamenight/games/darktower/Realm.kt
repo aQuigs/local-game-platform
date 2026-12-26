@@ -1,9 +1,12 @@
 package com.sqftware.gamenight.games.darktower
 
+import com.sqftware.gamenight.table.ById
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Point
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.stock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** In the order that they are traveled, each to the right of the one before it. */
 enum class Kingdom {
@@ -34,13 +37,20 @@ enum class Place(val key: String, val does: String) {
  * A space of the board, from a [line] of its map: what it is called, its place and kingdom, its center, what touches it, and for a Citadel where its flag stands.
  * A frontier is in the kingdom that it leads out of, until it has opened.
  */
+@Serializable(with = SpaceById::class)
 class Space internal constructor(line: List<String>) {
+    @Transient
     val place = Place.valueOf(line[1])
+    @Transient
     val kingdom = Kingdom.valueOf(line[2])
+    @Transient
     val pile = PileId(line[0])
+    @Transient
     val center = point(line[3])
+    @Transient
     val flag = line.getOrNull(5)?.let(::point)
 
+    @Transient
     val title = if (place == Place.PLAIN) "${kingdom.title} ${pile.name.drop(1)}" else "${place.key} of ${kingdom.title}"
 
     val touching: Set<Space> by lazy { line[4].split(' ').map(Realm::space).toSet() }
@@ -49,6 +59,8 @@ class Space internal constructor(line: List<String>) {
 
     override fun toString() = pile.name
 }
+
+internal object SpaceById : ById<Space>("darktower.Space", { it.pile.name }, Realm::spaces)
 
 /** The map, as the rules know it. */
 object Realm {

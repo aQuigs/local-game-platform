@@ -56,10 +56,12 @@ import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What turns on how many play: the cards in a hand, how many a turn draws, the canastas that let a team go out, and the packs. */
 internal class Setup(val hand: Int, val draws: Int, val canastas: Int, val packs: Int)
 
+@Serializable
 data class CanastaState(
     override val table: Table,
     val rules: Rules,
@@ -92,6 +94,7 @@ object Canasta : BookGame<CanastaState>(words) {
     override val name = "Canasta"
     override val overview = "Rummy for teams, with two packs and wild cards. Build sets of seven or more, called canastas, and scoop up the whole discard pile when you can."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
+    override val serializer = CanastaState.serializer()
     override val wire = 165
     override val players = 2..6
     override val options = listOf(targetOption, alwaysFrozen, showMoves)

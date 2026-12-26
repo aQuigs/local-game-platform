@@ -1,0 +1,3 @@
+{"game":"Werewolf","players":5,"rules":{"hunter":"true","witch":"true"},"seed":-4882580274371907140,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"roles":["VILLAGER","DOCTOR","WEREWOLF","SEER","VILLAGER"],"seed":9164010977014519581,"stage":["com.sqftware.gamenight.games.werewolf.Stage.Day",{}],"dead":[4],"points":{"1":0},"votes":{},"spared":[],"killed":[4],"visions":[3],"potions":["HEAL","POISON"],"notice":{"text":"accuses {0}","seat":1,"sound":null,"isPassing":false}}},"time":1}

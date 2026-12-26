@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.games.slots.oceanmagic
 
+import kotlinx.serialization.Serializable
+
 /** What a spin is played for: so many [times] the smallest bet, and twice that with Bubble Boost. */
+@Serializable
 internal data class Wager(val times: Int, val isBoosted: Boolean) {
     val cost: Int get() = times * if (isBoosted) 100 else 50
 }

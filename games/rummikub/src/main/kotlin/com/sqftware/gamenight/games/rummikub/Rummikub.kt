@@ -46,10 +46,13 @@ import com.sqftware.gamenight.table.views
 import com.sqftware.gamenight.table.without
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** What a turn is played with: the tiles of its seat, and the sets on the table. */
+@Serializable
 data class Laying(val held: List<NumberTile>, val sets: Map<PileId, List<NumberTile>>)
 
+@Serializable
 data class RummikubState(
     val hands: Map<Seat, List<NumberTile>>,
     val pool: List<NumberTile>,
@@ -87,6 +90,7 @@ object Rummikub : Game<RummikubState> {
     override val name = "Rummikub"
     override val overview = "Rummy with numbered tiles. Lay runs and groups on the table, and take apart everyone's sets to fit your last few in."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = RummikubState.serializer()
     override val wire = 60
     override val players = 2..6
     override val options = listOf(handsOption, showMoves)

@@ -9,8 +9,10 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** The horses of a race by their lanes, each with its [weight][weights]: how likely it is to win, beside the others. */
+@Serializable
 data class Field(val title: String, val horses: List<String>, val weights: List<Int>) {
     /** How likely each bet on one horse is to win, from every way to come in first, second and third at once, or it would take a while. */
     private val straight: Map<Bet, Double> by lazy {

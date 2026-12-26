@@ -40,50 +40,65 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 /**
  * A seat's dice: the [hat] it throws from, the [graveyard] that goes into the hat once that is empty, and what it has [thrown] in this
  * bout, of which the last one counts. The [pick] lies in the hat until it is thrown.
  */
+@Serializable
 data class Side(val hat: List<Sort>, val graveyard: List<Sort> = emptyList(), val thrown: List<Thrown> = emptyList(), val pick: Sort? = null) {
     val size get() = hat.size + graveyard.size + thrown.size
 }
 
 /** What a bout has come to. */
+@Serializable
 sealed interface Step {
     /** The seats that are [due] another throw each need a die picked, as the two of a war do, which may surrender it where that is the rule. */
+    @Serializable
     data class Picking(val due: Set<Seat>, val isWar: Boolean = false) : Step
 
     /** Every die is picked, and lies on the table a moment before it is thrown. */
+    @Serializable
     data object Picked : Step
 
+    @Serializable
     data object Rolling : Step
 
     /** In a square-off from a hat of nothing but card dice, its owner has thrown one. */
+    @Serializable
     data object LastResort : Step
 
     /** Two dice have come to the ring, and are seen there a moment before one wins. */
+    @Serializable
     data object Meeting : Step
 
     /** A die has won its meeting, and stands a moment before it meets the next. */
+    @Serializable
     data object Standing : Step
 
     /** [by] has won the bout, and [beaten] is the last die it beat, if any. */
+    @Serializable
     data class Won(val by: Seat, val beaten: Thrown? = null) : Step
 
     /** The winner picks which of those [among] its cards work on. */
+    @Serializable
     data class Aiming(val among: List<Seat>) : Step
 
     /** The winner chooses which of two cards comes first. */
+    @Serializable
     data object Ordering : Step
 
     /** By a jack, the winner takes one of the lowest of [dice], which come first. */
+    @Serializable
     data class Taking(val dice: List<Thrown>) : Step
 
     /** By an ace, the winner swaps the hats or the graveyards. */
+    @Serializable
     data object Swapping : Step
 
     /** By two aces, each of their seats [calls] what the first die [left] in the other's hat will show. */
+    @Serializable
     data class Calling(val left: Map<Seat, List<Sort>>, val calls: Map<Seat, String> = emptyMap()) : Step {
         /** The next die of each seat that has one left. */
         val dice get() = left.filterValues { it.isNotEmpty() }.mapValues { it.value.first() }
@@ -95,6 +110,7 @@ sealed interface Step {
     }
 }
 
+@Serializable
 data class DiceJiuJitsuState(
     val sides: Map<Seat, Side>,
     val rules: Rules,
@@ -158,6 +174,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     override val name = "Dice Jiu-Jitsu"
     override val overview = "Everyone has a hat of the same odd dice, picks one in secret, and rolls it against the others. The higher roll takes the dice, until one player has them all."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
+    override val serializer = DiceJiuJitsuState.serializer()
     override val players = 2..6
     override val options = listOf(diceOption, cardsOption, executionOption, surrenderOption, everyoneOption, goesOnOption)
     override val category = GameCategory.DICE

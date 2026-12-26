@@ -37,6 +37,13 @@ repos:
         language: system
         pass_filenames: false
         files: /wire-words\.txt$
+      - id: check-saves
+        name: check-saves
+        entry: scripts/check-saves.sh
+        language: system
+        pass_filenames: false
+        # A file that is gone would not start it
+        always_run: true
       - id: gradle-checks
         # CI also runs the rest, which take far longer: the app's screens, and games played at random
         name: Run Gradle lint and the quick unit tests

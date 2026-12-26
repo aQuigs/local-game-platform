@@ -7,6 +7,8 @@ import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 internal val everyone = seats(4)
 
@@ -28,6 +30,7 @@ private fun said(level: Int, trump: Suit?): String {
 }
 
 /** To take six tricks and [level] more with [trump], if any, for so many [times] the points. [declarer] plays it. */
+@Serializable
 data class Contract(val declarer: Seat, val level: Int, val trump: Suit?, val times: Int) {
     val dummy: Seat get() = declarer.partner
 
@@ -39,12 +42,14 @@ data class Contract(val declarer: Seat, val level: Int, val trump: Suit?, val ti
 }
 
 /** What has been called so far, in turn from the [dealer]. */
+@Serializable
 data class Auction(val dealer: Seat, val calls: List<Move.Say> = emptyList()) {
     val turn: Seat get() = caller(calls.size)
 
     val isOver: Boolean get() = calls.size >= everyone.size && calls.takeLast(3).all { it == pass }
 
     /** What the last bid would come to, if there is one. */
+    @Transient
     val contract: Contract? = calls.indexOfLast { it.bid != null }.takeIf { it >= 0 }?.let { last ->
         val bid = checkNotNull(calls[last].bid)
         val side = caller(last).side

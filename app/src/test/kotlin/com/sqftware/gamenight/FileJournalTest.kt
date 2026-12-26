@@ -4,6 +4,8 @@ import com.sqftware.gamenight.device.FileJournal
 import com.sqftware.gamenight.device.JournalFolder
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -29,6 +31,23 @@ class FileJournalTest {
     }
 
     @Test
+    fun allOfItIsReplacedAtOnceOrNoneOfIt() {
+        val journals = JournalFolder(folder.root.resolve("journals"))
+        listOf("one", "two").forEach { journals["first"].add(it) }
+
+        assertTrue(journals["first"].replace(listOf("three")))
+        journals["first"].add("four")
+        assertEquals(listOf("three", "four"), journals["first"].read())
+        assertEquals("with nothing beside it", setOf("first"), journals.addedTo.keys)
+
+        // No folder can be made where there is a file
+        val unwritable = JournalFolder(folder.root.resolve("full")).also { folder.root.resolve("full/unfinished").writeText("") }
+        unwritable["first"].add("one")
+        assertFalse(unwritable["first"].replace(listOf("two")))
+        assertEquals(listOf("one"), unwritable["first"].read())
+    }
+
+    @Test
     fun aFolderTellsWhenEachJournalInItWasLastAddedTo() {
         val journals = JournalFolder(folder.root.resolve("journals"))
         assertEquals(emptyMap<String, Instant>(), journals.addedTo)
@@ -44,5 +63,5 @@ class FileJournalTest {
     }
 
     @Test
-    fun aJournalThatCannotBeWrittenIsNoReasonToStop() = FileJournal(folder.root).add("one")
+    fun aJournalThatCannotBeWrittenIsNoReasonToStop() = assertFalse(FileJournal(folder.root).add("one"))
 }

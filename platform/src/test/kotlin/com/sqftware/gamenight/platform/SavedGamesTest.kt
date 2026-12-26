@@ -19,10 +19,15 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,9 +35,21 @@ import org.junit.Test
 /** Each [saved] knows only what is in the journal, as the app does when it is opened anew. */
 class SavedGamesTest {
     private val journals = TestJournals()
+    private val stands = TestJournals()
     private val names = mapOf(Seat(0) to "Ann")
 
-    private fun saved(game: Game<*> = Countdown) = SavedGames(journals, listOf(game))
+    /** Writes each state at once. */
+    private fun saved(game: Game<*> = Countdown) = SavedGames(journals, listOf(game), stands, CoroutineScope(Dispatchers.Unconfined), apart = Duration.ZERO)
+
+    /** As an update has it that starts with one less, so that the same moves come to something else. */
+    private val changed = object : Game<Countdown.State> by Countdown {
+        override fun start(players: Int, rules: Rules, seed: Long) = Countdown.start(players, rules, seed).run { copy(left = left - 1) }
+    }
+
+    private val sketched = object : Game<Countdown.State> by Countdown {
+        override fun view(state: Countdown.State, seat: Seat) =
+            Countdown.view(state, seat).run { copy(piles = piles + PileView(PileId("pad"), "Pad", PileLayout.STACK, listOf(Sketch(0)), kind = PieceKind.PAD), draws = 0) }
+    }
 
     // Seed 0 gives seat 0 the first turn
     private fun deal(game: Game<*> = Countdown, from: Int = 10, saved: SavedGames = saved(game)) =
@@ -62,10 +79,6 @@ class SavedGamesTest {
 
     @Test
     fun whatWasDrawnUpToTheLastMoveIsStillThere() = runBlocking {
-        val sketched = object : Game<Countdown.State> by Countdown {
-            override fun view(state: Countdown.State, seat: Seat) =
-                Countdown.view(state, seat).run { copy(piles = piles + PileView(PileId("pad"), "Pad", PileLayout.STACK, listOf(Sketch(0)), kind = PieceKind.PAD), draws = 0) }
-        }
         val (first, second) = deal(sketched)
         first.draw(0, listOf(1, 2))
         first.take(2, seen = 0)
@@ -177,15 +190,202 @@ class SavedGamesTest {
     }
 
     @Test
-    fun aGameThatNoLongerComesToTheSameStateEnds() {
-        val changed = object : Game<Countdown.State> by Countdown {
-            override fun start(players: Int, rules: Rules, seed: Long) = Countdown.start(players, rules, seed).run { copy(left = left - 1) }
+    fun aGameWhoseRulesChangedGoesOnFromItsLastState() {
+        deal()[0].take(2, seen = 0)
+
+        val links = checkNotNull(resumed(saved(changed))).hosted()
+        assertEquals(8, links.left())
+        assertEquals("the log goes back to there", 1, links[0].log?.count())
+
+        links[1].take(1, seen = 0)
+        assertEquals("by the same version", 7, resumed(saved(changed))?.hosted()?.left())
+        assertEquals("by the one after it", 7, resumed(saved())?.hosted()?.left())
+    }
+
+    @Test
+    fun aMoveMadeBeforeItWasPutBackIsNoneInItSince() {
+        deal()[0].take(2, seen = 0)
+        val before = checkNotNull(resumed()).number
+
+        assertNotEquals(before, resumed(saved(changed))?.number)
+        assertEquals("nor is it another each time", resumed(saved(changed))?.number, resumed(saved(changed))?.number)
+    }
+
+    @Test
+    fun whatCameSinceTheLastStateWasWrittenIsPlayedOnFromIt() {
+        val (first, second) = deal()
+        first.take(2, seen = 0)
+        val behind = stands.lines.values.single().toList()
+        second.take(1, seen = 1)
+        stands.lines.values.single().run { clear(); addAll(behind) }
+
+        assertEquals(7, resumed(saved(changed))?.hosted()?.left())
+    }
+
+    @Test
+    fun aGameGoesOnWhereAMoveItCameByIsKnownNoLonger() {
+        deal()[0].take(2, seen = 0)
+        journals.lines.values.single().run { this[2] = this[2].replace(Regex(""""move":\{"type":"\w+""""), """"move":{"type":"forgotten"""") }
+        assertTrue("forgotten" in journals.lines.values.single()[2])
+
+        assertEquals(8, resumed()?.hosted()?.left())
+    }
+
+    @Test
+    fun aStateThatIsOnlyWrittenAnotherWayKeepsAllThatLedToIt() {
+        deal()[0].take(2, seen = 0)
+        journals.lines.values.single().run { this[2] = this[2].replace(Regex(""""state":-?\d+"""), """"state":1""") }
+
+        repeat(2) { assertEquals("the log goes back to the deal", 2, resumed()?.hosted()?.first()?.log?.count()) }
+    }
+
+    @Test
+    fun ofStatesThatComeSoonAfterEachOtherOnlyTheLastIsWritten() = runTest {
+        val written = mutableListOf<List<String>>()
+        val counted = object : Journals by stands {
+            override fun get(name: String) = object : Journal by stands[name] {
+                override fun replace(lines: List<String>) = stands[name].replace(lines).also { written += lines }
+            }
+        }
+        val (first, second) = deal(saved = SavedGames(journals, listOf(Countdown), counted, backgroundScope, apart = 1.seconds))
+        runCurrent()
+        first.take(2, seen = 0)
+        second.take(1, seen = 1)
+        runCurrent()
+        assertEquals("but the first", 1, written.size)
+
+        advanceTimeBy(2.seconds)
+        assertEquals(2, written.size)
+        assertEquals(7, resumed(saved(changed))?.hosted()?.left())
+    }
+
+    @Test
+    fun aStepThatCouldNotBeWrittenIsNotGoneBackOver() {
+        val full = object : Journals by journals {
+            override fun get(name: String) = object : Journal by journals[name] {
+                override fun add(line: String) = """"seat":1""" !in line && journals[name].add(line)
+            }
+        }
+        val (first, second) = deal(saved = SavedGames(full, listOf(Countdown), stands, CoroutineScope(Dispatchers.Unconfined), Duration.ZERO))
+        first.take(2, seen = 0)
+        second.take(1, seen = 1)
+        assertEquals(3, journals.lines.values.single().size)
+
+        assertEquals("as its last step", 7, resumed()?.hosted()?.left())
+    }
+
+    @Test
+    fun aStepThatWasLostAsThePhoneWentOffIsNotGoneBackOver() {
+        val (first, second) = deal()
+        first.take(2, seen = 0)
+        second.take(1, seen = 1)
+        journals.lines.values.single().removeLast()
+
+        repeat(2) { assertEquals(7, resumed()?.hosted()?.left()) }
+    }
+
+    @Test
+    fun aStateFromBeforeAnUpdatePutTheGameBackIsNotGoneBackTo() {
+        deal()
+        val dealt = stands.lines.values.single().toList()
+        SavedGames(journals, listOf(Countdown)).run { resume(unfinished().single()) }?.hosted()?.first()?.take(2, seen = 0)
+        stands.lines.values.single().run { clear(); addAll(dealt) }
+        resumed(saved(changed))
+        // As though the app was killed just then
+        stands.lines.values.single().run { clear(); addAll(dealt) }
+
+        assertEquals(8, resumed(saved(changed))?.hosted()?.left())
+    }
+
+    @Test
+    fun aGameThatThisVersionCannotGoOnWithIsKeptAsItWas() {
+        val unreadable = object : Game<Countdown.State> by changed {
+            override val serializer get() = error("Written another way")
         }
         deal()[0].take(2, seen = 0)
+        val kept = journals.lines.values.single().toList() to stands.lines.values.single().toList()
         assertEquals("while its game is missing", emptyList<KeptGame>(), SavedGames(journals).unfinished())
 
+        assertNull(resumed(saved(unreadable)))
+        assertEquals(kept, journals.lines.values.single().toList() to stands.lines.values.single().toList())
+        assertEquals("by a version that can", 8, resumed(saved(changed))?.hosted()?.left())
+    }
+
+    @Test
+    fun aGameThatWasPutBackIsNotGoneBackOverWhereItsLastStateCannotBeRead() {
+        deal()[0].take(2, seen = 0)
+        checkNotNull(resumed(saved(changed))).hosted()[1].take(1, seen = 0)
+        journals.lines.values.single().run { this[lastIndex] = last().replace(Regex(""""state":-?\d+"""), """"state":1""") }
+        val unreadable = object : Game<Countdown.State> by Countdown {
+            override fun view(state: Countdown.State, seat: Seat) = if (state.left == 7) error("Read another way") else Countdown.view(state, seat)
+        }
+
+        assertNull(resumed(saved(unreadable)))
+        assertEquals("by a version that can", 7, resumed(saved(changed))?.hosted()?.left())
+    }
+
+    @Test
+    fun aGameWhoseStateCannotBeReadIsNeverDealtAnew() {
+        deal()[0].take(2, seen = 0)
+        resumed(saved(changed))
+        stands.lines.clear()
+        journals.lines.values.single().run {
+            removeAll { "\"came\"" in it }
+            replaceAll { it.replace("\"stand\"", "\"unknown\"") }
+        }
+
         assertNull(resumed(saved(changed)))
-        assertEquals(emptyList<KeptGame>(), saved().unfinished())
+    }
+
+    @Test
+    fun aGameThatAnUpdateTakesToBeOverIsKeptRatherThanWonAgainEachTime() {
+        deal()[0].take(2, seen = 0)
+        val shorter = object : Game<Countdown.State> by changed {
+            override fun outcome(state: Countdown.State) = Countdown.outcome(if (state.left == 8) state.copy(left = 0, winner = Seat(0)) else state)
+        }
+
+        assertNull(resumed(saved(shorter)))
+        assertEquals("by a version that goes on", 8, resumed(saved(changed))?.hosted()?.left())
+    }
+
+    @Test
+    fun aGameThatCannotBeWrittenAnewIsLeftAsItWas() {
+        deal()[0].take(2, seen = 0)
+        val full = object : Journals by journals {
+            override fun get(name: String) = object : Journal by journals[name] {
+                override fun replace(lines: List<String>) = false
+            }
+        }
+
+        assertNull(resumed(SavedGames(full, listOf(changed), stands)))
+        assertEquals(8, resumed(saved(changed))?.hosted()?.left())
+    }
+
+    @Test
+    fun aGameThatWasJustDealtGoesOnAsItWasDealt() {
+        deal()
+
+        assertEquals(10, resumed(saved(changed))?.hosted()?.left())
+    }
+
+    @Test
+    fun whatWasDrawnIsStillThereInAGameThatWasPutBack() = runBlocking {
+        val sketchedAndChanged = object : Game<Countdown.State> by sketched {
+            override fun start(players: Int, rules: Rules, seed: Long) = changed.start(players, rules, seed)
+        }
+        val (first) = deal(sketched)
+        first.draw(0, listOf(1, 2, 3))
+        first.take(2, seen = 0)
+
+        repeat(2) { assertEquals(listOf(1, 2, 3), resumed(saved(sketchedAndChanged))?.hosted()?.first()?.drawings?.first()?.get(0)?.done) }
+    }
+
+    @Test
+    fun nothingIsLeftOfAGameThatEnded() {
+        deal()[0].take(2, seen = 0)
+        saved().run { end(unfinished().single()) }
+
+        assertEquals(emptySet<String>(), journals.lines.keys + stands.lines.keys)
     }
 
     @Test

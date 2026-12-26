@@ -10,7 +10,7 @@ class JournalFolder(private val folder: File) : Journals {
         folder.mkdirs()
     }
 
-    override val addedTo get() = folder.listFiles().orEmpty().associate { it.name to Instant.ofEpochMilli(it.lastModified()) }
+    override val addedTo get() = folder.listFiles().orEmpty().filter { it.isFile }.associate { it.name to Instant.ofEpochMilli(it.lastModified()) }
 
     override fun get(name: String) = FileJournal(folder.resolve(name))
 }

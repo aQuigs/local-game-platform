@@ -35,7 +35,9 @@ import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class GolfState(
     val table: Table,
     val rules: Rules,
@@ -71,6 +73,7 @@ object Golf : CardGame<GolfState> {
     override val name = "Golf"
     override val overview = "Your cards lie face down in front of you, and low scores win. Swap the bad ones for better a turn at a time, and pair them up to make them count for nothing."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = GolfState.serializer()
     override val players = 2..8
     override val options = listOf(holesOption, cardsOption, decks, twos, jokers)
     override val inPlay = MidGame(50, deal = 2)

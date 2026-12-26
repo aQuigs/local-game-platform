@@ -36,7 +36,9 @@ import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tryAny
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class KingsState(
     val table: Table,
     val players: Int,
@@ -61,6 +63,7 @@ object Kings : CardGame<KingsState> {
     override val name = "Kings in the Corner"
     override val overview = "Like solitaire with friends. Build down in alternating colors on shared piles around the deck, and start new ones in the corners with kings."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = KingsState.serializer()
     override val wire = 60
     override val players = 2..4
     override val options = listOf(handOption, drawIfIdle, showMoves)

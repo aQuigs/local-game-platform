@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import kotlin.random.Random
 import kotlin.time.Duration
+import kotlinx.serialization.Serializable
 
 /** What a challenge can put in the pot. */
 internal const val WORTH = 20_000
@@ -20,7 +21,8 @@ internal fun costOf(mistakes: Int, each: Int) = (mistakes * each).coerceAtMost(W
  * A challenge, as it stands. It is told who plays and never who the Mole is, so nothing that it shows, offers, says or waits for can tell:
  * the Mole has only what everyone has, and plays it badly.
  */
-interface Challenge {
+@Serializable
+sealed interface Challenge {
     val title: String
 
     /** What to do, for someone who has never done it, and how the Mole may ruin it: were that in the Mole's journal, only the Mole would look in theirs. */

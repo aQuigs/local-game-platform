@@ -1,0 +1,3 @@
+{"game":"Hangman","players":2,"rules":{"hangman.misses":"10","hangman.words":"1","hangman.numbers":"true","hangman.bat":"false"},"seed":-152536246490582528,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"rules":{"hangman.misses":"10","hangman.words":"1","hangman.numbers":"true","hangman.bat":"false"},"scores":[[0],1,[1],0],"setter":1,"guesser":0,"isSolving":false,"done":1,"word":"F0VOP02DNHNH935YHXEVNXF","unlisted":null,"written":[8,10,20],"missed":["B","A","T","C"],"guess":null,"said":{"text":"calls C. There isn't one","seat":0,"sound":null,"isPassing":false},"isOver":false}},"time":1}

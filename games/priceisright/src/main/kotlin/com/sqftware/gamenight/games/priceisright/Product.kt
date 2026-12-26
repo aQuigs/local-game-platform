@@ -4,10 +4,12 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.stock
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 enum class Kind { GROCERY, SMALL, PRIZE, CAR, TRIP }
 
 /** What costs about so many [cents] in a store. Only groceries don't come to whole dollars. */
+@Serializable
 data class Product(val kind: Kind, val cents: Int, val name: String, val line: String) {
     val dollars: Int get() = cents / 100
 

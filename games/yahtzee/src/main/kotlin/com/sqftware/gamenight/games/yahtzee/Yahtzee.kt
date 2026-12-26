@@ -30,8 +30,10 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What one seat has scored, by the box it is in. Each Yahtzee after the first adds its bonus to the first one's box. */
+@Serializable
 data class Scored(private val boxes: Map<Box, Int> = emptyMap()) {
     val open: List<Box> get() = Box.entries - boxes.keys
     val upper: Int get() = boxes.filterKeys { it.face != null }.values.sum()
@@ -55,6 +57,7 @@ data class Scored(private val boxes: Map<Box, Int> = emptyMap()) {
     }
 }
 
+@Serializable
 data class YahtzeeState(
     val scored: Map<Seat, Scored>,
     val turn: Seat,
@@ -81,6 +84,7 @@ object Yahtzee : Game<YahtzeeState> {
     override val name = "Yahtzee"
     override val overview = "Roll five dice up to three times to fill in your score sheet: straights, full houses and, if you're lucky, five of a kind."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = YahtzeeState.serializer()
     override val players = 1..6
     override val options = listOf(extrasOption)
     override val inPlay get() = recorded

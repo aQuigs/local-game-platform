@@ -1,56 +1,83 @@
 package com.sqftware.gamenight.games.foursouls
 
 import com.sqftware.gamenight.table.Seat
+import kotlinx.serialization.Serializable
 
 /** Something that has just happened, or is about to, which cards look out for. */
+@Serializable
 sealed interface Event {
+    @Serializable
     data class TurnStarted(val seat: Seat) : Event
+    @Serializable
     data class TurnEnded(val seat: Seat) : Event
 
     /** That a roll counted as [number], in the fight with the monster numbered [fight] if it was in one. */
+    @Serializable
     data class Rolled(val by: Seat, val number: Int, val fight: Int?) : Event
 
     /** That [by] did it, or that no player did, as a monster's own damage. */
+    @Serializable
     data class Hurt(val who: Target, val amount: Int, val by: Seat?, val from: Int?, val isCombat: Boolean, val roll: Int?) : Event
+    @Serializable
     data class Died(val who: Target, val killer: Seat?, val roll: Int?) : Event
+    @Serializable
     data class Gained(val seat: Seat) : Event
+    @Serializable
     data class GainedTreasure(val seat: Seat) : Event
+    @Serializable
     data class GainedSoul(val seat: Seat) : Event
 
     /** That [thing] kept so many ¢ back from whoever was to gain them. */
+    @Serializable
     data class KeptBack(val thing: Int?, val cents: Int) : Event
 
     /** That a dead player has paid for it, or that a dead monster's rewards are paid. */
+    @Serializable
     data class Paid(val who: Target) : Event
+    @Serializable
     data class Attacks(val seat: Seat, val monster: Int, val isFromDeck: Boolean = false) : Event
+    @Serializable
     data class DeclaredAttack(val seat: Seat) : Event
+    @Serializable
     data class Used(val seat: Seat, val item: Int) : Event
+    @Serializable
     data class Gave(val cents: Int) : Event
+    @Serializable
     data class Looted(val seat: Seat) : Event
+    @Serializable
     data class PlayedLoot(val seat: Seat, val waiting: Int) : Event
+    @Serializable
     data class Arrived(val thing: Int) : Event
 
     /** That [seat] bought [thing] from the shop, or whatever lay on top of the deck. */
+    @Serializable
     data class Bought(val seat: Seat, val thing: Int?) : Event
 
     /** That [thing] was destroyed, or turned over, or is the [total]th counter on it. */
+    @Serializable
     data class Destroyed(val thing: Int, val counters: Int) : Event
+    @Serializable
     data class Flipped(val thing: Int) : Event
+    @Serializable
     data class Counted(val thing: Int, val total: Int) : Event
 
     /** That what [thing] waits for has come: a bonus soul, or a room with goals. */
+    @Serializable
     data class Reached(val thing: Int) : Event
 
     /** That what is numbered [waiting] on the stack is about to happen: a roll, damage or a death. */
+    @Serializable
     data class AboutTo(val waiting: Int) : Event
 }
 
 /** Which of its card's abilities something is. */
+@Serializable
 data class Part(val card: Card, val number: Int) {
     val ability: Ability get() = card.does.abilities[number]
 }
 
 /** On whose behalf something happens, by which part of which thing, at what it was aimed, and the numbers that were fixed as it was. The [copy] is of the thing it comes from, which may be gone. */
+@Serializable
 data class Cause(
     val me: Seat,
     val source: Int? = null,

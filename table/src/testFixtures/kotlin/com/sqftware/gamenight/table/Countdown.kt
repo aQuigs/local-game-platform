@@ -1,12 +1,14 @@
 package com.sqftware.gamenight.table
 
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.serialization.Serializable
 
 /**
  * The smallest game that has turns, a house rule and an end, for testing without a real game's rules:
  * seats take turns removing 1 or 2 from a count, and whoever takes the last one wins.
  */
 object Countdown : Game<Countdown.State> {
+    @Serializable
     data class State(val left: Int, val turn: Seat, val players: Int, val winner: Seat? = null)
 
     val startOption = RuleOption.Pick("countdown.start", "Count to start from", choices = listOf(5, 10, 21), default = 10)
@@ -18,6 +20,7 @@ object Countdown : Game<Countdown.State> {
     override val options = listOf(startOption)
     override val category = GameCategory.CARDS
     override val hasHands = false
+    override val serializer = State.serializer()
 
     override fun howToPlay(rules: Rules) = paragraphs("On your turn, take 1 or 2 from the ${rules[startOption]} there are. Whoever takes the last one wins.")
 

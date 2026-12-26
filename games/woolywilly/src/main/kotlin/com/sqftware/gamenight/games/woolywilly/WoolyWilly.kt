@@ -26,10 +26,12 @@ import com.sqftware.gamenight.table.ofDrawings
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** Of how many ways his hair lies the first is. */
 private const val CARDS = 1_000_000
 
+@Serializable
 data class WillyState(
     val players: Int,
     /** How his hair lies at the bottom of the card, which is another way each time it is shaken. */
@@ -47,6 +49,7 @@ object WoolyWilly : Game<WillyState> {
     override val name = "Wooly Willy"
     override val overview = "The magnet toy with the bald man under plastic. Drag iron filings around to give him hair, a beard and eyebrows."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = WillyState.serializer()
     override val wire = 244
     override val players = 1..8
     override val options = emptyList<RuleOption<*>>()

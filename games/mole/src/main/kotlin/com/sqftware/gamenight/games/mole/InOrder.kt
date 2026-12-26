@@ -14,19 +14,25 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 private const val HIGHEST = 100
 private const val FEWEST = 8
 private val LIMIT = 2.minutes
 
 /** A number that its seat has put down, or that a higher one has [passed][isPassed]. */
+@Serializable
 internal data class Down(val number: Int, val seat: Seat, val isPassed: Boolean = false)
 
 /** The numbers that seats have in hand, each from the lowest, and those that are [down]. Each that is passed is a [mistake]. */
+@Serializable
 internal data class InOrder(val mistake: Int, val hands: Map<Seat, List<Int>>, val down: List<Down> = emptyList(), override val notice: Notice? = null) : Challenge {
     private val mistakes get() = down.count { it.isPassed }
 
+    @Transient
     override val title = "In Order"
+    @Transient
     override val brief = "Your journal has a number from 1 to $HIGHEST, or two. Together, put them all down from low to high in ${LIMIT.inWholeMinutes} minutes, without a word or a sign! Tap Now when you feel that yours is the lowest one left. Each number that a higher one passes costs ${mistake.dollars}. The Mole may tap too soon, or too late."
 
     override val cost get() = costOf(mistakes, mistake)

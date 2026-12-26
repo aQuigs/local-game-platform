@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.chardee
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.drawn
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** The levels of the board, each with the cards that a team needs to get past it and what is drunk there. */
 enum class Level(val cards: Int, val drink: String) {
@@ -47,6 +48,7 @@ enum class Task {
 }
 
 /** A card of the [category] that it is headed with, with the [answer] or the clue that only some may see, and how many [seconds] there are for it, if any. */
+@Serializable
 data class Card(val category: String, val task: Task, val text: String, val answer: String = "", val seconds: Int = 0) {
     /** What it is remembered by, so that a table sees it again only once it has seen the rest. */
     val key: String get() = if (task == Task.CLUE) "$text $answer" else text

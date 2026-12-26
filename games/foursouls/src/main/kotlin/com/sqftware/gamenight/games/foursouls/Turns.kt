@@ -5,8 +5,10 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.with
+import kotlinx.serialization.Serializable
 
 /** How a game starts: everyone picks one of the characters they were [offered], then rolls for who goes first, those who tied for the lowest again. */
+@Serializable
 data class Opening(val offered: List<List<Card>>, val picked: List<Card?>, val rolling: Set<Seat>, val rolls: Map<Seat, Int> = emptyMap())
 
 /** The turn's next step once nothing waits, or null where that is up to whoever's turn it is. */

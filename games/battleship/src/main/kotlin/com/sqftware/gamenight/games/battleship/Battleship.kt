@@ -39,10 +39,13 @@ import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** The shots a [seat] fired at once, which have been answered. */
+@Serializable
 data class Volley(val seat: Seat, val at: List<Square>)
 
+@Serializable
 data class BattleshipState(
     val rules: Rules,
     /** The seat that goes first. */
@@ -97,6 +100,7 @@ object Battleship : Game<BattleshipState> {
     override val name = "Battleship"
     override val overview = "Hide five ships on your grid, then take turns calling shots at the other player's. Hit or miss, until one fleet is sunk."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = BattleshipState.serializer()
     override val wire = 103
     override val players = 2..2
     override val options = listOf(shotsOption, touchOption, namingOption)

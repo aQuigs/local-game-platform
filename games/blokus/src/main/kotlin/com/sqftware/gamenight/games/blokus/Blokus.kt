@@ -43,6 +43,7 @@ import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
 import kotlin.math.abs
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** The colors in the order they play. */
 internal val DYES = listOf(Dye.BLUE, Dye.YELLOW, Dye.RED, Dye.GREEN)
@@ -55,6 +56,7 @@ internal fun List<Laid>.room(set: Int, size: Int = Blokus.SIZE): List<String> {
     return room(size, taken = flatMap { it.squares } union own.flatMap { it.beside }, starts = own.flatMap { it.around }.ifEmpty { corners }.toSet())
 }
 
+@Serializable
 data class BlokusState(
     val rules: Rules,
     val players: Int,
@@ -93,6 +95,7 @@ object Blokus : Game<BlokusState> {
     override val name = "Blokus"
     override val overview = "Fit your colored pieces onto a shared board, where each may touch your others only at the corners. The board fills up fast, so block the others out."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = BlokusState.serializer()
     override val players = 2..4
     override val options = listOf(advanced, teamsOption, showMoves)
     override val category = GameCategory.BOARD

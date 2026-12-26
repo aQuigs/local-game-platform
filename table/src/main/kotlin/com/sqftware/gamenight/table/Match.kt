@@ -96,6 +96,8 @@ class Match<S> private constructor(
     private val ready: Set<Seat> = emptySet(),
     private val resigned: Resigned = Resigned(),
     private val past: Past<S>? = null,
+    /** What each seat was dealt in with, where that was before this went on from a [Stand]. */
+    boughtIn: List<Int>? = null,
 ) {
     // Only what it came from and by what, since all that each match along the way offered would be a lot to keep
     private class Past<S>(val change: Change<S>, val earlier: Past<S>?)
@@ -106,7 +108,7 @@ class Match<S> private constructor(
     private val bankrolls: List<Int> = if (game.category == GameCategory.GAMBLING) checkNotNull(game.takings(state)) { "${game.name} tells of no chips" }.each else emptyList()
 
     /** What each seat was dealt in with, at a gambling game. */
-    private val boughtIn: List<Int> = previous?.boughtIn ?: bankrolls
+    private val boughtIn: List<Int> = previous?.boughtIn ?: boughtIn ?: bankrolls
 
     val takings: Takings? get() = if (outcome == null) null else game.takings(state)?.copy(boughtIn = boughtIn.ifEmpty { null })
 
@@ -260,6 +262,9 @@ class Match<S> private constructor(
     /** As it was dealt, to seats that share one screen. */
     fun onOnePhone(): Match<S> = Match(game, seats, state, version, hidesMoves, previous = null, mover = null, isApart = false)
 
+    /** All that a later version of the app needs to go on from here. */
+    fun stand(): Stand = Stand(game.stateFormat.encodeToJsonElement(game.serializer, state), resigned.did, boughtIn)
+
     fun snapshot(seat: Seat): Snapshot {
         val offered = moves.getValue(seat)
         val promptedSince = if (isPrompted) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
@@ -381,6 +386,22 @@ class Match<S> private constructor(
             val ready = if (purses != null && game is GamblingGame<S>) game.boughtInto(teamed, purses) else teamed
 
             return Match(game, seats(players), ready, version = 0, hidesMoves = !played[showMoves], previous = null, mover = null)
+        }
+
+        /**
+         * Goes on from where one of [game] [stood], as if it had just been dealt so, whichever version of the app wrote that down. Its seats share a screen unless they are
+         * [apart][isApart]. Fails where this version cannot read it, has nothing to show for it or takes it to be over.
+         */
+        fun <S> from(stood: Stand, game: Game<S>, players: Int, rules: Rules, isApart: Boolean = true): Match<S> {
+            val state = game.stateFormat.decodeFromJsonElement(game.serializer, stood.state)
+            val match = Match(
+                game, seats(players), state, version = 0, hidesMoves = !rules.fitted(game.options, players)[showMoves], previous = null, mover = null, isApart = isApart,
+                resigned = Resigned(did = stood.resigned), boughtIn = stood.boughtIn,
+            )
+            match.seats.forEach(match::snapshot)
+            check(match.outcome == null) { "It is over" }
+
+            return match
         }
     }
 }

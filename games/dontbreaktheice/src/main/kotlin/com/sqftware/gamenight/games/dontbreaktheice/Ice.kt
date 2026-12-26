@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.IceTray
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 // All in meters, kilograms, seconds and newtons, with a tilt as a slope, and worked out with + − × ÷ alone, in the same order every time, for
 // a saved game to be played again alike on any device
@@ -126,6 +127,7 @@ private val Apart = DoubleArray(joints.size) { if (Low[it] == FRAME || High[it] 
  * A block as it lies in the ice: how far its top is [down] from the surface, how it leans down to its right and tips down away, and how fast each grows.
  * Once it has come out, it is [loose].
  */
+@Serializable
 data class Body(
     val down: Double = 0.0,
     val lean: Double = 0.0,
@@ -143,12 +145,14 @@ data class Body(
 }
 
 /** A mallet on its way down over a point of the ice, its foot so [high] over the surface and so fast. */
+@Serializable
 data class Mallet(val x: Double, val y: Double, val high: Double, val speed: Double)
 
 /**
  * The ice in its frame. Each joint was squeezed as its [fit] says when the ice went in, which is never seen, and at each point where two sides
  * rub, the [holds] are how far the grip there has given without slipping.
  */
+@Serializable
 data class Ice(
     val fit: List<Double>,
     val bodies: List<Body> = List(BLOCKS) { Body() },

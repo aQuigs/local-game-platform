@@ -28,7 +28,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class HiveState(
     /** The seat that has the white tiles, and goes first. */
     val white: Seat,
@@ -84,6 +86,7 @@ object Hive : Game<HiveState> {
     override val name = "Hive"
     override val overview = "Chess with bugs and no board. Each kind of insect crawls, climbs or jumps its own way around the hive you both build, until one queen bee is surrounded."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = HiveState.serializer()
     override val wire = 282
     override val players = 2..2
     override val options = expansions.values + queenFirst

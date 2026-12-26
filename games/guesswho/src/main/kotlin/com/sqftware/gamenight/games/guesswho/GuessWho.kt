@@ -33,7 +33,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class GuessWhoState(
     val forgives: Boolean,
     /** Whoever stands on both trays, in that order. */
@@ -76,6 +78,7 @@ object GuessWho : Game<GuessWhoState> {
     override val name = "Guess Who"
     override val overview = "Does your person wear glasses? Ask yes-or-no questions, flip down the faces that don't fit, and name the mystery person first."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = GuessWhoState.serializer()
     override val wire = 253
     override val players = 2..2
     override val options = listOf(customOption, forgivesOption)

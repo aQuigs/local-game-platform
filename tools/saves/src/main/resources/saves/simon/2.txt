@@ -1,0 +1,3 @@
+{"game":"Simon","players":4,"rules":{"simon.game":"2","simon.skill":"8"},"seed":-8338475636882405867,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"mode":"COLORS","contenders":{"players":4,"out":[]},"toWin":31,"seed":2065887691591071087,"turn":0,"owners":[1,2,0,3],"phase":"REPEATING","sequence":[0,3],"round":2,"repeated":0,"presses":[],"pressed":1,"lit":null,"said":null}},"time":1}

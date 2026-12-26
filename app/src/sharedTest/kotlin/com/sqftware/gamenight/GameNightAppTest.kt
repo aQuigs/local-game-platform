@@ -282,7 +282,7 @@ class GameNightAppTest : PhonesNearby() {
     }
 
     @Test
-    fun aPlayerIsToldOfAGameThatCannotGoOn() {
+    fun aPlayerChoosesWhetherToKeepAGameThatCannotGoOn() {
         val journals = TestJournals()
         show(phone("Ann", journals = journals))
         tap("War")
@@ -296,7 +296,11 @@ class GameNightAppTest : PhonesNearby() {
         tap("Resume War")
         awaitText("This game can't be resumed")
         shoot("paused-lost")
-        tap("OK")
+        tap("Keep it")
+
+        tap("Resume War")
+        awaitText("This game can't be resumed")
+        compose.inDialog("Delete").performClick()
         compose.onNodeWithText("Resume War").assertDoesNotExist()
     }
 

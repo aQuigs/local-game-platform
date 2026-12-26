@@ -35,6 +35,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 private const val SIDE = 3
 
@@ -54,6 +55,7 @@ internal val Square.within get() = Square(column % SIDE, row % SIDE)
 /** Where a board is, as a player says it. */
 internal val Square.place: String get() = listOf(listOf("bottom", "middle", "top")[row], listOf("left", "center", "right")[column]).joinToString(" ").let { if (it == "middle center") "center" else it }
 
+@Serializable
 data class UltimateState(
     /** The seat that goes first. */
     val x: Seat,
@@ -74,6 +76,7 @@ object UltimateTicTacToe : Game<UltimateState> {
     override val name = "Ultimate Tic-Tac-Toe"
     override val overview = "Nine small boards make up one big one. Wherever you play in a small board decides which board the other player has to play in next."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
+    override val serializer = UltimateState.serializer()
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

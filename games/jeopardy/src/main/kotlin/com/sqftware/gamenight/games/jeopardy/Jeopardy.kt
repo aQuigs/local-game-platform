@@ -39,6 +39,7 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** What a clue has come to. */
 enum class Phase {
@@ -64,10 +65,12 @@ enum class Phase {
 }
 
 /** What [seat] answered, which is nothing if its time ran out, for a [stake] that it won or lost. */
+@Serializable
 data class Reply(val seat: Seat, val said: String, val stake: Int, val isRight: Boolean) {
     val worth: Int get() = if (isRight) stake else -stake
 }
 
+@Serializable
 data class JeopardyState(
     /** The categories of each round, and which of its clues are Daily Doubles. */
     val boards: List<List<Category>>,
@@ -130,6 +133,7 @@ object Jeopardy : Stocked<JeopardyState> {
     override val name = "Jeopardy!"
     override val overview = "The clue is the answer, and you reply with the question. Pick a category, buzz in first, and bet big on a Daily Double."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = JeopardyState.serializer()
     override val players = 2..6
     override val options = listOf(roundsOption)
     override val category = GameCategory.SHOWS

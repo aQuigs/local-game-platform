@@ -29,8 +29,10 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** The [tower] as whoever's turn it is last told it, which [first] was the first to touch. Once it has fallen, [isDone] when everyone has seen it lie. */
+@Serializable
 data class JengaState(val players: Int, val tower: BlockTower, val first: Int, val isDone: Boolean = false) {
     val seat: Seat get() = Seat((first + tower.turn) % players)
 
@@ -50,6 +52,7 @@ object Jenga : Game<JengaState> {
     override val name = "Jenga"
     override val overview = "Slide a block out of the tower and set it on top. It gets taller and shakier until someone brings it all down."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = JengaState.serializer()
     override val wire = 228
     override val players = 1..8
     override val options = emptyList<RuleOption<*>>()

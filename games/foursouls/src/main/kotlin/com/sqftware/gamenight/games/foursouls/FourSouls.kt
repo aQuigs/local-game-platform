@@ -33,6 +33,7 @@ object FourSouls : Game<Table> {
     override val overview = "The card game of The Binding of Isaac. Fight monsters, collect loot and treasure, make shaky deals with the others, and be the first to four souls."
     override val formerName = "Four Souls"
     override val traits = Traits(Length.LONG, Difficulty.HARD)
+    override val serializer = Table.serializer()
     override val players = 2..6
     override val category = GameCategory.CARDS
     override val isNiche = true

@@ -1,0 +1,3 @@
+{"game":"Reversi","players":2,"rules":{"showMoves":"true"},"seed":-6031288099244805461,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"black":1,"discs":[{"column":3,"row":3},1,{"column":4,"row":4},1,{"column":3,"row":4},1,{"column":4,"row":3},1,{"column":3,"row":5},1,{"column":4,"row":5},0,{"column":5,"row":3},1],"turn":0,"last":{"column":5,"row":3},"caught":[],"winners":[],"said":null}},"time":1}

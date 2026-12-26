@@ -7,11 +7,14 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
+import kotlinx.serialization.Serializable
 
 /** On its [hex], what the land there yields goes 2 for 1 to its [seat], for which it is worth a point. */
+@Serializable
 data class Merchant(val seat: Seat, val hex: Hex)
 
 /** All that Cities & Knights adds to an island. */
+@Serializable
 data class Realm(
     /** How far the cities of each seat have come in each area, of 5 levels. */
     val levels: List<Map<Area, Int>>,

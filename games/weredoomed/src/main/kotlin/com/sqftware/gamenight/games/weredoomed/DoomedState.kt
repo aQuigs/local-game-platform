@@ -9,6 +9,8 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 enum class Action(val does: String) {
     PRODUCE("Produce"),
@@ -39,6 +41,7 @@ enum class Token(val word: String, val several: String, val many: Int) {
 /** So [many] of these in words. */
 fun Token.counted(many: Int): String = "$many ${if (many == 1) word else several}"
 
+@Serializable
 data class Purse(val resources: Int = 0, val influence: Int = 0) {
     val total: Int get() = resources + influence
 
@@ -59,6 +62,7 @@ enum class Fate {
  * An event on the table, since so many [round]s, that [by] drew or played, and that lies [before] a player if it is about them. One that [isDown] nobody has looked at. One
  * with a button is [held] by whoever it lies before, or has to be in so many seconds of [grace].
  */
+@Serializable
 data class Laid(val event: Event, val by: Seat, val round: Int, val before: Seat? = null, val held: Boolean = false, val grace: Int = GRACE) {
     val isDown: Boolean get() = event.liesDown
     val hasButton: Boolean get() = event in BUTTONS
@@ -73,42 +77,55 @@ data class Laid(val event: Event, val by: Seat, val round: Int, val before: Seat
 }
 
 /** An action taken with so many seconds [left], [at] someone if it was, with how many tokens that [took]. No card may answer it that whom it asked have [denied]. */
+@Serializable
 data class Deed(val by: Seat, val action: Action, val at: Seat?, val took: Int, val left: Int, val denied: Set<Event> = emptySet())
 
 /** So many seconds are [left] for whoever play waits [on] to decide. */
+@Serializable
 data class Countdown(val left: Int, val on: Set<Seat>)
 
 /** Tokens that [seat] helped itself to on the sly, the last with so many seconds [left]. */
+@Serializable
 data class Slipped(val seat: Seat, val purse: Purse, val left: Int)
 
 /** Where a round is. */
+@Serializable
 sealed interface Stage {
     /** Whoever turns the hourglass first starts. */
+    @Serializable
     data object Flip : Stage
 
     /** In [Event.ANARCHY], everyone trades civilizations, having had those [before], for so many [seconds] by now. Two who make each other an offer trade. */
+    @Serializable
     data class Trade(val before: List<Civilization>, val offers: Map<Seat, Seat> = emptyMap(), val seconds: Int = 0) : Stage
 
     /** It is the turn of [turn] in a round of actions that [first] began. */
+    @Serializable
     data class Act(val turn: Seat, val first: Seat) : Stage
 
     /** Anyone may contribute until nobody has for so many seconds more. */
+    @Serializable
     data class Contribute(val quiet: Int = 8) : Stage
 
+    @Serializable
     data object Draw : Stage
 
     /** An event is under way, and once nothing is asked any more the next round begins. */
+    @Serializable
     data object Resolve : Stage
 
     /** With the time up, those [seated] have taken so many of the [seats] there are. The [barred] can't have one. */
+    @Serializable
     data class Board(val seats: Int, val seated: List<Seat> = emptyList(), val barred: Set<Seat> = emptySet()) : Stage
 
+    @Serializable
     data class Over(val seated: List<Seat>) : Stage
 }
 
 /** The Reptilians and the AI, who play along as seats of their own beyond everyone's, in this order, once their cards are out. */
 internal val PLAYING_ALONG = listOf(Event.REPTILIAN_OVERLORDS, Event.ARTIFICIAL_INTELLIGENCE)
 
+@Serializable
 data class DoomedState(
     val rules: Rules,
     val seed: Long,
@@ -152,6 +169,7 @@ data class DoomedState(
     val chances: Int = 0,
     val notice: Notice? = null,
 ) {
+    @Transient
     val everyone: List<Seat> = seats(civilizations.size)
 
     val reptilians: Seat get() = Seat(everyone.size)
@@ -162,6 +180,7 @@ data class DoomedState(
 
     fun playerOf(event: Event): Seat? = PLAYING_ALONG.indexOf(event).takeIf { it >= 0 }?.let { Seat(everyone.size + it) }
 
+    @Transient
     val living: List<Seat> = everyone.filter { fates[it.index] == Fate.IN }
 
     /** With whoever else counts as a player. */

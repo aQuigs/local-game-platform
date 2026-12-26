@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /**
  * The smallest card game, for testing the contract without a real game's rules: seats take turns turning the top card of
@@ -25,6 +26,7 @@ import kotlin.random.Random
  * pack sits in a stock nobody touches.
  */
 object Turnover : CardGame<Turnover.State> {
+    @Serializable
     data class State(val table: Table, val turn: Seat, val players: Int)
 
     val pile = PileId("pile")
@@ -35,6 +37,7 @@ object Turnover : CardGame<Turnover.State> {
     override val name = "Turnover"
     override val overview = "Turn over your cards one by one. Nothing comes of it."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = State.serializer()
     override val players = 2..3
     override val options = emptyList<RuleOption<*>>()
     override val hasHands = true

@@ -38,7 +38,9 @@ import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class RouletteState(
     /** Feeds each spin and moves on with every use, so a replay spins the same. The ball bounces as what the last spin left has it. */
     val seed: Long,
@@ -64,6 +66,7 @@ object Roulette : GamblingGame<RouletteState> {
     override val name = "Roulette"
     override val overview = "Put your chips on a number, a color or a line, and watch the little ball run around the wheel."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = RouletteState.serializer()
     override val players = 1..12
     override val options = limits.options + listOf(zerosOption, halfOption)
     override val category = GameCategory.GAMBLING

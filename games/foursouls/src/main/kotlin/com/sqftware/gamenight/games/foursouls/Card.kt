@@ -1,11 +1,13 @@
 package com.sqftware.gamenight.games.foursouls
 
+import com.sqftware.gamenight.table.ById
 import com.sqftware.gamenight.table.CardSet
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.stock
+import kotlinx.serialization.Serializable
 
 /** What cards come in: the game, or what adds to it by a [rule] of its own, some cards of which are [shown] in How to play. */
 enum class Box(val pictures: CardSet, val rule: RuleOption.Switch? = null, val shown: List<String> = emptyList()) {
@@ -23,11 +25,13 @@ enum class Box(val pictures: CardSet, val rule: RuleOption.Switch? = null, val s
 enum class Kind { CHARACTER, STARTING, LOOT, TREASURE, MONSTER, SOUL, ROOM }
 
 /** What a killed monster pays: so many of it, or as many as a die shows where that is null. */
+@Serializable
 data class Reward(val of: Prize, val many: Int?)
 
 enum class Prize(val sign: Char) { CENTS('¢'), LOOT('L'), TREASURE('T') }
 
 /** A card as it is printed. What it does is in [does]. */
+@Serializable(with = CardById::class)
 class Card(
     val id: String,
     val name: String,
@@ -82,6 +86,7 @@ class Card(
 }
 
 /** One of the copies of a [card], many of which have a picture of their own. */
+@Serializable
 data class Copy(val card: Card, val number: Int = 1) {
     /** Made once, since every view shows most of them. */
     val piece: Piece by lazy(LazyThreadSafetyMode.PUBLICATION) { ScannedCard((card.boxes.getOrNull(number - 1) ?: card.boxes.first()).pictures, "${card.kind.name.lowercase()}/${card.id}${if (number > 1) "-$number" else ""}", card.name, isWide = card.kind == Kind.ROOM) }
@@ -106,3 +111,5 @@ private val cards: Map<String, Card> by lazy {
 val allCards: Collection<Card> get() = cards.values
 
 fun card(id: String): Card = cards.getValue(id)
+
+internal object CardById : ById<Card>("foursouls.Card", Card::id, ::allCards)

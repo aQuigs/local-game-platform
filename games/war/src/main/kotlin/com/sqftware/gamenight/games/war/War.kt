@@ -34,14 +34,19 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 sealed interface Ended {
+    @Serializable
     data class WonBy(val seat: Seat) : Ended
 
     /** A war whose every seat ran out of cards: nobody takes what is on the table, and it leaves the game. */
+    @Serializable
     data object Abandoned : Ended
 }
 
+@Serializable
 data class WarState(
     val table: Table,
     val contenders: Contenders,
@@ -73,6 +78,7 @@ object War : CardGame<WarState> {
     override val name = "War"
     override val overview = "Everyone flips their top card, and the highest takes them all. On a tie, it's war! All luck, no choices."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = WarState.serializer()
     override val players = 2..8
     override val options = listOf(decks, stakeOption, everyoneOption, jokers, executionOption)
     override val inPlay = MidGame(50)

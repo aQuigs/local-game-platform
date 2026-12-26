@@ -18,12 +18,14 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 internal const val NINE = 9
 
 /** How far a push out has come, which whoever shoots after the break may call: the cue ball then need not hit a thing, and the other player says who shoots from where it stops. */
 enum class PushOut { NONE, OFFERED, CALLED, PLAYED }
 
+@Serializable
 data class Nine(
     /** How many times in a row each seat has fouled. */
     val fouls: List<Int> = listOf(0, 0),
@@ -44,6 +46,7 @@ object NineBall : Pool<Nine>(Nine()) {
     override val name = "9-Ball Pool"
     override val overview = "Every shot has to hit the lowest ball on the table first. Whoever sinks the 9 wins, even early, by knocking another ball into it."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = PoolState.serializer(Nine.serializer())
     override val wire = 278
     override val options = listOf(callOption, lineOption, strayOption, weakOption, pushOption, breakOption, threeOption, missOption, cushionOption)
     // The 1 goes in, then the 2

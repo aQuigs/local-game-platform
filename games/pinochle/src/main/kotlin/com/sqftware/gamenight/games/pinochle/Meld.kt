@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.pinochle
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
+import kotlinx.serialization.Serializable
 
 /** The ranks of the pack, high to low. */
 internal val ranks = listOf(Rank.ACE, Rank.TEN, Rank.KING, Rank.QUEEN, Rank.JACK, Rank.NINE)
@@ -14,6 +15,7 @@ enum class Kind { SEQUENCE, AROUND, PINOCHLE }
 internal data class Combination(val kind: Kind, val name: String, val worth: Int, val double: Int, val cards: List<Card>)
 
 /** A [Combination] that a hand holds, once or doubled. */
+@Serializable
 data class Meld(val kind: Kind, val name: String, val points: Int, val cards: List<Card>)
 
 /** Of each kind, those that take the most cards from the others first. */

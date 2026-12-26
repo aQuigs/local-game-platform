@@ -1,34 +1,54 @@
 package com.sqftware.gamenight.table
 
 import kotlin.random.Random
+import kotlin.reflect.KClass
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
 
 /** What the table of a [MissionGame] waits for. A game may have stages of its own beside these. */
+@Serializable(with = SharedStages::class)
 interface MissionStage {
     /** Whether the last team is done, and only lies in sight until the next is chosen. */
     val isBetween: Boolean get() = false
 
     /** For the leader to choose a team. */
+    @Serializable
     data object Choosing : MissionStage {
         override val isBetween get() = true
     }
 
     /** For everyone's vote, and then for them to be turned up together. */
+    @Serializable
     data object Voting : MissionStage
 
     /** For each of the team to play a card: what they have [played]. */
+    @Serializable
     data class OnMission(val played: Map<Seat, Print> = emptyMap()) : MissionStage
 
     /** For everyone to have seen the cards that were played, of which so many have been [turned] up. */
+    @Serializable
     data class Turning(val turned: Int = 0) : MissionStage
 
     /** For everyone to have seen how it ended, and then who was who. */
+    @Serializable
     enum class Ending : MissionStage { WON, REVEALED, OVER }
 }
 
 /** Who went on a mission, how many Fails they played, and whether it was a success all the same. */
+@Serializable
 data class Mission(val team: Set<Seat>, val fails: Int, val isSuccess: Boolean)
+
+/** Writes the stages of a [MissionGame], and any that a game has [more] of its own. */
+abstract class MissionStages(name: String, vararg more: Pair<KClass<out MissionStage>, KSerializer<out MissionStage>>) : OneOf<MissionStage>(
+    name, MissionStage::class,
+    MissionStage.Choosing::class to MissionStage.Choosing.serializer(), MissionStage.Voting::class to MissionStage.Voting.serializer(),
+    MissionStage.OnMission::class to MissionStage.OnMission.serializer(), MissionStage.Turning::class to MissionStage.Turning.serializer(),
+    MissionStage.Ending::class to MissionStage.Ending.serializer(), *more,
+)
+
+internal object SharedStages : MissionStages("table.MissionStage")
 
 /** Where a [MissionGame] stands. */
 interface MissionState {

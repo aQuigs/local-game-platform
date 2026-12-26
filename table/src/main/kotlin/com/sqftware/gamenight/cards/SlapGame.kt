@@ -26,8 +26,10 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.timed
 import kotlin.time.Duration
+import kotlinx.serialization.Serializable
 
 /** The cards of a [SlapGame], and what its seats do with them. */
+@Serializable
 data class SlapTable(
     val table: Table,
     val contenders: Contenders,

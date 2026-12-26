@@ -2,11 +2,14 @@ package com.sqftware.gamenight.games.millionaire
 
 import com.sqftware.gamenight.table.stock
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** One to be asked: its [answers] as they are shown, which of them is [right], and a wrong one that 50:50 leaves beside that. */
+@Serializable
 data class Question(val ask: String, val answers: List<String>, val right: Int, val decoy: Int)
 
 /** For the fastest finger: its [answers] as they are shown, and the letters of them in the [right] order. */
+@Serializable
 data class Ordering(val ask: String, val answers: List<String>, val right: String)
 
 internal const val LETTERS = "ABCD"

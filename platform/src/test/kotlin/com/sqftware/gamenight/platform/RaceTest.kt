@@ -36,6 +36,9 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -44,6 +47,7 @@ import org.junit.Test
 class RaceTest {
     /** Each seat buzzes once each time the light goes on, and all are shown the order they did it in. Anyone may wave, for no reason. */
     internal object Buzz : Game<Buzz.State> {
+        @Serializable
         data class State(val lit: Int = 0, val order: List<Seat> = emptyList(), val times: List<Duration> = emptyList())
 
         val light = Move.Say("Light")
@@ -52,6 +56,7 @@ class RaceTest {
 
         override val name = "Buzz"
         override val overview = "Buzz before anyone else does."
+        override val serializer = State.serializer()
         override val traits = Countdown.traits
         override val players = 2..3
         override val options = emptyList<RuleOption<*>>()
@@ -99,6 +104,7 @@ class RaceTest {
 
         override val name = "Numbers"
         override val overview = "Say numbers all at once."
+        override val serializer = ListSerializer(Int.serializer())
         override val traits = Countdown.traits
         override val players = 2..2
         override val options = emptyList<RuleOption<*>>()

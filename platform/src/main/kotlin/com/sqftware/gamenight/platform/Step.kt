@@ -47,3 +47,6 @@ internal sealed interface Step {
         override fun toString() = "Time up"
     }
 }
+
+/** As [Step.from], whatever [match] was when it was made. */
+internal fun Step.onto(match: Match<*>): Match<*>? = (if (this is Step.Made) copy(seen = match.version) else this).from(match)

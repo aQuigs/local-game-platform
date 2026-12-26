@@ -7,6 +7,7 @@ import com.sqftware.gamenight.games.slots.Shown
 import com.sqftware.gamenight.games.slots.Slot
 import com.sqftware.gamenight.games.slots.Slots
 import com.sqftware.gamenight.games.slots.bar
+import com.sqftware.gamenight.table.ById
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.SlotScreen
@@ -19,6 +20,8 @@ import com.sqftware.gamenight.table.SlotScreen.Reel
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * A make of IGT's Ocean Magic, which an [OceanMachine] plays from what it is: its [name], its [cabinet] with the screen at [screenCell] of it, the [grid] of its
@@ -26,6 +29,7 @@ import kotlin.random.Random
  * every spin plays and what so many alike along one pay without and with Bubble Boost, from the best down, how its bubbles come in each of its [tides], and the
  * [wagers] it takes, in the order of its deck.
  */
+@Serializable(with = OceanById::class)
 internal abstract class Ocean(
     override val name: String,
     override val cabinet: PrintedBoard,
@@ -41,8 +45,10 @@ internal abstract class Ocean(
     private val freeStrips: Strips = strips,
     private val freeBubbles: Int = 0,
 ) : Slot {
+    @Transient
     private val tables = listOf(false, true).associateWith { isBoosted -> pays(isBoosted).associateBy { it.symbol } }
 
+    @Transient
     private val usual = Wager(times = 1, isBoosted = true)
 
     override val smallestBet get() = wagers.first().cost
@@ -54,6 +60,7 @@ internal abstract class Ocean(
     fun pays(isBoosted: Boolean): List<Pays> = if (isBoosted) boostedPays else pays
 
     /** Its keys, as IGT's are on the deck under its screen, wherever that ends: its bets, those with Bubble Boost under them, and a bar to spin and stop. */
+    @Transient
     override val deck = run {
         val under = screenCell.row + screenCell.rows
 
@@ -106,6 +113,8 @@ internal abstract class Ocean(
     }
 }
 
+internal object OceanById : ById<Ocean>("slots.Ocean", { it.name }, { Slots.slots.filterIsInstance<Ocean>() })
+
 /** IGT's Ocean Magic, by the reels, lines and pays of the real one, whose bubbles come as often as in films of it. */
 internal data object OceanMagic : Ocean(
     "Ocean Magic",
@@ -143,6 +152,7 @@ internal enum class Stage {
  * One machine set to a [wager], with the [water] over its reels for each, and for free games that of their own. It is so many ticks from what comes next, as far
  * as that is not up to its player.
  */
+@Serializable
 internal data class OceanMachine(
     private val ocean: Ocean,
     private val wager: Wager,

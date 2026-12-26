@@ -1,0 +1,3 @@
+{"game":"Barrel of Monkeys","players":4,"rules":{},"seed":-3091490136123673424,"had":[]}
+{"type":"seated","names":{},"table":null}
+{"type":"stood","stand":{"state":{"scores":[0,0,0,0],"seed":-3091490136123673424,"toy":{"monkeys":[{"x":38000,"y":66701,"turn":182939,"link":0,"by":0,"lip":0,"floor":null,"dx":0,"dy":0,"spin":0},{"x":162000,"y":68808,"turn":129708,"link":0,"by":0,"lip":0,"floor":null,"dx":0,"dy":0,"spin":0},{"x":55555,"y":83578,"turn":101961,"link":0,"by":0,"lip":0,"floor":66327,"dx":260,"dy":12,"spin":-1242},{"x":45077,"y":99012,"turn":315231,"link":0,"by":0,"lip":0,"floor":68434,"dx":-495,"dy":-982,"spin":-46}],"hand":null,"tip":0,"catches":0,"landings":2,"hangs":0,"kept":null,"isClear":false},"pour":18,"turn":0,"seconds":0}},"time":1}

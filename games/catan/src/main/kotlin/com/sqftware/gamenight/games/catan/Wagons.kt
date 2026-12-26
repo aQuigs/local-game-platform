@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** How many points farther a card takes a wagon, once each time it is moved. */
 private const val FARTHER = 2
@@ -51,9 +52,11 @@ enum class Train(val points: Int, val drives: Int, val cost: List<Resource>) {
 }
 
 /** A wagon [at] a corner or on a plaza, by the last card of its [train], with what it is to deliver, if it has a [load], and how often it has [delivered] any. */
+@Serializable
 data class Wagon(val at: Corner, val train: Train = Train.FIRST, val load: Ware? = null, val delivered: Int = 0)
 
 /** Each trade hex as its [tiles] have it, what is left of the wares at each kind of those, the next first, the [barbarians] on the paths, and the wagon of each seat once it has a city. */
+@Serializable
 data class Wagons(private val tiles: Map<Hex, Token>, val stocks: Map<Terrain, List<Ware>>, val barbarians: Set<Side>, val wagons: Map<Seat, Wagon> = emptyMap()) : Own {
     override val knight get() = Print.PATROL
 
@@ -124,6 +127,7 @@ private fun CatanState.upgraded(train: Train) = withdrawn().paid(train.cost).hau
  * drive off the barbarians on these paths. On a plaza, it is done with both. It may go for the second time, by a [card]. So much of its gold went for the roads
  * of [neutral] colors.
  */
+@Serializable
 internal data class Hauling(val left: Int, val isFed: Boolean = false, val tried: Set<Side> = emptySet(), override val card: Print? = null, val neutral: Int = 0) : Phase.Aside, Phase.Progress {
     /** By how many points it may move yet, for whoever [hasGrain] or would have it. */
     fun most(hasGrain: Boolean) = left + if (hasGrain && !isFed) FARTHER else 0
@@ -202,6 +206,7 @@ private fun CatanState.charges(haul: Hauling): List<Side> = if (wagon.train.driv
 }
 
 /** A die is rolled for the barbarian on this path, in the midst of moving a wagon. */
+@Serializable
 internal data class Charging(val at: Side, override val then: Hauling) : Phase.Unfolding, Phase.Interim
 
 private fun CatanState.charging(side: Side) = (phase as Hauling).let { haul -> thrownFor("a barbarian", Charging(side, haul.copy(tried = haul.tried + side))) }
@@ -210,6 +215,7 @@ private fun CatanState.charged(charge: Charging) =
     if (dice.single() >= wagon.train.drives) copy(phase = Shifting(charge.at, charge.then), notice = Notice("drives off a barbarian", turn)) else copy(phase = charge.then, notice = Notice("The barbarian stays"))
 
 /** The mover has any barbarian go to another path, after a 7 or by a knight, or the one it has [driven] off, whose path its wagon takes at once, or where it [isLured] by trade tokens only to one with no road. */
+@Serializable
 internal data class Shifting(val driven: Side? = null, override val then: Hauling? = null, val isLured: Boolean = false) : Phase.Aside {
     fun open(state: CatanState) = state.island.sides - state.wagoning.barbarians - if (isLured) state.routes.keys else emptySet()
 

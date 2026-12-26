@@ -38,37 +38,50 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** How far the turn of a seat has come. */
+@Serializable
 sealed interface Phase {
+    @Serializable
     data object Starting : Phase
 
     /** It may go from where it stood to any of [targets], and from one square of hallway to another until it ends its turn. */
+    @Serializable
     data class Moving(val from: PileId, val targets: Set<PileId>) : Phase
 
     /** It has [picked] some of what it is to suggest, or to accuse of where there is a phase [before], which it can go back to. */
+    @Serializable
     data class Naming(val picked: List<ClueCard>, val before: Phase? = null) : Phase
 
+    @Serializable
     data object Suggested : Phase
 
     /** [seat] has none of what was suggested. */
+    @Serializable
     data class Passed(val seat: Seat) : Phase
 
+    @Serializable
     data class Showing(val seat: Seat) : Phase
 
     /** Whoever was the first to have any has shown one, if anyone did. */
+    @Serializable
     data object Answered : Phase
 
     /** It looks at what really happened, having [accused]. */
+    @Serializable
     data class Looking(val accused: List<ClueCard>) : Phase
 }
 
 /** A [card] that [by] let [to] see. */
+@Serializable
 data class Shown(val card: ClueCard, val by: Seat, val to: Seat)
 
 /** The [cards] that were last suggested, which of them was [shown], if any, and whether that [isNews]. */
+@Serializable
 data class Suggestion(val cards: List<ClueCard> = emptyList(), val shown: Shown? = null, val isNews: Boolean = false)
 
+@Serializable
 data class ClueState(
     /** A suspect, a weapon and a room, as are all that is suggested. */
     val solution: List<ClueCard>,
@@ -117,6 +130,7 @@ object Clue : Game<ClueState> {
     override val name = "Clue"
     override val overview = "Who did it, where, and with what? Go from room to room making suggestions, and cross off the cards you've seen until only the murderer is left."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = ClueState.serializer()
     override val players = 3..6
     override val options = listOf(diceOption)
     override val category = GameCategory.BOARD

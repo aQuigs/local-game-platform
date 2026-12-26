@@ -2,8 +2,10 @@ package com.sqftware.gamenight.games.magicalathlete
 
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Seat
+import kotlinx.serialization.Serializable
 
 /** One of [seat]'s racers in a race, called by its place [id] among all of them, which are clockwise around the table. */
+@Serializable
 data class Runner(
     val id: Int,
     val seat: Seat,
@@ -31,9 +33,11 @@ data class Runner(
 enum class Stage { READY, CHOOSING, BEFORE, ROLLING, ROLLED, MOVING, ENDING, ENDED }
 
 /** How a roll is used: to move so many spaces, by a power of its racer's own where it has a [word] for that, and whether it trips from it. */
+@Serializable
 data class Use(val steps: Int, val word: String? = null, val trips: Boolean = false)
 
 /** The turn of the racer [up]. */
+@Serializable
 data class Turn(
     val up: Int,
     val stage: Stage,
@@ -51,8 +55,10 @@ data class Turn(
 )
 
 /** One racer's roll against another's, with what each has [rolled]. */
+@Serializable
 data class Duel(val by: Int, val against: Int, val rolled: Map<Int, Int> = emptyMap())
 
+@Serializable
 data class Race(
     val track: Track,
     val runners: List<Runner>,

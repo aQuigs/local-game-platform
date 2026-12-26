@@ -11,52 +11,69 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.named
 import kotlin.math.min
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 internal const val HOTEL = 5
 internal const val BAIL = 50
 
 /** How far a turn has come. */
+@Serializable
 sealed interface Phase {
+    @Serializable
     data object Starting : Phase
 
+    @Serializable
     data object Rolled : Phase
 
     /** [isNearest] where a card sent them to the nearest of a kind, which costs more. */
+    @Serializable
     data class Moved(val isNearest: Boolean = false) : Phase
 
     /** The card is still on top of [pile]. */
+    @Serializable
     data class Drawn(val pile: DrawPile) : Phase
 
+    @Serializable
     data class Buying(val property: Property) : Phase
 
+    @Serializable
     data object Ending : Phase
 }
 
 /** [jailed] is how often it has failed to roll doubles in jail, or null out of it. */
+@Serializable
 data class Player(val cash: Int = 1500, val spot: Int = 0, val jailed: Int? = null)
 
 /**
  * A property that has an [owner]. [houses] is [HOTEL] for a hotel, however many houses came before it. Its owner [hasPaidInterest] on a mortgage
  * it came with, which does not cost that again if they pay it off by the end of their turn.
  */
+@Serializable
 data class Holding(val owner: Seat, val houses: Int = 0, val isMortgaged: Boolean = false, val hasPaidInterest: Boolean = false)
 
 /** What [from] has yet to pay, to the bank or the pot where [to] is nobody, or as rent [on] a property. */
+@Serializable
 data class Debt(val from: Seat, val to: Seat?, val amount: Int, val on: Property? = null)
 
 /** [bidders] are those still in, from the one to bid next, with whoever made the [high] bid last. */
+@Serializable
 data class Auction(val property: Property, val bidders: List<Seat>, val high: Int = 0) {
     val by: Seat? get() = bidders.lastOrNull()?.takeIf { high > 0 }
 }
 
 /** What a seat does with what it owns, in the middle of its turn or of paying a debt. */
+@Serializable
 sealed interface Desk {
+    @Serializable
     data class Managing(val picked: Property? = null) : Desk
 
     /** At whom to trade with. */
+    @Serializable
     data object Pointing : Desk
 
     /** All of [properties] and [pardons] change hands, and [cash] goes to [with], or comes from them where it is less than nothing. */
+    @Serializable
     data class Trading(
         val with: Seat,
         val properties: Set<Property> = emptySet(),
@@ -66,6 +83,7 @@ sealed interface Desk {
     ) : Desk
 }
 
+@Serializable
 data class MonopolyState(
     val rules: Rules,
     val players: List<Player>,
@@ -92,6 +110,7 @@ data class MonopolyState(
     val lastMoved: Seat? = null,
     val notice: Notice? = null,
 ) {
+    @Transient
     val stillIn: Set<Seat> = contenders.stillIn
 
     val outcome: Outcome? get() =

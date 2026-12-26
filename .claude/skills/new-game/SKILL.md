@@ -34,7 +34,7 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
    - Correct: does it play as the sources say, with every item of the real table in it?
    - Simple: what could go, or be said with what exists?
    - Extensible: which other games would use each new construct as it is? One that only this game would use belongs in its module.
-6. **Build** it by the recipes in `CLAUDE.md`. You cannot hear, so use the sounds there are. Where none fits, find CC0 recordings of the real thing, never synthesize one, and have the owner pick from a page that plays several before the PR.
+6. **Build** it by the recipes in `CLAUDE.md`. Its state is `@Serializable`, with nothing in it that the rest tells, nor a place in a list that may change (see `Stand`). Once it is settled, run `./gradlew -q :tools:saves:run`. You cannot hear, so use the sounds there are. Where none fits, find CC0 recordings of the real thing, never synthesize one, and have the owner pick from a page that plays several before the PR.
 7. **Code review:** the adversarial review and `/simplify`, before any playtest, since emulator time is the slow part.
 8. **Playtest,** below. Fix what it finds, and play that part again.
 9. **PR.** Its decisions include the variants and anything left out of the real table. Its media start with a film of the pop-up that holding the game's tile opens, one loop of it with its words in view, so that the owner sees both before merging.

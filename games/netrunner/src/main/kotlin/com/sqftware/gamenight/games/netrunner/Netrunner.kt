@@ -30,6 +30,7 @@ object Netrunner : Game<Table> {
     override val name = "Netrunner"
     override val overview = "A duel in a cyberpunk future. A corporation hides its plans behind walls of ice, and a hacker breaks in to steal them."
     override val traits = Traits(Length.LONG, Difficulty.HARD)
+    override val serializer = Table.serializer()
     override val players = 2..2
     override val category = GameCategory.CARDS
     override val isNiche = true

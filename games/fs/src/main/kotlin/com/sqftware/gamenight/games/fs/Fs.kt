@@ -35,55 +35,72 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 /** For the cards of [group] in the hand [from], another seat's or the dummy. */
+@Serializable
 data class Ask(val from: PileId, val group: Group) {
     val asked: Seat? get() = from.seat
 }
 
 /** What the seat whose turn it is has got to. */
+@Serializable
 sealed interface Step {
     /** It asks, and where there are several to ask, for a [group] it has settled on first. */
+    @Serializable
     data class Asking(val group: Group? = null) : Step
 
     /** The seat it asked answers, which can call it only once, or for the dummy hand, the other player may call it before that does. */
+    @Serializable
     data class Answering(val ask: Ask, val called: Boolean = false) : Step
 
     /** It was given the last so many cards of its hand, and takes that for all there were or calls it. */
+    @Serializable
     data class Weighing(val ask: Ask, val given: Int) : Step
 
     /** It has fished [card], and says whether that is of the [group] it asked for. */
+    @Serializable
     data class Telling(val group: Group, val card: Piece) : Step
 
     /** [seat] took the last of another's cards, and lays the so many [sets] of [group] that completed. Then the game is over. */
+    @Serializable
     data class Closing(val seat: Seat, val group: Group, val sets: Int) : Step
 }
 
 /** What [seat] said of the [card] it fished: that it is of [group], or that it is not. */
+@Serializable
 data class Claim(val seat: Seat, val group: Group, val card: Piece, val caught: Boolean)
 
 /** The [cards] that [seat] let the others glimpse as it drew them: the first to peek sees them, unless they are [hidden] by then. */
+@Serializable
 data class Exposed(val seat: Seat, val cards: List<Piece>, val hidden: Boolean = false, val seenBy: Seat? = null)
 
 /** The [call] that [seat] has just made. */
+@Serializable
 data class Calling(val seat: Seat, val call: Move.Say)
 
 /** What a call has [seat] do. */
+@Serializable
 sealed interface Due {
     val seat: Seat
 
     /** It gives [to] the cards at these [positions] of its hand. */
+    @Serializable
     data class Giving(override val seat: Seat, val to: Seat, val positions: List<Int>) : Due
 
+    @Serializable
     data class Drawing(override val seat: Seat, val count: Int) : Due
 }
 
 /** Cards of [group] that [seat] takes, of which it held so many [before]. */
+@Serializable
 data class Taking(val seat: Seat, val group: Group, val before: Int)
 
 /** What a call has yet to come to: each of the [dues] in turn, and what comes of the cards that a seat is [taking] by it. */
+@Serializable
 data class Settling(val dues: List<Due>, val taking: Taking?)
 
+@Serializable
 data class FsState(
     val table: TableOf<Piece>,
     val players: Int,
@@ -139,6 +156,7 @@ object Fs : DeckGame<FsState, Piece> {
     override val name = "FS"
     override val overview = "Go Fish with lying. Say you don't have a card when you do, and hope that nobody calls you on it."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = FsState.serializer()
     override val players = 2..5
     override val options = listOf(properties, setOption, fishingScores, hiding, buriedCards, shortSets, jokers, dummyHand, endsAfter)
     override val inPlay = MidGame(50)

@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.strike
 import kotlin.math.hypot
 import kotlin.math.pow
+import kotlinx.serialization.Serializable
 
 /** How long a tick is, in seconds, and in how many steps it is worked out: enough that no puck rolls through another between two. */
 internal const val TICK = 0.066
@@ -145,6 +146,7 @@ private val pit = listOf(
 )
 
 /** A puck of [dye] played by [by], where it is and how fast it rolls, in meters across from the rib and along from the near wall, and meters a second. One that [isDown] is in the pit. */
+@Serializable
 data class Puck(val dye: Dye, val by: Seat, val at: Vector, val speed: Vector = Vector.NONE, val isDown: Boolean = false) {
     val isRolling: Boolean get() = speed != Vector.NONE
 

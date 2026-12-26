@@ -10,6 +10,8 @@ import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** How much room there is in a ship, as in the basin of a harbor settlement, and how many ships there is along a side of a hex. */
 private const val ROOM = 2
@@ -35,9 +37,11 @@ internal val List<Cargo>.goods get() = filter { it.mission != null }
 internal val List<Cargo>.told get() = groupingBy { it.word }.eachCount().map { (what, count) -> if (count == 1) "a $what" else "$count ${what}s" }.listed()
 
 /** A ship of a [seat], which lies along the side it is [at], with what is in its [hold]. */
+@Serializable
 data class Vessel(val seat: Seat, val at: Side, val hold: List<Cargo> = emptyList())
 
 /** Pirates on a gold field, whom three [crews] capture, each named by its seat. Those left once it [isCaptured] wait there for a ship. */
+@Serializable
 data class Lair(val crews: List<Seat> = emptyList(), val isCaptured: Boolean = false) {
     val isBeset get() = !isCaptured && crews.size == CREWS
 
@@ -47,15 +51,18 @@ data class Lair(val crews: List<Seat> = emptyList(), val isCaptured: Boolean = f
 }
 
 /** The pirate ship of a [seat], which is on a hex at sea, and which the others pay to pass. */
+@Serializable
 data class Raider(val seat: Seat, val at: Hex)
 
 /** Where a fish haul comes once a die shows its [number], unless it has one or a pirate ship is there. */
+@Serializable
 data class Shoal(val number: Int, val hasHaul: Boolean = false)
 
 /** What friends of a village can do: move each ship a point farther, sell a card for a gold once a turn, or drive a pirate ship off with another number of the die too. */
 enum class Boon(val told: String, val drivesOff: Int? = null) { VOYAGE("Swift Voyage"), GOLD("Fast Gold"), FIVE("Pirate Bonus 5", 5), FOUR("Pirate Bonus 4", 4) }
 
 /** A village in the jungle, whose friends are those who have left a crew there for good, each for a spice sack. */
+@Serializable
 data class SpiceVillage(val boon: Boon, val friends: Set<Seat> = emptySet())
 
 /** What the council wants done, how many [points] each step of it is worth in all, and what whoever is farthest is called on its [card]. */
@@ -66,6 +73,7 @@ enum class Mission(val title: String, val card: String, val points: List<Int>) {
 }
 
 /** How many [steps] each seat has come, and the [first] to have come so far as nobody has passed yet, who has its card. */
+@Serializable
 data class Track(val steps: List<Int>, val first: Seat? = null) {
     internal fun on(seat: Seat, last: Int): Track {
         val now = steps.with(seat, minOf(steps[seat.index] + 1, last))
@@ -79,6 +87,7 @@ data class Track(val steps: List<Int>, val first: Seat? = null) {
  * [basins] of the harbor settlements, the [lairs] that were found, the numbers yet to go to those that are captured, the next first, the pirate ship, if there is one,
  * and the [shoals] and [villages] that were found.
  */
+@Serializable
 data class Explorers(
     val missions: Map<Mission, Track>,
     val numbers: List<Int> = emptyList(),
@@ -94,6 +103,7 @@ data class Explorers(
     /** Where nobody knows what there is, where pirates are, and by a village it is no friend of. */
     override fun isShut(state: CatanState, seat: Seat, hex: Hex) = hex in conquered || hex in state.island.fog || villages[hex]?.let { seat !in it.friends } == true
 
+    @Transient
     override val conquered: Set<Hex> = lairs.filterValues { !it.isCaptured }.keys
 
     override val stands get() = lairs.keys
@@ -201,12 +211,14 @@ internal fun CatanState.takes(id: Int, to: PileId, effect: CatanState.() -> Cata
 internal fun CatanState.advanced(mission: Mission, seat: Seat) = charted { copy(missions = missions + (mission to missions.getValue(mission).on(seat, last = mission.points.lastIndex))) }
 
 /** What [by] is to place of a [build], in the color of another seat where that is not its own. */
+@Serializable
 internal data class Placement(val by: Seat, val build: Build, val of: Seat = by)
 
 /**
  * Everyone in turn places a harbor settlement, and back the other way around a settlement, and from the [first] again a road by that and a ship with a settler by the other.
  * Two players each place one of a neutral color as well, once both have placed their own. [left] is what is still to come, the next first.
  */
+@Serializable
 internal data class Embarking(val first: Seat, val left: List<Placement>) : Phase.Aside, Phase.SettingUp {
     override fun spots(state: CatanState): List<Spot> = with(state.copy(phase = this)) {
         val next = left.first()

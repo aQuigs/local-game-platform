@@ -43,7 +43,9 @@ import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
 import com.sqftware.gamenight.table.views
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class TriominoesState(
     val hands: Map<Seat, List<Triomino>>,
     val pool: List<Triomino>,
@@ -69,6 +71,7 @@ object Triominoes : Game<TriominoesState> {
     override val name = "Triominoes"
     override val overview = "Dominoes with three sides. Match two numbers at a time, and close a hexagon for a big bonus."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = TriominoesState.serializer()
     override val wire = 60
     override val players = 2..4
     override val options = listOf(targetOption, extendOption, showMoves)

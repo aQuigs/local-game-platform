@@ -43,35 +43,46 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** What a game is waiting for. */
+@Serializable
 sealed interface Stage {
     /** Each seat to throw one die, for who goes first. */
+    @Serializable
     data class Opening(val thrown: Set<Seat> = emptySet()) : Stage
 
+    @Serializable
     data object Rolling : Stage
 
     /** The other seat to accept a double, or give up. */
+    @Serializable
     data object Doubled : Stage
 
     /** The other seat to accept that its foe resigns, or play on for a gammon. */
+    @Serializable
     data object Resigned : Stage
 
     /** Checkers to be moved by the dice [left]. [before] is as it was before the last move of this turn, if there has been one. */
+    @Serializable
     data class Moving(val left: List<Int>, val before: BackgammonState? = null) : Stage
 
     /** The next game of several. */
+    @Serializable
     data object Over : Stage
 }
 
 /** Where the seat [by] took a checker, all the way. */
+@Serializable
 data class Trip(val by: Seat, val from: Int, val to: Int, val hits: Boolean) {
     val words get() = if (to == OFF) "$from off" else "${if (from == BAR) "bar" else "$from"} to $to"
 }
 
 /** The doubling cube, which only its [owner] may turn, or either seat while it has none. */
+@Serializable
 data class Cube(val stakes: Int = 1, val owner: Seat? = null)
 
+@Serializable
 data class BackgammonState(
     /** Feeds each roll and moves on with every use, so a replay rolls the same dice. */
     val seed: Long,
@@ -108,6 +119,7 @@ object Backgammon : Game<BackgammonState> {
     override val name = "Backgammon"
     override val overview = "A race around the board that is thousands of years old. Roll the dice, bring your 15 checkers home, and hit any the other player leaves alone on the way."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
+    override val serializer = BackgammonState.serializer()
     override val wire = 60
     override val players = 2..2
     override val options = listOf(pointsOption, cubeOption)

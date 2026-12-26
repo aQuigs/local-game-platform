@@ -15,12 +15,17 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 private const val CHEAPER = 5_000
 
 /** Safety from the next quiz for the first of those [left] to take it, at a [cost] that falls for as long as they all wait. */
+@Serializable
 internal data class TheOffer(val left: List<Seat>, override val cost: Int = WORTH, override val safe: Seat? = null) : Challenge {
+    @Transient
     override val title = "The Offer"
+    @Transient
     override val brief = "Whoever taps first is safe from the next quiz. That costs the pot ${WORTH.dollars} at first, and ${CHEAPER.dollars} less every few seconds. If everyone waits until it's gone, it costs nothing. The Mole may take it early, and say that they were scared."
 
     override val isOver get() = safe != null || cost == 0

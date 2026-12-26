@@ -16,8 +16,10 @@ import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
 /** A part of the show, from when its set is rolled on until there is nothing left to do or to see in it. */
+@Serializable
 sealed interface Act {
     /** Who has something to do, unless something happens by itself. */
     val turn: Seat?
@@ -42,6 +44,7 @@ sealed interface Act {
 }
 
 /** A game that the [contestant] plays alone. It is dealt before anyone knows who that will be. */
+@Serializable
 sealed interface PricingGame : Act {
     val contestant: Seat
 

@@ -49,7 +49,9 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class SorryState(
     /** Feeds the next shuffle, and moves on with it. */
     val seed: Long,
@@ -80,6 +82,7 @@ object Sorry : Game<SorryState> {
     override val name = "Sorry!"
     override val overview = "Draw cards to get your four pawns home, and slide or bump into the others to send theirs back to Start. Sorry!"
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = SorryState.serializer()
     override val players = 2..4
     override val options = listOf(pawns)
     override val category = GameCategory.BOARD

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.table
 
 import java.text.Normalizer
+import kotlinx.serialization.Serializable
 
 private val Marks = Regex("\\p{M}+")
 private val Asking = Regex("^(WHAT|WHO|WHERE|WHEN)('S|S| IS| ARE| WAS| WERE) ")
@@ -16,6 +17,7 @@ private val Exact = Regex(".{0,5}|[IVXLCDM]+|.*\\d.*")
 private const val PER_SLIP = 5
 
 /** One of those that players choose among, by its [writers], of whom the real one has none. */
+@Serializable
 data class Answer(val words: String, val writers: Set<Seat> = emptySet(), val isReal: Boolean = false) {
     // A saved game is checked against its state's text, and Doodle Bluff's games were saved while this was its Title
     override fun toString() = "Title(words=$words, writers=$writers, isReal=$isReal)"

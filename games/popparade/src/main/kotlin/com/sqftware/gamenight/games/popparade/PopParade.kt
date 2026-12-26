@@ -40,7 +40,9 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class PopParadeState(
     /** Feeds the next pop, and moves on with it. */
     val seed: Long,
@@ -77,6 +79,7 @@ object PopParade : Game<PopParadeState> {
     override val name = "Trouble"
     override val overview = "Pop the die in the bubble, race your pegs around the board, and land on the others to send them back home."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
+    override val serializer = PopParadeState.serializer()
     override val players = 2..4
     override val options = listOf(pegs, isExact, onesStartOthers)
     override val category = GameCategory.BOARD

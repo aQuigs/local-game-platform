@@ -40,6 +40,7 @@ import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 enum class Phase {
     READY,
@@ -50,6 +51,7 @@ enum class Phase {
 }
 
 /** Everyone has the same shapes [lying] around the same tray, each where it is until it is fitted and turned so many degrees, and [landing] where it does if the tray throws it out. [ready] are the seats that wait for the others to be, [fitted] the shapes that each has in their holes, and [took] is how long each that fitted them all needed. */
+@Serializable
 data class PerfectionState(val lying: Map<Shape, Int>, val landing: Map<Shape, PilePlace.Cell>, val fitted: List<Set<Shape>>, val ready: Set<Seat> = emptySet(), val phase: Phase = Phase.READY, val took: Map<Seat, Duration> = emptyMap()) {
     val isEveryoneDone get() = fitted.all { it.size == lying.size }
 
@@ -66,6 +68,7 @@ object Perfection : Game<PerfectionState> {
     override val name = "Perfection"
     override val overview = "Fit the shapes into the tray against a ticking clock. Too slow, and it pops and throws them all back out."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = PerfectionState.serializer()
     override val players = 1..6
     override val options = listOf(showMoves)
     override val category = GameCategory.COORDINATION

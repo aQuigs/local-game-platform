@@ -35,7 +35,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonByGoingOut
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class OldMaidState(
     val table: Table,
     val players: Int,
@@ -64,6 +66,7 @@ object OldMaid : CardGame<OldMaidState> {
     override val name = "Old Maid"
     override val overview = "Draw cards from each other's hands and put down the pairs. One queen has no match, and whoever ends up with her is the Old Maid."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = OldMaidState.serializer()
     override val players = 2..10
     override val options = listOf(joker, colors, chooseOption)
     override val inPlay = MidGame(10, deal = 2)

@@ -26,6 +26,8 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 // All in centimeters and seconds, where a marble weighs 1, matched to films of the toy
 
@@ -536,9 +538,12 @@ private const val MARK = 16
  * [before], or else the fresh one numbered [tissue] of a game from [seed]. Two are alike that were laid alike. Only the paper as it was laid is kept:
  * that of any tick since is worked out from it as it is asked for, so that a game that keeps all its states keeps only one paper for each marble.
  */
+@Serializable
 data class Laid(val seed: Long, val tissue: Int, val before: Laid? = null, val after: Int = 0, val number: Int = 0, val x: Int = 0, val y: Int = 0, val drop: Int = 0) {
     /** The tick of the tissue it was laid at, and the marbles on it by then. */
+    @Transient
     val tick: Int = (before?.tick ?: 0) + after
+    @Transient
     val numbers: Set<Int> = before?.let { it.numbers + number }.orEmpty()
 
     private val laid: Paper by lazy { before?.at(after)?.placed(number, x, y, drop) ?: Paper.fresh(seed, tissue) }
@@ -555,6 +560,7 @@ data class Laid(val seed: Long, val tissue: Int, val before: Laid? = null, val a
         }
     }
 
+    @Transient
     private val hashed = listOf(seed, tissue, before, after, number, x, y, drop).hashCode()
 
     override fun hashCode() = hashed

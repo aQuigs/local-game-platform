@@ -36,6 +36,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 private val boards = listOf(9, 13, 19).associateWith { SquareBoard(it) }
 
@@ -45,6 +46,7 @@ private val ONE_TAP = boards.keys.first().let { it * it } + 2 * 2
 /** What White is given for going second, and a half so that nobody ties. */
 internal const val KOMI = 7
 
+@Serializable
 data class GoState(
     val size: Int,
     /** The seat that goes first. */
@@ -99,6 +101,7 @@ object Go : Game<GoState> {
     override val name = "Go"
     override val overview = "Take turns placing black and white stones to fence off the board. The rules take a minute to learn, and people play it for life."
     override val traits = Traits(Length.LONG, Difficulty.HARD)
+    override val serializer = GoState.serializer()
     override val players = 2..2
     override val options = listOf(sizeOption)
     override val category = GameCategory.BOARD

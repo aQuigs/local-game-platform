@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.shadowtheater
 
 import com.sqftware.gamenight.table.stock
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /** When the Stage Manager has something to say, which is never over a question. */
 enum class Moment { LOOSE_ENDS, LEARN_YOUR_LINES, ON_CUE, QUICK_CHANGE, SCISSORS, CUT, SPARED, DOOR, EXIT }
@@ -12,6 +13,7 @@ internal val remarks: Map<Moment, List<String>> by lazy {
 }
 
 /** One to be asked: its [answers] as they are shown, and which of them is [right]. */
+@Serializable
 data class Question(val ask: String, val answers: List<String>, val right: Int)
 
 /** One as it is written, with the right answer first, for a [Dare] in the finale or, without one, for before an act. */

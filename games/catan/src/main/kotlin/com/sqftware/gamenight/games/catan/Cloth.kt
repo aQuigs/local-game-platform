@@ -8,14 +8,17 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
+import kotlinx.serialization.Serializable
 
 /** The number on which a village pays, and how much [cloth] it has left. */
+@Serializable
 data class Village(val number: Int, val cloth: Int = 5)
 
 /**
  * The [villages] of the forgotten tribe, each at a corner of its islands, which trade cloth with whoever's ships come to them from a building of theirs, and
  * the [supply] for what one is short of. Each seat has so many [bolts], and 2 of them are worth a point.
  */
+@Serializable
 data class Cloth(val villages: Map<Corner, Village>, val supply: Int, val bolts: List<Int>) : Own {
     override fun points(state: CatanState, seat: Seat) = bolts[seat.index] / 2
 

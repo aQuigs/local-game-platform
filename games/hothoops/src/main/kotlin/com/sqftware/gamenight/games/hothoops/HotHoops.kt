@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.with
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** How many seconds are counted down before play, and how many ticks a ball lies at rest in a tray before a hand takes it up for that end's empty lever. */
 private const val COUNT = 3
@@ -55,6 +56,7 @@ private const val SEEN = 2
  * lever has stood empty while its tray [waited] on it, how often each end's lever has snapped up, what a ball has been heard to hit, and so many
  * ticks into play that a seated end was left with none, while the balls are [settling] since, and for how many ticks every ball has [rested].
  */
+@Serializable
 data class HoopsState(
     val players: Int,
     val balls: List<Ball>,
@@ -99,6 +101,7 @@ object HotHoops : Game<HoopsState> {
     override val name = "Hot Hoops"
     override val overview = "Two players shoot tiny basketballs at each other's side of the court as fast as they can. Run out of balls first and you win."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
+    override val serializer = HoopsState.serializer()
     override val players = 1..2
     override val options = emptyList<Nothing>()
     override val category = GameCategory.COORDINATION
