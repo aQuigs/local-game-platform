@@ -39,7 +39,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KickbackContractTest : CardGameContract<KickbackState>(Kickback) {
-    override fun pack(players: Int, rules: Rules): List<Card> = pack(decks = if (players > 3) 2 else 1)
+    override fun pack(players: Int, rules: Rules): List<Card> = pack(rules[Kickback.decksOption])
 
     /** One set is seldom both goals of a seat that are next to each other. */
     override val beyondRandomPlay = setOf("kickback.double=true")
@@ -151,11 +151,16 @@ class KickbackTest {
 
     @Test
     fun twoOrThreeGetNineCardsFromOneDeckAndMoreGetEightFromTwo() {
-        val dealt = Kickback.players.associateWith { Kickback.start(it, Rules.DEFAULT, seed = 1) }
+        fun dealt(rules: Rules) = Kickback.players.associateWith { Kickback.start(it, rules.fitted(Kickback.options, it), seed = 1) }
+        val dealt = dealt(Rules.DEFAULT)
 
         assertEquals(listOf(9, 9, 8, 8, 8), dealt.map { (players, state) -> seats(players).map { state.table[hand(it)].size }.distinct().single() })
         assertEquals(listOf(52, 52, 104, 104, 104), dealt.values.map { it.table.cards.size })
         assertTrue(dealt.values.all { it.table[discard].size == 1 })
+
+        val more = dealt(Rules.DEFAULT.with(Kickback.decksOption, 3))
+        assertEquals("a hand is as large from more decks", dealt.mapValues { it.value.table[hand(a)].size }, more.mapValues { it.value.table[hand(a)].size })
+        assertEquals(setOf(156), more.values.map { it.table.cards.size }.toSet())
     }
 
     @Test

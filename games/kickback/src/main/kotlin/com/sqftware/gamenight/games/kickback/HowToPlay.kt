@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.kickback
 
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.fan
+import com.sqftware.gamenight.games.kickback.Kickback.decksOption
 import com.sqftware.gamenight.games.kickback.Kickback.doubleOption
 import com.sqftware.gamenight.games.kickback.Kickback.handOf
 import com.sqftware.gamenight.games.kickback.Kickback.lockOption
@@ -24,7 +25,8 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
         shows = goals(rules.long),
     ),
     Lesson(
-        "With two or three players, everyone gets ${handOf(2)} cards. With four or more, everyone gets ${handOf(4)}, from two decks. One card is turned up to start the discards, and chance picks who goes first. Look at your cards, then put your goals in order: tap a goal, then the one to swap it with. " +
+        "With two or three players, everyone gets ${handOf(2)} cards. With four or more, everyone gets ${handOf(4)}${rules[decksOption].let { if (it == 1) ", from two decks" else ". ${if (it == 2) "Two" else "Three"} decks are used" }}. " +
+            "One card is turned up to start the discards, and chance picks who goes first. Look at your cards, then put your goals in order: tap a goal, then the one to swap it with. " +
             "Nobody sees your order until everyone has tapped Ready. The first goal you haven't finished is your current goal.",
         title = "The start",
     ),
