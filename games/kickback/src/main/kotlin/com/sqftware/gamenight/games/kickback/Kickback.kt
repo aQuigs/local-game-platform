@@ -77,12 +77,8 @@ object Kickback : CardGame<KickbackState> {
     override val wire = 283
     override val players = 2..6
     override val options = listOf(shortOption, showMoves)
-
-    // Once Ann has knocked Cy back
-    override val inPlay get() = recorded(still = 14)
-
-    // As Bea is about to knock Ann back, and finish a goal of her own
-    override val glimpse get() = recorded(still = 19)
+    override val inPlay get() = recorded
+    override val glimpse get() = glimpsed
     override val hasHands = true
 
     /** One pack is enough for so many players. */
