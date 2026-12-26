@@ -71,6 +71,8 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPOutputStream
@@ -158,6 +160,8 @@ private suspend fun ApplicationCall.respondKept(zipped: ByteArray, type: Content
     val edition = MessageDigest.getInstance("SHA-1").digest(zipped).toHexString()
     response.header(HttpHeaders.CacheControl, "no-cache")
     response.header(HttpHeaders.ETag, "\"$edition\"")
+    // For the page to tell how far it is, as a browser counts only what it has unzipped
+    response.header("Unzipped-Length", zipped.unzippedLength)
 
     if (edition in request.header(HttpHeaders.IfNoneMatch).orEmpty()) respond(HttpStatusCode.NotModified) else respondZipped(zipped, type)
 }
@@ -328,6 +332,9 @@ private val ApplicationCall.opensAppsUnasked get() = isAndroid && "; wv)" !in us
 private val ApplicationCall.isAndroid get() = "Android" in userAgent
 
 private val ApplicationCall.userAgent get() = request.headers[HttpHeaders.UserAgent].orEmpty()
+
+// Which gzip ends with
+private val ByteArray.unzippedLength get() = ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN).getInt(size - Int.SIZE_BYTES)
 
 private fun ByteArray.zipped() = ByteArrayOutputStream().also { zipped -> GZIPOutputStream(zipped).use { it.write(this) } }.toByteArray()
 

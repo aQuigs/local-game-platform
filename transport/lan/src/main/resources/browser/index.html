@@ -5,23 +5,101 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Game Night</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='15'>🃏</text></svg>">
+    <!-- Until style.css is here -->
+    <style id="bare">html { background: #14432e; color: #fbf7ec; font: 18px system-ui, sans-serif; text-align: center; }</style>
 </head>
 <body>
     <noscript>Game Night needs JavaScript turned on.</noscript>
     <main id="page" hidden>
-        <section class="sheet loading"><h1>Game Night</h1><i role="progressbar" aria-label="Loading"></i></section>
+        <section class="sheet loading"><h1>Game Night</h1><i role="progressbar" aria-label="Loading"></i><p>Loading…</p><button onclick="openLog()">Log</button></section>
     </main>
     <i id="coming" role="progressbar" aria-label="Loading pictures" hidden></i>
+    <div id="log" class="over" hidden>
+        <section class="sheet">
+            <h1>Log</h1>
+            <textarea aria-label="Log" readonly></textarea>
+            <button class="main" onclick="copyLog(this)">Copy</button>
+            <button onclick="document.getElementById('log').hidden = true">Close</button>
+        </section>
+    </div>
+    <script>
+        // Written for the oldest browsers, so that one that cannot read the script after this still says so, and has a log to copy: on an iPad, nobody can see the console
+        var MOST_LINES = 500;
+        var lines = [new Date().toISOString() + ', ' + navigator.userAgent + ', ' + innerWidth + 'x' + innerHeight + ', touches: ' + navigator.maxTouchPoints + ', ' + (/gamenight:/.test(location.hash) ? 'by invite' : 'nearby')];
+
+        /** Adds to the log, but neither where the host is nor the invite, since the log is copied to be sent to others. */
+        function note(words) {
+            var told = [location.hash, location.host].reduce(function (text, secret) { return secret ? text.split(secret).join('(table)') : text; }, String(words));
+
+            lines.push((performance.now() / 1000).toFixed(1) + ' s  ' + told);
+            // Never the first, which tells what browser this is
+            if (lines.length > MOST_LINES) lines.splice(1, 1);
+        }
+
+        function noteError(error) {
+            var stack = error && error.stack || '';
+
+            // Safari's says only where it was
+            note(stack.indexOf(error) < 0 ? (error + '\n' + stack).trim() : stack);
+        }
+
+        function openLog() {
+            document.querySelector('#log textarea').value = lines.join('\n');
+            document.querySelector('#log .main').textContent = 'Copy';
+            document.getElementById('log').hidden = false;
+        }
+
+        // By the old way, since a page that comes over http has no clipboard. Where that fails, the log is left selected
+        function copyLog(button) {
+            var log = document.querySelector('#log textarea');
+
+            log.focus();
+            log.setSelectionRange(0, log.value.length);
+            if (document.execCommand('copy')) button.textContent = 'Copied';
+        }
+
+        /** Says why the page cannot start, where it was loading. */
+        function giveUp(title, advice) {
+            var sheet = document.querySelector('.loading');
+            if (!sheet) return;
+
+            sheet.querySelector('h1').textContent = title;
+            sheet.querySelector('i').hidden = true;
+            sheet.querySelector('p').textContent = advice;
+            document.getElementById('page').hidden = false;
+        }
+
+        function sayTooOld() {
+            var isApple = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+            note('this browser is too old');
+            giveUp('This browser is too old', isApple
+                ? 'Game Night needs iOS or iPadOS 16.5 or newer. Look for an update in Settings > General > Software Update. Another browser on this device won’t help.'
+                : 'Update it, or play in another one.');
+        }
+
+        addEventListener('error', function (event) { noteError(event.error || event.message); });
+        addEventListener('unhandledrejection', function (event) { noteError(event.reason); });
+        document.addEventListener('visibilitychange', function () { note(document.hidden ? 'out of sight' : 'in sight'); });
+
+        var say = console.error;
+        console.error = function () {
+            [].forEach.call(arguments, noteError);
+            say.apply(console, arguments);
+        };
+    </script>
     <script>
         // How long until what did not come is asked for again, for as long as it takes, and how long nothing at all may come of it before it counts as lost
         const [AGAIN, SILENT] = [3_000, 120_000];
         const underway = new Set();
 
-        /** The file at that address, once it has come whole. Frames in the page ask here too, since one may be gone before it has. */
-        async function arriving(address, options) {
+        /** The file at that address, once it has come whole. Until then `onPart` hears how much has come, and of how much. Frames in the page ask here too, since one may be gone before it has. */
+        async function arriving(address, options, onPart) {
             // Asked for again, it is sent anew, or Chrome has it wait for the earlier one, which may be lost
             for (let cache = 'default';; cache = 'reload') {
                 const asking = new AbortController();
+                let come = 0;
+                let why;
                 let silence;
                 const heard = () => {
                     clearTimeout(silence);
@@ -32,19 +110,24 @@
                 heard();
                 try {
                     const answer = await fetch(address, { cache, ...options, signal: asking.signal });
+                    why = `the host answered ${answer.status}`;
                     const parts = [];
                     for (const reader = answer.body.getReader(); answer.ok;) {
                         const { done, value } = await reader.read();
                         if (done) return new Blob(parts, { type: answer.headers.get('Content-Type') });
                         parts.push(value);
+                        come += value.length;
+                        onPart?.(come, Number(answer.headers.get('Unzipped-Length')));
                         heard();
                     }
-                } catch {
-                    // As one that the host answered with an error
+                } catch (error) {
+                    why = error;
                 } finally {
                     clearTimeout(silence);
                     underway.delete(asking);
                 }
+                // Once, or a host that is gone leaves nothing else in the log
+                if (cache === 'default') note(`${address} broke off at ${come} bytes: ${why}`);
                 await new Promise((go) => setTimeout(go, AGAIN));
             }
         }
@@ -55,14 +138,49 @@
         const add = (tag, looks) => document.head.append(Object.assign(document.createElement(tag), looks));
         // What the page cannot start without, and a frame in it neither
         window.files = {};
-        const read = async (name) => (files[name] = await (await arriving(name)).text());
+        const STARTERS = ['style.css', 'scripts', 'app.js', 'pictures.svg', 'sjcl.js', 'still.html'];
+        const coming = {};
+        let heardAt = performance.now();
+        async function read(name) {
+            const file = await arriving(name, undefined, (come, size) => {
+                coming[name] = { come, size: Math.max(come, size) };
+                heardAt = performance.now();
+            });
+
+            note(`${name} came, ${file.size} bytes`);
+            return (files[name] = await file.text());
+        }
+
+        // How long nothing may come before the page says so
+        const QUIET = 5_000;
+        const megabytes = (bytes) => (bytes / 1e6).toFixed(1);
+
+        function showComing() {
+            const all = Object.values(coming);
+            const [come, size] = ['come', 'size'].map((what) => all.reduce((sum, file) => sum + file[what], 0));
+            const quiet = performance.now() - heardAt;
+            // Each says how large it is as it begins to come
+            const isKnown = all.length === STARTERS.length;
+
+            if (isKnown) document.querySelector('.loading i').style.setProperty('--come', come / size);
+            document.querySelector('.loading p').textContent = isKnown && come === size ? 'Starting…'
+                : quiet > QUIET ? `Nothing has come for ${Math.floor(quiet / 1_000)} seconds. Still trying…`
+                : `Loaded ${megabytes(come)}${isKnown ? ` of ${megabytes(size)}` : ''} MB`;
+        }
+
+        const showing = setInterval(showComing, 200);
+        // Bare rather than blank, where even its style is slow to come
+        const bare = setTimeout(() => (document.getElementById('page').hidden = false), 1_000);
 
         (async () => {
             const styled = read('style.css').then((textContent) => {
+                clearTimeout(bare);
+                document.getElementById('bare').remove();
                 add('style', { textContent });
                 document.getElementById('page').hidden = false;
             });
-            await Promise.all([styled, ...['scripts', 'app.js', 'pictures.svg', 'sjcl.js', 'still.html'].map(read)]);
+            if (!HTMLScriptElement.supports?.('importmap')) return styled.then(sayTooOld, sayTooOld);
+            await Promise.all([styled, ...STARTERS.slice(1).map(read)]);
 
             // The modules come in one answer, each made a module of its own under its name in an import map
             const imports = Object.fromEntries(Object.entries({ ...JSON.parse(files.scripts), 'app.js': files['app.js'] }).map(([name, source]) => [name, URL.createObjectURL(new Blob([`${source}\n//# sourceURL=${name}`], { type: 'text/javascript' }))]));
@@ -70,7 +188,14 @@
             add('script', { textContent: files['sjcl.js'] });
             add('script', { type: 'importmap', textContent: JSON.stringify({ imports }) });
             await import('main.js');
-        })();
+        })().catch((error) => {
+            noteError(error);
+            giveUp('Game Night could not start', 'Load this page again. If that does not help, send the log to the host.');
+        }).finally(() => clearInterval(showing));
+    </script>
+    <script>
+        // Where the script before this could not even be read
+        if (!window.files) sayTooOld();
     </script>
 </body>
 </html>

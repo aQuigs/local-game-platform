@@ -1,5 +1,5 @@
 import { arrivals, chatButton, chatPanel } from './chat.js';
-import { h, overAll, row, style, update } from './dom.js';
+import { h, logButton, overAll, row, style, update } from './dom.js';
 import { watch } from './replay.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
@@ -53,7 +53,7 @@ function screen(state, offer, mine, browsing, act) {
     if (state.showing) return table(state, offer, mine, act);
     if (state.place?.ballot) return vote(state, browsing, act);
     if (state.place) return lobby(state, act);
-    if (state.joining) return h('section', { class: 'sheet' }, h('h1', {}, 'Joining…'), h('button', { onclick: act.leave }, 'Cancel'));
+    if (state.joining) return h('section', { class: 'sheet' }, h('h1', {}, 'Joining…'), h('button', { onclick: act.leave }, 'Cancel'), logButton());
     return welcome(act);
 }
 
@@ -303,5 +303,6 @@ function parted({ place, parted: why }, act) {
         advice && h('p', {}, advice),
         h('button', { class: 'main', onclick: why === 'OTHER_VERSION' ? () => location.reload() : act.rejoin }, again),
         h('button', { onclick: act.leave }, 'Leave'),
+        logButton(),
     );
 }

@@ -33,6 +33,9 @@ const SEAT_TAKEN = 1000;
 // How long a move shows at once without an answer from the host, as in the app's Guest
 const UNANSWERED = 5_000;
 
+/** How this browser stands with the table, for the log. */
+const standing = ({ parted, returning, joining, place }) => parted ?? (returning ? 'RETURNING' : joining ? 'JOINING' : place ? 'SEATED' : 'AWAY');
+
 const withTables = (example) => example && { ...example, tables: tablesOf(example) };
 
 /**
@@ -244,7 +247,10 @@ export class Line {
             });
         };
         // After all that came before it, as a host that closes the table says so first
-        socket.onclose = ({ code, isOldInvite }) => this.#inTurn(() => this.#down(socket, isOldInvite ? 'OLD_INVITE' : isAnswered && code === SEAT_TAKEN && 'ELSEWHERE'));
+        socket.onclose = ({ code, isOldInvite }) => {
+            note(`a line closed: ${code ?? 'refused'}`);
+            this.#inTurn(() => this.#down(socket, isOldInvite ? 'OLD_INVITE' : isAnswered && code === SEAT_TAKEN && 'ELSEWHERE'));
+        };
     }
 
     #hear(message) {
@@ -420,6 +426,7 @@ export class Line {
     }
 
     #become(state) {
+        if (standing(state) !== standing(this.state)) note(standing(state));
         this.state = state;
         this.#onChange();
     }
