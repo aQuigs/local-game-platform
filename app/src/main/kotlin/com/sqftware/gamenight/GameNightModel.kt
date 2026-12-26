@@ -34,6 +34,7 @@ import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.Updates
 import com.sqftware.gamenight.platform.VisitedTable
 import com.sqftware.gamenight.platform.Visits
+import com.sqftware.gamenight.platform.isLive
 import com.sqftware.gamenight.platform.search
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -60,6 +61,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -256,6 +258,9 @@ class GameNightModel(
     val reachable: Flow<Boolean> = neighborhood.reachable
 
     val rejoinable: Flow<OpenTable?> = visits.rejoinable
+
+    /** Whether [table] is there to come back to. Tried off the main thread, which each try would hold up for a moment. */
+    fun isLive(table: OpenTable): Flow<Boolean> = table.isLive(internet, neighborhood).flowOn(Dispatchers.Default)
 
     // The tables found nearby that home offers no more: put off there, or been to. By id, which a table is announced under
     // anew for each game, to be offered again.

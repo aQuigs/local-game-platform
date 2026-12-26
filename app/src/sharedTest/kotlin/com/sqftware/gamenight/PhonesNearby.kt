@@ -4,6 +4,8 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.viewModelScope
 import com.sqftware.gamenight.games.catalog.Catalog
@@ -138,6 +140,12 @@ abstract class PhonesNearby {
     protected fun shoot(name: String, moment: Long = 500) = compose.shoot(name, moment)
 
     protected fun tap(text: String) = compose.tap(text)
+
+    /** Taps what is gray until the table is found to be live. */
+    protected fun rejoin(text: String) {
+        await("\"$text\" to be lit") { compose.shows(hasText(text) and isEnabled()) }
+        tap(text)
+    }
 
     /** What crosses between phones takes a moment to arrive, however little. */
     protected fun await(what: String, seen: () -> Boolean) = compose.waitUntil(what, 5_000) {

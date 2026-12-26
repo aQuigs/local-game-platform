@@ -30,6 +30,7 @@
     <string name="not_now">Not now</string>
 
     <string name="home_rejoin">Rejoin %1$s</string>
+    <string name="rejoin_not_live">%1$s isn\'t live right now</string>
     <string name="home_resume">Resume %1$s</string>
     <string name="paused_title">Paused games</string>
     <string name="paused_all">All %1$d</string>

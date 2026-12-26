@@ -15,12 +15,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -197,6 +199,55 @@ class VisitedTableTest {
     fun aGuestFromElsewhereWhoJoinsTheHostsWifiGetsItsSeatBackByRejoining() = joinsTheHostsWifi { bea, internet ->
         reopens(bea)
         visit(visits.rejoinable.first(), over = internet).also { advanceTimeBy(3.seconds) }
+    }
+
+    /** Whether the table that may hold Bea's seat was live at each look, from the first on. */
+    private suspend fun TestScope.looks(internet: Route): List<Boolean> {
+        val looks = mutableListOf<Boolean>()
+        val held = checkNotNull(visits.rejoinable.first())
+        backgroundScope.launch { held.isLive(internet, neighborhood).toList(looks) }
+        runCurrent()
+
+        return looks
+    }
+
+    @Test
+    fun aTableIsLiveForAsLongAsItCanBeReachedAndLookingTakesNoSeat() = atAnnsTable {
+        val bea = visit()
+        seatCy()
+        ann.deal()
+        runCurrent()
+        bea.job.cancelAndJoin()
+        runCurrent()
+
+        val looks = looks(TestInternet())
+        assertEquals(setOf(Seat(1)), ann.place.first().away)
+
+        goOutOfRange()
+        advanceTimeBy(3.seconds)
+        neighborhood.cannotReach = false
+        advanceTimeBy(2.seconds)
+
+        assertEquals(listOf(true, false, true), looks)
+    }
+
+    @Test
+    fun aTableIsLiveOnItsHostsWifiThoughItsInviteLeadsNowhere() = atAnnsTable {
+        val internet = TestInternet()
+        val bea = visitByInvite(ann, internet)
+        seatCy()
+        ann.deal()
+        runCurrent()
+        bea.job.cancelAndJoin()
+        internet.goOutOfRange()
+
+        val looks = looks(internet)
+        advanceTimeBy(3.seconds)
+        assertTrue(looks.last())
+
+        goOutOfRange()
+        advanceTimeBy(3.seconds)
+        assertFalse(looks.last())
     }
 
     @Test

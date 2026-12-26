@@ -3,6 +3,8 @@ package com.sqftware.gamenight.ui.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -50,6 +52,8 @@ class HomeScreenTest {
     private val putOff = mutableListOf<OpenTable>()
     private val closed = mutableListOf<OpenTable>()
     private var rejoinable by mutableStateOf<OpenTable?>(null)
+    private var isLive by mutableStateOf(true)
+    private val told = mutableListOf<String>()
     private var offersUpdate by mutableStateOf<Boolean?>(false)
     private var filter by mutableStateOf(GameFilter(sharing = false))
     private val accepted = mutableListOf<OpenTable>()
@@ -70,6 +74,7 @@ class HomeScreenTest {
             leftOut = emptySet(),
             onLeaveOut = { _, _ -> },
             rejoinable = rejoinable,
+            isLive = isLive,
             paused = emptyList(),
             onResume = {},
             onDelete = {},
@@ -92,6 +97,7 @@ class HomeScreenTest {
             onSound = { sounds++ },
             onUpdate = {},
             onPutOffUpdate = { offersUpdate = false },
+            onTell = { told += it },
         )
     }
 
@@ -103,6 +109,21 @@ class HomeScreenTest {
         rejoinable = anns
         compose.onNodeWithText("Rejoin Ann's table").performClick()
 
+        assertEquals(listOf(anns), accepted)
+    }
+
+    @Test
+    fun aSeatIsGrayWhileItsTableIsNotLiveAndATouchSaysSo() {
+        rejoinable = anns
+        isLive = false
+        show()
+
+        compose.onNodeWithText("Rejoin Ann's table").assertIsNotEnabled().performClick()
+        assertEquals(listOf("Ann's table isn't live right now"), told)
+        assertEquals(emptyList<OpenTable>(), accepted)
+
+        isLive = true
+        compose.onNodeWithText("Rejoin Ann's table").assertIsEnabled().performClick()
         assertEquals(listOf(anns), accepted)
     }
 

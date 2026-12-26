@@ -26,13 +26,15 @@ import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageButton
 import com.sqftware.gamenight.ui.PausedGames
+import com.sqftware.gamenight.ui.RejoinButton
 import com.sqftware.gamenight.ui.Surprise
 import com.sqftware.gamenight.wordsFor
 
 /**
  * Where a night starts: a table to join, one to host before its game is picked, and the [games] to host one of, those of one [category] at
- * a time, and only those for as many as are [playing] if that is said. A [rejoinable] table may be holding a seat for them, and games of
- * their own may be [paused]. A table [opened] nearby is offered to them, but only after any update, so not while [offersUpdate] is unknown.
+ * a time, and only those for as many as are [playing] if that is said. A [rejoinable] table may be holding a seat for them, to go
+ * back to while it [isLive], and games of their own may be [paused]. A table [opened] nearby is offered to them, but only after any update,
+ * so not while [offersUpdate] is unknown. [onTell] tells the player something in passing.
  */
 @Composable
 fun HomeScreen(
@@ -50,6 +52,7 @@ fun HomeScreen(
     leftOut: Set<String>,
     onLeaveOut: (Game<*>, Boolean) -> Unit,
     rejoinable: OpenTable?,
+    isLive: Boolean,
     paused: List<KeptGame>,
     onResume: (KeptGame) -> Unit,
     onDelete: (KeptGame) -> Unit,
@@ -66,6 +69,7 @@ fun HomeScreen(
     onSound: () -> Unit,
     onUpdate: () -> Unit,
     onPutOffUpdate: () -> Unit,
+    onTell: (String) -> Unit,
 ) {
     Page(
         stringResource(R.string.app_name),
@@ -83,9 +87,8 @@ fun HomeScreen(
                 Button(onClick = onJoin, Modifier.weight(1f)) { Text(stringResource(R.string.home_join)) }
             } else {
                 OutlinedButton(onClick = onJoin) { Text(stringResource(R.string.home_join)) }
-                Button(onClick = { onAccept(rejoinable) }, Modifier.weight(1f)) {
-                    Text(stringResource(R.string.home_rejoin, LocalResources.current.wordsFor(rejoinable).table), textAlign = TextAlign.Center)
-                }
+                val label = stringResource(R.string.home_rejoin, LocalResources.current.wordsFor(rejoinable).table)
+                RejoinButton(label, rejoinable, isLive, onRejoin = { onAccept(rejoinable) }, onTell, Modifier.weight(1f))
             }
         }
 

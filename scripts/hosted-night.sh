@@ -499,13 +499,20 @@ link() {
   give_name && await_screen '*: Deck, 26 cards' && said 1 'At the table: Mac, Ann' host
 }
 
+# Rejoin is gray, and leads nowhere, until the app has reached the table
+rejoined() {
+  showing '*: Deck, *' && return
+  spot 'Rejoin Mac*table' && adb shell input tap ${=AT}
+  return 1
+}
+
 # The app killed twice in a game at a table hosted on this computer: it gets its seat back from home, then by the same link
 killed() {
   link && turn_cards 1 || return
 
   adb shell am force-stop $APP
   adb shell am start -W -n $APP/.MainActivity > /dev/null
-  tap 'Rejoin Mac*table' && await_screen '*: Deck, *' || return
+  within $SCREEN_WAIT rejoined || fail "the seat was not had back from home within $SCREEN_WAIT s" || return
 
   adb shell am force-stop $APP
   open_in_chrome http://$HERE:$OPENED/join

@@ -34,6 +34,7 @@ import com.sqftware.gamenight.platform.Gravity
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.Music
 import com.sqftware.gamenight.platform.OpenTable
+import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.SeatLink
@@ -81,6 +82,7 @@ import com.sqftware.gamenight.ui.visit.PartedScreen
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * The screen the model says the app is on. [network] is asked for before anything that reaches phones nearby, and [notices]
@@ -174,6 +176,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
                 model.leftOut,
                 onLeaveOut = model::leaveOut,
                 rejoinable = rejoinable,
+                isLive = rejoinable?.let { isLive(it, model, network) } == true,
                 paused = model.paused,
                 onResume = { kept -> if (kept.host == null) model.resume(kept) else nearby { noticed { model.resume(kept) } } },
                 onDelete = model::delete,
@@ -190,6 +193,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
                 onSound = model::changeSound,
                 onUpdate = model::update,
                 onPutOffUpdate = model::putOffUpdate,
+                onTell = tell,
             )
         }
 
@@ -236,7 +240,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
             )
         }
 
-        is Screen.Visiting -> key(screen) { CompositionLocalProvider(LocalExample provides screen.visited::example) { Visited(screen, model, cues) } }
+        is Screen.Visiting -> key(screen) { CompositionLocalProvider(LocalExample provides screen.visited::example) { Visited(screen, model, network, cues, onTell = tell) } }
     }
 
     model.lost?.let { lost ->
@@ -409,8 +413,17 @@ private fun waysIn(screen: Screen.Hosting, model: GameNightModel): WaysIn {
     )
 }
 
+/** Whether [table] can be come back to now. One nearby goes unchecked until the player lets the app onto the network, which a touch then asks for. */
 @Composable
-private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) {
+private fun isLive(table: OpenTable, model: GameNightModel, network: Access): Boolean {
+    val isLive by remember(table, model, network) { if (table.far || network.missing() == null) model.isLive(table) else flowOf(true) }
+        .collectAsStateWithLifecycle(initialValue = false)
+
+    return isLive
+}
+
+@Composable
+private fun Visited(screen: Screen.Visiting, model: GameNightModel, network: Access, cues: Cues, onTell: (String) -> Unit) {
     val visit by screen.visited.visit.collectAsState()
     val table = screen.visited.table
     val place = visit.place
@@ -423,7 +436,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
         // Over the root's, for what pops up to be in the host's look too
         PoppingUp {
             when {
-                parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onUpdate = model::update, onLeave = { model.leave(screen) })
+                parted != null -> PartedScreen(table, parted, isLive = parted == Parting.LOST && isLive(table, model, network), onRejoin = { model.visit(table) }, onTell, onUpdate = model::update, onLeave = { model.leave(screen) })
 
                 // Nor while a game that is dealt is yet to be shown, which is all there is to see of joining one under way
                 place == null || link == null && place.match != null && !isSeated -> JoiningScreen(table, onLeave = model::home)
