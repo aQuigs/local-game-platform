@@ -71,6 +71,9 @@ data class Progress(val order: List<Goal> = Goal.entries, val finished: Int = 0,
 
     fun isLocked(at: Int): Boolean = at < finished && order[at] in lost
 
+    /** Those that a set finishes which is all of [made]: the current one, then any right after it. */
+    fun finishedBy(made: Set<Goal>): List<Goal> = order.drop(finished).takeWhile { it in made }
+
     /** By a house rule, it also [locksBefore]: those finished before this one count as lost once. */
     fun finishing(locksBefore: Boolean = false): Progress = copy(finished = finished + 1, lost = if (locksBefore) lost + order.take(finished) else lost)
 

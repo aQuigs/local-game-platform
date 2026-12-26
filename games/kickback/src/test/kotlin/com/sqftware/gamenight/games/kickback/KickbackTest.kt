@@ -41,6 +41,9 @@ import org.junit.Test
 class KickbackContractTest : CardGameContract<KickbackState>(Kickback) {
     override fun pack(players: Int, rules: Rules): List<Card> = pack(decks = if (players > 3) 2 else 1)
 
+    /** One set is seldom both goals of a seat that are next to each other. */
+    override val beyondRandomPlay = setOf("kickback.double=true")
+
     /** Mostly a set where there is one, as games drag on without. */
     override fun choose(snapshot: Snapshot, random: Random): Move {
         val sets = snapshot.moves.filter { it is Move.Play && it.word == "Play set" }
@@ -300,6 +303,31 @@ class KickbackTest {
     }
 
     @Test
+    fun aHouseRuleHasASetThatIsTwoGoalsFinishBothIfTheyAreNextToEachOther() {
+        fun after(held: String, played: String, order: List<Goal>, rules: Rules = Rules.DEFAULT.with(Kickback.doubleOption, true)) =
+            game(held, "6H", progress = listOf(Progress(order), on(FULL_HOUSE, finished = 1)), rules = rules).playing(played)
+
+        val flush = "5H 6H 7H 8H 9H"
+        val held = "$flush 10D JC 2C 3D QS AS"
+        val both = after(held, flush, listOf(FLUSH, STRAIGHT, TWO_PAIR, FULL_HOUSE, THREE_OF_A_KIND))
+        assertEquals(2 to TWO_PAIR, both.progress[0].finished to both.progress[0].current)
+        both.assertTold("finishes a flush and a straight", a, Sound.CHEER)
+
+        assertEquals("not by default", 1, after(held, flush, listOf(FLUSH, STRAIGHT, TWO_PAIR, FULL_HOUSE, THREE_OF_A_KIND), Rules.DEFAULT).progress[0].finished)
+        assertEquals("with another between them", 1, after(held, flush, listOf(FLUSH, TWO_PAIR, STRAIGHT, FULL_HOUSE, THREE_OF_A_KIND)).progress[0].finished)
+
+        val house = "7C 7H 7S 2C 2D"
+        assertEquals("a full house is nothing else", 1, after("$house 5H 6H 8D 10D JC QS", house, listOf(FULL_HOUSE, THREE_OF_A_KIND, TWO_PAIR, FLUSH, STRAIGHT)).progress[0].finished)
+    }
+
+    @Test
+    fun aSetThatIsTheLastTwoGoalsWins() {
+        val over = game("5H 6H 7H 8H 9H 10D JC", "6H", progress = listOf(Progress(listOf(TWO_PAIR, THREE_OF_A_KIND, FULL_HOUSE, STRAIGHT, FLUSH), finished = 3), on(TWO_PAIR)), rules = Rules.DEFAULT.with(Kickback.doubleOption, true)).playing("5H 6H 7H 8H 9H")
+
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Kickback.outcome(over))
+    }
+
+    @Test
     fun aGoalDoneAgainIsLockedAndTheOneAfterItCanBeLost() {
         val back = Progress().finishing().finishing().knockedBack()
         assertEquals(THREE_OF_A_KIND to false, back.current to back.isLocked(1))
@@ -376,5 +404,15 @@ class KickbackTest {
         assertEquals(listOf(1, 0), told.line("Players knocked back"))
         assertEquals(listOf(0, 1), told.line("Times knocked back"))
         assertEquals(listOf(1, 0), told.line("Turns with two or more goals finished"))
+    }
+
+    @Test
+    fun aTurnThatFinishesTwoGoalsWithOneSetIsToldOnce() {
+        val last = Progress(listOf(TWO_PAIR, STRAIGHT, FLUSH, THREE_OF_A_KIND, FULL_HOUSE), finished = 1)
+        val state = game("5H 6H 7H 8H 9H 10C 10D 10S QC QS QD KC KD", "6H", progress = listOf(last, on(TWO_PAIR)), rules = Rules.DEFAULT.with(Kickback.doubleOption, true))
+        val sets = listOf("5H 6H 7H 8H 9H", "10C 10D 10S", "QC QS QD KC KD")
+        val moves = sets.runningFold(state) { each, set -> each.playing(set) }.zip(sets) { each, set -> a to each.play(set) }
+
+        assertEquals(listOf(1, 0), Kickback.results(state, 2, *moves.toTypedArray(), rules = state.rules).line("Turns with two or more goals finished"))
     }
 }

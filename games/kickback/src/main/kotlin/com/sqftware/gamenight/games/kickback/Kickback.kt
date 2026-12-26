@@ -72,6 +72,7 @@ data class KickbackState(
 object Kickback : CardGame<KickbackState> {
     val shortOption = RuleOption.Switch("kickback.short", "Straights and flushes of 4 cards", default = false)
     val lockOption = RuleOption.Switch("kickback.lockBefore", "You can't lose two goals in a row", default = false)
+    val doubleOption = RuleOption.Switch("kickback.double", "One set can finish two goals", default = false)
 
     override val name = "Kickback"
     override val overview = "Race to finish five sets of cards, such as a flush or a full house, in an order you choose. Play a set that others are working on, and you knock them back a goal."
@@ -80,7 +81,7 @@ object Kickback : CardGame<KickbackState> {
     override val isNiche = true
     override val wire = 283
     override val players = 2..6
-    override val options = listOf(shortOption, lockOption, showMoves)
+    override val options = listOf(shortOption, lockOption, doubleOption, showMoves)
     override val inPlay get() = recorded
     override val glimpse get() = glimpsed
     override val hasHands = true
@@ -210,7 +211,7 @@ object Kickback : CardGame<KickbackState> {
     override val stats: Stats<KickbackState> = Stats(
         sum("Players knocked back") { seat -> if (this.seat == seat) before.everyone.count { gained(it) < 0 } else 0 },
         count("Times knocked back") { seat -> gained(seat) < 0 },
-        countRemembering("Turns with two or more goals finished") { seat, earlier -> gained(seat) > 0 && earlier.takeLastWhile { it.before.turn == seat }.count { it.gained(seat) > 0 } == 1 },
+        countRemembering("Turns with two or more goals finished") { seat, earlier -> earlier.takeLastWhile { it.before.turn == seat }.sumOf { it.gained(seat) }.let { it < 2 && it + gained(seat) >= 2 } },
     )
 
     private fun Change<KickbackState>.gained(seat: Seat) = added { it.progress[seat.index].finished }
@@ -291,10 +292,10 @@ object Kickback : CardGame<KickbackState> {
     private fun KickbackState.playing(set: List<Int>): KickbackState {
         val made = Goal.of(set.map(table[hand(turn)]::get), rules.long)
         val own = progress[turn.index]
-        val finishes = own.current in made
-        val after = if (finishes) own.finishing(rules[lockOption]) else own
+        val finishes = own.finishedBy(made).take(if (rules[doubleOption]) made.size else 1)
+        val after = finishes.fold(own) { progress, _ -> progress.finishing(rules[lockOption]) }
         val hit = if (after.isDone) emptySet() else hitBy(made)
-        val goal = checkNotNull(if (finishes) own.current else progress[hit.first().index].current)
+        val told = finishes.ifEmpty { listOfNotNull(hit.firstOrNull()?.let { progress[it.index].current }) }.joinToString(" and ") { it.says }
 
         return copy(
             table = table.move(hand(turn), set, discard),
@@ -302,9 +303,9 @@ object Kickback : CardGame<KickbackState> {
             extra = if (hit.isEmpty()) extra else extra.with(turn, extra[turn.index] + BONUS),
             hit = hit,
             notice = when {
-                hit.isEmpty() -> Notice("finishes ${goal.says}", turn, Sound.CHEER)
-                finishes -> Notice("finishes ${goal.says} and knocks back ${hit.named}!", turn, Sound.BUST)
-                else -> Notice("knocks back ${hit.named} with ${goal.says}!", turn, Sound.BUST)
+                hit.isEmpty() -> Notice("finishes $told", turn, Sound.CHEER)
+                finishes.isNotEmpty() -> Notice("finishes $told and knocks back ${hit.named}!", turn, Sound.BUST)
+                else -> Notice("knocks back ${hit.named} with $told!", turn, Sound.BUST)
             },
         )
     }
