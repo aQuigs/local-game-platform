@@ -29,6 +29,7 @@ import { isOpen, isWide, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
 import { YOUR_TURN, callTo } from './turn.js';
+import { versions } from './versions.js';
 import { wanted } from './wanted.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
@@ -852,6 +853,7 @@ addEventListener('resize', () => show());
 // A page loaded again goes back to the table it was at
 if (sessionStorage.getItem('joined')) act.rejoin();
 else show();
+note(`started, protocol ${versions.protocol}, wire ${versions.wire}`);
 
 // A button that is clicked does not take the focus, which it would keep as something else
 addEventListener('mousedown', (event) => {

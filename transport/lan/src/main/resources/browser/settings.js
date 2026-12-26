@@ -1,4 +1,4 @@
-import { h, overAll } from './dom.js';
+import { h, logButton, overAll } from './dom.js';
 
 const KEY = 'settings';
 const kept = JSON.parse(localStorage.getItem(KEY));
@@ -33,6 +33,7 @@ export function settingsSheet(act) {
         choice('Music', 'music', [['calm', 'Calm'], ['intense', 'Intense'], [false, 'Off']]),
         volume('Music volume', 'musicVolume', !settings.music),
         choice('Show it’s my turn with', 'turnSign', [['BAR', 'Gold bar'], ['RIM', 'Glowing rim'], ['TAG', 'Name tag']]),
+        logButton(),
     ], ({ target }) => {
         // Not an expression, whose false would undo a switch's own click
         if (target.matches('.over, .main')) act.read();

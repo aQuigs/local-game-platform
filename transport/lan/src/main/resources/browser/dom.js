@@ -64,6 +64,9 @@ export function sayWhy(box, words) {
 /** Something over the whole page, which a click anywhere on it closes, unless `onclick` is choosier. */
 export const overAll = (title, content, onclick, looks = '') => h('div', { class: 'over', onclick }, h('section', { class: `sheet ${looks}` }, h('h1', {}, title), content, h('button', { class: 'main' }, 'Close')));
 
+/** The way to the log that index.html keeps, wherever something may go wrong. */
+export const logButton = () => h('button', { onclick: () => openLog() }, 'Log');
+
 /** Makes `old` the same as `fresh`, keeping what it can, so that nothing under the pointer is replaced halfway through a click. */
 export function update(old, fresh) {
     if (old.nodeName !== fresh.nodeName) {

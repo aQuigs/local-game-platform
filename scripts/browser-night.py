@@ -1055,6 +1055,22 @@ def unlucky(browser):
         shot(page, "unlucky")
 
 
+def outdated(browser):
+    """A browser that cannot run the page is told so, and has a log to copy that does not say where the table is."""
+    with hosting("war", SHORT_WAR) as (address, _):
+        page = window(browser, PHONE)
+        page.add_init_script("HTMLScriptElement.supports = () => false")
+        page.goto(address)
+        expect(page.get_by_role("heading", name="This browser is too old")).to_be_visible()
+
+        page.get_by_role("button", name="Log").click()
+        log = page.get_by_label("Log", exact=True).input_value()
+        assert "style.css came" in log and "too old" in log and "127.0.0.1" not in log, log
+        page.get_by_role("button", name="Copy").click()
+        expect(page.get_by_role("button", name="Copied")).to_be_visible()
+        shot(page, "outdated")
+
+
 def visit(browser, address):
     """Two guests at a table of War somebody else hosts, who deals, plays along and then closes it."""
     bea, cy = window(browser), window(browser, PHONE)
@@ -1073,7 +1089,7 @@ def main(*address):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for scenario in (visit,) if address else (scripted, form, confiding, still, held, handled, unlucky, dice, yahtzee, shithead, war):
+        for scenario in (visit,) if address else (scripted, form, confiding, still, held, handled, unlucky, outdated, dice, yahtzee, shithead, war):
             scenario(browser, *address)
             print(f"{scenario.__name__}: passed")
         browser.close()

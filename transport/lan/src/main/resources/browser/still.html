@@ -5,6 +5,9 @@
     <!-- From what the page it is in has read already -->
     <script>
         const add = (tag, looks) => document.head.append(Object.assign(document.createElement(tag), looks));
+        // For the log, which hears of nothing in a frame by itself
+        addEventListener('error', ({ error, message }) => parent.noteError(error ?? message));
+        addEventListener('unhandledrejection', ({ reason }) => parent.noteError(reason));
         add('style', { textContent: parent.files['style.css'] });
         add('script', { type: 'importmap', textContent: parent.document.querySelector('[type=importmap]').textContent });
     </script>

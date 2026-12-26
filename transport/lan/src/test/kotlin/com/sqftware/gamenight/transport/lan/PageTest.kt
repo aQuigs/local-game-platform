@@ -91,6 +91,15 @@ class PageTest {
     }
 
     @Test
+    fun aBrowserIsToldHowLongAFileIsOnceUnzipped() = hosting(browsers) { address ->
+        for (file in listOf("scripts", "style.css", "pictures.svg", "sjcl.js", "still.html")) {
+            val answer = get("$address/$file")
+
+            assertEquals(file, answer.bytes().size, answer.getHeaderFieldInt("Unzipped-Length", 0))
+        }
+    }
+
+    @Test
     fun aBrowserIsSentAtOnceEveryModuleThePageImports() = hosting(browsers) { address ->
         val modules = modules(address)
         val imported = modules.values.flatMap { source -> Regex("""\b(?:from|import)\s*(['"])(.*?)\1""").findAll(source).map { it.groupValues[2] } }.toSet()
