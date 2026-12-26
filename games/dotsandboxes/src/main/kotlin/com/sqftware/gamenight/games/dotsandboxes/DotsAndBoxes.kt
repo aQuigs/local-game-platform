@@ -55,6 +55,10 @@ private val Square.label get() = when {
     else -> "Line ${dot(column, row - 1)} to ${dot(column, row + 1)}"
 }
 
+/** The most boxes each way whose lines are far enough apart on a phone to draw with one tap, and the most piles on such a sheet. */
+internal const val ONE_TAP = 6
+private const val ONE_TAP_PILES = ONE_TAP * ONE_TAP + 2 * ONE_TAP * (ONE_TAP + 1) + 4
+
 data class DotsState(
     val boxes: Int,
     val players: Int,
@@ -65,6 +69,8 @@ data class DotsState(
     /** How many boxes the seat whose turn it is has taken in it so far. */
     val run: Int = 0,
     val said: Notice? = Notice("goes first", turn),
+    /** Where a line of a larger sheet goes once its place is tapped again. */
+    val aimed: Square? = null,
 ) {
     val lattice = SquareBoard(boxes * 2 + 1)
 
@@ -74,11 +80,14 @@ data class DotsState(
     val open: List<Square> get() = lattice.squares.filter { it.isLine && it !in lines }
 
     fun count(seat: Seat) = taken.values.count { it == seat }
+
+    // A saved game is checked against its state's text, and some were saved before any line was aimed
+    override fun toString() = "DotsState(boxes=$boxes, players=$players, turn=$turn, lines=$lines, taken=$taken, last=$last, run=$run, said=$said)"
 }
 
 /** Dots and Boxes: players take turns joining two dots, and whoever draws the fourth side of a box takes it and goes again. */
 object DotsAndBoxes : Game<DotsState> {
-    val boxesOption = RuleOption.Pick("dotsandboxes.boxes", "Boxes each way", choices = listOf(3, 4, 5, 6), default = 5)
+    val boxesOption = RuleOption.Pick("dotsandboxes.boxes", "Boxes each way", choices = listOf(3, 4, 5, 6, 8, 10), default = 5)
 
     override val name = "Dots and Boxes"
     override val overview = "The pencil-and-paper game. Take turns drawing lines between dots, and when you close a box, it's yours and you go again."
@@ -87,7 +96,8 @@ object DotsAndBoxes : Game<DotsState> {
     override val players = 2..4
     override val options = listOf(boxesOption)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(50)
+    // Which has a few boxes closed, though most of the taps on a larger sheet draw nothing
+    override val inPlay = MidGame { rules -> rules[boxesOption].let { if (it > ONE_TAP) 3 * it * it else 50 } }
     override val hasHands = false
 
     internal fun pen(seat: Seat) = PileId("pen", seat)
@@ -99,8 +109,11 @@ object DotsAndBoxes : Game<DotsState> {
     override fun choices(state: DotsState, seat: Seat): List<Choice<DotsState>> {
         if (seat != state.turn) return emptyList()
 
-        return state.open.map { line -> Move.Play(pen(seat), listOf(0), line.pile).then { state.drawn(line) } }
+        return state.open.map { line -> Move.Play(pen(seat), listOf(0), line.pile).then { if (state.boxes <= ONE_TAP || line == state.aimed) state.drawn(line) else state.copy(aimed = line) } }
     }
+
+    /** All but the first tap on a line of a larger sheet, which only aims there. */
+    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || view.piles.size <= ONE_TAP_PILES || view.pile(move.to)?.glow?.isNotEmpty() == true
 
     /** The initial of whoever closed a box goes in it once the line has been seen. */
     override fun onward(state: DotsState): DotsState? {
@@ -132,18 +145,18 @@ object DotsAndBoxes : Game<DotsState> {
         val boxes = state.lattice.squares.filter { it.isBox }.map { state.pile(it, state.taken[it]?.let(::Initial)) }
         val counts = seats(state.players).map { Fact("Boxes", "${state.count(it)}", setOf(it)) }
 
-        return TableView(pens + lines + boxes, state.said, counts, ask = if (isOver) "" else "Tap between two dots")
+        return TableView(pens + lines + boxes, state.said, counts, ask = if (isOver) "" else if (state.aimed != null) "Tap there again to draw it" else "Tap between two dots")
     }
 
     /** Two cells each way around its middle, where a dot is at every other corner of them from the first. */
     private fun DotsState.pile(square: Square, piece: Piece?): PileView {
         val place = lattice.cell(square, isTurned = false, if (square.isBox) Shade.DOTTED else Shade.BETWEEN_DOTS).copy(columns = 2, rows = 2)
 
-        return square.holding(piece, PieceKind.INK, place, Glow.MOVED.takeIf { square == last }).copy(label = square.label)
+        return square.holding(piece, PieceKind.INK, place, Glow.MOVED.takeIf { square == (aimed ?: last) }).copy(label = square.label)
     }
 
     private fun DotsState.drawn(line: Square): DotsState {
-        val after = copy(lines = lines + line, last = line)
+        val after = copy(lines = lines + line, last = line, aimed = null)
         val closed = after.closed.size
         if (closed == 0) return after.copy(turn = seats(players).inTurnAfter(turn).first(), run = 0, said = null)
 
