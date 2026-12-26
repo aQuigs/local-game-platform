@@ -375,6 +375,19 @@ class PickingTest {
     }
 
     @Test
+    fun whereAnythingMayBeTriedOnlyWhatIsLegalAndGoesWithThePickIsPointedOut() {
+        val anything = play(0, 1, 2, 3).copy(most = 4)
+        fun shown(vararg picked: Int, legal: List<Move> = listOf(play(1, 2), play(2, 3))) =
+            touching(listOf(anything) + legal, *picked, view = view().copy(hidesMoves = true)).let { offer -> (0..3).filter { offer.shows(hand, it) } }
+
+        assertEquals(listOf(1, 2, 3), shown())
+        assertEquals(listOf(1, 2), shown(1))
+        assertEquals("which go together in none", emptyList<Int>(), shown(1, 3))
+        assertEquals("with nothing to point out", emptyList<Int>(), shown(legal = emptyList()))
+        assertEquals("yet all can be picked", listOf(0, 1), touching(listOf(anything, play(1, 2)), 0, 1, view = view().copy(hidesMoves = true)).pick?.positions)
+    }
+
+    @Test
     fun aLoneLiveFlipAmongHeldMovesIsNotAllASeatCanDo() {
         val turn = Move.Flip(unseen, laid)
         val offer = Offer(view(), listOf(turn, Move.Flip(heap, laid)) + aboveTheSix, live = listOf(turn))

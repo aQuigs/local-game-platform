@@ -121,7 +121,7 @@ class Match<S> private constructor(
     /** What each seat that has yet to make one is offered to make together. */
     private val together: List<Choice<S>> = choices.values.mapNotNull { offered -> offered.firstOrNull { it.together } }
 
-    private val tries: Map<Seat, List<Try>> = choices.mapValues { (seat, offered) -> if (hidesMoves && offered.isNotEmpty()) game.tries(state, seat) else emptyList() }
+    private val tries: Map<Seat, List<Try>> = choices.mapValues { (seat, offered) -> if (offered.isNotEmpty()) game.tries(state, seat).filter { hidesMoves || it.always } else emptyList() }
 
     // Made once, as a table that ticks is sent them many times a second. Alike for every seat, since a phone that several share shows what one of them sees
     private val shown = BySeat { seat ->
@@ -158,7 +158,7 @@ class Match<S> private constructor(
         if (seat in asked) {
             listOf(EarlyEnd.RESIGNING.yes, EarlyEnd.RESIGNING.no)
         } else {
-            tried.map { it.move } + offered.map { it.move }.filterNot { legal -> tried.any { it.move == legal || it.move.covers(legal) } } + listOfNotNull(EarlyEnd.RESIGNING.ask.takeIf { mayResign(seat) })
+            tried.map { it.move } + offered.map { it.move }.filterNot { legal -> hidesMoves && tried.any { it.move == legal || it.move.covers(legal) } } + listOfNotNull(EarlyEnd.RESIGNING.ask.takeIf { mayResign(seat) })
         }
     }
 

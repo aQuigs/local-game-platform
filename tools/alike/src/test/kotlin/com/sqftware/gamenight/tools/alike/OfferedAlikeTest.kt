@@ -237,6 +237,7 @@ class OfferedAlikeTest {
             "wanted" to wanted,
             "dims" to ofEach { pile, _ -> dims(pile) },
             "canPlay" to ofEach(this::canPlay),
+            "showsPiece" to ofEach { pile, position -> shows(pile, position) },
             "canTouch" to ofEach(this::canTouch),
             "isPicked" to ofEach(this::isPicked),
             "swap" to ofEach(this::swap),

@@ -518,7 +518,7 @@ internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: In
     // What there are only words for among what lies before someone else, as a gift to them, nobody has to be told of all the time
     val isQuiet = pile.id.seat.let { it != null && it != pieces.seat } && !pieces.offer.dims(pile.id) && pieces.offer.playing(pile.id, position) == null
 
-    return (if (!pile.isOutlined && (picked || !isQuiet && pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY)) ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: (if (pile.pieces.size > 1) pile.pieceCut else pile.outline)) else this).toPick(pieces, pile, position)
+    return (if (!pile.isOutlined && (picked || !isQuiet && pieces.offer.shows(pile.id, position) && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY)) ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: (if (pile.pieces.size > 1) pile.pieceCut else pile.outline)) else this).toPick(pieces, pile, position)
 }
 
 /** Touched to pick the piece at [position], or to put it back. */

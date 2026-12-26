@@ -125,7 +125,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile,
         ::aChainThatPartsIsShownAndPlayedToOnlyAtItsEnds,
         ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice,
-        ::whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry,
+        whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry(playthrough),
         ::whatLiesOverABoardHidesNothingToTouchAndIsGoneAtTheEnd,
         ::whoeverIsConfidedInConfidesInAllTheRestAndNobodyWhoWatchesIs,
         aHandIsHandledForEveryoneAndLiesAsItDidButForWhatCameAndWent(),
@@ -551,7 +551,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
     private val tried = mutableSetOf<Any>()
 
     fun everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice(match: Match<S>, told: String) {
-        for (seen in match.able.map(match::snapshot)) {
+        for (seat in match.able) {
+            val seen = match.snapshot(seat)
             val shown = seen.view.piles.associate { it.id to it.pieces }
 
             fun PileId.holds(positions: List<Int>) = shown[this]?.let { cards -> positions.all { it in cards.indices } } == true
@@ -587,7 +588,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
             // What a touch does turns on the pieces too, and a table is stuck where the only move there is cannot be made
             if (seen.moves.size == 1 || tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
                 val times = seen.moves.groupingBy { it }.eachCount()
-                val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Arrange || it is Move.Roll || it is Move.Write || it is Move.Flick || it is Move.Press || it is Move.Shoot || it is Move.Tilt || it is Move.Strike || it is Move.Hold || it is Move.Pull || it is Move.Lay || it is Move.Fill }
+                val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Arrange || it is Move.Roll || it is Move.Write || it is Move.Flick || it is Move.Press || it is Move.Shoot || it is Move.Tilt || it is Move.Strike || it is Move.Hold || it is Move.Pull || it is Move.Lay || it is Move.Fill } - game.tries(match.state, seat).filter { it.always }.map { it.move }.toSet()
                 assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> times.getValue(move) > 1 || many.any { it != move && it.covers(move) } })
                 assertEquals("$told: no touch makes", emptyList<Move>(), ByTouch(seen.view, seen.moves).beyondReach())
             }
@@ -595,7 +596,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
     }
 
     /** Or the table would offer it apart from the others, for all to see that it is legal. */
-    fun whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry(match: Match<S>, told: String) {
+    private fun whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry(playthrough: Playthrough<S>): MatchCheck<S> = check@{ match, told ->
+        if (playthrough.rules[showMoves]) return@check
         for (seat in match.able) {
             val offered = match.snapshot(seat)
             val tries = if (offered.view.hidesMoves) game.tries(match.state, seat) else emptyList()

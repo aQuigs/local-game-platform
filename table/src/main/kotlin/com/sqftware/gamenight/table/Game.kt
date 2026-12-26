@@ -87,15 +87,16 @@ fun <S> Move.Say.together(effect: () -> S): Choice<S> = Choice(this, prompt = nu
 
 /**
  * A [move] that a seat may try, whether or not the rules allow it: where they don't, nothing comes of it but a [refusal] of what it made.
- * In a game of turns without hands everyone reads that, so it is worded for anyone.
+ * In a game of turns without hands everyone reads that, so it is worded for anyone. One that is offered [always] is there to say why even with
+ * [showMoves], where what is legal is offered beside it, for a table to show that.
  */
-class Try(val move: Move, val refusal: (made: Move) -> String = { CANNOT_GO })
+class Try(val move: Move, val always: Boolean = false, val refusal: (made: Move) -> String = { CANNOT_GO })
 
 private const val CANNOT_GO = "That can't go there"
 
 /** A try of any of the [held] pieces of [from] on [to], at most so many at once. */
-fun tryAny(from: PileId, held: Int, to: PileId, most: Int = 1, word: String? = null, refusal: (positions: List<Int>) -> String = { CANNOT_GO }): Try =
-    Try(Move.Play(from, (0 until held).toList(), to, most, word)) { refusal((it as Move.Play).positions) }
+fun tryAny(from: PileId, held: Int, to: PileId, most: Int = 1, word: String? = null, always: Boolean = false, refusal: (positions: List<Int>) -> String = { CANNOT_GO }): Try =
+    Try(Move.Play(from, (0 until held).toList(), to, most, word), always) { refusal((it as Move.Play).positions) }
 
 /** The oldest version that any device still speaks. */
 const val FIRST_WIRE = 44
@@ -197,8 +198,8 @@ interface Game<S> {
 
     /**
      * What [seat] may try while the table hides which moves are legal, in a game with [showMoves] among its [options]. These are
-     * offered in place of the [choices] they cover, so nothing about them may tell which are legal. Only asked of a seat that has
-     * a choice.
+     * offered in place of the [choices] they cover, so nothing about them may tell which are legal, but for one that is offered
+     * [always][Try.always]. Only asked of a seat that has a choice.
      */
     fun tries(state: S, seat: Seat): List<Try> = emptyList()
 

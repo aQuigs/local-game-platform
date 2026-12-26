@@ -83,6 +83,24 @@ class MatchTest {
     }
 
     @Test
+    fun aTryThatIsAlwaysOfferedIsBesideWhatIsLegalWhereMovesAreShown() {
+        val (hand, pile) = PileId("hand", Seat(0)) to PileId("pile")
+        val legal = Move.Play(hand, listOf(0, 2), pile)
+        val game = object : Game<Countdown.State> by Countdown {
+            override fun choices(state: Countdown.State, seat: Seat) = if (seat == state.turn) listOf(legal.then { state.copy(left = 0) }) else emptyList()
+
+            override fun tries(state: Countdown.State, seat: Seat) = listOf(tryAny(hand, 3, pile, most = 2, always = true) { "That's no pair" }, Try(taking(1)))
+        }
+        val start = Match.start(game, players = 2, movesShown, seed = 0)
+        val offered = start.snapshot(Seat(0))
+        val anything = legal.copy(positions = listOf(0, 1, 2), most = 2)
+
+        assertEquals(listOf(anything, legal) to true, offered.moves to offered.view.hidesMoves)
+        assertEquals(0, start.play(Seat(0), legal, seen = 0)?.state?.left)
+        assertEquals("That's no pair", start.play(Seat(0), anything.copy(positions = listOf(0, 1)), seen = 0)?.snapshot(Seat(0))?.view?.notice?.text)
+    }
+
+    @Test
     fun theEndOfAGameIsToldEvenToASeatWhoseLastTryWasRefused() {
         val atOnce = object : Game<Countdown.State> by Scramble {
             override fun tries(state: Countdown.State, seat: Seat) = listOf(1, 2, 3).map { Try(taking(it)) { "That's too many" } }

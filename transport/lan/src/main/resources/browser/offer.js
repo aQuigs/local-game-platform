@@ -133,6 +133,9 @@ export class Offer {
     #cards;
     #plays;
     #playsFrom = new Map();
+
+    // Those that a try covers, which are offered beside it only to be shown
+    #pointedOut;
     #swaps;
     #pointed;
     #roll;
@@ -160,6 +163,8 @@ export class Offer {
         this.#supplies = new Set(view.piles.filter(({ layout, counts }) => layout === 'SUPPLY' && !counts?.length).map(({ id }) => keyOf(id)));
         this.#atTouch = new Set(view.piles.filter(({ playsAtTouch }) => playsAtTouch).map(({ id }) => keyOf(id)));
         this.#plays = [...kind('play'), ...kind('arrange').flatMap(playsOf)];
+        const tries = this.#plays.filter(({ most }) => most);
+        this.#pointedOut = this.#plays.filter((play) => !play.most && tries.some((each) => covers(each, play)));
         for (const play of this.#plays) {
             if (!this.#playsFrom.has(from(play))) this.#playsFrom.set(from(play), []);
             this.#playsFrom.get(from(play)).push(play);
@@ -277,6 +282,11 @@ export class Offer {
     /** Whether the pile clicked for this move shows that it can be. */
     shows({ type, to }) {
         return !this.#hidesMoves || (type === 'flip' && !(this.sources.has(keyOf(to)) && this.#spread.has(keyOf(to))));
+    }
+
+    /** Whether the piece shows that it can be picked, as the app's `shows` has it for one. */
+    showsPiece(pile, position) {
+        return !this.#hidesMoves || this.#pointedOut.some((play) => keyOf(play.from) === pile && play.positions.includes(position) && (!this.pick || holds(play, this.pick)));
     }
 
     isPicked(pile, position) {
