@@ -65,8 +65,8 @@ object EightBall : Pool<Eight>(Eight()) {
     override val name = "8-Ball Pool"
     override val overview = "One player has the solids, the other the stripes. Clear yours off the table, then sink the 8 to win."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
-    override val wire = 276
-    override val options = listOf(callOption, lineOption, weakOption, groupOption, eightOption, missOption, cushionOption, scratchOption, endOption)
+    override val wire = 278
+    override val options = listOf(callOption, lineOption, strayOption, weakOption, groupOption, eightOption, missOption, cushionOption, scratchOption, endOption)
     // Two go in, one after the other
     override val inPlay = MidGame(11, deal = 3)
 

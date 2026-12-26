@@ -201,6 +201,7 @@ abstract class Pool<T : Kept>(private val fresh: T) : Game<PoolState<T>> {
             inHand.takeIf { isAiming },
             calls = if (isAiming && !isBreak) calls() else emptyList(),
             hasLine = rules[lineOption],
+            strays = rules[strayOption],
             first = if (isRolling || winner != null) null else first(),
         )
 
@@ -250,6 +251,13 @@ abstract class Pool<T : Kept>(private val fresh: T) : Game<PoolState<T>> {
 
     companion object {
         val lineOption = RuleOption.Switch("pool.line", "Aiming line", default = true)
+
+        /** How much a push off its line counts, in hundredths. */
+        const val HIGH = 100
+        const val LOW = 25
+        const val OFF = 0
+        val strayOption = RuleOption.Pick("pool.stray", "Shot inaccuracy", listOf(HIGH, LOW, OFF), HIGH, words = mapOf(HIGH to "High", LOW to "Low", OFF to "Off"))
+
         val missOption = RuleOption.Switch("pool.miss", "Table scratch if you miss your ball", default = true)
         val cushionOption = RuleOption.Switch("pool.cushion", "Table scratch if no cushion is hit", default = true)
 

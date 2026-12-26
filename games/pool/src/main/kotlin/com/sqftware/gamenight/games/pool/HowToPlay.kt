@@ -104,8 +104,13 @@ internal fun howToPlayNineBall(rules: Rules) = with(NineBall) {
 }
 
 private fun yourShot(rules: Rules) = Lesson(
-    "Drag on the table to aim, slowly to aim finely. Then draw the cue at the side back and push it on through the ball, in one go: the faster you push, the harder it strikes, and a push off its line sends the ball off your aim. " +
-        "The button in the corner turns between the view from behind the cue ball and the one from above, whenever you like." +
+    "Drag on the table to aim, slowly to aim finely. Then draw the cue at the side back and push it on through the ball, in one go: the faster you push, the harder it strikes." +
+        when (rules[Pool.strayOption]) {
+            Pool.OFF -> ""
+            Pool.LOW -> " A push off its line sends the ball a little off your aim."
+            else -> " A push off its line sends the ball off your aim."
+        } +
+        " The button in the corner turns between the view from behind the cue ball and the one from above, whenever you like." +
         if (rules[Pool.lineOption]) " The line shows where the cue ball will be as it hits something." else "",
     title = "Your shot",
 )
@@ -122,7 +127,7 @@ private fun <T : Kept> Pool<T>.spin(beside: Pair<Int, Int>): Lesson {
     }
 
     return Lesson(
-        "Tap the ball at the side to choose where the cue strikes the cue ball, the white one. High or low, it goes on or comes back after it hits a ball. To the left or the right, it comes off a cushion at another angle.",
+        "Drag the dot on the ball at the side to where the cue is to strike the cue ball, the white one. It goes slower than your finger, and Center puts it back. High or low, it goes on or comes back after it hits a ball. To the left or the right, it comes off a cushion at another angle.",
         title = "Spin",
         shows = Illustration(
             later { listOf(shown(straight(above = 150), "Struck high"), shown(straight(above = 0), "In the middle"), shown(straight(above = -450), "Struck low")) },

@@ -76,8 +76,8 @@ export function struck(table, cue, fast, astray) {
     return { ...cue, ball, pocket, fast, toward: towardOf((cue.toward ?? 0) * Math.PI / HALF_TURN + astray) };
 }
 
-/** How far to the right a pointer that is at `now` is of the line it drew the cue `back` along, from where it `began`, as it pushes it on. */
-export const off = (began, back, now) => now[0] - back[0] - (began[0] - back[0]) * clamp((back[1] - now[1]) / Math.max(back[1] - began[1], 1), 0, 1);
+/** How far to the right a pointer that is at `now` is of the line it drew the cue `back` along, from where it `began`, as it pushes it on, or as many hundredths of that as `strays`. */
+export const off = (began, back, now, strays = 100) => (now[0] - back[0] - (began[0] - back[0]) * clamp((back[1] - now[1]) / Math.max(back[1] - began[1], 1), 0, 1)) * strays / 100;
 
 /** How fast the cue strikes for a pointer that pushes it so fast, in pixels of the page a second, and is `now` so far down, from where it `began` and drew the cue `back` to. */
 export function stroke(began, back, now, pushed) {
@@ -123,10 +123,11 @@ export function swept(ball, from, to) {
     return Math.abs(turn) > Math.PI / 2 ? 0 : turn * Math.min(Math.max(length(was), length(now), 1e-6) / VIEW.ARM, 1);
 }
 
-/** Where the tip is put on the face of the cue ball by a pointer so far off its middle, in shares of as far as it may be, as `[aside, above]`. */
-export function tipAt([x, y]) {
-    const far = Math.hypot(x, y) * FARTHEST;
-    const by = far < VIEW.MIDDLE ? 0 : Math.min(FARTHEST, FARTHEST * FARTHEST / far);
-
-    return [x, -y].map((each) => Math.round(each * by) + 0);
+/** Where the tip that was `from` a place on the face of the cue ball is once a pointer has gone `by` so much, to the right of the middle and over it, in shares of as far as it may be. */
+export function slid(from, by) {
+    const to = plus(from, times(by, VIEW.SLIDES));
+    return times(to, 1 / Math.max(length(to), 1));
 }
+
+export const tipOf = ({ aside = 0, above = 0 }) => [aside / FARTHEST, above / FARTHEST];
+export const tipped = (cue, [x, y]) => ({ ...cue, aside: Math.round(x * FARTHEST), above: Math.round(y * FARTHEST) });
