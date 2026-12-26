@@ -71,7 +71,7 @@ data class KickbackState(
  */
 object Kickback : CardGame<KickbackState> {
     val shortOption = RuleOption.Switch("kickback.short", "Straights and flushes of 4 cards", default = false)
-    val lockOption = RuleOption.Switch("kickback.lockBefore", "Finishing a goal locks the one before", default = false)
+    val lockOption = RuleOption.Switch("kickback.lockBefore", "You can't lose two goals in a row", default = false)
 
     override val name = "Kickback"
     override val overview = "Race to finish five sets of cards, such as a flush or a full house, in an order you choose. Play a set that others are working on, and you knock them back a goal."
