@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.table
 
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 
 /** What a match would have [seat] choose from. */
@@ -55,6 +56,11 @@ fun <S> Game<S>.results(state: S, players: Int, vararg moves: Pair<Seat, Move>?,
 
     return checkNotNull(over.results()) { "It is not over" }
 }
+
+/** House rules picked at [random]. */
+fun Game<*>.anyRules(random: Random): Rules = options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option, random) }
+
+private fun <T : Any> Rules.withAny(option: RuleOption<T>, random: Random) = with(option, option.choices.random(random))
 
 /** Null where it came to nothing for anyone, which is not told. */
 fun Results.line(label: String): List<Int?>? = lines.singleOrNull { it.label == label }?.numbers

@@ -115,9 +115,9 @@ object OldMaid : CardGame<OldMaidState> {
      */
     override fun view(state: OldMaidState, seat: Seat): TableView {
         val seen = super.view(state, seat)
-        if (!state.rules[chooseOption] || outcome(state) != null) return seen
+        if (!state.rules[chooseOption]) return seen
 
-        val isChoosing = seat == state.turn && onward(state) == null
+        val isChoosing = seat == state.turn && onward(state) == null && outcome(state) == null
 
         return seen.copy(
             piles = seen.piles.map {

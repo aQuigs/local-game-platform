@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -43,7 +44,11 @@ class HandsAndFeetContractTest : CardGameContract<HandsAndFeetState>(HandsAndFee
 
     override fun pack(players: Int, rules: Rules) = pack(HandsAndFeet.decks(players, rules), jokers = true)
 
-    override fun asOnTable(pile: PileView) = if (pile.id.name.startsWith("meld")) pile.copy(label = "Book", layout = PileLayout.ROW) else pile
+    override fun asOnTable(pile: PileView) = when {
+        pile.id.name.startsWith("meld") -> pile.copy(label = "Book", layout = PileLayout.ROW)
+        pile.id.name == "drawn" -> pile.copy(place = PilePlace.InMiddle)
+        else -> pile
+    }
 
     override fun choose(snapshot: Snapshot, random: Random): Move = BookPlay(HandsAndFeet, PICK_UP, ::HandsAndFeetBook).choose(snapshot, random)
 }

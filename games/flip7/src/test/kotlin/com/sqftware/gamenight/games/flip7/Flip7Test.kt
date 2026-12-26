@@ -26,6 +26,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Flip7ContractTest : DeckGameContract<Flip7State, ColorCard>(Flip7) {
+    // Games of so many players are long
+    override val seeds = 1L..2L
+
     override fun pack(players: Int, rules: Rules) = packFor(rules)
 }
 
