@@ -775,6 +775,13 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#f4efdc" stroke="#1e1b16" d="M17 27.5C22 31 42 31 47 27.5L47 31C42 34.5 22 34.5 17 31Z"/>
     </symbol>
 
+    <symbol id="Kickback" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M8.6 13.6L29.9 7.9Q32.8 7.100 33.6 10L43.400 46.800Q44.200 49.700 41.300 50.500L20 56.200Q17.100 57 16.300 54.100L6.500 17.300Q5.700 14.400 8.600 13.600Z"/>
+        <path fill="#c0362c" stroke="none" d="M14.700 27.600C9.700 24.800 10 19.200 13.300 18.500C15.200 18.100 16.600 19.400 16.900 20.900C17.300 19.400 18.800 17.500 21 18.200C24.100 19.100 23.200 24.700 14.700 27.600Z"/>
+        <path fill="#23364d" stroke="#1e1b16" d="M27 8L56 8Q60 8 60 12L60 54Q60 58 56 58L27 58Q23 58 23 54L23 12Q23 8 27 8Z"/>
+        <path fill="none" stroke="#f2b134" stroke-width="5" d="M31 26L44 26Q52.500 26 52.500 34.500Q52.500 43 44 43L31 43M37.500 18.500L30.500 26L37.500 33.500"/>
+    </symbol>
+
     <symbol id="KingsintheCorner" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#e6b95c" stroke="#1e1b16" d="M10 46L6 20L20 31L32 10L44 31L58 20L54 46Z"/>
         <path fill="#e6b95c" stroke="#1e1b16" d="M11 45L53 45Q55 45 55 47L55 53Q55 55 53 55L11 55Q9 55 9 53L9 47Q9 45 11 45Z"/>

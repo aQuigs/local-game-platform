@@ -300,6 +300,14 @@ enum class Print(val deck: Deck, word: String? = null, val back: Print? = null) 
     LABOR_10(Deck.EVENT, "10"),
     LABOR_11(Deck.EVENT, "11"),
     NEW_YEAR(Deck.EVENT, "New Year"),
+
+    TWO_PAIR(Deck.GOALS, "Two pair"),
+    THREE_OF_A_KIND(Deck.GOALS, "Three of a kind"),
+    STRAIGHT(Deck.GOALS),
+    FLUSH(Deck.GOALS),
+    FULL_HOUSE(Deck.GOALS, "Full house"),
+    STRAIGHT_OF_4(Deck.GOALS, "Straight of 4"),
+    FLUSH_OF_4(Deck.GOALS, "Flush of 4"),
     ;
 
     /** As a player says it. */

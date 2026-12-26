@@ -598,6 +598,19 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 [data-deck=DECO] .far .row .cards { width: calc(var(--card) * 3 + 4px); padding-bottom: calc(var(--card) * .45); }
 [data-deck=DECO] .far .row .slot { margin-bottom: calc(var(--card) * -.47); }
 [data-deck=DECO] .near > .group { --card: min(calc(var(--base) * .9), calc((100vw - 32px) / 7 - 2px)); }
+/* So do those of another deck than their table's, at one of several seats */
+.in-rows:is(.far .seat:not(:only-child) *, .grid *) {
+    .cards { flex-wrap: wrap; justify-content: center; gap: 2px; width: calc(var(--card) * 3 + 4px); min-width: calc(var(--card) * 3 + 4px); padding-bottom: calc(var(--card) * .45); }
+    .slot { flex: none; width: var(--card); margin-bottom: calc(var(--card) * -.47); }
+    .tag { bottom: calc(var(--card) * .45); font-size: calc(var(--card) * .4); }
+}
+.far .seat:not(:only-child) .group.middle:has(.in-rows) { --card: min(var(--base), calc(((100vw - 40px) / var(--seats) - 14px) / 3)); }
+.grid:has(.in-rows) { --card: min(var(--base), calc(((100vw - 40px) / var(--abreast) - 14px) / 3)); }
+/* Shorter than the app's `TallPhone`, there is no height for two lines of them */
+@media (max-height: 699px) {
+    .grid:has(.in-rows) { --abreast: var(--all) !important; flex-direction: row; justify-content: center; gap: 0; }
+    .grid:has(.in-rows) > div { display: contents; }
+}
 
 /* A pile and those around it, each with its middle so many cards from that of the first, and turned so far */
 .wheel {

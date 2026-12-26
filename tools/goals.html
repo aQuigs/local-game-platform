@@ -1,0 +1,62 @@
+<!doctype html>
+<!--
+Draws the goals of Kickback, a design of our own: each Print of the deck in turn, and then its back.
+tools/vectors.py writes the row as app/src/main/res/raw/goals.svg.
+-->
+<meta charset="utf-8">
+<title>goals</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Open+Sans:wght@800&display=block" rel="stylesheet">
+<style>
+    body { margin: 0; width: max-content; font-family: 'Archivo Black'; }
+    section { display: flex; width: max-content; }
+    section > svg { flex: none; width: 300px; height: 420px; }
+</style>
+<body>
+<script>
+// Each in a box of 20 by 20 around its middle
+const SUITS = {
+    S: ['#1d1d1f', 'M0-9.500C5-4 9-1.500 9 2.800 9 6.600 4 8 1.200 5L2.600 9.500H-2.600L-1.200 5C-4 8-9 6.600-9 2.800-9-1.500-5-4 0-9.500Z'],
+    H: ['#c8202f', 'M0 9.500C-6 4-9 1-9-3.500-9-9-2-10 0-5 2-10 9-9 9-3.500 9 1 6 4 0 9.500Z'],
+    D: ['#c8202f', 'M0-10 7.500 0 0 10-7.500 0Z'],
+    C: ['#1d1d1f', 'M1.200 4.500 2.600 9.500H-2.600L-1.200 4.500C-4 8.500-9 6.500-9 2.500-9-1-6-2.200-3.600-1.700-6.500-5-4-9.500 0-9.500S6.500-5 3.600-1.700C6-2.200 9-1 9 2.500 9 6.500 4 8.500 1.200 4.500Z'],
+};
+
+const WIDE = 28, TALL = 38;
+
+/** A playing card with its corner to be read, since the next lies on the rest of it. */
+function card(name, x, y) {
+    const [ink, suit] = SUITS[name.at(-1)], rank = name.slice(0, -1);
+
+    return `<g transform="translate(${x} ${y})"><rect width="${WIDE}" height="${TALL}" rx="3.500" fill="#ffffff" stroke="#55585f" stroke-width="1"/>
+        <text x="8.500" y="15.500" text-anchor="middle" font-family="Open Sans" font-weight="800" font-size="15" fill="${ink}">${rank}</text><path transform="translate(8.500 25.500) scale(.68)" fill="${ink}" d="${suit}"/></g>`;
+}
+
+/** A row of them around the middle of the card, each so far on from the last, and `up` from it. */
+function row(names, y, step, up = 0) {
+    const cards = names.split(' '), left = 50 - (WIDE + step * (cards.length - 1)) / 2;
+
+    return cards.map((name, at) => card(name, left + step * at, y - up * at)).join('');
+}
+
+const GOALS = [
+    ['#16697a', ['TWO', 'PAIR'], row('8S 8D', 49, 17) + row('KH KC', 91, 17)],
+    ['#6f3a96', ['THREE', 'OF A KIND'], row('7C 7H 7S', 70, 20)],
+    ['#c26a12', ['STRAIGHT'], row('5H 6C 7D 8S 9H', 88, 15.5, 10)],
+    ['#b3202c', ['FLUSH'], row('2H 6H 9H JH AH', 68, 15.5)],
+    ['#2c6e3c', ['FULL', 'HOUSE'], row('QH QS QD', 49, 17) + row('4C 4D', 91, 17)],
+    ['#c26a12', ['STRAIGHT'], row('5H 6C 7D 8S', 86, 18, 11)],
+    ['#b3202c', ['FLUSH'], row('2H 6H 9H JH', 68, 18)],
+];
+
+const SIZES = { STRAIGHT: 14, FLUSH: 20, TWO: 18, PAIR: 18, FULL: 18, HOUSE: 18, THREE: 18, 'OF A KIND': 13.5 };
+const LINES = { 1: [27.5], 2: [20, 37] };
+
+const svg = (inner) => `<svg viewBox="0 0 100 140">${inner}</svg>`;
+const face = ([ink, words, example]) => svg(`<rect width="100" height="140" fill="#fbfaf6"/><path fill="${ink}" d="M0 0H100V43H0Z"/>
+    ${words.map((word, at) => `<text x="50" y="${LINES[words.length][at]}" text-anchor="middle" font-size="${SIZES[word]}" fill="#ffffff">${word}</text>`).join('')}${example}`);
+// Back to where it came from
+const back = svg(`<rect width="100" height="140" fill="#fbfaf6"/><rect x="6" y="6" width="88" height="128" rx="5" fill="#23364d"/>
+    <path fill="none" stroke="#f2b134" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M34 57H56Q74 57 74 74T56 91H30M46 43 32 57 46 71"/>`);
+
+document.body.insertAdjacentHTML('beforeend', `<section>${GOALS.map(face).join('')}${back}</section>`);
+</script>
