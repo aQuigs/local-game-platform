@@ -536,6 +536,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             const preview = isWhole && pile.turned?.[offer.pick?.positions[0]];
             const isUpright = shade === 'HOLES';
             const isMarquee = shade === 'MARQUEE';
+            const isSmall = isBare && shade !== 'SPACE' && !isColored && !look.isCard && wide * tall === 1;
             // A card is seen under the one that is on its way to it
             const shown = [...pile.pieces.keys()].slice(pile.layout === 'STACK' && (look.isCard || pile.counters) ? (sort === 'laid' ? -2 : -1) : 0);
             const isHeap = pile.layout === 'HEAP';
@@ -554,7 +555,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             }
 
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${isGrid ? 'grid' : ''} ${pile.place.turn ? 'strewn' : ''} ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${look.isRound && wide === tall && wide > 1 ? 'round' : ''} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? (look.isRacked ? 'loose' : 'small') : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''} ${isBet ? 'to-bet-on' : ''} ${pile.layout === 'FAN' && row + tall === rows ? 'to-end' : ''} ${printed && (isBet || look.isCard) ? 'framed' : ''} ${offer.spots.some((touch) => keyOf(touch.pile) === keyOf(pile.id)) || hasFinger(keyOf(pile.id)) ? 'kept' : ''}`;
+            const marked = `cell ${isGrid ? 'grid' : ''} ${pile.place.turn ? 'strewn' : ''} ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${look.isRound && wide === tall && !isSmall ? 'round' : ''} ${isSmall ? (look.isRacked ? 'loose' : 'small') : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''} ${isBet ? 'to-bet-on' : ''} ${pile.layout === 'FAN' && row + tall === rows ? 'to-end' : ''} ${printed && (isBet || look.isCard) ? 'framed' : ''} ${offer.spots.some((touch) => keyOf(touch.pile) === keyOf(pile.id)) || hasFinger(keyOf(pile.id)) ? 'kept' : ''}`;
             // Each as so many of its widths and heights from it, for the page to glide its piece along
             const via = pile.via?.map(({ column: across, row: down, columns = 1, rows = 1 }) => [(across + columns / 2 - column - wide / 2) / wide, (down + rows / 2 - row - tall / 2) / tall]);
             const held = isBet ? spokenBets(pile) : !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : ['SPREAD', 'SUPPLY', 'FAN'].includes(pile.layout) ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
@@ -580,7 +581,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 corners && space(view.board, corners, column, row));
         }
 
-        const sort = printed ? `printed ${view.board.toLowerCase()} ${print.isFramed ? '' : 'unframed'} ${print.isSteady ? 'steady' : ''} ${columns > rows ? 'wide' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => ['BARE', 'SPACE', 'CHOICE'].includes(place.shade)) ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
+        const sort = printed ? `printed ${view.board.toLowerCase()} ${print.isFramed ? '' : 'unframed'} ${print.isSteady ? 'steady' : ''} ${columns > rows ? 'wide' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => ['BARE', 'SPACE', 'CHOICE'].includes(place.shade)) ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'PRINTED') ? 'poster' : 'squares');
 
         /** What of a pile stands over the pieces of the board, those on their way among them. */
         const overhead = (pile) => h('div', { class: 'overhead', style: `grid-area: ${pile.place.row + 1} / ${pile.place.column + 1} / span ${pile.place.rows} / span ${pile.place.columns}` }, lookOf(pile).over(pile));

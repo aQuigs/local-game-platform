@@ -49,8 +49,8 @@ private val Bulb = Color(0xFFF5EDB8)
 private val Blue = Color(0xFF232F96)
 private val Stage = Color(0xFFE1D301)
 
-/** A board printed white but for its [middle], which is in a frame of light bulbs. */
-internal class Marquee(private val middle: List<PilePlace.Cell>) {
+/** A board of so many [columns] and [rows], printed white but for the middle that its spaces go around, which is in a frame of light bulbs. */
+internal class Marquee(private val columns: Int, private val rows: Int) {
     val ground = Ground(Rim, Frame + Edge, SPACE_ASPECT) { Modifier.printed(middle(it), it.width * BULBS) }
 
     /** Where [pile] lies in the [box] of its [cell]: in the middle of that, which in the middle of the board is less for the frame. */
@@ -65,7 +65,7 @@ internal class Marquee(private val middle: List<PilePlace.Cell>) {
         return Spread(box, room, piece, at = { DpOffset(first.x, first.y + piece * aspect * if (many > 1) it else 0) })
     }
 
-    private fun middle(size: DpSize) = DpRect(size.width * middle.minOf { it.column }, size.height * middle.minOf { it.row }, size.width * middle.maxOf { it.column + it.columns }, size.height * middle.maxOf { it.row + it.rows })
+    private fun middle(size: DpSize) = DpRect(size.width, size.height, size.width * (columns - 1), size.height * (rows - 1))
 }
 
 /** What is printed where [pile] lies in the middle of a board: its name, which it lies on, and around one that is squared up an outline. */

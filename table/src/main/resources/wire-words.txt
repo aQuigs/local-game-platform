@@ -668,3 +668,4 @@
 279 PocketRing bends:list<PoolBend>= number:Int team:Int? x:Int y:Int z:Int=
 279 pocketBoard from:list<Int>= hasLine:Boolean= hits:list<PocketHit>= rings:list<PocketRing> sides:list<Seat?> strays:Int= teams:list<list<Seat>> tick:Int= widest:Int=
 279 type PocketHit PocketRing pocketBoard
+280 token.picture 68000 68001 68002 68003 68004 68005 68006 68007 69000 69001 69002

@@ -1,0 +1,166 @@
+<!doctype html>
+<!--
+Draws the Answer Box of Whosit? and its chips, after photos of the real ones, as TokenSheet.ANSWERBOX and ANSWERCHIPS have them: the box closed and open, what lies in one side of it with
+one chip to five, stretched to twice its width for a picture as large as the box's, and a chip, flat and as it stands in either slot. tools/vectors.py writes both in app/src/main/res/raw.
+-->
+<meta charset="utf-8">
+<body style="margin: 0; background: #e1d301">
+<script type="module">
+// As many across as TokenSheet has, each as wide and as tall as the three rows of the board's middle that the box lies on
+const ACROSS = 4, [WIDE, TALL] = [320, 561];
+const CHIP = 160;
+
+// In the photo of the lid from straight above, which is measured in its own pixels, and how the box is laid into its picture
+const PHOTO = { left: 22, top: 30, wide: 604, tall: 1042 };
+const INK = { light: '#3d94ee', edge: '#1c7ae2', dark: '#0a4fa6', deep: '#052a66' };
+
+function canvas(title, wide, tall) {
+    const made = Object.assign(document.createElement('canvas'), { width: wide, height: tall, title, id: title });
+    document.body.append(made);
+
+    return made.getContext('2d');
+}
+
+function graded(g, [x, y, toX, toY], ...stops) {
+    const it = g.createLinearGradient(x, y, toX, toY);
+    stops.forEach(([at, color]) => it.addColorStop(at, color));
+
+    return it;
+}
+
+function fill(g, style, draw) { g.beginPath(); draw(); g.fillStyle = style; g.fill(); }
+function line(g, style, wide, draw) { g.beginPath(); draw(); Object.assign(g, { strokeStyle: style, lineWidth: wide, lineJoin: 'round', lineCap: 'round' }).stroke(); }
+
+/** What is molded into the plastic and stands a little out of it, lit from above. */
+function raised(g, words, x, y, size, broad) {
+    Object.assign(g, { font: `400 ${size}px Impact`, textAlign: 'center' });
+    g.save();
+    g.translate(x, y);
+    g.scale(broad, 1);
+    for (const [by, ink] of [[3, '#073f8c'], [-2.4, '#5aabf8'], [0, '#1a78e0']]) { g.fillStyle = ink; g.fillText(words, 0, by); }
+    g.restore();
+}
+
+/** The outline of the lid, which is wider where it rises to the slots. */
+function lid(g, by = 0) {
+    const [l, r, t, b] = [22 + by, 626 - by, 34 + by, 1070 - by], [inL, inR] = [58 + by, 597 - by], round = 74 - by;
+    g.moveTo(l + 12, t);
+    g.lineTo(r - 12, t);
+    g.quadraticCurveTo(r, t, r, t + 12);
+    g.lineTo(r - 2, 190);
+    g.bezierCurveTo(r - 4, 240, inR, 250, inR, 300);
+    g.lineTo(inR, b - round);
+    g.quadraticCurveTo(inR, b, inR - round, b);
+    g.lineTo(inL + round, b);
+    g.quadraticCurveTo(inL, b, inL, b - round);
+    g.lineTo(inL, 300);
+    g.bezierCurveTo(inL, 250, l + 4, 240, l + 2, 190);
+    g.lineTo(l, t + 12);
+    g.quadraticCurveTo(l, t, l + 12, t);
+    g.closePath();
+}
+
+function closed(g) {
+    for (const x of [56, 456]) fill(g, INK.dark, () => g.rect(x, 28, 138, 14));
+    fill(g, INK.edge, () => lid(g));
+    line(g, INK.deep, 3, () => lid(g, 1.5));
+    line(g, INK.light, 4, () => lid(g, 6));
+    fill(g, graded(g, [0, 50, 0, 1060], [0, '#0b57b4'], [.05, '#0f63c6'], [.12, '#2a87ea'], [.17, '#1c78de'], [.21, '#1165ca'], [.25, '#2b83e2'], [.3, '#1069cf'], [1, '#0d66cc']), () => lid(g, 15));
+    line(g, '#084596', 3, () => lid(g, 15));
+
+    for (const x of [60, 331]) {
+        fill(g, INK.light, () => g.roundRect(x - 4, 74, 260, 42, 8));
+        fill(g, graded(g, [0, 78, 0, 112], [0, '#03173c'], [.6, '#06296a'], [1, '#0c4a9c']), () => g.rect(x + 2, 80, 248, 32));
+    }
+    raised(g, 'YES', 197, 280, 78, 1.42);
+    raised(g, 'NO', 453, 280, 78, 1.42);
+
+    // As light bulbs around a sign
+    const bulbs = [...[0, 1, 2, 3, 4].flatMap((at) => [[126 + 101.5 * at, 392], [126 + 101.5 * at, 1005]]), ...[1, 2, 3, 4, 5].flatMap((at) => [[126, 392 + 102 * at], [532, 392 + 102 * at]])];
+    for (const [x, y] of bulbs) {
+        fill(g, graded(g, [x - 20, y - 20, x + 20, y + 20], [0, '#0a52ac'], [.5, '#1573d8'], [1, '#3f97f0']), () => g.ellipse(x, y, 24, 24, 0, 0, 2 * Math.PI));
+        line(g, '#0a4c9f', 2, () => g.ellipse(x, y, 24, 24, 0, 0, 2 * Math.PI));
+    }
+
+    line(g, '#084a9d', 6, () => g.roundRect(178, 449, 300, 505, 22));
+    line(g, '#3b90ea', 5, () => g.roundRect(175, 445, 306, 511, 24));
+
+    g.save();
+    g.translate(376, 700);
+    g.rotate(-Math.PI / 2);
+    raised(g, 'WHOSIT?', 0, 0, 113, 1.05);
+    g.restore();
+}
+
+/** A chip of yellow plastic with a rim that lies flat, so far from its middle to its edge down and across. */
+function chip(g, x, y, r, across = r) {
+    const whole = (by) => () => g.ellipse(x, y, across * by, r * by, 0, 0, 2 * Math.PI);
+    const lit = (...stops) => graded(g, [x - across, y - r, x + across, y + r], ...stops);
+    fill(g, '#00000030', () => g.ellipse(x + across * .03, y + r * .07, across, r, 0, 0, 2 * Math.PI));
+    fill(g, '#c79a0c', whole(1));
+    fill(g, lit([0, '#fdea74'], [.5, '#f3d02a'], [1, '#d9ae14']), whole(.965));
+    fill(g, lit([0, '#efc922'], [.5, '#f6d739'], [1, '#fae362']), whole(.88));
+}
+
+/** How far down the chips of one side come to lie: three in a row from its foot, and any more on those. */
+const LAID = [934, 700, 466, 817, 583];
+
+/** What the open box looks like from over it, its lid folded back past the top. */
+function opened(g) {
+    // The foot of the lid, with its slots in it
+    fill(g, INK.dark, () => g.roundRect(22, 28, 604, 60, 10));
+    fill(g, '#2f86e6', () => g.roundRect(27, 31, 594, 52, 8));
+    for (const x of [66, 336]) fill(g, '#0a4694', () => g.roundRect(x, 42, 246, 20, 4));
+    fill(g, '#0a4694', () => g.rect(27, 74, 594, 9));
+
+    const tray = (by) => {
+        const [l, r, b] = [30 + by, 618 - by, 1070 - by], round = 74 - by;
+        g.moveTo(l, 86 + by);
+        g.lineTo(r, 86 + by);
+        g.lineTo(r, b - round);
+        g.quadraticCurveTo(r, b, r - round, b);
+        g.lineTo(l + round, b);
+        g.quadraticCurveTo(l, b, l, b - round);
+        g.closePath();
+    };
+    fill(g, '#2d86ea', () => tray(0));
+    line(g, INK.deep, 3, () => tray(1.5));
+    line(g, '#6db4fb', 4, () => tray(6));
+    fill(g, graded(g, [0, 100, 0, 1060], [0, '#0f5fc2'], [.12, '#1b73d9'], [.33, '#3a90ef'], [.36, '#1c74da'], [1, '#1a6fd4']), () => tray(18));
+    line(g, '#0a4b9f', 4, () => tray(18));
+
+    raised(g, 'YES', 179, 200, 78, 1.42);
+    raised(g, 'NO', 473, 200, 78, 1.42);
+    for (const x of [179, 473]) {
+        fill(g, '#0b4da2', () => g.rect(x - 1, 242, 12, 104));
+        fill(g, '#5fabf8', () => g.rect(x - 7, 238, 9, 104));
+    }
+
+    // Between the two sides
+    fill(g, '#0a4b9f', () => g.rect(328, 104, 12, 948));
+    fill(g, '#2f88ec', () => g.rect(313, 104, 16, 948));
+    fill(g, '#76baff', () => g.rect(312, 104, 4, 948));
+}
+
+const box = canvas('answerbox', WIDE * ACROSS, TALL * 2);
+const sides = LAID.map((_, last) => (g) => LAID.slice(0, last + 1).forEach((y, at) => chip(g, 324 + (at > 2 ? 16 : 0), y, 117, 234)));
+
+[closed, opened, ...sides].forEach((draw, at) => {
+    box.save();
+    box.translate(WIDE * (at % ACROSS) + 2, TALL * Math.floor(at / ACROSS) + 2);
+    box.scale((WIDE - 4) / PHOTO.wide, (TALL - 4) / PHOTO.tall);
+    box.translate(-PHOTO.left, -PHOTO.top);
+    draw(box);
+    box.restore();
+});
+
+// Lying flat, and then standing in the slot for yes and in the one for no, of which only the upper part shows from over the box
+const chips = canvas('answerchips', CHIP * 3, CHIP);
+chip(chips, CHIP / 2, CHIP / 2, CHIP * .47);
+for (const x of [1.55, 2.43].map((at) => at * CHIP)) {
+    const [y, r] = [CHIP * .235, CHIP * .41];
+    const above = (thick) => () => { chips.ellipse(x, y - thick, r, r * .48, 0, Math.PI, 2 * Math.PI); chips.lineTo(x + r, y); chips.closePath(); };
+    fill(chips, '#a87f06', above(6));
+    fill(chips, graded(chips, [x - r, 0, x + r, 0], [0, '#fbe668'], [.5, '#f3d02a'], [1, '#dcb219']), above(0));
+}
+</script>

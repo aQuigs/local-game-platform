@@ -756,6 +756,12 @@ enum class TokenSheet(
 
     /** Four ropes in a tangle, with a sandbag at the end of one. */
     ROPETANGLES(3, 4),
+
+    /** The Answer Box of Whosit?, closed and open, and then what lies in one side of it, with one chip to five. */
+    ANSWERBOX(4, 2, isDrawn = true),
+
+    /** A chip for it, and the same as it stands in the slot for yes and in the one for no. */
+    ANSWERCHIPS(3, isDrawn = true),
     ;
 
     /** The [Token.picture] of each of its pieces as it is turned so many degrees clockwise, for those that have one. */

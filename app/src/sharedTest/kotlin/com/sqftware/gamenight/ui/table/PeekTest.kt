@@ -302,6 +302,14 @@ class PeekTest {
     }
 
     @Test
+    fun anEmptyPlaceShowsOnlyThatAnotherSeesSomethingThereAndNeverWhat() {
+        fun view(vararg there: Card?) = TableView(listOf(PileView(PileId("slot"), "", PileLayout.STACK, there.toList(), PilePlace.Cell(0, 0))))
+
+        assertEquals(view(null), view().seenAlsoBy(listOf(view(), view(null))))
+        assertEquals(view(), view().seenAlsoBy(listOf(view(), view(hand[0]))))
+    }
+
+    @Test
     fun aPhoneOfOnesOwnHidesNothing() {
         play(onlookers = emptyList())
         assertShown()

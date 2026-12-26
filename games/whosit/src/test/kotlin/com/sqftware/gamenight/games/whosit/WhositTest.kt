@@ -3,12 +3,14 @@ package com.sqftware.gamenight.games.whosit
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Headshot
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Phrase
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
@@ -24,6 +26,8 @@ import org.junit.Test
 class WhositTest : GameContract<WhositState>(Whosit) {
     /** Mostly asks what it does not know yet, and guesses whoever could have said yes to all that each seat has. The Director could have said anything, and so is guessed last. */
     override fun choose(snapshot: Snapshot, random: Random): Move {
+        snapshot.moves.singleOrNull()?.let { return it }
+
         val plays = snapshot.moves.filterIsInstance<Move.Play>()
         val told = Questions.associateBy { it.told }
         val yeses = snapshot.view.facts.groupBy({ it.seats.single() }, { told[it.label] })
@@ -63,6 +67,9 @@ class WhositTest : GameContract<WhositState>(Whosit) {
         state.after(state.moves(turn).single { it is Move.Play && it.from == Whosit.face(person) })
     }
 
+    /** Once the Answer Box has gone around after that and been opened. */
+    private fun WhositState.guessing(vararg people: Role) = others.fold(naming(*people).onward()) { state, seat -> state.after(state.moves(seat).single(), seat) }.after(Whosit.open)
+
     private fun WhositState.shows(seat: Seat, pile: PileId): List<Piece?> = Whosit.view(this, seat).piles.first { it.id == pile }.pieces
 
     @Test
@@ -85,7 +92,7 @@ class WhositTest : GameContract<WhositState>(Whosit) {
 
     @Test
     fun onlyASeatItselfSeesWhoItIsUntilTheGameIsWon() {
-        val won = start.naming(Role.JUDGE, Role.WAITER).onward()
+        val won = start.guessing(Role.JUDGE, Role.WAITER)
 
         for (viewer in start.seats) {
             for (seat in start.seats) {
@@ -162,19 +169,44 @@ class WhositTest : GameContract<WhositState>(Whosit) {
 
     @Test
     fun namingEverybodyRightWins() {
-        val end = start.naming(Role.JUDGE, Role.WAITER).onward()
+        val end = start.guessing(Role.JUDGE, Role.WAITER)
 
         assertEquals(outcomeOf(listOf(setOf(ann), setOf(bea, cy))), Whosit.outcome(end))
     }
 
     @Test
     fun namingAnybodyWrongEndsTheTurnAndOnlyTheGuesserSeesHowMany() {
-        val wrong = start.naming(Role.JUDGE, Role.HERO).onward()
+        val wrong = start.guessing(Role.JUDGE, Role.HERO)
 
+        fun box(seat: Seat) = Whosit.view(wrong, seat).piles.filter { it.kind == PieceKind.MODEL }.flatMap { it.pieces }.map { (it as Token).name }
         assertNull(Whosit.outcome(wrong))
-        assertEquals(listOf("1 yes", "1 no"), wrong.shows(ann, Whosit.asked).map { (it as Phrase).words })
-        assertEquals(listOf(null, null), wrong.shows(bea, Whosit.asked))
+        assertEquals(listOf(listOf("Open Answer Box", "1 yes", "1 no"), listOf("Answer Box"), listOf("Answer Box")), wrong.seats.map(::box))
+        assertEquals(listOf(listOf("1 yes, 1 no"), emptyList(), emptyList()), wrong.seats.map { seat -> Whosit.view(wrong, seat).facts.filter { it.isSecret }.map { it.label } })
         assertEquals(listOf(endTurn), wrong.moves(ann))
+    }
+
+    @Test
+    fun theAnswerBoxGoesToEachInTurnAndTakesTheirChipOnlyWhereItIsTrue() {
+        // Who would lie about anything else, and is told that they are somebody else
+        val named = table(Role.VAMPIRE, Role.SPY, Role.GANGSTER).naming(Role.SPY, Role.HERO).onward()
+        assertEquals(listOf(Notice("says you are the Spy", ann), Notice("has the Answer Box", bea)), listOf(bea, cy).map { Whosit.view(named, it).notice })
+        assertEquals(listOf(emptyList(), listOf(Move.Play(AnswerBox.chip, listOf(0), AnswerBox.slot(isYes = true))), emptyList()), named.seats.map { named.moves(it) })
+
+        val passed = named.after(named.moves(bea).single(), bea)
+        assertEquals(listOf(emptyList(), emptyList(), listOf(Move.Play(AnswerBox.chip, listOf(0), AnswerBox.slot(isYes = false)))), passed.seats.map { passed.moves(it) })
+
+        val back = passed.after(passed.moves(cy).single(), cy)
+        assertEquals(listOf(listOf(Whosit.open), emptyList(), emptyList()), back.seats.map { back.moves(it) })
+    }
+
+    @Test
+    fun onlyWhoeverPutAChipInSeesWhereItWent() {
+        val named = start.naming(Role.JUDGE, Role.HERO).onward()
+        val passed = named.after(named.moves(bea).single(), bea)
+
+        fun chips(seat: Seat) = listOf(true, false).map { passed.shows(seat, AnswerBox.slot(it)).size }
+        assertEquals(listOf(listOf(0, 0), listOf(1, 0), listOf(0, 0)), passed.seats.map(::chips))
+        assertEquals(listOf(0, 0, 1), passed.seats.map { passed.shows(it, AnswerBox.chip).size })
     }
 
     @Test

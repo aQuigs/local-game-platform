@@ -58,6 +58,9 @@ sealed interface Phase {
     /** Until it has named the last, it can go back to what it did [before]. */
     data class Guessing(val before: Phase, override val named: List<Role> = emptyList()) : Phase
 
+    /** The Answer Box goes around once everyone is named: so many of the others have [answered], and once all have, it goes back to be opened. */
+    data class Passing(override val named: List<Role>, val answered: Int = 0) : Phase
+
     /** It has looked in the box. */
     data class Guessed(override val named: List<Role>) : Phase
 }
@@ -79,13 +82,22 @@ data class WhositState(
     val others get() = (seats - turn).inTurnAfter(turn)
     val hand get() = hands[turn.index]
 
+    /** Who has the Answer Box to put their chip in. */
+    val holder get() = (phase as? Phase.Passing)?.let { others.getOrNull(it.answered) }
+
+    /** Whose move it is. */
+    val actor get() = (phase as? Phase.Answering)?.whom ?: holder ?: turn
+
     val guesses: Map<Seat, Role> get() = others.zip(phase.named).toMap()
 
     /** How many of those are right. */
-    val right get() = guesses.count { (seat, role) -> characterOf(seat) == role }
+    val right get() = others.count(::isGuessed)
     val winner get() = turn.takeIf { phase is Phase.Guessed && right == others.size }
 
     fun characterOf(seat: Seat) = characters[seat.index]
+
+    /** Whether [seat] is who it has been named as. */
+    fun isGuessed(seat: Seat) = guesses[seat] == characterOf(seat)
 
     fun yesesOf(seat: Seat) = yeses[seat.index]
 
@@ -103,16 +115,18 @@ object Whosit : Game<WhositState> {
     override val inPlay = MidGame(90)
     override val hasHands = true
     override val deals = true
+    override val wire = 280
 
     internal val yes = Move.Say("Yes")
     internal val no = Move.Say("No")
     internal val guess = Move.Say("Guess")
     internal val back = Move.Say("Don't guess")
+    internal val open = Move.Say("Open the box", at = listOf(AnswerBox.box))
 
     internal val deck = PileId("deck")
     internal val discards = PileId("discards")
 
-    /** Where the question that is asked lies, and then the box. */
+    /** Where the question that is asked lies. */
     internal val asked = PileId("asked")
 
     /** The spaces of the board, clockwise from its far left corner, by column and row. */
@@ -146,7 +160,7 @@ object Whosit : Game<WhositState> {
     private fun fullHand(players: Int) = if (players < 5) 7 else 5
 
     override fun choices(state: WhositState, seat: Seat): List<Choice<WhositState>> = with(state) {
-        if (seat != if (phase is Phase.Answering) phase.whom else turn) return emptyList()
+        if (seat != actor) return emptyList()
 
         when (phase) {
             is Phase.Answering -> characterOf(seat).answersTo(phase.asked.question).map { isYes -> (if (isYes) yes else no).then { answered(phase, isYes) } }
@@ -154,14 +168,15 @@ object Whosit : Game<WhositState> {
             is Phase.Choosing -> Questions.map { question -> Move.Take(choice(question), asked).then { copy(phase = Phase.Answering(phase.whom, Asked(Question.ANY, question))) } }
             is Phase.Refused -> listOf(guessing(), ending())
             is Phase.Guessing -> names(phase) + back.then { copy(phase = phase.before) }
+            is Phase.Passing -> listOf(if (holder == null) open.then { copy(phase = Phase.Guessed(phase.named)) } else answering(phase))
             is Phase.Guessed -> listOf(ending())
         }
     }
 
-    /** The box is passed around once everyone has been named, and a card is drawn for one that was asked. */
+    /** The Answer Box goes around once everyone has been named, and a card is drawn for one that was asked. */
     override fun onward(state: WhositState): WhositState? = with(state) {
         when (phase) {
-            is Phase.Guessing -> if (phase.named.size < others.size) null else copy(phase = Phase.Guessed(phase.named))
+            is Phase.Guessing -> if (phase.named.size < others.size) null else copy(phase = Phase.Passing(phase.named))
             is Phase.Asking, is Phase.Refused -> drawn()
             else -> null
         }
@@ -187,18 +202,16 @@ object Whosit : Game<WhositState> {
     override fun view(state: WhositState, seat: Seat): TableView = with(state) {
         val isChoosing = phase is Phase.Choosing && seat == turn
         val around = if (isChoosing) Questions.map { pile(choice(it), "", PieceKind.PHRASE, listOf(it.phrase)) } else Role.entries.map { pile(face(it), it.word, PieceKind.HEADSHOT, listOf(it.space)) }
-        val middle = listOf(
+        val middle = answerBox(seat) ?: listOf(
             pile(Whosit.deck, "Questions", PieceKind.PHRASE, deck.map { null }, PilePlace.Cell(1, 1, Shade.MARQUEE, columns = 2)),
             pile(Whosit.discards, "Discards", PieceKind.PHRASE, discards.map { it.question.phrase }, PilePlace.Cell(1, 4, Shade.MARQUEE, columns = 2)),
-            pile(Whosit.asked, name, PieceKind.PHRASE, asked(seat), PilePlace.Cell(1, 2, Shade.MARQUEE, columns = 2, rows = 2), PileLayout.COLUMN),
+            pile(Whosit.asked, name, PieceKind.PHRASE, asked(), PilePlace.Cell(1, 2, Shade.MARQUEE, columns = 2, rows = 2), PileLayout.COLUMN),
         )
         val held = hands[seat.index].map { it.phrase }
         val hand = PileView(hand(seat), "Hand", PileLayout.SPREAD, held, gaps = (held.size until fullHand(seats.size)).toSet(), kind = PieceKind.PHRASE)
 
-        TableView(around.zip(spaces) { pile, (column, row) -> pile.copy(place = PilePlace.Cell(column, row, Shade.PRINTED)) } + middle + seats.map { card(it, seat) } + hand, notice(seat), seats.flatMap { facts(it) })
+        TableView(around.zip(spaces) { pile, (column, row) -> pile.copy(place = PilePlace.Cell(column, row, Shade.PRINTED)) } + middle + seats.map { card(it, seat) } + hand, notice(seat), seats.flatMap { facts(it) } + found(seat), ask = if (seat == holder) "Put your chip in YES or NO" else "")
     }
-
-    private fun pile(id: PileId, label: String, kind: PieceKind, pieces: List<Piece?>, place: PilePlace = PilePlace.AtSeat, layout: PileLayout = PileLayout.STACK) = PileView(id, label, layout, pieces, place, kind = kind)
 
     /** What [viewer] sees of the character card of [seat], with whoever it has been guessed to be. Its own lies in the middle of the board, to be looked at. */
     private fun WhositState.card(seat: Seat, viewer: Seat): PileView {
@@ -212,12 +225,21 @@ object Whosit : Game<WhositState> {
         }
     }
 
-    private fun WhositState.asked(viewer: Seat): List<Phrase?> = when (phase) {
+    private fun WhositState.asked(): List<Phrase> = when (phase) {
         is Phase.Choosing -> listOf(Question.ANY.phrase)
         is Phase.Answering -> listOf(phase.asked.question.phrase)
-        is Phase.Guessed -> listOf("$right yes", "${others.size - right} no").map { half -> Phrase(half).takeIf { viewer == turn } }
         else -> emptyList()
     }
+
+    /** The Answer Box once a guess has been made, which only the one who made it looks into, unless they won. */
+    private fun WhositState.answerBox(viewer: Seat): List<PileView>? = when (phase) {
+        is Phase.Passing -> AnswerBox.closed(isHere = viewer == holder, answered = isGuessed(viewer).takeIf { viewer in others.take(phase.answered) })
+        is Phase.Guessed -> if (viewer == turn || winner != null) AnswerBox.opened(yes = right, no = others.size - right) else AnswerBox.closed(isHere = false, answered = null)
+        else -> null
+    }
+
+    /** What [viewer] alone has seen in the box. */
+    private fun WhositState.found(viewer: Seat): List<Fact> = listOf(Fact("$right yes, ${others.size - right} no", isSecret = true)).filter { phase is Phase.Guessed && winner == null && viewer == turn }
 
     /** One even before there are any, which keeps room for them. */
     private fun WhositState.facts(seat: Seat): List<Fact> = yesesOf(seat).map { it.told }.ifEmpty { listOf("no yeses") }.map { Fact(it, seats = setOf(seat)) }
@@ -228,6 +250,7 @@ object Whosit : Game<WhositState> {
         is Phase.Answering -> if (viewer == phase.whom) Notice("asks you", turn) else Notice("is asked", phase.whom)
         is Phase.Refused -> Notice("says no", phase.no)
         is Phase.Guessing -> others.getOrNull(phase.named.size)?.let { Notice("is…", it) } ?: Notice("has guessed", turn)
+        is Phase.Passing -> if (viewer == holder) Notice("says you are the ${guesses.getValue(viewer).word}", turn) else Notice("has the Answer Box", actor)
         is Phase.Guessed -> if (winner == null) Notice("is wrong", turn) else Notice("knows who everyone is!", turn)
     }
 
@@ -247,6 +270,10 @@ object Whosit : Game<WhositState> {
         Move.Play(face(role), listOf(0), character(others[phase.named.size]), word = "The ${role.word}").then { copy(phase = phase.copy(named = phase.named + role)) }
     }
 
+    /** Whoever has the box says honestly whether they were guessed, even one who lies. */
+    private fun WhositState.answering(phase: Phase.Passing) =
+        Move.Play(AnswerBox.chip, listOf(0), AnswerBox.slot(isYes = isGuessed(actor))).then { copy(phase = phase.copy(answered = phase.answered + 1)) }
+
     private fun WhositState.answered(phase: Phase.Answering, isYes: Boolean): WhositState = when {
         isYes -> copy(yeses = yeses.with(phase.whom, yesesOf(phase.whom) + phase.asked.question), phase = Phase.Asking(phase.whom))
         else -> copy(discards = discards + phase.asked, phase = Phase.Refused(phase.whom))
@@ -258,3 +285,5 @@ object Whosit : Game<WhositState> {
         else -> holding(hand + deck.last()).copy(deck = deck.dropLast(1))
     }
 }
+
+internal fun pile(id: PileId, label: String, kind: PieceKind, pieces: List<Piece?>, place: PilePlace = PilePlace.AtSeat, layout: PileLayout = PileLayout.STACK) = PileView(id, label, layout, pieces, place, kind = kind)
