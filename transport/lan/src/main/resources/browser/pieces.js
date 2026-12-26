@@ -569,12 +569,12 @@ function drawToken(pile, position, looks = '', onclick = undefined) {
     return drawOnBoard(pile, position, looks, 'token', h('i', { style: looks.includes('picked') ? inHand : lying, 'data-held': inHand === lying ? undefined : inHand }), onclick);
 }
 
-/** As the app's SquareTileLook. */
-function drawSquareTile(pile, position, looks = '', onclick = undefined) {
+/** As the app's SquareTileLook and HexTileLook. */
+const drawFlatTile = (shape) => (pile, position, looks = '', onclick = undefined) => {
     const { picture, name, turn } = pile.pieces[position];
 
-    return h(onclick ? 'button' : 'div', { class: `card square-tile ${looks}`, onclick, 'aria-label': name, ...followed(pile, name) }, h('i', { style: tokenAt(picture, turn) }));
-}
+    return h(onclick ? 'button' : 'div', { class: `card ${shape} ${looks}`, onclick, 'aria-label': name, ...followed(pile, name) }, h('i', { style: tokenAt(picture, turn) }));
+};
 
 const sheetOf = (picture) => TOKENS.sheets[Math.floor(picture / TOKENS.room)];
 
@@ -731,7 +731,8 @@ export const LOOKS = {
     SPINNER: { draw: drawSpinner, pile: '', isBuiltIn: true, spoken: ({ number, on = number }) => `at ${on}` },
     TOKEN: { draw: drawToken, pile: '', isRound: true, pick: 'Click a piece', spoken: ({ name }) => name },
     PART: { draw: drawToken, pile: '', isRound: true, pick: 'Click a piece', spoken: ({ name }) => name },
-    SQUARE_TILE: { draw: drawSquareTile, pile: '', isCard: true, pick: 'Pick a tile', spoken: ({ name }) => name },
+    SQUARE_TILE: { draw: drawFlatTile('square-tile'), pile: '', isCard: true, pick: 'Pick a tile', spoken: ({ name }) => name },
+    HEX_TILE: { draw: drawFlatTile('hex-tile'), pile: '', aspect: 256 / 208, cell: 128 / 208, isThick: true, isMeshed: true, pick: 'Pick a tile', spoken: ({ name }) => name },
     MODEL: { draw: drawModel, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     BADGE: { draw: drawBadge, pile: 'badges', isCard: true, aspect: .64, pick: 'Pick a card', spoken: ({ word, agent, name }) => [word ?? name, agent?.toLowerCase()].filter(Boolean).join(', ') },

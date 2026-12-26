@@ -302,6 +302,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Whether there is no board to see, only what is laid out in rows. */
     val isLaid = printed == null && cells.keys.all { (it.shade == Shade.BARE || it.shade == Shade.SPACE || it.shade == Shade.CHOICE && print == null) && it.dye == null }
 
+    val isMeshed = cells.values.any { it.kind.look.isMeshed }
+
     val ground = when {
         outlines.isNotEmpty() -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f)
         printed?.isFramed == false -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f) { Modifier.pictured(printed, cells.keys) }
@@ -468,6 +470,8 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
         return Rect(box.center - reach, box.center + reach)
     }
 
+    private val isMeshed = piles.any { it.pile.kind.look.isMeshed }
+
     private val Lying.takesPick get() = (touches[pile.id] as? Touch.Whole)?.takesPick == true
 
     /**
@@ -479,9 +483,9 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
         fun Lying.isNear() = far()?.let { it < least.width / 2 } ?: (at in touchable(box))
 
         val sought = piles.filter { isSought(touches[it.pile.id]) }
-        val hit = piles.filter { at in it.box && (it.far() == null || it.pile.pieces.isNotEmpty()) }
+        val hit = piles.filter { at in it.box && (it.far() == null || it.pile.pieces.isNotEmpty()) }.let { hit -> if (isMeshed) listOfNotNull(hit.minByOrNull { (it.box.center - at).getDistance() }) else hit }
         val space = piles.firstOrNull { it.far() == 0f }
-        fun nearby() = if (solid.any { at in it }) null else sought.filter { it.isNear() }.minByOrNull { it.far() ?: (it.box.center - at).getDistance() }
+        fun nearby() = if (isMeshed || solid.any { at in it }) null else sought.filter { it.isNear() }.minByOrNull { it.far() ?: (it.box.center - at).getDistance() }
 
         return space?.takeIf { it in sought } ?: hit.lastOrNull { it in sought && it.takesPick } ?: hit.lastOrNull { it in sought } ?: space ?: nearby() ?: hit.lastOrNull()
     }
@@ -491,7 +495,7 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
         val lying = under(at) { it != null } ?: return null
         val touch = when (val touch = touches[lying.pile.id]) {
             // Kept from the cell of a space beside it, which may reach over this one
-            null -> return if (outlines.far(lying.pile.id, at) == 0f) lying.pile.id to {} else null
+            null -> return if (outlines.far(lying.pile.id, at) == 0f || isMeshed && touches.isNotEmpty()) lying.pile.id to {} else null
             is Touch.Whole -> touch.onTouch
             is Touch.Pieces -> touch.mover(lying.pile)?.takeIf { touch.offer.canTouch(lying.pile.id, it) }?.let { { touch.onTouch(it) } } ?: return null
         }
@@ -586,7 +590,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
             val byHand = if (board.isMap) Modifier.movedByHand(zoom, most, filled) { looked = it } else Modifier
             val seen = if (!board.isMap && part == null && !zoom.isOn) Modifier else Modifier.clip(RoundedCornerShape(Gap)).size(sight).then(byHand).then(zoom.layer).wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
                 .absoluteOffset(corner.x, corner.y)
-            val tapped = if (board.outlines.isEmpty()) Modifier else Modifier.tapped(ground::touchedAt)
+            val tapped = if (board.outlines.isEmpty() && !board.isMeshed) Modifier else Modifier.tapped(ground::touchedAt)
 
             Box(seen.then(if (board.slant == null) framed else Modifier.size(whole)).then(tapped).then(dragged), AbsoluteAlignment.TopLeft) {
                 if (board.printed != null && board.outlines.isNotEmpty()) {
@@ -611,6 +615,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                                 cell.shade == Shade.CHOICE -> if (pile.glow.isEmpty()) Modifier else Modifier.requiredSize(flat.piece, flat.piece * pile.kind.look.aspect).ringed(Ring * 2, LocalTableColors.current.playable, corner = Ring)
                                 point != null -> Modifier.point(if (glow(cell, pile) == null) point else Moved, board.isFar(cell))
                                 board.pictured != null -> Modifier.painted(cell.shade).glowing(glow(cell, pile))
+                                board.isMeshed -> Modifier
                                 else -> Modifier.painted(cell.shade).glowing(glow(cell, pile), moved = Moved.copy(alpha = 0.6f))
                             }
 
@@ -656,14 +661,14 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                         } else {
                             // Once seen, it stays so while something else is on its way
                             val why = glow(cell, pile, since = remember(pile.glow[0]) { flight })
-                            val isRinged = why != null && board.ground.hides && pile.pieces.isNotEmpty()
+                            val isRinged = why != null && (board.ground.hides || board.isMeshed) && pile.pieces.isNotEmpty()
                             // What is printed there is to be read, as is every card that lies there
                             val isFramed = board.printed != null && (pile.isToBetOn || pile.kind.isCard)
                             // Over the pieces beside it, which stand wider than their places
                             val isGoal = board.printed != null && !isFramed && (touches.piles[pile.id] as? Touch.Whole)?.takesPick == true
                             val height = if (isDragged) 2f else if (isRinged || isGoal || board.ground.hides && touches.piles[pile.id] is Touch.Whole) 1f else 0f
                             val color = why.color
-                            val ring = if (isRinged) Modifier.ringed(if (why == Glow.MOVED) Ring else Ring * 2, color, size.width * pile.kind.look.corner) else Modifier
+                            val ring = if (isRinged) Modifier.ringed(if (why == Glow.MOVED) Ring else Ring * 2, color, size.width * pile.kind.look.corner, shape = pile.cut) else Modifier
 
                             // Around a piece that covers what is printed, or along several
                             val round = if (pile.layout == PileLayout.STACK) Around else CircleShape
@@ -681,7 +686,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                             val held = if (tried == null) Modifier else Modifier.drawnAs(tried.from)
 
                             BoardCell(shown, owner, touches.piles[pile.id], spread, drag, at(spread.all).then(held).zIndex(height).rotate(cell.turn.toFloat()).hopping(why.takeIf { !isFramed }, cell.column / cell.columns).then(ring).then(disc))
-                            if (board.printed == null && (touches.piles[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
+                            if (board.printed == null && !board.isMeshed && (touches.piles[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
                                 for ((_, other, behind) in spreads) {
                                     val hidden = behind.cell.within(spread.all).takeIf { it.width > 1.dp && it.height > 1.dp }
 

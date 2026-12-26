@@ -248,6 +248,7 @@ a { color: var(--gold); }
 .sought ::before, .sought ::after { pointer-events: none !important; }
 .sought div.triangle_up { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .sought div.triangle_down { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.sought .meshed .card { clip-path: var(--cut); }
 /* The last play is seen before the result covers it */
 .late { animation: appear .3s 1s both; }
 :is(.table:has(.board, .paper, .pad, .peg-board, .live), .loom) > .late { animation-delay: 2.5s; }
@@ -663,6 +664,8 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 /* Room for the Toa's cards at the seats too */
 .board.laid:has(.section) { --room: calc((100dvh - 470px) / var(--rows)); }
 @media (max-width: 600px) { .board.laid:has(.section) { --room: calc((100dvh - 520px) / var(--rows)); } }
+/* With no hand under it */
+.board.laid:has(.meshed) { --room: calc((100dvh - 245px) / var(--rows)); }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
     .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .clues-card, .live, .all-strips) {
@@ -675,6 +678,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     }
     .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
     .table .board.laid { --room: calc((100dvh - 120px) / var(--rows)); --most: 11vw; }
+    .table .board.laid:has(.meshed) { --room: calc((100dvh - 74px) / var(--rows)); }
     .table .board:is(.tray, .cardboard, .painted:not(.pits), .dot-paper) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
     .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
     .table:has(.shared .desk, .clues-card, .live, .all-strips, .map) { grid-template-columns: 56% minmax(0, 1fr); }
@@ -1019,6 +1023,17 @@ div.cell.fan { pointer-events: none; }
 .cell.bare.stack > .slot:has(> .token) { grid-area: 1 / 1; }
 /* For what is on each to go on to the next */
 .cell.bare .slot:has(> .square-tile) { --card: calc(var(--space) * var(--each) * .985); margin: 0; }
+/* Six-sided, each between those of the next row, and so touched only where it lies and not at the corners of its cell. A stack shows its edges */
+.cell.bare .slot:has(> .hex-tile) { --card: calc(var(--space) * var(--each) * .98); margin: 0 calc(var(--space) * var(--each) * .01); }
+.meshed .slot { translate: 0 calc(var(--at, 0) * var(--card) * -16 / 208); }
+.meshed { --cut: polygon(50% 0, 100% 23.5%, 100% 76.5%, 50% 100%, 0 76.5%, 0 23.5%); pointer-events: none; }
+.meshed.bare::before { content: ""; z-index: 2; clip-path: var(--cut); background: none; pointer-events: auto; }
+.meshed:is(.can, .moved, .won):has(.hex-tile), .meshed .hex-tile.can, .hex-tile.picked { --rim: var(--gold); --wide: 1.5px; z-index: 1; filter: drop-shadow(var(--wide) 0 var(--rim)) drop-shadow(calc(var(--wide) * -1) 0 var(--rim)) drop-shadow(0 var(--wide) var(--rim)) drop-shadow(0 calc(var(--wide) * -1) var(--rim)) drop-shadow(0 0 1px #000); }
+.meshed.moved:not(.can) { --rim: #fff; }
+.meshed .hex-tile.can:not(.picked) { --wide: 1px; }
+.hex-tile.picked { --wide: 2px; }
+.laid .meshed.can::after { border: 0; border-radius: 0; background: var(--gold); clip-path: polygon(evenodd, 50% 0, 100% 23.5%, 100% 76.5%, 50% 100%, 0 76.5%, 0 23.5%, 50% 0, 50% 5%, 5% 26%, 5% 74%, 50% 95%, 95% 74%, 95% 26%, 50% 5%); }
+.meshed.can:has(.hex-tile)::after { content: none; }
 .cell.bare .slot:empty { width: var(--card); height: var(--card); }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
 .cell.bare.round.can::after { border-radius: 50%; }
@@ -1274,9 +1289,10 @@ button.slideboard { cursor: pointer; }
 /* A piece or a card with a picture, as the app's PictureFaces has them */
 .card:is(.token, .car, .spinner) { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
 .car i { position: absolute; background-image: url(cars.webp); background-size: 800% 100%; }
+.card.hex-tile { width: var(--card); height: calc(var(--card) * 256 / 208); border: 0; border-radius: 0; background: none; box-shadow: none; }
 .card.square-tile { width: var(--card); height: var(--card); border: 0; border-radius: 4%; background: none; }
 .card.tried { opacity: .3; }
-.token i, .square-tile i, .car > i, .spinner i { position: absolute; inset: 0; }
+.token i, .square-tile i, .hex-tile i, .car > i, .spinner i { position: absolute; inset: 0; }
 .card.token { height: var(--card); }
 .car i i { width: 17%; height: 17%; translate: -50% -50%; }
 .spinner i { background: url(wheel.webp) 0 0 / 100% 100%; }
@@ -1759,7 +1775,7 @@ button.slideboard { cursor: pointer; }
     font: 600 calc(var(--card) * .27)/1 ui-serif, "Times New Roman", serif;
     transition: transform .12s;
 }
-button.card:not(.back, .empty, .die, .odd, .domino, .tile, .letter-tile, .bag, .pouch, .spoon, .ink, .page):hover { background: #fff; }
+button.card:not(.back, .empty, .die, .odd, .domino, .tile, .letter-tile, .bag, .pouch, .spoon, .ink, .page, .hex-tile):hover { background: #fff; }
 .card.red { color: var(--red); }
 .card.back { border: calc(var(--card) * .05) solid var(--cream); background: var(--pattern), var(--back); }
 .card.empty { border: 2px dashed #fff3; background: none; box-shadow: none; }

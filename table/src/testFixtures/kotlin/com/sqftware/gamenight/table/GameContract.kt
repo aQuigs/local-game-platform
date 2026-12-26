@@ -632,6 +632,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 // Told in words only then, which would take longer than all of the rest
                 watched.piles.firstOrNull { pile -> held[pile.id] != pile && !pile.isShownIn(seen.map { it.pile(pile.id) ?: pile.holder?.let(it::handledBy) }) }?.let { fail("$told: ${it.id} is $it") }
                 if (watched.board != null) watched.piles.firstOrNull { pile -> pile.place is PilePlace.Cell && held[pile.id] != pile && seen.none { it.pile(pile.id)?.place == pile.place } }?.let { fail("$told: ${it.id} lies off its print, at ${it.place}") }
+                watched.piles.filter { it.place is PilePlace.Cell }.groupBy { it.place }.values.firstOrNull { it.size > 1 }?.let { fail("$told: ${it.map(PileView::id)} lie in one place, ${it.first().place}") }
                 watched.notice?.let { notice -> assertTrue("$told: $notice", notice == before?.notice || seen.all { it.notice != null && wire(notice) partOf wire(it.notice) }) }
                 watched.facts.forEach { fact -> assertTrue("$told: $fact", !fact.isSecret && (fact in before?.facts.orEmpty() || seen.all { fact in it.facts })) }
 

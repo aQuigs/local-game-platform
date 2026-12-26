@@ -85,5 +85,17 @@ internal fun outline(points: List<Offset>) = Path().apply {
     close()
 }
 
+/** Likewise, with each corner cut [round] from so far away from it. */
+internal fun outline(points: List<Offset>, round: Float) = Path().apply {
+    points.forEachIndexed { index, corner ->
+        fun toward(other: Offset) = corner + (other - corner) * (round / (other - corner).getDistance())
+        val (start, end) = toward(points[(index + points.size - 1) % points.size]) to toward(points[(index + 1) % points.size])
+
+        if (index == 0) moveTo(start.x, start.y) else lineTo(start.x, start.y)
+        quadraticTo(corner.x, corner.y, end.x, end.y)
+    }
+    close()
+}
+
 /** So far from the [middle], so many [degrees] clockwise from its right. */
 internal fun around(middle: Offset, radius: Float, degrees: Float) = (degrees * PI / 180).let { middle + Offset(cos(it).toFloat(), sin(it).toFloat()) * radius }

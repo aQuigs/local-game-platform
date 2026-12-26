@@ -89,6 +89,9 @@ abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes
     /** What it is cut to, unless that is a rectangle, or upside down where it [isTurned]. */
     open fun cut(isTurned: Boolean): Shape? = null
 
+    /** Whether they lie between each other, so that the corners of a place for one are over the places beside it. */
+    open val isMeshed: Boolean get() = false
+
     /** How a player is told to pick some. */
     @get:StringRes
     open val pick: Int get() = R.string.table_pick
@@ -124,6 +127,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.SLIP -> SlipLook
     PieceKind.TOKEN, PieceKind.PART -> TokenLook
     PieceKind.SQUARE_TILE -> SquareTileLook
+    PieceKind.HEX_TILE -> HexTileLook
     PieceKind.MODEL -> ModelLook
     PieceKind.PICTURE_CARD -> PictureCardLook
     PieceKind.BADGE -> BadgeLook

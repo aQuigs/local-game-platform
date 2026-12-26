@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,9 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -121,6 +124,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.ROPETANGLES -> R.drawable.ropetangles
         TokenSheet.ANSWERBOX -> R.raw.answerbox
         TokenSheet.ANSWERCHIPS -> R.raw.answerchips
+        TokenSheet.HIVETILES -> R.raw.hivetiles
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -226,6 +230,33 @@ internal object SquareTileLook : PieceLook(aspect = 1f, corner = 0.04f, R.plural
 
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = TokenLook.Face(piece, width, modifier, speaks, dimmed, step)
+}
+
+/** How far down a tile with six sides its upright ones start, for its height. */
+internal const val SIDE_FROM = 0.235f
+
+/** Seen from a little to this side of it, as `hivetiles.svg` has it, for one that lies on another to show that. */
+internal object HexTileLook : PieceLook(aspect = 256 / 208f, corner = 0.07f, R.plurals.tiles_described) {
+    override val isAllFace get() = true
+    override val pick get() = R.string.table_pick_tile
+    override val rise get() = 16 / 208f
+    override val inCell get() = 0.98f
+
+    // As half a tile wide and a quarter of one tall, for a row of them to reach between those of the next
+    override val cell get() = aspect / 2
+
+    override val isMeshed get() = true
+
+    override fun cut(isTurned: Boolean): Shape = GenericShape { (wide, high), _ ->
+        val side = high * SIDE_FROM
+
+        addPath(outline(listOf(Offset(wide / 2, 0f), Offset(wide, side), Offset(wide, high - side), Offset(wide / 2, high), Offset(0f, high - side), Offset(0f, side)), round = wide * corner))
+    }
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        (piece as? Token)?.let { TokenFace(it, modifier.size(width, width * aspect).alpha(if (dimmed) 0.4f else 1f), speaks) }
+    }
 }
 
 /** A token stretched to whatever shape its place is, under all that lies there where it [isBuiltIn], as a section of a board. */

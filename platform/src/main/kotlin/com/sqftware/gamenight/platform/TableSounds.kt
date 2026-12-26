@@ -53,7 +53,7 @@ private val PieceKind.sounding: Sounding get() = when (this) {
     PieceKind.CARD, PieceKind.WIDE_CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.SLIP, PieceKind.STRIP, PieceKind.WORD_CARD, PieceKind.PICTURE_CARD, PieceKind.BADGE -> Sounding(Cue.CARD_MOVED)
     PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.SOLDIER, PieceKind.TOKEN, PieceKind.CAR -> Sounding(Cue.CHECKER_MOVED)
     PieceKind.FLAP, PieceKind.PORTRAIT, PieceKind.TRAY -> Sounding(Cue.FLAP_MOVED)
-    PieceKind.DOMINO, PieceKind.NUMBER_TILE, PieceKind.MAHJONG_TILE, PieceKind.LETTER_TILE, PieceKind.IVORY_TILE, PieceKind.TRIOMINO, PieceKind.SECTION, PieceKind.SQUARE_TILE -> Sounding(Cue.TILE_MOVED)
+    PieceKind.DOMINO, PieceKind.NUMBER_TILE, PieceKind.MAHJONG_TILE, PieceKind.LETTER_TILE, PieceKind.IVORY_TILE, PieceKind.TRIOMINO, PieceKind.SECTION, PieceKind.SQUARE_TILE, PieceKind.HEX_TILE -> Sounding(Cue.TILE_MOVED)
     PieceKind.PANEL -> Sounding(Cue.TILE_MOVED, listOf(Cue.CLOCKWORK))
     PieceKind.BAG, PieceKind.POUCH -> Sounding(Cue.BAG_USED)
     PieceKind.COIN, PieceKind.SPOON -> Sounding(Cue.COIN_MOVED)

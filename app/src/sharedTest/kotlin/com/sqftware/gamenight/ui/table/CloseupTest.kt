@@ -30,7 +30,10 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Triomino
+import com.sqftware.gamenight.table.bare
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -100,6 +103,21 @@ class CloseupTest {
         for (hidden in listOf(table.down(), table.hand(Seat(1)), table.deck)) {
             hold(boundsOf(pileTag(hidden)).center)
             assertFalse("$hidden", isLarge)
+            letGo()
+        }
+    }
+
+    @Test
+    fun ofSixSidedTilesOnlyTheOneUnderTheFingerIsLarge() {
+        fun place(name: String, column: Int, row: Int, tile: Token?) = PileView(PileId(name), "", PileLayout.STACK, listOf(tile), bare(column, row, 2, 4), kind = PieceKind.HEX_TILE)
+        ui = ui(TableView(listOf(place("upper", 0, 0, Token(TokenSheet.HIVETILES.picture(0), "Bee")), place("lower", 1, 3, null))), moves = emptyList())
+        showTable()
+        val box = boundsOf(pieceTag(PileId("upper"), 0))
+
+        // A corner of its box is over the tile below it
+        for ((y, isSeen) in listOf(0.5f to true, 0.7f to true, 0.95f to false)) {
+            hold(Offset(box.left + box.width * 0.9f, box.top + box.height * y))
+            assertEquals("$y down", isSeen, isLarge)
             letGo()
         }
     }

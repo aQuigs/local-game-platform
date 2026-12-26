@@ -58,6 +58,13 @@ fun endToEnd(tiles: List<Domino>): TableView {
     )
 }
 
+/** Only these [places], as a board of their own. */
+fun TableView.part(places: Set<PileId>): TableView = copy(piles = piles.filter { it.id in places }, board = null).run {
+    val cells = piles.map { it.place as PilePlace.Cell }
+
+    part(cells.minOf { it.column }..cells.maxOf { it.column }, cells.minOf { it.row }..cells.maxOf { it.row })
+}
+
 /** The part of a board with these [columns] and [rows]: of a printed one as a close look at it, and of any other as a board of its own. */
 fun TableView.part(columns: IntRange, rows: IntRange): TableView {
     val cells = piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.takeIf { it.column in columns && it.row in rows }?.let { pile to it } }

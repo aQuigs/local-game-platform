@@ -62,16 +62,14 @@ private fun piles(views: List<TableView>, before: TableView?): List<PileView> {
     val handled = views.flatMap { view -> view.piles.filter { it.isHandled && it.id.seat != null } }.associateBy { it.holder }
     val piles = views.map { view -> view.piles.map { handled[it.holder]?.takeIf { _ -> it.isHandled }?.run { it.copy(id = id, layout = layout, place = place) } ?: it }.associateBy { it.id } }
 
-    return (heldPiles.keys + piles.flatMap { it.keys }).mapNotNull { id ->
-        val each = piles.map { it[id] }
+    val seen = (heldPiles.keys + piles.flatMap { it.keys }).associateWith { id -> piles.map { it[id] } }
+        // But for what its owner alone sees, as an empty place to fill
+        .filterNot { (id, each) -> each.withIndex().all { (seat, it) -> it == null || it.isBare && id.seat == Seat(seat) } }
+    val now = seen.mapValues { (_, each) -> if (null in each) null else alike(each.filterNotNull()) }
+    val taken = now.values.mapNotNull { it?.place }.filterTo(mutableSetOf()) { it is PilePlace.Cell }
 
-        when {
-            // Or its owner alone sees it, as an empty place to fill
-            each.withIndex().all { (seat, it) -> it == null || it.isBare && id.seat == Seat(seat) } -> null
-            null in each -> heldPiles[id]
-            else -> alike(each.filterNotNull()) ?: heldPiles[id]
-        }
-    }.uncovered()
+    // What is left from before makes way for what every seat now sees in its place
+    return now.mapNotNull { (id, pile) -> pile ?: heldPiles[id]?.takeIf { it.place !in taken } }.uncovered()
 }
 
 private val PileView.isBare get() = pieces.isEmpty() && chips.isEmpty() && theirs.isEmpty()
@@ -91,6 +89,8 @@ private fun alike(each: List<PileView>): PileView? {
     // Laid out as a seat that does not own it sees it, as a watcher owns nothing, and on the table where only some have it loom over theirs
     val unowned = each.filterIndexed { seat, it -> it.id.seat != Seat(seat) }
     val pile = unowned.firstOrNull { it.place != PilePlace.Looming } ?: unowned.firstOrNull() ?: each.first()
+    // But on a board that is turned toward each seat, all as the first sees it, for no two to lie in one place
+    val place = if (each.all { it.place is PilePlace.Cell }) each.first().place else pile.place
     val pieces = spots(each.map { it.pieces }) ?: return null
     val bet = each.map { it.chips.sum() + it.theirs.sum() }.distinct().singleOrNull()
     if (each.any { it.kind != pile.kind || it.deck != pile.deck } || pile.isToBetOn && bet == null) return null
@@ -102,7 +102,7 @@ private fun alike(each: List<PileView>): PileView? {
     val (chips, theirs) = if (pile.isToBetOn) emptyList<Int>() to chips(checkNotNull(bet)) else same { it.chips } to emptyList()
 
     return PileView(
-        pile.id, same { it.label }, pile.layout, pieces, pile.place, same { it.gaps }, chips, pile.kind, same { it.faded }, same { it.rolls },
+        pile.id, same { it.label }, pile.layout, pieces, place, same { it.gaps }, chips, pile.kind, same { it.faded }, same { it.rolls },
         same { it.counts }, same { it.tally }, same { it.glow }, deck = pile.deck, turned = same { it.turned }, theirs = theirs, spaces = same { it.spaces }, on = same { it.on },
         sideways = same { it.sideways }, counters = same { it.counters }, sources = same { it.sources }, isHandled = same { it.isHandled }, tags = same { it.tags },
     )
