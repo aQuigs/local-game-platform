@@ -6,6 +6,7 @@ import com.sqftware.gamenight.words.WordList
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -55,7 +56,7 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * It flicks nearly straight ahead. It shoots nearly at the nearest marble in the ring that is no one's, from where it chooses if it may, and
  * nearly straight ahead where nobody's shot it is, as in a lag. It tilts a board as far as it goes, any way. It strikes a block of ice near its middle,
  * firmly. It puts a finger down where one is called, and lets go only where it has nothing else to do. Monkeys it picks up by an arm and carries
- * with some care, hooking the nearest, but its hand slips now and then. It takes a block out of a tower and lays it neatly on top. It pulls half to all the way back, nearly straight ahead.
+ * with some care, hooking the nearest, but its hand slips now and then. It takes a block out of a tower and lays it neatly on top. At pool it lines up the easiest ball to sink, a little off, and strikes. It pulls half to all the way back, nearly straight ahead.
  * Of a set of polyominoes it lays one of the largest that fit, and never passes, since it is not asked where none does.
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words. Chips it seldom takes back.
  * Late at a table played for money, it goes home, and no sooner. Where cards say in words what they do, it mostly lets things happen, and does nearly anything sooner than end its
@@ -185,6 +186,7 @@ private fun Snapshot.sensible(random: Random): Move? {
                 is BlockTower -> toy.stacked(random)
                 is Contraption -> toy.handled(random)
                 is Tweezers -> toy.carried(view.pile(move.pile)?.pieces?.getOrNull(1) as? TissueHoop ?: return null, random)
+                is PoolCue -> toy.aimed(view.pile(move.pile)?.pieces?.getOrNull(1) as? PoolTable ?: return null, random)
                 else -> null
             },
         )
@@ -280,6 +282,39 @@ private fun Tweezers.carried(hoop: TissueHoop, random: Random): Tweezers {
     val drop = if ((spot - at).length > PER_REPORT) null else if (random.nextInt(DROPPED) == 0) random.nextInt(Tweezers.HARD / 2, Tweezers.HARD + 1) else random.nextInt(Tweezers.HARD / 3)
 
     return copy(x = TissueHoop.fine(next.x), y = TissueHoop.fine(next.y), z = TissueHoop.fine(TissueHoop.HELD + 2 * TissueHoop.MARBLE), drop = drop)
+}
+
+/** How far off a shot at pool a hand is, in thousandths of a degree, how far it draws the cue to sink a ball and for any other shot, and in how many places it tries a ball in hand. */
+private const val OFF = 500.0
+private val DRAWN = 130..290
+private val HARD = 830..PoolCue.ALL
+private const val TRIED = 12
+
+/** A cue as a hand lines it up with the easiest ball to sink, then strikes with it, or only strikes hard at the nearest where none can be sunk, as at a break. */
+private fun PoolCue.aimed(table: PoolTable, random: Random): PoolCue {
+    if (drawn > 0) return copy(fast = drawn * PoolCue.FASTEST / PoolCue.ALL)
+
+    val balls = table.balls.filter { it.number != 0 }
+    val legal = balls.filter { it.number in table.calls }.ifEmpty { balls }
+    val places = listOf(at) + if (table.inHand == null) emptyList() else List(TRIED) {
+        table.holding(Vector(random.nextDouble(-PoolTable.WIDE, PoolTable.WIDE) / 2, random.nextDouble(-PoolTable.LONG, PoolTable.LONG) / 2))
+    }
+    fun isClear(from: Vector, to: Vector, but: PoolTable.Ball) = balls.none { it != but && (nearest(from, to, it.at).first - it.at).length < 2 * PoolTable.BALL }
+    fun sent(from: Vector, to: Vector) = with(from).copy(toward = PoolCue.toward(atan2(to.x - from.x, to.y - from.y)))
+
+    val shots = places.flatMap { from -> legal.flatMap { ball -> PoolTable.Pocket.entries.map { Triple(from, ball, it) } } }.mapNotNull { (from, ball, pocket) ->
+        val sends = pocket.mouth - ball.at
+        val ghost = ball.at - sends.to(2 * PoolTable.BALL)
+        val square = (ghost - from).to(1.0) dot sends.to(1.0)
+        if (square < 0.3 || !isClear(from, ghost, ball) || !isClear(ball.at, pocket.mouth, ball)) return@mapNotNull null
+
+        square / (sends.length * (ghost - from).length + 0.1) to sent(from, ghost).copy(ball = ball.number.takeIf { it in table.calls }, pocket = pocket.ordinal)
+    }
+    val easiest = shots.maxByOrNull { (ease) -> ease }?.second
+    val shot = easiest ?: sent(at, legal.minBy { (it.at - at).length }.at)
+    val off = OFF * (random.nextDouble(-1.0, 1.0) + random.nextDouble(-1.0, 1.0))
+
+    return shot.copy(toward = (shot.toward + off.roundToInt()).mod(2 * PoolCue.HALF_TURN), drawn = (if (easiest == null) HARD else DRAWN).random(random))
 }
 
 /** Once in so many turns a hand knocks a tower over, and how far out one draws a block at first, in millimeters. */

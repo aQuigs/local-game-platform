@@ -1,6 +1,19 @@
 import { painter } from './shader.js';
+import { turnOf } from './spin.js';
 
 // All as in the app's TracedPicture.kt, which says why
+
+/** How many numbers each uniform of the camera takes, which traced.glsl has. */
+export const SEES = { eye: 3, forward: 3, right: 3, upward: 3, focal: 1, middle: 2 };
+
+/** Those of a camera. */
+export const uniformsOf = ({ eye, forward, right, upward, focal, middle }) => ({ eye, forward, right, upward, focal: [focal], middle });
+
+/** How each of so many `things` is turned, as a shader has a quaternion, from the host's, which leads with how far it is turned. */
+export const turnsOf = (things, many) => Array.from({ length: many }, (_, index) => {
+    const [w, ...axis] = turnOf(things[index] ?? {});
+    return [...axis, w];
+}).flat();
 
 const [SETTLED, MOVING, SLOWLY, LATE] = [100, .7, .45, 6];
 // How many pixels wide a picture is drawn at the most

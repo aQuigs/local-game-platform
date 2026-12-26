@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.Pond
+import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Ring
@@ -210,6 +211,20 @@ class HeardAlikeTest {
         assertAlike()
     }
 
+    /** As loud as each thing was hit, but never as the balls roll. */
+    @Test
+    fun ofAPoolTableAsItsBallsHitThings() {
+        val ball = PoolTable.Ball(3, 0, 0)
+        val table = PoolTable(listOf(PoolTable.Ball(0, 900, 900), ball), tick = 4)
+        val hits = PoolTable.On.entries.mapIndexed { at, on -> PoolTable.Hit(on, at * 13, 100 - at * 20) }
+
+        for (shown in listOf(table.copy(tick = 5, hits = hits), table.copy(hits = hits), table.copy(listOf(ball.copy(x = 700, y = -300)), tick = 5))) {
+            ask("$table, then $shown", null, Seat(0), view(table), view(shown))
+        }
+
+        assertAlike()
+    }
+
     @Test
     fun ofWhatRollsOrSlidesOnABoardAsFastAsItGoesButNotAsItIsSetDown() {
         val rolling = Ring.Marble(100, -15_000, Seat(1), isRolling = true)
@@ -257,6 +272,7 @@ class HeardAlikeTest {
             is Hoops -> PieceKind.HOOPS
             is Desk -> PieceKind.DESK
             is TissueHoop -> PieceKind.TISSUE_HOOP
+            is PoolTable -> PieceKind.POOL_TABLE
             else -> PieceKind.PROP
         }
 

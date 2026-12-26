@@ -289,6 +289,9 @@ private val Pictured = Flight(Drawn(), emptyList())
 
 val LocalFlight = compositionLocalOf { Pictured }
 
+/** Whether this is only drawn, in a picture of a table. */
+internal val isPictured: Boolean @Composable get() = LocalFlight.current === Pictured
+
 @Composable
 fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null, handled: Map<Seat, Handling> = emptyMap()): Flight {
     val drawn = remember { Drawn() }
@@ -556,7 +559,7 @@ fun Modifier.drawnAs(card: PiecePlace): Modifier {
 
 @Composable
 private fun <T> Modifier.drawnIn(places: MutableMap<T, Lie>, place: T): Modifier {
-    if (LocalFlight.current === Pictured) return this
+    if (isPictured) return this
 
     DisposableEffect(places, place) { onDispose { places.remove(place) } }
 

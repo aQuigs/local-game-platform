@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Pond
+import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
@@ -204,7 +205,7 @@ internal fun later(was: TableView, shown: TableView, offered: List<Move> = empty
     val (before, now) = comparable(was, shown).without(offered)
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
-    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set) + glided(before, now, MoneyReels::set) + glided(before, now, Lane::heard) + glided(before, now, TissueHoop::heard) + glided(before, now, Tweezers::heard)
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + mazes(before, now, seat) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard) + glided(before, now, BlockTower::heard) + glided(before, now, SlotScreen::set) + glided(before, now, MoneyReels::set) + glided(before, now, Lane::heard) + glided(before, now, TissueHoop::heard) + glided(before, now, Tweezers::heard) + glided(before, now, PoolTable::heard)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }, (Cue.PIECE_TURNED to ADDED_MILLIS).takeIf { addings(before, now).isNotEmpty() }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 } +
@@ -366,6 +367,17 @@ private fun TissueHoop.heard(then: TissueHoop): List<Pair<Heard, Int>> = if (tic
 
 /** Tweezers that have gripped a marble, as `tweezersHeard` in `heard.js` has it. A marble set down on the tissue is heard only as it knocks others there. */
 private fun Tweezers.heard(then: Tweezers): List<Pair<Heard, Int>> = listOfNotNull((Cue.TWEEZERS_GRIPPED to 0).takeIf { grips > then.grips })
+
+/** The cue as it strikes and all that the balls of a pool table hit in a tick, each when it was and as loud, but never how they roll, which nobody hears on cloth, as `poolHeard` in `heard.js` has it. */
+private fun PoolTable.heard(then: PoolTable): List<Pair<Heard, Int>> = if (tick == then.tick) emptyList() else hits.map { Softly(it.on.heard, it.loud) to it.after }
+
+private val PoolTable.On.heard get() = when (this) {
+    PoolTable.On.CUE -> Cue.CUE_STRUCK
+    PoolTable.On.RACK -> Cue.RACK_SCATTERED
+    PoolTable.On.BALL -> Cue.BALLS_CLICKED
+    PoolTable.On.CUSHION -> Cue.CUSHION_HIT
+    PoolTable.On.POCKET -> Cue.BALL_POCKETED
+}
 
 /**
  * How loud and how quick what rolls or slides on a board is heard as [was] comes to be shown as [shown], by what it is heard as, as `rolling` in `heard.js` has

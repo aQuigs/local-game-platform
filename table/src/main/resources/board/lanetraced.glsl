@@ -45,13 +45,11 @@ vec4 disk(vec3 from, vec3 ray, float before, float spread) {
 
 // What is seen at a point of the picture, in pixels from its upper left, and how much of it that covers
 vec4 traced(vec2 point) {
-    vec3 ray = normalize(forward * focal + right * (point.x - middle.x) + upward * (middle.y - point.y));
+    vec3 ray = rayTo(point);
     float spread = 1.0 / focal;
     vec4 seen = isBare > 0.0 ? vec4(0.0, 0.0, 0.0, FAR) : bed(eye, ray, spread);
     vec4 found = disk(eye, ray, seen.w, spread);
     if (isBare > 0.0 && found.w >= FAR) return vec4(0.0);
 
-    vec3 color = found.w < seen.w ? found.xyz : seen.xyz;
-    color = color * (1.0 + color * 0.10) / (1.0 + color * 0.38);
-    return vec4(pow(clamp(color * 1.25, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
+    return exposed(found.w < seen.w ? found.xyz : seen.xyz);
 }

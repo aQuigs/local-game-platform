@@ -4,13 +4,6 @@
 // reaches from its middle, R, and how TALL it is. All is in meters: to the right of the middle of the lane, along it from the near end, and up from it.
 // Each bed's own file defines what lanetraced.glsl calls: profile(), the disk's shape across and up from its middle, its stuffOf() at a point, and bed(), all else seen.
 
-// The camera: where it is, which way it looks, with what is one meter off to the right and up there, how many pixels wide that is, and where in the picture it looks
-uniform vec3 eye;
-uniform vec3 forward;
-uniform vec3 right;
-uniform vec3 upward;
-uniform float focal;
-uniform vec2 middle;
 // Where the middle of the underside of each disk is, and whose it is, from 0 to 3, and how it is turned, as a quaternion
 uniform vec4 at[DISKS];
 uniform vec4 turn[DISKS];
@@ -21,63 +14,12 @@ uniform float look;
 uniform float isBare;
 uniform vec4 aimed;
 
-const float FAR = 1000.0;
 const float INCH = 0.0254;
 const vec3 SUN = vec3(-0.2747, 0.1831, 0.9440);
-
-vec3 turned(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-vec3 unturned(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) - q.w * v); }
-
-float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
-float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-
-float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = p - i;
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
-// How much of a pixel so wide lies within so far of a line that is so far off
-float inked(float off, float wide, float pixel) { return clamp((wide - abs(off)) / pixel + 0.5, 0.0, 1.0); }
 
 float slab(vec2 p, vec2 size, float r) {
     vec2 d = abs(p) - size + r;
     return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
-}
-
-float stroke(vec2 p, vec2 a, vec2 b) {
-    vec2 along = b - a;
-    return length(p - a - along * clamp(dot(p - a, along) / dot(along, along), 0.0, 1.0));
-}
-
-// How far from an arc around the origin, from one way to another so much farther counterclockwise
-float arc(vec2 p, float r, float from, float sweep) {
-    float past = mod(atan(p.y, p.x) - from, 6.28318);
-    if (past < sweep) return abs(length(p) - r);
-    return min(length(p - r * vec2(cos(from), sin(from))), length(p - r * vec2(cos(from + sweep), sin(from + sweep))));
-}
-
-const float LETTER_O = 10.0;
-const float LETTER_F = 11.0;
-
-// The middle of the strokes of a painted 0, 1, 2, 3, 7 or 8, or a letter O or F, one high, about its middle
-float glyph(vec2 p, float which) {
-    if (which == 0.0) return abs(stroke(p, vec2(0.0, -0.2), vec2(0.0, 0.2)) - 0.3);
-    if (which == 1.0) return min(stroke(p, vec2(0.04, -0.5), vec2(0.04, 0.5)), stroke(p, vec2(0.04, 0.5), vec2(-0.16, 0.36)));
-    if (which == 2.0) return min(arc(p - vec2(0.0, 0.22), 0.28, -0.70, 3.70), min(stroke(p, vec2(0.214, 0.04), vec2(-0.28, -0.5)), stroke(p, vec2(-0.28, -0.5), vec2(0.30, -0.5))));
-    if (which == 3.0) return min(arc(p - vec2(-0.02, 0.255), 0.245, -1.57, 4.2), arc(p - vec2(-0.02, -0.235), 0.265, -2.60, 4.17));
-    if (which == 7.0) return min(stroke(p, vec2(-0.28, 0.5), vec2(0.30, 0.5)), stroke(p, vec2(0.30, 0.5), vec2(-0.06, -0.5)));
-    if (which == 8.0) return min(abs(length(p - vec2(0.0, 0.26)) - 0.21), abs(length(p - vec2(0.0, -0.22)) - 0.27));
-    if (which == LETTER_O) return abs(stroke(p, vec2(0.0, -0.08), vec2(0.0, 0.08)) - 0.42);
-    return min(stroke(p, vec2(-0.24, -0.5), vec2(-0.24, 0.5)), min(stroke(p, vec2(-0.24, 0.5), vec2(0.30, 0.5)), stroke(p, vec2(-0.24, 0.04), vec2(0.20, 0.04))));
-}
-
-// How much of a pixel the paint of the glyph [which] covers, so [high] and centered [at], with strokes so much of that wide
-float lettered(vec2 q, vec2 at, float high, float which, float weight, float pixel) {
-    vec2 p = (q - at) / high;
-    if (abs(p.x) > 0.7 || abs(p.y) > 0.7) return 0.0;
-    return inked(glyph(p, which) * high, weight * high, pixel);
 }
 
 // A point of the bed as it is from whichever end is nearer, whose player its marks face: so far to their right and along from their end
@@ -104,7 +46,7 @@ struct Stuff {
 
 vec3 lit(Stuff stuff, vec3 ray, vec3 n, float sun, float sky) {
     vec3 back = reflect(ray, n);
-    float edge = pow(1.0 - max(-dot(ray, n), 0.0), 5.0);
+    float edge = pow(1.0 - clamp(-dot(ray, n), 0.0, 1.0), 5.0);
     vec3 light = vec3(1.0, 0.94, 0.84) * (0.85 * max(dot(n, SUN), 0.0) * sun) + mix(vec3(0.13, 0.10, 0.08), vec3(0.34, 0.31, 0.28), n.z * 0.5 + 0.5) * sky;
     vec3 seen = room(back) * sky + vec3(5.0, 4.6, 4.0) * sun * pow(max(dot(back, SUN), 0.0), stuff.gloss);
 

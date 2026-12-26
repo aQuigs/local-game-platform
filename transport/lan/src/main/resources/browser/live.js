@@ -2,10 +2,16 @@
 // as in the app's Whole.kt
 export const [GLIDE, AHEAD] = [66, 1000];
 
+// How often others are told how something is held that moves all the while, in milliseconds
+export const REPORTS = 2 * GLIDE;
+
 export const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
 
 /** How far `value` is around a ring so long, from its start. */
 export const mod = (value, long) => ((value % long) + long) % long;
+
+/** As an `angle` in radians, but at most half a turn either way. */
+export const nearest = (angle) => mod(angle + Math.PI, 2 * Math.PI) - Math.PI;
 
 export const spaced = (number) => number.toLocaleString('en-US');
 

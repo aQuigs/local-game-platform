@@ -49,6 +49,18 @@ private val Shaders = mutableMapOf<String, RuntimeShader>()
 /** What traces [shader], which Android refuses where a browser would take it, as by its limit on how long one may be with its loops written out. */
 internal fun traced(shader: String): RuntimeShader = Shaders.getOrPut(shader) { RuntimeShader(shader + MAIN) }
 
+/** All of the camera's uniforms, which traced.glsl has. */
+internal fun RuntimeShader.show(camera: CourtCamera) {
+    fun put(name: String, at: Aloft) = setFloatUniform(name, at.x, at.y, at.z)
+
+    put("eye", camera.eye)
+    put("forward", camera.forward)
+    put("right", camera.right)
+    put("upward", camera.upward)
+    setFloatUniform("focal", camera.focal)
+    setFloatUniform("middle", camera.middle.x, camera.middle.y)
+}
+
 /**
  * Draws what a shader that the page has too traces for each point of a picture, with its traced() and what it was given last, on a [layer] that keeps it, and
  * only once something in it has changed, since that is a lot of work.
