@@ -1050,6 +1050,7 @@ def unlucky(browser):
         while lost - come and time.monotonic() < deadline:
             page.wait_for_timeout(500)
         assert not lost - come, f"never asked for again: {lost - come}"
+        expect(page.locator("#coming")).to_be_hidden()
         assert {"scripts", "style.css", "jost.ttf", "tick_1.ogg", "catantiles.webp"} <= lost, f"only these were lost: {lost}"
         shot(page, "unlucky")
 

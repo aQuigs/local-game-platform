@@ -12,6 +12,14 @@ export const bring = globalThis.bring = globalThis.parent?.bring ?? ((file, opti
 // How long a browser may take to get a picture by itself before it is brought too
 const LATE = 120_000;
 const asking = new Set();
+
+// Pictures yet to come: the page shows a bar while there are any, but a frame in it has no bar
+const coming = new Set();
+function wait(image, isOver) {
+    coming[isOver ? 'delete' : 'add'](image);
+    document.getElementById?.('coming')?.toggleAttribute('hidden', !coming.size);
+}
+
 globalThis.addEventListener?.('returned', () => {
     // It would go on waiting for what was lost with the line, on every connection that it opens to a host
     stop();
@@ -25,7 +33,7 @@ export function pictureFrom(src, onload, looks) {
     async function give() {
         if (!asking.delete(give)) return;
 
-        const at = await bring(src);
+        const at = await bring(src, { cache: 'reload' });
         if (!image.naturalWidth) image.src = at;
     }
     asking.add(give);
@@ -33,10 +41,14 @@ export function pictureFrom(src, onload, looks) {
     function came(event) {
         clearTimeout(due);
         asking.delete(give);
+        wait(image, true);
         onload?.(event);
     }
+    // One that is here and yet fails is none that this browser can show
+    const failed = () => (image.src.startsWith('blob:') ? wait(image, true) : give());
+    wait(image);
 
-    return Object.assign(image, { onload: came, onerror: give, src });
+    return Object.assign(image, { onload: came, onerror: failed, src });
 }
 
 const FILE = /url\((["']?)(?!["']|data:|blob:|#)([^"')]+)\1\)/g;

@@ -61,6 +61,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.header
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
@@ -70,6 +71,7 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPOutputStream
 import kotlinx.serialization.json.Json
@@ -110,7 +112,7 @@ fun Route.page(browsers: Browsers) {
     fun send(path: String, type: ContentType, read: () -> ByteArray) {
         val zipped by lazy { read().zipped() }
 
-        answer(path) { respondZipped(zipped, type) }
+        get(path) { call.respondKept(zipped, type) }
     }
 
     FILES.forEach { (file, type) -> send("/$file", type) { resource("browser/$file").readBytes() } }
@@ -122,12 +124,12 @@ fun Route.page(browsers: Browsers) {
         else respondZipped(whole, ContentType.Text.Html)
     }
     val zippedMedia = ConcurrentHashMap<String, ByteArray?>()
-    answer("/{file}") {
-        val file = parameters["file"].orEmpty()
+    get("/{file}") {
+        val file = call.parameters["file"].orEmpty()
         val type = MEDIA.matchEntire(file)?.let { TYPES.getValue(it.groupValues[1]) }
         val zipped = type?.let { zippedMedia.computeIfAbsent(file) { browsers.media.read(it)?.zipped() } }
 
-        if (zipped == null) respond(HttpStatusCode.NotFound) else respondZipped(zipped, type)
+        if (zipped == null) call.respond(HttpStatusCode.NotFound) else call.respondKept(zipped, type)
     }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     send("/scripts", ContentType.Application.Json, ::scripts)
@@ -149,6 +151,15 @@ fun Route.page(browsers: Browsers) {
     }
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }
+}
+
+/** For a browser to keep, but ask about at every use, since another host may have this address tomorrow: one that has the same already is sent nothing. */
+private suspend fun ApplicationCall.respondKept(zipped: ByteArray, type: ContentType) {
+    val edition = MessageDigest.getInstance("SHA-1").digest(zipped).toHexString()
+    response.header(HttpHeaders.CacheControl, "no-cache")
+    response.header(HttpHeaders.ETag, "\"$edition\"")
+
+    if (edition in request.header(HttpHeaders.IfNoneMatch).orEmpty()) respond(HttpStatusCode.NotModified) else respondZipped(zipped, type)
 }
 
 private suspend fun ApplicationCall.respondZipped(zipped: ByteArray, type: ContentType) {
