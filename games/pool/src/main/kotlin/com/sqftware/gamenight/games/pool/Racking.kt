@@ -6,30 +6,24 @@ import com.sqftware.gamenight.table.Vector
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-internal const val EIGHT = 8
-internal val Solids = 1..7
-internal val Stripes = 9..15
-
 /** How far apart balls are left in even a tight rack, in meters, by which no two breaks are alike. */
 private const val LOOSE = 0.0001
 
-/** The fifteen in a triangle whose front ball lies on the foot spot: the 8 in the middle, a solid and a stripe in the corners at the back, and the rest as they come. */
-internal fun racked(seed: Long): List<Ball> {
-    val random = Random(seed)
-    val corners = listOf(Solids.random(random), Stripes.random(random)).shuffled(random)
-    val rest = ((Solids + Stripes) - corners.toSet()).shuffled(random).iterator()
-    val apart = 2 * PoolTable.BALL + LOOSE
+/** How far apart the balls of a row are, and how far each row is behind the one before it. */
+private const val BESIDE = 2 * PoolTable.BALL + LOOSE
+private val BEHIND = BESIDE * (sqrt(3.0) / 2)
 
-    return (0..4).flatMap { row -> (0..row).map { row to it } }.map { (row, place) ->
-        val number = when (row to place) {
-            2 to 1 -> EIGHT
-            4 to 0 -> corners.first()
-            4 to 4 -> corners.last()
-            else -> rest.next()
+/** The balls of these numbers racked tightly from the front, with so many in each of the [rows], of which the one numbered [spot] lies on the foot spot. */
+internal fun List<Int>.racked(rows: Iterable<Int>, random: Random, spot: Int = 0): List<Ball> {
+    val numbers = iterator()
+    fun loose() = random.nextDouble(-LOOSE / 3, LOOSE / 3)
+
+    return rows.flatMapIndexed { row, wide ->
+        List(wide) { place ->
+            val number = numbers.next()
+
+            Ball(number, Vector((place - (wide - 1) / 2.0) * BESIDE + loose(), PoolTable.FOOT_SPOT + (row - spot) * BEHIND + loose()), turned = Quaternion.strewn(number + random.nextInt(100)))
         }
-        fun loose() = random.nextDouble(-LOOSE / 3, LOOSE / 3)
-
-        Ball(number, Vector((place - row / 2.0) * apart + loose(), PoolTable.FOOT_SPOT + row * apart * sqrt(3.0) / 2 + loose()), turned = Quaternion.strewn(number + random.nextInt(100)))
     }
 }
 

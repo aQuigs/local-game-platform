@@ -119,14 +119,14 @@ class RollingTest {
         assertEquals("into its middle", 2, knocks(Pocket.UPPER_RIGHT.at - Vector(0.5, 0.5), Pocket.UPPER_RIGHT.at))
         assertEquals("around its wall", 1, knocks(Vector(0.2, 0.4), Pocket.UPPER_RIGHT.mouth))
 
-        val broken = racked(1) + Ball(0, Vector(0.0, PoolTable.HEAD_STRING), Vector(0.0, 8.5))
+        val broken = EightBall.racked(1) + Ball(0, Vector(0.0, PoolTable.HEAD_STRING), Vector(0.0, 8.5))
         assertEquals(1, broken.heard().count { it.on == PoolTable.On.RACK })
     }
 
     @Test
     fun noBallEverLeavesTheTableButByAPocketNorLiesInAnother() {
         for (seed in 1L..20L) {
-            val balls = racked(seed) + Ball(0, Vector(0.05 * (seed % 7 - 3), PoolTable.HEAD_STRING - 0.1), Vector(0.0, 8.5).spun((seed % 5 - 2) * 0.01))
+            val balls = EightBall.racked(seed) + Ball(0, Vector(0.05 * (seed % 7 - 3), PoolTable.HEAD_STRING - 0.1), Vector(0.0, 8.5).spun((seed % 5 - 2) * 0.01))
             val all = balls.untilStill().onEach { now ->
                 for (ball in now.filter { it.isOnTable }) assertTrue("$seed: $ball", abs(ball.at.x) < PoolTable.WIDE / 2 + 0.05 && abs(ball.at.y) < PoolTable.LONG / 2 + 0.05)
             }.toList()

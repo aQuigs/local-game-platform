@@ -2,7 +2,7 @@ import { h, liked, style } from './dom.js';
 import { coalesced, flicked, follow, hasMoved } from './drag.js';
 import { GLIDE, REPORTS, camera, clamp, eased, length, lerp, live, minus, mix, nearest, plus, times } from './live.js';
 import { ALL, BALL, BALLS, FACE, FARTHEST, FINE, HALF_TURN, POCKETS, SHADERS, TRAVELS, VIEW } from './poolplan.js';
-import { at, called, finely, holding, off, placed, sighted, stick, stroke, struck, swept, tipAt, towardOf, turned, wayOf } from './pooling.js';
+import { at, called, finely, holding, marked, off, placed, sighted, slid, stick, stroke, struck, swept, tipOf, tipped, towardOf, turned, wayOf } from './pooling.js';
 import { isSame } from './offer.js';
 import { spinBetween, spunBetween } from './spin.js';
 import { SEES, tracing, turnsOf, uniformsOf } from './traced.js';
@@ -121,6 +121,7 @@ function draw(gl) {
 
     const aims = !cue.fast;
     const call = aims && called(now, cue);
+    const ball = aims && marked(now, call);
     const away = leaving.now();
     const pulled = cue.fast ? 1 - clamp(sinceStrike, 0, 1) ** 2 : 1;
     const [tip, butt] = away < GONE ? stick(now.balls, cue, (cue.drawn ?? 0) * pulled * VIEW.DRAWS / ALL + away) : [undefined, [0, -1, 0]];
@@ -136,7 +137,7 @@ function draw(gl) {
         butt,
         aim: aims ? [...at(cue), ...sighted(now, cue)[0]] : [0, 0, 0, 0],
         lines: [aims && now.hasLine !== false ? 1 : 0, now.inHand === 'BEHIND_LINE' ? 1 : 0],
-        ringed: [...ringed(call && at(now.balls.find(({ number }) => number === call[0])), BALL * 1.4), ...ringed(pocket?.at, (pocket?.radius ?? 0) + .007)],
+        ringed: [...ringed(ball && at(ball), BALL * 1.4), ...ringed(pocket?.at, (pocket?.radius ?? 0) + .007)],
     }]], isStill);
 }
 
@@ -145,12 +146,15 @@ const otherView = () => (isAbove ? 'Cue view' : 'Top view');
 /** What of the cue shows beside the table, as its style: how far the tip is from the middle of the face, in halves of that, and how far down the cue is drawn and off its line. */
 const handled = ({ aside = 0, above: up = 0, drawn = 0 }) => style({ face: FACE, aside: aside / FARTHEST * FACE, above: up / FARTHEST * FACE, drawn: drawn / ALL * TRAVELS, off: drifts });
 
+const isCentered = (cue) => !cue.aside && !cue.above;
+
 /** Has the cue held so, which this page shows at once and tells others now and then, and once that `isDone`. */
 function hold(cue, isDone = false) {
     if (!offer || cueNow().fast) return false;
 
     held = cue;
     document.querySelector('.pool-hand')?.setAttribute('style', handled(cue));
+    document.querySelector('.pool-center')?.toggleAttribute('disabled', isCentered(cue));
     redraw();
 
     const now = performance.now();
@@ -177,7 +181,7 @@ function strike(fast, astray) {
 
 /**
  * The table as its pile has it, seen as the app's PoolBoard has it, where while `hold` is offered, a pointer turns the cue, carries a cue ball in hand, or calls what it
- * clicks, and beside it puts the tip on the face of the cue ball, and draws the cue back and strikes with it, all with `act`.
+ * clicks, and beside it moves the tip on the face of the cue ball, and draws the cue back and strikes with it, all with `act`.
  */
 export function poolBoard({ label, pieces: [cue, lies] }, move, act) {
     const wasStruck = Boolean(table && cueNow().fast);
@@ -208,6 +212,7 @@ export function poolBoard({ label, pieces: [cue, lies] }, move, act) {
             }, otherView()),
             move && !isStruck && [
                 h('div', { class: 'pool-face', role: 'img', 'aria-label': 'Where the cue strikes the ball' }, h('i')),
+                h('button', { class: 'pool-center', disabled: isCentered(now), onclick: () => hold(tipped(cueNow(), [0, 0]), true) }, 'Center'),
                 h('div', { class: 'pool-stroke', role: 'img', 'aria-label': 'Draw the cue back and push it through the ball' }, h('b'), h('i')),
             ]),
     );
@@ -278,14 +283,15 @@ addEventListener('pointerdown', (down) => {
     if (!face || !offer || cueNow().fast || down.button) return;
 
     down.preventDefault();
-    const { left: x, top: y, width } = face.getBoundingClientRect();
-    const put = ({ clientX, clientY }) => {
-        const [aside, up] = tipAt([clientX - x - width / 2, clientY - y - width / 2].map((each) => each / (width / 2 * FACE)));
-        hold({ ...cueNow(), aside, above: up });
-    };
+    const reach = face.clientWidth / 2 * FACE;
+    let tip = tipOf(cueNow());
+    let was = down;
     isDragged = true;
-    put(down);
-    follow(down, put, () => {
+    follow(down, (move) => {
+        tip = slid(tip, [(move.clientX - was.clientX) / reach, (was.clientY - move.clientY) / reach]);
+        was = move;
+        hold(tipped(cueNow(), tip));
+    }, () => {
         isDragged = false;
         hold(cueNow(), true);
     });
@@ -312,7 +318,7 @@ addEventListener('pointerdown', (down) => {
         const [, ...back] = trail[turn];
         const isAtBall = now[1] <= began[1];
         const fast = isAtBall || isLetGo ? stroke(began[1], back[1], now[1], -flicked(trail.slice(turn))[1]) : undefined;
-        drifts = off(began, back, now);
+        drifts = off(began, back, now, table.strays);
 
         isOver = isLetGo || fast !== undefined;
         if (fast !== undefined) strike(fast, drifts * VIEW.ASTRAY);

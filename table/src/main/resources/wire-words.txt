@@ -660,3 +660,5 @@
 276 poolCue above:Int= aside:Int= ball:Int?= drawn:Int= fast:Int= pocket:Int?= seat:Seat toward:Int= x:Int= y:Int=
 276 poolTable balls:list<PoolBall> calls:list<Int>= hasLine:Boolean= hits:list<PoolHit>= inHand:PoolReach?= tick:Int=
 276 type PoolBall PoolBend PoolHit poolCue poolTable
+277 poolTable first:Int?=
+278 poolTable strays:Int=

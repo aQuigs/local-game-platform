@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.pool.EightBall
 import com.sqftware.gamenight.games.pool.Pool
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Match
@@ -23,6 +25,7 @@ import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PoolView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Vector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,7 +41,7 @@ class PoolBoardTest {
     val compose = createComposeRule()
 
     /** As the host has it, which answers each move as it comes. */
-    private var match by mutableStateOf(Match.start(Pool, 2, Rules.DEFAULT, 1))
+    private var match by mutableStateOf(Match.start(EightBall, 2, Rules.DEFAULT, 1))
     private val shooter = match.state.seat
     private val played = mutableListOf<PoolCue>()
     private val cue get() = played.last()
@@ -54,19 +57,26 @@ class PoolBoardTest {
     }
 
     /** The same table to break at again, once the last shot there was seen. */
-    private fun again() {
+    private fun again(rules: Rules = Rules.DEFAULT) {
         compose.waitForIdle()
-        match = Match.start(Pool, 2, Rules.DEFAULT, 1)
+        match = Match.start(EightBall, 2, rules, 1)
         compose.waitForIdle()
     }
 
-    private val board get() = compose.onNodeWithTag(pileTag(Pool.board))
+    private val board get() = compose.onNodeWithTag(pileTag(EightBall.board))
 
     private fun drag(from: Offset, to: Offset) = board.performTouchInput {
         fun at(share: Offset) = Offset(share.x * width, share.y * height)
 
         down(at(from))
         for (step in 1..10) moveTo(at(from + (to - from) * (step / 10f)), delayMillis = 20)
+        up()
+    }
+
+    /** From a place on the face of the cue ball that is off its middle, by so many dp. */
+    private fun dragTip(right: Int = 0, down: Int = 0) = compose.onNodeWithTag("pool spin").performTouchInput {
+        down(Offset(width * 0.3f, height * 0.6f))
+        repeat(10) { moveBy(Offset(right.dp.toPx(), down.dp.toPx()) / 10f, delayMillis = 20) }
         up()
     }
 
@@ -103,7 +113,7 @@ class PoolBoardTest {
 
         val struck = listOf(500, 250, 120).map { millis ->
             again()
-            compose.onNodeWithTag("pool spin").performTouchInput { click(Offset(centerX, height * 0.7f)) }
+            dragTip(down = 30)
             assertTrue("$cue", abs(cue.aside) < 20 && cue.above in -PoolCue.FARTHEST..-100)
             val low = cue.above
             stroke(millis)
@@ -151,6 +161,43 @@ class PoolBoardTest {
         again()
         stroke(200, aside = 40)
         assertTrue("a little to the right: $cue", cue.toward - aimed in 300..1500)
+    }
+
+    @Test
+    fun aCrookedPushMissesByAsMuchAsTheHouseRuleHasIt() {
+        show()
+
+        val (high, low, off) = listOf(Pool.HIGH, Pool.LOW, Pool.OFF).map { stray ->
+            again(Rules.DEFAULT.with(Pool.strayOption, stray))
+            val aimed = match.state.cue.toward
+            stroke(200, aside = 40)
+            cue.toward - aimed
+        }
+
+        assertEquals(0, off)
+        assertEquals(high * Pool.LOW / 100.0, low.toDouble(), 30.0)
+        assertTrue("$high", high >= 300)
+    }
+
+    @Test
+    fun theTipGoesFromWhereItWasSlowerThanAFingerAndBackToTheMiddle() {
+        show()
+        val center = compose.onNodeWithText("Center")
+        center.assertIsNotEnabled()
+        compose.onNodeWithTag("pool spin").performTouchInput { click(Offset(width * 0.8f, centerY)) }
+        assertEquals("a touch alone leaves it", Vector.NONE, match.state.cue.tip)
+
+        dragTip(right = 20)
+        val once = cue.aside
+        assertTrue("$cue", once in 100..200 && abs(cue.above) < 10)
+        dragTip(right = 20)
+        assertEquals("on from there", 2.0 * once, cue.aside.toDouble(), 10.0)
+        dragTip(right = 200)
+        assertEquals("no farther than it holds", PoolCue.FARTHEST, cue.aside)
+
+        center.performClick()
+        assertEquals(Vector.NONE, cue.tip)
+        center.assertIsNotEnabled()
     }
 
     @Test

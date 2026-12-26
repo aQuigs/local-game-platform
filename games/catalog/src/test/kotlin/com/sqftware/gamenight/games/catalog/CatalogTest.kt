@@ -100,7 +100,8 @@ import com.sqftware.gamenight.games.pictionary.Pictionary
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.pinochle.Pinochle
-import com.sqftware.gamenight.games.pool.Pool
+import com.sqftware.gamenight.games.pool.EightBall
+import com.sqftware.gamenight.games.pool.NineBall
 import com.sqftware.gamenight.games.popparade.PopParade
 import com.sqftware.gamenight.games.pressyourluck.PressYourLuck
 import com.sqftware.gamenight.games.priceisright.PriceIsRight
@@ -230,7 +231,7 @@ class CatalogTest {
     fun aGameOfTurnsIsPlayedOnOnePhonePassedAroundWhereSeatsHaveSecretsOrASheetToWriteOn() {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
-        assertEquals(listOf(TicTacToe3D, Pool, Abalone, AceyDeucey, Backgammon, BarrelOfMonkeys, Blackjack, Blokus, BoobyTrap, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, Concentration, DeckShuffleboard, DontBreakTheIce, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, Jenga, KerPlunk, Mancala, MouseTrap, NoccaNocca, PaperFootball, Parcheesi, Patchwork, Rebound, Reversi, Ringer, Simon, Sorry, Spanish21, TableShuffleboard, ThinIce, PopParade, Twister, UltimateTicTacToe, War), open)
+        assertEquals(listOf(TicTacToe3D, EightBall, NineBall, Abalone, AceyDeucey, Backgammon, BarrelOfMonkeys, Blackjack, Blokus, BoobyTrap, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, Concentration, DeckShuffleboard, DontBreakTheIce, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, Jenga, KerPlunk, Mancala, MouseTrap, NoccaNocca, PaperFootball, Parcheesi, Patchwork, Rebound, Reversi, Ringer, Simon, Sorry, Spanish21, TableShuffleboard, ThinIce, PopParade, Twister, UltimateTicTacToe, War), open)
         assertEquals(listOf(AllFives, Battleship, Makuta, Bridge, Bunco, Canasta, Catan, CatchPhrase, ClassicWhist, Clue, Cribbage, DarkTower, DealOrNoDeal, DiceJiuJitsu, Dominion, Dominoes, Euchre, Farkle, FivesAndThrees, Flip7, GermanWhist, GinRummy, GoFish, GuessWho, Hanabi, HandsAndFeet, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Life, MagicalAthlete, Mastermind, MexicanTrain, Monopoly, OhHell, OldMaid, PassThePigs, Phase10, Pig, Pinochle, PsychologicalJiuJitsu, Quiddler, Risk, Rummikub, Rummy, Scrabble, Sequence, Shithead, ShutTheBox, SkipBo, Spades, Stratego, Tens, PriceIsRight, Triominoes, Tsuro, WheelOfFortune, Whosit, Yahtzee), passed)
     }
 

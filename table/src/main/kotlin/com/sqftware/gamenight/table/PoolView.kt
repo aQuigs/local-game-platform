@@ -51,9 +51,9 @@ object PoolView {
     const val LEAVES = 3
     const val LEAVING = 0.2
 
-    /** How much of the face of the cue ball the circle takes that a tip can strike it in, drawn larger than it is for a finger to put one there, and how near the middle one is put on it. */
+    /** How much of the face of the cue ball the circle takes that a tip can strike it in, drawn larger than it is, and how much of a finger's way the tip goes on it, to be put there finely. */
     const val FACE = 0.8
-    const val MIDDLE = 45
+    const val SLIDES = 0.4
 
     /** How much of its height the cue that a finger draws back can go down. */
     const val TRAVELS = 0.75
@@ -70,12 +70,12 @@ object PoolView {
 
     /**
      * How far to the right a finger that is [now] there is of the line it drew the cue [back] along, from where it [began], as it pushes it on, all in dp, to the right and
-     * down. So a thumb, which goes in a bow, is straight as long as it comes back the way it went.
+     * down. So a thumb, which goes in a bow, is straight as long as it comes back the way it went. Only so much of it counts as [strays] has it, in hundredths.
      */
-    fun off(began: Vector, back: Vector, now: Vector): Double {
+    fun off(began: Vector, back: Vector, now: Vector, strays: Int): Double {
         val pushed = ((back.y - now.y) / maxOf(back.y - began.y, 1.0)).coerceIn(0.0, 1.0)
 
-        return now.x - back.x - (began.x - back.x) * pushed
+        return (now.x - back.x - (began.x - back.x) * pushed) * strays / 100
     }
 
     /**
@@ -85,13 +85,8 @@ object PoolView {
     fun stroke(began: Double, back: Double, now: Double, fast: Double): Int? =
         (fast * BY_FINGER).roundToInt().coerceAtMost(PoolCue.FASTEST).takeIf { back - maxOf(began, now) >= BACKSWING && it >= PoolCue.SLOWEST }
 
-    /** Where the tip is put on the face of the cue ball by a finger so far to the right of its middle and down from it, in shares of as far as it may be: how far aside and above. */
-    fun tipAt(x: Double, y: Double): Pair<Int, Int> {
-        val far = hypot(x, y) * PoolCue.FARTHEST
-        val by = if (far < MIDDLE) 0.0 else minOf(PoolCue.FARTHEST.toDouble(), PoolCue.FARTHEST * PoolCue.FARTHEST / far)
-
-        return (x * by).roundToInt() to (-y * by).roundToInt()
-    }
+    /** Where the tip that was [at] a place on the face of the cue ball is once a finger has gone [by] so much, to the right of the middle and over it, in shares of as far as it may be. */
+    fun slid(at: Vector, by: Vector): Vector = (at + by * SLIDES).let { if (it.length > 1) it.to(1.0) else it }
 
     /** Where the tip of the [cue] is, held over those of the [balls] that are behind the cue ball and drawn back [by] so many meters, and which way its butt is from there, one long. */
     fun stick(balls: List<PoolTable.Ball>, cue: PoolCue, by: Double): Pair<Vector3, Vector3> {

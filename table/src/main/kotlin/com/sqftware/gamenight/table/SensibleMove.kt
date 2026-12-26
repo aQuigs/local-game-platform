@@ -295,7 +295,7 @@ private fun PoolCue.aimed(table: PoolTable, random: Random): PoolCue {
     if (drawn > 0) return copy(fast = drawn * PoolCue.FASTEST / PoolCue.ALL)
 
     val balls = table.balls.filter { it.number != 0 }
-    val legal = balls.filter { it.number in table.calls }.ifEmpty { balls }
+    val legal = balls.filter { if (table.first == null) it.number in table.calls else it.number == table.first }.ifEmpty { balls }
     val places = listOf(at) + if (table.inHand == null) emptyList() else List(TRIED) {
         table.holding(Vector(random.nextDouble(-PoolTable.WIDE, PoolTable.WIDE) / 2, random.nextDouble(-PoolTable.LONG, PoolTable.LONG) / 2))
     }

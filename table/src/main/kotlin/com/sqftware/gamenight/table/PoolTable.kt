@@ -16,7 +16,8 @@ private const val INCH = 0.0254
  * A pool table with the [balls] that are on it, as those of the World Pool-Billiard Association are eight feet long, seen with the end that is broken from at the
  * bottom. This is the [tick] of that number of the shot, in which its [hits] were heard.
  * Whoever shoots may put the cue ball down [inHand] anywhere up to there, if anywhere, and has to call one of [calls], if any. [hasLine] is whether it is
- * shown where the cue points.
+ * shown where the cue points, and [first] the only ball that may be hit first, where that is marked. Of what a finger strays from its line as it strikes, so many
+ * hundredths send the shot astray, [strays].
  */
 @Serializable
 @SerialName("poolTable")
@@ -27,6 +28,8 @@ data class PoolTable(
     val inHand: Reach? = null,
     val calls: List<Int> = emptyList(),
     val hasLine: Boolean = true,
+    val first: Int? = null,
+    val strays: Int = 100,
 ) : Piece {
     /**
      * The ball of that [number], 0 for the cue ball, with its middle at [x] and [y], and [z] over where it is as it lies on the cloth, all in [FINE]s of a meter from
@@ -102,13 +105,13 @@ data class PoolTable(
     }
 
     /**
-     * The ball and the pocket that a shot with [cue] calls: what its player named, and otherwise what is plain to see, the only ball there is to call or the one it will hit
-     * first, and the pocket that sends it nearest. Null where none is to be called, or the ball that it will hit is none that may be.
+     * The ball and the pocket that a shot with [cue] calls: what its player named, and otherwise what is plain to see, the one it has to hit first, or else the one it
+     * will or the only one there is to call, and the pocket that sends it nearest. Null where none is to be called, or none of those may be.
      */
     fun called(cue: PoolCue): Call? {
         if (calls.isEmpty()) return null
         val (ghost, met) = sighted(cue)
-        val number = listOf(cue.ball, met).firstOrNull { it in calls } ?: calls.singleOrNull() ?: return null
+        val number = (listOf(cue.ball) + if (first == null) listOf(met, calls.singleOrNull()) else listOf(first)).firstOrNull { it in calls } ?: return null
         val ball = balls.firstOrNull { it.number == number } ?: return null
         val way = if (met == number) (ball.at - ghost).to(1.0) else cue.way
         val pocket = cue.pocket ?: Pocket.entries.maxBy { (it.mouth - ball.at).to(1.0) dot way }.ordinal
@@ -125,6 +128,9 @@ data class PoolTable(
         called(cue).let { cue.copy(ball = it?.ball, pocket = it?.pocket?.ordinal, fast = fast, toward = PoolCue.toward(cue.toward * PI / PoolCue.HALF_TURN + astray)) }
 
     data class Call(val ball: Int, val pocket: Pocket)
+
+    /** The ball that is marked on the table while a shot is aimed: what that [calls][call], or else the one it has to hit first. */
+    fun marked(call: Call?): Ball? = balls.firstOrNull { it.number == (call?.ball ?: first) }
 
     /** A hole in the table, by where it is as it is seen: its middle, and how far around that it reaches, in meters. */
     enum class Pocket(val at: Vector, val radius: Double) {
@@ -247,6 +253,12 @@ data class PoolCue(
 
     /** With the cue ball put down there. */
     fun with(at: Vector): PoolCue = copy(x = PoolTable.fine(at.x), y = PoolTable.fine(at.y))
+
+    /** Where its tip is on the cue ball, to the right of the middle and over it, in shares of as far as it may be. */
+    val tip: Vector get() = Vector(aside.toDouble() / FARTHEST, above.toDouble() / FARTHEST)
+
+    /** With its tip put there. */
+    fun tipped(at: Vector): PoolCue = copy(aside = (at.x * FARTHEST).roundToInt(), above = (at.y * FARTHEST).roundToInt())
 
     /** Whether a hand can hold a cue so. */
     val isHeldRight: Boolean
