@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -198,6 +199,9 @@ object Pinochle : TrickGame<PinochleState>() {
             else -> tricks.choices(seat, orderFor(trump, rules)) { after(it) }
         }
     }
+
+    override fun premoves(state: PinochleState, seat: Seat): List<Premove> =
+        if (state.step == Step.PLAY) state.tricks.premoves(seat, orderFor(state.trump, state.rules)) else emptyList()
 
     // Cards set aside go on once there are enough
     override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || move.word == null

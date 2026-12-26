@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -101,6 +102,10 @@ object PriceIsRight : Stocked<PriceState> {
 
     override fun choices(state: PriceState, seat: Seat): List<Choice<PriceState>> =
         if (seat != state.act.turn) emptyList() else state.act.choices().map { choice -> choice.move.then { made: Move -> state.copy(act = choice.effect(made)) } }
+
+    /** The spin that starts a turn at the Big Wheel, even in a spin-off. */
+    override fun premoves(state: PriceState, seat: Seat): List<Premove> =
+        if (state.act is BigWheel && seat in state.act.inLine.drop(1)) listOf(Premove(BigWheel.spin)) else emptyList()
 
     override fun onward(state: PriceState): PriceState? =
         if (state.act.turn != null || state.isDone) null else state.act.onward()?.let { state.copy(act = it) } ?: state.next()
