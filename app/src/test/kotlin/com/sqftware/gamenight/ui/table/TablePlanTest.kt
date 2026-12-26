@@ -66,6 +66,22 @@ class TablePlanTest {
     private val bea = Seat(1)
 
     @Test
+    fun stacksOfOthersInTwoRowsAndInTheMiddleLeaveTheirNamesToThoseOfTheNearSeat() {
+        fun named(players: Int, inMiddle: (Seat) -> PileView): Pair<Set<String>, Set<String>> {
+            val piles = seats(players).flatMap { listOf(stack("deck", it), stack("won", it).copy(layout = PileLayout.HEAP), inMiddle(it).copy(place = PilePlace.InMiddle)) }
+            val plan = plan(*piles.toTypedArray(), players = players)
+            fun List<Strip>.named() = flatMap { it.groups }.flatMap { it.spots }.filter { it.named }.map { it.pile.id.name }.toSet()
+
+            return listOf(plan.nearTable, plan.nearMiddle).named() to (plan.farRows + plan.farMiddle).named()
+        }
+        val all = setOf("deck", "won", "played")
+
+        assertEquals("in one row", all to all, named(players = 5) { stack("played", it) })
+        assertEquals("in two, but for a heap, whose name has its count", all to setOf("won"), named(players = 6) { stack("played", it) })
+        assertEquals("with no names in the middle", setOf("deck", "won").let { it to it }, named(players = 6) { played(it) })
+    }
+
+    @Test
     fun theSeatPlayedHereIsNearAndTheOthersFollowItInTurnAcrossTheTable() {
         val plan = plan(here = setOf(2), players = 4)
 

@@ -142,8 +142,8 @@ object Snap : CardGame<SnapState> {
     /** Once a match has been called, the calls that were beaten to it are still to be timed. */
     override fun isContested(state: SnapState) = state.called || state.matching.isNotEmpty()
 
-    /** Only the winner's time is said, and only until the next card is turned. */
-    private val SnapState.saidInTime: Notice? get() = notice?.run { times[seat]?.takeIf { called }?.let { timed(it) } } ?: notice
+    /** The winner's time is said until the next card is turned, on one line, for the cards not to shrink meanwhile. */
+    private val SnapState.saidInTime: Notice? get() = notice?.run { times[seat]?.takeIf { called }?.let { copy(text = "snaps first").timed(it) } } ?: notice
 
     private val SnapState.isPooled get() = pool in table.ids
 

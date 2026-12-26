@@ -122,13 +122,13 @@ class SnapTest {
         matched.state.assertTimes("–", "–", "–")
 
         val snapped = matched.snapping(b, seen, took = 420)
-        assertEquals(Notice("snaps first and takes the cards in 0.42s", b), Snap.notice(snapped.state, a))
+        assertEquals(Notice("snaps first in 0.42s", b), Snap.notice(snapped.state, a))
 
         // Beaten to it, before the match was seen to be gone and after
         val beaten = snapped.snapping(a, seen, took = 515).snapping(a, snapped.version + 1, took = 2_000).snapping(c, seen, took = 700)
         beaten.state.assertTimes("0.52s", "0.42s", "0.70s")
         assertEquals("a snap beaten to it costs nothing", snapped.state.table, beaten.state.table)
-        assertEquals(Notice("snaps first and takes the cards in 0.42s", b), Snap.notice(beaten.state, a))
+        assertEquals(Notice("snaps first in 0.42s", b), Snap.notice(beaten.state, a))
 
         assertNull("too late once another card is turned", snapped.flipping().play(c, Snap.call, seen, 900.milliseconds))
 
