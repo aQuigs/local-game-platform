@@ -35,7 +35,7 @@ internal fun Rewatching(onEnd: () -> Unit) {
 
 /** Says that the table shows the last move again, where its marks are at any other time. */
 @Composable
-internal fun ReplaySign(modifier: Modifier) = Surface(modifier.height(MarkSize), CircleShape, MaterialTheme.colorScheme.primary) {
+internal fun ReplaySign() = Surface(Modifier.height(MarkSize), CircleShape, MaterialTheme.colorScheme.primary) {
     Row(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Text(stringResource(R.string.table_replay), style = MaterialTheme.typography.labelLarge)
         Icon(painterResource(R.drawable.ic_close), contentDescription = null, Modifier.size(16.dp))

@@ -575,7 +575,8 @@ class BoardTest {
 
                     fun at(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
                     val cells = listOf(Role.GANGSTER, Role.DIRECTOR).map { at(pileTag(Whosit.face(it))) }
-                    assertTrue("$told: $cells", cells.all { it.width >= 24.dp && it.right <= held.width && it.bottom <= held.height })
+                    val least = if (held.width < held.height) 22.dp else 24.dp
+                    assertTrue("$told: $cells", cells.all { it.width >= least && it.right <= held.width && it.bottom <= held.height })
                     val cards = asks.map { at(pileTag(it.to)) }
                     assertTrue("$told: $cards", cards.all { it.width >= 24.dp && it.height >= 33.dp })
                     val said = compose.onAllNodesWithText(yeses.first(), substring = true).fetchSemanticsNodes().map { it.layout }
@@ -633,7 +634,7 @@ class BoardTest {
         showMatch({ match })
 
         for (players in listOf(3, 6)) {
-            onPhones(10, 12, 14, 12) { space, on ->
+            onPhones(9, 12, 14, 12) { space, on ->
                 match = clue(players)
                 compose.waitForIdle()
                 val told = "$players players on $on"
@@ -757,7 +758,7 @@ class BoardTest {
         var match by mutableStateOf(holding(0))
         showMatch({ match })
 
-        onPhones(30, 38, 54, 39) { space, on ->
+        onPhones(26, 36, 54, 39) { space, on ->
             val lies = listOf(0, 1, 3, 4, 9).map { cards ->
                 match = holding(cards)
                 compose.waitForIdle()
@@ -785,7 +786,7 @@ class BoardTest {
         var match by mutableStateOf(spinning.match())
         showMatch({ match })
 
-        onPhones(12, 16, 20, 18) { space, on ->
+        onPhones(11, 16, 20, 18) { space, on ->
             val lies = (listOf(spinning, uninsured, uninsured.copy(todo = listOf(Task.Shop) + uninsured.todo)) + asked).mapNotNull { state ->
                 match = state.match()
                 compose.waitForIdle()

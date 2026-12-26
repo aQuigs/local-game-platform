@@ -5,7 +5,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.games.euchre.Euchre
-import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.spades.Spades
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.Card
@@ -29,7 +28,6 @@ import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.next
 import com.sqftware.gamenight.table.numbered
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
@@ -40,7 +38,6 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -152,27 +149,6 @@ class TablePlanTest {
 
         assertEquals(listOf(7), rows(8))
         assertEquals(listOf(4, 5), rows(10))
-    }
-
-    @Test
-    fun namesOverOnlySmallPicturesLeaveTheCornersOfTheTableTheirRoom() {
-        fun shares(vararg piles: PileView, players: Int = 5, deck: Deck = Deck.TABLEAU) = plan(*piles, players = players, deck = deck).sharesCorners
-
-        assertTrue(shares(down(bea)))
-        assertFalse(shares(down(bea), players = 4))
-        assertFalse(shares(down(bea), deck = Deck.PLAYING))
-        assertFalse(shares(down(bea), hand(bea, null)))
-        assertFalse(shares(stack("deck")))
-    }
-
-    /** Cards to read are as large as they were before one of them went, as where someone busts. */
-    @Test
-    fun theCardsOfFlip7KeepTheirRoomAllGame() {
-        val random = Random(1)
-        val played = generateSequence(Match.start(Flip7, players = 5, Rules.DEFAULT, seed = 1)) { it.next(random) }.map { it.snapshot(ann).view }.take(200).toList()
-        val shares = played.groupBy({ view -> view.piles.any { it.id.name == "lost" } }) { view -> TablePlan(view, seats(5).map { SeatUi(it, "", toAct = false, here = it == ann) }).sharesCorners }
-
-        assertEquals(mapOf(false to setOf(false), true to setOf(false)), shares.mapValues { it.value.toSet() })
     }
 
     @Test

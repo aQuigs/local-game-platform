@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,12 +14,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.TurnSign
 import com.sqftware.gamenight.table.CardColor
@@ -100,12 +102,6 @@ import kotlin.math.min
 /** A card in a hand that has room for it is this much wider than one on the table may be, and one at another player's seat as much narrower. */
 internal const val NEARER = 1.4f
 
-/** The room that the menu takes of one of the table's far corners, and the way into the chat of the other. */
-private val Corner = 26.dp
-
-/** And beside the menu, each of the ways to read how to play and to see the last move again: a mark, and the gap between them. */
-private val Beside = MarkSize + Gap
-
 /** The width that the seats need beside a board with its trays, which has all the rest. */
 private val BesideTrays = 190.dp
 
@@ -133,7 +129,7 @@ private val BesideSets = 48.dp
 private val BesideHand = 80.dp
 private const val MOST_BESIDE_HAND = 0.4f
 
-/** How far that is drawn out into the table's margin, to be clear of the line under the names. */
+/** How far the line of marks reaches into the table's margin, to take less of its height. */
 private val Out = 8.dp
 
 private val Margin = 12.dp
@@ -174,27 +170,31 @@ fun GameTable(
         val title by rememberUpdatedState(heading)
         val guide by rememberUpdatedState(onGuide)
         val replay by rememberUpdatedState(again)
+        val hasMarks = LocalChat.current != null || again != null || onGuide != null || menu.isNotEmpty()
         // One for either table, or an open one would close as a tower gets up or lies down
         val menuMark = remember {
-            movableContentOf { place: Modifier ->
-                if (replay?.isOn == true) ReplaySign(place) else Row(place, Arrangement.spacedBy(Gap)) {
-                    replay?.let { Mark(stringResource(R.string.table_replay), R.drawable.ic_replay, it.onTouch, isLive = it.isLive) }
-                    guide?.let { Mark(stringResource(R.string.how_to_play), "?", it) }
-                    if (items.isNotEmpty()) TableMenu(items, heading = title)
+            movableContentOf { isUpright: Boolean ->
+                val marks = buildList<@Composable () -> Unit> {
+                    if (items.isNotEmpty()) add { TableMenu(items, heading = title) }
+                    guide?.let { add { Mark(stringResource(R.string.how_to_play), "?", it) } }
+                    replay?.let { add { Mark(stringResource(R.string.table_replay), R.drawable.ic_replay, it.onTouch, isLive = it.isLive) } }
                 }
+
+                // The menu is in the corner either way
+                if (replay?.isOn == true) ReplaySign() else (if (isUpright) marks else marks.asReversed()).forEach { it() }
             }
         }
 
         Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
             TurnRim(isLit = ui.turn == TurnSign.RIM)
             tables.firstOrNull { it.view.looming == null }?.let { table ->
-                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { place -> if (!looms) menuMark(place) }, Corner + Beside * listOfNotNull(onGuide, again).size, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
+                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright) { if (!looms) menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
             }
             if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
             tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
                 Seen(table === ui) { LoomingTable(table, onMove, rising, it) }
             }
-            if (looms) MarksOver(menuMark)
+            if (looms) MarksOver { menuMark(false) }
         }
     }
 }
@@ -208,14 +208,49 @@ private fun Seen(isNow: Boolean, table: @Composable (Modifier) -> Unit) {
     CompositionLocalProvider(LocalFlight provides if (isNow) flight else still) { table(if (isNow) Modifier else Modifier.clearAndSetSemantics {}) }
 }
 
-/** The table itself, in strips from the far side of it to the near one, with the [menu] in a far [corner] of that width. */
+/** What is [laid] on a table under a line of [marks], or on a phone on its side, which has no height to spare, [beside][isBeside] it. */
+@Composable
+private fun Marked(marks: @Composable (isUpright: Boolean) -> Unit, isBeside: Boolean, modifier: Modifier, laid: @Composable BoxWithConstraintsScope.() -> Unit) = if (isBeside) {
+    Row(modifier, Arrangement.spacedBy(Gap)) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), content = laid)
+        marks(true)
+    }
+} else {
+    Column(modifier, Arrangement.spacedBy(Gap)) {
+        marks(false)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), content = laid)
+    }
+}
+
+/** The ways into the chat and the [menu] in one line, down the side of a table if it [isUpright]. */
+@Composable
+private fun MarkLine(isUpright: Boolean, menu: @Composable () -> Unit) {
+    val chat = LocalChat.current
+    // Over a row that scrolls, which reaches as far up
+    val line = Modifier.zIndex(1f).reaching(Out)
+
+    if (isUpright) {
+        // No wider for the sign that takes the place of the menu for a while
+        Column(line.padding(start = Gap).width(MarkSize).wrapContentWidth(Alignment.End, unbounded = true), Arrangement.spacedBy(Gap), Alignment.End) {
+            menu()
+            chat?.let { ChatMark(it) }
+        }
+    } else {
+        Row(line.fillMaxWidth().padding(bottom = Gap).height(MarkSize), Arrangement.spacedBy(Gap)) {
+            chat?.let { ChatMark(it) }
+            Spacer(Modifier.weight(1f))
+            menu()
+        }
+    }
+}
+
+/** The table itself, in strips from the far side of it to the near one, under its [marks]. */
 @Composable
 private fun OpenTable(
     ui: TableUi,
     onMove: (Seat, Move) -> Unit,
     modifier: Modifier,
-    menu: @Composable (Modifier) -> Unit,
-    corner: Dp,
+    marks: @Composable (isUpright: Boolean) -> Unit,
     order: HandOrder,
     onOrder: ((HandOrder) -> Unit)?,
     racks: Racks,
@@ -250,43 +285,27 @@ private fun OpenTable(
         ControlRow(seat, ui, touches.offers[seat.seat] ?: Offer(ui.view, emptyList()), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, touches.pointing(seat.seat), hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), isBesideBoard, modifier, reserve, mark)
 
     @Composable
-    fun FarSeats(strip: Strip, end: Dp = 0.dp, most: Int = Int.MAX_VALUE, start: Dp = 0.dp) {
-        if (strip.groups.isEmpty()) {
-            // As high as a mark in a corner, however wide those in it are
-            Spacer(Modifier.height(if (max(start, end) > 0.dp) Corner else 0.dp))
-            return
-        }
+    fun FarSeats(strip: Strip, most: Int = Int.MAX_VALUE) {
+        if (strip.groups.isEmpty()) return
 
         val groups = strip.groups
         val lines = minOf(ui.view.linesOver(strip, plan), most)
         // No wider than over the longest row, so that what is said over each is as large
         val share = groups.size / plan.farRows.last().groups.size.toFloat()
 
-        // The corners, which all give room for alike if they have little width or are played here, unless they have piles to be over
-        val areShared = plan.sharesCorners || plan.board != null && groups.all { it.seat?.here == true }
-        val (startOfFirst, endOfLast) = if (areShared) 0.dp to 0.dp else start to end
-
-        Row(if (areShared) Modifier.padding(start = start, end = end) else Modifier, Arrangement.spacedBy(Gap * 2)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
                 val seat = checkNotNull(group.seat)
-                // Clear of the corners, and a name alone still in the middle
-                val alone = max(startOfFirst, endOfLast).takeIf { groups.size == 1 && !seat.here }
-                val clear = Modifier.padding(start = alone ?: if (group == groups.first()) startOfFirst else 0.dp, end = alone ?: if (group == groups.last()) endOfLast else 0.dp)
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui, lines, share, plan.isCrowded, clear, touches.pointing(seat.seat), Modifier.weight(1f))
+                if (seat.here) Controls(seat, Modifier.weight(1f).turned(group.turned)) else FarSeat(seat, ui, lines, share, plan.isCrowded, touches.pointing(seat.seat), Modifier.weight(1f))
             }
         }
     }
 
-    /** The first row of them, or the room for the corners over one that scrolls, with the way into the chat in its corner, at a table that has one. */
+    /** The first row of them, unless it scrolls, which has their names in it. */
     @Composable
-    fun FarthestSeats(end: Dp = 0.dp, most: Int = Int.MAX_VALUE) {
-        val chat = LocalChat.current
-
-        Box(Modifier.fillMaxWidth()) {
-            FarSeats(if (plan.scrolls) Strip(emptyList()) else plan.farTable, end, most, start = if (chat == null) 0.dp else Corner)
-            chat?.let { ChatMark(it, Modifier.offset(-Out, -Out)) }
-        }
+    fun FarthestSeats(most: Int = Int.MAX_VALUE) {
+        if (!plan.scrolls) FarSeats(plan.farTable, most)
     }
 
     /** Its words to say and its hand share what height the cards above can spare while they are [least] high, if they are to be no lower. */
@@ -362,17 +381,17 @@ private fun OpenTable(
     BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, drawn).then(dragged).followingStrays(drawn), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)
 
-        BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = Margin, top = Margin, end = Margin, bottom = Gap)) {
+        Marked(marks, beside, Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = Margin, top = Margin, end = Margin, bottom = Gap)) {
             if (beside) {
                 // A hand needs all the width that a board leaves it
-                val side = max(if (plan.isLaidOn) BesideTrays else max(maxWidth * 2 / 5, Narrow), if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 4 - plan.board.width(maxHeight))
+                val side = max(if (plan.isLaidOn) BesideTrays else max(maxWidth * 2 / 5, Narrow), if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 2 - plan.board.width(maxHeight))
 
-                Row(horizontalArrangement = Arrangement.spacedBy(Gap * 4)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
                     if (!plan.isBoardBeside) {
                         Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                             AmongTheCards {
                                 FarthestSeats()
-                                Strips(plan, plan.strips - plan.nearTable, board = null, ui, touches, wholeBoards, corner, Modifier.weight(1f)) { FarSeats(it) }
+                                Strips(plan, plan.strips - plan.nearTable, board = null, ui, touches, wholeBoards, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
                     } else if (plan.board == null) {
@@ -390,25 +409,23 @@ private fun OpenTable(
                                 }
                             } else {
                                 // All but the board, which needs all the height there is
-                                FarthestSeats(corner, most = if (plan.farTable.room(side) < Crowded) (Crowded / MaterialTheme.typography.smallPrint.height()).toInt() else 2)
-                                Strips(plan, plan.strips, board = null, ui, touches, wholeBoards, corner, Modifier.weight(1f), if (plan.board == null) emptyList() else plan.wholes) { FarSeats(it) }
+                                FarthestSeats(most = if (plan.farTable.room(side) < Crowded) (Crowded / MaterialTheme.typography.smallPrint.height()).toInt() else 2)
+                                Strips(plan, plan.strips, board = null, ui, touches, wholeBoards, Modifier.weight(1f), if (plan.board == null) emptyList() else plan.wholes) { FarSeats(it) }
                             }
                         }
-                        NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f), isBesideBoard = plan.board != null, least = if (plan.isBoardBeside) null else plan.nearTableHeight(side))
+                        NearSeat(side, tallest = this@Marked.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f), isBesideBoard = plan.board != null, least = if (plan.isBoardBeside) null else plan.nearTableHeight(side))
                     }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
                     AmongTheCards(tallyAbove = ui.view.board == null) {
-                        FarthestSeats(corner)
-                        Strips(plan, plan.strips, plan.board, ui, touches, wholeBoards, corner, Modifier.weight(1f)) { FarSeats(it) }
+                        FarthestSeats()
+                        Strips(plan, plan.strips, plan.board, ui, touches, wholeBoards, Modifier.weight(1f)) { FarSeats(it) }
                     }
                     val name = MaterialTheme.typography.pileName.height()
-                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight || plan.board?.isLaid == true && !plan.hasOwnCards) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard(maxWidth, name)) }, least = leastStrips(plan, ui, this@BoxWithConstraints.maxWidth))
+                    NearSeat(this@Marked.maxWidth, tallest = this@Marked.run { if (!plan.isTight || plan.board?.isLaid == true && !plan.hasOwnCards) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard(maxWidth, name)) }, least = leastStrips(plan, ui, this@Marked.maxWidth))
                 }
             }
-
-            menu(Modifier.align(Alignment.TopEnd).offset(Out, -Out))
         }
 
         Flying(LocalFlight.current, ui.view)
@@ -509,9 +526,9 @@ private fun leastStrips(plan: TablePlan, ui: TableUi, width: Dp): Dp? {
     return said(plan, plan.strips, ui, density) + plan.height(width, with(density) { MaterialTheme.typography.pileName.lineHeight.toDp() }, LeastMiddle)
 }
 
-/** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. The farthest keeps clear of a [corner] it shares. Over a map, the near seat's card stands beside what lies in the middle. */
+/** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. Over a map, the near seat's card stands beside what lies in the middle. */
 @Composable
-private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi, touches: Touches, boards: @Composable (Wholes, TableUi, Touches, Modifier) -> Unit, corner: Dp, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
+private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi, touches: Touches, boards: @Composable (Wholes, TableUi, Touches, Modifier) -> Unit, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
     val name = type.pileName.height()
     val hasFacts = ui.view.hasFactsAmid(plan)
@@ -539,10 +556,7 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
             fun Across(strip: Strip, alignment: Alignment, ours: List<SideScore> = emptyList(), theirs: List<SideScore> = emptyList()) {
                 // Beside a board there may be no room for any but cards, which are in play
                 if (strip in strips && (plan.board == null || strip.hasCards || middle >= Smallest)) {
-                    val end = if (strip == plan.farTable && plan.sharesCorners) corner else 0.dp
-                    val start = if (LocalChat.current == null) 0.dp else end
-
-                    Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth - start - end, name, middle).value).padding(start = start, end = end), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth, name, middle).value), verticalAlignment = Alignment.CenterVertically) {
                         ours.forEach { ScoreCards(it, ours = true, name) }
                         Band(strip, touches.piles, name, middle, Modifier.weight(1f).fillMaxHeight(), alignment)
                         theirs.forEach { ScoreCards(it, ours = false, name) }
@@ -557,7 +571,7 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
                 val high = words + plan.farTable.height(this@BoxWithConstraints.maxWidth, name, middle)
 
                 SeatRow(plan.farTable, ui.lookedAt, touches.piles, name, middle, words, Margin, Modifier.weight(high.value)) {
-                    FarSeat(it, ui, ui.view.linesOver(plan.farTable, plan), share = 1f, plan.isCrowded, Modifier, touches.pointing(it.seat), Modifier.fillMaxWidth())
+                    FarSeat(it, ui, ui.view.linesOver(plan.farTable, plan), share = 1f, plan.isCrowded, touches.pointing(it.seat), Modifier.fillMaxWidth())
                 }
             } else {
                 Across(plan.farTable, Alignment.TopCenter)
