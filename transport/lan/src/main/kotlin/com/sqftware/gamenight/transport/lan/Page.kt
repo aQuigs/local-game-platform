@@ -1,9 +1,14 @@
 package com.sqftware.gamenight.transport.lan
 
+import com.sqftware.gamenight.platform.ANYWHERE
 import com.sqftware.gamenight.platform.Connection
+import com.sqftware.gamenight.platform.Heard
+import com.sqftware.gamenight.platform.MoneyCue
+import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.WEB_ADDRESS
+import com.sqftware.gamenight.platform.sounds
 import com.sqftware.gamenight.table.ChainReaction
 import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.ContraptionPlan
@@ -20,6 +25,7 @@ import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.table.Outline
 import com.sqftware.gamenight.table.Paper
 import com.sqftware.gamenight.table.Patch
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.PocketBoard
 import com.sqftware.gamenight.table.PocketMake
@@ -55,6 +61,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.header
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
@@ -64,6 +71,7 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPOutputStream
 import kotlinx.serialization.json.Json
@@ -73,7 +81,6 @@ private val FILES = mapOf(
     "still.html" to ContentType.Text.Html,
     "style.css" to ContentType.Text.CSS,
     "sjcl.js" to ContentType.Text.JavaScript,
-    "start.js" to ContentType.Text.JavaScript,
 )
 
 /** The pictures, fonts and recordings that the page has in common with the app, by the name of their file, or null where the app has none of that name. */
@@ -105,7 +112,7 @@ fun Route.page(browsers: Browsers) {
     fun send(path: String, type: ContentType, read: () -> ByteArray) {
         val zipped by lazy { read().zipped() }
 
-        answer(path) { respondZipped(zipped, type) }
+        get(path) { call.respondKept(zipped, type) }
     }
 
     FILES.forEach { (file, type) -> send("/$file", type) { resource("browser/$file").readBytes() } }
@@ -116,14 +123,13 @@ fun Route.page(browsers: Browsers) {
         if (opensAppsUnasked && "stayed" !in request.queryParameters) respondText(ask.replace("INTENT", intentTo(browsers)), ContentType.Text.Html)
         else respondZipped(whole, ContentType.Text.Html)
     }
-    send("/recordings", ContentType.Application.OctetStream) { recordings(browsers.media) }
     val zippedMedia = ConcurrentHashMap<String, ByteArray?>()
-    answer("/{file}") {
-        val file = parameters["file"].orEmpty()
+    get("/{file}") {
+        val file = call.parameters["file"].orEmpty()
         val type = MEDIA.matchEntire(file)?.let { TYPES.getValue(it.groupValues[1]) }
         val zipped = type?.let { zippedMedia.computeIfAbsent(file) { browsers.media.read(it)?.zipped() } }
 
-        if (zipped == null) respond(HttpStatusCode.NotFound) else respondZipped(zipped, type)
+        if (zipped == null) call.respond(HttpStatusCode.NotFound) else call.respondKept(zipped, type)
     }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     send("/scripts", ContentType.Application.Json, ::scripts)
@@ -145,6 +151,15 @@ fun Route.page(browsers: Browsers) {
     }
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }
+}
+
+/** For a browser to keep, but ask about at every use, since another host may have this address tomorrow: one that has the same already is sent nothing. */
+private suspend fun ApplicationCall.respondKept(zipped: ByteArray, type: ContentType) {
+    val edition = MessageDigest.getInstance("SHA-1").digest(zipped).toHexString()
+    response.header(HttpHeaders.CacheControl, "no-cache")
+    response.header(HttpHeaders.ETag, "\"$edition\"")
+
+    if (edition in request.header(HttpHeaders.IfNoneMatch).orEmpty()) respond(HttpStatusCode.NotModified) else respondZipped(zipped, type)
 }
 
 private suspend fun ApplicationCall.respondZipped(zipped: ByteArray, type: ContentType) {
@@ -219,10 +234,14 @@ internal val WRITTEN by lazy {
         "prints.js" to prints,
         "contraptionplan.js" to "export const PLAN = ${ContraptionPlan.written};\nexport const SHADER = ${Json.encodeToString(ContraptionPlan.shader)};\n" +
             "export const [PARTS, SNAPS, WORST, FINE, FRAMES] = [${Contraption.PARTS}, ${Contraption.SNAPS}, ${Contraption.WORST}, ${Placement.FINE}, ${ChainReaction.FRAMES}];\n",
+        "soundings.js" to "export const SOUNDINGS = ${Json.encodeToString(PieceKind.entries.associate { it.name to it.sounds.named })};\nexport const ANYWHERE = ${Json.encodeToString(ANYWHERE.named)};\n" +
+            "export const OCEAN = ${Json.encodeToString(OceanCue.entries.named)};\nexport const MONEY = ${Json.encodeToString(MoneyCue.entries.named)};\n",
         "bulbs.js" to "export const BULBS = ${Json.encodeToString(LitSum.BULBS)};\n",
         "tower.js" to "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\nexport const TUNES = [${TowerTune.entries.joinToString { "'$it'" }}];\nexport const GETS_UP = ${Tower.GETS_UP};\nexport const LIES_DOWN = ${Tower.LIES_DOWN};\nexport const AWAY = ${Tower.AWAY};\n",
     )
 }
+
+private val List<Heard>.named get() = map { "$it" }
 
 /** With an edition that is another once any card is on other paper, as a browser keeps what it was sent at an address before. */
 private val papers: String
@@ -267,22 +286,8 @@ private fun scripts(): ByteArray {
     return Json.encodeToString<Map<String, String>>(modules).encodeToByteArray()
 }
 
-// An import beside the module, which one made of a blob cannot find: by its name alone, start.js's import map finds it
+// An import beside the module, which one made of a blob cannot find: by its name alone, index.html's import map finds it
 internal val NEARBY = Regex("""(from|import) '\./([\w-]+\.js)'""")
-
-/**
- * Every recording but the music in one answer: a line of how long each is, by name, then each in turn. One at a time, they would take up every
- * line a browser opens to a slow host for many seconds, and the pictures of what is dealt meanwhile would wait behind them.
- */
-private fun recordings(media: Media): ByteArray {
-    val each = resource("browser/recordings.txt").readText().lines().associateWith { checkNotNull(media.read(it)) { "There is no $it" } }
-    val lengths = each.entries.joinToString(prefix = "{", postfix = "}\n") { (name, bytes) -> "\"$name\": ${bytes.size}" }
-
-    return ByteArrayOutputStream().apply {
-        write(lengths.encodeToByteArray())
-        each.values.forEach(::write)
-    }.toByteArray()
-}
 
 /** What each picture on a card is called, in the order they are on their deck's sheet, how many that has across and down, the decks with nothing in the corners of their cards, those a hand can be shuffled of, the backs that are scanned, and how many pictures of tokens each sheet of them has room for, across and down, which of all those are solid, and which show another as it is turned so far. */
 private val prints get() = """

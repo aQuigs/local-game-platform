@@ -118,10 +118,13 @@ a { color: var(--gold); }
     box-shadow: 0 12px 40px #0007;
     overflow-wrap: anywhere;
 }
-/* Until the page is first drawn. A browser's own <progress> stands still and faint in some */
-.loading i { height: 4px; border-radius: 2px; background: var(--felt-highest); overflow: hidden; }
-.loading i::after { content: ""; display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--gold); animation: loading 1.2s ease-in-out infinite; }
+/* Until the page is first drawn, and a table's pictures are here. A browser's own <progress> stands still and faint in some */
+.loading i, #coming { height: 4px; border-radius: 2px; background: var(--felt-highest); overflow: hidden; }
+:is(.loading i, #coming)::after { content: ""; display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--gold); animation: loading 1.2s ease-in-out infinite; }
 @keyframes loading { from { translate: -100%; } to { translate: 250%; } }
+/* Not for the moment in which they come over a good line */
+#coming { position: fixed; z-index: 6; inset: env(safe-area-inset-top) 0 auto; animation: awaited .5s; }
+@keyframes awaited { from, to { visibility: hidden; } }
 :is(.sheet, .chat) input { padding: 12px 14px; border: 1px solid var(--outline); border-radius: 10px; background: var(--felt); color: inherit; font: inherit; font-size: 1.1rem; }
 .sheet li, .rule { display: flex; justify-content: space-between; gap: 12px; }
 .players { display: grid; gap: 8px; }
@@ -1844,8 +1847,10 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 /* The deed to a property, as the app's DeedFace has it */
 @font-face { font-family: Jost; src: url(jost.ttf); font-weight: 100 900; }
 .card.deed, .deeds .card.empty { height: calc(var(--card) * 1.14); border-radius: calc(var(--card) * .03); }
-.card.deed { --on-band: #fff; display: flex; flex-direction: column; align-items: center; padding: calc(var(--card) * .08); border-width: calc(var(--card) * .015); background: #fff; font: 400 calc(var(--card) * .06)/1.15 Jost, sans-serif; text-align: center; white-space: pre; }
-.deed:not(.unseen, .mortgaged)::after { content: ""; position: absolute; inset: calc(var(--card) * .045); box-shadow: inset 0 0 0 calc(var(--card) * .006) var(--ink); pointer-events: none; }
+.card.deed { --on-band: #fff; --laid-out: calc(var(--card) * 8); border-width: calc(var(--card) * .015); background: #fff; }
+/* Laid out at eight times its size, since a browser puts each line at a whole pixel, which in small print is half a line off, and in Safari on the one before */
+.deed .print { --card: var(--laid-out); position: absolute; inset: 0 auto auto 0; display: flex; flex-direction: column; align-items: center; width: 800%; height: 800%; padding: calc(var(--card) * .08); font: 400 calc(var(--card) * .06)/1.15 Jost, sans-serif; text-align: center; white-space: pre; scale: .125; transform-origin: 0 0; }
+.deed:not(.mortgaged) .print::after { content: ""; position: absolute; inset: calc(var(--card) * .045); box-shadow: inset 0 0 0 calc(var(--card) * .006) var(--ink); pointer-events: none; }
 .deed .band, .deed .pictured { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
 .deed .band { flex: none; height: calc(var(--card) * .18); box-shadow: inset 0 0 0 calc(var(--card) * .008) var(--ink); background: var(--band); color: var(--on-band); }
 .deed .pictured svg { width: calc(var(--card) * .32); }
@@ -1857,8 +1862,8 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 .deed .terms > span { min-height: 1.15em; }
 .deed .split { display: flex; justify-content: space-between; }
 .deed .note { font-size: calc(var(--card) * .034); white-space: normal; }
-.deed.mortgaged { justify-content: space-evenly; font-size: calc(var(--card) * .055); }
-.deed.mortgaged > span { display: grid; justify-items: center; }
+.deed.mortgaged .print { justify-content: space-evenly; font-size: calc(var(--card) * .055); }
+.deed.mortgaged .print > span { display: grid; justify-items: center; }
 .deed .loan { font-size: calc(var(--card) * .08); }
 .deed i { width: calc(var(--card) * .018); height: calc(var(--card) * .018); border-radius: 50%; background: currentColor; }
 .card.unseen { color: #fff; }
@@ -1968,10 +1973,7 @@ symbol[id$=_HEARTS] path[stroke-width="12"] { stroke-opacity: var(--wash, 1); }
 .table:has(.odd) .group > .dice.row:has(.slot:nth-child(4)) { --card: min(15vw, 11vh, 80px); }
 /* A picture has room in it for a shadow */
 .card.pig { border: 0; background: none; box-shadow: none; }
-/* Fetched before there are any, which would be blank until it came */
-body::before { content: ""; position: absolute; }
-body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
-.pig i { position: absolute; inset: -8%; }
+.pig i { position: absolute; inset: -8%; background: url(pigs.webp) 0 0 / 600% 400%; }
 .pig.touching i { translate: 26%; }
 .pig.touching.turned i { translate: -26%; }
 /* One that lay on another would hide its face */

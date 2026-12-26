@@ -1023,6 +1023,38 @@ def dice(browser):
         rolled(2)
 
 
+def unlucky(browser):
+    """Every file the page asks for is lost the first time, by the line or by the host, but Catan comes whole, and its How to play."""
+    lost, come = set(), set()
+
+    def lose(route):
+        file = route.request.url.split("/")[-1]
+        if not file or file in lost or route.request.resource_type == "websocket":
+            return route.continue_()
+
+        lost.add(file)
+        return route.abort() if len(file) % 2 else route.fulfill(status=500, body="lost")
+
+    with hosting("catan", 1) as (address, _):
+        page, lucky = window(browser, PHONE), window(browser)
+        page.set_default_timeout(30_000)
+        # The rest of the recordings come as this one does, some 300, each with a wait
+        page.route(lambda url: not url.endswith(".ogg") or url.endswith("/tick_1.ogg"), lose)
+        page.on("response", lambda response: response.ok and come.add(response.url.split("/")[-1]))
+        join(page, address, "Bea")
+        join(lucky, address, "Cy")
+        page.get_by_text("First time playing Catan?").click()
+        expect(page.frame_locator("iframe").first.locator(".table, .near").first).to_be_visible()
+
+        deadline = time.monotonic() + 30
+        while lost - come and time.monotonic() < deadline:
+            page.wait_for_timeout(500)
+        assert not lost - come, f"never asked for again: {lost - come}"
+        expect(page.locator("#coming")).to_be_hidden()
+        assert {"scripts", "style.css", "jost.ttf", "tick_1.ogg", "catantiles.webp"} <= lost, f"only these were lost: {lost}"
+        shot(page, "unlucky")
+
+
 def visit(browser, address):
     """Two guests at a table of War somebody else hosts, who deals, plays along and then closes it."""
     bea, cy = window(browser), window(browser, PHONE)
@@ -1041,7 +1073,7 @@ def main(*address):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for scenario in (visit,) if address else (scripted, form, confiding, still, held, handled, dice, yahtzee, shithead, war):
+        for scenario in (visit,) if address else (scripted, form, confiding, still, held, handled, unlucky, dice, yahtzee, shithead, war):
             scenario(browser, *address)
             print(f"{scenario.__name__}: passed")
         browser.close()

@@ -220,7 +220,7 @@ const colorOf = (hand) => (hand === (card.hand ?? 0) ? OWN : OTHERS[hand % OTHER
 const onCard = ([x, y]) => [LEFT + x * UNIT, TOP + y * UNIT];
 
 function paint(pen) {
-    if (card.tick(performance.now(), drawing, act.isExample, (part) => act.comb(Math.sqrt(Math.min(part, 1)), rubbed(Math.min(part, 1))))) redraw();
+    if (card.tick(performance.now(), drawing, act.isExample, (part) => act.keep('FILINGS_DRAGGED', Math.sqrt(Math.min(part, 1)), rubbed(Math.min(part, 1))))) redraw();
 
     const { width, height } = pen.canvas;
     pen.setTransform(1, 0, 0, 1, 0, 0);

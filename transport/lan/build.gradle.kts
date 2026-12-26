@@ -13,17 +13,6 @@ dependencies {
     testImplementation(testFixtures(project(":platform")))
 }
 
-// What the page may play, which a phone cannot list for itself: all but the music, which it asks for a piece at a time
-val listRecordings = tasks.register("listRecordings") {
-    val sounds = rootDir.resolve("sounds/raw")
-    val list = layout.buildDirectory.file("recordings/recordings.txt")
-
-    inputs.dir(sounds)
-    outputs.file(list)
-    doLast { list.get().asFile.writeText(sounds.list().orEmpty().filter { it.matches(Regex("(?!music_).*\\.ogg")) }.sorted().joinToString("\n")) }
-}
-tasks.processResources { from(listRecordings) { into("browser") } }
-
 // Never among the main resources, which the app would then have beside its own of the same files
 tasks.processTestFixturesResources {
     from(listOf("app/src/main/res/font", "app/src/main/res/drawable-nodpi", "app/src/main/res/raw", "sounds/raw").map(rootDir::resolve)) {

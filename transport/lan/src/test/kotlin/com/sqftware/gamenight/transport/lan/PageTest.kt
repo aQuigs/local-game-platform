@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.transport.lan
 
+import com.sqftware.gamenight.platform.MoneyCue
+import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.table.Countdown
@@ -66,24 +68,26 @@ class PageTest {
     }
 
     @Test
-    fun aBrowserIsServedThePageAndEverythingItAsksFor() = hosting(browsers) { address ->
-        val types = mutableMapOf<String, String>()
+    fun aBrowserIsServedThePageAndEverythingItStartsWith() = hosting(browsers) { address ->
+        val page = get("$address/")
+        val files = Regex("""'([a-z]+\.[a-z]+)'""").findAll(page.text()).map { it.groupValues[1] }.toSet() - "main.js"
+        val answers = files.associateWith { get("$address/$it") } + ("" to page)
 
-        fun follow(file: String) {
-            val answer = get("$address/$file")
-            types[file] = answer.contentType.substringBefore(";")
-            assertEquals("$file is fetched afresh", "no-store", answer.getHeaderField("Cache-Control"))
+        answers.forEach { (file, answer) -> assertEquals("$file is asked for at every use", if (file in setOf("", "app.js")) "no-store" else "no-cache", answer.getHeaderField("Cache-Control")) }
+        val types = mapOf("" to "text/html", "style.css" to "text/css", "app.js" to "text/javascript", "pictures.svg" to "image/svg+xml", "sjcl.js" to "text/javascript", "still.html" to "text/html")
+        assertEquals(types, answers.mapValues { (_, answer) -> answer.contentType.substringBefore(";") })
+    }
 
-            Regex("""(?:src|href)="([a-z]+\.[a-z]+)"""").findAll(answer.text()).map { it.groupValues[1] }.filter { it !in types }.forEach(::follow)
+    @Test
+    fun aBrowserIsSentNothingOfAFileThatItHasAlready() = hosting(browsers) { address ->
+        fun again(file: String, edition: String) = get("$address/$file").apply { setRequestProperty("If-None-Match", edition) }
+
+        for (file in listOf("scripts", "pictures.svg", "desk.webp", "tick_1.ogg")) {
+            val edition = get("$address/$file").getHeaderField("ETag")
+
+            assertEquals(file, 304, again(file, edition).responseCode)
+            assertEquals("another host's $file", 200, again(file, get("$address/jost.ttf").getHeaderField("ETag")).responseCode)
         }
-        follow("")
-        follow("still.html")
-
-        assertEquals("text/html", types[""])
-        assertEquals("text/html", types["still.html"])
-        assertEquals("text/css", types["style.css"])
-        assertTrue("$types", types.keys.containsAll(listOf("app.js", "sjcl.js", "start.js")))
-        assertEquals(setOf("text/javascript"), types.filterKeys { it.endsWith(".js") }.values.toSet())
     }
 
     @Test
@@ -127,22 +131,11 @@ class PageTest {
         val scripts = modules(address).values
         val named = scripts.flatMap { Regex("""sound\('(\w+)'(?:, (\d))?""").findAll(it) }.map { it.destructured }
         val kept = scripts.flatMap { Regex("""kept(?:At|Going)?\('(\w+)'""").findAll(it) }.map { "${it.groupValues[1]}_1" }
-        val files = named.flatMap { (name, takes) -> if (takes.isEmpty()) listOf(name) else (1..takes.toInt()).map { "${name}_$it" } } + kept + TowerTune.entries.map { "tower_${it.name.lowercase()}_1" }
+        val files = named.flatMap { (name, takes) -> if (takes.isEmpty()) listOf(name) else (1..takes.toInt()).map { "${name}_$it" } } + kept + TowerTune.entries.map { "tower_${it.name.lowercase()}_1" } +
+            OceanCue.entries.map { "slot_${it.name.lowercase()}_1" } + MoneyCue.entries.map { "${it.name.lowercase()}_1" }
         assertTrue("$files", files.containsAll(listOf("dice_3", "game_over", "puck_roll_1", "paper_slide_1", "card_5", "your_turn")))
 
-        val all = get("$address/recordings").bytes()
-        val line = all.indexOf('\n'.code.toByte())
-        var at = line + 1
-        val recordings = Regex(""""([\w.]+)": (\d+)""").findAll(String(all, 0, line)).associate { match ->
-            val (name, length) = match.destructured
-
-            name to all.copyOfRange(at, at + length.toInt()).also { at += length.toInt() }
-        }
-        assertEquals("every byte is in a recording", all.size, at)
-
-        for (file in files) {
-            assertEquals(file, "OggS", recordings["$file.ogg"]?.decodeToString(0, 4))
-        }
+        for (file in files) assertEquals(file, "OggS", get("$address/$file.ogg").bytes().decodeToString(0, 4))
     }
 
     @Test
@@ -151,7 +144,6 @@ class PageTest {
 
         assertEquals(File("../../sounds/raw").list { _, name -> name.startsWith("music_") }?.toSet(), pieces.toSet())
         for (piece in pieces) assertEquals(piece, 200, get("$address/$piece").responseCode)
-        assertFalse("music_" in get("$address/recordings").text())
     }
 
     @Test
@@ -211,7 +203,7 @@ class PageTest {
 
     private fun page(at: String, userAgent: String) = get(at).apply { setRequestProperty("User-Agent", userAgent) }.text()
 
-    private fun String.loadsMore() = Regex("""(?:src|href)="(?!data:)""").containsMatchIn(this)
+    private fun String.loadsMore() = Regex("""(?:src|href)="(?!data:)|fetch\(""").containsMatchIn(this)
 
     @Test
     fun aBrowserOnAndroidIsHadToAskForTheAppBeforeItLoadsThePage() = hosting(browsers) { address ->

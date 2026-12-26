@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <link rel="stylesheet" href="style.css">
+    <!-- From what the page it is in has read already -->
+    <script>
+        const add = (tag, looks) => document.head.append(Object.assign(document.createElement(tag), looks));
+        add('style', { textContent: parent.files['style.css'] });
+        add('script', { type: 'importmap', textContent: parent.document.querySelector('[type=importmap]').textContent });
+    </script>
     <style>
         /* Only to look at, as the app's picture of a table is */
         header button, .controls button, .buttons { display: none; }
@@ -11,8 +16,6 @@
         .alone :is(.monkeys, .block-tower) canvas { height: 125cqw; }
         .alone .table > :not(.shared), .alone .shared > :is(.notice, .status) { display: none; }
     </style>
-    <!-- From the modules that the page it is in has read already -->
-    <script>document.head.append(Object.assign(document.createElement('script'), { type: 'importmap', textContent: parent.document.querySelector('[type=importmap]').textContent }));</script>
     <script type="module">import 'still.js';</script>
 </head>
 <body>

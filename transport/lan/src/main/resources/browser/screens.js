@@ -28,7 +28,9 @@ export function screens(selector, { read, lookOf, lasts, draw, goesOn = () => 0 
 
     // What each canvas is told, read again only once that changes, since it is asked for every frame, and what it shows, for one where nothing moves not to be drawn again
     const known = new WeakMap();
-    const drawn = new WeakMap();
+    let drawn = new WeakMap();
+    // With another font, which `live` then draws anew
+    document.fonts?.addEventListener('loading', () => document.fonts.ready.then(() => (drawn = new WeakMap())));
 
     function propOf(canvas) {
         const told = canvas.parentElement.dataset.prop;

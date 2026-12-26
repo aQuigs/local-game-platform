@@ -2,7 +2,7 @@ import { goesOnWithout, isCalled, waitedOn } from './heard.js';
 import { settings } from './settings.js';
 import { sound } from './sound.js';
 
-const YOUR_TURN = sound('your_turn', undefined, { isCall: true });
+export const YOUR_TURN = sound('your_turn', undefined, { isCall: true });
 
 // What was shown last, and what last while the game waited on someone, which says whose turn it was
 let before = null;

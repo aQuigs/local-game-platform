@@ -1,3 +1,5 @@
+import { withLate } from './arriving.js';
+
 const SVG = ['svg', 'g', 'image', 'use', 'circle', 'rect', 'path', 'text'];
 
 // How far over what it points at a tip is, and how near the middle of the window, as wide as it may be, to stay in it
@@ -14,7 +16,7 @@ export function h(tag, attributes = {}, ...children) {
 
     for (const [name, value] of Object.entries(attributes)) {
         if (HANDLERS.includes(name)) node[name] = value;
-        else if (value !== undefined && value !== false) node.setAttribute(name, value);
+        else if (value !== undefined && value !== false) node.setAttribute(name, name === 'style' ? withLate(value) : value);
     }
     node.append(...children.flat().filter(Boolean));
 

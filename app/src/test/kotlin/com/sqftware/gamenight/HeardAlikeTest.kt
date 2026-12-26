@@ -6,6 +6,7 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.platform.asSent
+import com.sqftware.gamenight.platform.sounds
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.BlockTower
 import com.sqftware.gamenight.table.ChainReaction
@@ -350,7 +351,7 @@ class HeardAlikeTest {
         val ticking = listOfNotNull(shown.ticking?.let { (cue, every) -> "$cue every $every" })
         val rolls = rolled.map { (cue, sound) -> "$cue at %.3f, %.3f".format(Locale.ROOT, sound.first, sound.second) }
         val turn = listOfNotNull("turn".takeIf { now.isTurnOf(seat) }, "called".takeIf { Cue.YOUR_TURN in cues(before, now, seat) }, "called at first".takeIf { Cue.YOUR_TURN in cues(null, now, seat) })
-        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + kept + won + ticking + rolls + turn).joinToString(",")
+        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + kept + won + ticking + rolls + turn + "wants ${shown.sounds.map { (it as? Tune)?.tune ?: it }}").joinToString(",")
         asking.appendLine("${buildJsonArray {
             add(asked)
             add(seat.index)

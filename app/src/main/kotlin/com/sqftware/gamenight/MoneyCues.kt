@@ -41,23 +41,15 @@ private const val COUNTS_AT = 23
 private const val ENDS_AT = 15
 private val TUNES = listOf(MoneyCue.GREEN_TUNE_1, MoneyCue.GREEN_TUNE_2, MoneyCue.GREEN_TUNE_3, MoneyCue.GREEN_TUNE_4)
 
-/**
- * What a machine is [heard] with as its reels set off, what those keep [going][kept], and what as it is [set] to another bet. What it is [called] starts the name of each
- * of its own.
- */
-private class MoneySound(val called: String, val heard: MoneyReels.() -> List<Pair<Heard, Int>>, val kept: MoneyReels.() -> List<Kept>, val set: Heard = OceanCue.PRESSED) {
-    val all: List<Heard> = MoneyCue.entries.filter { it.name.startsWith(called) } + set
-}
+/** What a machine is [heard] with as its reels set off, what those keep [going][kept], and what as it is [set] to another bet. */
+private class MoneySound(val heard: MoneyReels.() -> List<Pair<Heard, Int>>, val kept: MoneyReels.() -> List<Kept>, val set: Heard = OceanCue.PRESSED)
 
 private val machines = mapOf(
-    PrintedBoard.CASH_MACHINE to MoneySound("CASH", { cashHeard }, { cashKept }),
-    PrintedBoard.GREEN_MACHINE to MoneySound("GREEN", { greenHeard }, { greenKept }),
-    PrintedBoard.TRIPLE_RED_HOT to MoneySound("REDHOT", { redHotHeard }, { redHotKept }, set = MoneyCue.REDHOT_SET),
+    PrintedBoard.CASH_MACHINE to MoneySound({ cashHeard }, { cashKept }),
+    PrintedBoard.GREEN_MACHINE to MoneySound({ greenHeard }, { greenKept }),
+    PrintedBoard.TRIPLE_RED_HOT to MoneySound({ redHotHeard }, { redHotKept }, set = MoneyCue.REDHOT_SET),
 )
 private val MoneyReels.sound get() = machines.getValue(cabinet)
-
-/** All that a machine may be heard with. */
-internal val MoneyReels.machineSounds: List<Heard> get() = sound.all
 
 /** What the reels of a machine are heard with as they set off, but for what is [kept] going. */
 internal val MoneyReels.heard: List<Pair<Heard, Int>> get() = if (isAside) emptyList() else sound.heard(this)

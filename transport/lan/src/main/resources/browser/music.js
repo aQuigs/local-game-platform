@@ -1,5 +1,5 @@
 import { settings } from './settings.js';
-import { audio, playsTune, recordings } from './sound.js';
+import { audio, playsTune, recorded, recordings } from './sound.js';
 
 // Pieces to play in turn, and how far into the first of them it goes on from, after it has given way
 const inTurn = (...pieces) => ({ pieces: pieces.sort(() => Math.random() - .5), at: 0 });
@@ -9,9 +9,6 @@ const playlists = {
     calm: inTurn('bossa', 'lofi', 'piano'),
     intense: inTurn('rock', 'chase', 'wardrums', 'phantom', 'overtime'),
 };
-
-// How long until one that could not be had is asked for again, as after the line was lost
-const TRY_AGAIN = 30_000;
 
 // A game's own music may only pause, as between two spins, and a click that brings the page back may take it away again
 const COMES_BACK = 1_000;
@@ -29,19 +26,10 @@ let coming;
 // Each as it came, for the host's line to bring it once a night
 const files = {};
 
-async function download(name) {
-    const answer = await fetch(`music_${name}.ogg`);
-    if (!answer.ok) throw Error(`${answer.status}`);
-    return answer.arrayBuffer();
-}
-
 async function load(name) {
     // After all that is heard of the game, which a slow line has for itself until then
     await recordings;
-    const file = await (files[name] ??= download(name)).catch((lost) => {
-        delete files[name];
-        throw lost;
-    });
+    const file = await (files[name] ??= recorded(`music_${name}.ogg`));
 
     // Of a copy, since decoding takes its bytes away
     return audio.decodeAudioData(file.slice());
@@ -49,16 +37,9 @@ async function load(name) {
 
 async function start() {
     const list = playlist;
-    const loading = piece ??= load(list.pieces[0]);
-    const buffer = await loading.catch(() => {
-        if (piece === loading) piece = undefined;
-    });
-    if (playing || playlist !== list || !isToPlay()) return;
-    if (!buffer) {
-        clearTimeout(coming);
-        coming = setTimeout(start, TRY_AGAIN);
-        return;
-    }
+    // A browser that cannot play it has no music
+    const buffer = await (piece ??= load(list.pieces[0])).catch(() => {});
+    if (!buffer || playing || playlist !== list || !isToPlay()) return;
 
     const source = new AudioBufferSourceNode(audio, { buffer });
     const since = audio.currentTime - list.at;
