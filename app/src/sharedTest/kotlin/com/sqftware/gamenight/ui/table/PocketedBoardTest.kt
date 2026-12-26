@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -118,12 +119,9 @@ class PocketedBoardTest {
     }
 
     @Test
-    fun theBoardTellsHowManyRingsEachHasLeftUnderTheirName() {
+    fun theBoardTellsHowManyRingsEachHasLeft() {
         show()
 
-        val board = match.snapshot(shooter).view.piles.single().pieces.filterIsInstance<PocketBoard>().single()
-        assertEquals(listOf(15, 15), listOf(board.left(0), board.left(1)))
-        assertEquals(2, compose.onAllNodesWithTag("rings left", useUnmergedTree = true).fetchSemanticsNodes().size)
-        shoot()
+        assertEquals(2, compose.onAllNodesWithText("15", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 }

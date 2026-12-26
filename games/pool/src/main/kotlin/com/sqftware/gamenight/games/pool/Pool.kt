@@ -270,7 +270,6 @@ abstract class Pool<T : Kept>(private val fresh: T) : Game<PoolState<T>> {
 /** The cue held so that the cue ball sends that ball to the [pocket], where nothing is in the way. */
 internal fun PoolState<*>.aimedAt(ball: Int, pocket: Pocket): PoolCue {
     val at = balls.first { it.number == ball }.at
-    val way = at - (pocket.mouth - at).to(2 * PoolTable.BALL) - balls.first { it.number == 0 }.at
 
-    return cue.copy(toward = PoolCue.toward(atan2(way.x, way.y)))
+    return cue.sent(balls.first { it.number == 0 }.at, at - (pocket.mouth - at).to(2 * PoolTable.BALL))
 }

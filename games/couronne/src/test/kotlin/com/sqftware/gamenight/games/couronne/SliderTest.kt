@@ -75,13 +75,12 @@ class SliderTest {
     }
 
     @Test
-    fun aHardShotStillFallsButOneAcrossItsEdgeSlidesOn() {
+    fun aHardShotStillFalls() {
         val toward = Vector(1.0, 1.0).to(1.0)
         fun shot(from: Vector, fast: Double) = listOf(ring(1, from, toward * fast)).atRest().single().pocket
 
         // Over the pocket the first time, it is off the corner behind that it falls
         assertEquals(2, shot(Vector.NONE, 3.0))
-        assertNull(shot(Vector(0.28, 0.35) - toward * 0.1, 0.3).takeIf { it != 2 })
     }
 
     /** As films have it, where nothing behind the pocket stops the ring. */

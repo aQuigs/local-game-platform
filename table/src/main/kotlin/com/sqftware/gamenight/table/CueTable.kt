@@ -23,7 +23,4 @@ interface CueTable {
 
     /** The [cue] as it strikes [fast], and so many radians clockwise [astray] of where it was aimed. */
     fun struck(cue: PoolCue, fast: Int = cue.fast, astray: Double = 0.0): PoolCue
-
-    /** Where the tip of the [cue] is, held over all that is behind what it strikes and drawn back [by] so many meters, and which way its butt is from there, one long. */
-    fun stick(cue: PoolCue, by: Double): Pair<Vector3, Vector3>
 }

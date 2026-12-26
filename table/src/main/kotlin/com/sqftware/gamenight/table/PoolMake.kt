@@ -39,6 +39,6 @@ enum class PoolMake(
         val colors = mapOf("CLOTH" to cloth, "RAIL_DARK" to rails.dark, "RAIL_LIGHT" to rails.light, "SIGHTS" to sights)
 
         PoolTable.sizes + colors.entries.joinToString("") { (name, dye) -> "const vec3 $name = ${dye.written};\n" } +
-            listOf("traced", "pooltable", print, bed).joinToString("\n") { resource("board/$it.glsl").readText() }
+            listOf("traced", "cue", "pooltable", print, bed).joinToString("\n") { resource("board/$it.glsl").readText() }
     }
 }

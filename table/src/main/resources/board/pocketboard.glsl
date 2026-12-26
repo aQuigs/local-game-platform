@@ -1,18 +1,14 @@
 // A square board with a pocket in each corner, its rings and cue, after photos of Swedish couronne boards: a hard board in a frame of wood, printed with the lines to
 // shoot from, on a dark table by a window. All is in meters from the middle of the board: to the right, up it as it is seen from above, and up from where the rings
-// slide. The sizes that the rules go by and what it is made of come before it, as PocketBoard and PocketMake have them. It comes after traced.glsl.
+// slide. The sizes that the rules go by and what it is made of come before it, as PocketBoard and PocketMake have them. It comes after cue.glsl.
 
 // Where the middle of each ring's foot is, with 0 for the cue ring, 1 or 2 for its team, or less than 0 for one that is not there
 uniform vec4 at[31];
-// Where the tip of the cue is, with a w below 0 for no cue, and which way its butt is from there, one long
-uniform vec4 tip;
-uniform vec3 butt;
-// From where to where the cue ring would go, and whether that is shown
-uniform vec4 aim;
+// Whether it is shown where the cue ring would go
 uniform float hasAim;
+
 const float RIM = 0.021;
 const float UNDER = -0.048;
-const float CUE = 0.865;
 const vec3 LAMP = vec3(-0.45, 0.75, 1.55);
 const vec3 WARM = vec3(1.0, 0.955, 0.875);
 
@@ -139,15 +135,36 @@ vec3 surfaced(vec2 p) {
     return mix(mix(SURFACE_DARK, SURFACE_LIGHT, blot), vec3(0.86, 0.82, 0.74), 0.10 * smoothstep(0.35, 0.8, noise(p * 5.0 + 60.0)));
 }
 
-// What is met where there is neither ring nor cue: how it looks, and how far off it is
-vec4 board(vec3 from, vec3 ray, float spread) {
-    const vec3 WALL = vec3(0.022, 0.017, 0.014);
+// What a ray meets, before any light falls on it, as that is worked out only for what is seen in the end, or a phone would work it out for all of these
+struct Met {
+    float t;
+    vec3 n;
+    vec3 dye;
+    float gloss;
+    float metal;
+    // How much it keeps of the light from the lamp and of all else that comes there, and whether that is all of it, off the board
+    vec2 light;
+    bool isBeside;
+    // The ring that it is of, if any
+    vec4 own;
+    // How much of the line that shows where the cue ring would go covers it
+    float ink;
+};
+
+// What is met where there is neither ring nor cue
+Met board(vec3 from, vec3 ray, float spread) {
     const float OUTER = INNER + FRAME;
-    if (ray.z > -0.02) return vec4(WALL, FAR);
+    Met met;
+    met.n = vec3(0.0, 0.0, 1.0);
+    met.gloss = 0.0;
+    met.metal = 0.0;
+    met.light = vec2(1.0);
+    met.isBeside = false;
+    met.own = vec4(FAR);
+    met.ink = 0.0;
 
     float t = (RIM - from.z) / ray.z;
     vec3 p = from + ray * t;
-    vec3 n = vec3(0.0, 0.0, 1.0);
     float slant = 1.0 / sqrt(max(-ray.z, 0.05));
     float over = max(abs(p.x), abs(p.y));
 
@@ -155,26 +172,32 @@ vec4 board(vec3 from, vec3 ray, float spread) {
         vec2 sides = (-sign(ray.xy) * OUTER - from.xy) / ray.xy;
         t = max(sides.x, sides.y);
         p = from + ray * t;
+        met.isBeside = true;
         if (t > 0.0 && p.z < RIM && p.z > UNDER && max(abs(p.x), abs(p.y)) < OUTER + 0.0005) {
-            n = sides.x > sides.y ? vec3(-sign(ray.x), 0.0, 0.0) : vec3(0.0, -sign(ray.y), 0.0);
-            return vec4(polished(grain(vec2(p.x + p.y, p.z), FRAME_DARK, FRAME_LIGHT) * 0.35, 0.0, 0.0, p, ray, n, vec2(1.0, smoothstep(UNDER - 0.02, RIM, p.z))), t);
+            met.t = t;
+            met.n = sides.x > sides.y ? vec3(-sign(ray.x), 0.0, 0.0) : vec3(0.0, -sign(ray.y), 0.0);
+            met.dye = grain(vec2(p.x + p.y, p.z), FRAME_DARK, FRAME_LIGHT) * 0.35;
+            met.light.y = smoothstep(UNDER - 0.02, RIM, p.z);
+            return met;
         }
         // The table that it lies on, with its planks
-        t = (UNDER - from.z) / ray.z;
-        p = from + ray * t;
+        met.t = (UNDER - from.z) / ray.z;
+        p = from + ray * met.t;
         float plank = floor(p.x / 0.17);
-        vec3 dye = grain(vec2(p.y + plank * 3.1, p.x), vec3(0.013, 0.0060, 0.0032), vec3(0.028, 0.0135, 0.0070)) * (0.85 + 0.3 * hash(plank)) * (1.0 - 0.7 * inked(fract(p.x / 0.17) * 0.17, 0.0008, spread * t * slant));
+        met.dye = grain(vec2(p.y + plank * 3.1, p.x), vec3(0.013, 0.0060, 0.0032), vec3(0.028, 0.0135, 0.0070)) * (0.85 + 0.3 * hash(plank)) * (1.0 - 0.7 * inked(fract(p.x / 0.17) * 0.17, 0.0008, spread * met.t * slant));
         vec2 lit = abs(p.xy + (LAMP.xy - p.xy) * ((RIM - UNDER) * 0.6 / (LAMP.z - UNDER))) - OUTER;
-        return vec4(polished(dye, 0.0, 0.0, p, ray, n, vec2(smoothstep(-0.012, 0.012, max(lit.x, lit.y)), 0.35 + 0.65 * smoothstep(0.0, 0.09, max(abs(p.x), abs(p.y)) - OUTER))), t);
+        met.light = vec2(smoothstep(-0.012, 0.012, max(lit.x, lit.y)), 0.35 + 0.65 * smoothstep(0.0, 0.09, max(abs(p.x), abs(p.y)) - OUTER));
+        return met;
     }
     if (over > INNER) {
         bool isSide = abs(p.x) > abs(p.y);
-        vec3 dye = grain(isSide ? p.yx : p.xy, FRAME_DARK, FRAME_LIGHT) * (1.0 - 0.45 * inked(abs(p.x) - abs(p.y), 0.0004, spread * t * slant));
+        met.t = t;
+        met.dye = grain(isSide ? p.yx : p.xy, FRAME_DARK, FRAME_LIGHT) * (1.0 - 0.45 * inked(abs(p.x) - abs(p.y), 0.0004, spread * t * slant));
         // Dark and rounded at its edge
-        dye *= over > OUTER - 0.003 ? 0.3 : 1.0;
+        met.dye *= over > OUTER - 0.003 ? 0.3 : 1.0;
         float lean = smoothstep(0.004, 0.0, over - INNER) * -0.6 + smoothstep(0.005, 0.0, OUTER - over) * 0.8;
-        n = normalize(vec3((isSide ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y))) * lean, 1.0));
-        return vec4(polished(dye, 0.0, 0.0, p, ray, n, shaded(p, vec4(FAR))), t);
+        met.n = normalize(vec3((isSide ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y))) * lean, 1.0));
+        return met;
     }
 
     // Down to where the rings slide, unless the frame is met before
@@ -183,8 +206,10 @@ vec4 board(vec3 from, vec3 ray, float spread) {
     t = -from.z / ray.z;
     if (wall < t) {
         p = from + ray * wall;
-        n = walls.x < walls.y ? vec3(-sign(ray.x), 0.0, 0.0) : vec3(0.0, -sign(ray.y), 0.0);
-        return vec4(polished(grain(vec2(p.x + p.y, p.z), FRAME_DARK, FRAME_LIGHT), 0.0, 0.0, p, ray, n, shaded(p, vec4(FAR))), wall);
+        met.t = wall;
+        met.n = walls.x < walls.y ? vec3(-sign(ray.x), 0.0, 0.0) : vec3(0.0, -sign(ray.y), 0.0);
+        met.dye = grain(vec2(p.x + p.y, p.z), FRAME_DARK, FRAME_LIGHT);
+        return met;
     }
 
     p = from + ray * t;
@@ -192,16 +217,14 @@ vec4 board(vec3 from, vec3 ray, float spread) {
     vec2 mouth = sign(p.xy) * POCKET;
     vec2 off = p.xy - mouth;
     if (dot(off, off) > HOLE * HOLE) {
-        float line = lined(p.xy, pixel);
-        // What is not printed but laid in is brighter
-        vec3 dye = mix(surfaced(p.xy), INK, line * 0.94);
-        vec3 seen = polished(dye, 0.0, 0.0, p, ray, n, shaded(p, vec4(FAR)));
+        met.t = t;
+        met.dye = mix(surfaced(p.xy), INK, lined(p.xy, pixel) * 0.94);
         if (hasAim > 0.0) {
             vec2 way = normalize(aim.zw - aim.xy);
             float on = step(CUE_RING * 1.15, dot(p.xy - aim.xy, way)) * step(CUE_RING, length(p.xy - aim.zw));
-            seen = mix(seen, vec3(1.6, 1.55, 1.45), 0.9 * max(inked(stroke(p.xy, aim.xy, aim.zw), 0.0011, pixel) * on, inked(length(p.xy - aim.zw) - CUE_RING, 0.0011, pixel)));
+            met.ink = 0.9 * max(inked(stroke(p.xy, aim.xy, aim.zw), 0.0011, pixel) * on, inked(length(p.xy - aim.zw) - CUE_RING, 0.0011, pixel));
         }
-        return vec4(seen, t);
+        return met;
     }
 
     // Into a pocket: its wall, or its bottom
@@ -209,35 +232,16 @@ vec4 board(vec3 from, vec3 ray, float spread) {
     float b = dot(off, ray.xy);
     float side = t + (-b + sqrt(max(b * b - a * (dot(off, off) - HOLE * HOLE), 0.0))) / a;
     float bottom = (-DEEP - from.z) / ray.z;
-    t = min(side, bottom);
-    p = from + ray * t;
-    if (side < bottom) n = vec3((mouth - p.xy) / HOLE, 0.0);
-    return vec4(polished(side < bottom && p.z > -0.006 ? FRAME_DARK * 0.6 : CUP, 0.0, 0.0, p, ray, n, shaded(p, vec4(FAR))), t);
+    met.t = min(side, bottom);
+    p = from + ray * met.t;
+    if (side < bottom) met.n = vec3((mouth - p.xy) / HOLE, 0.0);
+    met.dye = side < bottom && p.z > -0.006 ? FRAME_DARK * 0.6 : CUP;
+    return met;
 }
 
 float wide(float s) { return mix(0.0058, 0.0074, clamp(s / 0.6, 0.0, 1.0)) + smoothstep(0.628, 0.655, s) * 0.0035 + 0.0028 * smoothstep(0.69, 0.84, s); }
 
-// The cue, if a ray meets it: how it looks, and how far off it is
-vec4 cue(vec3 from, vec3 ray) {
-    vec3 to = from - tip.xyz;
-    float b = dot(ray, butt);
-    float e = dot(butt, to);
-    float s = clamp((e - b * dot(ray, to)) / max(1.0 - b * b, 0.0001), 0.0, CUE);
-    vec3 way = ray - butt * b;
-    vec3 off = to - butt * e;
-    float a = dot(way, way);
-    float c = dot(off, way);
-    float h = c * c - a * (dot(off, off) - wide(s) * wide(s));
-    if (tip.w < 0.0 || h <= 0.0) return vec4(0.0, 0.0, 0.0, FAR);
-    float t = (-c - sqrt(h)) / a;
-    s = e + b * t;
-    if (t < 0.02 || s < 0.0 || s > CUE) return vec4(0.0, 0.0, 0.0, FAR);
-
-    vec3 n = normalize(off + way * t);
-    float around = atan(n.z, dot(n, vec3(-butt.y, butt.x, 0.0)));
-    vec3 dye = grain(vec2(s, around * 0.02), vec3(0.62, 0.42, 0.20), vec3(0.80, 0.63, 0.40));
-    return vec4(polished(dye, 0.012, 0.0, from + ray * t, ray, n, vec2(1.0)), t);
-}
+vec3 stained(float s, float around, vec3 p, vec3 ray, vec3 n) { return polished(grain(vec2(s, around * 0.02), vec3(0.62, 0.42, 0.20), vec3(0.80, 0.63, 0.40)), 0.012, 0.0, p, ray, n, vec2(1.0)); }
 
 // Across and up from the middle of a ring's wood, whose edges are rounded, how far a point there is from it, and which way
 vec3 rounded(vec3 p, vec4 ring) {
@@ -251,7 +255,7 @@ vec3 rounded(vec3 p, vec4 ring) {
 }
 
 // How far off a ray meets that ring, from so far off where it comes to where that is
-float met(vec3 from, vec3 ray, vec4 ring, float start) {
+float reached(vec3 from, vec3 ray, vec4 ring, float start) {
     float t = start;
     for (int i = 0; i < 9; i++) t += rounded(from + ray * t, ring).x;
     vec3 p = from + ray * t;
@@ -261,18 +265,20 @@ float met(vec3 from, vec3 ray, vec4 ring, float start) {
 // What is seen at a point of the picture, in pixels from its upper left
 vec4 traced(vec2 point) {
     vec3 ray = rayTo(point);
-    vec4 seen = board(eye, ray, 1.0 / focal);
+    if (ray.z > -0.02) return exposed(vec3(0.020, 0.016, 0.013));
+
+    Met met = board(eye, ray, 1.0 / focal);
     vec4 stick = cue(eye, ray);
-    if (stick.w < seen.w) seen = stick;
+    float most = min(met.t, stick.w);
 
     // The nearest two, as the first may be missed by a hair, and only then what they look like, or a phone would work that out for each of them
     vec4 first = vec4(0.0, 0.0, 0.0, -1.0);
     vec4 second = first;
-    vec2 near = vec2(seen.w);
+    vec2 near = vec2(most);
     float a = max(dot(ray.xy, ray.xy), 0.000001);
     // None is met outside of the frame
     vec2 low = abs(eye.xy + ray.xy * ((TALL - eye.z) / ray.z));
-    if (ray.z < -0.02 && max(low.x, low.y) < INNER + 0.05) for (int i = 0; i < 31; i++) {
+    if (max(low.x, low.y) < INNER + 0.05) for (int i = 0; i < 31; i++) {
         vec4 ring = at[i];
         vec2 to = eye.xy - ring.xy;
         float reach = ring.w < 0.5 ? CUE_RING : RING;
@@ -298,24 +304,35 @@ vec4 traced(vec2 point) {
     }
 
     if (first.w >= 0.0) {
-        float t = met(eye, ray, first, near.x);
-        if (t >= seen.w) {
+        float t = reached(eye, ray, first, near.x);
+        if (t >= most) {
             first = second;
-            t = met(eye, ray, second, near.y);
+            t = reached(eye, ray, second, near.y);
         }
-        if (t < seen.w) {
+        if (t < most) {
             vec3 p = eye + ray * t;
             vec3 up = rounded(p, first);
             vec2 out_ = normalize(p.xy - first.xy);
-            vec2 light = shaded(p, first);
             vec3 size = sized(first.w);
             // Its own hole lets little in
             float deep = clamp((first.z + size.z - p.z) / size.z, 0.0, 1.0);
-            if (up.y < 0.0) light *= vec2(1.0 - deep * step(0.0, dot(out_, LAMP.xy - p.xy)), 1.0 - 0.6 * deep);
-            light.y *= 1.0 - 0.35 * deep;
+            met.light = up.y < 0.0 ? vec2(1.0 - deep * step(0.0, dot(out_, LAMP.xy - p.xy)), 1.0 - 0.6 * deep) : vec2(1.0);
+            met.light.y *= 1.0 - 0.35 * deep;
             vec4 dye = first.w < 0.5 ? CUE_DYE : first.w < 1.5 ? FIRST_DYE : SECOND_DYE;
-            seen = vec4(polished(dye.rgb, 0.05, dye.a, p, ray, normalize(vec3(out_ * up.y, up.z)), light), t);
+            met.t = t;
+            met.n = normalize(vec3(out_ * up.y, up.z));
+            met.dye = dye.rgb;
+            met.gloss = 0.05;
+            met.metal = dye.a;
+            met.own = first;
+            met.isBeside = false;
+            met.ink = 0.0;
         }
     }
-    return exposed(seen.rgb * 0.92);
+    if (stick.w < met.t) return exposed(stick.rgb * 0.92);
+
+    vec3 p = eye + ray * met.t;
+    vec2 light = met.isBeside ? met.light : met.light * shaded(p, met.own);
+    vec3 seen = polished(met.dye, met.gloss, met.metal, p, ray, met.n, light);
+    return exposed(mix(seen, vec3(1.6, 1.55, 1.45), met.ink) * 0.92);
 }

@@ -60,9 +60,9 @@ import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.CueTable
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.CueView
 import com.sqftware.gamenight.table.PoolCue
 import com.sqftware.gamenight.table.PoolTable
-import com.sqftware.gamenight.table.PoolView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
@@ -90,7 +90,7 @@ private val Slop = 6.dp
 /** How wide what the cue is handled with is, beside the table. */
 internal val HandWidth = 72.dp
 
-private val Shade = Color(0xB3101214)
+internal val Smoke = Color(0xB3101214)
 internal val Chalk = Color(0xFF3F7FB5)
 private val Ferrule = Color(0xFFF2EEDF)
 private val Shaft = listOf(Color(0xFFB98D55), Color(0xFFEBC893), Color(0xFFB98D55))
@@ -104,22 +104,26 @@ internal interface CueLook<T> where T : Piece, T : CueTable {
     /** How far around its middle what the cue strikes reaches, in meters. */
     val radius: Float
 
-    /** Whether a picture of it is of all of it from above. */
-    val isPicturedFromAbove: Boolean get() = false
+    /** How tall a picture of it is for its width, of all of it from above, or null for one from behind the cue. */
+    val pictured: Float? get() = null
+
+    /** From where whoever has the cue looks along it. */
+    val aiming: CueView.Sight
+
+    /** From where all of it is looked down on. */
+    val above: Overhead
 
     /** That [piece], if it is one of this kind. */
     fun of(piece: Piece): T?
 
-    /** All on it on its way [from] where it was. */
+    /** All on it on its way [from] where it was, short of where it goes [to]. */
     fun between(from: T, to: T, by: Float): T
 
-    /** From where whoever has the [cue] looks at it, and then watches where all goes. */
-    fun aiming(table: T, cue: PoolCue): CuePose
-
+    /** From where whoever struck with the [cue] then watches where all goes. */
     fun watching(table: T, cue: PoolCue): CuePose
 
-    /** All of it from over it, in a picture so large with so much taken off its right side, turned [heading]. */
-    fun above(size: Size, beside: Float, heading: Float): CuePose
+    /** Where the tip of the [cue] is, held over all that is behind what it strikes and drawn back [by] so many meters, and which way its butt is from there, one long. */
+    fun stick(table: T, cue: PoolCue, by: Double): Pair<Vector3, Vector3>
 
     /** Which way whoever is at [seat] looks at it, in radians clockwise from up the table. */
     fun heading(table: T, cue: PoolCue, seat: Seat?): Float = 0f
@@ -132,7 +136,7 @@ internal interface CueLook<T> where T : Piece, T : CueTable {
 
     /** What draws what is struck, as it lies before the cue that a finger draws back: its middle and how far around that it reaches. */
     @Composable
-    fun struck(): DrawScope.(Offset, Float) -> Unit
+    fun drawsStruck(): DrawScope.(Offset, Float) -> Unit
 
     /** What else there is to handle, over that cue. */
     @Composable
@@ -143,19 +147,22 @@ internal interface CueLook<T> where T : Piece, T : CueTable {
     fun Told(table: T, ui: TableUi) = Unit
 }
 
-/** All of something half so [wide] and [long] from over it, so [high] up, as large as there is room for it in a picture so large with so much taken off its right side. */
-internal fun lookedDownOn(wide: Double, long: Double, high: Double, size: Size, beside: Float, heading: Float): CuePose {
-    val scale = min(size.height / 2 / long, (size.width - beside) / 2 / wide)
-    val degrees = 2 * atan(size.height / 2 / (scale * high)) * 180 / PI
+/** Over something half so [wide] and [long], so [high] up. */
+internal class Overhead(private val wide: Double, private val long: Double, private val high: Double) {
+    /** All of that, as large as there is room for it in a picture so large with so much taken off its right side. */
+    fun pose(size: Size, beside: Float, heading: Float): CuePose {
+        val scale = min(size.height / 2 / long, (size.width - beside) / 2 / wide)
+        val degrees = 2 * atan(size.height / 2 / (scale * high)) * 180 / PI
 
-    return CuePose(Offset.Zero, heading, PI.toFloat() / 2, high.toFloat(), degrees.toFloat(), 0.5f)
+        return CuePose(Offset.Zero, heading, PI.toFloat() / 2, high.toFloat(), degrees.toFloat(), 0.5f)
+    }
 }
 
 /** As it is looked at along the way of the [cue]. */
-internal fun PoolView.Sight.along(cue: PoolCue): CuePose = toward((cue.at + cue.way * ahead) * (1 - inward), cue.way)
+internal fun CueView.Sight.along(cue: PoolCue): CuePose = toward((cue.at + cue.way * ahead) * (1 - inward), cue.way)
 
 /** As a place there is looked [at] that [way]. */
-internal fun PoolView.Sight.toward(at: Vector, way: Vector): CuePose = CuePose(at.seen, atan2(way.x, way.y).toFloat(), atan2(up, back + ahead).toFloat(), hypot(back + ahead, up).toFloat(), degrees.toFloat(), down.toFloat())
+internal fun CueView.Sight.toward(at: Vector, way: Vector): CuePose = CuePose(at.seen, atan2(way.x, way.y).toFloat(), atan2(up, back + ahead).toFloat(), hypot(back + ahead, up).toFloat(), degrees.toFloat(), down.toFloat())
 
 internal val Vector.seen get() = Offset(x.toFloat(), y.toFloat())
 private val Offset.lying get() = Vector(x.toDouble(), y.toDouble())
@@ -223,6 +230,12 @@ private fun RuntimeShader.show(scene: CueScene<*>) {
     setFloatUniform("aim", from.x, from.y, to.x, to.y)
 }
 
+/** What a cue is used on in a pile of its own, in this look. */
+internal fun <T> CueLook<T>.whole(): Whole where T : Piece, T : CueTable =
+    Whole(TALL, isAsWide = true, pictured = pictured ?: TALL) { pile, ui, touches, modifier -> Shooting(pile, this, ui, touches, modifier) }
+
+private const val TALL = 1.9f
+
 /**
  * What a cue is used on as the newest snapshot has it, as [look] shows it, from behind the cue or from above, as whoever looks likes it. While a seat here has the cue, a
  * finger that is dragged turns it, finely where it goes slowly, or carries what it strikes, where that may be put down. Beside that is the cue to draw back and strike with,
@@ -261,7 +274,7 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
 
     val isStruck by remember { derivedStateOf { hands.cue.isStruck } }
     val isPictured = isPictured
-    var isAbove by rememberSaveable { mutableStateOf(isPictured && look.isPicturedFromAbove) }
+    var isAbove by rememberSaveable { mutableStateOf(isPictured && look.pictured != null) }
     // The camera stays where it is while a finger carries what the cue strikes, and then goes after it
     var carriedFrom by remember { mutableStateOf<CuePose?>(null) }
     val isCarried = carriedFrom != null
@@ -270,16 +283,16 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
     val swing = remember(isAbove, isStruck, isCarried) { Animatable(if (left == null) 1f else 0f) }
     LaunchedEffect(swing) { swing.animateTo(1f, tween(SWING)) }
 
-    val shown = gliding(lies, between = look::between)
+    val shown = gliding(lies) { from, to, by -> if (from.tick > to.tick || by >= 1f) to else look.between(from, to, by) }
     val shownCue = gliding(told, REPORTS, between = ::between)
     val pulled by animateFloatAsState(if (isStruck) 0f else 1f, tween(GLIDE_MILLIS, easing = { it * it }))
     // Drawn away once it has struck
-    val away by animateFloatAsState(if (isStruck) (lies.tick - PoolView.LEAVES).coerceAtLeast(0) * PoolView.LEAVING.toFloat() else 0f, tween(GLIDE_MILLIS, easing = LinearEasing))
+    val away by animateFloatAsState(if (isStruck) (lies.tick - CueView.LEAVES).coerceAtLeast(0) * CueView.LEAVING.toFloat() else 0f, tween(GLIDE_MILLIS, easing = LinearEasing))
     val here = ui.seats.filter { it.here }
     val looks by rememberUpdatedState(here.singleOrNull()?.seat ?: if (here.isEmpty()) ui.seats.firstOrNull()?.seat else told.seat)
     val pose = { size: Size, beside: Float ->
         val cue = held.value ?: shownCue()
-        val goes = if (isAbove) look.above(size, beside, look.heading(lying, cue, looks)) else if (isStruck) look.watching(lying, cue) else look.aiming(lying, cue)
+        val goes = if (isAbove) look.above.pose(size, beside, look.heading(lying, cue, looks)) else if (isStruck) look.watching(lying, cue) else look.aiming.along(cue)
 
         (carriedFrom ?: left?.let { between(it, goes, swing.value) } ?: goes).also { last[0] = it }
     }
@@ -291,7 +304,7 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
             pose(size, beside),
             now,
             cue,
-            if (away < GONE) now.stick(cue, cue.drawn * pulled * PoolView.DRAWS / PoolCue.ALL + away) else null,
+            if (away < GONE) look.stick(now, cue, cue.drawn * pulled * CueView.DRAWS / PoolCue.ALL + away) else null,
             if (now.hasLine && !cue.isStruck) cue.at to now.sighted(cue).first else null,
         )
     }
@@ -331,8 +344,8 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
                             } else if (hasMoved) {
                                 val (time, at) = before
                                 val gone = change.position - at
-                                val fine = PoolView.finely(gone.getDistance() / size.width * 1000.0 / (change.uptimeMillis - time).coerceAtLeast(1))
-                                toward += fine * if (isAbove) PoolView.swept(from, camera.onFloor(at).lying, camera.onFloor(change.position).lying) else PoolView.TURNS * gone.x / size.width
+                                val fine = CueView.finely(gone.getDistance() / size.width * 1000.0 / (change.uptimeMillis - time).coerceAtLeast(1))
+                                toward += fine * if (isAbove) CueView.swept(from, camera.onFloor(at).lying, camera.onFloor(change.position).lying) else CueView.TURNS * gone.x / size.width
                                 hands.hold(lying.turned(cue, cue.copy(toward = PoolCue.toward(toward))))
                             }
                             hasMoved = true
@@ -353,7 +366,7 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
             look.Told(lies, ui)
             if (hold != null && !isStruck) Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp, Alignment.Bottom), Alignment.CenterHorizontally) {
                 look.Handles(hands)
-                Stroke(hands, lies.strays, { fast, astray -> hands.hold(lying.struck(hands.cue, fast, astray), isDone = true) }, look.struck(), Modifier.weight(1f, fill = false))
+                Stroke(hands, lies.strays, { fast, astray -> hands.hold(lying.struck(hands.cue, fast, astray), isDone = true) }, look.drawsStruck(), Modifier.weight(1f, fill = false))
             }
         }
     }
@@ -375,7 +388,7 @@ internal fun <T> Swatch(empty: T, look: CueLook<T>, modifier: Modifier) where T 
     val picture = rememberTracedPicture(look.shader)
 
     // Struck, so that nothing is aimed at
-    Box(modifier.drawBehind { draw(CueScene(look.above(size, beside = 0f, heading = 0f), empty, PoolCue(Seat(0), fast = PoolCue.SLOWEST), stick = null, aim = null), look, picture, beside = 0f, isStill = true) })
+    Box(modifier.drawBehind { draw(CueScene(look.above.pose(size, beside = 0f, heading = 0f), empty, PoolCue(Seat(0), fast = PoolCue.SLOWEST), stick = null, aim = null), look, picture, beside = 0f, isStill = true) })
 }
 
 /** What handles the cue of a seat here: how it is held as this screen has it, and to hold it another way, which others are told now and then, and once that is done. */
@@ -394,7 +407,7 @@ internal fun CourtCamera.off(at: Aloft, radius: Float, finger: Offset) = (see(at
 
 @Composable
 internal fun SmallButton(text: Int, modifier: Modifier, isEnabled: Boolean = true, onClick: () -> Unit) {
-    val colors = ButtonDefaults.buttonColors(Shade, Color.White, Shade, Color.White.copy(alpha = 0.38f))
+    val colors = ButtonDefaults.buttonColors(Smoke, Color.White, Smoke, Color.White.copy(alpha = 0.38f))
 
     Button(onClick, modifier, isEnabled, colors = colors, contentPadding = PaddingValues(4.dp)) { Text(stringResource(text), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium) }
 }
@@ -420,9 +433,9 @@ private fun Stroke(hands: Hands, strays: Int, onStruck: (fast: Int, astray: Doub
                 fun strikes(): Boolean {
                     val turn = trail.indices.maxBy { trail[it].second.y }
                     val (began, back, now) = listOf(0, turn, trail.lastIndex).map { trail[it].second.y.toDouble() }
-                    val fast = PoolView.stroke(began, back, now, -flicked(trail.drop(turn)).y.toDouble()) ?: return false
+                    val fast = CueView.stroke(began, back, now, -flicked(trail.drop(turn)).y.toDouble()) ?: return false
 
-                    strike(fast, off * PoolView.ASTRAY)
+                    strike(fast, off * CueView.ASTRAY)
                     return true
                 }
 
@@ -434,12 +447,12 @@ private fun Stroke(hands: Hands, strays: Int, onStruck: (fast: Int, astray: Doub
                     val (began, now) = trail.first().second to trail.last().second
                     val isAtBall = now.y <= began.y
 
-                    off = PoolView.off(began.lying, trail.maxBy { (_, at) -> at.y }.second.lying, now.lying, share).toFloat()
+                    off = CueView.off(began.lying, trail.maxBy { (_, at) -> at.y }.second.lying, now.lying, share).toFloat()
                     if ((isAtBall || !change.pressed) && strikes()) return@awaitEachGesture
                     if (!change.pressed) break
 
                     if (isAtBall) trail.subList(0, trail.lastIndex).clear()
-                    hands.hold(hands.cue.copy(drawn = ((now.y - began.y) * density / (size.height * PoolView.TRAVELS) * PoolCue.ALL).roundToInt().coerceIn(0, PoolCue.ALL)))
+                    hands.hold(hands.cue.copy(drawn = ((now.y - began.y) * density / (size.height * CueView.TRAVELS) * PoolCue.ALL).roundToInt().coerceIn(0, PoolCue.ALL)))
                 }
 
                 off = 0f
@@ -451,7 +464,7 @@ private fun Stroke(hands: Hands, strays: Int, onStruck: (fast: Int, astray: Doub
         val wide = size.width * 0.36f
         val aside = (off.dp.toPx()).coerceIn((wide - size.width) / 2, (size.width - wide) / 2)
         val left = (size.width - wide) / 2 + aside
-        val top = 2.4f * ball + size.height * PoolView.TRAVELS.toFloat() * hands.cue.drawn / PoolCue.ALL
+        val top = 2.4f * ball + size.height * CueView.TRAVELS.toFloat() * hands.cue.drawn / PoolCue.ALL
 
         drawRoundRect(Groove, cornerRadius = CornerRadius(size.width / 2))
         drawStruck(Offset(center.x, 1.3f * ball), ball)

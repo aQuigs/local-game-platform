@@ -5,10 +5,10 @@ import com.sqftware.gamenight.table.PoolCue
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.meets
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sqrt
@@ -126,12 +126,12 @@ internal fun laid(each: Int): List<Slider> {
 /** How far from the others a ring is put back at the least. */
 private const val SPACED = 0.0004
 
-/** The place nearest [to] where a ring lies clear of all of these. */
-internal fun List<Slider>.nearestFree(to: Vector): Vector {
+/** The place nearest the middle where a ring lies clear of all of these. */
+internal fun List<Slider>.nearestFree(): Vector {
     fun isClear(at: Vector) = none { it.pocket == null && (it.at - at).length < it.radius + PocketBoard.RING + SPACED }
 
     return generateSequence(0) { it + 1 }.firstNotNullOf { out ->
-        (0 until WAYS).map { to + Vector(0.0, out * PocketBoard.RING / 4).spun(2 * PI * it / WAYS) }.firstOrNull(::isClear)
+        (0 until WAYS).map { Vector(0.0, out * PocketBoard.RING / 4).spun(2 * PI * it / WAYS) }.firstOrNull(::isClear)
     }
 }
 
@@ -147,9 +147,7 @@ internal fun List<Slider>.slid(): Slide = Sliding(this).run {
 }
 
 private class Sliding(start: List<Slider>) {
-    var rings = start.toMutableList()
-        private set
-
+    val rings = start.toMutableList()
     val hits = mutableListOf<PocketBoard.Hit>()
     val bends = mutableMapOf<Int, MutableList<PoolTable.Bend>>()
     private var millis = 0
@@ -175,7 +173,7 @@ private class Sliding(start: List<Slider>) {
 
     private fun Slider.bent(): Slider = also {
         val own = bends.getOrPut(number, ::mutableListOf)
-        if (own.isEmpty() || millis - own.last().after >= APART) own += PoolTable.Bend(millis, PocketBoard.fine(at.x), PocketBoard.fine(at.y))
+        if (own.isEmpty() || millis - own.last().after >= APART) own += PoolTable.Bend(millis, PoolTable.fine(at.x), PoolTable.fine(at.y))
     }
 
     /** Has two part if they touch, each turned by how their edges rub. */
@@ -183,7 +181,10 @@ private class Sliding(start: List<Slider>) {
         val (a, b) = rings[i] to rings[j]
         if (a.pocket != null || b.pocket != null) return
         val near = a.radius + b.radius
-        if ((b.at - a.at).length >= near) return
+        // Most are too far apart, which plain numbers tell far sooner
+        val offX = b.at.x - a.at.x
+        val offY = b.at.y - a.at.y
+        if (offX * offX + offY * offY >= near * near) return
 
         val relative = a.speed - b.speed
         val share = b.weight / (a.weight + b.weight)
@@ -216,16 +217,15 @@ private class Sliding(start: List<Slider>) {
 
     /** How long ago two that overlap, that far [between], came together at that [speed], or null where they hardly do, as those that lie against each other. */
     private fun since(between: Vector, speed: Vector, near: Double): Double? {
-        val fast = speed dot speed
-        val closing = between dot speed
-        if (fast < STILL * STILL) return null
-        val back = (sqrt(closing * closing + fast * (near * near - (between dot between))) - closing) / fast
+        if (speed.length < STILL) return null
+        val before = 2 * STEP
 
-        return back.takeIf { it <= 2 * STEP && closing + fast * it > 0 }
+        return meets(between + speed * before, speed, near)?.takeIf { it > 0 }?.let { before - it }
     }
 
     private fun Slider.offRim(): Slider {
         val most = PocketBoard.INNER - radius
+        if (maxOf(abs(at.x), abs(at.y)) <= most) return this
         var now = this
         for (out in listOf(Vector(sign(at.x), 0.0), Vector(0.0, sign(at.y)))) {
             val deep = (now.at dot out) - most
@@ -247,8 +247,7 @@ private class Sliding(start: List<Slider>) {
 
     /** One whose middle is past the edge of a pocket falls, which it does not come back from unless it is fast enough to be across before it has. */
     private fun Slider.overPocket(): Slider {
-        val isNear = min(abs(at.x), abs(at.y)) >= PocketBoard.POCKET - PocketBoard.HOLE
-        val pocket = if (isNear) PocketBoard.POCKETS.indexOfFirst { (at - it).length < PocketBoard.HOLE } else -1
+        val pocket = PocketBoard.POCKETS.indexOfFirst { (at - it).length < PocketBoard.HOLE }
         // It may have begun to fall and yet be no lower
         if (pocket < 0) return if (falling == 0.0) this else copy(down = 0.0, falling = 0.0)
 

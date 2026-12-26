@@ -1,8 +1,10 @@
 import { h, liked } from './dom.js';
 import { follow } from './drag.js';
 import { NEAR, along, beyond, cueBoard, dragged, heldCue, hold, onTheWay } from './cueboard.js';
-import { BALL, BALLS, FACE, FARTHEST, FINE, POCKETS, SHADERS, VIEW } from './poolplan.js';
-import { at, called, holding, marked, sighted, slid, stick, struck, tipOf, tipped, turned } from './pooling.js';
+import { FARTHEST, FINE } from './cueplan.js';
+import { BALL, BALLS, FACE, POCKETS, SHADERS, VIEW } from './poolplan.js';
+import { at } from './cueing.js';
+import { called, holding, marked, sighted, slid, stick, struck, tipOf, tipped, turned } from './pooling.js';
 import { spinBetween, spunBetween } from './spin.js';
 import { turnsOf } from './traced.js';
 
@@ -26,7 +28,7 @@ const LOOK = {
             return was ? { ...now, ...onTheWay(was, now, by), turned: spunBetween(was, now, by), spin: spinBetween(was, now, by) } : now;
         }),
     }),
-    aiming: (cue) => along(VIEW.aiming, cue),
+    aiming: VIEW.aiming,
     watching: (table, cue) => along(VIEW.watching, cue),
     heading: () => 0,
 

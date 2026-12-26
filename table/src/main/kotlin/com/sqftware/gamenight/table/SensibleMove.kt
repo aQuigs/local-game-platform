@@ -318,16 +318,17 @@ private fun PoolCue.aimed(board: PocketBoard, random: Random): PoolCue {
     val own = rings.filter { it.team != null && seat in board.teams[it.team] }.ifEmpty { rings }.map { it.at }
     val places = listOf(at) + List(TRIED) { board.holding(PocketBoard.onLine(board.from.random(random), random.nextDouble(-PocketBoard.ASIDE, PocketBoard.ASIDE))) }
     val easiest = lined(places, own, rings.map { it.at }, PocketBoard.POCKETS, PocketBoard.CUE_RING + PocketBoard.RING, 2 * PocketBoard.RING)
-        .firstOrNull { shot -> sent(shot.from, shot.to).let { board.turned(it, it) == it } }
+        .firstOrNull { board.isHeldRight(sent(it.from, it.to)) }
     val shot = easiest?.let { sent(it.from, it.to) } ?: places.last().let { from ->
-        val ahead = own.filter { at -> sent(from, at).let { board.turned(it, it) == it } }
+        val ahead = own.filter { board.isHeldRight(sent(from, it)) }
         if (ahead.isNotEmpty() && random.nextInt(3) > 0) sent(from, ahead.minBy { (it - from).length }) else sent(from, board.mirrored(own.random(random), from))
     }
 
     return shot.off(random).let { board.turned(it, it) }.copy(drawn = (if (easiest == null) HARD else SLID).random(random))
 }
 
-private fun PoolCue.sent(from: Vector, to: Vector) = with(from).copy(toward = PoolCue.toward(atan2(to.x - from.x, to.y - from.y)))
+/** Where something there is seen in the far side of the board from a line that the cue ring lies on, which is what it is shot at to come back to that. */
+private fun PocketBoard.mirrored(there: Vector, from: Vector): Vector = PocketBoard.ahead(side(from)).let { there + it * (2 * (PocketBoard.INNER - PocketBoard.CUE_RING - (there dot it))) }
 
 /** Held as a hand holds it, a little off. */
 private fun PoolCue.off(random: Random) = copy(toward = (toward + (OFF * (random.nextDouble(-1.0, 1.0) + random.nextDouble(-1.0, 1.0))).roundToInt()).mod(2 * PoolCue.HALF_TURN))

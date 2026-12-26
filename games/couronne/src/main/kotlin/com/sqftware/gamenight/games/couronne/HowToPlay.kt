@@ -49,15 +49,15 @@ internal fun howToPlayCouronne(rules: Rules): List<Lesson> = with(Couronne) {
     )
 }
 
-private fun rolls(state: CouronneState) = generateSequence(state) { Couronne.onward(it) }
+internal fun rolls(state: CouronneState) = generateSequence(state) { Couronne.onward(it) }
 
-/** With these rings on the board, by their numbers, and those sunk. */
-private fun lying(vararg rings: Pair<Int, Vector>, sunk: List<Int>): CouronneState {
-    val start = Couronne.start(2, Rules.DEFAULT, seed = 1)
+/** With these rings on the board, by their numbers, of which the first team has the odd ones, and those sunk, before that turn. */
+internal fun lying(vararg rings: Pair<Int, Vector>, sunk: List<Int> = emptyList(), rules: Rules = Rules.DEFAULT, turn: Int = 0): CouronneState {
+    val start = Couronne.start(2, rules, seed = 1).copy(isBreak = false, turn = turn)
     val places = rings.toMap()
 
     return start.copy(
-        isBreak = false,
+        cue = start.cue.copy(seat = start.seat),
         rings = start.rings.mapNotNull { ring ->
             places[ring.number]?.let { ring.copy(at = it) }
                 ?: ring.takeIf { it.number in sunk }?.copy(pocket = 1, at = PocketBoard.POCKETS[1] + Vector(0.022, 0.0).spun(sunk.indexOf(ring.number) * 2.1), down = PocketBoard.DEEP)
@@ -65,8 +65,8 @@ private fun lying(vararg rings: Pair<Int, Vector>, sunk: List<Int>): CouronneSta
     )
 }
 
-private fun CouronneState.shot(from: Vector, to: Vector, fast: Int) =
-    Couronne.choices(this, seat).last().effect(Move.Hold(Couronne.board, cue.with(from).copy(toward = PocketBoard.toward(from, to), fast = fast)))
+internal fun CouronneState.shot(from: Vector, to: Vector, fast: Int) =
+    Couronne.choices(this, seat).last().effect(Move.Hold(Couronne.board, cue.sent(from, to).copy(fast = fast)))
 
 /** As the cue ring falls. */
 private fun scratched(): CouronneState {

@@ -26,7 +26,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.Traits
-import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.most
@@ -37,10 +36,7 @@ import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
-/** What is on its way: a [Shot] with the cue ring, or a breath [blown] at a ring that hangs over a pocket. Those in [before] were sunk already. */
-data class Under(val isBlown: Boolean, val before: Set<Int>)
-
-/** The board as it is before the [turn]th shot from a new place, or while something is [under] way. */
+/** The board as it is before the [turn]th shot from a new place, or while something is [under] way: a shot, or where the [cue] has not struck, a breath at a ring that hangs over a pocket. */
 data class CouronneState(
     val rules: Rules,
 
@@ -52,7 +48,9 @@ data class CouronneState(
     /** How many times the cue has changed hands. */
     val turn: Int = 0,
     val isBreak: Boolean = true,
-    val under: Under? = null,
+
+    /** The rings that were sunk before what is under way, if anything is. */
+    val under: Set<Int>? = null,
     val tick: Int = 0,
     val hits: List<PocketBoard.Hit> = emptyList(),
     val bends: Map<Int, List<PoolTable.Bend>> = emptyMap(),
@@ -136,9 +134,10 @@ object Couronne : Game<CouronneState> {
 
     /** With the cue in the hands of whoever shoots next, straight ahead from the middle of their line, or as near to that as there is room. */
     private fun CouronneState.toAim(): CouronneState {
-        val held = PoolCue(seat, toward = side * PocketBoard.QUARTER)
+        // Held already, as there is no room to look for on the board of a cue that has struck
+        val held = copy(cue = PoolCue(seat, toward = side * PocketBoard.QUARTER))
 
-        return copy(cue = held.with(table.holding(PocketBoard.onLine(side, 0.0))))
+        return held.copy(cue = held.cue.with(held.table.holding(PocketBoard.onLine(side, 0.0))))
     }
 
     override fun choices(state: CouronneState, seat: Seat): List<Choice<CouronneState>> = if (seat != state.seat || !state.isAiming) {
@@ -157,47 +156,47 @@ object Couronne : Game<CouronneState> {
         rings = rings.map { if (it == ring) it.puffed(Random(rings.sumOf { each -> each.at.x.toBits() + each.at.y.toBits() })) else it },
         blown = blown + ring.number,
         said = Notice("blows", seat),
-    ).underWay(isBlown = true)
+    ).underWay()
 
-    private fun CouronneState.underWay(isBlown: Boolean) = copy(under = Under(isBlown, sunk), tick = 0, hits = emptyList(), bends = emptyMap())
+    private fun CouronneState.underWay() = copy(under = sunk, tick = 0, hits = emptyList(), bends = emptyMap())
 
     /** With the cue as its holder says they hold it, where they can. Once it is struck, all it takes to set the rings sliding is there. */
     private fun CouronneState.held(told: PoolCue?): CouronneState {
         if (told == null || told.seat != seat || !table.isHeldRight(told)) return this
         if (!told.isStruck) return copy(cue = told)
 
-        return copy(rings = rings + struck(told), cue = told, isBreak = false, said = null).underWay(isBlown = false)
+        return copy(rings = rings + struck(told), cue = told, isBreak = false, said = null).underWay()
     }
 
-    override fun onward(state: CouronneState): CouronneState? = state.under?.let { state.slidOn(it) }
+    override fun onward(state: CouronneState): CouronneState? = state.under?.let { state.slidOn(before = it) }
 
     override fun pause(state: CouronneState) = TICK.seconds
 
-    private fun CouronneState.slidOn(under: Under): CouronneState {
-        if (rings.none(Slider::isMoving)) return judged(under)
+    private fun CouronneState.slidOn(before: Set<Int>): CouronneState {
+        if (rings.none(Slider::isMoving)) return judged(before)
 
         val slide = rings.slid()
         // Heard as the cue has come to the ring, which it does while the board is seen as it was struck
-        val strike = if (tick == 0 && !under.isBlown) listOf(PocketBoard.Hit(PocketBoard.On.CUE, 0, PocketBoard.On.CUE.loudness(rings.last().speed.length))) else emptyList()
+        val strike = if (tick == 0 && cue.isStruck) listOf(PocketBoard.Hit(PocketBoard.On.CUE, 0, PocketBoard.On.CUE.loudness(rings.last().speed.length))) else emptyList()
 
         return copy(rings = slide.rings, tick = tick + 1, hits = strike + slide.hits, bends = slide.bends)
     }
 
-    /** Once all lie still, and have been seen to. */
-    private fun CouronneState.judged(under: Under): CouronneState {
-        val fell = rings.filter { it.pocket != null && it.number !in under.before }
+    /** Once all lie still, and have been seen to, with those sunk [before]. */
+    private fun CouronneState.judged(before: Set<Int>): CouronneState {
+        val fell = rings.filter { it.pocket != null && it.number !in before }
         val isScratched = fell.any { it.number == 0 }
         val (own, theirs) = listOf(team, 1 - team).map { whose -> fell.count { it.team == whose } }
         val lying = copy(rings = rings.filter { it.number != 0 }, under = null, hits = emptyList(), bends = emptyMap())
-        val owed = (if (isScratched) 1 else 0) + if (own > 0 && theirs > 0 && rules[costOption]) 1 else 0
+        val owed = listOf(isScratched, own > 0 && theirs > 0 && rules[costOption]).count { it }
         val now = (0 until owed).fold(lying) { state, _ -> state.givingBack() }
         val back = now.left(team) - lying.left(team)
-        val said = Notice(told(under, isScratched, own, theirs, back), seat).takeIf { it.text.isNotEmpty() }
+        val said = Notice(told(isScratched, own, theirs, back), seat).takeIf { it.text.isNotEmpty() }
 
-        return now.copy(said = said).next(goesOn = under.isBlown || own > 0 && theirs == 0 && !isScratched)
+        return now.copy(said = said).next(goesOn = !cue.isStruck || own > 0 && theirs == 0 && !isScratched)
     }
 
-    private fun CouronneState.told(under: Under, isScratched: Boolean, own: Int, theirs: Int, back: Int): String {
+    private fun CouronneState.told(isScratched: Boolean, own: Int, theirs: Int, back: Int): String {
         val sunk = listOfNotNull(
             if (own == 0) null else if (own == 1) "a ring" else "$own rings",
             if (theirs == 0) null else "${if (theirs == 1) "one" else "$theirs"} of theirs",
@@ -207,7 +206,7 @@ object Couronne : Game<CouronneState> {
 
         return when {
             sunk.isEmpty() -> ""
-            under.isBlown -> "blows it in"
+            !cue.isStruck -> "blows it in"
             else -> "sinks ${sunk.listed()}${if (sunk.size > 1 && back > 0) "," else ""}$puts"
         }
     }
@@ -216,7 +215,7 @@ object Couronne : Game<CouronneState> {
     private fun CouronneState.givingBack(): CouronneState {
         val ring = rings.lastOrNull { it.team == team && it.pocket != null } ?: return this
 
-        return copy(rings = rings - ring + Slider(ring.number, ring.team, rings.nearestFree(Vector.NONE)))
+        return copy(rings = rings - ring + Slider(ring.number, ring.team, rings.nearestFree()))
     }
 
     /**
@@ -235,13 +234,13 @@ object Couronne : Game<CouronneState> {
 
     internal val CouronneState.table
         get() = PocketBoard(
-            rings.map { PocketBoard.Ring(it.number, it.team, PocketBoard.fine(it.at.x), PocketBoard.fine(it.at.y), -PocketBoard.fine(it.down), bends[it.number].orEmpty()) },
+            rings.map { PocketBoard.Ring(it.number, it.team, PoolTable.fine(it.at.x), PoolTable.fine(it.at.y), -PoolTable.fine(it.down), bends[it.number].orEmpty()) },
             List(4) { side -> spots.firstOrNull { it.second == side }?.first },
             teams,
             tick,
             hits,
             // Not only while it may be, since it stays there as a ring is blown at
-            from = if (cue.isStruck) emptyList() else listOfNotNull(side, (side + 1) % 4).take(if (rules[leftOption] && spots.size == 2) 2 else 1),
+            from = if (cue.isStruck) emptyList() else listOfNotNull(side, ((side + 1) % 4).takeIf { rules[leftOption] && spots.size == 2 }),
             widest = if (rules[straightOption]) STRAIGHT else PocketBoard.WIDEST,
             hasLine = rules[lineOption],
             strays = rules[strayOption],
@@ -272,13 +271,13 @@ object Couronne : Game<CouronneState> {
         most("Most rings in one shot") { seat -> sank(seat, own = true).takeIf { it > 0 } },
         sum("Sunk for the others") { seat -> sank(seat, own = false) },
         count("Cue ring sunk") { seat -> before.under != null && after.under == null && before.seat == seat && before.rings.any { it.number == 0 && it.pocket != null } },
-        totals = listOf(Total("shot") { if (before.under == null && after.under?.isBlown == false) 1 else 0 }),
+        totals = listOf(Total("shot") { if (before.under == null && after.under != null && after.cue.isStruck) 1 else 0 }),
     )
 }
 
 /** How many rings a seat's shot sank as it came to rest. */
 private fun Change<CouronneState>.sank(seat: Seat, own: Boolean): Int {
-    val under = before.under?.takeIf { after.under == null && before.seat == seat } ?: return 0
+    val already = before.under?.takeIf { after.under == null && before.seat == seat } ?: return 0
 
-    return before.rings.count { it.number != 0 && it.pocket != null && it.number !in under.before && (it.team == before.team) == own }
+    return before.rings.count { it.number != 0 && it.pocket != null && it.number !in already && (it.team == before.team) == own }
 }

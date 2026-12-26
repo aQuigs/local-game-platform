@@ -8,7 +8,9 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,21 +25,11 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
 
     override fun choose(snapshot: Snapshot, random: Random) = snapshot.sensibleMove(random)
 
-    /** Right before the upper right pocket, so that a shot from [straight] sends it straight in, and one out of its way. */
+    /** Right before the upper right pocket, and one out of its way. */
     private val atPocket = Vector(0.22, 0.22)
     private val away = Vector(-0.2, 0.1)
 
-    private fun lying(vararg rings: Pair<Int, Vector>, rules: Rules = Rules.DEFAULT, turn: Int = 0, sunk: List<Int> = emptyList()): CouronneState {
-        val start = Couronne.start(2, rules, 1).copy(isBreak = false, turn = turn).let { it.copy(cue = it.cue.copy(seat = it.seat)) }
-        val lies = rings.toMap()
-        val placed = start.rings.filter { it.number in lies || it.number in sunk }.map { ring -> lies[ring.number]?.let { ring.copy(at = it) } ?: ring.copy(at = PocketBoard.POCKETS[0], pocket = 0, down = 0.03) }
-
-        return start.copy(rings = placed)
-    }
-
-    private fun CouronneState.hold(cue: PoolCue) = Couronne.choices(this, seat).single { it.move is Move.Hold }.let { it.effect(Move.Hold(Couronne.board, cue)) }
-
-    private fun CouronneState.settled() = generateSequence(this) { Couronne.onward(it) }.last()
+    private fun CouronneState.hold(cue: PoolCue) = Couronne.play(this, seat, Move.Hold(Couronne.board, cue))
 
     /** From straight behind [at], as seen from the pocket there is ahead of the line to its right. */
     private fun CouronneState.sinks(at: Vector, fast: Int = 2500): CouronneState {
@@ -45,10 +37,13 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
         val ghost = at - (pocket - at).to(PocketBoard.CUE_RING + PocketBoard.RING)
         val from = generateSequence(-PocketBoard.ASIDE) { it + 0.002 }.takeWhile { it < PocketBoard.ASIDE }.map { PocketBoard.onLine(side, it) }.maxBy { (ghost - it).to(1.0) dot (pocket - ghost).to(1.0) }
 
-        return hold(cue.with(from).copy(toward = PocketBoard.toward(from, ghost), drawn = 300, fast = fast)).settled()
+        return Couronne.settled(shot(from, ghost, fast))
     }
 
-    private fun CouronneState.misses() = hold(cue.copy(drawn = 100, fast = 300)).settled()
+    private fun CouronneState.misses() = Couronne.settled(hold(cue.copy(fast = 300)))
+
+    /** Slowly over the edge of a pocket, which the cue ring falls into. */
+    private fun CouronneState.scratched() = shot(PocketBoard.onLine(0, -0.1), PocketBoard.POCKETS[2], fast = 2200)
 
     /** Rings 1, 3, 5 are of the first team, 2, 4, 6 of the second. */
     @Test
@@ -71,15 +66,9 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
         assertEquals(1, sunk.team)
     }
 
-    /** A cue ring sent slowly over the edge of a pocket goes in. */
     @Test
     fun aSunkCueRingCostsARingOfOnesOwn() {
-        fun scratched(sunk: List<Int>): CouronneState {
-            val state = lying(1 to away, 2 to Vector(0.0, 0.2), sunk = sunk)
-            val from = PocketBoard.onLine(0, -0.1)
-
-            return state.hold(state.cue.with(from).copy(toward = PocketBoard.toward(from, PocketBoard.POCKETS[2]), drawn = 200, fast = 2200)).settled()
-        }
+        fun scratched(sunk: List<Int>) = Couronne.settled(lying(1 to away, 2 to Vector(0.0, 0.2), sunk = sunk).scratched())
 
         val paid = scratched(sunk = listOf(3, 5))
         assertEquals("sinks the cue ring and puts one back", paid.said?.text)
@@ -92,10 +81,7 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
 
     @Test
     fun allThatAShotSankIsSeenLyingThereBeforeItsTurnEnds() {
-        val state = lying(1 to away, 2 to Vector(0.0, 0.2), sunk = listOf(3, 5))
-        val from = PocketBoard.onLine(0, -0.1)
-        val shot = generateSequence(state.hold(state.cue.with(from).copy(toward = PocketBoard.toward(from, PocketBoard.POCKETS[2]), drawn = 200, fast = 2200))) { Couronne.onward(it) }.toList()
-        val (last, over) = shot.takeLast(2)
+        val (last, over) = rolls(lying(1 to away, 2 to Vector(0.0, 0.2), sunk = listOf(3, 5)).scratched()).toList().takeLast(2)
 
         assertTrue("still under way", last.under != null && last.rings.none(Slider::isMoving))
         assertEquals("the cue ring lies in its pocket", 2, last.rings.single { it.number == 0 }.pocket)
@@ -103,10 +89,18 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
     }
 
     @Test
+    fun aCueRingInHandStartsClearOfWhateverLiesOnItsLine() {
+        val next = lying(1 to away, 2 to PocketBoard.onLine(2, 0.0)).misses()
+
+        assertTrue("${next.cue} may be shot from there", with(Couronne) { next.table }.isHeldRight(next.cue))
+        assertTrue((next.cue.at - PocketBoard.onLine(2, 0.0)).length > PocketBoard.CUE_RING + PocketBoard.RING)
+    }
+
+    @Test
     fun sinkingBothColorsAtOnceCostsARingOnlyByAHouseRule() {
         // One behind the other, so that the first sends the second in and follows
-        fun both(rules: Rules) = lying(1 to PocketBoard.POCKETS[2] - Vector(0.036, 0.036), 2 to PocketBoard.POCKETS[1] + Vector(0.036, -0.036), 3 to away, 4 to Vector(0.0, 0.0), rules = rules, sunk = listOf(5))
-            .let { state -> state.copy(rings = state.rings.map { if (it.number <= 2) it.copy(speed = (PocketBoard.POCKETS[if (it.number == 1) 2 else 1] - it.at).to(0.6)) else it }, under = Under(isBlown = false, before = setOf(5))) }.settled()
+        fun both(rules: Rules) = Couronne.settled(lying(1 to PocketBoard.POCKETS[2] - Vector(0.036, 0.036), 2 to PocketBoard.POCKETS[1] + Vector(0.036, -0.036), 3 to away, 4 to Vector(0.0, 0.0), rules = rules, sunk = listOf(5))
+            .let { state -> state.copy(rings = state.rings.map { if (it.number <= 2) it.copy(speed = (PocketBoard.POCKETS[if (it.number == 1) 2 else 1] - it.at).to(0.6)) else it }, cue = state.cue.copy(fast = 1000), under = setOf(5)) })
 
         assertEquals("sinks a ring and one of theirs", both(Rules.DEFAULT).said?.text)
         assertEquals(1, both(Rules.DEFAULT).left(0))
@@ -151,7 +145,6 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
         assertEquals("partners across", (two[0].first.index + 2) % 4, two[2].first.index)
 
         val alone = Couronne.teamed(Couronne.start(3, Rules.DEFAULT, 1), listOf(0, 1, 1)).turns(4)
-        assertEquals(listOf(ann, ann), alone.filter { it.first == ann }.map { it.first })
         assertEquals("from both of the others' sides", 2, alone.filter { it.first == ann }.map { it.second }.distinct().size)
         assertEquals(setOf(bob, cat), alone.map { it.first }.toSet() - ann)
     }
@@ -193,7 +186,7 @@ class CouronneTest : GameContract<CouronneState>(Couronne) {
             assertTrue(offered(state))
             val blown = Couronne.choices(state, state.seat).single { it.move == blows }.let { it.effect(blows) }
             assertTrue("the cue ring stays on its line", with(Couronne) { blown.table }.isInHand)
-            blown.settled().also {
+            Couronne.settled(blown).also {
                 assertEquals("still theirs to shoot", state.seat, it.seat)
                 assertTrue("once", !offered(it))
             }

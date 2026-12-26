@@ -1,8 +1,8 @@
 import { h, style } from './dom.js';
 import { coalesced, flicked, follow, hasMoved } from './drag.js';
 import { GLIDE, REPORTS, camera, clamp, eased, length, lerp, live, minus, mix, nearest, plus, times } from './live.js';
-import { ALL, HALF_TURN, TRAVELS, VIEW } from './poolplan.js';
-import { at, finely, off, placed, stroke, swept, towardOf, wayOf } from './pooling.js';
+import { ALL, CUE, HALF_TURN } from './cueplan.js';
+import { at, finely, off, placed, stroke, swept, towardOf, wayOf } from './cueing.js';
 import { isSame } from './offer.js';
 import { SEES, tracing, uniformsOf } from './traced.js';
 
@@ -95,7 +95,7 @@ const swungBy = () => (left ? clamp((performance.now() - since) / SWING, 0, 1) :
 
 /** Where the camera is for a picture `size` large, with so much taken off its right side. */
 function poseOf(size, taken, cue) {
-    const goes = isAbove ? above(size, taken, look.heading(table, cue, seat)) : cue.fast ? look.watching(table, cue) : look.aiming(cue);
+    const goes = isAbove ? above(size, taken, look.heading(table, cue, seat)) : cue.fast ? look.watching(table, cue) : along(look.aiming, cue);
 
     return still ?? (swungBy() < 1 ? posesBetween(left, goes, eased(swungBy())) : goes);
 }
@@ -115,7 +115,7 @@ function draw(gl) {
     const aims = !cue.fast;
     const away = leaving.now();
     const pulled = cue.fast ? 1 - clamp(sinceStrike, 0, 1) ** 2 : 1;
-    const [tip, butt] = away < GONE ? look.stick(now, cue, (cue.drawn ?? 0) * pulled * VIEW.DRAWS / ALL + away) : [undefined, [0, -1, 0]];
+    const [tip, butt] = away < GONE ? look.stick(now, cue, (cue.drawn ?? 0) * pulled * CUE.DRAWS / ALL + away) : [undefined, [0, -1, 0]];
 
     picture.paint(gl, look.SHADER, { ...TAKES, ...look.TAKES }, [[[0, 0, wide, high], {
         ...uniformsOf(cameraOf(last, [wide, high], taken)),
@@ -129,7 +129,7 @@ function draw(gl) {
 const otherView = () => (isAbove ? 'Cue view' : 'Top view');
 
 /** What of the cue shows beside the table, as its style: how far down it is drawn and off its line, and what else there is to handle. */
-const handled = (cue) => style({ drawn: (cue.drawn ?? 0) / ALL * TRAVELS, off: drifts, ...look.handled?.(cue) });
+const handled = (cue) => style({ drawn: (cue.drawn ?? 0) / ALL * CUE.TRAVELS, off: drifts, ...look.handled?.(cue) });
 
 /** Has the cue held so, which this page shows at once and tells others now and then, and once that `isDone`, but not one that nobody here may hold. */
 export function hold(cue, isDone = false) {
@@ -176,7 +176,7 @@ export function dragged(is) {
  */
 export function cueBoard(as, { label, pieces: [cue, lies] }, here, move, act, beside) {
     const wasStruck = Boolean(table && cueNow().fast);
-    isAbove ??= Boolean(as.isPicturedFromAbove) && document.body.classList.contains('alone');
+    isAbove ??= as.pictured !== undefined && document.body.classList.contains('alone');
 
     offer = move && { hold: move, act };
     // Once the host has it struck, and then again once it is anyone's turn, or in another game
@@ -188,10 +188,10 @@ export function cueBoard(as, { label, pieces: [cue, lies] }, here, move, act, be
     if (last && isStruck !== wasStruck) swing();
     way.glide(lies);
     shown.glide(cue);
-    leaving.glide(cue.fast ? Math.max((lies.tick ?? 0) - VIEW.LEAVES, 0) * VIEW.LEAVING : 0);
+    leaving.glide(cue.fast ? Math.max((lies.tick ?? 0) - CUE.LEAVES, 0) * CUE.LEAVING : 0);
     redraw();
 
-    return h('div', { class: 'cue-board live' },
+    return h('div', { class: 'cue-board live', style: as.pictured && style({ pictured: as.pictured }) },
         h('canvas', { width: picture.size[0], height: picture.size[1], role: 'img', 'aria-label': label }),
         h('div', { class: 'cue-hand', style: handled(now) },
             h('button', {
@@ -205,7 +205,7 @@ export function cueBoard(as, { label, pieces: [cue, lies] }, here, move, act, be
             beside,
             move && !isStruck && h('div', { class: 'cue-held' },
                 look.handles?.(now),
-                h('div', { class: 'cue-stroke', role: 'img', 'aria-label': 'Draw the cue back and push it through' }, h('b', { style: look.painted }), h('i')),
+                h('div', { class: 'cue-stroke', role: 'img', 'aria-label': 'Draw the cue back and push it through' }, h('b', look.struckAs ?? {}), h('i')),
             )),
     );
 }
@@ -242,7 +242,7 @@ addEventListener('pointerdown', (down) => {
             } else if (before) {
                 const [time, was] = before;
                 const fine = finely(length(minus(now, was)) / width * 1000 / Math.max(each.timeStamp - time, 1));
-                toward += fine * (isAbove ? swept(from, seen.onFloor(was), seen.onFloor(now)) : VIEW.TURNS * (now[0] - was[0]) / width);
+                toward += fine * (isAbove ? swept(from, seen.onFloor(was), seen.onFloor(now)) : CUE.TURNS * (now[0] - was[0]) / width);
                 hold(look.turned(table, cue, { ...cue, toward: towardOf(toward) }));
             }
             before = [each.timeStamp, now];
@@ -264,7 +264,7 @@ addEventListener('pointerdown', (down) => {
     if (!groove || !offer || cueNow().fast || down.button) return;
 
     down.preventDefault();
-    const travels = groove.clientHeight * TRAVELS;
+    const travels = groove.clientHeight * CUE.TRAVELS;
     // From where the cue last was at what it strikes
     let trail = [];
     let isOver = false;
@@ -282,7 +282,7 @@ addEventListener('pointerdown', (down) => {
         drifts = off(began, back, now, table.strays);
 
         isOver = isLetGo || fast !== undefined;
-        if (fast !== undefined) strike(fast, drifts * VIEW.ASTRAY);
+        if (fast !== undefined) strike(fast, drifts * CUE.ASTRAY);
         if (isAtRest) trail = trail.slice(-1);
         if (isOver) [isDragged, drifts] = [false, 0];
         hold({ ...cueNow(), drawn: isOver ? 0 : Math.round(clamp((now[1] - began[1]) / travels * ALL, 0, ALL)) }, isOver);

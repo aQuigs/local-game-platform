@@ -1,14 +1,13 @@
-import { ASIDE, CLEAR, CUE_RING, FINE, HOLE, INNER, LINE, LIP, POCKETS, QUARTER, RING, VIEW, WIDEST } from './pocketplan.js';
-import { HALF_TURN } from './poolplan.js';
+import { HALF_TURN } from './cueplan.js';
+import { ASIDE, CLEAR, CUE_RING, HOLE, INNER, LINE, LIP, POCKETS, QUARTER, RING, VIEW, WIDEST } from './pocketplan.js';
+import { at, buttOf, cross, shot, until, wayOf } from './cueing.js';
 import { clamp, dot, minus, mod, plus, times } from './live.js';
-import { at, towardOf, wayOf } from './pooling.js';
 
 // What can be done with a cue on a board with pockets, as the app's PocketBoard.kt and PocketView.kt have it, which say why: a change to one is a change to both, and
 // PocketAlikeTest fails where they part. All in meters from the middle of the board, to the right and up it as it is seen from above, and up from it
 
 const ROUNDS = 1e-9;
 
-const cross = ([x, y], [aside, up]) => x * up - y * aside;
 export const ahead = (side) => [[0, 1], [1, 0], [0, -1], [-1, 0]][side];
 const asideOf = (side) => [[1, 0], [0, -1], [-1, 0], [0, 1]][side];
 const onLine = (side, far) => plus(times(ahead(side), -LINE), times(asideOf(side), far));
@@ -56,15 +55,7 @@ export function turned(board, was, now) {
 }
 
 /** The cue as it strikes so `fast`, and so many radians clockwise `astray` of where it was aimed. */
-export const struck = (board, cue, fast, astray) => turned(board, cue, { ...cue, fast, toward: towardOf((cue.toward ?? 0) * Math.PI / HALF_TURN + astray) });
-
-/** How far something goes a `way` until it is so `near` what lies so far `off`, or Infinity. */
-function until(off, way, near) {
-    const along = dot(off, way);
-    const short = near * near - cross(off, way) ** 2;
-
-    return along <= 0 || short < 0 ? Infinity : Math.max(along - Math.sqrt(short), 0);
-}
+export const struck = (board, cue, fast, astray) => turned(board, cue, shot(cue, fast, astray));
 
 /** How far it is from there to the rim that `way`, `short` of it by so much. */
 const toFrame = (from, way, short) => Math.min(...way.map((goes, axis) => (goes === 0 ? Infinity : (INNER - short - from[axis] * Math.sign(goes)) / Math.abs(goes))));
@@ -88,8 +79,7 @@ export function stick({ rings }, cue, by) {
         return back <= 0 || Math.abs(cross(off, way)) > RING + VIEW.THICK ? 0 : (VIEW.OVER_RINGS - VIEW.TIP) / back;
     });
     const slope = clamp(Math.max((VIEW.OVER_FRAME - VIEW.TIP) / Math.max(toFrame(from, times(way, -1), 0), CUE_RING), ...over), VIEW.SLOPE, VIEW.STEEPEST);
-    const long = Math.hypot(1, slope);
-    const butt = [-way[0] / long, -way[1] / long, slope / long];
+    const butt = buttOf(way, slope);
 
     return [plus([...minus(from, times(way, CUE_RING)), VIEW.TIP], times(butt, VIEW.GAP + by)), butt];
 }

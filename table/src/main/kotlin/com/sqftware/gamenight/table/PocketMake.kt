@@ -48,6 +48,6 @@ enum class PocketMake(
         val paints = mapOf("CUE_DYE" to cue, "FIRST_DYE" to first, "SECOND_DYE" to second)
 
         PocketBoard.sizes + kinds + colors.entries.joinToString("") { (name, dye) -> "const vec3 $name = ${dye.written};\n" } + paints.entries.joinToString("") { (name, dye) -> "const vec4 $name = ${dye.painted};\n" } +
-            listOf("traced", "pocketboard").joinToString("\n") { resource("board/$it.glsl").readText() }
+            listOf("traced", "cue", "pocketboard").joinToString("\n") { resource("board/$it.glsl").readText() }
     }
 }

@@ -373,9 +373,9 @@ private val AsOne = setOf(PieceKind.PAD, PieceKind.MAZE, PieceKind.MAT)
 
 /**
  * How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, with one that takes all the width under the rest of them, or else one over another.
- * A seat played [here] has its own maze drawn larger. Those that are [pictured][isPictured] are for a lesson.
+ * A seat played [here] has its own maze drawn larger. Those [inLesson] are as tall as they are pictured.
  */
-internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here: Seat?, private val isPictured: Boolean = false) {
+internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here: Seat?, private val inLesson: Boolean = false) {
     // The first of them has the others with it
     private val piles = all.distinctBy { if (it.kind in AsOne) it.kind else it.id }
     private val areAbreast = piles.size > 1 && width > high * 1.4f
@@ -421,7 +421,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         else -> if (pieces.any { it is Gallows }) GallowsSheet else WordSheet
     }
 
-    private val PileView.tall: Dp get() = whole.run { min(width * if (isPictured) pictured else aspect, if (kind == PieceKind.PAD) room - underPads else room * share) }
+    private val PileView.tall: Dp get() = whole.run { min(width * if (inLesson) pictured else aspect, if (kind == PieceKind.PAD) room - underPads else room * share) }
 
     // Each one's share may be more than what the others leave, so all of them give way alike
     private val heights = if (areAbreast) piles.first().whole.run { listOf(min(width * abreast * aspect, room)) } else piles.map { it.tall }.let { talls -> talls.map { it * minOf(1f, room / talls.fold(0.dp, Dp::plus)) } }

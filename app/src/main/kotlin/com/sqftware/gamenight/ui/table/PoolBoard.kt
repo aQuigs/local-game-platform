@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -41,7 +40,7 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 // All as in the page's pool.js
 
-internal val PoolBoard = Whole(aspect = 1.9f, isAsWide = true) { pile, ui, touches, modifier -> Shooting(pile, PoolLook, ui, touches, modifier) }
+internal val PoolBoard = PoolLook.whole()
 
 /** The whole table, without its balls, in the look of the table. */
 @Composable
@@ -52,28 +51,24 @@ private val Ivory = listOf(Color(0xFFFFFDF4), Color(0xFFE4DDC8), Color(0xFFA9A28
 private object PoolLook : CueLook<PoolTable> {
     override val shader: String @Composable get() = LocalTableColors.current.pool.shader
     override val radius = RADIUS
+    override val aiming = PoolView.AIMING
+    override val above = Overhead(PoolView.HALF_WIDE, PoolView.HALF_LONG, PoolView.ABOVE)
 
     override fun of(piece: Piece) = piece as? PoolTable
 
     /** One that is gone is so at once, as it is out of sight by then. */
-    override fun between(from: PoolTable, to: PoolTable, by: Float): PoolTable {
-        if (from.tick > to.tick || by >= 1f) return to
+    override fun between(from: PoolTable, to: PoolTable, by: Float) = to.copy(
+        balls = to.balls.map { now ->
+            val was = from.balls.firstOrNull { it.number == now.number } ?: return@map now
+            val (x, y) = between(PoolTable.Bend(0, was.x, was.y), now.bends, PoolTable.Bend(0, now.x, now.y), by)
 
-        return to.copy(
-            balls = to.balls.map { now ->
-                val was = from.balls.firstOrNull { it.number == now.number } ?: return@map now
-                val (x, y) = between(PoolTable.Bend(0, was.x, was.y), now.bends, PoolTable.Bend(0, now.x, now.y), by)
-
-                now.copy(x = x, y = y, z = lerp(was.z, now.z, by), turned = spunBetween(was, now, by), spin = spinBetween(was, now, by), bends = emptyList())
-            },
-        )
-    }
-
-    override fun aiming(table: PoolTable, cue: PoolCue) = PoolView.AIMING.along(cue)
+            now.copy(x = x, y = y, z = lerp(was.z, now.z, by), turned = spunBetween(was, now, by), spin = spinBetween(was, now, by), bends = emptyList())
+        },
+    )
 
     override fun watching(table: PoolTable, cue: PoolCue) = PoolView.WATCHING.along(cue)
 
-    override fun above(size: Size, beside: Float, heading: Float) = lookedDownOn(PoolView.HALF_WIDE, PoolView.HALF_LONG, PoolView.ABOVE, size, beside, heading)
+    override fun stick(table: PoolTable, cue: PoolCue, by: Double) = PoolView.stick(table.balls, cue, by)
 
     /** What is called, or has to be hit first, is ringed, the ball only until the cue strikes. */
     override fun RuntimeShader.show(table: PoolTable, cue: PoolCue, hasAim: Boolean) {
@@ -104,7 +99,7 @@ private object PoolLook : CueLook<PoolTable> {
     }
 
     @Composable
-    override fun struck(): DrawScope.(Offset, Float) -> Unit = { middle, radius -> drawCircle(Brush.radialGradient(Ivory, center = middle - Offset(radius, radius) * 0.3f, radius = radius * 1.5f), radius, middle) }
+    override fun drawsStruck(): DrawScope.(Offset, Float) -> Unit = { middle, radius -> drawCircle(Brush.radialGradient(Ivory, center = middle - Offset(radius, radius) * 0.3f, radius = radius * 1.5f), radius, middle) }
 
     @Composable
     override fun Handles(hands: Hands) {

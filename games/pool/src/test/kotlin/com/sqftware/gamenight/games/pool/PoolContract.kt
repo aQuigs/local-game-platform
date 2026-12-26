@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.pool
 
+import com.sqftware.gamenight.table.CueView
 import com.sqftware.gamenight.table.Cueing
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
@@ -7,7 +8,6 @@ import com.sqftware.gamenight.table.PoolCue
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PoolTable.Pocket
 import com.sqftware.gamenight.table.PoolTable.Reach
-import com.sqftware.gamenight.table.PoolView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -83,7 +83,7 @@ abstract class PoolContract<T : Kept>(private val game: Pool<T>) : GameContract<
 
     @Test
     fun aCrookedPushCountsAsTheHouseRuleHasIt() {
-        fun astray(rules: Rules) = PoolView.off(Vector(0.0, 0.0), Vector(0.0, 100.0), Vector(20.0, 0.0), game.start(2, rules, 1).table.strays)
+        fun astray(rules: Rules) = CueView.off(Vector(0.0, 0.0), Vector(0.0, 100.0), Vector(20.0, 0.0), game.start(2, rules, 1).table.strays)
 
         assertEquals(listOf(20.0, 5.0, 0.0), listOf(Rules.DEFAULT, Rules.DEFAULT.with(Pool.strayOption, Cueing.LOW), Rules.DEFAULT.with(Pool.strayOption, Cueing.OFF)).map(::astray))
     }

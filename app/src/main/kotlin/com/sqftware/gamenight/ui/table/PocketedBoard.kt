@@ -16,13 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -39,7 +37,7 @@ import kotlin.math.PI
 
 // All as in the page's pocketed.js
 
-internal val PocketedBoard = Whole(aspect = 1.9f, isAsWide = true, pictured = 1.2f) { pile, ui, touches, modifier -> Shooting(pile, PocketLook, ui, touches, modifier) }
+internal val PocketedBoard = PocketLook.whole()
 
 /** A board with a ring of each team and the cue ring on it, in the look of the table. */
 @Composable
@@ -47,33 +45,27 @@ internal fun PocketSwatch(modifier: Modifier) = Swatch(PocketBoard(Swatched, sid
 
 private val Swatched = listOf(PocketBoard.Ring(0, null, 0, -900), PocketBoard.Ring(1, 0, -900, 700), PocketBoard.Ring(2, 1, 900, 700))
 
-private val Plate = Color(0xB3101214)
-
 private object PocketLook : CueLook<PocketBoard> {
     override val shader: String @Composable get() = LocalTableColors.current.pockets.shader
     override val radius = PocketBoard.CUE_RING.toFloat()
-    override val isPicturedFromAbove = true
+    override val pictured = 1.2f
+    override val aiming = PocketView.AIMING
+    override val above = Overhead(PocketView.HALF, PocketView.HALF, PocketView.ABOVE)
 
     override fun of(piece: Piece) = piece as? PocketBoard
 
-    override fun between(from: PocketBoard, to: PocketBoard, by: Float): PocketBoard {
-        if (from.tick > to.tick || by >= 1f) return to
+    override fun between(from: PocketBoard, to: PocketBoard, by: Float) = to.copy(
+        rings = to.rings.map { now ->
+            val was = from.rings.firstOrNull { it.number == now.number } ?: return@map now
+            val (x, y) = between(PoolTable.Bend(0, was.x, was.y), now.bends, PoolTable.Bend(0, now.x, now.y), by)
 
-        return to.copy(
-            rings = to.rings.map { now ->
-                val was = from.rings.firstOrNull { it.number == now.number } ?: return@map now
-                val (x, y) = between(PoolTable.Bend(0, was.x, was.y), now.bends, PoolTable.Bend(0, now.x, now.y), by)
-
-                now.copy(x = x, y = y, z = lerp(was.z, now.z, by), bends = emptyList())
-            },
-        )
-    }
-
-    override fun aiming(table: PocketBoard, cue: PoolCue) = PocketView.AIMING.along(cue)
+            now.copy(x = x, y = y, z = lerp(was.z, now.z, by), bends = emptyList())
+        },
+    )
 
     override fun watching(table: PocketBoard, cue: PoolCue) = PocketView.WATCHING.toward(Vector.NONE, PocketBoard.ahead(table.side(cue.at)))
 
-    override fun above(size: Size, beside: Float, heading: Float) = lookedDownOn(PocketView.HALF, PocketView.HALF, PocketView.ABOVE, size, beside, heading)
+    override fun stick(table: PocketBoard, cue: PoolCue, by: Double) = PocketView.stick(table.rings, cue, by)
 
     /** From their own side of the board, or of those they shoot from by turns, the one they do now. */
     override fun heading(table: PocketBoard, cue: PoolCue, seat: Seat?): Float = (if (seat == cue.seat) table.side(cue.at) else seat?.let(table.sides::indexOf)?.coerceAtLeast(0) ?: 0) * PI.toFloat() / 2
@@ -86,18 +78,22 @@ private object PocketLook : CueLook<PocketBoard> {
     }
 
     @Composable
-    override fun struck(): DrawScope.(Offset, Float) -> Unit = LocalTableColors.current.pockets.cueColor.let { color -> { middle, radius -> drawRing(color, middle, radius) } }
+    override fun drawsStruck(): DrawScope.(Offset, Float) -> Unit = LocalTableColors.current.pockets.cueColor.let { color -> { middle, radius -> drawRing(color, middle, radius) } }
 
     /** How many rings each team has left, by one of them. */
     @Composable
     override fun Told(table: PocketBoard, ui: TableUi) {
         val make = LocalTableColors.current.pockets
 
-        Column(Modifier.fillMaxWidth().background(Plate, RoundedCornerShape(10.dp)).padding(horizontal = 6.dp, vertical = 4.dp), Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth().background(Smoke, RoundedCornerShape(10.dp)).padding(horizontal = 6.dp, vertical = 4.dp), Arrangement.spacedBy(4.dp)) {
             table.teams.forEachIndexed { team, seats ->
-                Column(Modifier.testTag("rings left")) {
+                Column {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Canvas(Modifier.size(18.dp)) { drawRing(make.colorOf(team), center, size.minDimension / 2) }
+                        Canvas(Modifier.size(18.dp)) {
+                            drawRing(make.colorOf(team), center, size.minDimension / 2)
+                            // Or a black one is lost here
+                            drawCircle(Color.White.copy(alpha = 0.4f), size.minDimension / 2, style = Stroke(1.dp.toPx()))
+                        }
                         Text("${table.left(team)}", color = Color.White, maxLines = 1, style = MaterialTheme.typography.titleMedium)
                     }
                     for (seat in seats) Text(ui.seats.firstOrNull { it.seat == seat }?.name?.shown().orEmpty(), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)

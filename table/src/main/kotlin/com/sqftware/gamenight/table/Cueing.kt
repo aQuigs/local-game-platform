@@ -12,7 +12,7 @@ object Cueing {
     fun line(key: String): RuleOption.Switch = RuleOption.Switch(key, "Aiming line", default = true)
 
     /** How to shoot what is [struck], as a ball, with this much [straying] and with or without a [line], once it is said how to [aim]. */
-    fun yourShot(aim: String, struck: String, straying: Int, line: Boolean, shows: Illustration? = null): Lesson = Lesson(
+    fun yourShot(aim: String, struck: String, straying: Int, line: Boolean): Lesson = Lesson(
         "$aim Then draw the cue at the side back and push it on through the $struck, in one go: the faster you push, the harder it strikes." +
             when (straying) {
                 OFF -> ""
@@ -22,6 +22,5 @@ object Cueing {
             " The button in the corner turns between the view from behind the cue $struck and the one from above, whenever you like." +
             if (line) " The line shows where the cue $struck will be as it hits something." else "",
         title = "Your shot",
-        shows = shows,
     )
 }
