@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Dwindling
 import com.sqftware.gamenight.table.Game
@@ -20,6 +21,7 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -186,6 +188,29 @@ class HostedMatchTest {
         assertNotNull("what follows", made())
         second.take(2, seen = 2)
         assertNull("a move that a seat can act after", made())
+    }
+
+    @Test
+    fun whatRunsByItselfTakesAsLongAsItsPausesHoweverLateEachStepComes() {
+        val running = object : Game<Countdown.State> by Countdown {
+            override fun choices(state: Countdown.State, seat: Seat) = emptyList<Choice<Countdown.State>>()
+            override fun onward(state: Countdown.State) = state.copy(left = state.left - 1)
+            override fun pause(state: Countdown.State) = 66.milliseconds
+        }
+        val clock = TestTimeSource()
+        val due = ArrayDeque<Pair<Duration, () -> Unit>>()
+        HostedMatch(Match.start(running, players = 2, Rules.DEFAULT, seed = 0), clock, pace = { pause, next -> due += pause to next })
+
+        fun comes(late: Duration) = due.removeFirst().let { (pause, next) ->
+            clock += pause + late
+            next()
+            pause
+        }
+
+        assertEquals(listOf(66, 59, 57, 66).map { it.milliseconds }, listOf(7, 9, 0, 0).map { comes(late = it.milliseconds) })
+        comes(late = 2.seconds)
+        assertEquals("not all at once after a stall", 6.milliseconds, comes(late = Duration.ZERO))
+        assertEquals(66.milliseconds, comes(late = Duration.ZERO))
     }
 
     @Test

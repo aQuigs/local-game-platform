@@ -42,6 +42,12 @@ internal val LONGEST_WAIT = 300.milliseconds
  */
 internal val LONGEST_CLOSE = 3.seconds
 
+/**
+ * How much of what a step that happens by itself comes late by is made up in the pause after it, so that a ball rolls for as long as its ticks come to, however long
+ * each takes to work out. After a stall, making up for all of it would be seen as a rush.
+ */
+private val MOST_LATE = 60.milliseconds
+
 /** How long a match that held goes on holding once it need not, for everyone to look back at it. */
 internal val COUNTDOWN = 3.seconds
 
@@ -117,6 +123,8 @@ internal class HostedMatch(
     // leaves undone all that was to happen before
     private val shown = time.markNow().let { now -> MutableList(match.version + 1) { now } }
     private val made = MutableList<ComparableTimeMark?>(match.version + 1) { null }
+    // When the version showing came, or was due if it came by itself a little late, from which the next is timed
+    private var due = shown.last()
     private val held = mutableListOf<Held>()
     private var excused = emptySet<Seat>()
     private var holds = 0
@@ -237,7 +245,7 @@ internal class HostedMatch(
             // Has to be shown that it goes on
             starter = null
             runTimer(isBack = true)
-            goOnward(isBack = true)
+            goOnward()
         } else if (hold.goesOn != null) {
             goOnAfter(COUNTDOWN) {
                 take(Step.Resumed)
@@ -374,6 +382,8 @@ internal class HostedMatch(
         val now = time.markNow()
         changes.add(step, next, after = now - shown.last(), drawn.value)
         shown += now
+        val late = if (step == Step.Onward && before.able.isEmpty()) now - due - before.pause else Duration.ZERO
+        due = now - late.coerceIn(Duration.ZERO, MOST_LATE)
         made += clock.markNow().takeIf { !next.isRace && (step !is Step.Made || next.able.isEmpty()) }
         lastMoves.took(step, before, next, shown)
         val isOver = next.outcome != null
@@ -425,7 +435,7 @@ internal class HostedMatch(
     }
 
     /** Only the end of their time can come before what happens by itself has, or a move that stops it, which seats may make for as long by their own screens too. */
-    private fun goOnward(isBack: Boolean = false) {
+    private fun goOnward() {
         val match = playing
         if (!match.goesOnward || holding != null) return
 
@@ -433,7 +443,7 @@ internal class HostedMatch(
             if (playing === match) take(Step.Onward)
         }
 
-        goOnAfter(if (isBack) match.pause - shown.last().elapsedNow() else match.pause) {
+        goOnAfter(match.pause - due.elapsedNow()) {
             if (playing !== match || match.able.isEmpty()) next() else afterHearing(Overdue(match.version, time.markNow(), match.able, isPause = true), ::next)
         }
     }
