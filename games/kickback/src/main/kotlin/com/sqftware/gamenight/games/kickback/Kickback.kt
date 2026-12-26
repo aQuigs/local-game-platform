@@ -160,7 +160,7 @@ object Kickback : CardGame<KickbackState> {
     }
 
     override fun view(state: KickbackState, seat: Seat): TableView = with(state) {
-        super.view(state, seat).run { copy(piles = piles + everyone.map { goalsOf(it, isSeen = it == seat) }, ask = ask(seat)) }
+        super.view(state, seat).run { copy(piles = piles + everyone.map { goalsOf(it, isSeen = it == seat) }, ask = ask(seat), holdsTaps = !isDrawingOn) }
     }
 
     /** While they are being put in order, none is current, and only their own seat sees them. */
@@ -224,6 +224,9 @@ object Kickback : CardGame<KickbackState> {
 
     /** How many cards the seat in turn has more than a hand has between turns, or less than nothing if it has fewer. */
     private val KickbackState.spare get() = table[hand(turn)].size - handOf(progress.size)
+
+    /** Whether the seat in turn has drawn a card and is to draw another, so that a second tap is meant. */
+    private val KickbackState.isDrawingOn get() = draws > 0 && spare > 0 || isEnding && spare < 0
 
     /** Those that [goals] of another seat would knock back. */
     private fun KickbackState.hitBy(goals: Set<Goal>): Set<Seat> = (everyone - turn).filterTo(mutableSetOf()) { progress[it.index].run { !isSafe && current in goals } }
