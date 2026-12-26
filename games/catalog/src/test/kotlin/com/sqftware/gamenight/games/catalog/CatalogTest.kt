@@ -224,8 +224,8 @@ class CatalogTest {
     }
 
     @Test
-    fun socialGamesAreAllListedTogetherAndNeverAsExtraOnes() {
-        assertEquals(emptyList<Game<*>>(), Catalog.filter { it.category == GameCategory.SOCIAL && it.isNiche })
+    fun onlyCardAndBoardGamesAreEverListedAsExtraOnes() {
+        assertEquals(emptyList<Game<*>>(), Catalog.filter { it.isNiche && it.category !in setOf(GameCategory.CARDS, GameCategory.BOARD) })
     }
 
     @Test
