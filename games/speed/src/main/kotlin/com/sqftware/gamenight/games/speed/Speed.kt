@@ -57,7 +57,7 @@ object Speed : CardGame<SpeedState> {
     override val serializer = SpeedState.serializer()
     override val players = 2..2
     override val options = listOf(sameRank, acesOnKings, jokers)
-    override val inPlay = MidGame(10)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(2, deal = 5)
     override val hasHands = true
     override val takesTurns = false

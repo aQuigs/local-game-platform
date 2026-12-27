@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -76,7 +75,7 @@ object Triominoes : Game<TriominoesState> {
     override val players = 2..4
     override val options = listOf(targetOption, extendOption, showMoves)
     override val category = GameCategory.TILES
-    override val inPlay = MidGame(25, deal = 3)
+    override val inPlay get() = recorded
     override val hasHands = true
     override val deals = true
 
