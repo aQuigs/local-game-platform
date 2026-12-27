@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Piece
@@ -59,7 +58,7 @@ object Catan : Game<CatanState> {
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
     override val serializer = CatanState.serializer()
     override val options = listOf(expansion, board, friendly, allBuild, harbormaster, events) + EXPANSIONS.flatMap { it.options }
-    override val inPlay = MidGame(deal = 47) { expansion(it).shownAfter }
+    override val inPlay get() = recorded
     override val wire = 227
     override val players = 2..6
     override val category = GameCategory.BOARD
