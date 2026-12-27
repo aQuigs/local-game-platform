@@ -84,7 +84,7 @@ object Avalon : MissionGame<AvalonState>(MissionWords("quest", "Evil", "evil win
     override val overview = "A game of lies at King Arthur's court. The good side sends knights on quests, a few traitors sabotage them, and Merlin knows who they are but doesn't dare say so."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val serializer = AvalonState.serializer()
-    override val inPlay = MidGame(25)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(25, deal = 3)
     override val wire = 229
 

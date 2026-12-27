@@ -39,7 +39,7 @@ object SecretHitler : Game<SecretHitlerState> {
     override val hasHands = true
     override val takesTurns = false
     override val wire = 260
-    override val inPlay = MidGame(60)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(44)
 
     val rebalanced = RuleOption.Switch("secrethitler.rebalanced", "Rebalanced", default = false)

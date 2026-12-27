@@ -15,7 +15,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -112,7 +111,7 @@ object Sequence : Game<SequenceState> {
     override val players = 2..12
     override val options = listOf(threeSides)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(25, deal = 1)
+    override val inPlay get() = recorded
     override val hasHands = true
     override val deals = true
     // The first with chips on a printed board of cards

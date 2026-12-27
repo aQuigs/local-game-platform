@@ -13,7 +13,6 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -141,7 +140,7 @@ object Coup : DeckGame<CoupState, Piece> {
     override val serializer = CoupState.serializer()
     override val players = 2..10
     override val category = GameCategory.SOCIAL
-    override val inPlay = MidGame(18, deal = 1)
+    override val inPlay get() = recorded
     override val playedWith = Deck.COURT
     override val options = emptyList<RuleOption<*>>()
     override val hasHands = true
