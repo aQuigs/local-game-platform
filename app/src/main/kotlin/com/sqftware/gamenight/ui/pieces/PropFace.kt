@@ -104,7 +104,7 @@ private fun Prop.spoken() = when (this) {
     is RouletteWheel -> "ball in $pocket"
     is HorseRace -> listOf("1st", "2nd", "3rd").zip(order) { place, horse -> "$place ${horses[horse]}" }.ifEmpty { listOf("at the gate") }.joinToString()
     is PopDie -> "$face up"
-    is PrizeWheel -> "wheel at ${wedges[stop].words}"
+    is PrizeWheel -> wedges[stop].run { "wheel at $words${if (token.isEmpty()) "" else " with $token"}" }
     is Tower -> "${picture?.word ?: "Dark"} $digits".trim()
     is LitSum -> dollars.dollars
     is SlideBoard -> if (isRunning) "running" else "stopped"

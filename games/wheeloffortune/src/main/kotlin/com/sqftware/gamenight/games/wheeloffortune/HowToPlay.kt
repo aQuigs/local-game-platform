@@ -27,7 +27,17 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
         title = "Your turn",
         shows = turn,
     ),
-    Lesson("Bankrupt takes everything you've earned in this round, and your turn. Lose a Turn takes only your turn.", title = "Bankrupt and Lose a Turn"),
+    Lesson(
+        "Bankrupt takes everything you've earned in this round, and your turn. Lose a Turn takes only your turn. The wheel is the one from 1990, and the most it can bring for a letter goes up with each round: " +
+            "${WHEELS.take(rules[WheelOfFortune.puzzlesOption]).joinToString(", then ") { wheel -> wheel.mapNotNull { it.sum }.max().dollars }}." +
+            if (rules[WheelOfFortune.puzzlesOption] > 2) " From the third round on, there are two Bankrupts." else "",
+        title = "Bankrupt and Lose a Turn",
+    ),
+    Lesson(
+        "In the first ${WHEELS.count { wheel -> wheel.any { it.isFreeSpin } }} rounds, a Free Spin lies on the wheel until someone wins it. Whenever you lose your turn, you can use yours to go on, or keep it for later. It doesn't bring back what Bankrupt took.",
+        title = "The Free Spin",
+        shows = freeSpin,
+    ),
     Lesson(
         "Think you know it? Solve it on your turn, by typing the letters that are missing. You keep what you've earned in this round, ${LEAST_WON.dollars} at the least, and nobody else does. If you're wrong, your turn is over.",
         title = "Solving",
@@ -39,15 +49,27 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     ),
 )
 
+private val puzzle = Puzzle("Living Things", "TWO TIRED TURTLES")
+
+/** Once the wheel has come to rest at the wedge numbered [stop]. */
+private fun spunTo(stop: Int) =
+    checkNotNull(WheelOfFortune.onward(WheelState(seed = 0, listOf(puzzle, puzzle), prize = 0, number = 0, turn = Seat(0), kept = listOf(0, 0), phase = Phase.SPINNING, stop = stop, notice = Notice(""))))
+
+/** All but the board. */
+private fun WheelState.wheel(caption: String) = Scene(view(Seat(0)).part(0 until PrintedBoard.STUDIO.columns, 40 until PrintedBoard.STUDIO.rows), caption)
+
+private val freeSpin: Illustration
+    get() = listOf(spunTo(WHEELS.first().indexOfFirst { it.isFreeSpin }).wheel("Land on it and call a letter that's in the puzzle, and you win both the money and the Free Spin."))
+        .captioned("A round green token that says Free Spin lies on one of the sums of money around the wheel.")
+
 private val turn: Illustration get() {
-    val puzzle = Puzzle("Living Things", "TWO TIRED TURTLES")
-    val spun = WheelState(seed = 0, listOf(puzzle, puzzle), prize = 0, number = 0, turn = Seat(0), kept = listOf(0, 0), phase = Phase.CALLING, stop = 2, notice = Notice(""))
+    val spun = spunTo(2)
     val called = spun.after(WheelOfFortune.call('T'))
     val bought = called.after(WheelOfFortune.buy).after(WheelOfFortune.call('E'))
     val solved = bought.after(WheelOfFortune.toSolve).run { after(WheelOfFortune.solve(line).copy(text = puzzle.text.filterIndexed { at, _ -> line[at] == '_' })) }
 
     val scenes = listOf(
-        Scene(spun.view(Seat(0)).part(0 until PrintedBoard.STUDIO.columns, 40 until PrintedBoard.STUDIO.rows), "Spin: every consonant that you find now is worth ${spun.spun.dollars}."),
+        spun.wheel("Spin: every consonant that you find now is worth ${spun.spun.dollars}."),
         called.shown("Call T. There are ${puzzle.text.count { it == 'T' }}, for ${called.earned[0].dollars}."),
         bought.shown("Buy an E for ${(called.earned[0] - bought.earned[0]).dollars}."),
         solved.shown("Solve it, and keep ${solved.kept[0].dollars}."),

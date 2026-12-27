@@ -1090,9 +1090,9 @@ games.werewolf.Stage.Night
 games.werewolf.Stage.Voting accused:table.Seat?
 games.werewolf.Stage.Witching attacked:table.Seat? heals:map<table.Seat,kotlin.Boolean>=
 games.werewolf.WerewolfState roles:list<table.Print> seed:kotlin.Long stage:games.werewolf.Stage= dead:list<table.Seat>= points:map<table.Seat,table.Seat?>= votes:map<table.Seat,kotlin.Boolean>= spared:list<table.Seat>= killed:list<table.Seat>= visions:list<table.Seat>= potions:list<games.werewolf.Potion>= notice:table.Notice?=
-games.wheeloffortune.Phase DECIDING SPINNING CALLING BUYING TURNING SOLVING OVER DONE
+games.wheeloffortune.Phase DECIDING SPINNING CALLING BUYING TURNING SOLVING LOSING OVER DONE
 games.wheeloffortune.Puzzle category:kotlin.String text:kotlin.String
-games.wheeloffortune.WheelState seed:kotlin.Long puzzles:list<games.wheeloffortune.Puzzle> prize:kotlin.Int number:kotlin.Int turn:table.Seat kept:list<kotlin.Int> earned:list<kotlin.Int>= solvers:list<table.Seat>= starter:table.Seat= phase:games.wheeloffortune.Phase= called:list<kotlin.Char>= shown:list<kotlin.Int>= lit:list<kotlin.Int>= stop:kotlin.Int= turned:kotlin.Int= spins:kotlin.Int= missed:kotlin.String= notice:table.Notice
+games.wheeloffortune.WheelState seed:kotlin.Long puzzles:list<games.wheeloffortune.Puzzle> prize:kotlin.Int number:kotlin.Int turn:table.Seat kept:list<kotlin.Int> earned:list<kotlin.Int>= solvers:list<table.Seat>= starter:table.Seat= phase:games.wheeloffortune.Phase= called:list<kotlin.Char>= shown:list<kotlin.Int>= lit:list<kotlin.Int>= stop:kotlin.Int= turned:kotlin.Int= spins:kotlin.Int= missed:kotlin.String= notice:table.Notice spun:kotlin.Int= isForFreeSpin:kotlin.Boolean= freeSpin:table.Seat?= isFreeSpinWon:kotlin.Boolean=
 games.whist.ClassicWhistState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long dealer:table.Seat trump:table.Suit scores:map<list<table.Seat>,kotlin.Int>
 games.whist.GermanWhistState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long dealer:table.Seat trump:table.Suit won:map<list<table.Seat>,kotlin.Int>
 games.whist.WhistState tricks:cards.Tricks seed:kotlin.Long cards:kotlin.Int trump:table.Suit? contenders:table.Contenders rules:kotlinx.serialization.ContextualSerializer<Rules>
@@ -1465,8 +1465,8 @@ table.Tube.Ball x:kotlin.Int y:kotlin.Int z:kotlin.Int turned:list<kotlin.Int>= 
 table.Vector x:kotlin.Double y:kotlin.Double
 table.Vector3 x:kotlin.Double y:kotlin.Double z:kotlin.Double
 table.Way from:kotlin.Int frames:kotlin.Int right:list<kotlin.Int> up:list<kotlin.Int> near:list<kotlin.Int> tip:list<kotlin.Int> lean:list<kotlin.Int> rolls:list<kotlin.Int>=
-table.Wedge words:kotlin.String color:table.WedgeColor
-table.WedgeColor RED ORANGE YELLOW GREEN BLUE PURPLE PINK BLACK WHITE SILVER GOLD
+table.Wedge words:kotlin.String color:table.WedgeColor isGlittering:kotlin.Boolean= token:kotlin.String=
+table.WedgeColor RED ORANGE YELLOW GREEN BLUE PURPLE PINK BLACK WHITE SILVER GOLD AMBER ROSE ROYAL_BLUE
 table.WordLine mark:kotlin.String color:table.Dye word:kotlin.String
 table.Yard.Racer step:kotlin.Int= isComingBack:kotlin.Boolean= presses:kotlin.Int=
 tiling size:kotlin.Int sets:list<table.TileSet> laid:list<table.Laid>= turn:kotlin.Int?=

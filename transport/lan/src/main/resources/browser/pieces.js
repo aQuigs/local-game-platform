@@ -749,7 +749,7 @@ export const LOOKS = {
     SOLDIER: { draw: drawSoldier, pile: '', pick: 'Click a piece', spoken: ({ color, role = 'piece' }) => `${color} ${role}` },
     PIG: { draw: drawPig, pile: 'dice', spoken: ({ pose }) => `pig: ${POSES[pose]}` },
     PANEL: { draw: drawPanel, pile: '', pick: 'Click one', spoken: spokenPanel },
-    WHEEL: { draw: (pile, position, looks) => drawPrizeWheel(pile, position, looks, dieAt(pile, position)), pile: '', spoken: ({ wedges, stop = 0 }) => `at ${wedges[stop].words}` },
+    WHEEL: { draw: (pile, position, looks) => drawPrizeWheel(pile, position, looks, dieAt(pile, position)), pile: '', spoken: ({ wedges, stop = 0 }) => `at ${wedges[stop].words}${wedges[stop].token ? ` with ${wedges[stop].token}` : ''}` },
     PROP: { draw: (pile, position, looks) => drawProp(pile, position, looks, dieAt(pile, position)), pile: '', isBuiltIn: true, spoken: spokenProp },
     // Drawn whole where it is not on its board
     CONTRAPTION: { draw: contraptionOn, over: contraptionOver, pile: '', isBuiltIn: true, isToy: true, spoken: ({ built = 0 }) => `${built} parts` },

@@ -174,7 +174,7 @@ class StudioTest {
 
     @Test
     fun aWheelTurnsWhateverIsWrittenOnIt() {
-        val wheel = PrizeWheel(listOf("", " ", "A B C D E F G H I J K L M").map { Wedge(it, WedgeColor.GOLD) })
+        val wheel = PrizeWheel(listOf("", " ", "A B C D E F G H I J K L M").map { Wedge(it, WedgeColor.GOLD, isGlittering = true, token = it) })
         show(listOf(PileView(PileId("wheel"), "Wheel", PileLayout.STACK, listOf(wheel), bare(0, 40, 84, 52), kind = PieceKind.WHEEL)))
 
         compose.pixels()
