@@ -11,7 +11,6 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -90,7 +89,7 @@ object Tens : CardGame<TensState> {
     override val wire = 60
     override val players = 2..8
     override val options = listOf(limitOption, showMoves)
-    override val inPlay = MidGame(12)
+    override val inPlay get() = recorded
     override val hasHands = true
 
     /** One pack is enough for so many players. */

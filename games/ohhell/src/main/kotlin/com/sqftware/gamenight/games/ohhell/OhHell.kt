@@ -12,7 +12,6 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -65,7 +64,7 @@ object OhHell : TrickGame<OhHellState>() {
     override val wire = 258
     override val players = 3..7
     override val options = listOf(cardsOption, backUp, unevenBids, missesScoreNothing)
-    override val inPlay = MidGame(20)
+    override val inPlay get() = recorded
 
     /** What taking exactly as many tricks as bid is worth, beside a point for each. */
     internal const val EXACT = 10
