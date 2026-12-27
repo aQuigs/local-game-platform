@@ -13,7 +13,6 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -70,7 +69,7 @@ object GoFish : CardGame<GoFishState> {
     override val serializer = GoFishState.serializer()
     override val players = 2..16
     override val options = listOf(bookOption, decks, goAgain)
-    override val inPlay = MidGame(105, deal = 2)
+    override val inPlay get() = recorded
     override val hasHands = true
 
     override fun howToPlay(rules: Rules) = lessons(rules)

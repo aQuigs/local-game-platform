@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -75,7 +74,7 @@ object CandyLand : Game<CandyLandState> {
     override val players = 2..4
     override val options = listOf(back)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(25, deal = 1)
+    override val inPlay get() = recorded
     override val hasHands = false
     override val hasChoices = false
 
