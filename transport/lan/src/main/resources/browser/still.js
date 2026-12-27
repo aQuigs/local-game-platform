@@ -22,13 +22,14 @@ function seen() {
 
 /** Draws the example of a table that the page it is in has its frame show, as the first of its `players` sees it there with the host's `look`, in a phone's window of its own, or only its `toy`. */
 window.show = () => {
-    const { dealt, look, toy } = frameElement.shown;
+    const { dealt, look, toy, isPlayed } = frameElement.shown;
     const page = document.getElementById('page');
     const drawn = () => h('main', { id: 'page' }, stillOf(dealt));
 
     // A table it cannot draw is left out, and How to play goes on without it
     try {
         document.body.classList.toggle('alone', Boolean(toy));
+        document.body.classList.toggle('played', Boolean(isPlayed));
         Object.assign(document.documentElement.dataset, pageLooks(look, dealt.view, 0));
         // Its pieces go from one table to the next as the page's do, as one sent it after another is a replay
         flying(page, () => {

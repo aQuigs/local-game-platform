@@ -6,8 +6,8 @@ const SVG = ['svg', 'g', 'image', 'use', 'circle', 'rect', 'path', 'text'];
 const ABOVE = 8;
 const EDGE = 152;
 
-// What an element answers to, which is no attribute of it
-const HANDLERS = ['onclick', 'onkeydown', 'onsubmit', 'onchange'];
+// What an element answers to, and the timer that what is drawn on it runs by, which are no attributes of it
+const PROPERTIES = ['onclick', 'onkeydown', 'onsubmit', 'onchange', 'timer'];
 
 /** An element. Its children are elements or text, never markup: much of the text is what another player typed. */
 export function h(tag, attributes = {}, ...children) {
@@ -15,7 +15,7 @@ export function h(tag, attributes = {}, ...children) {
     const node = document.createElementNS(space, tag);
 
     for (const [name, value] of Object.entries(attributes)) {
-        if (HANDLERS.includes(name)) node[name] = value;
+        if (PROPERTIES.includes(name)) node[name] = value;
         else if (value !== undefined && value !== false) node.setAttribute(name, name === 'style' ? withLate(value) : value);
     }
     node.append(...children.flat().filter(Boolean));
@@ -84,7 +84,7 @@ export function update(old, fresh) {
     for (const { name, value } of fresh.attributes) {
         if (old.getAttribute(name) !== value) old.setAttribute(name, value);
     }
-    for (const name of HANDLERS) old[name] = fresh[name];
+    for (const name of PROPERTIES) old[name] = fresh[name];
 
     const children = [...fresh.childNodes];
     // What is gone by its key goes first, for none of the rest to be drawn anew as they close up

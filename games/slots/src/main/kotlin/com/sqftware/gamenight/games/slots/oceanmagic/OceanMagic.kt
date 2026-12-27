@@ -41,7 +41,6 @@ internal abstract class Ocean(
     private val boostedPays: List<Pays> = pays,
     val tides: Tides,
     val wagers: List<Wager>,
-    override val inPlay: Int,
     private val freeStrips: Strips = strips,
     private val freeBubbles: Int = 0,
 ) : Slot {
@@ -129,7 +128,6 @@ internal data object OceanMagic : Ocean(
     Tides(plain = Tide(0.028), boosted = Tide(0.0245, blows = 0.17, mean = 1.75), free = Tide(0.0726), freeBoosted = Tide(0.0726, blows = 0.233, mean = 1.5)),
     // So many times the smallest bet, and the same with Bubble Boost
     wagers = listOf(false, true).flatMap { isBoosted -> listOf(1, 2, 3, 5, 10).map { Wager(it, isBoosted) } },
-    inPlay = 7,
 )
 
 /** Where a machine is with a spin, in the order that these come. */

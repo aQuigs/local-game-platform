@@ -104,7 +104,7 @@ object Slots : GamblingGame<SlotsState> {
     override val players = 1..16
     override val options = listOf(slotOption, buyInOption)
     override val category = GameCategory.GAMBLING
-    override val inPlay = MidGame(deal = 4_684) { slot(it).inPlay }
+    override val inPlay get() = recorded
     override val glimpse = MidGame(1, deal = 46, seats = 1)
     // Each seat's own machine
     override val hasHands = true

@@ -26,7 +26,7 @@ object Spanish21 : TwentyOne() {
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val players = 1..12
     override val options = limits.options + listOf(decksOption, matchOption, insuranceOption, softOption)
-    override val inPlay = MidGame(85)
+    override val inPlay get() = recordedSpanish21
     override val glimpse = MidGame(14, seats = 1)
 
     private fun matching(rules: Rules) = if (rules[decksOption] == 6) Matching(rank = 4, suited = 9) else Matching(rank = 3, suited = 12)

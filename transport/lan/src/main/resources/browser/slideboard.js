@@ -17,6 +17,9 @@ const { put, redraw } = live('.slideboard canvas', draw);
 let drawn = 0;
 let stop;
 
+// The board whose light last ran in a game that is only watched, and the timer it runs by there
+let watched = {};
+
 const middleOf = (square) => at(square).map((place, side) => FIRST[side] + APART[side] * place);
 
 /** How much of a timer is gone, which stands still while the game holds. */
@@ -76,13 +79,22 @@ function button(pen) {
     pen.fillText('STOP', x, y + DOME * .04);
 }
 
+/** The timer of a `board` that is only watched, from when it is first seen to run. */
+function timerOf(board) {
+    if (watched.board !== board) watched = { board, timer: { lasts: LONGEST, end: performance.now() + LONGEST } };
+
+    return watched.timer;
+}
+
 /**
  * A board of slides, whose light runs by the table's timer. A pointer that comes down anywhere on it stops that, as a key does where it is the button
- * with the focus, and each square where the light may go is a button.
+ * with the focus, and each square where the light may go is a button. A game that is only watched has no timer, so there the light runs from when it
+ * is first seen to.
  */
 export function slideBoard(pile, presses, timer, act) {
     const [board] = pile.pieces;
-    const canvas = Object.assign(h('canvas', { width: WIDE, height: HIGH, board: JSON.stringify(board) }), { timer });
+    const told = JSON.stringify(board);
+    const canvas = Object.assign(h('canvas', { width: WIDE, height: HIGH, board: told }), { timer: document.body.classList.contains('played') ? timerOf(told) : timer });
     const isStopped = isRunning(board) && presses.length > 0;
 
     if (isStopped) stop = () => act.play({ ...presses[0], after: drawn });

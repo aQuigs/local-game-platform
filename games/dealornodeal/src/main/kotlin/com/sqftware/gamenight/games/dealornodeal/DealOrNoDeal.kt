@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Measure
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -128,7 +127,7 @@ object DealOrNoDeal : Game<DealState> {
     override val players = 1..12
     override val options = listOf(bankerOption)
     override val category = GameCategory.SHOWS
-    override val inPlay = MidGame(50, deal = 2)
+    override val inPlay get() = recorded
     override val wire = 62
     override val hasHands = false
     override val isPassedAround = true

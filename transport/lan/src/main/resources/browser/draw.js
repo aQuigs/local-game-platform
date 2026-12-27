@@ -255,11 +255,11 @@ export const stillTable = (label = 'The table in the middle of a game') => h('di
 /** Only the toy of the table `dealt`. */
 export const stillToy = (dealt) => h('div', { class: 'toy' }, stillFrame({ loading: 'lazy', 'data-toy': JSON.stringify(dealt) }));
 
-/** Scales the window of a still table to fit what it is in, and tells it the table `dealt` to show with the host's `look`, unless it shows that already. */
-export function showExample(frame, dealt, look) {
+/** Scales the window of a still table to fit what it is in, and tells it the table `dealt` to show with the host's `look`, unless it shows that already, and whether that is of a game being played there. */
+export function showExample(frame, dealt, look, isPlayed = false) {
     frame.parentElement.style.setProperty('--scale', frame.parentElement.clientWidth / frame.offsetWidth);
     if (frame.shown?.dealt === dealt) return;
-    showIn(frame, { dealt, look });
+    showIn(frame, { dealt, look, isPlayed });
 }
 
 /** Has the window of a still toy show it, and once that has said where in it that is, only that, as wide as what it is in. */

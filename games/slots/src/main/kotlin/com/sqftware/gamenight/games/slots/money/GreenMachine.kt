@@ -47,8 +47,6 @@ internal data object GreenMachine : MoneySlot(
 
     fun pays(at: Int): Int = window(at).sumOf { WORTHS[it] ?: 0 }
 
-    override val inPlay = 61
-
     override val deck = deck(TokenSheet.GREENKEYS, bar(bare(81, 238, 78, 36), TokenSheet.GREENBARS)) { at -> bare(4 + 47 * at, 210, 44, 25) }
 
     override fun howToPlay(shown: Shown) = greenLessons(shown)

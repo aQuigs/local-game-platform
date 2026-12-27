@@ -42,7 +42,7 @@ export function watch(example, look, rules) {
     );
     const over = h('div', { class: 'replay' }, phone, bar);
 
-    const fit = () => showExample(frame, tables[shown], look);
+    const fit = () => showExample(frame, tables[shown], look, true);
 
     function close() {
         clearTimeout(timer);
