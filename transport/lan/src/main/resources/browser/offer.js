@@ -114,6 +114,16 @@ const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most 
 /** The plays that an offer to arrange pieces stands for, as the app's `Move.Arrange.plays`. */
 const playsOf = ({ pieces, to }) => pieces.flatMap(({ pile: from, position }) => to.filter((pile) => keyOf(pile) !== keyOf(from)).map((pile) => ({ type: 'play', from, positions: [position], to: pile, most: 1 })));
 
+/** Those of the moves offered that a try covers, or is the same as, as the app's `pointedOut`. */
+function pointedOut(moves) {
+    const times = new Map();
+    for (const move of moves.map((each) => JSON.stringify(each))) times.set(move, (times.get(move) ?? 0) + 1);
+    const tries = moves.filter(({ type, most }) => type === 'play' && most);
+    const isTried = (move) => move.type === 'play' && tries.some((each) => keyOf(each.to) === keyOf(move.to) && !isSame(each, move) && covers(each, move));
+
+    return moves.filter((move) => times.get(JSON.stringify(move)) > 1 || isTried(move));
+}
+
 /** A piece as it lies once its player has turned it so many degrees clockwise, if at all, as the app's `Piece.turned`. */
 export function turnedBy(piece, by) {
     if (piece?.type !== 'token' || !by) return piece;
@@ -134,7 +144,7 @@ export class Offer {
     #plays;
     #playsFrom = new Map();
 
-    // Those that a try covers, which are offered beside it only to be shown
+    // Those that a try covers, or is the same as, which are offered beside it only to be shown
     #pointedOut;
     #swaps;
     #pointed;
@@ -163,8 +173,7 @@ export class Offer {
         this.#supplies = new Set(view.piles.filter(({ layout, counts }) => layout === 'SUPPLY' && !counts?.length).map(({ id }) => keyOf(id)));
         this.#atTouch = new Set(view.piles.filter(({ playsAtTouch }) => playsAtTouch).map(({ id }) => keyOf(id)));
         this.#plays = [...kind('play'), ...kind('arrange').flatMap(playsOf)];
-        const tries = this.#plays.filter(({ most }) => most);
-        this.#pointedOut = this.#plays.filter((play) => !play.most && tries.some((each) => covers(each, play)));
+        this.#pointedOut = view.hidesMoves ? pointedOut(playing) : [];
         for (const play of this.#plays) {
             if (!this.#playsFrom.has(from(play))) this.#playsFrom.set(from(play), []);
             this.#playsFrom.get(from(play)).push(play);
@@ -280,13 +289,15 @@ export class Offer {
     }
 
     /** Whether the pile clicked for this move shows that it can be. */
-    shows({ type, to }) {
-        return !this.#hidesMoves || (type === 'flip' && !(this.sources.has(keyOf(to)) && this.#spread.has(keyOf(to))));
+    shows(move) {
+        const { type, to } = move;
+
+        return !this.#hidesMoves || (type === 'flip' && !(this.sources.has(keyOf(to)) && this.#spread.has(keyOf(to)))) || this.#pointedOut.some((offered) => covers(offered, move));
     }
 
     /** Whether the piece shows that it can be picked, as the app's `shows` has it for one. */
     showsPiece(pile, position) {
-        return !this.#hidesMoves || this.#pointedOut.some((play) => keyOf(play.from) === pile && play.positions.includes(position) && (!this.pick || holds(play, this.pick)));
+        return !this.#hidesMoves || this.#pointedOut.some((play) => play.type === 'play' && keyOf(play.from) === pile && play.positions.includes(position) && (!this.pick || holds(play, this.pick)));
     }
 
     isPicked(pile, position) {

@@ -388,6 +388,17 @@ class PickingTest {
     }
 
     @Test
+    fun whereAnythingMayBeTriedAPlaceIsPointedOutOnlyForAPickThatMayGoThere() {
+        val anything = play(0, 1, 2, 3).copy(most = 4)
+        fun isShown(vararg picked: Int, legal: List<Move>) =
+            touching(listOf(anything) + legal, *picked, view = view().copy(hidesMoves = true)).run { shows(checkNotNull(ready.values.singleOrNull())) }
+
+        assertEquals(listOf(true, false), listOf(isShown(1, 2, legal = listOf(play(1, 2))), isShown(0, 2, legal = listOf(play(1, 2)))))
+        assertTrue("where what is legal is as many as may be tried", isShown(0, 2, legal = listOf(anything)))
+        assertFalse("with nothing legal", isShown(0, 2, legal = emptyList()))
+    }
+
+    @Test
     fun aLoneLiveFlipAmongHeldMovesIsNotAllASeatCanDo() {
         val turn = Move.Flip(unseen, laid)
         val offer = Offer(view(), listOf(turn, Move.Flip(heap, laid)) + aboveTheSix, live = listOf(turn))

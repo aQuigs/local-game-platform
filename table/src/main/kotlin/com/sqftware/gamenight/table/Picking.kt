@@ -125,8 +125,13 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     private val playsFrom = plays.groupBy { it.from }
 
-    // Those that a try covers, which are offered beside it only to be shown
-    private val pointedOut by lazy { plays.filter { it.most != null }.let { tries -> plays.filter { play -> play.most == null && tries.any { it.covers(play) } } } }
+    // Those that a try covers, or is the same as, which are offered beside it only to be shown
+    private val pointedOut: List<Move> by lazy {
+        val times = playing.groupingBy { it }.eachCount()
+        val tries = playing.filter { it is Move.Play && it.most != null }
+
+        times.filter { (move, count) -> count > 1 || move is Move.Play && tries.any { it != move && it.covers(move) } }.keys.toList()
+    }
 
     private val keyed = if (view.hasKeyboard) Move.Write.keys(view.signs) else emptyList()
 
@@ -205,10 +210,10 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val picks: Boolean = sources.isNotEmpty()
 
     /** Whether the pile touched for this [move] shows that it can be. One to draw from always does, unless a hand is played from before it draws: whether that has what fits is for its player to see. */
-    fun shows(move: Move): Boolean = showsMoves || move is Move.Flip && (move.to !in sources || move.to !in sorted.spread)
+    fun shows(move: Move): Boolean = showsMoves || move is Move.Flip && (move.to !in sources || move.to !in sorted.spread) || pointedOut.any { it.covers(move) }
 
     /** Whether the piece shows that it can be picked: while anything may be tried, only one that makes a play with all that is picked already does, where the table points those out. */
-    fun shows(pile: PileId, position: Int): Boolean = showsMoves || pointedOut.any { it.from == pile && position in it.positions && (pick == null || pick in it) }
+    fun shows(pile: PileId, position: Int): Boolean = showsMoves || pointedOut.any { it is Move.Play && it.from == pile && position in it.positions && (pick == null || pick in it) }
 
     /** Piles that go whole to one of several others, so that a touch on one only picks it up. */
     val lifts: Set<PileId> = taken.groupBy { it.from }.filterValues { it.size > 1 }.keys - sources

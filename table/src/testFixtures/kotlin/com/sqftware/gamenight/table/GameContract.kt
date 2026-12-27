@@ -126,6 +126,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::aChainThatPartsIsShownAndPlayedToOnlyAtItsEnds,
         ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice,
         whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry(playthrough),
+        whereMovesAreShownASetIsPickedFromAnyPiecesAndOnlyWhatIsLegalIsPointedOut(playthrough),
         ::whatLiesOverABoardHidesNothingToTouchAndIsGoneAtTheEnd,
         ::whoeverIsConfidedInConfidesInAllTheRestAndNobodyWhoWatchesIs,
         aHandIsHandledForEveryoneAndLiesAsItDidButForWhatCameAndWent(),
@@ -588,8 +589,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
             // What a touch does turns on the pieces too, and a table is stuck where the only move there is cannot be made
             if (seen.moves.size == 1 || tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
                 val times = seen.moves.groupingBy { it }.eachCount()
-                val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Arrange || it is Move.Roll || it is Move.Write || it is Move.Flick || it is Move.Press || it is Move.Shoot || it is Move.Tilt || it is Move.Strike || it is Move.Hold || it is Move.Pull || it is Move.Lay || it is Move.Fill } - game.tries(match.state, seat).filter { it.always }.map { it.move }.toSet()
-                assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> times.getValue(move) > 1 || many.any { it != move && it.covers(move) } })
+                val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Arrange || it is Move.Roll || it is Move.Write || it is Move.Flick || it is Move.Press || it is Move.Shoot || it is Move.Tilt || it is Move.Strike || it is Move.Hold || it is Move.Pull || it is Move.Lay || it is Move.Fill }
+                // Beside which what is legal is offered too, where moves are shown
+                val always = game.tries(match.state, seat).filter { it.always }.map { it.move }.toSet()
+                assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> times.getValue(move) > 1 && move !in always || (many - always).any { it != move && it.covers(move) } })
                 assertEquals("$told: no touch makes", emptyList<Move>(), ByTouch(seen.view, seen.moves).beyondReach())
             }
         }
@@ -605,6 +608,32 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
             assertTrue("$told: says nothing of showMoves", showMoves in game.options)
             assertEquals("$told, $seat", emptyList<Move>(), offered.moves.drop(tries.size).filter { it !is Move.Say && it !is Move.Point && it !is Move.Use })
+        }
+    }
+
+    /** Whoever cannot pick what they take for a set is never told why it is none. */
+    private fun whereMovesAreShownASetIsPickedFromAnyPiecesAndOnlyWhatIsLegalIsPointedOut(playthrough: Playthrough<S>): MatchCheck<S> = check@{ match, told ->
+        if (!playthrough.rules[showMoves]) return@check
+        for (seat in match.able) {
+            val tries = game.tries(match.state, seat)
+            val seen = match.snapshot(seat)
+            assertEquals("$told, $seat can't try", emptyList<Move>(), tries.filterNot { it.always }.map { it.move }.filter { it is Move.Play && (it.most ?: 1) > 1 })
+            if (!seen.view.hidesMoves) continue
+
+            val offer = Offer(seen.view, seen.moves)
+            val legal = game.legalMoves(match.state, seat)
+            val tried = tries.filter { it.always }.map { it.move }.filterIsInstance<Move.Play>()
+            // One that goes by another word where a set may be tried has its button, and would hide which pieces make a set
+            val plays = legal.filterIsInstance<Move.Play>().filterNot { play -> tried.any { it.to == play.to && it.word != play.word } }
+            val apart = tried.flatMap { each -> each.positions.map { each.copy(positions = listOf(it), most = null) } }
+
+            assertEquals("$told, $seat is not shown", emptyList<Move>(), (plays.map { play -> play.most?.let { play.copy(positions = play.positions.take(it), most = null) } ?: play } + legal.filterIsInstance<Move.Flip>()).filterNot(offer::shows))
+            assertEquals("$told, $seat is shown", emptyList<Move>(), apart.filter { single -> offer.shows(single) && legal.none { it.covers(single) } })
+
+            for ((pile, positions) in apart.groupBy({ it.from }, { it.positions.single() })) {
+                val fitting = plays.filter { it.from == pile }.flatMap { it.positions }.toSet()
+                assertEquals("$told, $seat has in $pile", fitting, positions.filter { offer.shows(pile, it) }.toSet())
+            }
         }
     }
 

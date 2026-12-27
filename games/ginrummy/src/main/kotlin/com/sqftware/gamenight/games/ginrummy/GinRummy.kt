@@ -190,9 +190,9 @@ object GinRummy : CardGame<GinRummyState> {
     // A knock goes face down
     override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.to != knock
 
-    /** Of the places for a meld that are empty, only one that a meld may be laid in is shown, or tried in, and no hand that is. */
+    /** Of the places for a meld that are empty, only one that a meld may be laid in is shown, and no hand that is. */
     override fun view(state: GinRummyState, seat: Seat): TableView {
-        val places = if (state.stage != Stage.Answering) emptyList() else if (state.rules[showMoves]) state.lays().map { (it.move as Move.Play).to } else listOfNotNull(state.place)
+        val places = listOfNotNull(state.place.takeIf { state.stage == Stage.Answering })
         val spare = seats(2).flatMap { melds(it) + hand(it) }.filter { state.table[it].isEmpty() } - places.toSet()
         val whole = super.view(state, seat)
 
@@ -219,11 +219,11 @@ object GinRummy : CardGame<GinRummyState> {
 
         return when {
             stage is Stage.Discarding -> listOf(
-                tryAny(hand(seat), held.size, discard) { JUST_TAKEN },
-                tryAny(hand(seat), held.size, knock, word = "Knock") { (at) -> if (held[at] == stage.taken) JUST_TAKEN else "You have too much unmatched to knock" },
+                tryAny(hand(seat), held.size, discard, always = true) { JUST_TAKEN },
+                tryAny(hand(seat), held.size, knock, word = "Knock", always = true) { (at) -> if (held[at] == stage.taken) JUST_TAKEN else "You have too much unmatched to knock" },
             )
-            stage == Stage.Answering -> listOfNotNull(state.place?.let { place -> tryAny(hand(seat), held.size, place, most = held.size) { "That isn't a meld" } }) +
-                state.onto.map { meld -> tryAny(hand(seat), held.size, meld, word = state.adding(meld)) { "That can't be added there" } } +
+            stage == Stage.Answering -> listOfNotNull(state.place?.let { place -> tryAny(hand(seat), held.size, place, most = held.size, always = true) { "That isn't a meld" } }) +
+                state.onto.map { meld -> tryAny(hand(seat), held.size, meld, word = state.adding(meld), always = true) { "That can't be added there" } } +
                 Try(done) { "You have more to lay" }
             else -> emptyList()
         }

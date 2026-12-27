@@ -372,8 +372,8 @@ object Canasta : BookGame<CanastaState>(words) {
 
     override fun CanastaState.pickupTries(seat: Seat): List<Try> = if (table[discard].isEmpty()) emptyList() else books.getValue(teamOf(seat)).flatMap { id ->
         listOf(
-            Try(alone(id)) { whyNotTake(seat, it as Move.Play).orEmpty() },
-            tryAny(hand(seat), table[hand(seat)].size, id, most = 2, word = TAKE) { whyNotTake(seat, Move.Play(hand(seat), it, id)).orEmpty() },
+            Try(alone(id), always = true) { whyNotTake(seat, it as Move.Play).orEmpty() },
+            tryAny(hand(seat), table[hand(seat)].size, id, most = 2, word = TAKE, always = true) { whyNotTake(seat, Move.Play(hand(seat), it, id)).orEmpty() },
         )
     }
 

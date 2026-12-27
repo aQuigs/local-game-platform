@@ -196,7 +196,7 @@ object Kickback : CardGame<KickbackState> {
         if (isOrdering || draws > 0 || isEnding || held.isEmpty()) return emptyList()
 
         listOf(tryAny(hand(seat), held.size, discard, most = held.size, word = PLAY, always = true) { positions -> refusal(positions.map(held::get)) }) +
-            ending().map { Try(it.move) }
+            ending().map { Try(it.move, always = it.move is Move.Flip) }
     }
 
     override fun onward(state: KickbackState): KickbackState? = with(state) {

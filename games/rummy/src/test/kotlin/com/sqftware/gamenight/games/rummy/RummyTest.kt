@@ -67,8 +67,8 @@ class RummyTest {
     private fun each(vararg plays: String) = plays.map { cards(it).toSet() }.toSet()
 
     /** The melds in [held] alone. */
-    private fun meldsIn(held: String, acesHigh: Boolean = false, areShown: Boolean = true) =
-        game(held, rules = Rules.DEFAULT.with(Rummy.acesHighOption, acesHigh).with(showMoves, areShown)).copy(drawn = true).plays(melds[0])
+    private fun meldsIn(held: String, acesHigh: Boolean = false) =
+        game(held, rules = Rules.DEFAULT.with(Rummy.acesHighOption, acesHigh)).copy(drawn = true).plays(melds[0])
 
     /** What seat a is told of trying to play those cards. */
     private fun RummyState.tells(text: String, to: PileId): String {
@@ -174,17 +174,11 @@ class RummyTest {
         assertEquals(each(), meldsIn("7H *H *S"))
     }
 
-    /** One more than a meld needs is laid off on it, which comes to the same and leaves far fewer melds to offer. */
     @Test
-    fun aMeldIsLaidWithOnlyTheJokersItNeeds() {
-        assertEquals(each("7H 7S 7D", "7H 7S *H", "7H 7D *H", "7S 7D *H"), meldsIn("7H 7S 7D *H"))
-        assertEquals(each("7H 7S *H", "7H 7S *S"), meldsIn("7H 7S *H *S"))
-    }
-
-    @Test
-    fun aPlayerWhoHasToFindTheirMeldsMayLayMoreJokersThanOneNeeds() {
-        assertEquals(each("7H 7S *H", "7H 7S *S", "7H 7S *H *S"), meldsIn("7H 7S *H *S", areShown = false))
-        assertTrue("no set has five", meldsIn("7H 7S 7D 7C *H", areShown = false).none { it.size > 4 })
+    fun aMeldMayBeLaidWithMoreJokersThanItNeeds() {
+        assertEquals(each("7H 7S 7D", "7H 7S *H", "7H 7D *H", "7S 7D *H", "7H 7S 7D *H"), meldsIn("7H 7S 7D *H"))
+        assertEquals(each("7H 7S *H", "7H 7S *S", "7H 7S *H *S"), meldsIn("7H 7S *H *S"))
+        assertTrue("no set has five", meldsIn("7H 7S 7D 7C *H").none { it.size > 4 })
     }
 
     @Test
@@ -384,7 +378,7 @@ class RummyTest {
 
         assertTrue("$longest", longest <= 120)
         // The worst there are, or nearly: the biggest hand, all one run, and with every joker
-        assertEquals(491, Rummy.legalMoves(game("2H 3H 4H 5H 6H 7H 8H *H *S *H *S", rules = movesShown).copy(drawn = true), a).size)
+        assertEquals(1_363, Rummy.legalMoves(game("2H 3H 4H 5H 6H 7H 8H *H *S *H *S", rules = movesShown).copy(drawn = true), a).size)
         assertEquals(56, Rummy.legalMoves(game("2H 3H 4H 5H 6H 7H 8H 9H 10H JH QH").copy(drawn = true), a).size)
     }
 
