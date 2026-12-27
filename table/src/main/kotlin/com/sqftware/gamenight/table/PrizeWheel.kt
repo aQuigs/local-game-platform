@@ -39,9 +39,10 @@ data class PrizeWheel(val wedges: List<Wedge>, val stop: Int = 0, val turned: In
 
 /**
  * Part of a [PrizeWheel]. The last of its [words] is printed down it, a letter at a time, and any before that across it. On the edge of one,
- * they are across it in that [color] on black, or if it is green, in a darker one on that.
+ * they are across it in that [color] on black, or if it is green, in a darker one on that. One that [isGlittering] has specks all over
+ * it. Where a round green [token] lies on it, this is what that says: its last word large, and any before it small, both over that and under it.
  */
 @Serializable
-data class Wedge(val words: String, val color: WedgeColor)
+data class Wedge(val words: String, val color: WedgeColor, val isGlittering: Boolean = false, val token: String = "")
 
-enum class WedgeColor { RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE, PINK, BLACK, WHITE, SILVER, GOLD }
+enum class WedgeColor { RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE, PINK, BLACK, WHITE, SILVER, GOLD, AMBER, ROSE, ROYAL_BLUE }

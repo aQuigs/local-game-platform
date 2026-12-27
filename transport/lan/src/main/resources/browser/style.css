@@ -1154,6 +1154,12 @@ div.cell.fan { pointer-events: none; }
 .prize-wheel text { stroke: #000; }
 .prize-wheel .BLACK > g:not(.shadow) text { fill: #fff; stroke: #fff; }
 .prize-wheel .shadow { opacity: .27; }
+.prize-wheel .glitter { fill: none; stroke: #ffffff80; stroke-width: 7; stroke-linecap: round; }
+.prize-wheel .glitter.dark { stroke: #0000004d; }
+.prize-wheel .on-wedge .metal { fill: #17703a; }
+.prize-wheel .on-wedge .edge { fill: none; stroke: #0b2a17; stroke-width: 5; }
+.prize-wheel .on-wedge text { fill: #fff; stroke: #0b2a17; paint-order: stroke; }
+.prize-wheel .on-wedge .small { fill: #f6c62f; }
 .prize-wheel .hub { fill: #2f9a63; stroke: #1d6b44; stroke-width: 10; }
 .prize-wheel .pointer { top: 0; height: 15%; fill: #f4f5f7; stroke: #555b66; stroke-width: 4; filter: drop-shadow(0 2px 2px #0008); }
 

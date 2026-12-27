@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
+import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
@@ -52,6 +53,9 @@ enum class Phase {
     /** The letters that were called light up, and are turned one after another. */
     TURNING,
     SOLVING,
+
+    /** Lost, unless its player uses their Free Spin. */
+    LOSING,
 
     /** The puzzle is over, and everyone reads it. */
     OVER,
@@ -88,6 +92,13 @@ data class WheelState(
     /** What was last tried in vain in the bonus round. */
     val missed: String = "",
     val notice: Notice,
+    /** What each letter is worth that is called for the last spin. A game kept from when the wheel had other wedges has it only in what was said of that spin. */
+    val spun: Int = notice.text.filter(Char::isDigit).toIntOrNull() ?: 0,
+    /** Whether such a letter wins the Free Spin too. */
+    val isForFreeSpin: Boolean = false,
+    /** Who has the Free Spin, which is on the wheel until someone has won it, and never again. */
+    val freeSpin: Seat? = null,
+    val isFreeSpinWon: Boolean = false,
 ) {
     val puzzle: Puzzle get() = puzzles[number]
     val isBonus: Boolean get() = number == puzzles.lastIndex
@@ -105,7 +116,7 @@ data class WheelState(
 
 private fun String.indicesOf(isIt: (Char) -> Boolean) = indices.filterTo(mutableSetOf()) { isIt(this[it]) }
 
-/** Wheel of Fortune, as on US television: whoever solves a puzzle keeps what they earned in it, and the leader plays a bonus round. */
+/** Wheel of Fortune, as on US television, with its wheel of 1990: whoever solves a puzzle keeps what they earned in it, and the leader plays a bonus round. */
 object WheelOfFortune : Stocked<WheelState> {
     val puzzlesOption = RuleOption.Pick("wheelOfFortune.puzzles", "Puzzles", choices = listOf(2, 3, 4, 6), default = 4)
 
@@ -117,7 +128,7 @@ object WheelOfFortune : Stocked<WheelState> {
     override val options = listOf(puzzlesOption)
     override val category = GameCategory.SHOWS
     override val inPlay = MidGame(90, deal = 3)
-    override val wire = 65
+    override val wire = 285
     override val hasHands = false
     override val isPassedAround = true
 
@@ -140,6 +151,7 @@ object WheelOfFortune : Stocked<WheelState> {
     internal val pick = Move.Say("Pick a vowel")
     internal val toSolve = Move.Say("Solve")
     internal val neverMind = Move.Say("Never mind")
+    internal val useFreeSpin = Move.Say("Use Free Spin")
 
     internal fun call(letter: Char) = Move.Say("$letter")
 
@@ -169,6 +181,10 @@ object WheelOfFortune : Stocked<WheelState> {
             )
             phase == Phase.CALLING || phase == Phase.BUYING -> callable().map { letter -> call(letter).then { if (isBonus) picking(letter) else calling(letter) } } + listOfNotNull(neverMind.then { copy(phase = Phase.DECIDING) }.takeIf { phase == Phase.BUYING })
             phase == Phase.SOLVING -> listOfNotNull(solve(line).then { solving(it.line) }, neverMind.then { copy(phase = Phase.DECIDING) }.takeUnless { isBonus })
+            phase == Phase.LOSING -> listOf(
+                endTurn.then { ended("${turn.named} keeps the Free Spin.") },
+                useFreeSpin.then { copy(freeSpin = null, phase = Phase.DECIDING, notice = Notice("uses the Free Spin, and goes on", turn)) },
+            )
             else -> emptyList()
         }
     }
@@ -249,10 +265,21 @@ object WheelOfFortune : Stocked<WheelState> {
         return copy(seed = random.nextLong(), phase = Phase.SPINNING, stop = to, turned = TURNS * wedges + (stop - to).mod(wedges), spins = spins + 1, notice = Notice("spins the wheel…", turn))
     }
 
-    private fun WheelState.landed(): WheelState = when (wedges[stop].words) {
-        BANKRUPT -> copy(earned = earned.with(turn, 0)).passed("is bankrupt.", Sound.BUST)
-        LOSE_A_TURN -> passed("loses a turn.")
-        else -> if (isBonus) copy(called = GIVEN.toSet()).told().turning(GIVEN) else copy(phase = Phase.CALLING, notice = Notice("spins ${spun.dollars}. Call a consonant.", turn))
+    private fun WheelState.landed(): WheelState {
+        val wedge = wedges[stop]
+        val sum = wedge.sum
+
+        return when {
+            isBonus -> copy(called = GIVEN.toSet()).told().turning(GIVEN)
+            sum != null -> copy(
+                phase = Phase.CALLING,
+                spun = sum,
+                isForFreeSpin = wedge.isFreeSpin,
+                notice = Notice("spins ${sum.dollars}${if (wedge.isFreeSpin) " with the Free Spin on it." else ". Call a consonant."}", turn),
+            )
+            wedge.words == BANKRUPT -> copy(earned = earned.with(turn, 0)).passed("${turn.named} is bankrupt.", Sound.BUST)
+            else -> passed("${turn.named} loses a turn.")
+        }
     }
 
     private fun WheelState.calling(letter: Char): WheelState {
@@ -260,9 +287,12 @@ object WheelOfFortune : Stocked<WheelState> {
         val isBought = letter in VOWELS
         val paid = if (isBought) -price else spun * count
         val now = copy(called = called + letter, earned = earned.with(turn, earned[turn.index] + paid))
-        val told = if (count == 1) "There is one" else "There are $count"
+        if (count == 0) return now.passed("${turn.named} calls $letter. There is none.")
 
-        return if (count == 0) now.passed("calls $letter. There is none.") else now.copy(notice = Notice("calls $letter. $told${if (isBought) "." else ", for ${paid.dollars}."}", turn)).turning("$letter")
+        val isWon = !isBought && isForFreeSpin
+        val told = (if (count == 1) "There is one" else "There are $count") + (if (isBought) "" else ", for ${paid.dollars}") + if (isWon) " and the Free Spin" else ""
+
+        return now.copy(freeSpin = if (isWon) turn else freeSpin, isFreeSpinWon = isFreeSpinWon || isWon, notice = Notice("calls $letter. $told.", turn)).turning("$letter")
     }
 
     /** Turned together with the rest, once they are all picked. */
@@ -290,7 +320,7 @@ object WheelOfFortune : Stocked<WheelState> {
         line == puzzle.text -> solved()
         isBonus -> copy(missed = line, notice = Notice("It isn't $line.", sound = Sound.BUST))
         // All on one line of a small phone, with room for who is up
-        else -> passed("is wrong.").run { if (line.length > 30) this else copy(notice = Notice("It isn't $line. ${turn.named} is up.")) }
+        else -> passed(if (line.length > 30) "${turn.named} is wrong." else "It isn't $line.")
     }
 
     private fun WheelState.solved(): WheelState {
@@ -301,7 +331,11 @@ object WheelOfFortune : Stocked<WheelState> {
 
     private fun WheelState.over(said: String, sound: Sound) = copy(phase = Phase.OVER, shown = puzzle.board.indicesOf { it != ' ' }, lit = emptyList(), notice = Notice(said, sound = sound))
 
-    private fun WheelState.passed(said: String, sound: Sound? = null) = copy(turn = next, phase = Phase.DECIDING, notice = Notice("${turn.named} $said ${next.named} is up.", sound = sound))
+    /** The turn is over, as was [said], but for whoever has the Free Spin only if they don't use it. */
+    private fun WheelState.passed(said: String, sound: Sound? = null) =
+        if (turn == freeSpin) copy(phase = Phase.LOSING, notice = Notice("$said Free Spin?", sound = sound)) else ended(said, sound)
+
+    private fun WheelState.ended(said: String, sound: Sound? = null) = copy(turn = next, phase = Phase.DECIDING, notice = Notice("$said ${next.named} is up.", sound = sound))
 
     /** The next puzzle, which is started by the seat after the one that started this, or the bonus round for whoever leads, if they are tied for that the one of them who solved one last. */
     private fun WheelState.nextRound(): WheelState {
@@ -313,6 +347,6 @@ object WheelOfFortune : Stocked<WheelState> {
             else -> leaders.single() to "plays the bonus round"
         }
 
-        return WheelState(seed, puzzles, prize, number + 1, up, kept, solvers = solvers, stop = stop, spins = spins, notice = Notice(said, up))
+        return WheelState(seed, puzzles, prize, number + 1, up, kept, solvers = solvers, stop = stop, spins = spins, notice = Notice(said, up), freeSpin = freeSpin, isFreeSpinWon = isFreeSpinWon)
     }
 }

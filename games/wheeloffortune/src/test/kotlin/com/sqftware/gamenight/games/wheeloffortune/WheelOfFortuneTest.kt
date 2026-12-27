@@ -10,11 +10,15 @@ import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -41,7 +45,9 @@ class WheelOfFortuneTest : GameContract<WheelState>(WheelOfFortune) {
     private fun WheelState.settled(): WheelState = if (phase == Phase.TURNING) onward().settled() else this
 
     /** Having spun the first wedge with such [words] on it. */
-    private fun WheelState.spun(words: String) = played(WheelOfFortune.spin).copy(stop = wedges.indexOfFirst { it.words == words }).onward()
+    private fun WheelState.spun(words: String) = spunTo(wedges.indexOfFirst { it.words == words })
+
+    private fun WheelState.spunTo(stop: Int) = played(WheelOfFortune.spin).copy(stop = stop).onward()
 
     private fun WheelState.called(letter: Char) = played(WheelOfFortune.call(letter)).settled()
 
@@ -57,16 +63,16 @@ class WheelOfFortuneTest : GameContract<WheelState>(WheelOfFortune) {
 
     @Test
     fun aConsonantEarnsWhatWasSpunForEachTimeItIsThere() {
-        val called = start.spun("$600").called('T')
+        val called = start.spun("$800").called('T')
 
-        assertEquals(listOf(1800, 0, 0), called.earned)
+        assertEquals(listOf(2400, 0, 0), called.earned)
         assertEquals(ann, called.turn)
         assertEquals("__TT__ __T_", called.line)
     }
 
     @Test
     fun aLetterThatIsNotThereEndsTheTurnAndIsNotCalledAgain() {
-        val called = start.spun("$600").called('Z')
+        val called = start.spun("$800").called('Z')
 
         assertEquals(listOf(0, 0, 0), called.earned)
         assertEquals(bob, called.turn)
@@ -87,6 +93,76 @@ class WheelOfFortuneTest : GameContract<WheelState>(WheelOfFortune) {
         val state = start.copy(earned = listOf(900, 0, 0)).spun(LOSE_A_TURN)
 
         assertEquals(listOf(900, 0, 0) to bob, state.earned to state.turn)
+    }
+
+    private val freeSpinAt = WHEELS.first().indexOfFirst { it.isFreeSpin }
+
+    /** Ann has the Free Spin, won with the T's of "BETTER LATE". */
+    private val winner = start.spunTo(freeSpinAt).called('T')
+
+    @Test
+    fun theFreeSpinIsWonWithTheMoneyByALetterThatIsThere() {
+        assertEquals("$700 and the Free Spin! Call a consonant", WheelOfFortune.view(start.spunTo(freeSpinAt), ann).ask)
+        assertEquals(listOf(2100, 0, 0), winner.earned)
+        assertEquals(ann, winner.freeSpin)
+        assertFalse("off the wheel", winner.wedges.any { it.isFreeSpin })
+
+        val missed = start.copy(earned = listOf(0, 900, 0)).spunTo(freeSpinAt).called('Z')
+        assertEquals("still there", freeSpinAt, missed.wedges.indexOfFirst { it.isFreeSpin })
+        assertNull("a vowel wins nothing, wherever the wheel lies", missed.played(WheelOfFortune.buy).called('E').freeSpin)
+    }
+
+    @Test
+    fun whoeverHasTheFreeSpinIsAskedForItAtEveryTurnThatTheyLose() {
+        val lost = listOf(winner.spun(BANKRUPT), winner.spun(LOSE_A_TURN), winner.spun("$800").called('Z'), winner.solved("LITTLE LATE"))
+        assertEquals(
+            listOf("{0} is bankrupt. Free Spin?", "{0} loses a turn. Free Spin?", "{0} calls Z. There is none. Free Spin?", "It isn't LITTLE LATE. Free Spin?"),
+            lost.map { it.notice.text },
+        )
+
+        for (state in lost) {
+            assertEquals(listOf(endTurn, WheelOfFortune.useFreeSpin), state.moves())
+
+            val used = state.played(WheelOfFortune.useFreeSpin)
+            assertEquals(Triple(ann, Phase.DECIDING, null), Triple(used.turn, used.phase, used.freeSpin))
+            assertEquals("only once", bob, used.spun(LOSE_A_TURN).turn)
+
+            val kept = state.played(endTurn)
+            assertEquals(Triple(bob, Phase.DECIDING, ann), Triple(kept.turn, kept.phase, kept.freeSpin))
+            assertEquals("nobody else is asked", cat, kept.spun(LOSE_A_TURN).turn)
+        }
+        assertEquals("Bankrupt takes the money all the same", listOf(0, 0, 0), lost.first().played(WheelOfFortune.useFreeSpin).earned)
+    }
+
+    @Test
+    fun theFreeSpinLiesOnTheWheelInTheFirstTwoRoundsAndIsKeptForLaterOnes() {
+        val puzzles = List(5) { start.puzzle }
+        val rounds = generateSequence(start.copy(puzzles = puzzles)) { it.solved("BETTER LATE").onward() }.take(4)
+        assertEquals(listOf(true, true, false, false), rounds.map { state -> state.wedges.any { it.isFreeSpin } }.toList())
+
+        val won = generateSequence(winner.copy(puzzles = puzzles)) { it.solved("BETTER LATE").onward() }.take(4)
+        assertEquals(listOf(ann to false), won.map { state -> state.freeSpin to state.wedges.any { it.isFreeSpin } }.distinct().toList())
+    }
+
+    @Test
+    fun eachRoundHasTheWheelOfTheShow() {
+        val wheels = WHEELS.map { wheel -> wheel.map { it.words } }
+
+        assertEquals(listOf(24, 24, 24, 24), wheels.map { it.size })
+        assertEquals(listOf(1, 1, 2, 2), wheels.map { wheel -> wheel.count { it == BANKRUPT } })
+        assertEquals(listOf(1, 1, 1, 1), wheels.map { wheel -> wheel.count { it == LOSE_A_TURN } })
+        assertEquals(listOf(150 to 1000, 150 to 2500, 150 to 3500, 200 to 5000), WHEELS.map { wheel -> wheel.mapNotNull { it.sum }.let { it.min() to it.max() } })
+        assertTrue("no two alike side by side", WHEELS.all { wheel -> (wheel + wheel.first()).zipWithNext().all { (one, next) -> one.color != next.color } })
+    }
+
+    /** Its wheel had other wedges then, so what it lies at now says nothing of what was spun. */
+    @Test
+    fun aGameKeptFromBeforeTheClassicWheelGoesOnForWhatWasSpun() {
+        val before = Json.encodeToJsonElement(WheelState.serializer(), start.copy(phase = Phase.CALLING, stop = freeSpinAt, notice = Notice("spins $2,500. Call a consonant.", ann))).jsonObject - setOf("spun", "isForFreeSpin", "freeSpin", "isFreeSpinWon")
+        val read = Json.decodeFromJsonElement(WheelState.serializer(), JsonObject(before))
+
+        assertEquals("$2,500! Call a consonant", WheelOfFortune.view(read, ann).ask)
+        assertEquals(listOf(7500, 0, 0) to null, read.called('T').let { it.earned to it.freeSpin })
     }
 
     @Test
