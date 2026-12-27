@@ -207,8 +207,8 @@ let goalDue = null;
 let isFirstGame = false;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
-// Which games are looked through in a vote: those of a medium, for so many players, of these lengths and difficulties. The number is null for any, and undefined for as many as are seated.
-const UNFILTERED = { difficulty: [], length: [], isFiltering: false };
+// Which games are looked through in a vote: those of a medium, for so many players, of these lengths and difficulties, with those words in their names. The number is null for any, and undefined for as many as are seated.
+const UNFILTERED = { difficulty: [], length: [], isFiltering: false, words: '' };
 let browsing = { medium: 'CARD', ...UNFILTERED };
 let offered = {};
 let made = null;
