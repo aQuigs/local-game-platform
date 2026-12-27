@@ -1674,7 +1674,7 @@ button.slideboard { cursor: pointer; }
         &:has(.tsuro) { --rest: 303px; }
         /* With no cards and one line for the other player, all the room there is */
         &:has(.battleship, .ocean_grid) { --rest: 248px; }
-        &:has(.shelves) { --rest: 308px; }
+        &:has(.shelves, .shelf_sets) { --rest: 308px; }
     }
     @media (orientation: landscape) {
         &.table.table { --rest: 58px; }

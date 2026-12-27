@@ -137,15 +137,14 @@ class OutlinedTest {
         assertEquals(1, played.size)
     }
 
-    /** On shelves, where the cell of a space reaches over the one behind it. */
-    @Test
-    fun aTapInASpaceThatCannotBeGoneToIsForNoneBesideIt() {
-        val match = Match.start(TicTacToe3D, players = 2, Rules.DEFAULT, seed = 1)
+    /** On the shelves of a game by these [rules], where the cell of a space reaches over the one behind it: in one that is [closed], and in the one before that. */
+    private fun assertNoneIsGoneToFrom(closed: String, before: String, rules: Rules) {
+        val match = Match.start(TicTacToe3D, players = 2, rules, seed = 1)
         val (view, moves) = match.snapshot(match.toAct.single()).run { view to moves }
-        val shelves = PrintedBoard.SHELVES
+        val shelves = checkNotNull(view.board)
         val seats = listOf("Ann", "Bob").mapIndexed { index, name -> SeatUi(Seat(index), name, toAct = Seat(index) in match.toAct, here = Seat(index) in match.toAct) }
         compose.show { GameTable(TableUi(view, seats, mapOf(match.toAct.single() to moves)), { _, move -> played += move }) }
-        val (box, lies) = view.piles.first { it.id.name == "232" }.let { bounds(it.id) to it.place as PilePlace.Cell }
+        val (box, lies) = view.piles.first { it.id.name == before }.let { bounds(it.id) to it.place as PilePlace.Cell }
 
         fun goneTo(space: String): List<PileId> {
             val (left, right, _, foot) = shelves.outlines.getValue(space).corners
@@ -159,9 +158,15 @@ class OutlinedTest {
             return played.map { (it as Move.Play).to }
         }
 
-        assertEquals("the center, which nobody may start in", emptyList<PileId>(), goneTo("222"))
-        assertEquals(List(15) { PileId("232") }, goneTo("232"))
+        assertEquals("the center, which nobody may start in", emptyList<PileId>(), goneTo(closed))
+        assertEquals(List(15) { PileId(before) }, goneTo(before))
     }
+
+    @Test
+    fun aTapInASpaceThatCannotBeGoneToIsForNoneBesideIt() = assertNoneIsGoneToFrom("222", before = "232", Rules.DEFAULT)
+
+    @Test
+    fun norIsOneAmongTheSmallerSpacesOfThreeSets() = assertNoneIsGoneToFrom("522", before = "532", Rules.DEFAULT.with(TicTacToe3D.fourthOption, true))
 
     @Test
     fun aFingerThatIsHeldOnASpaceGoesNowhere() {

@@ -18,7 +18,6 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -47,46 +46,63 @@ data class TicTacToe3DState(
     /** Both seats, if it is a tie. */
     val winners: Set<Seat> = emptySet(),
     val said: Notice? = Notice("starts outside the center", red),
+    /** Whether it is played on three sets of shelves, for a fourth dimension. */
+    val isIn4D: Boolean = false,
 ) {
+    internal val shelves: Shelves get() = if (isIn4D) Shelves.THREE_SETS else Shelves.ONE_SET
+
     val turn: Seat get() = if (marbles.size % 2 == 0) red else red.other
 
     val last: Space? get() = marbles.keys.lastOrNull()
 
     /** The center is in more lines than any other space, so whoever could start there would win most games. */
-    val open: List<Space> get() = spaces.filter { it !in marbles && (it != center || marbles.isNotEmpty()) }
+    val open: List<Space> get() = shelves.spaces.filter { it !in marbles && (it != shelves.center || marbles.isNotEmpty()) }
 
     /** The lines that the last marble finished. */
     val made: List<Set<Space>> get() = last?.let { finished(marbles.getValue(it), it) }.orEmpty()
 
-    fun lines(seat: Seat): List<Set<Space>> = lines.filter { line -> line.all { marbles[it] == seat } }
+    fun lines(seat: Seat): List<Set<Space>> = shelves.lines.filter { line -> line.all { marbles[it] == seat } }
 
     /** The lines that are all [seat]'s with a marble of its in [space]. */
-    fun finished(seat: Seat, space: Space): List<Set<Space>> = lines.filter { line -> space in line && (line - space).all { marbles[it] == seat } }
+    fun finished(seat: Seat, space: Space): List<Set<Space>> = shelves.lines.filter { line -> space in line && (line - space).all { marbles[it] == seat } }
 
     /** How many marbles [seat] has yet to place. */
-    fun left(seat: Seat): Int = (spaces.size + if (seat == red) 1 else 0) / 2 - marbles.values.count { it == seat }
+    fun left(seat: Seat): Int = (shelves.spaces.size + if (seat == red) 1 else 0) / 2 - marbles.values.count { it == seat }
+
+    // A game saved without its last state is checked against this text, as it was before there was a fourth dimension, which the house rules tell too
+    override fun toString() = "TicTacToe3DState(red=$red, endsAtLine=$endsAtLine, marbles=$marbles, winners=$winners, said=$said)"
 }
 
-/** 3D Tic-Tac-Toe: two seats fill three clear shelves with marbles, each to get three of its own in a line as often as it can, on one shelf or through them all. */
+/**
+ * 3D Tic-Tac-Toe: two seats fill three clear shelves with marbles, each to get three of its own in a line as often as it can, on one shelf or through them all.
+ * In 4D there are three sets of those side by side, and a line may run through all of them too. Whoever starts there could always force the first line.
+ */
 object TicTacToe3D : Game<TicTacToe3DState> {
-    val firstLineOption = RuleOption.Switch("tictactoe3d.firstLine", "First line wins", default = false)
+    val fourthOption = RuleOption.Switch("tictactoe3d.fourth", "4D", default = false)
+    val firstLineOption = RuleOption.Switch("tictactoe3d.firstLine", "First line wins", default = false, onlyWith = { !it[fourthOption] })
 
     override val name = "3D Tic-Tac-Toe"
     override val overview = "Tic-tac-toe in three layers. Drop marbles onto a tower of boards, and line up three across, up or slantwise as often as you can."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = TicTacToe3DState.serializer()
-    override val wire = 153
+    override val wire = 287
     override val players = 2..2
-    override val options = listOf(firstLineOption)
+    override val options = listOf(fourthOption, firstLineOption)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(13)
+    override val inPlay = MidGame { rules -> if (rules[fourthOption]) 25 else 13 }
     override val hasHands = false
 
     internal fun supply(seat: Seat) = PileId("marbles", seat)
 
     override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
-    override fun start(players: Int, rules: Rules, seed: Long) = TicTacToe3DState(seats(players).random(Random(seed)), rules[firstLineOption])
+    override fun start(players: Int, rules: Rules, seed: Long): TicTacToe3DState {
+        val red = seats(players).random(Random(seed))
+        val isIn4D = rules[fourthOption]
+        val said = Notice(if (isIn4D) "goes first" else "starts outside the center", red)
+
+        return TicTacToe3DState(red, endsAtLine = !isIn4D && rules[firstLineOption], said = said, isIn4D = isIn4D)
+    }
 
     override fun choices(state: TicTacToe3DState, seat: Seat): List<Choice<TicTacToe3DState>> {
         if (seat != state.turn) return emptyList()
@@ -106,17 +122,17 @@ object TicTacToe3D : Game<TicTacToe3DState> {
     override fun view(state: TicTacToe3DState, seat: Seat): TableView {
         // Once it is over, every line that won it
         val lit = (state.winners.singleOrNull()?.let(state::lines) ?: state.made).flatten().toSet()
-        val board = spaces.map { space ->
+        val board = state.shelves.all.map { space ->
             val glow = if (space in lit) Glow.WON else Glow.MOVED.takeIf { space == state.last }
             val marble = state.marbles[space]?.let { state.marble(it) }
 
-            PileView(space.pile, space.title, PileLayout.STACK, listOfNotNull(marble), space.cell, kind = PieceKind.MARBLE, glow = listOfNotNull(glow).associateBy { 0 })
+            PileView(space.pile, state.shelves.title(space), PileLayout.STACK, listOfNotNull(marble), state.shelves.cell(space), kind = PieceKind.MARBLE, glow = listOfNotNull(glow).associateBy { 0 })
         }
         val left = seats(2).map { PileView(supply(it), "", PileLayout.STACK, List(state.left(it)) { _ -> state.marble(it) }, kind = PieceKind.MARBLE) }
         val colors = seats(2).map { Fact(state.marble(it).color.title, seats = setOf(it)) }
         val counts = if (state.endsAtLine) emptyList() else seats(2).map { Fact("Lines", "${state.lines(it).size}", setOf(it)) }
 
-        return TableView(board + left, state.said, colors + counts, board = PrintedBoard.SHELVES)
+        return TableView(board + left, state.said, colors + counts, board = state.shelves.print)
     }
 
     private fun TicTacToe3DState.marble(seat: Seat) = Orb(if (seat == red) Dye.RED else Dye.BLUE)

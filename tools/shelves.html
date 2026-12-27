@@ -6,24 +6,27 @@ farther apart than real ones, for none to hide another from this high. Open this
 app/src/main/res/drawable-nodpi/shelves.webp, and `outlines` as table/src/main/resources/board/shelves.txt: each space by its shelf from the top, its
 row from the back and its column, with its corners in thousandths of how wide the picture is, down from the upper left corner of the square at its foot.
 All is measured in spaces, and the picture in the cells of `PrintedBoard.SHELVES`.
+With `?4d` at the end of its address, it is three such sets side by side, for `PrintedBoard.SHELF_SETS`: save those as shelf_sets.webp and shelf_sets.txt,
+where the shelves of one set are counted after those of the one to its left.
 -->
 <meta charset="utf-8">
 <style>body { margin: 0; background: #1d5c3f; } canvas { display: block; max-width: 100%; }</style>
 <canvas></canvas>
 <script type="module">
-const COLUMNS = 200, ROWS = 290, PIXELS = 6;
+// Three sets are seen from so far that every line there is looks straight, with even steps
+const { SETS, COLUMNS, ROWS, PIXELS, RIM, RISE, PITCH, AWAY, SCALE, DOWN } = location.search === '?4d'
+    ? { SETS: 3, COLUMNS: 300, ROWS: 282, PIXELS: 5, RIM: .11, RISE: 5.9, PITCH: 58, AWAY: 1e6, SCALE: 29.2, DOWN: 142 }
+    : { SETS: 1, COLUMNS: 200, ROWS: 290, PIXELS: 6, RIM: .2, RISE: 1.94, PITCH: 26, AWAY: 34, SCALE: 54.647, DOWN: 144 };
 
 const SHELVES = 3, SIDE = 3;
-const EDGE = SIDE / 2 + .2, CORNER = .22, THICK = .085;
-const RISE = 1.94;
+const EDGE = SIDE / 2 + RIM, CORNER = .22, THICK = .085;
+const BESIDE = 2 * EDGE + .18;
 const POST = .075, POST_AT = EDGE - .13;
 const HOLLOW = .27;
 
 // Seen from in front and above, by someone who sits at the table
-const PITCH = 26 * Math.PI / 180, AWAY = 34;
-const [SIN, COS] = [Math.sin(PITCH), Math.cos(PITCH)];
+const [SIN, COS] = [Math.sin, Math.cos].map((of) => of(PITCH * Math.PI / 180));
 const MIDDLE = RISE * (SHELVES - 1) / 2;
-const ZOOM = 1858, DOWN = 144;
 
 const canvas = document.querySelector('canvas');
 canvas.width = COLUMNS * PIXELS;
@@ -32,12 +35,15 @@ const pen = canvas.getContext('2d');
 pen.scale(PIXELS, PIXELS);
 pen.lineJoin = pen.lineCap = 'round';
 
-/** Where a point so far right of the middle, back from it and up is seen, in cells. */
+/** Which of the sets is drawn. */
+let set = 0;
+
+/** Where a point of the [set] so far right of its middle, back from it and up is seen, in cells. */
 function seen([right, back, up]) {
     const high = up - MIDDLE;
-    const far = AWAY + back * COS - high * SIN;
+    const scale = SCALE * AWAY / (AWAY + back * COS - high * SIN);
 
-    return [COLUMNS / 2 + ZOOM * right / far, DOWN - ZOOM * (back * SIN + high * COS) / far];
+    return [COLUMNS / 2 + scale * (right + (set - (SETS - 1) / 2) * BESIDE), DOWN - scale * (back * SIN + high * COS)];
 }
 
 function trace(points, isOpen = false) {
@@ -141,6 +147,15 @@ function post(right, back, from, to) {
     fill(gradient([low[0] - wide, 0], [low[0] + wide, 0], [[0, 'rgba(255, 255, 255, .85)'], [.2, 'rgba(120, 170, 170, .5)'], [.42, 'rgba(255, 255, 255, .75)'], [.6, 'rgba(190, 225, 225, .3)'], [.84, 'rgba(90, 140, 142, .55)'], [1, 'rgba(255, 255, 255, .8)']]));
 }
 
+/** The steel stud that fills the hollow in the very middle of three sets. */
+function stud(up) {
+    for (const [radius, lift] of [[HOLLOW * 1.05, 0], [HOLLOW * .8, .07]]) {
+        trace(ring(0, 0, up + lift, radius));
+        fill(gradient(seen([-radius, radius, up]), seen([radius, -radius, up]), [[0, '#f4f8f8'], [.35, '#9fb0b1'], [.6, '#dfe8e8'], [1, '#6f8283']]));
+        stroke('rgba(14, 44, 46, .6)', .35);
+    }
+}
+
 /** What holds a shelf to a post. */
 function collar(right, back, up) {
     const radius = POST * 1.75;
@@ -150,24 +165,29 @@ function collar(right, back, up) {
     stroke('rgba(20, 60, 62, .5)', .3);
 }
 
-shadow();
-for (let level = 0; level < SHELVES; level++) {
-    const up = level * RISE;
-    shelf(up);
+for (set = 0; set < SETS; set++) {
+    shadow();
 
-    for (const back of [POST_AT, -POST_AT]) for (const right of [-POST_AT, POST_AT]) {
-        if (level < SHELVES - 1) post(right, back, up, up + RISE - THICK);
-        collar(right, back, up);
+    for (let level = 0; level < SHELVES; level++) {
+        const up = level * RISE;
+        shelf(up);
+        if (set === 1 && level === 1) stud(up);
+
+        for (const back of [POST_AT, -POST_AT]) for (const right of [-POST_AT, POST_AT]) {
+            if (level < SHELVES - 1) post(right, back, up, up + RISE - THICK);
+            collar(right, back, up);
+        }
     }
 }
 
 /** From the upper left corner of the square at the foot of the picture. */
 const point = (at) => seen(at).map((cells, down) => Math.round((cells - down * (ROWS - COLUMNS)) / COLUMNS * 1000)).join();
 
-window.outlines = range(SHELVES, (shelf) => range(SIDE, (row) => range(SIDE, (column) => {
+window.outlines = range(SETS, (at) => range(SHELVES, (shelf) => range(SIDE, (row) => range(SIDE, (column) => {
+    set = at;
     const [left, far, up] = [column - 1.5, 1.5 - row, (SHELVES - 1 - shelf) * RISE];
     const corners = [[left, far, up], [left + 1, far, up], [left + 1, far - 1, up], [left, far - 1, up]];
 
-    return `${shelf + 1}${row + 1}${column + 1} ${corners.map(point).join(' ')}`;
-}))).flat(2).join('\n') + '\n';
+    return `${set * SHELVES + shelf + 1}${row + 1}${column + 1} ${corners.map(point).join(' ')}`;
+})))).flat(3).join('\n') + '\n';
 </script>
