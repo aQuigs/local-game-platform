@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.DominoLine
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -34,7 +33,7 @@ object AllFives : DrawGame() {
     override val overview = "Dominoes where you score as you play, whenever the open ends of the line add up to a multiple of five."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val options = listOf(anywayOption, targetOption, showMoves)
-    override val inPlay = MidGame(12)
+    override val inPlay get() = recordedAllFives
 
     override fun teams(players: Int, rules: Rules) = if (players == 4) teamsAcross(2, each = 2) else null
 

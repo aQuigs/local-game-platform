@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -97,7 +96,7 @@ object MexicanTrain : Game<MexicanTrainState> {
     override val serializer = MexicanTrainState.serializer()
     override val wire = 268
     override val category = GameCategory.TILES
-    override val inPlay = MidGame(50, deal = 1)
+    override val inPlay get() = recorded
     override val players = 2..8
     override val options = listOf(roundsOption, doublesOption, anywhereOption, footOption, showMoves)
     override val hasHands = true

@@ -18,7 +18,6 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -98,7 +97,7 @@ object Canasta : BookGame<CanastaState>(words) {
     override val wire = 165
     override val players = 2..6
     override val options = listOf(targetOption, alwaysFrozen, showMoves)
-    override val inPlay = MidGame(60)
+    override val inPlay get() = recorded
 
     internal const val OUT = 100
     internal const val CONCEALED = 200

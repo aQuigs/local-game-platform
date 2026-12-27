@@ -11,7 +11,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -113,7 +112,7 @@ object ShutTheBox : Game<ShutTheBoxState> {
     override val players = 1..6
     override val options = listOf(tilesOption, cumulativeOption, roundsOption)
     override val category = GameCategory.DICE
-    override val inPlay = MidGame(10)
+    override val inPlay get() = recorded
     override val hasHands = false
     override val isPassedAround = true
 
