@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -92,7 +91,7 @@ object DontBreakTheIce : Game<IceState> {
     override val players = 2..8
     override val options = listOf(oneRoundOption)
     override val category = GameCategory.COORDINATION
-    override val inPlay = MidGame(8, deal = 1)
+    override val inPlay get() = recorded
     override val hasHands = false
     override val wire = 143
 

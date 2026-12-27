@@ -178,21 +178,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The games that have none to watch in How to play: Mao's rules are never told and an open table has none, and the rest are yet to be recorded. No new one is added. */
-private val UNWATCHED = setOf(
-    "8-Ball Pool", "9-Ball Pool", "Barrel of Monkeys",
-    "Booby Trap",
-    "Couronne",
-    "Deck Shuffleboard", "Don't Break the Ice",
-
-    "Hot Hoops", "Hungry Hungry Hippos", "Jenga", "KerPlunk",
-    "Labyrinth", "Mao",
-    "Open Table", "Paper Football", "Perfection",
-    "Puppy Racers", "Rebound", "Ringer",
-
-    "Table Shuffleboard", "Thin Ice", "Twister",
-
-)
+/** The only games without one to watch in How to play: the rules of Mao are never told, and an open table has none. */
+private val UNWATCHED = setOf("Mao", "Open Table")
 
 class CatalogTest {
     /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Canasta, which cards to hold until they make one, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
@@ -225,7 +212,7 @@ class CatalogTest {
     /** So that a newcomer can watch each played, but for those [UNWATCHED]. */
     @Test
     fun everyGameHasOneToWatch() {
-        assertEquals(UNWATCHED.sorted(), Catalog.filter { it.inPlay !is Recording }.map { it.name }.sorted())
+        assertEquals(UNWATCHED, Catalog.filter { it.inPlay !is Recording }.map { it.name }.toSet())
     }
 
     @Test

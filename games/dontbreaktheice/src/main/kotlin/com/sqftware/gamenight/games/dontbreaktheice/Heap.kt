@@ -2,10 +2,10 @@ package com.sqftware.gamenight.games.dontbreaktheice
 
 import com.sqftware.gamenight.table.IceBlock
 import com.sqftware.gamenight.table.IceTray
+import java.lang.StrictMath.asin
+import java.lang.StrictMath.atan2
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.asin
-import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.serialization.Serializable

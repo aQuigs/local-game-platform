@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.shuffleboard
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.RuleOption
@@ -18,8 +17,8 @@ import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.with
+import java.lang.StrictMath.hypot
 import kotlin.math.abs
-import kotlin.math.hypot
 
 /** How wide the lines of a court are painted, and how far from the far baseline its dead line lies. */
 internal const val LINE = INCH
@@ -60,7 +59,7 @@ object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, spr
     override val name = "Deck Shuffleboard"
     override val overview = "Shuffleboard as on a cruise ship. Push discs down the court with a cue, land on the high numbers, and knock the other side into 10 off."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
-    override val inPlay = MidGame(7, deal = 3)
+    override val inPlay get() = recordedDeckShuffleboard
     override val wire = 274
     override val ask = "Push your disc with the cue and let go"
 

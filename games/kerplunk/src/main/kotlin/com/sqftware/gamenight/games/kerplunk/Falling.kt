@@ -3,8 +3,8 @@ package com.sqftware.gamenight.games.kerplunk
 import com.sqftware.gamenight.table.Round
 import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.Vector3
+import java.lang.StrictMath.hypot
 import kotlin.math.abs
-import kotlin.math.hypot
 
 /** How many steps a tick is worked out in, and how long each is, in seconds. */
 private const val STEPS = 16

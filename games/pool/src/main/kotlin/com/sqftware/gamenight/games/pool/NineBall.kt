@@ -4,7 +4,6 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PoolTable.Reach
@@ -49,8 +48,7 @@ object NineBall : Pool<Nine>(Nine()) {
     override val serializer = PoolState.serializer(Nine.serializer())
     override val wire = 278
     override val options = listOf(callOption, lineOption, strayOption, weakOption, pushOption, breakOption, threeOption, missOption, cushionOption)
-    // The 1 goes in, then the 2
-    override val inPlay = MidGame(7, deal = 36)
+    override val inPlay get() = recordedNineBall
 
     override fun howToPlay(rules: Rules) = howToPlayNineBall(rules)
 

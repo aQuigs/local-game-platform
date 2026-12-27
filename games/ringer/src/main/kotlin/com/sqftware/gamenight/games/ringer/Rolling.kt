@@ -6,8 +6,8 @@ import com.sqftware.gamenight.table.Round
 import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
+import java.lang.StrictMath.pow
 import kotlin.math.abs
-import kotlin.math.pow
 import kotlin.math.sign
 import kotlinx.serialization.Serializable
 
@@ -46,7 +46,7 @@ private const val EVENER = 0.6
 private const val HARDEST = 4.0
 
 /** How fast a finger that went [fast] sends a shooter, as a [Move.Shoot] has it. */
-internal fun sent(fast: Int) = minOf(MEDIUM * (fast / MEDIUM_FINGER).pow(EVENER), HARDEST)
+internal fun sent(fast: Int) = minOf(MEDIUM * pow(fast / MEDIUM_FINGER, EVENER), HARDEST)
 
 internal val Down = Vector3(0.0, 0.0, -1.0)
 
@@ -67,7 +67,7 @@ data class Marble(
 ) {
     val isRolling: Boolean get() = speed != Vector.NONE || spins != Vector3.NONE
 
-    private val weight get() = if (isHeld) 0.0 else 1 / radius.pow(3)
+    private val weight get() = if (isHeld) 0.0 else 1 / pow(radius, 3.0)
 
     private val round get() = Round(radius)
 

@@ -35,12 +35,12 @@ import com.sqftware.gamenight.table.Hoops.Companion.floor
 import com.sqftware.gamenight.table.Hoops.Hits
 import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Vector3
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.hypot
+import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.sign
-import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit

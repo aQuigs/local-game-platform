@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.table
 
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

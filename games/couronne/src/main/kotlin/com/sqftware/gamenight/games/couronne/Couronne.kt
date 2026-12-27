@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -113,7 +112,7 @@ object Couronne : Game<CouronneState> {
     override val options = listOf(ringsOption, lineOption, strayOption, costOption, straightOption, leftOption, blowOption)
     override val wire = 279
 
-    override val inPlay = MidGame(12)
+    override val inPlay get() = recorded
 
     override fun howToPlay(rules: Rules) = howToPlayCouronne(rules)
 

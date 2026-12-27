@@ -5,9 +5,9 @@ import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.Stick.Hole
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Vector3
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.sin
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.random.Random
 
 internal const val STICKS = 30

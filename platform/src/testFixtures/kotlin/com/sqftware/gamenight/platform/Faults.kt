@@ -10,10 +10,11 @@ fun Example.faults(most: Long): List<String> {
     val said = listOf(said.orEmpty()) + steps.map { it.said.orEmpty() }
     val changes = said.indices.filter { it == 0 || said[it] != said[it - 1] }
     val shown = changes.zipWithNext { from, to -> said[from] to steps.subList(from, to).sumOf { it.after } }
-    val length = packed().length
+    val packed = packed()
 
     return listOfNotNull(
-        "$length letters packed, where $most fit".takeIf { length > most },
+        "${packed.length} letters packed, where $most fit".takeIf { packed.length > most },
+        "More than a guest's app unpacks or shows".takeIf { unpackedExample(packed)?.shown() == null },
         "${steps.size} steps, where $MOST_STEPS are shown".takeIf { steps.size > MOST_STEPS },
     ) + said.distinct().filter { it.length > LONGEST_SAID }.map { "${it.length} letters, where $LONGEST_SAID fit: $it" } +
         shown.filter { (_, lasts) -> lasts < READ_IN }.map { (line, lasts) -> "Gone in $lasts ms: $line" }

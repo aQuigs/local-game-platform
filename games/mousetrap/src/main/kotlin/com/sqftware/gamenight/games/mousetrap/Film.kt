@@ -6,9 +6,9 @@ import com.sqftware.gamenight.table.Clacked
 import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.Way
+import java.lang.StrictMath.exp
 import java.util.EnumMap
 import java.util.TreeMap
-import kotlin.math.exp
 import kotlin.math.roundToInt
 
 /**

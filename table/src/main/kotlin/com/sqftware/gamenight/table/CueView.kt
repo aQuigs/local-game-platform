@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.table
 
+import java.lang.StrictMath.atan2
+import java.lang.StrictMath.hypot
 import kotlin.math.PI
-import kotlin.math.atan2
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 

@@ -2,9 +2,9 @@ package com.sqftware.gamenight.games.pickup
 
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Shade
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.sin
 import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient

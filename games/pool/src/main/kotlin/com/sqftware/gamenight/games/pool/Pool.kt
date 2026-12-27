@@ -30,7 +30,7 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.toldAsSpin
 import com.sqftware.gamenight.table.wonBy
-import kotlin.math.atan2
+import java.lang.StrictMath.atan2
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.Serializable

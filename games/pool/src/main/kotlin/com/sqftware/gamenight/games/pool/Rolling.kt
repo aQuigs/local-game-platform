@@ -9,9 +9,9 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.meets
 import com.sqftware.gamenight.table.with
+import java.lang.StrictMath.exp
+import java.lang.StrictMath.pow
 import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sqrt
@@ -173,7 +173,7 @@ data class Ball(
         val up = high - 1
         val toward = (out * (reach(high) / R)).level().copy(z = up)
         val part = coming / PARTS
-        val kept = RUBBER * if (coming > RIGID) (RIGID / coming).pow(GIVES) else 1.0
+        val kept = RUBBER * if (coming > RIGID) pow(RIGID / coming, GIVES) else 1.0
         var now = this
         var taken = 0.0
 

@@ -13,12 +13,12 @@ import com.sqftware.gamenight.table.Monkeys.Companion.WIDE
 import com.sqftware.gamenight.table.Monkeys.Companion.degrees
 import com.sqftware.gamenight.table.Monkeys.Companion.fine
 import com.sqftware.gamenight.table.Monkeys.Companion.radians
+import java.lang.StrictMath.atan2
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.exp
+import java.lang.StrictMath.hypot
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random
