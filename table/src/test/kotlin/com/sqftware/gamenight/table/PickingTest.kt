@@ -388,6 +388,32 @@ class PickingTest {
     }
 
     @Test
+    fun whereAnythingMayBeTriedAPlaceIsPointedOutOnlyForAPickThatMayGoThere() {
+        val anything = play(0, 1, 2, 3).copy(most = 4)
+        fun isShown(vararg picked: Int, legal: List<Move>) =
+            touching(listOf(anything) + legal, *picked, view = view().copy(hidesMoves = true)).run { shows(checkNotNull(ready.values.singleOrNull())) }
+
+        assertEquals(listOf(true, false), listOf(isShown(1, 2, legal = listOf(play(1, 2))), isShown(0, 2, legal = listOf(play(1, 2)))))
+        assertTrue("where what is legal is as many as may be tried", isShown(0, 2, legal = listOf(anything)))
+        assertFalse("with nothing legal", isShown(0, 2, legal = emptyList()))
+    }
+
+    @Test
+    fun whereAnythingMayBeTriedAButtonMakesTheOneMoveThatIsLegal() {
+        val draw = Move.Flip(unseen, hand)
+        val (one, another) = listOf(laid, heap).map { play(0, 1, 2, 3, to = it).copy(most = 1) }
+        fun offer(vararg legal: Move, picked: IntArray = intArrayOf()) = touching(listOf(one, another) + legal, *picked, view = view().copy(hidesMoves = true))
+
+        assertEquals(draw, offer(draw, draw).onlyTurn)
+        assertNull("which would tell what is legal", offer(draw).onlyTurn)
+        assertNull(offer(draw, draw, play(1)).onlyTurn)
+
+        assertEquals(play(1), offer(play(1), picked = intArrayOf(1)).played)
+        assertNull("with either to choose from", offer(play(1), play(1, to = laid), picked = intArrayOf(1)).played)
+        assertNull("with none that is", offer(play(1), picked = intArrayOf(2)).played)
+    }
+
+    @Test
     fun aLoneLiveFlipAmongHeldMovesIsNotAllASeatCanDo() {
         val turn = Move.Flip(unseen, laid)
         val offer = Offer(view(), listOf(turn, Move.Flip(heap, laid)) + aboveTheSix, live = listOf(turn))

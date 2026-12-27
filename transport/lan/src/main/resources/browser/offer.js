@@ -114,6 +114,19 @@ const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most 
 /** The plays that an offer to arrange pieces stands for, as the app's `Move.Arrange.plays`. */
 const playsOf = ({ pieces, to }) => pieces.flatMap(({ pile: from, position }) => to.filter((pile) => keyOf(pile) !== keyOf(from)).map((pile) => ({ type: 'play', from, positions: [position], to: pile, most: 1 })));
 
+/** Those of the moves offered that a try covers, or is the same as, as the app's `pointedOut`. */
+function pointedOut(moves) {
+    const times = new Map();
+    for (const move of moves.map((each) => JSON.stringify(each))) times.set(move, (times.get(move) ?? 0) + 1);
+    // Of hundreds, few go between the same two piles
+    const between = ({ from, to }) => `${keyOf(from)} ${keyOf(to)}`;
+    const tries = new Map();
+    for (const each of moves.filter(({ type, most }) => type === 'play' && most)) tries.set(between(each), [...(tries.get(between(each)) ?? []), each]);
+    const isTried = (move) => move.type === 'play' && (tries.get(between(move)) ?? []).some((each) => !isSame(each, move) && covers(each, move));
+
+    return moves.filter((move) => times.get(JSON.stringify(move)) > 1 || isTried(move));
+}
+
 /** A piece as it lies once its player has turned it so many degrees clockwise, if at all, as the app's `Piece.turned`. */
 export function turnedBy(piece, by) {
     if (piece?.type !== 'token' || !by) return piece;
@@ -134,7 +147,7 @@ export class Offer {
     #plays;
     #playsFrom = new Map();
 
-    // Those that a try covers, which are offered beside it only to be shown
+    // Those that a try covers, or is the same as, which are offered beside it only to be shown
     #pointedOut;
     #swaps;
     #pointed;
@@ -155,7 +168,6 @@ export class Offer {
         const from = ({ from: pile }) => keyOf(pile);
         // One per pile
         const flips = [...new Map(kind('flip').map((flip) => [from(flip), flip])).values()];
-        const onlyTurns = playing.every(({ type }) => type === 'flip');
         const takes = kind('take');
 
         this.#spread = new Set(view.piles.filter(({ layout }) => layout === 'SPREAD').map(({ id }) => keyOf(id)));
@@ -163,8 +175,9 @@ export class Offer {
         this.#supplies = new Set(view.piles.filter(({ layout, counts }) => layout === 'SUPPLY' && !counts?.length).map(({ id }) => keyOf(id)));
         this.#atTouch = new Set(view.piles.filter(({ playsAtTouch }) => playsAtTouch).map(({ id }) => keyOf(id)));
         this.#plays = [...kind('play'), ...kind('arrange').flatMap(playsOf)];
-        const tries = this.#plays.filter(({ most }) => most);
-        this.#pointedOut = this.#plays.filter((play) => !play.most && tries.some((each) => covers(each, play)));
+        this.#pointedOut = view.hidesMoves ? pointedOut(playing) : [];
+        // Whatever may be tried where the table points out what is legal
+        const onlyTurns = playing.every(({ type }) => type === 'flip' || (type === 'play' && this.#pointedOut.length)) && this.#pointedOut.every(({ type }) => type === 'flip');
         for (const play of this.#plays) {
             if (!this.#playsFrom.has(from(play))) this.#playsFrom.set(from(play), []);
             this.#playsFrom.get(from(play)).push(play);
@@ -240,7 +253,8 @@ export class Offer {
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
         const places = [...this.ready.values()];
         const areAlike = new Set(view.piles.filter(({ id }) => this.ready.has(keyOf(id))).map(({ label }) => label)).size === 1;
-        const [only, ...others] = places.length > 1 ? places.filter((move) => areAlike && isWorded(move)) : places;
+        const shown = places.filter((move) => this.shows(move));
+        const [only, ...others] = shown.length === 1 ? shown : places.length > 1 ? places.filter((move) => areAlike && isWorded(move)) : places;
         this.played = only?.type === 'play' && !others.length && (only.word || !cells.has(keyOf(only.to))) ? only : null;
         // Where its player may turn its piece, which lies there already, for them alone
         this.tried = this.played?.turn === undefined ? null : { play: this.played, piece: turnedBy(JSON.parse(this.pick.among)[this.played.positions[0]], this.played.turn) };
@@ -280,13 +294,15 @@ export class Offer {
     }
 
     /** Whether the pile clicked for this move shows that it can be. */
-    shows({ type, to }) {
-        return !this.#hidesMoves || (type === 'flip' && !(this.sources.has(keyOf(to)) && this.#spread.has(keyOf(to))));
+    shows(move) {
+        const { type, to } = move;
+
+        return !this.#hidesMoves || (type === 'flip' && !(this.sources.has(keyOf(to)) && this.#spread.has(keyOf(to)))) || this.#pointedOut.some((offered) => covers(offered, move));
     }
 
     /** Whether the piece shows that it can be picked, as the app's `shows` has it for one. */
     showsPiece(pile, position) {
-        return !this.#hidesMoves || this.#pointedOut.some((play) => keyOf(play.from) === pile && play.positions.includes(position) && (!this.pick || holds(play, this.pick)));
+        return !this.#hidesMoves || this.#pointedOut.some((play) => play.type === 'play' && keyOf(play.from) === pile && play.positions.includes(position) && (!this.pick || holds(play, this.pick)));
     }
 
     isPicked(pile, position) {

@@ -41,7 +41,7 @@ private val Move.takes: Duration get() = when ((this as? Move.Hold)?.held) {
 }
 
 /** The move that a seat with some sense makes, of a seat picked at random of those able to, or null where none is. */
-fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).randomOrNull(random)?.let { seat -> seat to checkNotNull(snapshot(seat).sensibleMove(random)) }
+fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).randomOrNull(random)?.let { seat -> seat to checkNotNull(shownTo(seat).sensibleMove(random)) }
 
 /**
  * The move of those offered that a player with some sense makes: three times in four a play of the lowest rank it sees it

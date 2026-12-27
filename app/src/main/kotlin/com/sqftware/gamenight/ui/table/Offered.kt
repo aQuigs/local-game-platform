@@ -15,13 +15,13 @@ import com.sqftware.gamenight.table.Move
  */
 data class Offered(
     val offer: Int = NONE,
+    /** As they came, since one that is listed twice is there to be [shown][com.sqftware.gamenight.table.Offer.shows] as legal beside what may only be tried. */
+    val moves: List<Move> = emptyList(),
     private val newIn: Map<Move, Int> = emptyMap(),
     private val quick: Set<Move> = emptySet(),
     private val raced: Map<Move, Int> = emptyMap(),
     private val made: Move? = null,
 ) {
-    val moves: List<Move> get() = newIn.keys.toList()
-
     fun making(move: Move) = copy(made = move)
 
     /** With the [moves] of the offer numbered [next], of which seats race to make those [raced], each since it was prompted. */
@@ -42,7 +42,7 @@ data class Offered(
         }
         val quick = raced.keys.filterTo(mutableSetOf()) { !it.isHeld() && (it.isNew() || it in quick) }
 
-        return Offered(next, moves.associateWith { it.since() ?: next }, quick, raced)
+        return Offered(next, moves, moves.associateWith { it.since() ?: next }, quick, raced)
     }
 
     /** The moves that can be touched, once the offers up to [seen] have been on screen a moment, and those up to [glimpsed] long enough for a quick one. */

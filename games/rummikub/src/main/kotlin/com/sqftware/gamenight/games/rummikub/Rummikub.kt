@@ -163,15 +163,15 @@ object Rummikub : Game<RummikubState> {
         val locked = standing.keys - reached.keys
 
         val moving = (standing + (hand(seat) to state.hands.getValue(seat))).filterValues { it.isNotEmpty() }.flatMap { (from, tiles) ->
-            val adding = (standing.keys - from).map { to -> tryAny(from, tiles.size, to, most = tiles.size) { if (from in locked || to in locked) state.whyLocked else "That can't be part of that set" } }
-            val splitting = if (from in locked) listOf(tryAny(from, tiles.size, state.spare, most = tiles.size - 1, word = NEW_SET) { state.whyLocked }) else emptyList()
+            val adding = (standing.keys - from).map { to -> tryAny(from, tiles.size, to, most = tiles.size, always = true) { if (from in locked || to in locked) state.whyLocked else "That can't be part of that set" } }
+            val splitting = if (from in locked) listOf(tryAny(from, tiles.size, state.spare, most = tiles.size - 1, word = NEW_SET, always = true) { state.whyLocked }) else emptyList()
 
             adding + splitting
         }
         val ending = if (state.isUntouched) null else state.ending(seat)
         val others = choices(state, seat).map { it.move }.filterNot { it is Move.Play && it.to in reached || it == ending }
 
-        return moving + others.map { Try(it) } + listOfNotNull(ending?.let { Try(it) { state.unready.orEmpty() } })
+        return moving + others.map { Try(it, always = it !is Move.Say) } + listOfNotNull(ending?.let { Try(it) { state.unready.orEmpty() } })
     }
 
     override fun onward(state: RummikubState): RummikubState? = if (state.drawing.isNotEmpty() && state.drawn.keys.containsAll(state.drawing)) state.drawnForTurn() else null

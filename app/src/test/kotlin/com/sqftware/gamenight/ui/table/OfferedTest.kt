@@ -26,6 +26,9 @@ class OfferedTest {
     }
 
     @Test
+    fun aMoveListedTwiceStaysSoToBeShownAsLegal() = assertEquals(listOf(draw, slap, draw), both.then(1, listOf(draw, slap, draw)).moves)
+
+    @Test
     fun aMoveSeatsRaceToMakeIsHeldOnlyUntilItCouldHaveBeenSeen() {
         val raced = Offered().then(0, listOf(draw, slap), raced = mapOf(slap to 0))
         assertEquals(emptyList<Move>(), raced.live(seen = Offered.NONE) { Offered.NONE })

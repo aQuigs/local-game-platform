@@ -172,7 +172,7 @@ object Rummy : CardGame<RummyState> {
         val mayAdd = !state.rules[meldFirst] || seat in state.melded
 
         val adds = laid.map { meld ->
-            tryAny(hand(seat), held.size, meld) { (at) ->
+            tryAny(hand(seat), held.size, meld, always = true) { (at) ->
                 when {
                     !mayAdd -> "Lay a meld of your own first"
                     state.kinds.goesOn(state.table[meld], held[at]) -> KEEP_ONE
@@ -182,8 +182,8 @@ object Rummy : CardGame<RummyState> {
         }
 
         return adds +
-            tryAny(hand(seat), held.size, places.first(), most = held.size, word = LAY) { if (state.kinds.makes(held, it)) KEEP_ONE else "That isn't a meld" } +
-            tryAny(hand(seat), held.size, discard) { "You just took that card" }
+            tryAny(hand(seat), held.size, places.first(), most = held.size, word = LAY, always = true) { if (state.kinds.makes(held, it)) KEEP_ONE else "That isn't a meld" } +
+            tryAny(hand(seat), held.size, discard, always = true) { "You just took that card" }
     }
 
     override fun outcome(state: RummyState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
@@ -220,8 +220,7 @@ object Rummy : CardGame<RummyState> {
     private fun RummyState.newMelds(seat: Seat): List<Choice<RummyState>> {
         val place = melds.first { table[it].isEmpty() }
 
-        // Whoever is to find them may well lay a joker more than it takes
-        return kinds.among(table[hand(seat)], withSpare = !rules[showMoves]).filter { mayLay(seat, it.size) }.map { cards -> Move.Play(hand(seat), cards, place, word = LAY).then { laying(seat, cards, place) } }
+        return kinds.among(table[hand(seat)]).filter { mayLay(seat, it.size) }.map { cards -> Move.Play(hand(seat), cards, place, word = LAY).then { laying(seat, cards, place) } }
     }
 
     /** Whether [seat] may be rid of so many cards without a discard. */

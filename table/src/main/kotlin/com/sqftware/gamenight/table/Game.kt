@@ -199,7 +199,8 @@ interface Game<S> {
     /**
      * What [seat] may try while the table hides which moves are legal, in a game with [showMoves] among its [options]. These are
      * offered in place of the [choices] they cover, so nothing about them may tell which are legal, but for one that is offered
-     * [always][Try.always]. Only asked of a seat that has a choice.
+     * [always][Try.always]: any that a set is picked for is, with all that move a piece at the same time, or those would not be shown as legal.
+     * Only asked of a seat that has a choice.
      */
     fun tries(state: S, seat: Seat): List<Try> = emptyList()
 

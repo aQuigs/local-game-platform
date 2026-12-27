@@ -152,15 +152,11 @@ class Match<S> private constructor(
     private val staying: Set<Seat> = if (outcome == null) resigned.staying(state) else emptySet()
     private val asked: Set<Seat> = resigned.asked intersect staying
 
-    private val moves: Map<Seat, List<Move>> = choices.mapValues { (seat, offered) ->
-        val tried = tries.getValue(seat)
+    private val moves: Map<Seat, List<Move>> = choices.mapValues { (seat, _) -> if (seat in asked) listOf(EarlyEnd.RESIGNING.yes, EarlyEnd.RESIGNING.no) else offered(seat, tries.getValue(seat)) }
 
-        if (seat in asked) {
-            listOf(EarlyEnd.RESIGNING.yes, EarlyEnd.RESIGNING.no)
-        } else {
-            tried.map { it.move } + offered.map { it.move }.filterNot { legal -> hidesMoves && tried.any { it.move == legal || it.move.covers(legal) } } + listOfNotNull(EarlyEnd.RESIGNING.ask.takeIf { mayResign(seat) })
-        }
-    }
+    /** What [seat] may do, after what it may try, of which those cover the rest where moves are hidden. */
+    private fun offered(seat: Seat, tried: List<Try>): List<Move> =
+        tried.map { it.move } + choices.getValue(seat).map { it.move }.filterNot { legal -> hidesMoves && tried.any { it.move == legal || it.move.covers(legal) } } + listOfNotNull(EarlyEnd.RESIGNING.ask.takeIf { mayResign(seat) })
 
     // Never where the next seat to play may be looking on, at one phone
     private val premoves = BySeat { if (isApart && outcome == null && it !in toAct && it !in asked) game.premoves(state, it) else emptyList() }
@@ -271,6 +267,10 @@ class Match<S> private constructor(
 
         return Snapshot(version, views[seat], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince, atOnce = atOnce[seat], premoves = premoves[seat])
     }
+
+    /** [snapshot] for a player with some sense, who where moves are shown tries nothing else. */
+    internal fun shownTo(seat: Seat): Snapshot =
+        snapshot(seat).let { if (hidesMoves || seat in asked) it else it.copy(view = it.view.copy(hidesMoves = false), moves = offered(seat, tried = emptyList())) }
 
     /**
      * What someone at the table without a seat is told, which has no moves. It holds what was shown of the match before, if that was watched,

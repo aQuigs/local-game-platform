@@ -60,8 +60,8 @@ class Melds(acesHigh: Boolean = false) {
     fun added(table: Table, from: PileId, position: Int, meld: PileId): Table =
         if (isMeld(table[meld] + table[from][position])) table.move(from, listOf(position), meld) else table.moveUnder(from, listOf(position), meld)
 
-    /** The positions of every meld in [held], with no more jokers than each needs, since any more can be added to it afterwards, or else [withSpare] ones too. */
-    fun among(held: List<Card>, withSpare: Boolean = false): List<List<Int>> {
+    /** The positions of every meld in [held], with as many jokers as it needs or more. */
+    fun among(held: List<Card>): List<List<Int>> {
         val (jokers, real) = held.indices.partition { held[it].isJoker }
 
         // No others could be a meld
@@ -77,9 +77,7 @@ class Melds(acesHigh: Boolean = false) {
         val found = sequenceOf(alike.flatMap { it.choose(REAL) }.melding()) + longer.takeWhile { it.isNotEmpty() }
 
         return found.flatMap { it.entries }.flatMap { (cards, needed) ->
-            val counts = if (withSpare) (needed..jokers.size).filter { inOrder(held, cards + jokers.take(it)) != null } else listOf(needed)
-
-            counts.flatMap(jokers::choose).map { (cards + it).sorted() }
+            (needed..jokers.size).filter { inOrder(held, cards + jokers.take(it)) != null }.flatMap(jokers::choose).map { (cards + it).sorted() }
         }.toList()
     }
 }

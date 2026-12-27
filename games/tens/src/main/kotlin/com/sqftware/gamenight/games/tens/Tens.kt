@@ -169,7 +169,7 @@ object Tens : CardGame<TensState> {
         stacks.map { stack ->
             val sum = top(stack)
 
-            tryAny(hand(seat), held.size, stack, most = sum) { positions -> "That adds up to ${positions.sumOf { held[it].worth }}, not $sum" }
+            tryAny(hand(seat), held.size, stack, most = sum, always = true) { positions -> "That adds up to ${positions.sumOf { held[it].worth }}, not $sum" }
         }
     }
 

@@ -197,7 +197,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         val held = table[hand(seat)]
         val left = left(seat)
         val lays = left.distinctBy { (part, _) -> part }.map { (part, place) ->
-            tryAny(hand(seat), held.size, place, most = held.size, word = "Lay $part") {
+            tryAny(hand(seat), held.size, place, most = held.size, word = "Lay $part", always = true) {
                 if (isReady(seat)) "That won't do for your $part" else "You need your whole phase first"
             }
         }
@@ -205,10 +205,10 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         val rest = "Lay the rest of your phase first".takeIf { laid(seat).isNotEmpty() && !hasLaid }
         val noHit = rest ?: if (hasLaid) "That can't be added there" else "Lay your own phase first"
         // Several cards picked before its phase is laid can only be for that, which one place to go gives a button
-        val hits = everyone.flatMap { laid(it) }.map { tryAny(hand(seat), held.size, it, most = if (hasLaid) held.size else 1, word = HIT) { noHit } }
-        val skips = discards(seat).map { it.move }.filter { (it as Move.Play).to != discard }.map { Try(it) { rest.orEmpty() } }
+        val hits = everyone.flatMap { laid(it) }.map { tryAny(hand(seat), held.size, it, most = if (hasLaid) held.size else 1, word = HIT, always = true) { noHit } }
+        val skips = discards(seat).map { it.move }.filter { (it as Move.Play).to != discard }.map { Try(it, always = true) { rest.orEmpty() } }
 
-        return lays + hits + skips + tryAny(hand(seat), held.size, discard, word = "Discard") { rest ?: "Tap the player to skip" }
+        return lays + hits + skips + tryAny(hand(seat), held.size, discard, word = "Discard", always = true) { rest ?: "Tap the player to skip" }
     }
 
     override fun waitingOn(state: Phase10State, able: Set<Seat>) = state.turn?.let(::setOf) ?: able

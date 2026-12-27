@@ -370,7 +370,7 @@ object HandsAndFeet : BookGame<HandsAndFeetState>(words) {
     override fun HandsAndFeetState.pickupTries(seat: Seat): List<Try> {
         if (table[discard].lastOrNull()?.isWild != false) return emptyList()
 
-        return books.getValue(teamOf(seat)).map { id -> tryAny(hand(seat), table[hand(seat)].size, id, most = 2, word = PICK_UP) { whyNotPickUp(seat, it, id).orEmpty() } }
+        return books.getValue(teamOf(seat)).map { id -> tryAny(hand(seat), table[hand(seat)].size, id, most = 2, word = PICK_UP, always = true) { whyNotPickUp(seat, it, id).orEmpty() } }
     }
 
     /** [seat]'s [pair] and the top discard in book [id], and the rest of the discards it takes in its hand. */

@@ -168,12 +168,12 @@ abstract class BookGame<S : BookState>(private val words: BookWords) : CardGame<
     /** Where to pick up, which book to lay in and what to discard is the seat's to find. */
     protected fun S.trying(seat: Seat): List<Try> {
         if (seat != turn) return emptyList()
-        if (!drawn) return listOfNotNull(draw(seat)?.let { Try(it.move) }) + pickupTries(seat)
+        if (!drawn) return listOfNotNull(draw(seat)?.let { Try(it.move, always = it.move is Move.Flip) }) + pickupTries(seat)
 
         val held = table[hand(seat)].size
         if (held == 0) return emptyList()
 
-        return books.getValue(teamOf(seat)).map { id -> tryAny(hand(seat), held, id, most = held) { whyNotLay(seat, it, id).orEmpty() } } + tryAny(hand(seat), held, discard) { whyNotDiscard(seat).orEmpty() }
+        return books.getValue(teamOf(seat)).map { id -> tryAny(hand(seat), held, id, most = held, always = true) { whyNotLay(seat, it, id).orEmpty() } } + tryAny(hand(seat), held, discard, always = true) { whyNotDiscard(seat).orEmpty() }
     }
 
     protected fun S.book(id: PileId): Book = bookOf(table[id])
