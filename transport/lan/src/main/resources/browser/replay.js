@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { showExample, stillTable } from './draw.js';
+import { restAfter } from './example.js';
 
 /**
  * Plays the game of the host's `example` over the page from its deal, a step at a time, each after as long as it says, and pauses at the end, as
@@ -26,14 +27,14 @@ export function watch(example, look, rules) {
     } });
     const step = h('button', { class: 'step', 'aria-label': 'Step', onclick: () => {
         playing = false;
-        shown += 1;
+        shown = restAfter(steps, shown);
         go();
     } });
     const isUsual = JSON.stringify(example.rules ?? []) === JSON.stringify(rules);
     const bar = h('div', { class: 'bar' },
         progress,
         // Every line lies unseen under the one shown, for the bar to have room for the longest at any width, and the table never to move
-        h('div', { class: 'said' }, lines.map((line) => h('span', { 'aria-hidden': 'true' }, line)), said),
+        h('div', { class: 'said' }, [...new Set(lines)].map((line) => h('span', { 'aria-hidden': 'true' }, line)), said),
         h('small', {}, isUsual ? '' : 'Played with the usual house rules'),
         toggle,
         step,
@@ -41,7 +42,7 @@ export function watch(example, look, rules) {
     );
     const over = h('div', { class: 'replay' }, phone, bar);
 
-    const fit = () => showExample(frame, tables[shown], look);
+    const fit = () => showExample(frame, tables[shown], look, true);
 
     function close() {
         clearTimeout(timer);
@@ -55,7 +56,7 @@ export function watch(example, look, rules) {
 
         clearTimeout(timer);
         fit();
-        said.textContent = lines[shown];
+        if (said.textContent !== lines[shown]) said.textContent = lines[shown];
         progress.value = shown;
         toggle.className = icon;
         toggle.setAttribute('aria-label', label);

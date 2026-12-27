@@ -57,7 +57,7 @@ object Jenga : Game<JengaState> {
     override val players = 1..8
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.COORDINATION
-    override val inPlay = MidGame(19)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(6)
     override val hasHands = false
     override val hasChoices = false

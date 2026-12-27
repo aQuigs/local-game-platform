@@ -28,7 +28,7 @@ object Dominoes : DrawGame() {
     override val overview = "Match the dots end to end and be the first to run out of tiles. If you can't go, you draw until you can."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val options = listOf(drawOption, anywayOption, spinnerOption, targetOption, showMoves)
-    override val inPlay = MidGame(25)
+    override val inPlay get() = recordedDominoes
     override val glimpse = MidGame(12)
 
     override fun handOf(players: Int) = if (players == 4) 6 else 7

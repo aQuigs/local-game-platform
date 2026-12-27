@@ -46,7 +46,7 @@ object MouseTrap : Game<MouseTrapState> {
     override val category = GameCategory.BOARD
     override val hasHands = false
     override val wire = 270
-    override val inPlay = MidGame(60)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(105)
 
     internal val die = PileId("die")

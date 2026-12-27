@@ -678,4 +678,5 @@
 285 Wedge isGlittering:Boolean= token:String=
 285 WedgeColor AMBER ROSE ROYAL_BLUE
 286 PileView isNumbered:Boolean=
-287 PrintedBoard SHELF_SETS
+288 FromHost.exampleFor packed:String?=
+289 PrintedBoard SHELF_SETS

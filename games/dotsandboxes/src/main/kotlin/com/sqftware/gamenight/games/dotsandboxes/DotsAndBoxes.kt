@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Initial
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Line
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -101,8 +100,7 @@ object DotsAndBoxes : Game<DotsState> {
     override val players = 2..4
     override val options = listOf(boxesOption)
     override val category = GameCategory.BOARD
-    // Which has a few boxes closed, though most of the taps on a larger sheet draw nothing
-    override val inPlay = MidGame { rules -> rules[boxesOption].let { if (it > ONE_TAP) 3 * it * it else 50 } }
+    override val inPlay get() = recorded
     override val hasHands = false
 
     internal fun pen(seat: Seat) = PileId("pen", seat)

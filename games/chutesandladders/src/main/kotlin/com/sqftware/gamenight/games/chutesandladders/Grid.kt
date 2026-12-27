@@ -4,7 +4,7 @@ import com.sqftware.gamenight.table.Foot
 import com.sqftware.gamenight.table.Pawns
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.TokenSheet
-import kotlin.math.hypot
+import java.lang.StrictMath.hypot
 import kotlin.math.roundToInt
 
 /** The last square, at which a game is won. */

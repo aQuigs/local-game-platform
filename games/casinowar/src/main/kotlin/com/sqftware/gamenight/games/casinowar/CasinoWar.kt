@@ -71,7 +71,7 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
     override val serializer = CasinoWarState.serializer()
     override val players = 1..12
     override val options = limits.options + listOf(decksOption, tieOption, bonusOption)
-    override val inPlay = MidGame(50, deal = 3)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(18, deal = 2, seats = 1)
     // Each bets on an end of the table of their own, which every seat is shown under the same names
     override val isWatched = false

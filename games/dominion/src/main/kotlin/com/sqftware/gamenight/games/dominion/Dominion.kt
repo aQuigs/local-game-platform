@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rounds
@@ -43,8 +42,7 @@ object Dominion : Game<Realm> {
     override val deals = true
     override val options = listOf(kingdom)
 
-    /** Within a turn of several Actions, the next of which draws the Treasures for a Gold. */
-    override val inPlay = MidGame(after = 94, deal = 402, seats = 3)
+    override val inPlay get() = recorded
 
     override val stats = Stats<Realm>(
         atTheEnd("Provinces") { seat -> this[seat].cards.count { it == Card.PROVINCE } },

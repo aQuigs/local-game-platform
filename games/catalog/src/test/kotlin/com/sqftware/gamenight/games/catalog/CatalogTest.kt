@@ -162,7 +162,6 @@ import com.sqftware.gamenight.games.woolywilly.WoolyWilly
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Recording
@@ -179,6 +178,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** The only games without one to watch in How to play: the rules of Mao are never told, and an open table has none. */
+private val UNWATCHED = setOf("Mao", "Open Table")
+
 class CatalogTest {
     /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Canasta, which cards to hold until they make one, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
     @Test
@@ -194,22 +196,24 @@ class CatalogTest {
         }
     }
 
-    /** Each move made at its version and not only tried, as a rule or the shuffle may have changed since it was made, and nothing said of one too long to read under the table. */
+    /** Each move made at its version and not only tried, as a rule or the shuffle may have changed since it was made. */
     @Test
-    fun everyRecordedGameStillPlaysAndIsToldInShortLines() {
+    fun everyRecordedGameStillPlaysAndIsTold() {
         assertTrue("Mao's rules are never told", Mao.inPlay is MidGame)
         for (game in Catalog) {
             val recording = game.inPlay as? Recording ?: continue
 
             assertTrue("${game.name} opens with the game under way", recording.still in 1..recording.moves.size)
-            assertNotNull("${game.name} no longer plays as recorded: make it again with ${game.remake(recording)}, then write its lines", game.replayed(recording))
-            assertEquals(game.name, emptyList<String>(), (listOf(recording.said) + recording.moves.map { it.said }).filter { it.length > LONGEST_SAID })
+            assertNotNull("${game.name} no longer plays as recorded: get it as a script with ./gradlew -q :tools:recorder:run --args='script \"${game.name}\"', and change what is stuck", game.replayed(recording))
             assertTrue("${game.name} says something of its deal and first move", recording.said.isNotBlank() && recording.moves.first().said.isNotBlank())
         }
     }
 
-    /** How to make its [recording] again once it no longer plays, with the notices it has to show in place of the dots. */
-    private fun Game<*>.remake(recording: Recording) = "./gradlew -q :tools:recorder:run --args='${name.lowercase()} ${recording.seats} ${recording.moves.size} 1..100000 ...'"
+    /** So that a newcomer can watch each played, but for those [UNWATCHED]. */
+    @Test
+    fun everyGameHasOneToWatch() {
+        assertEquals(UNWATCHED, Catalog.filter { it.inPlay !is Recording }.map { it.name }.toSet())
+    }
 
     @Test
     fun everyGameHasAPicture() {

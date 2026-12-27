@@ -20,9 +20,6 @@ internal sealed class Expansion(val title: String) {
     /** Whether the variants go with it, Catan for Two among them, which are for what it may not have. */
     open val hasVariants: Boolean get() = true
 
-    /** How many moves into a game played at random How to play shows it. */
-    open val shownAfter: Int get() = 700
-
     /** What there is to say of a game that comes to nothing without it. */
     open val tallies: List<Stat<CatanState>> get() = emptyList()
 

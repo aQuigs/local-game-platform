@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -94,7 +93,7 @@ object Abalone : Game<AbaloneState> {
     override val players = 2..2
     override val options = listOf(startOption)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(25, deal = 2)
+    override val inPlay get() = recorded
     override val hasHands = false
 
     internal const val TO_WIN = 6

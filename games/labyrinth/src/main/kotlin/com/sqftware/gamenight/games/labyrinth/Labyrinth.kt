@@ -75,7 +75,7 @@ object Labyrinth : Game<LabyrinthState> {
     override val players = 1..6
     override val options = listOf(rounds)
     override val category = GameCategory.MARBLES
-    override val inPlay = MidGame(150, deal = 2)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(8, deal = 15, seats = 1)
     override val hasHands = false
     override val takesTurns = false

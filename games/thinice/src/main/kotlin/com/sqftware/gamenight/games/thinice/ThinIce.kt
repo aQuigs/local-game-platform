@@ -32,7 +32,7 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
-import kotlin.math.hypot
+import java.lang.StrictMath.hypot
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -100,7 +100,7 @@ object ThinIce : Game<ThinIceState> {
     override val players = 2..8
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.MARBLES
-    override val inPlay = MidGame(230)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(270)
     override val hasHands = false
 

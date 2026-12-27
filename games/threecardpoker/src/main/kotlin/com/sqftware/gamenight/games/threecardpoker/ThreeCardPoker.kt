@@ -74,7 +74,7 @@ object ThreeCardPoker : HouseGame<Bet, ThreeCardPokerState>() {
     override val serializer = ThreeCardPokerState.serializer()
     override val players = 1..12
     override val options = limits.options
-    override val inPlay = MidGame(32, deal = 32)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(7, deal = 1, seats = 1)
     override val hasHands = true
     override val wire = 212

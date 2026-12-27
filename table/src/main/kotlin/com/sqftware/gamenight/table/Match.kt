@@ -269,7 +269,7 @@ class Match<S> private constructor(
     }
 
     /** [snapshot] for a player with some sense, who where moves are shown tries nothing else. */
-    internal fun shownTo(seat: Seat): Snapshot =
+    fun shownTo(seat: Seat): Snapshot =
         snapshot(seat).let { if (hidesMoves || seat in asked) it else it.copy(view = it.view.copy(hidesMoves = false), moves = offered(seat, tried = emptyList())) }
 
     /**

@@ -7,7 +7,7 @@ import java.lang.StrictMath.sin
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-// In centimeters, grams and seconds. Its sines are StrictMath's, which are the same to the last digit on every device, as kotlin.math's need not be
+// In centimeters, grams and seconds
 
 internal const val GRAVITY = 981.0
 

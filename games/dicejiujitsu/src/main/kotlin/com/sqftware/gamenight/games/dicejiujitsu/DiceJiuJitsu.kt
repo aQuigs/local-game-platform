@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.OddDie
@@ -178,7 +177,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     override val players = 2..6
     override val options = listOf(diceOption, cardsOption, executionOption, surrenderOption, everyoneOption, goesOnOption)
     override val category = GameCategory.DICE
-    override val inPlay = MidGame(50)
+    override val inPlay get() = recorded
     override val hasHands = true
     override val wire = 254
 

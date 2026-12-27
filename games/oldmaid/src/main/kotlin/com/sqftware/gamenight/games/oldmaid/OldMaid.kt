@@ -11,7 +11,6 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ORDINALS
@@ -69,7 +68,7 @@ object OldMaid : CardGame<OldMaidState> {
     override val serializer = OldMaidState.serializer()
     override val players = 2..10
     override val options = listOf(joker, colors, chooseOption)
-    override val inPlay = MidGame(10, deal = 2)
+    override val inPlay get() = recorded
     override val hasHands = true
     override val wire = 246
 

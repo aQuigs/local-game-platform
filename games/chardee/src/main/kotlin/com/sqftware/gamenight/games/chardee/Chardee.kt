@@ -44,7 +44,7 @@ object Chardee : Stocked<ChardeeState> {
     override val options = listOf(clockOption, drinksOption)
     override val category = GameCategory.BOARD
     override val isNiche = true
-    override val inPlay = MidGame(20, deal = 2)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(28, deal = 53)
     override val overview = "The Game of Games from It's Always Sunny in Philadelphia. Two teams get through trivia, dares, pain and humiliation, and whoever wins smashes the others' piece."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)

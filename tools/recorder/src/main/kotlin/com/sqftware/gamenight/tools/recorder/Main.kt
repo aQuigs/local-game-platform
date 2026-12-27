@@ -1,96 +1,122 @@
 package com.sqftware.gamenight.tools.recorder
 
-import com.sqftware.gamenight.games.catalog.Catalog
-import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.platform.Example
+import com.sqftware.gamenight.platform.faults
+import com.sqftware.gamenight.platform.replay
 import com.sqftware.gamenight.table.Game
-import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.Recorded
 import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Snapshot
-import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.sensiblePlay
 import com.sqftware.gamenight.table.settledDeal
+import com.sqftware.gamenight.table.waited
+import com.sqftware.gamenight.transport.socket.MOST_PACKED
+import java.io.File
 import kotlin.random.Random
 import kotlin.system.exitProcess
 import kotlinx.serialization.json.Json
 
-private val GAMES = Catalog.associateBy { it.name.lowercase() }
+private const val USAGE = """Usage:
+  find <game> <seats> <most moves> <first seed>..<last seed> [notice...]
+      The first game from those seeds, played with some sense, that shows seat 0 each of the notices, as a script to go on from
+  deals <game> <seats> <first seed>..<last seed>
+      What each of those seeds deals, to pick one from
+  script <game>             The game it has to watch now, as a script
+  play <script> [words]     What each line of a script did, where it stands then, and the moves offered, or only those with the words in them
+  kotlin <script>           The script as Kotlin for the game's module
+  example <script>          What How to play is sent of it, as JSON"""
 
-/** A move of a game being recorded, which [seat] made of those it was [offered], with what seat 0 was shown before it and of each match it led to. */
-private class Played(val seat: Seat, val move: Move, val offered: List<Move>, val before: Snapshot, val after: List<Snapshot>) {
-    val said get() = after.mapNotNull { it.view.notice?.text }
-
-    /** What it moved or kept, as seat 0 sees it. */
-    val pieces get() = when (move) {
-        is Move.Play -> move.positions.map { before.view.piles.first { it.id == move.from }.pieces[it] }
-        is Move.Roll -> move.kept.map { before.view.piles.first { it.id == move.pile }.pieces[it] }
-        else -> emptyList()
-    }
-}
-
-/**
- * Prints the first game of the one named, dealt to so many seats from a seed in the range, whose moves up to the most it may have show seat 0
- * each of the notices, as Kotlin for its module, with a line to write for the deal and each move, and what each did beside it.
- */
+/** Makes the games to watch in How to play, each from a [Script] that is written, played and changed until it shows what it should. */
 fun main(args: Array<String>) {
-    val game = GAMES[args.getOrNull(0)]
-    val seats = args.getOrNull(1)?.toIntOrNull()
-    val most = args.getOrNull(2)?.toIntOrNull()
-    val seeds = args.getOrNull(3)?.split("..")?.mapNotNull { it.toLongOrNull() }?.takeIf { it.size == 2 }?.let { (first, last) -> first..last }
-    val notices = args.drop(4)
+    val command = args.firstOrNull()
+    val rest = args.drop(1)
 
-    if (game == null || seats == null || seats !in game.players || most == null || seeds == null) {
-        fail("Usage: <game> <seats> <most moves> <first seed>..<last seed> [notice...], where a game is one of ${GAMES.keys.joinToString()}")
+    when {
+        command == "find" && rest.size >= 4 -> println(found(gameNamed(rest[0]), rest[1].toInt(), rest[2].toInt(), rest[3].seeds, rest.drop(4)))
+        command == "deals" && rest.size == 3 -> for (seed in rest[2].seeds) println("$seed: ${gameNamed(rest[0]).settledDeal(rest[1].toInt(), Rules.DEFAULT, seed).dealt()}")
+        command == "script" && rest.size == 1 -> println((Script.of(gameNamed(rest[0])) ?: fail("${rest[0]} has nothing to watch, or it comes with drawings")).run { (listOf(head) + lines.map { it.written }).joinToString("\n") })
+        command == "play" && rest.size in 1..2 -> play(read(rest[0]), rest.getOrNull(1))
+        command == "kotlin" && rest.size == 1 -> println(read(rest[0]).performed().kotlin())
+        command == "example" && rest.size == 1 -> println(Json.encodeToString(Example.serializer(), read(rest[0]).performed().example()))
+        else -> fail(USAGE)
     }
-
-    val (seed, played) = seeds.firstNotNullOfOrNull { seed -> game.played(seats, most, seed)?.takeIf { it.shows(notices) }?.let { seed to it } }
-        ?: fail("No game from seeds $seeds shows ${notices.joinToString()} within $most moves")
-    val deal = game.settledDeal(seats, Rules.DEFAULT, seed).snapshot(Seat(0)).view
-
-    println("/** Made by `./gradlew -q :tools:recorder:run --args='${args.joinToString(" ") { if (' ' in it) "\"$it\"" else it }}'`, with each line written from what it printed. */")
-    println("internal val recorded = Recording(seats = $seats, seed = $seed, still = ${played.size / 2}, \"\", listOf( // ${changed(TableView(emptyList()), deal)}")
-    for (move in played) {
-        val json = Json.encodeToString(Move.serializer(), move.move)
-        val changes = (listOf(move.before) + move.after).map { it.view }.zipWithNext(::changed).filter { it.isNotEmpty() }
-        val only = if (move.offered.size == 1) " (its only move)" else ""
-
-        println("    moved(${move.seat.index}, \"\"\"$json\"\"\", \"\"), // ${move.pieces.shown()}$only | ${changes.joinToString(" | ")}")
-    }
-    println("))")
 }
 
-/** The first moves of the game dealt from [seed], up to [most] of them or its end, or null where it waits on time running out, which is no move to record. */
-private fun <S> Game<S>.played(seats: Int, most: Int, seed: Long): List<Played>? {
+private val String.seeds get() = split("..").let { (first, last) -> first.toLong()..last.toLong() }
+
+private fun read(path: String) = Script.read(File(path).readText())
+
+private fun found(game: Game<*>, seats: Int, most: Int, seeds: LongRange, notices: List<String>): String {
+    val found = seeds.firstNotNullOfOrNull { seed -> game.sensibly(seats, most, seed).takeIf { it.tells(notices) } } ?: fail("No game from seeds $seeds shows ${notices.joinToString()} within $most moves")
+
+    val head = found.script.run { Script(game, seats, seed, still = (found.played.size + 1) / 2, said, lines) }.head
+
+    return (listOf(head, "// ${found.dealt.open()}") + found.played.flatMap { listOf(it.line.written, "// ${it.told()}") }).joinToString("\n")
+}
+
+/** The first moves of this game dealt from [seed], up to [most] of them or its end, time that runs out among them. */
+private fun Game<*>.sensibly(seats: Int, most: Int, seed: Long): Performance {
     val random = Random(seed)
-    var match = settledDeal(seats, Rules.DEFAULT, seed)
-    val played = mutableListOf<Played>()
+    val performance = Performance(Script(this, seats, seed, still = 0, said = "", lines = emptyList()))
 
-    while (played.size < most && match.outcome == null) {
-        val (seat, move) = match.sensiblePlay(random) ?: return null
-        val after = checkNotNull(match.play(seat, move, match.version)).onwards.toList()
-
-        played += Played(seat, move, match.snapshot(seat).moves, match.snapshot(Seat(0)), after.map { it.snapshot(Seat(0)) })
-        match = after.last()
+    while (performance.played.size < most && performance.last.outcome == null) {
+        val next = performance.last.sensiblePlay(random)?.let { (seat, move) -> Recorded(seat, move, "") } ?: waited(1)
+        if (!performance.plays(Line(next))) break
     }
 
-    return played
+    return performance
 }
 
 /** Whether seat 0 is told each of [notices] along the way, in some notice of its own. */
-private fun List<Played>.shows(notices: List<String>) = notices.all { wanted -> any { move -> move.said.any { wanted in it } } }
+private fun Performance.tells(notices: List<String>): Boolean {
+    val said = played.flatMap { it.after.said(it.before) }
 
-/** What changed from [before] to [after], as seat 0 sees it: the piles, then what is said. */
-private fun changed(before: TableView, after: TableView): String {
-    val piles = after.piles.filter { pile -> before.piles.firstOrNull { it.id == pile.id }?.pieces != pile.pieces }.map { "${it.id.name}${it.id.seat?.index ?: ""}: ${it.pieces.shown()}" }
-    val said = after.notice?.takeIf { it != before.notice }?.let { "\"${it.seat?.index ?: ""} ${it.text}\"" }
-
-    return (piles + listOfNotNull(said)).joinToString("; ")
+    return notices.all { wanted -> said.any { wanted in it } }
 }
 
-private fun List<Piece?>.shown() = joinToString(" ") { (it as? Die)?.face?.toString() ?: it?.toString() ?: "?" }
+private fun play(script: Script, wanted: String?) {
+    val performance = script.performed()
 
-private fun fail(why: String): Nothing {
+    println("Dealt: ${performance.dealt.open()}")
+    performance.played.forEachIndexed { index, played ->
+        println("${index + 1}. ${played.line.written}")
+        println("     ${played.told()}")
+    }
+    performance.stuck?.let { println("STUCK: line ${performance.played.size + 1} is not a move here, or is only tried: ${it.written}") }
+
+    println()
+    println(performance.last.told(wanted))
+    val example = performance.example()
+    println("${example.steps.size} steps, ${example.steps.sumOf { it.after } / 1000} s, the picture after line ${script.still} of ${script.lines.size}")
+    if (script.still !in 1..script.lines.size) println("TO FIX: The picture is after line ${script.still} of ${script.lines.size}")
+    for (fault in example.faults(MOST_PACKED)) println("TO FIX: $fault")
+}
+
+private fun Performance.example(): Example = script.game.replay(recording) ?: fail("It no longer plays")
+
+private fun Performance.kotlin(): String {
+    stuck?.let { fail("It doesn't play from ${it.written}") }
+
+    val type = checkNotNull(script.game::class.java.`package`).name
+    val calls = played.map { it.recorded }
+    val lines = calls.map { (seat, move, said, _, times) ->
+        if (move == null) "    waited($times, ${said.quoted})," else "    moved(${seat.index}, \"\"\"${move.written}\"\"\", ${said.quoted}),"
+    }
+    val imports = listOfNotNull("Recording", "moved".takeIf { calls.any { it.move != null } }, "waited".takeIf { calls.any { it.move == null } })
+
+    return """
+package $type
+
+${imports.joinToString("\n") { "import com.sqftware.gamenight.table.$it" }}
+
+/** What it shows, for a newcomer to watch. */
+internal val recorded = Recording(seats = ${script.seats}, seed = ${script.seed}, still = ${script.still}, ${script.said.quoted}, listOf(
+${lines.joinToString("\n")}
+))""".trimStart()
+}
+
+private val String.quoted get() = "\"" + replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
+
+internal fun fail(why: String): Nothing {
     System.err.println(why)
     exitProcess(1)
 }

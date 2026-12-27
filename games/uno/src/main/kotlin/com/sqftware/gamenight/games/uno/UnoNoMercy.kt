@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Traits
@@ -27,7 +26,7 @@ object UnoNoMercy : UnoGame() {
     override val players = 2..6
     override val playedWith = Deck.MERCILESS
     override val options = listOf(mercy, target)
-    override val inPlay = MidGame(14)
+    override val inPlay get() = recordedUnoNoMercy
 
     override val cards: List<ColorCard> = CardColor.entries.flatMap { color ->
         fun some(count: Int, sign: CardSign, number: Int = 0) = List(count) { ColorCard(sign, number, color) }

@@ -37,7 +37,10 @@ private fun Example.around(): Example {
     val comes = steps.runningFold(0) { at, step -> at + step.after }.map { it.milliseconds }
     val from = minOf(still - LEADING_UP, comes.indexOfLast { comes.last() - it >= LASTS }).coerceAtLeast(0)
 
-    return copy(steps = steps.take(comes.count { it < comes[from] + LASTS }), still = from)
+    // Nothing before it is ever shown but what is drawn by then
+    val start = step(views[from], views[from], after = 0, said = "").copy(drawings = drawn[from])
+
+    return copy(view = views[from], steps = listOf(start) + steps.subList(from, comes.count { it < comes[from] + LASTS }), still = 1)
 }
 
 private fun <S> Game<S>.goesOn(shown: MidGame): Example {

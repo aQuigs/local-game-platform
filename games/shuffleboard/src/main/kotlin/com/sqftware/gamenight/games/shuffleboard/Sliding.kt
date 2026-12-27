@@ -5,11 +5,11 @@ import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.sign
-import kotlin.math.sin
 import kotlinx.serialization.Serializable
 
 /** How long a tick is, in seconds, and in how many steps it is worked out: enough that no disk slides through another between two. */

@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -87,7 +86,7 @@ object Farkle : Game<FarkleState> {
     override val players = 2..16
     override val options = listOf(targetOption, openingOption, onesOption)
     override val category = GameCategory.DICE
-    override val inPlay = MidGame(25, deal = 2)
+    override val inPlay get() = recorded
     override val hasHands = false
     override val isPassedAround = true
     override val wire = 146

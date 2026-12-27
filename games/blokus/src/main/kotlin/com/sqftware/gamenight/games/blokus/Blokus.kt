@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -99,7 +98,7 @@ object Blokus : Game<BlokusState> {
     override val players = 2..4
     override val options = listOf(advanced, teamsOption, showMoves)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(30)
+    override val inPlay get() = recorded
     override val hasHands = false
     override val wire = 167
 

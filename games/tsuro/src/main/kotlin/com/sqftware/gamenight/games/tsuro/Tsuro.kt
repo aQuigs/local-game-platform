@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -108,7 +107,7 @@ object Tsuro : Game<TsuroState> {
     override val options = listOf(bonus, leaving, showMoves)
     override val category = GameCategory.BOARD
     override val isNiche = true
-    override val inPlay = MidGame(14, deal = 48, seats = 4)
+    override val inPlay get() = recorded
     override val hasHands = true
     override val wire = 273
 

@@ -13,7 +13,6 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -70,7 +69,7 @@ object Spades : TrickGame<SpadesState>(partnered = true) {
     override val serializer = SpadesState.serializer()
     override val players = 4..4
     override val options = listOf(targetOption, nilOption, bagsOption, breakFirst, jokersOption)
-    override val inPlay = MidGame(27)
+    override val inPlay get() = recorded
 
     private const val HAND = 13
 

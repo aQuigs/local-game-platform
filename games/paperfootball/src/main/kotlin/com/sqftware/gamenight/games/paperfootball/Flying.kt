@@ -3,16 +3,16 @@ package com.sqftware.gamenight.games.paperfootball
 import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.Desk.Football
 import com.sqftware.gamenight.table.Move.Flick
+import java.lang.StrictMath.atan2
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.hypot
+import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sign
-import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 

@@ -12,7 +12,6 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -110,7 +109,7 @@ object GinRummy : CardGame<GinRummyState> {
     override val wire = 60
     override val players = 2..2
     override val options = listOf(targetOption, knockOption, showMoves)
-    override val inPlay = MidGame(25)
+    override val inPlay get() = recorded
     override val hasHands = true
 
     // The choices of what to knock with

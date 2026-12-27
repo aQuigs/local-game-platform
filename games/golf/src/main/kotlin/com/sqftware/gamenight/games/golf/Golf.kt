@@ -11,7 +11,6 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -76,7 +75,7 @@ object Golf : CardGame<GolfState> {
     override val serializer = GolfState.serializer()
     override val players = 2..16
     override val options = listOf(holesOption, cardsOption, decks, twos, jokers)
-    override val inPlay = MidGame(50, deal = 2)
+    override val inPlay get() = recorded
     override val hasHands = false
 
     internal const val COLUMN = 2

@@ -28,7 +28,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     ),
 )
 
-private val played = checkNotNull(DoodleBluff.replayed(recorded)).map { it.first.state }
+private val played = checkNotNull(DoodleBluff.replayed(recorded)).map { it.first.match.state }
 
 private val own = Illustration(listOf(played.first().strips()), "One player's title, which only that player sees: “${played.first().prompts.first().title}.”")
 

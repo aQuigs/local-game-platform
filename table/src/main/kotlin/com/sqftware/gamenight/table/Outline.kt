@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.table
 
+import java.lang.StrictMath.hypot
 import kotlin.math.ceil
-import kotlin.math.hypot
 import kotlinx.serialization.Serializable
 
 /** A point of a [PrintedBoard], in thousandths of how wide that is, from the upper left corner of the square at its foot. */
@@ -25,7 +25,7 @@ data class Outline(val corners: List<Point>) {
             val (across, down) = (to.x - from.x).toFloat() to (to.y - from.y).toFloat()
             val part = (((x - from.x) * across + (y - from.y) * down) / (across * across + down * down)).coerceIn(0f, 1f)
 
-            hypot(x - from.x - across * part, y - from.y - down * part)
+            hypot((x - from.x - across * part).toDouble(), (y - from.y - down * part).toDouble()).toFloat()
         }
     }
 }

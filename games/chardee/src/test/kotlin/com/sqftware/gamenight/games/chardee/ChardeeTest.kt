@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.callTimeOut
-import com.sqftware.gamenight.table.played
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
@@ -93,13 +92,6 @@ class ChardeeTest : GameContract<ChardeeState>(Chardee) {
         assertTrue("Friday" in puzzle.told(mac))
         assertFalse("Friday" in puzzle.told(dennis))
         assertEquals(Stage.Draw, puzzle.does(dee, Move.Say("Start the 3 seconds")).does(mac, failed).settled().stage)
-    }
-
-    @Test
-    fun howToPlayOpensWithACardInPlayBesideThoseThatEachTeamHasWon() {
-        val shown = Chardee.played(Chardee.inPlay, seats = 4, Rules.DEFAULT).state
-
-        assertEquals(Task.DARE to listOf(1, 1), shown.trial?.card?.task to shown.sides.map { it.won.size })
     }
 
     @Test

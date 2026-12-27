@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.pig
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Pig as LittlePig
@@ -29,7 +28,7 @@ object PassThePigs : PushYourLuck("passThePigs", PieceKind.PIG, hold = "Pass", h
     override val overview = "Throw two little rubber pigs like dice, and score by how they land. Keep going for more, but if they lie the wrong way, you lose it all."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val options = listOf(targetOption, touchingOption)
-    override val inPlay = MidGame(25, deal = 1)
+    override val inPlay get() = recordedPassThePigs
 
     override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 

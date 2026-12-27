@@ -42,7 +42,7 @@ object Risk : Game<RiskState> {
     override val players = 2..6
     override val options = listOf(thirty, rising, anywhere, defense, claim, fortieth)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(50)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(25, deal = 2)
     override val hasHands = true
 

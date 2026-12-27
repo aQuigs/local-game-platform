@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
@@ -49,7 +48,7 @@ object MagicalAthlete : Game<MagicalAthleteState> {
     override val options = listOf(tracks, drafts, double)
     override val category = GameCategory.BOARD
     override val isNiche = true
-    override val inPlay = MidGame(60)
+    override val inPlay get() = recorded
     override val hasHands = true
     override val wire = 251
 

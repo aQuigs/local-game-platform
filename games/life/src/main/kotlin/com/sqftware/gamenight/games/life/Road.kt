@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.games.life
 
 import com.sqftware.gamenight.table.Rider
-import kotlin.math.atan2
+import java.lang.StrictMath.atan2
 import kotlin.math.roundToInt
 
 /** What a space has whoever lands on it do. */

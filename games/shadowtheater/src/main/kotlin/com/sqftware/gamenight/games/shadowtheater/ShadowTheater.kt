@@ -5,7 +5,6 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
@@ -39,8 +38,7 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     override val players = 2..10
     override val options = listOf(stringsOption)
     override val category = GameCategory.SOCIAL
-    // The second question, with strings cut and one yet to answer it, before three go on stage by their last string
-    override val inPlay = MidGame(after = 11, deal = 7, seats = 4)
+    override val inPlay get() = recorded
     override val wire = 275
     override val hasHands = true
     override val takesTurns = false

@@ -10,7 +10,7 @@ const close = () => document.querySelector('.overview')?.parentNode.remove();
 
 /** Plays a few moves of a game in the still table `phone` again and again, with the host's `look`. */
 async function play(phone, { steps = [], tables, still = 0 }, look) {
-    const show = (at) => showExample(phone.firstChild, tables[at], look);
+    const show = (at) => showExample(phone.firstChild, tables[at], look, true);
     // Never over once the table is closed, so nothing more is shown there
     const wait = (millis) => new Promise((go) => { setTimeout(() => phone.isConnected && go(), millis); });
 

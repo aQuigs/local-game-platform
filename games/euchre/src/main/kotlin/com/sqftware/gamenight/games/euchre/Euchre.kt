@@ -90,7 +90,7 @@ object Euchre : TrickGame<EuchreState>(partnered = true) {
     override val serializer = EuchreState.serializer()
     override val players = 4..4
     override val options = listOf(stickTheDealer, aloneOption, sureWinners, jokerOption, farmersHand, stealing, targetOption)
-    override val inPlay = MidGame(25, deal = 2)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(16)
 
     internal const val HAND = 5

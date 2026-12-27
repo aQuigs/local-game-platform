@@ -4,12 +4,11 @@ import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.doodlebluff.DoodleBluff
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.shithead.Shithead
-import com.sqftware.gamenight.platform.Example
 import com.sqftware.gamenight.platform.Examples
-import com.sqftware.gamenight.platform.drawingsAfter
 import com.sqftware.gamenight.platform.example
+import com.sqftware.gamenight.platform.faults
 import com.sqftware.gamenight.platform.glimpsed
-import com.sqftware.gamenight.platform.views
+import com.sqftware.gamenight.platform.seen
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.Rules
@@ -18,9 +17,8 @@ import com.sqftware.gamenight.table.nearestTo
 import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.replayed
 import com.sqftware.gamenight.table.sizes
-import com.sqftware.gamenight.transport.socket.LARGEST_MESSAGE
+import com.sqftware.gamenight.transport.socket.MOST_PACKED
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,24 +57,19 @@ class GuideExampleTest {
 
     /** One too large comes with the app, so it is found here rather than at a table, where a guest would be cut off. */
     @Test
-    fun anExampleFitsInOneMessageEvenToAFriendElsewhere() {
+    fun anExampleFitsInOneMessageEvenToAFriendElsewhereAndEachLineOfItCanBeRead() {
         for (game in Catalog) {
             val example = checkNotNull(game.example(Rules.DEFAULT)) { "${game.name} has none" }
-            val size = sealed(Json.encodeToString(Example.serializer(), example))
 
-            // With room to spare for the few words around it in the answer
-            assertTrue("${game.name}: $size", size < LARGEST_MESSAGE * 3 / 4)
+            assertEquals(game.name, emptyList<String>(), example.faults(MOST_PACKED))
         }
     }
-
-    /** As long as [text] comes to sealed for a friend elsewhere: numbered, encrypted with a tag, and in base64. */
-    private fun sealed(text: String) = (text.toByteArray().size + 8 + 16 + 2) / 3 * 4
 
     @Test
     fun aRecordedGameIsReplayedAsTheHostPlaysItThoughOnlyWhatChangesIsSent() {
         for (game in Catalog) {
             val recording = game.inPlay as? Recording ?: continue
-            val played = checkNotNull(game.replayed(recording)).map { (match, _) -> match.snapshot(Seat(0)).view.unpeeked.copy(ticks = null, draws = null) }
+            val played = checkNotNull(game.replayed(recording)).map { (came, _) -> came.match.seen }
 
             assertEquals(game.name, played, checkNotNull(game.example(Rules.DEFAULT)).views)
         }
@@ -109,8 +102,8 @@ class GuideExampleTest {
     fun aSheetIsBlankInARecordedGameUntilItIsDrawnOn() {
         val example = checkNotNull(DoodleBluff.example(Rules.DEFAULT))
 
-        assertEquals(emptySet<Int>(), example.drawingsAfter(0).keys)
-        assertEquals(setOf(0), example.drawingsAfter(example.still).keys)
+        assertEquals(emptySet<Int>(), example.drawn.first().keys)
+        assertEquals(setOf(0), example.drawn[example.still].keys)
     }
 
     @Test

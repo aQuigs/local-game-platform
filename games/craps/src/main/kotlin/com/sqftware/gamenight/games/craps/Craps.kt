@@ -95,7 +95,7 @@ object Craps : GamblingGame<CrapsState> {
     override val players = 1..16
     override val options = limits.options + listOf(oddsOption, hornOption, allOption, bigOption, fieldOption)
     override val category = GameCategory.GAMBLING
-    override val inPlay = MidGame(25)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(13, deal = 1, seats = 1)
     override val hasHands = false
     override val takesTurns = false

@@ -60,7 +60,8 @@ object Hippos : Game<HipposState> {
     override val players = 2..4
     override val options = listOf(golden)
     override val category = GameCategory.MARBLES
-    override val inPlay = MidGame(40, deal = 1)
+    override val inPlay get() = recorded
+    override val glimpse = MidGame(40, deal = 1)
     override val hasHands = false
     override val takesTurns = false
     override val isReplayed = false

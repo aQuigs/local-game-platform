@@ -110,7 +110,8 @@ object HotHoops : Game<HoopsState> {
     override val isReplayed = false
     override val hasChoices = false
     override val wire = 151
-    override val inPlay = MidGame(12)
+    override val inPlay get() = recorded
+    override val glimpse = MidGame(12)
 
     internal val board = PileId("board")
     internal val pull = Move.Pull(board)
