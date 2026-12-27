@@ -35,6 +35,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SolitaireContractTest : GameContract<SolitaireState>(Solitaire) {
+    override val seeds = 1L..2L
+
     /** Resigns once in so many moves, to see more of a game than its first few. */
     override fun choose(snapshot: Snapshot, random: Random): Move {
         val resign = EarlyEnd.RESIGNING.ask

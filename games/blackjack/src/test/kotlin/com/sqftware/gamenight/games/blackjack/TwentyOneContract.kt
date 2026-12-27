@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.blackjack
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MatchCheck
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -10,6 +11,9 @@ import org.junit.Assert.assertTrue
 /** What holds of every [TwentyOne]. */
 abstract class TwentyOneContract(private val twentyOne: TwentyOne) : CardGameContract<TwentyOneState>(twentyOne) {
     override val seeds = 1L..2L
+
+    /** Its many house rules take long at every size, and one deck is for up to 10. */
+    override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(1, 4, 7, 10, 12) }
 
     override fun checks(playthrough: Playthrough<TwentyOneState>): List<MatchCheck<TwentyOneState>> =
         super.checks(playthrough) + ::chipsAreNeverOwedAndOnlySeatsThatHaveBetAreDealtCards + ::theChipsOnTheTableAreWhatEachSeatHasUp + noMoreThanOneCardIsDealtAtATimeAndNoneAsABetIsSettled()

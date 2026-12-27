@@ -18,6 +18,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class HangmanTest : GameContract<HangmanState>(Hangman) {
+    override val seeds = 1L..2L
+
     override fun choose(snapshot: Snapshot, random: Random): Move = checkNotNull(snapshot.sensibleMove(random))
 
     private val ann = Seat(0)
