@@ -143,9 +143,12 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
     /** The set of cards that it is on, as someone else's [Kicker][Goal.KICKER] has it, if any. */
     val set: Goal? get() = current?.let(::aimOf)?.takeIf { it.isSet }
 
+    /** Whether it has as many as it has to finish. */
+    val isFull: Boolean get() = order.size == TO_FINISH
+
     /** Why it cannot be ready with this order, or null if it can. */
     val whyNotReady: String? get() = when {
-        order.size < TO_FINISH -> "Pick ${TO_FINISH - order.size} more ${if (order.size == TO_FINISH - 1) "goal" else "goals"}"
+        !isFull -> "Pick ${TO_FINISH - order.size} more ${if (order.size == TO_FINISH - 1) "goal" else "goals"}"
         order.first() == Goal.KICKER -> "Kicker can't be your first goal"
         order.last() == Goal.JUMP_AHEAD -> "Jump Ahead can't be your last goal"
         else -> null
@@ -178,9 +181,9 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
 
     fun swapped(one: Int, other: Int): Progress = copy(order = order.with(one, order[other]).with(other, order[one]))
 
-    /** With the goal at [offered] of those [left] picked too. */
-    fun picking(offered: Int): Progress = copy(order = order + left[offered], left = left - left[offered])
+    /** Whether it may pick [goal] of those on offer, or put it back. */
+    fun mayToggle(goal: Goal): Boolean = !isFull || goal in order
 
-    /** With that in place of the one [at] so far on, which is put back. */
-    fun trading(at: Int, offered: Int): Progress = copy(order = order.with(at, left[offered]), left = left.with(offered, order[at]))
+    /** With [goal] picked too, as the last, or put back if it was. */
+    fun toggling(goal: Goal): Progress = if (goal in order) copy(order = order - goal, left = left + goal) else copy(order = order + goal, left = left - goal)
 }

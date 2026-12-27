@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -35,9 +37,12 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
+import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.ui.pieces.inkOn
+import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.pieces.paint
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -58,6 +63,21 @@ private const val NO_WIDER = 0.75f
 
 /** The corners of what is behind it, for how large it is written: as round as one line is high, however many it has. */
 private const val ROUND = 0.7f
+
+/** How large a word on a card is written, for how wide a letter of it may be, in card widths, and how much of its height is on the card. */
+private const val WORD = 1.75f
+private const val WORD_ON_CARD = 0.3f
+
+/** The room that a word takes under its card, and that which place it is in takes over it, in card widths, and how large that is written. */
+internal const val WORD_ROOM = 0.22f
+internal const val PLACE_ROOM = 0.36f
+private const val PLACE = 0.2f
+private const val SMALL_PLACE = 0.25f
+
+private val SmallestPlace = 11.dp
+
+/** How high a line on a card is, for how large it is written. */
+private const val LINE = 1.2f
 
 /** Behind what says nothing of a color. */
 private val PlainTag = Color(0xFF3B3F46)
@@ -97,8 +117,8 @@ fun BoxScope.Tally(tally: String, above: Boolean) {
     )
 }
 
-/** How large what is told at the foot of a [card] so wide is. */
-private fun lettering(card: Dp) = max(card * ON_CARD, min(Legible, card * NO_WIDER))
+/** How large what is told at the foot of a [card] so wide is, or by other parts of its width and a [least]. */
+private fun lettering(card: Dp, part: Float = ON_CARD, least: Dp = Legible, most: Float = NO_WIDER) = max(card * part, min(least, card * most))
 
 /** What cards come to, at their foot, since they may take all the width there is. */
 @Composable
@@ -117,22 +137,47 @@ fun FootTally(tally: String, card: Dp, modifier: Modifier) {
     )
 }
 
-/** What everyone has been told of a [card] so wide that lies [over], in its lower left corner, which no card beside it covers and which says nothing that its upper one does not. */
+/**
+ * What everyone has been told of a [card] so wide that lies [over], in its lower left corner, which no card beside it covers and which says nothing that its upper one does not,
+ * or for a word all along its foot, mostly under it.
+ */
 @Composable
 fun CardTag(tag: Tag, card: Dp, over: Modifier, modifier: Modifier) {
-    val type = lettering(card)
     val fill = tag.dye?.paint ?: PlainTag
+    val large = lettering(card)
+    val type = if (tag.isWord) min(large, card * WORD / (tag.text.length + 1)) else large
+    val (corner, lies) = if (tag.isWord) Alignment.BottomCenter to Modifier.offset(y = type * LINE * (1 - WORD_ON_CARD)).wrapContentWidth(unbounded = true) else Alignment.BottomStart to Modifier.offset(-Gap / 2, Gap / 2)
     val shape = RoundedCornerShape(type * ROUND)
 
-    Box(over, Alignment.BottomStart) {
+    Box(over, corner) {
         Text(
             tag.text.shown(),
-            modifier.offset(-Gap / 2, Gap / 2).background(fill, shape).border(1.dp, Color.Black.copy(alpha = 0.6f), shape).padding(horizontal = type * 0.35f),
+            // What fades it cuts it to where it lies, so only once it does
+            lies.then(modifier).background(fill, shape).border(1.dp, Color.Black.copy(alpha = 0.6f), shape).padding(horizontal = type * 0.35f),
             color = inkOn(fill),
             fontSize = with(LocalDensity.current) { type.toSp() },
-            lineHeight = 1.2.em,
+            lineHeight = LINE.em,
             fontWeight = FontWeight.Bold,
             softWrap = false,
         )
+    }
+}
+
+/** Which place along the row of [pile] each is, in so much [room] over cards so wide that lie a [step] apart, with an outline where one is empty. */
+@Composable
+fun NumberedPlaces(pile: PileView, card: Dp, step: Dp, room: Dp) {
+    val places = stringArrayResource(R.array.places)
+
+    for (place in 0 until pile.breadth) {
+        Text(
+            places.getOrElse(place) { "${place + 1}" },
+            Modifier.offset(x = step * place).size(card, room).wrapContentSize(Alignment.TopCenter, unbounded = true),
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = with(LocalDensity.current) { lettering(card, PLACE, SmallestPlace, SMALL_PLACE).toSp() },
+            lineHeight = LINE.em,
+            fontWeight = FontWeight.Bold,
+            softWrap = false,
+        )
+        if (place in pile.gaps) Box(Modifier.offset(step * place, room).size(card, card * pile.kind.look.aspect).emptyPlace(pile, card, wide = Ring))
     }
 }
