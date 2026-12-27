@@ -66,8 +66,8 @@ data class KickbackState(
 )
 
 /**
- * Kickback: finish the same five goals as everyone else, in an order of one's own. A set of cards that finishes the goal of its seat, or that others are
- * on, costs those others the last goal that they finished.
+ * Kickback: finish the same five goals as everyone else, in an order of one's own. A set of cards counts as every goal that is in it: it
+ * finishes the one its seat is on, and costs others who are on any of them the last goal that they finished.
  */
 object Kickback : CardGame<KickbackState> {
     /** One pack is enough for so many players. */
@@ -192,8 +192,8 @@ object Kickback : CardGame<KickbackState> {
     }
 
     override fun tries(state: KickbackState, seat: Seat): List<Try> = with(state) {
-        if (isOrdering || draws > 0 || isEnding) return emptyList()
         val held = table[hand(seat)]
+        if (isOrdering || draws > 0 || isEnding || held.isEmpty()) return emptyList()
 
         listOf(tryAny(hand(seat), held.size, discard, most = held.size, word = PLAY, always = true) { positions -> refusal(positions.map(held::get)) }) +
             ending().map { Try(it.move) }
@@ -250,10 +250,15 @@ object Kickback : CardGame<KickbackState> {
     /** Every set that finishes the goal of the seat in turn, or knocks someone back. */
     private fun KickbackState.sets(): List<Choice<KickbackState>> {
         if (isEnding) return emptyList()
-        val worthwhile = Goal.entries.filter { it == progress[turn.index].current || hitBy(setOf(it)).isNotEmpty() }
+        val worthwhile = Goal.entries.flatMap { it.among(table[hand(turn)], rules.long) }.distinct().filter { set ->
+            val made = madeOf(set)
+            goalOf(turn) in made || hitBy(made).isNotEmpty()
+        }
 
-        return worthwhile.flatMap { it.among(table[hand(turn)], rules.long) }.distinct().map { set -> Move.Play(hand(turn), set, discard, word = PLAY).then { playing(set) } }
+        return worthwhile.map { set -> Move.Play(hand(turn), set, discard, word = PLAY).then { playing(set) } }
     }
+
+    private fun KickbackState.madeOf(set: List<Int>) = Goal.of(set.map(table[hand(turn)]::get), rules.long)
 
     /** What brings the hand of the seat in turn back to as many cards as it has between turns, or says that it is done. The first card goes alone, as several together may still be a set. */
     private fun KickbackState.ending(): List<Choice<KickbackState>> = when {
@@ -265,7 +270,7 @@ object Kickback : CardGame<KickbackState> {
 
     private fun KickbackState.refusal(cards: List<Card>): String {
         val made = Goal.of(cards, rules.long)
-        val odd = Goal.of(cards, cards.size).firstOrNull()
+        val odd = Goal.of(cards, cards.size).firstOrNull { it == Goal.STRAIGHT || it == Goal.FLUSH }
         val goal = made.firstOrNull { each -> others.any { goalOf(it) == each } }
         val on = others.filter { goalOf(it) == goal }
 
@@ -312,11 +317,11 @@ object Kickback : CardGame<KickbackState> {
         return copy(turn = next, draws = DRAWN + extra[next.index], extra = extra.with(next, 0), isEnding = false)
     }
 
-    /** Whoever finishes their last goal has won, before that could knock anyone back. */
+    /** Whoever finishes their last goal has won, before that could knock anyone back. A full house never finishes two, as games would soon be over. */
     private fun KickbackState.playing(set: List<Int>): KickbackState {
-        val made = Goal.of(set.map(table[hand(turn)]::get), rules.long)
+        val made = madeOf(set)
         val own = progress[turn.index]
-        val finishes = own.finishedBy(made).take(if (rules[doubleOption]) made.size else 1)
+        val finishes = own.finishedBy(made).take(if (rules[doubleOption] && Goal.FULL_HOUSE !in made) 2 else 1)
         val after = finishes.fold(own) { progress, _ -> progress.finishing(rules[lockOption]) }
         val hit = if (after.isDone) emptySet() else hitBy(made)
         val told = finishes.ifEmpty { listOfNotNull(hit.firstOrNull()?.let { progress[it.index].current }) }.joinToString(" and ") { it.says }

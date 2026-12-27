@@ -76,7 +76,6 @@ class GoalTest {
         assertEquals(setOf(THREE_OF_A_KIND), of("7C 7H 7S"))
         assertEquals(setOf(STRAIGHT), of("9H 5H 7D 6C 8S"))
         assertEquals(setOf(FLUSH), of("2H 6H 9H JH AH"))
-        assertEquals(setOf(FULL_HOUSE), of("QH 4C QS 4D QD"))
 
         val nothing = listOf("8S 8D", "8S 8D 8H 8C", "8S 8D KH", "8S 8D KH KC 2C", "7C 7H 7S 7D", "5H 6C 7D 8S", "5H 6C 7D 8S 10H", "2H 6H 9H JH", "2H 6H 9H JH AC", "QH QS QD QC 4C", "2H 6H 9H JH AH KH")
         nothing.forEach { assertEquals(it, emptySet<Goal>(), of(it)) }
@@ -89,10 +88,11 @@ class GoalTest {
     }
 
     @Test
-    fun cardsMayBeTwoGoalsAtOnce() {
+    fun aSetIsEveryGoalThatIsInIt() {
         assertEquals(setOf(STRAIGHT, FLUSH), of("5H 6H 7H 8H 9H"))
-        assertEquals("with two decks", setOf(TWO_PAIR, FLUSH), of("7H 7H 9H 9H", long = SHORT))
-        assertEquals("a full house is not three of a kind too", setOf(FULL_HOUSE), of("7C 7H 7S 2C 2D"))
+        assertEquals(setOf(TWO_PAIR, THREE_OF_A_KIND, FULL_HOUSE), of("QH 4C QS 4D QD"))
+        assertEquals("with two decks", setOf(TWO_PAIR, FLUSH), of("7H 7H 9H 9H KH"))
+        assertEquals("with cards of no set", emptySet<Goal>(), of("QH 4C QS 4D QD 5D"))
     }
 
     @Test
@@ -254,6 +254,14 @@ class KickbackTest {
     }
 
     @Test
+    fun aHandThatIsAllPlayedIsOnlyDrawnBackUp() {
+        val empty = game("7C 7H 7S 2C 2D", "6H").playing("7C 7H 7S 2C 2D")
+
+        assertEquals(listOf(Move.Flip(deck, hand(a))), empty.moves())
+        assertEquals(emptyList<Move>(), Kickback.tries(empty, a).map { it.move })
+    }
+
+    @Test
     fun setsArePlayedOnlyBeforeAnyDiscardOrDraw() {
         val state = game("8S 8D KH KC 5H 6C 7S 10D JC 2C 3D", "6H")
         assertEquals(listOf("8♠ 8♦ K♥ K♣"), state.sets())
@@ -330,6 +338,7 @@ class KickbackTest {
 
         assertEquals(1, state.playing("6C 7S 8D 9H").progress[0].finished)
         assertEquals("A straight takes 4 cards", state.refusal("5H 6C 7S 8D 9H"))
+        assertEquals("A flush takes 4 cards", game("7H 7H 9H 9H KH", "6H", progress = listOf(on(STRAIGHT), on(STRAIGHT)), rules = state.rules).refusal("7H 7H 9H 9H KH"))
         assertEquals(PrintedCard(STRAIGHT.card(SHORT)), state.goalsSeen(of = a, by = a).pieces.first())
     }
 
@@ -338,6 +347,21 @@ class KickbackTest {
         val state = game("5H 6H 7H 8H 9H 10D JC 2C 3D QS AS", "6H", "6D", progress = listOf(on(STRAIGHT), on(FLUSH, finished = 1), on(STRAIGHT, finished = 1)))
 
         assertEquals(listOf(1, 0, 0), state.playing("5H 6H 7H 8H 9H").progress.map { it.finished })
+    }
+
+    @Test
+    fun aFullHouseIsTwoPairAndThreeOfAKindTooButFinishesOnlyOneGoal() {
+        val house = "7C 7H 7S 2C 2D"
+        fun state(mine: Progress, vararg theirs: Progress) = game("$house 5H 6H 8D 10D JC QS", *Array(theirs.size) { "6H" }, progress = listOf(mine, *theirs))
+
+        for (goal in listOf(TWO_PAIR, THREE_OF_A_KIND, FULL_HOUSE)) {
+            val after = state(on(goal), on(TWO_PAIR, finished = 1), on(THREE_OF_A_KIND, finished = 1), on(FULL_HOUSE, finished = 1), on(FLUSH, finished = 1)).playing(house)
+            assertEquals("$goal", listOf(1, 0, 0, 0, 1), after.progress.map { it.finished })
+            assertEquals("once for the set", 2, after.extra[0])
+        }
+
+        state(on(STRAIGHT), on(THREE_OF_A_KIND, finished = 1)).playing(house).assertTold("knocks back {1} with three of a kind!", a, Sound.BUST)
+        assertEquals("Nobody is on two pair or three of a kind or a full house", state(on(STRAIGHT), on(FLUSH)).refusal(house))
     }
 
     @Test
@@ -355,7 +379,7 @@ class KickbackTest {
         assertEquals("with another between them", 1, after(held, flush, listOf(FLUSH, TWO_PAIR, STRAIGHT, FULL_HOUSE, THREE_OF_A_KIND)).progress[0].finished)
 
         val house = "7C 7H 7S 2C 2D"
-        assertEquals("a full house is nothing else", 1, after("$house 5H 6H 8D 10D JC QS", house, listOf(FULL_HOUSE, THREE_OF_A_KIND, TWO_PAIR, FLUSH, STRAIGHT)).progress[0].finished)
+        assertEquals("but never with a full house", 1, after("$house 5H 6H 8D 10D JC QS", house, listOf(FULL_HOUSE, THREE_OF_A_KIND, TWO_PAIR, FLUSH, STRAIGHT)).progress[0].finished)
     }
 
     @Test
