@@ -9,6 +9,7 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
@@ -30,6 +31,7 @@ import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.countRemembering
 import com.sqftware.gamenight.table.endTurn
+import com.sqftware.gamenight.table.faces
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
@@ -63,34 +65,45 @@ data class KickbackState(
     /** Those whom the last set knocked back, until the next turn is under way. */
     val hit: Set<Seat> = emptySet(),
     val notice: Notice? = null,
+    /** The goals that everyone has to finish, besides those that each picks. */
+    val shared: List<Goal> = Goal.entries.take(TO_FINISH),
 )
 
 /**
- * Kickback: finish the same five goals as everyone else, in an order of one's own. A set of cards counts as every goal that is in it: it
+ * Kickback: finish five goals, of which three are the same for everyone, in an order of one's own. A set of cards counts as every goal that is in it: it
  * finishes the one its seat is on, and costs others who are on any of them the last goal that they finished.
  */
 object Kickback : CardGame<KickbackState> {
     /** One pack is enough for so many players. */
     private const val MOST_WITH_ONE_PACK = 3
 
+    /** How many goals everyone shares where they pick two more. */
+    private const val PICKING = 3
+
     val decksOption = RuleOption.Pick("kickback.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to MOST_WITH_ONE_PACK))
+
+    /** How many goals everyone shares. The rest each picks for themselves. */
+    val sharedOption = RuleOption.Pick("kickback.shared", "Goals", choices = listOf(PICKING, TO_FINISH), default = PICKING, words = mapOf(PICKING to "Pick two", TO_FINISH to "All shared"))
     val shortOption = RuleOption.Switch("kickback.short", "Straights and flushes of 4 cards", default = false)
     val lockOption = RuleOption.Switch("kickback.lockBefore", "You can't lose two goals in a row", default = false)
     val doubleOption = RuleOption.Switch("kickback.double", "One set can finish two goals", default = false)
 
     override val name = "Kickback"
-    override val overview = "Race to finish five sets of cards, such as a flush or a full house, in an order you choose. Play a set that others are working on, and you knock them back a goal."
+    override val overview = "Race to finish five goals, such as a flush or a full house, in an order you choose. The goals are different every game. Play a set that others are working on, and you knock them back a goal."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val serializer = KickbackState.serializer()
     override val isNiche = true
-    override val wire = 283
+    override val wire = 284
     override val players = 2..8
-    override val options = listOf(decksOption, shortOption, lockOption, doubleOption, showMoves)
+    override val options = listOf(decksOption, sharedOption, shortOption, lockOption, doubleOption, showMoves)
     override val inPlay get() = recorded
     override val glimpse get() = glimpsed
     override val hasHands = true
 
     private const val DRAWN = 2
+
+    /** How many are on offer for each goal that is not shared. */
+    private const val OFFERED_FOR_EACH = 2
 
     /** How many more those after the first draw in the first round: one more than whoever is before them, up to so many. */
     private const val MOST_FOR_LATE = 2
@@ -110,6 +123,9 @@ object Kickback : CardGame<KickbackState> {
 
     fun goals(seat: Seat) = PileId("goals", seat)
 
+    /** The goals on offer that it has not picked. */
+    fun offer(seat: Seat) = PileId("offer", seat)
+
     internal val Rules.long get() = if (this[shortOption]) SHORT else LONG
 
     /** How many cards a hand has between turns. */
@@ -121,9 +137,19 @@ object Kickback : CardGame<KickbackState> {
         val cards = pack(rules[decksOption]).shuffled(random)
         val fresh = deal(everyone.map { emptyList() }, deck = cards, rules = rules, seed = random.nextLong())
         val first = everyone.random(random)
+        val goals = (if (players == 2) Goal.entries - Goal.KICKER else Goal.entries).shuffled(random)
+        val shared = goals.take(rules[sharedOption]).sorted()
+        val offered = goals.drop(shared.size).take((TO_FINISH - shared.size) * OFFERED_FOR_EACH).sorted()
         val dealt = fresh.table.dealt(deck, everyone.map(::hand), handOf(players)).moveTop(deck, 1, discard)
 
-        return fresh.copy(table = everyone.fold(dealt) { table, seat -> table.inOrder(seat) }, ready = emptySet(), turn = first, extra = everyone.map { minOf((it.index - first.index).mod(players), MOST_FOR_LATE) })
+        return fresh.copy(
+            table = everyone.fold(dealt) { table, seat -> table.inOrder(seat) },
+            progress = everyone.map { Progress(shared, left = offered) },
+            shared = shared,
+            ready = emptySet(),
+            turn = first,
+            extra = everyone.map { minOf((it.index - first.index).mod(players), MOST_FOR_LATE) },
+        )
     }
 
     /** A turn of the first seat, from cards as given, bottom card first, for [start] and for tests that need to know every card. */
@@ -162,29 +188,44 @@ object Kickback : CardGame<KickbackState> {
     }
 
     override fun view(state: KickbackState, seat: Seat): TableView = with(state) {
-        super.view(state, seat).run { copy(piles = piles + everyone.map { goalsOf(it, isSeen = it == seat) }, ask = ask(seat), holdsTaps = !isDrawingOn) }
+        super.view(state, seat).run { copy(piles = piles + everyone.map { goalsOf(it, isSeen = it == seat) } + listOfNotNull(offerTo(seat)), ask = ask(seat), holdsTaps = !isDrawingOn) }
     }
 
-    /** While they are being put in order, none is current, and only their own seat sees them. */
+    /** While they are being put in order, none is current, and only their own seat sees them, or how many it has picked. */
     private fun KickbackState.goalsOf(seat: Seat, isSeen: Boolean): PileView {
         val goals = progress[seat.index].laid(goals(seat), rules.long, wasHit = seat in hit).copy(place = PilePlace.InMiddle)
 
-        return if (isOrdering) goals.copy(pieces = goals.pieces.map { goal -> goal.takeIf { isSeen } }, faded = emptySet()) else goals
+        return when {
+            !isOrdering -> goals
+            isSeen -> goals.copy(faded = emptySet(), gaps = (goals.pieces.size until TO_FINISH).toSet())
+            else -> goals.copy(pieces = List(TO_FINISH) { null }, faded = emptySet())
+        }
+    }
+
+    /** What [seat] may still pick, by a touch until it has enough, and then only in place of one that it picked. */
+    private fun KickbackState.offerTo(seat: Seat): PileView? = progress[seat.index].run {
+        PileView(offer(seat), "On offer", PileLayout.ROW, left.map { it.card(rules.long) }.faces, PilePlace.InMiddle, deck = Deck.GOALS, playsAtTouch = order.size < TO_FINISH).takeIf { isOrdering && left.isNotEmpty() }
     }
 
     private fun KickbackState.ask(seat: Seat): String = when {
-        isOrdering -> if (seat in ready) "" else "Order your goals"
+        isOrdering -> if (seat in ready) "" else progress[seat.index].whyNotReady ?: "Put your goals in order"
         seat != turn -> ""
         draws > 0 -> "Draw $draws ${if (spare > 0) "more" else "cards"}"
         isEnding -> if (spare > 0) "Discard $spare more" else "Draw ${-spare} more"
-        spare > 0 -> "Play a set, or discard $spare"
+        spare > 0 -> "${whatToPlay(seat)}, or discard $spare"
         spare < 0 -> "Play another set, or draw ${-spare}"
         else -> "Play another set, or end your turn"
     }
 
+    private fun KickbackState.whatToPlay(seat: Seat): String {
+        val goal = goalOf(seat) ?: return "Play a set"
+
+        return if (!goal.isSet && setsFor(goal, seat) == setGoals) "Any set finishes ${goal.says}" else "Play a set"
+    }
+
     override fun choices(state: KickbackState, seat: Seat): List<Choice<KickbackState>> = with(state) {
         when {
-            isOrdering -> if (seat in ready) emptyList() else swaps(seat) + Kickback.ready.then { readied(seat) }
+            isOrdering -> if (seat in ready) emptyList() else picks(seat) + swaps(seat) + listOf(Kickback.ready.then { readied(seat) }).filter { progress[seat.index].whyNotReady == null }
             seat != turn -> emptyList()
             draws > 0 -> listOf(deck, discard).filter { table[it].isNotEmpty() }.map { from -> Move.Flip(from, hand(seat)).then { drawing(from) } }
             else -> sets() + ending()
@@ -235,30 +276,63 @@ object Kickback : CardGame<KickbackState> {
     /** Whether the seat in turn has drawn a card and is to draw another, so that a second tap is meant. */
     private val KickbackState.isDrawingOn get() = draws > 0 && spare > 0 || isEnding && spare < 0
 
-    /** Those that [goals] of another seat would knock back. */
-    private fun KickbackState.hitBy(goals: Set<Goal>): Set<Seat> = others.filterTo(mutableSetOf()) { progress[it.index].run { !isSafe && current in goals } }
+    /** The goals of this game that are sets of cards. */
+    private val KickbackState.setGoals get() = progress.first().run { order + left }.filterTo(mutableSetOf()) { it.isSet }
+
+    /** The sets that [goal] of [seat] is finished by, any one of them. Where nobody else is on a set, any will do for Kicker, or a game could be stuck. */
+    private fun KickbackState.setsFor(goal: Goal, seat: Seat): Set<Goal> = when (val aim = progress[seat.index].aimOf(goal)) {
+        Goal.KICKER -> (everyone - seat).mapNotNullTo(mutableSetOf()) { progress[it.index].set }.ifEmpty { setGoals }
+        else -> setOf(aim)
+    }
+
+    private fun KickbackState.setsFor(seat: Seat): Set<Goal> = goalOf(seat)?.let { setsFor(it, seat) }.orEmpty()
+
+    /** Those whom a set with all of [made] in it would knock back. */
+    private fun KickbackState.hitBy(made: Set<Goal>): Set<Seat> = others.filterTo(mutableSetOf()) { seat -> !progress[seat.index].isSafe && setsFor(seat).any { it in made } }
+
+    /** What a set of [cards] finishes with all of [made] in it. One that always has another goal in it never finishes two, as games would soon be over. */
+    private fun KickbackState.finishedBy(cards: List<Card>, made: Set<Goal>): List<Goal> {
+        val isForOne = !rules[doubleOption] || made.any { it.isAllOf(cards, rules.long) && it.alwaysHoldsAnother(rules.long) }
+
+        return progress[turn.index].next(if (isForOne) 1 else 2).takeWhile { goal -> setsFor(goal, turn).any { it in made } }
+    }
 
     /** Low to high, so that what is played lies in order. */
     private fun Table.inOrder(seat: Seat) = sorted(hand(seat)) { it.rank.ordinal }
 
-    private fun KickbackState.swaps(seat: Seat): List<Choice<KickbackState>> = Goal.entries.indices.toList().choose(2).map { (one, other) ->
-        Move.Swap(goals(seat), one, goals(seat), other).then { copy(progress = progress.with(seat, progress[seat.index].swapped(one, other))) }
+    /** Those on offer that [seat] may pick: one more, until it has enough, and then only in place of one that it picked. */
+    private fun KickbackState.picks(seat: Seat): List<Choice<KickbackState>> = progress[seat.index].run {
+        if (order.size < TO_FINISH) {
+            left.indices.map { at -> Move.Play(offer(seat), listOf(at), goals(seat)).then { going(seat, picking(at)) } }
+        } else {
+            order.indices.filter { order[it] !in shared }.flatMap { at -> left.indices.map { offered -> Move.Swap(goals(seat), at, offer(seat), offered).then { going(seat, trading(at, offered)) } } }
+        }
     }
+
+    private fun KickbackState.swaps(seat: Seat): List<Choice<KickbackState>> = progress[seat.index].run {
+        order.indices.toList().choose(2).map { (one, other) -> Move.Swap(goals(seat), one, goals(seat), other).then { going(seat, swapped(one, other)) } }
+    }
+
+    private fun KickbackState.going(seat: Seat, theirs: Progress) = copy(progress = progress.with(seat, theirs))
 
     private fun KickbackState.readied(seat: Seat) = copy(ready = ready + seat).run { if (isOrdering) this else copy(notice = Notice("starts", turn)) }
 
     /** Every set that finishes the goal of the seat in turn, or knocks someone back. */
     private fun KickbackState.sets(): List<Choice<KickbackState>> {
         if (isEnding) return emptyList()
-        val worthwhile = Goal.entries.flatMap { it.among(table[hand(turn)], rules.long) }.distinct().filter { set ->
-            val made = madeOf(set)
-            goalOf(turn) in made || hitBy(made).isNotEmpty()
-        }
+        val held = table[hand(turn)]
+        val found = setGoals.associateWith { it.among(held, rules.long) }
+        // A set has no goal in it that is not in the hand, and to look for one in each of thousands takes long
+        val wanted = (others.filterNot { progress[it.index].isSafe } + turn).flatMap { setsFor(it) }.filterTo(mutableSetOf()) { !found[it].isNullOrEmpty() }
+
+        fun isWanted(set: List<Int>) = set.map(held::get).let { cards -> wanted.any { it.among(cards, rules.long).isNotEmpty() } }
+
+        val worthwhile = found.flatMap { (goal, sets) -> if (goal in wanted) sets else sets.filter(::isWanted) }.distinct()
 
         return worthwhile.map { set -> Move.Play(hand(turn), set, discard, word = PLAY).then { playing(set) } }
     }
 
-    private fun KickbackState.madeOf(set: List<Int>) = Goal.of(set.map(table[hand(turn)]::get), rules.long)
+    private fun KickbackState.madeOf(cards: List<Card>) = setGoals.madeOf(cards, rules.long)
 
     /** What brings the hand of the seat in turn back to as many cards as it has between turns, or says that it is done. The first card goes alone, as several together may still be a set. */
     private fun KickbackState.ending(): List<Choice<KickbackState>> = when {
@@ -269,16 +343,17 @@ object Kickback : CardGame<KickbackState> {
     }
 
     private fun KickbackState.refusal(cards: List<Card>): String {
-        val made = Goal.of(cards, rules.long)
-        val odd = Goal.of(cards, cards.size).firstOrNull { it == Goal.STRAIGHT || it == Goal.FLUSH }
-        val goal = made.firstOrNull { each -> others.any { goalOf(it) == each } }
-        val on = others.filter { goalOf(it) == goal }
+        val made = madeOf(cards)
+        val within = others.filter { seat -> setsFor(seat).any { it in made } }
+        val goal = within.firstOrNull()?.let { goalOf(it) }
+        val on = within.filter { goalOf(it) == goal }
+        val elsewhere = Goal.entries.firstOrNull { it.isAllOf(cards, rules.long) }
 
         return when {
             goal != null -> "${on.named} ${if (on.size == 1) "is" else "are"} on ${goal.says}, but ${whySafe(on)}"
             made.isNotEmpty() -> "Nobody is on ${made.joinToString(" or ") { it.says }}"
-            odd != null -> "${odd.title} takes ${rules.long} cards"
-            else -> "That's not a set for any of the goals"
+            elsewhere != null -> "${elsewhere.title} isn't a goal in this game"
+            else -> (setsFor(turn) + setGoals).firstNotNullOfOrNull { it.whyNot(cards, rules.long) } ?: "That's not a set for any of the goals"
         }
     }
 
@@ -317,14 +392,17 @@ object Kickback : CardGame<KickbackState> {
         return copy(turn = next, draws = DRAWN + extra[next.index], extra = extra.with(next, 0), isEnding = false)
     }
 
-    /** Whoever finishes their last goal has won, before that could knock anyone back. A full house never finishes two, as games would soon be over. */
+    /** Whoever finishes their last goal has won, before that could knock anyone back. */
     private fun KickbackState.playing(set: List<Int>): KickbackState {
-        val made = madeOf(set)
-        val own = progress[turn.index]
-        val finishes = own.finishedBy(made).take(if (rules[doubleOption] && Goal.FULL_HOUSE !in made) 2 else 1)
-        val after = finishes.fold(own) { progress, _ -> progress.finishing(rules[lockOption]) }
+        val cards = set.map(table[hand(turn)]::get)
+        val made = madeOf(cards)
+        val finishes = finishedBy(cards, made)
+        val after = finishes.fold(progress[turn.index]) { progress, _ -> progress.finishing(rules[lockOption]) }
         val hit = if (after.isDone) emptySet() else hitBy(made)
-        val told = finishes.ifEmpty { listOfNotNull(hit.firstOrNull()?.let { progress[it.index].current }) }.joinToString(" and ") { it.says }
+
+        val sets = if (finishes.isEmpty()) setsFor(hit.first()) else setsFor(finishes.first(), turn)
+        val played = sets.first { it in made }.says
+        val finished = finishes.joinToString(" and ") { it.says } + if (finishes.none { it.isSet }) " with $played" else ""
 
         return copy(
             table = table.move(hand(turn), set, discard),
@@ -332,9 +410,9 @@ object Kickback : CardGame<KickbackState> {
             extra = if (hit.isEmpty()) extra else extra.with(turn, extra[turn.index] + BONUS),
             hit = hit,
             notice = when {
-                hit.isEmpty() -> Notice("finishes $told", turn, Sound.CHEER)
-                finishes.isNotEmpty() -> Notice("finishes $told and knocks back ${hit.named}!", turn, Sound.BUST)
-                else -> Notice("knocks back ${hit.named} with $told!", turn, Sound.BUST)
+                hit.isEmpty() -> Notice("finishes $finished", turn, Sound.CHEER)
+                finishes.isNotEmpty() -> Notice("finishes $finished and knocks back ${hit.named}!", turn, Sound.BUST)
+                else -> Notice("knocks back ${hit.named} with $played!", turn, Sound.BUST)
             },
         )
     }

@@ -154,7 +154,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val turnedUp = pile.jsonObject.getValue("layout").jsonPrimitive.content == "ROW"
         val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content in setOf("cell", "looming")
         val isOwn = id["seat"]?.jsonPrimitive?.intOrNull == seat.index
-        val open = isOnBoard && !name.endsWith("deck") || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn))
+        val open = isOnBoard && !name.endsWith("deck") || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn)) || name in PRIVATE && isOwn
         val seen = pile.jsonObject.getValue("pieces").jsonArray.dropLast(if (name in TOPPED) 1 else 0).filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) || seesAll(view, seat, name) }
 
         seen.firstOrNull { it !is JsonNull && it !in BACKS }?.let { "$it in $id" }
@@ -165,6 +165,9 @@ internal class HostEnd(private val line: Connection, private val world: World) :
     private companion object {
         /** What the games call the piles only their owners see, if anyone, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
         val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title", "buried", "held", "sheet", "word")
+
+        /** What the games call the piles only their owners ever see, however they are laid out. */
+        val PRIVATE = setOf("offer")
 
         /** The cards and tiles that show no more than their kind, as from behind, and Tsuro's dragon, which its holder has in sight of everyone. */
         val BACKS = (Print.entries.mapNotNull { it.back }.map(::PrintedCard) + Token(TokenSheet.TSUROTILES.picture(35), "Tile") + Token(TokenSheet.TSUROTILES.picture(36), "Dragon tile"))
