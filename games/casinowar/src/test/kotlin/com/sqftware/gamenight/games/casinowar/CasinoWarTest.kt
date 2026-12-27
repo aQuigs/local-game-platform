@@ -7,6 +7,7 @@ import com.sqftware.gamenight.games.casinowar.CasinoWar.deal
 import com.sqftware.gamenight.games.casinowar.CasinoWar.goToWar
 import com.sqftware.gamenight.games.casinowar.CasinoWar.sitOut
 import com.sqftware.gamenight.games.casinowar.CasinoWar.surrender
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -50,8 +51,9 @@ class CasinoWarContractTest : CardGameContract<CasinoWarState>(CasinoWar) {
         return deal.takeIf { it in snapshot.moves && random.nextBoolean() } ?: (move as? Move.Arrange)?.plays?.random(random) ?: move
     }
 
-    @Test
-    fun onlySeatsThatHaveBetAreDealtCards() = everyMatch { match, told ->
+    override fun checks(playthrough: Playthrough<CasinoWarState>) = super.checks(playthrough) + ::onlySeatsThatHaveBetAreDealtCards
+
+    private fun onlySeatsThatHaveBetAreDealtCards(match: Match<CasinoWarState>, told: String) {
         val state = match.state
 
         assertTrue(told, !state.isPlaying || match.seats.all { state.stakes.on(it).isNotEmpty() || state.table[CasinoWar.cards(it)].isEmpty() })

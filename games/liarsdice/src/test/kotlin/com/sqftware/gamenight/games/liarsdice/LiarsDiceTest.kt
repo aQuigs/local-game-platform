@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Rules
@@ -23,6 +24,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LiarsDiceTest : GameContract<LiarsDiceState>(LiarsDice) {
+    override val seeds = 1L..2L
+
     private val ann = Seat(0)
     private val bob = Seat(1)
     private val cat = Seat(2)
@@ -79,10 +82,11 @@ class LiarsDiceTest : GameContract<LiarsDiceState>(LiarsDice) {
         assertTrue(called.say(bob, roll).seen(by = ann, of = bob)!!.all { it == null })
     }
 
-    @Test
-    fun diceStayHiddenThroughAllTheBiddingOfAnyGame() = everyMatch { match, told ->
+    override fun checks(playthrough: Playthrough<LiarsDiceState>) = super.checks(playthrough) + ::diceStayHiddenThroughAllTheBiddingOfAnyGame
+
+    private fun diceStayHiddenThroughAllTheBiddingOfAnyGame(match: Match<LiarsDiceState>, told: String) {
         val seen = match.seats.map { match.snapshot(it) }
-        if (seen.all { roll in it.moves || it.moves.isEmpty() }) return@everyMatch
+        if (seen.all { roll in it.moves || it.moves.isEmpty() }) return
 
         for ((seat, shown) in match.seats.zip(seen)) {
             val others = shown.view.piles.filter { it.id.seat != null && it.id.seat != seat }

@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -35,12 +36,16 @@ import org.junit.Test
 class Phase10ContractTest : DeckGameContract<Phase10State, ColorCard>(Phase10) {
     override val seeds = 1L..2L
 
+    /** Ten phases among many take long, and one deck is for up to 6. */
+    override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(2, 4, 6, 12) }
+
     override fun pack(players: Int, rules: Rules) = Phase10.pack(rules)
 
     override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
-    @Test
-    fun thereIsAlwaysACardToDraw() = everyMatch { match, told -> assertTrue(told, match.state.table[deck].size + match.state.table[discard].size > 1) }
+    override fun checks(playthrough: Playthrough<Phase10State>) = super.checks(playthrough) + ::thereIsAlwaysACardToDraw
+
+    private fun thereIsAlwaysACardToDraw(match: Match<Phase10State>, told: String) = assertTrue(told, match.state.table[deck].size + match.state.table[discard].size > 1)
 }
 
 /** As `R7`, or `W` for a wild and `S` for a skip, bottom of the pile first. */

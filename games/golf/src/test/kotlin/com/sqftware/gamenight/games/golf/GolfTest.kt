@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -29,8 +30,9 @@ class GolfContractTest : CardGameContract<GolfState>(Golf) {
     /** Nine holes among many take long, so a house rule is played with as many as each number of decks is for. */
     override fun sizes(rules: Rules) = listOf(2, 5, 8, 10, 16)
 
-    @Test
-    fun everySpotHoldsOneCardAndThereIsAlwaysOneToDraw() = everyMatch { match, told ->
+    override fun checks(playthrough: Playthrough<GolfState>) = super.checks(playthrough) + ::everySpotHoldsOneCardAndThereIsAlwaysOneToDraw
+
+    private fun everySpotHoldsOneCardAndThereIsAlwaysOneToDraw(match: Match<GolfState>, told: String) {
         val table = match.state.table
 
         assertTrue(told, match.seats.flatMap { Golf.spots(it, match.state.rules) }.all { table[it].size == 1 })

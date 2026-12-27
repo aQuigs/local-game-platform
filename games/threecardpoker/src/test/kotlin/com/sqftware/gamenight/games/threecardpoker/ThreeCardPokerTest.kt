@@ -46,8 +46,9 @@ class ThreeCardPokerContractTest : CardGameContract<ThreeCardPokerState>(ThreeCa
         return deal.takeIf { it in snapshot.moves && random.nextBoolean() } ?: (move as? Move.Arrange)?.plays?.random(random) ?: move
     }
 
-    @Test
-    fun nobodyOwesTheHouseNorIsDealtInWithoutABet() = everyMatch { match, told ->
+    override fun checks(playthrough: Playthrough<ThreeCardPokerState>) = super.checks(playthrough) + ::nobodyOwesTheHouseNorIsDealtInWithoutABet
+
+    private fun nobodyOwesTheHouseNorIsDealtInWithoutABet(match: Match<ThreeCardPokerState>, told: String) {
         val stakes = match.state.stakes
 
         for (seat in match.seats) {

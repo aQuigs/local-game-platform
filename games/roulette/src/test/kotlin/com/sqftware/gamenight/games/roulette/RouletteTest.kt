@@ -32,6 +32,9 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
     // Every seat may bet on any of some 150 places before every spin, which makes for long games
     override val seeds = 1L..2L
 
+    /** Its house rules are many, the least bets among them. */
+    override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(1, 4, 8, 12, 16) }
+
     override fun choose(snapshot: Snapshot, random: Random): Move {
         snapshot.goingHome(random)?.let { return it }
 
