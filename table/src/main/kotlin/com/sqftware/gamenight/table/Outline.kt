@@ -57,13 +57,17 @@ val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
  */
 val PrintedBoard.turns: Map<String, Map<String, String>> get() = if (this == PrintedBoard.SHELF_SETS) setTurns else emptyMap()
 
-/** The three sets change places with the columns, with the shelves or with the rows, the first set becoming the last of those. */
+/** The three sets change places with the columns, the shelves or the rows. Each button says which of those the set on the right becomes, which is their first or their last. */
 private val setTurns by lazy {
-    mapOf("Left/right" to 3, "Up/down" to 1, "Front/back" to 2).mapValues { (_, across) ->
+    mapOf("Left" to (3 to false), "Right" to (3 to true), "Up" to (1 to false), "Down" to (1 to true), "Front" to (2 to true), "Back" to (2 to false)).mapValues { (_, becomes) ->
+        val (across, isLast) = becomes
+
         shelfSets.keys.associateWith { name ->
             val (shelf, row, column) = name.map { it.digitToInt() - 1 }
             val at = mutableListOf(shelf / 3, shelf % 3, row, column)
-            at[0] = at[across].also { at[across] = 2 - at[0] }
+            val (set, other) = at[0] to at[across]
+            at[0] = if (isLast) 2 - other else other
+            at[across] = if (isLast) set else 2 - set
 
             "${at[0] * 3 + at[1] + 1}${at[2] + 1}${at[3] + 1}"
         }

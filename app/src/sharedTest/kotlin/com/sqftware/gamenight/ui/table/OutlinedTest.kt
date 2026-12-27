@@ -180,7 +180,7 @@ class OutlinedTest {
         val goneTo = showShelves(Rules.DEFAULT.with(TicTacToe3D.fourthOption, true))
         val spaces = listOf("111", "313", "522", "532", "721", "933")
 
-        val turns = listOf("Left/right", "Up/down", "Front/back", "Up/down")
+        val turns = listOf("Left", "Up", "Front", "Down", "Right", "Back")
 
         for (made in 1..turns.size) {
             compose.onNodeWithText(turns[made - 1]).performClick()

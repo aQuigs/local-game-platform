@@ -798,8 +798,6 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
             offer.score && button(`Score ${offer.score.points}`, offer.score),
             offer.onlyTurn && button(named(offer.onlyTurn.word) ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),
-            // Last, to stay where they are
-            !act.isExample && waysToTurn(view.board).map((way) => pressed(way, () => act.turnBoard(way), '')),
         ].flat().filter(Boolean);
 
         // Farthest from the buttons pressed most, whose room it leaves as they go, for no click meant for one of them to land on it
@@ -930,6 +928,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     if (looming) return h('div', { class: 'loom' }, rim, header, loom(looming, view.board, { drawn: board(), told: said, buttons: buttons(), hint: returning ? 'Reconnecting…' : offline || watching && 'Watching' }), over);
 
+    const ways = act.isExample ? [] : waysToTurn(view.board);
+
     return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''} ${hasOwnCards ? 'own-cards' : ''}`, 'data-match': showing.match, style: view.ticks && style({ ticks: `${view.ticks}ms` }) },
         rim, header,
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--tall: ${tallOf(lanes.map(partedOf))}` }, inLanes()) : !matOf(mats, place.seat) && h('section', { class: 'far', style: style({ seats: isInRow ? IN_VIEW : far.length, abreast: Math.ceil(far.length / seatRows) }) },
@@ -948,6 +948,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 offer.bid && bidder(),
                 view.hasKeyboard ? keyboard(offer, view.signs ?? '', act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),
                 h('div', { class: 'buttons' }, controls()),
+                ways.length > 0 && h('div', { class: 'swings' }, ways.map((way) => h('button', { onclick: () => act.turnBoard(way) }, way))),
             ),
             hand && h('div', { class: 'hand' }, spot(hand)),
         ),
