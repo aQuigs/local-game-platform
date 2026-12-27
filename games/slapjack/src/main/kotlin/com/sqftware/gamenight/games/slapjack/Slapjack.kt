@@ -21,7 +21,7 @@ import kotlin.random.Random
  * back in, until another slaps the next jack. The last seat in has every card.
  */
 object Slapjack : SlapGame<SlapTable>() {
-    val decks = RuleOption.Pick("slapjack.decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 5))
+    val decks = RuleOption.Pick("slapjack.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 5, 2 to 10))
     val jokers = RuleOption.Switch("slapjack.jokers", "Slap jokers too", default = false)
     val penalty = penaltyOption("slapjack")
 
@@ -29,9 +29,9 @@ object Slapjack : SlapGame<SlapTable>() {
     override val overview = "Take turns flipping cards onto a pile. When a jack comes up, slap it before anyone else does, and it's all yours."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = SlapTable.serializer()
-    override val players = 2..10
+    override val players = 2..16
     override val options = listOf(decks, jokers, penalty)
-    override val inPlay = MidGame(24, deal = 15)
+    override val inPlay = MidGame(26, deal = 24)
     override val glimpse get() = glimpsed
 
     override fun howToPlay(rules: Rules) = lessons(rules, wrongSlap = howPenaltyIsPaid(rules[penalty], "to whoever turned that card, or under the pile if you did"))

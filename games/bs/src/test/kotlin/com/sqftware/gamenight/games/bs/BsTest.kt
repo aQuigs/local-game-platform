@@ -192,7 +192,7 @@ class BsTest {
 
     @Test
     fun twoDecksLetASeatPlayEight() {
-        assertEquals(listOf(4, 8), listOf(1, 2).map { Bs.start(3, Rules.DEFAULT.with(Bs.decks, it), seed = 1).most })
+        assertEquals(listOf(4, 8, 12), listOf(1, 2, 3).map { Bs.start(3, Rules.DEFAULT.with(Bs.decks, it), seed = 1).most })
     }
 
     @Test

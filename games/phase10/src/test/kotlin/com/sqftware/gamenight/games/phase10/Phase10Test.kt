@@ -35,7 +35,7 @@ import org.junit.Test
 class Phase10ContractTest : DeckGameContract<Phase10State, ColorCard>(Phase10) {
     override val seeds = 1L..2L
 
-    override fun pack(players: Int, rules: Rules) = Phase10.cards
+    override fun pack(players: Int, rules: Rules) = Phase10.pack(rules)
 
     override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 

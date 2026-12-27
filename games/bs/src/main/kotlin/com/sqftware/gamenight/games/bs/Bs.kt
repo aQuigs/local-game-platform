@@ -66,14 +66,14 @@ data class BsState(
  * BS until the next play, and whichever of the two was wrong takes the pile.
  */
 object Bs : CardGame<BsState> {
-    val decks = RuleOption.Pick("bs.decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 5))
+    val decks = RuleOption.Pick("bs.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 5, 2 to 10))
     val jokers = RuleOption.Switch("bs.jokers", "Jokers are wild", default = false)
 
     override val name = "BS"
     override val overview = "Play your cards face down and say what they are, true or not. Get caught lying and you take the whole pile, but so does whoever calls you a liar when you aren't."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = BsState.serializer()
-    override val players = 3..10
+    override val players = 3..12
     override val options = listOf(decks, jokers)
     override val inPlay = MidGame(50, deal = 1)
     override val hasHands = true

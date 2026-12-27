@@ -86,14 +86,15 @@ data class Spare(val place: PileId, val wilds: Int)
 /** Phase 10: make ten phases in order, at most one a hand, with as few points as can be. */
 object Phase10 : DeckGame<Phase10State, ColorCard> {
     val phasesOption = RuleOption.Pick("phase10.phases", "Phases that win the game", choices = listOf(5, 10), default = 10)
+    val decks = RuleOption.Pick("phase10.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 6))
 
     override val name = "Phase 10"
     override val overview = "Rummy in ten steps. Finish each phase, such as two sets of three or a run of seven, before you can move on to the next."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
     override val serializer = Phase10State.serializer()
     override val wire = 60
-    override val players = 2..6
-    override val options = listOf(phasesOption, showMoves)
+    override val players = 2..12
+    override val options = listOf(phasesOption, decks, showMoves)
     override val inPlay = MidGame(50)
     override val hasHands = true
     override val playedWith = Deck.BANDED
@@ -115,6 +116,8 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
 
     /** Where [seat] lays a part of its phase: in the middle of the table, for everyone to add to. */
     fun place(seat: Seat, part: Int) = PileId("laid${seat.index}$part")
+
+    internal fun pack(rules: Rules): List<ColorCard> = List(rules[decks]) { cards }.flatten()
 
     override fun start(players: Int, rules: Rules, seed: Long) = deal(List(players) { emptyList() }, rules = rules, seed = seed).dealtAgain()
 
@@ -278,7 +281,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         val random = Random(seed)
         // Those who tie on the last phase are to make it again
         val next = everyone.map { minOf(madeNow(it), rules.phases.lastIndex) }
-        val fresh = deal(everyone.map { emptyList() }, cards.shuffled(random), made = next, rules = rules, seed = random.nextLong()).copy(contenders = ranked?.let { Contenders(made.size, out = it.places.drop(1).reversed()) } ?: contenders)
+        val fresh = deal(everyone.map { emptyList() }, pack(rules).shuffled(random), made = next, rules = rules, seed = random.nextLong()).copy(contenders = ranked?.let { Contenders(made.size, out = it.places.drop(1).reversed()) } ?: contenders)
         val dealtIn = fresh.playing.toList()
         val dealt = fresh.table.dealt(deck, dealtIn.map(::hand), DEALT).moveTop(deck, 1, discard)
 

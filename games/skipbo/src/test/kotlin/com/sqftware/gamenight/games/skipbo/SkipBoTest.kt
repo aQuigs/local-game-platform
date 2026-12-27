@@ -32,7 +32,7 @@ import org.junit.Test
 class SkipBoContractTest : DeckGameContract<SkipBoState, ColorCard>(SkipBo) {
     override val seeds = 1L..2L
 
-    override fun pack(players: Int, rules: Rules) = SkipBo.cards
+    override fun pack(players: Int, rules: Rules) = SkipBo.pack(rules)
 
     override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
@@ -94,7 +94,7 @@ class SkipBoTest {
 
                 assertEquals(List(players) { size }, List(players) { table[stock(Seat(it))].size })
                 assertEquals(listOf(5) + List(players - 1) { 0 }, List(players) { table[hand(Seat(it))].size })
-                assertEquals(162 - players * size - 5, table[deck].size)
+                assertEquals((if (players > 6) 324 else 162) - players * size - 5, table[deck].size)
             }
         }
     }

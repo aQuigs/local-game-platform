@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.games.skipbo
 
+import com.sqftware.gamenight.cards.shuffledTogether
 import com.sqftware.gamenight.games.skipbo.SkipBo.HAND
 import com.sqftware.gamenight.games.skipbo.SkipBo.TOP
+import com.sqftware.gamenight.games.skipbo.SkipBo.decks
 import com.sqftware.gamenight.games.skipbo.SkipBo.goesOn
 import com.sqftware.gamenight.games.skipbo.SkipBo.stockOption
 import com.sqftware.gamenight.table.CardSign
@@ -15,7 +17,7 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
-    Lesson("Be the first to play all of your stock: a pile of ${rules[stockOption]} cards${if (rules[stockOption] == 30) ", or 20 with five or six players," else ""} of which only the top one is face up."),
+    Lesson("Be the first to play all of your stock: a pile of ${rules[stockOption]} cards${if (rules[stockOption] == 30) ", or 20 with five or more players," else ""} of which only the top one is face up.${shuffledTogether(rules[decks])}"),
     Lesson(
         "Everyone builds up to ${SkipBo.builds.size} piles in the middle. Each starts with a 1 and goes up by one to $TOP, when it's cleared away. " +
             "A Skip-Bo card is wild: it goes on any pile, as whatever number comes next. A pile's count is how high it has come.",
