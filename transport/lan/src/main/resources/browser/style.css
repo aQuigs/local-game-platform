@@ -1855,6 +1855,15 @@ body > svg { position: absolute; width: 0; height: 0; }
 .tag { --dye: #3b3f46; position: absolute; z-index: 2; inset: auto auto -3px -3px; padding: 0 .35em; border: 1px solid #000a; border-radius: .7em; background: var(--dye); color: #fff; font: 700 max(calc(var(--card) * .34), min(13px, var(--card) * .75))/1.2 system-ui; pointer-events: none; }
 .tag:is(.YELLOW, .WHITE, .ORANGE, .IVORY) { color: var(--ink); }
 .slot:has(> .picked) > .tag { translate: 0 -12px; }
+/* A word is written as wide as its card, and hangs from its foot */
+.tag.word { inset: auto auto 0 calc(var(--card) / 2); translate: -50% 70%; font-size: min(calc(var(--card) * .34), calc(var(--card) * 1.75 / (var(--letters) + 1))); white-space: nowrap; }
+.slot:has(> .picked) > .tag.word { translate: -50% calc(70% - 12px); }
+.slot:has(> .card.dim) > .tag.word { opacity: .5; }
+.slot:has(> .tag.word) { margin-bottom: calc(var(--card) * .22); }
+/* Which place along the row each is. What lies beside that row is level with its foot */
+.group:has(> .numbered) { align-items: flex-end; }
+.numbered .slot { position: relative; margin-top: calc(var(--card) * .36); }
+.nth { position: absolute; bottom: calc(100% + var(--card) * .1); left: 0; width: var(--card); font: 700 max(calc(var(--card) * .2), 11px)/1 system-ui; text-align: center; pointer-events: none; }
 /* Under the name, clear of its numbers */
 .cell > .tally { position: absolute; z-index: 2; top: 40%; left: 50%; translate: -50% -50%; padding: 0 .4em; border-radius: .7em; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: calc(var(--space) * var(--each) * .15); line-height: 1.35; text-align: left; white-space: pre; }
 .cell > .tally.beside { left: calc(50% + var(--space) * var(--each) * .6); translate: 0 -50%; top: 50%; background: none; box-shadow: none; color: var(--gold); font-size: calc(var(--space) * var(--each) * .4); }

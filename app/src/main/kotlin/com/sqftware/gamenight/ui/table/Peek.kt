@@ -61,8 +61,8 @@ private fun PileView.seenAlsoBy(others: List<TableView>): PileView {
 
     val seen = pieces.mapIndexed { position, piece -> others.fold(piece) { seen, other -> seen?.seenAlsoAs(other[PiecePlace(id, position)]) } }
 
-    // How many are alike would tell which they are
-    return showing(seen).copy(counts = if (seen == pieces) counts else emptyList())
+    // How many are alike would tell which they are, as would what only its own player is told of one
+    return showing(seen).copy(counts = if (seen == pieces) counts else emptyList(), tags = tags.filter { (position, tag) -> others.all { it.pile(id)?.tags?.get(position) == tag } })
 }
 
 /** With its pieces as they are [seen], and no mark on one that now lies face down, which would tell of it. */

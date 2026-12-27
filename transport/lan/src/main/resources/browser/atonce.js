@@ -91,8 +91,10 @@ function swapped(view, { from, position, with: beside, other }) {
     const [one, two] = [pileOf(view, from)?.pieces[position], pileOf(view, beside)?.pieces[other]];
     if (!one || !two) return undefined;
 
-    const put = (pile, at, piece) => ({ ...pile, pieces: pile.pieces.map((each, index) => (index === at ? piece : each)) });
-    const piles = view.piles.map((pile) => (keyOf(pile.id) === keyOf(from) ? put(pile, position, two) : pile)).map((pile) => (keyOf(pile.id) === keyOf(beside) ? put(pile, other, one) : pile));
+    // What has been told of a piece goes along with it
+    const [tag, otherTag] = [pileOf(view, from).tags?.[position], pileOf(view, beside).tags?.[other]];
+    const put = (pile, at, piece, tag) => ({ ...pile, pieces: pile.pieces.map((each, index) => (index === at ? piece : each)), tags: { ...pile.tags, [at]: tag } });
+    const piles = view.piles.map((pile) => (keyOf(pile.id) === keyOf(from) ? put(pile, position, two, otherTag) : pile)).map((pile) => (keyOf(pile.id) === keyOf(beside) ? put(pile, other, one, tag) : pile));
 
     return { view: { ...view, piles }, unsure: [{ pile: from, position }, { pile: beside, position: other }] };
 }

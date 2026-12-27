@@ -115,9 +115,13 @@ private fun TableView.swapped(move: Move.Swap): AtOnce? {
     val one = unhidden(move.from)?.pieces?.getOrNull(move.position) ?: return null
     val other = unhidden(move.with)?.pieces?.getOrNull(move.other) ?: return null
 
-    fun PileView.put(at: Int, piece: Piece) = copy(pieces = pieces.toMutableList().also { it[at] = piece })
+    // What has been told of a piece goes along with it
+    val tag = pile(move.from)?.tags?.get(move.position)
+    val otherTag = pile(move.with)?.tags?.get(move.other)
 
-    val view = copy(piles = piles.map { if (it.id == move.from) it.put(move.position, other) else it }.map { if (it.id == move.with) it.put(move.other, one) else it })
+    fun PileView.put(at: Int, piece: Piece, tag: Tag?) = copy(pieces = pieces.with(at, piece), tags = if (tag == null) tags - at else tags + (at to tag))
+
+    val view = copy(piles = piles.map { if (it.id == move.from) it.put(move.position, other, otherTag) else it }.map { if (it.id == move.with) it.put(move.other, one, tag) else it })
 
     return AtOnce(view, move.pieces)
 }
