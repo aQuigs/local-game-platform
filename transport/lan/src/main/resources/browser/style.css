@@ -608,7 +608,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .slot { flex: none; width: var(--card); margin-bottom: calc(var(--card) * -.47); }
     .tag { bottom: calc(var(--card) * .45); font-size: calc(var(--card) * .4); }
 }
-.far .seat:not(:only-child) .group.middle:has(.in-rows) { --card: min(var(--base), calc(((100vw - 40px) / var(--seats) - 14px) / 3)); }
+.far .seat:not(:only-child) .group:has(.in-rows) { flex-flow: column; align-items: center; --card: min(var(--base), calc(((100vw - 40px) / var(--seats) - 14px) / 3)); }
 .grid:has(.in-rows) { --card: min(var(--base), calc(((100vw - 40px) / var(--abreast) - 14px) / 3)); }
 /* Shorter than the app's `TallPhone`, there is no height for two lines of them */
 @media (max-height: 699px) {

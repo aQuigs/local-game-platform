@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
@@ -262,6 +263,14 @@ class KickbackTest {
         assertEquals(start.shared + offered[0], back.progress[1].order)
         assertEquals(start.progress[1], back.making(b, pick(b, 0)).progress[1].run { copy(left = left.sorted()) })
         assertEquals(start.progress[0], back.progress[0])
+    }
+
+    @Test
+    fun theGoalsOfSeveralOthersLieAtTheirSeatsToGoAlongWithThem() {
+        for (state in listOf(start(3), game("7H", "8H", "9H"))) {
+            assertEquals(listOf(PilePlace.InMiddle, PilePlace.AtSeat, PilePlace.AtSeat), seats(3).map { state.goalsSeen(it, by = a).place })
+        }
+        assertEquals("one other's are as large as one's own", PilePlace.InMiddle, start(2).goalsSeen(b, by = a).place)
     }
 
     @Test
