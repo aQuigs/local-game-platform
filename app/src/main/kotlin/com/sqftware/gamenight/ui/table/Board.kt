@@ -249,6 +249,9 @@ private const val PASSED = 0.22f
 /** And of a piece that is only aimed at an empty place, until a second tap puts it there. */
 private const val AIMED = 0.4f
 
+/** How much of its width the ring in a piece that won takes at most, on either side, for what is in it to be seen on a small board. */
+private const val WON_RING = 0.12f
+
 /** Where a pile lies on a board: all of it, what of that is its cell, how wide a [piece] of it is, how far those are turned, and where in it each lies. */
 class Spread(val all: DpRect, val cell: DpRect, val piece: Dp, val turn: Float = 0f, val at: (Int) -> DpOffset) {
     /** Where on the board the piece at [index] lies, which is [aspect] times as tall as it is wide. */
@@ -673,7 +676,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                             // Around a piece that covers what is printed, or along several
                             val round = if (pile.layout == PileLayout.STACK) Around else CircleShape
                             // What tells that it can be touched goes over that of a move
-                            val rim = if (why == Glow.WON) Modifier.border(Ring * 1.5f, color, round) else Modifier.ringed(Ring, Color.White, corner = 0.dp, shape = round)
+                            val rim = if (why == Glow.WON) Modifier.border(min(Ring * 1.5f, spread.piece * WON_RING), color, round) else Modifier.ringed(Ring, Color.White, corner = 0.dp, shape = round)
                             val disc = when {
                                 board.printed == null || why == null -> Modifier
                                 isFramed -> Modifier.border(Ring * 2, color)
