@@ -9,9 +9,9 @@ import com.sqftware.gamenight.table.Hoops.Companion.HALF_WIDE
 import com.sqftware.gamenight.table.Hoops.Companion.HINGE
 import com.sqftware.gamenight.table.Hoops.Companion.WALL
 import com.sqftware.gamenight.table.Vector3
+import java.lang.StrictMath.hypot
 import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.hypot
 
 /**
  * How a hand carries a ball: lifted at least so high over where it lies and where it goes, so far clear of the toy and of the balls lying still on

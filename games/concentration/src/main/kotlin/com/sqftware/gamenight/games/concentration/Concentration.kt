@@ -11,7 +11,6 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -80,7 +79,7 @@ object Concentration : CardGame<ConcentrationState> {
     override val serializer = ConcentrationState.serializer()
     override val players = 1..6
     override val options = listOf(sameColor, goAgain, jokers)
-    override val inPlay = MidGame(120, deal = 2)
+    override val inPlay get() = recorded
     override val hasHands = false
     override val isReplayed = false
 

@@ -12,7 +12,6 @@ import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -57,7 +56,7 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
     override val wire = 73
     override val players = 2..12
     override val options = listOf(stockOption, decks)
-    override val inPlay = MidGame(25)
+    override val inPlay get() = recorded
     override val hasHands = true
     override val playedWith = Deck.NUMERAL
 

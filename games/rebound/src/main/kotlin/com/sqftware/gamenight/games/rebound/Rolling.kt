@@ -13,8 +13,8 @@ import com.sqftware.gamenight.table.Marble
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.strike
-import kotlin.math.hypot
-import kotlin.math.pow
+import java.lang.StrictMath.hypot
+import java.lang.StrictMath.pow
 import kotlinx.serialization.Serializable
 
 /** How long a tick is, in seconds, and in how many steps it is worked out: enough that no puck rolls through another between two. */
@@ -56,7 +56,7 @@ private const val MEDIUM = 2.0
 private const val EVENER = 0.5
 
 /** How fast a finger that went [fast] sends a puck, as a [com.sqftware.gamenight.table.Move.Shoot] has it. */
-internal fun pushed(fast: Int) = MEDIUM * (fast / MEDIUM_FINGER).pow(EVENER)
+internal fun pushed(fast: Int) = MEDIUM * pow(fast / MEDIUM_FINGER, EVENER)
 
 /**
  * A wall, the rib or a plate, from one end to the other, so far from which a puck [keeps] its middle: on the side of it to the left where it

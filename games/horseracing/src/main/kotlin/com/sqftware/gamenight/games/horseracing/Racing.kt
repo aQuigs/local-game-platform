@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.games.horseracing
 
 import com.sqftware.gamenight.table.HorseRace
-import com.sqftware.gamenight.table.HorseRace.RaceCall
 import com.sqftware.gamenight.table.HorseRace.Companion.GATE
 import com.sqftware.gamenight.table.HorseRace.Companion.LOOKS
 import com.sqftware.gamenight.table.HorseRace.Companion.MARKS
@@ -9,11 +8,12 @@ import com.sqftware.gamenight.table.HorseRace.Companion.NECK
 import com.sqftware.gamenight.table.HorseRace.Companion.SLOWS
 import com.sqftware.gamenight.table.HorseRace.Companion.WIRE
 import com.sqftware.gamenight.table.HorseRace.Companion.margin
+import com.sqftware.gamenight.table.HorseRace.RaceCall
+import java.lang.StrictMath.exp
+import java.lang.StrictMath.log as ln
+import java.lang.StrictMath.sin
 import kotlin.math.PI
-import kotlin.math.exp
-import kotlin.math.ln
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlin.random.Random
 
 /** The horses of this field as race [number], yet to be run. */

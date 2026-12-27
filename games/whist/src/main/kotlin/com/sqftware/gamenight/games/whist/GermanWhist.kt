@@ -14,7 +14,6 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -65,7 +64,7 @@ object GermanWhist : TrickGame<GermanWhistState>() {
     override val serializer = GermanWhistState.serializer()
     override val players = 2..2
     override val options = listOf(handsOption, followOption, allCountOption)
-    override val inPlay = MidGame(13)
+    override val inPlay get() = recordedGermanWhist
 
     private const val HAND = 13
 

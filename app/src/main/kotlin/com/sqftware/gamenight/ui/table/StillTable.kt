@@ -50,12 +50,12 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Example
-import com.sqftware.gamenight.platform.drawingsAfter
-import com.sqftware.gamenight.platform.views
+import com.sqftware.gamenight.platform.restAfter
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LocalFirstTime
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.LocalChat
+import com.sqftware.gamenight.ui.pieces.LocalInLesson
 import com.sqftware.gamenight.ui.pieces.isStillWanted
 import com.sqftware.gamenight.ui.theme.Cloth
 import com.sqftware.gamenight.ui.theme.insideRail
@@ -176,7 +176,7 @@ fun Replay(example: Example, byUsualRules: Boolean, onClose: () -> Unit) {
                 }
                 Icon(painterResource(icon), stringResource(label))
             }
-            IconButton({ playing = false; shown++ }, enabled = !isOver) { Icon(painterResource(R.drawable.ic_step), stringResource(R.string.example_step)) }
+            IconButton({ playing = false; shown = example.restAfter(shown) }, enabled = !isOver) { Icon(painterResource(R.drawable.ic_step), stringResource(R.string.example_step)) }
             IconButton(onClose) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.how_to_play_close)) }
         }
     }
@@ -195,12 +195,13 @@ internal fun ReplayBar(said: String, all: List<String>, come: () -> Float, byUsu
                 val style = MaterialTheme.typography.bodyLarge
                 val measurer = rememberTextMeasurer()
                 // By the width it is given, which changes only as the screen does
-                val tallest = remember(all, wording, style, measurer) { mutableMapOf<Int, Int>() }
+                val lines = remember(all, wording) { all.distinct().map(wording::of) }
+                val tallest = remember(lines, style, measurer) { mutableMapOf<Int, Int>() }
 
                 Text(
                     wording.of(said),
                     Modifier.layout { measurable, constraints ->
-                        val height = tallest.getOrPut(constraints.maxWidth) { all.maxOf { measurer.measure(wording.of(it), style, constraints = Constraints(maxWidth = constraints.maxWidth)).size.height } }
+                        val height = tallest.getOrPut(constraints.maxWidth) { lines.maxOf { measurer.measure(it, style, constraints = Constraints(maxWidth = constraints.maxWidth)).size.height } }
                         val placeable = measurable.measure(constraints.copy(minHeight = height.coerceIn(constraints.minHeight, constraints.maxHeight)))
 
                         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
@@ -224,12 +225,11 @@ private fun ExampleTable(example: Example, steps: Int, animated: Boolean, modifi
     val players = example.players
     val wording = LocalWording.current
     val named = remember(wording, players) { wording.copy(names = players) }
-    val views = remember(example) { example.views }
-    val table = remember(example, steps) { TableUi(views[steps], players.mapIndexed { index, name -> SeatUi(Seat(index), name, toAct = false, here = index == 0) }, moves = emptyMap(), drawings = Drawings(mutableStateOf(example.drawingsAfter(steps))), isExample = true) }
+    val table = remember(example, steps) { TableUi(example.views[steps], players.mapIndexed { index, name -> SeatUi(Seat(index), name, toAct = false, here = index == 0) }, moves = emptyMap(), drawings = Drawings(mutableStateOf(example.drawn[steps])), isExample = true) }
 
     Box(modifier) {
         // Not this phone's chat, nor its tips, which would be spent on an example
-        CompositionLocalProvider(LocalWording provides named, LocalChat provides null, LocalFirstTime provides { false }) {
+        CompositionLocalProvider(LocalWording provides named, LocalChat provides null, LocalFirstTime provides { false }, LocalInLesson provides !animated) {
             Cloth { GameTable(table, onMove = { _, _ -> }, Modifier.insideRail(), animated = animated) }
         }
         Box(Modifier.matchParentSize().pointerInput(Unit) {})

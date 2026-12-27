@@ -74,7 +74,8 @@ object PuppyRacers : Game<RacersState> {
     override val players = 2..2
     override val options = emptyList<Nothing>()
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(60, deal = 1)
+    override val inPlay get() = recorded
+    override val glimpse = MidGame(60, deal = 1)
     override val hasHands = false
     override val takesTurns = false
     override val isReplayed = false

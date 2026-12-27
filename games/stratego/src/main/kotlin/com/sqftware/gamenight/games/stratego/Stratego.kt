@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -102,7 +101,7 @@ object Stratego : Game<StrategoState> {
     override val players = 2..2
     override val options = listOf(lowOption)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(50)
+    override val inPlay get() = recorded
     override val hasHands = true
 
     internal val shuffle = Move.Say("Shuffle")

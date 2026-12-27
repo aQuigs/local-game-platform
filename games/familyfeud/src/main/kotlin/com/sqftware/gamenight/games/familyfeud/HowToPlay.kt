@@ -38,7 +38,7 @@ internal val howToPlay = listOf(
 )
 
 private val round: Illustration get() {
-    val played = checkNotNull(FamilyFeud.replayed(recorded)).map { it.first.state }
+    val played = checkNotNull(FamilyFeud.replayed(recorded)).map { it.first.match.state }
 
     fun first(caption: String, isIt: FeudState.() -> Boolean) = Scene(played.first(isIt).view(Seat(0)).part(0 until PrintedBoard.STUDIO.columns, 0 until 80), caption)
 

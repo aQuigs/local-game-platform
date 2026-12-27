@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.table
 
+import java.lang.StrictMath.hypot
 import kotlin.math.ceil
 import kotlin.math.floor
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt

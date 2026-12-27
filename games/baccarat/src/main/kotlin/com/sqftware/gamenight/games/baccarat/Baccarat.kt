@@ -14,7 +14,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Limits
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.PieceKind
@@ -83,7 +82,7 @@ object Baccarat : HouseGame<Bet, BaccaratState>() {
     override val serializer = BaccaratState.serializer()
     override val players = 1..16
     override val options = limits.options + listOf(decksOption, commissionOption, pairsOption, threesOption)
-    override val inPlay = MidGame(25, deal = 1)
+    override val inPlay get() = recorded
     // The first to tell of what each seat has in all
     override val wire = 99
 

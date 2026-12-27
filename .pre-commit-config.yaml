@@ -44,6 +44,12 @@ repos:
         pass_filenames: false
         # A file that is gone would not start it
         always_run: true
+      - id: exact-math
+        # kotlin.math's differ in the last digit from phone to phone, which sends a ball another way than in the round to watch
+        name: Rules take sines, powers and the like from StrictMath
+        entry: import kotlin\.math\.(\*|a?(sin|cos|tan)h?|atan2|exp|expm1|ln|ln1p|log|log10|log2|pow|hypot|cbrt)$
+        language: pygrep
+        files: ^(table|games/\w+)/src/main/
       - id: gradle-checks
         # CI also runs the rest, which take far longer: the app's screens, and games played at random
         name: Run Gradle lint and the quick unit tests

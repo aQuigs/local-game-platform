@@ -31,6 +31,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.platform.Example
@@ -202,7 +203,7 @@ class HowToPlayTest {
         compose.mainClock.advanceTimeBy(100)
         compose.onNodeWithContentDescription("Pause").assertIsDisplayed()
 
-        example = War.example(Rules.DEFAULT)
+        example = OpenPlay.example(Rules.DEFAULT)
         compose.mainClock.advanceTimeBy(100)
         compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
         compose.onNodeWithContentDescription(picture).assertIsDisplayed()
@@ -212,7 +213,7 @@ class HowToPlayTest {
 
     @Test
     fun aGameWithoutARecordingHasNothingToWatch() {
-        compose.show { CompositionLocalProvider(LocalExample provides { War.example(Rules.DEFAULT) }) { HowToPlay("War", War.guide(Rules.DEFAULT)) {} } }
+        compose.show { CompositionLocalProvider(LocalExample provides { OpenPlay.example(Rules.DEFAULT) }) { HowToPlay("Open Table", OpenPlay.guide(Rules.DEFAULT)) {} } }
 
         compose.waitUntil { compose.onAllNodesWithContentDescription(picture).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(watch).assertDoesNotExist()

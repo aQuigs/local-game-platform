@@ -41,7 +41,7 @@ internal class Anywhere(private val table: () -> OpenTable, private val internet
         val isReached = AtomicBoolean()
         // Held while a line nearby is made, which is let finish though the invite has come to nothing
         val making = Mutex()
-        lateinit var elsewhere: Job
+        lateinit var here: Job
 
         suspend fun Route.tryFor(table: OpenTable, other: Job) = visit(table) { line ->
             if (isReached.compareAndSet(false, true)) {
@@ -50,7 +50,16 @@ internal class Anywhere(private val table: () -> OpenTable, private val internet
             }
         }
 
-        val here = launch(start = CoroutineStart.LAZY) {
+        val elsewhere = launch(start = CoroutineStart.LAZY) {
+            try {
+                internet.tryFor(table(), other = here)
+            } catch (unreachable: IOException) {
+                making.withLock { here.cancel() }
+                if (!isReached.get()) throw unreachable
+            }
+        }
+        // At once, so that a table already found is tried before the invite can come to nothing, as it does in no time without internet
+        here = launch(start = CoroutineStart.UNDISPATCHED) {
             while (!isReached.get()) {
                 val found = nearby.first()
 
@@ -61,15 +70,7 @@ internal class Anywhere(private val table: () -> OpenTable, private val internet
                 }
             }
         }
-        elsewhere = launch {
-            try {
-                internet.tryFor(table(), other = here)
-            } catch (unreachable: IOException) {
-                making.withLock { here.cancel() }
-                if (!isReached.get()) throw unreachable
-            }
-        }
-        here.start()
+        elsewhere.start()
     }
 }
 

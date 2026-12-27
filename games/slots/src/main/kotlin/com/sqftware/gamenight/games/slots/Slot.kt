@@ -29,9 +29,6 @@ internal interface Slot {
     /** The least that a spin costs. */
     val smallestBet: Int
 
-    /** After how many moves of it How to play opens. */
-    val inPlay: Int
-
     /** One as whoever played it last left it. */
     fun machine(random: Random): Machine
 

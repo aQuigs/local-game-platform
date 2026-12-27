@@ -42,7 +42,7 @@ object Resistance : MissionGame<ResistanceState>(MissionWords("mission", "Spies"
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val serializer = ResistanceState.serializer()
     override val options = emptyList<RuleOption<*>>()
-    override val inPlay = MidGame(25)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(25, deal = 3)
     override val stats = missionStats()
 

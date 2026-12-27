@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -105,7 +104,7 @@ object Go : Game<GoState> {
     override val players = 2..2
     override val options = listOf(sizeOption)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(50, deal = 2)
+    override val inPlay get() = recorded
     override val hasHands = false
 
     internal val pass = Move.Say("Pass")

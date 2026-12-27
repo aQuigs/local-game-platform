@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Mark
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -80,7 +79,7 @@ object UltimateTicTacToe : Game<UltimateState> {
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(25, deal = 3)
+    override val inPlay get() = recorded
     override val hasHands = false
 
     /** As many as either seat could ever place. */

@@ -15,7 +15,6 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -95,7 +94,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     override val wire = 60
     override val players = 2..12
     override val options = listOf(phasesOption, decks, showMoves)
-    override val inPlay = MidGame(50)
+    override val inPlay get() = recorded
     override val hasHands = true
     override val playedWith = Deck.BANDED
 

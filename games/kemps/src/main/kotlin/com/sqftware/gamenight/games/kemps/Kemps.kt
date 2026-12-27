@@ -11,7 +11,6 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -103,7 +102,7 @@ object Kemps : CardGame<KempsState> {
     override val serializer = KempsState.serializer()
     override val players = 4..8
     override val options = listOf(wordOption)
-    override val inPlay = MidGame(10, deal = 3591)
+    override val inPlay get() = recorded
     override val wire = 246
     override val hasHands = true
     override val takesTurns = false

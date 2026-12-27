@@ -10,9 +10,9 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Vector
+import java.lang.StrictMath.atan2
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.roundToInt
 
 /** So many cells of a board that half the breadth of a hex takes, from a side to the one across from it, and a quarter of its length from corner to corner. */

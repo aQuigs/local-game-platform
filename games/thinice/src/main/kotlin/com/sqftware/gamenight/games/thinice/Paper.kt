@@ -14,17 +14,17 @@ import com.sqftware.gamenight.table.TissueHoop.Companion.fine
 import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.strike
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.exp
+import java.lang.StrictMath.hypot
+import java.lang.StrictMath.pow
+import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.floor
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -394,7 +394,7 @@ internal class Paper private constructor(
     }
 
     /** A marble landing on the base so [fast], or in the water of the channel where [isWet]. */
-    private fun heard(millis: Int, fast: Double, isWet: Boolean) = clatter.hear(millis, (100 * (fast / LOUDEST).pow(2) * (if (isWet) WATERED else 1.0)).roundToInt())
+    private fun heard(millis: Int, fast: Double, isWet: Boolean) = clatter.hear(millis, (100 * pow(fast / LOUDEST, 2.0) * (if (isWet) WATERED else 1.0)).roundToInt())
 
     /** How loud a marble meeting another on the tissue so fast is heard. */
     private fun knock(fast: Double) = (100 * fast / KNOCKED).roundToInt()

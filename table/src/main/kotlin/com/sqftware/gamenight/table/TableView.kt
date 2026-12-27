@@ -1,10 +1,10 @@
 package com.sqftware.gamenight.table
 
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlin.math.hypot
+import java.lang.StrictMath.hypot
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 @Serializable
 data class PileId(val name: String, val seat: Seat? = null)

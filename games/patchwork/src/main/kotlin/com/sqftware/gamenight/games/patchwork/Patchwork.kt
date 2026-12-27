@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -75,7 +74,7 @@ object Patchwork : Game<PatchworkState> {
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
     override val isNiche = true
-    override val inPlay = MidGame(26)
+    override val inPlay get() = recorded
     override val hasHands = false
     override val wire = 241
 

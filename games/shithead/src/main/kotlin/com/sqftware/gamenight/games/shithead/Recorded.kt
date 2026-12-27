@@ -3,7 +3,7 @@ package com.sqftware.gamenight.games.shithead
 import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.moved
 
-/** The swaps and first turns of a game of Shithead, up to the first burn, for a newcomer to watch. Made by `./gradlew -q :tools:recorder:run --args='shithead 3 26 6..100000 burns "takes the pile"'`, with each line written from what it printed. */
+/** The swaps and first turns of a game of Shithead, up to the first burn, for a newcomer to watch. */
 internal val recorded = Recording(seats = 3, seed = 6, still = 18, "Everyone gets 3 cards face down, 3 face up on them and 3 in hand, and may swap first.", listOf(
     moved(0, """{"type":"swap","from":{"name":"hand","seat":0},"position":0,"with":{"name":"faceUp","seat":0},"other":2}""", "Ann puts a strong card, the 10 of hearts, face up for later, and takes the queen of clubs."),
     moved(2, """{"type":"swap","from":{"name":"hand","seat":2},"position":0,"with":{"name":"faceUp","seat":2},"other":2}""", "Cy swaps the ace of diamonds into the face-up cards."),

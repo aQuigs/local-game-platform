@@ -21,7 +21,7 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
    Choose its `stats` here as well: what friends would compare once it is over, such as hands won or the worst one, and a chart of its points where it has rounds. Few and telling, or `Stats.none()` where there is nothing to tell.
    Rate its length and difficulty, `traits`, by what `Length` and `Difficulty` say, next to a few games like it. Ask the owner about one on the fence.
    Mark it `isNiche` only if it is listed in Cards or Board and most people would not know it by name.
-   Choose too what How to play opens with, `inPlay`: the moment that tells a newcomer at a glance what the game is about, as the first word crossing another, a king in check or a pile about to burn. A `MidGame` a few moves in often has it, and a `Recording` where only good play gets there. The same moment plays on in the pop-up of whoever holds the game's tile, for about 7 seconds, beside its `overview`: a sentence or two that say what the game is to someone who has never heard of it, not its rules. Give it a `glimpse` of its own where the next few moves show nothing that anyone would know it by, as a table still waiting for bets, or where one seat shows it larger.
+   Then choose the round that a newcomer watches from How to play, its `Recording`, by "A round to watch" below. How to play opens with a picture of it at one moment, `still`, that tells at a glance what the game is about, as the first word crossing another, a king in check or a pile about to burn. The same moment plays on in the pop-up of whoever holds the game's tile, for about 7 seconds, beside its `overview`: a sentence or two that say what the game is to someone who has never heard of it, not its rules. Give it a `glimpse` of its own where the next few moves show nothing that anyone would know it by, as a table still waiting for bets, or where one seat shows it larger.
    Then plan the pictures among its rules, `howToPlay`, as in Chess, Shithead and Yahtzee:
    - Draw what a newcomer would otherwise have to work out or memorize: how a piece moves, what goes on what, what each hand or card does, what happens in which order. One picture for each such rule, of the fewest pieces that show it.
    - Keep the text for what a picture can't show, as exceptions and what a turn is. Don't say what the picture shows, but leave out no rule.
@@ -38,6 +38,31 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
 7. **Code review:** the adversarial review and `/simplify`, before any playtest, since emulator time is the slow part.
 8. **Playtest,** below. Fix what it finds, and play that part again.
 9. **PR.** Its decisions include the variants and anything left out of the real table. Its media start with a film of the pop-up that holding the game's tile opens, one loop of it with its words in view, so that the owner sees both before merging.
+
+## A round to watch
+
+Every game has a `Recording` for its `inPlay`: a few turns, a hand or a short game, played well, with a line under each move that says what happens and why. It is written as a script, which `tools/recorder` plays by the real rules, so nothing is built in between:
+
+```bash
+./gradlew :tools:recorder:installDist :tools:host:installDist  # once, and again after the rules change
+R=tools/recorder/build/install/recorder/bin/recorder            # without arguments, it says how
+$R deals "go fish" 3 1..40                                      # pick a deal that can show what matters
+$R play script.txt                                              # what each line did, where it stands, and every move offered; add words to see only the moves with them
+<python with playwright> scripts/round-sheet.py script.txt sheet.png   # each step as it is seen, with its line. Look at it
+$R kotlin script.txt                                            # Recorded.kt for the game's module
+```
+
+**What it shows.** 10 to 30 moves that together show a turn, whatever players do most, the one thing the game is known for, and how a round is won or scored. A whole game or hand where that fits, else its first turns: a watcher gives up long before a minute and a half. Choose the deal and every move by hand. `find` plays at random with some sense, which hardly ever shows a game well. Everyone plays as a sensible person would, for a reason that can be said.
+
+**What it says.** Whoever watches has never played:
+
+- One plain sentence or two a move, at most 90 letters: what is done, then why, where a rule or a good reason decides it. "Hearts aren't broken yet, so Ann can't lead one."
+- Each rule is told once, as it first comes up, by the names that the table shows. The line under the deal says what everyone starts with, or what they are after.
+- Say what the table's own notice doesn't. Where one line covers several moves, as three cards drawn, leave the rest empty and it stays.
+- Only what seat 0 may know: never what lies face down, nor what another holds. Seat 0 is Ann, then Bea, Cy, Dee, Eve and Finn. Ann and Bea are "she", and the others go by name.
+- Every word is true. Check each card, number and score against what `play` prints, and each rule against the game's own code.
+
+**Where time passes,** `wait 40` lets the game's clock run out 40 times: 40 ticks of balls that roll by a timer, or one deadline that nobody beats. What rolls by itself after a move needs none. A line stays for 2 seconds at least, so say nothing in the midst of a roll.
 
 ## Playtest
 

@@ -13,7 +13,6 @@ import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -59,7 +58,7 @@ object Whist : TrickGame<WhistState>() {
     override val serializer = WhistState.serializer()
     override val players = 2..7
     override val options = listOf(cardsOption, winnerNames)
-    override val inPlay = MidGame(50)
+    override val inPlay get() = recordedKnockoutWhist
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 

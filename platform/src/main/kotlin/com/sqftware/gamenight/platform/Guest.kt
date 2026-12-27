@@ -20,6 +20,7 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // How often a guest asks for its seat back, and how long it waits each time for an answer
 private val ASK_EVERY = 2.seconds
@@ -242,7 +244,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
     // Examples the host is yet to send, by the number each was asked for under
     private val asked = AtomicInteger()
-    private val examples = ConcurrentHashMap<Int, CompletableDeferred<Example?>>()
+    private val examples = ConcurrentHashMap<Int, CompletableDeferred<FromHost.ExampleFor>>()
 
     // The last example that came, with what it was of
     private val kept = AtomicReference<Pair<Any, Example?>?>()
@@ -333,15 +335,18 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         kept.get()?.let { (was, example) -> if (was == of) return example }
 
         val number = asked.incrementAndGet()
-        val answer = CompletableDeferred<Example?>().also { examples[number] = it }
+        val answer = CompletableDeferred<FromHost.ExampleFor>().also { examples[number] = it }
 
         return try {
             outbox.trySend(FromGuest.AskExample(number).written())
-            answer.await().also { kept.set(of to it) }
+            answer.await().read().also { kept.set(of to it) }
         } finally {
             examples -= number
         }
     }
+
+    /** The example in it, if any, made fit for a screen off the main thread, as it may be long. */
+    private suspend fun FromHost.ExampleFor.read(): Example? = withContext(Dispatchers.Default) { (example ?: packed?.let(::unpackedExample))?.shown() }
 
     /** Votes for [game] to be played next, or no longer does. */
     fun vote(game: String, isFor: Boolean) {
@@ -448,7 +453,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
             is FromHost.Parted -> return parted(message.why)
 
-            is FromHost.ExampleFor -> examples[message.asked]?.complete(message.example?.shown())
+            is FromHost.ExampleFor -> examples[message.asked]?.complete(message)
 
             // Which no app asks for
             is FromHost.OverviewOf -> Unit

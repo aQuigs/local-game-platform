@@ -1,6 +1,6 @@
 package com.sqftware.gamenight.table
 
-import kotlin.math.sin
+import java.lang.StrictMath.sin
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
