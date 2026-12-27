@@ -145,7 +145,7 @@ object PressYourLuck : Stocked<LuckState> {
     override val overview = "Big bucks, no Whammies! Win spins with trivia, then stop the flashing board on cash and prizes, and not on the Whammy."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = LuckState.serializer()
-    override val players = 2..6
+    override val players = 2..12
     override val options = listOf(questionsOption)
     override val category = GameCategory.SHOWS
     override val inPlay = MidGame(60, deal = 1)

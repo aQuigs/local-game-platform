@@ -102,7 +102,7 @@ object TheMole : Stocked<MoleState> {
     override val overview = "Complete challenges together to win money, while one of you is secretly sabotaging them. Work out who, or be sent home."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
     override val serializer = MoleState.serializer()
-    override val players = 4..10
+    override val players = 4..12
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS
     override val inPlay = MidGame(30, deal = 1)

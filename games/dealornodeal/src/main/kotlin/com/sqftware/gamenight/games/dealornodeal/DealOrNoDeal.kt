@@ -125,7 +125,7 @@ object DealOrNoDeal : Game<DealState> {
     override val overview = "Pick one of 26 cases and open the rest a few at a time. After each round the Banker makes an offer: deal, or no deal?"
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = DealState.serializer()
-    override val players = 1..6
+    override val players = 1..12
     override val options = listOf(bankerOption)
     override val category = GameCategory.SHOWS
     override val inPlay = MidGame(50, deal = 2)

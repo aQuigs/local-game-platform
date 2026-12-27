@@ -113,7 +113,7 @@ object WheelOfFortune : Stocked<WheelState> {
     override val overview = "Spin the wheel, call a letter, and solve the puzzle on the board. Watch out for Bankrupt."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = WheelState.serializer()
-    override val players = 2..6
+    override val players = 2..12
     override val options = listOf(puzzlesOption)
     override val category = GameCategory.SHOWS
     override val inPlay = MidGame(90, deal = 3)

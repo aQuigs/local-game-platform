@@ -134,7 +134,7 @@ object Jeopardy : Stocked<JeopardyState> {
     override val overview = "The clue is the answer, and you reply with the question. Pick a category, buzz in first, and bet big on a Daily Double."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = JeopardyState.serializer()
-    override val players = 2..6
+    override val players = 2..12
     override val options = listOf(roundsOption)
     override val category = GameCategory.SHOWS
     override val inPlay = MidGame(90, deal = 3)

@@ -171,7 +171,7 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
     fun oneIsLeftWithTheMoleAfterTheLastQuizWhateverTheNumberOfPlayers() {
         val rounds = TheMole.players.map { players -> start(players).until(Phase.DONE).run { challenges.size to quizzes.size } }
 
-        assertEquals(listOf(3 to 2, 4 to 3, 5 to 4, 6 to 5, 6 to 5, 6 to 5, 6 to 5), rounds)
+        assertEquals(listOf(3 to 2, 4 to 3, 5 to 4, 6 to 5, 6 to 5, 6 to 5, 6 to 5, 6 to 5, 6 to 5), rounds)
     }
 
     @Test

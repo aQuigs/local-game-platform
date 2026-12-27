@@ -160,7 +160,7 @@ object FamilyFeud : Stocked<FeudState> {
     override val overview = "Survey says! Two families guess the most popular answers on the board, and three strikes let the other side steal."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = FeudState.serializer()
-    override val players = 4..10
+    override val players = 4..16
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS
     override val inPlay get() = recorded

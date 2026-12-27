@@ -25,7 +25,7 @@ internal val howToPlay = listOf(
     ),
     Lesson(
         "From the second challenge on, a quiz follows: ${QUESTIONS.inWords} questions about the Mole. Answer them for whoever you think it is. Any that you don't answer in time are guessed for you. Then your thumbprints come up one by one. " +
-            "Green is safe, and red goes home. That's whoever knew the least, and if that's a tie, whoever finished later. With more than seven players, two go home at a time at first. The Mole takes the quiz too, but never goes home.",
+            "Green is safe, and red goes home. That's whoever knew the least, and if that's a tie, whoever finished later. With more than seven players, some quizzes send two home. The Mole takes the quiz too, but never goes home.",
         title = "The quiz",
         shows = round,
     ),
