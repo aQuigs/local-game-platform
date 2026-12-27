@@ -34,7 +34,6 @@ internal data object OceanMagicGrand : Ocean(
         freeBoosted = Tide(0.025, blows = 0.455, mean = 1.75, big = 0.048),
     ),
     wagers = OceanMagic.wagers,
-    inPlay = 7,
     freeStrips = OceanMagicGrandFree,
     freeBubbles = 2,
 )

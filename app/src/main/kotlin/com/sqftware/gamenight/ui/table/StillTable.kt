@@ -55,6 +55,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LocalFirstTime
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.LocalChat
+import com.sqftware.gamenight.ui.pieces.LocalInLesson
 import com.sqftware.gamenight.ui.pieces.isStillWanted
 import com.sqftware.gamenight.ui.theme.Cloth
 import com.sqftware.gamenight.ui.theme.insideRail
@@ -228,7 +229,7 @@ private fun ExampleTable(example: Example, steps: Int, animated: Boolean, modifi
 
     Box(modifier) {
         // Not this phone's chat, nor its tips, which would be spent on an example
-        CompositionLocalProvider(LocalWording provides named, LocalChat provides null, LocalFirstTime provides { false }) {
+        CompositionLocalProvider(LocalWording provides named, LocalChat provides null, LocalFirstTime provides { false }, LocalInLesson provides !animated) {
             Cloth { GameTable(table, onMove = { _, _ -> }, Modifier.insideRail(), animated = animated) }
         }
         Box(Modifier.matchParentSize().pointerInput(Unit) {})

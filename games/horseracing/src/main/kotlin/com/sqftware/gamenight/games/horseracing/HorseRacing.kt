@@ -100,7 +100,7 @@ object HorseRacing : Stocked<HorseRacingState>, GamblingGame<HorseRacingState> {
     override val players = 1..16
     override val options = limits.options
     override val category = GameCategory.GAMBLING
-    override val inPlay = MidGame(20)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(1, seats = 1)
     // Each seat's own picks
     override val hasHands = true

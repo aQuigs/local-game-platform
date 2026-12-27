@@ -59,8 +59,6 @@ internal data object TripleRedHot : MoneySlot(
     /** The rows of its lines on each reel: the middle, the top, the foot, and both ways across. */
     private val lines = listOf("111", "000", "222", "012", "210")
 
-    override val inPlay = 59
-
     override val freeGames = FREE
 
     override val worths = redHotWorths()

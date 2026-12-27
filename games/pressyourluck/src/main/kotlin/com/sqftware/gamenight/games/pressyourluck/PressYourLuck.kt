@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Measure
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -148,7 +147,7 @@ object PressYourLuck : Stocked<LuckState> {
     override val players = 2..12
     override val options = listOf(questionsOption)
     override val category = GameCategory.SHOWS
-    override val inPlay = MidGame(60, deal = 1)
+    override val inPlay get() = recorded
     override val wire = 166
     override val hasHands = true
     override val takesTurns = false

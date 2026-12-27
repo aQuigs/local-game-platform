@@ -180,18 +180,18 @@ import org.junit.Test
 
 /** The games that have none to watch in How to play: Mao's rules are never told and an open table has none, and the rest are yet to be recorded. No new one is added. */
 private val UNWATCHED = setOf(
-    "3D Tic-Tac-Toe", "8-Ball Pool", "9-Ball Pool", "Abalone", "Avalon", "Baccarat", "Backgammon", "Barrel of Monkeys",
-    "Bionicle: Quest for Makuta", "Blackjack", "Blokus", "Booby Trap", "Casino War", "Catan",
-    "CharDee MacDennis", "Checkers", "Chinese Checkers", "Coup", "Couronne", "Craps",
-    "Dark Tower", "Deal or No Deal", "Deck Shuffleboard", "Dice Jiu-Jitsu", "Dominion", "Don't Break the Ice", "Dots and Boxes",
+    "3D Tic-Tac-Toe", "8-Ball Pool", "9-Ball Pool", "Abalone", "Avalon", "Backgammon", "Barrel of Monkeys",
+    "Bionicle: Quest for Makuta", "Blokus", "Booby Trap", "Catan",
+    "CharDee MacDennis", "Checkers", "Chinese Checkers", "Coup", "Couronne",
+    "Dark Tower", "Deck Shuffleboard", "Dominion", "Don't Break the Ice", "Dots and Boxes",
     "Four in a Row", "Go", "Golden Balls",
-    "Horse Racing", "Hot Hoops", "Hungry Hungry Hippos", "Isaac: Four Souls", "Jenga", "Jeopardy!", "KerPlunk",
+    "Hot Hoops", "Hungry Hungry Hippos", "Isaac: Four Souls", "Jenga", "KerPlunk",
     "Labyrinth", "Magical Athlete", "Mahjong", "Mancala", "Mao",
     "Mouse Trap", "Netrunner", "Nocca Nocca", "Open Table", "Paper Football", "Patchwork", "Perfection",
-    "Press Your Luck", "Puppy Racers", "Rebound", "Reversi", "Ringer", "Risk", "Roulette", "Secret Hitler",
-    "Sequence", "Shadow Theater", "Slots", "Spanish 21", "Stratego",
-    "Table Shuffleboard", "The Mole", "The Price Is Right", "The Resistance", "Thin Ice", "Three Card Poker", "Tsuro", "Twister",
-    "Ultimate Tic-Tac-Toe", "We're Doomed!", "Wheel of Fortune", "Whosit?",
+    "Puppy Racers", "Rebound", "Reversi", "Ringer", "Risk", "Secret Hitler",
+    "Sequence", "Shadow Theater", "Stratego",
+    "Table Shuffleboard", "The Mole", "The Resistance", "Thin Ice", "Tsuro", "Twister",
+    "Ultimate Tic-Tac-Toe", "We're Doomed!", "Whosit?",
 )
 
 class CatalogTest {

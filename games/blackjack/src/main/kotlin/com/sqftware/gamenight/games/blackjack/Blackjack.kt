@@ -35,7 +35,7 @@ object Blackjack : TwentyOne() {
     override val overview = "Get closer to 21 than the dealer without going over. Hit, stand, double or split, and hope for an ace and a ten."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val players = 1..12
-    override val inPlay = MidGame(12, deal = 2)
+    override val inPlay get() = recordedBlackjack
     override val glimpse = MidGame(4, deal = 1, seats = 1)
     override val options = limits.options + listOf(
         decksOption,
