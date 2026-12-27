@@ -22,15 +22,21 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.named
 
-/** How wide the set is, and the widest that a desk gets. */
+/** How wide the set is, the widest that a desk gets, and how many stand abreast before they stand in two rows. */
 private val SET = PrintedBoard.STUDIO.columns
 private const val DESK = 28
+private const val ABREAST = 6
 
 /** How many rows the board has, over the desks. */
 internal const val BOARD = 64
 
-/** What is beside each answer takes the rest of the set. */
+/** What is beside each answer takes the rest of the set, which has room for so many names. */
 private const val ANSWER = 62
+private const val NAMES = 5
+
+/** How many rows a desk has for a name, for money, for spins and for Whammies: where it is one of two rows, as many as leave room for the other. */
+private val LARGE = listOf(5, 8, 9, 6)
+private val SMALL = listOf(4, 4, 3, 3)
 
 /** The same to every seat, but for what it is asked and what it picked, until everyone has. */
 internal fun LuckState.view(seat: Seat): TableView = TableView(
@@ -76,7 +82,7 @@ private fun LuckState.answer(index: Int, seat: Seat): List<PileView> {
 
     return listOfNotNull(
         Panel(if (isRight) PanelMake.GREEN_SCREEN else PanelMake.DARK_SCREEN, answers[index]).at(bare(0, top, ANSWER, 8), PressYourLuck.answer(index), "Answer", isFaded = phase == Phase.TOLD && !isRight),
-        Panel(PanelMake.PLAIN, if (isOwn) "Your pick" else whose.named, lead = if (isOwn) whose.named else "").beside(PileId("said$index")).takeIf { isOwn || whose.isNotEmpty() },
+        Panel(PanelMake.PLAIN, if (isOwn) "Your pick" else if (whose.size > NAMES) "${whose.size} players" else whose.named, lead = if (isOwn) whose.named else "").beside(PileId("said$index")).takeIf { isOwn || whose.isNotEmpty() },
     )
 }
 
@@ -110,22 +116,25 @@ private fun LuckState.bigBoard(seat: Seat): List<PileView> {
 
 /** The desk of [seat]: what it has, its spins, and a card for each Whammy that it hit. */
 private fun LuckState.desk(seat: Seat): List<PileView> {
-    val wide = minOf(DESK, SET / seats.size)
-    val left = (SET - wide * seats.size) / 2 + wide * seat.index
-    val small = minOf(6, wide / PressYourLuck.MOST_WHAMMIES)
+    val abreast = if (seats.size > ABREAST) (seats.size + 1) / 2 else seats.size
+    val rows = if (seats.size > ABREAST) SMALL else LARGE
+    val (toMoney, toSpins, toWhammies) = rows.runningFold(BOARD + seat.index / abreast * rows.sum()) { top, high -> top + high }.drop(1)
+    val wide = minOf(DESK, SET / abreast)
+    val left = (SET - wide * abreast) / 2 + wide * (seat.index % abreast)
+    val small = minOf(rows.last(), wide / PressYourLuck.MOST_WHAMMIES)
     val own = this[seat]
     val lost = taken?.takeIf { seat == turn }
 
     fun id(name: String) = PileId("$name${seat.index}")
-    fun spins(make: PanelMake, name: String, many: Int, at: Int) = Panel(make, "$many", lead = name).at(bare(left + at * wide / 2, BOARD + 13, wide / 2, 8), id(name.lowercase()), isFaded = many == 0)
+    fun spins(make: PanelMake, name: String, many: Int, at: Int) = Panel(make, "$many", lead = name).at(bare(left + at * wide / 2, toSpins, wide / 2, minOf(8, toWhammies - toSpins)), id(name.lowercase()), isFaded = many == 0)
 
     return listOf(
-        Panel(PanelMake.PLAIN, seat.named).at(bare(left, BOARD, wide, 5), PressYourLuck.name(seat)),
-        LitSum(lost ?: own.money, isTaken = lost != null).at(bare(left, BOARD + 5, wide, 8), PressYourLuck.money(seat), "Money", rolls = own.whammies),
+        Panel(PanelMake.PLAIN, seat.named).at(bare(left, toMoney - rows.first(), wide, rows.first()), PressYourLuck.name(seat)),
+        LitSum(lost ?: own.money, isTaken = lost != null).at(bare(left, toMoney, wide, toSpins - toMoney), PressYourLuck.money(seat), "Money", rolls = own.whammies),
         spins(PanelMake.YELLOW_SCREEN, "Earned", own.earned, at = 0),
         spins(PanelMake.RED_SCREEN, "Passed", own.passed, at = 1),
     ) + (0 until own.whammies).map { each ->
-        PileView(id("whammy$each"), "", PileLayout.STACK, listOf(Token(Slide.whammy.picture, "Whammy")), bare(left + (wide - own.whammies * small) / 2 + each * small, BOARD + 22, small, small), kind = PieceKind.MODEL)
+        PileView(id("whammy$each"), "", PileLayout.STACK, listOf(Token(Slide.whammy.picture, "Whammy")), bare(left + (wide - own.whammies * small) / 2 + each * small, toWhammies, small, small), kind = PieceKind.MODEL)
     }
 }
 

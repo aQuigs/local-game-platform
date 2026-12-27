@@ -98,13 +98,15 @@ data class BigWheel(
 
     override fun set(): List<PileView> {
         val everyone = (results.keys + inLine).sortedBy { it.index }
-        val top = (ROWS - (everyone.size + 1) / 2 * EACH) / 2
+        val down = (everyone.size + 1) / 2
+        val each = minOf(EACH, ROWS / down)
+        val top = (ROWS - down * each) / 2
         val spun = PileView(place, "Big Wheel", PileLayout.STACK, listOf(PrizeWheel(wedges, stop, turned, isOnEdge = true)), bare(25, 0, 34, ROWS), kind = PieceKind.WHEEL, rolls = listOf(spins))
 
         return listOf(spun) + everyone.mapIndexed { at, seat ->
             val sum = if (seat == inLine.firstOrNull() && sums.isNotEmpty()) sums.sum() else results[seat]?.last()
 
-            lectern(at, bare(at % 2 * 60, top + at / 2 * EACH, 24, EACH - 1), sum?.let { if (it == 0) "Over" else it.cents }.orEmpty(), seat.named, isFaded = finalists.isNotEmpty() && seat !in finalists)
+            lectern(at, bare(at % 2 * 60, top + at / 2 * each, 24, each - 1), sum?.let { if (it == 0) "Over" else it.cents }.orEmpty(), seat.named, isFaded = finalists.isNotEmpty() && seat !in finalists)
         }
     }
 
@@ -114,7 +116,7 @@ data class BigWheel(
 
         private const val DOLLAR = 100
 
-        /** How tall the set is, and what each two players have of that beside the wheel. */
+        /** How tall the set is, and the most that each two players have of that beside the wheel. */
         private const val ROWS = 92
         private const val EACH = 23
 

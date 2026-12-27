@@ -17,13 +17,14 @@ import com.sqftware.gamenight.table.seats
 
 private val SET = PrintedBoard.STUDIO.columns
 
-/** How wide a category is, and the widest that a podium gets. */
+/** How wide a category is, the widest that a podium gets, and how many stand abreast before they stand in two rows. */
 private const val COLUMN = 14
 private const val PODIUM = 28
+private const val ABREAST = 6
 
 /** The same to every seat, but for what it is asked. What is secret until it is shown is in none of it, not even for whoever wrote it. */
 internal fun JeopardyState.view(seat: Seat): TableView = TableView(
-    (if (phase == Phase.PICKING) board() else screen()) + seats(before.size).flatMap(::podium),
+    (if (phase == Phase.PICKING) board() else screen()) + seats(before.size).flatMap { if (before.size > ABREAST) smallPodium(it) else podium(it) },
     notice,
     listOf(if (isLast) Fact("Final Jeopardy") else Fact("Clues left", "${Jeopardy.clues.count() - gone.size}")),
     board = PrintedBoard.STUDIO,
@@ -70,15 +71,46 @@ private fun JeopardyState.screen(): List<PileView> {
 private fun JeopardyState.podium(seat: Seat): List<PileView> {
     val wide = minOf(PODIUM, SET / before.size)
     val left = (SET - wide * before.size) / 2 + wide * seat.index
-    val reply = replies.find { it.seat == seat }
 
-    fun Panel.over(row: Int, rows: Int, id: PileId, label: String = "", isFaded: Boolean = false) = at(bare(left, row, wide, rows), id, label, isFaded)
+    fun Pair<PileId, Panel>.over(row: Int, rows: Int, label: String = "", isFaded: Boolean = false) = second.at(bare(left, row, wide, rows), first, label, isFaded)
 
     return listOfNotNull(
-        Panel(PanelMake.SCREEN, sealed[seat].orEmpty()).over(57, 13, Jeopardy.said(seat), "Answer").takeIf { seat == read && reply == null },
-        reply?.run { Panel(PanelMake.SCREEN, said.ifEmpty { "No answer" }, lead = (if (worth > 0) "+" else "") + worth.dollars).over(57, 13, Jeopardy.said(seat), "Answer", isFaded = this !in counted) },
-        Panel(PanelMake.LIGHT).over(71, 3, PileId("time${seat.index}"), "Time").takeIf { seat in asked && Jeopardy.timer(this) != null },
-        Panel(PanelMake.SCREEN, scores[seat.index].dollars).over(74, 9, PileId("score${seat.index}"), "Money"),
-        Panel(PanelMake.PLAIN, seat.named).over(83, 9, PileId("name${seat.index}")),
+        answer(seat)?.over(57, 13, "Answer", isFaded = isMoot(seat)),
+        light(seat)?.over(71, 3, "Time"),
+        money(seat).over(74, 9, "Money"),
+        name(seat).over(83, 9),
     )
 }
+
+/** One of two rows, whose screen has what [seat] answered in place of what it has. They are lower while the board is up, which leaves less room. */
+private fun JeopardyState.smallPodium(seat: Seat): List<PileView> {
+    val abreast = (before.size + 1) / 2
+    val wide = SET / abreast
+    val tall = if (phase == Phase.PICKING) 11 else 17
+    val left = (SET - wide * abreast) / 2 + seat.index % abreast * wide
+    val top = PrintedBoard.STUDIO.rows - (2 - seat.index / abreast) * tall
+
+    fun Pair<PileId, Panel>.over(row: Int, rows: Int, label: String = "", isFaded: Boolean = false) = second.at(bare(left, top + row, wide, rows), first, label, isFaded)
+
+    val screen = answer(seat)?.takeIf { phase != Phase.DONE }?.over(0, tall - 5, "Answer", isFaded = isMoot(seat)) ?: money(seat).over(0, tall - 5, "Money")
+
+    return listOfNotNull(screen, light(seat)?.over(0, 2, "Time"), name(seat).over(tall - 5, 5))
+}
+
+private fun JeopardyState.replyOf(seat: Seat) = replies.find { it.seat == seat }
+
+/** Whether what [seat] answered counts for nothing anymore. */
+private fun JeopardyState.isMoot(seat: Seat) = replyOf(seat).let { it != null && it !in counted }
+
+private fun JeopardyState.answer(seat: Seat): Pair<PileId, Panel>? {
+    val panel = replyOf(seat)?.run { Panel(PanelMake.SCREEN, said.ifEmpty { "No answer" }, lead = (if (worth > 0) "+" else "") + worth.dollars) }
+        ?: Panel(PanelMake.SCREEN, sealed[seat].orEmpty()).takeIf { seat == read }
+
+    return panel?.let { Jeopardy.said(seat) to it }
+}
+
+private fun JeopardyState.light(seat: Seat) = (PileId("time${seat.index}") to Panel(PanelMake.LIGHT)).takeIf { seat in asked && Jeopardy.timer(this) != null }
+
+private fun JeopardyState.money(seat: Seat) = PileId("score${seat.index}") to Panel(PanelMake.SCREEN, scores[seat.index].dollars)
+
+private fun name(seat: Seat) = PileId("name${seat.index}") to Panel(PanelMake.PLAIN, seat.named)

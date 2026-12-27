@@ -73,10 +73,11 @@ data class ContestantsRow(
         if (stage == Stage.PRICED) listOf(tag("price", bare(14, (doors + BOTTOM - 21) / 2, 56, 21), prize.price, lead = "The price is")) else emptyList()
 
     private fun lecterns(): List<PileView> {
-        val (wide, high) = 84 / minOf(inLine.size, ABREAST) to if (inLine.size > ABREAST) 19 else 24
+        val abreast = if (inLine.size > ABREAST * 2) (inLine.size + 1) / 2 else ABREAST
+        val (wide, high) = 84 / minOf(inLine.size, abreast) to if (inLine.size > ABREAST) 19 else 24
 
         return inLine.sortedBy { it.index }.mapIndexed { at, seat ->
-            lectern(at, bare(at % ABREAST * wide, 22 + at / ABREAST * 20, wide, high), bids[seat]?.dollars.orEmpty(), seat.named, isFaded = stage == Stage.PRICED && seat != ranked.first())
+            lectern(at, bare(at % abreast * wide, 22 + at / abreast * 20, wide, high), bids[seat]?.dollars.orEmpty(), seat.named, isFaded = stage == Stage.PRICED && seat != ranked.first())
         }
     }
 
