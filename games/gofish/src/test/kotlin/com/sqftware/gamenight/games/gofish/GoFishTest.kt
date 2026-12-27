@@ -65,11 +65,11 @@ class GoFishTest {
 
     @Test
     fun twoOrThreePlayersAreDealtSevenCardsAndMoreAreDealtFive() {
-        for ((players, each) in mapOf(2 to 7, 3 to 7, 4 to 5, 10 to 5)) {
+        for ((players, each) in mapOf(2 to 7, 3 to 7, 4 to 5, 10 to 5, 16 to 5)) {
             val table = Match.start(GoFish, players, Rules.DEFAULT, seed = 1).state.table
 
             seats(players).forEach { assertEquals(each, table[GoFish.hand(it)].size + table[GoFish.books(it)].size) }
-            assertEquals((if (players == 10) 104 else 52) - players * each, table[GoFish.deck].size)
+            assertEquals(mapOf(10 to 104, 16 to 156).getOrDefault(players, 52) - players * each, table[GoFish.deck].size)
         }
     }
 

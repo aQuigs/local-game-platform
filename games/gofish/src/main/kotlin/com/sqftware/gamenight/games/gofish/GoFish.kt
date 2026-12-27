@@ -61,14 +61,14 @@ data class GoFishState(
  */
 object GoFish : CardGame<GoFishState> {
     val bookOption = RuleOption.Pick("gofish.book", "Cards in a book", choices = listOf(2, 4), default = 4)
-    val decks = RuleOption.Pick("gofish.decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 5))
+    val decks = RuleOption.Pick("gofish.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 5, 2 to 10))
     val goAgain = RuleOption.Switch("gofish.goAgain", "Fish what you asked for and go again", default = true)
 
     override val name = "Go Fish"
     override val overview = "Ask someone for a card you want. If they have it, they hand it over, and if not: go fish!"
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = GoFishState.serializer()
-    override val players = 2..10
+    override val players = 2..16
     override val options = listOf(bookOption, decks, goAgain)
     override val inPlay = MidGame(105, deal = 2)
     override val hasHands = true

@@ -11,15 +11,16 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules): List<Lesson> {
-    val isOneDeck = rules[Bs.decks] == 1
+    val decks = rules[Bs.decks]
+    val isOneDeck = decks == 1
 
     return listOf(
         Lesson("Be the first to get rid of all your cards, by lying if you have to."),
         Lesson(
-            "All the cards${if (isOneDeck) "" else " of two decks"} are dealt out. ${if (isOneDeck) "The" else "A"} player with the ace of spades starts by playing aces, the next plays 2s, then 3s, and so on up to kings and around again.",
+            "All the cards${if (isOneDeck) "" else " of ${listOf("two", "three")[decks - 2]} decks"} are dealt out. ${if (isOneDeck) "The" else "A"} player with the ace of spades starts by playing aces, the next plays 2s, then 3s, and so on up to kings and around again.",
         ),
         Lesson(
-            "On your turn, play one to ${if (isOneDeck) "four" else "eight"} cards face down. The table is told they're the rank you have to play, but they can be anything." +
+            "On your turn, play one to ${listOf("four", "eight", "twelve")[decks - 1]} cards face down. The table is told they're the rank you have to play, but they can be anything." +
                 if (rules[Bs.jokers]) " Jokers are wild: one is always real, whatever rank it's played as." else "",
             title = "Your turn",
         ),

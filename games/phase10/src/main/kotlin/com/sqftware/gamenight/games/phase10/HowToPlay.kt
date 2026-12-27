@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.games.phase10
 
+import com.sqftware.gamenight.cards.shuffledTogether
+import com.sqftware.gamenight.games.phase10.Phase10.decks
 import com.sqftware.gamenight.games.phase10.Phase10.phases
 import com.sqftware.gamenight.games.phase10.Phase10.phasesOption
 import com.sqftware.gamenight.games.phase10.Phase10.points
@@ -18,7 +20,7 @@ private val wild = ColorCard(CardSign.WILD)
 private val skip = ColorCard(CardSign.SKIP)
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
-    Lesson("Be the first to make all ${rules[phasesOption]} phases, in order. You can make one each hand. If you don't, you try for it again in the next."),
+    Lesson("Be the first to make all ${rules[phasesOption]} phases, in order. You can make one each hand. If you don't, you try for it again in the next.${shuffledTogether(rules[decks])}"),
     Lesson(
         "A set is cards of one number. A run is cards in a row, in any colors. A wild is any card you like, but your phase needs at least one card that isn't wild, and so does a run. " +
             "At the end of a run, a wild goes on the high end if it can, and then you can put it on the low end instead.",

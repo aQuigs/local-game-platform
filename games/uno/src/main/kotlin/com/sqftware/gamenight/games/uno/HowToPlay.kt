@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.games.uno
 
+import com.sqftware.gamenight.cards.shuffledTogether
+import com.sqftware.gamenight.games.uno.Uno.decks
 import com.sqftware.gamenight.games.uno.Uno.drawUntil
 import com.sqftware.gamenight.games.uno.Uno.sevenZero
 import com.sqftware.gamenight.games.uno.Uno.stack
@@ -28,7 +30,7 @@ internal fun drawTwo(color: CardColor) = ColorCard(CardSign.PLUS, 2, color)
 internal val reverse = ColorCard(CardSign.REVERSE, color = CardColor.GREEN)
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
-    Lesson(if (rules[target] == 0) "Be the first to get rid of all your cards." else "Be the first to reach ${rules[target]} points. You score by being the first to get rid of all your cards."),
+    Lesson((if (rules[target] == 0) "Be the first to get rid of all your cards." else "Be the first to reach ${rules[target]} points. You score by being the first to get rid of all your cards.") + shuffledTogether(rules[decks])),
     Lesson("Play a card that matches the last one's color, number or symbol. A wild goes on anything.", title = "Your turn", shows = Uno.matches(wild)),
     Lesson(
         if (rules[drawUntil]) {

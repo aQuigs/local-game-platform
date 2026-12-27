@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.gofish
 
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.fan
+import com.sqftware.gamenight.cards.shuffledTogether
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Rules
@@ -14,7 +15,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
 
     return listOf(
         Lesson(
-            "Collect the most books. A book is ${if (book == 4) "four" else "two"} cards of one rank.${if (rules[GoFish.decks] == 2) " Two packs are shuffled together." else ""}",
+            "Collect the most books. A book is ${if (book == 4) "four" else "two"} cards of one rank.${shuffledTogether(rules[GoFish.decks])}",
             shows = Illustration(listOf(Scene(fan(cards("7C 7D 7H 7S").take(book)), "A book of 7s")), "${if (book == 4) "Four" else "Two"} 7s are a book."),
         ),
         Lesson(

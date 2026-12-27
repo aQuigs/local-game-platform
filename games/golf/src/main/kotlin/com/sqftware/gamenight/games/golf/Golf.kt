@@ -66,7 +66,7 @@ data class GolfState(
 object Golf : CardGame<GolfState> {
     val holesOption = RuleOption.Pick("golf.holes", "Holes", choices = listOf(3, 6, 9), default = 9)
     val cardsOption = RuleOption.Pick("golf.cards", "Cards each", choices = listOf(4, 6), default = 6)
-    val decks = RuleOption.Pick("golf.decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 5))
+    val decks = RuleOption.Pick("golf.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 5, 2 to 10))
     val twos = RuleOption.Switch("golf.twos", "A 2 takes away 2", default = true)
     val jokers = RuleOption.Switch("golf.jokers", "Jokers take away 5", default = false)
 
@@ -74,7 +74,7 @@ object Golf : CardGame<GolfState> {
     override val overview = "Your cards lie face down in front of you, and low scores win. Swap the bad ones for better a turn at a time, and pair them up to make them count for nothing."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = GolfState.serializer()
-    override val players = 2..8
+    override val players = 2..16
     override val options = listOf(holesOption, cardsOption, decks, twos, jokers)
     override val inPlay = MidGame(50, deal = 2)
     override val hasHands = false

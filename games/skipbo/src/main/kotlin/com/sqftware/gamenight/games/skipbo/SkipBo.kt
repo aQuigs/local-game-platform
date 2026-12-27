@@ -48,14 +48,15 @@ data class SkipBoState(
 /** Skip-Bo: build piles from 1 to 12 in the middle, and be the first to play all of a stock that shows only its top card. */
 object SkipBo : DeckGame<SkipBoState, ColorCard> {
     val stockOption = RuleOption.Pick("skipBo.stock", "Cards in each stock", choices = listOf(30, 20, 10), default = 30, most = mapOf(30 to 4))
+    val decks = RuleOption.Pick("skipBo.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 6))
 
     override val name = "Skip-Bo"
     override val overview = "Everyone builds the same piles from 1 to 12. Use your hand to dig through your own stock of cards, and be first to the bottom."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = SkipBoState.serializer()
     override val wire = 73
-    override val players = 2..6
-    override val options = listOf(stockOption)
+    override val players = 2..12
+    override val options = listOf(stockOption, decks)
     override val inPlay = MidGame(25)
     override val hasHands = true
     override val playedWith = Deck.NUMERAL
@@ -79,9 +80,11 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
 
     val pass = Move.Say("Pass")
 
+    internal fun pack(rules: Rules): List<ColorCard> = List(rules[decks]) { cards }.flatten()
+
     override fun start(players: Int, rules: Rules, seed: Long): SkipBoState {
         val random = Random(seed)
-        val shuffled = cards.shuffled(random)
+        val shuffled = pack(rules).shuffled(random)
         val each = rules[stockOption]
 
         return deal(shuffled.chunked(each).take(players), deck = shuffled.drop(each * players), seed = random.nextLong())
