@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -144,7 +145,7 @@ class OutlinedTest {
         val (view, moves) = match.snapshot(match.toAct.single()).run { view to moves }
         val shelves = checkNotNull(view.board)
         val seats = listOf("Ann", "Bob").mapIndexed { index, name -> SeatUi(Seat(index), name, toAct = Seat(index) in match.toAct, here = Seat(index) in match.toAct) }
-        compose.show { GameTable(TableUi(view, seats, mapOf(match.toAct.single() to moves)), { _, move -> played += move }, onGuide = {}) }
+        compose.show { GameTable(TableUi(view, seats, mapOf(match.toAct.single() to moves)), { _, move -> played += move }) }
         val (box, lies) = view.piles.first { it.place is PilePlace.Cell }.let { bounds(it.id) to it.place as PilePlace.Cell }
 
         return { space ->
@@ -179,13 +180,15 @@ class OutlinedTest {
         val goneTo = showShelves(Rules.DEFAULT.with(TicTacToe3D.fourthOption, true))
         val spaces = listOf("111", "313", "522", "532", "721", "933")
 
-        for (quarters in 1..4) {
-            compose.onNodeWithContentDescription("Turn the board").performClick()
+        val turns = listOf("Left/right", "Up/down", "Front/back", "Up/down")
+
+        for (made in 1..turns.size) {
+            compose.onNodeWithText(turns[made - 1]).performClick()
 
             for (space in spaces) {
-                val seen = PrintedBoard.SHELF_SETS.seenAt(space, quarters)
+                val seen = PrintedBoard.SHELF_SETS.seenAt(space, turns.take(made))
 
-                assertEquals("$space, turned $quarters", if (space == "522") emptyList() else List(15) { PileId(space) }, goneTo(seen))
+                assertEquals("$space after ${turns.take(made)}", if (space == "522") emptyList() else List(15) { PileId(space) }, goneTo(seen))
             }
         }
     }

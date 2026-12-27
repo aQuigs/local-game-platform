@@ -52,22 +52,26 @@ val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
 }
 
 /**
- * Where what lies on each space is seen once this board is turned a quarter through a dimension that no screen has, by the names of both spaces, if it has such a one.
- * Each player turns it in their own view alone: what is in line stays so, but may be plainer to see.
+ * Each way that this board can be turned a quarter through a dimension that no screen has, by what its button says, if it has such a one: where what lies on
+ * each space is seen then, by the names of both. Each player turns it in their own view alone: what is in line stays so, but may be plainer to see.
  */
-val PrintedBoard.turns: Map<String, String> get() = if (this == PrintedBoard.SHELF_SETS) setTurns else emptyMap()
+val PrintedBoard.turns: Map<String, Map<String, String>> get() = if (this == PrintedBoard.SHELF_SETS) setTurns else emptyMap()
 
-/** Each set of shelves comes to be a column of them all, and each column a set, the first of those last. */
+/** The three sets change places with the columns, with the shelves or with the rows, the first set becoming the last of those. */
 private val setTurns by lazy {
-    shelfSets.keys.associateWith { name ->
-        val (shelf, row, column) = name.map { it.digitToInt() }
+    mapOf("Left/right" to 3, "Up/down" to 1, "Front/back" to 2).mapValues { (_, across) ->
+        shelfSets.keys.associateWith { name ->
+            val (shelf, row, column) = name.map { it.digitToInt() - 1 }
+            val at = mutableListOf(shelf / 3, shelf % 3, row, column)
+            at[0] = at[across].also { at[across] = 2 - at[0] }
 
-        "${(column - 1) * 3 + (shelf - 1) % 3 + 1}$row${3 - (shelf - 1) / 3}"
+            "${at[0] * 3 + at[1] + 1}${at[2] + 1}${at[3] + 1}"
+        }
     }
 }
 
-/** Where what lies on the space of this [name] is seen after so many [quarters] of that. */
-fun PrintedBoard.seenAt(name: String, quarters: Int): String = (0 until quarters.mod(4)).fold(name) { at, _ -> turns[at] ?: at }
+/** Where what lies on the space of this [name] is seen [after] these turns. */
+fun PrintedBoard.seenAt(name: String, after: List<String>): String = after.fold(name) { at, turn -> turns[turn]?.get(at) ?: at }
 
 /** So many cells of this board with a [point] of it in their middle, or [up] of them above it. */
 fun PrintedBoard.cellAt(point: Point, columns: Int, rows: Int, up: Int = rows / 2): PilePlace.Cell {

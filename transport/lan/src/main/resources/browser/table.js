@@ -38,7 +38,7 @@ import { slideBoard } from './slideboard.js';
 import { stats } from './stats.js';
 import { springTray } from './springtray.js';
 import { strips } from './strips.js';
-import { canTurn, swungTo } from './swung.js';
+import { swungTo, waysToTurn } from './swung.js';
 import { quiltingBoard } from './quilting.js';
 import { tilingBoard } from './tiling.js';
 import { tissueHoop } from './tissuehoop.js';
@@ -575,7 +575,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             // Clear of the frame around the middle
             const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
-            return h(onclick && !isApart ? 'button' : 'div', { class: marked, style: lies + own + clear, ...(onclick && !isApart ? { onclick } : opening(pile)), 'aria-label': [whose + pile.label, held].filter(Boolean).join(', '), 'data-at': keyOf(pile.id), 'data-via': via?.length ? JSON.stringify(via) : undefined, 'data-sources': cameBy(pile), 'data-swings': pile.swings && pile.pieces.length ? JSON.stringify(pile.swings) : undefined, ...won(pile) },
+            return h(onclick && !isApart ? 'button' : 'div', { class: marked, style: lies + own + clear, ...(onclick && !isApart ? { onclick } : opening(pile)), 'aria-label': [whose + pile.label, held].filter(Boolean).join(', '), 'data-at': keyOf(pile.id), 'data-via': via?.length ? JSON.stringify(via) : undefined, 'data-sources': cameBy(pile), 'data-swings': pile.swings && JSON.stringify(pile.swings), ...won(pile) },
                 isDotted && h('i', { class: 'dot' }),
                 isBet && drawBets(pile, wide, long, columns / print.chipsAbreast),
                 isColored && h('em', { style: `--letters: ${pile.label.length}` }, pile.label),
@@ -798,6 +798,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
             offer.score && button(`Score ${offer.score.points}`, offer.score),
             offer.onlyTurn && button(named(offer.onlyTurn.word) ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),
+            // Last, to stay where they are
+            !act.isExample && waysToTurn(view.board).map((way) => pressed(way, () => act.turnBoard(way), '')),
         ].flat().filter(Boolean);
 
         // Farthest from the buttons pressed most, whose room it leaves as they go, for no click meant for one of them to land on it
@@ -905,7 +907,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // Where cards are read, what is said of the table is of what they do
     const isRead = [view, ...view.piles].some(({ deck }) => deck in BACKS);
     const replay = showing.hasLastMove !== undefined && h('button', { class: 'replays', 'aria-label': 'Replay the last move', title: 'Replay the last move', onclick: act.replay, disabled: returning || Boolean(showing.hold) || !showing.hasLastMove });
-    const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), canTurn(view.board) && h('button', { class: 'turns', 'aria-label': 'Turn the board', title: 'Turn the board', onclick: act.turnBoard }), replay, place.guide && h('button', { class: 'guides', 'aria-label': 'How to play', onclick: readGuide, disabled: pays && returning }, h('i', {}, 'How to play')), settingsButton(act), h('button', { onclick: act.leave }, 'Leave'));
+    const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), replay, place.guide && h('button', { class: 'guides', 'aria-label': 'How to play', onclick: readGuide, disabled: pays && returning }, h('i', {}, 'How to play')), settingsButton(act), h('button', { onclick: act.leave }, 'Leave'));
     const over = [
         // As in the app, a seat's own lost line comes before a hold it knows of only as it was then
         !returning && held(),

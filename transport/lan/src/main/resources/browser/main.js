@@ -421,8 +421,8 @@ const act = {
         show();
     },
 
-    turnBoard() {
-        turnBoard();
+    turnBoard(way) {
+        turnBoard(way);
         show();
     },
 

@@ -109,6 +109,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.isNamed
 import com.sqftware.gamenight.table.pieces
+import com.sqftware.gamenight.table.turns
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.chat.unread
@@ -237,7 +238,7 @@ private val PageDot = 6.dp
  * Its name is touched to point at it, if it can be. Its facts are left out where its lane has them. [isBesideBoard], it moves no cards as it grows. Words to say over it take as many lines as the height left leaves room for once a [reserve] is kept.
  */
 @Composable
-internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, onPoint: (() -> Unit)?, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, reserve: Dp? = null, mark: @Composable () -> Unit = {}) = AmongTheCards {
+internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, onPoint: (() -> Unit)?, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, reserve: Dp? = null, onSwing: ((String) -> Unit)? = null, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button, but one that has come to turn a piece on a board may not know to.
     // One only watched has nothing to do
@@ -255,7 +256,9 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val bidding = offer.bids[offer.bid]
         val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null || offer.lay.isNotEmpty()), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
         val turns = turns(offer, onChoose)
-        val others = (if (narrow) emptyList() else turns) + presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
+        // Last, to stay where they are, and there for anyone who sees the board
+        val swings = if (onSwing == null) emptyList() else ui.view.board?.turns.orEmpty().keys.map { Press(it, lesser = true) { onSwing(it) } }
+        val others = (if (narrow) emptyList() else turns) + presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) }) + swings
         val chat = LocalChat.current
         val talk = chat?.confiding?.let { Press(stringResource(R.string.chat_talk, allOf(it.only)), lesser = true, unread = it.unread) { chat.open = it } }
         // Ahead of the rest, which stay where they are as these come and go
@@ -315,6 +318,8 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
 
                         // Farthest from the buttons pressed most, whose room it leaves as they go, for no tap meant for one of them to land on it
                         if (resign == null) Buttons(beside, line) else Buttons(listOf(resign) + lastBeside(beside), line)
+                    } else {
+                        Buttons(swings, line)
                     }
                 }
             }

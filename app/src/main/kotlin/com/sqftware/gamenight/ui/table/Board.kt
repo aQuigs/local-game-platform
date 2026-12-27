@@ -257,7 +257,7 @@ private const val AIMED = 0.4f
 /** How much of its width the ring in a piece that won takes at most, on either side, for what is in it to be seen on a small board. */
 private const val WON_RING = 0.12f
 
-/** How long a board takes to be [swungTo][Board.swungTo] another quarter. */
+/** How long a board takes to be [swungTo][Board.swungTo] another turn. */
 private const val SWING_MILLIS = 1200
 
 /** Where a pile lies on a board: all of it, what of that is its cell, how wide a [piece] of it is, how far those are turned, and where in it each lies. */
@@ -276,13 +276,13 @@ class Ground(val edge: Color, val frame: Dp = Frame, val aspect: Float? = null, 
 internal val List<PileView>.cells: Map<PilePlace.Cell, PileView> get() =
     mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap().let { cells -> cells.filterKeys { it.shade == Shade.CHOICE }.ifEmpty { cells } }
 
-/** The piles that lie in the cells of a board, which may be a [print] that is so many quarters [turned], with a part of it to look at [closely]. One that [isWhole] has no more to come, as in How to play. Its player may have [swungTo] so many [quarters]. */
-class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null, val turned: Int = 0, val closely: PilePlace.Cell? = null, isWhole: Boolean = false, val quarters: Int = 0) {
+/** The piles that lie in the cells of a board, which may be a [print] that is so many quarters [turned], with a part of it to look at [closely]. One that [isWhole] has no more to come, as in How to play. Its player may have [swung] it. */
+class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null, val turned: Int = 0, val closely: PilePlace.Cell? = null, isWhole: Boolean = false, val swung: List<String> = emptyList()) {
     /** What is printed all over it, unless there are cards to choose from in its place. */
     val printed = print.takeIf { cells.keys.none { it.shade == Shade.CHOICE } }
 
     /** Its spaces that are lit and touched as they are printed. */
-    val outlines = cells.filterKeys { it.shade == Shade.OUTLINED }.values.mapNotNull { pile -> printed?.outlines?.get(printed.seenAt(pile.id.name, quarters))?.let { pile.id to it.turned(turned) } }.toMap()
+    val outlines = cells.filterKeys { it.shade == Shade.OUTLINED }.values.mapNotNull { pile -> printed?.outlines?.get(printed.seenAt(pile.id.name, swung))?.let { pile.id to it.turned(turned) } }.toMap()
 
     /** Whether a hand keeps one height under it, so that it stays where it is. */
     val isSteady = print?.isSteady == true
@@ -338,24 +338,32 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     fun lengthwise(): Board =
         if (cells.keys.none { it.shade == Shade.PIT }) this else Board(cells.mapKeys { (cell, _) -> cell.copy(column = cell.row, row = columns - cell.column - cell.columns, columns = cell.rows, rows = cell.columns) })
 
-    /** As its player sees it once they have turned it so many [quarters] through a dimension that no screen has, if it has one: each pile lies, and is said to, where another did. */
-    fun swungTo(quarters: Int): Board {
+    /** As its player sees it after these [turns] of theirs, if it has [any][PrintedBoard.turns]: each pile lies, and is said to, where another did. */
+    fun swungTo(turns: List<String>): Board {
         val spaces = cells.entries.associate { (cell, pile) -> pile.id.name to (cell to pile.label) }
         // One that a host sent without some of its spaces stays as it is
-        if (print == null || print.turns.isEmpty() || !spaces.keys.containsAll(print.turns.keys)) return this
+        if (print == null || print.turns.isEmpty() || !spaces.keys.containsAll(print.outlines.keys)) return this
 
-        return Board(cells.values.associate { pile -> spaces.getValue(print.seenAt(pile.id.name, quarters)).let { (cell, label) -> cell to pile.copy(label = label) } }, print, turned, closely, quarters = quarters)
+        return Board(cells.values.associate { pile -> spaces.getValue(print.seenAt(pile.id.name, turns)).let { (cell, label) -> cell to pile.copy(label = label) } }, print, turned, closely, swung = turns)
     }
 
-    /** How many cells right of its middle each space is, by name, on a board that can be [swungTo]. */
-    private val middles = if (print?.turns.isNullOrEmpty()) emptyMap() else cells.entries.associate { (cell, pile) -> print.seenAt(pile.id.name, quarters) to cell.column + (cell.columns - columns) / 2f }
+    /** Where the middle of each space is, by name, on a board that its player has [swung]. */
+    private val middles = if (print == null || swung.isEmpty()) emptyMap() else cells.entries.associate { (cell, pile) -> print.seenAt(pile.id.name, swung) to Offset(cell.column + cell.columns / 2f, cell.row + cell.rows / 2f) }
+    private val reach by lazy { middles.values.run { Rect(minOf { it.x }, minOf { it.y }, maxOf { it.x }, maxOf { it.y }) } }
 
-    /** How many cells right of where it is seen a [pile] still is with so many quarters [left] to turn, as all of them swing about the middle of the board. */
-    fun swing(pile: PileView, left: Float): Float {
-        val (now, next) = List(2) { middles[print?.seenAt(pile.id.name, quarters + it)] ?: return 0f }
-        val angle = left * PI.toFloat() / 2
+    /** How many cells from where it is seen a [pile] still is with only the first [turns] made of those that it was [swung]: each swings it about its own middle, but no farther out than any space. */
+    fun swing(pile: PileView, turns: Float): Offset {
+        val made = turns.toInt()
+        val turn = swung.getOrNull(made)
+        if (print == null || turn == null) return Offset.Zero
 
-        return (cos(angle) - 1) * now - sin(angle) * next
+        val start = print.seenAt(pile.id.name, swung.take(made))
+        val (now, next, over) = List(3) { middles.getValue(print.seenAt(start, List(it) { turn })) }
+        val middle = (now + over) / 2f
+        val angle = (turns - made) * PI.toFloat() / 2
+        val at = middle + (now - middle) * cos(angle) + (next - middle) * sin(angle)
+
+        return Offset(at.x.coerceIn(reach.left, reach.right), at.y.coerceIn(reach.top, reach.bottom)) - middles.getValue(print.seenAt(pile.id.name, swung))
     }
 
     fun isFar(cell: PilePlace.Cell): Boolean = cell.row + cell.rows <= rows / 2
@@ -606,10 +614,10 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
             fun pressing(pile: PileView) = (touches.piles[pile.id] as? Touch.Whole)?.onTouch
 
             val spreads = remember(board.cells, size, whole) { board.cells.map { (cell, pile) -> Triple(cell, pile, board.spread(cell, pile, size, whole)) } }
-            // How far it has been turned, as its pieces swing to where they are seen already, for the next to be put down meanwhile
-            val turning = remember { Animatable(board.quarters.toFloat()) }
-            LaunchedEffect(board.quarters) { turning.animateTo(board.quarters.toFloat(), tween(SWING_MILLIS, easing = ::eased)) }
-            fun swinging(pile: PileView) = if (pile.pieces.isEmpty()) Modifier else Modifier.absoluteOffset { IntOffset((size.width * board.swing(pile, board.quarters - turning.value)).roundToPx(), 0) }
+            // How many turns it has come to, as its pieces swing to where they are seen already, for the next to be put down meanwhile
+            val turns = remember { Animatable(board.swung.size.toFloat()) }
+            LaunchedEffect(board.swung) { turns.animateTo(board.swung.size.toFloat(), tween(SWING_MILLIS, easing = ::eased)) }
+            fun swinging(pile: PileView) = if (pile.pieces.isEmpty()) Modifier else Modifier.absoluteOffset { board.swing(pile, turns.value).let { (x, y) -> IntOffset((size.width * x).roundToPx(), (size.height * y).roundToPx()) } }
             // The spaces of a printed board may be too small to hit
             val least = if (board.printed == null) DpSize.Zero else LocalViewConfiguration.current.minimumTouchTargetSize
             fun pieces(pile: PileView, spread: Spread) = pile.pieces.indices.map { spread.piece(it, pile.kind.look.aspect) }

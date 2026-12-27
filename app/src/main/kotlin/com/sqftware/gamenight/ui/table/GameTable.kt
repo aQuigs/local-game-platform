@@ -30,7 +30,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -84,7 +83,6 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.pieces
-import com.sqftware.gamenight.table.turns
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.MarkSize
@@ -174,14 +172,12 @@ fun GameTable(
         val title by rememberUpdatedState(heading)
         val guide by rememberUpdatedState(onGuide)
         val replay by rememberUpdatedState(again)
-        var quarters by rememberSaveable { mutableIntStateOf(0) }
-        val turns by rememberUpdatedState(ui.view.board?.turns.orEmpty().isNotEmpty())
+        var turns by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val hasMarks = LocalChat.current != null || again != null || onGuide != null || menu.isNotEmpty()
         // One for either table, or an open one would close as a tower gets up or lies down
         val menuMark = remember {
             movableContentOf { isUpright: Boolean ->
                 val marks = listOf<@Composable () -> Unit>(
-                    { if (turns) Mark(stringResource(R.string.table_turn_board), R.drawable.ic_turn_board, { quarters++ }) },
                     { replay?.let { Mark(stringResource(R.string.table_replay), R.drawable.ic_replay, it.onTouch, isLive = it.isLive) } },
                     { guide?.let { Mark(stringResource(R.string.how_to_play), "?", it) } },
                     { if (items.isNotEmpty()) TableMenu(items, heading = title) },
@@ -196,7 +192,7 @@ fun GameTable(
         Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
             TurnRim(isLit = ui.turn == TurnSign.RIM)
             tables.firstOrNull { it.view.looming == null }?.let { table ->
-                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright, isEmpty = looms) { menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null, quarters) }
+                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright, isEmpty = looms) { menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null, turns, { turns += it }) }
             }
             if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
             tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
@@ -255,7 +251,7 @@ private fun MarkLine(isUpright: Boolean, isEmpty: Boolean, menu: @Composable () 
     }
 }
 
-/** The table itself, in strips from the far side of it to the near one, under its [marks], with its board [swungTo][Board.swungTo] so many [quarters]. */
+/** The table itself, in strips from the far side of it to the near one, under its [marks], with its board after its player's [turns]. */
 @Composable
 private fun OpenTable(
     ui: TableUi,
@@ -267,10 +263,11 @@ private fun OpenTable(
     racks: Racks,
     onNotebook: (() -> Unit)?,
     seesWhole: Boolean,
-    quarters: Int,
+    turns: List<String>,
+    onTurn: (String) -> Unit,
 ) {
     val drawn = LocalFlight.current.drawn
-    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled, ui.isAhead, isTall = LocalConfiguration.current.screenHeightDp.dp >= TallPhone, quarters)
+    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled, ui.isAhead, isTall = LocalConfiguration.current.screenHeightDp.dp >= TallPhone, turns)
     var tried by remember { mutableStateOf<Tried?>(null) }
     val touches = rememberTouches(ui) { seat, move ->
         // Not what is picked once the move is answered, which may be the next already. One only set aside has yet to leave
@@ -293,8 +290,8 @@ private fun OpenTable(
     SideEffect { if (rack == null) racks.clear() else racks[plan.near.seat] = rack.onRack }
 
     @Composable
-    fun Controls(seat: SeatUi, modifier: Modifier = Modifier, isBesideBoard: Boolean = false, reserve: Dp? = null, mark: @Composable () -> Unit = {}) =
-        ControlRow(seat, ui, touches.offers[seat.seat] ?: Offer(ui.view, emptyList()), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, touches.pointing(seat.seat), hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), isBesideBoard, modifier, reserve, mark)
+    fun Controls(seat: SeatUi, modifier: Modifier = Modifier, isBesideBoard: Boolean = false, reserve: Dp? = null, onSwing: ((String) -> Unit)? = null, mark: @Composable () -> Unit = {}) =
+        ControlRow(seat, ui, touches.offers[seat.seat] ?: Offer(ui.view, emptyList()), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, touches.pointing(seat.seat), hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), isBesideBoard, modifier, reserve, onSwing, mark)
 
     @Composable
     fun FarSeats(strip: Strip, most: Int = Int.MAX_VALUE) {
@@ -328,7 +325,7 @@ private fun OpenTable(
         // As high as the hand or rack is at its largest, so that the words on each page stay put as it grows
         val reserve = least?.let { it + Gap * 2 + if (hand == null) 0.dp else if (hand.look.isAllFace) tallest else largest * hand.look.aspect }
 
-        Controls(plan.near, isBesideBoard = isBesideBoard, reserve = reserve) {
+        Controls(plan.near, isBesideBoard = isBesideBoard, reserve = reserve, onSwing = onTurn) {
             onNotebook?.let { NotebookMark(it) }
             if (rack?.isShuffled == true) {
                 Mark(stringResource(R.string.table_shuffle), R.drawable.shuffle, { racks[plan.near.seat] = racks[plan.near.seat].shuffled() })
