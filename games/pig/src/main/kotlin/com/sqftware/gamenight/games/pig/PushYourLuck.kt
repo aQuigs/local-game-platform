@@ -68,7 +68,7 @@ abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: Stri
     override val serializer = LuckState.serializer()
     val targetOption = RuleOption.Pick("$key.target", "Points to win", choices = listOf(50, 100), default = 100)
 
-    final override val players = 2..12
+    final override val players = 2..16
     final override val category = GameCategory.DICE
     final override val hasHands = false
     final override val isPassedAround = true

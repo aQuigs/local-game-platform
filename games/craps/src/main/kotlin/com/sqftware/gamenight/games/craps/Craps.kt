@@ -92,7 +92,7 @@ object Craps : GamblingGame<CrapsState> {
     override val overview = "The loud table in the casino. Someone rolls two dice again and again, and everyone bets on what comes up before a 7 does."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val serializer = CrapsState.serializer()
-    override val players = 1..12
+    override val players = 1..16
     override val options = limits.options + listOf(oddsOption, hornOption, allOption, bigOption, fieldOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(25)

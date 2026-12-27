@@ -67,7 +67,7 @@ object Roulette : GamblingGame<RouletteState> {
     override val overview = "Put your chips on a number, a color or a line, and watch the little ball run around the wheel."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = RouletteState.serializer()
-    override val players = 1..12
+    override val players = 1..16
     override val options = limits.options + listOf(zerosOption, halfOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(25, deal = 1)

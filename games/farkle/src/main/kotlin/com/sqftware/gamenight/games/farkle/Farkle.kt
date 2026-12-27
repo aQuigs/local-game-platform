@@ -84,7 +84,7 @@ object Farkle : Game<FarkleState> {
     override val overview = "Roll six dice, set aside the ones that score, then roll the rest or stop. Roll nothing that scores, and you lose all you made that turn."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = FarkleState.serializer()
-    override val players = 2..12
+    override val players = 2..16
     override val options = listOf(targetOption, openingOption, onesOption)
     override val category = GameCategory.DICE
     override val inPlay = MidGame(25, deal = 2)

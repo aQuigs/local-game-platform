@@ -74,7 +74,7 @@ object Solitaire : Game<SolitaireState> {
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val serializer = SolitaireState.serializer()
     override val wire = 64
-    override val players = 1..6
+    override val players = 1..12
     override val options = listOf(drawOption, showMoves)
     override val category = GameCategory.CARDS
     override val inPlay = MidGame(200, deal = 2)

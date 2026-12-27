@@ -55,7 +55,7 @@ private const val MANY_CARDS = 5
 internal const val MOST_HANDS = 4
 
 /** The most hands at the table for each deck, which counts 340: hands of 30 at the most and the dealer's 26 always leave some of it. The six at least of [Spanish21] never come to that many. */
-private const val HANDS_A_DECK = 10
+internal const val HANDS_A_DECK = 10
 
 /** More than most hands take, for the cards to seldom run out amid one. */
 private const val CARDS_A_HAND = 4

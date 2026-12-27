@@ -81,7 +81,7 @@ object Baccarat : HouseGame<Bet, BaccaratState>() {
     override val overview = "Bet on the Player's hand, the Banker's or a tie, then watch the cards come. The hand closest to 9 wins."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = BaccaratState.serializer()
-    override val players = 1..12
+    override val players = 1..16
     override val options = limits.options + listOf(decksOption, commissionOption, pairsOption, threesOption)
     override val inPlay = MidGame(25, deal = 1)
     // The first to tell of what each seat has in all

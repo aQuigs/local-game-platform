@@ -47,7 +47,7 @@ object Scoundrel : Game<ScoundrelState> {
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val serializer = ScoundrelState.serializer()
     override val wire = 221
-    override val players = 1..6
+    override val players = 1..12
     override val options = listOf(equalOption)
     override val category = GameCategory.CARDS
     override val isNiche = true

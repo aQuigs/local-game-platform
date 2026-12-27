@@ -89,7 +89,7 @@ object Hangman : Game<HangmanState> {
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = HangmanState.serializer()
     override val wire = 59
-    override val players = 2..12
+    override val players = 2..16
     override val options = listOf(missesOption, wordsOption, numbersOption, batOption)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded
