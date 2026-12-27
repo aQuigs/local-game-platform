@@ -697,7 +697,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         if (offer.points.size && !offer.sources.size) return 'Click a player';
         // What it can do meanwhile is not what the game waits for
         if (!near.toAct && showing.moves.length && showing.moves.every(({ type }) => ['pointat', 'say', 'write'].includes(type))) return waiting;
-        if (offer.sources.size) {
+        if (offer.sources.size && !offer.onlyTurn) {
             const { isCard, pick } = lookOf(view.piles.find(({ id }) => offer.sources.has(keyOf(id))));
 
             return offer.ready.size || offer.staysPicked ? '' : touchesPiles && isCard ? 'Pick cards or click a pile' : pick;

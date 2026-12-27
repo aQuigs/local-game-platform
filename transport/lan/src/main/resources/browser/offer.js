@@ -165,7 +165,6 @@ export class Offer {
         const from = ({ from: pile }) => keyOf(pile);
         // One per pile
         const flips = [...new Map(kind('flip').map((flip) => [from(flip), flip])).values()];
-        const onlyTurns = playing.every(({ type }) => type === 'flip');
         const takes = kind('take');
 
         this.#spread = new Set(view.piles.filter(({ layout }) => layout === 'SPREAD').map(({ id }) => keyOf(id)));
@@ -174,6 +173,8 @@ export class Offer {
         this.#atTouch = new Set(view.piles.filter(({ playsAtTouch }) => playsAtTouch).map(({ id }) => keyOf(id)));
         this.#plays = [...kind('play'), ...kind('arrange').flatMap(playsOf)];
         this.#pointedOut = view.hidesMoves ? pointedOut(playing) : [];
+        // Whatever may be tried where the table points out what is legal
+        const onlyTurns = playing.every(({ type }) => type === 'flip' || (type === 'play' && this.#pointedOut.length)) && this.#pointedOut.every(({ type }) => type === 'flip');
         for (const play of this.#plays) {
             if (!this.#playsFrom.has(from(play))) this.#playsFrom.set(from(play), []);
             this.#playsFrom.get(from(play)).push(play);
@@ -249,7 +250,8 @@ export class Offer {
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
         const places = [...this.ready.values()];
         const areAlike = new Set(view.piles.filter(({ id }) => this.ready.has(keyOf(id))).map(({ label }) => label)).size === 1;
-        const [only, ...others] = places.length > 1 ? places.filter((move) => areAlike && isWorded(move)) : places;
+        const shown = places.filter((move) => this.shows(move));
+        const [only, ...others] = shown.length === 1 ? shown : places.length > 1 ? places.filter((move) => areAlike && isWorded(move)) : places;
         this.played = only?.type === 'play' && !others.length && (only.word || !cells.has(keyOf(only.to))) ? only : null;
         // Where its player may turn its piece, which lies there already, for them alone
         this.tried = this.played?.turn === undefined ? null : { play: this.played, piece: turnedBy(JSON.parse(this.pick.among)[this.played.positions[0]], this.played.turn) };

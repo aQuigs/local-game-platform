@@ -368,6 +368,7 @@ class CanastaTest {
         val choice = game("QC QH 5S 6S", deck = "", pile = "6D QS", melds = listOf(nines))
 
         assertTrue(choice.offers(endHand))
+        assertFalse("which would have two buttons where moves are shown", Canasta.tries(choice, a).any { it.always && it.move == endHand })
         assertTrue(choice.make(endHand).isOver)
         assertFalse(choice.taking("QC QH").isOver)
 

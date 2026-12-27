@@ -126,7 +126,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val playsFrom = plays.groupBy { it.from }
 
     // Those that a try covers, or is the same as, which are offered beside it only to be shown
-    private val pointedOut: List<Move> by lazy {
+    private val pointedOut: List<Move> = if (showsMoves) emptyList() else {
         val times = playing.groupingBy { it }.eachCount()
         val tries = playing.filter { it is Move.Play && it.most != null }
 
@@ -257,8 +257,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** The play to the one of several places called the same that there is a word for, as where a new set goes. Beside a place of another kind, as the discards, a button for one would look like all there is to do. */
     private val worded: Move? = ready.values.singleOrNull { it.isWorded }?.takeIf { view.piles.filter { it.id in ready }.distinctBy { it.label }.size == 1 }
 
-    /** The play that has a button: a pick with several places to go is played by touching one of them, as is one that goes to a cell of a board, unless there is a word for it. */
-    val played: Move.Play? = ((ready.values.singleOrNull() ?: worded) as? Move.Play)?.takeIf { it.to !in cells || it.word != null }
+    /** The play that has a button: a pick with several places to go is played by touching one of them, as is one that goes to a cell of a board, unless there is a word for it. Where the table points out what is legal, that is all that counts. */
+    val played: Move.Play? = ((ready.values.singleOrNull(::shows) ?: ready.values.singleOrNull() ?: worded) as? Move.Play)?.takeIf { it.to !in cells || it.word != null }
 
     /** That, where its player may turn its piece, which lies there already, for them alone. */
     val tried: Preview? = played?.takeIf { it.turn != null }?.let { Preview(it, pick?.among?.getOrNull(it.positions.single())?.turned(it.turn)) }
@@ -270,7 +270,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val rolling: Move.Roll? = roll?.copy(kept = pick?.takeIf { it.from == roll.pile }?.positions.orEmpty().sorted())?.takeIf { it.kept.size < piles[it.pile].orEmpty().size }
 
     val isEmpty: Boolean = playing.isEmpty()
-    val onlyTurns: Boolean = playing.all { it is Move.Flip }
+
+    /** Whether all there is to do is turn a piece, whatever may be tried where the table points out what is legal. */
+    val onlyTurns: Boolean = playing.all { it is Move.Flip || it is Move.Play && pointedOut.isNotEmpty() } && pointedOut.all { it is Move.Flip }
     val onlyTurn: Move.Flip? = turned.values.singleOrNull()?.takeIf { onlyTurns }
 
     /** The piles to choose from where all there is to do is turn a piece of one: what the table calls each, if it does. */

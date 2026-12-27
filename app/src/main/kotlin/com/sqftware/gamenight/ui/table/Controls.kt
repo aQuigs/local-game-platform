@@ -456,7 +456,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         seat.toAct && offer.scores.isNotEmpty() -> stringResource(if (offer.keeps) R.string.table_keep_or_score else R.string.table_score_hint)
         // Until a pick is a whole play there is nothing to press, which a player new to the table should not have to guess
         !seat.toAct && moves.all { it is Move.PointAt || it is Move.Say || it is Move.Write } -> waitingWords(waitingOn)
-        offer.picks -> if (offer.ready.isEmpty() && !offer.staysPicked) ui.view.piles.first { it.id in offer.sources }.kind.let { stringResource(if (touchesPiles && it.isCard) R.string.table_pick_or_tap_pile else it.look.pick) } else ""
+        offer.picks && offer.onlyTurn == null -> if (offer.ready.isEmpty() && !offer.staysPicked) ui.view.piles.first { it.id in offer.sources }.kind.let { stringResource(if (touchesPiles && it.isCard) R.string.table_pick_or_tap_pile else it.look.pick) } else ""
         seat.toAct && offer.turns.isNotEmpty() && turn != null -> stringResource(turn)
         seat.toAct && offer.turns.isNotEmpty() && null !in offer.turns -> stringResource(R.string.table_tap_named, oneOf(offer.turns.filterNotNull()))
         seat.toAct && choice != null -> stringResource(choice)
