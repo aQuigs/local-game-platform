@@ -107,6 +107,9 @@ internal val Ring = 2.dp
 /** How much smaller a card is drawn that lies sideways, for its place to be as wide as it was with little of it over those beside it. */
 private const val SIDEWAYS = 0.8f
 
+/** How much is seen of what is told of a card to look past. */
+private const val FADED_TAG = 0.5f
+
 /** How much is seen in a hand of a piece that is tried on the board. */
 private const val TRIED = 0.3f
 
@@ -156,7 +159,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
             spot.held -> Offset(spreadOf(spot, card, width).x(places[index], scroll = 0f), 0f)
             spot.stacked || spot.heaped -> Offset.Zero
             spot.rows > 1 -> spot.inRows(index).let { Offset((step * it.x).toPx(), (card * spot.rowStep * it.y).toPx()) }
-            else -> Offset((step * places[index]).toPx(), 0f)
+            else -> Offset((step * places[index]).toPx(), (card * spot.head).toPx())
         }
 
         // Several dice, or two large ones, leave a tally no room at their side
@@ -169,6 +172,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
                 TokenFace(it, Modifier.size(size).then(turned).clip(RoundedCornerShape(card * CARD_CORNER)), speaks = false)
             }
+            if (spot.head > 0 && pile == spot.pile) NumberedPlaces(pile, card, step, card * spot.head)
         }
     }
 
@@ -249,7 +253,11 @@ private fun Chains(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card
 /** The outline of a piece, where there is none but a pile has its place. */
 @Composable
 internal fun Modifier.slot(pile: PileView, card: Dp): Modifier =
-    if (pile.pieces.isEmpty() && pile.spaces.isEmpty() && (pile.label.isNotEmpty() || pile.layout == PileLayout.CHAIN)) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
+    if (pile.pieces.isEmpty() && pile.spaces.isEmpty() && (pile.label.isNotEmpty() || pile.layout == PileLayout.CHAIN)) emptyPlace(pile, card) else this
+
+/** The outline of a place for a card so wide of [pile]. */
+@Composable
+internal fun Modifier.emptyPlace(pile: PileView, card: Dp, wide: Dp = 1.dp): Modifier = border(wide, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner))
 
 /**
  * A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on, over what is printed [under] them. Those of a
@@ -482,7 +490,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
         dimmed,
         step,
     )
-    pile.tags[position]?.let { CardTag(it, width, modifier.offset(y = -lift).size(width, width * shows).zIndex(1f), Modifier.testTag(tagTag(pile.id, position))) }
+    pile.tags[position]?.let { CardTag(it, width, modifier.offset(y = -lift).size(width, width * shows).zIndex(1f), Modifier.testTag(tagTag(pile.id, position)).alpha(if (position in pile.faded) FADED_TAG else 1f)) }
 }
 
 /** Turned a quarter in its place, or back, for all to see it go. */

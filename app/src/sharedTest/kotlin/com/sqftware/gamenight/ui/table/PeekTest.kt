@@ -34,6 +34,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.ui.pieces.spoken
 import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
@@ -298,6 +299,17 @@ class PeekTest {
 
         assertEquals(shared, mine.seenAlsoBy(listOf(theirs)))
         assertEquals(shared, mine.keptFrom(mapOf(Seat(0) to theirs)))
+        assertEquals(mine, mine.seenAlsoBy(emptyList()))
+    }
+
+    @Test
+    fun aCardThatIsHiddenKeepsOnlyWhatEveryoneHasBeenToldOfIt() {
+        fun view(vararg hand: Card?, told: Map<Int, Tag>) = TableView(listOf(PileView(table.hand(), "", PileLayout.SPREAD, hand.toList(), tags = told)))
+        val everyone = mapOf(0 to Tag("5"))
+        val mine = view(hand[0], hand[1], told = everyone + (1 to Tag("Picked")))
+
+        assertEquals(view(null, null, told = everyone), mine.seenAlsoBy(listOf(view(null, null, told = everyone))))
+        assertEquals(TableView(listOf(PileView(table.hand(), "", PileLayout.SPREAD, listOf(null, null)))), mine.seenAlsoBy(listOf(TableView(emptyList()))))
         assertEquals(mine, mine.seenAlsoBy(emptyList()))
     }
 

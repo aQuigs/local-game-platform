@@ -24,8 +24,8 @@ export function scrolls({ piles }, far) {
     return far.length >= MANY && !isCompared;
 }
 
-/** Whether a pile in the middle lies in rows itself at one of several seats, since its cards are all picture and too many for one, as the app's `Spot.rows` has it. */
-export const isInRows = ({ place, layout, deck, pieces }, view) => place?.type === 'middle' && layout === 'ROW' && ALL_FACE.includes(deck ?? view.deck) && pieces.length > MOST_IN_ROW;
+/** Whether a pile lies in rows itself at one of several seats, since its cards are all picture and too many for one, as the app's `Spot.rows` has it. Beside a board there is no height for that, but in the middle. */
+export const isInRows = ({ place, layout, deck, pieces }, view) => layout === 'ROW' && ALL_FACE.includes(deck ?? view.deck) && pieces.length > MOST_IN_ROW && (place?.type === 'middle' || view.piles.every(({ place }) => place?.type !== 'cell'));
 
 /** The `far` seats in rows, of which none is shorter than the first, for what each plays to the middle to be all in view under the row that scrolls, as the app's `TablePlan.farMiddle` has it, or none where it is not. */
 export function gridOf(view, far) {
@@ -34,7 +34,7 @@ export function gridOf(view, far) {
     if (!scrolls(view, far) || piles.some(({ place }) => place?.type === 'cell') || !far.every(playedBy)) return [];
     const half = Math.floor(far.length / 2);
 
-    const isWide = (each) => playedBy(each) > 1 || piles.some((pile) => pile.id.seat === each.seat && isInRows(pile, view));
+    const isWide = (each) => playedBy(each) > 1 || piles.some((pile) => pile.id.seat === each.seat && pile.place?.type === 'middle' && isInRows(pile, view));
 
     return far.length > (far.every(isWide) ? MANY : MOST_ABREAST) ? [far.slice(0, half), far.slice(half)] : [far];
 }

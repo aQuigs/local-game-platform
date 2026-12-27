@@ -11,15 +11,15 @@ internal val glimpsed = recording(still = 24)
 
 /** The first turn of each of three players, from a deal where all of them have a set to play and two knock someone back, for a newcomer to watch. */
 private fun recording(still: Int) = Recording(seats = 3, seed = 17306, still, "Everyone gets 9 cards. Three goals are for everyone, and each player picks two more.", listOf(
-    moved(0, """{"type":"play","from":{"name":"offer","seat":0},"positions":[3],"to":{"name":"goals","seat":0}}""", "Ann picks Jump Ahead. The set for Ann's last goal will finish it."),
-    moved(0, """{"type":"play","from":{"name":"offer","seat":0},"positions":[0],"to":{"name":"goals","seat":0}}""", "Ann picks a flush too, which comes last."),
+    moved(0, """{"type":"pointat","pile":{"name":"offer","seat":0},"position":3}""", "Ann picks Jump Ahead. The set for Ann's last goal will finish it."),
+    moved(0, """{"type":"pointat","pile":{"name":"offer","seat":0},"position":0}""", "Ann picks a flush too, which comes last."),
     moved(0, """{"type":"say","word":"Ready"}""", "Ann is ready, but nobody sees those goals yet."),
-    moved(1, """{"type":"play","from":{"name":"offer","seat":1},"positions":[2],"to":{"name":"goals","seat":1}}""", "Bea picks Kicker, which a set for another player's current goal will finish."),
-    moved(1, """{"type":"play","from":{"name":"offer","seat":1},"positions":[1],"to":{"name":"goals","seat":1}}""", "Bea picks three pair too."),
+    moved(1, """{"type":"pointat","pile":{"name":"offer","seat":1},"position":2}""", "Bea picks Kicker, which a set for another player's current goal will finish."),
+    moved(1, """{"type":"pointat","pile":{"name":"offer","seat":1},"position":1}""", "Bea picks three pair too."),
     moved(1, """{"type":"swap","from":{"name":"goals","seat":1},"position":0,"with":{"name":"goals","seat":1},"other":1}""", "Bea was dealt a jack and three queens, so four face cards go first."),
     moved(1, """{"type":"say","word":"Ready"}""", "Bea is ready."),
-    moved(2, """{"type":"play","from":{"name":"offer","seat":2},"positions":[1],"to":{"name":"goals","seat":2}}""", "Cy picks three pair."),
-    moved(2, """{"type":"play","from":{"name":"offer","seat":2},"positions":[1],"to":{"name":"goals","seat":2}}""", "Cy picks Kicker too."),
+    moved(2, """{"type":"pointat","pile":{"name":"offer","seat":2},"position":1}""", "Cy picks three pair."),
+    moved(2, """{"type":"pointat","pile":{"name":"offer","seat":2},"position":2}""", "Cy picks Kicker too."),
     moved(2, """{"type":"swap","from":{"name":"goals","seat":2},"position":0,"with":{"name":"goals","seat":2},"other":3}""", "Cy puts three pair first, and a suited 21 in its place."),
     moved(2, """{"type":"say","word":"Ready"}""", "Now that everyone is ready, all the goals are shown. Ann starts."),
     moved(0, """{"type":"flip","from":{"name":"deck"},"to":{"name":"hand","seat":0}}""", "Ann draws two cards to start the turn."),
