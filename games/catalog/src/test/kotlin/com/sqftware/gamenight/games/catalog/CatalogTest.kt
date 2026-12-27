@@ -180,17 +180,17 @@ import org.junit.Test
 
 /** The games that have none to watch in How to play: Mao's rules are never told and an open table has none, and the rest are yet to be recorded. No new one is added. */
 private val UNWATCHED = setOf(
-    "3D Tic-Tac-Toe", "8-Ball Pool", "9-Ball Pool", "Abalone", "Acey Deucey", "Avalon", "Baccarat", "Backgammon", "Barrel of Monkeys",
-    "Bionicle: Quest for Makuta", "Blackjack", "Blokus", "Booby Trap", "Bridge", "Casino War", "Catan", "Catch Phrase",
-    "CharDee MacDennis", "Checkers", "Chinese Checkers", "Classic Whist", "Codenames", "Coup", "Couronne", "Craps", "Cribbage",
+    "3D Tic-Tac-Toe", "8-Ball Pool", "9-Ball Pool", "Abalone", "Avalon", "Baccarat", "Backgammon", "Barrel of Monkeys",
+    "Bionicle: Quest for Makuta", "Blackjack", "Blokus", "Booby Trap", "Casino War", "Catan",
+    "CharDee MacDennis", "Checkers", "Chinese Checkers", "Coup", "Couronne", "Craps",
     "Dark Tower", "Deal or No Deal", "Deck Shuffleboard", "Dice Jiu-Jitsu", "Dominion", "Don't Break the Ice", "Dots and Boxes",
-    "Egyptian Rat Screw", "Euchre", "Four in a Row", "German Whist", "Go", "Golden Balls",
-    "Horse Racing", "Hot Hoops", "Hungry Hungry Hippos", "Indian Poker", "Isaac: Four Souls", "Jenga", "Jeopardy!", "Kemps", "KerPlunk",
-    "Knockout Whist", "Labyrinth", "Magical Athlete", "Mahjong", "Mancala", "Mao",
-    "Mouse Trap", "Netrunner", "Nocca Nocca", "Oh Hell", "Open Table", "Paper Football", "Patchwork", "Perfection",
-    "Pinochle", "Press Your Luck", "Psychological Jiu-Jitsu", "Puppy Racers", "Rebound", "Reversi", "Ringer", "Risk", "Roulette", "Secret Hitler",
-    "Sequence", "Shadow Theater", "Slapjack", "Slots", "Snap", "Solitaire", "Spades", "Spanish 21", "Stratego",
-    "Table Shuffleboard", "Tens", "The Mole", "The Price Is Right", "The Resistance", "Thin Ice", "Three Card Poker", "Tsuro", "Twister",
+    "Four in a Row", "Go", "Golden Balls",
+    "Horse Racing", "Hot Hoops", "Hungry Hungry Hippos", "Isaac: Four Souls", "Jenga", "Jeopardy!", "KerPlunk",
+    "Labyrinth", "Magical Athlete", "Mahjong", "Mancala", "Mao",
+    "Mouse Trap", "Netrunner", "Nocca Nocca", "Open Table", "Paper Football", "Patchwork", "Perfection",
+    "Press Your Luck", "Puppy Racers", "Rebound", "Reversi", "Ringer", "Risk", "Roulette", "Secret Hitler",
+    "Sequence", "Shadow Theater", "Slots", "Spanish 21", "Stratego",
+    "Table Shuffleboard", "The Mole", "The Price Is Right", "The Resistance", "Thin Ice", "Three Card Poker", "Tsuro", "Twister",
     "Ultimate Tic-Tac-Toe", "We're Doomed!", "Wheel of Fortune", "Whosit?",
 )
 

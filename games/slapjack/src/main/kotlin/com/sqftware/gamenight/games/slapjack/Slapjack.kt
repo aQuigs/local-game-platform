@@ -6,7 +6,6 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -31,7 +30,7 @@ object Slapjack : SlapGame<SlapTable>() {
     override val serializer = SlapTable.serializer()
     override val players = 2..16
     override val options = listOf(decks, jokers, penalty)
-    override val inPlay = MidGame(26, deal = 24)
+    override val inPlay get() = recorded
     override val glimpse get() = glimpsed
 
     override fun howToPlay(rules: Rules) = lessons(rules, wrongSlap = howPenaltyIsPaid(rules[penalty], "to whoever turned that card, or under the pile if you did"))

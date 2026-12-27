@@ -13,7 +13,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -87,7 +86,7 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
     override val players = 2..10
     override val options = listOf(buyInOption, postPaysDouble)
     override val category = GameCategory.GAMBLING
-    override val inPlay = MidGame(12, deal = 14)
+    override val inPlay get() = recorded
     override val hasHands = false
     // The first to tell of what each seat has in all
     override val wire = 99

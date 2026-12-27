@@ -6,7 +6,6 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
@@ -60,7 +59,7 @@ object RatScrew : SlapGame<RatScrewState>() {
     override val serializer = RatScrewState.serializer()
     override val players = 2..10
     override val options = houseSlaps.map { it.option } + penalty
-    override val inPlay = MidGame(40, deal = 1)
+    override val inPlay get() = recorded
     override val glimpse get() = glimpsed
 
     internal val chances = mapOf(Rank.JACK to 1, Rank.QUEEN to 2, Rank.KING to 3, Rank.ACE to 4)

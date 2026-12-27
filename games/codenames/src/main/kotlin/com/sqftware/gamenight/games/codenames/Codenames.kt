@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PictureCard
@@ -104,7 +103,7 @@ object Codenames : Game<CodenamesState> {
     override val wire = 62
     override val players = 4..16
     override val category = GameCategory.SOCIAL
-    override val inPlay = MidGame(25, deal = 59)
+    override val inPlay get() = recorded
     override val glimpse get() = glimpsed
     override val hasHands = true
     override val takesTurns = false
