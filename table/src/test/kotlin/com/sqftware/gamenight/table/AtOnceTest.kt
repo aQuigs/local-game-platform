@@ -149,6 +149,17 @@ class AtOnceTest {
     }
 
     @Test
+    fun whatHasBeenToldOfAPieceGoesAlongAsItIsSwapped() {
+        val (one, other) = Tag("Your pick") to Tag("Required")
+        fun tagged(tags: Map<Int, Tag>) = view.copy(piles = view.piles.map { if (it.id == hand) it.copy(tags = tags) else it })
+        fun after(move: Move.Swap, tags: Map<Int, Tag>) = tagged(tags).atOnce(move)?.view.let { it?.pile(hand)?.tags to it?.pile(heap)?.tags }
+
+        assertEquals(mapOf(0 to other, 1 to one) to emptyMap<Int, Tag>(), after(Move.Swap(hand, 0, hand, 1), mapOf(0 to one, 1 to other)))
+        assertEquals(mapOf(1 to one) to emptyMap<Int, Tag>(), after(Move.Swap(hand, 0, hand, 1), mapOf(0 to one)))
+        assertEquals("to another pile too", emptyMap<Int, Tag>() to mapOf(0 to one), after(Move.Swap(hand, 0, heap, 0), mapOf(0 to one)))
+    }
+
+    @Test
     fun aSnapshotShowsAheadOnlyWhatTheHostSaidItMayWhileTheMoveStillAnswersIt() {
         val play = Move.Play(hand, listOf(0), heap)
         val pass = Move.Say("Pass")

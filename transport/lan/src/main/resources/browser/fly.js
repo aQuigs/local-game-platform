@@ -237,7 +237,7 @@ function moved(before, now) {
     // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another or it makes room for more
     const come = seen(now).filter(({ key, face, lies }) => !take((card) => card.key === key && card.face === face && card.lies === lies));
 
-    const copied = ({ key, cell, face }) => (before.has(key) ? undefined : sourcesOf(cell).flatMap((source) => before.get(source)?.cards ?? []).find((card) => card.face === face));
+    const copied = ({ key, node, position, face }) => (before.get(key)?.cards.some((was) => was.position === position) ? undefined : sourcesOf(node.closest('.cell, .pile')).flatMap((source) => before.get(source)?.cards ?? []).find((card) => card.face === face));
 
     return new Map(come.map((card) => [card.node, take(({ face, ...was }) => face === card.face && !isCovered(was)) ?? copied(card)]));
 }

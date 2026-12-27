@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
@@ -26,6 +27,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.count
@@ -93,7 +95,7 @@ object Kickback : CardGame<KickbackState> {
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val serializer = KickbackState.serializer()
     override val isNiche = true
-    override val wire = 284
+    override val wire = 286
     override val players = 2..8
     override val options = listOf(decksOption, sharedOption, shortOption, lockOption, doubleOption, showMoves)
     override val inPlay get() = recorded
@@ -113,6 +115,11 @@ object Kickback : CardGame<KickbackState> {
     private const val PLAY = "Play set"
     private const val DISCARD = "Discard"
 
+    private val required = Tag("Required")
+    private val optional = Tag("Optional", Dye.WHITE)
+    private val picked = Tag("✓ Picked", Dye.YELLOW)
+    private val ownPick = Tag("Your pick", Dye.YELLOW)
+
     override fun howToPlay(rules: Rules) = lessons(rules)
 
     val deck = PileId("deck")
@@ -123,7 +130,7 @@ object Kickback : CardGame<KickbackState> {
 
     fun goals(seat: Seat) = PileId("goals", seat)
 
-    /** The goals on offer that it has not picked. */
+    /** The goals that it picks from, those it has picked among them. */
     fun offer(seat: Seat) = PileId("offer", seat)
 
     internal val Rules.long get() = if (this[shortOption]) SHORT else LONG
@@ -194,17 +201,29 @@ object Kickback : CardGame<KickbackState> {
     /** While they are being put in order, none is current, and only their own seat sees them, or how many it has picked. */
     private fun KickbackState.goalsOf(seat: Seat, isSeen: Boolean): PileView {
         val goals = progress[seat.index].laid(goals(seat), rules.long, wasHit = seat in hit).copy(place = PilePlace.InMiddle)
+        if (!isOrdering) return goals
+        if (!isSeen) return goals.copy(pieces = List(TO_FINISH) { null }, faded = emptySet())
 
-        return when {
-            !isOrdering -> goals
-            isSeen -> goals.copy(faded = emptySet(), gaps = (goals.pieces.size until TO_FINISH).toSet())
-            else -> goals.copy(pieces = List(TO_FINISH) { null }, faded = emptySet())
-        }
+        val order = progress[seat.index].order
+        val hasOffer = offered(seat).isNotEmpty()
+
+        return goals.copy(
+            faded = emptySet(), gaps = (order.size until TO_FINISH).toSet(), isNumbered = true,
+            sources = if (hasOffer) listOf(offer(seat)) else emptyList(),
+            tags = if (hasOffer) order.indices.associateWith { if (order[it] in shared) required else ownPick } else emptyMap(),
+        )
     }
 
-    /** What [seat] may still pick, by a touch until it has enough, and then only in place of one that it picked. */
+    /** What [seat] picks from, which all stay where they are for it to see what it has picked, and to put that back. */
     private fun KickbackState.offerTo(seat: Seat): PileView? = progress[seat.index].run {
-        PileView(offer(seat), "On offer", PileLayout.ROW, left.map { it.card(rules.long) }.faces, PilePlace.InMiddle, deck = Deck.GOALS, playsAtTouch = order.size < TO_FINISH).takeIf { isOrdering && left.isNotEmpty() }
+        val offered = if (isOrdering) offered(seat) else emptyList()
+        if (offered.isEmpty()) return null
+
+        PileView(
+            offer(seat), "On offer", PileLayout.ROW, offered.map { it.card(rules.long) }.faces, PilePlace.InMiddle, deck = Deck.GOALS,
+            faded = offered.indices.filterNot { mayToggle(offered[it]) }.toSet(),
+            tags = offered.indices.associateWith { if (offered[it] in order) picked else optional },
+        )
     }
 
     private fun KickbackState.ask(seat: Seat): String = when {
@@ -266,6 +285,9 @@ object Kickback : CardGame<KickbackState> {
 
     private fun KickbackState.goalOf(seat: Seat) = progress[seat.index].current
 
+    /** The goals that [seat] picks from, always in the same order. */
+    private fun KickbackState.offered(seat: Seat) = progress[seat.index].run { left + order - shared.toSet() }.sorted()
+
     private val KickbackState.isOrdering get() = ready.size < progress.size
 
     private val KickbackState.isOver get() = progress.any { it.isDone }
@@ -300,17 +322,14 @@ object Kickback : CardGame<KickbackState> {
     /** Low to high, so that what is played lies in order. */
     private fun Table.inOrder(seat: Seat) = sorted(hand(seat)) { it.rank.ordinal }
 
-    /** Those on offer that [seat] may pick: one more, until it has enough, and then only in place of one that it picked. */
+    /** Any one on offer that [seat] may pick, until it has enough, or put back. */
     private fun KickbackState.picks(seat: Seat): List<Choice<KickbackState>> = progress[seat.index].run {
-        if (order.size < TO_FINISH) {
-            left.indices.map { at -> Move.Play(offer(seat), listOf(at), goals(seat)).then { going(seat, picking(at)) } }
-        } else {
-            order.indices.filter { order[it] !in shared }.flatMap { at -> left.indices.map { offered -> Move.Swap(goals(seat), at, offer(seat), offered).then { going(seat, trading(at, offered)) } } }
-        }
+        offered(seat).withIndex().filter { (_, goal) -> mayToggle(goal) }.map { (at, goal) -> Move.PointAt(offer(seat), at).then { going(seat, toggling(goal)) } }
     }
 
+    /** Only once it has them all, so that until then the goals on offer alone are ringed. */
     private fun KickbackState.swaps(seat: Seat): List<Choice<KickbackState>> = progress[seat.index].run {
-        order.indices.toList().choose(2).map { (one, other) -> Move.Swap(goals(seat), one, goals(seat), other).then { going(seat, swapped(one, other)) } }
+        if (!isFull) emptyList() else order.indices.toList().choose(2).map { (one, other) -> Move.Swap(goals(seat), one, goals(seat), other).then { going(seat, swapped(one, other)) } }
     }
 
     private fun KickbackState.going(seat: Seat, theirs: Progress) = copy(progress = progress.with(seat, theirs))

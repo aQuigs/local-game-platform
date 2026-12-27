@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -210,7 +211,7 @@ class KickbackTest {
 
     private fun KickbackState.making(seat: Seat, move: Move) = Kickback.making(this, seat, move)
 
-    private fun pick(seat: Seat, at: Int) = Move.Play(offer(seat), listOf(at), goals(seat))
+    private fun pick(seat: Seat, at: Int) = Move.PointAt(offer(seat), at)
 
     /** What [seat] is told, and whether it can say that it is ready. */
     private fun KickbackState.toldToOrder(seat: Seat) = Kickback.view(this, seat).ask to (Kickback.ready in moves(seat))
@@ -239,25 +240,49 @@ class KickbackTest {
     }
 
     @Test
-    fun eachPicksTwoOfThoseOnOfferAndMayTradeThemLater() {
+    fun eachPicksTwoOfThoseOnOfferAndMayPutThemBack() {
         val start = start(3)
+        val offered = start.progress[1].left
+        fun KickbackState.picks() = moves(b).filterIsInstance<Move.PointAt>()
         assertEquals("Pick 2 more goals" to false, start.toldToOrder(b))
-        assertEquals(setOf(3, 4), start.goalsSeen(b, by = b).gaps)
+        assertEquals("nothing is put in order until it has them all", List(4) { pick(b, it) }, start.moves(b))
 
         val one = start.making(b, pick(b, 1))
         assertEquals("Pick 1 more goal" to false, one.toldToOrder(b))
-        val offered = start.progress[1].left
-        assertEquals(start.shared + offered[1] to offered - offered[1], one.progress[1].run { order to left })
+        assertEquals(start.shared + offered[1], one.progress[1].order)
+        assertEquals("one more, or none", List(4) { pick(b, it) }, one.picks())
 
         val both = one.making(b, pick(b, 0))
-        assertTrue("it has enough", both.moves(b).none { it is Move.Play })
-        val trades = both.moves(b).filterIsInstance<Move.Swap>().filter { it.with == offer(b) }
-        assertEquals("only for those that it picked", setOf(3, 4) to 4, trades.map { it.position }.toSet() to trades.size)
+        assertEquals(start.shared + offered[1] + offered[0], both.progress[1].order)
+        assertEquals("it has enough, but may put either back", listOf(pick(b, 0), pick(b, 1)), both.picks())
+        assertEquals(10, both.moves(b).count { it is Move.Swap })
 
-        val traded = both.making(b, Move.Swap(goals(b), 3, offer(b), 1))
-        assertEquals(start.shared + offered[3] + offered[0], traded.progress[1].order)
-        assertEquals(listOf(offered[2], offered[1]), traded.progress[1].left)
-        assertEquals(start.progress[0], traded.progress[0])
+        val back = both.making(b, pick(b, 1))
+        assertEquals("Pick 1 more goal" to false, back.toldToOrder(b))
+        assertEquals(start.shared + offered[0], back.progress[1].order)
+        assertEquals(start.progress[1], back.making(b, pick(b, 0)).progress[1].run { copy(left = left.sorted()) })
+        assertEquals(start.progress[0], back.progress[0])
+    }
+
+    @Test
+    fun eachGoalSaysWhetherItIsRequiredOrPicked() {
+        val start = start(3)
+        fun KickbackState.offered() = Kickback.view(this, b).piles.single { it.id == offer(b) }
+        fun PileView.said() = tags.toSortedMap().values.map { it.text }
+        assertEquals(List(3) { "Required" } to List(4) { "Optional" }, start.goalsSeen(b, by = b).said() to start.offered().said())
+
+        val both = start.making(b, pick(b, 0)).making(b, pick(b, 2))
+        assertEquals("they all stay where they are", start.offered().pieces, both.offered().pieces)
+        assertEquals(listOf("✓ Picked", "Optional", "✓ Picked", "Optional"), both.offered().said())
+        assertEquals("there is no room for them", setOf(1, 3), both.offered().faded)
+
+        val moved = both.making(b, Move.Swap(goals(b), 0, goals(b), 4))
+        assertEquals(listOf("Your pick", "Required", "Required", "Your pick", "Required"), moved.goalsSeen(b, by = b).said())
+        assertTrue(moved.goalsSeen(b, by = b).isNumbered)
+        assertEquals("nobody else is told", emptyList<String>() to false, moved.goalsSeen(b, by = a).run { said() to isNumbered })
+
+        val all = start(3, rules = Rules.DEFAULT.with(Kickback.sharedOption, TO_FINISH))
+        assertEquals("they are all alike", emptyList<String>() to true, all.goalsSeen(b, by = b).run { said() to isNumbered })
     }
 
     @Test

@@ -409,7 +409,8 @@ enum class Glow {
  * [picked] are the positions that start out picked for whoever can play them, who may put back any but the last.
  * [sideways] are the positions of the cards that lie turned a quarter in their places, as those that have been used, and [counters] how many counters lie on those that have any.
  * [sources] are the piles that what comes to it is seen to come from, though they keep what they have: a piece like its own, or what they say, as "+1", which goes on to its die and turns that into another. Off a board, it is [cameFrom].
- * [tags] are what everyone has been told of those at these positions, whoever sees them.
+ * [tags] are what has been told of those at these positions, whoever sees them. A phone that is passed around shows the others only what everyone has been told.
+ * Where it [isNumbered], each place along its row says which it is, from 1st on, and an empty one is outlined for what is yet to come there.
  * Where it [isHandled], it is a hand of cards that lies as its holder puts it, which everyone sees them do, as [Snapshot.handled] says.
  * Everyone is then kept in view, so a game says it from start to end, of an empty hand too.
  */
@@ -443,6 +444,7 @@ data class PileView(
     val sources: List<PileId> = emptyList(),
     val isHandled: Boolean = false,
     val tags: Map<Int, Tag> = emptyMap(),
+    val isNumbered: Boolean = false,
 ) {
     /** The pile that all of it came from, as a hand that has changed seats. */
     val cameFrom: PileId? get() = sources.singleOrNull()?.takeIf { place !is PilePlace.Cell }
@@ -466,9 +468,16 @@ data class PileView(
     val isToBetOn: Boolean get() = kind == PieceKind.CASINO_CHIP && pieces.isEmpty()
 }
 
-/** A few letters on a card, on the color of a [dye] where that is part of what they say. */
+/** A few letters on a card, or a word at its foot, on the color of a [dye] where that is part of what they say. */
 @Serializable
-data class Tag(val text: String, val dye: Dye? = null)
+data class Tag(val text: String, val dye: Dye? = null) {
+    /** Whether it is as wide as its card, and so hangs below it. The page has the same in `table.js`. */
+    val isWord: Boolean get() = text.length > FEW_LETTERS
+
+    private companion object {
+        const val FEW_LETTERS = 3
+    }
+}
 
 /** How long a piece takes on each of its cell's heights that it glides, as in the page's `fly.js`. */
 private val GLIDE = 200.milliseconds

@@ -58,6 +58,7 @@ import { END, PARTING, laneOf, tallOf } from './parting.js';
 import { ringBoard } from './ring.js';
 
 const PLACES = ['1st', '2nd', '3rd'];
+const nth = (place) => PLACES[place] ?? `${place + 1}th`;
 
 // So many piles that everyone plays to make a row, as in TablePlan.kt
 const ROW_OF_PILES = 4;
@@ -343,12 +344,15 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         return (isToRead(pile) || key === opened) && { tabindex: 0, onclick: ({ target }) => target.closest('button') || open(), onkeydown: ({ key: pressed, target, currentTarget }) => pressed === 'Enter' && target === currentTarget && open() };
     };
 
+    // As the app's `Tag.isWord`
+    const isWord = ({ text }) => text.length > 3;
+
     const marks = (pile, position) => {
         const tag = pile.tags?.[position];
 
         return [
             pile.counters?.[position] && h('span', { class: `counters ${pile.kind === 'TOKEN' ? 'over' : ''}` }, `${pile.counters[position]}`),
-            tag && h('span', { class: `tag ${tag.dye ?? ''}`, style: tag.dye ? style({ dye: `var(--${tag.dye.toLowerCase()})` }) : undefined }, tag.text),
+            tag && h('span', { class: `tag ${tag.dye ?? ''} ${isWord(tag) ? 'word' : ''}`, style: style({ ...(tag.dye && { dye: `var(--${tag.dye.toLowerCase()})` }), letters: tag.text.length }) }, tag.text),
         ];
     };
 
@@ -404,7 +408,9 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             return [looks, onclick];
         };
         const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: `slot ${pile.glow?.[lower[place]]?.toLowerCase() ?? ''} ${handling?.up?.includes(handling.order[place]) ? 'up' : ''}`, 'data-place': place, 'data-number': handling?.order[place], style: card ? card.at(place) : lean(pile, lower[place]) },
-            lower[place] !== undefined ? drawPiece(pile, lower[place], ...reach(lower[place])) : pile.spaces?.length ? null : stacked || !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
+            // Under a card that is lifted
+            pile.isNumbered && h('span', { class: 'nth' }, nth(place)),
+            lower[place] !== undefined ? drawPiece(pile, lower[place], ...reach(lower[place])) : pile.spaces?.length ? null : stacked || pile.isNumbered || !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
             marks(pile, lower[place]),
@@ -413,7 +419,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // As of a bid
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${pile.deck && isInRows(pile, view) ? 'in-rows' : ''} ${over ? 'covered' : ''} ${isForChips(pile) ? 'for-chips' : ''} ${handling ? 'handled' : ''} ${pile === hand && isKept(pile) && !lookOf(pile).isRacked ? 'kept' : ''} ${handling?.isClosed ? 'closed' : ''}`, 'data-at': keyOf(pile.id), 'data-sources': cameBy(pile), ...(isForChips(pile) && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${pile.deck && isInRows(pile, view) ? 'in-rows' : ''} ${over ? 'covered' : ''} ${isForChips(pile) ? 'for-chips' : ''} ${handling ? 'handled' : ''} ${pile === hand && isKept(pile) && !lookOf(pile).isRacked ? 'kept' : ''} ${handling?.isClosed ? 'closed' : ''} ${pile.isNumbered ? 'numbered' : ''}`, 'data-at': keyOf(pile.id), 'data-sources': cameBy(pile), ...(isForChips(pile) && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
             h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside && !card ? 'deep' : ''} ${card ? 'on-card' : ''}`, style: card?.picture, ...(pressed ? { onclick: ({ target }) => target.closest('button') || pressed() } : opening(pile)), 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             isForChips(pile) ? drawStacks(pile.chips) : drawChips(pile.chips),
@@ -839,7 +845,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             h('h1', {}, 'Game over'),
             said && h('h2', {}, said),
             (showing.places.length > 1 || !said && place.players.length > 1) && h('ol', { class: 'places' }, showing.places.map((seats, index) =>
-                h('li', { class: seats.includes(place.seat) ? 'you' : '' }, h('span', {}, (showing.tied?.includes(index) ? 'Tied for ' : '') + (PLACES[index] ?? `${index + 1}th`)), h('span', {}, listed(seats.map((seat) => place.players[seat])), scoreOf(seats),
+                h('li', { class: seats.includes(place.seat) ? 'you' : '' }, h('span', {}, (showing.tied?.includes(index) ? 'Tied for ' : '') + nth(index)), h('span', {}, listed(seats.map((seat) => place.players[seat])), scoreOf(seats),
                     showing.tiebreaks?.[index] && h('small', {}, `Tiebreaker: ${named(showing.tiebreaks[index])}`))))),
             nightScores(place),
             watching && h('p', {}, watching),
