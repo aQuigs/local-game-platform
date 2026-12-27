@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.outlines
+import com.sqftware.gamenight.table.seenAt
 import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -104,6 +105,16 @@ class TicTacToe3DTest : GameContract<TicTacToe3DState>(TicTacToe3D) {
         }
 
         assertEquals(Shelves.THREE_SETS.lines, straight.toSet())
+    }
+
+    @Test
+    fun in4DEveryLineIsStillOneHoweverAPlayerTurnsTheBoard() {
+        val shelves = Shelves.THREE_SETS
+        fun Set<Space>.turned(quarters: Int) = map { space(shelves.print.seenAt(it.pile.name, quarters)) }.toSet()
+
+        for (quarters in 1..3) assertEquals("$quarters", shelves.lines, shelves.lines.map { it.turned(quarters) }.toSet())
+        assertEquals(shelves.lines.toList(), shelves.lines.map { it.turned(4) })
+        assertEquals("through all three sets, then on one shelf", spaces("111 112 113").toSet(), spaces("111 411 711").toSet().turned(1))
     }
 
     @Test

@@ -35,6 +35,7 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.closeTo
 import com.sqftware.gamenight.table.outlines
+import com.sqftware.gamenight.table.seenAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -137,16 +138,16 @@ class OutlinedTest {
         assertEquals(1, played.size)
     }
 
-    /** On the shelves of a game by these [rules], where the cell of a space reaches over the one behind it: in one that is [closed], and in the one before that. */
-    private fun assertNoneIsGoneToFrom(closed: String, before: String, rules: Rules) {
+    /** Shows the shelves of a game by these [rules], and tells what taps all over a space go to, by where that was as they were first shown. */
+    private fun showShelves(rules: Rules): (String) -> List<PileId> {
         val match = Match.start(TicTacToe3D, players = 2, rules, seed = 1)
         val (view, moves) = match.snapshot(match.toAct.single()).run { view to moves }
         val shelves = checkNotNull(view.board)
         val seats = listOf("Ann", "Bob").mapIndexed { index, name -> SeatUi(Seat(index), name, toAct = Seat(index) in match.toAct, here = Seat(index) in match.toAct) }
-        compose.show { GameTable(TableUi(view, seats, mapOf(match.toAct.single() to moves)), { _, move -> played += move }) }
-        val (box, lies) = view.piles.first { it.id.name == before }.let { bounds(it.id) to it.place as PilePlace.Cell }
+        compose.show { GameTable(TableUi(view, seats, mapOf(match.toAct.single() to moves)), { _, move -> played += move }, onGuide = {}) }
+        val (box, lies) = view.piles.first { it.place is PilePlace.Cell }.let { bounds(it.id) to it.place as PilePlace.Cell }
 
-        fun goneTo(space: String): List<PileId> {
+        return { space ->
             val (left, right, _, foot) = shelves.outlines.getValue(space).corners
             played.clear()
             for (across in listOf(0.2f, 0.5f, 0.8f)) for (down in listOf(0.1f, 0.3f, 0.5f, 0.7f, 0.9f)) {
@@ -155,8 +156,13 @@ class OutlinedTest {
                 tap(box.topLeft + (cell - Offset(lies.column.toFloat(), (lies.row - shelves.rows + shelves.columns).toFloat())) * (box.width / lies.columns))
             }
 
-            return played.map { (it as Move.Play).to }
+            played.map { (it as Move.Play).to }
         }
+    }
+
+    /** Where the cell of a space reaches over the one behind it: in one that is [closed], and in the one before that. */
+    private fun assertNoneIsGoneToFrom(closed: String, before: String, rules: Rules) {
+        val goneTo = showShelves(rules)
 
         assertEquals("the center, which nobody may start in", emptyList<PileId>(), goneTo(closed))
         assertEquals(List(15) { PileId(before) }, goneTo(before))
@@ -167,6 +173,22 @@ class OutlinedTest {
 
     @Test
     fun norIsOneAmongTheSmallerSpacesOfThreeSets() = assertNoneIsGoneToFrom("522", before = "532", Rules.DEFAULT.with(TicTacToe3D.fourthOption, true))
+
+    @Test
+    fun aTapOnABoardThatItsPlayerHasTurnedGoesToTheSpaceThatIsSeenThere() {
+        val goneTo = showShelves(Rules.DEFAULT.with(TicTacToe3D.fourthOption, true))
+        val spaces = listOf("111", "313", "522", "532", "721", "933")
+
+        for (quarters in 1..4) {
+            compose.onNodeWithContentDescription("Turn the board").performClick()
+
+            for (space in spaces) {
+                val seen = PrintedBoard.SHELF_SETS.seenAt(space, quarters)
+
+                assertEquals("$space, turned $quarters", if (space == "522") emptyList() else List(15) { PileId(space) }, goneTo(seen))
+            }
+        }
+    }
 
     @Test
     fun aFingerThatIsHeldOnASpaceGoesNowhere() {

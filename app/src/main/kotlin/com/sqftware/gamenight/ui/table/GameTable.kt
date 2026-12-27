@@ -30,9 +30,11 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +84,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.pieces
+import com.sqftware.gamenight.table.turns
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.MarkSize
@@ -171,11 +174,14 @@ fun GameTable(
         val title by rememberUpdatedState(heading)
         val guide by rememberUpdatedState(onGuide)
         val replay by rememberUpdatedState(again)
+        var quarters by rememberSaveable { mutableIntStateOf(0) }
+        val turns by rememberUpdatedState(ui.view.board?.turns.orEmpty().isNotEmpty())
         val hasMarks = LocalChat.current != null || again != null || onGuide != null || menu.isNotEmpty()
         // One for either table, or an open one would close as a tower gets up or lies down
         val menuMark = remember {
             movableContentOf { isUpright: Boolean ->
                 val marks = listOf<@Composable () -> Unit>(
+                    { if (turns) Mark(stringResource(R.string.table_turn_board), R.drawable.ic_turn_board, { quarters++ }) },
                     { replay?.let { Mark(stringResource(R.string.table_replay), R.drawable.ic_replay, it.onTouch, isLive = it.isLive) } },
                     { guide?.let { Mark(stringResource(R.string.how_to_play), "?", it) } },
                     { if (items.isNotEmpty()) TableMenu(items, heading = title) },
@@ -190,7 +196,7 @@ fun GameTable(
         Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
             TurnRim(isLit = ui.turn == TurnSign.RIM)
             tables.firstOrNull { it.view.looming == null }?.let { table ->
-                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright, isEmpty = looms) { menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
+                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright, isEmpty = looms) { menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null, quarters) }
             }
             if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
             tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
@@ -249,7 +255,7 @@ private fun MarkLine(isUpright: Boolean, isEmpty: Boolean, menu: @Composable () 
     }
 }
 
-/** The table itself, in strips from the far side of it to the near one, under its [marks]. */
+/** The table itself, in strips from the far side of it to the near one, under its [marks], with its board [swungTo][Board.swungTo] so many [quarters]. */
 @Composable
 private fun OpenTable(
     ui: TableUi,
@@ -261,9 +267,10 @@ private fun OpenTable(
     racks: Racks,
     onNotebook: (() -> Unit)?,
     seesWhole: Boolean,
+    quarters: Int,
 ) {
     val drawn = LocalFlight.current.drawn
-    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled, ui.isAhead, isTall = LocalConfiguration.current.screenHeightDp.dp >= TallPhone)
+    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled, ui.isAhead, isTall = LocalConfiguration.current.screenHeightDp.dp >= TallPhone, quarters)
     var tried by remember { mutableStateOf<Tried?>(null) }
     val touches = rememberTouches(ui) { seat, move ->
         // Not what is picked once the move is answered, which may be the next already. One only set aside has yet to leave

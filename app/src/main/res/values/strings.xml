@@ -209,6 +209,7 @@
 
     <string name="table_menu">Menu</string>
     <string name="table_replay">Replay</string>
+    <string name="table_turn_board">Turn the board</string>
     <string name="table_replay_end">End the replay</string>
     <string name="table_watchers">Watching: %1$s</string>
     <string name="table_watching">Watching</string>

@@ -51,6 +51,24 @@ val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
     else -> emptyMap()
 }
 
+/**
+ * Where what lies on each space is seen once this board is turned a quarter through a dimension that no screen has, by the names of both spaces, if it has such a one.
+ * Each player turns it in their own view alone: what is in line stays so, but may be plainer to see.
+ */
+val PrintedBoard.turns: Map<String, String> get() = if (this == PrintedBoard.SHELF_SETS) setTurns else emptyMap()
+
+/** Each set of shelves comes to be a column of them all, and each column a set, the first of those last. */
+private val setTurns by lazy {
+    shelfSets.keys.associateWith { name ->
+        val (shelf, row, column) = name.map { it.digitToInt() }
+
+        "${(column - 1) * 3 + (shelf - 1) % 3 + 1}$row${3 - (shelf - 1) / 3}"
+    }
+}
+
+/** Where what lies on the space of this [name] is seen after so many [quarters] of that. */
+fun PrintedBoard.seenAt(name: String, quarters: Int): String = (0 until quarters.mod(4)).fold(name) { at, _ -> turns[at] ?: at }
+
 /** So many cells of this board with a [point] of it in their middle, or [up] of them above it. */
 fun PrintedBoard.cellAt(point: Point, columns: Int, rows: Int, up: Int = rows / 2): PilePlace.Cell {
     fun cells(thousandths: Int) = thousandths * this.columns / 1_000

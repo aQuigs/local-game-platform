@@ -38,6 +38,7 @@ import { slideBoard } from './slideboard.js';
 import { stats } from './stats.js';
 import { springTray } from './springtray.js';
 import { strips } from './strips.js';
+import { canTurn, swungTo } from './swung.js';
 import { quiltingBoard } from './quilting.js';
 import { tilingBoard } from './tiling.js';
 import { tissueHoop } from './tissuehoop.js';
@@ -476,7 +477,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         if (!all.length) return null;
         // Those to choose from in place of all else, as the app has them
         const choices = all.filter(({ place }) => place.shade === 'CHOICE');
-        const upright = choices.length ? choices : all;
+        const upright = choices.length ? choices : act.isExample ? all : swungTo(view.board, all);
 
         // A long narrow one lies on its side where there is more room for it
         const isTurned = upright[0].place.shade === 'PIT' && isWide.matches;
@@ -495,7 +496,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const isLong = cells.some(({ layout, place }) => layout === 'COLUMN' && place.rows === 1);
         const slant = cells.some(({ place }) => place.shade === 'SHEET') ? slanted(columns, rows) : null;
 
-        const outlineOf = ({ id, place }, turned = 0) => (printed && place.shade === 'OUTLINED' ? cornersOf(view.board, id.name, turned) : undefined);
+        const outlineOf = ({ id, place, spot = id.name }, turned = 0) => (printed && place.shade === 'OUTLINED' ? cornersOf(view.board, spot, turned) : undefined);
         const isOutlined = cells.some((pile) => outlineOf(pile));
         const isLit = (pile) => /^whole can/.test(touch(pile)[0]);
 
@@ -568,7 +569,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             // Clear of the frame around the middle
             const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
-            return h(onclick && !isApart ? 'button' : 'div', { class: marked, style: lies + own + clear, ...(onclick && !isApart ? { onclick } : opening(pile)), 'aria-label': [whose + pile.label, held].filter(Boolean).join(', '), 'data-at': keyOf(pile.id), 'data-via': via?.length ? JSON.stringify(via) : undefined, 'data-sources': cameBy(pile), ...won(pile) },
+            return h(onclick && !isApart ? 'button' : 'div', { class: marked, style: lies + own + clear, ...(onclick && !isApart ? { onclick } : opening(pile)), 'aria-label': [whose + pile.label, held].filter(Boolean).join(', '), 'data-at': keyOf(pile.id), 'data-via': via?.length ? JSON.stringify(via) : undefined, 'data-sources': cameBy(pile), 'data-swings': pile.swings && pile.pieces.length ? JSON.stringify(pile.swings) : undefined, ...won(pile) },
                 isDotted && h('i', { class: 'dot' }),
                 isBet && drawBets(pile, wide, long, columns / print.chipsAbreast),
                 isColored && h('em', { style: `--letters: ${pile.label.length}` }, pile.label),
@@ -898,7 +899,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // Where cards are read, what is said of the table is of what they do
     const isRead = [view, ...view.piles].some(({ deck }) => deck in BACKS);
     const replay = showing.hasLastMove !== undefined && h('button', { class: 'replays', 'aria-label': 'Replay the last move', title: 'Replay the last move', onclick: act.replay, disabled: returning || Boolean(showing.hold) || !showing.hasLastMove });
-    const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), replay, place.guide && h('button', { class: 'guides', 'aria-label': 'How to play', onclick: readGuide, disabled: pays && returning }, h('i', {}, 'How to play')), settingsButton(act), h('button', { onclick: act.leave }, 'Leave'));
+    const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), canTurn(view.board) && h('button', { class: 'turns', 'aria-label': 'Turn the board', title: 'Turn the board', onclick: act.turnBoard }), replay, place.guide && h('button', { class: 'guides', 'aria-label': 'How to play', onclick: readGuide, disabled: pays && returning }, h('i', {}, 'How to play')), settingsButton(act), h('button', { onclick: act.leave }, 'Leave'));
     const over = [
         // As in the app, a seat's own lost line comes before a hold it knows of only as it was then
         !returning && held(),
