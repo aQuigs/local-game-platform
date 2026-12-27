@@ -126,11 +126,12 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val playsFrom = plays.groupBy { it.from }
 
     // Those that a try covers, or is the same as, which are offered beside it only to be shown
-    private val pointedOut: List<Move> = if (showsMoves) emptyList() else {
+    private val pointedOut: List<Move> by lazy {
         val times = playing.groupingBy { it }.eachCount()
-        val tries = playing.filter { it is Move.Play && it.most != null }
+        // Of hundreds, few go between the same two piles
+        val tries = playing.filterIsInstance<Move.Play>().filter { it.most != null }.groupBy { it.from to it.to }
 
-        times.filter { (move, count) -> count > 1 || move is Move.Play && tries.any { it != move && it.covers(move) } }.keys.toList()
+        if (showsMoves) emptyList() else times.filter { (move, count) -> count > 1 || move is Move.Play && tries[move.from to move.to].orEmpty().any { it != move && it.covers(move) } }.keys.toList()
     }
 
     private val keyed = if (view.hasKeyboard) Move.Write.keys(view.signs) else emptyList()
@@ -272,7 +273,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val isEmpty: Boolean = playing.isEmpty()
 
     /** Whether all there is to do is turn a piece, whatever may be tried where the table points out what is legal. */
-    val onlyTurns: Boolean = playing.all { it is Move.Flip || it is Move.Play && pointedOut.isNotEmpty() } && pointedOut.all { it is Move.Flip }
+    val onlyTurns: Boolean = playing.all { it is Move.Flip } || turned.isNotEmpty() && playing.all { it is Move.Flip || it is Move.Play } && pointedOut.isNotEmpty() && pointedOut.all { it is Move.Flip }
     val onlyTurn: Move.Flip? = turned.values.singleOrNull()?.takeIf { onlyTurns }
 
     /** The piles to choose from where all there is to do is turn a piece of one: what the table calls each, if it does. */

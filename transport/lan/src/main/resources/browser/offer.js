@@ -118,8 +118,11 @@ const playsOf = ({ pieces, to }) => pieces.flatMap(({ pile: from, position }) =>
 function pointedOut(moves) {
     const times = new Map();
     for (const move of moves.map((each) => JSON.stringify(each))) times.set(move, (times.get(move) ?? 0) + 1);
-    const tries = moves.filter(({ type, most }) => type === 'play' && most);
-    const isTried = (move) => move.type === 'play' && tries.some((each) => keyOf(each.to) === keyOf(move.to) && !isSame(each, move) && covers(each, move));
+    // Of hundreds, few go between the same two piles
+    const between = ({ from, to }) => `${keyOf(from)} ${keyOf(to)}`;
+    const tries = new Map();
+    for (const each of moves.filter(({ type, most }) => type === 'play' && most)) tries.set(between(each), [...(tries.get(between(each)) ?? []), each]);
+    const isTried = (move) => move.type === 'play' && (tries.get(between(move)) ?? []).some((each) => !isSame(each, move) && covers(each, move));
 
     return moves.filter((move) => times.get(JSON.stringify(move)) > 1 || isTried(move));
 }
