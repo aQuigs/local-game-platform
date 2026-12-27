@@ -195,14 +195,17 @@ object Kickback : CardGame<KickbackState> {
     }
 
     override fun view(state: KickbackState, seat: Seat): TableView = with(state) {
-        super.view(state, seat).run { copy(piles = piles + everyone.map { goalsOf(it, isSeen = it == seat) } + listOfNotNull(offerTo(seat)), ask = ask(seat), holdsTaps = !isDrawingOn) }
+        super.view(state, seat).run { copy(piles = piles + everyone.map { goalsOf(it, isOwn = it == seat) } + listOfNotNull(offerTo(seat)), ask = ask(seat), holdsTaps = !isDrawingOn) }
     }
 
-    /** While they are being put in order, none is current, and only their own seat sees them, or how many it has picked. */
-    private fun KickbackState.goalsOf(seat: Seat, isSeen: Boolean): PileView {
-        val goals = progress[seat.index].laid(goals(seat), rules.long, wasHit = seat in hit).copy(place = PilePlace.InMiddle)
+    /**
+     * Those of several others lie at their seats, to go along with them where so many are in a row that scrolls. While they are being put in
+     * order, none is current, and only their own seat sees them, or how many it has picked.
+     */
+    private fun KickbackState.goalsOf(seat: Seat, isOwn: Boolean): PileView {
+        val goals = progress[seat.index].laid(goals(seat), rules.long, wasHit = seat in hit).copy(place = if (isOwn || progress.size == 2) PilePlace.InMiddle else PilePlace.AtSeat)
         if (!isOrdering) return goals
-        if (!isSeen) return goals.copy(pieces = List(TO_FINISH) { null }, faded = emptySet())
+        if (!isOwn) return goals.copy(pieces = List(TO_FINISH) { null }, faded = emptySet())
 
         val order = progress[seat.index].order
         val hasOffer = offered(seat).isNotEmpty()
