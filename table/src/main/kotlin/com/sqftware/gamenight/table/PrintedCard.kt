@@ -308,6 +308,13 @@ enum class Print(val deck: Deck, word: String? = null, val back: Print? = null) 
     FULL_HOUSE(Deck.GOALS, "Full house"),
     STRAIGHT_OF_4(Deck.GOALS, "Straight of 4"),
     FLUSH_OF_4(Deck.GOALS, "Flush of 4"),
+    THREE_PAIR(Deck.GOALS, "Three pair"),
+    SUITED_21(Deck.GOALS, "Suited 21"),
+    EIGHT_OF_ONE_COLOR(Deck.GOALS, "Eight of one color"),
+    FOUR_FACE_CARDS(Deck.GOALS, "Four face cards"),
+    SIX_EVENS(Deck.GOALS, "Six evens"),
+    KICKER(Deck.GOALS),
+    JUMP_AHEAD(Deck.GOALS, "Jump Ahead"),
     ;
 
     /** As a player says it. */

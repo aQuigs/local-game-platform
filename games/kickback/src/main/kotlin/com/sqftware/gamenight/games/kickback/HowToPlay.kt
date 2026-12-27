@@ -7,6 +7,7 @@ import com.sqftware.gamenight.games.kickback.Kickback.doubleOption
 import com.sqftware.gamenight.games.kickback.Kickback.handOf
 import com.sqftware.gamenight.games.kickback.Kickback.lockOption
 import com.sqftware.gamenight.games.kickback.Kickback.long
+import com.sqftware.gamenight.games.kickback.Kickback.sharedOption
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
@@ -16,19 +17,26 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.faces
 import com.sqftware.gamenight.table.laid
+import com.sqftware.gamenight.table.listed
+
+private val Rules.areAllShared get() = this[sharedOption] == TO_FINISH
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
-    Lesson("Be the first to finish five goals. Everyone has the same five, but you choose the order you do yours in."),
+    Lesson("Be the first to finish five goals, dealt by chance from twelve. ${if (rules.areAllShared) "Everyone has the same five" else "Three of them are the same for everyone, and you pick the other two"}. You choose the order you do yours in."),
     Lesson(
-        "Each goal is a set of cards. Two pair takes two different ranks. A straight can be of any suits, and a flush of any ranks, and each takes ${rules.long} cards. In a straight, an ace goes below a 2 or above a king, but never between the two.",
+        "These ten goals are sets of cards. The pairs in a set are of different ranks. A straight can be of any suits, and a flush of any ranks, and each takes ${rules.long} cards. " +
+            "In a straight, an ace goes below a 2 or above a king, but never between the two. A suited 21 is 3 cards of one suit that add up to 21, where a jack, queen or king is 10, and an ace is 1 or 11. " +
+            "Eight of one color are all red or all black. Four face cards are any mix of jacks, queens and kings, and six evens are any mix of 2s, 4s, 6s, 8s and 10s. The other two goals are Kicker and Jump Ahead, which come further down.",
         title = "The goals",
         shows = goals(rules.long),
     ),
     Lesson(
         "With two or three players, everyone gets ${handOf(2)} cards. With four or more, everyone gets ${handOf(4)}${rules[decksOption].let { if (it == 1) ", from two decks" else ". ${if (it == 2) "Two" else "Three"} decks are used" }}. " +
-            "One card is turned up to start the discards, and chance picks who goes first. Look at your cards, then put your goals in order: tap a goal, then the one to swap it with. " +
-            "Nobody sees your order until everyone has tapped Ready. The first goal you haven't finished is your current goal.",
+            "One card is turned up to start the discards, and chance picks who goes first. " +
+            (if (rules.areAllShared) "Look at your cards, then put your goals in order: " else "Look at your cards, then tap two of the four goals on offer to pick them. Put your five goals in order: ") +
+            "tap a goal, then the one to swap it with. Nobody sees your ${if (rules.areAllShared) "" else "goals or their "}order until everyone has tapped Ready. The first goal you haven't finished is your current goal.",
         title = "The start",
+        shows = picking(rules).takeIf { !rules.areAllShared },
     ),
     Lesson(
         "First, draw 2 cards, one at a time, each from the deck or the top of the discards. In the first round only, the second player draws 3, and everyone after them draws 4. " +
@@ -37,15 +45,28 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
         title = "Your turn",
     ),
     Lesson(
-        "If your current goal is in the set you play, you finish it. Everyone else whose current goal is in it is knocked back, and has to do the last goal they finished again. " +
-            "So a full house also counts as two pair and three of a kind, and a straight in one suit as a flush. ${if (rules[doubleOption]) "" else "You never finish more than one goal with a set. "}" +
+        "What you play has to be a set for one of this game's goals. Any others that are in it count too, as two pair and three of a kind do in a full house, or a flush in a straight of one suit. " +
+            "If your current goal is in it, you finish that goal. Everyone else whose current goal it would finish is knocked back, and has to do the last goal they finished again. ${if (rules[doubleOption]) "" else "You never finish more than one goal with a set. "}" +
             "You can also play a set that doesn't finish your goal, as long as it knocks someone back. " +
             "Each time a set of yours knocks anyone back, you draw 2 extra cards on your next turn.",
         title = "Knocking back",
         shows = knockingBack(rules),
     ),
     Lesson(
-        "A set that counts for both your current goal and the one after it finishes both. The exception is a full house, which never finishes more than one goal.",
+        "To finish Kicker, play a set that is another player's current goal, even if that player can't be knocked back. If no other player's current goal is a set of cards, any set from this game's goals will do. " +
+            "While you're on Kicker, a set that would finish it knocks you back, even if it's the current goal of whoever plays it. Kicker can't be your first goal, and it's never dealt to two players.",
+        title = "Kicker",
+        shows = kicker(rules),
+    ),
+    Lesson(
+        "To finish Jump Ahead, play the set for your last goal. You still have to do that goal again when you get to it, so Jump Ahead can't be your last goal. " +
+            "If your last goal is Kicker, play a set that would finish Kicker. For another player's Kicker, your last goal counts as your current goal while you're on Jump Ahead, unless it's Kicker.",
+        title = "Jump Ahead",
+        shows = jumpAhead(rules),
+    ),
+    Lesson(
+        "A set that counts for both your current goal and the one after it finishes both. " +
+            "The exceptions are ${Goal.entries.filter { it.alwaysHoldsAnother(rules.long) }.map { it.says }.listed()}, which always have another goal in them, and never finish more than one. A set also never finishes Jump Ahead and your last goal together.",
         title = "Two goals at once",
         shows = finishingTwo(rules),
     ).takeIf { rules[doubleOption] },
@@ -60,9 +81,45 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson("If the deck runs out, all the discards but the top one are shuffled into a new deck."),
 )
 
+private fun laidOut(goals: List<Goal>, long: Int) = laid(goals.map { it.card(long) }.faces, deck = Deck.GOALS)
+
 private fun goals(long: Int) = Illustration(
-    listOf(Scene(laid(Goal.entries.map { it.card(long) }.faces, deck = Deck.GOALS))),
-    "Two pair, such as two 8s and two kings. Three of a kind, such as three 7s. A straight of $long cards in a row, such as 5, 6, 7${if (long == LONG) ", 8 and 9" else " and 8"}. A flush of $long cards of one suit. A full house, such as three queens and two 4s.",
+    Goal.entries.filter { it.isSet }.map { Scene(laidOut(listOf(it), long)) },
+    "Two pair: two 8s and two kings. Three of a kind: three 7s. A straight: ${if (long == LONG) "5, 6, 7, 8 and 9" else "5, 6, 7 and 8"}. A flush: $long hearts. A full house: three queens and two 4s. " +
+        "Three pair: two 5s, two 9s and two kings. A suited 21: the 4, 7 and king of spades. Eight of one color: 8 red cards. Four face cards: a jack, two queens and a king. Six evens: a 2, two 4s, a 6, an 8 and a 10.",
+)
+
+private fun picking(rules: Rules) = Illustration(
+    listOf(
+        Scene(laidOut(listOf(Goal.TWO_PAIR, Goal.STRAIGHT, Goal.SIX_EVENS), rules.long), "Everyone has these three"),
+        Scene(laidOut(listOf(Goal.FLUSH, Goal.SUITED_21, Goal.FOUR_FACE_CARDS, Goal.KICKER), rules.long), "Pick two of these four"),
+    ),
+    "Everyone has two pair, a straight and six evens. A flush, a suited 21, four face cards and Kicker are on offer, and each player picks two of them.",
+)
+
+private val flush = cards("2H 6H 9H JH AH")
+
+/** Yours, with one finished and then on Kicker or Jump Ahead, and a flush last. */
+private fun yours(goal: Goal) = Progress(listOf(Goal.TWO_PAIR, goal, Goal.STRAIGHT, Goal.FULL_HOUSE, Goal.FLUSH), 1)
+
+private fun kicker(rules: Rules) = Illustration(
+    listOf(
+        Scene(Progress(listOf(Goal.STRAIGHT, Goal.FLUSH, Goal.TWO_PAIR, Goal.FULL_HOUSE, Goal.KICKER), 1).alone(rules), "Another player is on a flush"),
+        Scene(fan(flush.take(rules.long)), "You play one"),
+        Scene(yours(Goal.KICKER).finishing(rules[lockOption]).alone(rules), "You finish Kicker"),
+    ),
+    "Another player is on a flush, and you are on Kicker. You play a flush, and finish Kicker.",
+    inOrder = true,
+)
+
+private fun jumpAhead(rules: Rules) = Illustration(
+    listOf(
+        Scene(yours(Goal.JUMP_AHEAD).alone(rules), "Your last goal is a flush"),
+        Scene(fan(flush.take(rules.long)), "You play one"),
+        Scene(yours(Goal.JUMP_AHEAD).finishing(rules[lockOption]).alone(rules), "You finish Jump Ahead"),
+    ),
+    "You are on Jump Ahead, and your last goal is a flush. You play a flush, and finish Jump Ahead. The flush is still to be done.",
+    inOrder = true,
 )
 
 private fun theirs(rules: Rules) = Progress().finishing(rules[lockOption]).finishing(rules[lockOption])
