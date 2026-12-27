@@ -47,7 +47,7 @@ object DarkTower : Game<DarkTowerState> {
     override val players = 1..4
     override val options = listOf(level, pegasus, isFast)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(50)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(45)
     override val hasHands = true
     // The tower is turned to face whoever's turn it is, as one phone is handed to them

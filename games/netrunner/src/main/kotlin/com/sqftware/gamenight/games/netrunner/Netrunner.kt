@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
@@ -39,7 +38,7 @@ object Netrunner : Game<Table> {
     override val deals = true
     override val takesTurns = false
     override val options = emptyList<RuleOption<*>>()
-    override val inPlay = MidGame(72, deal = 1037)
+    override val inPlay get() = recorded
 
     override val stats = Stats<Table>(
         count("Runs") { seat -> after.side(seat) == Side.RUNNER && starts { it.run != null } },

@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -41,7 +40,7 @@ object FourSouls : Game<Table> {
     override val hasHands = true
     override val deals = true
     override val takesTurns = false
-    override val inPlay = MidGame(140, deal = 115)
+    override val inPlay get() = recorded
     override val stats = Stats<Table>(
         count("Monsters killed") { seat -> (happened as? Waiting.Dying)?.run { who is Target.OfThing && before.thing(who.number) != null && killer == seat } },
         count("Deaths") { seat -> (happened as? Waiting.Dying)?.who == seat.target },

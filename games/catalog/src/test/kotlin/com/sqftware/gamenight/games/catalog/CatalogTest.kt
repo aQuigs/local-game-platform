@@ -180,18 +180,18 @@ import org.junit.Test
 
 /** The games that have none to watch in How to play: Mao's rules are never told and an open table has none, and the rest are yet to be recorded. No new one is added. */
 private val UNWATCHED = setOf(
-    "3D Tic-Tac-Toe", "8-Ball Pool", "9-Ball Pool", "Abalone", "Backgammon", "Barrel of Monkeys",
-    "Bionicle: Quest for Makuta", "Booby Trap",
-    "CharDee MacDennis", "Checkers", "Chinese Checkers", "Couronne",
-    "Dark Tower", "Deck Shuffleboard", "Don't Break the Ice", "Dots and Boxes",
-    "Four in a Row", "Go",
-    "Hot Hoops", "Hungry Hungry Hippos", "Isaac: Four Souls", "Jenga", "KerPlunk",
-    "Labyrinth", "Magical Athlete", "Mancala", "Mao",
-    "Mouse Trap", "Netrunner", "Nocca Nocca", "Open Table", "Paper Football", "Perfection",
-    "Puppy Racers", "Rebound", "Reversi", "Ringer",
+    "8-Ball Pool", "9-Ball Pool", "Barrel of Monkeys",
+    "Booby Trap",
+    "Couronne",
+    "Deck Shuffleboard", "Don't Break the Ice",
+
+    "Hot Hoops", "Hungry Hungry Hippos", "Jenga", "KerPlunk",
+    "Labyrinth", "Mao",
+    "Open Table", "Paper Football", "Perfection",
+    "Puppy Racers", "Rebound", "Ringer",
 
     "Table Shuffleboard", "Thin Ice", "Twister",
-    "Ultimate Tic-Tac-Toe", "We're Doomed!",
+
 )
 
 class CatalogTest {
