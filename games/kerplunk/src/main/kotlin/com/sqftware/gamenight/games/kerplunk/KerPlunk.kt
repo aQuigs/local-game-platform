@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -108,7 +107,7 @@ object KerPlunk : Game<KerPlunkState> {
     override val players = 2..4
     override val options = listOf(tubeOption)
     override val category = GameCategory.MARBLES
-    override val inPlay = MidGame(20, deal = 1)
+    override val inPlay get() = recorded
     override val hasHands = false
     override val wire = 152
 

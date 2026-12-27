@@ -48,7 +48,9 @@ def main(script, sheet, first="0", last=None):
         # Once it has started, its scripts can be had by name
         page.get_by_role("button", name="Join the table").wait_for()
         page.evaluate(WATCH, [example, first, last and int(last)])
-        page.locator(".replay .pause").click()
+        # One step alone is over as it starts
+        if first != int(last or -1):
+            page.locator(".replay .pause").click()
         page.wait_for_timeout(1_000)
 
         rest = page.locator(".replay .step")

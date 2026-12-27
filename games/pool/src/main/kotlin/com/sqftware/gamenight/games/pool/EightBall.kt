@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.pool
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PoolTable.Reach
@@ -70,8 +69,7 @@ object EightBall : Pool<Eight>(Eight()) {
     override val serializer = PoolState.serializer(Eight.serializer())
     override val wire = 278
     override val options = listOf(callOption, lineOption, strayOption, weakOption, groupOption, eightOption, missOption, cushionOption, scratchOption, endOption)
-    // Two go in, one after the other
-    override val inPlay = MidGame(11, deal = 3)
+    override val inPlay get() = recordedEightBall
 
     override fun howToPlay(rules: Rules) = howToPlayEightBall(rules)
 

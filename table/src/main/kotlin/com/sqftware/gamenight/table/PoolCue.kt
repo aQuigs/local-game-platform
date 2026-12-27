@@ -1,11 +1,11 @@
 package com.sqftware.gamenight.table
 
+import java.lang.StrictMath.atan2
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.hypot
+import java.lang.StrictMath.sin
 import kotlin.math.PI
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

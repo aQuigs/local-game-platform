@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -130,7 +129,7 @@ object Ringer : Game<RingerState> {
     override val players = 2..6
     override val options = listOf(killing)
     override val category = GameCategory.MARBLES
-    override val inPlay = MidGame(14, deal = 3)
+    override val inPlay get() = recorded
     override val hasHands = false
     override val wire = 152
 

@@ -2,9 +2,9 @@ package com.sqftware.gamenight.games.pool
 
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.Vector
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.sin
 import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** An edge of a cushion as it is seen from above, with the table to the left of its way from one end [to] the other. */

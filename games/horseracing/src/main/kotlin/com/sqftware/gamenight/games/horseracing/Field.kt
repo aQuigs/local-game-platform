@@ -2,10 +2,10 @@ package com.sqftware.gamenight.games.horseracing
 
 import com.sqftware.gamenight.table.HorseRace.Companion.LANES
 import com.sqftware.gamenight.table.short
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.exp
+import java.lang.StrictMath.log as ln
 import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random

@@ -31,11 +31,11 @@ import com.sqftware.gamenight.table.toldAsSpin
 import com.sqftware.gamenight.table.unscored
 import com.sqftware.gamenight.table.with
 import com.sqftware.gamenight.table.written
+import java.lang.StrictMath.cos
+import java.lang.StrictMath.pow
+import java.lang.StrictMath.sin
 import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.Serializable
@@ -257,7 +257,7 @@ class Push(private val medium: Double, private val hardest: Double, private val 
     fun of(shot: Move.Shoot, disk: Slider): Slider {
         val aside = Move.Shoot.radians(shot.toward).let { if (it > PI) it - 2 * PI else it }
         val toward = (aside * STEADIER).coerceIn(-WIDEST, WIDEST)
-        val fast = minOf(medium * (shot.fast / MEDIUM_FINGER).pow(EVENER), hardest)
+        val fast = minOf(medium * pow(shot.fast / MEDIUM_FINGER, EVENER), hardest)
         val twisted = if (byHand) Move.Shoot.radians(shot.twist) else 0.0
 
         return disk.copy(speed = Vector(sin(toward), cos(toward)) * fast, spins = -toward * fast * TURNS - twisted)

@@ -6,9 +6,9 @@ import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.meets
+import java.lang.StrictMath.hypot
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sqrt

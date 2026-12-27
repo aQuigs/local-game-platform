@@ -1,11 +1,11 @@
 package com.sqftware.gamenight.table
 
 import com.sqftware.gamenight.words.LetterGrid
-import com.sqftware.gamenight.words.spelling
 import com.sqftware.gamenight.words.WordList
+import com.sqftware.gamenight.words.spelling
+import java.lang.StrictMath.atan2
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random

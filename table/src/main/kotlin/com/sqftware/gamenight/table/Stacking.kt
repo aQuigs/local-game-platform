@@ -7,8 +7,8 @@ import com.sqftware.gamenight.table.BlockTower.Stage
 import com.sqftware.gamenight.table.WoodBlock.Companion.LONG
 import com.sqftware.gamenight.table.WoodBlock.Companion.THICK
 import com.sqftware.gamenight.table.WoodBlock.Companion.WIDE
+import java.lang.StrictMath.pow
 import kotlin.math.abs
-import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -383,7 +383,7 @@ class Stacking(piece: BlockTower) {
         val new = timber.hits.filter { (pair, fast) -> fast > least && ticks > (met[pair] ?: -1) }.values
 
         for ((pair, fast) in timber.hits) if (fast > MEETS) met[pair] = ticks + PARTS
-        return new.map { loud((it / loudest).pow(softens)) }.sortedDescending()
+        return new.map { loud(pow(it / loudest, softens)) }.sortedDescending()
     }
 
     /**
@@ -391,7 +391,7 @@ class Stacking(piece: BlockTower) {
      * One that does is heard to slide.
      */
     private fun listen() {
-        rubs = (100 * (timber.rub / LOUD_RUB).pow(HUSHES)).coerceAtMost(100.0).roundToInt()
+        rubs = (100 * pow(timber.rub / LOUD_RUB, HUSHES)).coerceAtMost(100.0).roundToInt()
         knocked += struck(KNOCKS, LOUD_KNOCK, 1.0).firstOrNull() ?: 0
         if (tapped == Feel.TAP_TICKS - 1 && length(held.x - at.first, held.y - at.second) < GIVES) stuck += STUCK
     }

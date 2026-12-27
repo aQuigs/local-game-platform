@@ -3,7 +3,7 @@ package com.sqftware.gamenight.games.woolywilly
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Grooming
 import com.sqftware.gamenight.table.Seat
-import kotlin.math.hypot
+import java.lang.StrictMath.hypot
 
 // In millimeters across the card and down it
 
