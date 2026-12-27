@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -90,7 +89,7 @@ object NoccaNocca : Game<NoccaState> {
     override val players = 2..2
     override val options = listOf(tallOption, highestOption, higherOption, lowerOption, setupOption, wallsOption)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(10)
+    override val inPlay get() = recorded
     override val hasHands = false
 
     // Tall blocks, gray ones and numbered ones

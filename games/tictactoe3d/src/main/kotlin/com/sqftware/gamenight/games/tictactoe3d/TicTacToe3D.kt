@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -79,7 +78,7 @@ object TicTacToe3D : Game<TicTacToe3DState> {
     override val players = 2..2
     override val options = listOf(firstLineOption)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(13)
+    override val inPlay get() = recorded
     override val hasHands = false
 
     internal fun supply(seat: Seat) = PileId("marbles", seat)
