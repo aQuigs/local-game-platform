@@ -28,7 +28,12 @@ function card(name, x, y) {
     const [ink, suit] = SUITS[name.at(-1)], rank = name.slice(0, -1);
 
     return `<g transform="translate(${x} ${y})"><rect width="${WIDE}" height="${TALL}" rx="3.500" fill="#ffffff" stroke="#55585f" stroke-width="1"/>
-        <text x="8.500" y="15.500" text-anchor="middle" font-family="Open Sans" font-weight="800" font-size="15" fill="${ink}">${rank}</text><path transform="translate(8.500 25.500) scale(.68)" fill="${ink}" d="${suit}"/></g>`;
+        <text x="8.500" y="15.500" text-anchor="middle" font-family="Open Sans" font-weight="800" font-size="15" fill="${ink}"${rank === '10' ? ' letter-spacing="-1.500"' : ''}>${rank}</text><path transform="translate(8.500 25.500) scale(.68)" fill="${ink}" d="${suit}"/></g>`;
+}
+
+/** What to do, for a goal that no cards of its own show, in lines around the middle of the card. */
+function told(ink, ...lines) {
+    return lines.map((line, at) => `<text x="50" y="${92 + (at - (lines.length - 1) / 2) * 21.5 + 6}" text-anchor="middle" font-size="16.500" fill="${ink}">${line}</text>`).join('');
 }
 
 /** A row of them around the middle of the card, each so far on from the last, and `up` from it. */
@@ -46,14 +51,22 @@ const GOALS = [
     ['#2c6e3c', ['FULL', 'HOUSE'], row('QH QS QD', 49, 17) + row('4C 4D', 91, 17)],
     ['#c26a12', ['STRAIGHT'], row('5H 6C 7D 8S', 86, 18, 11)],
     ['#b3202c', ['FLUSH'], row('2H 6H 9H JH', 68, 18)],
+    ['#1f4fa0', ['THREE', 'PAIR'], row('5S 5D', 46, 17) + row('9H 9C', 73, 17) + row('KS KH', 100, 17)],
+    ['#b02a7c', ['SUITED', '21'], row('4S 7S KS', 70, 20)],
+    ['#1d1d1f', ['EIGHT OF', 'ONE COLOR'], row('3H 5D 6H 8D', 49, 17) + row('9H JD QH AD', 91, 17), '#c8202f'],
+    ['#7b4a25', ['FOUR', 'FACE CARDS'], row('JS QH QC KD', 70, 17)],
+    ['#66721b', ['SIX', 'EVENS'], row('2S 4H 4C', 49, 20) + row('6D 8S 10H', 91, 20)],
+    ['#0f7fc4', ['KICKER'], told('#0f7fc4', 'DO', 'ANOTHER', 'PLAYER’S', 'GOAL')],
+    ['#41454d', ['JUMP', 'AHEAD'], told('#41454d', 'DO', 'YOUR', 'LAST', 'GOAL')],
 ];
 
-const SIZES = { STRAIGHT: 14, FLUSH: 20, TWO: 18, PAIR: 18, FULL: 18, HOUSE: 18, THREE: 18, 'OF A KIND': 13.5 };
+const SIZES = { STRAIGHT: 14, FLUSH: 20, 'OF A KIND': 13.5, 'EIGHT OF': 16, 'ONE COLOR': 13.5, 'FACE CARDS': 13 };
 const LINES = { 1: [27.5], 2: [20, 37] };
 
 const svg = (inner) => `<svg viewBox="0 0 100 140">${inner}</svg>`;
-const face = ([ink, words, example]) => svg(`<rect width="100" height="140" fill="#fbfaf6"/><path fill="${ink}" d="M0 0H100V43H0Z"/>
-    ${words.map((word, at) => `<text x="50" y="${LINES[words.length][at]}" text-anchor="middle" font-size="${SIZES[word]}" fill="#ffffff">${word}</text>`).join('')}${example}`);
+// One that may be of either of two colors has both
+const face = ([ink, words, example, other]) => svg(`<rect width="100" height="140" fill="#fbfaf6"/><path fill="${ink}" d="M0 0H100V43H0Z"/>${other ? `<path fill="${other}" d="M100 0V43H0Z"/>` : ''}
+    ${words.map((word, at) => `<text x="50" y="${LINES[words.length][at]}" text-anchor="middle" font-size="${SIZES[word] ?? 18}" fill="#ffffff">${word}</text>`).join('')}${example}`);
 // Back to where it came from
 const back = svg(`<rect width="100" height="140" fill="#fbfaf6"/><rect x="6" y="6" width="88" height="128" rx="5" fill="#23364d"/>
     <path fill="none" stroke="#f2b134" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M34 57H56Q74 57 74 74T56 91H30M46 43 32 57 46 71"/>`);
