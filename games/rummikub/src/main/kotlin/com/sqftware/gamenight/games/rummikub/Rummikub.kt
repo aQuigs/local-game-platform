@@ -171,7 +171,7 @@ object Rummikub : Game<RummikubState> {
         val ending = if (state.isUntouched) null else state.ending(seat)
         val others = choices(state, seat).map { it.move }.filterNot { it is Move.Play && it.to in reached || it == ending }
 
-        return moving + others.map { Try(it, always = true) } + listOfNotNull(ending?.let { Try(it) { state.unready.orEmpty() } })
+        return moving + others.map { Try(it, always = it !is Move.Say) } + listOfNotNull(ending?.let { Try(it) { state.unready.orEmpty() } })
     }
 
     override fun onward(state: RummikubState): RummikubState? = if (state.drawing.isNotEmpty() && state.drawn.keys.containsAll(state.drawing)) state.drawnForTurn() else null

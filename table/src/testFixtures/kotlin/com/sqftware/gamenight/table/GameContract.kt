@@ -590,8 +590,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
             if (seen.moves.size == 1 || tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
                 val times = seen.moves.groupingBy { it }.eachCount()
                 val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Arrange || it is Move.Roll || it is Move.Write || it is Move.Flick || it is Move.Press || it is Move.Shoot || it is Move.Tilt || it is Move.Strike || it is Move.Hold || it is Move.Pull || it is Move.Lay || it is Move.Fill }
-                // Beside which what is legal is offered too, where moves are shown
-                val always = game.tries(match.state, seat).filter { it.always }.map { it.move }.toSet()
+                // Beside which what is legal is offered too, where moves are shown, but a word would have two buttons
+                val always = game.tries(match.state, seat).filter { it.always }.map { it.move }.filter { it is Move.Play || it is Move.Flip }.toSet()
                 assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> times.getValue(move) > 1 && move !in always || (many - always).any { it != move && it.covers(move) } })
                 assertEquals("$told: no touch makes", emptyList<Move>(), ByTouch(seen.view, seen.moves).beyondReach())
             }
