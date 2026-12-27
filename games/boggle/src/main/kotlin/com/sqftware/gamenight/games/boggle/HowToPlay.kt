@@ -45,7 +45,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
 )
 
 /** Once every word of it is found, but before time is up. */
-private val round = checkNotNull(Boggle.replayed(recorded)).last().first.state
+private val round = checkNotNull(Boggle.replayed(recorded)).last().first.match.state
 
 private val traced = Illustration(
     listOf(trace(2, 7, 3, 6, 10), trace(6, 9, 6, 5), trace(7, 9, 4)),

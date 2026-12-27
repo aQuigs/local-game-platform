@@ -157,6 +157,21 @@ class GuestTest {
     }
 
     @Test
+    fun aSmallMessageThatUnpacksToFarTooManyTablesIsLeftOut() = runTest {
+        val table = TableView(List(20_000) { PileView(PileId("p"), "", PileLayout.STACK, emptyList()) })
+        val packed = Example(table, listOf("Ann"), List(MOST_STEPS) { ExampleStep(TableView(emptyList()), after = 0) }).packed()
+        visiting()
+        host.send(seated.copy(guide = Guide(listOf("Play."), hasExample = true)).written())
+        guest.visit.first { it.place != null }
+
+        val shown = async(start = CoroutineStart.UNDISPATCHED) { guest.example() }
+        host.send(FromHost.ExampleFor(asked = 1, example = null, packed).written())
+
+        assertTrue("${packed.length} letters", packed.length < 20_000)
+        assertNull(shown.await())
+    }
+
+    @Test
     fun anExampleIsAskedForOnceForAsLongAsTheTableIsTheSame() = runTest {
         val table = TableView(listOf(PileView(PileId("pile"), "", PileLayout.STACK, listOf(Card(Rank.ACE, Suit.SPADES)))))
         visiting()
@@ -179,10 +194,10 @@ class GuestTest {
         guest.visit.first { it.place != null }
 
         val shown = async(start = CoroutineStart.UNDISPATCHED) { guest.example() }
-        host.send(FromHost.ExampleFor(asked = 1, Example(table, listOf("You"), List(400) { ExampleStep(table, after = 99_999, said = "x".repeat(200)) })).written())
+        host.send(FromHost.ExampleFor(asked = 1, Example(table, listOf("You"), List(1_100) { ExampleStep(table, after = 99_999, said = "x".repeat(200)) })).written())
 
         val steps = checkNotNull(shown.await()).steps
-        assertEquals(300, steps.size)
+        assertEquals(1_000, steps.size)
         assertEquals(setOf(10_000 to "x".repeat(LONGEST_SAID)), steps.map { it.after to it.said }.toSet())
     }
 

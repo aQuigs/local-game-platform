@@ -37,7 +37,7 @@ internal val howToPlay = listOf(
     ),
 )
 
-private val round get() = checkNotNull(Balderdash.replayed(recorded)).map { it.first.state }
+private val round get() = checkNotNull(Balderdash.replayed(recorded)).map { it.first.match.state }
 
 private val question: Illustration get() = round.first { it.stage == Stage.WRITE }.run {
     val card = checkNotNull(Balderdash.view(this, Seat(0)).pile(Balderdash.drawnCard))

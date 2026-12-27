@@ -61,8 +61,8 @@ val TABLE_WIRE get() = LATEST_WIRE
 /** The first version whose app can watch a game it has no seat in. */
 const val WATCHING = 106
 
-/** The first version whose app can replay an [Example] of a game with what is drawn in it, and open with its picture rather than its deal. */
-const val REPLAYING = 147
+/** The first version whose app can read a [packed][FromHost.ExampleFor.packed] [Example], and so has a game to watch, however long balls roll in it. */
+const val REPLAYING = 288
 
 /** The first version whose app is told who the host is, who may watch, rather than take whoever sits first for them. */
 const val HOST_TOLD = 210
@@ -240,10 +240,10 @@ internal sealed interface FromHost {
     @SerialName("parted")
     data class Parted(val why: Parting) : FromHost
 
-    /** Answers a [FromGuest.AskExample], with no [example] where the guest could not read it. */
+    /** Answers a [FromGuest.AskExample], with the [example] as it is for an older app, or written and [packed] for any other, and with neither where the guest could not read it. */
     @Serializable
     @SerialName("exampleFor")
-    data class ExampleFor(val asked: Int, val example: Example?) : FromHost
+    data class ExampleFor(val asked: Int, val example: Example?, val packed: String? = null) : FromHost
 
     /** Answers a [FromGuest.AskOverview] with the [overview][com.sqftware.gamenight.table.Game.overview] of the [game] and a [glimpse] of it. */
     @Serializable
@@ -261,10 +261,9 @@ internal fun FromGuest.written(): String = format.encodeToString(FromGuest.seria
 
 internal fun FromHost.written(): String = format.encodeToString(FromHost.serializer(), this)
 
-internal fun Example.written(): String = format.encodeToString(Example.serializer(), this)
+internal fun Example.packed(): String = packed(format.encodeToString(Example.serializer(), this))
 
-/** A [FromHost.ExampleFor] that answers [asked] with an example already [written][Example.written], as [FromHost.written] would write it whole, so that one is written once however many guests ask. */
-internal fun exampleFor(asked: Int, written: String) = """{"type":"exampleFor","asked":$asked,"example":$written}"""
+internal fun unpackedExample(packed: String): Example? = unpacked(packed)?.let { runCatching { format.decodeFromString(Example.serializer(), it) }.getOrNull() }
 
 /** Null for anything that is not one of the messages, which the other end may be sending by mistake or in bad faith. */
 internal fun readFromGuest(text: String): FromGuest? = runCatching { format.decodeFromString(FromGuest.serializer(), text) }.getOrNull()

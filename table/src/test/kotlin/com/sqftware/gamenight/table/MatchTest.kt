@@ -134,6 +134,16 @@ class MatchTest {
     }
 
     @Test
+    fun timeRunsOutInARecordingWhileNobodyMoves() {
+        val recording = Recording(seats = 2, seed = 0, still = 1, "", listOf(waited(3, "Nobody takes any."), Recorded(Seat(0), taking(2), "")))
+        val played = checkNotNull(Dwindling.replayed(recording))
+
+        assertEquals(listOf(10, 9, 8, 7, 5), played.map { (came, _) -> came.match.state.left })
+        assertEquals(listOf(null, recording.moves[0], null, null, recording.moves[1]), played.map { (_, recorded) -> recorded })
+        assertNull("where none is running", Countdown.replayed(recording))
+    }
+
+    @Test
     fun whereEveryoneIsBusyWithTheirOwnEachIsToldWhyUntilTheyMoveThemselves() {
         val game = object : Game<Countdown.State> by Scramble {
             override val takesTurns = false

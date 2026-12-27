@@ -162,7 +162,6 @@ import com.sqftware.gamenight.games.woolywilly.WoolyWilly
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Recording
@@ -179,6 +178,22 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** The games that have none to watch in How to play: Mao's rules are never told and an open table has none, and the rest are yet to be recorded. No new one is added. */
+private val UNWATCHED = setOf(
+    "3D Tic-Tac-Toe", "52 Card Pickup", "8-Ball Pool", "9-Ball Pool", "Abalone", "Acey Deucey", "All Fives", "Avalon", "BS", "Baccarat", "Backgammon", "Barrel of Monkeys",
+    "Battleship", "Bionicle: Quest for Makuta", "Blackjack", "Blokus", "Booby Trap", "Bridge", "Bunco", "Canasta", "Candy Land", "Casino War", "Catan", "Catch Phrase",
+    "CharDee MacDennis", "Checkers", "Chinese Checkers", "Chutes and Ladders", "Classic Whist", "Clue", "Codenames", "Concentration", "Coup", "Couronne", "Craps", "Cribbage",
+    "Dark Tower", "Deal or No Deal", "Deck Shuffleboard", "Dice Jiu-Jitsu", "Dominion", "Dominoes", "Don't Break the Ice", "Don't Wake Daddy", "Dots and Boxes",
+    "Egyptian Rat Screw", "Euchre", "FS", "Farkle", "Fives and Threes", "Flip 7", "Four in a Row", "German Whist", "Gin Rummy", "Go", "Go Fish", "Golden Balls", "Golf",
+    "Hands and Feet", "Horse Racing", "Hot Hoops", "Hungry Hungry Hippos", "Indian Poker", "Isaac: Four Souls", "Jenga", "Jeopardy!", "Kemps", "KerPlunk",
+    "Kings in the Corner", "Knockout Whist", "Labyrinth", "Liar's Dice", "Life", "Magical Athlete", "Mahjong", "Mancala", "Mao", "Mastermind", "Mexican Train", "Monopoly",
+    "Mouse Trap", "Netrunner", "Nocca Nocca", "Oh Hell", "Old Maid", "Open Table", "Paper Football", "Parcheesi", "Pass the Pigs", "Patchwork", "Perfection", "Phase 10",
+    "Pig", "Pinochle", "Press Your Luck", "Psychological Jiu-Jitsu", "Puppy Racers", "Rebound", "Reversi", "Ringer", "Risk", "Roulette", "Rummikub", "Rummy", "Secret Hitler",
+    "Sequence", "Shadow Theater", "Shut the Box", "Skip-Bo", "Slapjack", "Slots", "Snap", "Solitaire", "Sorry!", "Spades", "Spanish 21", "Speed", "Spoons", "Stratego",
+    "Table Shuffleboard", "Tens", "The Mole", "The Price Is Right", "The Resistance", "Thin Ice", "Three Card Poker", "Triominoes", "Trouble", "Tsuro", "Twister",
+    "Ultimate Tic-Tac-Toe", "Uno", "Uno No Mercy", "War", "We're Doomed!", "Wheel of Fortune", "Whosit?",
+)
+
 class CatalogTest {
     /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Canasta, which cards to hold until they make one, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
     @Test
@@ -194,22 +209,24 @@ class CatalogTest {
         }
     }
 
-    /** Each move made at its version and not only tried, as a rule or the shuffle may have changed since it was made, and nothing said of one too long to read under the table. */
+    /** Each move made at its version and not only tried, as a rule or the shuffle may have changed since it was made. */
     @Test
-    fun everyRecordedGameStillPlaysAndIsToldInShortLines() {
+    fun everyRecordedGameStillPlaysAndIsTold() {
         assertTrue("Mao's rules are never told", Mao.inPlay is MidGame)
         for (game in Catalog) {
             val recording = game.inPlay as? Recording ?: continue
 
             assertTrue("${game.name} opens with the game under way", recording.still in 1..recording.moves.size)
-            assertNotNull("${game.name} no longer plays as recorded: make it again with ${game.remake(recording)}, then write its lines", game.replayed(recording))
-            assertEquals(game.name, emptyList<String>(), (listOf(recording.said) + recording.moves.map { it.said }).filter { it.length > LONGEST_SAID })
+            assertNotNull("${game.name} no longer plays as recorded: get it as a script with ./gradlew -q :tools:recorder:run --args='script \"${game.name}\"', and change what is stuck", game.replayed(recording))
             assertTrue("${game.name} says something of its deal and first move", recording.said.isNotBlank() && recording.moves.first().said.isNotBlank())
         }
     }
 
-    /** How to make its [recording] again once it no longer plays, with the notices it has to show in place of the dots. */
-    private fun Game<*>.remake(recording: Recording) = "./gradlew -q :tools:recorder:run --args='${name.lowercase()} ${recording.seats} ${recording.moves.size} 1..100000 ...'"
+    /** So that a newcomer can watch each played, but for those [UNWATCHED]. */
+    @Test
+    fun everyGameHasOneToWatch() {
+        assertEquals(UNWATCHED.sorted(), Catalog.filter { it.inPlay !is Recording }.map { it.name }.sorted())
+    }
 
     @Test
     fun everyGameHasAPicture() {

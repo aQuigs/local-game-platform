@@ -167,6 +167,20 @@ export class Line {
         return this.#example.of === of ? this.#example.dealt : undefined;
     }
 
+    /** Reads what the host has `packed` of an `example`, if it has one. In a browser that cannot, How to play is in words alone. */
+    async #deals(example, packed) {
+        if (!packed) return;
+
+        try {
+            const deflated = new Blob([Uint8Array.from(atob(packed), (byte) => byte.charCodeAt(0))]).stream();
+
+            example.dealt = withTables(await new Response(deflated.pipeThrough(new DecompressionStream('deflate'))).json());
+            this.#onChange();
+        } catch (error) {
+            console.warn('No example', error);
+        }
+    }
+
     /** What the host says of a `game` on the ballot, with a few moves of it: asked for as the example is. */
     overview(game) {
         if (this.#overview.game !== game && this.#socket?.readyState === WebSocket.OPEN) {
@@ -296,8 +310,7 @@ export class Line {
         } else if (message.type === 'parted') {
             this.#part(message.why);
         } else if (message.type === 'exampleFor' && message.asked === this.#example.asked) {
-            this.#example.dealt = withTables(message.example);
-            this.#onChange();
+            this.#deals(this.#example, message.packed);
         } else if (message.type === 'overviewOf' && message.game === this.#overview.game) {
             this.#overview.said = { words: message.overview, glimpse: withTables(message.glimpse) };
             this.#onChange();

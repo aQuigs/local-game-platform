@@ -678,3 +678,4 @@
 285 Wedge isGlittering:Boolean= token:String=
 285 WedgeColor AMBER ROSE ROYAL_BLUE
 286 PileView isNumbered:Boolean=
+288 FromHost.exampleFor packed:String?=

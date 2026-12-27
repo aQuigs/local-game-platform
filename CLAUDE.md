@@ -23,7 +23,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - **A secret lies face down even on its own player's screen,** until they peek, where a game says so (`PileOf.peekers`). Nothing else there may tell of it: moves, sounds or whose turn it is.
 - **Someone without a seat is shown only what every seat alike is shown** (`watched`), so nothing they see tells what some player does not know. The game contract looks for it a move or two ahead as it plays at random, and a game where it is found is not watched (`Game.isWatched`).
 - **A hand that everyone sees its player handle** (`PileView.isHandled`) lies as they put it, with cards moved, lifted or closed up, and never sorted. The host keeps that beside the game and shows it with each view, and nothing says or sounds what was done. Each card goes by a number of its own, so those that stay lie as they did whatever comes and goes (`Handling.kt` and `Handled.kt`, and `handling.js` for both, a change to one is a change to both).
-- **How to play shows the game being played,** never its deal: each game says which moment (`Game.inPlay`), or it does not compile.
+- **How to play shows the game being played,** never its deal, and has a round of it to watch with each move explained (`Recording`), but for Mao's, whose rules are never told, and an open table's, which has none. `CatalogTest` fails a new game without one.
 - **What a picture tells at a glance is drawn in How to play,** as how each piece moves or what each hand is worth (`Lesson.shows`), and the text beside it says only what the picture can't. Its pieces are the game's own, and what they show comes from the game's own rules. `CatalogTest` fails a game without one, but for Mao.
 - **The cards stay where they are as what can be done changes,** so buttons keep to one line. Nothing touchable waits for an animation, but the keys of a tower that gets up, as its owner asked.
 - **A move is heard as it is made,** never after its piece is down, so a recording starts without silence. `RecordingsTest` lists the few that wait, and `HeardAlikeTest` has no piece that moves be heard only by those.
@@ -118,7 +118,8 @@ scripts/screenshot.sh [name]         # → screenshots/<name>.png
 scripts/pr-media.sh <file> <caption>...  # upload shots, print the PR's media table
 ./gradlew -q :tools:guest:run --args="<host> <port> <name> [pause ms]"  # a player from the Mac
 ./gradlew -q :tools:host:run --args="<name> [players] [port] [seed] [game]"  # a host on the Mac: emulator types 10.0.2.2, browser opens http://localhost:29452 or the invite it prints
-./gradlew -q :tools:recorder:run --args="<game> <seats> <most moves> <first>..<last seed> [notice...]"  # a game to watch in How to play, as Kotlin for its module; write each line from what it prints
+./gradlew -q :tools:recorder:run --args="find|script|play|kotlin ..."  # writes a game to watch in How to play, a script at a time; without args it says how
+<python with playwright> scripts/round-sheet.py <script> <sheet.png>  # pictures each step of that with its line; first :tools:host:installDist :tools:recorder:installDist
 ./gradlew -q :tools:saves:run         # after a new game, or a change to what a state is made of: writes that down, with saves that have it
 <python with playwright> scripts/browser-night.py  # two browsers play; first :tools:host:installDist
 # The app and players on the Mac play a real night. First assembleDebug assembleDebugAndroidTest (or assembleRelease), :tools:guest:installDist :tools:host:installDist

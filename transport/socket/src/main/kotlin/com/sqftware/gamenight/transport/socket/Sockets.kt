@@ -51,6 +51,9 @@ val FIRST_WORD_WITHIN = 2.minutes
 /** The most a guest takes in one message: far more than a table of cards comes to, and little enough that a stranger on the network cannot fill the host's memory. */
 const val LARGEST_MESSAGE = 256 * 1024L
 
+/** The most letters that may be packed in one, which is a third longer once sealed for a friend elsewhere, with room to spare for the few words around them. */
+const val MOST_PACKED = LARGEST_MESSAGE / 2
+
 // A guest only asks for a seat, makes moves and chats
 private const val LARGEST_FROM_GUEST = 16 * 1024L
 
