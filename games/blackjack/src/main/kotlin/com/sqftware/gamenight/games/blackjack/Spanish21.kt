@@ -24,7 +24,7 @@ object Spanish21 : TwentyOne() {
     override val name = "Spanish 21"
     override val overview = "Blackjack without the tens but with more ways to win. A player's 21 always beats the dealer's, and some pay a bonus."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
-    override val players = 1..7
+    override val players = 1..12
     override val options = limits.options + listOf(decksOption, matchOption, insuranceOption, softOption)
     override val inPlay = MidGame(85)
     override val glimpse = MidGame(14, seats = 1)

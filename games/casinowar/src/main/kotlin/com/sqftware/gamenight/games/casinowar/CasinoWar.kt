@@ -69,7 +69,7 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
     override val overview = "The simplest game in the casino: your card against the dealer's, and the higher one wins. On a tie, you can go to war."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = CasinoWarState.serializer()
-    override val players = 1..7
+    override val players = 1..12
     override val options = limits.options + listOf(decksOption, tieOption, bonusOption)
     override val inPlay = MidGame(50, deal = 3)
     override val glimpse = MidGame(18, deal = 2, seats = 1)

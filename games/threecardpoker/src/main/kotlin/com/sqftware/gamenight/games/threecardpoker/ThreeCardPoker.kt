@@ -72,7 +72,7 @@ object ThreeCardPoker : HouseGame<Bet, ThreeCardPokerState>() {
     override val overview = "Poker against the dealer with only three cards. Look at yours, then play or fold."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val serializer = ThreeCardPokerState.serializer()
-    override val players = 1..6
+    override val players = 1..12
     override val options = limits.options
     override val inPlay = MidGame(32, deal = 32)
     override val glimpse = MidGame(7, deal = 1, seats = 1)

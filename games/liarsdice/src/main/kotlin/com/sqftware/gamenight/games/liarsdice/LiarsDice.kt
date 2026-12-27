@@ -72,7 +72,7 @@ object LiarsDice : Game<LiarsDiceState> {
     override val overview = "Everyone rolls under a cup and bids on what's under all of them. Raise the bid or call the last one a lie, and whoever is wrong loses a die."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = LiarsDiceState.serializer()
-    override val players = 2..10
+    override val players = 2..16
     override val options = listOf(diceOption, wildOption, onesOption, spotOnOption)
     override val category = GameCategory.DICE
     override val inPlay = MidGame(25, deal = 1)

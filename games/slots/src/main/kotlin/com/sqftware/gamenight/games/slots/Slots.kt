@@ -101,7 +101,7 @@ object Slots : GamblingGame<SlotsState> {
     override val overview = "Famous slot machines, side by side. Set your bet, pull, and see who leaves with the most."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = SlotsState.serializer()
-    override val players = 1..12
+    override val players = 1..16
     override val options = listOf(slotOption, buyInOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(deal = 4_684) { slot(it).inPlay }

@@ -97,7 +97,7 @@ object HorseRacing : Stocked<HorseRacingState>, GamblingGame<HorseRacingState> {
     override val overview = "Study the odds, back a horse to win, place or show, and cheer it down the stretch."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = HorseRacingState.serializer()
-    override val players = 1..12
+    override val players = 1..16
     override val options = limits.options
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(20)

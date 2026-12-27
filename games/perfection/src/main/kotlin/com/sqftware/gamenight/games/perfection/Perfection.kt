@@ -69,7 +69,7 @@ object Perfection : Game<PerfectionState> {
     override val overview = "Fit the shapes into the tray against a ticking clock. Too slow, and it pops and throws them all back out."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = PerfectionState.serializer()
-    override val players = 1..6
+    override val players = 1..12
     override val options = listOf(showMoves)
     override val category = GameCategory.COORDINATION
     override val inPlay = MidGame(25)

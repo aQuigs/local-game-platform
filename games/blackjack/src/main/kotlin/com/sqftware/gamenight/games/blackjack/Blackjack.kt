@@ -13,7 +13,7 @@ import com.sqftware.gamenight.table.Traits
 object Blackjack : TwentyOne() {
     /** The smallest bets pay 3:2 in whole chips. */
     override val limits = Limits("blackjack", smallest = listOf(10, 50, 100, 1_000, 10_000))
-    val decksOption = RuleOption.Pick("blackjack.shoe", "Decks", choices = listOf(1, 2, 4, 6, 8), default = 6)
+    val decksOption = RuleOption.Pick("blackjack.shoe", "Decks", choices = listOf(1, 2, 4, 6, 8), default = 6, most = mapOf(1 to HANDS_A_DECK))
 
     /** The penetration: in hundredths of the cards. */
     val shuffleOption =
@@ -34,7 +34,7 @@ object Blackjack : TwentyOne() {
     override val name = "Blackjack"
     override val overview = "Get closer to 21 than the dealer without going over. Hit, stand, double or split, and hope for an ace and a ten."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
-    override val players = 1..7
+    override val players = 1..12
     override val inPlay = MidGame(12, deal = 2)
     override val glimpse = MidGame(4, deal = 1, seats = 1)
     override val options = limits.options + listOf(

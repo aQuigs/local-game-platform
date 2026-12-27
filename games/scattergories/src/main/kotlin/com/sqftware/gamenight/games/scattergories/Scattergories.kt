@@ -163,7 +163,7 @@ object Scattergories : Stocked<ScattergoriesState> {
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = ScattergoriesState.serializer()
     override val wire = 184
-    override val players = 2..10
+    override val players = 2..16
     override val options = listOf(rounds, time, newLists, alliteration)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded
