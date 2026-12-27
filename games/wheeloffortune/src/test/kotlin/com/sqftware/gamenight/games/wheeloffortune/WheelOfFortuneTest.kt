@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Rules
@@ -141,6 +142,16 @@ class WheelOfFortuneTest : GameContract<WheelState>(WheelOfFortune) {
 
     @Test
     fun solvingIsWorthAtLeast1000() = assertEquals(listOf(1000, 0, 0), start.copy(earned = listOf(300, 0, 0)).solved("BETTER LATE").kept)
+
+    @Test
+    fun everyoneSeesWhoIsSolvingForAsLongAsTheyAre() {
+        fun WheelState.signs() = listOf(ann, bob, cat).map { seat -> WheelOfFortune.view(this, seat).pile(WheelOfFortune.solving)?.pieces }.distinct().single()
+        val solving = start.played(WheelOfFortune.toSolve)
+
+        assertEquals(listOf(Panel(PanelMake.SCREEN, "{0} is solving…")), solving.signs())
+        assertEquals(listOf(Panel(PanelMake.SCREEN, "{0} is solving…")), start.bonus().signs())
+        for (other in listOf(start, solving.played(WheelOfFortune.neverMind), solving.solved("LITTLE LATE"), solving.solved("BETTER LATE"))) assertNull(other.signs())
+    }
 
     @Test
     fun aWrongSolutionEndsTheTurn() {

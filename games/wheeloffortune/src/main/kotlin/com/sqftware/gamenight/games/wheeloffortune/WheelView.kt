@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.WedgeColor
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.dollars
+import com.sqftware.gamenight.table.named
 
 internal const val BANKRUPT = "BANKRUPT"
 internal const val LOSE_A_TURN = "LOSE A TURN"
@@ -49,7 +50,9 @@ internal fun WheelState.view(seat: Seat): TableView = TableView(
     tiles() + Panel(PanelMake.CAPTION, puzzle.category.uppercase()).at(bare(0, 33, 84, 6), PileId("category")) +
         PileView(WheelOfFortune.wheel, "Wheel", PileLayout.STACK, listOf(PrizeWheel(wedges, stop, turned)), bare(0, 40, 84, 52), kind = PieceKind.WHEEL, rolls = listOf(spins)) +
         // In the sky beside the wheel
-        listOfNotNull(Panel(PanelMake.CLOCK).at(bare(69, 40, 14, 14), PileId("clock"), "Clock").takeIf { WheelOfFortune.timer(this) != null }),
+        listOfNotNull(Panel(PanelMake.CLOCK).at(bare(69, 40, 14, 14), PileId("clock"), "Clock").takeIf { WheelOfFortune.timer(this) != null }) +
+        // Over the wheel, which nobody needs meanwhile
+        listOfNotNull(Panel(PanelMake.SCREEN, "${turn.named} is solving…").at(bare(8, 57, 68, 18), WheelOfFortune.solving).takeIf { phase == Phase.SOLVING }),
     notice,
     facts(),
     board = PrintedBoard.STUDIO,

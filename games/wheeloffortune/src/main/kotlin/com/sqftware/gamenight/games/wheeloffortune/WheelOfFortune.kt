@@ -117,7 +117,7 @@ object WheelOfFortune : Stocked<WheelState> {
     override val options = listOf(puzzlesOption)
     override val category = GameCategory.SHOWS
     override val inPlay = MidGame(90, deal = 3)
-    override val wire = 62
+    override val wire = 65
     override val hasHands = false
     override val isPassedAround = true
 
@@ -134,6 +134,7 @@ object WheelOfFortune : Stocked<WheelState> {
     private const val TURNS = 1
 
     internal val wheel = PileId("wheel")
+    internal val solving = PileId("solving")
     internal val spin = Move.Say("Spin", at = listOf(wheel))
     internal val buy = Move.Say("Buy a vowel")
     internal val pick = Move.Say("Pick a vowel")
