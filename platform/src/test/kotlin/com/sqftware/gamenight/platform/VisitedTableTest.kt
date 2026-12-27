@@ -251,6 +251,23 @@ class VisitedTableTest {
     }
 
     @Test
+    fun aTableFoundNearbyIsLiveHoweverSoonItsInviteFails() = atAnnsTable {
+        val bea = visitByInvite(ann, TestInternet())
+        seatCy()
+        ann.deal()
+        runCurrent()
+        bea.job.cancelAndJoin()
+        val offline = object : Route by TestInternet() {
+            override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T = throw IOException("No internet")
+        }
+
+        val looks = looks(offline)
+        advanceTimeBy(3.seconds)
+
+        assertTrue(looks.last())
+    }
+
+    @Test
     fun aGuestIsBackNearbyAtOnceWhereItsInviteIsNeverAnswered() = joinsTheHostsWifi { bea, internet ->
         bea.job.cancelAndJoin()
         visit(visits.rejoinable.first(), over = neverAnswered(internet))
