@@ -143,12 +143,11 @@ class Room(
         /** A game may come to show what is newer than it says, where no test has played it that far. */
         fun canShow(snapshot: Snapshot) = wire >= TABLE_WIRE || snapshot.wordsAfter(wire).isEmpty()
 
-        /** What answers [asked] with [answer], which is its still table alone in an app that cannot replay it, and nothing where the app cannot show it at all. */
+        /** What answers [asked] with [answer], which has no game to watch in an app that cannot read it packed, and is nothing where the app cannot show it at all. */
         fun answering(asked: Int, answer: Answer?): String {
-            if (answer != null && wire >= TABLE_WIRE) return exampleFor(asked, answer.written)
+            val known = answer?.takeIf { it.isKnownAt(wire) }
 
-            val example = answer?.example?.let { if (wire < REPLAYING) Example(it.views[it.still], it.players) else it }
-            return FromHost.ExampleFor(asked, example?.takeIf { shown -> shown.views.all { it.wordsAfter(wire).isEmpty() } }).written()
+            return if (wire < REPLAYING) FromHost.ExampleFor(asked, known?.still).written() else FromHost.ExampleFor(asked, example = null, known?.packed).written()
         }
 
         /** Hears the guest out on what it did up to a moment, as a job that is over when it has answered or is waited for no longer. */

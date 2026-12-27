@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -20,6 +21,7 @@ import com.sqftware.gamenight.table.played
 import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.replayed
 import com.sqftware.gamenight.table.sizes
+import com.sqftware.gamenight.table.wordsAfter
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -37,8 +39,11 @@ private val PLAYERS = listOf("Ann", "Bea", "Cy", "Dee", "Eve", "Finn", "Gus", "H
 internal const val EXAMPLE_SEATS = 4
 
 // Several times what a recording comes to
-private const val MOST_STEPS = 300
+internal const val MOST_STEPS = 1_000
 private const val LONGEST_STEP = 10_000
+
+// Longer than balls take from one table to the next, in milliseconds
+private const val RESTS = 250
 
 // Long enough to read what is said of a move
 private val MOVE_SHOWS = 2.seconds
@@ -58,7 +63,13 @@ data class Example(
     val rules: List<HouseRule> = emptyList(),
     val still: Int = 0,
     val lessons: List<Lesson> = emptyList(),
-)
+) {
+    /** Its tables, from the deal on, each whole. */
+    val views: List<TableView> by lazy { steps.runningFold(view) { table, step -> table.then(step) } }
+
+    /** What is drawn on each sketch by each of its [views]. */
+    val drawn: List<Map<Int, Drawing>> by lazy { steps.runningFold(emptyMap()) { drawn, step -> if (step.drawings.isEmpty()) drawn else drawn + step.drawings } }
+}
 
 /**
  * The table of an [Example] a step on, shown [after] so many milliseconds of the one before, with what is [said] of the move that led there, which
@@ -99,15 +110,15 @@ internal fun seated(seats: Int): List<String> = PLAYERS.take(seats)
 internal fun <S> Stocked<S>.drewForExample(): List<String> = shownBy(inPlay, Rules.DEFAULT, EXAMPLE_SEATS).let { (rules, seats) -> drew(start(seats, rules, inPlay.seed)) }
 
 /** The whole of a [recording], with the table before each of its moves shown for as long as [moveShows]. */
-internal fun <S> Game<S>.replay(recording: Recording, moveShows: Duration): Example? {
-    val played = replayed(recording) ?: return null
-    val views = played.map { (match, _) -> match.seen }
+fun <S> Game<S>.replay(recording: Recording, moveShows: Duration = MOVE_SHOWS): Example? {
+    val played = replayed(recording, moveShows) ?: return null
+    val views = played.map { (came, _) -> came.match.seen }
     // What happens by itself goes on under what was said of the move that led to it
     val said = played.runningFold(recording.said) { last, (_, move) -> move?.said?.ifEmpty { null } ?: last }.drop(1)
     val steps = (1..played.lastIndex).map { at ->
-        val after = if (played[at].second == null) played[at - 1].first.pause else moveShows
+        val (came, by) = played[at]
 
-        step(views[at - 1], views[at], after.inWholeMilliseconds.toInt(), said[at]).copy(drawings = played[at].second?.drawings.orEmpty())
+        step(views[at - 1], views[at], came.wait.inWholeMilliseconds.toInt(), said[at]).copy(drawings = by?.drawings.orEmpty())
     }
     // Once what its last move led to has happened by itself, which is just before the next
     val still = played.indices.filter { played[it].second != null }.getOrElse(recording.still) { played.size } - 1
@@ -116,7 +127,7 @@ internal fun <S> Game<S>.replay(recording: Recording, moveShows: Duration): Exam
 }
 
 /** What its first seat sees, without a peek and with nothing ticking. */
-internal val Match<*>.seen get() = snapshot(Seat(0)).view.unpeeked.copy(ticks = null, draws = null)
+val Match<*>.seen: TableView get() = snapshot(Seat(0)).view.unpeeked.copy(ticks = null, draws = null)
 
 /** The step from [before] to [view], with only the piles that changed, unless they would not then lie in the same order, where it has them all. */
 internal fun step(before: TableView, view: TableView, after: Int, said: String): ExampleStep {
@@ -135,20 +146,21 @@ private fun TableView.then(step: ExampleStep): TableView {
     return step.view.copy(piles = kept + step.view.piles.filter { it.id !in there })
 }
 
-/** Its tables, from the deal on, each whole. */
-val Example.views: List<TableView> get() = steps.runningFold(view) { table, step -> table.then(step) }
-
-/** What is drawn on each sketch by its table after so many [steps]. */
-fun Example.drawingsAfter(steps: Int): Map<Int, Drawing> = this.steps.take(steps).fold(emptyMap()) { drawn, step -> drawn + step.drawings }
+/** How many steps in the next table is that stays a while after [step], past those gone in no time as balls roll, as example.js has it on the page. */
+fun Example.restAfter(step: Int): Int = (step + 1..steps.lastIndex).firstOrNull { steps[it].after >= RESTS } ?: steps.size
 
 /** An example sent by another device, made fit for a screen, or null if one of its tables is too large for one. */
 internal fun Example.shown(): Example? {
     val steps = steps.take(MOST_STEPS).map { it.copy(after = it.after.coerceIn(0, LONGEST_STEP), said = it.said?.shown(LONGEST_SAID), gone = it.gone.take(MOST_EXAMPLE_PILES), drawings = it.drawings.shown()) }
     val shown = copy(players = players.take(MOST_ENTRIES).map { it.shown() }, steps = steps, said = said?.shown(LONGEST_SAID), rules = rules.shown(), still = still.coerceIn(0, steps.size), lessons = lessons.take(MOST_ENTRIES).map { it.shown() })
-    val drawn = shown.views.map { it.piles }.plusElement(shown.lessons.flatMap { it.shows?.scenes.orEmpty() }.flatMap { it.table.piles + it.next?.piles.orEmpty() })
+    // One at a time, as all of them at once could take more memory than a phone has, where each is too large
+    val tables = steps.asSequence().runningFold(view) { table, step -> table.then(step) }.map { it.piles }
+    val scenes = shown.lessons.flatMap { it.shows?.scenes.orEmpty() }.flatMap { it.table.piles + it.next?.piles.orEmpty() }
 
-    return shown.takeIf { drawn.none { it.size > MOST_EXAMPLE_PILES || it.sumOf { pile -> pile.pieces.size } > MOST_EXAMPLE_PIECES } }
+    return shown.takeIf { (tables + sequenceOf(scenes)).all { it.fits } }
 }
+
+private val List<PileView>.fits get() = size <= MOST_EXAMPLE_PILES && sumOf { it.pieces.size } <= MOST_EXAMPLE_PIECES
 
 private fun Lesson.shown() = Lesson(says.shown(LONGEST_PARAGRAPH), title.shownIfAny(LONGEST_LABEL), shows?.takeIf { it.scenes.isNotEmpty() }?.shown())
 
@@ -159,9 +171,15 @@ private fun String.shownIfAny(longest: Int) = if (isEmpty()) "" else shown(longe
 
 private fun Map<Int, Drawing>.shown() = entries.take(MOST_ENTRIES).associate { (sketch, drawing) -> sketch to Drawing() + drawing.done }
 
-/** An example as every guest that asks for it is sent it, written once. */
+/** An example as every guest that asks for it is sent it, packed once. */
 internal class Answer(val example: Example) {
-    val written: String by lazy { example.written() }
+    val packed: String by lazy { example.packed() }
+
+    /** Whether a device that knows no words later than [wire] can show it. */
+    fun isKnownAt(wire: Int) = wire >= TABLE_WIRE || (example.steps.map { it.view } + example.view).all { it.wordsAfter(wire).isEmpty() }
+
+    /** Only the table that How to play opens with and what is told under it, for an app that cannot read the rest. */
+    val still: Example by lazy { example.copy(view = example.views[example.still], steps = emptyList(), said = null, still = 0) }
 }
 
 /**

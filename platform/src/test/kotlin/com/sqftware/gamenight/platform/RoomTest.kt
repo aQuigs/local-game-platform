@@ -312,7 +312,7 @@ class RoomTest {
 
         val sent = older.incoming.map(::readFromHost).filterIsInstance<FromHost.ExampleFor>().first().example
         val whole = checkNotNull(recorded.example(Rules.DEFAULT))
-        assertEquals(Example(whole.views[whole.still], whole.players), sent)
+        assertEquals(whole.copy(view = whole.views[whole.still], steps = emptyList(), said = null, still = 0), sent)
     }
 
     @Test

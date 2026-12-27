@@ -135,10 +135,21 @@ class WireTest {
     }
 
     @Test
-    fun anExampleWrittenOnceIsSentAsIfWrittenWhole() {
+    fun anExampleIsPackedSmallerAndReadAsItWas() {
         val example = Example(TableView(emptyList()), listOf("Ann", "Bea"), listOf(ExampleStep(TableView(emptyList()), after = 1_000, said = "Bea plays.")), said = "Everyone is dealt.")
 
-        assertEquals(FromHost.ExampleFor(asked = 3, example).written(), exampleFor(asked = 3, example.written()))
+        assertEquals(example, unpackedExample(example.packed()))
+
+        val rolling = example.copy(steps = List(500) { example.steps.single() })
+        assertTrue(rolling.packed().length < 1_000)
+        assertEquals(rolling, unpackedExample(rolling.packed()))
+    }
+
+    @Test
+    fun whatIsNotAPackedExampleIsNoneAtAll() {
+        for (text in listOf("", "{}", "not base64", packed("no example"), packed("x".repeat(9 * 1024 * 1024)))) {
+            assertNull(unpackedExample(text))
+        }
     }
 
     @Test

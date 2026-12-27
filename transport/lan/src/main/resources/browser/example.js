@@ -14,6 +14,16 @@ export function tablesOf(example) {
     return (example.steps ?? []).reduce((all, step) => [...all, after(all.at(-1), step)], [{ view: example.view, drawings: {}, players: example.players }]);
 }
 
+// Longer than balls take from one table to the next, in milliseconds
+const RESTS = 250;
+
+/** How many of the `steps` in the next table is that stays a while after `step`, past those gone in no time as balls roll, as the app's `restAfter`. */
+export function restAfter(steps, step) {
+    const next = steps.findIndex(({ after }, at) => at > step && after >= RESTS);
+
+    return next < 0 ? steps.length : next;
+}
+
 /** The table after `step`, from the one before it: its piles that changed take the place of those with their ids, and those gone go. */
 function then(table, step) {
     const changed = new Map(step.view.piles.map((pile) => [keyOf(pile.id), pile]));
