@@ -217,6 +217,6 @@ object LiarsDice : Game<LiarsDiceState> {
 
     private val ones = "no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ")
 
-    /** In words, since beside the number on the dice a figure would be read as part of it. No table has seventy dice. */
-    internal fun numeral(count: Int): String = ones.getOrNull(count) ?: (listOf("twenty", "thirty", "forty", "fifty", "sixty")[count / 10 - 2] + if (count % 10 == 0) "" else "-${ones[count % 10]}")
+    /** In words, since beside the number on the dice a figure would be read as part of it. No table has a hundred dice. */
+    internal fun numeral(count: Int): String = ones.getOrNull(count) ?: (listOf("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")[count / 10 - 2] + if (count % 10 == 0) "" else "-${ones[count % 10]}")
 }
