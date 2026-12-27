@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -134,7 +133,7 @@ object Clue : Game<ClueState> {
     override val players = 3..6
     override val options = listOf(diceOption)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(60)
+    override val inPlay get() = recorded
     override val hasHands = true
     override val deals = true
 

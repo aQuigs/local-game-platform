@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Traits
@@ -26,7 +25,7 @@ object Uno : UnoGame() {
     override val players = 2..16
     override val playedWith = Deck.OVAL
     override val options = listOf(stack, drawUntil, sevenZero, decks, target)
-    override val inPlay = MidGame(10)
+    override val inPlay get() = recordedUno
 
     override val cards: List<ColorCard> = CardColor.entries.flatMap { color ->
         val numbers = (0..9).map { ColorCard(CardSign.NUMBER, it, color) }

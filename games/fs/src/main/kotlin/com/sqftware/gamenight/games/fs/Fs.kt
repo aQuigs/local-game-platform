@@ -159,7 +159,7 @@ object Fs : DeckGame<FsState, Piece> {
     override val serializer = FsState.serializer()
     override val players = 2..5
     override val options = listOf(properties, setOption, fishingScores, hiding, buriedCards, shortSets, jokers, dummyHand, endsAfter)
-    override val inPlay = MidGame(50)
+    override val inPlay get() = recorded
     override val glimpse = MidGame(26, deal = 2)
     override val hasHands = true
     override val takesTurns = false

@@ -180,18 +180,18 @@ import org.junit.Test
 
 /** The games that have none to watch in How to play: Mao's rules are never told and an open table has none, and the rest are yet to be recorded. No new one is added. */
 private val UNWATCHED = setOf(
-    "3D Tic-Tac-Toe", "52 Card Pickup", "8-Ball Pool", "9-Ball Pool", "Abalone", "Acey Deucey", "All Fives", "Avalon", "BS", "Baccarat", "Backgammon", "Barrel of Monkeys",
-    "Battleship", "Bionicle: Quest for Makuta", "Blackjack", "Blokus", "Booby Trap", "Bridge", "Bunco", "Canasta", "Candy Land", "Casino War", "Catan", "Catch Phrase",
-    "CharDee MacDennis", "Checkers", "Chinese Checkers", "Chutes and Ladders", "Classic Whist", "Clue", "Codenames", "Concentration", "Coup", "Couronne", "Craps", "Cribbage",
-    "Dark Tower", "Deal or No Deal", "Deck Shuffleboard", "Dice Jiu-Jitsu", "Dominion", "Dominoes", "Don't Break the Ice", "Don't Wake Daddy", "Dots and Boxes",
-    "Egyptian Rat Screw", "Euchre", "FS", "Farkle", "Fives and Threes", "Flip 7", "Four in a Row", "German Whist", "Gin Rummy", "Go", "Go Fish", "Golden Balls", "Golf",
+    "3D Tic-Tac-Toe", "8-Ball Pool", "9-Ball Pool", "Abalone", "Acey Deucey", "All Fives", "Avalon", "Baccarat", "Backgammon", "Barrel of Monkeys",
+    "Bionicle: Quest for Makuta", "Blackjack", "Blokus", "Booby Trap", "Bridge", "Bunco", "Canasta", "Casino War", "Catan", "Catch Phrase",
+    "CharDee MacDennis", "Checkers", "Chinese Checkers", "Classic Whist", "Codenames", "Coup", "Couronne", "Craps", "Cribbage",
+    "Dark Tower", "Deal or No Deal", "Deck Shuffleboard", "Dice Jiu-Jitsu", "Dominion", "Dominoes", "Don't Break the Ice", "Dots and Boxes",
+    "Egyptian Rat Screw", "Euchre", "Farkle", "Fives and Threes", "Four in a Row", "German Whist", "Gin Rummy", "Go", "Golden Balls",
     "Hands and Feet", "Horse Racing", "Hot Hoops", "Hungry Hungry Hippos", "Indian Poker", "Isaac: Four Souls", "Jenga", "Jeopardy!", "Kemps", "KerPlunk",
-    "Kings in the Corner", "Knockout Whist", "Labyrinth", "Liar's Dice", "Life", "Magical Athlete", "Mahjong", "Mancala", "Mao", "Mastermind", "Mexican Train", "Monopoly",
-    "Mouse Trap", "Netrunner", "Nocca Nocca", "Oh Hell", "Old Maid", "Open Table", "Paper Football", "Parcheesi", "Pass the Pigs", "Patchwork", "Perfection", "Phase 10",
+    "Kings in the Corner", "Knockout Whist", "Labyrinth", "Liar's Dice", "Magical Athlete", "Mahjong", "Mancala", "Mao", "Mexican Train",
+    "Mouse Trap", "Netrunner", "Nocca Nocca", "Oh Hell", "Open Table", "Paper Football", "Pass the Pigs", "Patchwork", "Perfection", "Phase 10",
     "Pig", "Pinochle", "Press Your Luck", "Psychological Jiu-Jitsu", "Puppy Racers", "Rebound", "Reversi", "Ringer", "Risk", "Roulette", "Rummikub", "Rummy", "Secret Hitler",
-    "Sequence", "Shadow Theater", "Shut the Box", "Skip-Bo", "Slapjack", "Slots", "Snap", "Solitaire", "Sorry!", "Spades", "Spanish 21", "Speed", "Spoons", "Stratego",
-    "Table Shuffleboard", "Tens", "The Mole", "The Price Is Right", "The Resistance", "Thin Ice", "Three Card Poker", "Triominoes", "Trouble", "Tsuro", "Twister",
-    "Ultimate Tic-Tac-Toe", "Uno", "Uno No Mercy", "War", "We're Doomed!", "Wheel of Fortune", "Whosit?",
+    "Sequence", "Shadow Theater", "Shut the Box", "Skip-Bo", "Slapjack", "Slots", "Snap", "Solitaire", "Spades", "Spanish 21", "Speed", "Spoons", "Stratego",
+    "Table Shuffleboard", "Tens", "The Mole", "The Price Is Right", "The Resistance", "Thin Ice", "Three Card Poker", "Triominoes", "Tsuro", "Twister",
+    "Ultimate Tic-Tac-Toe", "We're Doomed!", "Wheel of Fortune", "Whosit?",
 )
 
 class CatalogTest {
