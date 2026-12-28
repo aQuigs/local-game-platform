@@ -226,8 +226,8 @@ function paint(gl) {
     if (!own) told.now().forEach((at, block) => blocks[block].put(at));
     aim(size);
     sight ??= { ...goal };
-    // No more than a few at once where this page was held up
-    upTo = Math.max(upTo ?? now, now - 4 * TICK_MILLIS);
+    // No more than a few at once where this page was held up, and each due halfway between two frames, as the app's everyTick has it
+    upTo = Math.max(upTo ?? now - TICK_MILLIS / 2, now - 4.5 * TICK_MILLIS);
     for (; upTo + TICK_MILLIS <= now; upTo += TICK_MILLIS) tick(size);
 
     const held = stageOf() === 'LAY' ? blocks[own?.block ?? shows.held] : undefined;

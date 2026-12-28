@@ -18,6 +18,8 @@ const [STIFF, DAMP] = [1700, .65];
 const [STANDS, FIRMS, FALLEN] = [8, .12, 2];
 const [FALLS, LOSES, SPRINGS] = [160, .75, 250];
 const [SLIPS, NEAR, STRIDE, STAYS, PARTS] = [3, .6, 2.5, .12, 4];
+// Worked out here, since Safari drops the compiled `press` whenever a whole number out of a list of fractions is multiplied in it, eight times as slow
+const SLIDES = SLIPS * SLIPS;
 const [STILL, RESTS] = [.35, 24];
 const [CREAKS, HARDLY] = [5, 40];
 const [REACH, FLOOR] = [6700, 45];
@@ -254,7 +256,7 @@ class Touch {
             let gy = -stiff * dy - damp * y;
             let gz = -stiff * dz - damp * z;
             const slides = x * x + y * y + z * z;
-            const isSliding = slides > SLIPS * SLIPS;
+            const isSliding = slides > SLIDES;
             const most = (isSliding ? FEEL.RUBS : FEEL.HOLDS) * push;
             const pull = gx * gx + gy * gy + gz * gz;
             if (pull > most * most) {
