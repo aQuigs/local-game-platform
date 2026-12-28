@@ -39,6 +39,7 @@ enum class CardSet(
     WERE_DOOMED(wide = 300),
     DOMINION(wide = 493),
     MUNCHKIN(wide = 493),
+    EXPLODING_KITTENS(wide = 403),
     ;
 
     /** Where the picture of [card] is on the class path. */

@@ -132,6 +132,9 @@ enum class Deck(
     DUNGEON_DOORS(back = ScannedCard(CardSet.MUNCHKIN, "door_back", "Door")),
     DUNGEON_TREASURES(back = ScannedCard(CardSet.MUNCHKIN, "treasure_back", "Treasure")),
 
+    /** Cats of all kinds, some of which explode, and what helps against them. */
+    KITTENS(back = ScannedCard(CardSet.EXPLODING_KITTENS, "back", "Card")),
+
     /** What sets of cards to finish, each by its name in poker over an example of it. */
     GOALS(isAllFace = true, isDrawn = true),
 }

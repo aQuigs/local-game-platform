@@ -425,6 +425,25 @@ games.doodlebluff.Stage TITLE DRAW WRITE PICK READ SCORED OVER
 games.dotsandboxes.DotsState boxes:kotlin.Int players:kotlin.Int turn:table.Seat lines:list<table.Square>= taken:map<table.Square,table.Seat>= last:table.Square?= run:kotlin.Int= said:table.Notice?= aimed:table.Square?=
 games.euchre.EuchreState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long dealer:table.Seat passes:kotlin.Int trump:table.Suit? maker:games.euchre.Maker? scores:map<list<table.Seat>,kotlin.Int> said:table.Notice? calledOff:kotlin.Boolean= farmed:kotlin.Boolean= due:table.Seat?= dealing:kotlin.Int=
 games.euchre.Maker seat:table.Seat alone:kotlin.Boolean?=
+games.explodingkittens.Card EXPLODING_KITTEN DEFUSE ATTACK SKIP FAVOR SHUFFLE SEE_THE_FUTURE NOPE TACOCAT CATTERMELON HAIRY_POTATO_CAT BEARD_CAT RAINBOW_RALPHING_CAT
+games.explodingkittens.Copy card:games.explodingkittens.Card number:kotlin.Int=
+games.explodingkittens.Deed games.explodingkittens.Deed.Alone games.explodingkittens.Deed.Ask games.explodingkittens.Deed.Favor games.explodingkittens.Deed.Retrieve games.explodingkittens.Deed.Steal
+games.explodingkittens.Deed.Alone card:games.explodingkittens.Card
+games.explodingkittens.Deed.Ask of:table.Seat card:games.explodingkittens.Card
+games.explodingkittens.Deed.Favor of:table.Seat
+games.explodingkittens.Deed.Retrieve
+games.explodingkittens.Deed.Steal of:table.Seat
+games.explodingkittens.KittensState hands:list<list<games.explodingkittens.Copy>> deck:list<games.explodingkittens.Copy> contenders:table.Contenders seed:kotlin.Long seconds:kotlin.Int?= hasFives:kotlin.Boolean= discards:list<games.explodingkittens.Copy>= played:list<games.explodingkittens.Copy>= lost:map<table.Seat,games.explodingkittens.Copy>= turn:table.Seat= attacked:kotlin.Int= stage:games.explodingkittens.Stage= notice:table.Notice?=
+games.explodingkittens.Stage games.explodingkittens.Stage.Drawn games.explodingkittens.Stage.Giving games.explodingkittens.Stage.Hiding games.explodingkittens.Stage.Naming games.explodingkittens.Stage.Peeking games.explodingkittens.Stage.Pending games.explodingkittens.Stage.Playing games.explodingkittens.Stage.Retrieving games.explodingkittens.Stage.Stealing
+games.explodingkittens.Stage.Drawn kitten:games.explodingkittens.Copy
+games.explodingkittens.Stage.Giving of:table.Seat
+games.explodingkittens.Stage.Hiding kitten:games.explodingkittens.Copy
+games.explodingkittens.Stage.Naming of:table.Seat
+games.explodingkittens.Stage.Peeking
+games.explodingkittens.Stage.Pending deed:games.explodingkittens.Deed last:table.Seat nopes:kotlin.Int= okayed:list<table.Seat>=
+games.explodingkittens.Stage.Playing
+games.explodingkittens.Stage.Retrieving
+games.explodingkittens.Stage.Stealing of:table.Seat
 games.familyfeud.Answer points:kotlin.Int name:kotlin.String others:list<kotlin.String>
 games.familyfeud.Family RED BLUE
 games.familyfeud.FastMoney players:list<table.Seat>= said:map<kotlin.Int,games.familyfeud.Said>= left:list<kotlin.Int>= opened:kotlin.Int= isWon:kotlin.Boolean=
@@ -1291,6 +1310,7 @@ rules.doodlebluff doodlebluff.drawings=1 doodlebluff.drawings=2 doodlebluff.draw
 rules.dotsandboxes dotsandboxes.boxes=3 dotsandboxes.boxes=4 dotsandboxes.boxes=5 dotsandboxes.boxes=6 dotsandboxes.boxes=8 dotsandboxes.boxes=10
 rules.egyptianratscrew ratscrew.sandwiches=false ratscrew.sandwiches=true ratscrew.marriages=false ratscrew.marriages=true ratscrew.tens=false ratscrew.tens=true ratscrew.runs=false ratscrew.runs=true ratscrew.penalty=1 ratscrew.penalty=2 ratscrew.penalty=3
 rules.euchre euchre.stickTheDealer=false euchre.stickTheDealer=true euchre.alone=false euchre.alone=true euchre.sureWinners=false euchre.sureWinners=true euchre.joker=false euchre.joker=true euchre.farmer=false euchre.farmer=true euchre.steal=false euchre.steal=true euchre.target=5 euchre.target=7 euchre.target=10
+rules.explodingkittens explodingkittens.fives=false explodingkittens.fives=true explodingkittens.faster=false explodingkittens.faster=true explodingkittens.clock=3 explodingkittens.clock=5 explodingkittens.clock=8 explodingkittens.clock=0
 rules.familyfeud
 rules.farkle farkle.target=5000 farkle.target=10000 farkle.opening=0 farkle.opening=500 farkle.opening=1000 farkle.ones=300 farkle.ones=1000
 rules.fivesandthrees fivesAndThrees.target=61 fivesAndThrees.target=121 fivesAndThrees.exact=false fivesAndThrees.exact=true showMoves=false showMoves=true
@@ -1421,7 +1441,7 @@ table.Agent RED BLUE BYSTANDER ASSASSIN
 table.Answer words:kotlin.String writers:list<table.Seat>= isReal:kotlin.Boolean=
 table.Bid count:kotlin.Int face:kotlin.Int?= suit:table.Suit?=
 table.CardColor RED YELLOW GREEN BLUE
-table.CardSet FOUR_SOULS FOUR_SOULS_GOLD_BOX FOUR_SOULS_PLUS FOUR_SOULS_REQUIEM UNO_NO_MERCY NETRUNNER HANABI MAGICAL_ATHLETE QUIDDLER WERE_DOOMED DOMINION MUNCHKIN
+table.CardSet FOUR_SOULS FOUR_SOULS_GOLD_BOX FOUR_SOULS_PLUS FOUR_SOULS_REQUIEM UNO_NO_MERCY NETRUNNER HANABI MAGICAL_ATHLETE QUIDDLER WERE_DOOMED DOMINION MUNCHKIN EXPLODING_KITTENS
 table.CardSign NUMBER LUCKY UNLUCKY PLUS TIMES MINUS DIVIDE SKIP SKIP_ALL REVERSE DISCARD_ALL WILD WILD_REVERSE_DRAW WILD_DRAW WILD_ROULETTE FREEZE FLIP HEART ONE_MORE SWAP STEAL DISCARD
 table.ChessRole PAWN KNIGHT BISHOP ROOK QUEEN KING
 table.Clack SNAP KICK TIP STEP TUB BOARD DIVE TOOTH CAGE FALL
@@ -1429,7 +1449,7 @@ table.Clacked clack:table.Clack at:kotlin.Int loud:kotlin.Int=
 table.Contenders players:kotlin.Int out:list<list<table.Seat>>=
 table.Dartboard.Dart x:kotlin.Int y:kotlin.Int turn:kotlin.Int
 table.Dartboard.Flight millis:kotlin.Int from:kotlin.Int
-table.Deck PLAYING OVAL MERCILESS BANDED NUMERAL DECO COURT LOYALTY MISSION TABLEAU CAMELOT QUEST REGALIA WEIMAR ARTICLES BALLOTS VILLAGE CAREER SALARY HOME STOCK PAPER NOISE PACE CANDY RESOURCE DEVELOPMENT PROGRESS INVASION TRADERS EVENT CLUES LOOT TREASURE MONSTER ROOM CORP RUNNER FIREWORKS RACERS DOOM ILLUMINATED SCRAWLED KINGDOM DUNGEON_DOORS DUNGEON_TREASURES GOALS
+table.Deck PLAYING OVAL MERCILESS BANDED NUMERAL DECO COURT LOYALTY MISSION TABLEAU CAMELOT QUEST REGALIA WEIMAR ARTICLES BALLOTS VILLAGE CAREER SALARY HOME STOCK PAPER NOISE PACE CANDY RESOURCE DEVELOPMENT PROGRESS INVASION TRADERS EVENT CLUES LOOT TREASURE MONSTER ROOM CORP RUNNER FIREWORKS RACERS DOOM ILLUMINATED SCRAWLED KINGDOM DUNGEON_DOORS DUNGEON_TREASURES KITTENS GOALS
 table.DeedGroup BROWN LIGHT_BLUE PINK ORANGE RED YELLOW GREEN DARK_BLUE RAILROAD UTILITY
 table.Desk.Football x:kotlin.Int y:kotlin.Int z:kotlin.Int= turned:kotlin.Int= tipped:kotlin.Int= rolled:kotlin.Int=
 table.DieShape SMALL MEDIUM LARGE CUBE FOUR EIGHT TEN TWELVE TWENTY ROUNDED

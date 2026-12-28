@@ -45,6 +45,7 @@ import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy
 import com.sqftware.gamenight.games.doodlebluff.DoodleBluff
 import com.sqftware.gamenight.games.dotsandboxes.DotsAndBoxes
 import com.sqftware.gamenight.games.euchre.Euchre
+import com.sqftware.gamenight.games.explodingkittens.ExplodingKittens
 import com.sqftware.gamenight.games.familyfeud.FamilyFeud
 import com.sqftware.gamenight.games.farkle.Farkle
 import com.sqftware.gamenight.games.fivesandthrees.FivesAndThrees
@@ -247,7 +248,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Pickup, Avalon, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Chardee, Codenames, Coup, PegGame, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, GoldenBalls, HorseRacing, HotHoops, Hippos, FourSouls, Jeopardy, Kemps, Labyrinth, Mahjong, Mao, Munchkin, Netrunner, Perfection, Pictionary, PressYourLuck, PuppyRacers, Roulette, Scattergories, Scoundrel, SecretHitler, ShadowTheater, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, ThreeCardPoker, Uno, UnoNoMercy, WereDoomed, Werewolf, Millionaire, WoolyWilly, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Avalon, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Chardee, Codenames, Coup, PegGame, Craps, DoodleBluff, RatScrew, ExplodingKittens, Fs, FamilyFeud, GoldenBalls, HorseRacing, HotHoops, Hippos, FourSouls, Jeopardy, Kemps, Labyrinth, Mahjong, Mao, Munchkin, Netrunner, Perfection, Pictionary, PressYourLuck, PuppyRacers, Roulette, Scattergories, Scoundrel, SecretHitler, ShadowTheater, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, ThreeCardPoker, Uno, UnoNoMercy, WereDoomed, Werewolf, Millionaire, WoolyWilly, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test
@@ -300,7 +301,7 @@ class CatalogTest {
     fun theGamesThatAreRacesSaySo() {
         leaveToCiWhenQuick()
 
-        assertEquals(listOf(Pickup, Bs, Chardee, Coup, RatScrew, Fs, FamilyFeud, FourSouls, Jeopardy, Kemps, Mahjong, Munchkin, Perfection, Pictionary, PressYourLuck, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, UnoNoMercy, WereDoomed, Millionaire), Catalog.parallelStream().filter { it.comesToARace() }.toList())
+        assertEquals(listOf(Pickup, Bs, Chardee, Coup, RatScrew, ExplodingKittens, Fs, FamilyFeud, FourSouls, Jeopardy, Kemps, Mahjong, Munchkin, Perfection, Pictionary, PressYourLuck, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, UnoNoMercy, WereDoomed, Millionaire), Catalog.parallelStream().filter { it.comesToARace() }.toList())
     }
 
     private fun <S> Game<S>.comesToARace(): Boolean {

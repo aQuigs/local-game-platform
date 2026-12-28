@@ -527,6 +527,19 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M42.2 36.7C42.5 35 44.1 33.9 45.8 34.2C47.5 34.5 48.6 36.1 48.3 37.8C48 39.5 46.4 40.6 44.7 40.3C43.1 40 41.9 38.4 42.2 36.7ZM38.2 40.5C38.5 38.8 40 37.6 41.8 38C43.5 38.2 44.5 39.9 44.2 41.5C43.9 43.2 42.4 44.4 40.7 44.1C38.9 43.7 37.9 42.1 38.2 40.5ZM44.8 41.6C45.1 40 46.6 38.8 48.3 39.1C50.1 39.4 51.1 41 50.8 42.7C50.5 44.4 49 45.5 47.2 45.2C45.5 44.9 44.5 43.3 44.8 41.6ZM42.9 40.3C43.1 39.3 44 38.6 45 38.8C46 39 46.6 39.9 46.5 40.9C46.3 41.9 45.4 42.5 44.4 42.4C43.4 42.2 42.7 41.3 42.9 40.3ZM44.6 41.2L45.6 47.3L41.5 46.5Z"/>
     </symbol>
 
+    <symbol id="ExplodingKittens" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="none" stroke="#1e1b16" stroke-width="5" d="M32 18C32 10 38 7 45 9"/>
+        <path fill="none" stroke="#c9a56a" stroke-width="2.200" d="M32 18C32 10 38 7 45 9"/>
+        <path fill="#f2a51f" stroke="#1e1b16" stroke-width="1.600" d="M48 1L50 5.500L54.500 3L53 8L58.500 9.500L53.500 12L55.500 16.500L50.500 14.500L48 18.500L46.500 14L41.500 14.500L44.500 10.500L41 7L46 6Z"/>
+        <path fill="#fbe36b" stroke="none" d="M49 6L51 8.500L53 10L50.500 11.500L49 13.500L47.500 11L45.500 10L48 8.500Z"/>
+        <path fill="#3b3a3f" stroke="#1e1b16" d="M12 33L11 15L25 21.500Q32 19.500 39 21.500L53 15L52 33A21 21 0 1 1 12 33Z"/>
+        <path fill="#e58f8f" stroke="none" d="M14.500 26L14 19.500L20.500 22.500ZM49.500 26L50 19.500L43.500 22.500Z"/>
+        <path fill="#f6d54a" stroke="#1e1b16" d="M16.500 36Q22 29.500 28 36Q22 42.500 16.500 36ZM47.500 36Q42 29.500 36 36Q42 42.500 47.500 36Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="3" d="M22.300 34V38M41.700 34V38"/>
+        <path fill="#e58f8f" stroke="#1e1b16" stroke-width="1.400" d="M29 43H35L32 46.500Z"/>
+        <path fill="none" stroke="#f5efe2" stroke-width="1.800" d="M32 47Q31 52 26 50.500M32 47Q33 52 38 50.500M22 45L12.500 43.500M22 48L13.500 50M42 45L51.500 43.500M42 48L50.500 50"/>
+    </symbol>
+
     <symbol id="FamilyFeud" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#f08a12" stroke="#1e1b16" d="M9 6H55Q61 6 61 12V52Q61 58 55 58H9Q3 58 3 52V12Q3 6 9 6Z"/>
         <path fill="#2463ad" stroke="#1e1b16" d="M9 12H55V24H9ZM9 26H55V38H9ZM9 40H55V52H9Z"/>
