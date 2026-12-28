@@ -141,6 +141,7 @@ a { color: var(--gold); }
 .tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--outline); }
 .tabs button { flex: auto; padding: 8px 6px; white-space: nowrap; border: 0; border-radius: 0; color: var(--soft); font-weight: 600; }
 .tabs [aria-selected=true] { box-shadow: inset 0 -3px var(--gold); color: var(--gold); }
+.sheet > .tabs { position: sticky; z-index: 1; top: 0; background: var(--felt-raised); }
 .doors { display: flex; gap: 8px; }
 .doors .door { flex: 1; }
 :is(.sheet, .table, .loom) .gear { flex: none; padding: 4px 8px; }

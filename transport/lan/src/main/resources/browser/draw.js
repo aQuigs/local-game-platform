@@ -162,6 +162,12 @@ function filters(playing, browsing, act) {
     ];
 }
 
+/** Has `open` show another of the `tabs`, from its first game even where they have stayed in view over games further down, as in the app. */
+function openTab(tabs, open) {
+    open();
+    scrollBy(0, Math.min(0, tabs.previousElementSibling.getBoundingClientRect().bottom));
+}
+
 /** A vote on the next game, with a tab for what has votes and one for each category of the games that what `browsing` says narrows it to, which says the medium of the open one too. */
 function vote({ place, returning, chat }, browsing, act) {
     const { ballot, host, players, seat } = place;
@@ -188,7 +194,7 @@ function vote({ place, returning, chat }, browsing, act) {
         h('h1', {}, 'Vote on next game'),
         h('p', { class: 'status' }, "Check every game you'd play."),
         filters(playing, browsing, act),
-        h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...categories].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list({ medium: kind }) }, CATEGORIES[kind] ?? 'Voted'))),
+        h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...categories].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: ({ currentTarget }) => openTab(currentTarget.parentElement, () => act.list({ medium: kind })) }, CATEGORIES[kind] ?? 'Voted'))),
         open === VOTED && voted === 0 && h('p', {}, 'No votes yet.'),
         open !== VOTED && shown.length === 0 && h('p', {}, 'No games match.'),
         tiles(gamesOf(open).filter((game) => !niche.includes(game))),
