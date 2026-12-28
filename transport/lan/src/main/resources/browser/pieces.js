@@ -226,7 +226,7 @@ export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {
 const cameFrom = ({ place, sources }) => (place?.type !== 'cell' && sources?.length === 1 ? keyOf(sources[0]) : undefined);
 
 /** By which a piece's flight from pile to pile is followed, and known at both ends if its `face` is seen. */
-const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined, 'data-of': deckOf(pile), 'data-cards': lookOf(pile).isCard, 'data-from': cameFrom(pile) });
+const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': pile.pieces.length, 'data-face': face ?? undefined, 'data-of': deckOf(pile), 'data-kind': pile.kind, 'data-from': cameFrom(pile) });
 
 /** What the cards of a pile are of, if not playing cards. */
 export const deckOf = (pile) => pile.deck ?? document.documentElement.dataset.deck;
@@ -551,22 +551,27 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+/** How a token is seen, and is while it is held, where that differs. */
+function tokenSeen({ picture, held = picture, turn = 0 }, looks) {
+    const [lying, inHand] = [picture, held].map((seen) => tokenAt(seen, turn));
+
+    return { style: looks.includes('picked') ? inHand : lying, 'data-held': inHand === lying ? undefined : inHand };
+}
+
 /** A token stretched to whatever shape its place is, as the app's ModelLook draws it. */
 function drawModel(pile, position, looks = '') {
-    const { picture, name, turn } = pile.pieces[position];
+    const { picture, name } = pile.pieces[position];
+    const { style, ...held } = tokenSeen(pile.pieces[position], looks);
 
     const hangs = Boolean(sheetOf(picture)?.[5]);
-    // Never by the time of day, since a page drawn again keeps its pieces, and they would jump
+    // Never by the time of day, since a page drawn again keeps its pieces, and they would jump. It swings as it changes (`jolt`) rather than go anywhere
     const sway = hangs ? `; --into: ${-(picture * 370 % 1900)}ms` : '';
 
-    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${hangs ? 'hangs' : ''} ${looks}`, role: 'img', 'aria-label': name, 'data-hangs': hangs ? dieAt(pile, position) : undefined, style: `${tokenAt(picture, turn)}${sway}` });
+    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${hangs ? 'hangs' : ''} ${looks}`, role: 'img', 'aria-label': name, 'data-hangs': hangs ? dieAt(pile, position) : undefined, style: style + sway, ...held, ...(!hangs && followed(pile, name)) });
 }
 
 function drawToken(pile, position, looks = '', onclick = undefined) {
-    const { picture, held = picture, turn = 0 } = pile.pieces[position];
-    const [lying, inHand] = [picture, held].map((seen) => tokenAt(seen, turn));
-
-    return drawOnBoard(pile, position, looks, 'token', h('i', { style: looks.includes('picked') ? inHand : lying, 'data-held': inHand === lying ? undefined : inHand }), onclick);
+    return drawOnBoard(pile, position, looks, 'token', h('i', tokenSeen(pile.pieces[position], looks)), onclick);
 }
 
 /** As the app's SquareTileLook and HexTileLook. */

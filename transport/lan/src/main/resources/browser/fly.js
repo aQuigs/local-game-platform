@@ -50,11 +50,11 @@ function look(page, played = []) {
     const piles = new Map();
 
     for (const node of page.querySelectorAll('[data-pile]:not(.preview *, .tried)')) {
-        const { pile, count, face, first, of, cards: areCards, from, position } = node.dataset;
+        const { pile, count, face, first, of, kind, from, position } = node.dataset;
         const { place, number = place } = node.parentElement.dataset;
         const turn = node.matches('.domino') ? parseFloat(getComputedStyle(node).rotate) || 0 : 0;
 
-        if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, areCards, from, cards: [] });
+        if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, kind, from, cards: [] });
         const cell = node.closest('.cell');
         piles.get(pile).cards.push({ node, place: number, face, first, position: Number(position), isPlayed: played.includes(`${pile}@${position}`), turn, lies: node.closest('.chains > div')?.style.cssText, box: node.getBoundingClientRect(), cell, html: (cell || face) && node.outerHTML });
     }
@@ -105,7 +105,7 @@ function fly({ node, box, cell, first, turn }, { box: from, cell: left, first: w
 
 /** Has a token look for so many `ms` as it does while it is held, as the app's `Piece.inHand`. */
 function hold(node, ms) {
-    const token = node.querySelector(':scope > [data-held]');
+    const token = node.matches('[data-held]') ? node : node.querySelector(':scope > [data-held]');
 
     token?.animate(Object.fromEntries(token.dataset.held.split('; ').map((each) => each.split(': ')).map(([what, is]) => [what, [is, is]])), ms);
 }
@@ -429,9 +429,9 @@ export function flying(page, change, { played, won, added = [], rolled = [], isC
     const isKnown = ({ node }) => known.has(node) || come.get(node);
     const others = (pile) => (pile ? pile.count - pile.cards.filter(isKnown).length : 0);
 
-    // Of the same deck, and no token from a hand of cards
-    function sourceOf({ of, areCards }) {
-        const [loser, lost] = [...before].find(([key, pile]) => pile.of === of && pile.areCards === areCards && others(pile) > others(now.get(key))) ?? [];
+    // Of the same kind and deck, as the app's `sortOf`, so that no board comes out of a token
+    function sourceOf({ of, kind }) {
+        const [loser, lost] = [...before].find(([key, pile]) => pile.of === of && pile.kind === kind && others(pile) > others(now.get(key))) ?? [];
         const left = lost?.cards.filter((card) => !isKnown(card)) ?? [];
         const stay = now.get(loser)?.cards ?? [];
         const missing = left.filter(({ face }) => face && !stay.some((card) => card.face === face));

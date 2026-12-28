@@ -10,6 +10,10 @@ fun <S> Game<S>.offered(state: S, seat: Seat): List<Choice<S>> = if (outcome(sta
 operator fun PilePlace.Cell.contains(other: PilePlace.Cell): Boolean =
     other.column >= column && other.row >= row && other.column + other.columns <= column + columns && other.row + other.rows <= row + rows
 
+/** Whether any of [other] is under or over this. */
+fun PilePlace.Cell.isOver(other: PilePlace.Cell): Boolean =
+    column < other.column + other.columns && other.column < column + columns && row < other.row + other.rows && other.row < row + rows
+
 fun <S> Game<S>.legalMoves(state: S, seat: Seat): List<Move> = offered(state, seat).map { it.move }
 
 /** [state] once [seat] has made [move], which it must have been offered. */

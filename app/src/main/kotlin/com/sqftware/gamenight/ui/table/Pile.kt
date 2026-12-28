@@ -36,9 +36,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
@@ -46,6 +49,7 @@ import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -86,6 +90,7 @@ import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.isToRead
+import com.sqftware.gamenight.ui.pieces.around
 import com.sqftware.gamenight.ui.pieces.ChipStacks
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.CARD_CORNER
@@ -526,7 +531,14 @@ internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: In
     // What there are only words for among what lies before someone else, as a gift to them, nobody has to be told of all the time
     val isQuiet = pile.id.seat.let { it != null && it != pieces.seat } && !pieces.offer.dims(pile.id) && pieces.offer.playing(pile.id, position) == null
 
-    return (if (!pile.isOutlined && (picked || !isQuiet && pieces.offer.shows(pile.id, position) && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY)) ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: (if (pile.pieces.size > 1) pile.pieceCut else pile.outline)) else this).toPick(pieces, pile, position)
+    val isRinged = picked || !isQuiet && pieces.offer.shows(pile.id, position) && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY
+
+    return when {
+        !isRinged || pile.isOutlined && !pile.kind.look.isFilling -> toPick(pieces, pile, position)
+        // A printed space shows no ring around its cell, so the piece itself has one
+        pile.isOutlined -> toPick(pieces, pile, position).contoured(if (picked) Ring else Ring / 2, touchable)
+        else -> ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: (if (pile.pieces.size > 1) pile.pieceCut else pile.outline)).toPick(pieces, pile, position)
+    }
 }
 
 /** Touched to pick the piece at [position], or to put it back. */
@@ -552,6 +564,19 @@ internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp, inset: Dp = 0.
     for ((ink, thickness) in listOf(Color.Black.copy(alpha = 0.75f) to stroke + 2.dp.toPx(), color to stroke)) {
         translate(-out / 2, -out / 2) { drawOutline(outline, ink, style = Stroke(thickness)) }
     }
+}
+
+/** Ringed along the edge of its own picture, whatever shape that has. */
+private fun Modifier.contoured(width: Dp, color: Color): Modifier = drawWithContent {
+    // With a dark edge, as `ringed` has
+    for ((ink, reach) in listOf(Color.Black.copy(alpha = 0.75f) to (width + 1.dp).toPx(), color to width.toPx())) {
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(Rect(-reach, -reach, size.width + reach, size.height + reach), Paint().apply { colorFilter = ColorFilter.tint(ink) })
+            for (turn in 0 until 360 step 45) around(Offset.Zero, reach, turn.toFloat()).let { (x, y) -> translate(x, y) { this@drawWithContent.drawContent() } }
+            canvas.restore()
+        }
+    }
+    drawContent()
 }
 
 /** For words on screen that a pile's own description says too. */

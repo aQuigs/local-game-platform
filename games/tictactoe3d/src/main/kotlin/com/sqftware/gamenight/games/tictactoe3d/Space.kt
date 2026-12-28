@@ -2,11 +2,9 @@ package com.sqftware.gamenight.games.tictactoe3d
 
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
-import com.sqftware.gamenight.table.Point
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.cellAt
-import com.sqftware.gamenight.table.outlines
 import kotlinx.serialization.Serializable
 
 private const val SIDE = 3
@@ -52,11 +50,7 @@ internal enum class Shelves(val print: PrintedBoard, private val sets: Int, priv
     }
 
     /** Where a marble in a [space] is seen. */
-    fun cell(space: Space): PilePlace.Cell {
-        val corners = print.outlines.getValue(space.pile.name).corners
-        val middle = Point(corners.map { it.x }.average().toInt(), corners.map { it.y }.average().toInt())
-
+    fun cell(space: Space): PilePlace.Cell =
         // Most of it stands out of its hollow
-        return print.cellAt(middle, marble, marble, up = marble * 3 / 4).copy(shade = Shade.OUTLINED)
-    }
+        print.cellAt(space.pile.name, marble, marble, up = marble * 3 / 4).copy(shade = Shade.OUTLINED)
 }

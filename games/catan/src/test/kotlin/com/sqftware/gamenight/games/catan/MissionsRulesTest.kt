@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.endTurn
+import com.sqftware.gamenight.table.isOver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -82,8 +83,6 @@ class MissionsRulesTest {
 
     @Test
     fun nothingAroundTheMapLiesOverAnythingElse() {
-        fun PilePlace.Cell.isOver(other: PilePlace.Cell) = column < other.column + other.columns && other.column < column + columns && row < other.row + other.rows && other.row < row + rows
-
         for ((scenario, players) in ExplorersPirates.scenarios.flatMap { scenario -> listOf(4, 6).filter { it <= (scenario.most ?: 6) }.map { scenario to it } }) voyage(scenario, players).run {
             val coins = frame.coins!!
             val around = frame.run { missions.take(scenario.missions.size) + bank.take(Resource.RAW.size) + listOf(coins.bank, coins.own, asked, given, pieces, stone, dice) }

@@ -9,11 +9,16 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.drag
+import com.sqftware.gamenight.games.peggame.PegGame
+import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
@@ -24,6 +29,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
@@ -93,6 +99,19 @@ class ModelTest {
         assertTrue("$ys of ${tray.center.y} to ${there.center.y}", ys.all { it > (tray.center.y + there.center.y) / 2 })
     }
 
+    @Test
+    fun onABoardOfPrintedSpacesAPickedOneIsMarkedAlongItsOwnEdge() {
+        val set = Match.start(PegGame, players = 1, Rules.DEFAULT, seed = 1).run { checkNotNull(play(ann, snapshot(ann).moves.first(), version)) }.snapshot(ann)
+        val tee = PileId("31", ann)
+        compose.show { GameTable(TableUi(set.view, listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to set.moves)), onMove = { _, _ -> }) }
+        val (head, left, right) = bounds(tee).deflate(2f).run { listOf(topCenter, bottomLeft, bottomRight) }
+        fun seen() = compose.pixels().let { pixels -> listOf(head, left, right).map { (x, y) -> pixels[x.toInt(), y.toInt()] } }
+        val before = seen()
+
+        compose.onNodeWithTag(pileTag(tee)).performClick()
+        assertEquals("Only over its head, not at the corners of its cell", listOf(true, false, false), seen().zip(before) { now, then -> now != then })
+    }
+
     private fun bounds(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).fetchSemanticsNode().boundsInRoot
 
     @Test
@@ -112,6 +131,22 @@ class ModelTest {
 
         compose.drag(held, held + Offset(square.width * 1.1f, -square.height))
         assertEquals(listOf(plays[1]), played)
+    }
+
+    @Test
+    fun itIsDroppedWhereTheFingerLiftedThoughItWasNotSeenToGetThere() {
+        show()
+        val square = bounds(squares[0])
+        val held = bounds(ship).run { Offset(left + width / 6, center.y) }
+
+        // Not at once, for the table to be drawn with it picked
+        compose.onRoot().performTouchInput { down(held) }
+        compose.onRoot().performTouchInput { moveBy(Offset(0f, -viewConfiguration.touchSlop * 2)) }
+        compose.onRoot().performTouchInput {
+            updatePointerTo(0, held + Offset(square.width, -square.height))
+            up()
+        }
+        compose.runOnIdle { assertEquals(listOf(plays[1]), played) }
     }
 
     @Test

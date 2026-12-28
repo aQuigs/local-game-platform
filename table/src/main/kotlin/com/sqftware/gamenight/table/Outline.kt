@@ -15,6 +15,8 @@ data class Point(val x: Int, val y: Int) {
 data class Outline(val corners: List<Point>) {
     private val sides = corners.zip(corners.drop(1) + corners.first())
 
+    val middle: Point get() = Point(corners.map { it.x }.average().toInt(), corners.map { it.y }.average().toInt())
+
     fun turned(quarters: Int): Outline = Outline(corners.map { it.turned(quarters) })
 
     /** How far a point is from it, in thousandths, which is 0 anywhere in it. */
@@ -30,11 +32,12 @@ data class Outline(val corners: List<Point>) {
     }
 }
 
-/** `tools/darktower.py`, `tools/shelves.html` and `tools/parcheesi.py` make their files. */
+/** `tools/darktower.py`, `tools/shelves.html`, `tools/parcheesi.py` and `tools/peggame.html` make their files. */
 private val darktower by lazy { outlinesIn("board/darktower.txt") }
 private val shelves by lazy { outlinesIn("board/shelves.txt") }
 private val shelfSets by lazy { outlinesIn("board/shelf_sets.txt") }
 private val parcheesi by lazy { outlinesIn("board/parcheesi.txt") }
+private val peggame by lazy { outlinesIn("board/peggame.txt") }
 
 private fun outlinesIn(path: String): Map<String, Outline> = stock(path).associate { line ->
     val words = line.split(' ')
@@ -48,6 +51,7 @@ val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
     PrintedBoard.SHELVES -> shelves
     PrintedBoard.SHELF_SETS -> shelfSets
     PrintedBoard.PARCHEESI -> parcheesi
+    PrintedBoard.PEGGAME -> peggame
     else -> emptyMap()
 }
 
@@ -83,6 +87,9 @@ fun PrintedBoard.cellAt(point: Point, columns: Int, rows: Int, up: Int = rows / 
 
     return bare((cells(point.x) - columns / 2).coerceIn(0, this.columns - columns), this.rows - this.columns + cells(point.y) - up, columns, rows)
 }
+
+/** The same for the middle of the printed [space] of this name. */
+fun PrintedBoard.cellAt(space: String, columns: Int, rows: Int, up: Int = rows / 2): PilePlace.Cell = cellAt(outlines.getValue(space).middle, columns, rows, up)
 
 /** How many times as large as all of it a part of a board is at most, when that is looked at closely. */
 private const val CLOSEST = 2.5f
