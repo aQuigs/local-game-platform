@@ -85,11 +85,11 @@ class FlightTest {
 
     private fun PixelMap.within(box: Rect) = (box.left.toInt() until box.right.toInt()).flatMap { x -> (box.top.toInt() until box.bottom.toInt()).map { y -> this[x, y] } }
 
-    /** A piece twice as high as it is wide, on the left where it goes [from] or else on the right. */
-    private fun tall(from: Boolean): TableView {
-        fun place(id: String, column: Int, isThere: Boolean) = PileView(PileId(id), id, PileLayout.STACK, listOfNotNull(Token(2, "Red peg").takeIf { isThere }), bare(column, 70, 10, 20), kind = PieceKind.MODEL)
+    /** A piece twice as high as it is wide, on the left where it goes [from], where it may have been [lying], or else on the right. */
+    private fun tall(from: Boolean, lying: Boolean = false): TableView {
+        fun place(id: String, cell: PilePlace.Cell, isThere: Boolean) = PileView(PileId(id), id, PileLayout.STACK, listOfNotNull(Token(2, "Red peg").takeIf { isThere }), cell, kind = PieceKind.MODEL)
 
-        return TableView(listOf(place("from", 10, from), place("to", 80, !from)), board = PrintedBoard.PERFECTION)
+        return TableView(listOf(place("from", if (lying) bare(10, 70, 20, 10) else bare(10, 70, 10, 20), from), place("to", bare(80, 70, 10, 20), !from)), board = PrintedBoard.PERFECTION)
     }
 
     private fun top(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.y
@@ -248,6 +248,19 @@ class FlightTest {
 
         compose.mainClock.advanceTimeBy(400)
         assertNotEquals(bare.within(place), compose.pixels().within(place))
+    }
+
+    @Test
+    fun aPieceThatLayOnItsSideFliesInTheShapeItWillStandIn() {
+        fun box(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        view = tall(from = true, lying = true)
+        show()
+
+        compose.runOnUiThread { view = tall(from = false, lying = true) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(50)
+        val (place, flying) = box(pileTag(PileId("to"))) to box(flightTag(PiecePlace(PileId("to"), 0)))
+        assertEquals("$flying", place.height / place.width, flying.height / flying.width, 0.1f)
     }
 
     @Test

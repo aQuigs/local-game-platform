@@ -838,7 +838,7 @@ private fun FilledCell(pile: PileView, owner: SeatUi?, touch: Touch?, timer: Tim
     Box(modifier.then(dragged).padding(1.dp).pile(pile, owner, touch, 0.dp).then(picking)) {
         val solid = if (aimed != null) AIMED else if (0 in pile.faded) PASSED else 1f
 
-        Filling(shown, timer, Modifier.alpha(solid).then(if (pile.kind.look is FillingLook) Modifier.unseenOnItsWay(PiecePlace(pile.id, 0)) else Modifier))
+        Filling(shown, timer, Modifier.alpha(solid).then(if (pile.kind.look is FillingLook) Modifier.asItArrives(PiecePlace(pile.id, 0)) else Modifier))
     }
 }
 

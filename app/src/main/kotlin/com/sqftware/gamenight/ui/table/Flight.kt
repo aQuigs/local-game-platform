@@ -128,6 +128,9 @@ data class Lie(val middle: Offset, val high: Float, val turn: Float = 0f, val wi
         return abs(x) <= wide / 2 && abs(y) <= high / 2
     }
 
+    /** As long as it is, in the shape of [other]. */
+    fun shapedAs(other: Lie) = (maxOf(wide, high) / maxOf(other.wide, other.high)).let { copy(high = other.high * it, wide = other.wide * it) }
+
     /** Part of the way [to] another, turning no farther than it has to. */
     fun toward(to: Lie, part: Float) = Lie(lerp(middle, to.middle, part), lerp(high, to.high, part), turn + part * ((to.turn - turn + 180).mod(360f) - 180), lerp(wide, to.wide, part))
 }
@@ -458,7 +461,12 @@ fun Flying(flight: Flight, view: TableView) {
                             val part = FastOutSlowInEasing.transform(leg.part(flight.progress.value))
                             // One that takes up where it was and more grows from its middle
                             val grows = to != null && to.high > from.high * 2 && (to.middle - from.middle).getDistance() < to.high
-                            val start = if (grows) from.copy(middle = to.middle) else from
+                            val start = when {
+                                grows -> from.copy(middle = to.middle)
+                                // Its picture is already the one for where it goes, which the shape it had would squash
+                                to != null && look.isFilling -> from.shapedAs(to)
+                                else -> from
+                            }
                             val cell = drawn.piles[leg.to.pile]
                             val at = if (to != null && cell != null && leg.via.isNotEmpty()) glided(start, to, cell, leg.via, part) else start.toward(to ?: start, part)
 
@@ -546,18 +554,21 @@ private fun Dragged(drawn: Drawn, view: TableView) {
 @Composable
 fun Modifier.drawnAs(pile: PileId): Modifier = drawnIn(LocalFlight.current.drawn.piles, pile)
 
-/** What is on its way to [place] is not seen there yet. */
+/** What is on its way to [place] is not seen there yet, and what the host is slow to confirm there is faint. */
 @Composable
-internal fun Modifier.unseenOnItsWay(place: PiecePlace): Modifier = LocalFlight.current.let { flight -> if (flight.isArriving(place)) graphicsLayer { alpha = flight.alphaAt(place) } else this }
+internal fun Modifier.asItArrives(place: PiecePlace): Modifier {
+    val flight = LocalFlight.current
+    val unsure = LocalUnsure.current
 
-/** A card that is on its way here is not seen here yet, nor one that is dragged off, and one the host is slow to confirm is faint. */
+    return if (flight.isArriving(place)) graphicsLayer { alpha = flight.alphaAt(place) } else if (place in unsure.places) graphicsLayer { alpha = unsure.seen() } else this
+}
+
+/** A card is seen here as it arrives, but not while it is dragged off. */
 @Composable
 fun Modifier.drawnAs(card: PiecePlace): Modifier {
     val flight = LocalFlight.current
-    val unsure = LocalUnsure.current
-    val arriving = if (!flight.isArriving(card) && card in unsure.places) graphicsLayer { alpha = unsure.seen() } else unseenOnItsWay(card)
 
-    return arriving.drawWithContent { if (!flight.drawn.drag.holds(card)) drawContent() }.drawnIn(flight.drawn.cards, card)
+    return asItArrives(card).drawWithContent { if (!flight.drawn.drag.holds(card)) drawContent() }.drawnIn(flight.drawn.cards, card)
 }
 
 @Composable
