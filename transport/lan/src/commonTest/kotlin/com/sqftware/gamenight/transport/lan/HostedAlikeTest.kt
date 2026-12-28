@@ -38,12 +38,27 @@ class HostedAlikeTest {
         assertEquals("heard a move", answer)
     }
 
+    /** An iPhone holds on to the port of a line that its own end hung up, unless told not to. */
+    @Test
+    fun aTableOpenedAgainAtOnceHasThePortItHad() = runBlocking(Dispatchers.Default) {
+        suspend fun open(port: Int) = hostOverLan(serve = { line -> line.send("welcome") }, port) { opened ->
+            visitOverSocket("127.0.0.1", opened) { it.incoming.first() }
+            opened
+        }
+
+        withTimeout(30.seconds) {
+            val port = open(port = 0)
+
+            assertEquals(port, open(port))
+        }
+    }
+
     @Test
     fun aBrowserIsServedThePageAndWhatItStartsWith() = hosting { port ->
         suspend fun get(file: String): HttpResponse = HttpClient(CIO).use { it.get("http://127.0.0.1:$port/$file") }
 
-        val types = mapOf("" to "text/html", "scripts" to "application/json", "style.css" to "text/css", "desk.webp" to "image/webp").mapValues { (file) -> get(file).contentType()?.withoutParameters().toString() }
-        assertEquals(mapOf("" to "text/html", "scripts" to "application/json", "style.css" to "text/css", "desk.webp" to "image/webp"), types)
+        val types = mapOf("" to "text/html", "scripts" to "application/json", "style.css" to "text/css", "desk.webp" to "image/webp")
+        assertEquals(types, types.mapValues { (file) -> get(file).contentType()?.withoutParameters().toString() })
         assertEquals(404, get("nothing.webp").status.value)
 
         val zipped = get("desk.webp")

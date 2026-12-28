@@ -32,9 +32,8 @@ class PhoneNetwork : LocalNetwork {
         try {
             generateSequence(first.value) { it.pointed.ifa_next }.map { it.pointed }
                 .filter { it.ifa_flags.toInt() and IFF_UP != 0 && it.ifa_flags.toInt() and IFF_LOOPBACK == 0 }
-                .mapNotNull { up -> up.ifa_addr?.pointed?.ipv4()?.let { checkNotNull(up.ifa_name).toKString() to it } }
-                .groupBy({ (name) -> name }, { (_, address) -> address })
-                .map { (name, addresses) -> Link(kindOf(name), addresses) }
+                .mapNotNull { up -> up.ifa_addr?.pointed?.ipv4()?.let { Link(kindOf(checkNotNull(up.ifa_name).toKString()), listOf(it)) } }
+                .toList()
         } finally {
             freeifaddrs(first.value)
         }

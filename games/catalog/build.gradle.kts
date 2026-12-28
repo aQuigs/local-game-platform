@@ -28,6 +28,8 @@ val playOnJava = tasks.register<Test>("playOnJava") {
     systemProperty("played", played.get().asFile.path)
 }
 
+putResourcesBesideTests()
+
 tasks.named<Copy>("resourcesBesideTest") {
     dependsOn(playOnJava)
     from(layout.buildDirectory.dir("played"))

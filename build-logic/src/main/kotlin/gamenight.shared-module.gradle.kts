@@ -64,4 +64,3 @@ tasks.register<Test>("testDebugUnitTest") {
 }
 
 limitTests()
-putResourcesBesideTests()

@@ -2,8 +2,6 @@ plugins {
     id("org.jetbrains.kotlin.multiplatform")
 }
 
-putResourcesBesideTests()
-
 // The ports on an iPhone, as the module device has them on Android
 kotlin {
     iosArm64()

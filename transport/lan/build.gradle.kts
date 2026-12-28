@@ -22,6 +22,8 @@ dependencies {
     testFixturesImplementation(libs.junit)
 }
 
+putResourcesBesideTests()
+
 // Never among the main resources, which the app would then have beside its own of the same files
 tasks.processTestFixturesResources {
     from(listOf("app/src/main/res/font", "app/src/main/res/drawable-nodpi", "app/src/main/res/raw", "sounds/raw").map(rootDir::resolve)) {

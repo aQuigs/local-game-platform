@@ -22,3 +22,8 @@ fun testsOf(part: String, modules: List<Project>) = tasks.register("test$part") 
 
 repeat(gameParts) { part -> testsOf("Games${part + 1}", dealt.filterIndexed { index, _ -> index % gameParts == part }) }
 testsOf("Others", others)
+
+tasks.register("testOnIphone") {
+    description = "Runs in the iPhone Simulator whatever has tests for it, which takes a Mac with Xcode."
+    dependsOn(subprojects.filter { it.file("src/commonTest").exists() || it.file("src/iosTest").exists() }.map { "${it.path}:iosSimulatorArm64Test" })
+}

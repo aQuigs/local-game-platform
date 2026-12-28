@@ -6,6 +6,8 @@ import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.http.HttpHeaders
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
+import io.ktor.server.cio.CIOApplicationEngine
+import io.ktor.server.engine.connector
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.routing
@@ -80,7 +82,13 @@ suspend fun <T> hostOverSocket(
     alongside: Route.() -> Unit = {},
     whileOpen: suspend (port: Int) -> T,
 ): T {
-    fun tableOn(port: Int) = embeddedServer(io.ktor.server.cio.CIO, port = port) {
+    fun listenOn(port: Int): CIOApplicationEngine.Configuration.() -> Unit = {
+        // For a table that is opened again at once to have the port it had, which its last guests' lines hold on to for a while
+        reuseAddress = true
+        connector { this.port = port }
+    }
+
+    fun tableOn(port: Int) = embeddedServer(io.ktor.server.cio.CIO, configure = listenOn(port)) {
         install(io.ktor.server.websocket.WebSockets) {
             pingPeriod = askEvery
             timeout = askEvery * 2

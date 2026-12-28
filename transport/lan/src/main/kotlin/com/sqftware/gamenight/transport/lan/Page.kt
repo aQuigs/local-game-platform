@@ -22,7 +22,6 @@ import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.LitSum
 import com.sqftware.gamenight.table.MarbleLook
 import com.sqftware.gamenight.table.MarbleMake
-import com.sqftware.gamenight.table.Memo
 import com.sqftware.gamenight.table.Outline
 import com.sqftware.gamenight.table.Paper
 import com.sqftware.gamenight.table.Patch
@@ -73,6 +72,8 @@ import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
 
 /** All that the page asks for but its modules, which come in [one answer][scripts]. */
@@ -123,11 +124,12 @@ fun Route.page(browsers: Browsers) {
         if (opensAppsUnasked && "stayed" !in request.queryParameters) respondText(ask.replace("INTENT", intentTo(browsers)), ContentType.Text.Html)
         else respondZipped(whole, ContentType.Text.Html)
     }
-    val zippedMedia = Memo<String, ByteArray?> { browsers.media.read(it)?.zipped() }
+    // Only files that there are, or anyone could fill the memory by asking for others
+    val zippedMedia = MutableStateFlow(emptyMap<String, ByteArray>())
     get("/{file}") {
         val file = call.parameters["file"].orEmpty()
         val type = MEDIA.matchEntire(file)?.let { TYPES.getValue(it.groupValues[1]) }
-        val zipped = type?.let { zippedMedia[file] }
+        val zipped = type?.let { zippedMedia.value[file] ?: browsers.media.read(file)?.zipped()?.also { made -> zippedMedia.update { it + (file to made) } } }
 
         if (zipped == null) call.respond(HttpStatusCode.NotFound) else call.respondKept(zipped, type)
     }
@@ -155,7 +157,8 @@ fun Route.page(browsers: Browsers) {
 
 /** For a browser to keep, but ask about at every use, since another host may have this address tomorrow: one that has the same already is sent nothing. */
 private suspend fun ApplicationCall.respondKept(zipped: ByteArray, type: ContentType) {
-    val edition = "${zipped.size}-${zipped.contentHashCode().toUInt()}"
+    // How gzip ends: with a checksum of what is in it, and its length
+    val edition = zipped.copyOfRange(zipped.size - 2 * Int.SIZE_BYTES, zipped.size).toHexString()
     response.header(HttpHeaders.CacheControl, "no-cache")
     response.header(HttpHeaders.ETag, "\"$edition\"")
     // For the page to tell how far it is, as a browser counts only what it has unzipped

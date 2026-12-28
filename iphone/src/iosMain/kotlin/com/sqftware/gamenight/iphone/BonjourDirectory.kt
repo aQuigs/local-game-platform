@@ -24,6 +24,7 @@ import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
@@ -36,6 +37,7 @@ import kotlinx.io.IOException
 import platform.darwin.DNSServiceBrowse
 import platform.darwin.DNSServiceErrorType
 import platform.darwin.DNSServiceGetAddrInfo
+import platform.darwin.DNSServiceRef
 import platform.darwin.DNSServiceRefDeallocate
 import platform.darwin.DNSServiceRefVar
 import platform.darwin.DNSServiceRegister
@@ -58,9 +60,10 @@ class BonjourDirectory : TableDirectory {
     override suspend fun announce(sign: Sign, port: Int): Nothing {
         val words = sign.announced().map { (key, value) -> "$key=$value".encodeToByteArray() }.fold(byteArrayOf()) { all, word -> all + word.size.toByte() + word }
 
+        // A port is given and told with its higher byte first
         answers<Unit> { service, asked ->
             // Never the host's name: a player types that, and two hosts may type the same
-            DNSServiceRegister(service, 0u, 0u, Uuid.random().toString(), SERVICE_TYPE, null, null, port.toUShort().swapped, words.size.toUShort(), words.refTo(0), staticCFunction { _, _, error, _, _, _, asked -> asked.hears(error) {} }, asked)
+            DNSServiceRegister(service, 0u, 0u, Uuid.random().toString(), SERVICE_TYPE, null, null, port.toUShort().rotateLeft(8), words.size.toUShort(), words.refTo(0), staticCFunction { _, _, error, _, _, _, asked -> asked.hears(error) {} }, asked)
         }.collect()
 
         throw IOException("The table is no longer announced")
@@ -68,13 +71,15 @@ class BonjourDirectory : TableDirectory {
 
     override val sightings: Flow<Sighting> = flow {
         // A table is found on each network that it is on, and has gone once it is on none
-        val networks = mutableMapOf<String, Set<UInt>>()
+        val networks = mutableMapOf<String, List<Seen>>()
 
         browsed().collect { seen ->
-            val on = networks[seen.name].orEmpty()
-            networks[seen.name] = if (seen.isThere) on + seen.network else on - seen.network
+            val others = networks[seen.name].orEmpty().filter { it.network != seen.network }
+            val all = if (seen.isThere) others + seen else others
+            networks[seen.name] = all
 
-            if (seen.isThere) emit(Sighting.Found(seen.name) { lookUp(seen) }) else if (networks.getValue(seen.name).isEmpty()) emit(Sighting.Lost(seen.name))
+            // Again where it has left one of them, whose address for it is no good any more
+            emit(all.lastOrNull()?.let { last -> Sighting.Found(last.name) { lookUp(last) } } ?: Sighting.Lost(seen.name))
         }
     }
 
@@ -88,7 +93,7 @@ class BonjourDirectory : TableDirectory {
         try {
             val found = answers<Resolved> { service, asked ->
                 DNSServiceResolve(service, 0u, seen.network, seen.name, SERVICE_TYPE, seen.domain, staticCFunction { _, _, _, error, _, host, port, length, words, asked ->
-                    asked.hears(error) { Resolved(checkNotNull(host).toKString(), port.swapped.toInt(), words?.readBytes(length.toInt()) ?: byteArrayOf()) }
+                    asked.hears(error) { Resolved(checkNotNull(host).toKString(), port.rotateLeft(8).toInt(), words?.readBytes(length.toInt()) ?: byteArrayOf()) }
                 }, asked)
             }.first()
             val address = answers<String> { service, asked ->
@@ -120,9 +125,6 @@ private class Resolved(val host: String, val port: Int, private val text: ByteAr
     }
 }
 
-/** Whoever asked iOS something, which answers on a thread of its own. */
-private class Asked<A : Any>(val hear: (A) -> Unit, val fail: (IOException) -> Unit)
-
 // What is asked and answered in turn, so that nobody is answered who no longer listens
 @OptIn(ExperimentalForeignApi::class)
 private val queue = dispatch_queue_create("BonjourDirectory", null)
@@ -130,21 +132,18 @@ private val queue = dispatch_queue_create("BonjourDirectory", null)
 /** What iOS answers to what is [ask]ed, until nobody listens. */
 @OptIn(ExperimentalForeignApi::class)
 private fun <A : Any> answers(ask: (service: CPointer<DNSServiceRefVar>, asked: COpaquePointer) -> DNSServiceErrorType): Flow<A> = callbackFlow {
-    val asked = StableRef.create(Asked<A>({ trySend(it) }, { close(it) }))
-    val service = memScoped {
-        val service = alloc<DNSServiceRefVar>()
-        val error = ask(service.ptr, asked.asCPointer())
+    val asked = StableRef.create(this)
+    val service: DNSServiceRef? = memScoped {
+        val started = alloc<DNSServiceRefVar>()
+        val error = ask(started.ptr, asked.asCPointer())
 
-        if (error == kDNSServiceErr_NoError) service.value else null.also {
-            asked.dispose()
-            close(IOException("DNS-SD error $error"))
-        }
+        if (error == kDNSServiceErr_NoError) started.value else null.also { close(IOException("DNS-SD error $error")) }
     }
-    DNSServiceSetDispatchQueue(service, queue)
+    if (service != null) DNSServiceSetDispatchQueue(service, queue)
 
     awaitClose {
-        if (service != null) dispatch_async(queue) {
-            DNSServiceRefDeallocate(service)
+        dispatch_async(queue) {
+            if (service != null) DNSServiceRefDeallocate(service)
             asked.dispose()
         }
     }
@@ -153,10 +152,7 @@ private fun <A : Any> answers(ask: (service: CPointer<DNSServiceRefVar>, asked: 
 /** Hands on an [answer], if there is one, or its [error]. */
 @OptIn(ExperimentalForeignApi::class)
 private inline fun COpaquePointer?.hears(error: DNSServiceErrorType, answer: () -> Any?) {
-    val asked = checkNotNull(this).asStableRef<Asked<Any>>().get()
+    val asked = checkNotNull(this).asStableRef<ProducerScope<Any>>().get()
 
-    if (error == kDNSServiceErr_NoError) answer()?.let(asked.hear) else asked.fail(IOException("DNS-SD error $error"))
+    if (error == kDNSServiceErr_NoError) answer()?.let(asked::trySend) else asked.close(IOException("DNS-SD error $error"))
 }
-
-// A port is sent with its higher byte first
-private val UShort.swapped: UShort get() = (toInt() shl 8 or (toInt() shr 8)).toUShort()
