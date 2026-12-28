@@ -34,8 +34,5 @@ export function settingsSheet(act) {
         volume('Music volume', 'musicVolume', !settings.music),
         choice('Show it’s my turn with', 'turnSign', [['BAR', 'Gold bar'], ['RIM', 'Glowing rim'], ['TAG', 'Name tag']]),
         logButton(),
-    ], ({ target }) => {
-        // Not an expression, whose false would undo a switch's own click
-        if (target.matches('.over, .main')) act.read();
-    }, 'settings');
+    ], act.read, 'settings');
 }

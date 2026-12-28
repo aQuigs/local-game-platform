@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { FLICK_END, coalesced, flicked, follow } from './drag.js';
+import { FLICK_END, coalesced, flicked, follow, spanOf } from './drag.js';
 import { RING_LOOKS } from './glass.js';
 import { camera, clamp, length, live, minus, mix, plus, shadow, times } from './live.js';
 import { made, marblesDrawn } from './marbles.js';
@@ -9,7 +9,6 @@ import { spinBetween, spunBetween } from './spin.js';
 // All as in the app's RingBoard.kt, which says why, in meters east and north of the middle of the ring, and up
 
 const ACROSS = 1000;
-const HIGH = 1400;
 const REACH = 120;
 const SLOP = 20;
 const FINELY = .5;
@@ -55,6 +54,9 @@ function nearest(marbles, at) {
 
     return inRing.reduce((best, each) => (best && length(minus(best, at)) <= length(minus(each, at)) ? best : each), undefined) ?? [0, 0];
 }
+
+// How high the canvas is, once it has been laid out
+let high = 1400;
 
 // How far up and back the camera has pulled to keep what a shot set rolling in sight, held until the shot is seen, as the app's `Pulled`
 let pulled = 0;
@@ -102,14 +104,14 @@ function framing(look, points) {
 /** Looks from behind where a shot starts at the court, as the app's `Sight.camera`, with its `shows` and `outline`. */
 function courtCamera({ at, toward, lens: { back, up, ahead, fov } }) {
     const [x, y] = way(toward);
-    const seen = camera([at[0] - x * back, at[1] - y * back, up], [at[0] + x * ahead, at[1] + y * ahead, 0], fov, [ACROSS, HIGH]);
+    const seen = camera([at[0] - x * back, at[1] - y * back, up], [at[0] + x * ahead, at[1] + y * ahead, 0], fov, [ACROSS, high]);
     const { depth, see } = seen;
 
     return {
         ...seen,
         shows: (point, clear = EDGE) => {
             const [across, down] = see(point);
-            return depth(point) > NEAR && across >= ACROSS * clear && across <= ACROSS * (1 - clear) && down >= HIGH * clear && down <= HIGH * (1 - clear);
+            return depth(point) > NEAR && across >= ACROSS * clear && across <= ACROSS * (1 - clear) && down >= high * clear && down <= high * (1 - clear);
         },
 
         /** Of a flat shape, what is in front of the camera, as it is seen. */
@@ -169,6 +171,15 @@ const flat = (x, y) => [x, y, 0];
 const RIM = [...Array(180).keys()].map((at) => flat(...times(way(at * 2 * Math.PI / 180), RING)));
 
 function draw(pen, ring) {
+    const { canvas } = pen;
+    const tall = Math.round(ACROSS * canvas.clientHeight / canvas.clientWidth) || high;
+    if (tall !== high) {
+        high = tall;
+        // What shows all that it has to depends on that
+        swing.glide(lookNow(ring), 0);
+    }
+    if (canvas.height !== high) canvas.height = high;
+
     const { see, depth, scale, shows, faces, outline, flatness, straightOn } = courtCamera(swing.now());
 
     const fill = (points, ink) => {
@@ -190,9 +201,9 @@ function draw(pen, ring) {
     };
 
     // As the app's LEAST, in pixels of the page
-    const least = LEAST * ACROSS / (pen.canvas.clientWidth || ACROSS);
+    const least = LEAST * ACROSS / (canvas.clientWidth || ACROSS);
     pen.fillStyle = SAND;
-    pen.fillRect(0, 0, ACROSS, HIGH);
+    pen.fillRect(0, 0, ACROSS, high);
     fill([flat(-COURT, -COURT), flat(COURT, -COURT), flat(COURT, COURT), flat(-COURT, COURT)], PAINT);
     fill(RIM, CREAM);
     for (const y of [-RING, RING]) fill([flat(-COURT, y - LINE / 2), flat(COURT, y - LINE / 2), flat(COURT, y + LINE / 2), flat(-COURT, y + LINE / 2)], CREAM);
@@ -244,7 +255,7 @@ export function ringBoard({ label, pieces: [ring] }, near, offered, play) {
     swing.glide(lookNow(ring), isFollowing ? 0 : isRolling ? FOLLOW : SWING);
     glide(ring);
 
-    return h('div', { class: 'ring-board live', role: 'img', 'aria-label': label }, h('canvas', { width: ACROSS, height: HIGH }));
+    return h('div', { class: 'ring-board live', role: 'img', 'aria-label': label }, h('canvas', { width: ACROSS, height: high }));
 }
 
 addEventListener('pointerdown', (down) => {
@@ -291,7 +302,7 @@ addEventListener('pointerdown', (down) => {
         if (up.type !== 'pointerup' || !going || -going[1] < Math.abs(going[0]) || !shoot || !onshoot) return;
 
         trail.push(point(up));
-        const flick = flicked(trail);
+        const flick = flicked(trail).map((each) => each * ACROSS / spanOf(ACROSS, high));
         if (-flick[1] < SLOWEST) return;
 
         aimed = aim.toward;

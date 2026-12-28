@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -35,6 +36,7 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.closeTo
 import com.sqftware.gamenight.table.outlines
+import com.sqftware.gamenight.table.seenAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -137,17 +139,16 @@ class OutlinedTest {
         assertEquals(1, played.size)
     }
 
-    /** On shelves, where the cell of a space reaches over the one behind it. */
-    @Test
-    fun aTapInASpaceThatCannotBeGoneToIsForNoneBesideIt() {
-        val match = Match.start(TicTacToe3D, players = 2, Rules.DEFAULT, seed = 1)
+    /** Shows the shelves of a game by these [rules], and tells what taps all over a space go to, by where that was as they were first shown. */
+    private fun showShelves(rules: Rules): (String) -> List<PileId> {
+        val match = Match.start(TicTacToe3D, players = 2, rules, seed = 1)
         val (view, moves) = match.snapshot(match.toAct.single()).run { view to moves }
-        val shelves = PrintedBoard.SHELVES
+        val shelves = checkNotNull(view.board)
         val seats = listOf("Ann", "Bob").mapIndexed { index, name -> SeatUi(Seat(index), name, toAct = Seat(index) in match.toAct, here = Seat(index) in match.toAct) }
         compose.show { GameTable(TableUi(view, seats, mapOf(match.toAct.single() to moves)), { _, move -> played += move }) }
-        val (box, lies) = view.piles.first { it.id.name == "232" }.let { bounds(it.id) to it.place as PilePlace.Cell }
+        val (box, lies) = view.piles.first { it.place is PilePlace.Cell }.let { bounds(it.id) to it.place as PilePlace.Cell }
 
-        fun goneTo(space: String): List<PileId> {
+        return { space ->
             val (left, right, _, foot) = shelves.outlines.getValue(space).corners
             played.clear()
             for (across in listOf(0.2f, 0.5f, 0.8f)) for (down in listOf(0.1f, 0.3f, 0.5f, 0.7f, 0.9f)) {
@@ -156,11 +157,40 @@ class OutlinedTest {
                 tap(box.topLeft + (cell - Offset(lies.column.toFloat(), (lies.row - shelves.rows + shelves.columns).toFloat())) * (box.width / lies.columns))
             }
 
-            return played.map { (it as Move.Play).to }
+            played.map { (it as Move.Play).to }
         }
+    }
 
-        assertEquals("the center, which nobody may start in", emptyList<PileId>(), goneTo("222"))
-        assertEquals(List(15) { PileId("232") }, goneTo("232"))
+    /** Where the cell of a space reaches over the one behind it: in one that is [closed], and in the one before that. */
+    private fun assertNoneIsGoneToFrom(closed: String, before: String, rules: Rules) {
+        val goneTo = showShelves(rules)
+
+        assertEquals("the center, which nobody may start in", emptyList<PileId>(), goneTo(closed))
+        assertEquals(List(15) { PileId(before) }, goneTo(before))
+    }
+
+    @Test
+    fun aTapInASpaceThatCannotBeGoneToIsForNoneBesideIt() = assertNoneIsGoneToFrom("222", before = "232", Rules.DEFAULT)
+
+    @Test
+    fun norIsOneAmongTheSmallerSpacesOfThreeSets() = assertNoneIsGoneToFrom("522", before = "532", Rules.DEFAULT.with(TicTacToe3D.fourthOption, true))
+
+    @Test
+    fun aTapOnABoardThatItsPlayerHasTurnedGoesToTheSpaceThatIsSeenThere() {
+        val goneTo = showShelves(Rules.DEFAULT.with(TicTacToe3D.fourthOption, true))
+        val spaces = listOf("111", "313", "522", "532", "721", "933")
+
+        val turns = listOf("Left", "Up", "Front", "Down", "Right", "Back")
+
+        for (made in 1..turns.size) {
+            compose.onNodeWithText(turns[made - 1]).performClick()
+
+            for (space in spaces) {
+                val seen = PrintedBoard.SHELF_SETS.seenAt(space, turns.take(made))
+
+                assertEquals("$space after ${turns.take(made)}", if (space == "522") emptyList() else List(15) { PileId(space) }, goneTo(seen))
+            }
+        }
     }
 
     @Test

@@ -25,6 +25,7 @@ import { ROLL_CUES, SLOT_CUES, jolt, roll, rolled, shake } from './roll.js';
 import { set } from './settings.js';
 import { countLines, showDrawings } from './sketch.js';
 import { hurry, kept, keptGoing, sound } from './sound.js';
+import { swing, turnBoard } from './swung.js';
 import { isOpen, isWide, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
@@ -181,6 +182,8 @@ let chosen = null;
 // What is read over the table, if anything: the guide, or what has been told
 let reading = null;
 let noting = false;
+// Whether its player is asked if they mean to leave
+let isLeaving = false;
 // Whether the result has been put aside, once it has been or been brought back
 let isAside;
 // The pile whose cards are laid out over the middle to be read, and whether what lies there was clicked when it was
@@ -206,8 +209,8 @@ let goalDue = null;
 let isFirstGame = false;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
-// Which games are looked through in a vote: those of a medium, for so many players, of these lengths and difficulties. The number is null for any, and undefined for as many as are seated.
-const UNFILTERED = { difficulty: [], length: [], isFiltering: false };
+// Which games are looked through in a vote: those of a medium, for so many players, of these lengths and difficulties, with those words in their names. The number is null for any, and undefined for as many as are seated.
+const UNFILTERED = { difficulty: [], length: [], isFiltering: false, words: '' };
 let browsing = { medium: 'CARD', ...UNFILTERED };
 let offered = {};
 let made = null;
@@ -250,13 +253,23 @@ const act = {
     rejoin: () => act.join(sessionStorage.getItem('joined')),
 
     leave() {
-        const { place, showing } = line.state;
-        const kept = showing && !showing.places && place.seat !== undefined ? '\n\nYour seat is kept until this game ends. To come back, join again.' : '';
-
-        if (!isAtTable() || confirm(`Leave ${place.host}'s table?${kept}`)) {
-            sessionStorage.removeItem('joined');
-            line.leave();
+        if (!isAtTable()) {
+            act.leaveNow();
+            return;
         }
+
+        isLeaving = true;
+        show();
+    },
+
+    stay() {
+        isLeaving = false;
+        show();
+    },
+
+    leaveNow() {
+        sessionStorage.removeItem('joined');
+        line.leave();
     },
 
     /** From when `move` may be made: never while one shows ahead of the host. */
@@ -417,6 +430,11 @@ const act = {
 
     setAside(to) {
         isAside = to;
+        show();
+    },
+
+    turnBoard(way) {
+        turnBoard(way);
         show();
     },
 
@@ -784,6 +802,7 @@ function show(news = { won: [] }) {
 
     // The next vote starts from as many as are seated then
     if (!place?.ballot) browsing = { medium: browsing.medium, ...UNFILTERED };
+    isLeaving &&= isAtTable();
     // One that was turned lies as it did if the host refuses it
     if (!showing?.unsure || picked?.turn === undefined) picked = now?.pick ?? null;
     // What is held over a board is kept as it waits for its turn, and until the host says that it lies there
@@ -797,7 +816,8 @@ function show(news = { won: [] }) {
     const pigs = piles.some(({ kind }) => kind === 'PIG') ? ['PIGS'] : [];
     const ahead = [...decks, ...towers, ...pigs].map((deck) => SHEETS[deck]?.[0] ?? `${deck.toLowerCase()}.webp`);
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, isLeaving, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
+    swing(document.getElementById('page'));
     keep(piles.filter(({ place: at }) => at?.type === 'cell'), now?.spots ?? [], act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
@@ -832,18 +852,23 @@ keepPictures();
 // Another invite to the same home is to another table
 addEventListener('hashchange', () => location.href !== stayed && location.reload());
 
-// What is open over the table goes first, as the app's back has it
-holdBack(isAtTable, () => {
-    const close = document.querySelector('.replay .close, .overview .main');
+/** What closes that which is open over the table, the topmost first, as the app's back has it, if anything is. */
+function closing() {
+    const shown = document.querySelector('.replay .close, .overview .main');
 
-    if (close) close.click();
-    else if (chatting) act.talk(null);
-    else if (reading) act.read();
-    else if (noting) act.note();
-    else if (opened) act.open(opened);
-    else if (isAside) act.setAside(false);
-    else act.leave();
-});
+    return [
+        isLeaving && act.stay,
+        shown && (() => shown.click()),
+        chatting && (() => act.talk(null)),
+        reading && (() => act.read()),
+        noting && act.note,
+        opened && (() => act.open(opened)),
+        onTable()?.isReplay && act.replay,
+        isAside && (() => act.setAside(false)),
+    ].find(Boolean);
+}
+
+holdBack(isAtTable, () => (closing() ?? act.leave)());
 
 // Some of it is laid out by that
 isWide.addEventListener('change', () => show());
@@ -863,7 +888,8 @@ addEventListener('mousedown', (event) => {
 addEventListener('keydown', (event) => {
     const { key, ctrlKey, metaKey, altKey, target } = event;
     const presses = ['Enter', ' '].includes(key) && target.closest('button, a');
-    if (reading || ctrlKey || metaKey || altKey || presses || target.matches('input')) return;
+    if (key === 'Escape') closing()?.();
+    if (key === 'Escape' || reading || isLeaving || ctrlKey || metaKey || altKey || presses || target.matches('input')) return;
 
     const name = key.length === 1 ? key.toUpperCase() : key;
     if (!isTyped() || !(offer()?.fill ? /^(.|Enter|Backspace|ArrowUp|ArrowDown)$/ : /^(.|Enter|Backspace)$/).test(name)) return;

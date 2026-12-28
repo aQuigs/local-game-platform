@@ -38,6 +38,7 @@ import { slideBoard } from './slideboard.js';
 import { stats } from './stats.js';
 import { springTray } from './springtray.js';
 import { strips } from './strips.js';
+import { swungTo, waysToTurn } from './swung.js';
 import { quiltingBoard } from './quilting.js';
 import { tilingBoard } from './tiling.js';
 import { tissueHoop } from './tissuehoop.js';
@@ -482,7 +483,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         if (!all.length) return null;
         // Those to choose from in place of all else, as the app has them
         const choices = all.filter(({ place }) => place.shade === 'CHOICE');
-        const upright = choices.length ? choices : all;
+        const upright = choices.length ? choices : act.isExample ? all : swungTo(view.board, all);
 
         // A long narrow one lies on its side where there is more room for it
         const isTurned = upright[0].place.shade === 'PIT' && isWide.matches;
@@ -501,7 +502,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const isLong = cells.some(({ layout, place }) => layout === 'COLUMN' && place.rows === 1);
         const slant = cells.some(({ place }) => place.shade === 'SHEET') ? slanted(columns, rows) : null;
 
-        const outlineOf = ({ id, place }, turned = 0) => (printed && place.shade === 'OUTLINED' ? cornersOf(view.board, id.name, turned) : undefined);
+        const outlineOf = ({ id, place, spot = id.name }, turned = 0) => (printed && place.shade === 'OUTLINED' ? cornersOf(view.board, spot, turned) : undefined);
         const isOutlined = cells.some((pile) => outlineOf(pile));
         const isLit = (pile) => /^whole can/.test(touch(pile)[0]);
 
@@ -574,7 +575,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             // Clear of the frame around the middle
             const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
-            return h(onclick && !isApart ? 'button' : 'div', { class: marked, style: lies + own + clear, ...(onclick && !isApart ? { onclick } : opening(pile)), 'aria-label': [whose + pile.label, held].filter(Boolean).join(', '), 'data-at': keyOf(pile.id), 'data-via': via?.length ? JSON.stringify(via) : undefined, 'data-sources': cameBy(pile), ...won(pile) },
+            return h(onclick && !isApart ? 'button' : 'div', { class: marked, style: lies + own + clear, ...(onclick && !isApart ? { onclick } : opening(pile)), 'aria-label': [whose + pile.label, held].filter(Boolean).join(', '), 'data-at': keyOf(pile.id), 'data-via': via?.length ? JSON.stringify(via) : undefined, 'data-sources': cameBy(pile), 'data-swings': pile.swings && JSON.stringify(pile.swings), ...won(pile) },
                 isDotted && h('i', { class: 'dot' }),
                 isBet && drawBets(pile, wide, long, columns / print.chipsAbreast),
                 isColored && h('em', { style: `--letters: ${pile.label.length}` }, pile.label),
@@ -849,11 +850,15 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                     showing.tiebreaks?.[index] && h('small', {}, `Tiebreaker: ${named(showing.tiebreaks[index])}`))))),
             nightScores(place),
             watching && h('p', {}, watching),
-            h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.host} to start`),
-            showing.results && h('button', { onclick: () => act.read('stats') }, 'Stats'),
-            h('button', { onclick: () => act.setAside(true) }, 'See the table'),
-            chatButton(chat, act),
-            h('button', { onclick: act.leave }, 'Leave'),
+            h('footer', {},
+                h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.host} to start`),
+                h('div', { class: 'doors' },
+                    showing.results && h('button', { onclick: () => act.read('stats') }, 'Stats'),
+                    h('button', { onclick: () => act.setAside(true) }, 'See the table'),
+                    chatButton(chat, act),
+                    h('button', { onclick: act.leave }, 'Leave'),
+                ),
+            ),
         ));
     }
 
@@ -927,6 +932,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     if (looming) return h('div', { class: 'loom' }, rim, header, loom(looming, view.board, { drawn: board(), told: said, buttons: buttons(), hint: returning ? 'Reconnecting…' : offline || watching && 'Watching' }), over);
 
+    const ways = act.isExample ? [] : waysToTurn(view.board);
+
     return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''} ${hasOwnCards ? 'own-cards' : ''}`, 'data-match': showing.match, style: view.ticks && style({ ticks: `${view.ticks}ms` }) },
         rim, header,
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--tall: ${tallOf(lanes.map(partedOf))}` }, inLanes()) : !matOf(mats, place.seat) && h('section', { class: 'far', style: style({ seats: isInRow ? IN_VIEW : far.length, abreast: Math.ceil(far.length / seatRows) }) },
@@ -945,6 +952,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 offer.bid && bidder(),
                 view.hasKeyboard ? keyboard(offer, view.signs ?? '', act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),
                 h('div', { class: 'buttons' }, controls()),
+                ways.length > 0 && h('div', { class: 'swings' }, ways.map((way) => h('button', { onclick: () => act.turnBoard(way) }, way))),
             ),
             hand && h('div', { class: 'hand' }, spot(hand)),
         ),

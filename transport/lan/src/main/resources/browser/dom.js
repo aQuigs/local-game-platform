@@ -7,7 +7,7 @@ const ABOVE = 8;
 const EDGE = 152;
 
 // What an element answers to, and the timer that what is drawn on it runs by, which are no attributes of it
-const PROPERTIES = ['onclick', 'onkeydown', 'onsubmit', 'onchange', 'timer'];
+const PROPERTIES = ['onclick', 'onkeydown', 'onsubmit', 'onchange', 'oninput', 'timer'];
 
 /** An element. Its children are elements or text, never markup: much of the text is what another player typed. */
 export function h(tag, attributes = {}, ...children) {
@@ -61,8 +61,11 @@ export function sayWhy(box, words) {
     unsay = tip(box, words, REFUSED);
 }
 
-/** Something over the whole page, which a click anywhere on it closes, unless `onclick` is choosier. */
-export const overAll = (title, content, onclick, looks = '') => h('div', { class: 'over', onclick }, h('section', { class: `sheet ${looks}` }, h('h1', {}, title), content, h('button', { class: 'main' }, 'Close')));
+/** A `sheet` over the whole page, which a click beside it closes, but none on what it says. */
+export const overlay = (sheet, close, looks = '') => h('div', { class: `over ${looks}`, onclick: ({ target }) => { if (target.matches('.over')) close(); } }, sheet);
+
+/** Something to read over the whole page, with a button to `close` it that stays in view. */
+export const overAll = (title, content, close, looks = '') => overlay(h('section', { class: `sheet ${looks}` }, h('h1', {}, title), content, h('footer', {}, h('button', { class: 'main', onclick: () => close() }, 'Close'))), close);
 
 /** The way to the log that index.html keeps, wherever something may go wrong. */
 export const logButton = () => h('button', { onclick: () => openLog() }, 'Log');
