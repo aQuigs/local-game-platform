@@ -87,12 +87,12 @@ object ExplodingKittens : Game<KittensState> {
 
         is Stage.Naming -> nameable.mapIndexed { index, card -> Move.PointAt(laidPile(index, turn), 0, "Ask for it").then { means(Deed.Ask(stage.of, card)) } }
         Stage.Peeking -> listOf(Move.Say("Done").then { copy(stage = Stage.Playing, notice = null) })
-        is Stage.Stealing -> listOf(Move.Flip(handPile(stage.of), handPile(turn)).then { stealsFrom(stage.of) })
+        is Stage.Stealing -> listOf(Move.Flip(handPile(stage.of), handPile(turn), word = "Take one").then { stealsFrom(stage.of) })
         Stage.Retrieving -> retrievable.mapIndexed { index, copy -> Move.PointAt(laidPile(index, turn), 0, "Take it").then { retrieves(copy) } }
 
-        is Stage.Drawn -> positions(turn, Card.DEFUSE).map { Move.Play(handPile(turn), listOf(it), kittenPile, word = "Defuse it").then { _ -> defuses(it) } }
+        is Stage.Drawn -> positions(turn, Card.DEFUSE).map { Move.Play(handPile(turn), listOf(it), playedPile, word = "Defuse it").then { _ -> defuses(it) } }
 
-        is Stage.Hiding -> listOf(Move.Say("Bottom").then { hides(deck.size) }) +
+        is Stage.Hiding -> listOfNotNull(Move.Say("Bottom").takeIf { deck.isNotEmpty() }?.then { hides(deck.size) }) +
             (1 until deck.size).map { above -> Move.Say("Under ${Count(above, "card", "cards")}", bid = Bid(above)).then { hides(above) } } +
             Move.Say("On top").then { hides(0) }
 

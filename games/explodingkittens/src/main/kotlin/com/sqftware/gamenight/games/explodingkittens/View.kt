@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.explodingkittens
 import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -18,16 +19,16 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.over
 
 /**
- * The middle of the table is so many cells across and down, each as wide for its height as a card, with the deck and the discards at its sides so wide.
- * Nothing lies in the last row, since cards that are fanned there would have the table take all the height that others need.
+ * The middle of the table is so many cells across and down, each as wide for its height as a card. The deck and the discards have its far corners,
+ * and between them lies a kitten that was drawn, or the card that someone asks for. What is played lies along the near edge.
  */
 private const val ACROSS = 48
-private const val DOWN = 25
-private const val SIDE = 13
+private const val DOWN = 26
+private const val CARD = 12
+private const val KITTEN = 14
 
-/** What is played lies between those, and as high as the card that is asked for. */
-private const val BETWEEN = ACROSS - 2 * SIDE - 2
-private const val HALF = (DOWN - 1) / 2
+/** The room for a word at the foot of a card. */
+private const val FOOT = 2
 
 internal const val HAND = "hand"
 internal fun handPile(seat: Seat) = PileId(HAND, seat)
@@ -35,7 +36,6 @@ private fun lostPile(seat: Seat) = PileId("lost", seat)
 internal val deckPile = PileId("deck")
 private val discardPile = PileId("discard")
 internal val playedPile = PileId("played")
-internal val kittenPile = PileId("kitten")
 
 /** Of the seat it is for, or someone who watches would be shown it. */
 internal fun laidPile(index: Int, by: Seat) = PileId("laid out $index", by)
@@ -48,13 +48,17 @@ internal fun KittensState.seen(by: Seat): TableView = TableView(
     inMiddle() + laidOut(by) + contenders.seats.flatMap { inFrontOf(it, by) },
     notice = notice,
     facts = facts(),
-    ask = if (by in waitsFor) asking() else "",
+    ask = when {
+        by in waitsFor -> asking()
+        // Whoever has said OK, or played what is to be stopped
+        stage is Stage.Pending && by in contenders.stillIn && this[by].any { it.card == Card.NOPE } -> "You can still Nope it"
+        else -> ""
+    },
     deck = Deck.KITTENS,
     silence = if (stage is Stage.Pending) OKAY else "",
 )
 
-private fun lying(id: PileId, pieces: List<ScannedCard?>, cell: PilePlace.Cell, label: String = "", layout: PileLayout = PileLayout.STACK, tags: Map<Int, Tag> = emptyMap()) =
-    PileView(id, label, layout, pieces, cell, deck = Deck.KITTENS, tags = tags)
+private fun lying(id: PileId, pieces: List<ScannedCard?>, cell: PilePlace.Cell, label: String = "") = PileView(id, label, PileLayout.STACK, pieces, cell, deck = Deck.KITTENS)
 
 private fun KittensState.inMiddle(): List<PileView> {
     val kitten = when (stage) {
@@ -63,16 +67,14 @@ private fun KittensState.inMiddle(): List<PileView> {
         else -> null
     }
     val wanted = ((stage as? Stage.Pending)?.deed as? Deed.Ask)?.card
-    val between = SIDE + 1
 
-    return listOf(
-        lying(deckPile, deck.map { null }, bare(0, (DOWN - 1 - SIDE) / 2, SIDE, SIDE), "Deck"),
-        lying(discardPile, discards.map { it.piece }, bare(ACROSS - SIDE, (DOWN - 1 - SIDE) / 2, SIDE, SIDE), "Discards"),
-    ) + if (kitten != null) {
-        lying(kittenPile, listOf(kitten.piece) + played.map { it.piece }, bare(between, 1, BETWEEN, DOWN - 3), layout = PileLayout.FAN)
-    } else {
-        lying(playedPile, played.map { it.piece }, if (wanted == null) bare(between, HALF / 2, BETWEEN, HALF) else bare(between, 0, BETWEEN, HALF), layout = PileLayout.FAN)
-    } + listOfNotNull(wanted?.let { lying(PileId("wanted"), listOf(it.pieces.first()), bare((ACROSS - HALF) / 2, HALF, HALF, HALF - 1), tags = mapOf(0 to Tag("wanted"))) })
+    return listOfNotNull(
+        lying(deckPile, deck.map { null }, bare(0, 0, CARD, CARD), "Deck"),
+        lying(discardPile, discards.map { it.piece }, bare(ACROSS - CARD, 0, CARD, CARD), "Discards"),
+        kitten?.let { lying(PileId("kitten"), listOf(it.piece), bare((ACROSS - KITTEN) / 2, 0, KITTEN, KITTEN)).copy(glow = if (stage is Stage.Drawn) mapOf(0 to Glow.THREATENED) else emptyMap()) },
+        wanted?.let { lying(PileId("wanted"), listOf(it.pieces.first()), bare((ACROSS - CARD) / 2, 0, CARD, CARD)).copy(tags = mapOf(0 to Tag("wanted"))) },
+        lying(playedPile, played.map { it.piece }, bare(0, DOWN - CARD, ACROSS, CARD)).copy(layout = PileLayout.SPREAD),
+    )
 }
 
 private fun KittensState.inFrontOf(seat: Seat, by: Seat): List<PileView> = listOfNotNull(
@@ -88,19 +90,38 @@ private fun KittensState.laidOut(by: Seat): List<PileView> {
     val cards = when (stage) {
         is Stage.Naming -> nameable.map { it.pieces.first() to null }
         Stage.Retrieving -> retrievable.map { it.piece to null }
-        Stage.Peeking -> deck.asReversed().take(SEEN).zip(listOf("1st", "2nd", "3rd")) { copy, place -> copy.piece to Tag(place) }
+        Stage.Peeking -> deck.asReversed().take(SEEN).zip(listOf("first", "second", "third")) { copy, place -> copy.piece to Tag(place) }
         else -> emptyList()
     }
     if (by != turn || cards.isEmpty()) return emptyList()
 
-    return cards.zip(inRows(listOf(cards.size), ACROSS, DOWN)).mapIndexed { index, (card, cell) -> lying(laidPile(index, by), listOf(card.first), cell.over(), tags = card.second?.let { mapOf(0 to it) }.orEmpty()) } +
+    return cards.zip(inRows(listOf(cards.size), ACROSS, DOWN, apart = if (stage is Stage.Peeking) FOOT else 0)).mapIndexed { index, (card, cell) -> lying(laidPile(index, by), listOf(card.first), cell.over()).copy(tags = card.second?.let { mapOf(0 to it) }.orEmpty()) } +
         cover(ACROSS, DOWN).copy(id = PileId("laid out", by))
 }
 
 private fun KittensState.facts(): List<Fact> = listOfNotNull(
-    Fact("Kittens in the deck", "${deck.count { it.card == Card.EXPLODING_KITTEN }}"),
+    Fact("${Count(deck.count { it.card == Card.EXPLODING_KITTEN }, "kitten", "kittens")} in ${Count(deck.size, "card", "cards")}"),
     if (attacked > 0) Fact("${Count(attacked, "turn", "turns")} to take", seats = setOf(turn)) else null,
+    stage.wish?.let { (of, what) -> Fact(what, seats = setOf(of)) },
 )
+
+/** Whose cards someone is after, and how that is said over them. */
+private val Stage.wish: Pair<Seat, String>? get() = when (this) {
+    is Stage.Naming -> of to ASKED
+    is Stage.Pending -> when (deed) {
+        is Deed.Favor -> deed.of to FAVORED
+        is Deed.Steal -> deed.of to ROBBED
+        is Deed.Ask -> deed.of to ASKED
+        is Deed.Alone, Deed.Retrieve -> null
+    }
+    is Stage.Giving -> of to FAVORED
+    is Stage.Stealing -> of to ROBBED
+    else -> null
+}
+
+private const val ASKED = "asked for a card"
+private const val FAVORED = "asked a favor"
+private const val ROBBED = "being robbed"
 
 private fun KittensState.asking(): String = when (stage) {
     Stage.Playing -> "Play a card, or draw to end your turn"
@@ -111,5 +132,5 @@ private fun KittensState.asking(): String = when (stage) {
     is Stage.Stealing -> "Take a card from ${stage.of.named}"
     Stage.Retrieving -> "Take a card"
     is Stage.Drawn -> "Defuse it!"
-    is Stage.Hiding -> "Hide the kitten in the deck"
+    is Stage.Hiding -> "Hide it where?"
 }

@@ -15,7 +15,6 @@ import com.sqftware.gamenight.games.explodingkittens.Card.TACOCAT
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
@@ -46,10 +45,10 @@ class KittensTest {
     private fun KittensState.moves(seat: Seat) = ExplodingKittens.legalMoves(this, seat)
 
     /** Plays [cards] from the hand of [seat] on that of [on], or for nobody in particular. */
-    private fun KittensState.lays(seat: Seat, vararg cards: Card, on: Seat? = null, to: PileId = on?.let(::handPile) ?: playedPile): KittensState {
+    private fun KittensState.lays(seat: Seat, vararg cards: Card, on: Seat? = null): KittensState {
         val positions = cards.fold(emptyList<Int>()) { found, card -> found + this[seat].indices.first { it !in found && this[seat][it].card == card } }.sorted()
 
-        return ExplodingKittens.play(this, seat, moves(seat).single { it is Move.Play && it.positions == positions && it.to == to })
+        return ExplodingKittens.play(this, seat, moves(seat).single { it is Move.Play && it.positions == positions && it.to == (on?.let(::handPile) ?: playedPile) })
     }
 
     private fun KittensState.says(seat: Seat, word: String) = ExplodingKittens.play(this, seat, moves(seat).single { it is Move.Say && it.word == word })
@@ -201,7 +200,7 @@ class KittensTest {
     @Test
     fun `two alike steal any card of another player`() {
         val stealing = game(listOf(SHUFFLE, SHUFFLE), listOf(DEFUSE, SKIP), listOf(NOPE)).lays(a, SHUFFLE, SHUFFLE, on = b).letBe()
-        val stolen = ExplodingKittens.play(stealing, a, Move.Flip(handPile(b), handPile(a)))
+        val stolen = ExplodingKittens.play(stealing, a, Move.Flip(handPile(b), handPile(a), word = "Take one"))
 
         assertEquals(1, stolen[a].size)
         assertEquals(1, stolen[b].size)
@@ -275,7 +274,7 @@ class KittensTest {
         assertEquals(1, drawn.moves(a).size)
         assertEquals("nobody can stop it", emptyList<Move>(), drawn.moves(b))
 
-        val hiding = drawn.lays(a, DEFUSE, to = kittenPile)
+        val hiding = drawn.lays(a, DEFUSE)
         fun under(state: KittensState) = state.deck.asReversed().indexOfFirst { it.card == EXPLODING_KITTEN }
 
         assertEquals(0, under(hiding.says(a, "On top")))
@@ -291,7 +290,7 @@ class KittensTest {
 
     @Test
     fun `a defused kitten ends only one of two turns`() {
-        val hidden = game(listOf(DEFUSE), listOf(NOPE), deck = kittenOnTop, attacked = 2).draws(a).lays(a, DEFUSE, to = kittenPile).says(a, "Bottom")
+        val hidden = game(listOf(DEFUSE), listOf(NOPE), deck = kittenOnTop, attacked = 2).draws(a).lays(a, DEFUSE).says(a, "Bottom")
 
         assertEquals(a to 1, hidden.turn to hidden.attacked)
     }

@@ -1063,7 +1063,8 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .board .cell.fan .slot:last-child { flex: none; }
 .fan.along .slot:not(:last-child) { width: 0; }
 div.cell.fan { pointer-events: none; }
-.fan button.card { flex: none; pointer-events: auto; touch-action: none; }
+.fan .card { flex: none; }
+.fan button.card { pointer-events: auto; touch-action: none; }
 .laid .cell.can::after { border-radius: calc(var(--space) * .085); }
 /* Over what lies on the round space, as the app rings it */
 .laid .cell.can:has(.token)::after { z-index: 2; border-radius: 50%; pointer-events: none; }
