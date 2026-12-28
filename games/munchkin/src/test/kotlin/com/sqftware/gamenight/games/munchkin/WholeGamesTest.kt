@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -41,6 +42,9 @@ class WholeGamesTest {
             assertEquals(at, all, table.cards.toSet())
             for (player in table.players) {
                 assertTrue("$at: too many Big items", !player.hasTooManyBigItems)
+                assertTrue("$at: two races", player.races.size < 2 || player.has(Card.HALF_BREED))
+                assertTrue("$at: two classes", player.classes.size < 2 || player.has(Card.SUPER_MUNCHKIN))
+                assertTrue("$at: too many hands", player.used.filter { it.by == null }.sumOf { it.card.item?.hands ?: 0 } <= 2)
                 assertTrue("$at: a dead player holds cards", !player.isDead || player.hand.isEmpty())
             }
         }
@@ -58,7 +62,7 @@ class WholeGamesTest {
         val deed = sensible(deeds(seat), random) ?: return this
         done.addLast("$deed".take(160))
 
-        return does(deed)
+        return does(deed).also { assertNotEquals("$deed does nothing", this, it) }
     }
 
     /** Mostly what brings them on, and otherwise anything, where each kind of deed is as likely as any other however many ways there are to do it. */

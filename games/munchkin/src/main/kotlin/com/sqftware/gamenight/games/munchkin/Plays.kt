@@ -12,7 +12,6 @@ suspend fun Doing.plays(me: Seat, copy: Copy, at: Aim?) {
 
     take(me, copy)
     tell(me, "plays ${card.title}${seat?.let { if (it == me) "" else " on ${it.named}" }.orEmpty()}")
-    changesFight()
 
     when (val kind = card.kind) {
         is Kind.Curse -> strikes(copy, checkNotNull(seat))
@@ -25,57 +24,53 @@ suspend fun Doing.plays(me: Seat, copy: Copy, at: Aim?) {
             raise(checkNotNull(seat))
         }
 
-        is Kind.Item -> usesUp(me, copy, kind, at)
+        is Kind.Item -> usesUp(me, copy, at)
         else -> doesItsOwn(me, copy, at)
     }
 }
 
-/** What others offered or agreed to was for the fight as it stood. */
-fun Doing.changesFight() = changeFight { copy(claim = null, prices = emptyMap()) }
-
 private fun Doing.changesFoe(number: Int, change: Foe.() -> Foe) = changeFight { copy(foes = foes.map { if (it.number == number) it.change() else it }) }
 
-private fun Doing.isPlayed(copy: Copy, isAgainst: Boolean = false) = changeFight { copy(played = played + Played(copy, isAgainst)) }
+private fun Doing.isPlayed(by: Seat, copy: Copy, isAgainst: Boolean = false) = changeFight { copy(played = played + Played(by, copy, isAgainst)) }
 
-private suspend fun Doing.usesUp(me: Seat, copy: Copy, item: Kind.Item, at: Aim?) {
+private suspend fun Doing.usesUp(me: Seat, copy: Copy, at: Aim?) {
     val foe = (at as? Aim.OfFoe)?.number
+    val seat = (at as? Aim.OfPlayer)?.seat
 
     when (copy.card) {
-        Card.DOPPLEGANGER, Card.YUPPIE_WATER -> isPlayed(copy)
+        Card.DOPPLEGANGER, Card.YUPPIE_WATER -> isPlayed(me, copy)
 
-        Card.POTION_OF_HALITOSIS -> if (foe == null) isPlayed(copy, (at as Aim.OfSide).isAgainst) else {
-            // This kills it, which counts once the rest are dead too
-            isPlayed(copy)
+        Card.POTION_OF_HALITOSIS -> if (foe == null) isPlayed(me, copy, (at as Aim.OfSide).isAgainst) else {
+            // This kills it, which counts once the rest are dead too, but adds nothing against those
+            discard(listOf(copy))
             vanishes(foe, leaves = true, earns = 1)
         }
 
         Card.POLLYMORPH_POTION -> {
-            isPlayed(copy)
+            isPlayed(me, copy)
             vanishes(checkNotNull(foe), leaves = true)
         }
 
         Card.MAGIC_LAMP -> {
-            isPlayed(copy)
+            isPlayed(me, copy)
             vanishes(checkNotNull(foe), leaves = fight?.foes?.sumOf { it.many } == 1)
         }
 
         Card.FRIENDSHIP_POTION -> {
-            isPlayed(copy)
+            isPlayed(me, copy)
             changeFight { copy(lootsAfter = true) }
-            ends(levels = 0, slain = 0, treasures = 0)
+            val earned = checkNotNull(fight).earned
+            ends(earned, slain = earned, treasures = 0)
         }
 
         Card.TRANSFERRAL_POTION -> {
-            isPlayed(copy)
-            val old = checkNotNull(fight)
-            changeFight { copy(fighter = (at as Aim.OfPlayer).seat, helper = null, price = null, isAsking = false, left = 0, earned = 0, lootsAfter = true) }
-            // What is dead or gone already was not for the new fighter
-            raise(old.fighter, old.earned, canWin = true)
-            receive(old.fighter, draw(areDoors = false, old.left))
+            isPlayed(me, copy)
+            // What is dead or gone already is not for the new fighter
+            changeFight { copy(fighter = checkNotNull(seat), helper = null, price = null, isAsking = false, left = 0, earned = 0, owed = owed + Owed(fighter, earned, left), lootsAfter = true) }
         }
 
         Card.INSTANT_WALL -> {
-            isPlayed(copy)
+            isPlayed(me, copy)
             isWalledOff(me)
         }
 
@@ -91,7 +86,7 @@ private suspend fun Doing.usesUp(me: Seat, copy: Copy, item: Kind.Item, at: Aim?
             chooseCard(me, "Lift which curse?", "Lift", table.lyingCurses)?.let { curse -> table.ownerOf(curse)?.let { lose(it, listOf(curse)) } }
         }
 
-        else -> isPlayed(copy, (at as Aim.OfSide).isAgainst)
+        else -> isPlayed(me, copy, (at as Aim.OfSide).isAgainst)
     }
 }
 
@@ -130,29 +125,31 @@ private suspend fun Doing.doesItsOwn(me: Seat, copy: Copy, at: Aim?) {
         Card.MATE -> changesFoe(checkNotNull(foe)) { copy(mate = copy) }
 
         Card.ILLUSION -> {
-            isPlayed(copy)
+            isPlayed(me, copy)
             val monster = chooseCard(me, "Replace it with which monster?", "Send in", table[me].hand.filter { it.card.monster != null }) ?: return
             joins(take(me, monster))
             vanishes(checkNotNull(foe), leaves = false)
         }
 
         Card.WANDERING_MONSTER -> {
-            isPlayed(copy)
+            isPlayed(me, copy)
             val monster = chooseCard(me, "Which monster wanders in?", "Send in", table[me].hand.filter { it.card.monster != null }) ?: return
             joins(take(me, monster))
         }
 
         Card.OUT_TO_LUNCH -> {
-            isPlayed(copy)
-            val fighter = checkNotNull(fight).fighter
-            ends(levels = 0, slain = 0, treasures = 0)
-            receive(fighter, draw(areDoors = false, many = 2))
+            isPlayed(me, copy)
+            val now = checkNotNull(fight)
+            ends(now.earned, slain = now.earned, treasures = now.left)
+            if (table.winners.isEmpty()) gains(now.fighter, many = 2)
         }
 
         Card.HELP_ME_OUT_HERE -> {
-            isPlayed(copy)
+            isPlayed(me, copy)
             val item = chooseCard(me, "Take what?", "Take", table.snatchable(me)) ?: return
-            snatches(me, item)
+            val ways = table.waysToSnatch(me, item)
+            val either = chooseCard(me, "Discard what for it?", "Discard", ways.mapNotNull { way -> way.firstOrNull { copy -> ways.any { copy !in it } } })
+            snatches(me, item, ways.first { either == null || either in it })
             if (item.card == Card.KNEEPADS_OF_ALLURE && !table.isWinning(checkNotNull(fight))) {
                 choosePlayer(me, "Who has to help?", table.compellable(me).filter { table.wouldWinWith(it) })?.let { takesHelp(me, it, isCompelled = true) }
             }
@@ -170,24 +167,28 @@ private suspend fun Doing.doesItsOwn(me: Seat, copy: Copy, at: Aim?) {
 
 // Help Me Out Here!
 
-/** Has [me] take [item] from whoever it lies before, and use it, for which they discard whatever is in its way. */
-private fun Doing.snatches(me: Seat, item: Copy) {
-    val owner = checkNotNull(table.ownerOf(item))
-    val kind = checkNotNull(item.card.item)
-
-    take(owner, item)
-    lose(me, table[me].inTheWayOf(kind).map { it.copy })
-    if (!table[me].canCarry(kind)) lose(me, table[me].bigItems.map { it.copy })
+/** Has [me] take [item] from whoever it lies before, and use it [instead] of what they discard for it. */
+private fun Doing.snatches(me: Seat, item: Copy, instead: Set<Copy>) {
+    take(checkNotNull(table.ownerOf(item)), item)
+    lose(me, instead.toList())
     lay(me, item)
 }
 
 /** What of the others' would make the difference for [me] between losing the fight and winning it. */
-fun Table.snatchable(me: Seat): List<Copy> = others(me).flatMap { this[it].laid }.map { it.copy }.filter { copy ->
-    val item = copy.card.item
-    if (item == null || item.once) return@filter false
-    val after = Doing(this, emptyList()).apply { snatches(me, copy) }.table
+fun Table.snatchable(me: Seat): List<Copy> = others(me).flatMap { this[it].laid }.map { it.copy }.filter { it.card.item?.once == false && waysToSnatch(me, it).isNotEmpty() }
 
-    after.isWinning(checkNotNull(after.fight)) || copy.card == Card.KNEEPADS_OF_ALLURE && after.compellable(me).any { after.wouldWinWith(it) }
+/** Each choice of what [me] could discard for [item] to make that difference, and no more than they have to. */
+private fun Table.waysToSnatch(me: Seat, item: Copy): List<Set<Copy>> {
+    val kind = checkNotNull(item.card.item)
+    val tooBig = if (this[me].canCarry(kind)) emptyList() else this[me].bigItems
+    val ways = this[me].waysToUse(kind).map { way -> (way + tooBig).map { it.copy }.toSet() }
+
+    return ways.filter { way ->
+        val after = Doing(this, emptyList()).apply { snatches(me, item, way) }.table
+        val makesIt = after.isWinning(checkNotNull(after.fight)) || item.card == Card.KNEEPADS_OF_ALLURE && after.compellable(me).any { after.wouldWinWith(it) }
+
+        makesIt && ways.none { it != way && way.containsAll(it) }
+    }
 }
 
 /** Who can not refuse [me], as those of a higher Level can't whoever wears the Kneepads of Allure, unless it is for the win. */
@@ -215,7 +216,6 @@ suspend fun Doing.uses(me: Seat, power: Power, copies: List<Copy>, at: Aim?) {
     }
 
     lose(me, copies)
-    changesFight()
     fun counts(change: Powers.() -> Powers) = changeFight { copy(powers = powers + (me to powersOf(me).change())) }
 
     when (power) {
@@ -235,8 +235,8 @@ suspend fun Doing.uses(me: Seat, power: Power, copies: List<Copy>, at: Aim?) {
 
 private suspend fun Doing.steals(me: Seat, item: Copy) {
     val owner = checkNotNull(table.ownerOf(item))
-    val isTaken = roll(me, "Steal the ${item.card.title} on a $STOLEN_ON or more", "tries to steal from ${owner.named}") >= STOLEN_ON
+    val isTaken = roll(me, "Steal ${item.card.called} on a $STOLEN_ON or more", "tries to steal from ${owner.named}") >= STOLEN_ON
 
     if (isTaken) lay(me, take(owner, item)) else lower(me)
-    if (isTaken) tell(me, "steals the ${item.card.title}") else tell(me, "is caught stealing and loses a level", Sound.JEER)
+    if (isTaken) tell(me, "steals ${item.card.called}") else tell(me, "is caught stealing and loses a level", Sound.JEER)
 }

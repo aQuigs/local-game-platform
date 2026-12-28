@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.munchkin
 
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.after
+import com.sqftware.gamenight.table.named
 
 /** How many cards of each deck everyone starts with. */
 const val DEALT = 4
@@ -17,7 +18,7 @@ suspend fun Doing.happens(deed: Deed) {
         is Deed.KicksDoor -> kicksDoor(me, deed.raises)
         is Deed.LooksForTrouble -> meets(me, take(me, deed.monster))
         is Deed.Loots -> loots(me)
-        is Deed.Gives -> gives(me, deed.copies, deed.to)
+        is Deed.Gives -> gives(me, deed.copy, deed.to ?: choosePlayer(me, "Give it to whom?", table.neediest()))
         is Deed.EndsTurn -> endsTurn(me)
 
         is Deed.Lays -> lays(me, deed.copy)
@@ -28,7 +29,7 @@ suspend fun Doing.happens(deed: Deed) {
         is Deed.Plays -> plays(me, deed.copy, deed.at)
         is Deed.Uses -> uses(me, deed.power, deed.copies, deed.at)
 
-        is Deed.AsksForHelp -> changeFight { copy(isAsking = true) }
+        is Deed.AsksForHelp -> asksForHelp(me)
         is Deed.NamesPrice -> changeFight { copy(prices = prices + (me to deed.price)) }
         is Deed.TakesHelp -> takesHelp(me, deed.helper, deed.isCompelled)
         is Deed.Claims -> claims(me)
@@ -154,14 +155,14 @@ fun Table.neediest(): List<Seat> {
     return lowest.filter { (turn.given[it] ?: 0) == least }
 }
 
-private suspend fun Doing.gives(me: Seat, copies: List<Copy>, to: Seat?) {
+private suspend fun Doing.gives(me: Seat, copy: Copy, to: Seat?) {
     if (to == null) {
-        lose(me, copies)
-        tell(me, "discards ${copies.size} for having the lowest Level")
+        lose(me, listOf(copy))
+        tell(me, "discards a card for having the lowest Level")
     } else {
-        table = table.copy(turn = table.turn.run { copy(given = given + (to to (given[to] ?: 0) + copies.size)) })
-        receive(to, copies.map { take(me, it) })
-        tell(me, "gives away ${copies.size}")
+        table = table.copy(turn = table.turn.run { copy(given = given + (to to (given[to] ?: 0) + 1)) })
+        tell(me, "gives ${to.named} a card")
+        receive(to, listOf(take(me, copy)))
     }
 }
 

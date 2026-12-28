@@ -24,16 +24,19 @@ fun Player.isInUse(laid: Laid): Boolean = laid.isUsed && laid.card.item?.let { !
 
 val Player.used: List<Laid> get() = laid.filter(::isInUse)
 
-/** What they would have to set aside to use [item], the last laid first where it only takes hands. */
-fun Player.inTheWayOf(item: Kind.Item): List<Laid> {
+private val Laid.hands: Int get() = card.item?.hands ?: 0
+
+/** Each choice of what they could set aside to use [item]: what they wear in its place, and what they hold, of which either will do for one hand. The last laid comes first. */
+fun Player.waysToUse(item: Kind.Item): List<List<Laid>> {
     val others = laid.filter { it.isUsed && it.by == null && it.card.item?.once == false }
     val worn = others.filter { item.slot != null && it.card.item?.slot == item.slot }
+    val held = others.filter { it.hands > 0 }.asReversed()
+    val free = HANDS - held.sumOf { it.hands }
 
-    var free = HANDS - others.sumOf { it.card.item?.hands ?: 0 }
-    val held = if (item.hands == 0) emptyList() else others.asReversed().filter { (it.card.item?.hands ?: 0) > 0 }.takeWhile { laid -> (free < item.hands).also { if (it) free += laid.card.item?.hands ?: 0 } }
-
-    return worn + held
+    return if (free >= item.hands) listOf(worn) else held.filter { free + it.hands >= item.hands }.map { worn + it }.ifEmpty { listOf(worn + held) }
 }
+
+fun Player.inTheWayOf(item: Kind.Item): List<Laid> = waysToUse(item).first()
 
 /** The Big items that count, as those of a Hireling and of a Cheat! card do not. */
 val Player.bigItems: List<Laid> get() = laid.filter { it.card.item?.isBig == true && it.by == null }

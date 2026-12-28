@@ -18,9 +18,10 @@ import com.sqftware.gamenight.table.part
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson(
-        "Be the first to reach Level ${Table.WINNING}. Everyone starts at Level 1, and goes up a level for each monster they kill, or two for the largest. Some cards give you a level too, but only killing a monster gets you to Level ${Table.WINNING}." +
+        "Be the first to reach Level ${Table.WINNING}. Everyone starts at Level 1, and goes up a level for each monster they kill, or two for the largest. Some cards give you a level too, but only killing a monster, or the Divine Intervention card, gets you to Level ${Table.WINNING}." +
             if (rules[Munchkin.sharesWins]) " Whoever helped with that last fight wins along with you." else "",
     ),
+    Lesson("Everyone picks a sex, is dealt $DEALT Door and $DEALT Treasure cards, and may lay down what they can use of them. Then you roll the die for who goes first."),
     Lesson(
         "You start your turn by ${if (rules[Munchkin.listens]) "drawing a face-down Door card, then " else ""}turning up the top Door card, for everyone to see. A monster has to be fought at once, and a curse strikes you at once. " +
             "If it was no monster, you may look for trouble and fight one from your hand. Otherwise you loot the room, which is to draw a face-down ${if (rules[Munchkin.listens]) "Treasure" else "Door"} card.",
@@ -62,8 +63,8 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
 )
 
 private fun responding(rules: Rules) = when (val seconds = rules[Munchkin.clock]) {
-    NO_CLOCK -> "You win once nobody has anything more to play."
-    else -> "Once you are winning, they have $seconds seconds to play something. Wait! stops the clock while they think."
+    NO_CLOCK -> "Once you are winning, say Kill it! You have won once everyone else says OK."
+    else -> "Once you are winning, say Kill it! The others then have $seconds seconds to play something, or longer if one of them says Wait!"
 }
 
 // Pictures
@@ -84,7 +85,7 @@ private fun example(mine: List<Card> = emptyList(), hand: List<Card> = emptyList
 }
 
 /** As far as it goes until someone has more to do than to answer a question, which they do as mildly as they can. */
-private fun Table.settled(): Table = generateSequence(this) { table -> Munchkin.onward(table) ?: table.asked?.question?.silence?.let(table::after) }.last()
+private fun Table.settled(): Table = generateSequence(this) { table -> Munchkin.onward(table) ?: table.asked?.question?.run { table.after(silence ?: asks.entries.first().let { (seat, ask) -> Answer(seat, ask.options.first()) }) } }.last()
 
 private fun Table.done(deed: Deed): Table = does(deed).settled()
 

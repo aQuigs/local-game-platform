@@ -43,8 +43,13 @@ private fun Table.inTurn(seat: Seat): List<Deed> = if (seat != active || fight !
     Phase.END -> if (this[seat].tooMany == 0) listOf(Deed.EndsTurn(seat)) else gifts(seat)
 }
 
-/** One card to each who has the lowest Level, or as many as there are where that is one player or nobody. */
-private fun Table.gifts(seat: Seat): List<Deed> = neediest().let { to -> this[seat].hand.flatMap { copy -> to.map { Deed.Gives(seat, listOf(copy), it) }.ifEmpty { listOf(Deed.Gives(seat, listOf(copy), to = null)) } } }
+/** One card at a time to whoever is to have it, but for one that would be played on them instead by being put there, as a curse. */
+private fun Table.gifts(seat: Seat): List<Deed> = neediest().let { needy ->
+    this[seat].hand.flatMap { copy ->
+        val isPlayed = needy.any { Aim.OfPlayer(it) in aims(seat, copy) }
+        if (needy.isEmpty() || isPlayed) listOf(Deed.Gives(seat, copy, to = null)) else needy.map { Deed.Gives(seat, copy, it) }
+    }
+}
 
 // What lies before a player
 
@@ -180,8 +185,9 @@ private fun Table.inFight(seat: Seat): List<Deed> {
 }
 
 private fun Table.fighting(seat: Seat, now: Fight): List<Deed> = if (isWinning(now)) listOf(Deed.Claims(seat)).filter { now.claim == null } else {
-    val asks = listOf(Deed.AsksForHelp(seat)).filter { canHaveHelp(now) && !now.isAsking && others(seat).any { !this[it].isDead } }
     val takes = now.prices.filterValues { it != null }.keys.map { Deed.TakesHelp(seat, it) }.filter { canHaveHelp(now) }
+    // It stays where it was, for a second tap there to do no more than take it back
+    val asks = listOf(Deed.AsksForHelp(seat)).filter { canHaveHelp(now) && takes.isEmpty() && others(seat).any { !this[it].isDead } }
 
     listOf(Deed.Flees(seat)) + asks + compellable(seat).map { Deed.TakesHelp(seat, it, isCompelled = true) } + takes
 }

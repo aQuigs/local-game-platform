@@ -76,6 +76,14 @@ class SpecialsTest {
     }
 
     @Test
+    fun `whoever takes something for a hand picks what they discard for it, as long as they win`() {
+        fun table(ann: Int) = fighting(Card.ORCS, player(ann, Card.RAT_ON_A_STICK, Card.SNEAKY_BASTARD_SWORD, hand = listOf(Card.HELP_ME_OUT_HERE)), ben = player(1, Card.GENTLEMENS_CLUB)).let { it.after(Deed.Plays(ANN, Card.HELP_ME_OUT_HERE.one)) }
+
+        assertEquals("only without the rat", listOf(Card.SNEAKY_BASTARD_SWORD, Card.GENTLEMENS_CLUB), table(ann = 6)[ANN].lies)
+        assertEquals(listOf(Card.RAT_ON_A_STICK, Card.GENTLEMENS_CLUB), table(ann = 7).picks(ANN, Card.SNEAKY_BASTARD_SWORD)[ANN].lies)
+    }
+
+    @Test
     fun `Help Me Out Here can take the Kneepads, and with them someone's help`() {
         val table = fighting(Card.ORCS, player(5, hand = listOf(Card.HELP_ME_OUT_HERE)), ben = player(1, Card.KNEEPADS_OF_ALLURE), cat = player(9)).after(Deed.Plays(ANN, Card.HELP_ME_OUT_HERE.one))
 
@@ -92,6 +100,26 @@ class SpecialsTest {
     }
 
     // Races and classes
+
+    @Test
+    fun `whoever loses what let them be two things at once stays one of them`() {
+        for ((both, one, other) in listOf(listOf(Card.SUPER_MUNCHKIN, Card.WARRIOR, Card.CLERIC), listOf(Card.HALF_BREED, Card.ELF, Card.DWARF))) {
+            val dropped = table(player(1, one, other, both), player(), player()).after(Deed.Drops(ANN, both.one))
+
+            assertEquals(listOf(other), dropped.picks(ANN, other)[ANN].lies)
+        }
+    }
+
+    @Test
+    fun `a Cheat! card that is discarded leaves its item, to be carried`() {
+        val ann = player(5, Card.WARRIOR, Card.BUCKLER_OF_SWASHING, hand = listOf(Card.CHEAT, Card.STAFF_OF_NAPALM))
+        val cheated = table(ann, player(), player()).after(Deed.Plays(ANN, Card.CHEAT.one)).copy(fight = Fight(ANN, listOf(Foe(1, Card.ORCS.one))))
+        assertEquals(5 + 2 + 5, cheated.ours())
+        val berserk = cheated.after(Deed.Uses(ANN, Power.BERSERK, listOf(Card.CHEAT.one)))
+
+        assertEquals(5 + 2 + 1, berserk.ours())
+        assertTrue(Card.STAFF_OF_NAPALM in berserk[ANN].lies)
+    }
 
     @Test
     fun `a Warrior gets one for each card, up to three, and wins ties`() {

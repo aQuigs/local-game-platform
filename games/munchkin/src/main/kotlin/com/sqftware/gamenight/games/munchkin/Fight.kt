@@ -20,9 +20,9 @@ data class Foe(val number: Int, val copy: Copy, val enhancers: List<Copy> = empt
     val treasures: Int get() = (monster.treasures + changes.sumOf { it.treasures }).coerceAtLeast(1)
 }
 
-/** A card played into a fight, for the players in it or [against][isAgainst] them. */
+/** A card played into a fight [by] a player, for those in it or [against][isAgainst] them. */
 @Serializable
-data class Played(val copy: Copy, val isAgainst: Boolean = false)
+data class Played(val by: Seat, val copy: Copy, val isAgainst: Boolean = false)
 
 /** The cards that a player has discarded in a fight, by what for. */
 @Serializable
@@ -39,6 +39,10 @@ data class Claim(val okayed: Set<Seat>, val holding: Set<Seat> = emptySet(), val
 /** That [seat] has yet to get away from one of the monster of that number, and [has to roll][mustRoll] even where it would let them go. */
 @Serializable
 data class Chase(val seat: Seat, val foe: Int, val mustRoll: Boolean = false)
+
+/** What [seat] killed, or was left, before the fight became another's, which is theirs once that is over. */
+@Serializable
+data class Owed(val seat: Seat, val levels: Int, val treasures: Int)
 
 @Serializable
 data class Fight(
@@ -60,6 +64,7 @@ data class Fight(
     /** The Treasures left behind by monsters that are gone, and the levels for those that were killed outright, for whoever wins against the rest. */
     val left: Int = 0,
     val earned: Int = 0,
+    val owed: List<Owed> = emptyList(),
     /** Who has tried a second roll as a Halfling, and whom a monster has caught. */
     val retried: Set<Seat> = emptySet(),
     val caught: Set<Seat> = emptySet(),
@@ -97,7 +102,7 @@ fun Table.ours(fight: Fight): Int {
     val works = !fight.has(Card.GHOULFIENDS) && fight.fighters.any { !this[it].has(Card.MALIGN_MIRROR) }
     fun many(card: Card) = fight.played.count { it.copy.card == card }
     val more = if (works) fight.played.swing(isAgainst = false) + many(Card.YUPPIE_WATER) * 2 * elves else 0
-    val doubles = if (works) many(Card.DOPPLEGANGER) else 0
+    val doubles = if (works) fight.played.count { it.copy.card == Card.DOPPLEGANGER && it.by == fight.fighter } else 0
 
     return (strengthOf(fight.fighter, fight) + more) * (1 + doubles) + (fight.helper?.let { strengthOf(it, fight) } ?: 0)
 }
@@ -110,6 +115,9 @@ fun Table.strengthOf(foe: Foe, fight: Fight): Int {
 }
 
 fun Table.theirs(fight: Fight): Int = fight.foes.sumOf { strengthOf(it, fight) * it.many } + fight.played.swing(isAgainst = true)
+
+/** All that a fight comes to, for as long as it can still be changed, which is what everyone in it or around it answers. */
+val Table.stakes: Any? get() = fight?.takeIf { it.chases == null }?.let { listOf(it.copy(isAsking = false, prices = emptyMap(), claim = null), ours(it), theirs(it)) }
 
 /** Whether the players in it are ahead. The monsters win ties, but not against a Warrior. */
 fun Table.isWinning(fight: Fight): Boolean = (ours(fight) - theirs(fight)).let { it > 0 || it == 0 && fight.fighters.any { seat -> this[seat].isA(Trait.WARRIOR) } }

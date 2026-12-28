@@ -822,7 +822,7 @@ games.munchkin.Deed.Dismisses by:table.Seat foe:kotlin.Int paying:games.munchkin
 games.munchkin.Deed.Drops by:table.Seat copy:games.munchkin.Copy
 games.munchkin.Deed.EndsTurn by:table.Seat
 games.munchkin.Deed.Flees by:table.Seat
-games.munchkin.Deed.Gives by:table.Seat copies:list<games.munchkin.Copy> to:table.Seat?
+games.munchkin.Deed.Gives by:table.Seat copy:games.munchkin.Copy to:table.Seat?
 games.munchkin.Deed.HandsOver by:table.Seat copy:games.munchkin.Copy
 games.munchkin.Deed.KicksDoor by:table.Seat raises:kotlin.Boolean=
 games.munchkin.Deed.Lays by:table.Seat copy:games.munchkin.Copy
@@ -848,7 +848,7 @@ games.munchkin.Desk.Pointing
 games.munchkin.Desk.Pricing price:games.munchkin.Price=
 games.munchkin.Desk.Selling goods:list<games.munchkin.Copy>=
 games.munchkin.Desk.Trading with:table.Seat goods:list<games.munchkin.Copy>= isOffered:kotlin.Boolean=
-games.munchkin.Fight fighter:table.Seat foes:list<games.munchkin.Foe> helper:table.Seat?= price:games.munchkin.Price?= played:list<games.munchkin.Played>= powers:map<table.Seat,games.munchkin.Powers>= stabbed:list<kotlin.Pair<table.Seat,table.Seat>>= isAsking:kotlin.Boolean= prices:map<table.Seat,games.munchkin.Price?>= claim:games.munchkin.Claim?= chases:list<games.munchkin.Chase>?= left:kotlin.Int= earned:kotlin.Int= retried:list<table.Seat>= caught:list<table.Seat>= lootsAfter:kotlin.Boolean=
+games.munchkin.Fight fighter:table.Seat foes:list<games.munchkin.Foe> helper:table.Seat?= price:games.munchkin.Price?= played:list<games.munchkin.Played>= powers:map<table.Seat,games.munchkin.Powers>= stabbed:list<kotlin.Pair<table.Seat,table.Seat>>= isAsking:kotlin.Boolean= prices:map<table.Seat,games.munchkin.Price?>= claim:games.munchkin.Claim?= chases:list<games.munchkin.Chase>?= left:kotlin.Int= earned:kotlin.Int= owed:list<games.munchkin.Owed>= retried:list<table.Seat>= caught:list<table.Seat>= lootsAfter:kotlin.Boolean=
 games.munchkin.Foe number:kotlin.Int copy:games.munchkin.Copy enhancers:list<games.munchkin.Copy>= mate:games.munchkin.Copy?=
 games.munchkin.Laid copy:games.munchkin.Copy isUsed:kotlin.Boolean= by:games.munchkin.Copy?=
 games.munchkin.Opening ready:list<table.Seat>= rolling:list<table.Seat>= rolls:map<table.Seat,kotlin.Int>=
@@ -856,16 +856,17 @@ games.munchkin.Option games.munchkin.Option.OfCard games.munchkin.Option.OfPlaye
 games.munchkin.Option.OfCard copy:games.munchkin.Copy says:kotlin.String
 games.munchkin.Option.OfPlayer seat:table.Seat
 games.munchkin.Option.Word says:kotlin.String isPassing:kotlin.Boolean=
+games.munchkin.Owed seat:table.Seat levels:kotlin.Int treasures:kotlin.Int
 games.munchkin.Phase BEFORE AFTER END
-games.munchkin.Played copy:games.munchkin.Copy isAgainst:kotlin.Boolean=
+games.munchkin.Played by:table.Seat copy:games.munchkin.Copy isAgainst:kotlin.Boolean=
 games.munchkin.Player level:kotlin.Int= sex:games.munchkin.Trait?= hand:list<games.munchkin.Copy>= laid:list<games.munchkin.Laid>= fresh:list<games.munchkin.Copy>= isDead:kotlin.Boolean= isReborn:kotlin.Boolean= desk:games.munchkin.Desk?=
 games.munchkin.Power BERSERK TURNING BACKSTAB THEFT CHARM
 games.munchkin.Powers berserk:kotlin.Int= turning:kotlin.Int=
 games.munchkin.Price treasures:kotlin.Int= picksFirst:kotlin.Boolean= items:list<games.munchkin.Copy>=
 games.munchkin.Question asks:map<table.Seat,games.munchkin.Ask> waitsFor:list<table.Seat>= silence:games.munchkin.Answer?= isLong:kotlin.Boolean=
 games.munchkin.Stock deck:list<games.munchkin.Copy> discard:list<games.munchkin.Copy>=
-games.munchkin.Table players:list<games.munchkin.Player> doors:games.munchkin.Stock treasures:games.munchkin.Stock turn:games.munchkin.Turn seed:kotlin.Long seconds:kotlin.Int?= listens:kotlin.Boolean= sharesWins:kotlin.Boolean= opening:games.munchkin.Opening?= fight:games.munchkin.Fight?= shown:list<games.munchkin.Copy>= thrown:games.munchkin.Thrown?= asked:games.munchkin.Asked?= told:games.munchkin.Told?= born:kotlin.Int= moment:kotlin.Int= winners:list<table.Seat>=
-games.munchkin.Thrown seat:table.Seat face:kotlin.Int
+games.munchkin.Table players:list<games.munchkin.Player> doors:games.munchkin.Stock treasures:games.munchkin.Stock turn:games.munchkin.Turn seed:kotlin.Long seconds:kotlin.Int?= listens:kotlin.Boolean= sharesWins:kotlin.Boolean= opening:games.munchkin.Opening?= fight:games.munchkin.Fight?= shown:list<games.munchkin.Copy>= thrown:games.munchkin.Thrown?= asked:games.munchkin.Asked?= told:games.munchkin.Told?= born:kotlin.Int= winners:list<table.Seat>=
+games.munchkin.Thrown seat:table.Seat face:kotlin.Int number:kotlin.Int
 games.munchkin.Told text:kotlin.String seat:table.Seat?= sound:table.Sound?=
 games.munchkin.Trait HUMAN DWARF ELF HALFLING CLERIC THIEF WARRIOR WIZARD MALE FEMALE
 games.munchkin.Turn seat:table.Seat phase:games.munchkin.Phase= onlyLoots:kotlin.Boolean= hasFought:kotlin.Boolean= hasDoubled:kotlin.Boolean= given:map<table.Seat,kotlin.Int>=

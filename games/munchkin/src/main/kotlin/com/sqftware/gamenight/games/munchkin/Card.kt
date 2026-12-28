@@ -215,9 +215,14 @@ enum class Card(val title: String, val kind: Kind, val copies: Int = 1, private 
     val item: Kind.Item? get() = kind as? Kind.Item
     val being: Kind.Being? get() = kind as? Kind.Being
 
+    /** As it is spoken of in a sentence, which some monsters are by a name. */
+    val called: String get() = if (this in NAMED) title else "the $title"
+
     internal fun picture(copy: Int): String = name.lowercase() + if (prints > 1) "_${copy + 1}" else ""
 
     companion object {
+        private val NAMED = setOf(BIGFOOT, KING_TUT, MR_BONES, PUKACHU, SQUIDZILLA)
+
         fun deck(areDoors: Boolean): List<Copy> = entries.filter { it.isDoor == areDoors }.flatMap { card -> List(card.copies) { Copy(card, it) } }
     }
 }

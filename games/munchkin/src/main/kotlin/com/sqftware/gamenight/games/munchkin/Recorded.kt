@@ -21,7 +21,7 @@ internal val recorded = Recording(seats = 3, seed = 57457, still = 17, "Everyone
     moved(2, """{"type":"say","word":"Roll"}""", "That's Ann."),
     moved(0, """{"type":"say","word":"Kick open the door","at":[{"name":"Door deck"}]}""", "A turn starts with kicking open a door. Behind this one is a monster."),
     moved(0, """{"type":"say","word":"Kill it!"}""", "Ann's 5 beats the Leperchaun's 4. Before she wins, the others may meddle."),
-    moved(2, """{"type":"play","from":{"name":"hand","seat":2},"positions":[0],"to":{"name":"monster 1"}}""", "Cy makes it Intelligent, for 5 more. Now it's at 9, and Ann is losing."),
+    moved(2, """{"type":"play","from":{"name":"hand","seat":2},"positions":[0],"to":{"name":"monster 4"}}""", "Cy makes it Intelligent, for 5 more. Now it's at 9, and Ann is losing."),
     moved(0, """{"type":"say","word":"Ask for help"}""", "So she asks for help. One other player may join her."),
     moved(2, """{"type":"say","word":"No"}""", ""),
     moved(1, """{"type":"say","word":"Help"}""", ""),

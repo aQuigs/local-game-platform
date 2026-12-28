@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.bare
@@ -40,6 +41,9 @@ private const val FOES = 16
 internal const val FOE = 13
 private const val SCORE = 4
 private const val SCORE_WIDE = 14
+
+/** How large the die is where it has the middle to itself. */
+private const val DIE = 10
 
 private const val SWORDS = "⚔\uFE0E"
 
@@ -82,7 +86,9 @@ private fun Table.inMiddle(by: Seat): List<PileView> {
             lying(discardPile(areDoors), discard.map { it.piece }, bare(column, SIDE, SIDE, SIDE), "$name discards"),
         )
     }
-    val die = lying(diePile, listOfNotNull(thrown?.let { Die(it.face) }), bare(0, SIDE * 2, SIDE, SIDE), kind = PieceKind.DIE)
+    val isFree = fight == null && shown.isEmpty()
+    val dieCell = if (isFree) bare((ACROSS - DIE) / 2, (DOWN - DIE) / 2, DIE, DIE) else bare(0, SIDE * 2, SIDE, SIDE)
+    val die = lying(diePile, listOfNotNull(thrown?.let { Die(it.face) }), dieCell.copy(shade = Shade.SPACE), layout = PileLayout.SPREAD, kind = PieceKind.DIE).copy(rolls = listOfNotNull(thrown?.number))
 
     return listOf(lying(room, emptyList(), bare(0, 0, ACROSS, DOWN))) + decks + die + fight?.let(::battle).orEmpty() + turnedUp() + laidOut(by)
 }
@@ -220,7 +226,7 @@ private fun Table.asking(by: Seat): String {
         desk != null -> atDesk(by, desk)
         offer != null -> "Trade with ${offer.named}?"
         theirs.size > 1 -> "Touch what you run from first"
-        theirs.size == 1 -> "Get away from the ${fight?.foe(theirs.single())?.card?.title}"
+        theirs.size == 1 -> "Get away from ${fight?.foe(theirs.single())?.card?.called}"
         fight != null -> inFight(by, fight)
         by != active || this[by].isDead -> ""
         turn.phase == Phase.AFTER -> if (turn.onlyLoots) "Loot the room" else "Look for trouble, or loot the room"
@@ -234,7 +240,7 @@ private fun Table.inFight(by: Seat, fight: Fight): String {
 
     return when {
         fight.claim != null -> if (by in fight.claim.okayed) "" else "${fight.fighter.named} wins, $score. All right?"
-        by == fight.fighter -> if (isWinning(fight)) "You're winning, $score" else "You're losing, $score"
+        by == fight.fighter -> if (isWinning(fight)) "You're winning, $score" else "You're losing, $score${if (fight.isAsking && fight.prices.values.all { it == null }) ". Waiting for help" else ""}"
         fight.isAsking && by !in fight.prices -> "Help ${fight.fighter.named}?"
         else -> ""
     }

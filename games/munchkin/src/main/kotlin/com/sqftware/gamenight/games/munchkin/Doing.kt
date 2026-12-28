@@ -10,7 +10,7 @@ import kotlin.random.Random
 
 /** The table once [deed] is over, or as it is when that comes to something that none of the [answers] says. */
 fun Table.does(deed: Deed, answers: List<Answer?> = emptyList()): Table {
-    val doing = Doing(if (deed.isAside) this else copy(moment = moment + 1), answers)
+    val doing = Doing(this, answers)
     val isDone = doing.finishes { happens(deed) }
 
     return if (isDone) doing.table else doing.table.copy(asked = Asked(checkNotNull(doing.question), deed, this, answers))
@@ -23,6 +23,7 @@ fun Table.after(answer: Answer?): Table = checkNotNull(asked).run { from.does(de
 @RestrictsSuspension
 class Doing(var table: Table, answers: List<Answer?>) {
     private val questions = Questions<Question, Answer?>(answers)
+    private val stakes = table.stakes
     val question: Question? get() = questions.open
 
     val fight: Fight? get() = table.fight
@@ -88,6 +89,11 @@ class Doing(var table: Table, answers: List<Answer?>) {
         table = table.copy(fight = table.fight?.change())
     }
 
+    /** Ends what others offered or agreed to for a fight that is another than it was. */
+    fun lapses() {
+        if (table.stakes != stakes) changeFight { copy(claim = null, prices = emptyMap()) }
+    }
+
     fun <T> random(what: (Random) -> T): T {
         val random = Random(table.seed)
 
@@ -130,6 +136,11 @@ class Doing(var table: Table, answers: List<Answer?>) {
     fun lay(seat: Seat, copy: Copy, by: Copy? = null) = change(seat) {
         val item = copy.card.item
         copy(laid = laid + Laid(copy, isUsed = by != null || item == null || item.once || mayUse(item) && inTheWayOf(item).isEmpty(), by = by))
+    }
+
+    /** Gives [seat] so [many] Treasures, unless they are dead. */
+    suspend fun gains(seat: Seat, many: Int) {
+        if (!table[seat].isDead) receive(seat, draw(areDoors = false, many))
     }
 
     /** Gives them to [seat], who plays at once what has to be. */
@@ -182,9 +193,10 @@ class Doing(var table: Table, answers: List<Answer?>) {
 
     /** What [seat] throws, or turns it to with a Loaded Die, less one for the chicken on their head. */
     suspend fun roll(seat: Seat, says: String, whatFor: String): Int {
-        ask(mapOf(seat to Ask(says, listOf(Option.Word("Roll the die")))))
+        val rolls = Option.Word("Roll the die")
+        ask(mapOf(seat to Ask(says, listOf(rolls))), silence = Answer(seat, rolls).takeIf { seat != table.active })
         throwDie(seat, whatFor)
-        moment(listOf(seat), "", ::loadedDice)?.let { load(seat, it) }
+        moment(listOf(seat), "Leave the die as it is?", ::loadedDice)?.let { load(seat, it) }
 
         return counted(seat)
     }
@@ -192,7 +204,7 @@ class Doing(var table: Table, answers: List<Answer?>) {
     fun throwDie(seat: Seat, whatFor: String) {
         // Before the table is copied, since it moves the seed on
         val face = random { Die.faces.random(it) }
-        table = table.copy(thrown = Thrown(seat, face))
+        table = table.copy(thrown = Thrown(seat, face, table.born), born = table.born + 1)
         tell(seat, whatFor)
     }
 
@@ -203,7 +215,7 @@ class Doing(var table: Table, answers: List<Answer?>) {
         lose(seat, listOf((with.option as Option.OfCard).copy))
         val face = (choose(seat, "Turn it to what?", Die.faces.map { Option.Word("$it") }) as Option.Word).says.toInt()
 
-        table = table.copy(thrown = Thrown(seat, face))
+        table = table.copy(thrown = table.thrown?.copy(face = face))
         tell(seat, "turns it to a $face")
         beat()
     }

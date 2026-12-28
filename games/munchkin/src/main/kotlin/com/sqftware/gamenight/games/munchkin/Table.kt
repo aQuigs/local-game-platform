@@ -64,12 +64,13 @@ data class Player(
 
     fun has(card: Card): Boolean = laid.any { it.card == card }
 
-    /** Without [copy], wherever they have it, nor what it was for: the item of a Hireling goes with him, and the Cheat! card with its item. */
+    /** Without [copy], wherever they have it, nor what goes with it: a Hireling takes his item along, and an item its Cheat! card, but not the other way around. */
     fun without(copy: Copy): Player {
         val gone = laid.firstOrNull { it.copy == copy }
-        val with = laid.filter { it.by == copy }.map { it.copy } + listOfNotNull(gone?.by?.takeIf { it.card == Card.CHEAT })
+        val with = laid.filter { it.by == copy && copy.card == Card.HIRELING }.map { it.copy } + listOfNotNull(gone?.by?.takeIf { it.card == Card.CHEAT })
+        val left = laid.filter { it.copy != copy && it.copy !in with }.map { if (it.by == copy) it.copy(isUsed = false, by = null) else it }
 
-        return copy(hand = hand - copy, laid = laid.filter { it.copy != copy && it.copy !in with }, fresh = fresh - copy)
+        return copy(hand = hand - copy, laid = left, fresh = fresh - copy)
     }
 
     /** All that goes with [copy], itself too. */
@@ -105,9 +106,9 @@ data class Opening(val ready: Set<Seat> = emptySet(), val rolling: Set<Seat> = e
 @Serializable
 data class Told(val text: String, val seat: Seat? = null, val sound: Sound? = null)
 
-/** The die as [seat] last threw it. */
+/** The die as [seat] last threw it, each throw with a [number] of its own. */
 @Serializable
-data class Thrown(val seat: Seat, val face: Int)
+data class Thrown(val seat: Seat, val face: Int, val number: Int)
 
 /** All of a game between two moves. */
 @Serializable
@@ -131,8 +132,6 @@ data class Table(
     val told: Told? = null,
     /** The next number for whatever needs one of its own. */
     val born: Int = 1,
-    /** Another each time that anything is done which others may have wanted to be first to answer. */
-    val moment: Int = 0,
     val winners: Set<Seat> = emptySet(),
 ) {
     val active: Seat get() = turn.seat

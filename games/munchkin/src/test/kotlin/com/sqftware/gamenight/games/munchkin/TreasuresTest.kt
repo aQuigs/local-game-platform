@@ -73,7 +73,7 @@ class TreasuresTest {
 
     @Test
     fun `the Tuba snags a Treasure on the way out`() {
-        fun away(vararg laid: Card) = fighting(Card.POTTED_PLANT, player(1, *laid)).run { copy(fight = fight?.copy(played = listOf(Played(Card.PRETTY_BALLOONS.one, isAgainst = true)))) }.after(Deed.Flees(ANN)).after(Deed.Runs(ANN, 1))[ANN].hand.size
+        fun away(vararg laid: Card) = fighting(Card.POTTED_PLANT, player(1, *laid)).run { copy(fight = fight?.copy(played = listOf(Played(BEN, Card.PRETTY_BALLOONS.one, isAgainst = true)))) }.after(Deed.Flees(ANN)).after(Deed.Runs(ANN, 1))[ANN].hand.size
 
         assertEquals(1 to 0, away(Card.TUBA_OF_CHARM) to away())
     }
@@ -133,6 +133,13 @@ class TreasuresTest {
     }
 
     @Test
+    fun `a Doppleganger is its player's own, and none of whoever has to fight instead`() {
+        val table = fighting(Card.ORCS, player(3, Card.DOPPLEGANGER), ben = player(8), cat = player(1, Card.TRANSFERRAL_POTION)).plays(Card.DOPPLEGANGER)
+
+        assertEquals(6 to 8, table.ours() to table.plays(Card.TRANSFERRAL_POTION, Aim.OfPlayer(BEN)).ours())
+    }
+
+    @Test
     fun `Yuppie Water is two for each Elf in the fight`() {
         val table = fighting(Card.ORCS, player(3, Card.ELF), ben = player(1, Card.ELF), cat = player(1, Card.YUPPIE_WATER)).run { copy(fight = fight?.copy(helper = BEN)) }
 
@@ -141,6 +148,20 @@ class TreasuresTest {
 
     @Test
     fun `Halitosis kills the Floating Nose`() = assertEquals(2 to 3, fighting(Card.FLOATING_NOSE, player(1, Card.POTION_OF_HALITOSIS)).plays(Card.POTION_OF_HALITOSIS, Aim.OfFoe(1))[ANN].run { level to hand.size })
+
+    private val noseAndOrcs = fighting(Card.FLOATING_NOSE, player(5, Card.POTION_OF_HALITOSIS), cat = player(1, Card.FRIENDSHIP_POTION, hand = listOf(Card.OUT_TO_LUNCH))).run { copy(fight = fight?.copy(foes = fight.foes + Foe(2, Card.ORCS.one)), born = 3) }
+
+    @Test
+    fun `it adds nothing against the rest once it has killed the Nose`() = assertEquals(listOf(5, 7), listOf(Aim.OfFoe(1), Aim.OfSide(isAgainst = false)).map { noseAndOrcs.plays(Card.POTION_OF_HALITOSIS, it).ours() })
+
+    @Test
+    fun `what was killed outright counts however the rest are gone, but the Friendship Potion leaves no Treasure`() {
+        val left = noseAndOrcs.plays(Card.POTION_OF_HALITOSIS, Aim.OfFoe(1))
+        assertEquals(3, checkNotNull(left.fight).left)
+
+        assertEquals(6 to 3 + 2, left.plays(Card.OUT_TO_LUNCH)[ANN].run { level to hand.size })
+        assertEquals(6 to 0, left.plays(Card.FRIENDSHIP_POTION)[ANN].run { level to hand.size })
+    }
 
     @Test
     fun `Pollymorph and the Magic Lamp leave the Treasure, but no level`() {
@@ -175,11 +196,17 @@ class TreasuresTest {
     }
 
     @Test
-    fun `what was dead before the Transferral is still Ann's`() {
-        val table = fighting(Card.ORCS, player(1, Card.TRANSFERRAL_POTION)).run { copy(fight = fight?.copy(earned = 1, left = 3)) }.plays(Card.TRANSFERRAL_POTION, Aim.OfPlayer(BEN))
+    fun `what was dead before the Transferral is still Ann's, once the fight is over`() {
+        fun transferred(ann: Int, ben: Int) = fighting(Card.ORCS, player(ann, Card.TRANSFERRAL_POTION), ben = player(ben)).run { copy(fight = fight?.copy(earned = 1, left = 3)) }.plays(Card.TRANSFERRAL_POTION, Aim.OfPlayer(BEN))
+        val table = transferred(ann = 1, ben = 9 - 1).with(BEN) { copy(laid = listOf(Laid(Card.HUGE_ROCK.one))) }
 
-        assertEquals(2 to 3, table[ANN].run { level to hand.size })
+        assertEquals(1 to 0, table[ANN].run { level to hand.size })
         assertEquals(3, table.treasuresFor(checkNotNull(table.fight)))
+        assertEquals(listOf(2 to 3, 9 to 3, 1 to 0), table.wins().players.map { it.level to it.hand.size })
+
+        val last = transferred(ann = 9, ben = 1)
+        assertEquals("not in the middle of a fight", emptySet<Seat>(), last.winners)
+        assertEquals(setOf(ANN), last.after(Deed.Flees(BEN)).copy(seed = rolling(6)).after(Deed.Runs(BEN, 1)).winners)
     }
 
     // What is used up in running
@@ -217,6 +244,22 @@ class TreasuresTest {
         val glued = getting.picks(BEN, Card.FLASK_OF_GLUE)
         assertTrue(glued.fight == null || glued.waitsFor == setOf(ANN))
         assertEquals(listOf(Card.FLASK_OF_GLUE), glued.treasures.discard.map { it.card }.filter { it == Card.FLASK_OF_GLUE })
+    }
+
+    @Test
+    fun `the dead are left nothing by a monster that vanishes`() {
+        val table = fighting(Card.ORCS, player(5, Card.MAGIC_LAMP), ben = player(5)).run { copy(fight = fight?.copy(fighter = BEN, helper = ANN, chases = listOf(Chase(ANN, 1)))) }.with(BEN) { copy(isDead = true) }
+        val over = table.plays(Card.MAGIC_LAMP, Aim.OfFoe(1))
+
+        assertEquals(3 to 0, over[ANN].hand.size to over[BEN].hand.size)
+    }
+
+    @Test
+    fun `one monster less is one less to run from, however each came to be`() {
+        val chases = listOf(Chase(ANN, 1), Chase(ANN, 1, mustRoll = true), Chase(BEN, 1))
+        val table = fighting(Card.ORCS, player(5, Card.MAGIC_LAMP)).run { copy(fight = fight?.copy(foes = listOf(Foe(1, Card.ORCS.one, mate = Card.MATE.one)), helper = BEN, chases = chases)) }
+
+        assertEquals(listOf(ANN), checkNotNull(table.plays(Card.MAGIC_LAMP, Aim.OfFoe(1)).fight?.chases).map { it.seat })
     }
 
     // At any time

@@ -33,6 +33,22 @@ class CursesTest {
     }
 
     @Test
+    fun `whoever wears two of a kind loses one of their choice, and the chicken`() {
+        val ann = player(5, Card.HIRELING, Card.HORNY_HELMET, Card.CHICKEN_ON_YOUR_HEAD).run { copy(laid = laid + Laid(Card.HELM_OF_COURAGE.one, by = Card.HIRELING.one)) }
+
+        assertEquals(listOf(Card.HIRELING, Card.HORNY_HELMET), cursed(Card.LOSE_HEADGEAR, ann).picks(ANN, Card.HELM_OF_COURAGE)[ANN].lies)
+    }
+
+    @Test
+    fun `any curse that takes her headgear takes the chicken`() {
+        val ann = player(5, Card.HELM_OF_COURAGE, Card.CHICKEN_ON_YOUR_HEAD, Card.LEATHER_ARMOR)
+
+        assertEquals(listOf(Card.LEATHER_ARMOR), cursed(Card.LOSE_1_SMALL_ITEM, ann).picks(ANN, Card.HELM_OF_COURAGE)[ANN].lies)
+        assertEquals(listOf(Card.HELM_OF_COURAGE, Card.CHICKEN_ON_YOUR_HEAD), cursed(Card.LOSE_1_SMALL_ITEM, ann).picks(ANN, Card.LEATHER_ARMOR)[ANN].lies)
+        assertEquals(listOf(Card.LEATHER_ARMOR), cursed(Card.TRULY_OBNOXIOUS_CURSE, ann).picks(ANN, Card.HELM_OF_COURAGE)[ANN].lies)
+    }
+
+    @Test
     fun `she picks the big or small item that she loses`() {
         val ann = player(5, Card.HUGE_ROCK, Card.HELM_OF_COURAGE, Card.LEATHER_ARMOR)
 
@@ -85,6 +101,27 @@ class CursesTest {
     }
 
     @Test
+    fun `the tax can be paid from the hand, in any order, and nobody shows that they could not`() {
+        // For the 600 of the helmet, of which hers is worth 200 and the boots 400
+        fun taxed(vararg held: Card) = cursed(Card.INCOME_TAX, player(5, Card.HORNY_HELMET), cat = player(5, Card.HELM_OF_COURAGE, hand = held.toList())).picks(ANN, Card.HORNY_HELMET)
+        fun Table.cat() = this[CAT].run { Triple(level, lies, holds) }
+        val both = listOf(Card.HELM_OF_COURAGE, Card.BOOTS_OF_BUTT_KICKING)
+
+        for (order in listOf(both, both.reversed())) assertEquals(Triple(5, emptyList<Card>(), emptyList<Card>()), order.fold(taxed(Card.BOOTS_OF_BUTT_KICKING)) { table, card -> table.picks(CAT, card) }.cat())
+        assertEquals(Triple(4, emptyList<Card>(), listOf(Card.BOOTS_OF_BUTT_KICKING)), taxed(Card.BOOTS_OF_BUTT_KICKING).picks(CAT, Card.HELM_OF_COURAGE).says(CAT, "That's all").cat())
+        assertEquals(Triple(4, emptyList<Card>(), listOf(Card.MATE)), taxed(Card.MATE).picks(CAT, Card.HELM_OF_COURAGE).says(CAT, "That's all").cat())
+    }
+
+    @Test
+    fun `a curse for her next fight is none for one she already runs from`() {
+        val fled = table(player(5), player(hand = listOf(Card.MALIGN_MIRROR)), player(), doors = listOf(Card.ORCS)).kicks().after(Deed.Flees(ANN))
+        val away = fled.after(Deed.Plays(BEN, Card.MALIGN_MIRROR.one, Aim.OfPlayer(ANN))).says(ANN, "OK").copy(seed = rolling(6)).after(Deed.Runs(ANN, 1))
+
+        assertNull(away.fight)
+        assertEquals(listOf(Card.MALIGN_MIRROR), away[ANN].lies)
+    }
+
+    @Test
     fun `Change Sex and the Malign Mirror last for one fight, and the change of sex for good`() {
         fun fighting(curse: Card) = cursed(curse, player(8, Card.BUCKLER_OF_SWASHING, Card.LEATHER_ARMOR, Card.HIRELING)).run { copy(doors = doors.copy(deck = doors.deck + Card.MAUL_RAT.one)) }.kicks()
         val changed = fighting(Card.CHANGE_SEX)
@@ -97,7 +134,7 @@ class CursesTest {
     }
 
     @Test
-    fun `the chicken takes one off every roll`() = assertEquals(listOf(4, 5), listOf(player(1, Card.CHICKEN_ON_YOUR_HEAD), player()).map { ann -> Doing(table(ann, player(), player()).copy(thrown = Thrown(ANN, 5)), emptyList()).counted(ANN) })
+    fun `the chicken takes one off every roll`() = assertEquals(listOf(4, 5), listOf(player(1, Card.CHICKEN_ON_YOUR_HEAD), player()).map { ann -> Doing(table(ann, player(), player()).copy(thrown = Thrown(ANN, 5, number = 1)), emptyList()).counted(ANN) })
 
     // Cancelling
 

@@ -32,9 +32,6 @@ enum class Power(val trait: Trait, val word: String) {
 sealed interface Deed {
     val by: Seat
 
-    /** Whether it changes nothing that anyone else would hurry for. */
-    val isAside: Boolean get() = this is SitsDown || this is NamesPrice || this is Turns
-
     // Before the first turn
 
     @Serializable
@@ -54,9 +51,9 @@ sealed interface Deed {
     @Serializable
     data class Loots(override val by: Seat) : Deed
 
-    /** Gives away cards that are too many, or discards them where that is to nobody. */
+    /** Gives away cards that are too many, to whom they say next where that is null, or to the discards where nobody is to have them. */
     @Serializable
-    data class Gives(override val by: Seat, val copies: List<Copy>, val to: Seat?) : Deed
+    data class Gives(override val by: Seat, val copy: Copy, val to: Seat?) : Deed
     @Serializable
     data class EndsTurn(override val by: Seat) : Deed
 
@@ -86,6 +83,7 @@ sealed interface Deed {
 
     // A fight
 
+    /** Asks everyone for help, or does so no longer. */
     @Serializable
     data class AsksForHelp(override val by: Seat) : Deed
 

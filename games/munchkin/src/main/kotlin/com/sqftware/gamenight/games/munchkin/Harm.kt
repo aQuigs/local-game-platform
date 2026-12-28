@@ -11,6 +11,8 @@ private val List<Copy>.cheapestFirst get() = sortedBy { it.card.item?.gold ?: 0 
 
 private fun Player.items(are: (Kind.Item) -> Boolean = { true }): List<Copy> = laid.map { it.copy }.filter { copy -> copy.card.item?.let(are) == true }
 
+private fun Player.held(are: (Kind.Item) -> Boolean = { true }): List<Copy> = hand.filter { copy -> copy.card.item?.let(are) == true }
+
 private fun Player.worn(slot: Slot): List<Copy> = used.filter { it.card.item?.slot == slot }.map { it.copy }
 
 // Losing things
@@ -21,19 +23,28 @@ private fun Player.worn(slot: Slot): List<Copy> = used.filter { it.card.item?.sl
  */
 suspend fun Doing.losesItem(seat: Seat, says: String, are: (Kind.Item) -> Boolean): Boolean {
     val laid = table[seat].items(are).ifEmpty { return false }
-    val all = (laid + table[seat].hand.filter { copy -> copy.card.item?.let(are) == true }).cheapestFirst
-    val options = all.map { Option.OfCard(it, "Discard") }
-
-    val answer = ask(mapOf(seat to Ask(says, options, all)), silence = Answer(seat, options.first()).takeIf { seat != table.active }, isLong = true)
-    lose(seat, listOf((answer.option as Option.OfCard).copy))
+    discardsOne(seat, says, laid + table[seat].held(are))
 
     return true
 }
 
-/** The headgear goes, and a chicken on their head with it. */
-private fun Doing.losesHeadgear(seat: Seat) {
-    val headgear = table[seat].worn(Slot.HEADGEAR).ifEmpty { return }
-    lose(seat, headgear + table[seat].laid.map { it.copy }.filter { it.card == Card.CHICKEN_ON_YOUR_HEAD })
+/** Has [seat] discard one of these [items], or say one of the [words] instead, which are what silence comes to where there are any. What they discarded. */
+private suspend fun Doing.discardsOne(seat: Seat, says: String, items: List<Copy>, words: List<Option> = emptyList()): Copy? {
+    val options = words + items.cheapestFirst.map { Option.OfCard(it, "Discard") }
+    val answer = ask(mapOf(seat to Ask(says, options, options.cards)), silence = Answer(seat, options.first()).takeIf { seat != table.active }, isLong = true)
+
+    return (answer.option as? Option.OfCard)?.copy?.also { lose(seat, listOf(it)) }
+}
+
+/** What [seat] wears there goes, or one thing of their choice where a card or their Hireling lets them wear more. Whether they wore any. */
+private suspend fun Doing.losesWorn(seat: Seat, slot: Slot): Boolean = chooseCard(seat, "Lose which?", "Lose", table[seat].worn(slot))?.also { lose(seat, listOf(it)) } != null
+
+/** Whatever takes a headgear that someone wears has a chicken on their head go with it. */
+private suspend fun Doing.withChickens(harm: suspend Doing.() -> Unit) {
+    val worn = table.around().associateWith { table[it].worn(Slot.HEADGEAR) }
+    harm()
+
+    for ((seat, headgear) in worn) if (!table[seat].cards.containsAll(headgear)) lose(seat, table[seat].laid.map { it.copy }.filter { it.card == Card.CHICKEN_ON_YOUR_HEAD })
 }
 
 private fun Doing.losesHand(seat: Seat) = lose(seat, table[seat].hand)
@@ -53,14 +64,19 @@ private suspend fun Doing.takesItem(from: Seat, by: Seat) {
     chooseCard(by, "Take an item from ${from.named}", "Take", table[from].items().filter { table.canTake(by, it) })?.let { lay(by, take(from, it)) }
 }
 
-/** Has [seat] discard items one by one until they come to as much as [gold], or all that they have. Whether they had enough. */
+/**
+ * Has [seat] discard items one by one until they come to as much as [gold], or all that lie before them. They may go on with those in their hand, and are asked whether they do
+ * even if there are none, since not to be would tell. Whether they had enough.
+ */
 private suspend fun Doing.pays(seat: Seat, gold: Int): Boolean {
     var paid = 0
 
     while (paid < gold) {
-        val had = table[seat].cards
-        if (!losesItem(seat, "Discard items worth ${gold - paid} more") { true }) return false
-        paid += (had - table[seat].cards.toSet()).sumOf { it.card.item?.gold ?: 0 }
+        val player = table[seat]
+        if (player.items().isEmpty() && player.hand.isEmpty()) return false
+
+        val words = if (player.items().isEmpty()) listOf(Option.Word("That's all")) else emptyList()
+        paid += discardsOne(seat, "Discard items worth ${gold - paid} more", player.items() + player.held(), words)?.card?.item?.gold ?: return false
     }
 
     return true
@@ -85,7 +101,7 @@ private suspend fun Doing.isLifted(victim: Seat): Boolean {
     var others = table.others(victim).filter { !table[it].isDead }
 
     while (true) {
-        val asks = mapOf(victim to Ask("You are cursed", listOf(OKAY) + rings(victim))) + others.associateWith { Ask("", listOf(WAIT) + rings(it)) }
+        val asks = mapOf(victim to Ask("You are cursed", listOf(OKAY) + rings(victim))) + others.associateWith { Ask("Curse ${victim.named}?", listOf(WAIT) + rings(it)) }
         val said = ask(asks, waitsFor = setOf(victim), silence = Answer(victim, OKAY).takeIf { victim != table.active })
         if (said.option == OKAY) return false
 
@@ -99,7 +115,7 @@ private suspend fun Doing.isLifted(victim: Seat): Boolean {
     }
 }
 
-private suspend fun Doing.curses(curse: Card, victim: Seat) {
+private suspend fun Doing.curses(curse: Card, victim: Seat) = withChickens {
     val player = table[victim]
     fun beings(areRaces: Boolean) = player.laid.map { it.copy }.filter { it.card.being?.isRace == areRaces }
 
@@ -111,9 +127,9 @@ private suspend fun Doing.curses(curse: Card, victim: Seat) {
         Card.LOSE_1_BIG_ITEM -> losesItem(victim, "Discard a Big item") { it.isBig }
         Card.LOSE_1_SMALL_ITEM -> losesItem(victim, "Discard a small item") { !it.isBig }
         Card.LOSE_A_LEVEL -> lower(victim)
-        Card.LOSE_ARMOR -> lose(victim, player.worn(Slot.ARMOR))
-        Card.LOSE_FOOTGEAR -> lose(victim, player.worn(Slot.FOOTGEAR))
-        Card.LOSE_HEADGEAR -> losesHeadgear(victim)
+        Card.LOSE_ARMOR -> losesWorn(victim, Slot.ARMOR)
+        Card.LOSE_FOOTGEAR -> losesWorn(victim, Slot.FOOTGEAR)
+        Card.LOSE_HEADGEAR -> losesWorn(victim, Slot.HEADGEAR)
         Card.LOSE_CLASS -> chooseCard(victim, "Lose which class?", "Lose", beings(areRaces = false))?.let { lose(victim, listOf(it)) } ?: lower(victim)
         Card.LOSE_RACE -> lose(victim, beings(areRaces = true))
         Card.LOSE_TWO_CARDS -> table.others(victim).let { listOf(it.first(), it.last()) }.forEach { drawsFrom(victim, by = it) }
@@ -152,10 +168,10 @@ private suspend fun Doing.taxes(victim: Seat) {
 // Bad Stuff
 
 /** What a monster does to whoever it catches. */
-suspend fun Doing.doesBadStuff(monster: Card, to: Seat) {
+suspend fun Doing.doesBadStuff(monster: Card, to: Seat) = withChickens {
     val player = table[to]
     val others = table.others(to)
-    tell(to, "is caught by the ${monster.title}", Sound.BUST)
+    tell(to, "is caught by ${monster.called}", Sound.BUST)
 
     when (monster) {
         Card.LAME_GOBLIN, Card.MAUL_RAT, Card.LARGE_ANGRY_CHICKEN -> lower(to)
@@ -166,10 +182,10 @@ suspend fun Doing.doesBadStuff(monster: Card, to: Seat) {
         Card.GHOULFIENDS -> change(to) { copy(level = table.players.minOf { it.level }) }
 
         Card.CRABS -> lose(to, player.worn(Slot.ARMOR) + player.worn(Slot.FOOTGEAR) + player.used.map { it.copy }.filter { it.card in BELOW_THE_WAIST })
-        Card.DROOLING_SLIME -> player.worn(Slot.FOOTGEAR).let { if (it.isEmpty()) lower(to) else lose(to, it) }
-        Card.BIGFOOT -> losesHeadgear(to)
+        Card.DROOLING_SLIME -> if (!losesWorn(to, Slot.FOOTGEAR)) lower(to)
+        Card.BIGFOOT -> losesWorn(to, Slot.HEADGEAR)
         Card.FACE_SUCKER -> {
-            losesHeadgear(to)
+            losesWorn(to, Slot.HEADGEAR)
             lower(to)
         }
 

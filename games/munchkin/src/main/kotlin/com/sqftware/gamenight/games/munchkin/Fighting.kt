@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.munchkin
 import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.named
 
 internal const val ESCAPES = 5
 private const val MOST_FLIGHT = 3
@@ -27,7 +28,7 @@ fun Doing.vanishes(number: Int, leaves: Boolean, earns: Int = 0) {
     val foe = checkNotNull(now.foe(number))
     val rest = if (foe.mate == null) null else foe.copy(mate = null)
     // One less to run from for each who still has to
-    val chases = now.chases?.let { chases -> chases - chases.filter { it.foe == number }.distinctBy { it.seat }.toSet() + chases.filter { it.foe == number }.groupBy { it.seat }.flatMap { (_, those) -> those.drop(1) } }
+    val chases = now.chases?.partition { it.foe == number }?.let { (those, others) -> others + those.groupBy { it.seat }.values.flatMap { it.drop(1) } }
 
     discard(foe.mate?.let(::listOf) ?: foe.cards)
     changeFight { copy(foes = foes.mapNotNull { if (it.number == number) rest else it }, left = left + if (leaves) table.treasuresOf(foe, now) else 0, earned = earned + earns, chases = chases) }
@@ -41,14 +42,24 @@ suspend fun Doing.tidy() {
 
     for (seat in table.around()) {
         losesWhatNeedsAnother(seat)
+        staysOneOfThem(seat)
         dropsTooBig(seat)
     }
     standsOff()
+    lapses()
     clearsDesks()
 }
 
 private fun Doing.losesWhatNeedsAnother(seat: Seat) = table[seat].run {
     lose(seat, laid.map { it.copy }.filter { (card) -> card == Card.HALF_BREED && races.isEmpty() || card == Card.SUPER_MUNCHKIN && classes.isEmpty() })
+}
+
+/** Whoever no longer has the card that let them be of two races or classes stays one of them. */
+private suspend fun Doing.staysOneOfThem(seat: Seat) {
+    for ((areRaces, both) in listOf(true to Card.HALF_BREED, false to Card.SUPER_MUNCHKIN)) {
+        val beings = table[seat].laid.map { it.copy }.filter { it.card.being?.isRace == areRaces }
+        if (beings.size > 1 && !table[seat].has(both)) chooseCard(seat, "You can be only one of them", "Stay it", beings)?.let { lose(seat, beings - it) }
+    }
 }
 
 /** Whoever has more Big items than they can carry keeps one, and the rest go to those of the lowest Level who can. */
@@ -60,7 +71,7 @@ private suspend fun Doing.dropsTooBig(seat: Seat) {
 
     for (copy in table[seat].bigItems.map { it.copy } - setOfNotNull(kept)) {
         val takers = table.others(seat).filter { !table[it].isDead && table[it].canCarry(checkNotNull(copy.card.item)) }
-        val to = choosePlayer(seat, "Who gets the ${copy.card.title}?", takers.filter { taker -> table[taker].level == takers.minOf { table[it].level } })
+        val to = choosePlayer(seat, "Who gets ${copy.card.called}?", takers.filter { taker -> table[taker].level == takers.minOf { table[it].level } })
 
         if (to == null) lose(seat, listOf(copy)) else lay(to, take(seat, copy))
     }
@@ -91,7 +102,7 @@ private suspend fun Doing.standsOff() {
     makesPeace()
 
     val left = fight ?: return
-    if (left.foes.isEmpty()) ends(left.earned, slain = left.earned, treasures = left.left) else if (left.claim != null && !table.isWinning(left)) changeFight { copy(claim = null) }
+    if (left.foes.isEmpty()) ends(left.earned, slain = left.earned, treasures = left.left)
 }
 
 /** The monsters that won't fight some players leave. */
@@ -129,8 +140,8 @@ private suspend fun Doing.swapsTreasures(thief: Seat) {
 private fun Doing.clearsDesks() {
     for (seat in table.around()) {
         val desk = table[seat].desk ?: continue
-        // Whoever is asked whether a fight is won has to see it
-        val isOff = table[seat].isDead || fight?.claim?.run { seat !in okayed } == true || when (desk) {
+        // Whoever is asked whether a fight is won has to see it, unless they look for what would change that
+        val isOff = table[seat].isDead || desk !is Desk.Browsing && fight?.claim?.run { seat !in okayed } == true || when (desk) {
             is Desk.Selling -> seat != table.active || table.isFighting(seat)
             is Desk.Trading -> table[desk.with].isDead || table.isFighting(seat) || table.isFighting(desk.with)
             Desk.Pointing -> table.isFighting(seat)
@@ -146,8 +157,14 @@ private fun Doing.clearsDesks() {
 
 // Help
 
+fun Doing.asksForHelp(me: Seat) {
+    val isAsking = fight?.isAsking == false
+    changeFight { copy(isAsking = isAsking) }
+    tell(me, if (isAsking) "asks for help" else "needs no help after all")
+}
+
 fun Doing.takesHelp(me: Seat, helper: Seat, isCompelled: Boolean) {
-    changeFight { copy(helper = helper, price = if (isCompelled) null else prices[helper], isAsking = false, prices = emptyMap()) }
+    changeFight { copy(helper = helper, price = if (isCompelled) null else prices[helper], isAsking = false) }
     tell(helper, if (isCompelled) "can't refuse to help" else "helps")
 }
 
@@ -177,21 +194,33 @@ private suspend fun Doing.winsIfAllAgree() {
 suspend fun Doing.ends(levels: Int, slain: Int, treasures: Int) {
     val over = closes()
 
+    liftsForFight(over)
     raise(over.fighter, levels, canWin = true)
     if (over.helper != null && table[over.helper].isA(Trait.ELF)) raise(over.helper, slain, canWin = true)
     if (table.sharesWins && over.helper != null && over.fighter in table.winners) table = table.copy(winners = table.winners + over.helper)
+    paysOwed(over)
     if (table.winners.isNotEmpty()) return
 
-    if (over.helper == null) receive(over.fighter, draw(areDoors = false, treasures)) else shares(over.fighter, over.helper, over.price ?: Price(), treasures)
+    if (over.helper == null) gains(over.fighter, treasures) else shares(over.fighter, over.helper, over.price ?: Price(), treasures)
 }
 
-/** Takes the fight off the table, with the curses that were for this one alone. */
+/** Whoever began a fight that became another's has what was theirs by then, before the other draws any. */
+private suspend fun Doing.paysOwed(over: Fight) {
+    for (owed in over.owed) raise(owed.seat, owed.levels, canWin = true)
+    if (table.winners.isEmpty()) for (owed in over.owed) gains(owed.seat, owed.treasures)
+}
+
+/** What was a curse for one fight alone is over with it, which it is as soon as they run. */
+private fun Doing.liftsForFight(over: Fight) {
+    for (seat in over.fighters) lose(seat, table[seat].laid.map { it.copy }.filter { (card) -> card == Card.CHANGE_SEX || card == Card.MALIGN_MIRROR })
+}
+
+/** Takes the fight off the table. */
 private fun Doing.closes(): Fight {
     val over = checkNotNull(fight)
 
     table = table.copy(fight = null, thrown = null, turn = table.turn.run { if (over.lootsAfter) copy(phase = Phase.AFTER, onlyLoots = true) else this })
     discard(over.cards)
-    for (seat in over.fighters) lose(seat, table[seat].laid.map { it.copy }.filter { (card) -> card == Card.CHANGE_SEX || card == Card.MALIGN_MIRROR })
 
     return over
 }
@@ -207,15 +236,17 @@ private suspend fun Doing.shares(fighter: Seat, helper: Seat, price: Price, trea
 
     val theirs = minOf(price.treasures, drawn.size)
     val (first, last) = if (price.picksFirst) helper to fighter else fighter to helper
-    repeat(if (price.picksFirst) theirs else drawn.size - theirs) {
-        // Whoever takes all that is left has nothing to choose
+    val picks = if (price.picksFirst) theirs else drawn.size - theirs
+
+    // Whoever takes them all has nothing to choose
+    if (picks < drawn.size) repeat(picks) {
         val picked = chooseCard(first, "Pick a Treasure", "Take", table.shown) ?: return@repeat
         show(*(table.shown - picked).toTypedArray())
         receive(first, listOf(picked))
     }
     val rest = table.shown
     show()
-    receive(last, rest)
+    receive(if (picks < drawn.size) last else first, rest)
 }
 
 /** So many Treasures turned up, of which a Cleric may take some from the discards. Another Hoard! among them is three more. */
@@ -247,14 +278,15 @@ fun Doing.dismisses(me: Seat, number: Int, paying: Copy?) {
     tell(me, when (card) {
         Card.WANNABE_VAMPIRE -> "chases the Vampire away: booga booga!"
         Card.STONED_GOLEM -> "walks past the Stoned Golem"
-        else -> "bribes the ${card.title}"
+        else -> "bribes ${card.called}"
     })
 }
 
 // Running away
 
 fun Doing.flees(me: Seat) {
-    changeFight { copy(chases = fighters.flatMap { seat -> foes.flatMap { foe -> List(foe.many) { Chase(seat, foe.number) } } }, isAsking = false, prices = emptyMap(), claim = null) }
+    changeFight { copy(chases = fighters.flatMap { seat -> foes.flatMap { foe -> List(foe.many) { Chase(seat, foe.number) } } }, isAsking = false) }
+    fight?.let(::liftsForFight)
     tell(me, "runs away")
 }
 
@@ -265,14 +297,14 @@ suspend fun Doing.runs(me: Seat, number: Int, leaving: Copy?) {
 
     if (leaving != null) {
         lose(me, listOf(leaving))
-        tell(me, "leaves the ${leaving.card.title} behind")
+        tell(me, "leaves ${leaving.card.called} behind")
         escapes(me, foe)
     } else if (foe.card.cannotBeFled) {
-        tell(me, "can't get away from the ${foe.card.title}")
+        tell(me, "can't get away from ${foe.card.called}")
         beat()
         isCaught(me, foe)
     } else if (table.isLetGo(me, foe) && !chase.mustRoll) {
-        tell(me, "is let go by the ${foe.card.title}")
+        tell(me, "is let go by ${foe.card.called}")
         escapes(me, foe)
     } else {
         triesToEscape(me, foe)
@@ -280,12 +312,12 @@ suspend fun Doing.runs(me: Seat, number: Int, leaving: Copy?) {
 }
 
 private suspend fun Doing.triesToEscape(me: Seat, foe: Foe) {
-    throwDie(me, "runs from the ${foe.card.title}")
+    throwDie(me, "runs from ${foe.card.called}")
     var flight = 0
 
     while (counted(me) + table[me].runBonus + foe.monster.run + flight < ESCAPES) {
         val wayOut = waysOut(me, flight)
-        val answer = ask(mapOf(me to Ask("The ${foe.card.title} catches you", listOf(CAUGHT) + wayOut, laid = wayOut.cards.distinct())))
+        val answer = ask(mapOf(me to Ask("You didn't get away from ${foe.card.called}", listOf(CAUGHT) + wayOut, laid = wayOut.cards.distinct())), silence = Answer(me, CAUGHT).takeIf { me != table.active }, isLong = true)
         val (copy, word) = answer.option as? Option.OfCard ?: return isCaught(me, foe)
 
         when (word) {
@@ -340,13 +372,13 @@ private fun Doing.waysOut(seat: Seat, flight: Int): List<Option> {
 
 /** [me] is away from [foe], unless someone has a Flask of Glue for them. */
 private suspend fun Doing.escapes(me: Seat, foe: Foe) {
-    tell(me, "gets away from the ${foe.card.title}")
+    tell(me, "gets away from ${foe.card.called}")
     if (isGlued(me)) triesToEscape(me, foe) else paysForFleeing(me, foe)
 }
 
 /** Whether someone keeps [me] from getting away after all. */
 suspend fun Doing.isGlued(me: Seat): Boolean {
-    val glue = moment(table.others(me).filter { !table[it].isDead }, "") { seat -> table[seat].cards.filter { it.card == Card.FLASK_OF_GLUE }.map { Option.OfCard(it, "Throw the Flask of Glue") } } ?: return false
+    val glue = moment(table.others(me).filter { !table[it].isDead }, "Let ${me.named} get away?") { seat -> table[seat].cards.filter { it.card == Card.FLASK_OF_GLUE }.map { Option.OfCard(it, "Throw the Flask of Glue") } } ?: return false
 
     lose(glue.by, listOf((glue.option as Option.OfCard).copy))
     tell(glue.by, "throws a Flask of Glue")
@@ -372,12 +404,14 @@ private suspend fun Doing.isCaught(me: Seat, foe: Foe) {
 /** Everyone has run from everything. */
 private suspend fun Doing.getsAway() {
     val over = closes()
+    paysOwed(over)
+    if (table.winners.isNotEmpty()) return
 
     for (seat in over.fighters) {
         if (seat in over.caught || table[seat].isDead || table[seat].used.none { it.card == Card.TUBA_OF_CHARM }) continue
         tell(seat, "snags ${Count(1, "Treasure", "Treasures")} on the way out")
-        receive(seat, draw(areDoors = false, many = 1))
+        gains(seat, many = 1)
     }
     // The only monster left can vanish from under a roll, and leaves its Treasure then
-    if (over.foes.isEmpty() && over.left > 0) receive(over.fighter, draw(areDoors = false, over.left))
+    if (over.foes.isEmpty()) over.fighters.firstOrNull { !table[it].isDead }?.let { gains(it, over.left) }
 }

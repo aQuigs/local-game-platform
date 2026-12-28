@@ -62,6 +62,22 @@ class RulesTest {
     }
 
     @Test
+    fun `it changes too as someone becomes what a monster hates`() {
+        val table = table(player(1, hand = listOf(Card.ELF)), player(9), player(), doors = listOf(Card.FACE_SUCKER)).kicks().after(Deed.AsksForHelp(ANN)).offers(BEN, Price(picksFirst = true))
+        assertTrue(Deed.TakesHelp(ANN, BEN) in table.deeds(ANN))
+
+        assertFalse(table.after(Deed.Lays(ANN, Card.ELF.one)).deeds(ANN).any { it is Deed.TakesHelp })
+    }
+
+    @Test
+    fun `a helper who gets all of the Treasures has none to pick`() {
+        val over = helped(player(1), player(9), Price(treasures = 2, picksFirst = true)).wins()
+
+        assertNull(over.asked)
+        assertTrue(over[BEN].hand.isNotEmpty() && over[ANN].hand.isEmpty())
+    }
+
+    @Test
     fun `nobody is made to help with the winning fight`() {
         fun compelled(level: Int) = table(player(level, Card.KNEEPADS_OF_ALLURE), player(9), player(), doors = listOf(Card.WANNABE_VAMPIRE)).kicks().deeds(ANN).filterIsInstance<Deed.TakesHelp>()
 
@@ -120,10 +136,18 @@ class RulesTest {
     fun `cards over five go to those of the lowest Level, as evenly as can be`() {
         val ending = table(player(3, hand = seven), player(1), player(1)).copy(turn = Turn(ANN, Phase.END))
         assertFalse(Deed.EndsTurn(ANN) in ending.deeds(ANN))
-        val once = ending.after(Deed.Gives(ANN, listOf(Card.MATE.one), BEN))
+        val once = ending.after(Deed.Gives(ANN, Card.MATE.one, BEN))
 
         assertEquals(setOf(CAT), once.deeds(ANN).filterIsInstance<Deed.Gives>().map { it.to }.toSet())
-        assertTrue(Deed.EndsTurn(ANN) in once.after(Deed.Gives(ANN, listOf(Card.ELF.one), CAT)).deeds(ANN))
+        assertTrue(Deed.EndsTurn(ANN) in once.after(Deed.Gives(ANN, Card.ELF.one, CAT)).deeds(ANN))
+    }
+
+    @Test
+    fun `a curse can be given away too, rather than played on whoever gets it`() {
+        val ending = table(player(3, hand = listOf(Card.DUCK_OF_DOOM) + seven.dropLast(1)), player(1), player(1)).copy(turn = Turn(ANN, Phase.END))
+        val given = ending.after(Deed.Gives(ANN, Card.DUCK_OF_DOOM.one, to = null)).points(ANN, CAT)
+
+        assertEquals(listOf(Card.DUCK_OF_DOOM) to 1, given[CAT].run { holds to level })
     }
 
     @Test
@@ -138,8 +162,8 @@ class RulesTest {
 
     /** Ann is caught by the Stoned Golem, with something in hand and before her. */
     private fun died(): Table {
-        val ann = player(4, Card.WARRIOR, Card.HALFLING, Card.HELM_OF_COURAGE, Card.CHICKEN_ON_YOUR_HEAD, hand = listOf(Card.MATE))
-        var table = table(ann, player(2), player(6), doors = listOf(Card.STONED_GOLEM)).kicks().after(Deed.Flees(ANN))
+        val ann = player(4, Card.WARRIOR, Card.HALFLING, Card.HELM_OF_COURAGE, hand = listOf(Card.MATE))
+        var table = table(ann, player(2), player(6), doors = listOf(Card.STONED_GOLEM)).kicks().after(Deed.Flees(ANN)).with(ANN) { copy(laid = laid + Laid(Card.CHANGE_SEX.one)) }
         table = table.after(Deed.Runs(ANN, 1))
         while (table.asked?.question?.asks?.containsKey(ANN) == true) table = table.says(ANN, "Take the Bad Stuff")
 
@@ -154,7 +178,7 @@ class RulesTest {
         val looted = dead.picks(CAT, Card.HELM_OF_COURAGE)
         assertEquals(listOf(Card.HELM_OF_COURAGE), looted[CAT].holds)
         assertEquals(listOf(Card.MATE), looted[BEN].holds)
-        assertEquals(listOf(Card.WARRIOR, Card.HALFLING, Card.CHICKEN_ON_YOUR_HEAD) to 4, looted[ANN].run { lies to level })
+        assertEquals(listOf(Card.WARRIOR, Card.HALFLING, Card.CHANGE_SEX) to 4, looted[ANN].run { lies to level })
     }
 
     @Test

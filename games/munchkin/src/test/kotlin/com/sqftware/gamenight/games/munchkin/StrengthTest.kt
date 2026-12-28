@@ -14,7 +14,7 @@ class StrengthTest {
 
     private val netTroll = Foe(1, Copy(Card.NET_TROLL))
     private val fight = Fight(Seat(0), listOf(netTroll))
-    private val withMissile = fight.copy(played = listOf(Played(Copy(Card.MAGIC_MISSILE))))
+    private val withMissile = fight.copy(played = listOf(Played(ANN, Copy(Card.MAGIC_MISSILE))))
     private val enraged = withMissile.copy(foes = listOf(netTroll.copy(enhancers = listOf(Copy(Card.ENRAGED)))))
 
     private fun assertStrengths(ours: Int, theirs: Int, fight: Fight) = assertEquals(ours to theirs, table.ours(fight) to table.theirs(fight))
