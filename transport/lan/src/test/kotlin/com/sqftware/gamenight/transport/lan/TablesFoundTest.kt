@@ -2,7 +2,6 @@ package com.sqftware.gamenight.transport.lan
 
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
-import java.net.InetAddress
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -32,7 +31,7 @@ class TablesFoundTest {
     // How many times each table has been asked after
     private val asked = mutableMapOf<String, Int>()
 
-    private fun listing(host: String, vararg addresses: String = arrayOf("192.168.1.23")) = Listing(Sign(host, "War"), addresses.map(InetAddress::getByName), DEFAULT_PORT)
+    private fun listing(host: String, vararg addresses: String = arrayOf("192.168.1.23")) = Listing(Sign(host, "War"), addresses.toList(), DEFAULT_PORT)
 
     /** Sights [host]'s table, which answers the [answered]th time it is asked after. */
     private fun sight(host: String, answered: Int = 1) = sight(host) { listing(host).takeIf { asked[host] == answered } }

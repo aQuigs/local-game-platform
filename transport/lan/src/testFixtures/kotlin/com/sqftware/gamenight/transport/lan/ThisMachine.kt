@@ -2,7 +2,6 @@ package com.sqftware.gamenight.transport.lan
 
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.transport.socket.freePort
-import java.net.InetAddress
 import java.util.UUID
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
@@ -26,7 +25,7 @@ class TestDirectory : TableDirectory {
 
     override suspend fun announce(sign: Sign, port: Int): Nothing {
         val name = UUID.randomUUID().toString()
-        announced.update { it + (name to Listing(sign, listOf(InetAddress.getLoopbackAddress()), port)) }
+        announced.update { it + (name to Listing(sign, listOf("127.0.0.1"), port)) }
 
         try {
             awaitCancellation()

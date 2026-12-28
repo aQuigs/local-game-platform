@@ -8,7 +8,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 
 - **The host is the authority.** It runs the rules and builds every view, but for a toy in a player's hand, which their own device moves and the host checks (`Move.Hold`). A guest has no game logic: it sends moves, and is sent only what its seat may see.
 - **A game is pure rules,** with a seeded shuffle: its state, each seat's choices and their effects, and its views. What players should see happen by itself is a step of its own (`Game.onward`).
-- **The rules and the platform run on iOS too,** so nothing in `table`, `games` or `platform` calls Java. What a phone does, as sound or storage, is a port. An `expect` with an `actual` in `src/jvmMain` and `src/iosMain` is only for a plain function that Kotlin itself lacks, as zlib or accents. Sines, powers and the like come from the package `exact`, alike to the last bit everywhere, and `PlayedAlikeTest` fails a game that comes to anything else in the iPhone Simulator than on Java.
+- **The rules and the platform run on iOS too,** so nothing in `table`, `games`, `platform` or `transport/lan` calls Java. What a phone does, as sound or storage, is a port. An `expect` with an `actual` in `src/jvmMain` and `src/iosMain` is only for a plain function that Kotlin itself lacks, as zlib or accents. Sines, powers and the like come from the package `exact`, alike to the last bit everywhere, and `PlayedAlikeTest` fails a game that comes to anything else in the iPhone Simulator than on Java.
 - **One table screen plays every game,** from its piles and legal moves alone, through `SeatLink`, whichever phone hosts. A screen of a game's own is the escape hatch, not the norm.
 - **The page in the browser is a second table screen,** with no build step and nothing from the internet. What a seat can do is worked out in both `Picking.kt` and `offer.js`, what it hears in `TableCues.kt` and `heard.js`, and what its own move shows at once in `AtOnce.kt` and `atonce.js`: a change to one is a change to both, as is a new kind of move or view.
 - **The page plays in Safari from 15.4 on,** as on an iPad that takes no newer iPadOS. What it uses that is newer, `old.js` lends to those browsers alone, so the others run the page as it is written. `PageTest` fails for a newer word that it knows of and nobody lends.
@@ -130,7 +130,7 @@ scripts/emulator-lock.sh scripts/hosted-night.sh [debug|release] [scenario...]  
 
 ## Layout
 
-Dependencies point one way, `games/* → table ← platform ← transport/*`, then `device` implements their ports on Android and `app` wires it all together.
+Dependencies point one way, `games/* → table ← platform ← transport/*`, then `device` implements their ports on Android, `iphone` on an iPhone, and `app` wires it all together.
 
 ```text
 table/               # what rules are written in: Game, Match, Move, pieces, views, Offer; package cards is for card games alone (Card is with the other pieces)
@@ -140,6 +140,7 @@ transport/socket/    # a line over a WebSocket, for both below
 transport/lan/       # the local network, and the browser's page (in resources)
 transport/internet/  # friends elsewhere: the router, the invite, the encryption
 device/              # the ports on Android; sounds/ holds its recordings (CC0 or public domain, from Kenney's packs, Freesound, Wikimedia Commons and the Internet Archive, but for the glass marbles' hit and pickup, CC BY 3.0 by "lsprice" on Freesound, and the Dark Tower's, which are of the original appliance and credited on the Well of Souls site to "Death Lock", Simon's, cut from a video of a real 1978 one, and Ocean Magic's, cut from IGT's own films of the machines but for its horns for small bubbles, from IGT's own online game, and Cash Machine's and Green Machine's, cut from films of real ones being played, and Triple Red Hot 7s', from IGT's own online game; the two chimes are synthesized)
+iphone/              # the ports on an iPhone
 app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (the pages in tools/ draw its pictures, each as its first lines say)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: alike (that the page works out what the app does, in every game), guest, host, nights (whole nights at random, with everything going wrong), recorder (the games to watch in How to play), saves (what states are made of, and games that every version has to go on with), and music (the scores of what the app plays)

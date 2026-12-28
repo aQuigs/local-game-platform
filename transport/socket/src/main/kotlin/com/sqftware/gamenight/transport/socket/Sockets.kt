@@ -19,10 +19,6 @@ import io.ktor.websocket.WebSocketChannelsConfig
 import io.ktor.websocket.WebSocketSession
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
-import java.io.IOException
-import java.net.BindException
-import java.util.logging.Level
-import java.util.logging.Logger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -37,6 +33,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 
 private const val PATH = "/table"
 
@@ -116,7 +113,8 @@ suspend fun <T> hostOverSocket(
     try {
         try {
             server.startSuspend()
-        } catch (taken: BindException) {
+        } catch (taken: Exception) {
+            currentCoroutineContext().ensureActive()
             // Put away like any other: all of it but its socket was made ready
             server.stopSuspend(0, 0)
             server = tableOn(0)
@@ -144,7 +142,7 @@ private fun (suspend (Connection) -> Unit).loggingFailure(): suspend (Connection
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: Throwable) {
-        Logger.getLogger("Sockets").log(Level.SEVERE, "Serving a line failed", failure)
+        log("Sockets", "Serving a line failed: ${failure.stackTraceToString()}")
         throw failure
     }
 }

@@ -1,16 +1,25 @@
 plugins {
-    id("gamenight.kotlin-module")
+    id("gamenight.shared-module")
     // A network of this machine alone, for whatever is tested over one, and what a host that is not the app sends the page
     `java-test-fixtures`
 }
 
-dependencies {
-    api(project(":transport:socket"))
-    implementation(libs.kotlinx.serialization.json)
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":transport:socket"))
+            implementation(libs.kotlinx.serialization.json)
+        }
 
+        commonTest.dependencies { implementation(libs.ktor.client.cio) }
+
+        jvmTest.dependencies { implementation(project.dependencies.testFixtures(project(":platform"))) }
+    }
+}
+
+dependencies {
     testFixturesApi(testFixtures(project(":transport:socket")))
     testFixturesImplementation(libs.junit)
-    testImplementation(testFixtures(project(":platform")))
 }
 
 // Never among the main resources, which the app would then have beside its own of the same files

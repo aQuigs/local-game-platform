@@ -6,8 +6,11 @@ import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.transport.lan.Listing
+import com.sqftware.gamenight.transport.lan.SERVICE_TYPE
 import com.sqftware.gamenight.transport.lan.Sighting
 import com.sqftware.gamenight.transport.lan.TableDirectory
+import com.sqftware.gamenight.transport.lan.announced
+import com.sqftware.gamenight.transport.lan.signIn
 import java.io.IOException
 import java.util.UUID
 import kotlin.coroutines.resume
@@ -22,13 +25,6 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-
-private const val SERVICE_TYPE = "_gamenight._tcp"
-private const val HOST = "host"
-private const val GAME = "game"
-
-// Said where no game is picked yet: an older app lists no table without one, and Android may read an empty one as none
-private const val NO_GAME = " "
 
 // Android answers in a moment when it answers at all, which it never does for a table that closed while being asked after
 private val ANSWER_WAIT = 5.seconds
@@ -68,8 +64,7 @@ class NsdDirectory(context: Context) : TableDirectory {
             // Never the host's name: a player types that, and two hosts may type the same
             serviceName = UUID.randomUUID().toString()
             this.port = port
-            setAttribute(HOST, sign.host)
-            setAttribute(GAME, sign.game ?: NO_GAME)
+            sign.announced().forEach(::setAttribute)
         }
 
         hearingMulticast {
@@ -134,9 +129,9 @@ class NsdDirectory(context: Context) : TableDirectory {
     }
 
     private fun NsdServiceInfo.listing(): Listing? {
-        val sign = Sign(attributes[HOST]?.decodeToString() ?: return null, attributes[GAME]?.decodeToString()?.ifBlank { null })
+        val sign = signIn(attributes.mapValues { (_, word) -> word?.decodeToString().orEmpty() }) ?: return null
 
-        return Listing(sign, hostAddresses, port)
+        return Listing(sign, hostAddresses.mapNotNull { it.hostAddress }, port)
     }
 
     private inline fun <T> hearingMulticast(block: () -> T): T {

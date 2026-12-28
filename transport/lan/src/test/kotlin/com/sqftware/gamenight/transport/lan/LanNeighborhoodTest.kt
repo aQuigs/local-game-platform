@@ -6,7 +6,6 @@ import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.transport.socket.UnreachableException
 import com.sqftware.gamenight.transport.socket.freePort
 import java.io.IOException
-import java.net.InetAddress
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -106,7 +105,7 @@ class LanNeighborhoodTest : NeighborhoodContract() {
         moving.open(hung, room::serve) { typed ->
             assertEquals(emptyList<String>(), typed.value)
 
-            links.value = listOf(Link(Link.Kind.SHARED, listOf(InetAddress.getByName("192.168.1.23"))))
+            links.value = listOf(Link(Link.Kind.SHARED, listOf("192.168.1.23")))
             assertEquals("192.168.1.23", LanAddress.read(typed.first { it.isNotEmpty() }.single())?.host)
         }
     }
