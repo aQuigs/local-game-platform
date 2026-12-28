@@ -796,7 +796,9 @@ function show(news = { won: [] }) {
     const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
     const pigs = piles.some(({ kind }) => kind === 'PIG') ? ['PIGS'] : [];
     const ahead = [...decks, ...towers, ...pigs].map((deck) => SHEETS[deck]?.[0] ?? `${deck.toLowerCase()}.webp`);
-    document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
+    const title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
+    // Safari takes milliseconds even over the same one
+    if (document.title !== title) document.title = title;
     draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
     keep(piles.filter(({ place: at }) => at?.type === 'cell'), now?.spots ?? [], act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);

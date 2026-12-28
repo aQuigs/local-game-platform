@@ -78,10 +78,11 @@ internal const val GLIDE_MILLIS = Spun.TICK
 
 /**
  * Has [tick] run for every so many [nanos] that have gone by whenever [next] comes, which says when that is, but only so many [times] at once, so that a toy
- * this screen moves by itself goes as fast as on any other however busy this one is.
+ * this screen moves by itself goes as fast as on any other however busy this one is. Each is due halfway between two frames, where there is one for each, or
+ * a clock that is a little off would have none in one frame and two in the next.
  */
 internal suspend fun everyTick(nanos: Long, times: LongRange, next: suspend () -> Long, tick: () -> Unit): Nothing {
-    var upTo = next()
+    var upTo = next() - nanos / 2
 
     while (true) {
         val now = next()

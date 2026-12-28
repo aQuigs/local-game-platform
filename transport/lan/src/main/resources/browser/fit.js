@@ -46,7 +46,8 @@ export function fitTable() {
     // The height of the window as the table has it, which a phone's address bar changes and that of the page does not
     const most = Math.ceil(parseFloat(getComputedStyle(table).minHeight));
     const asked = table.querySelector('.hint.asked');
-    asked?.classList.remove('apart');
+    // Not by `remove`, which writes the class anew even without it, and so has Chrome lay out the whole page for each view
+    asked?.classList.toggle('apart', false);
     // Too wide for a line even at their smallest, they take more, as more than five buttons do
     buttons.classList.toggle('wraps', across(buttons) * LEAST_WORDS > buttons.clientWidth);
     // A question that they would leave less than a letter of has a line of its own, and anywhere else stays as it is, cut short as it may be
