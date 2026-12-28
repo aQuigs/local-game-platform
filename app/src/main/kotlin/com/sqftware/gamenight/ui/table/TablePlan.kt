@@ -371,9 +371,9 @@ private val List<Group>.hasCards get() = any { group -> group.spots.any { it.pil
 
 /**
  * Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. A device that
- * only watches sees it from the first seat, whose piles lie as a far seat's do, its hand among them. Its board is seen whole where it [seesWhole], and what lies in the middle takes more of its height where it [isTall].
+ * only watches sees it from the first seat, whose piles lie as a far seat's do, its hand among them. Its board is seen whole where it [seesWhole], and after its player's [turns], and what lies in the middle takes more of its height where it [isTall].
  */
-class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet(), seesWhole: Boolean = false, private val handled: Map<Seat, Handling> = emptyMap(), isAhead: Boolean = false, isTall: Boolean = true) {
+class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet(), seesWhole: Boolean = false, private val handled: Map<Seat, Handling> = emptyMap(), isAhead: Boolean = false, isTall: Boolean = true, turns: List<String> = emptyList()) {
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.inTurnFrom(near).drop(1)
 
@@ -387,7 +387,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     val wholes: List<PileView> = view.piles.filter { it.isWhole }
     val sets: List<PileView> = view.piles.filter { it.layout == PileLayout.JOINED && it.id.seat == null }
     private val piles = view.piles.filter { it.layout != PileLayout.ASIDE && it !in wholes && !it.isInLane } - lanes.mapNotNull { it.hand?.pile }.toSet() - sets.toSet()
-    val board: Board? = piles.cells.ifEmpty { null }?.let { Board(it, view.board, view.turned, view.closely.takeUnless { seesWhole }) }
+    val board: Board? = piles.cells.ifEmpty { null }?.let { Board(it, view.board, view.turned, view.closely.takeUnless { seesWhole }).swungTo(turns) }
 
     /** Whether it has a board drawn whole with what there is to lay on it. */
     val isLaidOn: Boolean = wholes.any { it.isLaidOn }

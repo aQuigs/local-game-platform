@@ -55,6 +55,7 @@ import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.outlines
+import com.sqftware.gamenight.table.turns
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -193,7 +194,8 @@ internal val WRITTEN by lazy {
     mapOf(
         "versions.js" to "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n",
         "links.js" to "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n",
-        "outlines.js" to PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" },
+        "outlines.js" to PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" } +
+            PrintedBoard.entries.filter { it.turns.isNotEmpty() }.joinToString(prefix = "export const TURNS = { ", postfix = " };\n") { "$it: { ${it.turns.entries.joinToString { (way, seen) -> "'$way': { ${seen.entries.joinToString { (from, to) -> "$from: '$to'" }} }" }} }" },
         "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady}, picture: '${it.picture}', lower: ${it.lower}, bare: ${it.rows - it.print.rows + it.without.count()}, seam: ${it.seam} }" },
         "deeds.js" to deeds,
         "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.ofEveryMake};\nexport const TUBE_LOOKS = ${Tube.LOOKS.ofEveryMake};\nexport const PLASTICS = { ${Tube.PLASTICS.entries.joinToString { (dye, plastic) -> "$dye: $plastic" }} };\n",

@@ -316,6 +316,12 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
     .table header .guides i { display: none; }
     .table header .guides::before { content: "?"; padding-inline: 3px; font-weight: 700; }
 }
+/* Beside a board that leaves little room there too */
+@media (orientation: landscape) and (max-width: 1100px) {
+    .table:has(.shelf_sets) header button { padding-inline: 8px; }
+    .table:has(.shelf_sets) header .guides i { display: none; }
+    .table:has(.shelf_sets) header .guides::before { content: "?"; padding-inline: 3px; font-weight: 700; }
+}
 
 .table { --crowded: calc(clamp(40px, min(10.6vw, 7.4vh), 92px) * var(--shrunk, 1)); }
 .table.crowded { --base: max(34px, var(--crowded)); --card: var(--base); }
@@ -471,6 +477,20 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 /* More than a line has room for */
 .buttons:is(.wraps, :has(> :nth-child(6))) { flex-wrap: wrap; }
 .buttons:is(.wraps, :has(> :nth-child(6))) button { padding-block: 6px; font-size: .9em; }
+/* The ways to turn a board, each over the one that undoes it, as the app's `Swings`. Any other button is under the name, in place of the hint, for these to stay where they are */
+.swings { display: grid; grid: repeat(2, auto) / auto-flow 1fr; gap: 4px 6px; }
+.swings button { padding: 4px 10px; font-size: .9rem; }
+.table .controls:has(> .swings) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+    > .name { align-self: end; }
+    > .hint, > .buttons { grid-area: 2 / 1; align-self: start; justify-self: center; font-size: .9rem; line-height: 1.2; }
+    > .buttons { min-height: 0; }
+    > .buttons:empty, &:has(> .buttons:not(:empty)) > .hint { display: none; }
+    > .buttons button { padding-block: 5px; }
+    > .swings { grid-area: 1 / 2 / span 2; }
+}
 /* More lines of words to say than the table has room for lie in pages, as in the app, which scroll sideways a page at a time, over the other buttons */
 .table .controls > .buttons:has(> .pages) { flex: 0 0 100%; flex-wrap: wrap; justify-content: center; max-width: 100%; margin: 0; }
 .pages { display: flex; flex: 0 0 100%; align-items: flex-start; height: var(--high); overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: thin; }
@@ -1675,6 +1695,7 @@ button.slideboard { cursor: pointer; }
         /* With no cards and one line for the other player, all the room there is */
         &:has(.battleship, .ocean_grid) { --rest: 248px; }
         &:has(.shelves, .shelf_sets) { --rest: 308px; }
+        &:has(.swings) { --rest: 325px; }
     }
     @media (orientation: landscape) {
         &.table.table { --rest: 58px; }

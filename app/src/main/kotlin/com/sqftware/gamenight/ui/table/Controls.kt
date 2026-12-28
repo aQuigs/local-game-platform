@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.R
@@ -109,6 +110,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.isNamed
 import com.sqftware.gamenight.table.pieces
+import com.sqftware.gamenight.table.turns
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.chat.unread
@@ -219,6 +221,9 @@ private val ButtonMargin = 4.dp..14.dp
 private const val SMALLER = 0.75f
 private val ButtonWidth = 56.dp
 
+/** Room for the longest word of each way to turn a board. */
+private val SwingsWidth = 224.dp
+
 /** The narrowest a button is easily touched among others. */
 private val LeastButton = 36.dp
 
@@ -237,7 +242,7 @@ private val PageDot = 6.dp
  * Its name is touched to point at it, if it can be. Its facts are left out where its lane has them. [isBesideBoard], it moves no cards as it grows. Words to say over it take as many lines as the height left leaves room for once a [reserve] is kept.
  */
 @Composable
-internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, onPoint: (() -> Unit)?, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, reserve: Dp? = null, mark: @Composable () -> Unit = {}) = AmongTheCards {
+internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, onPoint: (() -> Unit)?, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, reserve: Dp? = null, onSwing: ((String) -> Unit)? = null, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button, but one that has come to turn a piece on a board may not know to.
     // One only watched has nothing to do
@@ -255,6 +260,8 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val bidding = offer.bids[offer.bid]
         val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null || offer.lay.isNotEmpty()), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
         val turns = turns(offer, onChoose)
+        // There for anyone who sees the board
+        val swings = if (onSwing == null) emptyList() else ui.view.board?.turns.orEmpty().keys.map { Press(it, lesser = true) { onSwing(it) } }
         val others = (if (narrow) emptyList() else turns) + presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
         val chat = LocalChat.current
         val talk = chat?.confiding?.let { Press(stringResource(R.string.chat_talk, allOf(it.only)), lesser = true, unread = it.unread) { chat.open = it } }
@@ -265,6 +272,7 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val resign = resigning(offer, onMove)
         val inline = !narrow && fits(listOfNotNull(resign) + first + says + others, line, least = if (keepsHeight) LeastButton else 0.dp)
         var paged by remember { mutableStateOf(false) }
+        val beside = first + if (inline) says + others else others
         // Over words in pages, they would be as far from the name as those pages are high
         val byName = paged && reserve != null && !narrow && !inline
 
@@ -287,9 +295,11 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                 }
                 BidPicker(offer, width, onChoose)
                 if (ui.view.hasKeyboard) Keyboard(offer, ui.view.signs, onKey, isOver = ui.view.hasBoard) else if (ui.view.piles.any { it.kind == PieceKind.LETTER_DIE }) TypedLine(offer.typed)
+                // Over the ways to turn the board, which stay where they are as these come and go
+                if (controlled && swings.isNotEmpty()) Buttons(listOfNotNull(resign) + beside, width, Modifier.fillMaxWidth())
                 if (hasFacts && byName) Facts()
 
-                BarRow(isOnBar) {
+                BarRow(isOnBar, if (swings.isEmpty()) BarHeight else LeastButton * 2 + Gap * 3) {
                     ui.peek?.let { key(it.presses) { PeekButton(it, Modifier.align(Alignment.Bottom)) } }
                     Column(Modifier.weight(1f).testTag(seatTag(seat.seat)).pointing(onPoint)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Gap), verticalAlignment = Alignment.CenterVertically) {
@@ -310,9 +320,9 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                             SmallPrint(listOf(stringResource(R.string.table_away)), align = TextAlign.Start)
                         }
                     }
-                    if (controlled) {
-                        val beside = first + if (inline) says + others else others
-
+                    if (swings.isNotEmpty()) {
+                        Swings(swings, line)
+                    } else if (controlled) {
                         // Farthest from the buttons pressed most, whose room it leaves as they go, for no tap meant for one of them to land on it
                         if (resign == null) Buttons(beside, line) else Buttons(listOf(resign) + lastBeside(beside), line)
                     }
@@ -609,6 +619,24 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
             val ahead = LocalPremoves.current.look(press.move)
 
             if (ahead != null) Button(press.onClick, fit, press.live, colors = ahead.first, border = ahead.second, contentPadding = margins, content = label) else if (press.lesser) OutlinedButton(press.onClick, fit, press.live, contentPadding = margins, content = label) else Button(press.onClick, fit, press.live, colors = ButtonDefaults.buttonColors().of(press.say?.color), contentPadding = margins, content = label)
+        }
+    }
+}
+
+/** The ways to turn a board, each over the one that undoes it, in no more than so much [room]. */
+@Composable
+private fun Swings(ways: List<Press>, room: Dp) = CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+    val largest = MaterialTheme.typography.labelLarge.fontSize
+
+    Row(Modifier.width(min(room, SwingsWidth)), Arrangement.spacedBy(Gap)) {
+        ways.chunked(2).forEach { pair ->
+            Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
+                pair.forEach { way ->
+                    OutlinedButton(way.onClick, Modifier.fillMaxWidth().height(LeastButton), contentPadding = PaddingValues(horizontal = ButtonMargin.start)) {
+                        Text(way.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest))
+                    }
+                }
+            }
         }
     }
 }

@@ -25,6 +25,7 @@ import { ROLL_CUES, SLOT_CUES, jolt, roll, rolled, shake } from './roll.js';
 import { set } from './settings.js';
 import { countLines, showDrawings } from './sketch.js';
 import { hurry, kept, keptGoing, sound } from './sound.js';
+import { swing, turnBoard } from './swung.js';
 import { isOpen, isWide, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
@@ -420,6 +421,11 @@ const act = {
         show();
     },
 
+    turnBoard(way) {
+        turnBoard(way);
+        show();
+    },
+
     see(look) {
         looked = look;
         show();
@@ -798,6 +804,7 @@ function show(news = { won: [] }) {
     const ahead = [...decks, ...towers, ...pigs].map((deck) => SHEETS[deck]?.[0] ?? `${deck.toLowerCase()}.webp`);
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
+    swing(document.getElementById('page'));
     keep(piles.filter(({ place: at }) => at?.type === 'cell'), now?.spots ?? [], act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again

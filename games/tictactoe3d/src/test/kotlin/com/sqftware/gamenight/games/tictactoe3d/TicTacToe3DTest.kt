@@ -14,9 +14,12 @@ import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.outlines
+import com.sqftware.gamenight.table.seenAt
 import com.sqftware.gamenight.table.results
+import com.sqftware.gamenight.table.turns
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -104,6 +107,28 @@ class TicTacToe3DTest : GameContract<TicTacToe3DState>(TicTacToe3D) {
         }
 
         assertEquals(Shelves.THREE_SETS.lines, straight.toSet())
+    }
+
+    @Test
+    fun in4DEveryLineIsStillOneHoweverAPlayerTurnsTheBoard() {
+        val shelves = Shelves.THREE_SETS
+        fun Set<Space>.turned(vararg turns: String) = map { space(shelves.print.seenAt(it.pile.name, turns.asList())) }.toSet()
+
+        for (turn in shelves.print.turns.keys) {
+            assertEquals(turn, shelves.lines, shelves.lines.map { it.turned(turn) }.toSet())
+            assertEquals("$turn, all the way", shelves.lines.toList(), shelves.lines.map { it.turned(turn, turn, turn, turn) })
+        }
+
+        val acrossSets = spaces("111 411 711").toSet()
+        assertEquals(spaces("111 112 113").toSet(), acrossSets.turned("Left"))
+        assertEquals(spaces("111 211 311").toSet(), acrossSets.turned("Up"))
+        assertEquals(spaces("111 121 131").toSet(), acrossSets.turned("Back"))
+        assertEquals("one turn after another", spaces("731 831 931").toSet(), acrossSets.turned("Up", "Back", "Up", "Up"))
+
+        for ((turn, back) in listOf("Left" to "Right", "Up" to "Down", "Front" to "Back")) {
+            assertEquals("$turn, then $back", shelves.lines.toList(), shelves.lines.map { it.turned(turn, back) })
+            assertNotEquals("$turn is not $back", acrossSets.turned(turn), acrossSets.turned(back))
+        }
     }
 
     @Test
