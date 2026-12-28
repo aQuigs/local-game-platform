@@ -67,6 +67,15 @@ class PageTest {
         assertEquals(0, folder.node(emptyMap(), "--experimental-vm-modules", "--no-warnings", "--input-type=module", "--eval", read).waitFor())
     }
 
+    /** Such as an iPad's that goes no further than iPadOS 15: what the page has that is newer, old.js has to lend it. */
+    @Test
+    fun anOldBrowserIsLentAllThatItLacks() = hosting(browsers) { address ->
+        for (file in listOf("scripts", "app.js")) folder.newFile(file).writeBytes(get("$address/$file").bytes())
+        val files = listOf("old.js", "style.css", "still.html").associateWith { "/browser/$it" } + ("lent.mjs" to "/lent.mjs")
+
+        assertEquals(0, folder.node(files, "--experimental-vm-modules", "--no-warnings", "lent.mjs").waitFor())
+    }
+
     @Test
     fun aBrowserIsServedThePageAndEverythingItStartsWith() = hosting(browsers) { address ->
         val page = get("$address/")
@@ -74,7 +83,7 @@ class PageTest {
         val answers = files.associateWith { get("$address/$it") } + ("" to page)
 
         answers.forEach { (file, answer) -> assertEquals("$file is asked for at every use", if (file in setOf("", "app.js")) "no-store" else "no-cache", answer.getHeaderField("Cache-Control")) }
-        val types = mapOf("" to "text/html", "style.css" to "text/css", "app.js" to "text/javascript", "pictures.svg" to "image/svg+xml", "sjcl.js" to "text/javascript", "still.html" to "text/html")
+        val types = mapOf("" to "text/html", "style.css" to "text/css", "app.js" to "text/javascript", "pictures.svg" to "image/svg+xml", "sjcl.js" to "text/javascript", "still.html" to "text/html", "old.js" to "text/javascript")
         assertEquals(types, answers.mapValues { (_, answer) -> answer.contentType.substringBefore(";") })
     }
 
@@ -92,7 +101,7 @@ class PageTest {
 
     @Test
     fun aBrowserIsToldHowLongAFileIsOnceUnzipped() = hosting(browsers) { address ->
-        for (file in listOf("scripts", "style.css", "pictures.svg", "sjcl.js", "still.html")) {
+        for (file in listOf("scripts", "style.css", "pictures.svg", "sjcl.js", "still.html", "old.js")) {
             val answer = get("$address/$file")
 
             assertEquals(file, answer.bytes().size, answer.getHeaderFieldInt("Unzipped-Length", 0))

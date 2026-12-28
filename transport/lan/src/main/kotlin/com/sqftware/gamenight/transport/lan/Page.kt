@@ -83,6 +83,7 @@ import kotlinx.serialization.json.Json
 private val FILES = mapOf(
     "still.html" to ContentType.Text.Html,
     "style.css" to ContentType.Text.CSS,
+    "old.js" to ContentType.Text.JavaScript,
     "sjcl.js" to ContentType.Text.JavaScript,
 )
 
