@@ -131,8 +131,8 @@ private val queue = dispatch_queue_create("BonjourDirectory", null)
 
 /** What iOS answers to what is [ask]ed, until nobody listens. */
 @OptIn(ExperimentalForeignApi::class)
-private fun <A : Any> answers(ask: (service: CPointer<DNSServiceRefVar>, asked: COpaquePointer) -> DNSServiceErrorType): Flow<A> = callbackFlow {
-    val asked = StableRef.create(this)
+private fun <A : Any> answers(ask: (service: CPointer<DNSServiceRefVar>, asked: COpaquePointer) -> DNSServiceErrorType): Flow<A> = callbackFlow<A> {
+    val asked = StableRef.create<ProducerScope<A>>(this)
     val service: DNSServiceRef? = memScoped {
         val started = alloc<DNSServiceRefVar>()
         val error = ask(started.ptr, asked.asCPointer())
