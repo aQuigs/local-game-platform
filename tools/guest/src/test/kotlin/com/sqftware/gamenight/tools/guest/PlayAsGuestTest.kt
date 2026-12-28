@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.connectedLines
 import com.sqftware.gamenight.platform.join
+import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -94,5 +95,13 @@ class PlayAsGuestTest {
 
         assertEquals(emptyList<Move>(), before)
         assertEquals(waiting.moves, link.played)
+
+        val offered = link.snapshots.value
+        link.snapshots.value = offered.copy(moves = emptyList(), hold = Hold(setOf(Seat(1))))
+        runCurrent()
+        link.snapshots.value = offered
+        runCurrent()
+
+        assertEquals("again, as a move made while the game held was refused", waiting.moves + waiting.moves, link.played)
     }
 }
