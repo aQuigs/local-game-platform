@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { coalesced, flicked, follow, twisted } from './drag.js';
+import { coalesced, flicked, follow, spanOf, twisted } from './drag.js';
 import { BEDS, DISKS, FINE } from './lanes.js';
 import { camera, clamp, live, mix } from './live.js';
 import { FASTEST, SLOWEST, isSame, thousandths, toward, twist } from './offer.js';
@@ -15,8 +15,6 @@ const PUSHES = 500;
 const [SWATCH_EYE, SWATCH_DEGREES, SWATCH_WIDE] = [[0, -6.8, 5.44], 24, .8];
 // Where the scoreboard is, in pixels of the page from the upper left, and how wide for each side at the most, of two or of more
 const [BOARD_IN, OF_TWO, OF_MORE] = [8, 48, 36];
-// As much taller than wide as the app's LaneBoard
-const TALL = 1.9;
 const RIM = [1, 1, 1, .6];
 
 // How many numbers each uniform of the shader takes
@@ -38,13 +36,14 @@ function poseOf(bed, along) {
     return between(near, posed(last, long, 0), eased(long - nears.starts, long - nears.ends, along));
 }
 
-const cameraOf = ({ eye, target, degrees, aside }, [wide, high]) => camera(eye, target, degrees, [wide, high], [wide * (.5 - aside), high / 2]);
+const cameraOf = ({ eye, target, degrees, aside }, [wide, high]) => camera(eye, target, degrees, [wide, high], [wide / 2 - spanOf(wide, high) * aside, high / 2]);
 const isOverSeen = ({ aside }) => aside > ASIDE / 2;
 
-/** Where the far end is seen from over it, in the upper right corner of a picture `wide`, as `[left, top, wide, high]`, and the camera there, as the app's. */
-function corner({ long, gutter, sight: { over } }, wide) {
-    const across = wide * OVER_WIDE;
-    const area = [wide * (1 - MARGIN) - across, wide * MARGIN, across, across * (over.back + gutter) / over.wide];
+/** Where the far end is seen from over it, in the upper right corner of a picture `wide` and `high`, as `[left, top, wide, high]`, and the camera there, as the app's. */
+function corner({ long, gutter, sight: { over } }, wide, high) {
+    const span = spanOf(wide, high);
+    const across = span * OVER_WIDE;
+    const area = [wide - span * MARGIN - across, span * MARGIN, across, across * (over.back + gutter) / over.wide];
     const middle = long - over.back / 2 + gutter / 2;
     const degrees = 2 * Math.atan(area[3] / 2 / (across / over.wide * HIGH)) * 180 / Math.PI;
 
@@ -128,11 +127,11 @@ function draw(gl) {
     const lane = way.now();
     if (!lane) return;
 
-    const [wide, high, isStill] = picture.sized(gl.canvas, way.isMoving() || look.isMoving() || isDragged, TALL);
+    const [wide, high, isStill] = picture.sized(gl.canvas, way.isMoving() || look.isMoving() || isDragged, gl.canvas.clientHeight / Math.max(gl.canvas.clientWidth, 1));
     const bed = BEDS[lane.bed];
     const pose = look.now();
     const all = lying(lane);
-    const [over, overCamera] = corner(bed, wide);
+    const [over, overCamera] = corner(bed, wide, high);
     const unit = wide / gl.canvas.clientWidth;
     const swatches = swatchesOf(lane.scores, gl.canvas.clientWidth).map((area) => area.map((each) => each * unit));
     const swatched = swatches.length && uniformsOf(camera(SWATCH_EYE.map((each) => each * bed.radius), [0, 0, bed.tall / 2], SWATCH_DEGREES, swatches[0].slice(2)));
@@ -195,6 +194,7 @@ addEventListener('pointerdown', (down) => {
     const bed = BEDS[said.bed];
     const { left, top, width, height } = canvas.getBoundingClientRect();
     const point = ({ timeStamp, clientX, clientY }) => [timeStamp, clientX - left, clientY - top];
+    const span = spanOf(width, height);
     const seen = cameraOf(look.now(), [width, height]);
     const from = held?.at ?? [start.x / FINE, start.y / FINE];
     const [fromX, fromY] = seen.see([...from, 0]);
@@ -204,13 +204,13 @@ addEventListener('pointerdown', (down) => {
     isDragged = true;
 
     const push = (at) => {
-        const [x, y] = flicked(trail).map((each) => each / width * 1000);
+        const [x, y] = flicked(trail).map((each) => each / span * 1000);
         if (-y < PUSHES || -y < Math.abs(x)) return;
 
         const made = {
             ...offered, toward: toward(seen.along([x, y], [...at, 0])), fast: clamp(Math.round(Math.hypot(x, y)), SLOWEST, FASTEST),
             from: thousandths(at[0] + bed.half - bed.radius, 2 * (bed.half - bed.radius)), behind: thousandths(bed.limit - at[1], bed.limit - bed.start),
-            twist: twist(twisted(trail, width)),
+            twist: twist(twisted(trail, span)),
         };
         const letGo = { at, letGoOn: said };
         held = letGo;
