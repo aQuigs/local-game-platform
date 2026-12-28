@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.munchkin
 
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.named
 
 /** What a card does as it is played. One played into a fight stays there until that is over. */
@@ -86,9 +87,8 @@ private suspend fun Doing.usesUp(me: Seat, copy: Copy, item: Kind.Item, at: Aim?
         }
 
         Card.WISHING_RING -> {
-            val curse = (at as Aim.OfCard).copy
             discard(listOf(copy))
-            table.ownerOf(curse)?.let { lose(it, listOf(curse)) }
+            chooseCard(me, "Lift which curse?", "Lift", table.lyingCurses)?.let { curse -> table.ownerOf(curse)?.let { lose(it, listOf(curse)) } }
         }
 
         else -> isPlayed(copy, (at as Aim.OfSide).isAgainst)
@@ -121,7 +121,7 @@ private suspend fun Doing.doesItsOwn(me: Seat, copy: Copy, at: Aim?) {
 
     when (copy.card) {
         Card.CHEAT -> {
-            val item = (at as Aim.OfCard).copy
+            val item = checkNotNull(chooseCard(me, "Cheat with which item?", "Use it", table.cheatable(me)))
             if (item in table[me].hand) lay(me, take(me, item))
             lay(me, copy)
             attach(me, item, by = copy)
@@ -208,6 +208,12 @@ private const val STOLEN_ON = 4
 
 /** What [me] does for the cards that they discard. */
 suspend fun Doing.uses(me: Seat, power: Power, copies: List<Copy>, at: Aim?) {
+    if (power == Power.THEFT) {
+        val item = choose(me, "Steal what?", listOf(Option.Word("Never mind")) + table.stealable(me).map { Option.OfCard(it, "Steal from ${table.ownerOf(it)?.named}") }) as? Option.OfCard ?: return
+        lose(me, copies)
+        return steals(me, item.copy)
+    }
+
     lose(me, copies)
     changesFight()
     fun counts(change: Powers.() -> Powers) = changeFight { copy(powers = powers + (me to powersOf(me).change())) }
@@ -217,14 +223,13 @@ suspend fun Doing.uses(me: Seat, power: Power, copies: List<Copy>, at: Aim?) {
         Power.TURNING -> counts { copy(turning = turning + copies.size) }
         Power.BACKSTAB -> changeFight { copy(stabbed = stabbed + (me to (at as Aim.OfPlayer).seat)) }
         Power.CHARM -> vanishes((at as Aim.OfFoe).number, leaves = true)
-        Power.THEFT -> steals(me, (at as Aim.OfCard).copy)
+        Power.THEFT -> Unit
     }
     tell(me, when (power) {
         Power.BERSERK -> "goes berserk"
         Power.TURNING -> "turns the undead"
         Power.BACKSTAB -> "stabs ${(at as Aim.OfPlayer).seat.named} in the back"
-        Power.CHARM -> "charms a monster"
-        Power.THEFT -> return
+        else -> "charms a monster"
     })
 }
 
@@ -233,5 +238,5 @@ private suspend fun Doing.steals(me: Seat, item: Copy) {
     val isTaken = roll(me, "Steal the ${item.card.title} on a $STOLEN_ON or more", "tries to steal from ${owner.named}") >= STOLEN_ON
 
     if (isTaken) lay(me, take(owner, item)) else lower(me)
-    tell(me, if (isTaken) "steals the ${item.card.title}" else "is caught stealing and loses a level")
+    if (isTaken) tell(me, "steals the ${item.card.title}") else tell(me, "is caught stealing and loses a level", Sound.JEER)
 }

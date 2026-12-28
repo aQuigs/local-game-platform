@@ -128,8 +128,8 @@ class SpecialsTest {
     @Test
     fun `a Thief steals a small item on a 4 or more, and loses a level on less`() {
         fun stealing(roll: Int) = table(player(3, Card.THIEF, hand = listOf(Card.MATE)), player(1, Card.HELM_OF_COURAGE, Card.HUGE_ROCK), player())
-            .also { table -> assertEquals(setOf(Card.HELM_OF_COURAGE), table.deeds(ANN).filterIsInstance<Deed.Uses>().map { (it.at as Aim.OfCard).copy.card }.toSet()) }
-            .after(Deed.Uses(ANN, Power.THEFT, listOf(Card.MATE.one), Aim.OfCard(Card.HELM_OF_COURAGE.one))).run { copy(asked = asked?.run { copy(from = from.copy(seed = rolling(roll))) }) }.says(ANN, "Roll the die")
+            .also { table -> assertEquals(listOf(Card.HELM_OF_COURAGE), table.stealable(ANN).map { it.card }) }
+            .after(Deed.Uses(ANN, Power.THEFT, listOf(Card.MATE.one))).picks(ANN, Card.HELM_OF_COURAGE).run { copy(asked = asked?.run { copy(from = from.copy(seed = rolling(roll))) }) }.says(ANN, "Roll the die")
 
         assertEquals(3 to listOf(Card.THIEF, Card.HELM_OF_COURAGE), stealing(4)[ANN].run { level to lies })
         assertEquals(2 to listOf(Card.THIEF), stealing(3)[ANN].run { level to lies })
@@ -140,7 +140,7 @@ class SpecialsTest {
         val fighting = fighting(Card.ORCS, player(3, Card.THIEF, Card.HELM_OF_COURAGE, hand = listOf(Card.MATE)), ben = player(1, Card.LEATHER_ARMOR), cat = player(1, Card.THIEF, hand = listOf(Card.CHEAT)))
 
         assertFalse(fighting.deeds(ANN).any { it is Deed.Uses && it.power == Power.THEFT })
-        assertEquals(setOf(BEN), fighting.deeds(CAT).filterIsInstance<Deed.Uses>().filter { it.power == Power.THEFT }.map { fighting.ownerOf((it.at as Aim.OfCard).copy) }.toSet())
+        assertEquals(setOf(BEN), fighting.stealable(CAT).map(fighting::ownerOf).toSet())
     }
 
     @Test

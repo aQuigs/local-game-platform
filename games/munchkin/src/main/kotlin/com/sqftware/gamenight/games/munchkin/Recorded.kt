@@ -1,0 +1,45 @@
+package com.sqftware.gamenight.games.munchkin
+
+import com.sqftware.gamenight.table.Recording
+import com.sqftware.gamenight.table.moved
+
+/** A first turn of Munchkin that is won with a friend, after another meddles, and a second that is run away from, for a newcomer to watch. */
+internal val recorded = Recording(seats = 3, seed = 57457, still = 17, "Everyone starts at Level 1, with eight cards. The first to reach Level 10 wins.", listOf(
+    moved(0, """{"type":"say","word":"Female"}""", "Ann is a woman in this game."),
+    moved(1, """{"type":"say","word":"Female"}""", "So is Bea."),
+    moved(2, """{"type":"say","word":"Male"}""", "Cy is a man. Some cards ask which you are."),
+    moved(0, """{"type":"pointat","pile":{"name":"hand","seat":0},"position":4,"word":"Lay it down"}""", "Ann lays down a sword that only women can use. It makes her 3 stronger."),
+    moved(0, """{"type":"pointat","pile":{"name":"hand","seat":0},"position":4,"word":"Lay it down"}""", "Armor adds 1 more. With her Level, that makes 5."),
+    moved(1, """{"type":"pointat","pile":{"name":"hand","seat":1},"position":1,"word":"Lay it down"}""", "Bea is a Wizard, which is her class."),
+    moved(1, """{"type":"pointat","pile":{"name":"hand","seat":1},"position":5,"word":"Lay it down"}""", "So she can use the Pointy Hat of Power."),
+    moved(1, """{"type":"pointat","pile":{"name":"hand","seat":1},"position":4,"word":"Lay it down"}""", "She has armor too, and comes to 6."),
+    moved(0, """{"type":"say","word":"Ready"}""", ""),
+    moved(1, """{"type":"say","word":"Ready"}""", ""),
+    moved(2, """{"type":"say","word":"Ready"}""", ""),
+    moved(0, """{"type":"say","word":"Roll"}""", "The highest roll goes first."),
+    moved(1, """{"type":"say","word":"Roll"}""", ""),
+    moved(2, """{"type":"say","word":"Roll"}""", "That's Ann."),
+    moved(0, """{"type":"say","word":"Kick open the door","at":[{"name":"Door deck"}]}""", "A turn starts with kicking open a door. Behind this one is a monster."),
+    moved(0, """{"type":"say","word":"Kill it!"}""", "Ann's 5 beats the Leperchaun's 4. Before she wins, the others may meddle."),
+    moved(2, """{"type":"play","from":{"name":"hand","seat":2},"positions":[0],"to":{"name":"monster 1"}}""", "Cy makes it Intelligent, for 5 more. Now it's at 9, and Ann is losing."),
+    moved(0, """{"type":"say","word":"Ask for help"}""", "So she asks for help. One other player may join her."),
+    moved(2, """{"type":"say","word":"No"}""", ""),
+    moved(1, """{"type":"say","word":"Help"}""", ""),
+    moved(1, """{"type":"say","word":"Help for 1 Treasure","bid":{"count":1}}""", "Bea would help for one of the Treasures."),
+    moved(0, """{"type":"say","word":"Accept {1}"}""", "Ann accepts. Together they have 11."),
+    moved(0, """{"type":"say","word":"Kill it!"}""", ""),
+    moved(1, """{"type":"say","word":"OK"}""", ""),
+    moved(2, """{"type":"say","word":"OK"}""", "Nobody has anything to add this time."),
+    moved(1, """{"type":"pointat","pile":{"name":"shown 2"},"position":0,"word":"Take"}""", "Ann goes up a level. The monster had three Treasures, and Bea picks hers."),
+    moved(0, """{"type":"pointat","pile":{"name":"hand","seat":0},"position":6,"word":"Lay it down"}""", "Ann got these to use, for 3 more in every fight."),
+    moved(0, """{"type":"pointat","pile":{"name":"hand","seat":0},"position":3,"word":"Lay it down"}""", "She becomes a Halfling, her race."),
+    moved(0, """{"type":"pointat","pile":{"name":"hand","seat":0},"position":2,"word":"Lay it down"}""", "And a Thief, her class. That leaves five cards in her hand, the most she may keep."),
+    moved(0, """{"type":"say","word":"End turn"}""", ""),
+    moved(1, """{"type":"say","word":"Kick open the door","at":[{"name":"Door deck"}]}""", "Bea finds Lawyers. It's 6 to 6, and a tie is no win."),
+    moved(0, """{"type":"pointat","pile":{"name":"hand","seat":0},"position":3,"word":"Backstab {1}"}""", "Ann, a Thief, discards a card to backstab her. That takes 2 from Bea."),
+    moved(1, """{"type":"say","word":"Run away"}""", "So Bea runs."),
+    moved(1, """{"type":"say","word":"Roll to get away"}""", "It takes a 5 to get away, and she rolls a 2."),
+    moved(1, """{"type":"pointat","pile":{"name":"hand","seat":1},"position":4,"word":"Fly, +1"}""", "But a Wizard can fly: each card she discards adds 1 to that."),
+    moved(1, """{"type":"pointat","pile":{"name":"hand","seat":1},"position":2,"word":"Fly, +1"}""", ""),
+    moved(1, """{"type":"pointat","pile":{"name":"hand","seat":1},"position":0,"word":"Fly, +1"}""", "With three cards she's at 5, and away. So nothing bad happens to her."),
+))

@@ -101,7 +101,7 @@ private suspend fun Doing.kicksDoor(me: Seat, raises: Boolean) {
 }
 
 /** The top card of the discards, which a Cleric may take instead of drawing one face-up. */
-fun Doing.raised(areDoors: Boolean): Copy? = stock(areDoors).discard.lastOrNull()?.also { changeStock(areDoors) { copy(discard = discard.dropLast(1)) } }
+fun Doing.raised(areDoors: Boolean): Copy? = table.stock(areDoors).discard.lastOrNull()?.also { changeStock(areDoors) { copy(discard = discard.dropLast(1)) } }
 
 suspend fun Doing.discardForRaised(me: Seat, many: Int) = repeat(many) {
     chooseCard(me, "Discard a card for the one you raised", "Discard", table[me].hand)?.let { lose(me, listOf(it)) }

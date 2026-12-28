@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.munchkin
 
+import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -10,9 +11,20 @@ class RulesTest {
     // Help
 
     /** Ann needs Ben's help against the Harpies, who gives it for so many of their two Treasures. */
-    private fun helped(ann: Player, ben: Player, price: Price = Price(), sharesWins: Boolean = false): Table =
+    private fun helped(ann: Player, ben: Player, price: Price = Price(picksFirst = true), sharesWins: Boolean = false): Table =
         table(ann, ben, player(), doors = listOf(Card.HARPIES), treasures = listOf(Card.HUGE_ROCK, Card.LEATHER_ARMOR), sharesWins = sharesWins)
-            .kicks().after(Deed.AsksForHelp(ANN)).after(Deed.NamesPrice(BEN, price)).after(Deed.TakesHelp(ANN, BEN))
+            .kicks().after(Deed.AsksForHelp(ANN)).offers(BEN, price).after(Deed.TakesHelp(ANN, BEN))
+
+    private fun Table.offers(by: Seat, price: Price) = after(Deed.SitsDown(by, Desk.Pricing())).after(Deed.NamesPrice(by, price))
+
+    @Test
+    fun `an item of the fighter's can be the price, which changes hands once the fight is won`() {
+        val asking = table(player(1, Card.HELM_OF_COURAGE), player(5), player(), doors = listOf(Card.HARPIES)).kicks().after(Deed.AsksForHelp(ANN)).after(Deed.SitsDown(BEN, Desk.Pricing()))
+        val price = Price(picksFirst = true, items = setOf(Card.HELM_OF_COURAGE.one))
+        val won = asking.after(Deed.SitsDown(BEN, Desk.Pricing(price))).after(Deed.NamesPrice(BEN, price)).after(Deed.TakesHelp(ANN, BEN)).also { assertEquals(listOf(Card.HELM_OF_COURAGE), it[ANN].lies) }.wins()
+
+        assertEquals(emptyList<Card>() to listOf(Card.HELM_OF_COURAGE), won[ANN].lies to won[BEN].lies)
+    }
 
     @Test
     fun `a helper shares a win only where that is the house rule`() {
@@ -42,7 +54,7 @@ class RulesTest {
 
     @Test
     fun `a price is for the fight as it was, so nobody is held to it once that changes`() {
-        val asked = table(player(1), player(5), player(hand = listOf(Card.ANCIENT)), doors = listOf(Card.HARPIES)).kicks().after(Deed.AsksForHelp(ANN)).after(Deed.NamesPrice(BEN, Price()))
+        val asked = table(player(1), player(5), player(hand = listOf(Card.ANCIENT)), doors = listOf(Card.HARPIES)).kicks().after(Deed.AsksForHelp(ANN)).offers(BEN, Price(picksFirst = true))
         val now = asked.after(Deed.Plays(CAT, Card.ANCIENT.one, Aim.OfFoe(1)))
 
         assertTrue(Deed.TakesHelp(ANN, BEN) in asked.deeds(ANN))

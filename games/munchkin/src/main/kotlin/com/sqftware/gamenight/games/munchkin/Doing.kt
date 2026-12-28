@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.munchkin
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Questions
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.finishes
 import kotlin.coroutines.RestrictsSuspension
 import kotlin.random.Random
@@ -69,8 +70,8 @@ class Doing(var table: Table, answers: List<Answer?>) {
 
     // What is said and seen
 
-    fun tell(seat: Seat?, text: String) {
-        table = table.copy(told = Told(text, seat))
+    fun tell(seat: Seat?, text: String, sound: Sound? = null) {
+        table = table.copy(told = Told(text, seat, sound))
     }
 
     fun show(vararg copies: Copy) {
@@ -93,8 +94,6 @@ class Doing(var table: Table, answers: List<Answer?>) {
         return what(random).also { table = table.copy(seed = random.nextLong()) }
     }
 
-    fun stock(areDoors: Boolean): Stock = if (areDoors) table.doors else table.treasures
-
     fun changeStock(areDoors: Boolean, change: Stock.() -> Stock) {
         table = if (areDoors) table.copy(doors = table.doors.change()) else table.copy(treasures = table.treasures.change())
     }
@@ -106,9 +105,9 @@ class Doing(var table: Table, answers: List<Answer?>) {
 
     /** Takes a card off the top of a deck, made of its discards again where it has run out. Null where there are none of those either. */
     fun draw(areDoors: Boolean): Copy? {
-        if (stock(areDoors).deck.isEmpty()) random { random -> changeStock(areDoors) { Stock(discard.shuffled(random)) } }
+        if (table.stock(areDoors).deck.isEmpty()) random { random -> changeStock(areDoors) { Stock(discard.shuffled(random)) } }
 
-        return stock(areDoors).deck.lastOrNull()?.also { changeStock(areDoors) { copy(deck = deck.dropLast(1)) } }
+        return table.stock(areDoors).deck.lastOrNull()?.also { changeStock(areDoors) { copy(deck = deck.dropLast(1)) } }
     }
 
     fun draw(areDoors: Boolean, many: Int): List<Copy> = List(many) { draw(areDoors) }.filterNotNull()

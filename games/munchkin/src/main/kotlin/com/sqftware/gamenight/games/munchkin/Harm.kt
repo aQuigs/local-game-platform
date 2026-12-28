@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.munchkin
 
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.named
 
 /** What is worn below the waist, besides footgear. */
@@ -154,7 +155,7 @@ private suspend fun Doing.taxes(victim: Seat) {
 suspend fun Doing.doesBadStuff(monster: Card, to: Seat) {
     val player = table[to]
     val others = table.others(to)
-    tell(to, "is caught by the ${monster.title}")
+    tell(to, "is caught by the ${monster.title}", Sound.BUST)
 
     when (monster) {
         Card.LAME_GOBLIN, Card.MAUL_RAT, Card.LARGE_ANGRY_CHICKEN -> lower(to)
@@ -232,7 +233,7 @@ suspend fun Doing.dies(seat: Seat) {
     show(*(table[seat].hand + body.map { it.copy }).toTypedArray())
     change(seat) { copy(hand = emptyList(), laid = kept, fresh = emptySet(), isDead = true, isReborn = true, desk = null) }
     changeFight { copy(chases = chases?.filter { it.seat != seat }) }
-    tell(seat, "is dead")
+    tell(seat, "is dead", Sound.JEER)
     beat()
 
     // A die settles who is first of those of the same Level

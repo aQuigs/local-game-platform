@@ -2,8 +2,9 @@ package com.sqftware.gamenight.games.munchkin
 
 import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 
-private const val ESCAPES = 5
+internal const val ESCAPES = 5
 private const val MOST_FLIGHT = 3
 
 suspend fun Doing.fights(me: Seat, monster: Copy) {
@@ -128,11 +129,16 @@ private suspend fun Doing.swapsTreasures(thief: Seat) {
 private fun Doing.clearsDesks() {
     for (seat in table.around()) {
         val desk = table[seat].desk ?: continue
-        val isOff = table[seat].isDead || table.isFighting(seat) || when (desk) {
-            is Desk.Selling -> seat != table.active
-            is Desk.Trading -> table[desk.with].isDead || table.isFighting(desk.with)
+        // Whoever is asked whether a fight is won has to see it
+        val isOff = table[seat].isDead || fight?.claim?.run { seat !in okayed } == true || when (desk) {
+            is Desk.Selling -> seat != table.active || table.isFighting(seat)
+            is Desk.Trading -> table[desk.with].isDead || table.isFighting(seat) || table.isFighting(desk.with)
+            Desk.Pointing -> table.isFighting(seat)
+            is Desk.Pricing -> fight?.run { isAsking && seat !in prices && seat !in fighters } != true
+            is Desk.Browsing -> table[seat].cards.none { it.card == Card.WAND_OF_DOWSING }
         }
-        val there = table[seat].cards + (desk as? Desk.Trading)?.let { trade -> table[trade.with].laid.map { it.copy } }.orEmpty()
+        val whose = (desk as? Desk.Trading)?.with ?: (desk as? Desk.Pricing)?.let { fight?.fighter }
+        val there = table[seat].cards + whose?.let { whom -> table[whom].laid.map { it.copy } }.orEmpty()
 
         if (isOff || !there.containsAll(desk.goods)) change(seat) { copy(desk = null) }
     }
@@ -163,7 +169,7 @@ private suspend fun Doing.winsIfAllAgree() {
     val now = checkNotNull(fight)
     if (now.claim?.okayed?.size != table.players.size) return
 
-    tell(now.fighter, "kills ${now.foes.joinToString(" and ") { it.card.title }}")
+    tell(now.fighter, "kills ${now.foes.joinToString(" and ") { it.card.title }}", Sound.CHEER)
     ends(table.levelsFor(now), slain = now.earned + now.foes.sumOf { it.many }, treasures = table.treasuresFor(now))
 }
 

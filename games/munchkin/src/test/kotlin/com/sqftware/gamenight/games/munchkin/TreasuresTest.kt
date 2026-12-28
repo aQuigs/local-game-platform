@@ -97,9 +97,9 @@ class TreasuresTest {
         val poor = player(1, Card.HELM_OF_COURAGE, hand = listOf(Card.CHEAT, Card.BAD_ASS_BANDANA, Card.STAFF_OF_NAPALM))
         val table = table(poor, player(), player())
 
-        assertEquals(1 + 3, table.plays(Card.CHEAT, Aim.OfCard(Card.BAD_ASS_BANDANA.one))[ANN].bonus)
-        assertEquals(1 + 5, table.plays(Card.CHEAT, Aim.OfCard(Card.STAFF_OF_NAPALM.one))[ANN].bonus)
-        assertFalse(table.deeds(ANN).any { it is Deed.Plays && it.at == Aim.OfCard(Card.HELM_OF_COURAGE.one) })
+        assertEquals(1 + 3, table.plays(Card.CHEAT).picks(ANN, Card.BAD_ASS_BANDANA)[ANN].bonus)
+        assertEquals(1 + 5, table.plays(Card.CHEAT).picks(ANN, Card.STAFF_OF_NAPALM)[ANN].bonus)
+        assertEquals(listOf(Card.BAD_ASS_BANDANA, Card.STAFF_OF_NAPALM), table.cheatable(ANN).map { it.card })
     }
 
     // What is used up in a fight
@@ -225,8 +225,9 @@ class TreasuresTest {
     fun `the Wand of Dowsing finds any card that was discarded`() {
         val table = table(player(), player(hand = listOf(Card.WAND_OF_DOWSING)), player()).run { copy(doors = doors.copy(discard = listOf(Card.MATE.one, Card.ELF.one)), treasures = treasures.copy(discard = listOf(Card.HOARD.one))) }
 
-        assertEquals(listOf(Card.MATE), table.plays(Card.WAND_OF_DOWSING, Aim.OfCard(Card.MATE.one))[BEN].holds)
-        assertEquals(3, table.plays(Card.WAND_OF_DOWSING, Aim.OfCard(Card.HOARD.one))[BEN].hand.size)
+        fun Table.finds(card: Card) = after(Deed.SitsDown(BEN, Desk.Browsing(areDoors = true))).plays(Card.WAND_OF_DOWSING, Aim.OfCard(card.one))
+        assertEquals(listOf(Card.MATE), table.finds(Card.MATE)[BEN].holds)
+        assertEquals(3, table.after(Deed.SitsDown(BEN, Desk.Browsing(areDoors = true))).after(Deed.SitsDown(BEN, Desk.Browsing(areDoors = false))).plays(Card.WAND_OF_DOWSING, Aim.OfCard(Card.HOARD.one))[BEN].hand.size)
     }
 
     @Test

@@ -116,7 +116,7 @@ class CursesTest {
     fun `it lifts one that has lain there for a while too`() {
         val table = table(player(8, Card.MALIGN_MIRROR), player(hand = listOf(Card.WISHING_RING)), player())
 
-        assertEquals(emptyList<Card>(), table.after(Deed.Plays(BEN, Card.WISHING_RING.one, Aim.OfCard(Card.MALIGN_MIRROR.one)))[ANN].lies)
+        assertEquals(emptyList<Card>(), table.after(Deed.Plays(BEN, Card.WISHING_RING.one))[ANN].lies)
     }
 
     @Test

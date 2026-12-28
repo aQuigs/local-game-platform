@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.munchkin
 
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.with
 import kotlinx.serialization.Serializable
@@ -20,7 +21,7 @@ data class Laid(
 /** What a player sets out for themselves while the others play on. */
 @Serializable
 sealed interface Desk {
-    val goods: Set<Copy>
+    val goods: Set<Copy> get() = emptySet()
 
     /** Items to sell for levels, from the hand too. */
     @Serializable
@@ -29,6 +30,20 @@ sealed interface Desk {
     /** Items of their own and of another's, each to go to the other. Once it is [offered][isOffered] that one says yes or no. */
     @Serializable
     data class Trading(val with: Seat, override val goods: Set<Copy> = emptySet(), val isOffered: Boolean = false) : Desk
+
+    /** Nothing yet, but someone to trade with. */
+    @Serializable
+    data object Pointing : Desk
+
+    /** What they would help with a fight for. */
+    @Serializable
+    data class Pricing(val price: Price = Price(picksFirst = true)) : Desk {
+        override val goods get() = price.items
+    }
+
+    /** The discards of one deck, for the Wand of Dowsing to find a card among. */
+    @Serializable
+    data class Browsing(val areDoors: Boolean) : Desk
 }
 
 @Serializable
@@ -88,7 +103,7 @@ data class Opening(val ready: Set<Seat> = emptySet(), val rolling: Set<Seat> = e
 
 /** What everyone reads of what was done last, by [seat] if by anyone. */
 @Serializable
-data class Told(val text: String, val seat: Seat? = null)
+data class Told(val text: String, val seat: Seat? = null, val sound: Sound? = null)
 
 /** The die as [seat] last threw it. */
 @Serializable
@@ -131,6 +146,8 @@ data class Table(
     fun others(seat: Seat): List<Seat> = around(seat).drop(1)
 
     fun isFighting(seat: Seat): Boolean = fight?.let { seat in it.fighters } == true
+
+    fun stock(areDoors: Boolean): Stock = if (areDoors) doors else treasures
 
     /** Whoever has [copy], in hand or before them. */
     fun ownerOf(copy: Copy): Seat? = around().firstOrNull { copy in this[it].cards }
