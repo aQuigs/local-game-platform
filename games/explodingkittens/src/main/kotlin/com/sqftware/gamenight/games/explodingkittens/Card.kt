@@ -21,9 +21,6 @@ enum class Card(val title: String, val copies: Int, prints: Int = copies) {
     RAINBOW_RALPHING_CAT("Rainbow-Ralphing Cat", 4, prints = 1),
     ;
 
-    /** Does nothing by itself. */
-    val isCat: Boolean get() = this >= TACOCAT
-
     /** Of each copy, made once, as every view shows most of them. */
     internal val pieces: List<ScannedCard> = List(copies) { ScannedCard(CardSet.EXPLODING_KITTENS, name.lowercase() + if (prints > 1) "_${it + 1}" else "", title) }
 

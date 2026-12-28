@@ -41,7 +41,10 @@ def cut(scan, name, shape):
 sheet, back = sys.argv[1:]
 OUT.mkdir(parents=True, exist_ok=True)
 with ThreadPoolExecutor(4) as pool:
+    cuts = [pool.submit(cut, back, "back", f"crop=iw-{2 * EDGE}:ih-{2 * EDGE}")]
     for place, name in named():
         x, y = place % 10 * ACROSS + EDGE, place // 10 * DOWN + EDGE
-        pool.submit(cut, sheet, name, f"crop={ACROSS - 2 * EDGE:.0f}:{DOWN - 2 * EDGE:.0f}:{x:.0f}:{y:.0f}")
-    pool.submit(cut, back, "back", f"crop=iw-{2 * EDGE}:ih-{2 * EDGE}")
+        cuts.append(pool.submit(cut, sheet, name, f"crop={ACROSS - 2 * EDGE:.0f}:{DOWN - 2 * EDGE:.0f}:{x:.0f}:{y:.0f}"))
+
+for each in cuts:
+    each.result()

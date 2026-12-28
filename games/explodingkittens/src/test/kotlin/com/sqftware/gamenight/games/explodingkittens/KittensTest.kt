@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.explodingkittens
 
+import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.games.explodingkittens.Card.ATTACK
 import com.sqftware.gamenight.games.explodingkittens.Card.BEARD_CAT
 import com.sqftware.gamenight.games.explodingkittens.Card.CATTERMELON
@@ -13,7 +14,6 @@ import com.sqftware.gamenight.games.explodingkittens.Card.SHUFFLE
 import com.sqftware.gamenight.games.explodingkittens.Card.SKIP
 import com.sqftware.gamenight.games.explodingkittens.Card.TACOCAT
 import com.sqftware.gamenight.table.Bid
-import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -34,19 +34,15 @@ class KittensTest {
 
     private val laid = "laid out"
 
-    /** The last card of the [deck] is on top. Whoever has fewer hands than three cards plays all the same. */
-    private fun game(vararg hands: List<Card>, deck: List<Card> = listOf(EXPLODING_KITTEN, SKIP, SHUFFLE, TACOCAT), discards: List<Card> = emptyList(), attacked: Int = 0, seconds: Int? = 3): KittensState {
-        val used = mutableMapOf<Card, Int>()
-        fun List<Card>.copies() = map { card -> Copy(card, used.merge(card, 1, Int::plus)!! - 1) }
-
-        return KittensState(hands.map { it.copies() }, deck.copies(), Contenders(hands.size), seed = 1, seconds, discards = discards.copies(), attacked = attacked)
-    }
+    /** The last card of the [deck] is on top. */
+    private fun game(vararg hands: List<Card>, deck: List<Card> = listOf(EXPLODING_KITTEN, SKIP, SHUFFLE, TACOCAT), discards: List<Card> = emptyList(), attacked: Int = 0, seconds: Int? = 3): KittensState =
+        dealt(hands.toList(), deck, discards, attacked, seconds)
 
     private fun KittensState.moves(seat: Seat) = ExplodingKittens.legalMoves(this, seat)
 
     /** Plays [cards] from the hand of [seat] on that of [on], or for nobody in particular. */
     private fun KittensState.lays(seat: Seat, vararg cards: Card, on: Seat? = null): KittensState {
-        val positions = cards.fold(emptyList<Int>()) { found, card -> found + this[seat].indices.first { it !in found && this[seat][it].card == card } }.sorted()
+        val positions = this[seat].map { it.card }.positionsOf(cards.toList())
 
         return ExplodingKittens.play(this, seat, moves(seat).single { it is Move.Play && it.positions == positions && it.to == (on?.let(::handPile) ?: playedPile) })
     }
@@ -148,11 +144,12 @@ class KittensTest {
     }
 
     @Test
-    fun `whoever played last may stop that too, but is not waited for`() {
-        val played = game(listOf(SKIP, NOPE), listOf(TACOCAT)).lays(a, SKIP)
+    fun `nobody stops what they played themselves, but whoever said OK still may`() {
+        val played = game(listOf(SKIP, NOPE), listOf(NOPE), listOf(TACOCAT)).lays(a, SKIP)
 
-        assertEquals(setOf(b), played.waitsFor)
-        assertEquals(a, played.lays(a, NOPE).letBe().turn)
+        assertEquals(setOf(b, c), played.waitsFor)
+        assertEquals(emptyList<Move>(), played.moves(a))
+        assertEquals(a, played.says(b, OKAY).lays(b, NOPE).letBe().turn)
     }
 
     @Test
@@ -293,6 +290,17 @@ class KittensTest {
         val hidden = game(listOf(DEFUSE), listOf(NOPE), deck = kittenOnTop, attacked = 2).draws(a).lays(a, DEFUSE).says(a, "Bottom")
 
         assertEquals(a to 1, hidden.turn to hidden.attacked)
+    }
+
+    @Test
+    fun `the last one left wins, and turns that were still to take are nobody's score`() {
+        val drawn = game(listOf(TACOCAT), listOf(NOPE), deck = kittenOnTop, attacked = 2).draws(a)
+        assertEquals("they are not asked for what they don't have", "", ExplodingKittens.view(drawn, a).ask)
+
+        val over = ExplodingKittens.settled(drawn)
+        assertEquals(setOf(b), over.contenders.stillIn)
+        assertEquals(emptySet<Seat>(), over.waitsFor)
+        assertEquals(listOf(null, null), listOf(a, b).map { ExplodingKittens.view(over, a).scoreOf(setOf(it)) })
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.explodingkittens
 
 import com.sqftware.gamenight.cards.choose
+import com.sqftware.gamenight.cards.oneOfEach
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Count
@@ -11,6 +12,7 @@ import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.NO_CLOCK
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -28,7 +30,7 @@ import kotlin.time.Duration.Companion.seconds
 private const val FIVE = 5
 
 /** So many choices of those are more than a table should be sent. */
-private const val TOO_MANY = 500
+private const val TOO_MANY = 1000
 
 internal const val OKAY = "OK"
 
@@ -56,9 +58,9 @@ object ExplodingKittens : Game<KittensState> {
     override val inPlay get() = recorded
 
     override val stats = Stats<KittensState>(
-        count("Kittens defused") { seat -> before.turn == seat && before.stage is Stage.Drawn && after.stage is Stage.Hiding },
-        count("Nopes played") { seat -> after.stage.let { it is Stage.Pending && it.nopes > 0 && it.last == seat } && before.stage.let { it is Stage.Pending && it.last != seat } },
-        count("Cards taken from others") { seat -> before.turn == seat && after[seat].size > before[seat].size && after.hands.sumOf { it.size } == before.hands.sumOf { it.size } },
+        count("Kittens defused") { seat -> before.turn == seat && starts { it.stage is Stage.Hiding } },
+        count("Nopes played") { seat -> before.stage is Stage.Pending && moveOf(seat) is Move.Play },
+        count("Cards taken from others") { seat -> before.turn == seat && added { it[seat].size } > 0 && added { state -> state.hands.sumOf { it.size } } == 0 },
     )
 
     override fun howToPlay(rules: Rules) = lessons(rules)
@@ -66,16 +68,13 @@ object ExplodingKittens : Game<KittensState> {
     override fun start(players: Int, rules: Rules, seed: Long): KittensState = dealt(players, seed, rules[clock].takeIf { it != NO_CLOCK }, rules[fives], rules[faster])
 
     override fun choices(state: KittensState, seat: Seat): List<Choice<KittensState>> = with(state) {
-        val hand = handPile(seat)
-
         when (stage) {
-            // Another Nope makes both stale, but someone's OK does not
-            is Stage.Pending -> if (seat !in contenders.stillIn) emptyList() else {
-                positions(seat, Card.NOPE).map { Move.Play(hand, listOf(it), playedPile).then(stage.nopes) { _ -> nopes(seat, it) } } +
+            // A Nope stops what another player did, as it says on the card. One more makes both of these stale, but someone's OK does not
+            is Stage.Pending if seat in contenders.stillIn && seat != stage.last ->
+                positions(seat, Card.NOPE).map { Move.Play(handPile(seat), listOf(it), playedPile).then(stage.nopes) { _ -> nopes(seat, it) } } +
                     listOfNotNull(Move.Say(OKAY).takeIf { seat in waitsFor }?.then(stage.nopes, isPassing = true) { okays(seat) })
-            }
 
-            is Stage.Giving -> if (seat != stage.of) emptyList() else this[seat].indices.map { Move.Play(hand, listOf(it), handPile(turn), word = "Give").then { _ -> gives(seat, it) } }
+            is Stage.Giving if seat == stage.of -> this[seat].indices.map { Move.Play(handPile(seat), listOf(it), handPile(turn), word = "Give").then { _ -> gives(seat, it) } }
 
             else -> if (seat == turn) choices() else emptyList()
         }
@@ -85,10 +84,10 @@ object ExplodingKittens : Game<KittensState> {
     private fun KittensState.choices(): List<Choice<KittensState>> = when (stage) {
         Stage.Playing -> plays() + Move.Flip(deckPile, handPile(turn)).then { draws() }
 
-        is Stage.Naming -> nameable.mapIndexed { index, card -> Move.PointAt(laidPile(index, turn), 0, "Ask for it").then { means(Deed.Ask(stage.of, card)) } }
+        is Stage.Naming -> nameable.mapIndexed { index, card -> Move.PointAt(laidPile(index), 0, "Ask for it").then { means(Deed.Ask(stage.of, card)) } }
         Stage.Peeking -> listOf(Move.Say("Done").then { copy(stage = Stage.Playing, notice = null) })
         is Stage.Stealing -> listOf(Move.Flip(handPile(stage.of), handPile(turn), word = "Take one").then { stealsFrom(stage.of) })
-        Stage.Retrieving -> retrievable.mapIndexed { index, copy -> Move.PointAt(laidPile(index, turn), 0, "Take it").then { retrieves(copy) } }
+        Stage.Retrieving -> retrievable.mapIndexed { index, copy -> Move.PointAt(laidPile(index), 0, "Take it").then { retrieves(copy) } }
 
         is Stage.Drawn -> positions(turn, Card.DEFUSE).map { Move.Play(handPile(turn), listOf(it), playedPile, word = "Defuse it").then { _ -> defuses(it) } }
 
@@ -96,30 +95,32 @@ object ExplodingKittens : Game<KittensState> {
             (1 until deck.size).map { above -> Move.Say("Under ${Count(above, "card", "cards")}", bid = Bid(above)).then { hides(above) } } +
             Move.Say("On top").then { hides(0) }
 
-        is Stage.Pending, is Stage.Giving -> error("$stage is not only for the seat in turn")
+        is Stage.Pending, is Stage.Giving -> emptyList()
     }
 
     private fun KittensState.plays(): List<Choice<KittensState>> {
         val hand = this[turn]
         val alike = hand.indices.groupBy { hand[it].card }
-        val others = withCards(besides = turn)
-        fun lays(positions: List<Int>, deed: Deed) = Move.Play(handPile(turn), positions, playedPile).then { plays(positions, deed) }
-        fun on(seat: Seat, positions: List<Int>, effect: () -> KittensState) = Move.Play(handPile(turn), positions, handPile(seat)).then { effect() }
+        val twos = alike.values.flatMap { it.choose(2) }
+        val threes = alike.values.flatMap { it.choose(3) }
+        fun lays(positions: List<Int>, deed: Deed, on: PileId = playedPile) = Move.Play(handPile(turn), positions, on).then { plays(positions, deed) }
 
         return alike.filterKeys { it in Alone }.flatMap { (card, at) -> at.map { lays(listOf(it), Deed.Alone(card)) } } +
-            others.flatMap { seat ->
-                alike[Card.FAVOR].orEmpty().map { on(seat, listOf(it)) { plays(listOf(it), Deed.Favor(seat)) } } +
-                    alike.values.flatMap { it.choose(2) }.map { on(seat, it) { plays(it, Deed.Steal(seat)) } } +
-                    alike.values.flatMap { it.choose(3) }.map { on(seat, it) { playsThree(it, seat) } }
+            withCards(besides = turn).flatMap { seat ->
+                val theirs = handPile(seat)
+
+                alike[Card.FAVOR].orEmpty().map { lays(listOf(it), Deed.Favor(seat), theirs) } +
+                    twos.map { lays(it, Deed.Steal(seat), theirs) } +
+                    threes.map { Move.Play(handPile(turn), it, theirs).then { _ -> playsThree(it, seat) } }
             } +
             (if (hasFives) fives(alike.values.toList()) else emptyList()).map { lays(it, Deed.Retrieve) }
     }
 
     /** Every five different cards of those [alike], or where they are too many, as with a very large hand, those of one copy of each. */
     private fun fives(alike: List<List<Int>>): List<List<Int>> {
-        fun List<List<Int>>.fives() = choose(FIVE).flatMap { kinds -> kinds.fold(listOf(emptyList<Int>())) { some, kind -> some.flatMap { five -> kind.map { five + it } } } }.map { it.sorted() }
+        fun List<List<Int>>.fives() = choose(FIVE).asSequence().flatMap { it.oneOfEach() }.map { it.sorted() }
 
-        return alike.fives().takeIf { it.size <= TOO_MANY } ?: alike.map { it.take(1) }.fives()
+        return alike.fives().take(TOO_MANY + 1).toList().takeIf { it.size <= TOO_MANY } ?: alike.map { it.take(1) }.fives().toList()
     }
 
     private fun KittensState.positions(seat: Seat, card: Card) = this[seat].indices.filter { this[seat][it].card == card }

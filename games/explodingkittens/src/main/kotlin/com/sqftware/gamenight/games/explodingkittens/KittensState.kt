@@ -6,7 +6,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 
@@ -43,6 +43,9 @@ sealed interface Deed {
 /** What the game waits for, which is for the seat in turn to do but where it says otherwise. */
 @Serializable
 sealed interface Stage {
+    /** One that was drawn, until it is hidden again or gets its player. */
+    val kitten: Copy? get() = null
+
     @Serializable
     data object Playing : Stage
 
@@ -71,11 +74,11 @@ sealed interface Stage {
 
     /** To defuse a kitten, or for everyone to have seen it where nothing can. */
     @Serializable
-    data class Drawn(val kitten: Copy) : Stage
+    data class Drawn(override val kitten: Copy) : Stage
 
     /** To put it back into the deck. */
     @Serializable
-    data class Hiding(val kitten: Copy) : Stage
+    data class Hiding(override val kitten: Copy) : Stage
 }
 
 /** [hands] are by seat, and the last card of the [deck] and of the [discards] is on top. What lies in the middle until it is over is [played], and [lost] has the kitten that got each seat. */
@@ -133,9 +136,15 @@ internal fun dealt(players: Int, seed: Long, seconds: Int?, hasFives: Boolean, i
     )
 }
 
-// Every card that is moved leaves a hand by its positions there
+/** A game of these cards, for How to play and for tests. The last of the [deck] and of the [discards] is on top. */
+internal fun dealt(hands: List<List<Card>>, deck: List<Card>, discards: List<Card> = emptyList(), attacked: Int = 0, seconds: Int? = null): KittensState {
+    val used = mutableMapOf<Card, Int>()
+    fun List<Card>.copies() = map { card -> Copy(card, used.merge(card, 1, Int::plus)!! - 1) }
 
-private fun KittensState.with(seat: Seat, hand: List<Copy>) = copy(hands = hands.toMutableList().also { it[seat.index] = hand })
+    return KittensState(hands.map { it.copies() }, deck.copies(), Contenders(hands.size), seed = 1, seconds, discards = discards.copies(), attacked = attacked)
+}
+
+private fun KittensState.with(seat: Seat, hand: List<Copy>) = copy(hands = hands.with(seat, hand))
 
 private fun KittensState.lays(seat: Seat, positions: List<Int>) =
     with(seat, this[seat].filterIndexed { at, _ -> at !in positions }).copy(played = played + positions.map(this[seat]::get))
@@ -191,8 +200,8 @@ private fun KittensState.happens(deed: Deed): KittensState = when (deed) {
         else -> error("$deed does nothing")
     }
 
-    is Deed.Favor -> from(deed.of) { copy(stage = Stage.Giving(deed.of)) }
-    is Deed.Steal -> from(deed.of) { copy(stage = Stage.Stealing(deed.of)) }
+    is Deed.Favor -> from(deed.of, Stage.Giving(deed.of))
+    is Deed.Steal -> from(deed.of, Stage.Stealing(deed.of))
 
     is Deed.Ask -> when (val position = this[deed.of].indexOfFirst { it.card == deed.card }) {
         -1 -> copy(notice = Notice("has no ${deed.card.title}", deed.of))
@@ -203,10 +212,13 @@ private fun KittensState.happens(deed: Deed): KittensState = when (deed) {
 }
 
 /** Whoever is to lose a card may have played the last of theirs on a Nope. */
-private fun KittensState.from(seat: Seat, how: KittensState.() -> KittensState) = if (this[seat].isEmpty()) copy(notice = Notice("has no cards left", seat)) else how()
+private fun KittensState.from(seat: Seat, next: Stage) = if (this[seat].isEmpty()) copy(notice = Notice("has no cards left", seat)) else copy(stage = next)
 
-internal fun KittensState.gives(seat: Seat, position: Int, notice: Notice = Notice("gives a card", seat)): KittensState =
-    with(seat, this[seat].filterIndexed { at, _ -> at != position }).with(turn, this[turn] + this[seat][position]).copy(stage = Stage.Playing, notice = notice)
+internal fun KittensState.gives(seat: Seat, position: Int, notice: Notice = Notice("gives a card", seat)): KittensState {
+    val card = this[seat][position]
+
+    return with(seat, this[seat] - card).with(turn, this[turn] + card).copy(stage = Stage.Playing, notice = notice)
+}
 
 /** Nobody chooses which card it is. */
 internal fun KittensState.stealsFrom(seat: Seat): KittensState {
@@ -243,12 +255,12 @@ internal fun KittensState.hides(above: Int): KittensState {
     return swept().copy(deck = deck.take(at) + kitten + deck.drop(at), notice = Notice("hides it in the deck", turn)).endsTurn()
 }
 
-internal fun KittensState.explodes(): KittensState {
-    val left = contenders.without(setOf(turn))
-    val exploded = copy(contenders = left, lost = lost + (turn to (stage as Stage.Drawn).kitten), stage = Stage.Playing, notice = Notice("explodes!", turn, Sound.BLAST))
-
-    return if (left.outcome == null) exploded.passes(0) else exploded
-}
+internal fun KittensState.explodes(): KittensState = copy(
+    contenders = contenders.without(setOf(turn)),
+    lost = lost + (turn to (stage as Stage.Drawn).kitten),
+    stage = Stage.Playing,
+    notice = Notice("explodes!", turn, Sound.BLAST),
+).passes(0)
 
 private fun KittensState.endsTurn() = if (attacked > 1) copy(attacked = attacked - 1) else passes(0)
 

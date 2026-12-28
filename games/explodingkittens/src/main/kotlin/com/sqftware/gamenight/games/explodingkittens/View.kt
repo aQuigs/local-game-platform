@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.ORDINALS
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -13,8 +14,6 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.bare
-import com.sqftware.gamenight.table.cover
-import com.sqftware.gamenight.table.inRows
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.over
 
@@ -32,13 +31,11 @@ private const val FOOT = 2
 
 internal const val HAND = "hand"
 internal fun handPile(seat: Seat) = PileId(HAND, seat)
-private fun lostPile(seat: Seat) = PileId("lost", seat)
 internal val deckPile = PileId("deck")
 private val discardPile = PileId("discard")
 internal val playedPile = PileId("played")
 
-/** Of the seat it is for, or someone who watches would be shown it. */
-internal fun laidPile(index: Int, by: Seat) = PileId("laid out $index", by)
+internal fun laidPile(index: Int) = PileId("laid out $index")
 
 /** What three alike may ask for. */
 internal val nameable = Card.entries - Card.EXPLODING_KITTEN
@@ -48,55 +45,43 @@ internal fun KittensState.seen(by: Seat): TableView = TableView(
     inMiddle() + laidOut(by) + contenders.seats.flatMap { inFrontOf(it, by) },
     notice = notice,
     facts = facts(),
-    ask = when {
-        by in waitsFor -> asking()
-        // Whoever has said OK, or played what is to be stopped
-        stage is Stage.Pending && by in contenders.stillIn && this[by].any { it.card == Card.NOPE } -> "You can still Nope it"
-        else -> ""
-    },
+    ask = if (by in waitsFor) asking() else "",
     deck = Deck.KITTENS,
     silence = if (stage is Stage.Pending) OKAY else "",
 )
 
-private fun lying(id: PileId, pieces: List<ScannedCard?>, cell: PilePlace.Cell, label: String = "") = PileView(id, label, PileLayout.STACK, pieces, cell, deck = Deck.KITTENS)
+private fun lying(id: PileId, pieces: List<ScannedCard?>, place: PilePlace = PilePlace.AtSeat, label: String = "") = PileView(id, label, PileLayout.STACK, pieces, place)
 
 private fun KittensState.inMiddle(): List<PileView> {
-    val kitten = when (stage) {
-        is Stage.Drawn -> stage.kitten
-        is Stage.Hiding -> stage.kitten
-        else -> null
-    }
     val wanted = ((stage as? Stage.Pending)?.deed as? Deed.Ask)?.card
 
     return listOfNotNull(
         lying(deckPile, deck.map { null }, bare(0, 0, CARD, CARD), "Deck"),
         lying(discardPile, discards.map { it.piece }, bare(ACROSS - CARD, 0, CARD, CARD), "Discards"),
-        kitten?.let { lying(PileId("kitten"), listOf(it.piece), bare((ACROSS - KITTEN) / 2, 0, KITTEN, KITTEN)).copy(glow = if (stage is Stage.Drawn) mapOf(0 to Glow.THREATENED) else emptyMap()) },
+        stage.kitten?.let { lying(PileId("kitten"), listOf(it.piece), bare((ACROSS - KITTEN) / 2, 0, KITTEN, KITTEN)).copy(glow = if (stage is Stage.Drawn) mapOf(0 to Glow.THREATENED) else emptyMap()) },
         wanted?.let { lying(PileId("wanted"), listOf(it.pieces.first()), bare((ACROSS - CARD) / 2, 0, CARD, CARD)).copy(tags = mapOf(0 to Tag("wanted"))) },
         lying(playedPile, played.map { it.piece }, bare(0, DOWN - CARD, ACROSS, CARD)).copy(layout = PileLayout.SPREAD),
     )
 }
 
 private fun KittensState.inFrontOf(seat: Seat, by: Seat): List<PileView> = listOfNotNull(
-    lost[seat]?.let { PileView(lostPile(seat), "", PileLayout.STACK, listOf(it.piece), deck = Deck.KITTENS) },
-    PileView(
-        handPile(seat), "", PileLayout.SPREAD, this[seat].map { if (seat == by) it.piece else null }, deck = Deck.KITTENS,
-        playsAtTouch = seat == by && stage is Stage.Pending && seat in waitsFor,
-    ),
+    lost[seat]?.let { lying(PileId("lost", seat), listOf(it.piece)) },
+    PileView(handPile(seat), "", PileLayout.SPREAD, this[seat].map { if (seat == by) it.piece else null }, playsAtTouch = seat == by && stage is Stage.Pending),
 )
 
 /** What only [by] is shown, laid out over the middle. */
 private fun KittensState.laidOut(by: Seat): List<PileView> {
-    val cards = when (stage) {
-        is Stage.Naming -> nameable.map { it.pieces.first() to null }
-        Stage.Retrieving -> retrievable.map { it.piece to null }
-        Stage.Peeking -> deck.asReversed().take(SEEN).zip(listOf("first", "second", "third")) { copy, place -> copy.piece to Tag(place) }
-        else -> emptyList()
-    }
-    if (by != turn || cards.isEmpty()) return emptyList()
+    val cards = when {
+        by != turn -> null
+        stage is Stage.Naming -> nameable.map { it.pieces.first() }
+        stage is Stage.Retrieving -> retrievable.map { it.piece }
+        stage is Stage.Peeking -> deck.asReversed().take(SEEN).map { it.piece }
+        else -> null
+    } ?: return emptyList()
+    val isInOrder = stage is Stage.Peeking
 
-    return cards.zip(inRows(listOf(cards.size), ACROSS, DOWN, apart = if (stage is Stage.Peeking) FOOT else 0)).mapIndexed { index, (card, cell) -> lying(laidPile(index, by), listOf(card.first), cell.over()).copy(tags = card.second?.let { mapOf(0 to it) }.orEmpty()) } +
-        cover(ACROSS, DOWN).copy(id = PileId("laid out", by))
+    return cards.mapIndexed { index, card -> lying(laidPile(index), listOf(card)).copy(tags = if (isInOrder) mapOf(0 to Tag(ORDINALS[index])) else emptyMap()) }
+        .over(ACROSS, DOWN, apart = if (isInOrder) FOOT else 0)
 }
 
 private fun KittensState.facts(): List<Fact> = listOfNotNull(
@@ -131,6 +116,6 @@ private fun KittensState.asking(): String = when (stage) {
     is Stage.Giving -> "Give ${turn.named} a card"
     is Stage.Stealing -> "Take a card from ${stage.of.named}"
     Stage.Retrieving -> "Take a card"
-    is Stage.Drawn -> "Defuse it!"
+    is Stage.Drawn -> if (this[turn].any { it.card == Card.DEFUSE }) "Defuse it!" else ""
     is Stage.Hiding -> "Hide it where?"
 }

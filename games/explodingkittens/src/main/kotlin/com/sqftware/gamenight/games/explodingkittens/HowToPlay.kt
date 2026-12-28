@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.explodingkittens
 
-import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
@@ -17,7 +16,7 @@ import com.sqftware.gamenight.table.laid
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson("Be the last player who hasn't exploded."),
     Lesson(
-        "Everyone is dealt eight cards, and one of them is a Defuse. The deck has one Exploding Kitten fewer than there are players, so everyone but the winner explodes." +
+        "Everyone is dealt a Defuse and seven other cards, and one or two more Defuses are among the rest. The deck has one Exploding Kitten fewer than there are players, so everyone but the winner explodes." +
             if (rules[ExplodingKittens.faster]) " A third of its other cards are left out at random, and nobody knows which." else "",
     ),
     Lesson("On your turn, play as many cards as you like, or none. Then draw a card, which ends your turn.", title = "Your turn"),
@@ -39,22 +38,16 @@ private val other = Seat(1)
 
 private fun fan(cards: List<ScannedCard?>): TableView = laid(cards, PileLayout.FAN, deck = Deck.KITTENS)
 
-private fun KittensState.middle(vararg under: Copy): TableView = fan((under.toList() + played).map { it.piece })
+private fun KittensState.middle(): TableView = fan((listOfNotNull(stage.kitten) + played).map { it.piece })
 
 /** My turn, with these cards in hand, and one more player who has [theirs]. The last card of the [deck] is on top. */
-private fun example(vararg mine: Card, theirs: List<Card> = listOf(Card.TACOCAT), deck: List<Card> = listOf(Card.TACOCAT)): KittensState {
-    val used = mutableMapOf<Card, Int>()
-    fun List<Card>.copies() = map { card -> Copy(card, used.merge(card, 1, Int::plus)!! - 1) }
-
-    return KittensState(listOf(mine.toList().copies(), theirs.copies()), deck.copies(), Contenders(2), seed = 1)
-}
+private fun example(vararg mine: Card, theirs: List<Card> = listOf(Card.TACOCAT), deck: List<Card> = listOf(Card.TACOCAT)): KittensState = dealt(listOf(mine.toList(), theirs), deck)
 
 private val kittens: Illustration get() {
     val drawn = example(Card.DEFUSE, deck = listOf(Card.SKIP, Card.EXPLODING_KITTEN)).draws()
-    val kitten = (drawn.stage as Stage.Drawn).kitten
 
     return Illustration(
-        listOf(Scene(drawn.middle(kitten), "You draw it"), Scene(drawn.defuses(0).middle(kitten), "You defuse it"), Scene(fan(listOf(null)), "You hide it")),
+        listOf(Scene(drawn.middle(), "You draw it"), Scene(drawn.defuses(0).middle(), "You defuse it"), Scene(fan(listOf(null)), "You hide it")),
         "You draw an Exploding Kitten and play a Defuse on it. Then you put the kitten back into the deck wherever you like, and nobody else knows where.", inOrder = true,
     )
 }
