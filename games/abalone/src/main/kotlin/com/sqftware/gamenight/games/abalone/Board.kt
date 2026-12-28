@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.abalone
 
 import com.sqftware.gamenight.table.Hex
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Vector
@@ -13,6 +14,8 @@ internal val Hex.isOnBoard: Boolean get() = distance <= REACH
 
 /** Row by row from the top, as each [Start] lists them. */
 internal val holes: List<Hex> = (-REACH..REACH).flatMap { down -> (-REACH..REACH).map { Hex(it, down) } }.filter { it.isOnBoard }
+
+internal val holeOf: Map<PileId, Hex> = holes.associateBy { it.pile }
 
 internal const val SIDES = 6
 
@@ -36,10 +39,7 @@ private val Vector.cell get() = bare((x - MARBLE / 2.0).roundToInt(), (y - MARBL
 
 internal val Hex.cell: PilePlace.Cell get() = spot.cell
 
-/** The same place, with the board turned around for whoever sits across it. */
-internal fun PilePlace.Cell.turnedAround() = copy(column = print.columns - column - columns, row = print.rows - row - rows)
-
-/** Each side, by the corner holes it runs between, counterclockwise. */
+/** Each side, by the corner holes it runs between, counterclockwise. Turning the board one sixth brings each to where the next was. */
 private val sides = (0..SIDES).map { Hex(REACH, 0).turned(it).spot }.zipWithNext()
 
 private val outward = sides.map { (from, to) -> (to - from).turned(1).to(1.0) }
@@ -51,5 +51,11 @@ internal val gutterCells: List<List<PilePlace.Cell>> = sides.mapIndexed { side, 
     (0 until PLACES).map { place -> ((from + to) * 0.5 + outward[side] * GUTTER + step * (place - (PLACES - 1) / 2.0)).cell }
 }
 
+/** The side that is nearest to whoever sees the board unturned. */
+internal const val NEAR_SIDE = 4
+
 /** The side that a marble goes off over, on its way to [off]: the one it is farthest beyond. */
 internal fun sideOf(off: Hex): Int = (0 until SIDES).maxBy { outward[it] dot (off.spot - middle) }
+
+/** Every side, from [sideOf] it on, by how far around the board it is from there. */
+internal fun sidesNear(off: Hex): List<Int> = sideOf(off).let { over -> (0 until SIDES).sortedBy { minOf((it - over).mod(SIDES), (over - it).mod(SIDES)) } }

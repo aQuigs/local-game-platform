@@ -337,9 +337,11 @@ class MatchTest {
     }
 
     /** As [Countdown], where a seat may resign while there is an even number left, and the last not to takes them all. */
-    private class Losing(private val isTogether: Boolean = false, private val stillIn: ((Countdown.State) -> List<Seat>)? = null) : Game<Countdown.State> by Countdown {
+    private class Losing(private val isTogether: Boolean = false, private val stillIn: ((Countdown.State) -> List<Seat>)? = null, private val teams: List<Set<Seat>> = emptyList()) : Game<Countdown.State> by Countdown {
         override val players = 2..4
         override val resigning = Resigning<Countdown.State>(room = { it.left % 2 == 0 }, stillIn, isTogether) { state, by -> state.copy(left = 0, winner = by) }
+
+        override fun view(state: Countdown.State, seat: Seat) = Countdown.view(state, seat).copy(partners = teams.firstOrNull { seat in it }.orEmpty() - seat)
     }
 
     private fun losing(players: Int, game: Losing = Losing()) = Match.start(game, players, Rules.DEFAULT, seed = 0)
@@ -384,6 +386,19 @@ class MatchTest {
         assertEquals("while another is asked", listOf("resigns", "Resign the game?", "resigns"), asked.told().map { it?.text })
 
         assertEquals(wonBy(setOf(Seat(1)), players = 3), next.resigning(listOf(Seat(2))).outcome)
+    }
+
+    @Test
+    fun aTeamHasLostOnceBothPartnersHaveResigned() {
+        val start = losing(players = 4, Losing(teams = partners))
+
+        assertNull("one of each", start.resigning(listOf(Seat(0), Seat(1))).outcome)
+        assertEquals(wonBy(setOf(Seat(1)), players = 4), start.resigning(listOf(Seat(0), Seat(2))).outcome)
+
+
+        fun asked(match: Match<Countdown.State>, seat: Int) = match.says(seat, EarlyEnd.RESIGNING.ask).told()[seat]?.text
+        assertEquals("Resign? The game ends once your partner has too", asked(start, seat = 0))
+        assertEquals("the last of its team", "Resign the game?", asked(start.resigning(listOf(Seat(0))), seat = 2))
     }
 
     @Test

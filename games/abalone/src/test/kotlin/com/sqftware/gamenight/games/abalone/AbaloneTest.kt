@@ -11,11 +11,14 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcomeOf
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.watched
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,7 +27,6 @@ import org.junit.Test
 class AbaloneTest : GameContract<AbaloneState>(Abalone) {
     private val ann = Seat(0)
     private val bob = Seat(1)
-    private val byPile = holes.associateBy { it.pile }
 
     /**
      * Marbles that go forward pass each other by, and those that push at random push each other back and forth: it always pushes one off if it can,
@@ -32,7 +34,7 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
      */
     override fun choose(snapshot: Snapshot, random: Random): Move {
         val seen = holes.associateWith { snapshot.view.pile(it.pile)?.pieces?.singleOrNull() }
-        val plays = snapshot.moves.filterIsInstance<Move.Play>().map { play -> listOf(play.from, play.to).map(byPile::getValue) }
+        val plays = snapshot.moves.filterIsInstance<Move.Play>().map { play -> listOf(play.from, play.to).map(holeOf::getValue) }
         val theirs = seen.filterValues { it != null && it != plays.firstOrNull()?.let { (from) -> seen[from] } }.keys
         val (pushes, steps) = plays.partition { (_, to) -> to in theirs }
         val off = pushes.filter { (from, to) -> !to.line(Hex.ways.single { to in from.line(it).take(3) }).first { it !in theirs }.isOnBoard }
@@ -62,7 +64,7 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
     /** How far right of the center each of hers is, and each of his. */
     private val AbaloneState.rights get() = listOf(ann, bob).map { seat -> marblesOf(seat).map { it.right }.sorted() }.let { (hers, his) -> hers to his }
 
-    private fun AbaloneState.goes(from: Hex) = Abalone.legalMoves(this, turn).filterIsInstance<Move.Play>().filter { it.from == from.pile }.mapTo(mutableSetOf()) { byPile.getValue(it.to) }
+    private fun AbaloneState.goes(from: Hex) = Abalone.legalMoves(this, turn).filterIsInstance<Move.Play>().filter { it.from == from.pile }.mapTo(mutableSetOf()) { holeOf.getValue(it.to) }
 
     @Test
     fun eachStartHas14MarblesEachInRowsAsTheOthersAreAndTheStandardOneIsNearestItsOwnSeat() {
@@ -95,7 +97,7 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
         val view = Abalone.view(turn(row(-3, -2, -1), row(0), off = 2).shove(-3, 0), ann)
 
         assertEquals(row(-2, -1, 0, 1).map { it.pile }.toSet(), view.piles.filter { Glow.MOVED in it.glow.values }.mapTo(mutableSetOf()) { it.id })
-        assertEquals(listOf("Black pushed off 2 of 6", "White pushed off 0 of 6"), listOf(ann, bob).map { view.scoreOf(setOf(it)) })
+        assertEquals(listOf("Pushed off 2 of 6", "Pushed off 0 of 6"), listOf(ann, bob).map { view.scoreOf(setOf(it)) })
     }
 
     @Test
@@ -202,5 +204,128 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
         assertEquals(Notice("offers a draw", ann), asked.said)
         assertEquals(outcomeOf(listOf(setOf(ann, bob))), Abalone.outcome(asked.make(EarlyEnd.DRAW.yes, bob)))
         assertTrue(EarlyEnd.DRAW.ask !in Abalone.legalMoves(asked.make(EarlyEnd.DRAW.no, bob), ann))
+    }
+
+    /** Bob's turn, with marbles along the middle row from its left end on, by whose they are, and [others] elsewhere. */
+    private fun rowOf(row: String, players: Int, others: Map<Hex, Seat> = emptyMap()) =
+        AbaloneState(ann, row.withIndex().mapNotNull { (at, whose) -> whose.digitToIntOrNull()?.let { Hex(at - 4, 0) to Seat(it) } }.toMap() + others, bob, said = null, players = players)
+
+    /** With so many marbles of [whose] that each of three players has pushed off. */
+    private fun AbaloneState.having(vararg pushedOff: Int, whose: Seat): AbaloneState {
+        val lying = pushedOff.flatMapIndexed { seat, count -> kept(Seat(seat)).zip(listOf(minOf(count, PLACES), maxOf(count - PLACES, 0))) }.toMap()
+
+        return copy(gutters = List(SIDES) { side -> List(lying[side] ?: 0) { whose } })
+    }
+
+    private fun AbaloneState.row() = (-4..4).map { marbles[Hex(it, 0)]?.index }.dropLastWhile { it == null }
+
+    @Test
+    fun moreThanTwoStartWithTheirMarblesAlongASideOfTheirOwnInTurnClockwise() {
+        for ((players, each) in listOf(3 to 11, 4 to 9)) {
+            val state = Abalone.start(players, Rules.DEFAULT, seed = 1)
+            val middles = seats(players).map { nth ->
+                val seat = state.black.after(players, steps = nth.index)
+                assertEquals(each, state.marblesOf(seat).size)
+
+                val places = Abalone.view(state, seat).piles.associate { it.id to it.place as PilePlace.Cell }
+                assertTrue("$seat of $players", state.marblesOf(seat).all { places.getValue(it.pile).row > places.getValue(Hex(0, 0).pile).row - if (players == 3) 8 else 0 })
+
+                val fromFirst = Abalone.view(state, state.black).piles.associate { it.id to it.place as PilePlace.Cell }
+                state.marblesOf(seat).map { fromFirst.getValue(it.pile) }.let { cells -> cells.map { it.column }.average() - 48 to cells.map { it.row }.average() - 41 }
+            }
+
+            // Down is the near side, from where each is less than half a turn clockwise of the one before
+            for ((one, next) in (middles + middles.first()).zipWithNext()) {
+                assertTrue("$players: $one, then $next", one.first * next.second - one.second * next.first > 0)
+            }
+        }
+    }
+
+    @Test
+    fun withThreePlayersThreeMarblesPushTwoOfDifferentColorsAndWhoeverPushesOneOffKeepsIt() {
+        assertEquals(listOf(null, 1, 1, 1, 0, 2), rowOf("11102", players = 3).make(play(Hex(-4, 0), Hex(-1, 0))).row())
+
+        val edge = rowOf("20....112", players = 3)
+        val pushed = edge.make(play(Hex(2, 0), Hex(4, 0)))
+        assertEquals(listOf(0, 1, 0), seats(3).map { pushed.pushedOff(it) })
+        assertEquals(Notice("pushes off a blue marble", Seat(1), Sound.DROP), pushed.said)
+
+        val gutter = Abalone.view(pushed, Seat(1)).piles.single { it.id.name.startsWith("gutter") }.place as PilePlace.Cell
+        assertTrue("in front of who pushed it off", gutter.row > (Abalone.view(pushed, Seat(1)).piles.maxOf { if (it.id.name.startsWith("gutter")) 0 else (it.place as PilePlace.Cell).row }))
+    }
+
+    @Test
+    fun withThreePlayersTheOthersArePlacedByHowManyTheyPushedOff() {
+        val near = rowOf("20....110", players = 3).having(2, 5, 3, whose = ann)
+        assertEquals(listOf(2, 5, 3), seats(3).map { near.pushedOff(it) })
+
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(Seat(2)), setOf(ann))), Abalone.outcome(near.make(play(Hex(2, 0), Hex(4, 0)))))
+    }
+
+    @Test
+    fun aPlayerWhoseLastMarbleIsTheSixthPushedOffIsStillPlaced() {
+        val start = rowOf("0.....112", players = 3)
+        val won = start.having(5, 5, 0, whose = Seat(2)).make(play(Hex(2, 0), Hex(4, 0)))
+
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann), setOf(Seat(2)))), Abalone.outcome(won))
+        assertEquals(listOf("6 of 6", "5 of 6", "0 of 6"), listOf(1, 0, 2).map { seat -> Abalone.view(won, Seat(seat)).facts.last { Seat(seat) in it.seats }.value })
+    }
+
+    @Test
+    fun aSeatThatIsPassedOverIsSaidToBe() {
+        val hemmed = rowOf("1......02", players = 3, mapOf(Hex(3, 1) to ann, Hex(4, -1) to ann))
+        val passed = hemmed.make(play(Hex(-4, 0), Hex(-3, 0)))
+
+        assertEquals(Notice("can't move", Seat(2)), passed.said)
+        assertEquals(ann, passed.turn)
+    }
+
+    @Test
+    fun partnersMarblesMoveAndPushAlongButOnlyWithOneOfYourOwnAtTheBack() {
+        assertEquals(listOf(null, 1, 3, 0), rowOf("130", players = 4, mapOf(Hex(0, -4) to Seat(2))).make(play(Hex(-4, 0), Hex(-2, 0))).row())
+        assertEquals(listOf(null, 1, 1, 3, 0, 2), rowOf("11302", players = 4).make(play(Hex(-4, 0), Hex(-1, 0))).row())
+
+        val behind = rowOf("3102", players = 4)
+        assertTrue("one of its own alone", behind.goes(Hex(-3, 0)).none { it == Hex(-2, 0) })
+        assertTrue("its partner's is not its to move", behind.goes(Hex(-4, 0)).isEmpty())
+        assertTrue("nor to push", Hex(-3, 0) !in rowOf("133302", players = 4).goes(Hex(-4, 0)))
+    }
+
+    @Test
+    fun aGuestSeesItsMoveAtOnceUnlessAPartnersMarbleMovesAlong() {
+        val state = rowOf("13.....20", players = 4, mapOf(Hex(-4, 1) to bob, Hex(-3, 1) to bob))
+        val view = Abalone.view(state, bob)
+
+        assertTrue(Abalone.showsAtOnce(play(Hex(-4, 1), Hex(-2, 1)), view))
+        assertTrue(!Abalone.showsAtOnce(play(Hex(-4, 0), Hex(-2, 0)), view))
+
+        val between = Abalone.view(rowOf("131....20", players = 4), bob)
+        assertTrue("nor between two of its own", !Abalone.showsAtOnce(play(Hex(-4, 0), Hex(-1, 0)), between))
+    }
+
+    @Test
+    fun aPartnersMarbleFollowsASideStep() {
+        val first = rowOf("1302", players = 4).make(play(Hex(-4, 0), Hex(-3, -1)))
+
+        assertEquals(listOf(play(Hex(-3, 0), Hex(-2, -1)), done(Hex(-3, -1))), Abalone.legalMoves(first, bob))
+        assertEquals("and stays its partner's", Seat(3), first.make(play(Hex(-3, 0), Hex(-2, -1))).marbles[Hex(-2, -1)])
+    }
+
+    @Test
+    fun someoneWithoutASeatIsToldWhoIsWithWhomAndHowFarEachTeamIs() {
+        val start = Abalone.start(4, Rules.DEFAULT, seed = 1).copy(black = ann)
+        val told = watched(seats(4).map { Abalone.view(start, it) }, before = null).facts
+
+        assertEquals(mapOf("Black and white" to setOf(ann, Seat(2)), "Orange and purple" to setOf(bob, Seat(3))), told.filter { it.value.isEmpty() }.associate { it.label to it.seats })
+    }
+
+    @Test
+    fun aTeamWinsTogetherWithWhatBothOfThemPushedOff() {
+        val lying = List(SIDES) { side -> if (side == 0) listOf(ann, ann, Seat(2)) else if (side == 1) listOf(ann, Seat(2)) else emptyList() }
+        val near = rowOf("20....130", players = 4).copy(gutters = lying)
+        val won = near.make(play(Hex(2, 0), Hex(4, 0)))
+
+        assertEquals(listOf(setOf(bob, Seat(3)), setOf(ann, Seat(2))), Abalone.outcome(won)?.places)
+        assertEquals(Notice("and partner win", bob, Sound.CHEER), won.said)
     }
 }
