@@ -3,13 +3,13 @@ package com.sqftware.gamenight.table
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 
-/** What [make] comes to for each that is asked for, worked out once, however many threads ask. */
-class Memo<K, V>(private val make: (K) -> V) {
+/** What [make] comes to for each that is asked for, worked out once, however many threads ask, and kept for the last [most] of them. */
+class Memo<K, V>(private val most: Int = Int.MAX_VALUE, private val make: (K) -> V) {
     private val lock = SynchronizedObject()
-    private val made = mutableMapOf<K, Lazy<V>>()
+    private val made = Recent<K, Lazy<V>>(most)
 
     // Made outside of the lock, for others not to wait where that takes long
-    operator fun get(key: K): V = synchronized(lock) { made.getOrPut(key) { lazy { make(key) } } }.value
+    operator fun get(key: K): V = synchronized(lock) { made[key] ?: lazy { make(key) }.also { made[key] = it } }.value
 }
 
 /** The last [most] that were put in or asked for, for one thread at a time. */

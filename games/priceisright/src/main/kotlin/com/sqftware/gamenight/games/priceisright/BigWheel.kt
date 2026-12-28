@@ -50,7 +50,7 @@ data class BigWheel(
     override val ask get() = if (isBonus) "Spin for a bonus" else if (sums.isEmpty()) "Spin the wheel" else "Spin again, or stay?"
     override val pause get() = if (isSpinning) 4.seconds else if (finalists.isEmpty()) 3.seconds else 5.seconds
 
-    override fun choices(): List<Choice<Act>> = if (sums.isEmpty()) listOf(spin.then { spinning() }) else listOf(again.then { spinning() }, stay.then { ended(sums.sum(), "stays at ${sums.sum().cents}") })
+    override fun choices(): List<Choice<Act>> = if (sums.isEmpty()) listOf(spin.then { spinning() }) else listOf(again.then { spinning() }, stay.then { ended(sums.sum(), "stays at ${sums.sum().inCents}") })
 
     private fun spinning(): BigWheel {
         val random = Random(seed)
@@ -69,11 +69,11 @@ data class BigWheel(
         val all = sums + sum
 
         return when {
-            isBonus -> won(bonuses[sum] ?: 0, "gets ${sum.cents}").copy(isBonus = false, inLine = inLine.drop(1))
+            isBonus -> won(bonuses[sum] ?: 0, "gets ${sum.inCents}").copy(isBonus = false, inLine = inLine.drop(1))
             all.sum() == DOLLAR -> copy(results = results + (seat to results[seat].orEmpty() + DOLLAR), sums = emptyList(), isBonus = true).won(PERFECT, "has a dollar")
-            isSpinOff || all.size == 2 && all.sum() < DOLLAR -> ended(all.sum(), "has ${all.sum().cents}")
-            all.sum() > DOLLAR -> ended(0, "is over, with ${all.sum().cents}", Sound.BUST)
-            else -> copy(sums = all, notice = Notice("has ${sum.cents}", seat))
+            isSpinOff || all.size == 2 && all.sum() < DOLLAR -> ended(all.sum(), "has ${all.sum().inCents}")
+            all.sum() > DOLLAR -> ended(0, "is over, with ${all.sum().inCents}", Sound.BUST)
+            else -> copy(sums = all, notice = Notice("has ${sum.inCents}", seat))
         }
     }
 
@@ -107,7 +107,7 @@ data class BigWheel(
         return listOf(spun) + everyone.mapIndexed { at, seat ->
             val sum = if (seat == inLine.firstOrNull() && sums.isNotEmpty()) sums.sum() else results[seat]?.last()
 
-            lectern(at, bare(at % 2 * 60, top + at / 2 * each, 24, each - 1), sum?.let { if (it == 0) "Over" else it.cents }.orEmpty(), seat.named, isFaded = finalists.isNotEmpty() && seat !in finalists)
+            lectern(at, bare(at % 2 * 60, top + at / 2 * each, 24, each - 1), sum?.let { if (it == 0) "Over" else it.inCents }.orEmpty(), seat.named, isFaded = finalists.isNotEmpty() && seat !in finalists)
         }
     }
 
@@ -134,5 +134,5 @@ data class BigWheel(
     }
 }
 
-/** A sum in cents as the wheel has it. */
-private val Int.cents get() = "$${this / 100}.${(this % 100).twoDigits}"
+/** So many cents in dollars, as the wheel and a grocer have them. */
+internal val Int.inCents get() = "$${this / 100}.${(this % 100).twoDigits}"

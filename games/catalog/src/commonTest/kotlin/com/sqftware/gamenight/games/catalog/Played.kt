@@ -11,7 +11,7 @@ import kotlinx.serialization.json.Json
 private const val STEPS = 100
 
 /** What a game of this comes to, step by step, played as it always is: a number for all that is kept of it and all that each seat sees. */
-fun Game<*>.played(): List<String> = steps().map { "$name ${it.version} ${it.told().digest()}" }.toList()
+fun Game<*>.played(): List<String> = steps().map { it.told().digest() }.toList()
 
 private fun <S> Game<S>.steps(): Sequence<Match<S>> {
     val random = Random(1)

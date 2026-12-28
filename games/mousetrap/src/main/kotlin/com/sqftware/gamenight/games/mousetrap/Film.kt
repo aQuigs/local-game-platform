@@ -57,18 +57,18 @@ internal class Reel(private val isReal: Boolean = false) {
     /** In which second each of so many [steps] is seen, by the paces of the moments, which ease into each other. A moment is slowed down to a little before it comes. */
     private fun seen(steps: Int): DoubleArray {
         val seen = DoubleArray(steps + 1)
+        val coming = moments.sortedByKey().toList()
         var pace = moments[0]?.pace ?: 1.0
 
         for (step in 0 until steps) {
-            val now = momentAt(step + (pace * SOON / STEP).toInt())?.pace ?: 1.0
+            val soon = step + (pace * SOON / STEP).toInt()
+            val now = coming.lastOrNull { (from) -> from <= soon }?.second?.pace ?: 1.0
             pace += (now - pace) * (1 - exp(-EASES * STEP / pace))
             seen[step + 1] = seen[step] + STEP / pace
         }
 
         return seen
     }
-
-    private fun momentAt(step: Int): Moment? = moments.filterKeys { it <= step }.maxByOrNull { it.key }?.value
 
     /** Two that come as one to the ear are one. */
     private fun heard(seen: DoubleArray) = heard.sortedBy { (_, step) -> step }.fold(mutableListOf<Clacked>()) { all, (clack, step, loud) ->

@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.priceisright
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.stock
-import com.sqftware.gamenight.table.twoDigits
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 
@@ -14,7 +13,7 @@ enum class Kind { GROCERY, SMALL, PRIZE, CAR, TRIP }
 data class Product(val kind: Kind, val cents: Int, val name: String, val line: String) {
     val dollars: Int get() = cents / 100
 
-    val price: String get() = if (kind == Kind.GROCERY) "$$dollars.${(cents % 100).twoDigits}" else dollars.dollars
+    val price: String get() = if (kind == Kind.GROCERY) cents.inCents else dollars.dollars
 }
 
 internal val products: List<Product> by lazy {

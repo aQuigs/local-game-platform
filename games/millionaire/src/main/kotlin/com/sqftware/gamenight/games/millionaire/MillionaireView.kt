@@ -21,7 +21,6 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.twoDigits
 import kotlin.math.roundToInt
 import kotlin.time.Duration
-import kotlin.time.DurationUnit
 
 /** Where on the set it is shown what the others do, and how many rows that has. */
 private const val TOP = 24
@@ -156,4 +155,4 @@ private fun chart(votes: Collection<Int>, top: Int): List<PileView> = LETTERS.fl
 }
 
 /** To a hundredth. */
-private val Duration.inSeconds: String get() = (toDouble(DurationUnit.SECONDS) * 100).roundToInt().let { "${it / 100}.${(it % 100).twoDigits}" }
+private val Duration.inSeconds: String get() = ((inWholeMilliseconds + 5) / 10).toInt().let { "${it / 100}.${(it % 100).twoDigits}" }

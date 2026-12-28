@@ -1,14 +1,12 @@
 package com.sqftware.gamenight.games.boobytrap
 
 import com.sqftware.gamenight.table.DiscSize
-import com.sqftware.gamenight.table.Recent
+import com.sqftware.gamenight.table.Memo
 import com.sqftware.gamenight.table.SpringTray
 import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.random.Random
-import kotlinx.atomicfu.locks.SynchronizedObject
-import kotlinx.atomicfu.locks.synchronized
 import kotlinx.serialization.Serializable
 
 internal const val PER_SIZE = 20
@@ -245,10 +243,9 @@ data class Pack(val xs: List<Int>, val ys: List<Int>, val present: List<Boolean>
             return Pack(x.toList(), y.toList(), List(DISCS) { true }, SpringTray.PULLED)
         }
 
-        private val slams = Recent<Long, Pack>(8)
-        private val lock = SynchronizedObject()
-
         // A slam takes thousands of sweeps, and a game is played again from its start whenever it is resumed or checked
-        internal fun slammed(seed: Long): Pack = synchronized(lock) { slams[seed] } ?: dropped(seed).relaxed(friction = 0.0).relaxed(GRIP).also { synchronized(lock) { slams[seed] = it } }
+        private val slams = Memo<Long, Pack>(most = 8) { seed -> dropped(seed).relaxed(friction = 0.0).relaxed(GRIP) }
+
+        internal fun slammed(seed: Long): Pack = slams[seed]
     }
 }

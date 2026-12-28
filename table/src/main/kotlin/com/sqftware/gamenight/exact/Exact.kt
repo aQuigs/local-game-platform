@@ -34,8 +34,6 @@ private const val TWO_54 = 1.80143985094819840000e+16
 
 private fun Double.high(): Int = (toRawBits() ushr 32).toInt()
 
-private fun Double.low(): Int = toRawBits().toInt()
-
 private fun Double.withHigh(high: Int): Double = Double.fromBits(high.toLong() shl 32 or (toRawBits() and 0xffffffffL))
 
 private fun Double.withoutLow(): Double = Double.fromBits(toRawBits() and (-1L shl 32))
@@ -56,36 +54,22 @@ private fun Double.scaled(power: Int): Double {
     }
 }
 
-fun sin(x: Double): Double {
-    val high = x.high() and UNSIGNED
+fun sin(x: Double): Double = wave(x, ahead = 0)
 
-    if (high <= EIGHTH_TURN) return sinNear(x, 0.0)
+fun cos(x: Double): Double = wave(x, ahead = 1)
+
+/** The sine of [x] and so many quarters of a turn more. */
+private fun wave(x: Double, ahead: Int): Double {
+    val high = x.high() and UNSIGNED
     if (high >= INFINITE) return x - x
 
-    val left = Reduced(x)
+    val left = if (high <= EIGHTH_TURN) null else Reduced(x)
+    val quarters = (left?.quarters ?: 0) + ahead
+    val angle = left?.angle ?: x
+    val rest = left?.rest ?: 0.0
+    val size = if (quarters and 1 == 0) sinNear(angle, rest) else cosNear(angle, rest)
 
-    return when (left.quarters and 3) {
-        0 -> sinNear(left.angle, left.rest)
-        1 -> cosNear(left.angle, left.rest)
-        2 -> -sinNear(left.angle, left.rest)
-        else -> -cosNear(left.angle, left.rest)
-    }
-}
-
-fun cos(x: Double): Double {
-    val high = x.high() and UNSIGNED
-
-    if (high <= EIGHTH_TURN) return cosNear(x, 0.0)
-    if (high >= INFINITE) return x - x
-
-    val left = Reduced(x)
-
-    return when (left.quarters and 3) {
-        0 -> cosNear(left.angle, left.rest)
-        1 -> -sinNear(left.angle, left.rest)
-        2 -> -cosNear(left.angle, left.rest)
-        else -> sinNear(left.angle, left.rest)
-    }
+    return if (quarters and 2 == 0) size else -size
 }
 
 /** The sine of [x] and the [rest] too small to add to it, within an eighth of a turn. */
@@ -156,18 +140,17 @@ private class Reduced(of: Double) {
         var off = count * QUARTER_1_REST
         fun lost() = (high shr EXPONENT) - ((from - off).high() shr EXPONENT and 0x7ff)
 
-        if (lost() > 16) {
-            var before = from
-            off = count * QUARTER_2
-            from = before - off
-            off = count * QUARTER_2_REST - (before - from - off)
+        fun takeMore(part: Double, partRest: Double) {
+            val before = from
+            val taken = count * part
+            from = before - taken
+            off = count * partRest - (before - from - taken)
+        }
 
-            if (lost() > 49) {
-                before = from
-                off = count * QUARTER_3
-                from = before - off
-                off = count * QUARTER_3_REST - (before - from - off)
-            }
+        // Few quarters are looked at only right beside a whole number of them, as in Java, though more may be lost near it
+        if (quarters >= 32 || high == (count * QUARTER_TURN).high()) {
+            if (lost() > 16) takeMore(QUARTER_2, QUARTER_2_REST)
+            if (lost() > 49) takeMore(QUARTER_3, QUARTER_3_REST)
         }
 
         leave(from, off)
@@ -489,16 +472,21 @@ fun hypot(x: Double, y: Double): Double {
     var a = maxOf(abs(x), abs(y))
     var b = minOf(abs(x), abs(y))
     if (a.isNaN() || a.high() - b.high() > 0x3c00000) return a + b
+    if (b == 0.0) return a
 
     // Kept from growing or shrinking out of a number's reach once squared
-    val power = if (a.high() > 0x5f300000) 600 else if (b.high() < 0x20b00000) (if (b == 0.0) return a else if (b.high() <= 0x000fffff) -1022 else -600) else 0
-    // The least numbers of all are still halved where they were before, which loses some of them, as Java's do
-    val (aBefore, bBefore) = a.high() to b.high()
-    if (power != 0) {
-        val scale = ofHigh(BIAS - power shl EXPONENT)
-        a *= scale
-        b *= scale
+    val power = when {
+        a.high() > 0x5f300000 -> 600
+        b.high() <= 0x000fffff -> -1022
+        b.high() < 0x20b00000 -> -600
+        else -> 0
     }
+    // The least numbers of all are still halved where they were before, which loses some of them, as Java's do
+    val aBefore = a.high()
+    val bBefore = b.high()
+    val scale = ofHigh(BIAS - power shl EXPONENT)
+    a *= scale
+    b *= scale
     val aHigh = if (power == -1022) aBefore else a.high()
     val bHigh = if (power == -1022) bBefore else b.high()
 
@@ -516,15 +504,7 @@ fun hypot(x: Double, y: Double): Double {
         sqrt(a1 * b1 - (apart * -apart - (a1 * b2 + a2 * b)))
     }
 
-    return if (power == 0) long else 1.0.withHigh(BIAS + power shl EXPONENT) * long
-}
-
-/** How [this], which may be too large for an [Int], is a whole number: 0 if it is not, 1 if odd and 2 if even. */
-private fun Double.evenness(): Int = when {
-    abs(this) >= 9007199254740992.0 -> 2
-    floor(this) != this -> 0
-    this % 2.0 == 0.0 -> 2
-    else -> 1
+    return ofHigh(BIAS + power shl EXPONENT) * long
 }
 
 fun pow(x: Double, y: Double): Double {
@@ -542,19 +522,17 @@ fun pow(x: Double, y: Double): Double {
     }
 
     val isNegative = x.high() < 0
-    val evenness = if (isNegative) y.evenness() else 2
-    val sign = if (evenness == 1) -1.0 else 1.0
+    val sign = if (isNegative && abs(y % 2.0) == 1.0) -1.0 else 1.0
+    val isUndefined = isNegative && floor(y) != y
 
     if (size == 0.0 || size.isInfinite() || size == 1.0) {
-        if (size == 1.0 && evenness == 0) return Double.NaN
+        if (size == 1.0 && isUndefined) return Double.NaN
         return sign * if (y < 0) 1.0 / size else size
     }
-    if (evenness == 0) return Double.NaN
+    if (isUndefined) return Double.NaN
 
     val (t1, t2) = if (y.high() and UNSIGNED > 0x41e00000) {
-        val high = size.high()
-        if (y.high() and UNSIGNED > 0x43f00000 && high != ONE || high !in 0x3fefffff..ONE) return if (size > 1.0 == y > 0) sign * Double.POSITIVE_INFINITY else sign * 0.0
-        if (y.high() and UNSIGNED > 0x43f00000) return if (y > 0) sign * Double.POSITIVE_INFINITY else sign * 0.0
+        if (size.high() !in 0x3fefffff..ONE) return if (size > 1.0 == y > 0) sign * Double.POSITIVE_INFINITY else sign * 0.0
 
         logNearOne(size - 1.0)
     } else {

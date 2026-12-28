@@ -11,16 +11,12 @@ internal class FirstShown(private val clock: TimeSource) {
     private val lock = SynchronizedObject()
 
     // In the order of the versions, each with when it came up
-    private val versions = mutableListOf<Int>()
-    private val marks = mutableListOf<TimeMark>()
+    private val shown = mutableListOf<Pair<Int, TimeMark>>()
 
     fun shows(version: Int) = synchronized(lock) {
-        val at = versions.binarySearch(version)
+        val at = placeOf(version)
 
-        if (at < 0) {
-            versions.add(-at - 1, version)
-            marks.add(-at - 1, clock.markNow())
-        }
+        if (at < 0) shown.add(-at - 1, version to clock.markNow())
     }
 
     /** As if each had come up so much later, but none after now. */
@@ -32,21 +28,20 @@ internal class FirstShown(private val clock: TimeSource) {
         retimed { clock.markNow() }
     }
 
-    fun clear() = synchronized(lock) {
-        versions.clear()
-        marks.clear()
-    }
+    fun clear() = synchronized(lock) { shown.clear() }
 
     /**
      * A version this device was never shown, since another soon followed it, was as good as shown with the next. Null for one
      * that came up while this device was away, where the host is too old to have it timed from then.
      */
     fun shownFor(version: Int): Duration? = synchronized(lock) {
-        val first = versions.firstOrNull()
-        val at = versions.binarySearch(version).let { if (it < 0) -it - 1 else it }
+        val first = shown.firstOrNull()?.first
+        val at = placeOf(version).let { if (it < 0) -it - 1 else it }
 
-        if (first == null || first > 0 && version <= first) null else marks.getOrNull(at)?.elapsedNow() ?: Duration.ZERO
+        if (first == null || first > 0 && version <= first) null else shown.getOrNull(at)?.second?.elapsedNow() ?: Duration.ZERO
     }
 
-    private fun retimed(time: (TimeMark) -> TimeMark) = synchronized(lock) { for (at in marks.indices) marks[at] = time(marks[at]) }
+    private fun placeOf(version: Int) = shown.binarySearchBy(version) { it.first }
+
+    private fun retimed(time: (TimeMark) -> TimeMark) = synchronized(lock) { for ((at, each) in shown.withIndex()) shown[at] = each.copy(second = time(each.second)) }
 }

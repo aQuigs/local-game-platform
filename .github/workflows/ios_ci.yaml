@@ -1,6 +1,9 @@
 # Builds the shared code for iOS and runs its tests in the iPhone Simulator, which takes a Mac with Xcode.
 name: ios-ci
-on: [push]
+on:
+  push:
+    # A Mac is slow to come by and to build on, so only what it builds has it run
+    paths: [table/**, platform/**, games/**, build-logic/**, gradle/**, '*.gradle.kts', gradle.properties, .github/workflows/ios_ci.yaml]
 permissions:
   contents: read
 concurrency:
@@ -25,11 +28,15 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Find Kotlin's version
+        id: version
+        run: sed -n 's/^kotlin = "\(.*\)"/kotlin=\1/p' gradle/libs.versions.toml >> "$GITHUB_OUTPUT"
+
       - name: Keep Kotlin's iOS compiler
         uses: actions/cache@v5
         with:
           path: ~/.konan
-          key: konan-${{ hashFiles('gradle/libs.versions.toml') }}
+          key: konan-${{ steps.version.outputs.kotlin }}
 
       - name: Test the shared code in the Simulator, and play every game as on Java
         run: ./gradlew :table:iosSimulatorArm64Test :platform:iosSimulatorArm64Test :games:catalog:iosSimulatorArm64Test --continue

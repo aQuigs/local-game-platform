@@ -17,6 +17,8 @@ import kotlin.uuid.Uuid
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -95,7 +97,7 @@ class SavedGames(
     private val journals: Journals? = null,
     private val games: List<Game<*>> = emptyList(),
     private val stands: Journals? = null,
-    private val scope: CoroutineScope = CoroutineScope(forFiles),
+    private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
     private val apart: Duration = 3.seconds,
 ) {
     /** The first line. */

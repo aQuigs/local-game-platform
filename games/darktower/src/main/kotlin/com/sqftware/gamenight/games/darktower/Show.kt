@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.twoDigits
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -91,23 +92,21 @@ internal class Show(val state: DarkTowerState) {
     /** Lights how many warriors the band has from [now] on, as each of these does with something of its. */
     fun countWarriors(now: Int = band.warriors, picture: TowerPicture = TowerPicture.WARRIOR, tune: TowerTune = TowerTune.BEEP) {
         band = band.holding(warriors = now)
-        light(picture, mine("has ${band.army}"), digits(band.warriors), tune)
+        light(picture, mine("has ${band.army}"), band.warriors.twoDigits, tune)
     }
 
     fun countGold(now: Int = band.gold) {
         band = band.holding(gold = now)
-        light(TowerPicture.GOLD, mine("has ${band.gold} gold"), digits(band.gold))
+        light(TowerPicture.GOLD, mine("has ${band.gold} gold"), band.gold.twoDigits)
     }
 
     fun countFood(now: Int) {
         band = band.holding(food = now)
-        light(TowerPicture.FOOD, mine("has ${band.food} food"), digits(band.food))
+        light(TowerPicture.FOOD, mine("has ${band.food} food"), band.food.twoDigits)
     }
 
     /** The last that the tower shows. */
-    fun end(said: Notice, number: Int) = add(Tower(last.tower.to, digits = digits(number), isFlashing = true), said, LAST)
-
-    fun digits(number: Int) = "$number".padStart(2, '0')
+    fun end(said: Notice, number: Int) = add(Tower(last.tower.to, digits = number.twoDigits, isFlashing = true), said, LAST)
 
     private fun add(tower: Tower, said: Notice?, hold: Int) {
         val next = Beat(tower, world, said, hold = hold, isFought = isFought)

@@ -20,9 +20,8 @@ tasks.withType<Test>().configureEach {
 }
 
 // What every game comes to on Java, for the iPhone Simulator to come to as well
-val played = layout.buildDirectory.file("played.txt")
-
 val playOnJava = tasks.register<Test>("playOnJava") {
+    val played = layout.buildDirectory.file("played/played.txt")
     val tests = tasks.named<Test>("jvmTest").get()
     testClassesDirs = tests.testClassesDirs
     classpath = tests.classpath
@@ -33,12 +32,10 @@ val playOnJava = tasks.register<Test>("playOnJava") {
 
 // An iPhone finds what comes with an app beside it, as the Simulator does beside a test
 val resourcesBesideTest = tasks.register<Copy>("resourcesBesideTest") {
-    dependsOn("linkDebugTestIosSimulatorArm64")
+    dependsOn("linkDebugTestIosSimulatorArm64", playOnJava)
     from(rootDir.resolve("table/src/main/resources"), rootDir.resolve("games").listFiles().orEmpty().map { it.resolve("src/main/resources") })
+    from(layout.buildDirectory.dir("played"))
     into(layout.buildDirectory.dir("bin/iosSimulatorArm64/debugTest"))
 }
 
-tasks.withType<KotlinNativeSimulatorTest>().configureEach {
-    dependsOn(playOnJava, resourcesBesideTest)
-    environment("SIMCTL_CHILD_PLAYED", played.get().asFile.path)
-}
+tasks.withType<KotlinNativeSimulatorTest>().configureEach { dependsOn(resourcesBesideTest) }

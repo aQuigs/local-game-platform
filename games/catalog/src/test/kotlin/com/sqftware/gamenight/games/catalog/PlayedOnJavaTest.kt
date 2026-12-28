@@ -11,6 +11,6 @@ class PlayedOnJavaTest {
         val path = System.getProperty("played")
         assumeNotNull(path)
 
-        File(path).writeText(Catalog.flatMap { it.played() }.joinToString("\n"))
+        File(path).writeText(Catalog.joinToString("\n") { (listOf(it.name) + it.played()).joinToString("\t") })
     }
 }

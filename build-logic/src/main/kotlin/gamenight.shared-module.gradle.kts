@@ -1,4 +1,3 @@
-import java.time.Duration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // A module that every kind of phone runs: what rules are written in, the games and the platform. Its code in src/main is
@@ -60,9 +59,8 @@ tasks.register<Test>("testDebugUnitTest") {
     classpath = tests.classpath
     group = "verification"
     description = "Runs this module's unit tests under the name every module shares."
+    // For a call to Java to fail here too, and not only where iPhones are built for
+    dependsOn("compileCommonMainKotlinMetadata")
 }
 
-tasks.withType<Test>().configureEach {
-    timeout = Duration.ofMinutes(15)
-    jvmArgs("-XX:+UseSerialGC")
-}
+limitTests()

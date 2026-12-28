@@ -1,5 +1,9 @@
 package com.sqftware.gamenight.platform
 
+import kotlin.text.unicode.ExperimentalUnicodeApi
+import kotlin.text.unicode.codePointCount
+import kotlin.text.unicode.offsetByCodePoints
+
 // Enough for a name, and few enough to sit beside a pile of cards
 private const val LONGEST_SHOWN = 24
 
@@ -10,12 +14,8 @@ private const val LINE_BREAKS = "  "
 private val TURNS_OF_DIRECTION = ('\u202A'..'\u202E') + ('\u2066'..'\u2069')
 
 /** At most [longest] characters of this text, never cut through an emoji. A name is cut by this as it is typed, too. */
-fun String.cutToShow(longest: Int = LONGEST_SHOWN): String {
-    var end = 0
-    repeat(longest) { if (end < length) end += if (this[end].isHighSurrogate() && getOrNull(end + 1)?.isLowSurrogate() == true) 2 else 1 }
-
-    return substring(0, end)
-}
+@OptIn(ExperimentalUnicodeApi::class)
+fun String.cutToShow(longest: Int = LONGEST_SHOWN): String = substring(0, offsetByCodePoints(0, minOf(longest, codePointCount(0, length))))
 
 /** Text typed by a player or sent by another device, made fit for a screen. */
 fun String.shown(longest: Int = LONGEST_SHOWN): String =
