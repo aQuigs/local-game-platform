@@ -72,11 +72,11 @@ def join(page, address, name):
 
 def stays_on_back(page):
     """Goes back, as a swipe does by mistake, which asks first, as Leave does, and stays."""
-    page.once("dialog", lambda dialog: dialog.dismiss())
-    with page.expect_event("dialog") as asked:
-        page.go_back(wait_until="commit")
-    assert asked.value.message.startswith("Leave "), asked.value.message
+    page.go_back(wait_until="commit")
     page.wait_for_function("history.state === 'at table'")
+    asked = page.get_by_role("alertdialog")
+    asked.locator(".main").click()
+    expect(asked).to_have_count(0)
 
 
 def record(text, sent):
@@ -152,8 +152,8 @@ def war(browser):
 
         play([bea, cy], lambda: all(page.locator(".places").count() for page in (bea, cy)), 120)
         # So that the host waits in the lobby for a third player, in place of dealing again at once
-        cy.on("dialog", lambda dialog: dialog.accept())
         cy.get_by_role("button", name="Leave").last.click()
+        cy.get_by_role("alertdialog").get_by_role("button", name="Leave").click()
         bea.wait_for_timeout(1_500)
         shot(bea, "war-over")
 
@@ -395,30 +395,32 @@ def scripted(browser):
             join(page, address, "Bea")
             page.wait_for_timeout(500)
             (line,) = lines
+            # The other tabs' games lie beside those of the open one, to be swiped to
+            games = page.locator(".shelf:not([inert])").get_by_role("checkbox")
 
             line.send(json.dumps(seated | {"match": None, "away": [], "ballot": [{"game": "Kings in the Corner", "votes": [0, 1, 2, 3, 4]}, {"game": "War", "length": "LONG", "difficulty": "EASY"}, {"game": "Speed", "fewest": 2, "most": 2}, {"game": "Golf", "votes": [0, 2], "fewest": 3}, {"game": "Yahtzee", "medium": "DIE"}]}))
-            expect(page.get_by_role("checkbox", name="Kings")).to_be_checked()
+            expect(games.filter(has_text="Kings")).to_be_checked()
             expect(page.get_by_role("button", name="Take off 5 players")).to_be_visible()
-            expect(page.get_by_role("checkbox", name="Speed")).to_have_count(0)
+            expect(games.filter(has_text="Speed")).to_have_count(0)
             shot(page, f"vote-{size}")
             page.get_by_role("button", name="Filters").click()
             page.get_by_role("button", name="2", exact=True).click()
-            expect(page.get_by_role("checkbox", name="Speed")).to_be_visible()
+            expect(games.filter(has_text="Speed")).to_be_visible()
             shot(page, f"vote-two-{size}")
             page.get_by_role("tab", name="Dice").click()
-            expect(page.get_by_role("checkbox")).to_have_text(["Yahtzee"])
+            expect(games).to_have_text(["Yahtzee"])
             shot(page, f"vote-dice-{size}")
             page.get_by_role("tab", name="Voted").click()
-            expect(page.get_by_role("checkbox")).to_have_count(2)
+            expect(games).to_have_count(2)
             shot(page, f"vote-voted-{size}")
             page.get_by_role("tab", name="Cards").click()
-            page.get_by_role("checkbox", name="War").click()
+            games.filter(has_text="War").click()
             page.wait_for_timeout(50)
             assert sent.pop() == {"type": "vote", "game": "War", "isFor": True}, sent
 
             # A game that is held pops up what it is, and gets no vote as it is let go
             sent.clear()
-            page.get_by_role("checkbox", name="War").hover()
+            games.filter(has_text="War").hover()
             page.mouse.down()
             expect(page.get_by_text("Length: Long · Difficulty: Easy")).to_be_visible()
             page.mouse.up()
@@ -431,7 +433,7 @@ def scripted(browser):
             expect(page.locator(".overview")).to_have_count(0)
             assert sent == [{"type": "askOverview", "game": "War"}], sent
             stays_on_back(page)
-            expect(page.get_by_role("checkbox", name="Kings")).to_be_checked()
+            expect(games.filter(has_text="Kings")).to_be_checked()
 
             for message in (seated, showing(1, says)):
                 line.send(json.dumps(message))

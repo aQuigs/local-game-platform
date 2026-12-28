@@ -128,6 +128,7 @@ a { color: var(--gold); }
 #coming { position: fixed; z-index: 6; inset: env(safe-area-inset-top) 0 auto; animation: awaited .5s; }
 @keyframes awaited { from, to { visibility: hidden; } }
 :is(.sheet, .chat) :is(input, textarea) { padding: 12px 14px; border: 1px solid var(--outline); border-radius: 10px; background: var(--felt); color: inherit; font: inherit; font-size: 1.1rem; }
+:is(.sheet, .chat) ::placeholder { color: var(--soft); opacity: .8; }
 #log { z-index: 7; }
 #log textarea { height: 45vh; font: 16px/1.4 ui-monospace, monospace; }
 .sheet li, .rule { display: flex; justify-content: space-between; gap: 12px; }
@@ -141,6 +142,21 @@ a { color: var(--gold); }
 .tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--outline); }
 .tabs button { flex: auto; padding: 8px 6px; white-space: nowrap; border: 0; border-radius: 0; color: var(--soft); font-weight: 600; }
 .tabs [aria-selected=true] { box-shadow: inset 0 -3px var(--gold); color: var(--gold); }
+/* What goes past the edges of the sheet fades in its padding, which the two at its ends are */
+.sheet > .tabs { position: sticky; z-index: 1; top: 0; margin: 0 -28px; background: var(--felt-raised); }
+.sheet > .tabs::before, .sheet > .tabs::after { content: ""; position: sticky; z-index: 1; left: 0; flex: none; width: 28px; background: linear-gradient(90deg, var(--felt-raised), transparent); pointer-events: none; }
+.sheet > .tabs::after { right: 0; left: auto; transform: scaleX(-1); }
+@media (hover: none) { .sheet > .tabs { scrollbar-width: none; } }
+@media (prefers-reduced-motion: no-preference) { .sheet > .tabs { scroll-behavior: smooth; } }
+/* As tall as the open one alone, which the rest are swiped in beside, as shelves.js says how far down and how tall it all is meanwhile */
+.shelves { display: flex; align-items: flex-start; min-height: var(--room, 0); margin: 0 -28px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.shelf { display: flex; flex: 0 0 100%; flex-direction: column; gap: 14px; min-width: 0; padding: 0 28px; scroll-snap-align: start; scroll-snap-stop: always; }
+.shelf[inert] { height: 0; translate: 0 var(--past, 0); }
+/* In view however many games there are over it */
+.sheet > footer { position: sticky; z-index: 1; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 -28px -28px; padding: 12px 28px 16px; border-top: 1px solid var(--outline); border-radius: 0 0 20px 20px; background: var(--felt-raised); }
+.sheet > footer .status { flex: 1 1 220px; }
+.sheet > footer .doors { flex: 1 1 auto; flex-wrap: wrap; }
+.sheet > footer > .main { flex: 1; }
 .doors { display: flex; gap: 8px; }
 .doors .door { flex: 1; }
 :is(.sheet, .table, .loom) .gear { flex: none; padding: 4px 8px; }
@@ -158,8 +174,12 @@ a { color: var(--gold); }
 .filter span { font-weight: 500; }
 .filter button { padding: 8px 10px; border-radius: 8px; line-height: 1.2; }
 .filter [aria-pressed=true] { border-color: var(--gold); background: var(--gold); color: var(--ink); }
-.filter .open { display: grid; margin-left: -10px; padding: 9px; border-color: transparent; }
-.filter .open[aria-pressed=true] { background: none; color: var(--gold); }
+.search { position: relative; }
+.search input { width: 100%; padding-inline: 44px 52px; border-radius: 99px; appearance: none; }
+.search ::-webkit-search-cancel-button { width: 24px; height: 24px; background: currentColor; mask: var(--close) center / contain no-repeat; appearance: none; cursor: pointer; }
+.search button { position: absolute; top: 50%; right: 6px; display: grid; padding: 9px; border-color: transparent; translate: 0 -50%; }
+.search button[aria-pressed=true] { color: var(--gold); }
+.search::before { position: absolute; top: 50%; left: 14px; opacity: .8; translate: 0 -50%; pointer-events: none; }
 .ballot { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .ballot button { position: relative; display: flex; flex-direction: column; align-items: center; padding: 22px 2px 12px; border-color: transparent; border-radius: 12px; background: var(--felt-highest); line-height: 1.2; overflow-wrap: break-word; }
 .ballot button::before { content: ""; position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border: 2px solid var(--outline); border-radius: 4px; line-height: 15px; text-align: center; }
@@ -187,7 +207,7 @@ a { color: var(--gold); }
 .plot text { fill: var(--soft); font-size: 13px; }
 .plot .name { fill: var(--cream); font-size: 14px; font-weight: 600; }
 .plot .grid { stroke: var(--outline); stroke-opacity: .35; }
-.numbers { overflow-x: auto; }
+.numbers { overflow-x: auto; overscroll-behavior-x: contain; }
 .numbers table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .numbers tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--outline) 35%, transparent); }
 .numbers :is(th, td) { padding: 7px 0 7px 12px; text-align: right; vertical-align: bottom; overflow-wrap: normal; }
@@ -239,7 +259,7 @@ a { color: var(--gold); }
 .rule > :last-child, .worths > :nth-child(3n) { color: var(--gold); text-align: right; }
 .rule > :last-child { flex: none; max-width: 50%; }
 
-.over { position: fixed; inset: 0; z-index: 3; overflow: auto; background: #000a; }
+.over { position: fixed; inset: 0; z-index: 3; overflow: auto; overscroll-behavior: contain; background: #000a; }
 /* What the pointer is held on, in a copy of all that is around it, which tells how it looks */
 .closeup { position: fixed; inset: 0; z-index: 4; overflow: hidden; background: #000a; pointer-events: none; }
 .closeup > div { position: absolute; visibility: hidden; }
@@ -259,6 +279,13 @@ a { color: var(--gold); }
 /* And most of the table after that */
 .ending { display: flex; background: #0006; }
 .ending .sheet { gap: 8px; margin: auto auto 12px; padding: 18px 28px; }
+.ending .sheet > footer { margin-bottom: -18px; }
+.ending .doors > * { flex: 1 0 auto; }
+/* Over the chat too */
+.asking { display: flex; z-index: 5; }
+.asking .sheet { width: min(360px, calc(100vw - 32px)); margin: auto; }
+.asking p { margin: 0; color: var(--soft); }
+.asking .out { border-color: transparent; color: #ffb4ab; }
 @keyframes appear { from { opacity: 0; visibility: hidden; } }
 .holding { pointer-events: none; }
 .holding p { margin: 0; text-align: center; }
@@ -316,6 +343,12 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
     .table header .guides i { display: none; }
     .table header .guides::before { content: "?"; padding-inline: 3px; font-weight: 700; }
 }
+/* Beside a board that leaves little room there too */
+@media (orientation: landscape) and (max-width: 1100px) {
+    .table:has(.shelf_sets) header button { padding-inline: 8px; }
+    .table:has(.shelf_sets) header .guides i { display: none; }
+    .table:has(.shelf_sets) header .guides::before { content: "?"; padding-inline: 3px; font-weight: 700; }
+}
 
 .table { --crowded: calc(clamp(40px, min(10.6vw, 7.4vh), 92px) * var(--shrunk, 1)); }
 .table.crowded { --base: max(34px, var(--crowded)); --card: var(--base); }
@@ -328,7 +361,7 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 .seat { flex: 1 1 0; }
 /* One row that scrolls to the edges of the window, in which whoever is up stays */
 .far:has(> .seat-row) { display: block; }
-.seat-row { --edge: 16px; display: flex; margin: -14px calc(var(--edge) * -1); padding-block: 8px; overflow: auto hidden; scrollbar-width: thin; mask: linear-gradient(90deg, #0000, #000 var(--edge), #000 calc(100% - var(--edge)), #0000); }
+.seat-row { --edge: 16px; display: flex; margin: -14px calc(var(--edge) * -1); padding-block: 8px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin; mask: linear-gradient(90deg, #0000, #000 var(--edge), #000 calc(100% - var(--edge)), #0000); }
 /* Padding would have browsers hold a seat twice as far in */
 .seat-row::before, .seat-row::after { content: ""; flex: none; width: var(--edge); }
 .seat-row > .seat { flex: 1 0 min(calc(var(--base) * 2.7), calc((100vw - 40px) / var(--seats))); padding: 6px; }
@@ -430,15 +463,17 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .replay .bar button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: var(--cream); }
 .replay .bar button:disabled { opacity: .4; }
 /* The app's icons, in the color of their words */
-.watch::before, .replays::before, .gear::before, .replay .bar button::before, .arrivals .close::before, .filter .open::before { content: ""; display: inline-block; width: 24px; height: 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; vertical-align: middle; }
+.watch::before, .replays::before, .gear::before, .replay .bar button::before, .arrivals .close::before, .search::before, .search button::before { content: ""; display: inline-block; width: 24px; height: 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; vertical-align: middle; }
 .watch, .replay .play { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8,5v14l11,-7z'/></svg>"); }
 .replay .pause { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,19h4V5H6v14zM14,5v14h4V5h-4z'/></svg>"); }
 /* As the app's ic_settings.xml */
 .gear { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M19.43,12.98c0.04,-0.32 0.07,-0.64 0.07,-0.98 0,-0.34 -0.03,-0.66 -0.07,-0.98l2.11,-1.65c0.19,-0.15 0.24,-0.42 0.12,-0.64l-2,-3.46c-0.09,-0.16 -0.26,-0.25 -0.44,-0.25 -0.06,0 -0.12,0.01 -0.17,0.03l-2.49,1c-0.52,-0.4 -1.08,-0.73 -1.69,-0.98l-0.38,-2.65C14.46,2.18 14.25,2 14,2h-4c-0.25,0 -0.46,0.18 -0.49,0.42l-0.38,2.65c-0.61,0.25 -1.17,0.59 -1.69,0.98l-2.49,-1c-0.06,-0.02 -0.12,-0.03 -0.18,-0.03 -0.17,0 -0.34,0.09 -0.43,0.25l-2,3.46c-0.13,0.22 -0.07,0.49 0.12,0.64l2.11,1.65c-0.04,0.32 -0.07,0.65 -0.07,0.98 0,0.33 0.03,0.66 0.07,0.98l-2.11,1.65c-0.19,0.15 -0.24,0.42 -0.12,0.64l2,3.46c0.09,0.16 0.26,0.25 0.44,0.25 0.06,0 0.12,-0.01 0.17,-0.03l2.49,-1c0.52,0.4 1.08,0.73 1.69,0.98l0.38,2.65c0.03,0.24 0.24,0.42 0.49,0.42h4c0.25,0 0.46,-0.18 0.49,-0.42l0.38,-2.65c0.61,-0.25 1.17,-0.59 1.69,-0.98l2.49,1c0.06,0.02 0.12,0.03 0.18,0.03 0.17,0 0.34,-0.09 0.43,-0.25l2,-3.46c0.12,-0.22 0.07,-0.49 -0.12,-0.64l-2.11,-1.65zM17.45,11.27c0.04,0.31 0.05,0.52 0.05,0.73 0,0.21 -0.02,0.43 -0.05,0.73l-0.14,1.13 0.89,0.7 1.08,0.84 -0.7,1.21 -1.27,-0.51 -1.04,-0.42 -0.9,0.68c-0.43,0.32 -0.84,0.56 -1.25,0.73l-1.06,0.43 -0.16,1.13 -0.2,1.35h-1.4l-0.19,-1.35 -0.16,-1.13 -1.06,-0.43c-0.43,-0.18 -0.83,-0.41 -1.23,-0.71l-0.91,-0.7 -1.06,0.43 -1.27,0.51 -0.7,-1.21 1.08,-0.84 0.89,-0.7 -0.14,-1.13c-0.03,-0.31 -0.05,-0.54 -0.05,-0.74s0.02,-0.43 0.05,-0.73l0.14,-1.13 -0.89,-0.7 -1.08,-0.84 0.7,-1.21 1.27,0.51 1.04,0.42 0.9,-0.68c0.43,-0.32 0.84,-0.56 1.25,-0.73l1.06,-0.43 0.16,-1.13 0.2,-1.35h1.39l0.19,1.35 0.16,1.13 1.06,0.43c0.43,0.18 0.83,0.41 1.23,0.71l0.91,0.7 1.06,-0.43 1.27,-0.51 0.7,1.21 -1.07,0.85 -0.89,0.7 0.14,1.13zM12,8c-2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4 -1.79,-4 -4,-4zM12,14c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2 2,0.9 2,2 -0.9,2 -2,2z'/></svg>"); }
 .replays, .replay .again { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12,5V1L7,6l5,5V7c3.31,0 6,2.69 6,6s-2.69,6 -6,6 -6,-2.69 -6,-6H4c0,4.42 3.58,8 8,8s8,-3.58 8,-8 -3.58,-8 -8,-8z'/></svg>"); }
 .replay .step { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z'/></svg>"); }
-:is(.replay, .arrivals) .close { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,6L18,18M18,6L6,18' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>"); }
-.filter .open { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3,17v2h6v-2L3,17zM3,5v2h10L13,5L3,5zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2L3,11v2h4v2h2L9,9L7,9zM21,13v-2L11,11v2h10zM15,9h2L17,7h4L21,5h-4L17,3h-2v6z'/></svg>"); }
+:root { --close: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,6L18,18M18,6L6,18' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>"); }
+:is(.replay, .arrivals) .close { --icon: var(--close); }
+.search { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z'/></svg>"); }
+.search button { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3,17v2h6v-2L3,17zM3,5v2h10L13,5L3,5zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2L3,11v2h4v2h2L9,9L7,9zM21,13v-2L11,11v2h10zM15,9h2L17,7h4L21,5h-4L17,3h-2v6z'/></svg>"); }
 /* On a phone it has only what room the buttons leave, so that they stay on one line and the cards stay where they are */
 @media (max-width: 480px) {
     .controls { column-gap: 8px; }
@@ -453,7 +488,8 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
         &:has(.buttons > :nth-child(4), .pages) > .order { display: none; }
     }
     .sort { padding-inline: 8px; }
-    .hint { flex: 1 1 6.5em; min-width: 0; overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+    /* Two lines are no taller than the buttons beside them */
+    .hint { flex: 1 1 6.5em; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .9rem; line-height: 1.15; }
     .hint:has(~ .buttons > *) { flex-basis: 0; }
     /* What the buttons answer, which fit.js has over them where it would show nothing beside them */
     .hint.apart { flex-basis: auto; }
@@ -471,9 +507,23 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 /* More than a line has room for */
 .buttons:is(.wraps, :has(> :nth-child(6))) { flex-wrap: wrap; }
 .buttons:is(.wraps, :has(> :nth-child(6))) button { padding-block: 6px; font-size: .9em; }
+/* The ways to turn a board, each over the one that undoes it, as the app's `Swings`. Any other button is under the name, in place of the hint, for these to stay where they are */
+.swings { display: grid; grid: repeat(2, auto) / auto-flow 1fr; gap: 4px 6px; }
+.swings button { padding: 4px 10px; font-size: .9rem; }
+.table .controls:has(> .swings) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+    > .name { align-self: end; }
+    > .hint, > .buttons { grid-area: 2 / 1; align-self: start; justify-self: center; font-size: .9rem; line-height: 1.2; }
+    > .buttons { min-height: 0; }
+    > .buttons:empty, &:has(> .buttons:not(:empty)) > .hint { display: none; }
+    > .buttons button { padding-block: 5px; }
+    > .swings { grid-area: 1 / 2 / span 2; }
+}
 /* More lines of words to say than the table has room for lie in pages, as in the app, which scroll sideways a page at a time, over the other buttons */
 .table .controls > .buttons:has(> .pages) { flex: 0 0 100%; flex-wrap: wrap; justify-content: center; max-width: 100%; margin: 0; }
-.pages { display: flex; flex: 0 0 100%; align-items: flex-start; height: var(--high); overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.pages { display: flex; flex: 0 0 100%; align-items: flex-start; height: var(--high); overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; }
 .pages > .page { display: flex; flex: 0 0 100%; flex-wrap: wrap; justify-content: center; gap: 6px; scroll-snap-align: start; }
 .pages button { padding-block: 6px; font-size: .9em; }
 .dots { display: flex; flex: 0 0 100%; justify-content: center; gap: 6px; }
@@ -1674,7 +1724,8 @@ button.slideboard { cursor: pointer; }
         &:has(.tsuro) { --rest: 303px; }
         /* With no cards and one line for the other player, all the room there is */
         &:has(.battleship, .ocean_grid) { --rest: 248px; }
-        &:has(.shelves) { --rest: 308px; }
+        &:has(.shelves, .shelf_sets) { --rest: 308px; }
+        &:has(.swings) { --rest: 325px; }
     }
     @media (orientation: landscape) {
         &.table.table { --rest: 58px; }
@@ -2784,17 +2835,16 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 /* For the hint to have room beside all three */
 @media (max-width: 480px) { .table:has(.laid-on) .buttons button { padding-inline: 10px; } }
 .desk-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.18); }
-/* As tall to its width as the canvas in ring.js */
-.ring-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); }
+.ring-board canvas { width: min(100cqw, 100cqh - 2.4rem); height: min(100cqh - 2.4rem, 200cqw); }
 /* As tall to its width as the picture in icetray.js */
 .ice-tray canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.28); }
 /* As tall to its width as the picture in tissuehoop.js, whose canvas goes on above and beside it, and lets a pointer through to what is there */
 .tissue-hoop { --wide: min(100cqw, (100cqh - 2.4rem) / 1.2); display: flow-root; width: fit-content; margin: 0 auto; touch-action: none; }
 .tissue-hoop canvas { position: relative; width: calc(var(--wide) * 1.2); margin: calc(var(--wide) * -.5) calc(var(--wide) * -.1) 0; pointer-events: none; }
 .table:has(.tissue-hoop) { overflow-x: clip; }
-/* As tall to its width as the canvas in lane.js, with the scores under the scoreboard's disks, where lane.js puts them, and the plate they lie on, as the app's */
+/* All the room there is, as in the app, with the scores under the scoreboard's disks, where lane.js puts them, and the plate they lie on */
 .lane-board { position: relative; width: fit-content; margin: 0 auto; background: #1b1410; }
-.lane-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.9); aspect-ratio: 1 / 1.9; cursor: grab; }
+.lane-board canvas { width: 100cqw; height: min(100cqh - 2.4rem, 190cqw); cursor: grab; }
 .lane-scores { position: absolute; box-sizing: border-box; display: flex; color: #fff; font-size: 1.1rem; font-weight: 600; text-align: center; pointer-events: none; }
 .lane-scores span { flex: 1; }
 /* All the room there is, with what the cue is handled with down its right side, as wide as cueboard.js leaves clear from above */

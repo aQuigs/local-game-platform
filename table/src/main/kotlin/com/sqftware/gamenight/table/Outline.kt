@@ -33,6 +33,7 @@ data class Outline(val corners: List<Point>) {
 /** `tools/darktower.py`, `tools/shelves.html` and `tools/parcheesi.py` make their files. */
 private val darktower by lazy { outlinesIn("board/darktower.txt") }
 private val shelves by lazy { outlinesIn("board/shelves.txt") }
+private val shelfSets by lazy { outlinesIn("board/shelf_sets.txt") }
 private val parcheesi by lazy { outlinesIn("board/parcheesi.txt") }
 
 private fun outlinesIn(path: String): Map<String, Outline> = stock(path).associate { line ->
@@ -45,9 +46,36 @@ private fun outlinesIn(path: String): Map<String, Outline> = stock(path).associa
 val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
     PrintedBoard.DARKTOWER -> darktower
     PrintedBoard.SHELVES -> shelves
+    PrintedBoard.SHELF_SETS -> shelfSets
     PrintedBoard.PARCHEESI -> parcheesi
     else -> emptyMap()
 }
+
+/**
+ * Each way that this board can be turned a quarter through a dimension that no screen has, by what its button says, if it has such a one: where what lies on
+ * each space is seen then, by the names of both. Each player turns it in their own view alone: what is in line stays so, but may be plainer to see.
+ */
+val PrintedBoard.turns: Map<String, Map<String, String>> get() = if (this == PrintedBoard.SHELF_SETS) setTurns else emptyMap()
+
+/** The three sets change places with the columns, the shelves or the rows. Each button says which of those the set on the right becomes, which is their first or their last. */
+private val setTurns by lazy {
+    mapOf("Left" to (3 to false), "Right" to (3 to true), "Up" to (1 to false), "Down" to (1 to true), "Front" to (2 to true), "Back" to (2 to false)).mapValues { (_, becomes) ->
+        val (across, isLast) = becomes
+
+        shelfSets.keys.associateWith { name ->
+            val (shelf, row, column) = name.map { it.digitToInt() - 1 }
+            val at = mutableListOf(shelf / 3, shelf % 3, row, column)
+            val (set, other) = at[0] to at[across]
+            at[0] = if (isLast) 2 - other else other
+            at[across] = if (isLast) set else 2 - set
+
+            "${at[0] * 3 + at[1] + 1}${at[2] + 1}${at[3] + 1}"
+        }
+    }
+}
+
+/** Where what lies on the space of this [name] is seen [after] these turns. */
+fun PrintedBoard.seenAt(name: String, after: List<String>): String = after.fold(name) { at, turn -> turns[turn]?.get(at) ?: at }
 
 /** So many cells of this board with a [point] of it in their middle, or [up] of them above it. */
 fun PrintedBoard.cellAt(point: Point, columns: Int, rows: Int, up: Int = rows / 2): PilePlace.Cell {

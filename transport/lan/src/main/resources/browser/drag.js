@@ -240,6 +240,12 @@ const endOf = (trail) => trail.slice(trail.findIndex(([time]) => trail.at(-1)[0]
 const lasted = (part) => Math.max(part.at(-1)[0] - part[0][0], SHORTEST_FLICK);
 const sum = (all) => all.reduce((total, each) => total + each, 0);
 
+// The widest a phone's picture is, in heights of it
+const WIDEST = .7;
+
+/** How wide a picture `wide` and `high` counts as for a flick over it: no more than a phone's would be, or in a wider window it would take a hand as much quicker. */
+export const spanOf = (wide, high) => Math.min(wide, high * WIDEST);
+
 /** How fast a pointer went over the end of a flick, from the `[time, x, y]` on its `trail`, in what those are measured in each second, as the app's `flicked`. */
 export function flicked(trail) {
     const end = endOf(trail);
