@@ -679,3 +679,4 @@
 285 WedgeColor AMBER ROSE ROYAL_BLUE
 286 PileView isNumbered:Boolean=
 288 FromHost.exampleFor packed:String?=
+289 PrintedBoard SHELF_SETS
