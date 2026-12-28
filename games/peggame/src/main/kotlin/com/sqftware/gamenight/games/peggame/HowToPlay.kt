@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.cellAt
 import com.sqftware.gamenight.table.part
 
 internal val lessons: List<Lesson> get() = listOf(
@@ -23,17 +24,23 @@ internal val lessons: List<Lesson> get() = listOf(
 
 private val ann = Seat(0)
 
-private fun hole(row: Int, place: Int) = HOLES.indexOf(Hole(row - 1, place - 1))
+/** How large what marks a hole is, in cells of the board. */
+private const val MARK = 24
 
 /** With tees in these holes alone, each by its row and its place there, from 1. */
-private fun with(vararg holes: Pair<Int, Int>): Pegs = holes.map { (row, place) -> hole(row, place) }.let { full -> Pegs(Pegs().setBut(0).holes.mapIndexed { hole, tee -> tee.takeIf { hole in full } }) }
+private fun with(vararg holes: Pair<Int, Int>): Pegs = holes.map { (row, place) -> holeAt(row, place) }.let { full -> Pegs(Pegs().setBut(0).holes.mapIndexed { hole, tee -> tee.takeIf { hole in full } }) }
 
 /** The board from its row [top] down, without the tees beside it. What marks an empty hole lies in that, and not where a tee would stand. */
-private fun Pegs.scene(top: Int): TableView = PegGameState(listOf(Hand(this))).shownTo(ann).run { copy(piles = piles.take(HOLES.size).map { if (it.pieces.isEmpty()) it.copy(place = around(it.id)) else it }) }.part(0 until PrintedBoard.PEGGAME.columns, from(top) until PrintedBoard.PEGGAME.rows)
+private fun Pegs.scene(top: Int): TableView {
+    val print = PrintedBoard.PEGGAME
+    val board = piles(ann).zip(HOLES) { pile, hole -> if (pile.pieces.isEmpty()) pile.copy(place = print.cellAt(hole.name, MARK, MARK)) else pile }
+
+    return TableView(board, board = print).part(0 until print.columns, Hole(top, 1).cell().row until print.rows)
+}
 
 private val jump: Illustration get() {
     val before = with(3 to 1, 4 to 2, 4 to 4, 5 to 1)
-    val made = before.jumps.single { it.from == hole(3, 1) && it.over == hole(4, 2) }
+    val made = before.jumps.single { it.from == holeAt(3, 1) && it.over == holeAt(4, 2) }
 
     return Illustration(
         listOf(
@@ -54,9 +61,9 @@ private val stuck: Illustration get() {
 
     return Illustration(
         listOf(
-            of("Nothing to jump", hole(5, 1), hole(5, 3), with(5 to 1)),
-            of("Two in the way", hole(5, 1), hole(5, 4), with(5 to 1, 5 to 2, 5 to 3)),
-            of("No empty hole", hole(5, 1), hole(5, 3), with(5 to 1, 5 to 2, 5 to 3, 5 to 4, 5 to 5)),
+            of("Nothing to jump", holeAt(5, 1), holeAt(5, 3), with(5 to 1)),
+            of("Two in the way", holeAt(5, 1), holeAt(5, 4), with(5 to 1, 5 to 2, 5 to 3)),
+            of("No empty hole", holeAt(5, 1), holeAt(5, 3), with(5 to 1, 5 to 2, 5 to 3, 5 to 4, 5 to 5)),
         ),
         "In the bottom row, a tee by itself has nothing to jump over. One beside two tees can't jump over both. In a full row, there is no empty hole to jump into.",
     )

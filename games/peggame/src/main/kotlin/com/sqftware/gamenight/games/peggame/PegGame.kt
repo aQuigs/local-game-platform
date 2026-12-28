@@ -49,10 +49,11 @@ object PegGame : Game<PegGameState> {
     // Every seat is shown its own board under the same names
     override val isWatched = false
 
-    /** As the outlines of its board call it. */
-    internal fun hole(seat: Seat, hole: Int) = PileId(HOLES[hole].run { "${row + 1}${place + 1}" }, seat)
+    internal val back = Move.Say("Back to your board")
 
-    internal fun emptying(seat: Seat, hole: Int) = HOLES[hole].title.let { Move.Say(it, at = listOf(hole(seat, hole)), token = ring(it)) }
+    internal fun hole(seat: Seat, hole: Int) = PileId(HOLES[hole].name, seat)
+
+    internal fun emptying(seat: Seat, hole: Int) = hole(seat, hole).let { Move.Flip(it, it) }
 
     internal fun jumping(seat: Seat, from: Int, to: Int) = Move.Play(hole(seat, from), listOf(0), hole(seat, to))
 
@@ -66,14 +67,14 @@ object PegGame : Game<PegGameState> {
 
         return when {
             !pegs.isSet -> HOLES.indices.map { emptying(seat, it).leadsTo(pegs.setBut(it)) }
-            pegs.isOver -> looks(state.hands.size, seat, watched, what = "board") { state.with(seat) { copy(watched = it) } }
+            pegs.isOver -> looks(state.hands.size, seat, watched, back) { state.with(seat) { copy(watched = it) } }
             else -> pegs.jumps.map { jumping(seat, it.from, it.to).leadsTo(pegs.after(it)) }
         }
     }
 
     override fun tries(state: PegGameState, seat: Seat): List<Try> {
         val pegs = state.hands[seat.index].pegs
-        if (!pegs.isSet || pegs.isOver) return emptyList()
+        if (pegs.isOver) return emptyList()
 
         val (empty, full) = HOLES.indices.partition { pegs.holes[it] == null }
 

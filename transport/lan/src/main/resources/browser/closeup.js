@@ -13,7 +13,7 @@ const LIFT = 80;
 const OFF = .03;
 
 // As the app's `Piece.isFaceSeen`
-const FACE_SEEN = ':is(.card[data-face]:not(.orb, [data-face$=undefined]), .flap:not(.shut), .portrait:not(:has(> i)), .headshot:not(.faceless))';
+const FACE_SEEN = ':is(.card[data-face]:not(.orb, .model, [data-face$=undefined]), .flap:not(.shut), .portrait:not(:has(> i)), .headshot:not(.faceless))';
 const FACE_UP = `.table ${FACE_SEEN}`;
 
 // Flagged once the tip on holding a piece has been shown, as the app's `HOLD_TIP`

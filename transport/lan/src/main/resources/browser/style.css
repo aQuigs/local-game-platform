@@ -418,8 +418,6 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 [data-beside-hand=true] .far .secret { color: var(--ink); }
 .name.away span { opacity: .6; }
 button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; color: inherit; box-shadow: 0 0 0 2px var(--gold); }
-/* Its seat is as narrow as the name without that padding */
-.far button.name { max-width: calc(100% + 20px); }
 .near button.name { margin: 0 -2px; padding: 0 2px; border-radius: 6px; }
 .name.partner span { padding: 0 .6em; border-radius: 99px; background: var(--cream); color: var(--ink); }
 /* The tag reaches past the name, rather than take room from it or move those beside it */
@@ -1097,7 +1095,7 @@ div.cell.fan { pointer-events: none; }
 .meshed .slot { translate: 0 calc(var(--at, 0) * var(--card) * -16 / 208); }
 .meshed { --cut: polygon(50% 0, 100% 23.5%, 100% 76.5%, 50% 100%, 0 76.5%, 0 23.5%); pointer-events: none; }
 .meshed.bare::before { content: ""; z-index: 2; clip-path: var(--cut); background: none; pointer-events: auto; }
-.meshed:is(.can, .moved, .won):has(.hex-tile), .meshed .hex-tile.can, .hex-tile.picked { --rim: var(--gold); --wide: 1.5px; z-index: 1; filter: drop-shadow(var(--wide) 0 var(--rim)) drop-shadow(calc(var(--wide) * -1) 0 var(--rim)) drop-shadow(0 var(--wide) var(--rim)) drop-shadow(0 calc(var(--wide) * -1) var(--rim)) drop-shadow(0 0 1px #000); }
+.meshed:is(.can, .moved, .won):has(.hex-tile), .meshed .hex-tile.can, .hex-tile.picked, .outlined .card.model:is(.can, .picked) { --rim: var(--gold); --wide: 1.5px; z-index: 1; filter: drop-shadow(var(--wide) 0 var(--rim)) drop-shadow(calc(var(--wide) * -1) 0 var(--rim)) drop-shadow(0 var(--wide) var(--rim)) drop-shadow(0 calc(var(--wide) * -1) var(--rim)) drop-shadow(0 0 1px #000); }
 .meshed.moved:not(.can) { --rim: #fff; }
 .meshed .hex-tile.can:not(.picked) { --wide: 1px; }
 .hex-tile.picked { --wide: 2px; }
@@ -1133,9 +1131,9 @@ div.cell.fan { pointer-events: none; }
 .card.panel { color: #fff; font: 700 1em/1.1 Jost, sans-serif; }
 .card.filling.can { outline: 2px solid var(--gold); outline-offset: -2px; }
 .card.filling.picked, .cell.picked .card.filling { outline: 5px solid var(--gold); outline-offset: -3px; }
-/* Along the edge of its picture where that is not the shape of its cell, as the app's `contoured` has it */
-.outlined .card.model:is(.can, .picked) { --ring: 1.5px; outline: 0; filter: drop-shadow(var(--ring) 0 var(--gold)) drop-shadow(calc(var(--ring) * -1) 0 var(--gold)) drop-shadow(0 var(--ring) var(--gold)) drop-shadow(0 calc(var(--ring) * -1) var(--gold)); }
-.outlined .card.model.picked { --ring: 2.5px; }
+/* But along the edge of its picture on a board of printed spaces, as the app's `contoured` */
+.outlined .card.model:is(.can, .picked) { outline: 0; }
+.outlined .card.model.picked { --wide: 2.5px; }
 .card.filling.dim { opacity: .22; filter: none; }
 /* A section, a token or a model that nothing is played from or to lets a touch through to what lies along its edges, or behind it */
 .board div.cell.stack:not(.kept):has(> .slot > :is(.section, .token, .model)) { pointer-events: none; }
@@ -1423,7 +1421,7 @@ button.slideboard { cursor: pointer; }
         .far .name { height: 2.8em; gap: 0 8px; text-align: center; }
         .far .name > * { flex: none; max-width: 100%; }
         .far .name small { line-height: 1.1; }
-        .far button.name { max-width: 100%; margin: 0; padding: 0; box-shadow: none; }
+        .far button.name { margin: 0; padding: 0; box-shadow: none; }
         .far button.name span { border-radius: 4px; outline: 2px solid var(--gold); }
         .controls { align-content: flex-end; }
 
@@ -1694,6 +1692,8 @@ button.slideboard { cursor: pointer; }
     /* Two lines of it, for the board to stay where it is */
     &:not(:has(.hand)) .notice { min-height: 3.2rem; }
     &:not(:has(.hand)) .far > .seat { flex-basis: auto; }
+    /* Such a seat is only as wide as the name in it, which would have no room left inside its own padding */
+    &:not(:has(.hand)) .far > .seat > button.name { margin: 0; }
     /* Likewise for what each player has, which changes with every bet */
     @media (orientation: portrait) {
         &:has(.craps, .roulette, .casino_war, .three_card_poker, .baccarat, .horse_racing) {

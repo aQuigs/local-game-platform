@@ -424,7 +424,7 @@ private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf
 /** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines, in an empty hole of a grid or among cards to choose from, but where a picked one goes, so can all the others, a felt says where one can bet, a peg in its hole is only taken back, and a space is lit as it is printed. */
 private fun PileView.isUnringed(whole: Touch.Whole) = isToBetOn || isOutlined || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE && !whole.takesPick || shade == Shade.CROSSING || shade == Shade.BETWEEN_DOTS || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
 
-internal val PileView.isOutlined get() = (place as? PilePlace.Cell)?.shade == Shade.OUTLINED
+private val PileView.isOutlined get() = (place as? PilePlace.Cell)?.shade == Shade.OUTLINED
 
 /** Whether all of it shows that it can be touched: a ring would fill so small a space. */
 private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 } == true && !kind.isCard
@@ -531,7 +531,14 @@ internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: In
     // What there are only words for among what lies before someone else, as a gift to them, nobody has to be told of all the time
     val isQuiet = pile.id.seat.let { it != null && it != pieces.seat } && !pieces.offer.dims(pile.id) && pieces.offer.playing(pile.id, position) == null
 
-    return (if (!pile.isOutlined && (picked || !isQuiet && pieces.offer.shows(pile.id, position) && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY)) ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: (if (pile.pieces.size > 1) pile.pieceCut else pile.outline)) else this).toPick(pieces, pile, position)
+    val isRinged = picked || !isQuiet && pieces.offer.shows(pile.id, position) && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY
+
+    return when {
+        !isRinged || pile.isOutlined && !pile.kind.look.isFilling -> toPick(pieces, pile, position)
+        // A printed space shows no ring around its cell, so the piece itself has one
+        pile.isOutlined -> toPick(pieces, pile, position).contoured(if (picked) Ring else Ring / 2, touchable)
+        else -> ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: (if (pile.pieces.size > 1) pile.pieceCut else pile.outline)).toPick(pieces, pile, position)
+    }
 }
 
 /** Touched to pick the piece at [position], or to put it back. */
@@ -560,13 +567,14 @@ internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp, inset: Dp = 0.
 }
 
 /** Ringed along the edge of its own picture, whatever shape that has. */
-internal fun Modifier.contoured(width: Dp, color: Color): Modifier = drawWithContent {
-    val reach = width.toPx()
-
-    drawIntoCanvas { canvas ->
-        canvas.saveLayer(Rect(-reach, -reach, size.width + reach, size.height + reach), Paint().apply { colorFilter = ColorFilter.tint(color) })
-        for (turn in 0 until 360 step 45) around(Offset.Zero, reach, turn.toFloat()).let { (x, y) -> translate(x, y) { this@drawWithContent.drawContent() } }
-        canvas.restore()
+private fun Modifier.contoured(width: Dp, color: Color): Modifier = drawWithContent {
+    // With a dark edge, as `ringed` has
+    for ((ink, reach) in listOf(Color.Black.copy(alpha = 0.75f) to (width + 1.dp).toPx(), color to width.toPx())) {
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(Rect(-reach, -reach, size.width + reach, size.height + reach), Paint().apply { colorFilter = ColorFilter.tint(ink) })
+            for (turn in 0 until 360 step 45) around(Offset.Zero, reach, turn.toFloat()).let { (x, y) -> translate(x, y) { this@drawWithContent.drawContent() } }
+            canvas.restore()
+        }
     }
     drawContent()
 }
