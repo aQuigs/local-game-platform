@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.notDone
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -69,5 +70,29 @@ class PlayAsGuestTest {
         advanceTimeBy(3.seconds)
 
         assertEquals("also where it hears nothing of that", 4, link.typed.size)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aGuestAnswersWhatItLetBeOnceItsTurnComes() = runTest {
+        val waiting = Snapshot(1, TableView(emptyList()), listOf(notDone), offeredSince = 1, toAct = setOf(Seat(1)), outcome = null)
+        val link = object : SeatLink {
+            override val seat = Seat(0)
+            override val snapshots = MutableStateFlow(waiting)
+            val played = mutableListOf<Move>()
+
+            override fun play(move: Move, seen: Int) {
+                played += move
+            }
+        }
+
+        backgroundScope.launch { link.playEachOffer(listOf("Ann", "Bea"), Duration.ZERO, Random(1)) {} }
+        runCurrent()
+        val before = link.played.toList()
+        link.snapshots.value = waiting.copy(version = 2, toAct = setOf(Seat(0)))
+        runCurrent()
+
+        assertEquals(emptyList<Move>(), before)
+        assertEquals(waiting.moves, link.played)
     }
 }
