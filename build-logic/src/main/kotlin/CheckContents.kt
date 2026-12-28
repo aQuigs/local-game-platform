@@ -8,7 +8,10 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
-/** Fails where an [apk] holds a file twice, or more than [limit] megabytes besides its code, as nothing else tells how large an app has become. */
+/**
+ * Fails where an [apk] holds a file twice, or more than [limit] megabytes besides its code, as nothing else tells how large an app has become. And where it holds much
+ * less, for a limit left high after an app has shrunk lets the next few games grow it back without a word.
+ */
 abstract class CheckContents : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -27,6 +30,12 @@ abstract class CheckContents : DefaultTask() {
 
         logger.lifecycle(held)
         check(twice.isEmpty()) { "The app holds ${twice.size} files more than once, so have one copy read wherever it is needed:\n" + twice.take(10).joinToString("\n") { same -> same.joinToString(" = ") { it.name } } }
-        check(megabytes <= limit.get()) { "$held. Shrink what was added, or raise the limit and say why in the PR" }
+        check(megabytes <= limit.get()) { "$held. Shrink what was added, as the new-game skill says of art. For what is left, raise the limit, and say why in the PR" }
+        check(megabytes > limit.get() - SPARE) { "$held. Lower the limit to ${megabytes.toInt() + 2}, for what was saved to stay so" }
+    }
+
+    private companion object {
+        /** So many megabytes at most are there to grow into: a few games of drawings, or one of a few scans. */
+        const val SPARE = 3
     }
 }

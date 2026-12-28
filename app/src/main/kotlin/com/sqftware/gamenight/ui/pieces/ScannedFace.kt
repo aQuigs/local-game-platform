@@ -49,14 +49,15 @@ internal object Scans : LruCache<Scan, Bitmap>(48 * 1024 * 1024) {
         } ?: return null
         val shared = SharedPaper.all[scan.picture] ?: return own
 
-        return own.on(shared.papers.map { get(scan.copy(picture = it)) ?: return null }, shared.patches, SharedPaper.SQUARE / scan.every)
+        return own.on(shared.papers.map { get(scan.copy(picture = it)) ?: return null }, shared, SharedPaper.SQUARE / scan.every)
     }
 }
 
 private val onlyOn = Paint().apply { blendMode = BlendMode.SRC_ATOP }
+private val inPlace = Paint().apply { blendMode = BlendMode.SRC }
 
-/** The whole card, as [SharedPaper] says, with a [square] so many pixels wide. */
-private fun Bitmap.on(papers: List<Bitmap>, patches: List<SharedPaper.Patch>, square: Int): Bitmap {
+/** The whole card, as [SharedPaper] says, with a square so many pixels wide. */
+private fun Bitmap.on(papers: List<Bitmap>, shared: SharedPaper, square: Int): Bitmap {
     val card = createBitmap(width, height)
 
     Canvas(card).run {
@@ -64,11 +65,11 @@ private fun Bitmap.on(papers: List<Bitmap>, patches: List<SharedPaper.Patch>, sq
         density = Bitmap.DENSITY_NONE
         drawBitmap(this@on, 0f, 0f, null)
         papers.forEach { drawBitmap(it, 0f, 0f, onlyOn) }
-        for (patch in patches) {
+        for (patch in shared.patches) {
             val place = with(patch) { Rect(left * square, top * square, right * square, bottom * square) }
-            drawBitmap(this@on, place, place, null)
+            drawBitmap(this@on, place, place, inPlace)
         }
-        drawColor(0xff000000.toInt() or SharedPaper.INK, BlendMode.DST_OVER)
+        drawColor(0xff000000.toInt() or shared.ink, BlendMode.DST_OVER)
     }
 
     return card

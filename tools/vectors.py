@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Writes what a page in tools/ draws as SVG instead of as pixels: python3 tools/vectors.py <folder> <page>..., with fonttools and playwright. Each canvas is a
-file named after its title, but for those of the class picture, which are to be saved as one. The letters are written as their outlines, since not every device has the fonts."""
+file named after its title, but for those of the class picture, which are to be saved as one. A page may have a search after its name, as shelves.html?4d. The letters
+are written as their outlines, since not every device has the fonts."""
 import base64
 import io
 import math
@@ -207,7 +208,8 @@ def main(folder, *pages):
             tab = browser.new_page()
             tab.on("pageerror", lambda error: sys.exit(f"{page}: {error}"))
             tab.add_init_script(path=TOOLS / "vectors.js")
-            tab.goto(pathlib.Path(page).resolve().as_uri(), wait_until="networkidle")
+            path, *search = page.split("?")
+            tab.goto("?".join([pathlib.Path(path).resolve().as_uri(), *search]), wait_until="networkidle")
             for each in tab.evaluate("window.recorded()"):
                 file = pathlib.Path(folder) / f"{each.pop('title')}.svg"
                 file.write_text(Drawing(**each).text)

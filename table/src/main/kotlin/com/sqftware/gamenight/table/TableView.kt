@@ -326,10 +326,10 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     SEA_11_CARDS(254, 386, isFramed = false, isSteady = true, repeats = SEA_11, lower = 58),
 
     /** Three clear shelves over one another, seen from in front and above, each with nine hollows for marbles. */
-    SHELVES(200, 290, isFramed = false, abreast = 8),
+    SHELVES(200, 290, isFramed = false, abreast = 8, isDrawn = true),
 
     /** Three such sets side by side, seen from higher up, with a stud in the hollow in the very middle. */
-    SHELF_SETS(300, 282, isFramed = false, abreast = 15),
+    SHELF_SETS(300, 282, isFramed = false, abreast = 15, isDrawn = true),
 
     /** A track around a cross with a circle in each corner, and a red path along each arm of it to the middle. */
     PARCHEESI(206, 206, isFramed = false, abreast = 17),

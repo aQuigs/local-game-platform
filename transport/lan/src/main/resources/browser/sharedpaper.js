@@ -1,6 +1,6 @@
 // Cards that are printed on the same paper as others, put together as the app's Scans does it
 import { pictureFrom } from './arriving.js';
-import { EDITION, INK, PAPERS, SQUARE } from './papers.js';
+import { EDITION, PAPERS, SQUARE } from './papers.js';
 
 async function read(path) {
     const { target } = await new Promise((come) => pictureFrom(`${path}?${EDITION}`, come));
@@ -13,7 +13,7 @@ const sheets = {};
 const paper = (path) => sheets[path] ??= read(path);
 
 async function together(path) {
-    const { papers, patches } = PAPERS[path];
+    const { papers, patches, ink } = PAPERS[path];
     const [own, ...shared] = await Promise.all([read(path), ...papers.map(paper)]);
     const [width, height] = [own.naturalWidth, own.naturalHeight];
     const canvas = Object.assign(document.createElement('canvas'), { width, height });
@@ -26,11 +26,12 @@ async function together(path) {
     pen.globalCompositeOperation = 'source-over';
     patches.forEach(([left, top, right, bottom]) => {
         const at = [left, top, right - left, bottom - top].map((squares) => squares * SQUARE);
+        pen.clearRect(...at);
         pen.drawImage(own, ...at, ...at);
     });
 
     pen.globalCompositeOperation = 'destination-over';
-    pen.fillStyle = INK;
+    pen.fillStyle = ink;
     pen.fillRect(0, 0, width, height);
 
     const file = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', .95));

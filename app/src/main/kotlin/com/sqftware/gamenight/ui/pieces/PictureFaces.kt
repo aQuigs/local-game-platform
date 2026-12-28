@@ -184,8 +184,8 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.BATTLESHIP -> R.drawable.battleship
         PrintedBoard.OCEAN_GRID -> R.drawable.ocean_grid
         PrintedBoard.ABALONE -> R.drawable.abalone
-        PrintedBoard.SHELVES -> R.drawable.shelves
-        PrintedBoard.SHELF_SETS -> R.drawable.shelf_sets
+        PrintedBoard.SHELVES -> R.raw.shelves
+        PrintedBoard.SHELF_SETS -> R.raw.shelf_sets
         PrintedBoard.PARCHEESI -> R.drawable.parcheesi
         PrintedBoard.TSURO -> R.drawable.tsuro
         PrintedBoard.THEATER -> R.drawable.theater
