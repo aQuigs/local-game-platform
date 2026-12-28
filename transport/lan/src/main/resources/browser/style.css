@@ -155,7 +155,8 @@ a { color: var(--gold); }
 /* In view however many games there are over it */
 .sheet > footer { position: sticky; z-index: 1; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 -28px -28px; padding: 12px 28px 16px; border-top: 1px solid var(--outline); border-radius: 0 0 20px 20px; background: var(--felt-raised); }
 .sheet > footer .status { flex: 1 1 220px; }
-.sheet > footer .doors { flex: 1 1 auto; }
+.sheet > footer .doors { flex: 1 1 auto; flex-wrap: wrap; }
+.sheet > footer > .main { flex: 1; }
 .doors { display: flex; gap: 8px; }
 .doors .door { flex: 1; }
 :is(.sheet, .table, .loom) .gear { flex: none; padding: 4px 8px; }
@@ -206,7 +207,7 @@ a { color: var(--gold); }
 .plot text { fill: var(--soft); font-size: 13px; }
 .plot .name { fill: var(--cream); font-size: 14px; font-weight: 600; }
 .plot .grid { stroke: var(--outline); stroke-opacity: .35; }
-.numbers { overflow-x: auto; }
+.numbers { overflow-x: auto; overscroll-behavior-x: contain; }
 .numbers table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .numbers tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--outline) 35%, transparent); }
 .numbers :is(th, td) { padding: 7px 0 7px 12px; text-align: right; vertical-align: bottom; overflow-wrap: normal; }
@@ -258,7 +259,7 @@ a { color: var(--gold); }
 .rule > :last-child, .worths > :nth-child(3n) { color: var(--gold); text-align: right; }
 .rule > :last-child { flex: none; max-width: 50%; }
 
-.over { position: fixed; inset: 0; z-index: 3; overflow: auto; background: #000a; }
+.over { position: fixed; inset: 0; z-index: 3; overflow: auto; overscroll-behavior: contain; background: #000a; }
 /* What the pointer is held on, in a copy of all that is around it, which tells how it looks */
 .closeup { position: fixed; inset: 0; z-index: 4; overflow: hidden; background: #000a; pointer-events: none; }
 .closeup > div { position: absolute; visibility: hidden; }
@@ -278,6 +279,13 @@ a { color: var(--gold); }
 /* And most of the table after that */
 .ending { display: flex; background: #0006; }
 .ending .sheet { gap: 8px; margin: auto auto 12px; padding: 18px 28px; }
+.ending .sheet > footer { margin-bottom: -18px; }
+.ending .doors > * { flex: 1 0 auto; }
+/* Over the chat too */
+.asking { display: flex; z-index: 5; }
+.asking .sheet { width: min(360px, calc(100vw - 32px)); margin: auto; }
+.asking p { margin: 0; color: var(--soft); }
+.asking .out { border-color: transparent; color: #ffb4ab; }
 @keyframes appear { from { opacity: 0; visibility: hidden; } }
 .holding { pointer-events: none; }
 .holding p { margin: 0; text-align: center; }
@@ -353,7 +361,7 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 .seat { flex: 1 1 0; }
 /* One row that scrolls to the edges of the window, in which whoever is up stays */
 .far:has(> .seat-row) { display: block; }
-.seat-row { --edge: 16px; display: flex; margin: -14px calc(var(--edge) * -1); padding-block: 8px; overflow: auto hidden; scrollbar-width: thin; mask: linear-gradient(90deg, #0000, #000 var(--edge), #000 calc(100% - var(--edge)), #0000); }
+.seat-row { --edge: 16px; display: flex; margin: -14px calc(var(--edge) * -1); padding-block: 8px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin; mask: linear-gradient(90deg, #0000, #000 var(--edge), #000 calc(100% - var(--edge)), #0000); }
 /* Padding would have browsers hold a seat twice as far in */
 .seat-row::before, .seat-row::after { content: ""; flex: none; width: var(--edge); }
 .seat-row > .seat { flex: 1 0 min(calc(var(--base) * 2.7), calc((100vw - 40px) / var(--seats))); padding: 6px; }
@@ -480,7 +488,8 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
         &:has(.buttons > :nth-child(4), .pages) > .order { display: none; }
     }
     .sort { padding-inline: 8px; }
-    .hint { flex: 1 1 6.5em; min-width: 0; overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+    /* Two lines are no taller than the buttons beside them */
+    .hint { flex: 1 1 6.5em; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .9rem; line-height: 1.15; }
     .hint:has(~ .buttons > *) { flex-basis: 0; }
     /* What the buttons answer, which fit.js has over them where it would show nothing beside them */
     .hint.apart { flex-basis: auto; }
@@ -514,7 +523,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 }
 /* More lines of words to say than the table has room for lie in pages, as in the app, which scroll sideways a page at a time, over the other buttons */
 .table .controls > .buttons:has(> .pages) { flex: 0 0 100%; flex-wrap: wrap; justify-content: center; max-width: 100%; margin: 0; }
-.pages { display: flex; flex: 0 0 100%; align-items: flex-start; height: var(--high); overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.pages { display: flex; flex: 0 0 100%; align-items: flex-start; height: var(--high); overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; }
 .pages > .page { display: flex; flex: 0 0 100%; flex-wrap: wrap; justify-content: center; gap: 6px; scroll-snap-align: start; }
 .pages button { padding-block: 6px; font-size: .9em; }
 .dots { display: flex; flex: 0 0 100%; justify-content: center; gap: 6px; }

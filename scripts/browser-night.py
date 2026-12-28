@@ -72,11 +72,11 @@ def join(page, address, name):
 
 def stays_on_back(page):
     """Goes back, as a swipe does by mistake, which asks first, as Leave does, and stays."""
-    page.once("dialog", lambda dialog: dialog.dismiss())
-    with page.expect_event("dialog") as asked:
-        page.go_back(wait_until="commit")
-    assert asked.value.message.startswith("Leave "), asked.value.message
+    page.go_back(wait_until="commit")
     page.wait_for_function("history.state === 'at table'")
+    asked = page.get_by_role("alertdialog")
+    asked.locator(".main").click()
+    expect(asked).to_have_count(0)
 
 
 def record(text, sent):
@@ -152,8 +152,8 @@ def war(browser):
 
         play([bea, cy], lambda: all(page.locator(".places").count() for page in (bea, cy)), 120)
         # So that the host waits in the lobby for a third player, in place of dealing again at once
-        cy.on("dialog", lambda dialog: dialog.accept())
         cy.get_by_role("button", name="Leave").last.click()
+        cy.get_by_role("alertdialog").get_by_role("button", name="Leave").click()
         bea.wait_for_timeout(1_500)
         shot(bea, "war-over")
 

@@ -1,5 +1,5 @@
 import { arrivals, chatButton, chatPanel } from './chat.js';
-import { h, logButton, overAll, row, style, update } from './dom.js';
+import { h, logButton, overAll, overlay, row, style, update } from './dom.js';
 import { watch } from './replay.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
@@ -28,7 +28,7 @@ const MANY = 6;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
 export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
-    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, chatting, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read), mine.reading === 'settings' && state.place && settingsSheet(act));
+    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, chatting, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read), mine.reading === 'settings' && state.place && settingsSheet(act), state.place && mine.isLeaving && leaveSheet(state, act));
     const fresh = drawn();
 
     const [rise, zoom, handle] = [rising, zooming, handling].map((motion) => motion(page, fresh));
@@ -134,6 +134,19 @@ const TRAITS = { difficulty: { EASY: 'Easy', MODERATE: 'Moderate', HARD: 'Hard' 
 
 /** What a game on the ballot is like, as the app says it under its overview. */
 export const traitsOf = ({ length, difficulty }) => `Length: ${TRAITS.length[length]} · Difficulty: ${TRAITS.difficulty[difficulty]}`;
+
+/** Asks before its player leaves the table, as the app's `LeaveDialog`. */
+function leaveSheet({ place, showing }, act) {
+    const title = `Leave ${place.host}'s table?`;
+    const isPlaying = showing && !showing.places;
+
+    return overlay(h('section', { class: 'sheet', role: 'alertdialog', 'aria-label': title },
+        h('h1', {}, title),
+        isPlaying && place.seat !== undefined && h('p', {}, 'Your seat is kept until this game ends. To come back, join again.'),
+        h('button', { class: 'main', onclick: act.stay }, isPlaying ? 'Keep playing' : 'Stay'),
+        h('button', { class: 'out', onclick: act.leaveNow }, 'Leave'),
+    ), act.stay, 'asking');
+}
 
 /** `picked` with `each` in it, or without it if it was. */
 const toggled = (picked, each) => (picked.includes(each) ? picked.filter((other) => other !== each) : [...picked, each]);
