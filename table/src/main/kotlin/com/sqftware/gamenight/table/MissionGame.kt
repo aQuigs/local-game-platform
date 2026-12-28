@@ -290,7 +290,7 @@ abstract class MissionGame<S : MissionState>(private val words: MissionWords, pr
         }
     }
 
-    private fun S.toggled(seat: Seat) = having(team = if (seat in picked) picked - seat else picked + seat, votes = emptyMap(), cards = emptyList())
+    private fun S.toggled(seat: Seat) = having(team = picked.toggled(seat), votes = emptyMap(), cards = emptyList())
 
     private fun S.counted(): S {
         val ayes = votes.values.count { it }

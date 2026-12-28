@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.NO_CLOCK
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -18,12 +19,12 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.timeToRespond
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-internal const val NO_CLOCK = 0
 internal const val AT_RANDOM = 1
 
 /** The Binding of Isaac: Four Souls, second edition: kill monsters, buy items and betray your friends, to be the first with four souls. */
@@ -56,7 +57,7 @@ object FourSouls : Game<Table> {
     private val Change<Table>.happened: Waiting? get() = before.stack.lastOrNull()?.takeIf { next -> after.stack.none { it.number == next.number } }
 
     val characters = RuleOption.Pick("foursouls.characters", "Characters to pick from", listOf(AT_RANDOM, 2), default = 2, words = mapOf(AT_RANDOM to "Dealt at random"), most = mapOf(2 to 5))
-    val clock = RuleOption.Pick("foursouls.clock", "Time to respond", listOf(3, 5, 8, NO_CLOCK), default = 5, words = mapOf(3 to "3 s", 5 to "5 s", 8 to "8 s", NO_CLOCK to "No clock"))
+    val clock = timeToRespond("foursouls.clock")
     val bonusSouls = RuleOption.Switch("foursouls.bonusSouls", "Bonus souls", default = false)
     val wipesShop = RuleOption.Switch("foursouls.wipesShop", "Bosses wipe the shop", default = false)
 

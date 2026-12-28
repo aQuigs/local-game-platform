@@ -803,6 +803,72 @@ games.mousetrap.Phase.Roll
 games.mousetrap.Phase.Rolling mouse:table.Seat
 games.mousetrap.Phase.Sent from:kotlin.Int to:kotlin.Int
 games.mousetrap.Phase.Walking mouse:table.Seat left:kotlin.Int from:kotlin.Int
+games.munchkin.Aim games.munchkin.Aim.OfCard games.munchkin.Aim.OfFoe games.munchkin.Aim.OfPlayer games.munchkin.Aim.OfSide
+games.munchkin.Aim.OfCard copy:games.munchkin.Copy
+games.munchkin.Aim.OfFoe number:kotlin.Int
+games.munchkin.Aim.OfPlayer seat:table.Seat
+games.munchkin.Aim.OfSide isAgainst:kotlin.Boolean
+games.munchkin.Answer by:table.Seat option:games.munchkin.Option
+games.munchkin.Ask says:kotlin.String options:list<games.munchkin.Option> laid:list<games.munchkin.Copy>=
+games.munchkin.Asked question:games.munchkin.Question deed:games.munchkin.Deed from:games.munchkin.Table answers:list<games.munchkin.Answer?>
+games.munchkin.Card ORCS AMAZON BIGFOOT BULLROG CRABS DROOLING_SLIME FACE_SUCKER FLOATING_NOSE FLYING_FROGS GAZEBO GELATINOUS_OCTAHEDRON GHOULFIENDS HARPIES HIPPOGRIFF INSURANCE_SALESMAN KING_TUT LAME_GOBLIN LARGE_ANGRY_CHICKEN LAWYERS LEPERCHAUN MAUL_RAT MR_BONES NET_TROLL PIT_BULL PLATYCORE PLUTONIUM_DRAGON POTTED_PLANT PUKACHU SHRIEKING_GEEK SNAILS_ON_SPEED SQUIDZILLA STONED_GOLEM TONGUE_DEMON UNDEAD_HORSE UNSPEAKABLY_AWFUL_INDESCRIBABLE_HORROR WANNABE_VAMPIRE WIGHT_BROTHERS ANCIENT HUMONGOUS ENRAGED INTELLIGENT BABY DWARF ELF HALFLING HALF_BREED CLERIC THIEF WARRIOR WIZARD SUPER_MUNCHKIN CHANGE_CLASS CHANGE_RACE CHANGE_SEX CHICKEN_ON_YOUR_HEAD DUCK_OF_DOOM INCOME_TAX LOSE_1_BIG_ITEM LOSE_1_SMALL_ITEM LOSE_A_LEVEL LOSE_ARMOR LOSE_CLASS LOSE_FOOTGEAR LOSE_HEADGEAR LOSE_RACE LOSE_TWO_CARDS MALIGN_MIRROR TRULY_OBNOXIOUS_CURSE CHEAT DIVINE_INTERVENTION HELP_ME_OUT_HERE ILLUSION MATE OUT_TO_LUNCH WANDERING_MONSTER BAD_ASS_BANDANA BOOTS_OF_BUTT_KICKING BOOTS_OF_RUNNING_REALLY_FAST BOW_WITH_RIBBONS BROAD_SWORD BUCKLER_OF_SWASHING CHAINSAW_OF_BLOODY_DISMEMBERMENT CHEESE_GRATER_OF_PEACE CLOAK_OF_OBSCURITY DAGGER_OF_TREACHERY ELEVEN_FOOT_POLE FLAMING_ARMOR GENTLEMENS_CLUB HAMMER_OF_KNEECAPPING HELM_OF_COURAGE HORNY_HELMET HUGE_ROCK KNEEPADS_OF_ALLURE LEATHER_ARMOR LIMBURGER_AND_ANCHOVY_SANDWICH MACE_OF_SHARPNESS MITHRIL_ARMOR PANTYHOSE_OF_GIANT_STRENGTH POINTY_HAT_OF_POWER RAPIER_OF_UNFAIRNESS RAT_ON_A_STICK SANDALS_OF_PROTECTION SHIELD_OF_UBIQUITY SHORT_WIDE_ARMOR SINGING_AND_DANCING_SWORD SLIMY_ARMOR SNEAKY_BASTARD_SWORD SPIKY_KNEES STAFF_OF_NAPALM STEPLADDER SWISS_ARMY_POLEARM TUBA_OF_CHARM COTION_OF_PONFUSION DOPPLEGANGER ELECTRIC_RADIOACTIVE_ACID_POTION FLAMING_POISON_POTION FLASK_OF_GLUE FREEZING_EXPLOSIVE_POTION FRIENDSHIP_POTION INSTANT_WALL INVISIBILITY_POTION LOADED_DIE MAGIC_LAMP MAGIC_MISSILE NASTY_TASTING_SPORTS_DRINK POLLYMORPH_POTION POTION_OF_HALITOSIS PRETTY_BALLOONS SLEEP_POTION TRANSFERRAL_POTION WAND_OF_DOWSING WISHING_RING YUPPIE_WATER GOLD_PIECES BOIL_AN_ANTHILL BRIBE_GM_WITH_FOOD CONVENIENT_ADDITION_ERROR INVOKE_OBSCURE_RULES KILL_THE_HIRELING MUTILATE_THE_BODIES POTION_OF_GENERAL_STUDLINESS WHINE_AT_THE_GM HIRELING HOARD REALLY_IMPRESSIVE_TITLE STEAL_A_LEVEL
+games.munchkin.Chase seat:table.Seat foe:kotlin.Int mustRoll:kotlin.Boolean=
+games.munchkin.Claim okayed:list<table.Seat> holding:list<table.Seat>= turns:kotlin.Int=
+games.munchkin.Copy card:games.munchkin.Card number:kotlin.Int=
+games.munchkin.Deed games.munchkin.Deed.AsksForHelp games.munchkin.Deed.Claims games.munchkin.Deed.Dismisses games.munchkin.Deed.Drops games.munchkin.Deed.EndsTurn games.munchkin.Deed.Flees games.munchkin.Deed.Gives games.munchkin.Deed.HandsOver games.munchkin.Deed.KicksDoor games.munchkin.Deed.Lays games.munchkin.Deed.LooksForTrouble games.munchkin.Deed.Loots games.munchkin.Deed.NamesPrice games.munchkin.Deed.PicksSex games.munchkin.Deed.Plays games.munchkin.Deed.RollsToStart games.munchkin.Deed.Runs games.munchkin.Deed.SaysOkay games.munchkin.Deed.SaysReady games.munchkin.Deed.Sells games.munchkin.Deed.SitsDown games.munchkin.Deed.TakesHelp games.munchkin.Deed.Trades games.munchkin.Deed.Turns games.munchkin.Deed.Uses games.munchkin.Deed.Waits
+games.munchkin.Deed.AsksForHelp by:table.Seat
+games.munchkin.Deed.Claims by:table.Seat
+games.munchkin.Deed.Dismisses by:table.Seat foe:kotlin.Int paying:games.munchkin.Copy?=
+games.munchkin.Deed.Drops by:table.Seat copy:games.munchkin.Copy
+games.munchkin.Deed.EndsTurn by:table.Seat
+games.munchkin.Deed.Flees by:table.Seat
+games.munchkin.Deed.Gives by:table.Seat copy:games.munchkin.Copy to:table.Seat?
+games.munchkin.Deed.HandsOver by:table.Seat copy:games.munchkin.Copy
+games.munchkin.Deed.KicksDoor by:table.Seat raises:kotlin.Boolean=
+games.munchkin.Deed.Lays by:table.Seat copy:games.munchkin.Copy
+games.munchkin.Deed.LooksForTrouble by:table.Seat monster:games.munchkin.Copy
+games.munchkin.Deed.Loots by:table.Seat
+games.munchkin.Deed.NamesPrice by:table.Seat price:games.munchkin.Price?
+games.munchkin.Deed.PicksSex by:table.Seat sex:games.munchkin.Trait
+games.munchkin.Deed.Plays by:table.Seat copy:games.munchkin.Copy at:games.munchkin.Aim?=
+games.munchkin.Deed.RollsToStart by:table.Seat
+games.munchkin.Deed.Runs by:table.Seat foe:kotlin.Int leaving:games.munchkin.Copy?=
+games.munchkin.Deed.SaysOkay by:table.Seat
+games.munchkin.Deed.SaysReady by:table.Seat
+games.munchkin.Deed.Sells by:table.Seat
+games.munchkin.Deed.SitsDown by:table.Seat desk:games.munchkin.Desk?
+games.munchkin.Deed.TakesHelp by:table.Seat helper:table.Seat isCompelled:kotlin.Boolean=
+games.munchkin.Deed.Trades by:table.Seat with:table.Seat isAgreed:kotlin.Boolean
+games.munchkin.Deed.Turns by:table.Seat copy:games.munchkin.Copy
+games.munchkin.Deed.Uses by:table.Seat power:games.munchkin.Power copies:list<games.munchkin.Copy> at:games.munchkin.Aim?=
+games.munchkin.Deed.Waits by:table.Seat
+games.munchkin.Desk games.munchkin.Desk.Browsing games.munchkin.Desk.Pointing games.munchkin.Desk.Pricing games.munchkin.Desk.Selling games.munchkin.Desk.Trading
+games.munchkin.Desk.Browsing areDoors:kotlin.Boolean
+games.munchkin.Desk.Pointing
+games.munchkin.Desk.Pricing price:games.munchkin.Price=
+games.munchkin.Desk.Selling goods:list<games.munchkin.Copy>=
+games.munchkin.Desk.Trading with:table.Seat goods:list<games.munchkin.Copy>= isOffered:kotlin.Boolean=
+games.munchkin.Fight fighter:table.Seat foes:list<games.munchkin.Foe> helper:table.Seat?= price:games.munchkin.Price?= played:list<games.munchkin.Played>= spent:list<games.munchkin.Spent>= isAsking:kotlin.Boolean= prices:map<table.Seat,games.munchkin.Price?>= claim:games.munchkin.Claim?= chases:list<games.munchkin.Chase>?= left:kotlin.Int= earned:kotlin.Int= owed:list<games.munchkin.Owed>= retried:list<table.Seat>= caught:list<table.Seat>= lootsAfter:kotlin.Boolean=
+games.munchkin.Foe number:kotlin.Int copy:games.munchkin.Copy enhancers:list<games.munchkin.Copy>= mate:games.munchkin.Copy?=
+games.munchkin.Laid copy:games.munchkin.Copy isUsed:kotlin.Boolean= by:games.munchkin.Copy?=
+games.munchkin.Opening ready:list<table.Seat>= rolling:list<table.Seat>= rolls:map<table.Seat,kotlin.Int>=
+games.munchkin.Option games.munchkin.Option.OfCard games.munchkin.Option.OfPlayer games.munchkin.Option.Word
+games.munchkin.Option.OfCard copy:games.munchkin.Copy says:kotlin.String
+games.munchkin.Option.OfPlayer seat:table.Seat
+games.munchkin.Option.Word says:kotlin.String isPassing:kotlin.Boolean=
+games.munchkin.Owed seat:table.Seat levels:kotlin.Int treasures:kotlin.Int
+games.munchkin.Phase BEFORE AFTER LOOTING END
+games.munchkin.Played by:table.Seat copy:games.munchkin.Copy isAgainst:kotlin.Boolean=
+games.munchkin.Player level:kotlin.Int= sex:games.munchkin.Trait?= hand:list<games.munchkin.Copy>= laid:list<games.munchkin.Laid>= fresh:list<games.munchkin.Copy>= isDead:kotlin.Boolean= isReborn:kotlin.Boolean= desk:games.munchkin.Desk?=
+games.munchkin.Power BERSERK TURNING BACKSTAB THEFT CHARM
+games.munchkin.Price treasures:kotlin.Int= picksFirst:kotlin.Boolean= items:list<games.munchkin.Copy>=
+games.munchkin.Question asks:map<table.Seat,games.munchkin.Ask> waitsFor:list<table.Seat>= silence:games.munchkin.Answer?= isLong:kotlin.Boolean=
+games.munchkin.Spent by:table.Seat power:games.munchkin.Power on:table.Seat?=
+games.munchkin.Stock deck:list<games.munchkin.Copy> discard:list<games.munchkin.Copy>=
+games.munchkin.Table players:list<games.munchkin.Player> doors:games.munchkin.Stock treasures:games.munchkin.Stock turn:games.munchkin.Turn seed:kotlin.Long seconds:kotlin.Int?= listens:kotlin.Boolean= sharesWins:kotlin.Boolean= opening:games.munchkin.Opening?= fight:games.munchkin.Fight?= shown:list<games.munchkin.Copy>= thrown:games.munchkin.Thrown?= asked:games.munchkin.Asked?= told:table.Notice?= born:kotlin.Int= winners:list<table.Seat>=
+games.munchkin.Thrown seat:table.Seat face:kotlin.Int number:kotlin.Int
+games.munchkin.Trait HUMAN DWARF ELF HALFLING CLERIC THIEF WARRIOR WIZARD MALE FEMALE
+games.munchkin.Turn seat:table.Seat phase:games.munchkin.Phase= hasFought:kotlin.Boolean= hasDoubled:kotlin.Boolean= given:map<table.Seat,kotlin.Int>=
 games.netrunner.Access card:netrunner.Card thing:kotlin.Int?=
 games.netrunner.Action.Advances number:kotlin.Int
 games.netrunner.Action.Draws
@@ -1266,6 +1332,7 @@ rules.mastermind mastermind.codes=1 mastermind.codes=2 mastermind.codes=3 master
 rules.mexicantrain train.rounds=3 train.rounds=5 train.rounds=9 train.rounds=13 train.doubles=false train.doubles=true train.anywhere=false train.anywhere=true train.foot=false train.foot=true showMoves=false showMoves=true
 rules.monopoly monopoly.auctions=false monopoly.auctions=true monopoly.pot=false monopoly.pot=true monopoly.doubleGo=false monopoly.doubleGo=true monopoly.noJailRent=false monopoly.noJailRent=true monopoly.short=false monopoly.short=true
 rules.mousetrap
+rules.munchkin munchkin.listens=false munchkin.listens=true munchkin.sharesWins=false munchkin.sharesWins=true munchkin.clock=3 munchkin.clock=5 munchkin.clock=8 munchkin.clock=0
 rules.netrunner
 rules.noccanocca nocca.tall=0 nocca.tall=1 nocca.tall=2 nocca.tall=3 nocca.highest=2 nocca.highest=3 nocca.highest=4 nocca.higher=0 nocca.higher=1 nocca.higher=2 nocca.lower=0 nocca.lower=1 nocca.lower=2 nocca.setup=0 nocca.setup=1 nocca.setup=2 nocca.walls=0 nocca.walls=2 nocca.walls=4
 rules.ohhell ohhell.cards=5 ohhell.cards=7 ohhell.cards=10 ohhell.backUp=false ohhell.backUp=true ohhell.unevenBids=false ohhell.unevenBids=true ohhell.missesScoreNothing=false ohhell.missesScoreNothing=true
@@ -1354,7 +1421,7 @@ table.Agent RED BLUE BYSTANDER ASSASSIN
 table.Answer words:kotlin.String writers:list<table.Seat>= isReal:kotlin.Boolean=
 table.Bid count:kotlin.Int face:kotlin.Int?= suit:table.Suit?=
 table.CardColor RED YELLOW GREEN BLUE
-table.CardSet FOUR_SOULS FOUR_SOULS_GOLD_BOX FOUR_SOULS_PLUS FOUR_SOULS_REQUIEM UNO_NO_MERCY NETRUNNER HANABI MAGICAL_ATHLETE QUIDDLER WERE_DOOMED DOMINION
+table.CardSet FOUR_SOULS FOUR_SOULS_GOLD_BOX FOUR_SOULS_PLUS FOUR_SOULS_REQUIEM UNO_NO_MERCY NETRUNNER HANABI MAGICAL_ATHLETE QUIDDLER WERE_DOOMED DOMINION MUNCHKIN
 table.CardSign NUMBER LUCKY UNLUCKY PLUS TIMES MINUS DIVIDE SKIP SKIP_ALL REVERSE DISCARD_ALL WILD WILD_REVERSE_DRAW WILD_DRAW WILD_ROULETTE FREEZE FLIP HEART ONE_MORE SWAP STEAL DISCARD
 table.ChessRole PAWN KNIGHT BISHOP ROOK QUEEN KING
 table.Clack SNAP KICK TIP STEP TUB BOARD DIVE TOOTH CAGE FALL
@@ -1362,7 +1429,7 @@ table.Clacked clack:table.Clack at:kotlin.Int loud:kotlin.Int=
 table.Contenders players:kotlin.Int out:list<list<table.Seat>>=
 table.Dartboard.Dart x:kotlin.Int y:kotlin.Int turn:kotlin.Int
 table.Dartboard.Flight millis:kotlin.Int from:kotlin.Int
-table.Deck PLAYING OVAL MERCILESS BANDED NUMERAL DECO COURT LOYALTY MISSION TABLEAU CAMELOT QUEST REGALIA WEIMAR ARTICLES BALLOTS VILLAGE CAREER SALARY HOME STOCK PAPER NOISE PACE CANDY RESOURCE DEVELOPMENT PROGRESS INVASION TRADERS EVENT CLUES LOOT TREASURE MONSTER ROOM CORP RUNNER FIREWORKS RACERS DOOM ILLUMINATED SCRAWLED KINGDOM GOALS
+table.Deck PLAYING OVAL MERCILESS BANDED NUMERAL DECO COURT LOYALTY MISSION TABLEAU CAMELOT QUEST REGALIA WEIMAR ARTICLES BALLOTS VILLAGE CAREER SALARY HOME STOCK PAPER NOISE PACE CANDY RESOURCE DEVELOPMENT PROGRESS INVASION TRADERS EVENT CLUES LOOT TREASURE MONSTER ROOM CORP RUNNER FIREWORKS RACERS DOOM ILLUMINATED SCRAWLED KINGDOM DUNGEON_DOORS DUNGEON_TREASURES GOALS
 table.DeedGroup BROWN LIGHT_BLUE PINK ORANGE RED YELLOW GREEN DARK_BLUE RAILROAD UTILITY
 table.Desk.Football x:kotlin.Int y:kotlin.Int z:kotlin.Int= turned:kotlin.Int= tipped:kotlin.Int= rolled:kotlin.Int=
 table.DieShape SMALL MEDIUM LARGE CUBE FOUR EIGHT TEN TWELVE TWENTY ROUNDED

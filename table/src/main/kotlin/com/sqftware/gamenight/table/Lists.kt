@@ -14,3 +14,6 @@ fun List<String>.listed(): String = if (size < 2) joinToString() else "${dropLas
 
 /** The same, with [each] in place of the one [at] that index. */
 fun <T> List<T>.with(at: Int, each: T): List<T> = mapIndexed { index, it -> if (index == at) each else it }
+
+/** Without [item] if it is among these, and otherwise with it. */
+fun <T> Set<T>.toggled(item: T): Set<T> = if (item in this) this - item else this + item

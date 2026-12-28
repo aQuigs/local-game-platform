@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.toggled
 
 internal object Say {
     val bail = pay(BAIL)
@@ -158,5 +159,3 @@ private fun MonopolyState.trading(trade: Desk.Trading): List<Choice<MonopolyStat
 }
 
 private fun MonopolyState.touching(pile: PileId, next: Desk) = Move.Flip(pile, pile).then { copy(desk = next) }
-
-private fun <T> Set<T>.toggled(each: T) = if (each in this) this - each else this + each

@@ -35,6 +35,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.toggled
 
 // So many or more are one choice, since every game for more takes six as well
 private const val MANY = 6
@@ -73,8 +74,8 @@ private fun FilterSheet(filter: GameFilter, many: Int, onFilter: (GameFilter) ->
         val playing = setOfNotNull(filter.playing?.coerceAtMost(MANY))
 
         Picks(R.string.setup_players, (1..MANY).toList(), playing, { if (it == MANY) stringResource(R.string.home_or_more, it) else "$it" }) { onFilter(filter.copy(playing = it.takeIf { it !in playing })) }
-        Picks(R.string.difficulty, Difficulty.entries, filter.difficulties, { stringResource(it.title) }) { onFilter(filter.copy(difficulties = filter.difficulties.toggling(it))) }
-        Picks(R.string.length, Length.entries, filter.lengths, { stringResource(it.title) }) { onFilter(filter.copy(lengths = filter.lengths.toggling(it))) }
+        Picks(R.string.difficulty, Difficulty.entries, filter.difficulties, { stringResource(it.title) }) { onFilter(filter.copy(difficulties = filter.difficulties.toggled(it))) }
+        Picks(R.string.length, Length.entries, filter.lengths, { stringResource(it.title) }) { onFilter(filter.copy(lengths = filter.lengths.toggled(it))) }
         filter.sharing?.let { SwitchRow(stringResource(R.string.pass_and_play), it, "sharing") { isOn -> onFilter(filter.copy(sharing = isOn)) } }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -86,7 +87,6 @@ private fun FilterSheet(filter: GameFilter, many: Int, onFilter: (GameFilter) ->
     }
 }
 
-private fun <T> Set<T>.toggling(one: T) = if (one in this) this - one else this + one
 
 /** A chip for each of [all], under what they are [called], with those [picked] lit. [onPick] is told of the one touched. */
 @Composable

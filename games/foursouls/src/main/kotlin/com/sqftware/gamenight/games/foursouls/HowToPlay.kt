@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.foursouls
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.NO_CLOCK
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
