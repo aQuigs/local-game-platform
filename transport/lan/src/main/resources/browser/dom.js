@@ -7,7 +7,7 @@ const ABOVE = 8;
 const EDGE = 152;
 
 // What an element answers to, and the timer that what is drawn on it runs by, which are no attributes of it
-const PROPERTIES = ['onclick', 'onkeydown', 'onsubmit', 'onchange', 'timer'];
+const PROPERTIES = ['onclick', 'onkeydown', 'onsubmit', 'onchange', 'oninput', 'timer'];
 
 /** An element. Its children are elements or text, never markup: much of the text is what another player typed. */
 export function h(tag, attributes = {}, ...children) {
