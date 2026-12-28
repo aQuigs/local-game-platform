@@ -36,9 +36,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
@@ -46,6 +49,7 @@ import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -86,6 +90,7 @@ import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.isToRead
+import com.sqftware.gamenight.ui.pieces.around
 import com.sqftware.gamenight.ui.pieces.ChipStacks
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.CARD_CORNER
@@ -419,7 +424,7 @@ private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf
 /** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines, in an empty hole of a grid or among cards to choose from, but where a picked one goes, so can all the others, a felt says where one can bet, a peg in its hole is only taken back, and a space is lit as it is printed. */
 private fun PileView.isUnringed(whole: Touch.Whole) = isToBetOn || isOutlined || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE && !whole.takesPick || shade == Shade.CROSSING || shade == Shade.BETWEEN_DOTS || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
 
-private val PileView.isOutlined get() = (place as? PilePlace.Cell)?.shade == Shade.OUTLINED
+internal val PileView.isOutlined get() = (place as? PilePlace.Cell)?.shade == Shade.OUTLINED
 
 /** Whether all of it shows that it can be touched: a ring would fill so small a space. */
 private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 } == true && !kind.isCard
@@ -552,6 +557,18 @@ internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp, inset: Dp = 0.
     for ((ink, thickness) in listOf(Color.Black.copy(alpha = 0.75f) to stroke + 2.dp.toPx(), color to stroke)) {
         translate(-out / 2, -out / 2) { drawOutline(outline, ink, style = Stroke(thickness)) }
     }
+}
+
+/** Ringed along the edge of its own picture, whatever shape that has. */
+internal fun Modifier.contoured(width: Dp, color: Color): Modifier = drawWithContent {
+    val reach = width.toPx()
+
+    drawIntoCanvas { canvas ->
+        canvas.saveLayer(Rect(-reach, -reach, size.width + reach, size.height + reach), Paint().apply { colorFilter = ColorFilter.tint(color) })
+        for (turn in 0 until 360 step 45) around(Offset.Zero, reach, turn.toFloat()).let { (x, y) -> translate(x, y) { this@drawWithContent.drawContent() } }
+        canvas.restore()
+    }
+    drawContent()
 }
 
 /** For words on screen that a pile's own description says too. */

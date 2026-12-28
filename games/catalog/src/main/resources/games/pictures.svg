@@ -1734,6 +1734,20 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#4a2c14" stroke="#1e1b16" stroke-width="1.2" d="M36.912 45A2.088 2.088 0 1 1 41.088 45A2.088 2.088 0 1 1 36.912 45Z"/>
     </symbol>
 
+    <symbol id="CrackerBarrelPegGame" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#b98246" stroke="#1e1b16" d="M3 52L61 52L59.5 60L4.5 60Z"/>
+        <path fill="#ebc48a" stroke="#1e1b16" d="M32 7L61 52L3 52Z"/>
+        <path fill="#4a2a10" stroke="none" d="M30.3 15.5A1.7 1.4 0 1 0 33.7 15.5A1.7 1.4 0 1 0 30.3 15.5ZM25.1 23.5A1.7 1.4 0 1 0 28.5 23.5A1.7 1.4 0 1 0 25.1 23.5ZM30.3 31.5A1.7 1.4 0 1 0 33.7 31.5A1.7 1.4 0 1 0 30.3 31.5ZM14.7 39.5A1.7 1.4 0 1 0 18.1 39.5A1.7 1.4 0 1 0 14.7 39.5ZM35.5 39.5A1.7 1.4 0 1 0 38.9 39.5A1.7 1.4 0 1 0 35.5 39.5ZM19.9 47.5A1.7 1.4 0 1 0 23.3 47.5A1.7 1.4 0 1 0 19.9 47.5ZM51.1 47.5A1.7 1.4 0 1 0 54.5 47.5A1.7 1.4 0 1 0 51.1 47.5Z"/>
+        <path fill="#2350c8" stroke="#1e1b16" stroke-width="1.2" d="M36.1 24.1L35.8 17.5L33.6 14.0A3.6 2.6 0 1 1 40.8 14.0L38.6 17.5L38.3 24.1Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" stroke-width="1.2" d="M20.5 32.1L20.2 25.5L18.0 22.0A3.6 2.6 0 1 1 25.2 22.0L23.0 25.5L22.7 32.1Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" stroke-width="1.2" d="M41.3 32.1L41.0 25.5L38.8 22.0A3.6 2.6 0 1 1 46.0 22.0L43.8 25.5L43.5 32.1Z"/>
+        <path fill="#f7b816" stroke="#1e1b16" stroke-width="1.2" d="M25.7 40.1L25.4 33.5L23.2 30.0A3.6 2.6 0 1 1 30.4 30.0L28.2 33.5L27.9 40.1Z"/>
+        <path fill="#f7b816" stroke="#1e1b16" stroke-width="1.2" d="M46.5 40.1L46.2 33.5L44.0 30.0A3.6 2.6 0 1 1 51.2 30.0L49.0 33.5L48.7 40.1Z"/>
+        <path fill="#ee5320" stroke="#1e1b16" stroke-width="1.2" d="M10.1 48.1L9.8 41.5L7.6 38.0A3.6 2.6 0 1 1 14.8 38.0L12.6 41.5L12.3 48.1Z"/>
+        <path fill="#ee5320" stroke="#1e1b16" stroke-width="1.2" d="M30.9 48.1L30.6 41.5L28.4 38.0A3.6 2.6 0 1 1 35.6 38.0L33.4 41.5L33.1 48.1Z"/>
+        <path fill="#ee5320" stroke="#1e1b16" stroke-width="1.2" d="M41.3 48.1L41.0 41.5L38.8 38.0A3.6 2.6 0 1 1 46.0 38.0L43.8 41.5L43.5 48.1Z"/>
+    </symbol>
+
     <symbol id="Craps" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" stroke-width="3" d="M32 17C32 9.3 38.3 3 46 3C53.7 3 60 9.3 60 17C60 24.7 53.7 31 46 31C38.3 31 32 24.7 32 17Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="3" d="M37 17C37 15 38.6 13.4 40.6 13.4C42.6 13.4 44.2 15 44.2 17C44.2 19 42.6 20.6 40.6 20.6C38.6 20.6 37 19 37 17Z"/>

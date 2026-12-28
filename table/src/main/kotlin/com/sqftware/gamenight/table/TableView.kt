@@ -377,6 +377,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** Likewise with its lamp out, and with the way out at the end of ten numbered boards. */
     THEATER_DARK(120, 137, isFramed = false, isSteady = true),
     THEATER_DOOR(120, 137, isFramed = false, isSteady = true),
+
+    /** A wooden triangle with a hole for each of 15 golf tees, seen from in front and above, with bare table on either side of its far corner. */
+    PEGGAME(200, 200, isFramed = false, isDrawn = true),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

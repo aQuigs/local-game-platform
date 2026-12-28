@@ -30,11 +30,12 @@ data class Outline(val corners: List<Point>) {
     }
 }
 
-/** `tools/darktower.py`, `tools/shelves.html` and `tools/parcheesi.py` make their files. */
+/** `tools/darktower.py`, `tools/shelves.html`, `tools/parcheesi.py` and `tools/peggame.html` make their files. */
 private val darktower by lazy { outlinesIn("board/darktower.txt") }
 private val shelves by lazy { outlinesIn("board/shelves.txt") }
 private val shelfSets by lazy { outlinesIn("board/shelf_sets.txt") }
 private val parcheesi by lazy { outlinesIn("board/parcheesi.txt") }
+private val peggame by lazy { outlinesIn("board/peggame.txt") }
 
 private fun outlinesIn(path: String): Map<String, Outline> = stock(path).associate { line ->
     val words = line.split(' ')
@@ -48,6 +49,7 @@ val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
     PrintedBoard.SHELVES -> shelves
     PrintedBoard.SHELF_SETS -> shelfSets
     PrintedBoard.PARCHEESI -> parcheesi
+    PrintedBoard.PEGGAME -> peggame
     else -> emptyMap()
 }
 

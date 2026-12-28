@@ -101,6 +101,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.SlideBoard
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.inHand
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.table.seenAt
 import com.sqftware.gamenight.table.turns
@@ -824,14 +825,19 @@ internal val Glow?.color: Color
 /** A pile whose one piece takes up all of its cell but for a seam around it, and goes with the finger of a [drag] of it. */
 @Composable
 private fun FilledCell(pile: PileView, owner: SeatUi?, touch: Touch?, timer: Timer?, drag: Drag?, modifier: Modifier) {
+    val offer = (touch as? Touch.Pieces)?.offer
+    val isPicked = offer?.isPicked(pile.id, 0) == true
     val picking = if (touch is Touch.Pieces && touch.offer.canTouch(pile.id, 0)) Modifier.picking(touch, pile, 0, 0.dp) else Modifier
+    // What is printed there has no ring around the cell, so the piece itself has one
+    val ringed = if (pile.isOutlined && (isPicked || offer?.canPlay(pile.id, 0) == true && offer.shows(pile.id, 0))) Modifier.contoured(if (isPicked) Ring else Ring / 2, touchable) else Modifier
     val aimed = pile.turned[0].takeIf { pile.pieces.isEmpty() && 0 in pile.glow }
+    val shown = if (aimed != null) pile.copy(pieces = listOf(aimed)) else if (isPicked) pile.copy(pieces = pile.pieces.map { it?.inHand }) else pile
     val dragged = if (drag == null) Modifier else Modifier.graphicsLayer { if (drag.holds(PiecePlace(pile.id, 0))) drag.by.let { translationX = it.x; translationY = it.y } }
 
     Box(modifier.then(dragged).padding(1.dp).pile(pile, owner, touch, 0.dp).then(picking)) {
         val solid = if (aimed != null) AIMED else if (0 in pile.faded) PASSED else 1f
 
-        Filling(if (aimed == null) pile else pile.copy(pieces = listOf(aimed)), timer, Modifier.alpha(solid).then(if (pile.kind.look is FillingLook) Modifier.unseenOnItsWay(PiecePlace(pile.id, 0)) else Modifier))
+        Filling(shown, timer, Modifier.alpha(solid).then(ringed).then(if (pile.kind.look is FillingLook) Modifier.unseenOnItsWay(PiecePlace(pile.id, 0)) else Modifier))
     }
 }
 

@@ -1,0 +1,322 @@
+<!doctype html>
+<!--
+Draws the peg game of Cracker Barrel's tables, after photos of a real one, with its holes and its words where they lie on that: the board as PrintedBoard.PEGGAME has it, and its golf tees as
+TokenSheet.GOLFTEES has them, a column for each color, and the ring that lights a hole. tools/vectors.py writes both in app/src/main/res/raw. Each hole is as its outline
+in table/src/main/resources/board/peggame.txt, which `outlines` is, by its row from the top and its place in that, in thousandths of how wide the board is. All is measured in spaces from
+one hole to the next.
+-->
+<meta charset="utf-8">
+<body style="margin: 0; background: #1d5c3f">
+<script type="module">
+// Of the board, in its cells, and how many pixels there are to one
+const COLUMNS = 200, ROWS = 200, PIXELS = 5;
+
+// Where a tee stands in its picture and lies in it, in those cells
+const STANDING = { wide: 20, tall: 50, foot: 47 };
+const LYING = { wide: 66, tall: 20 };
+const RING = { wide: 32, tall: 24 };
+
+// How far one that is picked is pulled out, which leaves its head in its picture
+const PULLED = 4;
+
+const SIDE = 5, BACK = Math.sqrt(3) / 2;
+const EDGE = .44, THICK = .7, HOLE = .105;
+// Around a hole, clear of the tees in front of it
+const OUTLINE = .19;
+const TEE = { tall: 1.9, foot: .085, neck: .105, head: .275, rim: .17, flare: .8 };
+
+// From in front and above, high enough that no tee hides a hole
+const PITCH = 58 * Math.PI / 180, AWAY = 22, ZOOM = 760, DOWN = 171;
+const [SIN, COS] = [Math.sin(PITCH), Math.cos(PITCH)];
+
+const WORDS = [
+    ['JUMP ALL BUT ONE GAME', 1.65, 2.65, 700],
+    ['JUMP EACH TEE AND REMOVE IT', 1.43, 2.69, 400],
+    ['LEAVE ONLY ONE YOU’RE GENIUS', 1.21, 2.84, 400],
+    ['LEAVE TWO AND YOU’RE PURTY SMART', 1, 3.25, 400],
+    ['LEAVE THREE AND YOU’RE JUST PLAIN DUMB', .78, 3.75, 400],
+    ['LEAVE FOUR OR MOR’N YOU’RE JUST PLAIN', .56, 3.63, 400],
+    ['“EG-NO-RA-MOOSE”', .34, 1.66, 400],
+    ['CRACKER BARREL OLD COUNTRY STORE', .04, 3.9, 400],
+];
+
+const COLORS = [
+    { lit: '#4a72e0', body: '#1f49bd', dark: '#16348f', deep: '#10276e' },
+    { lit: '#ffffff', body: '#e9e9ea', dark: '#bcbec4', deep: '#a0a3ab' },
+    { lit: '#ffe06a', body: '#fcbc14', dark: '#dc9a0a', deep: '#bb7f06' },
+    { lit: '#ff9a63', body: '#f0501c', dark: '#c93c10', deep: '#a32e0b' },
+];
+
+const range = (many, each) => Array.from({ length: many }, (_, at) => each(at));
+
+function canvas(title, wide, tall) {
+    const made = Object.assign(document.createElement('canvas'), { width: wide, height: tall, title, id: title });
+    document.body.append(made);
+
+    return made.getContext('2d');
+}
+
+/** Where a point so far right of the middle, back from the row in front and up is seen, in cells. */
+function seen(right, back, up = 0) {
+    const far = AWAY + back * COS - up * SIN;
+
+    return [COLUMNS / 2 + ZOOM * right / far, DOWN - ZOOM * (back * SIN + up * COS) / far];
+}
+
+function trace(g, points) {
+    g.beginPath();
+    for (const point of points) g.lineTo(...seen(...point));
+    g.closePath();
+}
+
+const ring = (right, back, radius, up = 0, many = 40) => range(many, (at) => [right + radius * Math.cos(at / many * 2 * Math.PI), back + radius * Math.sin(at / many * 2 * Math.PI), up]);
+
+function graded(g, from, to, ...stops) {
+    const it = g.createLinearGradient(...from, ...to);
+    stops.forEach(([at, color]) => it.addColorStop(at, color));
+
+    return it;
+}
+
+function fill(g, style) { g.fillStyle = style; g.fill(); }
+function stroke(g, style, wide) { Object.assign(g, { strokeStyle: style, lineWidth: wide, lineJoin: 'round', lineCap: 'round' }).stroke(); }
+
+/** An oval clockwise from its right, all four quarters of it or the first so many. In curves, since what tools/vectors.py makes of an arc does not stretch with its picture. */
+function oval(g, x, y, across, down, quarters = 4) {
+    const bend = .5523;
+    g.moveTo(x + across, y);
+    range(quarters, (quarter) => {
+        const [cos, sin] = [[1, 0], [0, 1], [-1, 0], [0, -1]][quarter];
+        const at = (along, aside) => [x + across * (cos * along - sin * aside), y + down * (sin * along + cos * aside)];
+        g.bezierCurveTo(...at(1, bend), ...at(bend, 1), ...at(0, 1));
+    });
+}
+
+/** As good as random from 0 to 1, but the same each time. */
+let seed = 7;
+const any = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+const HOLES = range(SIDE, (row) => range(row + 1, (at) => ({ name: `${row + 1}${at + 1}`, right: at - row / 2, back: (SIDE - 1 - row) * BACK }))).flat();
+
+const WIDE = SIDE / 2 - .5 + EDGE * Math.sqrt(3), TOP = (SIDE - 1) * BACK + 2 * EDGE;
+const FACE = [[-WIDE, -EDGE], [WIDE, -EDGE], [0, TOP]];
+
+/** How far to either side the face goes, so far back. */
+const reach = (back) => WIDE * (TOP - back) / (TOP + EDGE);
+
+/** Lines of the grain, which runs across, bent a little about a knot that is out of sight. */
+function grain(g) {
+    for (let back = -EDGE + .05; back < TOP - .1; back += .045 + any() * .09) {
+        const [far, bend, wave] = [reach(back) - .02, (any() - .5) * .05, any() * 6];
+        g.beginPath();
+        range(9, (at) => {
+            const right = -far + 2 * far * at / 8;
+            g.lineTo(...seen(right, Math.max(-EDGE, back + Math.sin(right * .8 + wave) * bend)));
+        });
+        stroke(g, `rgba(150, 92, 38, ${(.05 + any() * .14).toFixed(2)})`, .25 + any() * .6);
+    }
+}
+
+/** Each letter lies on the board by itself, as it is seen from there. */
+function burn(g, [words, back, wide, weight]) {
+    const SIZE = 100;
+    g.font = `${weight} ${SIZE}px Helvetica Neue`;
+    const each = [...words].map((letter) => g.measureText(letter).width);
+    const tall = .165;
+    const scale = tall / SIZE;
+    const gap = (wide - each.reduce((sum, one) => sum + one, 0) * scale) / (each.length - 1);
+    let right = -wide / 2;
+
+    each.forEach((width, at) => {
+        const [x, y] = seen(right, back - .06);
+        const [ax, ay] = seen(right + .01, back - .06);
+        const [ux, uy] = seen(right, back - .05);
+        g.save();
+        g.transform((ax - x) * 100 * scale, (ay - y) * 100 * scale, (x - ux) * 100 * scale, (y - uy) * 100 * scale, x, y);
+        g.fillStyle = 'rgba(122, 68, 26, .86)';
+        if (words[at] !== ' ') g.fillText(words[at], 0, 0);
+        g.restore();
+        right += width * scale + gap;
+    });
+}
+
+function board() {
+    const g = canvas('peggame', COLUMNS * PIXELS, ROWS * PIXELS);
+    g.scale(PIXELS, PIXELS);
+    const [left, right] = [seen(-WIDE, -EDGE), seen(WIDE, -EDGE)];
+    const [low, end] = [seen(-WIDE, -EDGE, -THICK), seen(WIDE, -EDGE, -THICK)];
+
+    // Its shade on the table
+    for (const [by, solid] of [[4.5, .07], [3, .1], [1.5, .15]]) {
+        g.beginPath();
+        for (const [x, y] of [[low[0] - by, low[1] + by * .7], [end[0] + by, end[1] + by * .7], [right[0] + by, right[1]], [seen(0, TOP)[0], seen(0, TOP)[1] - by], [left[0] - by, left[1]]]) g.lineTo(x, y);
+        g.closePath();
+        fill(g, `rgba(0, 0, 0, ${solid})`);
+    }
+
+    // The edge in front, sawn across the grain
+    g.beginPath();
+    for (const point of [left, right, end, low]) g.lineTo(...point);
+    g.closePath();
+    fill(g, graded(g, [0, left[1]], [0, low[1]], [0, '#d9a765'], [.12, '#cf9a58'], [1, '#a87238']));
+    for (let at = 0; at < 26; at++) {
+        const [part, from, far] = [any(), any() * .8, .1 + any() * .5];
+        const across = (along) => left[0] + (right[0] - left[0]) * Math.min(along, 1);
+        const y = left[1] + (low[1] - left[1]) * (.08 + part * .84);
+        g.beginPath();
+        g.moveTo(across(from) + 1, y);
+        g.lineTo(across(from + far) - 1, y + (any() - .5) * 1.2);
+        stroke(g, `rgba(110, 64, 22, ${(.08 + any() * .16).toFixed(2)})`, .3 + any() * .5);
+    }
+
+    trace(g, FACE);
+    fill(g, graded(g, seen(-WIDE, TOP), seen(WIDE, -EDGE), [0, '#edc58c'], [.45, '#e8bb7e'], [1, '#dcaa69']));
+    grain(g);
+    trace(g, FACE);
+    stroke(g, 'rgba(255, 232, 190, .75)', .5);
+
+    WORDS.forEach((line) => burn(g, line));
+
+    for (const { right: x, back } of HOLES) {
+        trace(g, ring(x, back, HOLE * 1.16));
+        fill(g, 'rgba(120, 70, 28, .5)');
+        trace(g, ring(x, back, HOLE));
+        fill(g, graded(g, seen(x, back + HOLE), seen(x, back - HOLE), [0, '#2c1708'], [.6, '#54300f'], [1, '#8a5a28']));
+    }
+}
+
+/** A tee so far along it from its foot to its head, to either side of the line it lies on. */
+const PROFILE = (() => {
+    const { tall, foot, neck, head, rim, flare } = TEE;
+    const under = tall - rim;
+    const curve = range(9, (at) => at / 8).map((part) => [under - flare + flare * part, neck + (head * .93 - neck) * part ** 2]);
+
+    return [[0, foot], ...curve];
+})();
+
+function shaded(g, x, half, ink) {
+    return graded(g, [x - half, 0], [x + half, 0], [0, ink.dark], [.22, ink.body], [.42, ink.lit], [.62, ink.body], [1, ink.dark]);
+}
+
+/** The hollow of a head, with the star molded in it. */
+function cup(g, x, y, across, down, ink) {
+    const round = (part, by = 0) => { g.beginPath(); oval(g, x, y + by, across * part, down * part); };
+
+    round(1);
+    fill(g, graded(g, [x - across, y - down], [x + across, y + down], [0, ink.lit], [.5, ink.body], [1, ink.body]));
+    round(.78);
+    fill(g, graded(g, [x, y - down], [x, y + down], [0, ink.deep], [.5, ink.dark], [1, ink.body]));
+    round(.5, down * .12);
+    fill(g, ink.dark);
+    g.beginPath();
+    range(8, (at) => {
+        const [turn, far] = [at / 8 * 2 * Math.PI - Math.PI / 2, at % 2 ? .16 : .44];
+        g.lineTo(x + across * far * Math.cos(turn), y + down * (.1 + far * Math.sin(turn)));
+    });
+    g.closePath();
+    fill(g, ink.body);
+}
+
+function standing(g, ink, pulled = 0) {
+    const unit = ZOOM / AWAY;
+    const [x, foot] = [STANDING.wide / 2, STANDING.foot - pulled];
+    const at = (up) => foot - up * unit * COS;
+    const { tall, head, rim } = TEE;
+    const [across, down] = [head * unit, head * unit * SIN];
+
+    // Its shade on the wood around the hole, which stays clear of the picture below. A ring around one that is pulled out would fill it
+    if (!pulled) {
+        g.beginPath();
+        oval(g, x + .6, foot, TEE.foot * unit * 1.35, TEE.foot * unit * 1.02 * SIN);
+        fill(g, 'rgba(50, 24, 4, .22)');
+    }
+
+    g.beginPath();
+    g.moveTo(x - TEE.foot * unit, foot);
+    for (const [up, half] of PROFILE) g.lineTo(x - half * unit, at(up));
+    for (const [up, half] of [...PROFILE].reverse()) g.lineTo(x + half * unit, at(up));
+    if (pulled) g.lineTo(x, foot + pulled);
+    else g.quadraticCurveTo(x, foot + TEE.foot * unit * 1.3, x - TEE.foot * unit, foot);
+    g.closePath();
+    fill(g, shaded(g, x, across * .75, ink));
+
+    // The side of the rim, down to where the neck starts
+    g.beginPath();
+    oval(g, x, at(tall - rim), across, down, 2);
+    g.lineTo(x - across, at(tall));
+    g.lineTo(x + across, at(tall));
+    g.closePath();
+    fill(g, shaded(g, x, across, ink));
+    cup(g, x, at(tall), across, down, ink);
+}
+
+function lying(g, ink) {
+    const unit = ZOOM / AWAY;
+    const y = LYING.tall / 2 - .3, from = 2;
+    const at = (along) => from + along * unit * .93;
+    const { tall, head, rim } = TEE;
+    const lit = graded(g, [0, y - head * unit], [0, y + head * unit], [0, ink.body], [.36, ink.lit], [.55, ink.body], [1, ink.dark]);
+
+    const body = (by, aside) => {
+        g.beginPath();
+        g.moveTo(at(0) + aside, y + by);
+        for (const [along, half] of PROFILE) g.lineTo(at(along) + aside, y + by - half * unit);
+        g.lineTo(at(tall - rim) + aside, y + by - head * unit);
+        g.lineTo(at(tall) + aside, y + by - head * unit);
+        g.lineTo(at(tall) + aside, y + by + head * unit);
+        g.lineTo(at(tall - rim) + aside, y + by + head * unit);
+        for (const [along, half] of [...PROFILE].reverse()) g.lineTo(at(along) + aside, y + by + half * unit);
+        g.closePath();
+    };
+
+    body(.6, .5);
+    fill(g, 'rgba(0, 0, 0, .3)');
+    body(0, 0);
+    fill(g, lit);
+    g.beginPath();
+    g.moveTo(at(tall - rim), y - head * unit);
+    g.lineTo(at(tall - rim), y + head * unit);
+    stroke(g, ink.dark, .35);
+    cup(g, at(tall), y, head * unit * .26, head * unit, ink);
+}
+
+function tees() {
+    // All in pictures of one size, each stretched to its own place as it is drawn there
+    const [wide, tall] = [LYING.wide * PIXELS, STANDING.tall * PIXELS];
+    const g = canvas('golftees', wide * COLORS.length, tall * 5);
+    const drawIn = (column, row, size, draw) => {
+        g.save();
+        g.translate(wide * column, tall * row);
+        g.scale(wide / size.wide, tall / size.tall);
+        draw();
+        g.restore();
+    };
+
+    COLORS.forEach((ink, column) => {
+        drawIn(column, 0, STANDING, () => standing(g, ink));
+        drawIn(column, 1, STANDING, () => standing(g, ink, PULLED));
+        drawIn(column, 2, LYING, () => lying(g, ink));
+        drawIn(column, 3, LYING, () => {
+            g.translate(LYING.wide, 0);
+            g.scale(-1, 1);
+            lying(g, ink);
+        });
+    });
+
+    drawIn(0, 4, RING, () => {
+        const unit = ZOOM / AWAY;
+        g.beginPath();
+        oval(g, RING.wide / 2, RING.tall / 2, OUTLINE * unit, OUTLINE * unit * SIN);
+        stroke(g, 'rgba(0, 0, 0, .6)', 2.4);
+        stroke(g, '#ffd54a', 1.5);
+    });
+}
+
+board();
+tees();
+
+/** From the upper left corner of the square at the foot of the picture. */
+const thousandths = ([x, y]) => [x, y - (ROWS - COLUMNS)].map((cells) => Math.round(cells / COLUMNS * 1000)).join();
+
+window.outlines = HOLES.map(({ name, right, back }) => `${name} ${ring(right, back, OUTLINE, 0, 8).map((point) => thousandths(seen(...point))).join(' ')}`).join('\n') + '\n';
+</script>

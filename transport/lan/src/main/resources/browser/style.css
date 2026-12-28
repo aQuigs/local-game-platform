@@ -418,6 +418,8 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 [data-beside-hand=true] .far .secret { color: var(--ink); }
 .name.away span { opacity: .6; }
 button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; color: inherit; box-shadow: 0 0 0 2px var(--gold); }
+/* Its seat is as narrow as the name without that padding */
+.far button.name { max-width: calc(100% + 20px); }
 .near button.name { margin: 0 -2px; padding: 0 2px; border-radius: 6px; }
 .name.partner span { padding: 0 .6em; border-radius: 99px; background: var(--cream); color: var(--ink); }
 /* The tag reaches past the name, rather than take room from it or move those beside it */
@@ -1131,6 +1133,9 @@ div.cell.fan { pointer-events: none; }
 .card.panel { color: #fff; font: 700 1em/1.1 Jost, sans-serif; }
 .card.filling.can { outline: 2px solid var(--gold); outline-offset: -2px; }
 .card.filling.picked, .cell.picked .card.filling { outline: 5px solid var(--gold); outline-offset: -3px; }
+/* Along the edge of its picture where that is not the shape of its cell, as the app's `contoured` has it */
+.outlined .card.model:is(.can, .picked) { --ring: 1.5px; outline: 0; filter: drop-shadow(var(--ring) 0 var(--gold)) drop-shadow(calc(var(--ring) * -1) 0 var(--gold)) drop-shadow(0 var(--ring) var(--gold)) drop-shadow(0 calc(var(--ring) * -1) var(--gold)); }
+.outlined .card.model.picked { --ring: 2.5px; }
 .card.filling.dim { opacity: .22; filter: none; }
 /* A section, a token or a model that nothing is played from or to lets a touch through to what lies along its edges, or behind it */
 .board div.cell.stack:not(.kept):has(> .slot > :is(.section, .token, .model)) { pointer-events: none; }
@@ -1418,7 +1423,7 @@ button.slideboard { cursor: pointer; }
         .far .name { height: 2.8em; gap: 0 8px; text-align: center; }
         .far .name > * { flex: none; max-width: 100%; }
         .far .name small { line-height: 1.1; }
-        .far button.name { margin: 0; padding: 0; box-shadow: none; }
+        .far button.name { max-width: 100%; margin: 0; padding: 0; box-shadow: none; }
         .far button.name span { border-radius: 4px; outline: 2px solid var(--gold); }
         .controls { align-content: flex-end; }
 

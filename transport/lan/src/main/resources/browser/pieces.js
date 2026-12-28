@@ -553,13 +553,13 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
 
 /** A token stretched to whatever shape its place is, as the app's ModelLook draws it. */
 function drawModel(pile, position, looks = '') {
-    const { picture, name, turn } = pile.pieces[position];
+    const { picture, held = picture, name, turn } = pile.pieces[position];
 
     const hangs = Boolean(sheetOf(picture)?.[5]);
     // Never by the time of day, since a page drawn again keeps its pieces, and they would jump
     const sway = hangs ? `; --into: ${-(picture * 370 % 1900)}ms` : '';
 
-    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${hangs ? 'hangs' : ''} ${looks}`, role: 'img', 'aria-label': name, 'data-hangs': hangs ? dieAt(pile, position) : undefined, style: `${tokenAt(picture, turn)}${sway}` });
+    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${hangs ? 'hangs' : ''} ${looks}`, role: 'img', 'aria-label': name, 'data-hangs': hangs ? dieAt(pile, position) : undefined, style: `${tokenAt(looks.includes('picked') ? held : picture, turn)}${sway}`, ...(!hangs && followed(pile, name)) });
 }
 
 function drawToken(pile, position, looks = '', onclick = undefined) {

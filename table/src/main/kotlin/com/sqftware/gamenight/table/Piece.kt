@@ -768,6 +768,9 @@ enum class TokenSheet(
 
     /** The tiles of Hive: a queen bee, a spider, a beetle, a grasshopper, an ant, a mosquito, a ladybug and a pillbug, on white and then on black. */
     HIVETILES(8, 2, isDrawn = true),
+
+    /** A golf tee in blue, white, yellow and orange: as it stands in a hole, as it is pulled out of that, and as it lies with its head to the right and to the left. Then a ring to light a hole. */
+    GOLFTEES(4, 5, isDrawn = true),
     ;
 
     /** The [Token.picture] of each of its pieces as it is turned so many degrees clockwise, for those that have one. */
