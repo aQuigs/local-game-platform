@@ -171,7 +171,8 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             // Where a finger is lifted may be well past where it was last seen to move
             val end = currentEvent.changes.firstOrNull { it.id == last.id }?.position ?: last.position
             val hasSlid = farthest < viewConfiguration.minimumTouchTargetSize.width.toPx() / 2
-            val on = if (isDropped) lies.slidOn(down.position, end).takeIf { hasSlid } ?: lies.pileAt(end, from, drag.by) else null
+            val by = drag.by + end - last.position
+            val on = if (isDropped) lies.slidOn(down.position, end).takeIf { hasSlid } ?: lies.pileAt(end, from, by) else null
             val onto = lies.pieceAt(end)?.takeIf { it.pile == on }?.position
             // What else is picked is not what was dragged
             val to: (() -> Unit)? = when (val found = now[on].takeIf { isTouched }) {
@@ -181,7 +182,7 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             }
 
             if (to == null) {
-                if (canArrange && on == from.pile) lies.arrange(drag.positions, from.position, drag.by + end - last.position)
+                if (canArrange && on == from.pile) lies.arrange(drag.positions, from.position, by)
                 // Dropped where it was, it was only touched
                 if (hasPicked && (canArrange || on != from.pile)) touch()?.onTouch?.invoke(from.position)
                 drag.putBack()

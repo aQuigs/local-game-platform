@@ -128,8 +128,14 @@ data class Lie(val middle: Offset, val high: Float, val turn: Float = 0f, val wi
         return abs(x) <= wide / 2 && abs(y) <= high / 2
     }
 
-    /** As long as it is, in the shape of [other]. */
-    fun shapedAs(other: Lie) = (maxOf(wide, high) / maxOf(other.wide, other.high)).let { copy(high = other.high * it, wide = other.wide * it) }
+    /** As long as it is in a cell of a board [from] which it goes, in the shape it will have in another. */
+    fun reshaped(from: PilePlace?, to: PilePlace?): Lie {
+        if (from !is PilePlace.Cell || to !is PilePlace.Cell) return this
+        val (across, down) = wide * to.columns / from.columns to high * to.rows / from.rows
+        val scale = maxOf(wide, high) / maxOf(across, down)
+
+        return copy(high = down * scale, wide = across * scale)
+    }
 
     /** Part of the way [to] another, turning no farther than it has to. */
     fun toward(to: Lie, part: Float) = Lie(lerp(middle, to.middle, part), lerp(high, to.high, part), turn + part * ((to.turn - turn + 180).mod(360f) - 180), lerp(wide, to.wide, part))
@@ -361,7 +367,9 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView, left: Set<Pi
         val quickly = if (longest == null || to in glides) span else 0f..(FLIGHT_MILLIS.toFloat() / longest).coerceAtMost(1f)
 
         // Drawn as it now is, so one turned end to end sets out the other way up, to look as it did
-        val lay = drawn[from]?.let { if (now[to].isTurnedFrom(before[from])) it.copy(turn = it.turn + 180) else it }
+        val turned = drawn[from]?.let { if (now[to].isTurnedFrom(before[from])) it.copy(turn = it.turn + 180) else it }
+        // The picture of one that fills its place is already that for where it goes, and the shape it had would squash it
+        val lay = now.pile(to.pile)?.takeIf { it.kind.look.isFilling }?.let { turned?.reshaped(before.pile(from.pile)?.place, it.place) } ?: turned
 
         val isRaised = now.isOnBoard(to.pile) && to !in glides
 
@@ -461,12 +469,7 @@ fun Flying(flight: Flight, view: TableView) {
                             val part = FastOutSlowInEasing.transform(leg.part(flight.progress.value))
                             // One that takes up where it was and more grows from its middle
                             val grows = to != null && to.high > from.high * 2 && (to.middle - from.middle).getDistance() < to.high
-                            val start = when {
-                                grows -> from.copy(middle = to.middle)
-                                // Its picture is already the one for where it goes, which the shape it had would squash
-                                to != null && look.isFilling -> from.shapedAs(to)
-                                else -> from
-                            }
+                            val start = if (grows) from.copy(middle = to.middle) else from
                             val cell = drawn.piles[leg.to.pile]
                             val at = if (to != null && cell != null && leg.via.isNotEmpty()) glided(start, to, cell, leg.via, part) else start.toward(to ?: start, part)
 

@@ -9,7 +9,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.drag
 import com.sqftware.gamenight.games.peggame.PegGame
@@ -129,6 +131,22 @@ class ModelTest {
 
         compose.drag(held, held + Offset(square.width * 1.1f, -square.height))
         assertEquals(listOf(plays[1]), played)
+    }
+
+    @Test
+    fun itIsDroppedWhereTheFingerLiftedThoughItWasNotSeenToGetThere() {
+        show()
+        val square = bounds(squares[0])
+        val held = bounds(ship).run { Offset(left + width / 6, center.y) }
+
+        // Not at once, for the table to be drawn with it picked
+        compose.onRoot().performTouchInput { down(held) }
+        compose.onRoot().performTouchInput { moveBy(Offset(0f, -viewConfiguration.touchSlop * 2)) }
+        compose.onRoot().performTouchInput {
+            updatePointerTo(0, held + Offset(square.width, -square.height))
+            up()
+        }
+        compose.runOnIdle { assertEquals(listOf(plays[1]), played) }
     }
 
     @Test
