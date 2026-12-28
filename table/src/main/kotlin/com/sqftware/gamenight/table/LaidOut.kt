@@ -12,11 +12,11 @@ fun inOneRow(many: Int, from: Int, to: Int, top: Int, high: Int): List<PilePlace
 
 /**
  * There, a cell for each card of some groups, by how [many] are in each and how [broad] those are, over all of a table so many cells [across] and [down]: each group from a row of its
- * own on, and all as high as they can be, up to so many.
+ * own on, and all as high as they can be, up to so many. At least so many cells lie [apart] one row from the next, as for a word at the foot of a card.
  */
-fun inRows(many: List<Int>, across: Int, down: Int, most: Int = down, broad: List<Int> = many.map { 1 }): List<PilePlace.Cell> {
+fun inRows(many: List<Int>, across: Int, down: Int, most: Int = down, broad: List<Int> = many.map { 1 }, apart: Int = 0): List<PilePlace.Cell> {
     fun rows(tall: Int) = many.zip(broad).flatMap { (many, broad) -> List(many) { it }.chunked(across / (tall * broad)) { it.size to broad } }
-    val tall = (minOf(most, across / broad.max()) downTo 1).first { rows(it).size * it <= down }
+    val tall = (minOf(most, across / broad.max()) downTo 1).first { rows(it).size * (it + apart) <= down }
     val rows = rows(tall)
     val high = down / rows.size
 

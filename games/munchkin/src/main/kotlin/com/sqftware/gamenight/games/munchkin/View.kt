@@ -36,6 +36,9 @@ private const val SIDE = 7
 /** How high a card is at most that is laid out to be picked, for a word at its foot to stay a small one. */
 private const val LAID = 17
 
+/** The room that such a word has over the row below. */
+private const val FOOT = 2
+
 /** Between the decks, how high the monsters lie, and at most how wide each, over what each side comes to and what was played for it. */
 private const val FOES = 16
 internal const val FOE = 13
@@ -156,7 +159,10 @@ private fun Table.spread(by: Seat): List<List<Spread>> {
 private fun Table.laidOut(by: Seat): List<PileView> {
     val rows = spread(by).ifEmpty { return emptyList() }
 
-    return rows.flatten().zip(inRows(rows.map { it.size }, ACROSS, DOWN, most = LAID)).mapIndexed { index, (card, cell) ->
+    // Kept before any card has a word too, for none to move as it gets one
+    val apart = if (this[by].desk is Desk.Browsing) 0 else FOOT
+
+    return rows.flatten().zip(inRows(rows.map { it.size }, ACROSS, DOWN, most = LAID, apart = apart)).mapIndexed { index, (card, cell) ->
         lying(laidPile(index, by), listOf(card.copy.piece), cell.over()).copy(tags = card.tag?.let { mapOf(0 to Tag(it)) }.orEmpty())
     } + cover(ACROSS, DOWN).copy(id = PileId("laid out", by))
 }
