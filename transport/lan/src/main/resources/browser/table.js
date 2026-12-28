@@ -850,11 +850,15 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                     showing.tiebreaks?.[index] && h('small', {}, `Tiebreaker: ${named(showing.tiebreaks[index])}`))))),
             nightScores(place),
             watching && h('p', {}, watching),
-            h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.host} to start`),
-            showing.results && h('button', { onclick: () => act.read('stats') }, 'Stats'),
-            h('button', { onclick: () => act.setAside(true) }, 'See the table'),
-            chatButton(chat, act),
-            h('button', { onclick: act.leave }, 'Leave'),
+            h('footer', {},
+                h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.host} to start`),
+                h('div', { class: 'doors' },
+                    showing.results && h('button', { onclick: () => act.read('stats') }, 'Stats'),
+                    h('button', { onclick: () => act.setAside(true) }, 'See the table'),
+                    chatButton(chat, act),
+                    h('button', { onclick: act.leave }, 'Leave'),
+                ),
+            ),
         ));
     }
 

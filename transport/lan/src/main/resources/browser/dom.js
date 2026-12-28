@@ -61,8 +61,11 @@ export function sayWhy(box, words) {
     unsay = tip(box, words, REFUSED);
 }
 
-/** Something over the whole page, which a click anywhere on it closes, unless `onclick` is choosier. */
-export const overAll = (title, content, onclick, looks = '') => h('div', { class: 'over', onclick }, h('section', { class: `sheet ${looks}` }, h('h1', {}, title), content, h('button', { class: 'main' }, 'Close')));
+/** A `sheet` over the whole page, which a click beside it closes, but none on what it says. */
+export const overlay = (sheet, close, looks = '') => h('div', { class: `over ${looks}`, onclick: ({ target }) => { if (target.matches('.over')) close(); } }, sheet);
+
+/** Something to read over the whole page, with a button to `close` it that stays in view. */
+export const overAll = (title, content, close, looks = '') => overlay(h('section', { class: `sheet ${looks}` }, h('h1', {}, title), content, h('footer', {}, h('button', { class: 'main', onclick: () => close() }, 'Close'))), close);
 
 /** The way to the log that index.html keeps, wherever something may go wrong. */
 export const logButton = () => h('button', { onclick: () => openLog() }, 'Log');
