@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { coalesced, flicked, follow, twisted } from './drag.js';
+import { coalesced, flicked, follow, spanOf, twisted } from './drag.js';
 import { BEDS, DISKS, FINE } from './lanes.js';
 import { camera, clamp, live, mix } from './live.js';
 import { FASTEST, SLOWEST, isSame, thousandths, toward, twist } from './offer.js';
@@ -15,8 +15,6 @@ const PUSHES = 500;
 const [SWATCH_EYE, SWATCH_DEGREES, SWATCH_WIDE] = [[0, -6.8, 5.44], 24, .8];
 // Where the scoreboard is, in pixels of the page from the upper left, and how wide for each side at the most, of two or of more
 const [BOARD_IN, OF_TWO, OF_MORE] = [8, 48, 36];
-// In a window wider than any phone, as many heights of the picture as it counts as wide, or the corner would not fit in it and a push would take a hand as much quicker
-const WIDEST = .7;
 const RIM = [1, 1, 1, .6];
 
 // How many numbers each uniform of the shader takes
@@ -37,8 +35,6 @@ function poseOf(bed, along) {
 
     return between(near, posed(last, long, 0), eased(long - nears.starts, long - nears.ends, along));
 }
-
-const spanOf = (wide, high) => Math.min(wide, high * WIDEST);
 
 const cameraOf = ({ eye, target, degrees, aside }, [wide, high]) => camera(eye, target, degrees, [wide, high], [wide / 2 - spanOf(wide, high) * aside, high / 2]);
 const isOverSeen = ({ aside }) => aside > ASIDE / 2;

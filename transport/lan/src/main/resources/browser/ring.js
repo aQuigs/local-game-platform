@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { FLICK_END, coalesced, flicked, follow } from './drag.js';
+import { FLICK_END, coalesced, flicked, follow, spanOf } from './drag.js';
 import { RING_LOOKS } from './glass.js';
 import { camera, clamp, length, live, minus, mix, plus, shadow, times } from './live.js';
 import { made, marblesDrawn } from './marbles.js';
@@ -172,7 +172,12 @@ const RIM = [...Array(180).keys()].map((at) => flat(...times(way(at * 2 * Math.P
 
 function draw(pen, ring) {
     const { canvas } = pen;
-    high = Math.round(ACROSS * canvas.clientHeight / canvas.clientWidth) || high;
+    const tall = Math.round(ACROSS * canvas.clientHeight / canvas.clientWidth) || high;
+    if (tall !== high) {
+        high = tall;
+        // What shows all that it has to depends on that
+        swing.glide(lookNow(ring), 0);
+    }
     if (canvas.height !== high) canvas.height = high;
 
     const { see, depth, scale, shows, faces, outline, flatness, straightOn } = courtCamera(swing.now());
@@ -297,7 +302,7 @@ addEventListener('pointerdown', (down) => {
         if (up.type !== 'pointerup' || !going || -going[1] < Math.abs(going[0]) || !shoot || !onshoot) return;
 
         trail.push(point(up));
-        const flick = flicked(trail);
+        const flick = flicked(trail).map((each) => each * ACROSS / spanOf(ACROSS, high));
         if (-flick[1] < SLOWEST) return;
 
         aimed = aim.toward;

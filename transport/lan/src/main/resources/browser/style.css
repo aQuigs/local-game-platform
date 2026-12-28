@@ -2860,7 +2860,7 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .cue-stroke i { position: absolute; top: calc(30px + var(--drawn) * 100%); left: calc(14px + clamp(-14px, var(--off) * 1px, 14px)); width: 16px; height: 100%; border-radius: 5px 5px 0 0; background: linear-gradient(#3f7fb5 6px, #f2eedf 6px 19px, #0000 19px), linear-gradient(90deg, #b98d55, #ebc893, #b98d55); }
 .alley canvas { width: min(100cqw, (100cqh - 2.4rem) * 300 / 803); background: url(alley.webp) 0 0 / 100%; cursor: grab; }
 /* As tall as there is room, and no wider than leaves as much above the felt as monkeys.js has to show at the least */
-.monkeys canvas { width: min(100cqw, 100cqh - 2.4rem); height: calc(100cqh - 2.4rem); cursor: grab; }
+.monkeys canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); height: calc(100cqh - 2.4rem); cursor: grab; }
 /* All the room there is, over the pieces and the crank to turn to */
 .contraption canvas { width: min(100cqw, 100cqh); height: calc(100cqh - 5.6rem); border-radius: 12px; cursor: grab; }
 .contraption .tabs { justify-content: center; margin-top: 6px; &.idle { visibility: hidden; } }
