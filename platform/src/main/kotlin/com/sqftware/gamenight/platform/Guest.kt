@@ -8,11 +8,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.butToResign
-import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ConcurrentSkipListMap
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -43,8 +39,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.io.IOException
 
 // How often a guest asks for its seat back, and how long it waits each time for an answer
 private val ASK_EVERY = 2.seconds
@@ -79,7 +77,7 @@ data class Visit(
 class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic, private val pass: String? = null) {
     private inner class Link(val match: Int, override val seat: Seat?, first: Snapshot) : SeatLink {
         private val latest = MutableStateFlow(first)
-        private val shown = ConcurrentSkipListMap<Int, TimeMark>()
+        private val shown = FirstShown(clock)
         private val own = MutableStateFlow(Own())
         private val made = MutableStateFlow<Made?>(null)
         // How this seat last put its hand, whatever the host has yet to hear of that
@@ -106,7 +104,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         override val onTable = lastMove.over(seat, snapshots)
 
         override fun play(move: Move, seen: Int) {
-            val after = shownFor(latest.value.timedFrom(move))
+            val after = shown.shownFor(latest.value.timedFrom(move))
 
             made.value = Made(move, seen, clock.markNow())
             outbox.trySend(FromGuest.Play(match, seen, move, after?.inWholeMilliseconds).written())
@@ -116,7 +114,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         override fun use(feature: Feature) {
             val use = Move.Use(feature)
 
-            if (use in latest.value.moves) outbox.trySend(FromGuest.Use(match, feature, shownFor(latest.value.timedFrom(use))?.inWholeMilliseconds).written())
+            if (use in latest.value.moves) outbox.trySend(FromGuest.Use(match, feature, shown.shownFor(latest.value.timedFrom(use))?.inWholeMilliseconds).written())
         }
 
         override fun handle(change: (Handling) -> Handling) {
@@ -169,7 +167,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
         fun show(snapshot: Snapshot) {
             holdTime(isHeld = snapshot.hold != null)
-            shown.putIfAbsent(snapshot.version, clock.markNow())
+            shown.shows(snapshot.version)
             // The host took nothing for a sheet after it was no longer this seat's to draw on, which it may be again
             if (snapshot.view.draws != latest.value.view.draws) own.update { it.copy(sent = 0) }
             latest.value = snapshot
@@ -187,16 +185,14 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             if (isHeld) {
                 heldSince = since ?: clock.markNow()
             } else if (since != null) {
-                val held = since.elapsedNow()
-                shown.replaceAll { _, at -> if (at.elapsedNow() > held) at + held else clock.markNow() }
+                shown.stoodStillFor(since.elapsedNow())
                 heldSince = null
             }
         }
 
         /** Times from now on whatever has come up. */
         fun timeAfresh() {
-            shown[0] = clock.markNow()
-            shown.replaceAll { _, _ -> clock.markNow() }
+            shown.afresh()
         }
 
         /** Has what is shown next timed afresh, on a new line, and what was drawn sent again. */
@@ -208,17 +204,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         }
 
         /** How long it is until [moment] here. */
-        fun until(moment: Moment): Duration = shownFor(moment.since)?.let { moment.after.milliseconds - it } ?: Duration.ZERO
-
-        /**
-         * A version this device was never shown, since another soon followed it, was as good as shown with the next. Null for one
-         * that came up while this device was away, where the host is too old to have it timed from then.
-         */
-        private fun shownFor(version: Int): Duration? {
-            val first = shown.firstEntry()?.key ?: return null
-
-            return if (first > 0 && version <= first) null else shown.ceilingEntry(version)?.value?.elapsedNow() ?: Duration.ZERO
-        }
+        fun until(moment: Moment): Duration = shown.shownFor(moment.since)?.let { moment.after.milliseconds - it } ?: Duration.ZERO
     }
 
     /** A [move] made against the version numbered [seen], [at] that moment. */
@@ -243,11 +229,11 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
     private val moved = MutableStateFlow<String?>(null)
 
     // Examples the host is yet to send, by the number each was asked for under
-    private val asked = AtomicInteger()
-    private val examples = ConcurrentHashMap<Int, CompletableDeferred<FromHost.ExampleFor>>()
+    private val asked = MutableStateFlow(0)
+    private val examples = MutableStateFlow(emptyMap<Int, CompletableDeferred<FromHost.ExampleFor>>())
 
     // The last example that came, with what it was of
-    private val kept = AtomicReference<Pair<Any, Example?>?>()
+    private val kept = MutableStateFlow<Pair<Any, Example?>?>(null)
 
     val chat = Chat(said) { outbox.trySend(FromGuest.Say(it).written()) }
 
@@ -332,16 +318,16 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         val guide = place.guide?.takeIf { it.hasExample } ?: return null
 
         val of = Triple(place.game, place.players.size, guide.rules)
-        kept.get()?.let { (was, example) -> if (was == of) return example }
+        kept.value?.let { (was, example) -> if (was == of) return example }
 
-        val number = asked.incrementAndGet()
-        val answer = CompletableDeferred<FromHost.ExampleFor>().also { examples[number] = it }
+        val number = asked.updateAndGet { it + 1 }
+        val answer = CompletableDeferred<FromHost.ExampleFor>().also { examples.update { all -> all + (number to it) } }
 
         return try {
             outbox.trySend(FromGuest.AskExample(number).written())
-            answer.await().read().also { kept.set(of to it) }
+            answer.await().read().also { kept.value = of to it }
         } finally {
-            examples -= number
+            examples.update { it - number }
         }
     }
 
@@ -453,7 +439,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
             is FromHost.Parted -> return parted(message.why)
 
-            is FromHost.ExampleFor -> examples[message.asked]?.complete(message)
+            is FromHost.ExampleFor -> examples.value[message.asked]?.complete(message)
 
             // Which no app asks for
             is FromHost.OverviewOf -> Unit

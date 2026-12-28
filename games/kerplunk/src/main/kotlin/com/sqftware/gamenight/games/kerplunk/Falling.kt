@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.games.kerplunk
 
+import com.sqftware.gamenight.exact.hypot
 import com.sqftware.gamenight.table.Round
 import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.Vector3
-import java.lang.StrictMath.hypot
 import kotlin.math.abs
 
 /** How many steps a tick is worked out in, and how long each is, in seconds. */

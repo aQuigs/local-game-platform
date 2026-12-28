@@ -29,7 +29,7 @@ class StandingTower(val width: Int, val height: Int, val top: Int, val bottom: I
 
     companion object {
         /** For the page. */
-        val written: String by lazy { resource("board/tower.json").readText() }
+        val written: String by lazy { resource("board/tower.json").decodeToString() }
 
         val measured: StandingTower by lazy { Json.decodeFromString(written) }
     }

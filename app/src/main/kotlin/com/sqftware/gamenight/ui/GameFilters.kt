@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.toggled
+import kotlinx.serialization.json.Json
 
 // So many or more are one choice, since every game for more takes six as well
 private const val MANY = 6
@@ -53,6 +55,9 @@ val Length.title get() = when (this) {
 }
 
 const val FILTERS_TAG = "filters"
+
+/** Keeps a filter as text, as a phone does not keep things of our own making. */
+val FilterSaver = Saver<GameFilter, String>(save = { Json.encodeToString(GameFilter.serializer(), it) }, restore = { Json.decodeFromString(GameFilter.serializer(), it) })
 
 /** Opens what a list of games can be narrowed by, and is lit while its [filter] is on, which leaves so [many]. */
 @Composable

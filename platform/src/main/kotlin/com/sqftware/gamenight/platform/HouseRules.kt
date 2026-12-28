@@ -10,5 +10,5 @@ class HouseRules(private val store: KeyValueStore) {
     /** The defaults, for a game never yet started. */
     operator fun get(game: Game<*>): Rules = game.options.read(store::get)
 
-    operator fun set(game: Game<*>, rules: Rules) = game.options.written(rules).forEach(store::set)
+    operator fun set(game: Game<*>, rules: Rules) = game.options.written(rules).forEach { (key, choice) -> store[key] = choice }
 }

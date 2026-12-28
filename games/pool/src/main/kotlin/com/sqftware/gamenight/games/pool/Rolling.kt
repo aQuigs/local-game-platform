@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.games.pool
 
+import com.sqftware.gamenight.exact.exp
+import com.sqftware.gamenight.exact.pow
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PoolTable.Pocket
 import com.sqftware.gamenight.table.Quaternion
@@ -9,8 +11,6 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.meets
 import com.sqftware.gamenight.table.with
-import java.lang.StrictMath.exp
-import java.lang.StrictMath.pow
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign

@@ -2,7 +2,7 @@ package com.sqftware.gamenight
 
 import com.sqftware.gamenight.device.FileJournal
 import com.sqftware.gamenight.device.JournalFolder
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -58,7 +58,7 @@ class FileJournalTest {
         }
         journals["second"].clear()
 
-        assertEquals(mapOf("first" to Instant.ofEpochSecond(2), "third" to Instant.ofEpochSecond(1)), journals.addedTo)
+        assertEquals(mapOf("first" to Instant.fromEpochSeconds(2), "third" to Instant.fromEpochSeconds(1)), journals.addedTo)
         assertEquals(listOf("third"), journals["third"].read())
     }
 

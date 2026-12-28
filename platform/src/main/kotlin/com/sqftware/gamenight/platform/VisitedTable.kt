@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope

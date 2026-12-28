@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.table
 
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.hypot
-import java.lang.StrictMath.sin
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.hypot
+import com.sqftware.gamenight.exact.sin
 import kotlin.math.sqrt
 import kotlinx.serialization.Serializable
 

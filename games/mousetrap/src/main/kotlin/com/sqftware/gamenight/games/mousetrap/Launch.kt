@@ -1,13 +1,12 @@
 package com.sqftware.gamenight.games.mousetrap
 
+import com.sqftware.gamenight.exact.exp
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.ChainReaction
 import com.sqftware.gamenight.table.Clack
 import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Vector3
-import java.lang.StrictMath.exp
-import java.lang.StrictMath.sin
-import java.util.EnumSet
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
@@ -99,12 +98,12 @@ private const val HIGH = 0.25
 
 /** One launch as it goes through the trap, each part set off by the one before, unless the [jolt] had pieces [fallen] first. */
 private class Chain(private var set: Setting, private val fallen: Set<LoosePiece>, private val jolt: Double, private val reel: Reel) {
-    private val down = EnumSet.noneOf(LoosePiece::class.java)
+    private val down = mutableSetOf<LoosePiece>()
 
     /** The step that the launch has come to. */
     private var now = 0
 
-    fun launched() = Launch(stall(), set, down, reel.develop())
+    fun launched() = Launch(stall(), set, down.sorted().toSet(), reel.develop())
 
     private fun stall(): Stall? {
         if (fallen.isNotEmpty()) {

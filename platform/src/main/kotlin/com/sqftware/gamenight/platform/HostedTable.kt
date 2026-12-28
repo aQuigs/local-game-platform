@@ -3,7 +3,6 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -15,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.io.IOException
 
 /**
  * A table this device hosts for those nearby, and for friends elsewhere once they are [invite]d. It is open while [stay]

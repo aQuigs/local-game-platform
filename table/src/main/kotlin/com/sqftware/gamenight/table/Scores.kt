@@ -13,7 +13,7 @@ fun sides(players: Int): List<Set<Seat>> = List(2) { side -> (side until players
 fun pairs(players: Int): List<Set<Seat>> = List(players / 2) { setOf(Seat(it), Seat(it + players / 2)) }
 
 /** No points yet for each of the sides that [teams] gives the seats, as [Game.teamed] has them, in the order of their teams. */
-fun unscored(teams: List<Int>): Scores = seats(teams.size).groupBy { teams[it.index] }.toSortedMap().values.associate { it.toSet() to 0 }
+fun unscored(teams: List<Int>): Scores = seats(teams.size).groupBy { teams[it.index] }.sortedByKey().values.associate { it.toSet() to 0 }
 
 val nextHand = Move.Say("Next hand")
 val nextRound = Move.Say("Next round")

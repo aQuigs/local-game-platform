@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.games.hothoops
 
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.hypot
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.Hoops.Companion.BALL
 import com.sqftware.gamenight.table.Hoops.Companion.BLADE
 import com.sqftware.gamenight.table.Hoops.Companion.BLADE_REST
@@ -35,9 +38,6 @@ import com.sqftware.gamenight.table.Hoops.Companion.floor
 import com.sqftware.gamenight.table.Hoops.Hits
 import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Vector3
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.hypot
-import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sign

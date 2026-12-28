@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.LONGEST_PARAGRAPH
 import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Memo
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileView
@@ -22,7 +23,6 @@ import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.replayed
 import com.sqftware.gamenight.table.sizes
 import com.sqftware.gamenight.table.wordsAfter
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -186,17 +186,17 @@ internal class Answer(val example: Example) {
  * Examples of tables, each made once and off the main thread, however many ask for it.
  */
 object Examples {
-    private val made = ConcurrentHashMap<Triple<Game<*>, Rules, Pair<Rules, Int>>, Lazy<Answer?>>()
-    private val glimpses = ConcurrentHashMap<Game<*>, Lazy<Example?>>()
+    // What it is told by is the table's own rules, whatever it is shown by
+    private val made = Memo<Triple<Game<*>, Rules, Pair<Rules, Int>>, Answer?> { (game, rules, shown) -> game.example(rules, shown.second)?.let(::Answer) }
+    private val glimpses = Memo<Game<*>, Example?> { it.glimpsed() }
 
     /** As [Game.example] for so many [players], or as many as sit at most tables where that is not known. */
     suspend fun of(game: Game<*>, rules: Rules, players: Int? = null): Example? = answer(game, rules, players ?: EXAMPLE_SEATS)?.example
 
     /** As [Game.glimpsed]. */
-    suspend fun glimpseOf(game: Game<*>): Example? = withContext(Dispatchers.Default) { glimpses.computeIfAbsent(game) { lazy { game.glimpsed() } }.value }
+    suspend fun glimpseOf(game: Game<*>): Example? = withContext(Dispatchers.Default) { glimpses[game] }
 
     internal suspend fun answer(game: Game<*>, rules: Rules, players: Int): Answer? = withContext(Dispatchers.Default) {
-        // What it is told by is the table's own rules, whatever it is shown by
-        made.computeIfAbsent(Triple(game, rules, game.shownBy(game.inPlay, rules, players))) { lazy { game.example(rules, players)?.let(::Answer) } }.value
+        made[Triple(game, rules, game.shownBy(game.inPlay, rules, players))]
     }
 }

@@ -24,8 +24,9 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.CategoryTabs
-import com.sqftware.gamenight.ui.GameTile
+import com.sqftware.gamenight.ui.FilterSaver
 import com.sqftware.gamenight.ui.GameList
+import com.sqftware.gamenight.ui.GameTile
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.ListTab
 import com.sqftware.gamenight.ui.LocalWording
@@ -47,7 +48,7 @@ fun ChangeGameScreen(
     hasGame: Boolean,
     onBack: () -> Unit,
 ) {
-    var filter by rememberSaveable { mutableStateOf(GameFilter()) }
+    var filter by rememberSaveable(stateSaver = FilterSaver) { mutableStateOf(GameFilter()) }
 
     KeepScreenOn()
 
@@ -95,7 +96,7 @@ internal fun Vote(
 ) {
     // As many as are seated, until the player says
     var hasChosen by rememberSaveable { mutableStateOf(false) }
-    var chosen by rememberSaveable { mutableStateOf(GameFilter()) }
+    var chosen by rememberSaveable(stateSaver = FilterSaver) { mutableStateOf(GameFilter()) }
     val filter = if (hasChosen) chosen else chosen.copy(playing = place.players.size)
     val shown = remember(ballot, filter) { ballot.filter(filter::shows) }
     val voted = ballot.flatMap { it.votes }.distinct().size

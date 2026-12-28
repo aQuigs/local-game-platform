@@ -11,13 +11,12 @@ import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.wordsAfter
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.Volatile
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -38,6 +37,7 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -131,8 +131,8 @@ class Room(
     private val saved: SavedGames = SavedGames(),
 ) {
     private class Line(val connection: Connection, private val serving: CoroutineScope) {
-        private val calls = AtomicInteger()
-        private val unanswered = ConcurrentHashMap<Int, CompletableJob>()
+        private val calls = MutableStateFlow(0)
+        private val unanswered = MutableStateFlow(emptyMap<Int, CompletableJob>())
 
         /** The latest version of moves and views that the device on it knows, once that has said. */
         @Volatile
@@ -152,17 +152,17 @@ class Room(
 
         /** Hears the guest out on what it did up to a moment, as a job that is over when it has answered or is waited for no longer. */
         fun hearOut(match: Int, upTo: Moment, atMost: Duration): Job = serving.launch {
-            val call = calls.incrementAndGet()
-            val answer = Job().also { unanswered[call] = it }
+            val call = calls.updateAndGet { it + 1 }
+            val answer = Job().also { unanswered.update { all -> all + (call to it) } }
 
             withTimeoutOrNull(atMost) {
                 connection.send(FromHost.Call(match, call, upTo).written())
                 answer.join()
             }
-            unanswered -= call
+            unanswered.update { it - call }
         }
 
-        fun heard(call: Int) = unanswered[call]?.complete()
+        fun heard(call: Int) = unanswered.value[call]?.complete()
 
         /** Closes the line without waiting for it, however long that takes and whatever becomes of who asked. */
         fun hangUp() = serving.launch { connection.close() }
@@ -178,7 +178,7 @@ class Room(
         val key: String?,
         val line: Line?,
         val votes: Set<String> = emptySet(),
-        val pass: String = UUID.randomUUID().toString(),
+        val pass: String = Uuid.random().toString(),
         val missed: Boolean = false,
         val pick: Pick = Pick(),
     ) {
@@ -341,7 +341,7 @@ class Room(
         fun withoutVotes() = copy(members = members.map { it.copy(votes = emptySet()) }, voting = null)
     }
 
-    private val id = UUID.randomUUID().toString()
+    private val id = Uuid.random().toString()
     // What the views of every match here are timed from
     private val opened = clock.markNow()
     private val seating = MutableStateFlow(Seating(listOf(Member(host.shown(), key = null, line = null)), game, rules, look))
@@ -654,7 +654,7 @@ class Room(
 
     private fun joined(join: FromGuest.Join, line: Line, now: Seating): Seating {
         // Made apart from the shuffles, so that the key a guest is given tells it nothing about the cards
-        val fresh = UUID.randomUUID().toString()
+        val fresh = Uuid.random().toString()
         val kept = now.seatKeptFor(join)
         if (kept >= 0) {
             // With one key between them, two devices would take the seat from each other for good

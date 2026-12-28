@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.table
 
+import com.sqftware.gamenight.exact.pow
 import com.sqftware.gamenight.table.BlockTower.Companion.mayTake
 import com.sqftware.gamenight.table.BlockTower.Companion.stacked
 import com.sqftware.gamenight.table.BlockTower.Companion.without
@@ -7,7 +8,6 @@ import com.sqftware.gamenight.table.BlockTower.Stage
 import com.sqftware.gamenight.table.WoodBlock.Companion.LONG
 import com.sqftware.gamenight.table.WoodBlock.Companion.THICK
 import com.sqftware.gamenight.table.WoodBlock.Companion.WIDE
-import java.lang.StrictMath.pow
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sqrt

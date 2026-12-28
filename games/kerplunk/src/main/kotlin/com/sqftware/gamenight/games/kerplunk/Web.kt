@@ -1,12 +1,12 @@
 package com.sqftware.gamenight.games.kerplunk
 
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.Stick.Hole
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Vector3
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.sin
 import kotlin.math.abs
 import kotlin.random.Random
 

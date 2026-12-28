@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.table
 
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.sin
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.sin
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -104,7 +104,7 @@ data class Feeding(val eaters: List<Eater>, val roll: Map<Int, Marble>, val seed
 
     /** What is seen of it, in the [look] of its game, where the head of each eater is [ownedBy] a seat. */
     fun pond(look: PondLook = PondLook.HIPPOS, isGold: (marble: Int) -> Boolean = { false }, ownedBy: (eater: Int) -> Seat): Pond {
-        val marbles = (roll.mapValues { it.value.at } + eaters.flatMap { it.eaten }).toSortedMap().map { (marble, at) -> Pond.Marble(at.x.roundToInt(), at.y.roundToInt(), isGold(marble)) }
+        val marbles = (roll.mapValues { it.value.at } + eaters.flatMap { it.eaten }).sortedByKey().map { (marble, at) -> Pond.Marble(at.x.roundToInt(), at.y.roundToInt(), isGold(marble)) }
         val heads = eaters.mapIndexed { index, eater -> eater.side to Pond.Head(ownedBy(index), eater.reach, eater.isUp) }.toMap()
 
         return Pond(marbles, List(4) { heads[it] ?: Pond.Head() }, strikes, eaten = marbles.size - roll.size, look)

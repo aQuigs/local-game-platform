@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WordListTest {
-    private val all = resource("words/words.txt").readText().trim().lines()
+    private val all = resource("words/words.txt").decodeToString().trim().lines()
 
     @Test
     fun everyWordOfTheListIsFoundAndNoneBesideIt() {

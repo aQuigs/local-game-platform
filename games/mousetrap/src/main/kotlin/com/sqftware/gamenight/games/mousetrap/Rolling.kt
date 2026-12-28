@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.games.mousetrap
 
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.Round
 import com.sqftware.gamenight.table.Vector3
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.sin
 import kotlin.math.abs
 import kotlin.math.sqrt
 

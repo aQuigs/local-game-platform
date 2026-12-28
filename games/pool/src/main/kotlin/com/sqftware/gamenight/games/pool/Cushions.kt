@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.games.pool
 
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.Vector
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.sqrt
 

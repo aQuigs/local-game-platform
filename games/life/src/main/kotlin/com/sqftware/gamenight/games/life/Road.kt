@@ -1,7 +1,8 @@
 package com.sqftware.gamenight.games.life
 
+import com.sqftware.gamenight.exact.atan2
 import com.sqftware.gamenight.table.Rider
-import java.lang.StrictMath.atan2
+import kotlin.math.PI
 import kotlin.math.roundToInt
 
 /** What a space has whoever lands on it do. */
@@ -250,7 +251,7 @@ object Road {
         val from = spaces.filterIndexed { before, _ -> spot in after(before) }.firstOrNull() ?: space
         val to = after(spot).firstOrNull()?.let(spaces::get) ?: space
 
-        Math.toDegrees(atan2((to.column - from.column).toDouble(), (from.row - to.row).toDouble())).roundToInt().mod(360)
+        (atan2((to.column - from.column).toDouble(), (from.row - to.row).toDouble()) * 180 / PI).roundToInt().mod(360)
     }
 
     fun heading(spot: Int): Int = headings[spot]

@@ -74,7 +74,7 @@ data class Rules private constructor(private val chosen: Map<String, Any>) {
         require(choice in option.choices) { "${option.key} cannot be $choice, only one of ${option.choices}" }
 
         // However they were chosen, the same rules are equal, and read the same
-        return Rules((if (choice == option.default) chosen - option.key else chosen + (option.key to choice)).toSortedMap())
+        return Rules((if (choice == option.default) chosen - option.key else chosen + (option.key to choice)).sortedByKey())
     }
 
     /**

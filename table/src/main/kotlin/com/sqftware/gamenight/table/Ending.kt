@@ -34,18 +34,22 @@ private fun alone(players: Int) = alone(seats(players))
 /** These sides by [order], best first. Those that come alike share a place, as [Outcome.tied], unless one of the [tiebreakers] sets them apart, the first that does. */
 internal fun Collection<Collection<Seat>>.placed(order: Comparator<Seat>, tiebreakers: Array<out Tiebreaker> = emptyArray()): Outcome {
     val ranked = tiebreakers.fold(order) { by, next -> by.thenByDescending(next.of) }
-    val places = filter { it.isNotEmpty() }.groupByTo(sortedMapOf(ranked)) { it.first() }
+    val places = mutableListOf<List<Collection<Seat>>>()
+    for (side in filter { it.isNotEmpty() }.sortedWith { one, other -> ranked.compare(one.first(), other.first()) }) {
+        val isShared = places.isNotEmpty() && ranked.compare(places.last().first().first(), side.first()) == 0
+
+        places += if (isShared) places.removeAt(places.lastIndex) + listOf(side) else listOf(side)
+    }
 
     val tiebreaks = buildMap {
-        places.keys.zipWithNext().forEachIndexed { place, (ahead, behind) ->
+        places.map { it.first().first() }.zipWithNext().forEachIndexed { place, (ahead, behind) ->
             if (order.compare(ahead, behind) == 0) put(place, tiebreakers.first { it.of(ahead) != it.of(behind) }.name)
         }
     }
 
-    val sides = places.values.toList()
-    val seats = sides.map { side -> side.flatten().sortedBy { it.index }.toSet() }
+    val seats = places.map { side -> side.flatten().sortedBy { it.index }.toSet() }
 
-    return Outcome(seats, tiebreaks, sides.indices.filterTo(mutableSetOf()) { sides[it].size > 1 })
+    return Outcome(seats, tiebreaks, places.indices.filterTo(mutableSetOf()) { places[it].size > 1 })
 }
 
 /** How places are told, from the first on. */

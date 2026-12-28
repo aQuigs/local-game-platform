@@ -8,6 +8,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 
 - **The host is the authority.** It runs the rules and builds every view, but for a toy in a player's hand, which their own device moves and the host checks (`Move.Hold`). A guest has no game logic: it sends moves, and is sent only what its seat may see.
 - **A game is pure rules,** with a seeded shuffle: its state, each seat's choices and their effects, and its views. What players should see happen by itself is a step of its own (`Game.onward`).
+- **The rules and the platform run on iOS too,** so nothing in `table`, `games` or `platform` calls Java: what only one kind of phone can do is an `expect` with an `actual` in `src/jvmMain` and `src/iosMain`. Sines, powers and the like come from the package `exact`, alike to the last bit everywhere, and `PlayedAlikeTest` fails a game that comes to anything else in the iPhone Simulator than on Java.
 - **One table screen plays every game,** from its piles and legal moves alone, through `SeatLink`, whichever phone hosts. A screen of a game's own is the escape hatch, not the norm.
 - **The page in the browser is a second table screen,** with no build step and nothing from the internet. What a seat can do is worked out in both `Picking.kt` and `offer.js`, what it hears in `TableCues.kt` and `heard.js`, and what its own move shows at once in `AtOnce.kt` and `atonce.js`: a change to one is a change to both, as is a new kind of move or view.
 - **The page plays in Safari from 15.4 on,** as on an iPad that takes no newer iPadOS. What it uses that is newer, `old.js` lends to those browsers alone, so the others run the page as it is written. `PageTest` fails for a newer word that it knows of and nobody lends.
@@ -142,7 +143,7 @@ device/              # the ports on Android; sounds/ holds its recordings (CC0 o
 app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (the pages in tools/ draw its pictures, each as its first lines say)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: alike (that the page works out what the app does, in every game), guest, host, nights (whole nights at random, with everything going wrong), recorder (the games to watch in How to play), saves (what states are made of, and games that every version has to go on with), and music (the scores of what the app plays)
-build-logic/         # the Gradle setup modules share
+build-logic/         # the Gradle setup modules share: shared-module for what iOS runs too, kotlin-module for what only Java does
 ```
 
 ## Recipes

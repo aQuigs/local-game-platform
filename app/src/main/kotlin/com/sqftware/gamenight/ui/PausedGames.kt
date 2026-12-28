@@ -142,4 +142,4 @@ private fun whoPlays(kept: KeptGame): String {
 }
 
 private fun lastPlayed(kept: KeptGame): String =
-    DateUtils.getRelativeTimeSpanString(kept.lastPlayed.toEpochMilli(), System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS, DateUtils.FORMAT_ABBREV_MONTH).toString()
+    DateUtils.getRelativeTimeSpanString(kept.lastPlayed.toEpochMilliseconds(), System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS, DateUtils.FORMAT_ABBREV_MONTH).toString()

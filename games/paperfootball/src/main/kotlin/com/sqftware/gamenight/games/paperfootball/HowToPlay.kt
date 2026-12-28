@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.paperfootball
 
+import com.sqftware.gamenight.exact.hypot
 import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
@@ -9,7 +10,6 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.later
-import java.lang.StrictMath.hypot
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Flick a paper ball across a desk to score the most points in ${rules[PaperFootball.turnsOption]} turns each."),

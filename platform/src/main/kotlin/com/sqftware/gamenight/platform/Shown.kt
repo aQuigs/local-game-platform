@@ -10,7 +10,12 @@ private const val LINE_BREAKS = "  "
 private val TURNS_OF_DIRECTION = ('\u202A'..'\u202E') + ('\u2066'..'\u2069')
 
 /** At most [longest] characters of this text, never cut through an emoji. A name is cut by this as it is typed, too. */
-fun String.cutToShow(longest: Int = LONGEST_SHOWN): String = substring(0, offsetByCodePoints(0, minOf(longest, codePointCount(0, length))))
+fun String.cutToShow(longest: Int = LONGEST_SHOWN): String {
+    var end = 0
+    repeat(longest) { if (end < length) end += if (this[end].isHighSurrogate() && getOrNull(end + 1)?.isLowSurrogate() == true) 2 else 1 }
+
+    return substring(0, end)
+}
 
 /** Text typed by a player or sent by another device, made fit for a screen. */
 fun String.shown(longest: Int = LONGEST_SHOWN): String =

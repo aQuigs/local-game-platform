@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.games.rebound
 
+import com.sqftware.gamenight.exact.hypot
+import com.sqftware.gamenight.exact.pow
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.Alley.Companion.BACK
 import com.sqftware.gamenight.table.Alley.Companion.LONG
@@ -13,8 +15,6 @@ import com.sqftware.gamenight.table.Marble
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.strike
-import java.lang.StrictMath.hypot
-import java.lang.StrictMath.pow
 import kotlinx.serialization.Serializable
 
 /** How long a tick is, in seconds, and in how many steps it is worked out: enough that no puck rolls through another between two. */

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.hothoops
 
+import com.sqftware.gamenight.exact.hypot
 import com.sqftware.gamenight.table.Hoops.Companion.BALL
 import com.sqftware.gamenight.table.Hoops.Companion.CAGE_FROM
 import com.sqftware.gamenight.table.Hoops.Companion.CAGE_LOW
@@ -9,7 +10,6 @@ import com.sqftware.gamenight.table.Hoops.Companion.HALF_WIDE
 import com.sqftware.gamenight.table.Hoops.Companion.HINGE
 import com.sqftware.gamenight.table.Hoops.Companion.WALL
 import com.sqftware.gamenight.table.Vector3
-import java.lang.StrictMath.hypot
 import kotlin.math.abs
 import kotlin.math.ceil
 

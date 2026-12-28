@@ -14,7 +14,7 @@ import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.held
 import com.sqftware.gamenight.table.numbered
-import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.Volatile
 import kotlin.time.AbstractLongTimeSource
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
@@ -22,6 +22,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -107,7 +109,7 @@ internal class HostedMatch(
     private val drawn = MutableStateFlow(changes.drawn)
     // By all who hear it. In no journal and no log, for nobody else ever to read it
     private val confided = MutableStateFlow(emptyMap<Set<Seat>, List<Confidence>>())
-    private val lock = Any()
+    private val lock = SynchronizedObject()
     private val time = MatchTime(clock)
     // How long each version had lasted when the match was cut short, which a race counts
     private val lastedBefore = changes.lasted
@@ -125,7 +127,7 @@ internal class HostedMatch(
     private var toldAt: ComparableTimeMark? = null
     private var isToTell = false
     // The last version each seat was sent, which is the last its own clock can be asked about, where nothing it sees changed since
-    private val sent = ConcurrentHashMap<Seat, Int>()
+    private val sent = MutableStateFlow(emptyMap<Seat, Int>())
     // When each seat that came back did last, before which its line showed it nothing. Only under the lock
     private val cameBack = mutableMapOf<Seat, ComparableTimeMark>()
     // Who started the time that runs, by a move that left them the same moves, so needing nothing from here to make the next
@@ -161,7 +163,7 @@ internal class HostedMatch(
             val seen = snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results, handled = now.handledFor(seat), replaysFrom = now.replaysFrom[seat], replaysAt = now.replaysAt)
 
             match.isRace to seen.held(hold)
-        }.distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }.onEach { if (seat != null) sent[seat] = it.version }
+        }.distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }.onEach { if (seat != null) sent.update { all -> all + (seat to it.version) } }
 
         override val lastMove = this@HostedMatch.lastMove
         override val onTable = lastMove.over(seat, snapshots)
@@ -447,7 +449,7 @@ internal class HostedMatch(
         this.overdue?.takeIf { it.since == overdue.since }?.let { overdue.late += it.late }
         this.overdue = overdue
         // As long after what each was last shown as that was before the end here, which a pace that hurries the time may make sooner
-        val upTo = overdue.seats.associateWith { momentOf(overdue.end, it, sent[it] ?: overdue.since) }
+        val upTo = overdue.seats.associateWith { momentOf(overdue.end, it, sent.value[it] ?: overdue.since) }
 
         // It belongs to no one line, and has nothing to do but wait for them
         val hearing = CoroutineScope(Dispatchers.Unconfined).launch {

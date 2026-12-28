@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.games.dontbreaktheice
 
+import com.sqftware.gamenight.exact.asin
+import com.sqftware.gamenight.exact.atan2
 import com.sqftware.gamenight.table.IceBlock
 import com.sqftware.gamenight.table.IceTray
-import java.lang.StrictMath.asin
-import java.lang.StrictMath.atan2
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt

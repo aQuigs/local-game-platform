@@ -1,12 +1,12 @@
 package com.sqftware.gamenight.games.couronne
 
+import com.sqftware.gamenight.exact.hypot
 import com.sqftware.gamenight.table.PocketBoard
 import com.sqftware.gamenight.table.PoolCue
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.meets
-import java.lang.StrictMath.hypot
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt

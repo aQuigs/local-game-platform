@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.twoDigits
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.Serializable
@@ -134,4 +135,4 @@ data class BigWheel(
 }
 
 /** A sum in cents as the wheel has it. */
-private val Int.cents get() = "$%d.%02d".format(this / 100, this % 100)
+private val Int.cents get() = "$${this / 100}.${(this % 100).twoDigits}"

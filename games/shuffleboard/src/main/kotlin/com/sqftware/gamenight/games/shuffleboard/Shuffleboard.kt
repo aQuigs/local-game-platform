@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.games.shuffleboard
 
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.pow
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
@@ -31,9 +34,6 @@ import com.sqftware.gamenight.table.toldAsSpin
 import com.sqftware.gamenight.table.unscored
 import com.sqftware.gamenight.table.with
 import com.sqftware.gamenight.table.written
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.pow
-import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.random.Random

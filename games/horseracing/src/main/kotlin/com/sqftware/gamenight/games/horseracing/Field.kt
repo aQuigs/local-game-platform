@@ -1,10 +1,10 @@
 package com.sqftware.gamenight.games.horseracing
 
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.exp
+import com.sqftware.gamenight.exact.ln
 import com.sqftware.gamenight.table.HorseRace.Companion.LANES
 import com.sqftware.gamenight.table.short
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.exp
-import java.lang.StrictMath.log as ln
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -20,7 +20,7 @@ data class Field(val title: String, val horses: List<String>, val weights: List<
             for (first in finishes(horses.indices.toList(), places = 3)) {
                 val chance = chance(first)
 
-                for ((place, horse) in first.withIndex()) for (kind in Kind.straight) if (place < kind.places) merge(Bet(kind, listOf(horse)), chance) { sum, more -> sum + more }
+                for ((place, horse) in first.withIndex()) for (kind in Kind.straight) if (place < kind.places) Bet(kind, listOf(horse)).let { put(it, (get(it) ?: 0.0) + chance) }
             }
         }
     }
