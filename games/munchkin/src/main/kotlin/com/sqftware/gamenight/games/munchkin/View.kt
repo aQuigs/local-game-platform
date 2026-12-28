@@ -235,15 +235,17 @@ private fun Table.asking(by: Seat): String {
     }
 }
 
-private fun Table.inFight(by: Seat, fight: Fight): String {
-    val score = "${ours(fight)} to ${theirs(fight)}"
-
-    return when {
-        fight.claim != null -> if (by in fight.claim.okayed) "" else "${fight.fighter.named} wins, $score. All right?"
-        by == fight.fighter -> if (isWinning(fight)) "You're winning, $score" else "You're losing, $score${if (fight.isAsking && fight.prices.values.all { it == null }) ". Waiting for help" else ""}"
-        fight.isAsking && by !in fight.prices -> "Help ${fight.fighter.named}?"
-        else -> ""
+/** Nothing of the score, which is there to see over it. */
+private fun Table.inFight(by: Seat, fight: Fight): String = when {
+    fight.claim != null -> if (by in fight.claim.okayed) "" else "${fight.fighter.named} wins. All right?"
+    by == fight.fighter -> when {
+        isWinning(fight) -> "You're winning"
+        fight.isAsking && fight.prices.values.all { it == null } -> "Waiting for help"
+        ours(fight) == theirs(fight) -> "You lose a tie"
+        else -> "You're losing"
     }
+    fight.isAsking && by !in fight.prices -> "Help ${fight.fighter.named}?"
+    else -> ""
 }
 
 private fun Table.atDesk(by: Seat, desk: Desk): String = when (desk) {

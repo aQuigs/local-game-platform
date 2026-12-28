@@ -89,6 +89,18 @@ class MatchTest {
     }
 
     @Test
+    fun `whoever asked for help and then comes out ahead is no longer told to wait for it`() {
+        val losing = table(player(2), player(hand = listOf(Card.MAGIC_MISSILE)), player()).facing(Card.PIT_BULL)
+        val asking = losing.after(Deed.AsksForHelp(ANN))
+        val saved = asking.after(asking.deeds(BEN).first { it is Deed.Plays && it.at == Aim.OfSide(isAgainst = false) })
+        fun Table.prompt() = match().snapshot(ANN).view.ask
+
+        assertEquals("You lose a tie", losing.prompt())
+        assertEquals("Waiting for help", asking.prompt())
+        assertEquals("You're winning", saved.prompt())
+    }
+
+    @Test
     fun `a fight counts as won by the levels it brought, however it ended`() {
         val lunch = winning.with(BEN) { copy(hand = listOf(Card.OUT_TO_LUNCH.one)) }.after(Deed.Claims(ANN))
 
