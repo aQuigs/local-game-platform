@@ -254,10 +254,10 @@ private val List<Heard>.named get() = map { "$it" }
 private val papers: String
     get() {
         val all = SharedPaper.all.entries.joinToString { (picture, shared) ->
-            "'$picture': { papers: ${Json.encodeToString(shared.papers)}, patches: ${shared.patches.map { listOf(it.left, it.top, it.right, it.bottom) }} }"
+            "'$picture': { papers: ${Json.encodeToString(shared.papers)}, patches: ${shared.patches.map { listOf(it.left, it.top, it.right, it.bottom) }}, ink: '${shared.ink.hex}' }"
         }
 
-        return "export const SQUARE = ${SharedPaper.SQUARE};\nexport const INK = '#%06x';\n".format(SharedPaper.INK) + "export const EDITION = '${all.hashCode().toUInt()}';\nexport const PAPERS = { $all };\n"
+        return "export const SQUARE = ${SharedPaper.SQUARE};\nexport const EDITION = '${all.hashCode().toUInt()}';\nexport const PAPERS = { $all };\n"
     }
 
 private val Vector.written get() = "[$x, $y]"

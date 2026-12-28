@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Packs the scans of cards that are printed on the same few papers, so that the app holds each paper once:
-python3 tools/sharedpaper.py <prints> <blanks> <cards>, at the root of the repo, with cwebp, Pillow, numpy and scipy
+python3 tools/sharedpaper.py <prints> <blanks> <cards> [ink], at the root of the repo, with cwebp, Pillow, numpy and scipy
 
 <prints> holds the cards as printed, as <set>/<card>.png. <blanks> holds the papers without a word on them, as <slot>/<name>.png, as large as the cards they are for
 and see-through around them. A card has one of each slot at most, and those of a later slot lie on the others. Only the shape of a blank counts: what it looks
-like is worked out from the prints.
+like is worked out from the prints. But one whose name begins with "plain" is taken as it is: where the paper is plain, tools/plainpaper.py makes such blanks, and
+prints that show them. The [ink] is what the words are printed in, as 3e0600, unless they are black.
 
 A card that has any becomes, in <cards>, a picture of what is its own, plain where it has paper, and as see-through there as it has ink. So its words are the
 printed ones, never set anew. A line for it in paper.txt, beside the papers in the folder of the first set, names its own, then the squares where its own picture
-lies on top of them, as where the art reaches over the paper. Those are found by putting it together as the app does and comparing it with its print, all over,
-until nothing differs. Copies of a card that are the same print become one file, with the names of all on its line. A card that has no such paper, or would be no
-smaller, is left as it is, so <cards> has to hold the scans of all and not what came of this before."""
+is seen in place of them, as where the art reaches over the paper. Those are found by putting it together as the app does and comparing it with its print, all over,
+until nothing differs. The ink on such a square may be see-through as well, over the card's own color, where that makes it smaller. Copies of a card that are the
+same print become one file, with the names of all on its line. A card that has no such paper, or would be no smaller, is left as it is, so <cards> has to hold the
+scans of all and not what came of this before."""
 import io
 import re
 import shutil
@@ -29,11 +31,16 @@ from scipy import ndimage
 from scipy.cluster.hierarchy import fcluster, linkage
 
 PRINTS, BLANKS, CARDS = map(Path, sys.argv[1:4])
+BLACK = "070707"
+INKED = (sys.argv[4:] or [BLACK])[0]
+INK = np.array([*bytes.fromhex(INKED)], np.float32)
 WORKERS = 7
 
 # A square is a block that WebP packs by itself, so what lies in one costs nothing beside it
 SQUARE = 16
-BLACK = 7
+
+# What a square of a card shows: the paper under its ink, its own color under its ink, or its own picture
+ON_PAPER, ON_COLOR, PICTURE = range(3)
 
 # The quality of a paper, of which what is lost shows on every card
 FINE = 95
@@ -42,10 +49,14 @@ FINE = 95
 LIKE, SAME = 22, 7
 FEWEST = 4
 
-# How far a card may be from its print: on average over nine pixels each way, and anywhere, from all that is within a pixel. WebP alone comes to 11 and 27 at worst
-TINT, FAR = 9, 20
+# How far a card may be from its print: on average over nine pixels each way, in light and in any color, and anywhere, from all that is within a pixel. WebP alone
+# comes to 11 and 27 at worst
+TINT, FAR = (9, 13), 20
 # In so few pixels of a square, nobody sees it
 SPECK = 3
+# How far the color of a dark mark may be from its print's, beside how light either is, for more than so many pixels of a square, or black lines have brown edges. WebP
+# alone comes to as many in the worst square of most cards
+DARK, HUE, STRAY = 60, 20, 9
 # How far a square may be off in light and in any color once its grain is smoothed away, where nothing dark is printed. Words too pale for FAR come to 2.4 and more
 PALE = 2, 4
 # How far its scan is from any print but its own, if only by the symbol of its set, but for the edge, where round corners were cut
@@ -64,6 +75,11 @@ def blanks():
 
 def solid(blank):
     return ndimage.binary_erosion(blank[..., 3] > 250)
+
+
+def is_plain(name):
+    """Whether tools/plainpaper.py made this paper, and readied the prints that are on it."""
+    return name.startswith("plain")
 
 
 def shifted(print_, across, down):
@@ -165,8 +181,10 @@ def papers(job):
     blank = blanks()[slot][name]
     down, across = np.where(blank[..., 3] > 2)
     box = np.s_[down.min():down.max() + 1, across.min():across.max() + 1]
-    prints = np.stack([shifted(np.asarray(Image.open(path).convert("RGB")), *shift)[box] for path, shift in cards])
+    if is_plain(name):
+        return [(slot, name, blank.round().astype(np.uint8), [path for path, _ in cards])]
 
+    prints = np.stack([shifted(np.asarray(Image.open(path).convert("RGB")), *shift)[box] for path, shift in cards])
     color, inside = blank[box][..., :3], blank[box][..., 3] > 250
     light = ndimage.binary_erosion(inside & (ndimage.minimum_filter(color.mean(axis=2), 3) > 120))
     dark = ndimage.binary_erosion(inside, iterations=2) & (ndimage.maximum_filter(color.mean(axis=2), 3) < 80)
@@ -239,6 +257,11 @@ def plain(picture, hole):
     return np.where(hole[..., None], large[:height, :width], picture)
 
 
+def inked(light, paper):
+    """How much ink makes what is as light as the paper as light as that."""
+    return np.clip((paper - light) / np.maximum(paper - INK.mean(), 30), 0, 1)
+
+
 def four_tones(ink):
     """The ink in none, all and the two tones between that most of it is near, which packs well: gray words, and the edges of all."""
     between = ink[(ink > .1) & (ink < .93)]
@@ -250,27 +273,68 @@ def four_tones(ink):
     return tones[np.abs(ink[..., None] - tones).argmin(axis=2)]
 
 
-def own(print_, names, on_top):
-    """What of a card is its own, as see-through as it has ink."""
+def hue(colors):
+    return colors - colors.mean(axis=-1, keepdims=True)
+
+
+def strays(print_, drawn):
+    """Where the card has dark ink that its print has in another color."""
+    return (drawn.mean(axis=2) < DARK) & (np.abs(hue(print_) - hue(drawn)).max(axis=2) > HUE)
+
+
+def lifted(print_):
+    """The ink of lines and words wherever they are, and the color that is left without it, with all that is dark but in another color than that ink."""
+    light = print_.mean(axis=2)
+    lines = ndimage.grey_closing(light, footprint=np.hypot(*np.mgrid[-5:6, -5:6]) <= 5.2) - light > 14
+    words = grown(np.abs(print_ - INK).max(axis=2) < 26, 2)
+    other = grown(strays(INK, print_), 2)
+    marks = (lines | words) & ~other
+    color = plain(print_, marks)
+    ink = np.where(marks, inked(light, color.mean(axis=2)), 0)
+    ink[ink < .1] = 0
+
+    # A scan blurs the color of its ink into what is around it, so that takes up what the ink alone leaves
+    seen = 1 - four_tones(ink)[..., None]
+    around = (2.5, 2.5, 0)
+    for _ in range(3):
+        left = print_ - color * seen - INK * (1 - seen)
+        color = (color + ndimage.gaussian_filter(left * seen, around) / np.maximum(ndimage.gaussian_filter(seen ** 2, around), .15)).clip(0, 255)
+
+    return ink, np.where(other[..., None], print_, color)
+
+
+def own(print_, names, shows, on_color):
+    """What of a card is its own, as see-through as it has ink: [on_color] is what is [lifted] of it."""
     alpha = np.max([paper_of(name)[..., 3] for name in names], axis=0)
     paper = laid(print_, names).mean(axis=2)
     light = print_.mean(axis=2)
 
-    ink = np.clip((paper - light) / np.maximum(paper - BLACK, 30), 0, 1)
-    ink[(alpha <= 250) | on_top | (light > ndimage.minimum_filter(paper, 3) - 14) | (ink < .1)] = 0
+    ink = inked(light, paper)
+    ink[(alpha <= 250) | (light > ndimage.minimum_filter(paper, 3) - 14) | (ink < .1)] = 0
 
     # A little past each square too, or the color beside it would show as a hairline along its edge
-    kept = ndimage.binary_dilation(on_top, np.ones((3, 3)), iterations=2)
+    kept, colored = (grown(shows >= least, 2) for least in (PICTURE, ON_COLOR))
 
-    return np.dstack([plain(print_, ndimage.binary_dilation(alpha > 6) & ~kept), 255 * (1 - four_tones(ink))])
+    picture = print_
+    if (shows == ON_COLOR).any():
+        lines, color = on_color
+        ink = np.where(shows == ON_COLOR, lines, ink)
+        picture = np.where((colored & ~kept)[..., None], color, print_)
+    ink[shows == PICTURE] = 0
+
+    return np.dstack([plain(picture, ndimage.binary_dilation(alpha > 6) & ~colored), 255 * (1 - four_tones(ink))])
 
 
-def together(picture, names, on_top):
+def together(picture, names, shows):
     """The card as the app draws it."""
-    drawn = np.where(on_top[..., None], picture[..., :3], laid(picture[..., :3], names))
+    drawn = np.where((shows > ON_PAPER)[..., None], picture[..., :3], laid(picture[..., :3], names))
     alpha = picture[..., 3:] / 255
 
-    return drawn * alpha + BLACK * (1 - alpha)
+    return drawn * alpha + INK * (1 - alpha)
+
+
+def grown(marks, by=1):
+    return ndimage.binary_dilation(marks, np.ones((3, 3)), iterations=by)
 
 
 def squares(values):
@@ -295,7 +359,7 @@ def inside(card):
 
 
 def pale(print_, drawn):
-    """The squares in which a pale mark is not as printed, with those around it, into which it may run."""
+    """The squares in which a pale mark is not as printed, and those around it, into which it may run."""
     light = print_.mean(axis=2)
     calm = ndimage.maximum_filter(light, 9) - ndimage.minimum_filter(light, 9) < 45
     much = squares(calm)
@@ -305,15 +369,17 @@ def pale(print_, drawn):
     found = (much > 99) & ((by_light > PALE[0]) | (np.max(by_color, axis=0) > PALE[1]))
     marks = found & (ndimage.uniform_filter(found.astype(np.float32), 3, mode="constant") * 9 > 2.5)
 
-    return found | ndimage.binary_dilation(marks, np.ones((3, 3)))
+    return found, grown(marks)
 
 
 def differs(print_, drawn):
-    """The squares in which the card is not as printed."""
+    """The squares in which the card is not as printed, and those into which what is not may run."""
     print_, drawn = inside(print_), inside(drawn)
-    tint = np.abs(ndimage.uniform_filter(print_ - drawn, (9, 9, 0))).max(axis=2) > TINT
+    tint = ndimage.uniform_filter(print_ - drawn, (9, 9, 0))
+    tinted = (np.abs(tint.mean(axis=2)) > TINT[0]) | (np.abs(tint).max(axis=2) > TINT[1])
+    found, around = pale(print_, drawn)
 
-    return (squares(off(print_, drawn) > FAR) + squares(tint) // 3 > SPECK) | pale(print_, drawn)
+    return (squares(off(print_, drawn) > FAR) + squares(tinted) // 3 > SPECK) | (squares(strays(print_, drawn)) > STRAY) | found, around
 
 
 def alike(copies):
@@ -321,7 +387,7 @@ def alike(copies):
     kinds = []
     for path in sorted(copies, key=lambda path: (len(path.stem), path.stem)):
         print_ = read(path)
-        same = next((paths for first, paths in kinds if first.shape == print_.shape and off(inside(first), inside(print_)).max() <= FAR and not differs(first, print_).any()), None)
+        same = next((paths for first, paths in kinds if first.shape == print_.shape and off(inside(first), inside(print_)).max() <= FAR and not np.any(differs(first, print_))), None)
         if same:
             same.append(path)
         else:
@@ -347,36 +413,45 @@ def rectangles(chosen):
     return found
 
 
-def settled(print_, names, on_top, effort):
-    """The file of what is the card's own, once all that would not be as printed is on top."""
-    while True:
-        spot = spread(on_top, print_.shape)
-        file = webp(own(print_, names, spot), effort)
-        wrong = differs(print_, together(opened(file), names, spot)) & ~on_top
-        if not wrong.any():
-            return file
+def settled(print_, names, on_color, first):
+    """The file of what is the card's own, and what each square shows: the paper, then what comes [first] where that would not be as printed, and its picture at last."""
+    shows = np.full([-(-side // SQUARE) for side in print_.shape[:2]], ON_PAPER)
 
-        on_top |= wrong
-        on_top |= ndimage.binary_closing(np.pad(on_top, 1), np.ones((3, 3)))[1:-1, 1:-1]
+    # Most of what is not on paper is found thirty times as fast
+    for effort in (4, 6):
+        while True:
+            spot = spread(shows, print_.shape)
+            file = webp(own(print_, names, spot, on_color), effort)
+            wrong, around = differs(print_, together(opened(file), names, spot))
+            wrong = (wrong & (shows < PICTURE)) | (around & (shows == ON_PAPER))
+            if not wrong.any():
+                break
+
+            shows[wrong] = np.where(shows[wrong] == ON_PAPER, first, PICTURE)
+            off_paper = shows > ON_PAPER
+            shows[ndimage.binary_closing(np.pad(off_paper, 1), np.ones((3, 3)))[1:-1, 1:-1] & ~off_paper] = first
+
+    return file, shows
 
 
 def packed(job):
     """The card's file and its line, unless it would be no smaller."""
     path, names, shift = job
     print_ = read(path)
-    if off(print_, read(CARDS / path.relative_to(PRINTS).with_suffix(".webp")))[4:-4, 4:-4].max() > OTHER:
+    far = off(print_, read(CARDS / path.relative_to(PRINTS).with_suffix(".webp")))
+    if all(map(is_plain, names)):
+        # But for what tools/plainpaper.py has cleared away
+        far[grown(np.abs(print_ - laid(print_, names)).max(axis=2) < 8)] = 0
+    if far[4:-4, 4:-4].max() > OTHER:
         raise ValueError(f"{path} is not the card that its scan is of")
 
     print_ = shifted(print_, *shift)
-    on_top = np.zeros([-(-side // SQUARE) for side in print_.shape[:2]], bool)
-
-    # Most of what goes on top is found thirty times as fast
-    settled(print_, names, on_top, effort=4)
-    file = settled(print_, names, on_top, effort=6)
+    on_color = lifted(print_)
+    file, shows = min((settled(print_, names, on_color, first) for first in (PICTURE, ON_COLOR)), key=lambda way: len(way[0]))
     if len(file) >= len(webp(print_, 6)):
         return path, None, None
 
-    return path, file, " ".join([",".join(names), *rectangles(on_top)])
+    return path, file, " ".join([",".join(names), *rectangles(shows > ON_PAPER)])
 
 
 def start(folder):
@@ -431,7 +506,7 @@ def main():
                 (CARDS / copy.with_suffix(".webp")).unlink()
             lines.append(f"{'='.join(map(str, [card, *copies]))} {line}\n")
 
-    home.with_suffix(".txt").write_text("".join(sorted(lines)))
+    home.with_suffix(".txt").write_text(("" if INKED == BLACK else f"#{INKED}\n") + "".join(sorted(lines)))
 
 
 if __name__ == "__main__":
