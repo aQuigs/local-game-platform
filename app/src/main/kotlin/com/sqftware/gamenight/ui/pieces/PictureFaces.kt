@@ -273,7 +273,9 @@ internal open class FillingLook(override val isBuiltIn: Boolean = false) : Piece
     }
 }
 
-internal object ModelLook : FillingLook()
+internal object ModelLook : FillingLook() {
+    override val pick = R.string.table_pick_piece
+}
 
 internal object SectionLook : FillingLook(isBuiltIn = true)
 

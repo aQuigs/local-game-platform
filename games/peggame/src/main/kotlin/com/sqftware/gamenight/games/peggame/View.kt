@@ -25,7 +25,7 @@ import com.sqftware.gamenight.table.outlines
 private const val WIDE = 20
 private const val TALL = 50
 private const val FOOT = 47
-private const val LONG = 66
+private const val LONG = 54
 private const val THICK = 20
 
 /** The ring around a hole to choose, which reaches as far as the next one's. */
@@ -40,7 +40,7 @@ private class Tee(number: Int) {
     private val color = COLORS.indices.first { number < (it + 1) * (it + 4) / 2 }
     private val name = "${COLORS[color]} tee ${number - color * (color + 3) / 2 + 1}"
 
-    // By turns on either side of the far corner of the board, head to foot
+    // By turns on either side of the far corner of the board, head to foot, and short enough to lie clear of any that stands
     private val down = number / 2
     private val side = number % 2
     private val isBack = (side + down) % 2 == 1
@@ -65,6 +65,9 @@ private fun cell(hole: PileId, columns: Int, rows: Int, up: Int): PilePlace.Cell
     return PrintedBoard.PEGGAME.cellAt(Point(corners.map { it.x }.average().toInt(), corners.map { it.y }.average().toInt()), columns, rows, up)
 }
 
+/** Close around it, as large as its ring. */
+internal fun around(hole: PileId) = cell(hole, RING_WIDE, RING_TALL, up = RING_TALL / 2)
+
 /** The row of cells that the tees of a row, from 1, reach up to. */
 internal fun from(row: Int): Int = cell(PegGame.hole(Seat(0), HOLES.indexOf(Hole(row - 1, 0))), WIDE, TALL, up = FOOT).row
 
@@ -74,7 +77,7 @@ internal fun Pegs.piles(seat: Seat): List<PileView> {
     val board = holes.mapIndexed { index, tee ->
         val id = PegGame.hole(seat, index)
         // Until its player has chosen a hole, each is touched by itself, whatever would stand before it
-        val place = if (isSet) cell(id, WIDE, TALL, up = FOOT).copy(shade = Shade.OUTLINED) else cell(id, RING_WIDE, RING_TALL, up = RING_TALL / 2)
+        val place = if (isSet) cell(id, WIDE, TALL, up = FOOT).copy(shade = Shade.OUTLINED) else around(id)
 
         pile(id, HOLES[index].title, tee?.let { tees[it].standing }, place)
     }

@@ -28,8 +28,8 @@ private fun hole(row: Int, place: Int) = HOLES.indexOf(Hole(row - 1, place - 1))
 /** With tees in these holes alone, each by its row and its place there, from 1. */
 private fun with(vararg holes: Pair<Int, Int>): Pegs = holes.map { (row, place) -> hole(row, place) }.let { full -> Pegs(Pegs().setBut(0).holes.mapIndexed { hole, tee -> tee.takeIf { hole in full } }) }
 
-/** The board from its row [top] down. */
-private fun Pegs.scene(top: Int): TableView = PegGameState(listOf(Hand(this))).shownTo(ann).part(0 until PrintedBoard.PEGGAME.columns, from(top) until PrintedBoard.PEGGAME.rows)
+/** The board from its row [top] down, without the tees beside it. What marks an empty hole lies in that, and not where a tee would stand. */
+private fun Pegs.scene(top: Int): TableView = PegGameState(listOf(Hand(this))).shownTo(ann).run { copy(piles = piles.take(HOLES.size).map { if (it.pieces.isEmpty()) it.copy(place = around(it.id)) else it }) }.part(0 until PrintedBoard.PEGGAME.columns, from(top) until PrintedBoard.PEGGAME.rows)
 
 private val jump: Illustration get() {
     val before = with(3 to 1, 4 to 2, 4 to 4, 5 to 1)

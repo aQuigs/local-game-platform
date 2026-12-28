@@ -169,4 +169,14 @@ class PegGameTest {
             for ((other, outline) in outlines - name) assertTrue("the head of $name is over the middle of $other", outline.corners.let { corners -> corners.map { it.x }.average() to corners.map { it.y }.average() }.let { (left, down) -> left !in x - 50..x + 50 || down !in foot - 220..foot - 90 })
         }
     }
+
+    @Test
+    fun noTeeBesideTheBoardLiesOverOneThatStandsOnIt() {
+        fun Pegs.tees() = piles(ann).filter { it.pieces.isNotEmpty() }.map { it.place as PilePlace.Cell }
+        fun PilePlace.Cell.isClearOf(other: PilePlace.Cell) = column + columns <= other.column || other.column + other.columns <= column || row + rows <= other.row || other.row + other.rows <= row
+
+        val standing = HOLES.indices.flatMap { Pegs().setBut(it).tees() }.toSet()
+        val over = Pegs().tees().flatMap { lying -> standing.filterNot(lying::isClearOf).map { lying to it } }
+        assertEquals(emptyList<Pair<PilePlace.Cell, PilePlace.Cell>>(), over)
+    }
 }

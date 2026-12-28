@@ -13,7 +13,7 @@ const COLUMNS = 200, ROWS = 200, PIXELS = 5;
 
 // Where a tee stands in its picture and lies in it, in those cells
 const STANDING = { wide: 20, tall: 50, foot: 47 };
-const LYING = { wide: 66, tall: 20 };
+const LYING = { wide: 54, tall: 20 };
 const RING = { wide: 32, tall: 24 };
 
 // How far one that is picked is pulled out, which leaves its head in its picture
@@ -253,8 +253,8 @@ function standing(g, ink, pulled = 0) {
 function lying(g, ink) {
     const unit = ZOOM / AWAY;
     const y = LYING.tall / 2 - .3, from = 2;
-    const at = (along) => from + along * unit * .93;
     const { tall, head, rim } = TEE;
+    const at = (along) => from + along / tall * (LYING.wide - from - 3);
     const lit = graded(g, [0, y - head * unit], [0, y + head * unit], [0, ink.body], [.36, ink.lit], [.55, ink.body], [1, ink.dark]);
 
     const body = (by, aside) => {
