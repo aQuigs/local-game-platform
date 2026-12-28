@@ -93,10 +93,11 @@ private fun Table.strengthOf(seat: Seat, fight: Fight): Int = this[seat].run {
 /** How strong the players in [fight] are. */
 fun Table.ours(fight: Fight): Int {
     val elves = fight.fighters.count { this[it].isA(Trait.ELF) }
-    val cards = fight.played.map { it.copy.card }
-    val drunk = cards.count { it == Card.YUPPIE_WATER } * 2 * elves
-    val more = if (fight.has(Card.GHOULFIENDS)) 0 else fight.played.swing(isAgainst = false) + drunk
-    val doubles = if (fight.has(Card.GHOULFIENDS)) 0 else cards.count { it == Card.DOPPLEGANGER }
+    // What is used up is an item too, so it does nothing for whoever gets nothing from theirs
+    val works = !fight.has(Card.GHOULFIENDS) && fight.fighters.any { !this[it].has(Card.MALIGN_MIRROR) }
+    fun many(card: Card) = fight.played.count { it.copy.card == card }
+    val more = if (works) fight.played.swing(isAgainst = false) + many(Card.YUPPIE_WATER) * 2 * elves else 0
+    val doubles = if (works) many(Card.DOPPLEGANGER) else 0
 
     return (strengthOf(fight.fighter, fight) + more) * (1 + doubles) + (fight.helper?.let { strengthOf(it, fight) } ?: 0)
 }

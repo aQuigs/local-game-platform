@@ -195,7 +195,8 @@ suspend fun Doing.doesBadStuff(monster: Card, to: Seat) {
         Card.SHRIEKING_GEEK -> lose(to, player.laid.map { it.copy }.filter { it.card.being != null || it.card.kind is Kind.Both })
         Card.SNAILS_ON_SPEED -> {
             val many = roll(to, "They steal as many things as you roll", "rolls for the Snails").coerceAtLeast(0)
-            repeat(many) { chooseCard(to, "Lose what?", "Lose", (table[to].items() + table[to].hand).cheapestFirst)?.let { lose(to, listOf(it)) } }
+            fun things() = table[to].items() + table[to].hand
+            if (many >= things().size) lose(to, things()) else repeat(many) { chooseCard(to, "Lose what?", "Lose", things().cheapestFirst)?.let { lose(to, listOf(it)) } }
         }
 
         Card.ORCS -> roll(to, "Lose as many levels as you roll, or die on a 2 or less", "rolls for the Orcs").let { if (it <= 2) dies(to) else lower(to, it) }

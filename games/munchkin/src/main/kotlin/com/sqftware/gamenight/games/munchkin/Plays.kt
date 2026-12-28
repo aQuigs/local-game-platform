@@ -66,7 +66,11 @@ private suspend fun Doing.usesUp(me: Seat, copy: Copy, item: Kind.Item, at: Aim?
 
         Card.TRANSFERRAL_POTION -> {
             isPlayed(copy)
-            changeFight { copy(fighter = (at as Aim.OfPlayer).seat, helper = null, price = null, isAsking = false, lootsAfter = true) }
+            val old = checkNotNull(fight)
+            changeFight { copy(fighter = (at as Aim.OfPlayer).seat, helper = null, price = null, isAsking = false, left = 0, earned = 0, lootsAfter = true) }
+            // What is dead or gone already was not for the new fighter
+            raise(old.fighter, old.earned, canWin = true)
+            receive(old.fighter, draw(areDoors = false, old.left))
         }
 
         Card.INSTANT_WALL -> {

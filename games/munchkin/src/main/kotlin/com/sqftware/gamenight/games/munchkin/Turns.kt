@@ -191,7 +191,7 @@ private suspend fun Doing.becomes(me: Seat, copy: Copy, being: Kind.Being) {
 
     val instead = when {
         same.isNotEmpty() || !both -> same.ifEmpty { now }
-        now.size < 2 -> listOfNotNull(mayChooseCard(me, "Be a ${copy.card.title} too, or instead?", "Instead", "Too", now))
+        now.size < 2 -> listOfNotNull(mayChooseCard(me, "${copy.card.title} as well, or instead?", "Instead", "As well", now))
         else -> listOfNotNull(chooseCard(me, "In place of which?", "Instead", now))
     }
 

@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.games.munchkin
 
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Seat
+import kotlin.random.Random
 
 internal val ANN = Seat(0)
 internal val BEN = Seat(1)
@@ -44,3 +46,6 @@ internal fun Table.wins(): Table = generateSequence(after(Deed.Claims(checkNotNu
 
 internal val Player.lies: List<Card> get() = laid.map { it.card }
 internal val Player.holds: List<Card> get() = hand.map { it.card }
+
+/** A seed of which the first roll is [face]. */
+internal fun rolling(face: Int): Long = (1L..1000L).first { Die.faces.random(Random(it)) == face }
