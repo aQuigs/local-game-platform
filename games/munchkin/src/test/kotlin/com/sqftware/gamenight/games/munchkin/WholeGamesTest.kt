@@ -1,6 +1,6 @@
 package com.sqftware.gamenight.games.munchkin
 
-import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.leaveToCiWhenQuick
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -14,6 +14,8 @@ class WholeGamesTest {
 
     @Test
     fun `every game is won, and no card is lost or doubled on the way`() {
+        leaveToCiWhenQuick()
+
         for (game in 0 until GAMES) assertEquals("game $game", Table.WINNING, play(players = 3 + game % 4, seed = game.toLong()).run { players.maxOf { it.level } })
     }
 

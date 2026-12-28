@@ -6,22 +6,24 @@ import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 
 /** Whether it matters who is first to do something, as it does while several are asked at once or a fight can still be changed. */
-val Table.isContested: Boolean get() = if (asked != null) asked.question.asks.size > 1 else stakes != null
+val Table.isContested: Boolean get() = if (asked != null) asked.question.asks.size > 1 else openFight != null
 
 /** All that [seat] may do now, each as it is done at the table. */
 internal fun Table.choices(seat: Seat): List<Choice<Table>> {
     val answers = asked?.question?.asks?.get(seat)?.options.orEmpty()
+    val now = stakes
 
     return answers.map { option -> moveFor(seat, option).then(asked?.answers?.size, isPassing = (option as? Option.Word)?.isPassing == true) { after(Answer(seat, option)) } } +
-        deeds(seat).map { deed -> moveFor(seat, deed).then(promptOf(deed), isPassing = deed is Deed.SaysOkay || deed is Deed.Waits) { does(deed) } }
+        deeds(seat).map { deed -> moveFor(seat, deed).then(promptOf(deed, now), isPassing = deed is Deed.SaysOkay || deed is Deed.Waits) { does(deed) } }
 }
 
-/** What [deed] answers, for it to go stale with that: the fight as it stands, and someone's offer for what it is. */
-private fun Table.promptOf(deed: Deed): Any? = if (deed is Deed.Trades) listOf(stakes, deed.with, this[deed.with].desk) else stakes
+/** What [deed] answers, for it to go stale with that: the [fight as it stands][stakes], and someone's offer for what it is. */
+private fun Table.promptOf(deed: Deed, stakes: Any?): Any? = if (deed is Deed.Trades) listOf(stakes, deed.with, this[deed.with].desk) else stakes
 
 private fun Table.moveFor(seat: Seat, option: Option): Move = when (option) {
     is Option.Word -> Move.Say(option.says)
@@ -29,12 +31,12 @@ private fun Table.moveFor(seat: Seat, option: Option): Move = when (option) {
     is Option.OfCard -> pointing(seat, option.copy, option.says)
 }
 
-private fun Table.pointing(seat: Seat, copy: Copy, word: String? = null): Move = checkNotNull(placeOf(seat, copy)) { "$seat can't touch $copy" }.let { Move.PointAt(it.pile, it.position, word) }
+private fun Table.pointing(seat: Seat, copy: Copy, word: String? = null): Move = placeOf(seat, copy).let { Move.PointAt(it.pile, it.position, word) }
 
-private fun Table.playing(seat: Seat, copy: Copy, to: PileId, word: String? = null): Move = checkNotNull(placeOf(seat, copy)) { "$seat can't touch $copy" }.let { Move.Play(it.pile, listOf(it.position), to, word = word) }
+private fun Table.playing(seat: Seat, copy: Copy, to: PileId, word: String? = null): Move = placeOf(seat, copy).let { Move.Play(it.pile, listOf(it.position), to, word = word) }
 
 private fun Table.moveFor(seat: Seat, deed: Deed): Move = when (deed) {
-    is Deed.PicksSex -> Move.Say(deed.sex.word)
+    is Deed.PicksSex -> Move.Say(if (deed.sex == Trait.FEMALE) "Female" else "Male")
     is Deed.SaysReady -> Move.Say("Ready")
     is Deed.RollsToStart -> Move.Say("Roll")
 
@@ -42,7 +44,7 @@ private fun Table.moveFor(seat: Seat, deed: Deed): Move = when (deed) {
     is Deed.LooksForTrouble -> pointing(seat, deed.monster, "Look for trouble")
     is Deed.Loots -> Move.Say("Loot the room", at = listOf(deckPile(areDoors = !listens)))
     is Deed.Gives -> giving(seat, deed.copy, deed.to)
-    is Deed.EndsTurn -> Move.Say("End turn")
+    is Deed.EndsTurn -> endTurn
 
     is Deed.Lays -> pointing(seat, deed.copy, "Lay it down")
     is Deed.Turns -> pointing(seat, deed.copy, if (this[seat].laid.any { it.copy == deed.copy && it.isUsed }) "Set it aside" else "Use it")
@@ -50,7 +52,7 @@ private fun Table.moveFor(seat: Seat, deed: Deed): Move = when (deed) {
     is Deed.Drops -> pointing(seat, deed.copy, "Discard")
 
     is Deed.Plays -> playing(seat, deed)
-    is Deed.Uses -> if (deed.power == Power.CHARM) foeAt((deed.at as Aim.OfFoe).number, deed.power.word) else pointing(seat, deed.copies.single(), deed.power.word + (deed.at as? Aim.OfPlayer)?.let { " ${it.seat.named}" }.orEmpty())
+    is Deed.Uses -> if (deed.power == Power.CHARM) foeAt(deed.at.foe, deed.power.word) else pointing(seat, deed.copies.single(), deed.power.word + (deed.at as? Aim.OfPlayer)?.let { " ${it.seat.named}" }.orEmpty())
 
     is Deed.AsksForHelp -> Move.Say(if (fight?.isAsking == true) "Never mind" else "Ask for help")
     is Deed.NamesPrice -> when (val many = deed.price?.treasures) {
@@ -59,10 +61,10 @@ private fun Table.moveFor(seat: Seat, deed: Deed): Move = when (deed) {
         else -> Move.Say("Help for ${Count(many, "Treasure", "Treasures")}", bid = Bid(many))
     }
     is Deed.TakesHelp -> Move.Say(if (deed.isCompelled) "Make ${deed.helper.named} help" else "Accept ${deed.helper.named}")
-    is Deed.Claims -> Move.Say(if (fight?.foes?.sumOf { it.many } == 1) "Kill it!" else "Kill them!")
+    is Deed.Claims -> Move.Say(if (fight?.many == 1) "Kill it!" else "Kill them!")
     is Deed.SaysOkay -> Move.Say(OKAY.says)
     is Deed.Waits -> Move.Say(WAIT.says)
-    is Deed.Dismisses -> if (deed.paying != null) pointing(seat, deed.paying, "Bribe the Nose") else Move.Say(if (fight?.foe(deed.foe)?.card == Card.WANNABE_VAMPIRE) "Chase it away" else "Walk past the Golem")
+    is Deed.Dismisses -> checkNotNull(fight?.foe(deed.foe)?.monster?.dismissal).word.let { if (deed.paying == null) Move.Say(it) else pointing(seat, deed.paying, it) }
 
     is Deed.Flees -> Move.Say("Run away")
     is Deed.Runs -> running(seat, deed)
@@ -75,7 +77,7 @@ private fun Table.moveFor(seat: Seat, deed: Deed): Move = when (deed) {
 private fun Table.giving(seat: Seat, copy: Copy, to: Seat?): Move =
     if (to == null) pointing(seat, copy, if (neediest().isEmpty()) "Discard" else "Give away") else playing(seat, copy, ownedPile(to))
 
-private fun Table.foeAt(number: Int, word: String? = null): Move = Move.PointAt(foePile(number), checkNotNull(fight?.foe(number)).cards.lastIndex, word)
+private fun Table.foeAt(number: Int, word: String? = null): Move = Move.PointAt(foePile(number), checkNotNull(fight).foe(number).cards.lastIndex, word)
 
 private fun Table.playing(seat: Seat, deed: Deed.Plays): Move = when (val at = deed.at) {
     null -> pointing(seat, deed.copy, "Play it")
@@ -87,7 +89,7 @@ private fun Table.playing(seat: Seat, deed: Deed.Plays): Move = when (val at = d
 }
 
 private fun Table.running(seat: Seat, deed: Deed.Runs): Move {
-    val foe = checkNotNull(fight?.foe(deed.foe))
+    val foe = checkNotNull(fight).foe(deed.foe)
     val chases = fight?.chases.orEmpty().filter { it.seat == seat }
 
     return when {

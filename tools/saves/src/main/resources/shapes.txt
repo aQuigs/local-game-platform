@@ -848,7 +848,7 @@ games.munchkin.Desk.Pointing
 games.munchkin.Desk.Pricing price:games.munchkin.Price=
 games.munchkin.Desk.Selling goods:list<games.munchkin.Copy>=
 games.munchkin.Desk.Trading with:table.Seat goods:list<games.munchkin.Copy>= isOffered:kotlin.Boolean=
-games.munchkin.Fight fighter:table.Seat foes:list<games.munchkin.Foe> helper:table.Seat?= price:games.munchkin.Price?= played:list<games.munchkin.Played>= powers:map<table.Seat,games.munchkin.Powers>= stabbed:list<kotlin.Pair<table.Seat,table.Seat>>= isAsking:kotlin.Boolean= prices:map<table.Seat,games.munchkin.Price?>= claim:games.munchkin.Claim?= chases:list<games.munchkin.Chase>?= left:kotlin.Int= earned:kotlin.Int= owed:list<games.munchkin.Owed>= retried:list<table.Seat>= caught:list<table.Seat>= lootsAfter:kotlin.Boolean=
+games.munchkin.Fight fighter:table.Seat foes:list<games.munchkin.Foe> helper:table.Seat?= price:games.munchkin.Price?= played:list<games.munchkin.Played>= spent:list<games.munchkin.Spent>= isAsking:kotlin.Boolean= prices:map<table.Seat,games.munchkin.Price?>= claim:games.munchkin.Claim?= chases:list<games.munchkin.Chase>?= left:kotlin.Int= earned:kotlin.Int= owed:list<games.munchkin.Owed>= retried:list<table.Seat>= caught:list<table.Seat>= lootsAfter:kotlin.Boolean=
 games.munchkin.Foe number:kotlin.Int copy:games.munchkin.Copy enhancers:list<games.munchkin.Copy>= mate:games.munchkin.Copy?=
 games.munchkin.Laid copy:games.munchkin.Copy isUsed:kotlin.Boolean= by:games.munchkin.Copy?=
 games.munchkin.Opening ready:list<table.Seat>= rolling:list<table.Seat>= rolls:map<table.Seat,kotlin.Int>=
@@ -857,19 +857,18 @@ games.munchkin.Option.OfCard copy:games.munchkin.Copy says:kotlin.String
 games.munchkin.Option.OfPlayer seat:table.Seat
 games.munchkin.Option.Word says:kotlin.String isPassing:kotlin.Boolean=
 games.munchkin.Owed seat:table.Seat levels:kotlin.Int treasures:kotlin.Int
-games.munchkin.Phase BEFORE AFTER END
+games.munchkin.Phase BEFORE AFTER LOOTING END
 games.munchkin.Played by:table.Seat copy:games.munchkin.Copy isAgainst:kotlin.Boolean=
 games.munchkin.Player level:kotlin.Int= sex:games.munchkin.Trait?= hand:list<games.munchkin.Copy>= laid:list<games.munchkin.Laid>= fresh:list<games.munchkin.Copy>= isDead:kotlin.Boolean= isReborn:kotlin.Boolean= desk:games.munchkin.Desk?=
 games.munchkin.Power BERSERK TURNING BACKSTAB THEFT CHARM
-games.munchkin.Powers berserk:kotlin.Int= turning:kotlin.Int=
 games.munchkin.Price treasures:kotlin.Int= picksFirst:kotlin.Boolean= items:list<games.munchkin.Copy>=
 games.munchkin.Question asks:map<table.Seat,games.munchkin.Ask> waitsFor:list<table.Seat>= silence:games.munchkin.Answer?= isLong:kotlin.Boolean=
+games.munchkin.Spent by:table.Seat power:games.munchkin.Power on:table.Seat?=
 games.munchkin.Stock deck:list<games.munchkin.Copy> discard:list<games.munchkin.Copy>=
-games.munchkin.Table players:list<games.munchkin.Player> doors:games.munchkin.Stock treasures:games.munchkin.Stock turn:games.munchkin.Turn seed:kotlin.Long seconds:kotlin.Int?= listens:kotlin.Boolean= sharesWins:kotlin.Boolean= opening:games.munchkin.Opening?= fight:games.munchkin.Fight?= shown:list<games.munchkin.Copy>= thrown:games.munchkin.Thrown?= asked:games.munchkin.Asked?= told:games.munchkin.Told?= born:kotlin.Int= winners:list<table.Seat>=
+games.munchkin.Table players:list<games.munchkin.Player> doors:games.munchkin.Stock treasures:games.munchkin.Stock turn:games.munchkin.Turn seed:kotlin.Long seconds:kotlin.Int?= listens:kotlin.Boolean= sharesWins:kotlin.Boolean= opening:games.munchkin.Opening?= fight:games.munchkin.Fight?= shown:list<games.munchkin.Copy>= thrown:games.munchkin.Thrown?= asked:games.munchkin.Asked?= told:table.Notice?= born:kotlin.Int= winners:list<table.Seat>=
 games.munchkin.Thrown seat:table.Seat face:kotlin.Int number:kotlin.Int
-games.munchkin.Told text:kotlin.String seat:table.Seat?= sound:table.Sound?=
 games.munchkin.Trait HUMAN DWARF ELF HALFLING CLERIC THIEF WARRIOR WIZARD MALE FEMALE
-games.munchkin.Turn seat:table.Seat phase:games.munchkin.Phase= onlyLoots:kotlin.Boolean= hasFought:kotlin.Boolean= hasDoubled:kotlin.Boolean= given:map<table.Seat,kotlin.Int>=
+games.munchkin.Turn seat:table.Seat phase:games.munchkin.Phase= hasFought:kotlin.Boolean= hasDoubled:kotlin.Boolean= given:map<table.Seat,kotlin.Int>=
 games.netrunner.Access card:netrunner.Card thing:kotlin.Int?=
 games.netrunner.Action.Advances number:kotlin.Int
 games.netrunner.Action.Draws
@@ -1201,7 +1200,6 @@ kotlin.Pair<table.PileId,list<kotlin.Int>> first:table.PileId second:list<kotlin
 kotlin.Pair<table.Seat,games.millionaire.Lifeline> first:table.Seat second:games.millionaire.Lifeline
 kotlin.Pair<table.Seat,games.weredoomed.Token> first:table.Seat second:games.weredoomed.Token
 kotlin.Pair<table.Seat,table.Bid> first:table.Seat second:table.Bid
-kotlin.Pair<table.Seat,table.Seat> first:table.Seat second:table.Seat
 kotlin.Unit
 lane bed:LaneBed disks:list<LaneDisk> next:kotlin.Int?= along:kotlin.Int= scores:list<kotlin.Int>= strikes:kotlin.Int= falls:kotlin.Int=
 lenses signals:list<kotlin.Int>= on:kotlin.Int= off:kotlin.Int= presses:list<LensPress>= pressed:kotlin.Int= isBuzzing:kotlin.Boolean=
@@ -1431,7 +1429,7 @@ table.Clacked clack:table.Clack at:kotlin.Int loud:kotlin.Int=
 table.Contenders players:kotlin.Int out:list<list<table.Seat>>=
 table.Dartboard.Dart x:kotlin.Int y:kotlin.Int turn:kotlin.Int
 table.Dartboard.Flight millis:kotlin.Int from:kotlin.Int
-table.Deck PLAYING OVAL MERCILESS BANDED NUMERAL DECO COURT LOYALTY MISSION TABLEAU CAMELOT QUEST REGALIA WEIMAR ARTICLES BALLOTS VILLAGE CAREER SALARY HOME STOCK PAPER NOISE PACE CANDY RESOURCE DEVELOPMENT PROGRESS INVASION TRADERS EVENT CLUES LOOT TREASURE MONSTER ROOM CORP RUNNER FIREWORKS RACERS DOOM ILLUMINATED SCRAWLED KINGDOM DOORS TREASURES GOALS
+table.Deck PLAYING OVAL MERCILESS BANDED NUMERAL DECO COURT LOYALTY MISSION TABLEAU CAMELOT QUEST REGALIA WEIMAR ARTICLES BALLOTS VILLAGE CAREER SALARY HOME STOCK PAPER NOISE PACE CANDY RESOURCE DEVELOPMENT PROGRESS INVASION TRADERS EVENT CLUES LOOT TREASURE MONSTER ROOM CORP RUNNER FIREWORKS RACERS DOOM ILLUMINATED SCRAWLED KINGDOM DUNGEON_DOORS DUNGEON_TREASURES GOALS
 table.DeedGroup BROWN LIGHT_BLUE PINK ORANGE RED YELLOW GREEN DARK_BLUE RAILROAD UTILITY
 table.Desk.Football x:kotlin.Int y:kotlin.Int z:kotlin.Int= turned:kotlin.Int= tipped:kotlin.Int= rolled:kotlin.Int=
 table.DieShape SMALL MEDIUM LARGE CUBE FOUR EIGHT TEN TWELVE TWENTY ROUNDED

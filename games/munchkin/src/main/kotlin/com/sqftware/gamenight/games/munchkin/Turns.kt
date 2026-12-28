@@ -12,7 +12,7 @@ suspend fun Doing.happens(deed: Deed) {
 
     when (deed) {
         is Deed.PicksSex -> change(me) { copy(sex = deed.sex) }
-        is Deed.SaysReady -> isReady(me)
+        is Deed.SaysReady -> saysReady(me)
         is Deed.RollsToStart -> rollsToStart(me)
 
         is Deed.KicksDoor -> kicksDoor(me, deed.raises)
@@ -24,7 +24,7 @@ suspend fun Doing.happens(deed: Deed) {
         is Deed.Lays -> lays(me, deed.copy)
         is Deed.Turns -> turns(me, deed.copy)
         is Deed.HandsOver -> table[me].idleHireling?.let { hireling -> attach(me, deed.copy, hireling) }
-        is Deed.Drops -> lose(me, listOf(deed.copy))
+        is Deed.Drops -> lose(me, deed.copy)
 
         is Deed.Plays -> plays(me, deed.copy, deed.at)
         is Deed.Uses -> uses(me, deed.power, deed.copies, deed.at)
@@ -49,7 +49,7 @@ suspend fun Doing.happens(deed: Deed) {
 
 // Before the first turn
 
-private suspend fun Doing.isReady(me: Seat) {
+private suspend fun Doing.saysReady(me: Seat) {
     val opening = checkNotNull(table.opening)
     table = table.copy(opening = opening.copy(ready = opening.ready + me))
     if (table.opening?.ready?.size != table.players.size) return
@@ -105,12 +105,12 @@ private suspend fun Doing.kicksDoor(me: Seat, raises: Boolean) {
 fun Doing.raised(areDoors: Boolean): Copy? = table.stock(areDoors).discard.lastOrNull()?.also { changeStock(areDoors) { copy(discard = discard.dropLast(1)) } }
 
 suspend fun Doing.discardForRaised(me: Seat, many: Int) = repeat(many) {
-    chooseCard(me, "Discard a card for the one you raised", "Discard", table[me].hand)?.let { lose(me, listOf(it)) }
+    chooseCard(me, "Discard a card for the one you raised", "Discard", table[me].hand)?.let { lose(me, it) }
 }
 
 /** What comes of [copy], a card turned up at the door, or a monster from the hand. */
 private suspend fun Doing.meets(me: Seat, copy: Copy, isAtDoor: Boolean = false) {
-    show(copy)
+    show(listOf(copy))
     tell(me, if (isAtDoor) "kicks open the door: ${copy.card.title}" else "looks for trouble: ${copy.card.title}")
 
     when {
@@ -124,7 +124,7 @@ private suspend fun Doing.meets(me: Seat, copy: Copy, isAtDoor: Boolean = false)
             beat()
             tell(me, "has the Sandals of Protection")
             show()
-            discard(listOf(copy))
+            discard(copy)
         } else {
             strikes(copy, me)
         }
@@ -157,7 +157,7 @@ fun Table.neediest(): List<Seat> {
 
 private suspend fun Doing.gives(me: Seat, copy: Copy, to: Seat?) {
     if (to == null) {
-        lose(me, listOf(copy))
+        lose(me, copy)
         tell(me, "discards a card for having the lowest Level")
     } else {
         table = table.copy(turn = table.turn.run { copy(given = given + (to to (given[to] ?: 0) + 1)) })
@@ -169,13 +169,11 @@ private suspend fun Doing.gives(me: Seat, copy: Copy, to: Seat?) {
 // What lies before a player
 
 private suspend fun Doing.lays(me: Seat, copy: Copy) {
-    val item = copy.card.item
-
     when (val kind = copy.card.kind) {
         is Kind.Being -> becomes(me, copy, kind)
         is Kind.Item -> {
             // Only the Hireling can carry one Big item more
-            val by = if (item != null && !table[me].canCarry(item)) table[me].idleHireling else null
+            val by = table[me].run { if (canCarry(copy)) null else idleHireling }
             lay(me, take(me, copy), by)
         }
 
@@ -186,8 +184,8 @@ private suspend fun Doing.lays(me: Seat, copy: Copy) {
 
 /** Has [copy] beside what they are where a card lets them be both, and otherwise in place of that. */
 private suspend fun Doing.becomes(me: Seat, copy: Copy, being: Kind.Being) {
-    val now = table[me].laid.filter { it.card.being?.isRace == being.isRace }.map { it.copy }
-    val both = table[me].has(if (being.isRace) Card.HALF_BREED else Card.SUPER_MUNCHKIN)
+    val now = table[me].beings(being.isRace)
+    val both = table[me].canBeBoth(being.isRace)
     val same = now.filter { it.card == copy.card }
 
     val instead = when {
@@ -203,50 +201,13 @@ private suspend fun Doing.becomes(me: Seat, copy: Copy, being: Kind.Being) {
 
 private fun Doing.turns(me: Seat, copy: Copy) {
     val laid = table[me].laid.first { it.copy == copy }
-    val item = laid.card.item ?: return
-    if (laid.by != null) return change(me) { copy(laid = this.laid.map { if (it.copy == copy) it.copy(by = null, isUsed = mayUse(item) && inTheWayOf(item).isEmpty()) else it }) }
-
-    val isUsed = !laid.isUsed
+    val item = checkNotNull(copy.card.item)
+    // What the Hireling gives back is used if nothing is in its way
+    val isUsed = if (laid.by == null) !laid.isUsed else table[me].fits(item)
     val aside = if (isUsed) table[me].inTheWayOf(item).map { it.copy } else emptyList()
-    change(me) { copy(laid = this.laid.map { if (it.copy == copy) it.copy(isUsed = isUsed) else if (it.copy in aside) it.copy(isUsed = false) else it }) }
+
+    change(me) { copy(laid = this.laid.map { if (it.copy == copy) it.copy(isUsed = isUsed, by = null) else if (it.copy in aside) it.copy(isUsed = false) else it }) }
 }
 
 /** Has [by] let them use [copy], whatever else they have. */
 fun Doing.attach(me: Seat, copy: Copy, by: Copy) = change(me) { copy(laid = laid.map { if (it.copy == copy) it.copy(isUsed = true, by = by) else it }) }
-
-// Selling and trading
-
-/** What the items on a player's desk are worth, one of them double to a Halfling each turn, which is the dearest. */
-fun Table.worthOf(seat: Seat, goods: Set<Copy>): Int {
-    val worths = goods.map { it.card.item?.gold ?: 0 }
-
-    return worths.sum() + if (this[seat].isA(Trait.HALFLING) && !turn.hasDoubled) worths.maxOrNull() ?: 0 else 0
-}
-
-const val LEVEL_PRICE = 1000
-
-/** Whether [seat] has enough to sell for a level, and can gain one so. */
-fun Table.canSell(seat: Seat): Boolean = this[seat].run { level < Table.WINNING - 1 && worthOf(seat, cards.filter { it.card.item != null }.toSet()) >= LEVEL_PRICE }
-
-fun Doing.sells(me: Seat, goods: Set<Copy>) {
-    val levels = table.worthOf(me, goods) / LEVEL_PRICE
-
-    if (table[me].isA(Trait.HALFLING)) table = table.copy(turn = table.turn.copy(hasDoubled = true))
-    change(me) { copy(desk = null) }
-    lose(me, goods.toList())
-    raise(me, levels)
-    tell(me, "sells ${goods.size} for ${if (levels == 1) "a level" else "$levels levels"}")
-}
-
-private fun Doing.trades(me: Seat, with: Seat, isAgreed: Boolean) {
-    val goods = table[with].desk?.goods.orEmpty()
-    val (theirs, mine) = goods.partition { it in table[with].cards }
-
-    change(with) { copy(desk = null) }
-    if (!isAgreed) return tell(me, "declines")
-
-    val (given, got) = theirs.map { take(with, it) } to mine.map { take(me, it) }
-    given.forEach { lay(me, it) }
-    got.forEach { lay(with, it) }
-    tell(me, "agrees to trade")
-}

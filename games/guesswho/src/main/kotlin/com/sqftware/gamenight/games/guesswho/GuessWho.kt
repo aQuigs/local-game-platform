@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.toggled
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
@@ -164,7 +165,7 @@ object GuessWho : Game<GuessWhoState> {
     }
 
     private fun GuessWhoState.flips() = people.map { person ->
-        Move.Flip(face(person, turn), face(person, turn)).then { with(upFor(turn).let { if (person in it) it - person else it + person }) }
+        Move.Flip(face(person, turn), face(person, turn)).then { with(upFor(turn).toggled(person)) }
     }
 
     private fun GuessWhoState.guesses() = upFor(turn).map { person ->

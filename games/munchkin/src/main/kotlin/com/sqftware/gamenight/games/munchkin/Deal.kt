@@ -14,15 +14,8 @@ fun dealt(players: Int, seed: Long, seconds: Int? = null, listens: Boolean = fal
 
 /** A Hoard! is played as soon as its hand is picked up, and Divine Intervention is shown, for anyone to become a Cleric before it takes effect. */
 private fun Doing.dealTo(seat: Seat) {
-    val hand = (draw(areDoors = true, DEALT) + draw(areDoors = false, DEALT)).toMutableList()
-    while (true) {
-        val hoard = hand.firstOrNull { it.card == Card.HOARD } ?: break
-        hand -= hoard
-        hand += draw(areDoors = false, many = 3)
-        discard(listOf(hoard))
-    }
+    val (shown, hand) = withHoard(draw(areDoors = true, DEALT) + draw(areDoors = false, DEALT)).partition { it.card == Card.DIVINE_INTERVENTION }
 
-    val shown = hand.filter { it.card == Card.DIVINE_INTERVENTION }
-    change(seat) { copy(hand = hand - shown.toSet()) }
-    if (shown.isNotEmpty()) show(*shown.toTypedArray())
+    change(seat) { copy(hand = hand) }
+    if (shown.isNotEmpty()) show(shown)
 }

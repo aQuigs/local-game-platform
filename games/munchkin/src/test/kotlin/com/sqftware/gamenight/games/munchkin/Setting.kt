@@ -2,14 +2,13 @@ package com.sqftware.gamenight.games.munchkin
 
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 
 internal val ANN = Seat(0)
 internal val BEN = Seat(1)
 internal val CAT = Seat(2)
 
-/** One of the copies of a card, by the number of it. */
-internal operator fun Card.get(number: Int) = Copy(this, number)
 internal val Card.one get() = Copy(this)
 
 internal fun player(level: Int = 1, vararg laid: Card, hand: List<Card> = emptyList(), sex: Trait = Trait.MALE) = Player(level, sex, hand.map { it.one }, laid.map { Laid(it.one) })
@@ -22,8 +21,15 @@ internal fun table(vararg players: Player, doors: List<Card> = emptyList(), trea
     return Table(players.toList(), stock(areDoors = true, doors), stock(areDoors = false, treasures), Turn(ANN), seed = 1, sharesWins = sharesWins)
 }
 
+/** Ann in a fight with [monster], on her turn. */
+internal fun fighting(monster: Card, ann: Player, ben: Player = player(), cat: Player = player()): Table = table(ann, ben, cat).facing(monster)
+internal fun Table.facing(monster: Card): Table = copy(fight = Fight(ANN, listOf(Foe(1, monster.one))), turn = Turn(ANN, Phase.END, hasFought = true), born = 2)
+
+internal fun Table.ours(): Int = ours(checkNotNull(fight))
+internal fun Table.theirs(): Int = theirs(checkNotNull(fight))
+
 /** Goes past all that is only there to be seen. */
-internal fun Table.seen(): Table = generateSequence(this) { if (it.asked?.question?.waitsFor?.isEmpty() == true) it.after(null) else null }.last()
+internal fun Table.seen(): Table = Munchkin.settled(this)
 
 /** As [deed] is done, which has to be one that its player may do. */
 internal fun Table.after(deed: Deed): Table {

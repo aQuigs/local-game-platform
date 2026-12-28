@@ -2,11 +2,9 @@ package com.sqftware.gamenight.games.munchkin
 
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Stand
+import com.sqftware.gamenight.table.matchFrom
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -16,16 +14,14 @@ import org.junit.Test
 
 /** What a move answers, and how long there is for it. */
 class MatchTest {
-    private val json = Json { allowStructuredMapKeys = true; useArrayPolymorphism = true }
-    private fun Table.match(): Match<Table> = Match.from(Stand(json.encodeToJsonElement(Table.serializer(), copy(seconds = 5))), Munchkin, players.size, Rules.DEFAULT)
+    private fun Table.match(): Match<Table> = Munchkin.matchFrom(copy(seconds = 5), players.size)
 
     /** As [seat] taps [word], having seen the table [as it was then][seen]. Null where that comes too late. */
     private fun Match<Table>.says(seat: Seat, word: String, seen: Match<Table> = this): Match<Table>? = play(seat, seen.snapshot(seat).moves.first { it is Move.Say && it.word == word }, seen.version)
     private fun Match<Table>.done(seat: Seat, word: String) = checkNotNull(says(seat, word)) { "$word comes too late" }
 
     /** Ann is ahead of a goblin, and each of the others has something that could change it. */
-    private val winning = table(player(8), player(hand = listOf(Card.ANCIENT)), player(hand = listOf(Card.MAGIC_MISSILE, Card.ELF))).kicksIn(Card.LAME_GOBLIN)
-    private fun Table.kicksIn(monster: Card) = copy(fight = Fight(ANN, listOf(Foe(1, monster.one))), turn = Turn(ANN, Phase.END, hasFought = true), born = 2)
+    private val winning = table(player(8), player(hand = listOf(Card.ANCIENT)), player(hand = listOf(Card.MAGIC_MISSILE, Card.ELF))).facing(Card.LAME_GOBLIN)
     private val claimed = winning.match().done(ANN, "Kill it!")
 
     private fun Match<Table>.plays(seat: Seat, card: Card, seen: Match<Table> = this) =
@@ -84,7 +80,7 @@ class MatchTest {
 
     @Test
     fun `asking for help twice takes it back, and never runs away`() {
-        val losing = table(player(), player(), player()).kicksIn(Card.ORCS).match()
+        val losing = table(player(), player(), player()).facing(Card.ORCS).match()
         fun Match<Table>.words() = snapshot(ANN).moves.filterIsInstance<Move.Say>().map { it.word }
         val asked = losing.done(ANN, "Ask for help")
 
@@ -97,7 +93,7 @@ class MatchTest {
         val lunch = winning.with(BEN) { copy(hand = listOf(Card.OUT_TO_LUNCH.one)) }.after(Deed.Claims(ANN))
 
         assertTrue(claimed.state.after(Deed.SaysOkay(BEN)).run { isWonBy(ANN, after(Deed.SaysOkay(CAT))) })
-        assertTrue("at once", table(player(8), player(), player()).kicksIn(Card.LAME_GOBLIN).run { isWonBy(ANN, after(Deed.Claims(ANN))) })
+        assertTrue("at once", table(player(8), player(), player()).facing(Card.LAME_GOBLIN).run { isWonBy(ANN, after(Deed.Claims(ANN))) })
         assertFalse(lunch.isWonBy(ANN, lunch.after(Deed.Plays(BEN, Card.OUT_TO_LUNCH.one))))
     }
 }

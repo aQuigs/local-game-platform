@@ -18,7 +18,7 @@ sealed interface Option {
     data class OfPlayer(val seat: Seat) : Option
 }
 
-/** What a seat is asked, with [laid] before it alone to pick from. */
+/** What a seat is asked, with the cards among its [options] laid out before it alone, and [laid] to look at besides. */
 @Serializable
 data class Ask(val says: String, val options: List<Option>, val laid: List<Copy> = emptyList())
 

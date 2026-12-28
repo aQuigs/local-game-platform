@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.WIDE_PLACE
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.capitalized
+import com.sqftware.gamenight.table.inOneRow
 import com.sqftware.gamenight.table.inRows
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.over
@@ -152,8 +153,6 @@ private fun Table.asking(by: Seat): String = when {
 }
 
 // Where all of it lies
-
-private fun inOneRow(many: Int, from: Int, to: Int, top: Int, high: Int) = sideBySide(many, minOf(high, (to - from) / maxOf(many, 1)), from, to, top, high)
 
 private fun Table.inMiddle(by: Seat): List<PileView> {
     val aside = things.filter { it.at == Spot.Aside }

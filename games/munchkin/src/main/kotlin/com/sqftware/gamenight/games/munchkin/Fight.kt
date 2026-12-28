@@ -24,9 +24,9 @@ data class Foe(val number: Int, val copy: Copy, val enhancers: List<Copy> = empt
 @Serializable
 data class Played(val by: Seat, val copy: Copy, val isAgainst: Boolean = false)
 
-/** The cards that a player has discarded in a fight, by what for. */
+/** A card discarded [by] a player for what they can do in a fight, [on] whom if on anyone. */
 @Serializable
-data class Powers(val berserk: Int = 0, val turning: Int = 0)
+data class Spent(val by: Seat, val power: Power, val on: Seat? = null)
 
 /** What a helper asks for: so many of the Treasures, picked [first][picksFirst] or last, and [items] of the fighter's. */
 @Serializable
@@ -52,9 +52,7 @@ data class Fight(
     /** What the helper is to have, null where they had no say in it. */
     val price: Price? = null,
     val played: List<Played> = emptyList(),
-    val powers: Map<Seat, Powers> = emptyMap(),
-    /** Each thief with whom they have stabbed in the back. */
-    val stabbed: List<Pair<Seat, Seat>> = emptyList(),
+    val spent: List<Spent> = emptyList(),
     /** Whether everyone is asked for help, and what each has said to it, null for no. */
     val isAsking: Boolean = false,
     val prices: Map<Seat, Price?> = emptyMap(),
@@ -75,9 +73,19 @@ data class Fight(
     val fighters: List<Seat> get() = listOfNotNull(fighter, helper)
     val cards: List<Copy> get() = foes.flatMap { it.cards } + played.map { it.copy }
 
-    fun foe(number: Int): Foe? = foes.firstOrNull { it.number == number }
+    /** How many monsters there are. */
+    val many: Int get() = foes.sumOf { it.many }
+
+    /** Those that can be got away from. */
+    val escapable: List<Chase> get() = chases.orEmpty().filter { !foe(it.foe).card.cannotBeFled }
+
+    /** Whether whoever fights it has to do so alone. */
+    val isLonely: Boolean get() = has(Card.GAZEBO)
+    val canHaveHelp: Boolean get() = helper == null && !isLonely
+
+    fun foe(number: Int): Foe = foes.first { it.number == number }
     fun has(card: Card): Boolean = foes.any { it.card == card }
-    fun powersOf(seat: Seat): Powers = powers[seat] ?: Powers()
+    fun times(seat: Seat, power: Power): Int = spent.count { it.by == seat && it.power == power }
 }
 
 private fun List<Played>.swing(isAgainst: Boolean): Int = filter { it.isAgainst == isAgainst }.sumOf { it.copy.card.item?.swing ?: 0 }
@@ -87,10 +95,9 @@ private fun Table.strengthOf(seat: Seat, fight: Fight): Int = this[seat].run {
     // What one monster has them do without, they do without against all of them
     val levelOnly = fight.has(Card.GHOULFIENDS)
     val noLevel = fight.has(Card.INSURANCE_SALESMAN)
-    val powers = fight.powersOf(seat)
-    val undead = if (fight.foes.any { it.monster.isUndead }) powers.turning * 3 else 0
+    val undead = if (fight.foes.any { it.monster.isUndead }) fight.times(seat, Power.TURNING) * 3 else 0
     val slimed = if (suffersAs(Trait.ELF)) fight.foes.filter { it.card == Card.SQUIDZILLA }.sumOf { it.many } * 4 else 0
-    val more = bonus + powers.berserk + undead - fight.stabbed.count { it.second == seat } * 2 - slimed
+    val more = bonus + fight.times(seat, Power.BERSERK) + undead - fight.spent.count { it.on == seat } * 2 - slimed
 
     (if (noLevel) 0 else level) + if (levelOnly) 0 else more
 }
@@ -116,8 +123,11 @@ fun Table.strengthOf(foe: Foe, fight: Fight): Int {
 
 fun Table.theirs(fight: Fight): Int = fight.foes.sumOf { strengthOf(it, fight) * it.many } + fight.played.swing(isAgainst = true)
 
-/** All that a fight comes to, for as long as it can still be changed, which is what everyone in it or around it answers. */
-val Table.stakes: Any? get() = fight?.takeIf { it.chases == null }?.let { listOf(it.copy(isAsking = false, prices = emptyMap(), claim = null), ours(it), theirs(it)) }
+/** The fight for as long as it can still be changed, which is until its players run. */
+val Table.openFight: Fight? get() = fight?.takeIf { it.chases == null }
+
+/** All that it comes to, which is what everyone in it or around it answers. */
+val Table.stakes: Any? get() = openFight?.let { listOf(it.copy(isAsking = false, prices = emptyMap(), claim = null), ours(it), theirs(it)) }
 
 /** Whether the players in it are ahead. The monsters win ties, but not against a Warrior. */
 fun Table.isWinning(fight: Fight): Boolean = (ours(fight) - theirs(fight)).let { it > 0 || it == 0 && fight.fighters.any { seat -> this[seat].isA(Trait.WARRIOR) } }
@@ -143,10 +153,10 @@ fun Table.isForTheWin(fight: Fight): Boolean = this[fight.fighter].level + level
 val Card.cannotBeFled: Boolean get() = this == Card.CRABS || this == Card.FLOATING_NOSE
 
 /** Whether [foe] lets [seat] go without a roll. */
-fun Table.isLetGo(seat: Seat, foe: Foe): Boolean = foe.card == Card.POTTED_PLANT || this[seat].level <= foe.monster.spares && !(foe.card == Card.SQUIDZILLA && this[seat].suffersAs(Trait.ELF))
+fun Table.isLetGo(seat: Seat, foe: Foe): Boolean = this[seat].level <= foe.monster.spares && !(foe.card == Card.SQUIDZILLA && this[seat].suffersAs(Trait.ELF))
 
 /** What [seat] can leave behind for [foe] to get away: their Hireling, a rat for a small monster, or something for the Pit Bull to fetch. */
-fun Table.leavable(seat: Seat, foe: Foe): List<Copy> = if (foe.card.cannotBeFled) emptyList() else this[seat].laid.map { it.copy }.filter { (card) ->
+fun Table.leavable(seat: Seat, foe: Foe): List<Copy> = if (foe.card.cannotBeFled) emptyList() else this[seat].laidCards.filter { (card) ->
     card == Card.HIRELING || card == Card.RAT_ON_A_STICK && foe.monster.level <= 8 || foe.card == Card.PIT_BULL && card.item?.isFetched == true
 }
 

@@ -68,8 +68,8 @@ suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (S
  */
 suspend fun SeatLink.playEachOffer(players: List<String>, pause: Duration, random: Random, say: (String) -> Unit) {
     var latest: Snapshot? = null
-    // Other seats' moves bring new snapshots of the same offer, which is to be answered only once, but for what was typed, which may have been refused,
-    // and one let be while nobody waited for it, once somebody does, or answered while the game held, once it goes on
+    // Other seats' moves bring new snapshots of the same offer, which is to be answered only once. So this decides anew as what it goes by has changed: the offer, whether
+    // anyone waits for it and whether the game holds. What was typed may have been refused, so that is looked at each time.
     val untilOver = snapshots.onEach { latest = it }.distinctUntilChangedBy { now -> listOf(now.offeredSince, now.outcome, now.hold, now.isIdle(seat), now.version.takeIf { now.moves.any { it is Move.Write } }) }.transformWhile {
         emit(it)
         it.outcome == null

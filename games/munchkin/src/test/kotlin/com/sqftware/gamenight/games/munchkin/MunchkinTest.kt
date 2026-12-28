@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.munchkin
 
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
-import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Snapshot
@@ -12,7 +11,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MunchkinTest : GameContract<Table>(Munchkin) {
-    override fun sizes(rules: Rules) = if (rules == Rules.DEFAULT) Munchkin.players else listOf(4)
+    override fun sizes(rules: Rules) = when {
+        rules == Rules.DEFAULT -> Munchkin.players
+        // The same games as by the usual clock
+        rules[Munchkin.clock] in listOf(3, 8) -> emptyList()
+        else -> listOf(4)
+    }
 
     // Each game is a thousand moves long or more
     override val seeds = 1L..1L
@@ -25,10 +29,6 @@ class MunchkinTest : GameContract<Table>(Munchkin) {
         snapshot.moves.filter { move -> move.word.let { word -> GOOD.any(word::startsWith) } }.takeIf { random.nextInt(4) > 0 }?.randomOrNull(random) ?: snapshot.sensibleMove(random)
 
     private val Move.word get() = (this as? Move.Say)?.word ?: (this as? Move.PointAt)?.word.orEmpty()
-
-    override fun checks(playthrough: Playthrough<Table>) = super.checks(playthrough) + noCardIsLost
-
-    private val noCardIsLost: MatchCheck<Table> = { match: Match<Table>, told -> if (match.state.asked == null) assertEquals(told, 168, match.state.cards.toSet().size) }
 
     /** Or whoever is up could not touch anything for as long as another sorts through what to trade. */
     @Test

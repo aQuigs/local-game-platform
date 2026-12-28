@@ -2,20 +2,26 @@ package com.sqftware.gamenight.games.munchkin
 
 private const val HANDS = 2
 
-private fun Player.beings(areRaces: Boolean): Set<Trait> = laid.mapNotNull { it.card.being }.filter { it.isRace == areRaces }.map { it.trait }.toSet()
+/** The race cards or the class cards before them. */
+fun Player.beings(areRaces: Boolean): List<Copy> = laidCards.filter { it.card.being?.isRace == areRaces }
 
-val Player.races: Set<Trait> get() = beings(areRaces = true)
-val Player.classes: Set<Trait> get() = beings(areRaces = false)
+val Player.races: Set<Trait> get() = traits(areRaces = true)
+val Player.classes: Set<Trait> get() = traits(areRaces = false)
+private fun Player.traits(areRaces: Boolean) = beings(areRaces).mapNotNull { it.card.being?.trait }.toSet()
 
-/** All that they are. Half of whoever is only half of one race is human, but not so that it would let them use anything. */
-val Player.traits: Set<Trait> get() = races.ifEmpty { setOf(Trait.HUMAN) } + classes + setOfNotNull(sex)
+/** Whether a Half-Breed or a Super Munchkin card lets them be two of those. */
+fun Player.canBeBoth(areRaces: Boolean): Boolean = laid.any { (it.card.kind as? Kind.Both)?.areRaces == areRaces }
 
-fun Player.isA(trait: Trait): Boolean = trait in traits
+/** Half of whoever is only half of one race is human, but not so that it would let them use anything. */
+fun Player.isA(trait: Trait): Boolean = trait == sex || laid.any { it.card.being?.trait == trait } || trait == Trait.HUMAN && races.isEmpty()
 
 /** Whether what is held against [trait] is held against them: not against the one class of a Super Munchkin, or the one race of a Half-Breed. */
-fun Player.suffersAs(trait: Trait): Boolean = isA(trait) && !(races == setOf(trait) && has(Card.HALF_BREED)) && !(classes == setOf(trait) && has(Card.SUPER_MUNCHKIN))
+fun Player.suffersAs(trait: Trait): Boolean = isA(trait) && !(races == setOf(trait) && canBeBoth(areRaces = true)) && !(classes == setOf(trait) && canBeBoth(areRaces = false))
 
 // Items
+
+/** The items before them that [are] so. */
+fun Player.items(are: (Kind.Item) -> Boolean = { true }): List<Copy> = laidCards.filter { copy -> copy.card.item?.let(are) == true }
 
 fun Player.mayUse(item: Kind.Item): Boolean = (item.onlyFor == null || isA(item.onlyFor)) && (item.notFor == null || !suffersAs(item.notFor))
 
@@ -38,14 +44,17 @@ fun Player.waysToUse(item: Kind.Item): List<List<Laid>> {
 
 fun Player.inTheWayOf(item: Kind.Item): List<Laid> = waysToUse(item).first()
 
+/** Whether they could use it with nothing in its way. */
+fun Player.fits(item: Kind.Item): Boolean = mayUse(item) && inTheWayOf(item).isEmpty()
+
 /** The Big items that count, as those of a Hireling and of a Cheat! card do not. */
-val Player.bigItems: List<Laid> get() = laid.filter { it.card.item?.isBig == true && it.by == null }
+val Player.bigItems: List<Copy> get() = laid.filter { it.card.item?.isBig == true && it.by == null }.map { it.copy }
 
 private val Player.mostBigItems: Int get() = if (isA(Trait.DWARF)) Int.MAX_VALUE else 1
 
 val Player.hasTooManyBigItems: Boolean get() = bigItems.size > mostBigItems
 
-fun Player.canCarry(item: Kind.Item): Boolean = !item.isBig || bigItems.size < mostBigItems
+fun Player.canCarry(copy: Copy): Boolean = copy.card.item?.isBig != true || bigItems.size < mostBigItems
 
 /** Their Hireling, if he has nothing to carry yet. */
 val Player.idleHireling: Copy? get() = laid.firstOrNull { it.card == Card.HIRELING }?.copy?.takeIf { hireling -> laid.none { it.by == hireling } }

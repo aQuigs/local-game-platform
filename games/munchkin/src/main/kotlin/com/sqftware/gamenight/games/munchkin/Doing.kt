@@ -1,12 +1,16 @@
 package com.sqftware.gamenight.games.munchkin
 
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Questions
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.finishes
 import kotlin.coroutines.RestrictsSuspension
 import kotlin.random.Random
+
+/** How many Treasures there are in a Hoard! */
+private const val HOARDED = 3
 
 /** The table once [deed] is over, or as it is when that comes to something that none of the [answers] says. */
 fun Table.does(deed: Deed, answers: List<Answer?> = emptyList()): Table {
@@ -35,13 +39,15 @@ class Doing(var table: Table, answers: List<Answer?>) {
 
     /**
      * Lets what happened be seen for a moment in which any of these [seats] may say to wait, and then play one of its [options]. Each may, whatever it has, or who
-     * can stop it would tell who holds what. Null where nobody did anything.
+     * can stop it would tell who holds what. Where it happens to someone who has a say in it too, play waits for them to answer [first]. Null where nobody did anything.
      */
-    suspend fun moment(seats: List<Seat>, says: String, options: (Seat) -> List<Option>): Answer? {
+    suspend fun moment(seats: List<Seat>, says: String, first: Pair<Seat, Ask>? = null, options: (Seat) -> List<Option>): Answer? {
         var left = seats
 
         while (true) {
-            val said = beat(left.associateWith { Ask(says, listOf(WAIT) + options(it)) }) ?: return null
+            val asks = left.associateWith { Ask(says, listOf(WAIT) + options(it)) }
+            val said = (if (first == null) beat(asks) else ask(asks + first, waitsFor = setOf(first.first), silence = silence(first.first, first.second.options))) ?: return null
+            if (said.option == OKAY) return null
             if (said.option != WAIT) return said
             hears(said.by, says, options(said.by))?.let { return it }
             left = left - said.by
@@ -49,16 +55,22 @@ class Doing(var table: Table, answers: List<Answer?>) {
     }
 
     /** What [seat], who said to wait, then plays of these [options], if anything. */
-    suspend fun hears(seat: Seat, says: String, options: List<Option>): Answer? =
+    private suspend fun hears(seat: Seat, says: String, options: List<Option>): Answer? =
         ask(mapOf(seat to Ask(says, listOf(OKAY) + options)), silence = Answer(seat, OKAY), isLong = true).takeIf { it.option != OKAY }
 
     /** What the first of the seats [waited for][waitsFor], or of the others with something to say, answers. */
-    suspend fun ask(asks: Map<Seat, Ask>, waitsFor: Set<Seat> = asks.keys, silence: Answer? = null, isLong: Boolean = false): Answer =
+    private suspend fun ask(asks: Map<Seat, Ask>, waitsFor: Set<Seat> = asks.keys, silence: Answer? = null, isLong: Boolean = false): Answer =
         checkNotNull(questions.ask { Question(asks, waitsFor, silence, isLong) })
 
-    /** One of [options], for which nobody is asked where there is only one, or null where there is none. Out of their turn, whoever takes too long is given the first. */
-    suspend fun choose(seat: Seat, says: String, options: List<Option>, laid: List<Copy> = options.cards): Option? =
-        if (options.size < 2) options.firstOrNull() else ask(mapOf(seat to Ask(says, options, laid)), silence = options.first().takeIf { seat != table.active }?.let { Answer(seat, it) }, isLong = true).option
+    /** Out of their turn, whoever takes too long is given the first of their [options]. */
+    private fun silence(seat: Seat, options: List<Option>): Answer? = Answer(seat, options.first()).takeIf { seat != table.active }
+
+    /** What [seat] answers, even where there is only one thing to say. */
+    suspend fun askOne(seat: Seat, says: String, options: List<Option>, laid: List<Copy> = emptyList(), isLong: Boolean = true): Option =
+        ask(mapOf(seat to Ask(says, options, laid)), silence = silence(seat, options), isLong = isLong).option
+
+    /** One of [options], for which nobody is asked where there is only one, or null where there is none. */
+    suspend fun choose(seat: Seat, says: String, options: List<Option>, laid: List<Copy> = emptyList()): Option? = if (options.size < 2) options.firstOrNull() else askOne(seat, says, options, laid)
 
     /** One of these [copies], the only one there is without asking. */
     suspend fun chooseCard(seat: Seat, says: String, word: String, copies: List<Copy>): Copy? = (choose(seat, says, copies.map { Option.OfCard(it, word) }) as? Option.OfCard)?.copy
@@ -72,11 +84,12 @@ class Doing(var table: Table, answers: List<Answer?>) {
     // What is said and seen
 
     fun tell(seat: Seat?, text: String, sound: Sound? = null) {
-        table = table.copy(told = Told(text, seat, sound))
+        table = table.copy(told = Notice(text, seat, sound))
     }
 
-    fun show(vararg copies: Copy) {
-        table = table.copy(shown = copies.toList())
+    /** Turns [copies] up in the middle, in place of what was there. */
+    fun show(copies: List<Copy> = emptyList()) {
+        table = table.copy(shown = copies)
     }
 
     // Cards
@@ -109,6 +122,8 @@ class Doing(var table: Table, answers: List<Answer?>) {
         for ((areDoors, those) in copies.groupBy { it.card.isDoor }) changeStock(areDoors) { copy(discard = discard + those) }
     }
 
+    fun discard(copy: Copy) = discard(listOf(copy))
+
     /** Takes a card off the top of a deck, made of its discards again where it has run out. Null where there are none of those either. */
     fun draw(areDoors: Boolean): Copy? {
         if (table.stock(areDoors).deck.isEmpty()) random { random -> changeStock(areDoors) { Stock(discard.shuffled(random)) } }
@@ -118,24 +133,33 @@ class Doing(var table: Table, answers: List<Answer?>) {
 
     fun draw(areDoors: Boolean, many: Int): List<Copy> = List(many) { draw(areDoors) }.filterNotNull()
 
+    /** [copies], with more Treasures in place of the Hoard! if it is among them. */
+    fun withHoard(copies: List<Copy>): List<Copy> {
+        val hoard = copies.firstOrNull { it.card == Card.HOARD } ?: return copies
+
+        return (copies - hoard + draw(areDoors = false, HOARDED)).also { discard(hoard) }
+    }
+
     /** Takes [copy] from [seat], whose Hireling's item or Cheat! card, if either goes with it, is discarded. */
     fun take(seat: Seat, copy: Copy): Copy {
-        val with = table[seat].goingWith(copy) - copy
+        val before = table[seat].cards
         change(seat) { without(copy) }
-        discard(with)
+        discard(before - table[seat].cards.toSet() - copy)
 
         return copy
     }
 
     /** Has [seat] discard them. */
     fun lose(seat: Seat, copies: List<Copy>) {
-        for (copy in copies) if (copy in table[seat].cards) discard(listOf(take(seat, copy)))
+        for (copy in copies) if (copy in table[seat].cards) discard(take(seat, copy))
     }
+
+    fun lose(seat: Seat, copy: Copy) = lose(seat, listOf(copy))
 
     /** Puts [copy] before [seat], where an item is used at once if nothing is in its way. */
     fun lay(seat: Seat, copy: Copy, by: Copy? = null) = change(seat) {
         val item = copy.card.item
-        copy(laid = laid + Laid(copy, isUsed = by != null || item == null || item.once || mayUse(item) && inTheWayOf(item).isEmpty(), by = by))
+        copy(laid = laid + Laid(copy, isUsed = by != null || item == null || item.once || fits(item), by = by))
     }
 
     /** Gives [seat] so [many] Treasures, unless they are dead. */
@@ -149,16 +173,16 @@ class Doing(var table: Table, answers: List<Answer?>) {
 
         for (copy in copies) when (copy.card) {
             Card.HOARD -> {
-                show(take(seat, copy))
+                show(listOf(take(seat, copy)))
                 tell(seat, "finds a Hoard!")
                 beat()
                 show()
-                receive(seat, draw(areDoors = false, many = 3))
-                discard(listOf(copy))
+                receive(seat, draw(areDoors = false, HOARDED))
+                discard(copy)
             }
 
             Card.DIVINE_INTERVENTION -> {
-                show(take(seat, copy))
+                show(listOf(take(seat, copy)))
                 intervene(copy)
             }
 
@@ -172,7 +196,7 @@ class Doing(var table: Table, answers: List<Answer?>) {
         tell(null, if (clerics.isEmpty()) "Divine Intervention, but nobody is a Cleric" else "Divine Intervention: all Clerics go up a level")
         beat()
         show()
-        discard(listOf(copy))
+        discard(copy)
         for (cleric in clerics) raise(cleric, canWin = true)
     }
 
@@ -193,10 +217,9 @@ class Doing(var table: Table, answers: List<Answer?>) {
 
     /** What [seat] throws, or turns it to with a Loaded Die, less one for the chicken on their head. */
     suspend fun roll(seat: Seat, says: String, whatFor: String): Int {
-        val rolls = Option.Word("Roll the die")
-        ask(mapOf(seat to Ask(says, listOf(rolls))), silence = Answer(seat, rolls).takeIf { seat != table.active })
+        askOne(seat, says, listOf(Option.Word("Roll the die")), isLong = false)
         throwDie(seat, whatFor)
-        moment(listOf(seat), "Leave the die as it is?", ::loadedDice)?.let { load(seat, it) }
+        moment(listOf(seat), "Leave the die as it is?") { usable(it, Card.LOADED_DIE, "Turn the die") }?.let { load(seat, it.card) }
 
         return counted(seat)
     }
@@ -208,11 +231,12 @@ class Doing(var table: Table, answers: List<Answer?>) {
         tell(seat, whatFor)
     }
 
-    fun loadedDice(seat: Seat): List<Option> = table[seat].cards.filter { it.card == Card.LOADED_DIE }.map { Option.OfCard(it, "Turn the die") }
+    /** Each [card] that [seat] has, for which a button [says] what comes of using it. */
+    fun usable(seat: Seat, card: Card, says: String): List<Option> = table[seat].cards.filter { it.card == card }.map { Option.OfCard(it, says) }
 
-    /** Has them turn the die that they threw to any number, for the Loaded Die they answered with. */
-    suspend fun load(seat: Seat, with: Answer) {
-        lose(seat, listOf((with.option as Option.OfCard).copy))
+    /** Has them turn the die that they threw to any number, for a [Loaded Die][die]. */
+    suspend fun load(seat: Seat, die: Copy) {
+        lose(seat, die)
         val face = (choose(seat, "Turn it to what?", Die.faces.map { Option.Word("$it") }) as Option.Word).says.toInt()
 
         table = table.copy(thrown = table.thrown?.copy(face = face))
@@ -222,6 +246,9 @@ class Doing(var table: Table, answers: List<Answer?>) {
 
     fun counted(seat: Seat): Int = checkNotNull(table.thrown).face - if (table[seat].has(Card.CHICKEN_ON_YOUR_HEAD)) 1 else 0
 }
+
+/** The card that was chosen, where it can be nothing else. */
+val Answer.card: Copy get() = (option as Option.OfCard).copy
 
 /** The cards among them. */
 val List<Option>.cards: List<Copy> get() = filterIsInstance<Option.OfCard>().map { it.copy }

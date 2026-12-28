@@ -72,7 +72,7 @@ class MonstersTest {
 
         // Ben can carry no second Big item, and both of the highest Level take one each
         val troll = caught(Card.NET_TROLL, ann, player(7, Card.CHAINSAW_OF_BLOODY_DISMEMBERMENT), player(7))
-        assertFalse(Card.HUGE_ROCK in checkNotNull(troll.asked).question.asks.getValue(BEN).laid.map { it.card })
+        assertFalse(Card.HUGE_ROCK in checkNotNull(troll.asked).question.asks.getValue(BEN).options.cards.map { it.card })
         assertEquals(listOf(Card.HUGE_ROCK), troll.picks(BEN, Card.HELM_OF_COURAGE).picks(CAT, Card.HUGE_ROCK)[CAT].lies)
 
         assertEquals(listOf(Card.HUGE_ROCK), caught(Card.LEPERCHAUN, ann).picks(BEN, Card.HELM_OF_COURAGE).picks(CAT, Card.LEATHER_ARMOR)[ANN].lies)
@@ -186,7 +186,6 @@ class MonstersTest {
         }
     }
 
-    private fun Table.ours() = ours(checkNotNull(fight))
 
     @Test
     fun `some change what counts for everyone in the fight`() {

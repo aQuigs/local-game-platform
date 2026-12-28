@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.games.munchkin
 
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.with
 import kotlinx.serialization.Serializable
@@ -18,34 +18,6 @@ data class Laid(
     val card: Card get() = copy.card
 }
 
-/** What a player sets out for themselves while the others play on. */
-@Serializable
-sealed interface Desk {
-    val goods: Set<Copy> get() = emptySet()
-
-    /** Items to sell for levels, from the hand too. */
-    @Serializable
-    data class Selling(override val goods: Set<Copy> = emptySet()) : Desk
-
-    /** Items of their own and of another's, each to go to the other. Once it is [offered][isOffered] that one says yes or no. */
-    @Serializable
-    data class Trading(val with: Seat, override val goods: Set<Copy> = emptySet(), val isOffered: Boolean = false) : Desk
-
-    /** Nothing yet, but someone to trade with. */
-    @Serializable
-    data object Pointing : Desk
-
-    /** What they would help with a fight for. */
-    @Serializable
-    data class Pricing(val price: Price = Price(picksFirst = true)) : Desk {
-        override val goods get() = price.items
-    }
-
-    /** The discards of one deck, for the Wand of Dowsing to find a card among. */
-    @Serializable
-    data class Browsing(val areDoors: Boolean) : Desk
-}
-
 @Serializable
 data class Player(
     val level: Int = 1,
@@ -60,7 +32,8 @@ data class Player(
     val isReborn: Boolean = false,
     val desk: Desk? = null,
 ) {
-    val cards: List<Copy> get() = hand + laid.map { it.copy }
+    val laidCards: List<Copy> get() = laid.map { it.copy }
+    val cards: List<Copy> get() = hand + laidCards
 
     fun has(card: Card): Boolean = laid.any { it.card == card }
 
@@ -72,20 +45,15 @@ data class Player(
 
         return copy(hand = hand - copy, laid = left, fresh = fresh - copy)
     }
-
-    /** All that goes with [copy], itself too. */
-    fun goingWith(copy: Copy): List<Copy> = cards - without(copy).cards.toSet()
 }
 
-/** How far a turn has come: whether its player has yet to kick open the door, may look for trouble or loot the room, or has only to end it. */
-enum class Phase { BEFORE, AFTER, END }
+/** How far a turn has come: whether its player has yet to kick open the door, may look for trouble or loot the room, may only loot it, as after a Friendship Potion, or has only to end it. */
+enum class Phase { BEFORE, AFTER, LOOTING, END }
 
 @Serializable
 data class Turn(
     val seat: Seat,
     val phase: Phase = Phase.BEFORE,
-    /** Whether only looting is left to them, as after a Friendship Potion. */
-    val onlyLoots: Boolean = false,
     /** Whether there was a fight in it, for whoever would mutilate the bodies. */
     val hasFought: Boolean = false,
     /** Whether a Halfling has sold an item for double. */
@@ -101,10 +69,6 @@ data class Stock(val deck: List<Copy>, val discard: List<Copy> = emptyList())
 /** Before the first turn. Each player picks a sex, lays what they like, says they are [ready], and rolls the die, those with the highest again. */
 @Serializable
 data class Opening(val ready: Set<Seat> = emptySet(), val rolling: Set<Seat> = emptySet(), val rolls: Map<Seat, Int> = emptyMap())
-
-/** What everyone reads of what was done last, by [seat] if by anyone. */
-@Serializable
-data class Told(val text: String, val seat: Seat? = null, val sound: Sound? = null)
 
 /** The die as [seat] last threw it, each throw with a [number] of its own. */
 @Serializable
@@ -129,7 +93,7 @@ data class Table(
     val shown: List<Copy> = emptyList(),
     val thrown: Thrown? = null,
     val asked: Asked? = null,
-    val told: Told? = null,
+    val told: Notice? = null,
     /** The next number for whatever needs one of its own. */
     val born: Int = 1,
     val winners: Set<Seat> = emptySet(),
@@ -143,6 +107,9 @@ data class Table(
     fun around(seat: Seat = active): List<Seat> = List(players.size) { seat.after(players.size, steps = it) }
 
     fun others(seat: Seat): List<Seat> = around(seat).drop(1)
+
+    /** Those of them who are alive. */
+    fun rivals(seat: Seat): List<Seat> = others(seat).filter { !this[it].isDead }
 
     fun isFighting(seat: Seat): Boolean = fight?.let { seat in it.fighters } == true
 

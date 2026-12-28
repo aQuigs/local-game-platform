@@ -129,8 +129,8 @@ enum class Deck(
     KINGDOM(back = ScannedCard(CardSet.DOMINION, "back", "Dominion")),
 
     /** Doors to kick open in Munchkin, and the treasures behind them, each with its own on the back. */
-    DOORS(back = ScannedCard(CardSet.MUNCHKIN, "door_back", "Door")),
-    TREASURES(back = ScannedCard(CardSet.MUNCHKIN, "treasure_back", "Treasure")),
+    DUNGEON_DOORS(back = ScannedCard(CardSet.MUNCHKIN, "door_back", "Door")),
+    DUNGEON_TREASURES(back = ScannedCard(CardSet.MUNCHKIN, "treasure_back", "Treasure")),
 
     /** What sets of cards to finish, each by its name in poker over an example of it. */
     GOALS(isAllFace = true, isDrawn = true),

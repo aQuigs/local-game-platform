@@ -13,9 +13,6 @@ class TreasuresTest {
         Trait.ELF to Card.ELF, Trait.DWARF to Card.DWARF, Trait.HALFLING to Card.HALFLING, Trait.CLERIC to Card.CLERIC, Trait.THIEF to Card.THIEF, Trait.WARRIOR to Card.WARRIOR, Trait.WIZARD to Card.WIZARD,
     )
 
-    private fun fighting(monster: Card, ann: Player, ben: Player = player(), cat: Player = player()): Table = table(ann, ben, cat).copy(fight = Fight(ANN, listOf(Foe(1, monster.one))), turn = Turn(ANN, Phase.END, hasFought = true), born = 2)
-    private fun Table.ours() = ours(checkNotNull(fight))
-    private fun Table.theirs() = theirs(checkNotNull(fight))
     private fun Table.plays(card: Card, at: Aim? = null) = after(Deed.Plays(Seat(players.indexOfFirst { card.one in it.cards }), card.one, at))
 
     // Items
@@ -192,7 +189,7 @@ class TreasuresTest {
         val over = table.plays(Card.TRANSFERRAL_POTION, Aim.OfPlayer(BEN)).wins()
 
         assertEquals(9 to 3, over[BEN].run { level to hand.size })
-        assertEquals(Turn(ANN, Phase.AFTER, onlyLoots = true, hasFought = true), over.turn)
+        assertEquals(Turn(ANN, Phase.LOOTING, hasFought = true), over.turn)
     }
 
     @Test

@@ -184,12 +184,12 @@ import org.junit.Test
 private val UNWATCHED = setOf("Mao", "Open Table")
 
 class CatalogTest {
-    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Canasta, which cards to hold until they make one, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
+    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Munchkin, when to leave off trading, in Risk, where to mass their armies, in Canasta, which cards to hold until they make one, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
     @Test
     fun playersWithSomeSenseFinishEveryGame() {
         leaveToCiWhenQuick()
 
-        (Catalog - setOf(Abalone, Canasta, Catan, DarkTower, Makuta, Mao, Monopoly, Risk, Whosit)).parallelStream().forEach { game ->
+        (Catalog - setOf(Abalone, Canasta, Catan, DarkTower, Makuta, Mao, Monopoly, Munchkin, Risk, Whosit)).parallelStream().forEach { game ->
             for (players in game.sizes) {
                 for (seed in 1L..2L) {
                     assertTrue("${game.name}, $players players, seed $seed", game.ends(players, seed))
@@ -300,7 +300,7 @@ class CatalogTest {
     fun theGamesThatAreRacesSaySo() {
         leaveToCiWhenQuick()
 
-        assertEquals(listOf(Pickup, Bs, Chardee, Coup, RatScrew, Fs, FamilyFeud, FourSouls, Jeopardy, Kemps, Mahjong, Perfection, Pictionary, PressYourLuck, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, UnoNoMercy, WereDoomed, Millionaire), Catalog.parallelStream().filter { it.comesToARace() }.toList())
+        assertEquals(listOf(Pickup, Bs, Chardee, Coup, RatScrew, Fs, FamilyFeud, FourSouls, Jeopardy, Kemps, Mahjong, Munchkin, Perfection, Pictionary, PressYourLuck, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, UnoNoMercy, WereDoomed, Millionaire), Catalog.parallelStream().filter { it.comesToARace() }.toList())
     }
 
     private fun <S> Game<S>.comesToARace(): Boolean {

@@ -5,21 +5,27 @@ import com.sqftware.gamenight.table.ScannedCard
 import kotlinx.serialization.Serializable
 
 /** What a card may ask of a player, or hold against them. */
-enum class Trait(val word: String) {
-    HUMAN("Human"), DWARF("Dwarf"), ELF("Elf"), HALFLING("Halfling"),
-    CLERIC("Cleric"), THIEF("Thief"), WARRIOR("Warrior"), WIZARD("Wizard"),
-    MALE("Male"), FEMALE("Female"),
+enum class Trait {
+    HUMAN, DWARF, ELF, HALFLING,
+    CLERIC, THIEF, WARRIOR, WIZARD,
+    MALE, FEMALE,
 }
 
 /** Where an item is worn. Hands are counted, as an item may take none, one or both. */
 enum class Slot { HEADGEAR, ARMOR, FOOTGEAR }
+
+/** How a monster can be sent off by what its card says: the button for it, what is [told] of it, and whether its Treasure [stays][leaves]. */
+class Dismissal(val word: String, val told: String, val leaves: Boolean = false)
 
 /** What a card is, with what is printed on it as numbers. What it does besides is in [Doing]. */
 sealed interface Kind {
     /**
      * It is so much stronger if any of [foes] fights it, gives so much to a roll to [run] from it, and lets anyone up to [spares] go. Killing it is worth so many [levels].
      */
-    class Monster(val level: Int, val treasures: Int, val levels: Int = 1, val stronger: Int = 0, val foes: Set<Trait> = emptySet(), val run: Int = 0, val spares: Int = 0, val isUndead: Boolean = false) : Kind
+    class Monster(
+        val level: Int, val treasures: Int, val levels: Int = 1, val stronger: Int = 0, val foes: Set<Trait> = emptySet(), val run: Int = 0, val spares: Int = 0, val isUndead: Boolean = false,
+        val dismissal: Dismissal? = null,
+    ) : Kind
 
     /** Of a monster's strength and of the Treasures it is worth. */
     class Enhancer(val strength: Int, val treasures: Int) : Kind
@@ -50,7 +56,7 @@ sealed interface Kind {
 }
 
 /** A card of the color edition, the 19th printing and later, by the name of its picture. */
-enum class Card(val title: String, val kind: Kind, val copies: Int = 1, private val prints: Int = copies) {
+enum class Card(val title: String, val kind: Kind, val copies: Int = 1, prints: Int = copies) {
     // Doors
     ORCS("3,872 Orcs", Kind.Monster(10, 3, stronger = 6, foes = setOf(Trait.DWARF))),
     AMAZON("Amazon", Kind.Monster(8, 2)),
@@ -59,7 +65,7 @@ enum class Card(val title: String, val kind: Kind, val copies: Int = 1, private 
     CRABS("Crabs", Kind.Monster(1, 1)),
     DROOLING_SLIME("Drooling Slime", Kind.Monster(1, 1, stronger = 4, foes = setOf(Trait.ELF))),
     FACE_SUCKER("Face Sucker", Kind.Monster(8, 2, stronger = 6, foes = setOf(Trait.ELF))),
-    FLOATING_NOSE("Floating Nose", Kind.Monster(10, 3)),
+    FLOATING_NOSE("Floating Nose", Kind.Monster(10, 3, dismissal = Dismissal("Bribe the Nose", "bribes the Floating Nose"))),
     FLYING_FROGS("Flying Frogs", Kind.Monster(2, 1, run = -1)),
     GAZEBO("Gazebo", Kind.Monster(8, 2)),
     GELATINOUS_OCTAHEDRON("Gelatinous Octahedron", Kind.Monster(2, 1, run = 1)),
@@ -78,16 +84,16 @@ enum class Card(val title: String, val kind: Kind, val copies: Int = 1, private 
     PIT_BULL("Pit Bull", Kind.Monster(2, 1)),
     PLATYCORE("Platycore", Kind.Monster(6, 2, stronger = 6, foes = setOf(Trait.WIZARD))),
     PLUTONIUM_DRAGON("Plutonium Dragon", Kind.Monster(20, 5, levels = 2, spares = 5)),
-    POTTED_PLANT("Potted Plant", Kind.Monster(1, 1)),
+    POTTED_PLANT("Potted Plant", Kind.Monster(1, 1, spares = Table.WINNING)),
     PUKACHU("Pukachu", Kind.Monster(6, 2)),
     SHRIEKING_GEEK("Shrieking Geek", Kind.Monster(6, 2, stronger = 6, foes = setOf(Trait.WARRIOR))),
     SNAILS_ON_SPEED("Snails on Speed", Kind.Monster(4, 2, run = -2)),
     SQUIDZILLA("Squidzilla", Kind.Monster(18, 4, levels = 2, spares = 4)),
-    STONED_GOLEM("Stoned Golem", Kind.Monster(14, 4)),
+    STONED_GOLEM("Stoned Golem", Kind.Monster(14, 4, dismissal = Dismissal("Walk past the Golem", "walks past the Stoned Golem"))),
     TONGUE_DEMON("Tongue Demon", Kind.Monster(12, 3, stronger = 4, foes = setOf(Trait.CLERIC))),
     UNDEAD_HORSE("Undead Horse", Kind.Monster(4, 2, stronger = 5, foes = setOf(Trait.DWARF), isUndead = true)),
     UNSPEAKABLY_AWFUL_INDESCRIBABLE_HORROR("Unspeakably Awful Indescribable Horror", Kind.Monster(14, 4, stronger = 4, foes = setOf(Trait.WARRIOR))),
-    WANNABE_VAMPIRE("Wannabe Vampire", Kind.Monster(12, 3)),
+    WANNABE_VAMPIRE("Wannabe Vampire", Kind.Monster(12, 3, dismissal = Dismissal("Chase it away", "chases the Vampire away: booga booga!", leaves = true))),
     WIGHT_BROTHERS("Wight Brothers", Kind.Monster(16, 4, levels = 2, spares = 3, isUndead = true)),
 
     ANCIENT("Ancient", Kind.Enhancer(10, 2)),
@@ -218,7 +224,8 @@ enum class Card(val title: String, val kind: Kind, val copies: Int = 1, private 
     /** As it is spoken of in a sentence, which some monsters are by a name. */
     val called: String get() = if (this in NAMED) title else "the $title"
 
-    internal fun picture(copy: Int): String = name.lowercase() + if (prints > 1) "_${copy + 1}" else ""
+    /** Of each copy, made once, as every view shows most of them. */
+    internal val pieces: List<ScannedCard> = List(copies) { ScannedCard(CardSet.MUNCHKIN, name.lowercase() + if (prints > 1) "_${it + 1}" else "", title) }
 
     companion object {
         private val NAMED = setOf(BIGFOOT, KING_TUT, MR_BONES, PUKACHU, SQUIDZILLA)
@@ -230,7 +237,7 @@ enum class Card(val title: String, val kind: Kind, val copies: Int = 1, private 
 /** One of the copies of a card, which no other is. */
 @Serializable
 data class Copy(val card: Card, val number: Int = 0) {
-    val piece: ScannedCard get() = ScannedCard(CardSet.MUNCHKIN, card.picture(number), card.title)
+    val piece: ScannedCard get() = card.pieces[number]
 
     override fun toString() = card.title
 }

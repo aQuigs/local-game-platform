@@ -8,9 +8,6 @@ import org.junit.Test
 
 /** What the rest of the Doors do, and what each race and class can. */
 class SpecialsTest {
-    private fun fighting(monster: Card, ann: Player, ben: Player = player(), cat: Player = player()): Table = table(ann, ben, cat).copy(fight = Fight(ANN, listOf(Foe(1, monster.one))), turn = Turn(ANN, Phase.END, hasFought = true), born = 2)
-    private fun Table.ours() = ours(checkNotNull(fight))
-    private fun Table.theirs() = theirs(checkNotNull(fight))
     private fun Table.foes() = checkNotNull(fight).foes.map { it.card }
 
     // Into a fight

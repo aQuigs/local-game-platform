@@ -22,6 +22,10 @@ sealed interface Aim {
     data class OfCard(val copy: Copy) : Aim
 }
 
+/** Whom, or which monster, a card or an ability is for that is only for such. */
+val Aim?.player: Seat get() = (this as Aim.OfPlayer).seat
+val Aim?.foe: Int get() = (this as Aim.OfFoe).number
+
 /** What a class lets its player do for cards that they discard. */
 enum class Power(val trait: Trait, val word: String) {
     BERSERK(Trait.WARRIOR, "Go berserk"), TURNING(Trait.CLERIC, "Turn the undead"), BACKSTAB(Trait.THIEF, "Backstab"), THEFT(Trait.THIEF, "Steal"), CHARM(Trait.WIZARD, "Charm")

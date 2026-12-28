@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.NO_CLOCK
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -18,11 +19,10 @@ import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.timeToRespond
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-
-internal const val NO_CLOCK = 0
 
 /** How long there is to respond without a clock, where the game goes on by itself all the same. */
 private const val UNHURRIED = 8
@@ -46,7 +46,7 @@ object Munchkin : Game<Table> {
 
     val listens = RuleOption.Switch("munchkin.listens", "Listen at the door", default = false)
     val sharesWins = RuleOption.Switch("munchkin.sharesWins", "Shared victories", default = false)
-    val clock = RuleOption.Pick("munchkin.clock", "Time to respond", listOf(3, 5, 8, NO_CLOCK), default = 5, words = mapOf(3 to "3 s", 5 to "5 s", 8 to "8 s", NO_CLOCK to "No clock"))
+    val clock = timeToRespond("munchkin.clock")
     override val options = listOf(listens, sharesWins, clock)
 
     override val inPlay get() = recorded

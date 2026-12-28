@@ -155,7 +155,7 @@ class RulesTest {
         val ending = table(player(1, hand = seven), player(1), player(2)).copy(turn = Turn(ANN, Phase.END))
 
         assertEquals(setOf(null), ending.deeds(ANN).filterIsInstance<Deed.Gives>().map { it.to }.toSet())
-        assertEquals(1, ending.with(ANN) { copy(laid = listOf(Laid(Card.DWARF[1]))) }[ANN].tooMany)
+        assertEquals(1, ending.with(ANN) { copy(laid = listOf(Laid(Card.DWARF.one))) }[ANN].tooMany)
     }
 
     // Death

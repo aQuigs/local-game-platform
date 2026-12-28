@@ -4,7 +4,6 @@ import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Paper
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.Piece
@@ -19,11 +18,12 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.cover
 import com.sqftware.gamenight.table.grouped
+import com.sqftware.gamenight.table.inOneRow
 import com.sqftware.gamenight.table.inRows
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.over
-import com.sqftware.gamenight.table.sideBySide
 
 /**
  * The middle of the table is so many cells across and down, each as wide for its height as a card, with the decks at its sides so wide.
@@ -63,17 +63,17 @@ internal fun sidePile(isAgainst: Boolean) = PileId(if (isAgainst) "played agains
 
 /** What [by] is shown. */
 internal fun Table.seen(by: Seat): TableView = TableView(
-    inMiddle(by) + around(by).map(::inFrontOf) + PileView(handPile(by), "", PileLayout.SPREAD, this[by].hand.map { it.piece }, deck = Deck.DOORS),
-    notice = told?.run { Notice(text, seat, sound) },
+    inMiddle(by) + around(by).map(::inFrontOf) + PileView(handPile(by), "", PileLayout.SPREAD, this[by].hand.map { it.piece }, deck = Deck.DUNGEON_DOORS),
+    notice = told,
     facts = around(by).flatMap { factsOf(it, by) },
     ask = asking(by),
-    deck = Deck.DOORS,
+    deck = Deck.DUNGEON_DOORS,
     silence = asked?.question?.silence?.let { (it.option as? Option.Word)?.says } ?: if (fight?.claim != null) OKAY.says else "",
 )
 
 // Where all of it lies
 
-internal fun lying(id: PileId, pieces: List<Piece?>, cell: PilePlace.Cell, label: String = "", deck: Deck = Deck.DOORS, layout: PileLayout = PileLayout.STACK, kind: PieceKind = PieceKind.CARD) =
+internal fun lying(id: PileId, pieces: List<Piece?>, cell: PilePlace.Cell, label: String = "", deck: Deck = Deck.DUNGEON_DOORS, layout: PileLayout = PileLayout.STACK, kind: PieceKind = PieceKind.CARD) =
     PileView(id, label, layout, pieces, cell, kind = kind, deck = deck)
 
 private fun Table.inMiddle(by: Seat): List<PileView> {
@@ -82,7 +82,7 @@ private fun Table.inMiddle(by: Seat): List<PileView> {
         val name = if (areDoors) "Door" else "Treasure"
 
         listOf(
-            lying(deckPile(areDoors), deck.map { null }, bare(column, 0, SIDE, SIDE), "$name deck", if (areDoors) Deck.DOORS else Deck.TREASURES),
+            lying(deckPile(areDoors), deck.map { null }, bare(column, 0, SIDE, SIDE), "$name deck", if (areDoors) Deck.DUNGEON_DOORS else Deck.DUNGEON_TREASURES),
             lying(discardPile(areDoors), discard.map { it.piece }, bare(column, SIDE, SIDE, SIDE), "$name discards"),
         )
     }
@@ -100,7 +100,7 @@ internal fun Table.battle(fight: Fight): List<PileView> {
     val foes = fight.foes.mapIndexed { index, foe -> lying(foePile(foe.number), foe.pieces, bare((ACROSS - wide * fight.foes.size) / 2 + wide * index, 0, wide, FOES), "Monster", layout = PileLayout.FAN) }
     val isAhead = isWinning(fight)
     val sides = listOf(false, true).flatMap { isAgainst ->
-        val (who, total) = if (isAgainst) (if (fight.foes.sumOf { it.many } == 1) "Monster" else "Monsters") to theirs(fight) else fight.fighters.named to ours(fight)
+        val (who, total) = if (isAgainst) (if (fight.many == 1) "Monster" else "Monsters") to theirs(fight) else fight.fighters.named to ours(fight)
         val score = Phrase("$total", who, if (isAgainst == isAhead) Paper.RED else Paper.GREEN)
         val slip = if (isAgainst) ACROSS / 2 + 1 else ACROSS / 2 - 1 - SCORE_WIDE
         val played = fight.played.filter { it.isAgainst == isAgainst }.map { it.copy.piece }
@@ -124,7 +124,7 @@ private val Foe.pieces: List<Piece> get() = (enhancers + listOfNotNull(mate) + c
 /** What is turned up for everyone to see, over a fight if there is one. */
 private fun Table.turnedUp(): List<PileView> {
     val from = SIDE + 1
-    val cells = sideBySide(shown.size, minOf(DOWN, (ACROSS - from * 2) / shown.size.coerceAtLeast(1)), from, ACROSS - from, 0, DOWN)
+    val cells = inOneRow(shown.size, from, ACROSS - from, 0, DOWN)
 
     return shown.zip(cells).mapIndexed { index, (copy, cell) -> lying(shownPile(index), listOf(copy.piece), if (fight == null || winners.isNotEmpty()) cell else cell.over()) }
 }
@@ -143,12 +143,11 @@ private fun Table.spread(by: Seat): List<List<Spread>> {
 
     return when {
         winners.isNotEmpty() -> emptyList()
-        asked != null -> asked.question.asks[by]?.laid.orEmpty().filter { it !in this[by].cards && it !in shown }.groupBy(::ownerOf).values.map(::row)
+        asked != null -> asked.question.asks[by]?.run { options.cards + laid }.orEmpty().filter { it !in this[by].cards && it !in shown }.groupBy(::ownerOf).values.map(::row)
         offer != null -> this[offer].desk?.goods.orEmpty().partition { it in this[offer].cards }.let { (got, given) -> listOf(got.map { Spread(it, GET) }, given.map { Spread(it, GIVE) }) }
-        desk == null || desk == Desk.Pointing -> emptyList()
-        desk is Desk.Trading -> if (desk.isOffered) emptyList() else listOf(row(tradable(desk.with), GET), row(tradable(by), GIVE))
-        desk is Desk.Selling -> listOf(this[by].laid.map { it.copy }, this[by].hand).map { cards -> row(cards.filter { it.card.item != null }, "for sale") }
-        desk is Desk.Pricing -> listOf(row(fight?.let { tradable(it.fighter) }.orEmpty(), GET))
+        desk is Desk.Trading -> if (desk.isOffered) emptyList() else listOf(row(this[desk.with].items(), GET), row(this[by].items(), GIVE))
+        desk is Desk.Selling -> listOf(this[by].laidCards, this[by].hand).map { cards -> row(cards.filter { it.card.item != null }, "for sale") }
+        desk is Desk.Pricing -> listOf(row(fight?.let { this[it.fighter].items() }.orEmpty(), GET))
         desk is Desk.Browsing -> listOf(row(stock(desk.areDoors).discard.asReversed()))
         else -> emptyList()
     }.filter { it.isNotEmpty() }
@@ -159,7 +158,7 @@ private fun Table.laidOut(by: Seat): List<PileView> {
 
     return rows.flatten().zip(inRows(rows.map { it.size }, ACROSS, DOWN, most = LAID)).mapIndexed { index, (card, cell) ->
         lying(laidPile(index, by), listOf(card.copy.piece), cell.over()).copy(tags = card.tag?.let { mapOf(0 to Tag(it)) }.orEmpty())
-    } + lying(PileId("laid out", by), emptyList(), bare(0, 0, ACROSS, DOWN).over())
+    } + cover(ACROSS, DOWN).copy(id = PileId("laid out", by))
 }
 
 /** What lies before a player, with whatever lets them use an item beside it. */
@@ -169,21 +168,21 @@ internal fun Table.inFrontOf(seat: Seat): PileView = this[seat].run {
     val cards = inOrder
 
     PileView(
-        ownedPile(seat), "", PileLayout.ROW, cards.map { it.copy.piece }, deck = Deck.DOORS,
+        ownedPile(seat), "", PileLayout.ROW, cards.map { it.copy.piece }, deck = Deck.DUNGEON_DOORS,
         // As in the rulebook, what is only carried lies sideways
         sideways = cards.indices.filter { index -> cards[index].let { it.card.item?.once == false && !isInUse(it) } }.toSet(),
     )
 }
 
-/** Where [by] touches [copy], unless it lies nowhere that they could. */
-internal fun Table.placeOf(by: Seat, copy: Copy): PiecePlace? {
+/** Where [by] touches [copy], which has to lie where they can. */
+internal fun Table.placeOf(by: Seat, copy: Copy): PiecePlace {
     val laid = spread(by).flatten().indexOfFirst { it.copy == copy }
 
     return when {
         laid >= 0 -> PiecePlace(laidPile(laid, by), 0)
         copy in shown -> PiecePlace(shownPile(shown.indexOf(copy)), 0)
         copy in this[by].hand -> PiecePlace(handPile(by), this[by].hand.indexOf(copy))
-        else -> this[by].inOrder.indexOfFirst { it.copy == copy }.takeIf { it >= 0 }?.let { PiecePlace(ownedPile(by), it) }
+        else -> PiecePlace(ownedPile(by), this[by].inOrder.indexOfFirst { it.copy == copy }.also { check(it >= 0) { "$by can't touch $copy" } })
     }
 }
 
@@ -191,7 +190,7 @@ internal fun Table.placeOf(by: Seat, copy: Copy): PiecePlace? {
 
 private fun Table.factsOf(seat: Seat, by: Seat): List<Fact> = this[seat].run {
     val strength = level + bonus
-    val price = fight?.prices?.let { prices -> if (seat in prices) prices[seat].let { if (it == null) "won't help" else "helps for ${it.words}" } else null }
+    val price = fight?.prices?.takeIf { seat in it }?.let { it[seat]?.run { "helps for $words" } ?: "won't help" }
 
     listOf(Fact("Level", "$level", setOf(seat))) + listOfNotNull(
         when (sex) { Trait.FEMALE -> "♀\uFE0E"; Trait.MALE -> "♂\uFE0E"; else -> null },
@@ -229,7 +228,8 @@ private fun Table.asking(by: Seat): String {
         theirs.size == 1 -> "Get away from ${fight?.foe(theirs.single())?.card?.called}"
         fight != null -> inFight(by, fight)
         by != active || this[by].isDead -> ""
-        turn.phase == Phase.AFTER -> if (turn.onlyLoots) "Loot the room" else "Look for trouble, or loot the room"
+        turn.phase == Phase.AFTER -> "Look for trouble, or loot the room"
+        turn.phase == Phase.LOOTING -> "Loot the room"
         turn.phase == Phase.END && this[by].tooMany > 0 -> Count(this[by].tooMany, "card", "cards").let { if (neediest().isEmpty()) "Discard $it: you have the lowest Level" else "Give $it to the lowest Level" }
         else -> ""
     }

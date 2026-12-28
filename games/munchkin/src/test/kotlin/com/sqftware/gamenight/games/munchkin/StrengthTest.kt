@@ -35,7 +35,7 @@ class StrengthTest {
 
     @Test
     fun `three cards make a Warrior's 15, who wins the tie and four Treasures`() {
-        val berserk = enraged.copy(powers = mapOf(Seat(0) to Powers(berserk = 3)))
+        val berserk = enraged.copy(spent = List(3) { Spent(Seat(0), Power.BERSERK) })
 
         assertStrengths(15, 15, berserk)
         assertTrue(table.isWinning(berserk))

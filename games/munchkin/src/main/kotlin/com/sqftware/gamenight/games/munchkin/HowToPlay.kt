@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.NO_CLOCK
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -72,7 +73,7 @@ private fun responding(rules: Rules) = when (val seconds = rules[Munchkin.clock]
 private val me = Seat(0)
 private val other = Seat(1)
 
-private fun alone(vararg cards: Card): TableView = laid(cards.map { Copy(it).piece }, deck = Deck.DOORS)
+private fun alone(vararg cards: Card): TableView = laid(cards.map { Copy(it).piece }, deck = Deck.DUNGEON_DOORS)
 
 /** Mine at Level 3, with one more player at the table who has [theirs] in hand. */
 private fun example(mine: List<Card> = emptyList(), hand: List<Card> = emptyList(), theirs: List<Card> = emptyList()): Table {
@@ -95,7 +96,7 @@ private fun Table.against(monster: Card): Table = Copy(monster).let { copy(doors
 private val SWORD_AND_HELM = listOf(Card.HELM_OF_COURAGE, Card.SNEAKY_BASTARD_SWORD)
 
 /** What each side has come to, under the monster and over what was played. One card alone is no fan, which would have all the room under it. */
-private fun Table.battlefield(): TableView = TableView(battle(checkNotNull(fight)).filter { it.pieces.isNotEmpty() }.map { if (it.pieces.size == 1) it.copy(layout = PileLayout.STACK) else it }, deck = Deck.DOORS).run { part(piles.map { it.id }.toSet()) }
+private fun Table.battlefield(): TableView = TableView(battle(checkNotNull(fight)).filter { it.pieces.isNotEmpty() }.map { if (it.pieces.size == 1) it.copy(layout = PileLayout.STACK) else it }, deck = Deck.DUNGEON_DOORS).run { part(piles.map { it.id }.toSet()) }
 
 private fun Table.score() = checkNotNull(fight).let { "${ours(it)} to ${theirs(it)}" }
 
@@ -106,7 +107,7 @@ private val fighting: Illustration get() {
     val (won, lost) = listOf(Card.HARPIES, Card.SHRIEKING_GEEK).map(armed::against)
 
     return Illustration(
-        listOf(Scene(TableView(arms, deck = Deck.DOORS), "Level 3, +1 and +2"), Scene(won.battlefield(), "${won.score()}: you win"), Scene(lost.battlefield(), "${lost.score()}: you don't")),
+        listOf(Scene(TableView(arms, deck = Deck.DUNGEON_DOORS), "Level 3, +1 and +2"), Scene(won.battlefield(), "${won.score()}: you win"), Scene(lost.battlefield(), "${lost.score()}: you don't")),
         "At Level 3, with a helmet for 1 and a sword for 2, you come to 6. That kills the Harpies, at Level 4, but not the Shrieking Geek, at Level 6.",
     )
 }
@@ -129,7 +130,7 @@ private val running: Illustration get() =
     }
 
 /** What lies before me, as everyone sees it. */
-private fun Table.mine(): TableView = TableView(listOf(inFrontOf(me)), deck = Deck.DOORS)
+private fun Table.mine(): TableView = TableView(listOf(inFrontOf(me)), deck = Deck.DUNGEON_DOORS)
 
 private val items: Illustration get() {
     val dressed = example(listOf(Card.HELM_OF_COURAGE, Card.SLIMY_ARMOR, Card.BOOTS_OF_BUTT_KICKING, Card.SNEAKY_BASTARD_SWORD, Card.BUCKLER_OF_SWASHING))
