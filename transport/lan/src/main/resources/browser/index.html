@@ -74,7 +74,7 @@
 
             note('this browser is too old');
             giveUp('This browser is too old', isApple
-                ? 'Game Night needs iOS or iPadOS 16.5 or newer. Look for an update in Settings > General > Software Update. Another browser on this device won’t help.'
+                ? 'Game Night needs iOS or iPadOS 15.4 or newer. Look for an update in Settings > General > Software Update. Another browser on this device won’t help.'
                 : 'Update it, or play in another one.');
         }
 
@@ -139,6 +139,12 @@
         // What the page cannot start without, and a frame in it neither
         window.files = {};
         const STARTERS = ['style.css', 'scripts', 'app.js', 'pictures.svg', 'sjcl.js', 'still.html'];
+        // What a browser lacks that has no import maps or nested styles, old.js makes up for, but not for :has() too
+        const isMapped = Boolean(HTMLScriptElement.supports?.('importmap'));
+        const canFind = CSS.supports('selector(:has(a))');
+        const isTooOld = !isMapped && !canFind;
+        const isOld = canFind && !(isMapped && CSS.supports('selector(&)'));
+        if (isOld) STARTERS.push('old.js');
         const coming = {};
         let heardAt = performance.now();
         async function read(name) {
@@ -173,19 +179,25 @@
         const bare = setTimeout(() => (document.getElementById('page').hidden = false), 1_000);
 
         (async () => {
-            const styled = read('style.css').then((textContent) => {
+            const lent = isOld && read('old.js').then((textContent) => add('script', { textContent }));
+            const styled = Promise.all([read('style.css'), lent]).then(() => {
+                if (isOld) files['style.css'] = older.style(files['style.css']);
                 clearTimeout(bare);
                 document.getElementById('bare').remove();
-                add('style', { textContent });
+                add('style', { textContent: files['style.css'] });
                 document.getElementById('page').hidden = false;
             });
-            if (!HTMLScriptElement.supports?.('importmap')) return styled.then(sayTooOld, sayTooOld);
-            await Promise.all([styled, ...STARTERS.slice(1).map(read)]);
+            if (isTooOld) return styled.then(sayTooOld, sayTooOld);
+            await Promise.all([styled, ...STARTERS.filter((name) => !['style.css', 'old.js'].includes(name)).map(read)]);
 
             // The modules come in one answer, each made a module of its own under its name in an import map
-            const imports = Object.fromEntries(Object.entries({ ...JSON.parse(files.scripts), 'app.js': files['app.js'] }).map(([name, source]) => [name, URL.createObjectURL(new Blob([`${source}\n//# sourceURL=${name}`], { type: 'text/javascript' }))]));
+            const sources = { ...JSON.parse(files.scripts), 'app.js': files['app.js'] };
+            const addressOf = (name, source) => URL.createObjectURL(new Blob([`${source}\n//# sourceURL=${name}`], { type: 'text/javascript' }));
             delete files.scripts;
             add('script', { textContent: files['sjcl.js'] });
+            if (isOld) return import(older.start(sources, addressOf));
+
+            const imports = Object.fromEntries(Object.entries(sources).map(([name, source]) => [name, addressOf(name, source)]));
             add('script', { type: 'importmap', textContent: JSON.stringify({ imports }) });
             await import('main.js');
         })().catch((error) => {

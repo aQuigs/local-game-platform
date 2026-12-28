@@ -214,8 +214,8 @@ a { color: var(--gold); }
 .numbers :is(th, td):first-child { width: 40%; padding-left: 0; text-align: left; }
 .numbers tr + tr th { color: var(--soft); font-weight: 400; }
 .numbers svg { display: block; width: 20px; height: 4px; margin: 0 0 4px auto; }
-.guide { display: grid; gap: 8px; color: var(--soft); }
-.lesson { display: grid; gap: 12px; padding: 12px; border-radius: 14px; background: #0004; }
+.guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; color: var(--soft); }
+.lesson { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 14px; background: #0004; }
 .shows { container-type: inline-size; }
 .scenes { --wide: calc((100cqw + var(--between)) * var(--share) - var(--between) - 1px); display: flex; flex-wrap: wrap; align-items: start; justify-content: center; gap: 12px var(--between); }
 .scene { display: grid; justify-items: center; gap: 4px; width: var(--wide); }
@@ -783,11 +783,11 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .squares .cell.triple_word { --mark: #e8322f; }
 .squares .cell:is(.letters, :has(> .print))::before { inset: 4.5%; background: var(--mark); opacity: 1; }
 .squares .cell:has(> .print)::before { z-index: 1; inset: -6.9%; clip-path: polygon(10% 10%, 20% 0, 30% 10%, 40% 0, 50% 10%, 60% 0, 70% 10%, 80% 0, 90% 10%, 100% 20%, 90% 30%, 100% 40%, 90% 50%, 100% 60%, 90% 70%, 100% 80%, 90% 90%, 80% 100%, 70% 90%, 60% 100%, 50% 90%, 40% 100%, 30% 90%, 20% 100%, 10% 90%, 0 80%, 10% 70%, 0 60%, 10% 50%, 0 40%, 10% 30%, 0 20%); }
-.cell > .print { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; container-type: inline-size; color: #000b; pointer-events: none; }
+.cell > .print { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; container: print / inline-size; color: #000b; pointer-events: none; }
 .print b { font-size: 38cqw; line-height: 1; }
 .print b:only-child { font-size: 70cqw; }
 .print i { display: none; width: min-content; font-size: 18cqw; font-style: normal; font-weight: bold; line-height: 1; text-align: center; }
-@container (min-width: 40px) {
+@container print (min-width: 40px) {
     .print i { display: block; }
     .print b:not(:only-child) { display: none; }
 }
@@ -1806,6 +1806,8 @@ button.slideboard { cursor: pointer; }
 
     .board { --room: calc((100dvh - var(--rest, 378px)) / var(--rows)); grid-column: 1 / -1; justify-self: center; }
     .shared { --card: 36px; display: grid; grid: auto auto / auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+    /* Safari 15 has the rows of a grid that has grown share out more height than it has */
+    @supports not selector(&) { .shared { flex-grow: 0; margin-block: auto; } }
     .shared .group { min-height: 0; }
     .hand { padding-top: 4px; }
     .far .group { --card: 22px; min-height: 0; }
@@ -2348,7 +2350,7 @@ button.strewn .card { pointer-events: auto; }
 .lane .turned-up .cards { gap: 2px; }
 /* As much of a chain as there is room for, from its end, on rails that show where it goes on. It is cut off only at the start, for a domino to fly in from anywhere */
 .track, .track:hover { display: flex; flex: 1; justify-content: flex-end; gap: calc(var(--card) * .08); position: relative; min-width: 0; height: var(--card); padding: 0; border: 0; border-radius: calc(var(--card) * .14); clip-path: inset(-100vh -100vw -100vh -3px); background: linear-gradient(#fff3, #fff3) 0 25% / 100% 1px no-repeat, linear-gradient(#fff3, #fff3) 0 75% / 100% 1px no-repeat; }
-.track > span { display: grid; flex: none; place-content: center; width: calc(var(--card) * 2); }
+.track > span { display: grid; flex: none; place-content: center; width: calc(var(--card) * 2); height: var(--card); }
 .track > span:last-of-type { margin-right: auto; }
 .track .card { rotate: -90deg; }
 /* How a chain that parts ends, and before that any parting still to be filled, with a place for each that goes on from it */
@@ -2674,7 +2676,7 @@ button.card.can:hover { transform: translateY(-4px); }
 /* A pad to draw on, with the sand timer by it, and the card that says what to draw */
 
 /* As large as fits what the rest of the page leaves, with the sand timer and any other pad under it, or beside it where there is no such height, as the app has it */
-.table:has(.desk, .clues-card) .shared { flex: 1 0 190px; justify-content: flex-start; container-type: size; }
+.table:has(.desk, .clues-card) .shared { flex: 1 0 190px; justify-content: flex-start; container: shared / size; }
 .desk { --room: calc(100cqh - 3.2rem); --strip: 88px; --side: min(100cqw, var(--room) - var(--strip) - 8px); display: grid; grid: auto var(--strip) / 1fr auto; gap: 8px; width: var(--side); }
 .desk > :first-child { grid-column: 1 / -1; }
 .desk > * ~ :is(.pad, .word-card) { --side: var(--strip); }
@@ -2688,7 +2690,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .pencil button { padding: 6px 12px; font-size: .85rem; white-space: nowrap; }
 .pens button, .pens button:hover { aspect-ratio: 1; padding: 0; border: 2px solid #fffdf6; border-radius: 50%; background: var(--pen); }
 .pens [aria-pressed=true] { box-shadow: 0 0 0 4px var(--gold); }
-@container (min-aspect-ratio: 1) {
+@container shared (min-aspect-ratio: 1) {
     .desk { --beside: 142px; --side: min(var(--room), 100cqw - var(--beside) - 8px, 65cqw); --strip: calc(var(--side) / 2); grid: minmax(0, 1fr) auto / auto auto; width: auto; height: var(--side); }
     .desk:has(.pad:not([data-pens=''])) { --beside: 162px; }
     .desk > :first-child { grid-area: 1 / 1 / 3; }
@@ -2735,7 +2737,8 @@ button.card.can:hover { transform: translateY(-4px); }
 /* Too many of them to leave any room under it */
 .shared:has(.strip + .strip) .desk { --side: min(var(--room), 100cqw - 70px); grid: auto / auto auto; width: auto; height: var(--side); }
 .shared:has(.strip + .strip) .desk > :first-child { grid-area: 1 / 1; }
-.shared:has(.strip + .strip) .pencil { min-width: 0; }
+/* As wide as its timer, which would shrink to nothing otherwise */
+.shared:has(.strip + .strip) .pencil { min-width: 34px; }
 @media (min-aspect-ratio: 4/3) {
     .shared:has(.strip + .strip) { display: grid; grid: 1fr auto / auto minmax(0, 1fr); gap: 8px 16px; }
     .shared:has(.strip + .strip) > * { --row: min(2.75rem, (100cqh - 3.2rem) / var(--strips) - 5px); }
@@ -2745,7 +2748,7 @@ button.card.can:hover { transform: translateY(-4px); }
     .shared:has(.strip + .strip) > :is(.notice, small) { grid-column: 1 / -1; }
 }
 /* Or with all the room, where they are all there is */
-.shared.all-strips:has(.strips) { flex: 1 0 190px; container-type: size; display: flex; }
+.shared.all-strips:has(.strips) { flex: 1 0 190px; container: shared / size; display: flex; }
 .shared.all-strips:has(.strips) > * { --row: min(2.75rem, (100cqh - 3.2rem) / var(--strips) - 5px); }
 .strips { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; width: min(100%, 560px); }
 .strip, .strip:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; height: var(--row); padding: 0 10px; border: 0; border-radius: 3px; background: var(--paper); box-shadow: 0 2px 4px #0007; color: var(--ink); line-height: 1.1; text-align: center; }
@@ -2786,7 +2789,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .card.block.yellow { --cube: #f0c43c; }
 .cardboard em { position: absolute; inset: 0; display: grid; place-items: center; color: #23201b; font: 600 calc(var(--space) * var(--wide) * min(.4, 1.5 / var(--letters))) Georgia, serif; }
 
-.table:has(.live) .shared { flex: 1 0 190px; container-type: size; }
+.table:has(.live) .shared { flex: 1 0 190px; container: shared / size; }
 .pond { width: min(100cqw, 100cqh - 2.4rem); background: url(pond.webp) 0 0 / 100%; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .pond.GRAPES { background-image: url(grapebowl.webp); }
 .pond :is(.marble, .head) { transition: transform 66ms linear; }
@@ -2800,7 +2803,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .finger-spots .near { bottom: 0; }
 .finger-spots .far { top: 0; }
 .finger-spots .held { top: 50%; translate: -50% -50%; font-size: 4rem; font-weight: 900; opacity: .35; }
-.table:has(.springtray) .shared { flex: 1 0 190px; container-type: size; }
+.table:has(.springtray) .shared { flex: 1 0 190px; container: shared / size; }
 /* What room the pieces out of play and the notice leave, and as tall to its width as the picture in springtray.js */
 .springtray { flex: 1 1 0; align-self: stretch; min-height: 0; container-type: size; }
 .springtray canvas { display: block; width: min(100cqw, 100cqh * .732); margin: auto; -webkit-tap-highlight-color: transparent; cursor: pointer; }
@@ -2903,9 +2906,9 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .maze .own canvas { transform: perspective(200cqw) rotateX(var(--ahead)) rotateY(var(--aside)); transition: transform 50ms linear; }
 .maze .own figcaption { height: var(--line); line-height: var(--line); }
 /* The names over the row already tell whose each is */
-@container (aspect-ratio < 1) { .maze .others span:first-child { display: none; } }
+@container shared (aspect-ratio < 1) { .maze .others span:first-child { display: none; } }
 /* Where such a row would leave one's own little of the height, they are in columns of up to three beside it, each at most a third as high, over whose it is and how far it got */
-@container (min-aspect-ratio: 1) {
+@container shared (min-aspect-ratio: 1) {
     .maze:has(.others) { --columns: 1; --caption: 2.2rem; --small: min(24cqw / var(--columns), ((100cqh - 2.4rem - 20px) / 3 - var(--caption)) * var(--aspect)); --row: 0px; --side: calc((var(--small) + 10px) * var(--columns)); flex-direction: row; justify-content: center; }
     .maze:has(.others > :nth-child(4)) { --columns: 2; }
     .maze .others { display: grid; grid-template-columns: repeat(var(--columns), auto); }
