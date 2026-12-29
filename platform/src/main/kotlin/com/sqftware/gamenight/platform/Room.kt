@@ -17,6 +17,7 @@ import kotlin.concurrent.Volatile
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CompletableJob
@@ -47,6 +48,15 @@ import kotlinx.serialization.Serializable
 
 private val BETWEEN_REMARKS = 250.milliseconds
 internal val BETWEEN_STROKES = 60.milliseconds
+
+/** How soon a guest that keeps up says that it has a view: half of that is for a line across the world, and half for what the guest holds it to show it at its pace. */
+private val SOON = 1.seconds
+
+/** How many more views a guest is sent before it has said so, until more is known of its line: as many as what moves by itself makes while one from some way off answers. */
+private const val A_FEW = 8
+
+/** The longest one that is behind is waited for, as one that never answers has to be shown how things are too. */
+private val MOST_BEHIND = 10.seconds
 
 /** The most of a drawing in one message, which a line takes even where everyone has drawn for long. */
 private const val MOST_TOLD = 20_000
@@ -129,9 +139,16 @@ class Room(
     private val stock: Stock = Stock(),
     private val saved: SavedGames = SavedGames(),
 ) {
-    private class Line(val connection: Connection, private val serving: CoroutineScope) {
+    private class Line(val connection: Connection, private val serving: CoroutineScope, private val clock: TimeSource) {
         private val calls = MutableStateFlow(0)
         private val unanswered = MutableStateFlow(emptyMap<Int, CompletableJob>())
+
+        // The last view that the device was asked about, as a job that is over once it has said that it has it, and when that was
+        private var asked: Job = Job().apply { complete() }
+        private var askedAt = clock.markNow()
+        // How many views it was sent since, and the most it may be
+        private var since = 0
+        private var mostSince = A_FEW
 
         /** The latest version of moves and views that the device on it knows, once that has said. */
         @Volatile
@@ -162,6 +179,26 @@ class Room(
         }
 
         fun heard(call: Int) = unanswered.value[call]?.complete()
+
+        /**
+         * Once [version] of a match was sent, waits while the device is behind, so that the next it is sent is how things are by then, and
+         * all in between never piles up on a line too slow for it. Where only its distance holds it up, it is sent twice as many ahead, and
+         * where it is late, half as many, until a view finds it with all before.
+         */
+        suspend fun letCatchUp(match: Int, version: Int) {
+            if (asked.isActive) {
+                if (++since < mostSince && askedAt.elapsedNow() < SOON) return
+
+                asked.join()
+                mostSince = if (askedAt.elapsedNow() < SOON) mostSince * 2 else maxOf(mostSince / 2, 1)
+            } else {
+                mostSince = maxOf(mostSince, A_FEW)
+            }
+
+            asked = hearOut(match, Moment(version, after = 0), MOST_BEHIND)
+            askedAt = clock.markNow()
+            since = 0
+        }
 
         /** Closes the line without waiting for it, however long that takes and whatever becomes of who asked. */
         fun hangUp() = serving.launch { connection.close() }
@@ -585,7 +622,7 @@ class Room(
 
     /** Looks after one device's line until it goes down, or until the device is turned away. It is told the invite to where the table has [moved]. */
     suspend fun serve(connection: Connection, moved: Flow<String?> = flowOf(null)) = coroutineScope {
-        val line = Line(connection, serving = this)
+        val line = Line(connection, serving = this, clock)
         var seated = false
         launch { follow(line, moved) }
         launch { relay(line) }
@@ -715,6 +752,8 @@ class Room(
                                 val sent = told?.takeIf { it.first === link } ?: (link to mutableMapOf<Int, Int>()).also { told = it }
                                 drawings = launch { relayDrawings(line, link, sent.second) }
                             }
+
+                            line.letCatchUp(number, seen.version)
                         }
                     }
                 }
