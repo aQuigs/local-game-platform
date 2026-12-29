@@ -145,8 +145,6 @@ class RaceTest {
         }
     }
 
-    private val TestScope.paced get() = Pace { pause, next -> backgroundScope.launch { delay(pause); next() } }
-
     private fun TestScope.room(pace: Pace = Pace.UNHURRIED) = Room(Buzz, host = "Ann", clock = testTimeSource, pace = pace)
 
     private suspend fun TestScope.seated(room: Room, name: String, through: (Connection) -> Connection) =

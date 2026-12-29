@@ -83,6 +83,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         // How this seat last put its hand, whatever the host has yet to hear of that
         private val put = MutableStateFlow<Handling?>(null)
         private var heldSince: TimeMark? = null
+        override val lastMove = LastMove(clock)
 
         init {
             show(first)
@@ -100,7 +101,6 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             }
         }.conflate().distinctUntilChanged()
 
-        override val lastMove = LastMove(clock)
         override val onTable = lastMove.over(seat, snapshots)
 
         override fun play(move: Move, seen: Int) {
@@ -171,6 +171,8 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             // The host took nothing for a sheet after it was no longer this seat's to draw on, which it may be again
             if (snapshot.view.draws != latest.value.view.draws) own.update { it.copy(sent = 0) }
             latest.value = snapshot
+            // All that the line brings, where a screen shows only the last of what it brings at once
+            lastMove.keep(seat, snapshot)
             sendDrawing()
             // What it put of a card is forgotten with that, whose number may be the next one's
             put.update { mine -> snapshot.handled[seat]?.let { mine?.over(it) } }
@@ -426,6 +428,8 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
                 }
                 if (message.isFirst) link?.timeAfresh()
             }
+
+            is FromHost.Missed -> link?.takeIf { it.match == message.match }?.run { lastMove.fillIn(seat, unpackedShowings(message.packed).map { it.snapshot(clock) }) }
 
             is FromHost.Said -> said.value = message.remarks.shown()
 

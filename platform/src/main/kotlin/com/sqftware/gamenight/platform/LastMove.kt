@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Match
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.butToResign
@@ -44,6 +43,22 @@ internal class LastMoves(match: Match<*>) {
     var at = Duration.ZERO
         private set
 
+    // What each seat was shown since then, each time that changed, the newest last
+    private var shown = from.mapValues { emptyList<Snapshot>() }
+
+    /** What [seat] was shown [from] there on, however little of it a line brought or a screen showed. */
+    fun lately(seat: Seat?): List<Snapshot> = shown[seat].orEmpty()
+
+    /** Takes note of what each seat is shown [now]. */
+    fun shows(now: (Seat?) -> Snapshot) {
+        shown = shown.mapValues { (seat, all) ->
+            val next = now(seat)
+            val isNew = all.lastOrNull()?.run { view == next.view && handled == next.handled } != true
+
+            (if (isNew) all + next else all).since(from.getValue(seat))
+        }
+    }
+
     /** Takes note of the [step] from [before] to [next], where each version was [shown] at that time. */
     fun took(step: Step, before: Match<*>, next: Match<*>, shown: List<ComparableTimeMark>) {
         if (from.isEmpty()) return
@@ -59,11 +74,14 @@ internal class LastMoves(match: Match<*>) {
             began = if (goesOn) maxOf(began, shown.indexOfLast { shown[next.version] - it >= HANDLED }) else before.version
             handling = handled
         }
-        from = from.mapValues { (seat, since) -> if (since == began || before.seenBy(seat) == next.seenBy(seat)) since else began }
+        from = from.mapValues { (seat, since) -> if (since == began || before.seenBy(seat).view.piles == next.seenBy(seat).view.piles) since else began }
     }
-
-    private fun Match<*>.seenBy(seat: Seat?): List<PileView> = (if (seat == null) watching else snapshot(seat)).view.piles
 }
+
+internal fun Match<*>.seenBy(seat: Seat?): Snapshot = if (seat == null) watching else snapshot(seat)
+
+/** Those from the version [from] on, with the last before it where that is not among them. */
+private fun List<Snapshot>.since(from: Int): List<Snapshot> = drop(indexOfLast { it.version <= from }.coerceAtLeast(0))
 
 /**
  * Plays the last move again on this device alone, with all that has come of it by itself: the views its table showed since just before it, as far back
@@ -71,10 +89,11 @@ internal class LastMoves(match: Match<*>) {
  * the device is shown it at once.
  *
  * It ends once it has come to what the table now shows, or as soon as a seat here is offered anything new, the game holds or it is over, so that nobody is kept from playing by it.
+ * What a seat's screen was too slow to show is among [lately], on the device that runs the match.
  */
-class LastMove(private val clock: TimeSource = TimeSource.Monotonic) {
-    /** The [version] that is shown again, if any, and how many [times] the table has gone to or from an earlier one at once. */
-    private data class Playing(val times: Int = 0, val version: Int? = null)
+class LastMove(private val clock: TimeSource = TimeSource.Monotonic, private val lately: (Seat?) -> List<Snapshot> = { emptyList() }) {
+    /** The [version] that is shown again, if any, how many [times] the table has gone to or from an earlier one at once, and how often it was [filledIn], for a move that can only then be seen again to be offered. */
+    private data class Playing(val times: Int = 0, val version: Int? = null, val filledIn: Int = 0)
 
     private val playing = MutableStateFlow(Playing())
 
@@ -95,12 +114,14 @@ class LastMove(private val clock: TimeSource = TimeSource.Monotonic) {
 
     /** Plays what [seat] was shown, until it is over or [stopped][stop]. */
     suspend fun play(seat: Seat?) {
+        for (each in kept.keys) fillIn(each, lately(each))
+
         val first = kept[seat]?.beforeLastMove ?: return
         val began = clock.markNow()
         var last = first
         var due = Duration.ZERO
 
-        playing.update { Playing(it.times + 1, first.version) }
+        playing.update { it.copy(times = it.times + 1, version = first.version) }
         try {
             while (true) {
                 val next = kept[seat]?.after(last) ?: return
@@ -116,11 +137,22 @@ class LastMove(private val clock: TimeSource = TimeSource.Monotonic) {
     }
 
     /** Goes back to what the table now shows, with nothing seen or heard on its way there. */
-    fun stop() = playing.update { if (it.version == null) it else Playing(it.times + 1) }
+    fun stop() = playing.update { if (it.version == null) it else it.copy(times = it.times + 1, version = null) }
 
     private fun end() = playing.update { it.copy(version = null) }
 
-    private fun keep(seat: Seat?, now: Snapshot): Unit = synchronized(lock) {
+    /** Takes in what [seat] may have [missed] of what is to be shown again. */
+    fun fillIn(seat: Seat?, missed: List<Snapshot>) {
+        synchronized(lock) {
+            val shown = kept[seat] ?: return
+            // Anything newer is still to be shown, which may end what is being played
+            kept += seat to (shown + missed.filter { it.version < shown.last().version }).distinctBy { it.version }.sortedBy { it.version }
+        }
+        playing.update { it.copy(filledIn = it.filledIn + 1) }
+    }
+
+    /** Takes note that the host has the table show [seat] what is [now], however soon a screen shows it. */
+    internal fun keep(seat: Seat?, now: Snapshot): Unit = synchronized(lock) {
         val last = kept[seat]?.last()
 
         if (now.hold != null || last != null && (now.offeredSince > last.offeredSince && now.moves.butToResign.isNotEmpty() || now.outcome != null && last.outcome == null)) end()
@@ -129,7 +161,7 @@ class LastMove(private val clock: TimeSource = TimeSource.Monotonic) {
         val all = kept + (seat to kept[seat].orEmpty() + now)
         // Whichever seat plays it, and what is being played goes on to whatever has come since
         val from = (all.values.map { it.last().run { replaysFrom ?: version } } + listOfNotNull(playing.value.version)).min()
-        kept = all.mapValues { (_, shown) -> shown.drop(shown.indexOfLast { it.version <= from }.coerceAtLeast(0)) }
+        kept = all.mapValues { (_, shown) -> shown.since(from) }
     }
 
     /** From where to play it, unless nothing on the table has changed since. */

@@ -691,3 +691,5 @@
 294 PrintedBoard CHESS_FOR_FOUR
 295 PileView tellsSize:Boolean=
 295 play least:Int?=
+296 FromHost.missed match:Int packed:String
+296 type FromHost.missed

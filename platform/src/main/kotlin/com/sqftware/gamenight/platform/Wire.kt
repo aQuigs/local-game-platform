@@ -67,6 +67,12 @@ const val REPLAYING = 288
 /** The first version whose app is told who the host is, who may watch, rather than take whoever sits first for them. */
 const val HOST_TOLD = 210
 
+/** The first version whose app takes in what it [missed][FromHost.Missed]. */
+const val FILLING_IN = 296
+
+/** The most letters in one [FromHost.Missed] before they are packed, which leaves about a second's worth of a line that is barely up to a game. */
+private const val MOST_MISSED = 10_000
+
 @Serializable
 internal sealed interface FromGuest {
     /** Asks for a seat, or with its [key] for the one held before. The host gives a player who is without it a [pass] to that seat. */
@@ -216,6 +222,11 @@ internal sealed interface FromHost {
         )
     }
 
+    /** What a guest's line did not bring of the last move, as where it was slow or down, for that to be played again whole: each a [Showing], written and [packed] together. */
+    @Serializable
+    @SerialName("missed")
+    data class Missed(val match: Int, val packed: String) : FromHost
+
     /** There is [more] of the drawing on a [sketch], after the first [from] of what was done. */
     @Serializable
     @SerialName("drawn")
@@ -263,7 +274,30 @@ internal fun FromHost.written(): String = format.encodeToString(FromHost.seriali
 
 internal fun Example.packed(): String = packed(format.encodeToString(Example.serializer(), this))
 
-internal fun unpackedExample(packed: String): Example? = unpacked(packed)?.let { runCatching { format.decodeFromString(Example.serializer(), it) }.getOrNull() }
+internal fun unpackedExample(packed: String): Example? = unpackedAs(packed)
+
+internal fun List<FromHost.Showing>.packed(): String = packed(format.encodeToString(this))
+
+/** In as many parts as it takes for none to be too much for a line at once. */
+internal fun List<FromHost.Showing>.inParts(): List<List<FromHost.Showing>> {
+    val parts = mutableListOf<MutableList<FromHost.Showing>>()
+    var size = 0
+
+    for (one in this) {
+        val more = format.encodeToString(one).length
+        size += more
+        if (parts.isEmpty() || size > MOST_MISSED) {
+            parts += mutableListOf<FromHost.Showing>()
+            size = more
+        }
+        parts.last() += one
+    }
+    return parts
+}
+
+internal fun unpackedShowings(packed: String): List<FromHost.Showing> = unpackedAs<List<FromHost.Showing>>(packed).orEmpty()
+
+private inline fun <reified T> unpackedAs(packed: String): T? = unpacked(packed)?.let { runCatching { format.decodeFromString<T>(it) }.getOrNull() }
 
 /** Null for anything that is not one of the messages, which the other end may be sending by mistake or in bad faith. */
 internal fun readFromGuest(text: String): FromGuest? = runCatching { format.decodeFromString(FromGuest.serializer(), text) }.getOrNull()

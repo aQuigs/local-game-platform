@@ -58,6 +58,9 @@ private const val A_FEW = 8
 /** The longest one that is behind is waited for, as one that never answers has to be shown how things are too. */
 private val MOST_BEHIND = 10.seconds
 
+/** How long nothing new has to come for a guest to be sent what it missed, which is longer than from step to step of what moves by itself. */
+private val CALM = 300.milliseconds
+
 /** The most of a drawing in one message, which a line takes even where everyone has drawn for long. */
 private const val MOST_TOLD = 20_000
 
@@ -199,6 +202,9 @@ class Room(
             askedAt = clock.markNow()
             since = 0
         }
+
+        /** Waits until the device has the last view that it was asked about. */
+        suspend fun hasCaughtUp() = asked.join()
 
         /** Closes the line without waiting for it, however long that takes and whatever becomes of who asked. */
         fun hangUp() = serving.launch { connection.close() }
@@ -710,8 +716,9 @@ class Room(
 
     /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat, what is said in private and what is drawn is sent on its line. */
     private suspend fun follow(line: Line, moved: Flow<String?>) {
-        // The game and version last shown on this line, since one shown again, as whenever the table changes or a hold ends, is no news
-        var shown: Pair<HostedMatch, Int>? = null
+        // The game last shown on this line, and which versions of it were, as far back as its last move is played again. One shown again, as whenever
+        // the table changes or a hold ends, is no news
+        var shown: Pair<HostedMatch, MutableStateFlow<Set<Int>>>? = null
         // As much of each drawing as was sent on this line, which a guest keeps for as long as it has the same place in the same game
         var told: Pair<SeatLink, MutableMap<Int, Int>>? = null
 
@@ -739,13 +746,20 @@ class Room(
 
                     coroutineScope {
                         var drawings: Job? = null
+                        var missed: Job? = null
                         launch { relayConfidences(line, link) }
                         link.snapshots.collect { seen ->
-                            val last = shown?.takeIf { it.first === match }?.second
+                            // What is new comes before what was missed
+                            missed?.cancel()
+
+                            val versions = shown?.takeIf { it.first === match }?.second ?: MutableStateFlow(emptySet())
+                            val last = versions.value.maxOrNull()
                             val made = match.madeAt(seen)?.takeIf { last != null && seen.version > last }?.minus(opened)
                             if (line.canShow(seen)) line.connection.send(seen.showing(number, made, isFirst = last == null).written()) else line.connection.part(Parting.OTHER_VERSION)
                             // Not until it is sent, which a change of the table may cut short
-                            shown = match to seen.version
+                            shown = match to versions
+                            val from = match.lately(link.seat).firstOrNull()?.version ?: seen.version
+                            versions.update { all -> all.filterTo(mutableSetOf(seen.version)) { it >= from } }
 
                             // Only now, as a guest that was yet to be shown the game would drop what was drawn in it once the table changes
                             if (drawings == null) {
@@ -754,6 +768,7 @@ class Room(
                             }
 
                             line.letCatchUp(number, seen.version)
+                            missed = launch { relayMissed(line, number, versions) { match.lately(link.seat) } }
                         }
                     }
                 }
@@ -768,6 +783,25 @@ class Room(
             line.connection.send(FromHost.Said(it).written())
             // Or one guest who never stops talking would send more than another's line can carry, and so cut it off
             delay(BETWEEN_REMARKS)
+        }
+    }
+
+    /**
+     * Sends a line what it was shown [lately] of a match before the last of the [versions] that it was sent, but for those, as [FromHost.Missed].
+     * Only once the device has the rest and nothing new comes, and then a little at a time, each once it has the one before, or a slow line
+     * would be slower for it.
+     */
+    private suspend fun relayMissed(line: Line, match: Int, versions: MutableStateFlow<Set<Int>>, lately: () -> List<Snapshot>) {
+        if (line.wire < FILLING_IN) return
+
+        line.hasCaughtUp()
+        delay(CALM)
+
+        val sent = versions.value
+        for (part in lately().filter { it.version < sent.max() && it.version !in sent }.map { it.showing(match) }.inParts()) {
+            line.connection.send(FromHost.Missed(match, part.packed()).written())
+            versions.update { all -> all + part.map { it.version } }
+            line.hearOut(match, Moment(part.last().version, after = 0), MOST_BEHIND).join()
         }
     }
 

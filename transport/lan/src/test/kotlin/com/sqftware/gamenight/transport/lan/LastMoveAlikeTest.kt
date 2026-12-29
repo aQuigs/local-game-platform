@@ -55,12 +55,22 @@ class LastMoveAlikeTest {
         return all
     }
 
+    /** What the line does not bring of a game in time, and how long after what came next all of that is brought instead. */
+    private class Missed(val at: Long, val all: List<Shown>)
+
+    /** Some of what came by itself, a little after the last of its move. */
+    private fun missed(game: List<Shown>, random: Random): List<Missed> =
+        game.zipWithNext().mapNotNull { (one, next) -> one.takeIf { it.version > 0 && next.from == it.from && random.nextInt(3) == 0 } }.groupBy { it.from }.map { (from, all) -> Missed(game.last { it.from == from }.at + 31, all) }
+
+    /** Some of it just before it comes, as what the host has shown its own player already. */
+    private fun early(game: List<Shown>, random: Random): List<Missed> = game.drop(1).filter { random.nextInt(4) == 0 }.map { Missed(it.at - 3, listOf(it)) }
+
     private fun Shown.snapshot() = Snapshot(
         version, TableView(listOf(PileView(PileId("row"), "", PileLayout.SPREAD, List(cards) { null })), Notice(said)), listOf(Move.Say("Go")), offeredSince, setOf(Seat(1)), outcome = null, replaysFrom = from, replaysAt = replaysAt.milliseconds,
     )
 
     /** What the app shows of it, where its player has the last move played again at each of these times, and stops the second a little later. */
-    private fun shownByTheApp(game: List<Shown>, plays: List<Long>): List<String> {
+    private fun shownByTheApp(game: List<Shown>, missed: List<Missed>, plays: List<Long>): List<String> {
         val seen = mutableListOf<Pair<Long, String>>()
 
         runTest {
@@ -75,6 +85,7 @@ class LastMoveAlikeTest {
             }
             runCurrent()
             for (shown in game.drop(1)) backgroundScope.launch { delay(shown.at); host.value = shown.snapshot() }
+            for (late in missed) backgroundScope.launch { delay(late.at); lastMove.fillIn(Seat(0), late.all.map { it.snapshot() }) }
             for (at in plays) backgroundScope.launch { delay(at); lastMove.play(Seat(0)) }
             backgroundScope.launch { delay(plays[1] + STOPPED_AFTER); lastMove.stop() }
             advanceTimeBy(plays.last() + 60_000)
@@ -86,19 +97,22 @@ class LastMoveAlikeTest {
     fun overGamesAtRandom() {
         val random = Random(1)
         val games = List(GAMES) {
-            val game = game(random)
+            val all = game(random)
+            val missed = missed(all, random)
+            val game = all - missed.flatMap { it.all }.toSet()
             // Far enough apart for one to be over before the next
-            game to List(3) { game.last().at * (it + 1) / 3 + 7 + it * 30_000L }.filter { at -> game.none { it.at == at } }
+            Triple(game, missed + early(game, random), List(3) { game.last().at * (it + 1) / 3 + 7 + it * 30_000L }.filter { at -> all.none { it.at == at } })
         }
         val questions = folder.newFile()
-        questions.writeText(games.joinToString("\n") { (game, plays) ->
-            """{"shown":[${game.joinToString { """{"at":${it.at},"version":${it.version},"cards":${it.cards},"from":${it.from},"offeredSince":${it.offeredSince},"replaysAt":${it.replaysAt},"said":"${it.said}"}""" }}],"plays":$plays,"stop":${plays[1] + STOPPED_AFTER}}"""
+        fun List<Shown>.written() = joinToString(",", "[", "]") { """{"at":${it.at},"version":${it.version},"cards":${it.cards},"from":${it.from},"offeredSince":${it.offeredSince},"replaysAt":${it.replaysAt},"said":"${it.said}"}""" }
+        questions.writeText(games.joinToString("\n") { (game, missed, plays) ->
+            """{"shown":${game.written()},"missed":[${missed.joinToString { """{"at":${it.at},"all":${it.all.written()}}""" }}],"plays":$plays,"stop":${plays[1] + STOPPED_AFTER}}"""
         })
 
         val answers = folder.answers(questions, mapOf("lastmove.js" to "/browser/lastmove.js", "lastmoves.mjs" to "/lastmoves.mjs"), "lastmoves.mjs").readLines()
 
         for ((index, asked) in games.withIndex()) {
-            assertEquals("game $index", shownByTheApp(asked.first, asked.second).joinToString(",", "[", "]"), answers[index])
+            assertEquals("game $index", shownByTheApp(asked.first, asked.second, asked.third).joinToString(",", "[", "]"), answers[index])
         }
     }
 }

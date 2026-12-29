@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline';
 import { LastMove } from './lastmove.js';
 
 for await (const question of createInterface({ input: process.stdin })) {
-    const { shown, plays, stop } = JSON.parse(question);
+    const { shown, missed, plays, stop } = JSON.parse(question);
     const seen = [];
     const due = [];
     let now = 0;
@@ -18,12 +18,17 @@ for await (const question of createInterface({ input: process.stdin })) {
         if (String(shown) !== String(seen.at(-1)?.slice(1))) seen.push([now, ...shown]);
     }
 
-    for (const { at, version, cards, from, offeredSince, replaysAt, said } of shown) {
-        due.push({ at, then() {
-            host = { match: 1, version, replaysFrom: from, replaysAt, offeredSince, moves: [{ type: 'say', word: 'Go' }], view: { piles: [{ id: { name: 'row' }, pieces: Array(cards).fill(null) }], notice: { text: said } } };
+    const showing = ({ version, cards, from, offeredSince, replaysAt, said }) => ({
+        match: 1, version, replaysFrom: from, replaysAt, offeredSince, moves: [{ type: 'say', word: 'Go' }], view: { piles: [{ id: { name: 'row' }, pieces: Array(cards).fill(null) }], notice: { text: said } },
+    });
+
+    for (const one of shown) {
+        due.push({ at: one.at, then() {
+            host = showing(one);
             look();
         } });
     }
+    for (const { at, all } of missed) due.push({ at, then: () => lastMove.fillIn(1, all.map(showing)) });
     for (const at of plays) due.push({ at, then: () => lastMove.play() });
     due.push({ at: stop, then: () => lastMove.stop() });
 

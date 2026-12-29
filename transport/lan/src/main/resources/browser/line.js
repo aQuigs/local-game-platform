@@ -38,6 +38,13 @@ const standing = ({ parted, returning, joining, place }) => parted ?? (returning
 
 const withTables = (example) => example && { ...example, tables: tablesOf(example) };
 
+/** What the host has written and `packed`, as the app's Packing has it. */
+function unpacked(packed) {
+    const deflated = new Blob([Uint8Array.from(atob(packed), (byte) => byte.charCodeAt(0))]).stream();
+
+    return new Response(deflated.pipeThrough(new DecompressionStream('deflate'))).json();
+}
+
 /**
  * The line to the host. Its `state` is how this browser stands with the table: `place` and `showing` are what the host
  * last said of the table and of the game dealt there (with no `seat` in the first while it watches), `parted` why it is no longer at the table, and `returning` since
@@ -53,6 +60,7 @@ export class Line {
     #own = {};
     #onChange;
     #onDrawn;
+    #onMissed;
     #name;
     #socket;
     #nextCall;
@@ -73,10 +81,14 @@ export class Line {
     #example = { asked: 0 };
     #overview = {};
 
-    constructor(onChange, onDrawn) {
-        this.#onChange = onChange;
-        this.#onDrawn = onDrawn;
+    constructor(onChange, onDrawn, onMissed) {
+        [this.#onChange, this.#onDrawn, this.#onMissed] = [onChange, onDrawn, onMissed];
         setInterval(() => this.#check(), CHECK_EVERY);
+    }
+
+    /** What the host last showed, without what a move made here shows at once. */
+    get shown() {
+        return this.#showing;
     }
 
     join(name) {
@@ -172,9 +184,7 @@ export class Line {
         if (!packed) return;
 
         try {
-            const deflated = new Blob([Uint8Array.from(atob(packed), (byte) => byte.charCodeAt(0))]).stream();
-
-            example.dealt = withTables(await new Response(deflated.pipeThrough(new DecompressionStream('deflate'))).json());
+            example.dealt = withTables(await unpacked(packed));
             this.#onChange();
         } catch (error) {
             console.warn('No example', error);
@@ -297,6 +307,8 @@ export class Line {
             this.#become({ place, showing: this.#ahead() });
             this.#sendDrawing();
             this.#sendHandling(true);
+        } else if (message.type === 'missed') {
+            unpacked(message.packed).then((missed) => this.#onMissed(message.match, missed)).catch(console.warn);
         } else if (message.type === 'said') {
             this.remarks = message.remarks;
             this.#onChange();
