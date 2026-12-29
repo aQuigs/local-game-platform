@@ -38,7 +38,7 @@ addEventListener('scroll', () => { if (room && shelves) keepRoom(Math.min(room, 
  * far down the open one is scrolled.
  */
 export function layShelves() {
-    const found = document.querySelector('#page .shelves');
+    const found = document.querySelector('#page .gameshelves');
     if (found !== shelves) {
         clearTimeout(waiting);
         [shelves, lit, waiting, isAsked] = [found];
