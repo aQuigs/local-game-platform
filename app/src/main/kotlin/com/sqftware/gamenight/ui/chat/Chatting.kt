@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Badge
@@ -38,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +78,7 @@ import com.sqftware.gamenight.ui.Sheet
 import com.sqftware.gamenight.ui.Words
 import com.sqftware.gamenight.ui.table.allOf
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 const val REMARK_TAG = "remark"
@@ -186,33 +191,51 @@ private fun Watchers(state: ChatState, watchers: List<String>) {
 @Composable
 private fun ChatSheet(state: ChatState, open: Talk, me: String, returning: Boolean) {
     Sheet(onClose = { state.open = null }, Modifier.imePadding()) {
-        if (state.talks.size > 1) Tabs(state, open)
+        val pager = rememberPagerState(state.talks.indexOf(open)) { state.talks.size }
 
-        // Each with a field of its own, or what a keyboard has yet to commit to one would go in the other
-        key(open) {
-            val remarks = open.chat.remarks.collectAsState().value.orEmpty()
+        if (state.talks.size > 1) Tabs(state, open, pager)
+
+        LaunchedEffect(pager) {
+            // Its settled page is the one before until some time after the next is in view. What is said in private may have ended meanwhile, which closed the chat
+            snapshotFlow { pager.currentPage.takeIf { pager.currentPageOffsetFraction == 0f } }.filterNotNull().collect { page ->
+                state.open?.let { was -> state.open = state.talks.getOrElse(page) { was } }
+            }
+        }
+
+        // High enough to swipe where nothing has been said
+        HorizontalPager(pager, Modifier.weight(1f, fill = false).heightIn(min = if (state.talks.size > 1) 48.dp else 0.dp), pageSpacing = 16.dp, verticalAlignment = Alignment.Bottom, key = { state.talks[it].only.toString() }) { page ->
+            val remarks = state.talks[page].chat.remarks.collectAsState().value.orEmpty()
 
             if (remarks.isEmpty()) {
                 Caption(stringResource(R.string.chat_empty))
             }
 
             // From the foot up, so that the latest stay in view as more come, and no higher in a private one than leaves what it is about in view over it
-            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = if (state.confiding == null) Dp.Unspecified else 160.dp).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(Modifier.heightIn(max = if (state.confiding == null) Dp.Unspecified else 160.dp).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(remarks.asReversed()) {
                     // So that a link being pressed is not another's once more is said. A key of the list's own would hold it where it is.
                     key(it.number) { Said(it, mine = it.by == me) }
                 }
             }
-
-            Saying(state, open, returning)
         }
+
+        // Each with a field of its own, or what a keyboard has yet to commit to one would go in the other
+        key(open) { Saying(state, open, returning) }
     }
 }
 
 @Composable
-private fun Tabs(state: ChatState, open: Talk) = PrimaryTabRow(state.talks.indexOf(open), containerColor = Color.Transparent) {
-    for (talk in state.talks) {
-        Tab(talk == open, onClick = { state.open = talk }, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
+private fun Tabs(state: ChatState, open: Talk, pager: PagerState) = PrimaryTabRow(state.talks.indexOf(open), containerColor = Color.Transparent) {
+    val scope = rememberCoroutineScope()
+
+    state.talks.forEachIndexed { page, talk ->
+        val turn = {
+            state.open = talk
+            scope.launch { pager.animateScrollToPage(page) }
+            Unit
+        }
+
+        Tab(talk == open, turn, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
             Row(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Text(if (talk.only.isEmpty()) stringResource(R.string.chat_everyone) else stringResource(R.string.chat_only, allOf(talk.only)), Modifier.weight(1f, fill = false), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
                 if (talk.unread > 0) Unread { Text("${talk.unread}") }

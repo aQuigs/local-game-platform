@@ -18,6 +18,11 @@ const TUBE = [-6.4, -18.9, 12.8, 32.3];
 const LENGTHS = 8;
 const TIP = 2;
 const REACH = 28;
+const SLID_OUT = 24;
+const STRAIGHT = .7;
+
+// How long a stick stays where it was let go of for the host to have it drawn from there, in milliseconds
+const DROPPED = 1000;
 
 // As in Tube.kt
 const TOP = 24;
@@ -47,15 +52,21 @@ let shown;
 let turn = .35;
 let parts = [];
 
+// The stick last slid out by a pointer, by the hole it went in at, how far by now, and whether back out of that, as the host may yet have it drawn out so
+let slid;
+
 const turned = ([x, y, z], angle) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle), z];
 const isOutside = ([x, y]) => Math.hypot(x, y) > RADIUS;
 const holeAt = ({ column, row }) => [Math.cos(column * 2 * Math.PI / COLUMNS) * RADIUS, Math.sin(column * 2 * Math.PI / COLUMNS) * RADIUS, .6 + row * .95];
+
+/** How far out a stick is drawn: as far as its host has told, or as it is slid here. */
+const outOf = (hole, [told]) => (slid?.hole === hole ? Math.max(told, slid.far) * (slid.isBack ? -1 : 1) : told);
 
 /** A stick that has come so far `out`, once the tube has been turned so far, in parts short enough to be in front of a marble or behind it, which thin toward its tips. */
 function partsOf({ from, to, dye }, out, place, angle) {
     const [start, end] = [from, to].map((hole) => turned(holeAt(hole), angle));
     const across = Math.hypot(...end.map((each, at) => each - start[at]));
-    const first = across / 2 - HALF + out[0];
+    const first = across / 2 - HALF + out;
     const last = first + 2 * HALF;
     const at = (far) => mix(start, end, far / across);
     const thick = (far) => THICK * Math.min(1, .35 + Math.min(far - first, last - far) / TIP);
@@ -81,7 +92,7 @@ function apart({ ends: [[ax, ay], [bx, by]] }, [x, y]) {
 function draw(pen, { marbles: all, outs }) {
     const { dye, front, picked, sticks } = shown;
     const facing = front * Math.PI / 2;
-    parts = sticks.flatMap((stick, place) => partsOf(stick, outs[holeOf(stick)], place, facing + turn)).sort((a, b) => nearness(a.middle) - nearness(b.middle));
+    parts = sticks.flatMap((stick, place) => partsOf(stick, outOf(holeOf(stick), outs[holeOf(stick)]), place, facing + turn)).sort((a, b) => nearness(a.middle) - nearness(b.middle));
     pen.setTransform(FINE, 0, 0, FINE, -PICTURE[0] * FINE, -PICTURE[1] * FINE);
     pen.clearRect(...PICTURE);
 
@@ -155,9 +166,30 @@ function draw(pen, { marbles: all, outs }) {
     outside.filter(({ middle }) => middle[1] <= 0).forEach(rod);
 }
 
-/** A tube in its base with the tray of `seat` in front. Dragged, it is turned for that player alone, and a click touches the stick nearest to it. */
-export function tubeBoard({ label, pieces: [{ marbles, sides, dye }, ...sticks] }, seat, touch) {
-    shown = { dye, sticks, front: Math.max(sides.indexOf(seat), 0), picked: sticks.findIndex((_, place) => touch(place + 1)[0]?.startsWith('picked')), touch: (place) => touch(place + 1)[1]?.() };
+/**
+ * The end of the stick picked that a point is on, which points `out` so in the picture, and comes out by the hole it leads to unless it `isBack` out of the one it
+ * went in at.
+ */
+function endAt(point, reach) {
+    const [near] = parts.filter(({ place, middle }) => place === shown.picked && isOutside(middle)).sort((a, b) => apart(a, point) - apart(b, point));
+    if (!near || apart(near, point) > reach) return undefined;
+
+    const stick = shown.sticks[near.place];
+    const [start, end] = [stick.from, stick.to].map((hole) => turned(holeAt(hole), shown.front * Math.PI / 2 + turn));
+    const far = (from, to) => Math.hypot(...from.map((each, at) => each - to[at]));
+    const isBack = far(near.middle, start) < far(near.middle, end);
+    const [from, to] = (isBack ? [end, start] : [start, end]).map(seen);
+    const across = Math.hypot(to[0] - from[0], to[1] - from[1]);
+
+    return { hole: holeOf(stick), isBack, out: [0, 1].map((at) => (to[at] - from[at]) / across) };
+}
+
+/**
+ * A tube in its base with the tray of `seat` in front. Dragged, it is turned for that player alone, and a click touches the stick nearest to it. The one that is
+ * picked slides out under the pointer instead, and is pulled once it has.
+ */
+export function tubeBoard({ label, pieces: [{ marbles, sides, dye }, ...sticks] }, seat, touch, pull) {
+    shown = { dye, sticks, front: Math.max(sides.indexOf(seat), 0), picked: sticks.findIndex((_, place) => touch(place + 1)[0]?.startsWith('picked')), touch: (place) => touch(place + 1)[1]?.(), pull };
     glide({ marbles: marbles.map(({ x, y, z, ...spun }) => ({ ...spun, at: [x / 100, y / 100, z / 100] })), outs: Object.fromEntries(sticks.map((stick) => [holeOf(stick), [(stick.out ?? 0) / 100]])) });
 
     return h('div', { class: 'tube live', role: 'img', 'aria-label': label }, h('canvas', { width: PICTURE[2] * FINE, height: PICTURE[3] * FINE }));
@@ -171,18 +203,48 @@ addEventListener('pointerdown', (down) => {
     const { left, top, width } = canvas.getBoundingClientRect();
     const unit = width / PICTURE[2];
     const start = turn;
+    const point = [(down.clientX - left) / unit + PICTURE[0], (down.clientY - top) / unit + PICTURE[1]];
+    const end = endAt(point, REACH / unit);
     let isDragged = false;
+    let mine;
 
-    follow(down, ({ clientX }) => {
+    follow(down, ({ clientX, clientY }) => {
+        const by = [clientX - down.clientX, clientY - down.clientY].map((each) => each / unit);
+        if (end && !isDragged) {
+            // No farther than the pointer goes, or a slip would pull one that points nearly at its player
+            const along = by[0] * end.out[0] + by[1] * end.out[1];
+
+            if (!mine && Math.hypot(...by) * unit > SLOP && along > STRAIGHT * Math.hypot(...by)) mine = end;
+            if (mine) {
+                slid = Object.assign(mine, { far: Math.max(along, 0) });
+                redraw();
+                return;
+            }
+        }
         isDragged ||= Math.abs(clientX - down.clientX) > SLOP;
         if (!isDragged) return;
 
-        turn = start + (clientX - down.clientX) / unit / RADIUS;
+        turn = start + by[0] / RADIUS;
         redraw();
     }, ({ type }) => {
+        if (mine) {
+            const isPulled = type === 'pointerup' && mine.far * unit >= SLID_OUT && shown.pull;
+            const rest = () => {
+                mine.far = 0;
+                redraw();
+            };
+
+            if (isPulled) {
+                shown.pull();
+                setTimeout(rest, DROPPED);
+            } else {
+                slid = undefined;
+                rest();
+            }
+            return;
+        }
         if (isDragged || type !== 'pointerup') return;
 
-        const point = [(down.clientX - left) / unit + PICTURE[0], (down.clientY - top) / unit + PICTURE[1]];
         const [nearest] = parts.filter(({ middle }) => isOutside(middle)).map(({ place, ...part }) => [apart(part, point), place]).sort(([a], [b]) => a - b);
         if (nearest?.[0] < REACH / unit) shown.touch(nearest[1]);
     });

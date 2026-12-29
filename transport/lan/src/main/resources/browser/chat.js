@@ -35,14 +35,11 @@ export function arrivals({ arrival }, act) {
         h('button', { class: 'close', 'aria-label': 'Dismiss', onclick: act.putAway })));
 }
 
-/** Lets what pops up be swiped away to either side, as in the app. */
-addEventListener('pointerdown', (down) => {
-    const popUp = down.target.closest?.('.arrivals > div');
-    if (!popUp || down.button) return;
-
+/** Has `node` follow the pointer that went `down` on it to either side, and `letsGo` be told how far that was as it is let go of, and whether that is far enough to go. */
+function swiping(node, down, letsGo) {
     let by = 0;
     let isSwiped = false;
-    const lay = () => (popUp.style.translate = isSwiped ? `${by}px` : '');
+    const lay = () => (node.style.translate = isSwiped ? `${by}px` : '');
 
     const signal = follow(down, (move) => {
         by = move.clientX - down.clientX;
@@ -52,12 +49,33 @@ addEventListener('pointerdown', (down) => {
         if (!isSwiped) return;
 
         swallowClick();
-        popUp.style.translate = '';
-        const to = type === 'pointerup' && Math.abs(by) > AWAY ? Math.sign(by) * innerWidth : 0;
-        popUp.animate({ translate: [`${by}px`, `${to}px`] }, GOING).onfinish = () => to && popUp.querySelector('.close').click();
+        node.style.translate = '';
+        letsGo(by, type === 'pointerup' && Math.abs(by) > AWAY);
     });
     // The page may have been drawn anew
     addEventListener('drawn', lay, { signal });
+}
+
+/** Lets what pops up be swiped away, and the chat from one tab to the next, as in the app. A mouse selects what is said there instead. */
+addEventListener('pointerdown', (down) => {
+    const popUp = down.target.closest?.('.arrivals > div');
+    if (popUp && !down.button) {
+        swiping(popUp, down, (by, isAway) => {
+            const to = isAway ? Math.sign(by) * innerWidth : 0;
+            popUp.animate({ translate: [`${by}px`, `${to}px`] }, GOING).onfinish = () => to && popUp.querySelector('.close').click();
+        });
+    }
+
+    const said = down.target.closest?.('.chat:has(.tabs) section > div')?.firstElementChild;
+    if (said && down.pointerType !== 'mouse') {
+        swiping(said, down, (by, isAway) => {
+            const tabs = [...document.querySelectorAll('.chat [role=tab]')];
+            const next = isAway && tabs[tabs.findIndex((tab) => tab.matches('[aria-selected=true]')) - Math.sign(by)];
+
+            if (next) next.click();
+            else said.animate({ translate: [`${by}px`, '0px'] }, GOING);
+        });
+    }
 });
 
 /** Empties a field that has been sent, and again if the keyboard puts back what it had of it, as the app's `isEchoOf`. */

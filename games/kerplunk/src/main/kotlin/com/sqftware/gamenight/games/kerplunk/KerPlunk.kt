@@ -120,7 +120,7 @@ object KerPlunk : Game<KerPlunkState> {
     override fun howToPlay(rules: Rules) = listOf(
         Lesson("Drop the fewest marbles. They rest on the sticks in the ${dyes[rules[tubeOption]].word} tube, and each stick you pull may let some go."),
         Lesson(
-            "On your turn, drag the tube to turn it and look for a safe stick. Tap one to pick it, then pull it out. Until you pull, you can pick another. Every marble that falls on your turn lands in your tray.",
+            "On your turn, drag the tube to turn it and look for a safe stick. Tap one to pick it, then slide it out or tap Pull. Until you do, you can pick another. Every marble that falls on your turn lands in your tray.",
             title = "Your turn",
             shows = pulled(rules),
         ),

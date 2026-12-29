@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +72,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -118,6 +120,7 @@ import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.pieces.left
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
+import kotlinx.coroutines.launch
 
 /** A seat's name, or [words] in place of it, in so many [lines], on a tag while the table waits on it. A [partner]'s is always on one. */
 @Composable
@@ -370,18 +373,19 @@ private fun Flowing(says: List<Press>) = FlowRow(Modifier.fillMaxWidth(), Arrang
     says.forEach { SayButton(it) }
 }
 
-/** [pages] of words in up to [rows] lines, each [line] high, which swipe sideways, over a dot for each. Every page is as high as a full one, so that the cards stay where they are. */
+/** [pages] of words in up to [rows] lines, each [line] high, which swipe sideways, over a dot for each that turns to it. Every page is as high as a full one, so that the cards stay where they are. */
 @Composable
 private fun WordPages(pages: List<List<Press>>, line: Dp, rows: Int) {
     val pager = rememberPagerState { pages.size }
+    val scope = rememberCoroutineScope()
     // In whole pixels, as each line and gap is drawn, or the last line would be cut short
     val height = with(LocalDensity.current) { (line.roundToPx() * rows + Gap.roundToPx() * (rows - 1)).toDp() }
 
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap), Alignment.CenterHorizontally) {
         HorizontalPager(pager, Modifier.fillMaxWidth().height(height).testTag(WORD_PAGES), pageSpacing = Gap, verticalAlignment = Alignment.Top) { Flowing(pages[it]) }
-        Row(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(Gap)) {
+        Row(Modifier.clearAndSetSemantics { testTag = WORD_DOTS }, Arrangement.spacedBy(Gap)) {
             repeat(pages.size) { page ->
-                Box(Modifier.size(PageDot).clip(CircleShape).background(if (page == pager.currentPage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
+                Box(Modifier.clickable(interactionSource = null, indication = null) { scope.launch { pager.animateScrollToPage(page) } }.size(PageDot).clip(CircleShape).background(if (page == pager.currentPage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
             }
         }
     }
@@ -422,6 +426,9 @@ private fun Density.inLines(widths: List<Dp>, width: Dp): List<List<Int>> {
 
 /** Where the words lie in pages, which a swipe turns. */
 const val WORD_PAGES = "words"
+
+/** The dots under those. */
+const val WORD_DOTS = "dots"
 
 /** It shrinks before it takes more than its row has left for it. One that [isSecret] is not read out to the room by itself. */
 @Composable

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.chat
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.change
 import com.sqftware.gamenight.platform.Chat
@@ -84,6 +86,81 @@ class ConfidingTest {
         compose.tap("Send")
 
         assertEquals(listOf("Hi all") to listOf("Psst" to setOf(bea)), said to link.confided)
+    }
+
+    @Test
+    fun aSwipeTurnsToTheOtherTabAndSoDoesATapOnIt() {
+        hears("Knees")
+        compose.tap("Talk to Bea")
+
+        type("Which")
+        compose.onNodeWithText("Knees").performTouchInput { swipeLeft(startX = 250.dp.toPx(), endX = 0f) }
+        compose.onNodeWithText("Everyone").assertIsSelected()
+        type("Hi all")
+        compose.tap("Send")
+        assertEquals(listOf("Hi all"), said)
+
+        compose.onNodeWithText("Bea only").performClick()
+        compose.onNodeWithText("Knees").assertIsDisplayed()
+        compose.onNodeWithText("Bea only").assertIsSelected()
+        compose.onNodeWithText("Which").assertIsDisplayed()
+    }
+
+    @Test
+    fun aTabTappedStaysOpenAsItComesIntoView() {
+        compose.tap("Talk to Bea")
+        compose.waitForIdle()
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Everyone").performClick()
+        repeat(60) {
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("frame $it", chat.everyone, chat.open)
+        }
+    }
+
+    @Test
+    fun aTapGoesBackToATabWhileASwipeStillLeavesIt() {
+        hears("Knees")
+        compose.tap("Talk to Bea")
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Knees").performTouchInput { swipeLeft(startX = 250.dp.toPx(), endX = 0f) }
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText("Bea only").performClick()
+        compose.mainClock.autoAdvance = true
+
+        compose.onNodeWithText("Bea only").assertIsSelected()
+        compose.onNodeWithText("Knees").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSwipeUnderWayAsWhatIsPrivateEndsLeavesTheChatClosed() {
+        hears("Knees")
+        compose.tap("Talk to Bea")
+
+        compose.onNodeWithText("Knees").performTouchInput {
+            down(center)
+            repeat(5) { moveBy(Offset(-20.dp.toPx(), 0f)) }
+        }
+        confides(emptySet())
+        compose.waitForIdle()
+        assertFalse(isOpen())
+    }
+
+    @Test
+    fun theTabThatIsOpenStaysOpenAsThePrivateOneComesAndGoes() {
+        confides(emptySet())
+        compose.tap("Chat")
+
+        confides(setOf(bea))
+        compose.waitForIdle()
+        compose.onNodeWithText("Everyone").assertIsSelected()
+        compose.onNodeWithText("Message everyone").assertIsDisplayed()
+
+        confides(emptySet())
+        compose.waitForIdle()
+        compose.onNodeWithText("Message everyone").assertIsDisplayed()
     }
 
     @Test
