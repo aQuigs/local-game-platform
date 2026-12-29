@@ -18,7 +18,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
     val kinds = Melds(isAceHigh)
 
     return listOfNotNull(
-        Lesson("Be the first to reach ${rules[Rummy.targetOption]} points. You score them by getting rid of your whole hand before the other players do."),
+        Lesson("Be the first to reach ${rules[Rummy.targetOption]} points. You score them by getting rid of your whole hand before the other players do. With more than ${Rummy.EACH_PACK} players, more packs are used."),
         Lesson(
             "You get rid of cards by laying melds on the table. A meld is a set or a run. A set is three or four cards of one rank. A run is three or more cards in a row of one suit. " +
                 (if (isAceHigh) "Aces are low or high: A-2-3 is a run and so is Q-K-A, but K-A-2 isn't." else "Aces are low: A-2-3 is a run, but Q-K-A isn't.") +

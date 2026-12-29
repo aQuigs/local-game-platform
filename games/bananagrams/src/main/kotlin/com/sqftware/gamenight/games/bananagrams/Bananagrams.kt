@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.bananagrams
 
+import com.sqftware.gamenight.cards.decksFor
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.EarlyEnd
@@ -9,6 +10,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.LetterTile
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -89,7 +91,8 @@ object Bananagrams : Game<BananagramsState> {
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val serializer = BananagramsState.serializer()
     override val wire = 81
-    override val players = 1..8
+    override val players = 1..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(peelOption, rottenOption)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded
@@ -111,10 +114,13 @@ object Bananagrams : Game<BananagramsState> {
 
     fun pile(square: Square, seat: Seat) = PileId("${square.column},${square.row}", seat)
 
+    /** Every tile of as many bags as so many [players] need. */
+    internal fun tilesFor(players: Int) = List(decksFor(players, usualMost)) { TILES }.flatten()
+
     internal fun dealt(players: Int) = if (players <= 4) 21 else if (players <= 6) 15 else 11
 
     override fun start(players: Int, rules: Rules, seed: Long): BananagramsState {
-        val tiles = TILES.shuffled(Random(seed))
+        val tiles = tilesFor(players).shuffled(Random(seed))
         val each = dealt(players)
 
         return BananagramsState(rules, tiles.take(each * players).chunked(each).map { Hand(it) }, tiles.drop(each * players))

@@ -94,11 +94,18 @@ fun SeatRow(strip: Strip, lookedAt: LookedAt?, touches: Map<PileId, Touch>, name
 /** Scrolls to the one of [strip]'s seats [lookedAt] as that changes, or as that is the near seat, to the only one [touched] by its move, or whoever is next. */
 @Composable
 private fun Following(scroll: ScrollState, strip: Strip, lookedAt: Seat?, touched: Set<Seat>, places: SeatPlaces) {
-    val isDragged by scroll.interactionSource.collectIsDraggedAsState()
-    var isHeld by remember { mutableStateOf(false) }
     val around = remember { TurnAround() }
     val seats = strip.groups.mapNotNull { it.seat?.seat }
     val only = if (lookedAt in seats) null else seats.singleOrNull { it in touched }
+
+    Following(scroll, lookedAt, only, places) { if (lookedAt == null) null else places.scrollTo(around.toSee(lookedAt, only, strip.groups)) }
+}
+
+/** Scrolls to the [goal], if any, as what that is [about] changes, but never from under a finger. */
+@Composable
+fun Following(scroll: ScrollState, vararg about: Any?, goal: () -> Int?) {
+    val isDragged by scroll.interactionSource.collectIsDraggedAsState()
+    var isHeld by remember { mutableStateOf(false) }
 
     LaunchedEffect(isDragged) {
         if (isDragged) {
@@ -108,15 +115,13 @@ private fun Following(scroll: ScrollState, strip: Strip, lookedAt: Seat?, touche
             isHeld = false
         }
     }
-    LaunchedEffect(lookedAt, only, places) {
-        if (lookedAt == null) return@LaunchedEffect
-
-        val goal = places.scrollTo(around.toSee(lookedAt, only, strip.groups))
+    LaunchedEffect(*about) {
+        val to = goal() ?: return@LaunchedEffect
 
         snapshotFlow { isHeld }.first { !it }
         val going = launch {
             // By steps of its own, as a touch does nothing but stop a scroll in progress
-            animate(scroll.value.toFloat(), goal.toFloat(), animationSpec = tween(FOLLOW_MILLIS)) { at, _ -> scroll.dispatchRawDelta(at - scroll.value) }
+            animate(scroll.value.toFloat(), to.toFloat(), animationSpec = tween(FOLLOW_MILLIS)) { at, _ -> scroll.dispatchRawDelta(at - scroll.value) }
         }
         snapshotFlow { isHeld }.first { it }
         going.cancel()

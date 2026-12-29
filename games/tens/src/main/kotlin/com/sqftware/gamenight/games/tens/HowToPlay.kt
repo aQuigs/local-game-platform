@@ -11,8 +11,8 @@ import com.sqftware.gamenight.table.Scene
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Get rid of your cards, because any you're left with score points against you. The last player with fewer than ${rules[Tens.limitOption]} points wins."),
     Lesson(
-        "Kings, queens and jacks aren't used. The four 10s lie face up in the middle, each the start of a stack. Everyone gets 10 cards, or 9 when 10 each would leave too few to draw. With eight players, everyone gets 8. " +
-            "A game that starts with five or more players uses two packs, so it has eight stacks.",
+        "Kings, queens and jacks aren't used. The four 10s lie face up in the middle, each the start of a stack. Everyone gets 10 cards, or 9 when 10 each would leave too few to draw. With 8, 12 or 16 players, everyone gets 8. " +
+            "A game that starts with five or more players uses a pack for every four, each with four stacks of its own.",
         title = "The deal",
     ),
     Lesson("On your turn, play one or more cards that add up to exactly the top card of a stack. An ace is 1.", title = "Playing cards", shows = sums),

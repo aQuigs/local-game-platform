@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.tens
 
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.decksFor
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.games.tens.Tens.addingUpTo
 import com.sqftware.gamenight.games.tens.Tens.deck
@@ -32,7 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TensContractTest : CardGameContract<TensState>(Tens) {
-    override fun pack(players: Int, rules: Rules): List<Card> = pack(decks = if (players > 4) 2 else 1).filter { it.rank !in setOf(Rank.JACK, Rank.QUEEN, Rank.KING) }
+    override fun pack(players: Int, rules: Rules): List<Card> = pack(decksFor(players, 4)).filter { it.rank !in setOf(Rank.JACK, Rank.QUEEN, Rank.KING) }
 
     @Test
     fun everyStackGoesDownFromA10InPlaysThatAddUpToTheTopCardAndEndWithTheirHighest() = everyMatch { match, told ->
@@ -74,11 +75,11 @@ class TensTest {
     }
 
     @Test
-    fun everyoneIsDealtTenCardsOrNineWithFourOrSevenOrEightWithEight() {
+    fun everyoneIsDealtTenCardsOrFewerWhereThoseWouldNotLeaveEnoughToDraw() {
         val dealt = Tens.players.associateWith { Tens.start(it, Rules.DEFAULT, seed = 1) }
 
-        assertEquals(listOf(10, 10, 9, 10, 10, 9, 8), dealt.map { (players, state) -> seats(players).map { state.table[hand(it)].size }.distinct().single() })
-        assertEquals(listOf(16, 6, 0, 22, 12, 9, 8), dealt.values.map { it.table[deck].size })
+        assertEquals(listOf(10, 10, 9, 10, 10, 9, 8, 10, 9, 9, 8, 10, 9, 9, 8), dealt.map { (players, state) -> seats(players).map { state.table[hand(it)].size }.distinct().single() })
+        assertEquals(listOf(16, 6, 0, 22, 12, 9, 8, 18, 18, 9, 12, 14, 18, 9, 16), dealt.values.map { it.table[deck].size })
     }
 
     @Test

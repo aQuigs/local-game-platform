@@ -105,7 +105,7 @@ data class KittensState(
 
     /** Whoever is asked to let what was played be, or stop it: everyone with cards, whatever they are, for that to tell nothing. Nobody is once every Nope has been seen. */
     val asked: Set<Seat> get() = when {
-        stage !is Stage.Pending || (discards + played).count { it.card == Card.NOPE } == Card.NOPE.copies -> emptySet()
+        stage !is Stage.Pending || (discards + played).count { it.card == Card.NOPE } == Card.NOPE.copies * Card.boxesFor(hands.size) -> emptySet()
         else -> withCards(besides = stage.last)
     }
 
@@ -121,9 +121,10 @@ data class KittensState(
 
 internal fun dealt(players: Int, seed: Long, seconds: Int?, hasFives: Boolean, isFaster: Boolean): KittensState {
     val random = Random(seed)
-    val (kittens, others) = Card.deck.shuffled(random).partition { it.card == Card.EXPLODING_KITTEN }
+    val boxes = Card.boxesFor(players)
+    val (kittens, others) = Card.deck(boxes).shuffled(random).partition { it.card == Card.EXPLODING_KITTEN }
     val (defuses, rest) = others.partition { it.card == Card.DEFUSE }
-    val shuffled = (rest + defuses.drop(players).take(SPARE_DEFUSES)).shuffled(random)
+    val shuffled = (rest + defuses.drop(players).take(SPARE_DEFUSES * boxes)).shuffled(random)
     val left = shuffled.drop(DEALT * players).let { if (isFaster) it.drop(it.size / 3) else it }
 
     return KittensState(

@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -109,7 +110,8 @@ object ShutTheBox : Game<ShutTheBoxState> {
     override val overview = "An old pub game. Roll the dice and flip down numbers that add up to the roll, until nothing fits."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = ShutTheBoxState.serializer()
-    override val players = 1..6
+    override val players = 1..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(tilesOption, cumulativeOption, roundsOption)
     override val category = GameCategory.DICE
     override val inPlay get() = recorded

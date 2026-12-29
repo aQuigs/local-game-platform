@@ -30,7 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuiddlerContractTest : DeckGameContract<QuiddlerState, ScannedCard>(Quiddler) {
-    override fun pack(players: Int, rules: Rules) = pack
+    override fun pack(players: Int, rules: Rules) = packFor(players)
 
     override fun choose(snapshot: Snapshot, random: Random) = snapshot.sensibleMove(random)
 }
@@ -68,7 +68,10 @@ class QuiddlerTest {
 
     @Test
     fun thereAreTwoOfThePublishersDecks() {
+        val pack = packFor(players = 8)
+
         assertEquals(118, pack.size)
+        assertEquals(2 * 118, packFor(players = 9).size)
         assertEquals(31, pack.distinct().size)
         assertEquals(listOf(2, 13, 15, 9, 14), cards("A J Q QU Z").map { it.points })
         assertTrue(pack.groupingBy { it }.eachCount().values.all { it % 2 == 0 })

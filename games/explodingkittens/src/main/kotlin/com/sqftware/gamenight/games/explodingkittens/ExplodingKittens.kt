@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.NO_CLOCK
 import com.sqftware.gamenight.table.Outcome
@@ -43,7 +44,8 @@ object ExplodingKittens : Game<KittensState> {
     override val overview = "Russian roulette with kittens. Draw cards until someone draws an Exploding Kitten and is out, and use everything else you hold to make sure that it isn't you."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = KittensState.serializer()
-    override val players = 2..5
+    override val players = 2..MOST_SEATED
+    override val usualMost = 5
     override val category = GameCategory.CARDS
     override val wire = 292
     override val hasHands = true

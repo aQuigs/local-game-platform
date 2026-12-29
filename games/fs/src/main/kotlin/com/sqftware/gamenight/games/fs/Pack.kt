@@ -35,17 +35,19 @@ private val playingCards = Fs.setOption.choices.associateWith(::PlayingCards)
 
 internal val Rules.pack: Pack get() = if (this[Fs.properties]) Properties else playingCards.getValue(this[Fs.setOption])
 
-/** The pack, with as many jokers as cards are buried, or two, where they are wild. */
+/** Every pack it is played with, with as many jokers as cards are buried, or two each, where they are wild. */
 internal val Rules.cards: List<Piece> get() {
-    if (this[Fs.properties] || !this[Fs.jokers]) return pack.cards
+    val packs = List(this[Fs.decks]) { pack.cards }.flatten()
+
+    if (this[Fs.properties] || !this[Fs.jokers]) return packs
 
     val count = when (this[Fs.buriedCards]) {
         Fs.PLAYERS_CHOOSE -> 2 * Fs.BURIED
         Fs.RANDOM -> pack.buried
-        else -> 2
+        else -> 2 * this[Fs.decks]
     }
 
-    return pack.cards + List(count) { twoJokers[it % 2] }
+    return packs + List(count) { twoJokers[it % 2] }
 }
 
 internal val Piece.group: Group get() = if (this is Deed) group else (this as Card).rank

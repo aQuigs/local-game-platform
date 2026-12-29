@@ -77,7 +77,9 @@ object Concentration : CardGame<ConcentrationState> {
     override val overview = "All the cards lie face down. Turn up two at a time, and remember where everything was to find the pairs."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = ConcentrationState.serializer()
-    override val players = 1..6
+    // A pair for each of them
+    override val players = 1..26
+    override val usualMost = 6
     override val options = listOf(sameColor, goAgain, jokers)
     override val inPlay get() = recorded
     override val hasHands = false

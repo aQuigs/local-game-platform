@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -85,7 +86,8 @@ object Yahtzee : Game<YahtzeeState> {
     override val overview = "Roll five dice up to three times to fill in your score sheet: straights, full houses and, if you're lucky, five of a kind."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = YahtzeeState.serializer()
-    override val players = 1..6
+    override val players = 1..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(extrasOption)
     override val inPlay get() = recorded
     override val category = GameCategory.DICE

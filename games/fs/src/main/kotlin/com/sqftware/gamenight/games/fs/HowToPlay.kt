@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.fs
 
+import com.sqftware.gamenight.cards.shuffledTogether
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.games.fs.Fs.BURIED
 import com.sqftware.gamenight.games.fs.Fs.PLAYERS_CHOOSE
@@ -20,6 +21,7 @@ import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
@@ -29,11 +31,11 @@ internal fun lessons(rules: Rules): List<Lesson> {
     val pack = rules.pack
     val group = pack.group
     val calls = Calls(rules)
-    val jokers = rules.cards.size - pack.cards.size
+    val jokers = rules.cards.count { it.group == Rank.JOKER }
     val setsGoBack = rules[endsAfter] != endsAfter.default
 
     return listOfNotNull(
-        Lesson("It's Go Fish, but you can lie. Score the most points by collecting sets."),
+        Lesson("It's Go Fish, but you can lie. Score the most points by collecting sets.${shuffledTogether(rules[Fs.decks])}"),
         Lesson(
             "A set is ${pack.set}, and each card in it is a point. At any time on your turn, even just after you go fish, you can lay a set down: pick its cards, then tap Lay down or your laid pile.",
             title = "Sets",

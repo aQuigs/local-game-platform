@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,6 +57,14 @@ private val ShortLine = 24.dp
 
 private val LabelWidth = 84.dp..150.dp
 private val NarrowestColumn = 18.dp
+
+/** How narrow the columns of a sheet get before they scroll, and how wide they are then. */
+private val LeastColumn = 28.dp
+private val ScrolledColumn = 38.dp
+
+/** How many of those are enough to see at once. */
+private const val FEW = 3
+
 private const val LETTERS = 0.6f
 private const val SMALLEST = 0.7f
 private val LargestLetters = 16.dp
@@ -64,11 +74,13 @@ private const val PENCIL = 0.55f
 
 fun lineTag(label: String) = "line:$label"
 
+fun columnTag(seat: Seat) = "column:${seat.index}"
+
 fun markTag(label: String, seat: Seat) = "mark:$label:${seat.index}"
 
 /** Its lines for so many [seats], whole or in halves as there is [room]. Each has a line of names over it. */
 private fun Sheet.halves(seats: Int, width: Dp, room: Dp): List<List<SheetLine>> {
-    val isWide = width / 2 >= LabelWidth.start + NarrowestColumn * seats + Gap
+    val isWide = width / 2 >= LabelWidth.start + min(NarrowestColumn * seats, ScrolledColumn * FEW) + Gap
 
     return if (isWide && lines.size > 1 && room / (lines.size + 1) < ShortLine) lines.chunked((lines.size + 1) / 2) else listOf(lines)
 }
@@ -79,6 +91,7 @@ fun Sheet.height(seats: Int, width: Dp, room: Dp): Dp = min(TallLine * (halves(s
 /**
  * What every one of [seats] has scored, in a column each. The seat here that has dice to score sees what each line would be
  * worth penciled in, and chooses one by touching it. With a [pencil], a touch marks any place that has nothing written there.
+ * Where the seats are too many for a phone, their columns scroll beside the names of the lines, and go to whoever is up.
  */
 @Composable
 fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier, touches: Touches? = null, pencil: Pencil? = null) {
@@ -91,6 +104,12 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier,
         val label = (maxWidth / halves.size * 0.3f).coerceIn(LabelWidth.start, LabelWidth.endInclusive)
         val letters = with(LocalDensity.current) { min(line * LETTERS, LargestLetters * fontScale).coerceAtLeast(1.dp).toSp() }
         val smaller = letters * SMALLEST
+        val across = (maxWidth - Gap * (halves.size - 1)) / halves.size - label
+        val scroll = rememberScrollState().takeIf { across < LeastColumn * seats.size }
+        val columns = with(LocalDensity.current) { SeatPlaces(first = 0, ScrolledColumn.roundToPx(), across.roundToPx()) }
+        val up = seats.indices.singleOrNull { seats[it].toAct }
+
+        if (scroll != null) Following(scroll, up, columns) { up?.let(columns::scrollTo) }
 
         @Composable
         fun Words(words: String, modifier: Modifier, align: TextAlign, bold: Boolean, ink: Color = colors.cardInk) = Text(
@@ -107,7 +126,9 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier,
         @Composable
         fun Cells(first: String, modifier: Modifier, bold: Boolean, cell: @Composable RowScope.(SeatUi, Modifier) -> Unit) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             Words(first, Modifier.width(label).padding(start = 3.dp), TextAlign.Start, bold)
-            seats.forEach { cell(it, Modifier.weight(1f)) }
+            Row(Modifier.weight(1f).then(if (scroll == null) Modifier else Modifier.horizontalScroll(scroll)), verticalAlignment = Alignment.CenterVertically) {
+                seats.forEach { cell(it, if (scroll == null) Modifier.weight(1f) else Modifier.width(ScrolledColumn)) }
+            }
         }
 
         @Composable
@@ -146,7 +167,7 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier,
             for (half in halves) {
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(Gap)).background(colors.cardFace)) {
                     Cells("", Modifier.weight(1f).fillMaxWidth().ruled(colors.cardInk), bold = false) { seat, across ->
-                        Words(seat.name, across.background(if (seat.toAct) colors.playable else Color.Transparent).alpha(if (seat.away) PENCIL else 1f), TextAlign.Center, bold = seat.toAct)
+                        Words(seat.name, across.testTag(columnTag(seat.seat)).background(if (seat.toAct) colors.playable else Color.Transparent).alpha(if (seat.away) PENCIL else 1f), TextAlign.Center, bold = seat.toAct)
                     }
                     half.forEach { Line(it, Modifier.weight(1f).fillMaxWidth()) }
                     // As tall as the other half

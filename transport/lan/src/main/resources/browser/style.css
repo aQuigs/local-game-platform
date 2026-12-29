@@ -2501,19 +2501,23 @@ button.strewn .card { pointer-events: auto; }
 
 /* Scores kept in writing, as tall as the dice and buttons under them leave room for */
 .scores { width: min(100%, 640px); margin: 0 auto; border-radius: 6px; border-collapse: collapse; overflow: hidden; background: var(--cream); color: var(--ink); table-layout: fixed; --line: clamp(20px, calc((100dvh - 300px) / var(--lines)), 36px); font-size: min(1rem, calc(var(--line) * .62)); }
-.scores tr { height: var(--line); border-bottom: 1px solid #b9b2a0; }
+.scores tr { height: var(--line); border-bottom: 1px solid #b9b2a0; background: var(--tint); }
 .scores tr:first-child { border-color: var(--ink); }
 .scores :is(th, td) { padding: 0 4px; overflow: hidden; line-height: 1; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .scores th { width: 122px; padding-left: 8px; font-weight: 400; text-align: left; }
 .scores tr:not(:first-child) td, .scores .to-act, .scores :is(.sum, .chosen) th { font-weight: 700; }
 .scores td.to-act { background: var(--gold); }
 .scores button { padding: 0; border: 0; background: none; line-height: inherit; }
-.scores .can { background: #e6b95c38; cursor: pointer; }
-.scores .can:hover { background: #e6b95c70; }
-.scores .chosen { background: var(--gold); cursor: pointer; }
+.scores .can { --tint: #e6b95c38; cursor: pointer; }
+.scores .can:hover { --tint: #e6b95c70; }
+.scores .chosen { --tint: var(--gold); cursor: pointer; }
 .scores tr:not(.chosen) .penciled { font-weight: 400; opacity: .55; }
-.scores .sum { background: #b9b2a059; }
+.scores .sum { --tint: #b9b2a059; }
 .scores td button { display: block; width: 100%; height: calc(var(--line) - 1px); }
+/* A crowd's scrolls under the names of its lines, which hide what goes by */
+.columns { --edge: 0px; --column: clamp(40px, 5vw, 64px); width: min(100%, calc(122px + var(--columns) * var(--column))); margin: 0 auto; border-radius: 6px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.columns .scores { width: calc(122px + var(--columns) * var(--column)); overflow: visible; }
+.columns th { position: sticky; left: 0; background: linear-gradient(var(--tint, #0000), var(--tint, #0000)) var(--cream); }
 .sheet.notebook { width: min(640px, calc(100vw - 16px)); margin: 8px auto; padding: 10px; gap: 8px; }
 .notebook .scores { --line: clamp(18px, calc((100dvh - 96px) / var(--lines)), 36px); }
 .notebook th { width: 130px; }

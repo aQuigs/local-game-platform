@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
@@ -35,7 +36,8 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     override val overview = "You're a puppet, locked overnight in a haunted theater. Miss a question and face a deadly act, then race everyone, ghosts too, to the stage door."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = ShadowTheaterState.serializer()
-    override val players = 2..10
+    override val players = 2..MOST_SEATED
+    override val usualMost = 10
     override val options = listOf(stringsOption)
     override val category = GameCategory.SOCIAL
     override val inPlay get() = recorded

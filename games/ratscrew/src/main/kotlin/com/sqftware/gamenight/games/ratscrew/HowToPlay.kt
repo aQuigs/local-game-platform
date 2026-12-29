@@ -28,7 +28,7 @@ internal fun lessons(rules: Rules, wrongSlap: String): List<Lesson> = listOf(
         title = "Slapping",
         shows = slaps(rules),
     ),
-    Lesson("If you run out of cards, you can still slap your way back in. But if you slap wrong with no cards, you're out.", title = "Out of cards"),
+    Lesson("If you run out of cards, you can still slap your way back in. But if you slap wrong with no cards, you're out. With more than ${RatScrew.usualMost} players, you're also out if you have none when someone takes the pile.", title = "Out of cards"),
 )
 
 private val challenges: Illustration get() {

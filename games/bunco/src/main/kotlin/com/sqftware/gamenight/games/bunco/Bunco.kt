@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -81,7 +82,8 @@ object Bunco : Game<BuncoState> {
     override val overview = "A fast dice party game that is all luck. Everyone rolls for the same number, and three of it at once is a Bunco!"
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = BuncoState.serializer()
-    override val players = 2..4
+    override val players = 2..MOST_SEATED
+    override val usualMost = 4
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.DICE
     override val inPlay get() = recorded
