@@ -39,6 +39,20 @@ kotlin {
     }
 }
 
+// The picture that Android draws as ic_launcher, which an iPhone takes only as Apple's own tool packs it
+val icon = tasks.register<Exec>("icon") {
+    val pictures = layout.projectDirectory.dir("src/iosMain/Icons.xcassets")
+    val packed = layout.buildDirectory.dir("icon")
+
+    inputs.dir(pictures)
+    outputs.dir(packed)
+    doFirst { packed.get().asFile.mkdirs() }
+    commandLine(
+        "xcrun", "actool", pictures, "--compile", packed.get(), "--platform", "iphonesimulator", "--minimum-deployment-target", "16.0",
+        "--target-device", "iphone", "--target-device", "ipad", "--app-icon", "AppIcon", "--output-partial-info-plist", temporaryDir.resolve("unused.plist"),
+    )
+}
+
 // An app is a folder with its program and all its files, so it takes no Xcode project to make one
 tasks.register<Sync>("simulatorApp") {
     val program = kotlin.iosSimulatorArm64().binaries.getExecutable("debug")
@@ -50,5 +64,6 @@ tasks.register<Sync>("simulatorApp") {
         rename { "GameNight" }
     }
     from("src/iosMain/Info.plist") { expand("version" to "0.1.0", "build" to "1") }
+    from(icon)
     comesWithApp(project)
 }
