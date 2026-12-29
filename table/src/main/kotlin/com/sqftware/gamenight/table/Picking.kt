@@ -249,7 +249,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /** The moves the pick is the whole of, by the pile each takes it to. */
     val ready: Map<PileId, Move> = pick?.let { whole ->
-        val played = playsFrom[whole.from].orEmpty().filter { it.turn == whole.turn }.mapNotNull { play -> play.copy(positions = if (play.isSpelled) whole.positions else whole.positions.sorted()).takeIf(play::covers) }.associateBy { it.to }
+        val played = playsFrom[whole.from].orEmpty().filter { it.turn == whole.turn }.mapNotNull { whole.making(it) }.associateBy { it.to }
         val laid = taken.filter { it.from == whole.from && it.from in lifts }.associateBy { it.to }
 
         played + laid
@@ -260,6 +260,12 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /** The play that has a button: a pick with several places to go is played by touching one of them, as is one that goes to a cell of a board, unless there is a word for it. Where the table points out what is legal, that is all that counts. */
     val played: Move.Play? = ((ready.values.singleOrNull(::shows) ?: ready.values.singleOrNull() ?: worded) as? Move.Play)?.takeIf { it.to !in cells || it.word != null }
+
+    /** Those that take so many pieces at [least][Move.Play.least], each as the pick makes it, or null until it can. The one that takes the most comes last, wherever a try is among them. */
+    val counted: Map<Move.Play, Move.Play?> = plays.filter { it.least != null }.sortedBy { it.most }.associateWith { play -> pick?.takeIf { it.from == play.from }?.making(play) }
+
+    /** The play that has a button of its own, where none of those stands for it. */
+    val alone: Move.Play? = played?.takeIf { play -> counted.keys.none { it.covers(play) } }
 
     /** That, where its player may turn its piece, which lies there already, for them alone. */
     val tried: Preview? = played?.takeIf { it.turn != null }?.let { Preview(it, pick?.among?.getOrNull(it.positions.single())?.turned(it.turn)) }
@@ -372,6 +378,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /** Each way that its piece can be laid, in turn. */
     private val Pick.ways get() = playsFrom[from].orEmpty().filter { this in it }.mapNotNull { it.turn }.distinct().sorted()
+
+    /** What is picked, played as this [play] has it, if it can be. */
+    private fun Pick.making(play: Move.Play): Move.Play? = play.copy(positions = if (play.isSpelled) positions else positions.sorted()).takeIf(play::covers)
 
     /** A piece that turns where it lies, which a word names. */
     private val Move.Flip.isTurn get() = to == from && word != null

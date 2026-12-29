@@ -64,9 +64,6 @@ enum class Goal(val says: String, private val print: Print, private val size: In
     /** How many cards a set of it has, where straights and flushes are so [long]. */
     fun size(long: Int): Int = if (this == STRAIGHT || this == FLUSH) long else size
 
-    /** Whether every set of it has a set of another goal in it. */
-    fun alwaysHoldsAnother(long: Int): Boolean = this == FULL_HOUSE || this == THREE_PAIR || this == EIGHT_OF_ONE_COLOR && long == SHORT
-
     /** The positions of every set of it in [held], where straights and flushes are so [long]. */
     fun among(held: List<Card>, long: Int): List<List<Int>> = sets(held, size(long))
 
@@ -75,7 +72,13 @@ enum class Goal(val says: String, private val print: Print, private val size: In
         val ranks = held.indices.groupBy { held[it].rank }
 
         fun alike(count: Int) = ranks.flatMap { (rank, cards) -> cards.choose(count).map { rank to it } }
-        fun pairs(count: Int) = ranks.values.map { it.choose(2) }.filter { it.isNotEmpty() }.choose(count).flatMap { it.oneOfEach() }.map { it.flatten() }
+        // Four of a rank are two
+        fun pairs(count: Int, of: List<List<Int>> = ranks.values.toList()): List<List<Int>> = when {
+            count == 0 -> listOf(emptyList())
+            of.isEmpty() -> emptyList()
+            else -> (0..minOf(count, of.first().size / 2)).flatMap { few -> pairs(count - few, of.drop(1)).flatMap { rest -> of.first().choose(few * 2).map { it + rest } } }
+        }
+
         fun suited(count: Int) = held.indices.groupBy { held[it].suit }.values.flatMap { it.choose(count) }
 
         val sets = when (this) {
@@ -150,7 +153,8 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
     val whyNotReady: String? get() = when {
         !isFull -> "Pick ${TO_FINISH - order.size} more ${if (order.size == TO_FINISH - 1) "goal" else "goals"}"
         order.first() == Goal.KICKER -> "Kicker can't be your first goal"
-        order.last() == Goal.JUMP_AHEAD -> "Jump Ahead can't be your final goal"
+        // Right before the final goal, that would only be done twice in a row
+        order.indexOf(Goal.JUMP_AHEAD) >= TO_FINISH - 2 -> "Jump Ahead has to be one of your first three goals"
         else -> null
     }
 
@@ -167,15 +171,15 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
 
     fun knockedBack(): Progress = copy(finished = finished - 1, lost = lost + order[finished - 1])
 
-    /** As it lies on the table: what is finished is lit, with a lock on what cannot be lost, or in red if it [wasHit] and has only just lost it, and what comes after the current goal is to look past. */
-    fun laid(id: PileId, long: Int, wasHit: Boolean = false): PileView = PileView(
+    /** As it lies on the table: what is finished is lit, with a lock on what cannot be lost, or in red if it was [setBack] so many just now, and what comes after the current goal is to look past. */
+    fun laid(id: PileId, long: Int, setBack: Int = 0): PileView = PileView(
         id,
         "Goals",
         PileLayout.ROW,
         order.map { it.card(long) }.faces,
         deck = Deck.GOALS,
-        faded = (finished + 1 until order.size).toSet(),
-        glow = (0 until finished).associateWith { Glow.WON } + if (wasHit) mapOf(finished to Glow.THREATENED) else emptyMap(),
+        faded = (finished + maxOf(1, setBack) until order.size).toSet(),
+        glow = (0 until finished).associateWith { Glow.WON } + (finished until finished + setBack).associateWith { Glow.THREATENED },
         tags = order.indices.filter(::isLocked).associateWith { Tag("🔒") },
     )
 

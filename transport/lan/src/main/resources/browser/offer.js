@@ -34,6 +34,13 @@ const isWanted = ({ word, pile, position }, { from, positions }) => Boolean(word
 /** A piece that turns where it lies, which a word names. */
 const isTurn = (flip) => Boolean(flip.word) && keyOf(flip.to) === keyOf(flip.from);
 
+/** What is picked, played as this play has it, if it can be. */
+function made(play, { positions }) {
+    const move = { ...play, positions: play.isSpelled ? positions : [...positions].sort((a, b) => a - b) };
+
+    return covers(play, move) ? move : undefined;
+}
+
 const holds = (play, pick) => keyOf(play.from) === pick.from && pick.positions.every((position) => play.positions.includes(position)) && pick.positions.length <= (play.most ?? play.positions.length);
 
 /** What a bid is on, in words that sort from low to high. */
@@ -108,8 +115,8 @@ const touched = (typed) => (typed.at ?? []).map((pile, index) => {
 });
 
 const coversWritten = (offered, move) => isOf(offered, move) && move.text.length >= offered.least && move.text.length <= offered.most && (offered.spaced ? move.text.split(' ') : [move.text]).every((word) => word && [...word].every((key) => isKey(offered, key)));
-const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most ? { ...offered, positions: move.positions } : offered, move)
-    && (!most || (move.positions.length >= (offered.isSpelled ? 2 : 1) && move.positions.length <= most && move.positions.every((position) => offered.positions.includes(position))));
+const coversOther = ({ most, least, ...offered }, { most: _, least: __, ...move }) => isSame(most ? { ...offered, positions: move.positions } : offered, move)
+    && (!most || (move.positions.length >= (least ?? (offered.isSpelled ? 2 : 1)) && move.positions.length <= most && move.positions.every((position) => offered.positions.includes(position))));
 
 /** The plays that an offer to arrange pieces stands for, as the app's `Move.Arrange.plays`. */
 const playsOf = ({ pieces, to }) => pieces.flatMap(({ pile: from, position }) => to.filter((pile) => keyOf(pile) !== keyOf(from)).map((pile) => ({ type: 'play', from, positions: [position], to: pile, most: 1 })));
@@ -244,8 +251,7 @@ export class Offer {
         this.turns = flips.length > 1 && onlyTurns ? flips.map((flip) => named.get(from(flip))) : [];
 
         const ready = this.pick ? [
-            ...(this.#playsFrom.get(this.pick.from) ?? []).filter(({ turn }) => turn === this.pick.turn).map((play) => [play, { ...play, positions: play.isSpelled ? this.pick.positions : [...this.pick.positions].sort((a, b) => a - b) }])
-                .filter(([play, made]) => covers(play, made)).map(([, made]) => made),
+            ...(this.#playsFrom.get(this.pick.from) ?? []).filter(({ turn }) => turn === this.pick.turn).map((play) => made(play, this.pick)).filter(Boolean),
             ...takes.filter((take) => from(take) === this.pick.from && this.lifts.has(this.pick.from)),
         ] : [];
         this.ready = new Map(ready.map((move) => [keyOf(move.to), move]));
@@ -256,6 +262,10 @@ export class Offer {
         const shown = places.filter((move) => this.shows(move));
         const [only, ...others] = shown.length === 1 ? shown : places.length > 1 ? places.filter((move) => areAlike && isWorded(move)) : places;
         this.played = only?.type === 'play' && !others.length && (only.word || !cells.has(keyOf(only.to))) ? only : null;
+        // Those that take so many pieces at least, each as the pick makes it, or undefined until it can. The one that takes the most comes last
+        this.counted = this.#plays.filter(({ least }) => least).sort((one, other) => one.most - other.most).map((play) => [play, this.pick?.from === from(play) ? made(play, this.pick) : undefined]);
+        // The play that has a button of its own, where none of those stands for it
+        this.alone = this.played && !this.counted.some(([play]) => covers(play, this.played)) ? this.played : null;
         // Where its player may turn its piece, which lies there already, for them alone
         this.tried = this.played?.turn === undefined ? null : { play: this.played, piece: turnedBy(JSON.parse(this.pick.among)[this.played.positions[0]], this.played.turn) };
         const taken = whole.filter((take) => (!this.pick || cells.has(from(take)) && !this.staysPicked) && !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));

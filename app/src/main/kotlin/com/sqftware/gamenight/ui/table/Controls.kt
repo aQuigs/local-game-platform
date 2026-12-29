@@ -258,7 +258,7 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val line = (width - if (ui.peek == null) 0.dp else PeekSize) * 4 / 5
         val wording = LocalWording.current
         val bidding = offer.bids[offer.bid]
-        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null || offer.lay.isNotEmpty()), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
+        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks && offer.counted.isEmpty() || bidding != null || ui.view.hasKeyboard || offer.write != null || offer.lay.isNotEmpty()), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
         val turns = turns(offer, onChoose)
         // There for anyone who sees the board
         val swings = if (onSwing == null) emptyList() else ui.view.board?.turns.orEmpty().keys.map { Press(it, lesser = true) { onSwing(it) } }
@@ -555,7 +555,8 @@ private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> U
         add(Press(LocalWording.current.of(write.word) + line, lesser = false, buttonTag(write.copy(text = "")), live = written != null) { written?.let(onMove) })
     }
     offer.pressed.forEach { add(Press(ui.view.taking(it), offer, it, onMove, lesser = offer.picks)) }
-    offer.played?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
+    offer.counted.forEach { (play, made) -> add(Press(ui.playing(play, seat.seat), lesser = false, buttonTag(play), live = made?.let(offer::isLive) == true) { made?.let(onMove) }) }
+    offer.alone?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
     offer.rolling?.let { add(Press(stringResource(R.string.table_roll), offer, it, onMove, lesser = offer.score != null)) }
     offer.score?.let { add(Press(stringResource(R.string.table_score, it.points), offer, it, onMove)) }
     offer.onlyTurn?.let { add(Press(ui.view.turning(it), offer, it, onMove)) }

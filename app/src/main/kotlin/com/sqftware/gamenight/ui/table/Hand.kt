@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -60,7 +61,12 @@ fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp, onLift:
     val length = width - margin * 2 + with(density) { spread.maxScroll.toDp() }
     val place = Modifier.width(width).then(scrolls).padding(horizontal = margin).size(length, card * spot.look.aspect)
 
-    PilePieces(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, handling = spot.handling, onLift = onLift, at = { Offset(x(it), 0f) })
+    Box {
+        PilePieces(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, handling = spot.handling, onLift = onLift, at = { Offset(x(it), 0f) })
+
+        // On the last card, which stays where it is as the others scroll
+        if (spot.pile.tellsSize && spot.shown.size > 1) Count(spot.shown.size, Modifier.width(margin + with(density) { spread.x(spot.shown.lastIndex, 0f).toDp() } + card).readOutWithItsPile())
+    }
 }
 
 private val Spot.margin get() = if (fanned) 0.dp else HandMargin

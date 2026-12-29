@@ -56,8 +56,8 @@ fun <S> mostInARow(label: String, are: Change<S>.(Seat) -> Boolean?): Stat<S> = 
     changes.mapNotNull { it.are(seat) }.longestRun()
 }
 
-/** What a seat has of it as the game ends. */
-fun <S> atTheEnd(label: String, measure: Measure = Measure.COUNT, of: S.(Seat) -> Int): Stat<S> = Stat(label, measure) { changes, seat -> changes.last().after.of(seat) }
+/** What a seat has of it as the game ends, if anything. */
+fun <S> atTheEnd(label: String, measure: Measure = Measure.COUNT, of: S.(Seat) -> Int?): Stat<S> = Stat(label, measure) { changes, seat -> changes.last().after.of(seat) }
 
 /** What each seat did [of] all that was drawn, on each sketch by its number, in a game that was over at the [last] state. */
 fun <S> ofDrawings(label: String, of: (last: S, drawn: Map<Int, Drawing>) -> (Seat) -> Int?): Stat<S> =

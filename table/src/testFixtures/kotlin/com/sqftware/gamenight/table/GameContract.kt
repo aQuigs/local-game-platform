@@ -624,14 +624,14 @@ abstract class GameContract<S>(private val game: Game<S>) {
         for (seat in match.able) {
             val tries = game.tries(match.state, seat)
             val seen = match.snapshot(seat)
-            assertEquals("$told, $seat can't try", emptyList<Move>(), tries.filterNot { it.always }.map { it.move }.filter { it is Move.Play && (it.most ?: 1) > 1 })
+            val legal = game.legalMoves(match.state, seat)
+            assertEquals("$told, $seat can't try", emptyList<Move>(), tries.filterNot { it.always }.map { it.move }.filter { it is Move.Play && (it.most ?: 1) > 1 && it !in legal })
             if (!seen.view.hidesMoves) continue
 
             val offer = Offer(seen.view, seen.moves)
-            val legal = game.legalMoves(match.state, seat)
             val tried = tries.filter { it.always }.map { it.move }.filterIsInstance<Move.Play>()
             // One that goes by another word where a set may be tried has its button, and would hide which pieces make a set
-            val plays = legal.filterIsInstance<Move.Play>().filterNot { play -> tried.any { it.to == play.to && it.word != play.word } }
+            val plays = legal.filterIsInstance<Move.Play>().filterNot { play -> play.least != null || tried.any { it.to == play.to && it.word != play.word } }
             val apart = tried.flatMap { each -> each.positions.map { each.copy(positions = listOf(it), most = null) } }
 
             assertEquals("$told, $seat is not shown", emptyList<Move>(), (plays.map { play -> play.most?.let { play.copy(positions = play.positions.take(it), most = null) } ?: play } + legal.filterIsInstance<Move.Flip>()).filterNot(offer::shows))

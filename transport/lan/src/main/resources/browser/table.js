@@ -419,6 +419,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
             marks(pile, lower[place]),
+            pile.tellsSize && place > 0 && place === lower.length - 1 && h('b', {}, `${pile.pieces.length}`),
         ));
 
         // As of a bid
@@ -773,7 +774,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     }
 
     function buttons() {
-        const lesser = view.silence || offer.sources.size || offer.bid || offer.write || offer.lay.size || view.hasKeyboard ? '' : 'main';
+        const lesser = view.silence || (offer.sources.size && !offer.counted.length) || offer.bid || offer.write || offer.lay.size || view.hasKeyboard ? '' : 'main';
         const pressed = (words, onclick, looks, isSaid, marks) => (looming ? wordButton(words, onclick, isSaid) : h('button', { class: looks, onclick, ...marks }, words));
         const button = (words, move, looks = 'main', marks = {}) => pressed(words, () => act.play(move), looks, move.type === 'say', marks);
         const called = (id) => pileAt(id)?.label.toLowerCase() ?? '';
@@ -799,7 +800,9 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             offer.says.map((say) => (say.token ? litKey(say) : button(named(say.word), say, say.color ? `dyed ${say.color}` : say.word === view.silence ? `main ${showing.timer ? 'draining' : ''}` : lesser, { 'data-say': '', 'data-at': keyOf(buttonOf(say.word)), ...(say.word === view.silence && showing.timer && timed(showing.timer)) }))),
             offer.bid && button(named(offer.bid.word), offer.bid),
             offer.write && h('button', { class: 'main', disabled: !offer.written, onclick: () => act.play(offer.written) }, `${named(offer.write.word)}${offer.write.at ? ` ${lineOf(offer.typed)}` : ''}`),
-            offer.played && button(playing(offer.played), offer.played),
+            // Which say all along how many pieces they take
+            offer.counted.map(([play, made]) => pressed(playing(play), () => act.play(made), 'main', false, { disabled: !made })),
+            offer.alone && button(playing(offer.alone), offer.alone),
             offer.held && [pressed('Turn', () => act.choose(offer.holding(turned)), ''), pressed('Flip', () => act.choose(offer.holding(flipped)), ''), pressed('Place', () => act.play(offer.held), 'main', false, { disabled: !offer.canLay })],
             offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
             offer.score && button(`Score ${offer.score.points}`, offer.score),

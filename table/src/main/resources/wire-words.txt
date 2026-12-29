@@ -689,3 +689,5 @@
 293 PrintedBoard CHESS_FOR_THREE
 294 PieceColor BLUE GREEN
 294 PrintedBoard CHESS_FOR_FOUR
+295 PileView tellsSize:Boolean=
+295 play least:Int?=
