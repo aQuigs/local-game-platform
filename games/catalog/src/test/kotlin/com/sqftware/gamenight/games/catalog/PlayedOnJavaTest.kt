@@ -4,7 +4,7 @@ import java.io.File
 import org.junit.Assume.assumeNotNull
 import org.junit.Test
 
-/** Writes down what every game comes to here, for `PlayedAlikeTest` to hold an iPhone to. */
+/** Writes down what every game comes to here, for `PlayedAlikeTest` to hold Kotlin/Native to, which an iPhone runs. */
 class PlayedOnJavaTest {
     @Test
     fun whatEveryGameComesToIsWrittenDown() {

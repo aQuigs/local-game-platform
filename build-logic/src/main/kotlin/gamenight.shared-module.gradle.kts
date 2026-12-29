@@ -24,6 +24,8 @@ kotlin {
 
     iosArm64()
     iosSimulatorArm64()
+    // Nobody plays there, but it plays the rules as an iPhone does and takes no Mac to test them
+    if (path == ":table" || path.startsWith(":games:")) linuxX64()
 
     sourceSets {
         commonMain {

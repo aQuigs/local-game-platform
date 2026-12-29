@@ -1,39 +1,95 @@
-# Compiles the shared code for iOS, and runs its tests in the iPhone Simulator, which takes a Mac with Xcode.
+# Sees that every PR still works on an iPhone: on Linux that it compiles for one and that each game's rules come to the same, and on a
+# Mac, of which there are few and slow ones, only what those cannot tell. Each night, a Mac has all of it.
 name: ios-ci
 on:
+  pull_request:
   push:
-    # A Mac is slow to come by and to build on, so only what it builds has it run
-    paths: [app/src/main/**, table/**, platform/**, games/**, transport/**, iphone/**, sounds/**, tools/host/**, scripts/simulator-night.sh, build-logic/**, gradle/**, '*.gradle.kts', gradle.properties, .github/actions/**, .github/workflows/ios_ci.yaml]
+    branches: [main]
+  schedule:
+    # 4 AM in New York, when nobody else waits for a Mac
+    - cron: '0 9 * * *'
+  # Both Macs for any branch, to be sure of it before it is merged
+  workflow_dispatch:
 permissions:
+  actions: read
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   # Only the default branch's run saves the cache every branch reads, so the next merge must not cut it short.
-  cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   # The linker takes most of a Mac's memory, and the server of the packages now and then turns away whoever asks for many at once
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx5g -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=2000
   # What a Mac is handed, and would otherwise do again, as Gradle keeps it apart for each kind of machine
   COMPILED: -x compileKotlinIosSimulatorArm64 -x compileTestKotlinIosSimulatorArm64 -x playOnJava
 jobs:
-  # Without a Mac, of which there are few and slow ones, goes all that does not take one
-  compile:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
     outputs:
-      app: ${{ steps.macs.outputs.app }}
-      tests: ${{ steps.macs.outputs.tests }}
+      linux: ${{ steps.risks.outputs.linux }}
+      rules: ${{ steps.risks.outputs.rules }}
+      app: ${{ steps.risks.outputs.app }}
+      tests: ${{ steps.risks.outputs.tests }}
+      games: ${{ steps.risks.outputs.games }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A PR is checked out as merged, so what it changes is all that is new since the commit before
+          fetch-depth: 2
+
+      - name: Tell what could go wrong on an iPhone
+        id: risks
+        run: |
+          # A file that moved counts at both ends
+          changed=$(git diff --name-only --no-renames HEAD^ HEAD)
+          risk() { echo "$1=true" | tee -a "$GITHUB_OUTPUT"; }
+          touches() { grep -qE "$1" <<< "$changed"; }
+
+          # A push to main may bring more than its last commit
+          if [[ $GITHUB_EVENT_NAME != pull_request ]]; then risk linux; risk rules; fi
+          if [[ $GITHUB_EVENT_NAME == push ]]; then exit; fi
+          if [[ $GITHUB_EVENT_NAME != pull_request ]]; then risk app; risk tests; exit; fi
+
+          # What the app opens: one for each way that an iPhone draws a board, and some of those that the PR changes. Otherwise, every game there is
+          echo "games=war chess dominoes pool jenga mousetrap monopoly wheeloffortune explodingkittens slots woolywilly dontbreaktheice shuffleboard kerplunk couronne thinice" \
+            $(sed -nE 's#^games/([a-z0-9]+)/.*#\1#p' <<< "$changed" | sort -u | head -12) >> "$GITHUB_OUTPUT"
+
+          if touches '^(app/src/main|table|platform|transport)/'; then risk linux; fi
+          # A game alone compiles there as it does for iOS
+          if touches '^(table|games)/'; then risk rules; fi
+          # An iPhone has a network of its own
+          if touches '^transport/.*/src/main/.*\.kt$'; then risk rules; risk tests; fi
+
+          # What is the iPhone's own, or how all of it is built
+          if touches '^(iphone/|build-logic/|gradle/|scripts/simulator-night|tools/(host|guest)/|\.github/(actions/|workflows/ios_ci)|.*/src/(iosMain|iosTest|nativeTest|commonTest)/|gradle\.properties$|([^/]*|(table|platform|transport/[a-z]+|games/catalog)/build)\.gradle\.kts$)'; then
+            risk linux; risk rules; risk app; risk tests; exit
+          fi
+
+          # What an iPhone draws or plays by code of its own: shaders, recordings, and screens that call OpenGL or what is in Drawing.kt
+          own=$(sed -nE 's/^internal (class|fun) ([A-Za-z]+\.)*([A-Za-z]+).*/\3/p' iphone/app/src/iosMain/kotlin/com/sqftware/gamenight/ui/phone/Drawing.kt | paste -sd'|' -)
+          drawn=$(git grep -lE "^import (com\.sqftware\.gamenight\.ui\.phone\.($own)$|android\.opengl)" -- app/src/main)
+          if touches '\.glsl$|^sounds/raw/' || grep -qxF "$drawn" <<< "$changed"; then risk linux; risk app; fi
+
+  # This and the next two are skipped where they have nothing to tell, which passes, so a merge can be made to wait for them
+  compile:
+    needs: plan
+    if: needs.plan.outputs.linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
       - uses: ./.github/actions/kotlin-for-ios
 
-      - name: Compile everything for iOS, and play every game on Java
-        run: |
-          ./gradlew compileKotlinIosSimulatorArm64 compileTestKotlinIosSimulatorArm64 :games:catalog:playOnJava :tools:host:installDist
-          tar czf compiled.tgz $(find . -path '*/build/classes/kotlin/iosSimulatorArm64' -prune) games/catalog/build/played tools/host/build/install
+      - name: Compile everything for iOS, and test on Linux what every game is built on
+        run: ./gradlew --parallel :table:linuxX64Test compileKotlinIosSimulatorArm64 compileTestKotlinIosSimulatorArm64 ${{ (needs.plan.outputs.app || needs.plan.outputs.tests) && ':tools:host:installDist :tools:guest:installDist' || '' }}
+
+      - name: Pack it for the Macs
+        if: needs.plan.outputs.app || needs.plan.outputs.tests
+        run: tar czf compiled.tgz $(find . -path '*/build/classes/kotlin/iosSimulatorArm64' -prune) tools/{host,guest}/build/install
 
       - name: Hand it to the Macs
+        if: needs.plan.outputs.app || needs.plan.outputs.tests
         uses: actions/upload-artifact@v7
         with:
           name: compiled
@@ -41,22 +97,59 @@ jobs:
           compression-level: 0
           retention-days: 7
 
-      # They are few, so a branch has one only for what could go otherwise on an iPhone: the app for its screens, the tests for its rules
-      - name: Tell what is worth a Mac
-        id: macs
+  # Beside the next, which compares with it, as each takes minutes to build
+  java:
+    needs: plan
+    if: needs.plan.outputs.rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/kotlin-for-ios
+
+      - name: Play every game on Java
+        run: ./gradlew --parallel :games:catalog:playOnJava
+
+      - name: Hand on what each came to
+        uses: actions/upload-artifact@v7
+        with:
+          name: played
+          path: games/catalog/build/played
+          retention-days: 7
+
+  rules:
+    needs: plan
+    if: needs.plan.outputs.rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/kotlin-for-ios
+
+      - name: Build every game as for an iPhone
+        run: ./gradlew --parallel :games:catalog:resourcesBesideLinuxX64Test -x playOnJava
+
+      # Where no machine was free for the job java, it is done here instead
+      - name: Fetch what each came to on Java
         env:
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-          MAIN: ${{ github.event.repository.default_branch }}
+          BESIDE: games/catalog/build/bin/linuxX64/debugTest
         run: |
-          changed=$(gh api "repos/$GITHUB_REPOSITORY/compare/$MAIN...$GITHUB_SHA" --jq '.files[].filename')
-          own='iphone/|build-logic/|gradle/|scripts/simulator-night|\.github/(actions/|workflows/ios_ci)|.*/src/(iosMain|iosTest|commonTest)/'
-          for job in "app=$own|app/src/main/.*\.kt" "tests=$own|(table|platform|games|transport)/.*src/main/.*\.kt"; do
-            if [[ $GITHUB_REF_NAME == "$MAIN" ]] || grep -qE "^(${job#*=})" <<< "$changed"; then echo "${job%%=*}=true" >> "$GITHUB_OUTPUT"; fi
-          done
+          timeout 120 bash -c 'until gh run download "$GITHUB_RUN_ID" -n played -D "$BESIDE"; do sleep 5; done' && exit
+          ./gradlew --parallel :games:catalog:playOnJava
+          cp games/catalog/build/played/played.txt "$BESIDE"
+
+      # Not by Gradle, which would link it anew for a minute
+      - name: Play every game, and compare
+        working-directory: games/catalog/build/bin/linuxX64/debugTest
+        run: ./test.kexe
 
   simulator:
-    needs: compile
-    if: needs.compile.outputs.tests
+    needs: [plan, compile, java, rules]
+    if: needs.plan.outputs.tests
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -68,18 +161,24 @@ jobs:
         with:
           name: compiled
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: played
+          path: games/catalog/build/played
+
       - name: Test the shared code in the Simulator, and play every game as on Java
         run: |
           tar xzf compiled.tgz
           ./gradlew testOnIphone --continue $COMPILED
           # Or tests that Linux handed over under another name would be passed over in silence
-          for tests in $(find . -path ./iphone -prune -o \( -path '*/src/commonTest' -o -path '*/src/iosTest' \) -print); do ls "${tests%/src/*}"/build/test-results/iosSimulatorArm64Test/*.xml; done
+          for tests in $(find . -path ./iphone -prune -o \( -path '*/src/commonTest' -o -path '*/src/nativeTest' -o -path '*/src/iosTest' \) -print); do ls "${tests%/src/*}"/build/test-results/iosSimulatorArm64Test/*.xml; done
 
   app:
-    needs: compile
-    if: needs.compile.outputs.app
+    needs: [plan, compile, java, rules]
+    # Where no rule changed, it was not played
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.app }}
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
 
@@ -102,7 +201,7 @@ jobs:
           ls iphone/build/test-results/iosSimulatorArm64Test/*.xml
 
       - name: Play it in the Simulator
-        run: scripts/simulator-night.sh
+        run: scripts/simulator-night.sh ${{ needs.plan.outputs.games }}
 
       - name: Keep its pictures
         if: always()

@@ -23,5 +23,5 @@ testsOf("Others", others, "testDebugUnitTest")
 
 tasks.register("testOnIphone") {
     description = "Runs in the iPhone Simulator whatever has tests for it, which takes a Mac with Xcode, but for :iphone, whose tests take an iPhone that is on."
-    dependsOn(subprojects.filter { it.path != ":iphone" }.filter { it.file("src/commonTest").exists() || it.file("src/iosTest").exists() }.map { "${it.path}:iosSimulatorArm64Test" })
+    dependsOn(subprojects.filter { it.path != ":iphone" }.filter { listOf("commonTest", "nativeTest", "iosTest").any { tests -> it.file("src/$tests").exists() } }.map { "${it.path}:iosSimulatorArm64Test" })
 }
