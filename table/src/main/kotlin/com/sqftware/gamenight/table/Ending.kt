@@ -56,12 +56,12 @@ internal fun Collection<Collection<Seat>>.placed(order: Comparator<Seat>, tiebre
 /** How places are told, from the first on. */
 val ORDINALS: List<String> = (1..MOST_SEATED).map(::ordinal)
 
-/** Which of two seats has the highest [count], or both of them in a tie, and the last word on that. */
-fun wonByCount(count: (Seat) -> Int): Pair<Set<Seat>, Notice> {
-    val winners = placedByHighest(2, score = count).places.first()
-    val score = seats(2).map(count).sortedDescending().joinToString(" to ")
+/** Which of so many seats has the highest [count], or all of those in a tie, and the last word on that. */
+fun wonByCount(players: Int = 2, count: (Seat) -> Int): Pair<Set<Seat>, Notice> {
+    val winners = placedByHighest(players, score = count).places.first()
+    val score = seats(players).map(count).sortedDescending().joinToString(" to ")
 
-    return winners to if (winners.size == 2) Notice("It's a tie, $score") else Notice("wins, $score", winners.single())
+    return winners to if (winners.size > 1) Notice("It's a tie, $score") else Notice("wins, $score", winners.single())
 }
 
 /** How many [times] each position of a game has come up. */

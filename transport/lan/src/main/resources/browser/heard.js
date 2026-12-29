@@ -20,7 +20,7 @@ const MOVED = {
     BAG_USED: ['BAG', 'POUCH'],
     COIN_MOVED: ['COIN', 'SPOON'],
     GEM_MOVED: ['GEM'],
-    PIN_MOVED: ['PIN', 'MODEL'],
+    PIN_MOVED: ['PIN', 'MODEL', 'BALL'],
     STONE_MOVED: ['STONE'],
     MARBLE_MOVED: ['MARBLE', 'OPAQUE_MARBLE'],
     CHIPS_MOVED: ['CHIP'],

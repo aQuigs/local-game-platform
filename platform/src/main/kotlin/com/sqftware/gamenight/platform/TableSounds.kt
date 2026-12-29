@@ -58,7 +58,7 @@ private val PieceKind.sounding: Sounding get() = when (this) {
     PieceKind.BAG, PieceKind.POUCH -> Sounding(Cue.BAG_USED)
     PieceKind.COIN, PieceKind.SPOON -> Sounding(Cue.COIN_MOVED)
     PieceKind.GEM -> Sounding(Cue.GEM_MOVED)
-    PieceKind.PIN, PieceKind.MODEL -> Sounding(Cue.PIN_MOVED)
+    PieceKind.PIN, PieceKind.MODEL, PieceKind.BALL -> Sounding(Cue.PIN_MOVED)
     PieceKind.PAPER, PieceKind.PAD, PieceKind.INK -> Sounding(Cue.PEN_USED)
     PieceKind.STONE -> Sounding(Cue.STONE_MOVED)
     PieceKind.PART -> Sounding(Cue.PART_SET)
