@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Soldier
@@ -29,17 +30,18 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Stratego with more than two armies. For four, h8 is the wall of the castle and h9 its tower, and the homes around it are those of Ann below, Bob on the left, Cat above and Dan on the right. */
+/** Stratego 4, the house rule for more than two armies. For four, h8 is the wall of the castle and h9 its tower, and the homes around it are those of Ann below, Bob on the left, Cat above and Dan on the right. */
 class SiegeTest {
     private val ann = Seat(0)
     private val bob = Seat(1)
     private val cat = Seat(2)
     private val dan = Seat(3)
 
+    private val castle = Rules.DEFAULT.with(Stratego.castleOption, true)
     private val flags = listOf("h1", "a8", "h15", "o8")
 
     /** Ann's turn, with these soldiers of each and one more in a corner of their homes, for everyone to have a move. */
-    private fun turn(vararg soldiers: Pair<String, Man>, flags: List<String> = this.flags, wins: List<Int> = List(4) { 0 }, lost: List<List<SoldierRole>> = List(4) { listOf(SERGEANT) }, rules: Rules = Rules.DEFAULT): StrategoState {
+    private fun turn(vararg soldiers: Pair<String, Man>, flags: List<String> = this.flags, wins: List<Int> = List(4) { 0 }, lost: List<List<SoldierRole>> = List(4) { listOf(SERGEANT) }, rules: Rules = castle): StrategoState {
         val spare = listOf("e1" to Man(ann, LIEUTENANT), "a11" to Man(bob, LIEUTENANT), "k15" to Man(cat, LIEUTENANT), "o5" to Man(dan, LIEUTENANT))
         val men = (spare + soldiers).associate { (name, man) -> square(name) to man }
 
@@ -66,8 +68,8 @@ class SiegeTest {
     @Test
     fun eachArmyFillsItsHomeButForItsCampWithItsFlagInTheMiddleOfTheBack() {
         for (players in 3..4) {
-            val start = Stratego.start(players, Rules.DEFAULT, seed = 5)
-            val ground = Siegeground.of(players)
+            val start = Stratego.start(players, castle, seed = 5)
+            val ground = Ground.of(players, hasCastle = true)
 
             for (army in 0 until players) {
                 val seat = seats(players)[(start.red.index + army) % players]
@@ -83,11 +85,12 @@ class SiegeTest {
     @Test
     fun theWallAdjoinsTwelveSpacesWithFourArmiesAndNineWithThree() {
         for ((players, around) in listOf(3 to 9, 4 to 12)) {
-            val ground = Siegeground.of(players)
+            val ground = Ground.of(players, hasCastle = true)
+            val (wall, tower) = square("h8") to square("h9")
 
-            assertEquals(around + 1, ground.beside.getValue(ground.wall).size)
-            for ((space, beside) in ground.beside - ground.tower) for (other in beside - ground.tower) assertTrue("$space by $other", space in ground.beside.getValue(other))
-            assertEquals("all can be reached", ground.spaces.toSet(), ground.wall.reached { ground.beside[it].orEmpty() })
+            assertEquals(around + 1, ground.beside.getValue(wall).size)
+            for ((space, beside) in ground.beside - tower) for (other in beside - tower) assertTrue("$space by $other", space in ground.beside.getValue(other))
+            assertEquals("all can be reached", ground.spaces.toSet(), wall.reached { ground.beside[it].orEmpty() })
         }
     }
 
@@ -220,7 +223,7 @@ class SiegeTest {
 
     @Test
     fun partnersWinWithEitherFlagAndNeverAttackEachOther() {
-        val rules = Rules.DEFAULT.with(Stratego.teamsOption, true)
+        val rules = castle.with(Stratego.teamsOption, true)
         val state = turn("h8" to Man(ann, MAJOR), "h7" to Man(cat, SCOUT), "h6" to Man(cat, SCOUT), "g6" to Man(bob, SCOUT), flags = listOf("h1", "a8", "h8", "o8"), rules = rules)
         assertEquals(names("g6 i6 f7 f8 f9 j7 j8 j9 g10 h10 i10 h9"), state.goals("h8"))
 
@@ -236,6 +239,21 @@ class SiegeTest {
 
         val last = with("d4" to Man(ann, MAJOR), "d5" to Man(cat, SCOUT)).copy(lost = List(4) { emptyList() }).go("d4", "d5")
         assertEquals(setOf(ann), last.winners)
+    }
+
+    @Test
+    fun aGameKeepsItsCastleThatWasDealtBeforeThatWasAHouseRule() {
+        val state = turn("d4" to Man(ann, SCOUT), rules = Rules.DEFAULT).go("d4", "d5")
+
+        assertEquals(PrintedBoard.STRATEGO_FOR_FOUR, Stratego.view(state, ann).board)
+        assertTrue("h8" in Stratego.view(state, ann).piles.map { it.id.name })
+    }
+
+    @Test
+    fun theLastSoldiersTakingEachOtherIsADrawOfEveryone() {
+        val state = turn().copy(men = mapOf(square("d4") to Man(ann, SCOUT), square("d5") to Man(bob, SCOUT)))
+
+        assertEquals(outcomeOf(listOf(seats(4).toSet())), Stratego.outcome(state.go("d4", "d5")))
     }
 
     @Test
@@ -259,7 +277,7 @@ class SiegeTest {
         val state = turn("d4" to Man(ann, SCOUT)).run { copy(men = men.filterValues { it.seat != dan }) }
 
         assertFalse(state.copy(quiet = 3 * Stratego.QUIET - 2).go("d4", "d5").winners.isNotEmpty())
-        assertEquals(seats(4).toSet(), state.copy(quiet = 3 * Stratego.QUIET - 1).go("d4", "d5").winners)
+        assertEquals("those that are left", setOf(ann, bob, cat), state.copy(quiet = 3 * Stratego.QUIET - 1).go("d4", "d5").winners)
     }
 
     @Test
@@ -271,7 +289,7 @@ class SiegeTest {
 
     /** A board for three, where Ann goes first from the foot of it. */
     private fun three(vararg soldiers: Pair<String, Man>, flags: List<String> = listOf("d1", "l1", "t1")) =
-        Stratego.start(3, Rules.DEFAULT, seed = 1).run { copy(red = ann, turn = ann, ready = seats.toSet(), men = soldiers.associate { (name, man) -> square(name) to man }, siege = Siege(flags.map(::square))) }
+        Stratego.start(3, castle, seed = 1).run { copy(red = ann, turn = ann, ready = seats.toSet(), men = soldiers.associate { (name, man) -> square(name) to man }, siege = Siege(flags.map(::square))) }
 
     @Test
     fun aScoutFightsOneBesideItFromWhereItIsThoughAnotherLineLeadsThereAllAroundTheCastle() {
@@ -296,7 +314,7 @@ class SiegeTest {
     @Test
     fun everyoneSeesTheirOwnHomeAtTheFootOfTheBoard() {
         for (players in 3..4) {
-            val start = Stratego.start(players, Rules.DEFAULT, seed = 3)
+            val start = Stratego.start(players, castle, seed = 3)
 
             for (seat in seats(players)) {
                 val own = Stratego.view(start, seat).piles.filter { it.kind == PieceKind.SOLDIER && (it.pieces.singleOrNull() as? Soldier)?.role != null && it.place is PilePlace.Cell }

@@ -284,8 +284,8 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
                     pile.place is PilePlace.Cell && (pile.kind.isCard || pile.kind.look.isMeshed) -> Counters(count, card, over)
                     pile.place is PilePlace.Cell -> CountOver(count, card, over.size(card, card * pile.kind.look.aspect))
                     count == 1 -> Unit
-                    // It would hide so small a piece, which then says nothing of what there are so many of
-                    card < SMALLEST_COUNTED -> Count(count, over.zIndex(1f).offset(card * 0.7f, -Gap), Alignment.TopStart, margin = 3.dp)
+                    // It would hide so small a piece, which then says nothing of what there are so many of, and at its head what is in the corner of the next
+                    card < SMALLEST_COUNTED -> Count(count, over.zIndex(1f).offset(card * 0.6f, Gap / 2).height(card * pile.kind.look.aspect), Alignment.BottomStart, isSmall = true)
                     // Over the next piece, where there is little room between them
                     else -> Count(count, over.zIndex(1f).offset(Gap, -Gap).width(card))
                 }
@@ -618,7 +618,9 @@ private val SMALLEST_COUNTED = 32.dp
 
 /** How many cards a pile holds. On cards too small for it, it stands out past them, on the other side from where it is [aligned]. */
 @Composable
-internal fun Count(cards: Int, modifier: Modifier, aligned: Alignment = Alignment.TopEnd, margin: Dp = 6.dp) {
+internal fun Count(cards: Int, modifier: Modifier, aligned: Alignment = Alignment.TopEnd, isSmall: Boolean = false) {
+    val type = MaterialTheme.typography.pileName
+
     Text(
         cards.toString(),
         modifier
@@ -626,8 +628,8 @@ internal fun Count(cards: Int, modifier: Modifier, aligned: Alignment = Alignmen
             .padding(2.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(horizontal = margin, vertical = 1.dp),
-        style = MaterialTheme.typography.pileName,
+            .padding(horizontal = if (isSmall) 3.dp else 6.dp, vertical = 1.dp),
+        style = if (isSmall) type.run { copy(fontSize = fontSize * 0.75f, lineHeight = fontSize) } else type,
         softWrap = false,
     )
 }

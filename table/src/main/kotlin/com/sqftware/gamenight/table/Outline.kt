@@ -51,6 +51,10 @@ private val chessForThree by lazy { outlinesIn("board/chess_for_three.txt") }
 private val strategoForThree by lazy { outlinesIn("board/stratego_for_three.txt") }
 private val strategoForFour by lazy { outlinesIn("board/stratego_for_four.txt") }
 
+/** Without the wall and the tower of the castle. */
+private val strategoLakeForThree by lazy { strategoForThree - setOf("h8", "h9") }
+private val strategoLakeForFour by lazy { strategoForFour - setOf("h8", "h9") }
+
 /** Fourteen squares each way without three by three at each corner, as `tools/fourchess.html` draws them. */
 private val chessForFour by lazy {
     val (margin, side) = 10 to 70
@@ -80,6 +84,8 @@ val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
     PrintedBoard.CHESS_FOR_FOUR -> chessForFour
     PrintedBoard.STRATEGO_FOR_THREE -> strategoForThree
     PrintedBoard.STRATEGO_FOR_FOUR -> strategoForFour
+    PrintedBoard.STRATEGO_LAKE_FOR_THREE -> strategoLakeForThree
+    PrintedBoard.STRATEGO_LAKE_FOR_FOUR -> strategoLakeForFour
     else -> emptyMap()
 }
 

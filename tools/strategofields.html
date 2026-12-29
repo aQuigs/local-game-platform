@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
-Draws the fields of Stratego for three and four, laid out as in Jumbo's Stratego 4, but in the look of field.webp, the one for two: woods around a field of grass, lakes, and a castle in the middle.
+Draws the fields of Stratego for three and four, laid out as in Jumbo's Stratego 4, but in the look of field.webp, the one for two: woods around a field of grass, lakes, and in the middle a castle, or one more lake in those called lake.
 tools/vectors.py writes them to app/src/main/res/raw. What `window.outlines` has by their names goes to table/src/main/resources/board/<name>.txt: a line for each space, with its corners in
-thousandths of the board's width. Of the castle, h8 is the wall and h9 the tower.
+thousandths of the board's width. Of the castle, h8 is the wall and h9 the tower, which are all that a lake is without.
 -->
 <meta charset="utf-8">
 <body style="margin: 0; background: #1d5c3f">
@@ -140,12 +140,21 @@ function woods(edge, taken, cell, middle, keep) {
     return trees.sort(([, one], [, other]) => one - other);
 }
 
-function field(title, { cell, edge, spaces, lakes, camps, keep, tower }) {
+/** With a castle, and then the same with a lake in its place. */
+function fields(players, field) {
+    const before = seed;
+    draw(`stratego_for_${players}`, field);
+    seed = before;
+    const lake = range(24, (at) => at / 12 * PI).map((angle) => around([WIDE / 2, WIDE / 2], field.keep * field.cell * (.95 + .02 * sin(3 * angle) + .015 * sin(5 * angle + 1)), angle));
+    draw(`stratego_lake_for_${players}`, { ...field, lakes: [...field.lakes, lake], hasLake: true });
+}
+
+function draw(title, { cell, edge, spaces, lakes, camps, keep, tower, hasLake }) {
     const middle = [WIDE / 2, WIDE / 2];
     const ring = (far) => range(48, (step) => around(middle, far * cell, (.25 + step / 48) * 2 * PI));
     const wall = [...ring(keep), ring(keep)[0], ring(tower)[0], ...ring(tower).reverse()];
 
-    window.outlines[title] = [...spaces, { name: 'h8', corners: wall }, { name: 'h9', corners: ring(tower) }].map(({ name, corners }) => `${name} ${corners.map((corner) => corner.map((each) => Math.round(each / WIDE * 1000)).join()).join(' ')}\n`).join('');
+    if (!hasLake) window.outlines[title] = [...spaces, { name: 'h8', corners: wall }, { name: 'h9', corners: ring(tower) }].map(({ name, corners }) => `${name} ${corners.map((corner) => corner.map((each) => Math.round(each / WIDE * 1000)).join()).join(' ')}\n`).join('');
 
     const canvas = Object.assign(document.createElement('canvas'), { width: WIDE, height: WIDE, title });
     document.body.append(canvas);
@@ -159,8 +168,10 @@ function field(title, { cell, edge, spaces, lakes, camps, keep, tower }) {
     for (const by of [.36, .24, .13]) for (const corners of lakes) fill(shore(corners, by * cell), '#4d9a35', .34);
     stroke(path(...spaces.map(({ corners }) => corners)), '#1d3a12', cell * .03, .5);
     for (const corners of lakes) water(corners, cell);
-    for (const at of camps) camp(at, cell);
-    castle(middle, keep * cell * .97, tower * cell);
+    if (!hasLake) {
+        for (const at of camps) camp(at, cell);
+        castle(middle, keep * cell * .97, tower * cell);
+    }
     for (const [at, far] of woods(edge, [...spaces.map(({ corners }) => corners), ...lakes], cell, middle, keep * cell)) tree(at, far);
     g.restore();
 
@@ -179,7 +190,7 @@ function field(title, { cell, edge, spaces, lakes, camps, keep, tower }) {
     const pond = ([x, y], along) => range(16, (at) => { const angle = at / 16 * 2 * PI; const [far, near] = [1.42, .42].map((each) => each * cell * any(.93, 1.05)); const point = [cos(angle), sin(angle)].map((each) => Math.sign(each) * abs(each) ** .62); return along ? [x + point[0] * near, y + point[1] * far] : [x + point[0] * far, y + point[1] * near]; });
     const at = (column, row) => [(column + .5) * cell, (row + .5) * cell];
 
-    field('stratego_for_four', {
+    fields('four', {
         cell, spaces, edge: [[0, 0], [WIDE, 0], [WIDE, WIDE], [0, WIDE]], keep: 1.5, tower: .6,
         lakes: [pond(at(7, 4)), pond(at(7, 10)), pond(at(4, 7), true), pond(at(10, 7), true)],
         camps: [at(7, 1), at(7, 13), at(1, 7), at(13, 7)],
@@ -224,6 +235,6 @@ function field(title, { cell, edge, spaces, lakes, camps, keep, tower }) {
         camps.push(place([[0, FRONT + 3.5]], army)[0]);
     });
 
-    field('stratego_for_three', { cell, spaces, lakes, camps, keep: KEEP, tower: .6, edge: range(6, (at) => around([WIDE / 2, WIDE / 2], WIDE / 2 - 5, at * PI / 3)) });
+    fields('three', { cell, spaces, lakes, camps, keep: KEEP, tower: .6, edge: range(6, (at) => around([WIDE / 2, WIDE / 2], WIDE / 2 - 5, at * PI / 3)) });
 }
 </script>

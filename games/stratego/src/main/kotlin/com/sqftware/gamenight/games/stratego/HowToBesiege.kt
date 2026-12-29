@@ -2,8 +2,6 @@ package com.sqftware.gamenight.games.stratego
 
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
@@ -11,14 +9,13 @@ import com.sqftware.gamenight.table.SoldierRole
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.part
-import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.square
 
 private val red = Seat(0)
 /** A rival, with teams or without. */
 private val green = Seat(1)
 
-/** What is different with three or four players. */
+/** What is different with three or four players and a castle. */
 internal fun siegeLessons(rules: Rules): List<Lesson> {
     fun mark(role: SoldierRole) = role.mark(rules[Stratego.lowOption])
 
@@ -60,13 +57,6 @@ internal fun siegeLessons(rules: Rules): List<Lesson> {
     )
 }
 
-private fun boards(rules: Rules) = Illustration(
-    later {
-        listOf(3, 4).map { players -> Stratego.start(players, rules, seed = 4).run { copy(ready = seats.toSet()) }.let { Scene(Stratego.view(it, it.red).part(0..199, 0..199), "$players players") } }
-    },
-    "With three players, the armies are red, green and blue, clockwise around the castle. With four, they are red, green, blue and yellow.",
-)
-
 private fun castle(rules: Rules) = Illustration(
     later { listOf(besieged(rules, "h8" to Man(red, SoldierRole.MAJOR), flags = listOf("h8", "a8", "h15", "o8")).going("h8", 57..142, 57..142)) },
     "A red piece on the wall has the red flag. It can go to any of the twelve spaces around the wall, or up the tower.",
@@ -104,17 +94,7 @@ private fun comeback(rules: Rules) = Illustration(
     "A red general comes back onto the circle in the middle of red's home.",
 )
 
-/** Red's turn with four armies, with these soldiers and one far off for the others. */
-private fun besieged(rules: Rules, vararg soldiers: Pair<String, Man>, flags: List<String> = listOf("h1", "a8", "h15", "o8")): StrategoState {
-    val men = (soldiers.toList() + ("o11" to Man(Seat(3), SoldierRole.SCOUT)) + ("k15" to Man(Seat(2), SoldierRole.SCOUT))).associate { (name, man) -> square(name) to man }
-    val none = seats(4).map { emptyList<Nothing>() }
-
-    return StrategoState(red, rules, men, seed = 0, ready = seats(4).toSet(), steps = none, lost = none, said = null, siege = Siege(flags.map(::square)))
-}
-
-private fun StrategoState.playing(from: PileId, to: PileId) = Stratego.choices(this, turn).first { (it.move as? Move.Play)?.run { this.from == from && this.to == to } == true }.run { effect(move) }
-
-internal fun StrategoState.settled() = generateSequence(this) { Stratego.onward(it) }.last()
+private fun besieged(rules: Rules, vararg soldiers: Pair<String, Man>, flags: List<String> = listOf("h1", "a8", "h15", "o8")) = amongFour(rules, *soldiers).copy(siege = Siege(flags.map(::square)))
 
 /** Where the soldier on [from] can go, on so much of the board. */
 private fun StrategoState.going(from: String, columns: IntRange, rows: IntRange, says: String = ""): Scene {
