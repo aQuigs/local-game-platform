@@ -223,7 +223,7 @@ tap() {
 scrolled_to() {
   showing "$@" && return
   # Slowly, so that the page stops where the finger does
-  adb shell input swipe 500 1400 500 700 600
+  adb shell input swipe 500 1800 500 600 1000
   return 1
 }
 
