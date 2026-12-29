@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.cards.DeckGame
-import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.ofEveryGame
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.fewestAndMost
@@ -23,11 +23,11 @@ private const val DEALT_AGAIN = "Phase 10"
 class FacesOnTheWayTest {
     @Test
     fun noCardIsSeenGoingFaceDownWhereItDoesNotGo() {
-        val wrong = Catalog.filterIsInstance<DeckGame<*, *>>().filter { it.name !in UNTOLD }.flatMap { game ->
-            game.fewestAndMost.flatMap { players -> (1L..2L).mapNotNull { wronglySeen(game, players, seed = it) } }
+        val wrong = ofEveryGame { game ->
+            if (game is DeckGame<*, *> && game.name !in UNTOLD) game.fewestAndMost.flatMap { players -> (1L..2L).mapNotNull { wronglySeen(game, players, seed = it) } } else emptyList()
         }
 
-        assertEquals(emptyList<String>(), wrong)
+        assertEquals(emptyList<String>(), wrong.flatten())
     }
 
     /** The first card of a game that is seen on its way to a pile it does not come to. */

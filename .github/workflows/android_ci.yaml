@@ -1,24 +1,33 @@
 # Shared workflow: sync-common keeps every repo's copy identical to the original in the tooling checkout; edit the original only.
 # One job builds and tests everything, unless the repo splits it into jobs that run side by side, by listing the Gradle tasks
 # of each in .github/android_ci_parts.json: [{"name": "app", "tasks": ":app:testDebugUnitTest"}, ...]
-# That suits a public repo: in a private one the jobs share a single cache entry, which the first to finish saves.
+# That suits a public repo: in a private one the jobs share a single cache entry, which the first to finish saves. A part without Android in it can name
+# a faster "runner", as ubuntu-24.04-arm, which has no Android SDK and is free for public repos alone.
+# A repo whose modules mostly turn on a few shared ones can list their paths in .github/android_ci_shared, one to a line. Each run then starts from what
+# the last few with the same shared code built and tested, on whatever branch that was, and one of the very files that already passed, as after a merge,
+# tests nothing. Whoever can push a branch can then hand something to the default one's build, so it suits a repo where they are all trusted.
 name: android-ci
 on: [push]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # Only the default branch's run saves the Gradle cache every branch reads, so the next merge must not cut it short.
   cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}
+env:
+  # One checkout in a hundred stands still for minutes, and starts over by itself once it is given up
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 15
 jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
       parts: ${{ steps.read.outputs.parts }}
+      passed: ${{ steps.passed.outputs.run }}
     steps:
+      # Not sparse, as that fetches the files in a step of its own, which fails for good when the connection stands still
       - uses: actions/checkout@v7
-        with:
-          sparse-checkout: .github
 
       - id: read
         # A part without tasks fails here, since Gradle would pass it without testing anything
@@ -27,10 +36,25 @@ jobs:
           if [ -f .github/android_ci_parts.json ]; then parts=$(jq -ce 'select(all(.tasks))' .github/android_ci_parts.json); fi
           echo "parts=$parts" >> "$GITHUB_OUTPUT"
 
+      # As merging a branch that had all of the default one in it comes to. Only where runs hand on what they build, since the default branch's cache then goes
+      # without this one's. A run started again by hand tests all the same
+      - name: Look for a run that passed with the very same files
+        id: passed
+        if: github.run_attempt == 1 && hashFiles('.github/android_ci_shared') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # gh prints the answer to a failed request as well, which must not pass for a run
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android_ci.yaml/runs?status=success&per_page=100" \
+            --jq "[.workflow_runs[] | select(.head_commit.tree_id == \"$(git rev-parse 'HEAD^{tree}')\")][0].html_url // empty") || run=
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          if [ -n "$run" ]; then echo "The very same files passed in $run" >> "$GITHUB_STEP_SUMMARY"; fi
+
   part:
     needs: plan
+    if: '!needs.plan.outputs.passed'
     name: ${{ matrix.name }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -53,8 +77,56 @@ jobs:
           # The enhanced provider is proprietary and free only for public repos, and copies of this workflow can be private.
           cache-provider: ${{ github.event.repository.private && 'basic' || 'enhanced' }}
 
+      # GitHub's cache hands nothing from a branch to main or to another branch, so a merge would test again all that its branch just did, as would each
+      # branch that takes it in. Artifacts are open to all of them. Gradle knows each result by all that it came from, so a stale one is never used.
+      - name: Fetch what the last runs with the same shared code built
+        if: hashFiles('.github/android_ci_shared') != ''
+        id: shared
+        # Without it, everything is only built again
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="gradle ${{ matrix.name }} $(git ls-tree -r HEAD -- $(cat .github/android_ci_shared) | git hash-object --stdin)"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          mkdir -p ~/.gradle/caches/build-cache-1
+          cd "$RUNNER_TEMP"
+          # Each holds only what its own run built, so the largest, of the first run of this shared code, and the newest, this branch's first. Few, as a repo has 1,000
+          # requests an hour for all its runs. Only of this repo's own branches: a pull request from a fork can upload under any name
+          ids=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/artifacts" -f name="$name" -F per_page=100 \
+            --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+              | sort_by(-.size_in_bytes)[:2] + sort_by(.workflow_run.head_branch != env.GITHUB_REF_NAME)[:4] | unique_by(.id)[].id') || ids=
+          # With none, what other parts of this run have built by now, where not all found a runner at once. Not the largest, which is only of use to its own part
+          if [ -z "$ids" ]; then
+            ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+              --jq '.artifacts[] | select((.name | startswith("gradle ")) and .size_in_bytes < 100000000) | .id') || ids=
+          fi
+          # Moved in whole, as a build fails on half an entry
+          echo "$ids" | xargs -P 5 -I ID sh -c 'gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/ID/zip" > ID.zip && unzip -qDD ID.zip -d ID && mv -f ID/* ~/.gradle/caches/build-cache-1' || true
+          touch before
+
       - name: Build, lint and run the unit tests
         run: ./gradlew ${{ matrix.tasks }}
+
+      # Of a run that failed or was cut short too, as whatever it finished is right
+      - name: Find what to hand on
+        if: always() && steps.shared.outputs.name
+        continue-on-error: true
+        run: |
+          mkdir "$RUNNER_TEMP/shared"
+          find ~/.gradle/caches/build-cache-1 -type f -newer "$RUNNER_TEMP/before" -regex '.*/[0-9a-f]+' -exec ln -t "$RUNNER_TEMP/shared" {} +
+
+      - name: Hand on what this run built
+        if: always() && steps.shared.outputs.name
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.shared.outputs.name }}
+          path: ${{ runner.temp }}/shared
+          if-no-files-found: ignore
+          # Each entry is compressed already
+          compression-level: 0
+          retention-days: 3
 
       - name: Check the build left the tree clean
         # A file the build rewrites or creates inside the tree belongs in the commit; otherwise every local build shows a stray diff.
@@ -74,8 +146,8 @@ jobs:
 
   # The check that a branch rule can require, whatever the parts
   build-and-test:
-    needs: part
+    needs: [plan, part]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.part.result }}" = success
+      - run: test "${{ needs.part.result }}" = success -o -n "${{ needs.plan.outputs.passed }}"

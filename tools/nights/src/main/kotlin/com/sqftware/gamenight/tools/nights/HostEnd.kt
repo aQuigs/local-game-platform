@@ -13,7 +13,9 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.held
+import java.util.Base64
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.zip.InflaterInputStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
@@ -93,12 +95,15 @@ internal class HostEnd(private val line: Connection, private val world: World) :
                 }
 
                 "showing" -> if (isSeated) untrue(message, seat, deals)?.let { return "$it: $text" } else return "shown a game before a seat: $text"
+                "missed" -> unpacked(message.getValue("packed").jsonPrimitive.content).firstNotNullOfOrNull { untrue(it.jsonObject, seat, deals) }?.let { return "$it, of what it missed" }
                 "confided" -> if (message.getValue("confidences").jsonArray.any { "${seat?.index}" !in it.jsonObject.getValue("text").jsonPrimitive.content.split(' ') }) return "$seat hears what is not for it: $text"
                 "parted", "call", "said", "drawn" -> Unit
                 else -> return "said something unheard of: $text"
             }
         }
     }
+
+    private fun unpacked(packed: String) = Json.parseToJsonElement(InflaterInputStream(Base64.getDecoder().decode(packed).inputStream()).reader().readText()).jsonArray
 
     private fun untrue(showing: JsonObject, seated: Seat?, deals: Map<Int, Deal<*>>): String? {
         val version = showing.int("version")

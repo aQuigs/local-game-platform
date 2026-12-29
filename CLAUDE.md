@@ -114,10 +114,11 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 ## Commands
 
 ```bash
-./gradlew testDebugUnitTest          # all JVM tests, screen tests too; one class: :app:testDebugUnitTest --tests '*LobbyScreenTest'
+./gradlew testDebugUnitTest testAcrossDevices  # all JVM tests, screen tests too; one class: :app:testDebugUnitTest --tests '*LobbyScreenTest'
+./gradlew :games:<game>:testDebugUnitTest :games:<game>:testAcrossDevices  # all of one game's: its rules, then whole nights of it and the page beside the app
 ./gradlew testDebugUnitTest -Pquick  # only the rules' and modules' own tests, as the commit hook has it: the app's screens and games played at random are left to CI
 ./gradlew assembleDebug lintDebug
-NIGHTS=500 FIRST_NIGHT=1000 nice -n 19 ./gradlew --no-daemon :tools:nights:testDebugUnitTest  # more random nights; change FIRST_NIGHT for new ones
+NIGHTS=20 FIRST_NIGHT=1000 nice -n 19 ./gradlew --no-daemon testAcrossDevices --continue  # more random nights of every game; change FIRST_NIGHT for new ones
 scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest  # on the emulator; pictures too: -Pandroid.testInstrumentationRunnerArguments.shots=true
 scripts/emulator-lock.sh scripts/run.sh  # install and open the app (VARIANT=Release for the minified build)
 scripts/screenshot.sh [name]         # → screenshots/<name>.png
@@ -147,19 +148,20 @@ device/              # the ports on Android; sounds/ holds its recordings (CC0 o
 iphone/              # the ports on an iPhone
 app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (the pages in tools/ draw its pictures, each as its first lines say)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
-tools/               # for development only: alike (that the page works out what the app does, in every game), guest, host, nights (whole nights at random, with everything going wrong), recorder (the games to watch in How to play), saves (what states are made of, and games that every version has to go on with), and music (the scores of what the app plays)
+tools/               # for development only: alike (that the page works out what the app does) and nights (whole nights at random, with everything going wrong), which each game's testAcrossDevices plays of its own, guest, host, recorder (the games to watch in How to play), saves (what states are made of, and games that every version has to go on with), and music (the scores of what the app plays)
 build-logic/         # the Gradle setup modules share: shared-module for what iOS runs too, kotlin-module for what only Java does
 ```
 
 ## Recipes
 
-- **A new game:** follow the `new-game` skill, from the rules to the PR. The PR shows a film of the game's overview, the pop-up that holding its tile opens. In code it is a folder under `games/` with the one-line build file, a line in `Catalog`, a picture in `pictures.svg` beside it, and its place in `CatalogTest`. A card game is a `CardGame` whose tests extend `CardGameContract`, or with a deck of its own a `DeckGame` and `DeckGameContract`; any other is a `Game` that makes its own views and extends `GameContract`. Rule tests deal known cards, bottom first: `cards("7H KS")`.
+- **A new game:** follow the `new-game` skill, from the rules to the PR. The PR shows a film of the game's overview, the pop-up that holding its tile opens. In code it is a folder under `games/` with the one-line build file, a line in `Catalog`, a picture in `pictures.svg` beside it, and its place in `CatalogTest` and `SomeSenseTest`. A card game is a `CardGame` whose tests extend `CardGameContract`, or with a deck of its own a `DeckGame` and `DeckGameContract`; any other is a `Game` that makes its own views and extends `GameContract`. Rule tests deal known cards, bottom first: `cards("7H KS")`.
 - **A new medium,** as dominoes were: a `Piece` and its `PieceKind`, its look in the app (`PieceLook`) and on the page (`pieces.js`), its sounds (`Cue`, `DeviceCues`, `TableSounds.kt`, the page), then its games. Declare it in `wire-words.txt`. A square of a board is a pile of its own, at a `PilePlace.Cell`.
 - **A new kind of move:** a case of `Move`. `Offer`, `TableView.atOnce` and the contract then fail to compile until they know of it, and `PageWordsTest` fails until `offer.js` names it; nothing tells you of `table.js` and `SensibleMove`. Declare it in `wire-words.txt`.
 - **A new transport:** a `Neighborhood`, which fails only with an `IOException`, and whose tests extend `NeighborhoodContract`.
 
 ## How we work
 
+- **A test that goes through every game belongs to each game,** in its contract or its `testAcrossDevices` (`gamesHere`), never in one that takes the whole catalog: CI then runs it for a game that changed, and not for the other 160. What needs the app's own screens goes over them all at once (`ofEveryGame`). A push plays each game until enough is seen (`ENOUGH`), and `thorough.yaml` plays all of it each night.
 - Claude owns this app's design and upkeep; the user reviews, merges and plays it. Push back on a request that would hurt the design, and propose what keeps the app easy to maintain.
 - The user merges every PR, except one that only refreshes shared files.
 - **Every PR is up as soon as it can be, whatever its size.** The Mac answers sooner but takes few builds at a time, and CI takes many at once but runs the whole suite. So with a build slot free, run the tests that the change could break, once, and let the commit hook run. With none free, don't wait: commit with `SKIP=gradle-checks`, push, and let CI check it. Nothing else holds up a PR: pictures and its other extras come while its checks run. The full suites run on CI alone.

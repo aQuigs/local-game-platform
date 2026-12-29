@@ -1,6 +1,5 @@
 package com.sqftware.gamenight
 
-import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.slots.Slots
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Softly
@@ -56,8 +55,7 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -86,11 +84,18 @@ class HeardAlikeTest {
 
     @Test
     fun inEveryGame() {
-        for (game in Catalog) {
-            for (players in game.fewestAndMost) for (seed in 1..GAMES) play(game, players, seed)
+        ofEveryGame { game ->
+            // Each asks a page of its own, as one would take minutes over them all
+            HeardAlikeTest().run {
+                folder.create()
+                try {
+                    for (players in game.fewestAndMost) for (seed in 1..GAMES) play(game, players, seed)
+                    assertAlike()
+                } finally {
+                    folder.delete()
+                }
+            }
         }
-
-        assertAlike()
     }
 
     @Test
@@ -353,14 +358,7 @@ class HeardAlikeTest {
         val rolls = rolled.map { (cue, sound) -> "$cue at %.3f, %.3f".format(Locale.ROOT, sound.first, sound.second) }
         val turn = listOfNotNull("turn".takeIf { now.isTurnOf(seat) }, "called".takeIf { Cue.YOUR_TURN in cues(before, now, seat) }, "called at first".takeIf { Cue.YOUR_TURN in cues(null, now, seat) })
         val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + kept + won + ticking + rolls + turn + "wants ${shown.sounds.map { (it as? Tune)?.tune ?: it }}").joinToString(",")
-        asking.appendLine("${buildJsonArray {
-            add(asked)
-            add(seat.index)
-            add(app)
-            add(Json.parseToJsonElement(before.asSent()))
-            add(Json.parseToJsonElement(now.asSent()))
-            add(Json.encodeToJsonElement(ListSerializer(Move.serializer()), offered))
-        }}")
+        asking.appendLine(listOf(JsonPrimitive(asked), seat.index, JsonPrimitive(app), before.asSent(), now.asSent(), Json.encodeToString(ListSerializer(Move.serializer()), offered)).joinToString(",", "[", "]"))
     }
 
     /** By the rules alone, whatever the screen makes of it. */
