@@ -67,6 +67,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Teams
+import com.sqftware.gamenight.table.canSeatMore
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
@@ -77,6 +78,7 @@ import com.sqftware.gamenight.ui.GuideButton
 import com.sqftware.gamenight.ui.Heading
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
+import com.sqftware.gamenight.ui.LocalSettings
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
@@ -85,6 +87,8 @@ import com.sqftware.gamenight.ui.Panel
 import com.sqftware.gamenight.ui.PausedGames
 import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.ui.RuleRow
+import com.sqftware.gamenight.ui.SeatMore
+import com.sqftware.gamenight.ui.SettingButton
 import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.checkable
@@ -120,8 +124,8 @@ class WaysIn(
 )
 
 /**
- * The lobby of a host, who sits at [game] with its guests on the page that set it up, where [onRules] changes the [rules] it is played by, and has
- * each of them play it or not, and for which team, as [onPick] is told. Guests may be there before there is any game. The [ways] in are folded away unless it [showsWaysIn].
+ * The lobby of a host, who sits at [game] with its guests on the page that set it up, where [onRules] changes the [rules] it is played by, [onSeatMore] has more
+ * play than it is meant for, and has each of them play it or not, and for which team, as [onPick] is told. Guests may be there before there is any game. The [ways] in are folded away unless it [showsWaysIn].
  */
 @Composable
 fun HostLobby(
@@ -134,6 +138,7 @@ fun HostLobby(
     paused: Map<KeptGame, Resumption>,
     onResume: (KeptGame) -> Unit,
     onRules: (Rules) -> Unit,
+    onSeatMore: (Boolean) -> Unit,
     onChangeGame: () -> Unit,
     onVote: () -> Unit,
     onNight: () -> Unit,
@@ -148,16 +153,18 @@ fun HostLobby(
     val seated = place.players.size
     val isAlone = seated + place.watchers.size == 1
     val full = place.free == 0
+    val seatsMore = game != null && place.seats > game.usualMost
     var closing by rememberSaveable { mutableStateOf(false) }
 
     // A host sitting alone closes a table nobody else is at, which there is nothing to ask about
     val close = { if (isAlone) onClose() else closing = true }
 
     val waitingFor = when {
-        game != null && place.waiting.isNotEmpty() -> pluralStringResource(R.plurals.lobby_change_to_seat, game.players.last, named, game.players.last, allOf(place.waiting))
+        game != null && place.waiting.isNotEmpty() ->
+            pluralStringResource(if (place.seats < game.players.last) R.plurals.lobby_seat_more else R.plurals.lobby_change_to_seat, place.seats, named, place.seats, allOf(place.waiting))
         full -> stringResource(R.string.lobby_full)
         game == null -> stringResource(R.string.lobby_for_any)
-        else -> stringResource(R.string.lobby_for, named, playersOf(game.players))
+        else -> stringResource(R.string.lobby_for, named, playersOf(game, seatsMore))
     }
 
     KeepScreenOn()
@@ -181,6 +188,7 @@ fun HostLobby(
         PausedGames(paused, onResume)
         // Nobody sits out before there is a game to sit out
         Seated(place, stringResource(R.string.setup_players), empty = (game?.players?.first ?: 0) - seated) { player -> { pick: Pick -> onPick(player, pick) }.takeIf { game != null } }
+        if (game?.canSeatMore == true) SeatMore(game, seatsMore, onSeatMore)
         Tonight(place) {
             if (place.goal?.prize == Prize.MONEY) TopUp(onTopUp)
             TextButton(onClick = onNight) { Text(stringResource(if (place.goal == null) R.string.lobby_keep_score else R.string.change)) }
@@ -428,6 +436,14 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
     }
 }
 
+/** The ways from a page of the table to its chat and to the settings that can be changed there. */
+@Composable
+internal fun TableButtons() = Row(verticalAlignment = Alignment.CenterVertically) {
+    ChatButton()
+    // The gear comes last, as at home
+    LocalSettings.current.entries.reversed().forEach { (setting, open) -> SettingButton(setting, open) }
+}
+
 /**
  * Who sits at the table, under a [heading], with so many seats still [empty] that the game needs filled, and who waits for a seat. What each
  * is to be in the game can be picked where there is a [picking] of it, for one who does not play only while the game has a seat free.
@@ -435,7 +451,7 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
 @Composable
 private fun Seated(place: Place, heading: String, empty: Int = 0, picking: (player: String) -> ((Pick) -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Heading(heading) { ChatButton() }
+        Heading(heading) { TableButtons() }
         place.players.forEachIndexed { index, name ->
             // For an open menu to stay with its player as others come and go
             key(name) {

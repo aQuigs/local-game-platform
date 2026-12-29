@@ -1155,6 +1155,8 @@ enum class PieceColor {
     RED,
     YELLOW,
     GRAY,
+    BLUE,
+    GREEN,
     ;
 
     /** As a player says it. */

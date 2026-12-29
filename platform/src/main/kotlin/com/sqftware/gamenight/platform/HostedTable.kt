@@ -58,7 +58,7 @@ class HostedTable(
     /** Each time the table is open to friends elsewhere again, but not where the last invite led: they need a new one. */
     val stranded: Flow<Unit> = strandings.receiveAsFlow()
 
-    /** Fails with a [java.io.IOException] if the table cannot be opened. */
+    /** Fails with an [IOException] if the table cannot be opened. */
     suspend fun stay(neighborhood: Neighborhood, presence: Presence) = presence.during(Stay.Hosting) {
         neighborhood.open(sign, room::serve) { typed ->
             coroutineScope {
@@ -150,6 +150,9 @@ class HostedTable(
 
     /** As [Room.rule]. */
     fun rule(game: Game<*>, rules: Rules) = room.rule(game, rules)
+
+    /** As [Room.seatMore]. */
+    fun seatMore(isOn: Boolean) = room.seatMore(isOn)
 
     /** As [Room.seatedIn]. */
     fun seatedIn(game: Game<*>): Int = room.seatedIn(game)

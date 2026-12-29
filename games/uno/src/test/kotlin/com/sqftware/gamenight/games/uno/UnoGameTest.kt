@@ -25,7 +25,7 @@ abstract class UnoGameContract(private val uno: UnoGame) : DeckGameContract<UnoS
     override fun choose(snapshot: Snapshot, random: Random): Move =
         snapshot.moves.filterIsInstance<Move.Play>().takeIf { random.nextInt(4) > 0 }?.randomOrNull(random) ?: snapshot.moves.random(random)
 
-    override fun pack(players: Int, rules: Rules) = uno.pack(rules)
+    override fun pack(players: Int, rules: Rules) = uno.pack(players, rules)
 
     /** Only a wild is in the deck without a color. */
     override fun unmarked(piece: Piece?) = (piece as? ColorCard)?.copy(color = null)?.takeIf { it in uno.cards } ?: piece

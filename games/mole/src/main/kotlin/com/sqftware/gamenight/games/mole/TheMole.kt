@@ -101,7 +101,9 @@ object TheMole : Stocked<MoleState> {
     override val overview = "Complete challenges together to win money, while one of you is secretly sabotaging them. Work out who, or be sent home."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
     override val serializer = MoleState.serializer()
-    override val players = 4..12
+    /** More of them could not hear each other out in a challenge. */
+    override val players = 4..20
+    override val usualMost = 10
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS
     override val inPlay get() = recorded
@@ -224,8 +226,6 @@ object TheMole : Stocked<MoleState> {
 
     internal fun quizzesFor(players: Int) = (players - 2).coerceAtMost(MOST_QUIZZES)
 
-    internal val Int.inWords get() = listOf("no", "one", "two", "three", "four", "five")[this]
-
     /** The [next] state, in which what is random is new each time. */
     private fun MoleState.drawing(next: MoleState.(Random) -> MoleState): MoleState = Random(seed).let { copy(seed = it.nextLong()).next(it) }
 
@@ -281,7 +281,9 @@ object TheMole : Stocked<MoleState> {
 
     /** With thumbprints to come up in any order, until everyone who goes home has. */
     private fun MoleState.scored(): MoleState = drawing { random ->
-        val many = if (quizzes.size <= players - 2 - quizzesFor(players)) 2 else 1
+        val out = players - 2
+        val rounds = quizzesFor(players)
+        val many = out / rounds + if (quizzes.size <= out % rounds) 1 else 0
         val leaving = quizzes.last().guessed(random).fromTheLowest(left.shuffled(random) - setOfNotNull(mole, safe), mole).take(many)
         val order = left.shuffled(random).dropLastWhile { it !in leaving }
 

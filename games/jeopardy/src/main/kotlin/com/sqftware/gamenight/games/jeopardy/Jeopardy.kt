@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -108,7 +109,7 @@ data class JeopardyState(
     val finalists: List<Seat> get() = seats(before.size).filter { before[it.index] > 0 }.sortedBy { before[it.index] }
 
     /** The replies that count: once one is right there would have been no more, but to the last clue everyone's does. */
-    val counted: List<Reply> get() = replies.indexOfFirst { it.isRight }.let { right -> if (isLast || right < 0) replies else replies.take(right + 1) }
+    val counted: List<Reply> by lazy { replies.indexOfFirst { it.isRight }.let { right -> if (isLast || right < 0) replies else replies.take(right + 1) } }
 
     /** Those of them that the app took for wrong. */
     val disputed: List<Reply> get() = counted.filterNot { it.isRight }
@@ -117,7 +118,7 @@ data class JeopardyState(
     val next: Seat get() = counted.lastOrNull()?.takeIf { it.isRight }?.seat ?: picker
 
     /** What each seat has, with the clue at hand. */
-    val scores: List<Int> get() = before.mapIndexed { seat, sum -> sum + counted.filter { it.seat.index == seat }.sumOf { it.worth } }
+    val scores: List<Int> by lazy { before.mapIndexed { seat, sum -> sum + counted.filter { it.seat.index == seat }.sumOf { it.worth } } }
 
     fun valueOf(clue: Int): Int = (clue % Category.DEEP + 1) * LOWEST * (round + 1)
 }
@@ -133,7 +134,8 @@ object Jeopardy : Stocked<JeopardyState> {
     override val overview = "The clue is the answer, and you reply with the question. Pick a category, buzz in first, and bet big on a Daily Double."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = JeopardyState.serializer()
-    override val players = 2..12
+    override val players = 2..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(roundsOption)
     override val category = GameCategory.SHOWS
     override val inPlay get() = recorded

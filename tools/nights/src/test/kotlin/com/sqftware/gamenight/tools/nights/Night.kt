@@ -21,11 +21,13 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.anyRules
+import com.sqftware.gamenight.table.canSeatMore
 import com.sqftware.gamenight.table.hasGoneHome
 import com.sqftware.gamenight.table.held
 import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.table.isIdle
 import com.sqftware.gamenight.table.playedBy
+import com.sqftware.gamenight.table.seated
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.sizes
@@ -131,6 +133,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     @Volatile
     private var table: OpenTable? = null
 
+    private var seatsMore = false
     private var arrivals = 0
     private var troubles = 0
     private var finished = 0
@@ -331,7 +334,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         val watching = everyone.filter { it.seat == null }.map { it.me }
         val away = if (isOnTheHost) emptySet() else place.players.indices.minus(taken).map(::Seat).toSet()
         when {
-            place.players.size > game.players.last -> return "${place.players} are too many"
+            place.players.size > most -> return "${place.players} are too many"
             place.watchingGuests.size > MOST_WATCHERS -> return "${place.watchers} are too many to watch"
             place.watchers.sorted() != watching.sorted() -> return "${place.watchers} are said to watch, but $watching do"
             place.watchers.any { it in place.players } -> return "${place.watchers} watch a table of ${place.players}"
@@ -412,7 +415,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         val got = sitting.visit.run { parted ?: place?.seat ?: place?.watching?.let { IN_LINE } }
         val expected = when {
             held >= 0 -> Seat(held)
-            before.match == null && before.players.size < game.players.last -> Seat(before.players.size)
+            before.match == null && before.players.size < most -> Seat(before.players.size)
             // Whoever is in line but away keeps a place in it that the host does not show, and needs room to watch to come back to it
             key != null && named[key] in before.watchers || before.watchingGuests.size < MOST_WATCHERS -> IN_LINE
             before.match != null -> Parting.UNDER_WAY
@@ -445,8 +448,21 @@ internal class Night(private val seed: Long, private val world: World, private v
         room.pick(place.host, pick)
     }
 
+    /** As many as the table seats at the game. */
+    private val most get() = game.seated(seatsMore).last
+
+    /** The host now and then has more play than the game is meant for, or no longer. */
+    private fun hostSeatsMore() {
+        if (!game.canSeatMore) return
+
+        seatsMore = random.nextInt(4) == 0
+        say("the host seats ${if (seatsMore) "more" else "no more"} than the game is meant for")
+        room.seatMore(seatsMore)
+    }
+
     private fun fillTheTable() {
-        val wanted = game.sizes.random(random)
+        // A few past what it is meant for are as good as many, and quicker
+        val wanted = game.sizes.filter { it <= minOf(most, game.usualMost + 3) }.random(random)
 
         repeat(50) {
             if (random.nextDouble() < troubled) trouble()
@@ -463,7 +479,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         val quiet = complaint() == null
         val here = sittings.count { it.live } + if (place.sitsOut) 0 else 1
         // Those in line are dealt in while the game has seats
-        val seated = minOf(here, game.players.last)
+        val seated = minOf(here, most)
         val before = screens().map { it.second.link }
         val isWaited = here == 1 && place.players.size > 1
         val dealt = room.deal()
@@ -497,6 +513,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         if (place.match == null || random.nextBoolean()) {
             if (place.match != null) gather()
             hostPicks()
+            hostSeatsMore()
             fillTheTable()
         }
         if (!deal()) {

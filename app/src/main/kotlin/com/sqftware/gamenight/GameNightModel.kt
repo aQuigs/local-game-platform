@@ -78,8 +78,8 @@ sealed interface Screen {
     data object Sound : Screen
 
     /**
-     * [sharing] says everyone is to play on this phone, and [names] are of those who gave one. [unopened] says the table
-     * this set up could not be opened to phones nearby.
+     * [sharing] says everyone is to play on this phone, [names] are of those who gave one, and [seatsMore] says there may be more of them than the game
+     * is meant for. [unopened] says the table this set up could not be opened to phones nearby.
      */
     data class Setup(
         val game: Game<*>,
@@ -88,6 +88,7 @@ sealed interface Screen {
         val names: Map<Seat, String> = emptyMap(),
         val sharing: Boolean = false,
         val unopened: Boolean = false,
+        val seatsMore: Boolean = players > game.usualMost,
     ) : Screen {
         /** How many play, where that is known before anyone sits down: the [players] sharing this phone. */
         val sharers: Int? get() = players.takeIf { sharing }
@@ -410,11 +411,11 @@ class GameNightModel(
     }
 
     /** A phone is shared by two at least. */
-    fun setUp(game: Game<*>, players: Int = maxOf(2, game.players.first), rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames, sharing: Boolean = false) {
+    fun setUp(game: Game<*>, players: Int = maxOf(2, game.players.first), rules: Rules = houseRules[game], names: Map<Seat, String> = seatNames, sharing: Boolean = false, seatsMore: Boolean = players > game.usualMost) {
         seatNames = names
         // A game that friends had a phone each for may have had more than one phone is for
-        val seated = game.sharers.nearestTo(players).takeIf { sharing } ?: players
-        show(Screen.Setup(game, seated, rules, names, sharing))
+        val seated = game.sharers(seatsMore).nearestTo(players).takeIf { sharing } ?: players
+        show(Screen.Setup(game, seated, rules, names, sharing, seatsMore = seatsMore))
     }
 
     /** Deals a game with every seat played on this phone. */
@@ -492,6 +493,7 @@ class GameNightModel(
     private fun open(setup: Screen.Setup?, host: String): Screen.Hosting {
         val table = HostedTable(setup?.game, host, setup?.rules ?: Rules.DEFAULT, seeds, look.written, pace, stock, saved)
         val hosting = Screen.Hosting(setup, table)
+        if (setup?.seatsMore == true) table.seatMore(true)
 
         show(hosting)
         leaveTable = table::leave

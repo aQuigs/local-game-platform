@@ -156,7 +156,7 @@ data class Stakes<P>(
 
         return PileView(
             id, label, PileLayout.STACK, emptyList(), place, kind = PieceKind.CASINO_CHIP,
-            chips = chips(on(bets[seat])), theirs = chips((bets - seat).values.sumOf(::on)), paid = paid(seat, shows),
+            chips = chips(on(bets[seat])), theirs = chips(bets.entries.sumOf { (whose, up) -> if (whose == seat) 0 else on(up) }), paid = paid(seat, shows),
         )
     }
 

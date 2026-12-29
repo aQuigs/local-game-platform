@@ -121,9 +121,9 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
 
     internal abstract fun house(rules: Rules): House
 
-    internal open fun decks(rules: Rules): Int = 1
+    internal abstract fun decks(players: Int, rules: Rules): Int
 
-    internal fun pack(rules: Rules): List<ColorCard> = List(decks(rules)) { cards }.flatten()
+    internal fun pack(players: Int, rules: Rules): List<ColorCard> = List(decks(players, rules)) { cards }.flatten()
 
     private val UnoState.house get() = house(rules)
 
@@ -142,7 +142,7 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
 
     fun hand(seat: Seat) = PileId("hand", seat)
 
-    override fun start(players: Int, rules: Rules, seed: Long) = deal(List(players) { emptyList() }, deck = pack(rules), rules = rules, seed = seed).dealtAgain()
+    override fun start(players: Int, rules: Rules, seed: Long) = deal(List(players) { emptyList() }, deck = pack(players, rules), rules = rules, seed = seed).dealtAgain()
 
     /** A hand from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun deal(hands: List<List<ColorCard>>, deck: List<ColorCard>, discard: List<ColorCard> = emptyList(), rules: Rules = Rules.DEFAULT, seed: Long = 0): UnoState {
@@ -272,7 +272,7 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
         val random = Random(seed)
         // Another seat starts each hand
         val first = if (starter == null) everyone.random(random) else everyone[(starter.index + 1) % scores.size]
-        val fresh = deal(everyone.map { emptyList() }, pack(rules).shuffled(random), rules = rules, seed = random.nextLong())
+        val fresh = deal(everyone.map { emptyList() }, pack(everyone.size, rules).shuffled(random), rules = rules, seed = random.nextLong())
         val dealt = fresh.table.dealt(deck, everyone.map(::hand), DEALT)
         val turnedUp = generateSequence(dealt) { it.moveTop(deck, 1, discard) }.first { it[discard].lastOrNull()?.sign == CardSign.NUMBER }
 

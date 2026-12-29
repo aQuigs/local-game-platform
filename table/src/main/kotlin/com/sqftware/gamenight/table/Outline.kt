@@ -1,15 +1,24 @@
 package com.sqftware.gamenight.table
 
 import com.sqftware.gamenight.exact.hypot
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 
 /** A point of a [PrintedBoard], in thousandths of how wide that is, from the upper left corner of the square at its foot. */
 @Serializable
 data class Point(val x: Int, val y: Int) {
-    /** Where it lies once the board is turned so many [quarters] clockwise about the middle of that square. */
-    fun turned(quarters: Int): Point = (0 until quarters).fold(this) { (x, y), _ -> Point(1_000 - y, x) }
+    /** Where it lies once the board is [turned] so many of its [sides] clockwise about the middle of that square. */
+    fun turned(turned: Int, sides: Int): Point {
+        val (across, down) = Vector(x - MIDDLE, y - MIDDLE).spun(2 * PI * turned / sides)
+
+        return Point((MIDDLE + across).roundToInt(), (MIDDLE + down).roundToInt())
+    }
 }
+
+/** Of the square at the foot of a board. */
+private const val MIDDLE = 500.0
 
 /** A space of a board as it is printed, by its [corners]. */
 data class Outline(val corners: List<Point>) {
@@ -17,7 +26,7 @@ data class Outline(val corners: List<Point>) {
 
     val middle: Point get() = Point(corners.map { it.x }.average().toInt(), corners.map { it.y }.average().toInt())
 
-    fun turned(quarters: Int): Outline = Outline(corners.map { it.turned(quarters) })
+    fun turned(turned: Int, sides: Int): Outline = if (turned == 0) this else Outline(corners.map { it.turned(turned, sides) })
 
     /** How far a point is from it, in thousandths, which is 0 anywhere in it. */
     fun far(x: Float, y: Float): Float {
@@ -32,12 +41,25 @@ data class Outline(val corners: List<Point>) {
     }
 }
 
-/** `tools/darktower.py`, `tools/shelves.html`, `tools/parcheesi.py` and `tools/peggame.html` make their files. */
+/** `tools/darktower.py`, `tools/shelves.html`, `tools/parcheesi.py`, `tools/peggame.html` and `tools/threechess.html` make their files. */
 private val darktower by lazy { outlinesIn("board/darktower.txt") }
 private val shelves by lazy { outlinesIn("board/shelves.txt") }
 private val shelfSets by lazy { outlinesIn("board/shelf_sets.txt") }
 private val parcheesi by lazy { outlinesIn("board/parcheesi.txt") }
 private val peggame by lazy { outlinesIn("board/peggame.txt") }
+private val chessForThree by lazy { outlinesIn("board/chess_for_three.txt") }
+
+/** Fourteen squares each way without three by three at each corner, as `tools/fourchess.html` draws them. */
+private val chessForFour by lazy {
+    val (margin, side) = 10 to 70
+    val arms = 3..10
+
+    SquareBoard(14).squares.filter { it.column in arms || it.row in arms }.associate { square ->
+        val (left, top) = margin + side * square.column to margin + side * (13 - square.row)
+
+        square.name to Outline(listOf(Point(left, top), Point(left + side, top), Point(left + side, top + side), Point(left, top + side)))
+    }
+}
 
 private fun outlinesIn(path: String): Map<String, Outline> = stock(path).associate { line ->
     val words = line.split(' ')
@@ -52,6 +74,8 @@ val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
     PrintedBoard.SHELF_SETS -> shelfSets
     PrintedBoard.PARCHEESI -> parcheesi
     PrintedBoard.PEGGAME -> peggame
+    PrintedBoard.CHESS_FOR_THREE -> chessForThree
+    PrintedBoard.CHESS_FOR_FOUR -> chessForFour
     else -> emptyMap()
 }
 
@@ -88,8 +112,11 @@ fun PrintedBoard.cellAt(point: Point, columns: Int, rows: Int, up: Int = rows / 
     return bare((cells(point.x) - columns / 2).coerceIn(0, this.columns - columns), this.rows - this.columns + cells(point.y) - up, columns, rows)
 }
 
-/** The same for the middle of the printed [space] of this name. */
-fun PrintedBoard.cellAt(space: String, columns: Int, rows: Int, up: Int = rows / 2): PilePlace.Cell = cellAt(outlines.getValue(space).middle, columns, rows, up)
+/** The printed [space] of this name, once the board is [turned] so many of its sides clockwise. */
+fun PrintedBoard.outline(space: String, turned: Int): Outline = outlines.getValue(space).turned(turned, sides)
+
+/** The same as for a point for the middle of that. */
+fun PrintedBoard.cellAt(space: String, columns: Int, rows: Int, up: Int = rows / 2, turned: Int = 0): PilePlace.Cell = cellAt(outline(space, turned).middle, columns, rows, up)
 
 /** How many times as large as all of it a part of a board is at most, when that is looked at closely. */
 private const val CLOSEST = 2.5f

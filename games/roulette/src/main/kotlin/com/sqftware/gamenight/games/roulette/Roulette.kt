@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Limits
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -67,7 +68,8 @@ object Roulette : GamblingGame<RouletteState> {
     override val overview = "Put your chips on a number, a color or a line, and watch the little ball run around the wheel."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = RouletteState.serializer()
-    override val players = 1..16
+    override val players = 1..MOST_SEATED
+    override val usualMost = 8
     override val options = limits.options + listOf(zerosOption, halfOption)
     override val category = GameCategory.GAMBLING
     override val inPlay get() = recorded

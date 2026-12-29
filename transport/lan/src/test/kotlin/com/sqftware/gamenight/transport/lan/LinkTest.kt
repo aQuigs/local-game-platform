@@ -3,7 +3,6 @@ package com.sqftware.gamenight.transport.lan
 import com.sqftware.gamenight.transport.lan.Link.Kind.ELSEWHERE
 import com.sqftware.gamenight.transport.lan.Link.Kind.SHARED
 import com.sqftware.gamenight.transport.lan.Link.Kind.UNNAMED
-import java.net.InetAddress
 import java.net.SocketException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.take
@@ -16,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LinkTest {
-    private fun link(over: Link.Kind, vararg addresses: String) = Link(over, addresses.map(InetAddress::getByName))
+    private fun link(over: Link.Kind, vararg addresses: String) = Link(over, addresses.toList())
 
     private val wifi = link(SHARED, "fe80::1", "192.168.1.23")
     private val hotspot = link(UNNAMED, "fe80::2", "192.168.43.1")

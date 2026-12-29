@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +73,7 @@ import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalFirstTime
 import com.sqftware.gamenight.ui.LocalPopUps
+import com.sqftware.gamenight.ui.LocalSettings
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.PopUp
 import com.sqftware.gamenight.ui.appVersion
@@ -334,7 +334,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     },
                     Modifier.insideRail(),
                     // How to play is the mark beside it
-                    menu = listOfNotNull((role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
+                    menu = listOfNotNull((role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current.map { (setting, open) -> MenuItem(setting.title, open) } +
                         listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", sequenceOf("Game Night ${context.appVersion}") + it) } } }, MenuItem(wayOut, leave)),
                     heading = if (watchers.isEmpty()) null else stringResource(R.string.table_watchers, allOf(watchers)),
                     order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
@@ -531,7 +531,6 @@ private fun settled(snapshot: Snapshot?): Settled {
 /** How the game ended, over the table as the last [view] has it. What that says comes first, since only the game knows what its result means. */
 @Composable
 private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, view: TableView, scores: @Composable () -> Unit, next: @Composable () -> Unit) {
-    val ordinals = stringArrayResource(R.array.places)
     val said = view.notice
 
     OverTable {
@@ -546,8 +545,7 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, v
             // One place for all is a draw, which the game has mostly said
             if (outcome.places.size > 1 || said == null && players.size > 1) outcome.places.forEachIndexed { place, seats ->
                 val names = players.filter { it.seat in seats }.joinToString { it.name }
-                // A place past the last one there is a word for is given as its number
-                val ordinal = ordinals.getOrElse(place) { (place + 1).toString() }.let { if (place in outcome.tied) stringResource(R.string.over_tied, it) else it }
+                val ordinal = nth(place).let { if (place in outcome.tied) stringResource(R.string.over_tied, it) else it }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(

@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -28,6 +29,7 @@ import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.numeral
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -71,7 +73,8 @@ object LiarsDice : Game<LiarsDiceState> {
     override val overview = "Everyone rolls under a cup and bids on what's under all of them. Raise the bid or call the last one a lie, and whoever is wrong loses a die."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = LiarsDiceState.serializer()
-    override val players = 2..16
+    override val players = 2..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(diceOption, wildOption, onesOption, spotOnOption)
     override val category = GameCategory.DICE
     override val inPlay get() = recorded
@@ -213,9 +216,4 @@ object LiarsDice : Game<LiarsDiceState> {
     private val Bid.said get() = counted(count, checkNotNull(face))
 
     private fun counted(count: Int, face: Int) = "${numeral(count)} $face${if (count == 1) "" else "s"}"
-
-    private val ones = "no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ")
-
-    /** In words, since beside the number on the dice a figure would be read as part of it. No table has a hundred dice. */
-    internal fun numeral(count: Int): String = ones.getOrNull(count) ?: (listOf("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")[count / 10 - 2] + if (count % 10 == 0) "" else "-${ones[count % 10]}")
 }

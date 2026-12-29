@@ -8,13 +8,14 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.dollars
+import com.sqftware.gamenight.table.numeral
 import com.sqftware.gamenight.table.part
 import com.sqftware.gamenight.table.seats
 
 internal val howToPlay = listOf(
     Lesson("Know what things cost, and win them. Whoever has won the most by the end wins the game, with every prize counted at its price. Those are what things typically cost in US stores, so they're about right, not exact."),
     Lesson(
-        "Each round starts with a prize that everyone bids on in turn, in whole dollars. The closest bid wins it, but a bid over the price can't win. So if you're last, bidding a dollar more than somebody else can be clever. An exact bid wins ${ContestantsRow.EXACT.dollars} more.",
+        "Each round starts with a prize that everyone bids on in turn, in whole dollars. The closest bid wins it, but a bid over the price can't win. So if you're last, bidding a dollar more than somebody else can be clever. An exact bid wins ${ContestantsRow.EXACT.dollars} more. With more than ${numeral(PriceIsRight.usualMost)} players, only ${numeral(ContestantsRow.ABREAST)} bid at a time, as on the show: whoever goes on stage makes room for somebody new.",
         title = "The bids",
         shows = bids,
     ),

@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.Spots
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.isHand
 import com.sqftware.gamenight.table.isNamed
+import com.sqftware.gamenight.table.rowsFor
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.PieceLook
 import com.sqftware.gamenight.ui.pieces.look
@@ -104,6 +105,9 @@ private const val ABREAST = 4
 
 /** What more of them than this play to the middle is in two rows too. */
 private const val MOST_ABREAST = 5
+
+/** The most of them that are in view at once where what they have is there to compare. */
+private const val MOST_COMPARED = 9
 
 /** How high a phone is that has room for two lines of what lies in rows itself. */
 internal val TallPhone = 700.dp
@@ -431,9 +435,9 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
     private val theirs = piles.filter { pile -> pile.place !is PilePlace.Cell && across.any { it.seat == pile.id.seat } }
 
-    /** Whether what they have is there to compare all at once: a toy of each one's own, or what each bets on or handles for the rest to see. */
+    /** Whether what they have is there to compare all at once: a toy of each one's own, or what each bets on or handles for the rest to see, unless they are too many for that. */
     private val isCompared = hasToyEach ||
-        chips.any { it.place !is PilePlace.Cell } && theirs.any { !it.isForChips } || piles.any { it.isHandled }
+        across.size <= MOST_COMPARED && (chips.any { it.place !is PilePlace.Cell } && theirs.any { !it.isForChips } || piles.any { it.isHandled })
 
     /** Whether they are in one row that scrolls, as so many side by side would leave each too little room. Not where each is played here, by whoever sits there, or what they have [isCompared]. */
     val scrolls: Boolean = across.size >= ABREAST && across.none { it.here } && !isCompared
@@ -455,10 +459,10 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Those named among the cards, as only the first row's names are over them all. */
     val rowsAmid: List<Strip> = if (scrolls) farRows else farRows.drop(1)
 
-    /** What those play to the middle: in one row, or in two where they are too many for that. Of a row that scrolls it is in view over their names, unless only some of them play there, when it stays by its seat. */
+    /** What those play to the middle: in one row, or in more where they are too many for that. Of a row that scrolls it is in view over their names, unless only some of them play there, when it stays by its seat. */
     val farMiddle: List<Strip> = when {
         // Fewer fit in one where each plays to several piles, whether or not there is anything on them yet, or has one there that lies in rows itself, if there is height for that
-        isOverGrid -> across.inRows(if (across.size > if (across.all { playedBy(it) > 1 || isTall && isInRows(it) }) ABREAST else MOST_ABREAST) 2 else 1)
+        isOverGrid -> (if (across.all { playedBy(it) > 1 || isTall && isInRows(it) }) ABREAST else MOST_ABREAST).let { most -> across.inRows(if (across.size > most) rowsFor(across.size) else 1) }
         scrolls -> emptyList()
         across.size > MOST_ABREAST -> rows
         else -> listOf(far)

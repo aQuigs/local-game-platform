@@ -27,7 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OldMaidContractTest : CardGameContract<OldMaidState>(OldMaid) {
-    override fun pack(players: Int, rules: Rules) = OldMaid.packFor(rules)
+    override fun pack(players: Int, rules: Rules) = OldMaid.packFor(players, rules)
 
     override fun asOnTable(pile: PileView) = pile.holder?.let { pile.copy(id = OldMaid.hand(it), layout = PileLayout.SPREAD, place = PilePlace.AtSeat, isHandled = false) } ?: pile
 
@@ -59,7 +59,8 @@ class OldMaidContractTest : CardGameContract<OldMaidState>(OldMaid) {
     fun theLoserIsLeftWithAQueenOrTheJokerAndNothingElse() {
         for (playthrough in playthroughs()) {
             val end = playthrough.matches.last()
-            val loser = checkNotNull(end.outcome).places.last().single()
+            // A crowd does not play to the end
+            val loser = (end.outcome ?: continue).places.last().single()
 
             assertEquals(playthrough.description, listOf(if (playthrough.rules[OldMaid.joker]) Rank.JOKER else Rank.QUEEN), end.state.table[OldMaid.hand(loser)].map { it.rank })
         }

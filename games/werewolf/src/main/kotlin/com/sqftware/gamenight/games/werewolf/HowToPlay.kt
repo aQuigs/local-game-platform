@@ -15,7 +15,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
             "The village wins once no werewolves are left, and the werewolves once they're half of those alive.",
     ),
     Lesson(
-        "There's one werewolf among you, or two from 7 players, or three from 12. The rest are villagers, and two of those are the seer and the doctor. Peek at your card to see what you are. The werewolves see who the others are, too." +
+        "There's one werewolf among you, or two from 7 players, or three from 12, and one more for every 5 players after that. The rest are villagers, and two of those are the seer and the doctor. Peek at your card to see what you are. The werewolves see who the others are, too." +
             if (rules[Werewolf.hunter] || rules[Werewolf.witch]) " The hunter and the witch only play if there are enough of you for two plain villagers." else "",
         title = "Your card",
     ),

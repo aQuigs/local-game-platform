@@ -6,6 +6,11 @@ those are painted with is up to whatever draws them: the gradients are the page'
 <svg xmlns="http://www.w3.org/2000/svg">
     <linearGradient id="ivory"><stop offset="0" stop-color="#c2ab7c"/><stop offset=".18" stop-color="#f0e5cb"/><stop offset=".38" stop-color="#fffdf5"/><stop offset=".62" stop-color="#ead9b4"/><stop offset="1" stop-color="#8f7a4e"/></linearGradient>
     <linearGradient id="ebony"><stop offset="0" stop-color="#171415"/><stop offset=".18" stop-color="#4a4443"/><stop offset=".36" stop-color="#8a8280"/><stop offset=".6" stop-color="#3a3535"/><stop offset="1" stop-color="#080707"/></linearGradient>
+    <linearGradient id="cherry"><stop offset="0" stop-color="#5a0d10"/><stop offset=".18" stop-color="#a8323a"/><stop offset=".36" stop-color="#dd7c7c"/><stop offset=".6" stop-color="#982731"/><stop offset="1" stop-color="#45070b"/></linearGradient>
+    <linearGradient id="blue"><stop offset="0" stop-color="#080e45"/><stop offset=".18" stop-color="#2336a8"/><stop offset=".36" stop-color="#7f8fe6"/><stop offset=".6" stop-color="#182894"/><stop offset="1" stop-color="#050930"/></linearGradient>
+    <linearGradient id="yellow"><stop offset="0" stop-color="#9a6503"/><stop offset=".18" stop-color="#eaa820"/><stop offset=".36" stop-color="#ffe08a"/><stop offset=".6" stop-color="#d9930f"/><stop offset="1" stop-color="#7a4e00"/></linearGradient>
+    <linearGradient id="green"><stop offset="0" stop-color="#003f33"/><stop offset=".18" stop-color="#018a6f"/><stop offset=".36" stop-color="#6fd3bd"/><stop offset=".6" stop-color="#017a62"/><stop offset="1" stop-color="#00332a"/></linearGradient>
+    <linearGradient id="gray"><stop offset="0" stop-color="#3f4245"/><stop offset=".18" stop-color="#8a8f94"/><stop offset=".36" stop-color="#c9cdd1"/><stop offset=".6" stop-color="#7c8186"/><stop offset="1" stop-color="#2e3033"/></linearGradient>
     <linearGradient id="sapphire" x2="1" y2="1"><stop offset="0" stop-color="#7fb2ea"/><stop offset=".5" stop-color="#2f6fc0"/><stop offset="1" stop-color="#153f7c"/></linearGradient>
     <linearGradient id="coral" x2="1" y2="1"><stop offset="0" stop-color="#f29a8f"/><stop offset=".5" stop-color="#c8372c"/><stop offset="1" stop-color="#7d130e"/></linearGradient>
 

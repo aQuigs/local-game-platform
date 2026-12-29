@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -61,7 +62,8 @@ object PriceIsRight : Stocked<PriceState> {
     override val overview = "Come on down! Guess what things cost, play the pricing games, spin the Big Wheel and bid on the Showcase."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = PriceState.serializer()
-    override val players = 2..12
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS
     override val inPlay get() = recorded
@@ -89,9 +91,11 @@ object PriceIsRight : Stocked<PriceState> {
             HiLo(store.take(Kind.GROCERY, 2 * HiLo.HIGH, HiLo::isFair), store.take(Kind.PRIZE)),
         ).shuffled(random)
 
+        val own = random.nextLong()
+
         return PriceState(
-            seed = random.nextLong(),
-            act = ContestantsRow(prizes.first(), seats(players).startingWith(seats(players).random(random)), seats(players).toSet(), Notice("Everybody, come on down!", sound = Sound.CHEER)),
+            seed = own,
+            act = ContestantsRow(prizes.first(), seats(players).inLine(seats(players).toSet(), from = seats(players).random(random), own), seats(players).toSet(), Notice("Everybody, come on down!", sound = Sound.CHEER)),
             prizes = prizes.drop(1),
             games = generateSequence { games() }.flatten().take(rounds).toList(),
             showcases = List(2) { listOf(Kind.PRIZE, Kind.TRIP, Kind.CAR).map(store::take) },
@@ -130,13 +134,17 @@ object PriceIsRight : Stocked<PriceState> {
                 if (due.isEmpty()) {
                     now.copy(act = BigWheel(seed, players.sortedBy { now.won[it.index] }))
                 } else {
-                    now.copy(act = ContestantsRow(prizes.first(), players.startingWith(act.contestant), due.toSet(), Notice("Here's the next prize to bid on…")), prizes = prizes.drop(1))
+                    now.copy(act = ContestantsRow(prizes.first(), players.inLine(due.toSet(), from = act.contestant, seed), due.toSet(), Notice("Here's the next prize to bid on…")), prizes = prizes.drop(1))
                 }
             }
             is BigWheel -> now.copy(act = Showcases(act.finalists, showcases))
             is Showcases -> now.copy(isDone = true)
         }
     }
+
+    /** Who bids: everyone, or of more than it is meant for four at a time, as on the show, where whoever goes on stage makes room for the next, who bids first. */
+    private fun List<Seat>.inLine(due: Set<Seat>, from: Seat, seed: Long) =
+        if (size <= usualMost) startingWith(from) else shuffled(Random(seed)).sortedBy { it !in due }.take(ContestantsRow.ABREAST).reversed()
 
     private fun List<Seat>.startingWith(seat: Seat) = drop(seat.index) + take(seat.index)
 

@@ -35,6 +35,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.closeTo
+import com.sqftware.gamenight.table.outline
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.table.seenAt
 import org.junit.Assert.assertEquals
@@ -61,7 +62,7 @@ class OutlinedTest {
     private var moves by mutableStateOf<List<Move>>(plays)
     private val played = mutableListOf<Move>()
 
-    private fun outline(space: PileId) = board.outlines.getValue(space.name).turned(turned)
+    private fun outline(space: PileId) = board.outline(space.name, turned)
 
     /** Somewhere in the middle of it, in thousandths. */
     private fun middle(space: PileId) = outline(space).corners.run { Offset(map { it.x }.average().toFloat(), map { it.y }.average().toFloat()) }

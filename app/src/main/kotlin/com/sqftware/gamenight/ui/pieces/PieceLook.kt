@@ -77,6 +77,9 @@ abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes
     /** Whether one takes up all of its place on a board, whatever the shape of that, as [FillingFace] draws it. */
     open val isFilling: Boolean get() = false
 
+    /** Whether one stands in a square, which is seen alike on every board of them, printed or not: ringed where one can be picked or can go, and tinted by the last move. */
+    open val isInSquare: Boolean get() = false
+
     /** How wide one is in a cell with nothing of its own to see, for the width of that. */
     open val inCell: Float get() = 0.94f
 
@@ -304,6 +307,7 @@ private object InkLook : PieceLook(aspect = 1f, corner = 0f, R.plurals.pieces_de
 
 private object ChessmanLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
     override val isCounted get() = false
+    override val isInSquare get() = true
     override val pick get() = R.string.table_pick_piece
 
     @Composable

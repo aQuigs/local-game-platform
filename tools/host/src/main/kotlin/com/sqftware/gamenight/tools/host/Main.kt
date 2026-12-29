@@ -43,6 +43,7 @@ fun main(args: Array<String>) {
 
     // A seed deals the same game every time, for whoever has to know how long a night will take
     val room = Room(game, host = args[0], rules = game.chosen(System.getenv("RULES").orEmpty()), seeds = { seed ?: Random.nextLong() })
+    room.seatMore(players > game.usualMost)
 
     val browsers = Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, packedMedia, "com.sqftware.gamenight", "gamenight")
     val internet = DirectInternet(OpenedByHand("127.0.0.1"), port = 0, page = { page(browsers) })

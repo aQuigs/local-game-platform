@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PiecePlace
@@ -47,7 +48,8 @@ object Scoundrel : Game<ScoundrelState> {
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val serializer = ScoundrelState.serializer()
     override val wire = 221
-    override val players = 1..12
+    override val players = 1..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(equalOption)
     override val category = GameCategory.CARDS
     override val isNiche = true

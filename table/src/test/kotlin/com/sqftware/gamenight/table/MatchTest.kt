@@ -339,6 +339,7 @@ class MatchTest {
     /** As [Countdown], where a seat may resign while there is an even number left, and the last not to takes them all. */
     private class Losing(private val isTogether: Boolean = false, private val stillIn: ((Countdown.State) -> List<Seat>)? = null, private val teams: List<Set<Seat>> = emptyList()) : Game<Countdown.State> by Countdown {
         override val players = 2..4
+        override val usualMost = 4
         override val resigning = Resigning<Countdown.State>(room = { it.left % 2 == 0 }, stillIn, isTogether) { state, by -> state.copy(left = 0, winner = by) }
 
         override fun view(state: Countdown.State, seat: Seat) = Countdown.view(state, seat).copy(partners = teams.firstOrNull { seat in it }.orEmpty() - seat)

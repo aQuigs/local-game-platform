@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
@@ -11,6 +12,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -65,7 +67,7 @@ data class GolfState(
 object Golf : CardGame<GolfState> {
     val holesOption = RuleOption.Pick("golf.holes", "Holes", choices = listOf(3, 6, 9), default = 9)
     val cardsOption = RuleOption.Pick("golf.cards", "Cards each", choices = listOf(4, 6), default = 6)
-    val decks = RuleOption.Pick("golf.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 5, 2 to 10))
+    val decks = decksOption("golf.decks")
     val twos = RuleOption.Switch("golf.twos", "A 2 takes away 2", default = true)
     val jokers = RuleOption.Switch("golf.jokers", "Jokers take away 5", default = false)
 
@@ -73,7 +75,8 @@ object Golf : CardGame<GolfState> {
     override val overview = "Your cards lie face down in front of you, and low scores win. Swap the bad ones for better a turn at a time, and pair them up to make them count for nothing."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = GolfState.serializer()
-    override val players = 2..16
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(holesOption, cardsOption, decks, twos, jokers)
     override val inPlay get() = recorded
     override val hasHands = false

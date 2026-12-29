@@ -3,6 +3,7 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -10,11 +11,13 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.playedBy
+import com.sqftware.gamenight.table.seated
 import com.sqftware.gamenight.table.wordsAfter
 import kotlin.concurrent.Volatile
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CompletableJob
@@ -45,6 +48,15 @@ import kotlinx.serialization.Serializable
 
 private val BETWEEN_REMARKS = 250.milliseconds
 internal val BETWEEN_STROKES = 60.milliseconds
+
+/** How soon a guest that keeps up says that it has a view: half of that is for a line across the world, and half for what the guest holds it to show it at its pace. */
+private val SOON = 1.seconds
+
+/** How many more views a guest is sent before it has said so, until more is known of its line: as many as what moves by itself makes while one from some way off answers. */
+private const val A_FEW = 8
+
+/** The longest one that is behind is waited for, as one that never answers has to be shown how things are too. */
+private val MOST_BEHIND = 10.seconds
 
 /** The most of a drawing in one message, which a line takes even where everyone has drawn for long. */
 private const val MOST_TOLD = 20_000
@@ -106,11 +118,8 @@ data class Place(
     val sitsOut get() = watching != null && me in out
 }
 
-/** The most guests at a table who may watch at once. */
-const val MOST_WATCHERS = 8
-
-/** How many a table seats before its game is picked: as many as any game takes. */
-const val MOST_SEATED = 16
+/** The most guests at a table who may watch at once: as many as a game may seat, so that the next, for fewer, turns none of them away. */
+const val MOST_WATCHERS = MOST_SEATED
 
 /** How a paused game would go on at a table: those here [seated] in it, those who would be [watching], and those it would turn away, [inTheWay] of it. */
 data class Resumption(val seated: List<String> = emptyList(), val watching: List<String> = emptyList(), val inTheWay: List<String> = emptyList())
@@ -130,9 +139,16 @@ class Room(
     private val stock: Stock = Stock(),
     private val saved: SavedGames = SavedGames(),
 ) {
-    private class Line(val connection: Connection, private val serving: CoroutineScope) {
+    private class Line(val connection: Connection, private val serving: CoroutineScope, private val clock: TimeSource) {
         private val calls = MutableStateFlow(0)
         private val unanswered = MutableStateFlow(emptyMap<Int, CompletableJob>())
+
+        // The last view that the device was asked about, as a job that is over once it has said that it has it, and when that was
+        private var asked: Job = Job().apply { complete() }
+        private var askedAt = clock.markNow()
+        // How many views it was sent since, and the most it may be
+        private var since = 0
+        private var mostSince = A_FEW
 
         /** The latest version of moves and views that the device on it knows, once that has said. */
         @Volatile
@@ -163,6 +179,26 @@ class Room(
         }
 
         fun heard(call: Int) = unanswered.value[call]?.complete()
+
+        /**
+         * Once [version] of a match was sent, waits while the device is behind, so that the next it is sent is how things are by then, and
+         * all in between never piles up on a line too slow for it. Where only its distance holds it up, it is sent twice as many ahead, and
+         * where it is late, half as many, until a view finds it with all before.
+         */
+        suspend fun letCatchUp(match: Int, version: Int) {
+            if (asked.isActive) {
+                if (++since < mostSince && askedAt.elapsedNow() < SOON) return
+
+                asked.join()
+                mostSince = if (askedAt.elapsedNow() < SOON) mostSince * 2 else maxOf(mostSince / 2, 1)
+            } else {
+                mostSince = maxOf(mostSince, A_FEW)
+            }
+
+            asked = hearOut(match, Moment(version, after = 0), MOST_BEHIND)
+            askedAt = clock.markNow()
+            since = 0
+        }
 
         /** Closes the line without waiting for it, however long that takes and whatever becomes of who asked. */
         fun hangUp() = serving.launch { connection.close() }
@@ -209,7 +245,7 @@ class Room(
 
     /**
      * Nobody joins or moves seat while a game is [dealt]: they watch it, and keep their place in line among the [watchers] until the next deal.
-     * [voting] is on these games, where there is a vote.
+     * [voting] is on these games, where there is a vote. Once the host [seatsMore] than a game is meant for, the table does at every game from then on.
      */
     private data class Seating(
         val members: List<Member>,
@@ -221,6 +257,7 @@ class Room(
         val night: Night = Night(),
         val voting: List<Game<*>>? = null,
         val watchers: List<Member> = emptyList(),
+        val seatsMore: Boolean = false,
     ) {
         val names get() = members.map { it.name }
 
@@ -239,7 +276,7 @@ class Room(
 
         val out get() = inLine.filter { it.sitsOut }.map { it.name }.toSet()
 
-        val seats get() = game?.players?.last ?: MOST_SEATED
+        val seats get() = game?.seated(seatsMore)?.last ?: MOST_SEATED
 
         val free get() = (seats - members.size).coerceAtLeast(0)
 
@@ -460,6 +497,7 @@ class Room(
             dealt = Dealt { live },
             // A table that has had no night yet goes on with the one the game was part of
             night = if (night == Night() && table.id != id) table.night else night,
+            seatsMore = seatsMore || table.members.size > live.kept.game.usualMost,
         ).withAnotherGame()
     }
 
@@ -514,6 +552,9 @@ class Room(
 
         return seating.getAndUpdate { if (it.isFor()) it.copy(rules = rules) else it }.isFor()
     }
+
+    /** Has the table seat more than a game is meant for, or no longer, when those there is no seat for wait at the front of the line. */
+    fun seatMore(isOn: Boolean) = seating.update { if (it.dealt == null) it.copy(seatsMore = isOn).fitted().settled() else it }
 
     /** How many [game] would be dealt to, were the table changed to it now. */
     fun seatedIn(game: Game<*>): Int = seating.value.changedTo(game).members.size
@@ -581,7 +622,7 @@ class Room(
 
     /** Looks after one device's line until it goes down, or until the device is turned away. It is told the invite to where the table has [moved]. */
     suspend fun serve(connection: Connection, moved: Flow<String?> = flowOf(null)) = coroutineScope {
-        val line = Line(connection, serving = this)
+        val line = Line(connection, serving = this, clock)
         var seated = false
         launch { follow(line, moved) }
         launch { relay(line) }
@@ -711,6 +752,8 @@ class Room(
                                 val sent = told?.takeIf { it.first === link } ?: (link to mutableMapOf<Int, Int>()).also { told = it }
                                 drawings = launch { relayDrawings(line, link, sent.second) }
                             }
+
+                            line.letCatchUp(number, seen.version)
                         }
                     }
                 }

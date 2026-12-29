@@ -159,7 +159,7 @@ private val Shade.point: Color? get() = when (this) {
 }
 
 /** Where the last move went from and to on a board of squares or points, on whose wood gold is lost. In a hole it would pass for a marble. */
-private val Moved = Color(0xFFFFD21F)
+internal val Moved = Color(0xFFFFD21F)
 
 /** A square of maple or of walnut, through which the grain of the board shows. */
 private val LightSquare = Color(0xFFE6CB98)
@@ -277,13 +277,16 @@ class Ground(val edge: Color, val frame: Dp = Frame, val aspect: Float? = null, 
 internal val List<PileView>.cells: Map<PilePlace.Cell, PileView> get() =
     mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap().let { cells -> cells.filterKeys { it.shade == Shade.CHOICE }.ifEmpty { cells } }
 
-/** The piles that lie in the cells of a board, which may be a [print] that is so many quarters [turned], with a part of it to look at [closely]. One that [isWhole] has no more to come, as in How to play. Its player may have [swung] it. */
+/** The piles that lie in the cells of a board, which may be a [print] that is [turned] so many of its sides, with a part of it to look at [closely]. One that [isWhole] has no more to come, as in How to play. Its player may have [swung] it. */
 class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null, val turned: Int = 0, val closely: PilePlace.Cell? = null, isWhole: Boolean = false, val swung: List<String> = emptyList()) {
     /** What is printed all over it, unless there are cards to choose from in its place. */
     val printed = print.takeIf { cells.keys.none { it.shade == Shade.CHOICE } }
 
     /** Its spaces that are lit and touched as they are printed. */
-    val outlines = cells.filterKeys { it.shade == Shade.OUTLINED }.values.mapNotNull { pile -> printed?.outlines?.get(printed.seenAt(pile.id.name, swung))?.let { pile.id to it.turned(turned) } }.toMap()
+    val outlines = cells.filterKeys { it.shade == Shade.OUTLINED }.values.mapNotNull { pile -> printed?.outlines?.get(printed.seenAt(pile.id.name, swung))?.let { pile.id to it.turned(turned, printed.sides) } }.toMap()
+
+    /** Those of them that are squares, which the last move went from or to. */
+    val moved = cells.values.filter { it.id in outlines && it.kind.look.isInSquare && it.glow[0] == Glow.MOVED }.map { it.id }
 
     /** Whether a hand keeps one height under it, so that it stays where it is. */
     val isSteady = print?.isSteady == true
@@ -638,7 +641,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
 
             Box(seen.then(if (board.slant == null) framed else Modifier.size(whole)).then(tapped).then(dragged), AbsoluteAlignment.TopLeft) {
                 if (board.printed != null && board.outlines.isNotEmpty()) {
-                    LitPrint(board.printed, board.turned, outlines, board.outlines.keys.filter { (touches.piles[it] as? Touch.Whole)?.isRinged == true }, { drag.over }, max(size.width * EDGE, 1.dp))
+                    LitPrint(board.printed, board.turned, outlines, board.cells.values.filter { it.isLit && it.id in board.outlines && (touches.piles[it.id] as? Touch.Whole)?.isRinged == true }.map { it.id }, board.moved, { drag.over }, max(size.width * EDGE, 1.dp))
                 }
                 // The spaces of a printed board have nothing to paint, and are too small to do without a touch beside them
                 if (board.printed == null) {
@@ -719,8 +722,9 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                             // What tells that it can be touched goes over that of a move
                             val rim = if (why == Glow.WON) Modifier.border(min(Ring * 1.5f, spread.piece * WON_RING), color, round) else Modifier.ringed(Ring, Color.White, corner = 0.dp, shape = round)
                             val disc = when {
-                                board.printed == null || why == null -> Modifier
+                                board.printed == null || why == null || pile.id in board.moved -> Modifier
                                 isFramed -> Modifier.border(Ring * 2, color)
+                                pile.kind.look.isInSquare -> Modifier.glowing(why, round)
                                 else -> Modifier.glowing(why, round, moved = LocalTableColors.current.playable.copy(alpha = 0.8f)).then(rim)
                             }
 

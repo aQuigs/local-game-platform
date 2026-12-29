@@ -204,11 +204,12 @@ spot() {
   return 1
 }
 
-# What a newcomer is told of a game stays over the top of the table until it is put away, so a wait puts it away
+# What a newcomer is told of a game stays over the top of the table until it is put away, so a wait puts it away, as it does
+# an offer to join a real table that someone in the house has open
 showing() {
   look
   spot "$@" && return
-  spot Dismiss && adb shell input tap ${=AT}
+  { spot Dismiss || spot 'Not now' } && adb shell input tap ${=AT}
   return 1
 }
 
@@ -230,6 +231,21 @@ scrolled_to() {
 # Taps something that may be further down a page than the screen shows
 tap_below() {
   within $SCREEN_WAIT scrolled_to "$@" || fail "\"$1\" was not on the page within $SCREEN_WAIT s" || return
+  adb shell input tap ${=AT}
+}
+
+# Leaves out what was typed to find it
+found() {
+  look
+  SCREEN=(${SCREEN:#*EditText*})
+  spot "$@"
+}
+
+# Opens a game by a search, since a slow finger on the list of games would hold one of them, which opens what is said of it
+open_game() {
+  tap 'Search *' || return
+  adb shell input text "$1"
+  within $SCREEN_WAIT found "$1" || fail "\"$1\" was not found within $SCREEN_WAIT s" || return
   adb shell input tap ${=AT}
 }
 
@@ -259,7 +275,7 @@ give_name() {
 
 # The app hosting War for two guests who have sat down, unless told otherwise as seat_guests has them.
 host_by_touch() {
-  open_app && tap_below War && give_name && await_screen 'Pass this phone' && tap 'Host a game' && ${1:-seat_guests} && await_screen Bea && await_screen Cy
+  open_app && open_game War && give_name && await_screen 'Pass this phone' && tap 'Host a game' && ${1:-seat_guests} && await_screen Bea && await_screen Cy
 }
 
 # Collects along the way the cards the app wins

@@ -90,7 +90,7 @@ data class ContestantsRow(
         val bid = number("Bid", 5)
 
         const val EXACT = 500
-        private const val ABREAST = 4
+        internal const val ABREAST = 4
         private const val BOTTOM = 92
     }
 }

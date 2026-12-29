@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
@@ -38,7 +39,8 @@ object PegGame : Game<PegGameState> {
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = PegGameState.serializer()
     override val wire = 290
-    override val players = 1..12
+    override val players = 1..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(showMoves)
     override val category = GameCategory.BOARD
     override val inPlay get() = recorded

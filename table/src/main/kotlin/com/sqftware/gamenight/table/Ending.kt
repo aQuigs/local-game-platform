@@ -18,6 +18,9 @@ fun placedByHighest(players: Int, vararg tiebreakers: Tiebreaker, score: (Seat) 
 /** How a game ends that only has [winners], or all of its [players] in a draw, once there are any. */
 fun wonBy(winners: Collection<Seat>, players: Int = 2): Outcome? = alone(players).wonBy(winners)
 
+/** How the game ends once there are any [winners], with the others placed by their [score], the highest first. */
+fun wonBy(winners: Collection<Seat>, players: Int, score: (Seat) -> Int): Outcome? = if (winners.isEmpty()) null else placedByHighest(players) { if (it in winners) Int.MAX_VALUE else score(it) }
+
 /** As the other, of these sides, partners or seats alone. */
 fun Collection<Collection<Seat>>.wonBy(winners: Collection<Seat>): Outcome? = if (winners.isEmpty()) null else placed(compareByDescending { it in winners })
 
@@ -51,7 +54,7 @@ internal fun Collection<Collection<Seat>>.placed(order: Comparator<Seat>, tiebre
 }
 
 /** How places are told, from the first on. */
-val ORDINALS: List<String> = listOf("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth")
+val ORDINALS: List<String> = (1..MOST_SEATED).map(::ordinal)
 
 /** Which of two seats has the highest [count], or both of them in a tie, and the last word on that. */
 fun wonByCount(count: (Seat) -> Int): Pair<Set<Seat>, Notice> {

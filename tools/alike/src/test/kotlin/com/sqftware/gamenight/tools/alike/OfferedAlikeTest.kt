@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.anyRules
+import com.sqftware.gamenight.table.fewestAndMost
 import com.sqftware.gamenight.table.movers
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.transport.lan.answers
@@ -77,7 +78,7 @@ class OfferedAlikeTest {
     @Test
     fun inEveryGame() {
         for (game in Catalog) {
-            for (players in setOf(game.players.first, game.players.last)) {
+            for (players in game.fewestAndMost) {
                 for (seed in 1..GAMES) play(game, players, seed, steps = if (seed == GAMES) WHOLE else STEPS)
             }
         }

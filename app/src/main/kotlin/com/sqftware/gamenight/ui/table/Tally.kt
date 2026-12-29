@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -37,7 +36,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
-import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Tag
@@ -166,11 +164,9 @@ fun CardTag(tag: Tag, card: Dp, over: Modifier, modifier: Modifier) {
 /** Which place along the row of [pile] each is, in so much [room] over cards so wide that lie a [step] apart, with an outline where one is empty. */
 @Composable
 fun NumberedPlaces(pile: PileView, card: Dp, step: Dp, room: Dp) {
-    val places = stringArrayResource(R.array.places)
-
     for (place in 0 until pile.breadth) {
         Text(
-            places.getOrElse(place) { "${place + 1}" },
+            nth(place),
             Modifier.offset(x = step * place).size(card, room).wrapContentSize(Alignment.TopCenter, unbounded = true),
             color = MaterialTheme.colorScheme.onBackground,
             fontSize = with(LocalDensity.current) { lettering(card, PLACE, SmallestPlace, SMALL_PLACE).toSp() },

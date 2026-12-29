@@ -210,9 +210,10 @@ enum class Shade {
  * and the chips bet on it are as wide as leaves room for so many of those. A hand under one that [isSteady] keeps one height, for the board to stay where
  * it is: it is wide enough to leave some to spare on a phone held upright, or its game's hands grow and shrink all the time. The file of one that [isDrawn]
  * is an SVG. One that [repeats] another has the print of that, so many rows [lower], and more bare table or some print of its own over it. It may be
- * [without] some of the rows of that, which those above and under them close up on, and as much narrower on either side.
+ * [without] some of the rows of that, which those above and under them close up on, and as much narrower on either side. It has as many [sides] for a seat to look at it
+ * from, each a turn on from the one before.
  */
-enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows, val isDrawn: Boolean = false, val repeats: PrintedBoard? = null, val lower: Int = 0, val without: IntRange = IntRange.EMPTY) {
+enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows, val isDrawn: Boolean = false, val repeats: PrintedBoard? = null, val lower: Int = 0, val without: IntRange = IntRange.EMPTY, val sides: Int = 4) {
     MANSION(24, 25),
     STREETS(24, 24),
     WORLD(60, 34),
@@ -380,6 +381,12 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** A wooden triangle with a hole for each of 15 golf tees, seen from in front and above, with bare table on either side of its far corner. */
     PEGGAME(200, 200, isFramed = false, isDrawn = true),
+
+    /** Three halves of a chessboard joined into a hexagon, with bare table over and under it. */
+    CHESS_FOR_THREE(200, 200, isFramed = false, abreast = 17, isDrawn = true, sides = 3),
+
+    /** A chessboard with three more rows on each side of it. */
+    CHESS_FOR_FOUR(200, 200, isFramed = false, abreast = 15, isDrawn = true),
 }
 
 /** Where something lies on a picture of a board, which shows through. */
@@ -387,6 +394,12 @@ fun bare(column: Int, row: Int, columns: Int, rows: Int) = PilePlace.Cell(column
 
 /** Likewise, with print of its own. */
 fun added(column: Int, row: Int, columns: Int, rows: Int) = PilePlace.Cell(column, row, Shade.ADDED, columns, rows)
+
+/** In how many rows [count] places stand where they are too many for one: in two, or in more where those would be too narrow to read. */
+fun rowsFor(count: Int): Int = maxOf(2, (count - 1) / 10 + 1)
+
+/** How many of them stand abreast then. */
+fun abreast(count: Int): Int = (count - 1) / rowsFor(count) + 1
 
 /** Why a place in a pile is to be looked at. */
 enum class Glow {
@@ -589,7 +602,7 @@ data class SheetLine(val label: String, val marks: List<String>, val sum: Boolea
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], or by its ranks from [highToLow] where those are told, and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, or [inPennies], which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. Its timer [ticks] every so many milliseconds, for all to hear and none to see the end of. [bankrolls] are what each seat in turn has in chips where those are played for, with all that it has bet: as one grows, its seat is seen to win. What is printed on its board, with the outlines of that, is [turned] so many quarters clockwise about the middle of the square at its foot, for the cells to lie as they are told. Of that board, the part that is looked at [closely] fills all of its place for as long as it is the same, unless its player would rather see the whole. In a game where saying nothing may be an answer, [silence] is the word of the one it comes to, and is told all along, but for a question that has to be answered. The other seats it [confides] in alone hear what its player says in a private chat, which there is while there are any: each of them confides in all the rest. */
+/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], or by its ranks from [highToLow] where those are told, and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, or [inPennies], which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. Its timer [ticks] every so many milliseconds, for all to hear and none to see the end of. [bankrolls] are what each seat in turn has in chips where those are played for, with all that it has bet: as one grows, its seat is seen to win. What is printed on its board, with the outlines of that, is [turned] so many of its [sides][PrintedBoard.sides] clockwise about the middle of the square at its foot, for the cells to lie as they are told. Of that board, the part that is looked at [closely] fills all of its place for as long as it is the same, unless its player would rather see the whole. In a game where saying nothing may be an answer, [silence] is the word of the one it comes to, and is told all along, but for a question that has to be answered. The other seats it [confides] in alone hear what its player says in a private chat, which there is while there are any: each of them confides in all the rest. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,

@@ -71,3 +71,9 @@ fun Results.line(label: String): List<Int?>? = lines.singleOrNull { it.label == 
 
 /** For whoever plays at random to have some sense. */
 val movesShown: Rules = Rules.DEFAULT.with(showMoves, true)
+
+/** How many play it where every number is tried: as many as it is meant for, and then only as many as may play at all, since a game of so many takes long. */
+val Game<*>.tables: List<Int> get() = sizes.filter { it <= usualMost || it == sizes.last() }
+
+/** How many play it where only a few games of each are played: the fewest, and the most it is meant for. */
+val Game<*>.fewestAndMost: Set<Int> get() = setOf(players.first, usualMost)

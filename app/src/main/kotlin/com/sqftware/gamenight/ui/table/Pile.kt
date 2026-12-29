@@ -422,9 +422,12 @@ private val PileView.outline: Shape? get() = when (val piece = pieces.singleOrNu
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }
 
 /** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines, in an empty hole of a grid or among cards to choose from, but where a picked one goes, so can all the others, a felt says where one can bet, a peg in its hole is only taken back, and a space is lit as it is printed. */
-private fun PileView.isUnringed(whole: Touch.Whole) = isToBetOn || isOutlined || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE && !whole.takesPick || shade == Shade.CROSSING || shade == Shade.BETWEEN_DOTS || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
+private fun PileView.isUnringed(whole: Touch.Whole) = isToBetOn || isLit || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE && !whole.takesPick || shade == Shade.CROSSING || shade == Shade.BETWEEN_DOTS || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
 
 private val PileView.isOutlined get() = (place as? PilePlace.Cell)?.shade == Shade.OUTLINED
+
+/** Whether its space lights up as it is printed, in place of a ring. */
+internal val PileView.isLit get() = isOutlined && !kind.look.isInSquare
 
 /** Whether all of it shows that it can be touched: a ring would fill so small a space. */
 private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 } == true && !kind.isCard
@@ -534,9 +537,9 @@ internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: In
     val isRinged = picked || !isQuiet && pieces.offer.shows(pile.id, position) && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY
 
     return when {
-        !isRinged || pile.isOutlined && !pile.kind.look.isFilling -> toPick(pieces, pile, position)
+        !isRinged || pile.isLit && !pile.kind.look.isFilling -> toPick(pieces, pile, position)
         // A printed space shows no ring around its cell, so the piece itself has one
-        pile.isOutlined -> toPick(pieces, pile, position).contoured(if (picked) Ring else Ring / 2, touchable)
+        pile.isLit -> toPick(pieces, pile, position).contoured(if (picked) Ring else Ring / 2, touchable)
         else -> ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: (if (pile.pieces.size > 1) pile.pieceCut else pile.outline)).toPick(pieces, pile, position)
     }
 }

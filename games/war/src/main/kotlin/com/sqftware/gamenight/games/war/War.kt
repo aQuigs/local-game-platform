@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.collect
+import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -68,7 +70,7 @@ data class WarState(
  * everything on the table. The last seat with cards wins.
  */
 object War : CardGame<WarState> {
-    val decks = RuleOption.Pick("war.decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1, most = mapOf(1 to 4))
+    val decks = decksOption("war.decks") { it * 4 }
     val stakeOption = RuleOption.Pick("war.stake", "Cards face down in a war", choices = listOf(1, 2, 3), default = 3)
     val everyoneOption = RuleOption.Switch("war.everyone", "Everyone fights in a war", default = false)
     val jokers = RuleOption.Switch("war.jokers", "Jokers", default = false)
@@ -78,7 +80,8 @@ object War : CardGame<WarState> {
     override val overview = "Everyone flips their top card, and the highest takes them all. On a tie, it's war! All luck, no choices."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = WarState.serializer()
-    override val players = 2..8
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(decks, stakeOption, everyoneOption, jokers, executionOption)
     override val inPlay get() = recorded
     override val hasHands = false

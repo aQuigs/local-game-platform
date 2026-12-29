@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.left
@@ -21,7 +22,7 @@ import org.junit.Test
 /** A table going from one game to another, by its host's choice or by a vote. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NextGameTest {
-    private class Named(override val name: String, override val players: IntRange) : Game<Countdown.State> by Countdown
+    private class Named(override val name: String, override val players: IntRange, override val usualMost: Int = players.last) : Game<Countdown.State> by Countdown
 
     private val duel = Named("Duel", 2..2)
     private val crowd = Named("Crowd", 3..8)
@@ -127,6 +128,23 @@ class NextGameTest {
     }
 
     @Test
+    fun aGameSeatsNoMoreThanItIsMeantForUnlessTheHostHasMorePlayAndSoDoesTheNext() = runTest {
+        seated("Bea")
+        val cy = seated("Cy")
+        room.change(Named("Pair", 2..8, usualMost = 2), Rules.DEFAULT)
+        assertEquals(listOf("Cy"), cy.guest.visit.first { it.place?.game == "Pair" }.place?.waiting)
+
+        room.seatMore(true)
+        assertEquals(5, cy.guest.visit.first { it.place?.seat == Seat(2) }.place?.free)
+        room.change(Named("Couple", 2..3, usualMost = 2), Rules.DEFAULT)
+        assertEquals(Seat(2), cy.guest.visit.first { it.place?.game == "Couple" }.place?.seat)
+
+        room.seatMore(false)
+        assertEquals(listOf("Cy"), cy.guest.visit.first { it.place?.seat == null }.place?.waiting)
+        assertTrue(room.deal())
+    }
+
+    @Test
     fun aGuestTheHostSitsOutGivesTheirSeatToTheFirstInLineAndIsDealtNothingUntilCheckedAgain() = runTest {
         val bea = seated("Bea")
         seated("Cy")
@@ -217,6 +235,7 @@ class NextGameTest {
         val paired = mutableListOf<List<Int>>()
 
         override val players = 3..4
+        override val usualMost = 4
 
         override fun teams(players: Int, rules: Rules) = if (players == 4) teamsAcross(2, each = 2) else null
 
@@ -249,6 +268,7 @@ class NextGameTest {
         val even = object : Game<Countdown.State> by Countdown {
             override val name = "Even"
             override val players = 4..5
+            override val usualMost = 5
 
             override fun teams(players: Int, rules: Rules) = teamsAcross(2, each = 2)
         }

@@ -244,9 +244,9 @@ class GuestTest {
     fun standingsAreCutToFitWhateverTheHostSends() = runTest {
         visiting()
 
-        host.send(seated.copy(standings = List(50) { Standing("Bea\n" + "x".repeat(50), Tally(played = 1)) }).written())
+        host.send(seated.copy(standings = List(100) { Standing("Bea\n" + "x".repeat(50), Tally(played = 1)) }).written())
 
-        assertEquals(List(20) { Standing("Bea" + "x".repeat(21), Tally(played = 1)) }, guest.visit.first { it.place != null }.place!!.standings)
+        assertEquals(List(80) { Standing("Bea" + "x".repeat(21), Tally(played = 1)) }, guest.visit.first { it.place != null }.place!!.standings)
     }
 
     @Test

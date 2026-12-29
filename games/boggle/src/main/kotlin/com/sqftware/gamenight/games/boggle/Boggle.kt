@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.LetterDie
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -120,7 +121,8 @@ object Boggle : Game<BoggleState> {
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = BoggleState.serializer()
     override val wire = 281
-    override val players = 1..16
+    override val players = 1..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(pointsOption, penaltyOption, uprightOption)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded
