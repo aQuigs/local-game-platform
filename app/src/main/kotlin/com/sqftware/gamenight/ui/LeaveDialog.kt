@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** Asks before a player leaves a table or a game. [instead] names a way out that is neither staying nor leaving, where there is one. */
+/** Asks before a player leaves a table or a game. [instead] names any ways out that are neither staying nor leaving. */
 @Composable
 fun LeaveDialog(
     title: String,
@@ -23,8 +23,7 @@ fun LeaveDialog(
     leave: String,
     onStay: () -> Unit,
     onLeave: () -> Unit,
-    instead: String? = null,
-    onInstead: () -> Unit = {},
+    instead: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     AlertDialog(
         onDismissRequest = onStay,
@@ -35,8 +34,8 @@ fun LeaveDialog(
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Button(onClick = onStay, Modifier.fillMaxWidth()) { Text(stay) }
 
-                if (instead != null) {
-                    OutlinedButton(onClick = onInstead, Modifier.fillMaxWidth()) { Text(instead) }
+                for ((other, onOther) in instead) {
+                    OutlinedButton(onClick = onOther, Modifier.fillMaxWidth()) { Text(other) }
                 }
 
                 TextButton(onClick = onLeave, Modifier.fillMaxWidth(), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {

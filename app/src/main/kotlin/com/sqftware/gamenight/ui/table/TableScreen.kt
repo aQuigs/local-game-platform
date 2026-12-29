@@ -449,6 +449,11 @@ private fun holdup(role: Role, players: List<Player>, toAct: Set<Seat>, here: Se
 internal fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
     val stay = stringResource(if (over) R.string.stay else R.string.table_stay)
 
+    fun onceClosed(action: () -> Unit) = {
+        onStay()
+        action()
+    }
+
     when (role) {
         is Role.Runner -> LeaveDialog(
             title = stringResource(R.string.table_end_title),
@@ -456,15 +461,11 @@ internal fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
             stay = stay,
             leave = stringResource(R.string.table_end),
             onStay = onStay,
-            onLeave = {
-                onStay()
-                role.onEnd()
-            },
-            instead = stringResource(R.string.table_pause),
-            onInstead = {
-                onStay()
-                role.onPause()
-            },
+            onLeave = onceClosed(role.onEnd),
+            instead = listOf(
+                stringResource(R.string.table_pause) to onceClosed(role.onPause),
+                stringResource(R.string.table_restart) to onceClosed(role.onPlayAgain),
+            ),
         )
 
         is Role.Guest -> LeaveDialog(

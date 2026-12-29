@@ -521,6 +521,27 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
+    fun aHostRestartsAGameForEveryone() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(ann)
+        hostByTouch()
+        bea.joins()
+        tap("Deal")
+        assertTrue(compose.turnACard(Seat(0)))
+        awaitDescribed("Ann: Deck, 25 cards")
+        val before = bea.link()
+
+        compose.back()
+        tap("Restart game")
+
+        awaitDescribed("Ann: Deck, 26 cards")
+        await("the new deal on Bea's phone") { bea.link().let { it != null && it !== before } }
+        await("Bea to play on") { bea.turnsACard() }
+        awaitDescribed("Bea: Deck, 25 cards")
+    }
+
+    @Test
     fun aLobbyOffersAGamePausedElsewhereOnlyOnceSomeoneWithASeatInItIsThere() {
         val ann = phone("Ann")
         show(ann)
