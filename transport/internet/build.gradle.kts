@@ -1,18 +1,24 @@
 plugins {
-    id("gamenight.kotlin-module")
+    id("gamenight.shared-module")
 }
 
-dependencies {
-    api(project(":transport:socket"))
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":transport:socket"))
+            // The relay is spoken to over a socket of its own
+            implementation(libs.ktor.network)
+        }
 
-    // Routers are spoken to over HTTP
-    implementation(libs.ktor.client.cio)
-    // And the relay over SSH
-    implementation(libs.jsch)
+        // Routers are spoken to over HTTP
+        jvmMain.dependencies { implementation(libs.ktor.client.cio) }
 
-    testImplementation(testFixtures(project(":platform")))
-    // The page, which seals a line too
-    testImplementation(testFixtures(project(":transport:lan")))
-    testImplementation(testFixtures(project(":transport:socket")))
-    testImplementation(libs.sshd.core)
+        jvmTest.dependencies {
+            implementation(project.dependencies.testFixtures(project(":platform")))
+            // The page, which seals a line too
+            implementation(project.dependencies.testFixtures(project(":transport:lan")))
+            implementation(project.dependencies.testFixtures(project(":transport:socket")))
+            implementation(libs.sshd.core)
+        }
+    }
 }

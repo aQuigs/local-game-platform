@@ -3,7 +3,7 @@ package com.sqftware.gamenight.transport.internet
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.NoWayInException
 import com.sqftware.gamenight.platform.invitation
-import java.io.IOException
+import kotlinx.io.IOException
 
 /** A [router], or where it lets nobody in, the [relay]. */
 class RelayedIfShut(private val router: Router, private val relay: Router) : Router {

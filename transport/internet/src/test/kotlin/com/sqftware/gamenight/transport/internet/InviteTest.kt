@@ -30,6 +30,14 @@ class InviteTest {
     }
 
     @Test
+    fun aNameIsWrittenAsJavaWritesOneForOlderAppsToRead() {
+        val code = "gamenight:AcsAccj__wAAAAAAAAAAAAAAAAAAAAAAC1pvw6sg7aC87bKhAApHYW1lIE5pZ2h0"
+
+        assertEquals(code, Invite(Door("203.0.113.200", 65535), ByteArray(16), "Zoë 🂡").code)
+        assertEquals("Zoë 🂡", Invite.read(code)!!.host)
+    }
+
+    @Test
     fun anInviteIsSentAsALinkToThePage() = assertEquals("http://203.0.113.200:65535/#${invite.code}", invite.link)
 
     @Test

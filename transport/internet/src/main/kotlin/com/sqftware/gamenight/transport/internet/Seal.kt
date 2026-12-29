@@ -2,15 +2,7 @@ package com.sqftware.gamenight.transport.internet
 
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.transport.socket.FIRST_WORD_WITHIN
-import java.io.IOException
-import java.nio.ByteBuffer
-import java.security.GeneralSecurityException
-import java.security.SecureRandom
-import java.util.Base64
-import javax.crypto.Cipher
-import javax.crypto.Mac
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.SecretKeySpec
+import kotlin.io.encoding.Base64
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.channels.Channel
@@ -23,9 +15,11 @@ import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.Buffer
+import kotlinx.io.IOException
+import kotlinx.io.readByteArray
 
 private const val HELLO_BYTES = 32
-private const val TAG_BITS = 128
 
 /** An end of a line, which has to hear the other's hello within [hello]. */
 internal enum class End(val hello: Duration) { HOST(FIRST_WORD_WITHIN), GUEST(5.seconds) }
@@ -35,8 +29,6 @@ internal open class StrangerException : IOException("The other end does not know
 
 /** The other end seals what it says, but by another secret. */
 internal class OtherSecretException : StrangerException()
-
-internal fun randomBytes(count: Int) = ByteArray(count).also(SecureRandom()::nextBytes)
 
 /**
  * Runs [whileSealed] with this line sealed: once each end has shown that it knows [secret], nobody between them can read
@@ -76,35 +68,28 @@ private suspend fun Connection.greet(inbox: ReceiveChannel<String>, secret: Byte
 
 /** Seals what [sender] says, or opens it at the other end. */
 private class Seal(secret: ByteArray, sender: End, hellos: ByteArray) {
-    private val key = SecretKeySpec(Mac.getInstance("HmacSHA256").run {
-        init(SecretKeySpec(secret, algorithm))
-        update(sender.name.toByteArray())
-        doFinal(hellos)
-    }, "AES")
+    private val key = signature(secret, sender.name.encodeToByteArray() + hellos)
 
     // Of the last message sealed or opened. A send given up part way skips one, so the numbers rise but need not be in a row
     private var number = 0L
 
-    private fun cipher(mode: Int, number: Long) = Cipher.getInstance("AES/GCM/NoPadding").apply {
-        init(mode, key, GCMParameterSpec(TAG_BITS, ByteBuffer.allocate(12).putLong(4, number).array()))
-    }
-
     fun seal(message: String): String {
         number++
+        val sealed = encrypted(key, nonceOf(0, number), message.encodeToByteArray())
 
-        return (ByteBuffer.allocate(8).putLong(number).array() + cipher(Cipher.ENCRYPT_MODE, number).doFinal(message.toByteArray())).written()
+        return Buffer().apply {
+            writeLong(number)
+            write(sealed)
+        }.readByteArray().written()
     }
 
     /** What was sealed, or null if that was not by the other end, or was heard before. */
     fun open(sealed: String): String? {
-        val bytes = sealed.readBytes()?.takeIf { it.size > 8 } ?: return null
-        val sent = ByteBuffer.wrap(bytes).getLong()
+        val bytes = sealed.readBytes()?.takeIf { it.size > Long.SIZE_BYTES } ?: return null
+        val sent = Buffer().apply { write(bytes, 0, Long.SIZE_BYTES) }.readLong()
+        if (sent <= number) return null
 
-        return try {
-            if (sent > number) String(cipher(Cipher.DECRYPT_MODE, sent).doFinal(bytes, 8, bytes.size - 8)).also { number = sent } else null
-        } catch (forged: GeneralSecurityException) {
-            null
-        }
+        return decrypted(key, nonceOf(0, sent), bytes.copyOfRange(Long.SIZE_BYTES, bytes.size))?.decodeToString()?.also { number = sent }
     }
 }
 
@@ -121,10 +106,10 @@ private class SealedLine(private val line: Connection, private val inbox: Receiv
     override suspend fun close() = line.close()
 }
 
-private fun ByteArray.written(): String = Base64.getEncoder().encodeToString(this)
+private fun ByteArray.written(): String = Base64.encode(this)
 
 private fun String.readBytes(): ByteArray? = try {
-    Base64.getDecoder().decode(this)
+    Base64.decode(this)
 } catch (notBase64: IllegalArgumentException) {
     null
 }

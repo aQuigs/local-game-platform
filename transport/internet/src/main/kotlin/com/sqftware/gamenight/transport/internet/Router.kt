@@ -2,8 +2,10 @@ package com.sqftware.gamenight.transport.internet
 
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.invitation
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.decrementAndFetch
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 
 // How long before a door shuts the next is opened: time for a relay that is down to come back, and for guests to follow
 private val AHEAD = 10.minutes
@@ -40,13 +43,14 @@ class OpenedByHand(private val address: String) : Router {
 }
 
 /** Keeps a door open, however long each lasts: another is opened before it shuts. [onOpen] is told of each. Fails once none is open. */
+@OptIn(ExperimentalAtomicApi::class)
 internal suspend fun Router.keepOpen(port: Int, onOpen: (Door) -> Unit): Unit = coroutineScope {
-    val doors = AtomicInteger()
+    val doors = AtomicInt(0)
 
     fun openDoor(): Job = launch {
         try {
             opening(port) { door ->
-                doors.incrementAndGet()
+                doors.incrementAndFetch()
                 onOpen(door)
 
                 try {
@@ -58,12 +62,12 @@ internal suspend fun Router.keepOpen(port: Int, onOpen: (Door) -> Unit): Unit = 
                         }
                     }
                 } finally {
-                    doors.decrementAndGet()
+                    doors.decrementAndFetch()
                 }
             }
             throw IOException("The way in has shut, and there was no other")
         } catch (shut: IOException) {
-            if (doors.get() == 0) throw shut
+            if (doors.load() == 0) throw shut
         }
     }
 

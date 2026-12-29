@@ -17,12 +17,19 @@ import com.sqftware.gamenight.transport.socket.freePort
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.ServerSocket
+import java.net.Socket
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.concurrent.thread
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
@@ -45,6 +52,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+private const val MUCH = 20 * 1024 * 1024
 
 /** Against a server of the test's own on this machine, which answers as Pinggy's is said to. */
 class PinggyTest {
@@ -107,7 +116,10 @@ class PinggyTest {
     private suspend fun <T> open(whileOpen: suspend (String) -> T) = internet.open("Ann", address = null, room::serve, whileOpen = whileOpen)
 
     @After
-    fun unplug() = server.stop(true)
+    fun unplug() {
+        server.stop(true)
+        talker.close()
+    }
 
     @Test
     fun aGuestIsSeatedThroughIt() = runBlocking(Dispatchers.Default) {
@@ -160,6 +172,55 @@ class PinggyTest {
             server.stop(true)
             assertEquals(Invitation.Failed, invites.receive())
         }
+    }
+
+    /** Says [MUCH] to whoever comes. */
+    private val talker = ServerSocket(0).also { all ->
+        thread(isDaemon = true) {
+            runCatching {
+                while (true) {
+                    val line = all.accept()
+                    thread(isDaemon = true) { runCatching { line.use { it.getOutputStream().write(ByteArray(MUCH)) } } }
+                }
+            }
+        }
+    }
+
+    private fun load(door: Door) = Socket("127.0.0.1", door.port).use { it.getInputStream().transferTo(OutputStream.nullOutputStream()) }
+
+    @Test
+    fun guestsLoadMuchAtOnce() = runBlocking(Dispatchers.Default) {
+        repeat(3) {
+            pinggy.opening(talker.localPort) { door ->
+                assertEquals(List(4) { MUCH.toLong() }, List(4) { async(Dispatchers.IO) { load(door) } }.awaitAll())
+            }
+        }
+    }
+
+    // What nobody catches closes the app on a phone
+    @Test
+    fun itsHangingUpWhileGuestsLoadIsCaught() = runBlocking(Dispatchers.Default) {
+        val uncaught = ConcurrentLinkedQueue<Throwable>()
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, failure -> uncaught += failure }
+
+        try {
+            // It takes some luck to fail
+            repeat(25) {
+                val failure = runCatching {
+                    pinggy.opening(talker.localPort) { door ->
+                        repeat(12) { launch(Dispatchers.IO) { runCatching { load(door) } } }
+                        delay(100)
+                        server.activeSessions.forEach { it.close(true) }
+                        awaitCancellation()
+                    }
+                }.exceptionOrNull()
+                assertTrue("$failure", failure is IOException)
+            }
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
+        assertEquals(emptyList<Throwable>(), uncaught.toList())
     }
 
     @Test
