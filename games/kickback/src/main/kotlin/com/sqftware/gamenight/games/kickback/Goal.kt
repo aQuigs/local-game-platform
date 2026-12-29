@@ -171,15 +171,15 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
 
     fun knockedBack(): Progress = copy(finished = finished - 1, lost = lost + order[finished - 1])
 
-    /** As it lies on the table: what is finished is lit, with a lock on what cannot be lost, or in red if it [wasHit] and has only just lost it, and what comes after the current goal is to look past. */
-    fun laid(id: PileId, long: Int, wasHit: Boolean = false): PileView = PileView(
+    /** As it lies on the table: what is finished is lit, with a lock on what cannot be lost, or in red if it was [setBack] so many just now, and what comes after the current goal is to look past. */
+    fun laid(id: PileId, long: Int, setBack: Int = 0): PileView = PileView(
         id,
         "Goals",
         PileLayout.ROW,
         order.map { it.card(long) }.faces,
         deck = Deck.GOALS,
-        faded = (finished + 1 until order.size).toSet(),
-        glow = (0 until finished).associateWith { Glow.WON } + if (wasHit) mapOf(finished to Glow.THREATENED) else emptyMap(),
+        faded = (finished + maxOf(1, setBack) until order.size).toSet(),
+        glow = (0 until finished).associateWith { Glow.WON } + (finished until finished + setBack).associateWith { Glow.THREATENED },
         tags = order.indices.filter(::isLocked).associateWith { Tag("🔒") },
     )
 

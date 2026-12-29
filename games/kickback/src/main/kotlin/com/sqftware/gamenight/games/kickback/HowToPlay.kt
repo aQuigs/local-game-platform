@@ -63,7 +63,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
         shows = jumpAhead(rules),
     ),
     Lesson(
-        "A set finishes your current goal and as many of those right after it as it has in it, one after the other. It never finishes Jump Ahead and your final goal together.",
+        "A set finishes your current goal and as many of those right after it as it has in it, one after the other, but never Jump Ahead and your final goal together. It also knocks someone back again for as long as the goal they fall back to is in it.",
         title = "Several goals at once",
         shows = finishingSeveral(rules),
     ).takeIf { rules[severalOption] },
@@ -121,13 +121,13 @@ private fun jumpAhead(rules: Rules) = Illustration(
 
 private fun theirs(rules: Rules) = Progress().finishing(rules[lockOption]).finishing(rules[lockOption])
 
-private fun Progress.alone(rules: Rules, wasHit: Boolean = false) = TableView(listOf(laid(PileId("goals"), rules.long, wasHit)))
+private fun Progress.alone(rules: Rules, setBack: Int = 0) = TableView(listOf(laid(PileId("goals"), rules.long, setBack)))
 
 private fun knockingBack(rules: Rules) = Illustration(
     listOf(
         Scene(fan(cards("5H 6C 7D 8S 9H").take(rules.long)), "You play a straight"),
         Scene(theirs(rules).alone(rules), "Another player was on it"),
-        Scene(theirs(rules).knockedBack().alone(rules, wasHit = true), "They go back a goal"),
+        Scene(theirs(rules).knockedBack().alone(rules, setBack = 1), "They go back a goal"),
     ),
     "You play a straight. Another player has finished two pair and three of a kind, and is on the straight. Now they have only finished two pair, and have to do three of a kind again.",
     inOrder = true,

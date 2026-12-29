@@ -572,6 +572,28 @@ class KickbackTest {
         three.assertTold("finishes a full house, three of a kind and two pair and knocks back {1}!", a, Sound.BUST)
     }
 
+    @Test
+    fun aHouseRuleHasASetKnockSomeoneBackForAsLongAsTheGoalTheyFallBackToIsInIt() {
+        val house = "7C 7H 7S 2C 2D"
+        fun state(vararg theirs: Goal, finished: Int, lost: Set<Goal> = emptySet(), several: Boolean = true) =
+            game("$house 5H 6H 8D 10D JC QS", "6H", progress = listOf(on(FLUSH), Progress(theirs.toList(), finished, lost)), rules = Rules.DEFAULT.with(Kickback.severalOption, several))
+
+        val twice = state(TWO_PAIR, FULL_HOUSE, THREE_OF_A_KIND, FLUSH, STRAIGHT, finished = 2).playing(house)
+        twice.assertTold("knocks back {1} twice with a full house!", a, Sound.BUST)
+        assertEquals(0, twice.progress[1].finished)
+        val seen = twice.goalsSeen(of = b, by = a)
+        assertEquals("both that they lost, clearly", mapOf(0 to Glow.THREATENED, 1 to Glow.THREATENED) to setOf(2, 3, 4), seen.glow to seen.faded)
+        assertEquals("as many extra cards as for one", listOf(2, 0), twice.extra)
+
+        val thrice = state(FLUSH, TWO_PAIR, THREE_OF_A_KIND, FULL_HOUSE, STRAIGHT, finished = 3).playing(house)
+        thrice.assertTold("knocks back {1} 3 times with a full house!", a, Sound.BUST)
+        assertEquals(0, thrice.progress[1].finished)
+
+        assertEquals("with another between them", 2, state(FLUSH, TWO_PAIR, STRAIGHT, FULL_HOUSE, THREE_OF_A_KIND, finished = 3).playing(house).progress[1].finished)
+        assertEquals("a locked goal stays", 1, state(TWO_PAIR, THREE_OF_A_KIND, FULL_HOUSE, FLUSH, STRAIGHT, finished = 2, lost = setOf(TWO_PAIR)).playing(house).progress[1].finished)
+        assertEquals("not by default", 1, state(TWO_PAIR, THREE_OF_A_KIND, FULL_HOUSE, FLUSH, STRAIGHT, finished = 2, several = false).playing(house).progress[1].finished)
+    }
+
     /** A game of [dealt], where seat a is on [mine] and the others are on [theirs], all of them with one goal finished. */
     private fun gameOf(held: String, mine: Goal, vararg theirs: Goal, dealt: List<Goal>) =
         game(held, *Array(theirs.size) { "6H" }, progress = (listOf(mine) + theirs).map { on(it, finished = 1, goals = dealt) })
@@ -795,7 +817,7 @@ class KickbackTest {
         val told = Kickback.results(state, 2, a to pair, a to state.making(pair).play("7H 7C 7S 2C 2D"))
 
         assertEquals(listOf(1, 0), told.line("Players knocked back"))
-        assertEquals(listOf(0, 1), told.line("Times knocked back"))
+        assertEquals(listOf(0, 1), told.line("Goals lost"))
         assertEquals(listOf(1, 0), told.line("Turns with two or more goals finished"))
         assertEquals("whoever won is on none", listOf(null, 1), told.line("Current goal at the end"))
     }

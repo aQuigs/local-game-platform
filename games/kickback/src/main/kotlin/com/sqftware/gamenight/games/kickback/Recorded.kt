@@ -4,15 +4,16 @@ import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.moved
 
 /** Shown once Bea has knocked Ann back. */
-internal val recorded = recording(still = 19)
+internal val recorded = recording(still = 20)
 
 /** Shown as Cy is about to knock Bea back, and then finishes a goal too. */
-internal val glimpsed = recording(still = 24)
+internal val glimpsed = recording(still = 25)
 
 /** The first turn of each of three players, from a deal where all of them have a set to play and two knock someone back, for a newcomer to watch. */
 private fun recording(still: Int) = Recording(seats = 3, seed = 17306, still, "Everyone gets 9 cards. Three goals are for everyone, and each player picks two more.", listOf(
     moved(0, """{"type":"pointat","pile":{"name":"offer","seat":0},"position":3}""", "Ann picks Jump Ahead. The set for Ann's final goal will finish it."),
     moved(0, """{"type":"pointat","pile":{"name":"offer","seat":0},"position":0}""", "Ann picks a flush too, which comes last."),
+    moved(0, """{"type":"swap","from":{"name":"goals","seat":0},"position":2,"with":{"name":"goals","seat":0},"other":3}""", "Jump Ahead has to be one of the first three goals, so it swaps places with six evens."),
     moved(0, """{"type":"say","word":"Ready"}""", "Ann is ready, but nobody sees those goals yet."),
     moved(1, """{"type":"pointat","pile":{"name":"offer","seat":1},"position":2}""", "Bea picks Kicker, which a set for another player's current goal will finish."),
     moved(1, """{"type":"pointat","pile":{"name":"offer","seat":1},"position":1}""", "Bea picks three pair too."),

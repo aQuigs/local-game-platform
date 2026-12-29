@@ -19,6 +19,6 @@ internal object Mended : JsonTransformingSerializer<KickbackState>(KickbackState
         if ("isEnding" !in state) return element
         val table = state.getValue("table").jsonObject
 
-        return JsonObject(state - "isEnding" + ("table" to JsonObject(table + ("piles" to JsonArray(table.getValue("piles").jsonArray + piles)))))
+        return JsonObject(state - "isEnding" - "hit" + ("table" to JsonObject(table + ("piles" to JsonArray(table.getValue("piles").jsonArray + piles)))))
     }
 }
