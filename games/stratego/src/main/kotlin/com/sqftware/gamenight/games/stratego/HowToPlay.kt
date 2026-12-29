@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
@@ -13,27 +14,30 @@ import com.sqftware.gamenight.table.SoldierRole
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
+import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.part
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.square
 
 private val red = Seat(0)
 
 internal fun lessons(rules: Rules): List<Lesson> {
     val lowIsBest = rules[Stratego.lowOption]
+    val hasCastle = rules[Stratego.castleOption]
     fun mark(role: SoldierRole) = role.mark(lowIsBest)
 
     val (high, low, even) = listOf(SoldierRole.COLONEL, SoldierRole.CAPTAIN, SoldierRole.MAJOR)
 
     return listOf(
-        Lesson("With two players, capture the other player's flag. With three or four, be the first to put your own flag on the castle."),
+        Lesson(if (hasCastle) "With two players, capture the other player's flag. With three or four, be the first to put your own flag on the castle." else "Capture the other player's flag. With three or four players, be the last one still in."),
         Lesson(
-            "You each have ${army.values.sum()} pieces, and can't see which is which of the other player's. First arrange your army. Tap any two pieces to swap them, or drag one onto the other. You can also shuffle them all.",
+            "With two players, you each have ${army.values.sum()} pieces, and can't see which is which of the other player's. First arrange your army. Tap any two pieces to swap them, or drag one onto the other. You can also shuffle them all.",
             title = "Your army",
             shows = roster(army, rules),
         ),
         Lesson(
             "Red goes first. On your turn, move one piece one square forward, backward or sideways, but not into the lakes. Scouts (${mark(SoldierRole.SCOUT)}) can go any distance in a straight line. Flags and bombs never move. " +
-                "The dots show where the scout and the sergeant (${mark(SoldierRole.SERGEANT)}) here can go. You can't move a piece back and forth between the same two squares more than three times in a row, or five with three or four players.",
+                "The dots show where the scout and the sergeant (${mark(SoldierRole.SERGEANT)}) here can go. You can't move a piece back and forth between the same two squares more than three times in a row${if (hasCastle) ", or five with three or four players" else ""}.",
             title = "Your turn",
             shows = steps(rules),
         ),
@@ -55,9 +59,29 @@ internal fun lessons(rules: Rules): List<Lesson> {
                 fight(SoldierRole.MARSHAL, SoldierRole.SPY, lowIsBest, "The marshal attacks the spy, and wins."),
             ),
         ),
-        Lesson("You also win if the other player can't move. After ${Stratego.QUIET} turns each without an attack, it's a draw.", title = "Other endings with two players"),
-    ) + siegeLessons(rules)
+        Lesson("With two players, you also win if the other player can't move. It's a draw if nobody can move, or after ${Stratego.QUIET} turns each without an attack.", title = "Other endings"),
+    ) + if (hasCastle) siegeLessons(rules) else lastingLessons(rules)
 }
+
+/** Where the armies start with three players and with four. */
+internal fun boards(rules: Rules) = Illustration(
+    later {
+        listOf(3, 4).map { players -> Stratego.start(players, rules, seed = 4).run { copy(ready = seats.toSet()) }.let { Scene(Stratego.view(it, it.red).part(0..199, 0..199), "$players players") } }
+    },
+    "With three players, the armies are red, green and blue, clockwise around the board. With four, they are red, green, blue and yellow.",
+)
+
+/** Red's turn with four armies, with these soldiers and one far off for the others. */
+internal fun amongFour(rules: Rules, vararg soldiers: Pair<String, Man>): StrategoState {
+    val men = (soldiers.toList() + ("o11" to Man(Seat(3), SoldierRole.SCOUT)) + ("k15" to Man(Seat(2), SoldierRole.SCOUT))).associate { (name, man) -> square(name) to man }
+    val none = seats(4).map { emptyList<Nothing>() }
+
+    return StrategoState(red, rules, men, seed = 0, ready = seats(4).toSet(), steps = none, lost = none, said = null)
+}
+
+internal fun StrategoState.playing(from: PileId, to: PileId) = Stratego.choices(this, turn).first { (it.move as? Move.Play)?.run { this.from == from && this.to == to } == true }.run { effect(move) }
+
+internal fun StrategoState.settled() = generateSequence(this) { Stratego.onward(it) }.last()
 
 /** How many of each [army] has, the highest first. */
 internal fun roster(army: Map<SoldierRole, Int>, rules: Rules): Illustration {

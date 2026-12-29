@@ -34,9 +34,9 @@ import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Traits
-import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
@@ -88,8 +88,10 @@ data class StrategoState(
     /** Every seat, if it is a draw. */
     val winners: Set<Seat> = emptySet(),
     val said: Notice? = Notice("goes first", red),
-    /** Only where there are more than two armies. */
+    /** Only where there is a castle. */
     val siege: Siege? = null,
+    /** Who is out among more than two, whose soldiers stay where they are, the first first. */
+    val out: List<Seat> = emptyList(),
 ) {
     val seats: List<Seat> get() = seats(lost.size)
     val isReady: Boolean get() = ready.size == lost.size
@@ -99,20 +101,21 @@ data class StrategoState(
 }
 
 /**
- * Stratego: two seats move armies whose soldiers only their own side can tell apart, to find and take the other's flag. With three or four, it is Stratego 4,
- * where each tries to be first to put its own flag on the castle in the middle ([Siege]).
+ * Stratego: seats move armies whose soldiers only their own side can tell apart, to find and take the others' flags. By a house rule, three or four play Stratego 4
+ * instead, where each tries to be first to put its own flag on the castle in the middle ([Siege]).
  */
 object Stratego : Game<StrategoState> {
     val lowOption = RuleOption.Switch("stratego.low", "Low numbers win, as in old sets", default = false)
     val teamsOption = RuleOption.Switch("stratego.teams", "Teams of two, with 4 players", default = false)
+    val castleOption = RuleOption.Switch("stratego.castle", "Castle, with 3 or 4 players", default = false)
 
     override val name = "Stratego"
     override val overview = "Hidden armies face each other. Find and capture the flag, without knowing which piece is a scout, a bomb or the marshal until you attack it."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val serializer = StrategoState.serializer()
-    override val wire = 298
+    override val wire = 299
     override val players = 2..4
-    override val options = listOf(lowOption, teamsOption)
+    override val options = listOf(lowOption, teamsOption, castleOption)
     override val category = GameCategory.BOARD
     override val inPlay get() = recorded
     override val hasHands = true
@@ -136,10 +139,11 @@ object Stratego : Game<StrategoState> {
         val random = Random(seed)
         val seats = seats(players)
         val none = seats.map { emptyList<Nothing>() }
-        val state = StrategoState(seats.random(random), rules, emptyMap(), seed, steps = none, lost = none)
+        val field = StrategoState(seats.random(random), rules, emptyMap(), seed, steps = none, lost = none)
+        val state = if (players > 2 && rules[castleOption]) field.copy(siege = Siege(seats.map { Ground.of(players, hasCastle = true).flag(field.army(it)) })) else field
         val armies = seats.fold(emptyMap<Square, Man>()) { men, seat -> men + state.mustered(seat, random) }
 
-        return state.copy(men = armies, seed = random.nextLong(), siege = state.ground?.let { ground -> Siege(seats.map { ground.flag(state.army(it)) }) })
+        return state.copy(men = armies, seed = random.nextLong())
     }
 
     override fun choices(state: StrategoState, seat: Seat): List<Choice<StrategoState>> = when {
@@ -147,26 +151,28 @@ object Stratego : Game<StrategoState> {
         state.siege?.recruiter != null -> if (seat == state.siege.recruiter) state.recruits(seat) else emptyList()
         else -> {
             // A draw is for two to agree on
-            val talk = if (state.siege != null) emptyList() else state.talk.choices(seat, state.turn, said = { talk, how -> state.copy(talk = talk, said = how) }, agreed = { state.drawn("It's a draw") })
+            val talk = if (state.lost.size > 2) emptyList() else state.talk.choices(seat, state.turn, said = { talk, how -> state.copy(talk = talk, said = how) }, agreed = { state.drawn("It's a draw") })
 
             if (seat != state.turn || state.talk.isOffered) talk else state.open(seat).map { step -> Move.Play(step.from.pile, listOf(0), step.to.pile).then { state.stepped(step) } } + state.leaving(seat) + talk
         }
     }
 
-    override fun onward(state: StrategoState): StrategoState? = state.fight?.let { if (it.to in state.men) state.fought(it) else state.advanced(it) }
+    override fun onward(state: StrategoState): StrategoState? =
+        state.fight?.let { if (it.to in state.men) state.fought(it) else state.advanced(it) } ?: if (state.isStuck) state.run { copy(out = out + turn, said = Notice("can't move, and is out", turn)).passed() } else null
 
     /** For long enough to see who fought whom. */
     override fun pause(state: StrategoState): Duration = if (state.last?.to in state.men) 2.5.seconds else 0.5.seconds
 
-    override fun outcome(state: StrategoState): Outcome? = state.sides.wonBy(state.winners)
+    override fun outcome(state: StrategoState): Outcome? =
+        if (state.isInTeams) state.sides.wonBy(state.winners) else wonBy(state.winners, state.lost.size) { seat -> state.out.indexOf(seat).takeIf { it >= 0 } ?: state.out.size }
 
-    override val resigning = Resigning<StrategoState>(room = { it.isReady && !it.talk.isOffered }, stillIn = { it.standing }) { state, by -> state.copy(winners = state.side(by)) }
+    override val resigning = Resigning<StrategoState>(room = { it.isReady && !it.talk.isOffered }, stillIn = { it.stillIn }) { state, by -> state.copy(winners = state.side(by)) }
 
     override val stats: Stats<StrategoState> = Stats(
         count("Attacks") { seat -> before.turn == seat && fight != null },
         count("Attacks won") { seat -> before.turn == seat && fight?.let { it.from in after.men && it.to !in after.men } == true },
         count("Walked into bombs") { seat -> before.turn == seat && fight?.let { before.men.getValue(it.to).role == SoldierRole.BOMB && it.from !in after.men } == true },
-        atTheEnd("Bombs defused") { seat -> lost.filterIndexed { index, _ -> index != seat.index }.sumOf { roles -> roles.count { it == SoldierRole.BOMB } } },
+        count("Bombs defused") { seat -> before.turn == seat && fight?.let { before.men.getValue(it.to).role == SoldierRole.BOMB && it.from in after.men } == true },
         count("Pieces brought back") { seat -> before.siege?.recruiter == seat && before.lost != after.lost },
         atTheEnd("Pieces lost") { seat -> lost[seat.index].size },
     )
@@ -188,7 +194,7 @@ object Stratego : Game<StrategoState> {
         return TableView(
             state.field.spaces.map { state.seen(it, seat) } + state.flags(seat) + lost,
             state.heard(seat),
-            state.seats.map { Fact(state.color(it).title, seats = setOf(it)) } + state.siege?.wins.orEmpty().mapIndexed { index, wins -> Fact("Wins", "$wins/${Siege.ENOUGH}", setOf(Seat(index))) },
+            state.seats.map { Fact(state.color(it).title, seats = setOf(it)) } + state.siege?.wins.orEmpty().mapIndexed { index, wins -> Fact("Wins", "$wins/${Siege.ENOUGH}", setOf(Seat(index))) } + state.out.map { Fact("Out", seats = setOf(it)) },
             partners = state.side(seat) - seat,
             board = ground?.print,
             turned = ground?.print?.turnedFor(state.army(seat)) ?: 0,
@@ -204,7 +210,7 @@ object Stratego : Game<StrategoState> {
         val glow = if (isFighting) Glow.THREATENED else Glow.MOVED.takeIf { isLast }
         val cell = ground?.cell(space, army(seat)) ?: board.cell(space, isTurned = seat.index == 1, Shade.FIELD)
 
-        return space.holding(man?.let { soldier(it.seat, it.role.takeIf { isShown }) }, PieceKind.SOLDIER, cell, glow)
+        return space.holding(man?.let { soldier(it.seat, it.role.takeIf { isShown }) }, PieceKind.SOLDIER, cell, glow).copy(faded = if (man?.seat in out) setOf(0) else emptySet())
     }
 
     /** The flags as [seat] sees them, over whoever has them. */
@@ -228,29 +234,38 @@ object Stratego : Game<StrategoState> {
         else -> (seats - ready).let { if (it.size == 1) Notice("is still arranging", it.single()) else Notice("The others are still arranging") }
     }
 
-    private val StrategoState.ground get() = if (lost.size > 2) Siegeground.of(lost.size) else null
+    private val StrategoState.ground get() = if (lost.size > 2) Ground.of(lost.size, hasCastle = siege != null) else null
 
     private val StrategoState.field: Field get() = ground ?: Meadow
 
     /** Which it is of the armies around the field, clockwise from the one that goes first. */
     private fun StrategoState.army(seat: Seat) = (seat.index - red.index).mod(lost.size)
 
-    private fun StrategoState.color(seat: Seat) = (if (siege == null) colorsOfTwo else colors)[army(seat)]
+    private fun StrategoState.color(seat: Seat) = (if (lost.size == 2) colorsOfTwo else colors)[army(seat)]
+
+    private val StrategoState.isInTeams get() = lost.size == 4 && rules[teamsOption]
 
     /** Those who win together. */
-    private val StrategoState.sides: List<Set<Seat>> get() = if (lost.size == 4 && rules[teamsOption]) partners else seats.map(::setOf)
+    private val StrategoState.sides: List<Set<Seat>> get() = if (isInTeams) partners else seats.map(::setOf)
 
     private fun StrategoState.side(seat: Seat): Set<Seat> = sides.first { seat in it }
 
-    /** Who has any soldiers left. */
-    private val StrategoState.standing: Set<Seat> get() = men.values.mapTo(mutableSetOf()) { it.seat }
+    /** Who has any soldiers left, and is not out. */
+    private val StrategoState.stillIn: Set<Seat> get() = men.values.mapTo(mutableSetOf()) { it.seat } - out.toSet()
+
+    /** The sides that may still win. */
+    private val StrategoState.sidesLeft: List<Set<Seat>> get() = stillIn.let { seats -> sides.filter { side -> side.any(seats::contains) } }
 
     private fun StrategoState.soldier(seat: Seat, role: SoldierRole?) = Soldier(color(seat), role, rules[lowOption])
 
     /** How many of each kind [seat] has lost, the highest first. */
     private fun StrategoState.gone(seat: Seat): List<Pair<SoldierRole, Int>> = lost[seat.index].groupingBy { it }.eachCount().toList().sortedByDescending { (role) -> role }
 
-    private fun StrategoState.mustered(seat: Seat, random: Random) = ground?.run { arranged(seat, home(army(seat)), camp(army(seat)), random) } ?: arranged(seat, random)
+    private fun StrategoState.mustered(seat: Seat, random: Random): Map<Square, Man> {
+        val home = ground?.home(army(seat)) ?: return arranged(seat, army, board.squares.take(army.values.sum()).map { if (seat.index == 0) it else Square(it.column, 9 - it.row) }, files = 10, random)
+
+        return if (siege == null) arranged(seat, smallArmy, home, FILES, random) else arranged(seat, besiegers, home, FILES, random, empty = camp(seat))
+    }
 
     private fun StrategoState.arranging(seat: Seat): List<Choice<StrategoState>> {
         val own = men.filterValues { it.seat == seat }.toList()
@@ -367,7 +382,11 @@ object Stratego : Game<StrategoState> {
 
     /** Once the soldier of the turn stands where its [step] ends, for which it may have [won][hasWon] a fight. */
     private fun StrategoState.entered(step: Step, hasWon: Boolean): StrategoState {
-        if (siege == null) return if (SoldierRole.FLAG in lost[turn.other.index]) copy(winners = setOf(turn), said = Notice("captures the flag!", turn, Sound.CHEER)) else passed()
+        if (siege == null) {
+            val fallen = seats.firstOrNull { SoldierRole.FLAG in lost[it.index] && it !in out } ?: return passed()
+
+            return if (lost.size == 2) copy(winners = setOf(turn), said = Notice("captures the flag!", turn, Sound.CHEER)) else copy(out = out + fallen, said = Notice("captures the ${color(fallen).word} flag!", turn, Sound.CHEER)).passed()
+        }
 
         // A rival's from its carrier, or anyone's that a rival left there
         val hasFlag = siege.on(step.to).any { (hasWon && it !in side(turn)) || siege.leftBy[it]?.let { by -> by !in side(turn) } == true }
@@ -394,17 +413,22 @@ object Stratego : Game<StrategoState> {
 
     private fun StrategoState.passed(): StrategoState {
         val next = copy(talk = Talk(), siege = siege?.run { copy(leftBy = leftBy.filterKeys { flags[it.index] !in men }, isLeaving = false, recruiter = null) })
-        val able = List(lost.size) { turn.after(lost.size, steps = it + 1) }.firstOrNull { next.open(it).isNotEmpty() }
-        val left = sides.filter { side -> side.any(standing::contains) }
+        val order = stillIn.inTurnAfter(turn)
+        val able = order.firstOrNull { next.open(it).isNotEmpty() }
 
         return when {
-            siege != null && left.size == 1 -> next.copy(winners = left.single(), said = Notice("wins, with the last army left", left.single().first()))
+            sidesLeft.size == 1 -> next.copy(winners = sidesLeft.single(), said = Notice("wins, with the others out", stillIn.first(), Sound.CHEER))
             able == null -> next.drawn("It's a draw, since nobody can move")
-            siege == null && able == turn -> next.copy(winners = setOf(turn), said = Notice("wins, since ${color(turn.other).title} can't move", turn))
-            quiet >= QUIET * standing.size -> next.drawn("It's a draw, after $QUIET turns each without an attack")
-            else -> next.copy(turn = able)
+            lost.size == 2 && able == turn -> next.copy(winners = setOf(turn), said = Notice("wins, since ${color(turn.other).title} can't move", turn))
+            quiet >= QUIET * stillIn.size -> next.drawn("It's a draw, after $QUIET turns each without an attack")
+            // Over a castle, whoever can't move only misses their turn
+            else -> next.copy(turn = if (siege == null) order.first() else able)
         }
     }
 
-    private fun StrategoState.drawn(how: String) = copy(winners = seats.toSet(), said = Notice(how))
+    /** Whether whoever's turn it is can't move, and so goes out. */
+    private val StrategoState.isStuck get() = isReady && winners.isEmpty() && siege == null && open(turn).isEmpty()
+
+    /** Of those still in, or of everyone where the last of them took each other. */
+    private fun StrategoState.drawn(how: String) = copy(winners = sidesLeft.ifEmpty { sides }.flatten().toSet(), said = Notice(how))
 }

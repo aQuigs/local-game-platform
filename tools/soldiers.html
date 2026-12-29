@@ -2,17 +2,13 @@
 <!--
 Draws the pieces of four toy armies, as the old American ones of Stratego look: tablets with a castle's top, stamped in foil. There is a row for
 each army, then one for each with its numbers as in old sets, from the marshal's 1 to a scout's 9, and a column for each SoldierRole, and then for the back of any.
-tools/vectors.py writes it as app/src/main/res/raw/soldiers.svg, on a Mac, for its Impact, and soldiers.html?small as soldiers_small.svg: the same for where a piece is small, with nothing but its
-number, as large as that gets.
+tools/vectors.py writes it as app/src/main/res/raw/soldiers.svg, on a Mac, for its Impact.
 -->
 <title>soldiers</title>
 <body style="margin: 0; width: max-content; background: #6db84a">
 <script type="module">
-const isSmall = location.search === '?small';
-if (isSmall) document.title = 'soldiers_small';
-
-// How wide a picture is
-const SIZE = isSmall ? 96 : 144;
+// How wide a picture is, and the tablet in it
+const SIZE = 144;
 
 const ARMIES = [
     { light: '#e0463c', body: '#c2231f', dark: '#7a100e', foil: ['#fff0bf', '#e8c873', '#b8913c'] },
@@ -57,8 +53,8 @@ function tablet({ light, body, dark, foil, lowIsBest }, figure, id) {
     const stamped = !figure ? `
         <path d="M32 42h62v78h-62z" fill="none" stroke="${dark}" stroke-width="3" opacity=".5"/><path d="M34 44h62v78h-62z" fill="none" stroke="${light}" stroke-width="2" opacity=".45"/>
         ${[52, 68, 84, 100].map((y, row) => `<path d="M36 ${y + 14}h54M${row % 2 ? 50 : 63} ${y}v14${row % 2 ? `M76 ${y}v14` : ''}" stroke="${dark}" stroke-width="2.4" opacity=".42" fill="none"/>`).join('')}` : `
-        ${mark && isSmall ? '' : `<g transform="translate(${mark ? 37 : isSmall ? 17 : 25} ${mark ? 57 : isSmall ? 33 : 40}) scale(${mark ? .68 : isSmall ? .95 : .8})">${parts.map((each) => part(each, 1.6, dark)).join('')}${parts.map((each) => part(each, 0, `url(#foil${id})`)).join('')}</g>`}
-        ${[[1.6, dark], [0, `url(#foil${id})`]].map(([off, color]) => `<text ${isSmall ? `x="${64 + off}" y="${116 + off * 1.25}" text-anchor="middle" font-size="96"` : `x="${21 + off}" y="${59.7 + off * 1.25}" font-size="46"`} font-family="Impact" letter-spacing="${isSmall ? -3 : -1}" fill="${color}" stroke="${color}" stroke-width=".9">${mark}</text>`).join('')}`;
+        <g transform="translate(${mark ? 37 : 25} ${mark ? 57 : 40}) scale(${mark ? .68 : .8})">${parts.map((each) => part(each, 1.6, dark)).join('')}${parts.map((each) => part(each, 0, `url(#foil${id})`)).join('')}</g>
+        ${[[1.6, dark], [0, `url(#foil${id})`]].map(([off, color]) => `<text x="${21 + off}" y="${59.7 + off * 1.25}" font-family="Impact" font-size="46" letter-spacing="-1" fill="${color}" stroke="${color}" stroke-width=".9">${mark}</text>`).join('')}`;
 
     return `
         <defs>

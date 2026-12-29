@@ -665,7 +665,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 /* None lies on another, or its number would not be seen, so many take a second row */
 .far .soldiers .cards { flex-wrap: wrap; justify-content: center; row-gap: 2px; }
 .far .soldiers .slot { flex: none; width: var(--card); }
-.far .soldiers .slot > b { top: -7px; right: -7px; padding: 0 4px; font-size: .68rem; }
+.far .soldiers .slot > b { inset: auto -5px -2px auto; padding: 0 4px; font-size: .68rem; }
 /* Shorter than the app's `TallPhone`, there is no height for two lines of them */
 @media (max-height: 699px) {
     .grid:has(.in-rows):not(:has(> :nth-child(3))) { --abreast: var(--all) !important; flex-direction: row; justify-content: center; gap: 0; }
@@ -2482,8 +2482,7 @@ button.strewn .card { pointer-events: auto; }
 .painted .card.orb.lid { width: calc(var(--card) + 1px); height: calc(var(--card) * .7); border-radius: 0; background: linear-gradient(#d09a80 2%, #a5654a 8%, #8f5138 88%, #4e241a); }
 .card.orb.lid::before { content: none; }
 .card.soldier { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 16%; background: none; box-shadow: var(--ring, none); }
-/* Under 30px, as in the app, the first sheet has no size and the other shows, whose numbers are larger */
-.card.soldier::before { --large: clamp(0px, (var(--card) - 30px) * 9999, 99999px); --small: calc(99999px - var(--large)); content: ""; position: absolute; inset: -7.5%; background: url(soldiers.svg), url(soldiers_small.svg); background-position: calc(var(--role) * 100% / 13) calc(var(--row) * 100% / 7); background-size: min(1400%, var(--large)) min(800%, var(--large)), min(1400%, var(--small)) min(800%, var(--small)); }
+.card.soldier::before { content: ""; position: absolute; inset: -7.5%; background: url(soldiers.svg) calc(var(--role) * 100% / 13) calc(var(--row) * 100% / 7) / 1400% 800%; }
 
 /* A picture has room in it for a shadow */
 .card.block { --block: calc(var(--card) * var(--piece, 1)); flex: none; width: var(--block); height: calc(var(--block) * 1.2); margin: 0; border: 0; border-radius: 30% / 25%; background: none; box-shadow: var(--ring, none); }
@@ -2545,6 +2544,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .card.dim { filter: brightness(.6); }
 /* One faded where it lies, as one aimed at, is to be made out over the board */
 .cell.stack .card.token.dim { opacity: .8; filter: none; }
+.card.soldier.dim { opacity: .65; filter: none; }
 /* Where a move here has put it, once the host is slow to confirm that, as in the app's Unsure.kt */
 .unsure { animation: unsure .2s forwards; }
 @keyframes unsure { to { opacity: .65; } }

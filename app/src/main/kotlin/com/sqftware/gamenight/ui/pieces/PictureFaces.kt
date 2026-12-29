@@ -199,6 +199,8 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.CHESS_FOR_FOUR -> R.raw.chess_for_four
         PrintedBoard.STRATEGO_FOR_THREE -> R.raw.stratego_for_three
         PrintedBoard.STRATEGO_FOR_FOUR -> R.raw.stratego_for_four
+        PrintedBoard.STRATEGO_LAKE_FOR_THREE -> R.raw.stratego_lake_for_three
+        PrintedBoard.STRATEGO_LAKE_FOR_FOUR -> R.raw.stratego_lake_for_four
     }
 
     file?.let { PictureSheet(it) }
