@@ -205,7 +205,7 @@ class StrategoTest : GameContract<StrategoState>(Stratego) {
 
     @Test
     fun manyTurnsWithoutAnAttackAreADraw() {
-        val quiet = turn(mapOf("e1" to CAPTAIN), mapOf("j9" to CAPTAIN)).copy(quiet = Stratego.QUIET - 1)
+        val quiet = turn(mapOf("e1" to CAPTAIN), mapOf("j9" to CAPTAIN)).copy(quiet = 2 * Stratego.QUIET - 1)
 
         assertEquals(outcomeOf(listOf(setOf(ann, bob))), Stratego.outcome(quiet.step("e1", "e2")))
     }
@@ -223,9 +223,8 @@ class StrategoTest : GameContract<StrategoState>(Stratego) {
             val state = match.state
             if (state.fight != null || state.winners.isNotEmpty()) continue
 
-            for (seat in seats(2)) {
-                val (theirs, own) = state.men.entries.partition { it.value.seat != seat }
-                val mixed = own.associate { it.key to it.value } + theirs.map { it.key }.zip(theirs.map { it.value }.shuffled(Random(1)))
+            for (seat in state.seats) {
+                val mixed = state.men.entries.groupBy { it.value.seat }.flatMap { (owner, men) -> men.map { it.key }.zip(men.map { it.value }.let { if (owner == seat) it else it.shuffled(Random(1)) }) }.toMap()
                 val other = state.copy(men = mixed)
 
                 assertEquals(Stratego.view(state, seat), Stratego.view(other, seat))

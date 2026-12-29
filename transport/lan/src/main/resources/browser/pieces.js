@@ -474,12 +474,13 @@ function drawOrb(pile, position, looks = '') {
     return h('div', { class: `card man orb ${pile.kind} ${color ? '' : 'lid'} ${isMark ? 'mark' : ''} ${looks}`, style: `--dye: ${DYES.indexOf(color)}`, ...followed(pile, isMark ? `${color} mark` : color) });
 }
 
-// In the order of their columns in soldiers.svg, where the last is of a back. Its lower two rows are of the armies whose low numbers are best.
-const ROLES = ['FLAG', 'SPY', 'SCOUT', 'MINER', 'SERGEANT', 'LIEUTENANT', 'CAPTAIN', 'MAJOR', 'COLONEL', 'GENERAL', 'MARSHAL', 'BOMB', undefined];
+// In the order of their columns in soldiers.svg, where the last is of a back, and of its rows, of which the lower half is of the armies whose low numbers are best
+const ROLES = ['FLAG', 'SPY', 'SCOUT', 'MINER', 'SERGEANT', 'LIEUTENANT', 'CAPTAIN', 'MAJOR', 'COLONEL', 'GENERAL', 'MARSHAL', 'BOMB', 'CANNON', undefined];
+const ARMIES = ['RED', 'BLUE', 'GREEN', 'YELLOW'];
 
 function drawSoldier(pile, position, looks = '') {
     const { color, role, lowIsBest } = pile.pieces[position];
-    const row = (color === 'RED' ? 0 : 1) + (lowIsBest ? 2 : 0);
+    const row = ARMIES.indexOf(color) + (lowIsBest ? ARMIES.length : 0);
 
     return h('div', { class: `card man soldier ${looks}`, style: `--role: ${ROLES.indexOf(role)}; --row: ${row}`, ...followed(pile, `${color} ${role}`) });
 }
@@ -752,7 +753,7 @@ export const LOOKS = {
     CHIP: { ...ORB, spoken: ({ color }) => `${color} chip` },
     DISC: { draw: drawDisc, pile: '', pick: 'Click a piece', spoken: ({ size }) => `${DISC_SIZES[size]} piece` },
     CASINO_CHIP: { draw: drawCasinoChip, pile: '', aspect: 1 + THICK, isThick: true, pick: 'Pick a chip', spoken: ({ worth }) => `$${worth.toLocaleString('en-US')} chip` },
-    SOLDIER: { draw: drawSoldier, pile: '', pick: 'Click a piece', spoken: ({ color, role = 'piece' }) => `${color} ${role}` },
+    SOLDIER: { draw: drawSoldier, pile: 'soldiers', isInSquare: true, pick: 'Click a piece', spoken: ({ color, role = 'piece' }) => `${color} ${role}` },
     PIG: { draw: drawPig, pile: 'dice', spoken: ({ pose }) => `pig: ${POSES[pose]}` },
     PANEL: { draw: drawPanel, pile: '', pick: 'Click one', spoken: spokenPanel },
     WHEEL: { draw: (pile, position, looks) => drawPrizeWheel(pile, position, looks, dieAt(pile, position)), pile: '', spoken: ({ wedges, stop = 0 }) => `at ${wedges[stop].words}${wedges[stop].token ? ` with ${wedges[stop].token}` : ''}` },

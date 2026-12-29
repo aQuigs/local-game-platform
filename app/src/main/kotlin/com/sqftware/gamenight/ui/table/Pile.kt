@@ -285,8 +285,9 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
                     pile.place is PilePlace.Cell -> CountOver(count, card, over.size(card, card * pile.kind.look.aspect))
                     count == 1 -> Unit
                     // It would hide so small a piece, which then says nothing of what there are so many of
-                    card < SMALLEST_COUNTED -> Count(count, over.offset(card * 0.7f, -Gap), Alignment.TopStart)
-                    else -> Count(count, over.offset(Gap, -Gap).width(card))
+                    card < SMALLEST_COUNTED -> Count(count, over.zIndex(1f).offset(card * 0.7f, -Gap), Alignment.TopStart, margin = 3.dp)
+                    // Over the next piece, where there is little room between them
+                    else -> Count(count, over.zIndex(1f).offset(Gap, -Gap).width(card))
                 }
             }
             pile.counters[position]?.let {
@@ -617,7 +618,7 @@ private val SMALLEST_COUNTED = 32.dp
 
 /** How many cards a pile holds. On cards too small for it, it stands out past them, on the other side from where it is [aligned]. */
 @Composable
-internal fun Count(cards: Int, modifier: Modifier, aligned: Alignment = Alignment.TopEnd) {
+internal fun Count(cards: Int, modifier: Modifier, aligned: Alignment = Alignment.TopEnd, margin: Dp = 6.dp) {
     Text(
         cards.toString(),
         modifier
@@ -625,7 +626,7 @@ internal fun Count(cards: Int, modifier: Modifier, aligned: Alignment = Alignmen
             .padding(2.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(horizontal = 6.dp, vertical = 1.dp),
+            .padding(horizontal = margin, vertical = 1.dp),
         style = MaterialTheme.typography.pileName,
         softWrap = false,
     )

@@ -562,10 +562,13 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
         val box = lying.box
         if (lying.pile.kind == PieceKind.MODEL) return cornered(box.translate(by)) ?: from.pile
 
+        val to = under(at) { it is Touch.Whole }?.pile?.id
         val off = outlines.far(from.pile, at)
-        val isSlip = if (off == null) at in box && by.getDistance() < box.width / 2 else off == 0f || by.getDistance() < least.width / 2
+        // Spaces may be nearer to each other than a slip goes
+        val slip = if (to != null && touches.takesPick(to) && outlines.far(to, at) == 0f) minOf(least.width, box.width) else least.width
+        val isSlip = if (off == null) at in box && by.getDistance() < box.width / 2 else off == 0f || by.getDistance() < slip / 2
 
-        return if (isSlip) from.pile else under(at) { it is Touch.Whole }?.pile?.id
+        return if (isSlip) from.pile else to
     }
 
     /** A space that can be gone to, though a pawn stands before it. */

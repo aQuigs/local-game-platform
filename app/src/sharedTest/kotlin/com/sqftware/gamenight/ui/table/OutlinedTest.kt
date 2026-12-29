@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.change
 import com.sqftware.gamenight.drag
+import com.sqftware.gamenight.games.stratego.Stratego
 import com.sqftware.gamenight.games.tictactoe3d.TicTacToe3D
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
@@ -229,6 +230,21 @@ class OutlinedTest {
         for (to in ends) compose.drag(from, to)
         assertTrue("${ends.size} drops", ends.isNotEmpty())
         assertEquals(emptyList<Move>(), played)
+    }
+
+    @Test
+    fun aPieceIsDraggedToASpaceNearerThanASlipGoes() {
+        var match = Match.start(Stratego, players = 3, Rules.DEFAULT, seed = 1)
+        while (match.toAct.size > 1) match = checkNotNull(match.play(match.toAct.first(), Move.Say("Ready"), match.version))
+        match = checkNotNull(match.play(match.toAct.single(), Move.Say("Ready"), match.version))
+        val seat = match.toAct.single()
+        val snapshot = match.snapshot(seat)
+        compose.show { GameTable(TableUi(snapshot.view, List(3) { SeatUi(Seat(it), "Ann", toAct = Seat(it) == seat, here = Seat(it) == seat) }, mapOf(seat to snapshot.moves)), { _, move -> played += move }) }
+        val near = snapshot.moves.filterIsInstance<Move.Play>().filter { (bounds(it.from).center - bounds(it.to).center).getDistance() < 24 * compose.density.density }
+
+        for (move in near) compose.drag(bounds(move.from).center, bounds(move.to).center)
+        assertTrue("${near.size} steps", near.isNotEmpty())
+        assertEquals(near, played)
     }
 
     @Test

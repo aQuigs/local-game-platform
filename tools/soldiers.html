@@ -1,18 +1,24 @@
 <!doctype html>
 <!--
-Draws the pieces of two toy armies, as the old American ones of Stratego look: tablets with a castle's top, stamped in foil. There is a row for
+Draws the pieces of four toy armies, as the old American ones of Stratego look: tablets with a castle's top, stamped in foil. There is a row for
 each army, then one for each with its numbers as in old sets, from the marshal's 1 to a scout's 9, and a column for each SoldierRole, and then for the back of any.
-tools/vectors.py writes it as app/src/main/res/raw/soldiers.svg, on a Mac, for its Impact.
+tools/vectors.py writes it as app/src/main/res/raw/soldiers.svg, on a Mac, for its Impact, and soldiers.html?small as soldiers_small.svg: the same for where a piece is small, with nothing but its
+number, as large as that gets.
 -->
 <title>soldiers</title>
 <body style="margin: 0; width: max-content; background: #6db84a">
 <script type="module">
-// How wide a picture is, and the tablet in it
-const SIZE = 144;
+const isSmall = location.search === '?small';
+if (isSmall) document.title = 'soldiers_small';
+
+// How wide a picture is
+const SIZE = isSmall ? 96 : 144;
 
 const ARMIES = [
     { light: '#e0463c', body: '#c2231f', dark: '#7a100e', foil: ['#fff0bf', '#e8c873', '#b8913c'] },
     { light: '#5a66c8', body: '#2b3a9a', dark: '#141a52', foil: ['#ffffff', '#d5dae2', '#98a2b0'] },
+    { light: '#3f9a63', body: '#17683a', dark: '#07331a', foil: ['#fff0bf', '#e8c873', '#b8913c'] },
+    { light: '#ffe27a', body: '#ecb21f', dark: '#7d5205', foil: ['#7c4c14', '#5c340a', '#3e2104'] },
 ];
 
 // Each is a figure in a square of 100, where F is foil, and B what is cut out of it
@@ -35,6 +41,7 @@ const ROLES = {
     GENERAL: ['9', ...head, ['F', 'M6 46C20 4 80 -2 98 40C74 30 34 34 6 46Z'], ['B', 'M50 14A8 8 0 1 1 49.9 14Z'], ['F', 'M50 18A4 4 0 1 1 49.9 18Z'], ['B', 'M54 66C60 60 70 62 78 70C68 72 60 72 54 69Z'], ['B', 'M14 92L30 90L30 93L14 96Z']],
     MARSHAL: ['10', ...head, ['F', 'M18 48C20 22 48 4 86 10C88 26 80 38 70 42C52 38 34 40 18 48Z'], ['B', 'M24 43C30 28 52 14 82 14C56 20 38 30 30 41Z'], ['F', 'M34 22C20 8 22 -10 42 -16C36 -8 40 2 50 6Z'], ['F', 'M48 8C38 -6 46 -18 64 -18C56 -12 56 -2 62 6Z'], ['F', 'M84 100L96 62L101 64L92 100Z'], ['B', 'M16 92L32 88L32 91L16 96Z'], ['B', 'M62 88L78 92L78 96L62 91Z']],
     BOMB: ['', ['F', 'M50 34A33 33 0 1 1 49.9 34Z'], ['F', 'M38 24L62 24L62 40L38 40Z'], ['F', 'M48 26C46 8 58 2 72 6L71 11C60 8 52 12 53 26Z'], ['F', 'M78 -6L80 3L89 1L83 8L91 13L81 14L80 23L75 15L67 18L71 10L65 4L74 4Z'], ['B', 'M28 62C30 50 40 44 48 44C40 50 34 56 32 66Z']],
+    CANNON: ['', ['F', 'M4 90L34 62L48 76L22 96L6 98Z'], ['F', 'M22 50L84 14L98 38L36 74C24 76 14 62 22 50Z'], ['F', 'M80 10L88 6L104 34L96 38Z'], ['B', 'M58 28L62 26L76 50L72 52Z'], ['B', 'M50 47A27 27 0 1 1 49.9 47Z'], ['F', 'M50 51A23 23 0 1 1 49.9 51Z'], ['B', 'M50 58A16 16 0 1 1 49.9 58Z'], ['F', 'M48 57L52 57L52 91L48 91Z'], ['F', 'M33 72L67 72L67 76L33 76Z'], ['F', 'M50 67A7 7 0 1 1 49.9 67Z']],
     BACK: null,
 };
 
@@ -50,8 +57,8 @@ function tablet({ light, body, dark, foil, lowIsBest }, figure, id) {
     const stamped = !figure ? `
         <path d="M32 42h62v78h-62z" fill="none" stroke="${dark}" stroke-width="3" opacity=".5"/><path d="M34 44h62v78h-62z" fill="none" stroke="${light}" stroke-width="2" opacity=".45"/>
         ${[52, 68, 84, 100].map((y, row) => `<path d="M36 ${y + 14}h54M${row % 2 ? 50 : 63} ${y}v14${row % 2 ? `M76 ${y}v14` : ''}" stroke="${dark}" stroke-width="2.4" opacity=".42" fill="none"/>`).join('')}` : `
-        <g transform="translate(${mark ? 37 : 25} ${mark ? 57 : 40}) scale(${mark ? .68 : .8})">${parts.map((each) => part(each, 1.6, dark)).join('')}${parts.map((each) => part(each, 0, `url(#foil${id})`)).join('')}</g>
-        ${[[1.6, dark], [0, `url(#foil${id})`]].map(([off, color]) => `<text x="${21 + off}" y="${59.7 + off * 1.25}" font-family="Impact" font-size="46" letter-spacing="-1" fill="${color}" stroke="${color}" stroke-width=".9">${mark}</text>`).join('')}`;
+        ${mark && isSmall ? '' : `<g transform="translate(${mark ? 37 : isSmall ? 17 : 25} ${mark ? 57 : isSmall ? 33 : 40}) scale(${mark ? .68 : isSmall ? .95 : .8})">${parts.map((each) => part(each, 1.6, dark)).join('')}${parts.map((each) => part(each, 0, `url(#foil${id})`)).join('')}</g>`}
+        ${[[1.6, dark], [0, `url(#foil${id})`]].map(([off, color]) => `<text ${isSmall ? `x="${64 + off}" y="${116 + off * 1.25}" text-anchor="middle" font-size="96"` : `x="${21 + off}" y="${59.7 + off * 1.25}" font-size="46"`} font-family="Impact" letter-spacing="${isSmall ? -3 : -1}" fill="${color}" stroke="${color}" stroke-width=".9">${mark}</text>`).join('')}`;
 
     return `
         <defs>
@@ -68,7 +75,7 @@ function tablet({ light, body, dark, foil, lowIsBest }, figure, id) {
 }
 
 const roles = Object.values(ROLES);
-const rows = [...ARMIES, ...ARMIES.map((army) => ({ ...army, lowIsBest: true }))];
+const rows = [false, true].flatMap((lowIsBest) => ARMIES.map((army) => ({ ...army, lowIsBest })));
 const drawing = rows.flatMap((army, row) => roles.map((figure, column) => `<svg x="${column * SIZE}" y="${row * SIZE}" width="${SIZE}" height="${SIZE}" viewBox="0 0 144 144">${tablet(army, figure, `${row}x${column}`)}</svg>`)).join('');
 const [width, height] = [roles.length * SIZE, rows.length * SIZE];
 

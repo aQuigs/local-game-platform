@@ -25,18 +25,15 @@ internal fun lessons(rules: Rules): List<Lesson> {
     val (high, low, even) = listOf(SoldierRole.COLONEL, SoldierRole.CAPTAIN, SoldierRole.MAJOR)
 
     return listOf(
-        Lesson("Capture the other player's flag."),
+        Lesson("With two players, capture the other player's flag. With three or four, be the first to put your own flag on the castle."),
         Lesson(
             "You each have ${army.values.sum()} pieces, and can't see which is which of the other player's. First arrange your army. Tap any two pieces to swap them, or drag one onto the other. You can also shuffle them all.",
             title = "Your army",
-            shows = Illustration(
-                army.entries.sortedByDescending { it.key }.map { (role, count) -> Scene(laid(listOf(Soldier(Dye.RED, role, lowIsBest)), kind = PieceKind.SOLDIER), "${role.word}: $count") },
-                "An army has ${army.entries.sortedByDescending { it.key }.joinToString { (role, count) -> "$count ${role.word.lowercase()}${if (count == 1) "" else "s"}${mark(role).let { if (it.isEmpty()) "" else " marked $it" }}" }}.",
-            ),
+            shows = roster(army, rules),
         ),
         Lesson(
             "Red goes first. On your turn, move one piece one square forward, backward or sideways, but not into the lakes. Scouts (${mark(SoldierRole.SCOUT)}) can go any distance in a straight line. Flags and bombs never move. " +
-                "The dots show where the scout and the sergeant (${mark(SoldierRole.SERGEANT)}) here can go. You can't move a piece back and forth between the same two squares more than three times in a row.",
+                "The dots show where the scout and the sergeant (${mark(SoldierRole.SERGEANT)}) here can go. You can't move a piece back and forth between the same two squares more than three times in a row, or five with three or four players.",
             title = "Your turn",
             shows = steps(rules),
         ),
@@ -58,7 +55,18 @@ internal fun lessons(rules: Rules): List<Lesson> {
                 fight(SoldierRole.MARSHAL, SoldierRole.SPY, lowIsBest, "The marshal attacks the spy, and wins."),
             ),
         ),
-        Lesson("You also win if the other player can't move. After ${Stratego.QUIET / 2} turns each without an attack, it's a draw.", title = "Other endings"),
+        Lesson("You also win if the other player can't move. After ${Stratego.QUIET} turns each without an attack, it's a draw.", title = "Other endings with two players"),
+    ) + siegeLessons(rules)
+}
+
+/** How many of each [army] has, the highest first. */
+internal fun roster(army: Map<SoldierRole, Int>, rules: Rules): Illustration {
+    val ranks = army.entries.sortedByDescending { it.key }
+    val lowIsBest = rules[Stratego.lowOption]
+
+    return Illustration(
+        ranks.map { (role, count) -> Scene(laid(listOf(Soldier(Dye.RED, role, lowIsBest)), kind = PieceKind.SOLDIER), "${role.word}: $count") },
+        "An army has ${ranks.joinToString { (role, count) -> "$count ${role.word.lowercase()}${if (count == 1) "" else "s"}${role.mark(lowIsBest).let { if (it.isEmpty()) "" else " marked $it" }}" }}.",
     )
 }
 
