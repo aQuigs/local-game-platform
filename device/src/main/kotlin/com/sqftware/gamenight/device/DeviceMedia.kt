@@ -9,10 +9,8 @@ private val TYPES = mapOf("webp" to "drawable", "svg" to "raw", "ttf" to "font",
 
 /** From the app's own resources, or it would hold each of them twice. */
 class DeviceMedia(private val context: Context) : Media {
-    // By name, since that is all a page knows them by, and by its whole name, as Android takes one that is a number for the file of that number
-    @SuppressLint("DiscouragedApi")
     override fun read(file: String): ByteArray? {
-        val id = context.resources.getIdentifier("${context.packageName}:${TYPES.getValue(file.substringAfter('.'))}/${file.substringBefore('.')}", null, null)
+        val id = context.resourceAt("${TYPES.getValue(file.substringAfter('.'))}/${file.substringBefore('.')}")
 
         // Drawings lie among the recordings, which are not to be had by the name of one
         return if (id == 0 || !pathOf(id).endsWith(".${file.substringAfter('.')}")) null else context.resources.openRawResource(id).use { it.readBytes() }
@@ -20,3 +18,9 @@ class DeviceMedia(private val context: Context) : Media {
 
     private fun pathOf(id: Int) = TypedValue().also { context.resources.getValue(id, it, true) }.string
 }
+
+/** The one that a page or a shared list knows by no more than its name, or 0. It goes by its whole name, as Android takes one that is a number for the file of that number. */
+@SuppressLint("DiscouragedApi")
+private fun Context.resourceAt(path: String) = resources.getIdentifier("$packageName:$path", null, null)
+
+internal fun Context.recording(name: String) = resourceAt("raw/$name").also { check(it != 0) { "No recording $name" } }

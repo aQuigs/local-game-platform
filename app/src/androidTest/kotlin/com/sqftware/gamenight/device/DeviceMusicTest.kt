@@ -72,7 +72,7 @@ class DeviceMusicTest {
     }
 
     @Test
-    fun onePieceFollowsAnother() = during(DeviceMusic(context, mapOf(Mood.CALM to listOf(R.raw.game_over, R.raw.music_piano)))) {
+    fun onePieceFollowsAnother() = during(DeviceMusic(context, mapOf(Mood.CALM to listOf("game_over", "music_piano")))) {
         // The first lasts a second, and would be heard to start over
         delay(4.seconds)
 

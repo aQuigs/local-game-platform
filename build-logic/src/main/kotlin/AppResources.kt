@@ -19,14 +19,19 @@ fun CopySpec.comesWithApp(project: Project) {
         include("drawable/**", "drawable-nodpi/**", "raw/**", "font/**")
         into("res")
     }
-    from(root.file("sounds/raw")) { into("res/raw") }
+    comesWithRecordings(project)
 }
 
-/** An iPhone finds what comes with an app beside it, as the Simulator does beside a test. */
-fun Project.putResourcesBesideTests() {
+fun CopySpec.comesWithRecordings(project: Project) {
+    from(project.rootProject.file("sounds/raw")) { into("res/raw") }
+}
+
+/** An iPhone finds what comes with an app beside it, as the Simulator does beside a test: what the modules have, and whatever [more] a test asks for. */
+fun Project.putResourcesBesideTests(more: CopySpec.() -> Unit = {}) {
     val besideTest = tasks.register<Copy>("resourcesBesideTest") {
         dependsOn("linkDebugTestIosSimulatorArm64")
         comesWithModules(project)
+        more()
         into(layout.buildDirectory.dir("bin/iosSimulatorArm64/debugTest"))
     }
 
