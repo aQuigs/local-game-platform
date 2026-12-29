@@ -364,6 +364,7 @@ class KickbackTest {
         fun KickbackState.holds() = Kickback.view(this, a).holdsTaps
         val start = game("5H 6H 7H 8S 10D JD QD KD AS", "6H").copy(draws = 2)
         assertEquals("then there is a hand to play from", listOf(true, false, true), listOf(start, start.drawing(), start.drawing().drawing()).map { it.holds() })
+        assertTrue("another card is on the discards", game("5H", "6H", pile = "9C 10D").copy(draws = 2).drawing(discard).holds())
 
         assertTrue("while goals are put in order", Kickback.view(Kickback.start(2, Rules.DEFAULT, 1), a).holdsTaps)
     }
@@ -381,13 +382,14 @@ class KickbackTest {
     fun aPlayerIsToldHowManyToDrawAndWhy() {
         val start = Kickback.start(4, Rules.DEFAULT, seed = 1).run { copy(ready = seats(4).toSet(), draws = 2) }
         val round = generateSequence(start) { it.copy(draws = 0).making(endTurn) }
-        assertEquals(listOf("Draw 2 cards", "Draw 3: 2, and 1 for going second", "Draw 4: 2, and 2 for going third", "Draw 4: 2, and 2 for going fourth", "Draw 2 cards"), round.take(5).map { it.asked() }.toList())
+        assertEquals(listOf("Draw 2 cards", "Draw 3 cards", "Draw 4 cards", "Draw 4 cards", "Draw 2 cards"), round.take(5).map { it.asked() }.toList())
+        assertEquals(listOf(null, "+1 for going second", "+2 for going third", "+2 for going fourth", null), round.take(5).map { it.facts(of = it.turn).getOrNull(1) }.toList())
 
         val hitter = game("8S 8D KH KC 5H 6C 7S 10D JC 2C 3D QS 4D", "6H 5S 4S 3C 2D JD QD KS AS", progress = listOf(on(TWO_PAIR), on(TWO_PAIR, finished = 1))).playing("8S 8D KH KC")
         assertEquals(listOf("Goals 1", "Draws 4 next turn"), hitter.facts(of = a))
         val next = hitter.making(endTurn).copy(draws = 0).making(endTurn)
-        assertEquals("Draw 4: 2, and 2 for knocking back", next.asked())
-        assertEquals("Draw 3 more", next.drawing().asked())
+        assertEquals(listOf("Draw 4 cards", "Draw 3 more"), listOf(next, next.drawing()).map { it.asked() })
+        assertEquals("for as long as they draw", List(4) { "+2 for knocking back" } + null, generateSequence(next) { it.drawing() }.take(5).map { it.facts(of = a).getOrNull(1) }.toList())
     }
 
     @Test

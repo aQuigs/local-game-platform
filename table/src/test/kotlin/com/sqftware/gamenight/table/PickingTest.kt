@@ -606,6 +606,28 @@ class PickingTest {
     }
 
     @Test
+    fun whereAllThereIsToDoIsToTurnOneOfSeveralPilesThoseWithAWordHaveAButton() {
+        val (draw, take) = Move.Flip(unseen, hand, "Draw") to Move.Flip(heap, hand, "Take the 6♣")
+
+        assertEquals(listOf(take, draw), Offer(view(), listOf(take, draw)).flips)
+        assertEquals("the one without a word is touched", listOf(draw), Offer(view(), listOf(Move.Flip(heap, hand), draw)).flips)
+        assertEquals("not all there is to do", emptyList<Move>(), Offer(view(), listOf(take, draw, play(1))).flips)
+        assertEquals("a lone one has its button already", emptyList<Move>(), Offer(view(), listOf(draw)).flips)
+    }
+
+    @Test
+    fun aPlayThatTakesSoManyAtLeastWaitsForThem() {
+        val anySet = play(0, 1, 2, 3, to = laid).copy(most = 4, least = 3, word = "Play set")
+        val end = play(0, 1, 2, 3).copy(most = 2, least = 2, word = "Discard 2")
+        fun made(vararg picked: Int) = touching(listOf(anySet, end), *picked).counted
+
+        assertEquals("the one that takes the most lies last", listOf(end, anySet), made().keys.toList())
+        assertEquals(listOf(null, null), made(1).values.toList())
+        assertEquals("in the order they lie", listOf(end.copy(positions = listOf(1, 3)), null), made(3, 1).values.toList())
+        assertEquals(listOf(null, anySet.copy(positions = listOf(0, 1, 3))), made(0, 1, 3).values.toList())
+    }
+
+    @Test
     fun turningACardIsAllASeatCanDoOnlyWhenEveryMoveTurnsTheSamePile() {
         val turn = Move.Flip(unseen, laid)
 

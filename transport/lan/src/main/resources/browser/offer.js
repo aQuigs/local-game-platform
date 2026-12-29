@@ -257,8 +257,8 @@ export class Offer {
         const shown = places.filter((move) => this.shows(move));
         const [only, ...others] = shown.length === 1 ? shown : places.length > 1 ? places.filter((move) => areAlike && isWorded(move)) : places;
         this.played = only?.type === 'play' && !others.length && (only.word || !cells.has(keyOf(only.to))) ? only : null;
-        // Those that take so many pieces at least, each as the pick makes it, or undefined until it can
-        this.counted = this.#plays.filter(({ least }) => least).map((play) => [play, { ...play, positions: this.pick?.from === from(play) ? [...this.pick.positions].sort((a, b) => a - b) : [] }])
+        // Those that take so many pieces at least, each as the pick makes it, or undefined until it can. The one that takes the most comes last
+        this.counted = this.#plays.filter(({ least }) => least).sort((one, other) => one.most - other.most).map((play) => [play, { ...play, positions: this.pick?.from === from(play) ? [...this.pick.positions].sort((a, b) => a - b) : [] }])
             .map(([play, made]) => [play, covers(play, made) ? made : undefined]);
         // Where its player may turn its piece, which lies there already, for them alone
         this.tried = this.played?.turn === undefined ? null : { play: this.played, piece: turnedBy(JSON.parse(this.pick.among)[this.played.positions[0]], this.played.turn) };

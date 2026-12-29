@@ -415,7 +415,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
             marks(pile, lower[place]),
-            pile.isCounted && lower[place] === pile.pieces.length - 1 && h('b', {}, `${pile.pieces.length}`),
+            pile.isCounted && place > 0 && place === lower.length - 1 && h('b', {}, `${pile.pieces.length}`),
         ));
 
         // As of a bid

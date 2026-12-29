@@ -261,8 +261,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** The play that has a button: a pick with several places to go is played by touching one of them, as is one that goes to a cell of a board, unless there is a word for it. Where the table points out what is legal, that is all that counts. */
     val played: Move.Play? = ((ready.values.singleOrNull(::shows) ?: ready.values.singleOrNull() ?: worded) as? Move.Play)?.takeIf { it.to !in cells || it.word != null }
 
-    /** Those that take so many pieces at [least][Move.Play.least], each as the pick makes it, or null until it can. */
-    val counted: Map<Move.Play, Move.Play?> = plays.filter { it.least != null }.associateWith { play -> pick?.takeIf { it.from == play.from }?.let { play.copy(positions = it.positions.sorted()) }?.takeIf(play::covers) }
+    /** Those that take so many pieces at [least][Move.Play.least], each as the pick makes it, or null until it can. The one that takes the most comes last, wherever a try is among them. */
+    val counted: Map<Move.Play, Move.Play?> = plays.filter { it.least != null }.sortedBy { it.most }.associateWith { play -> pick?.takeIf { it.from == play.from }?.let { play.copy(positions = it.positions.sorted()) }?.takeIf(play::covers) }
 
     /** That, where its player may turn its piece, which lies there already, for them alone. */
     val tried: Preview? = played?.takeIf { it.turn != null }?.let { Preview(it, pick?.among?.getOrNull(it.positions.single())?.turned(it.turn)) }

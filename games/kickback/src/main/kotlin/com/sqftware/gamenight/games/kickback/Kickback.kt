@@ -107,7 +107,8 @@ object Kickback : CardGame<KickbackState> {
     override val glimpse get() = glimpsed
     override val hasHands = true
 
-    private const val DRAWN = 2
+    private const val DRAWS = "draws a card"
+private const val DRAWN = 2
 
     /** How many are on offer for each goal that is not shared. */
     private const val OFFERED_FOR_EACH = 2
@@ -200,7 +201,7 @@ object Kickback : CardGame<KickbackState> {
             if (isOrdering) {
                 listOf(Fact("Ready", seats = own)).filter { each in ready }
             } else {
-                listOfNotNull(Fact("Goals", "${progress[each.index].finished}", own), extra[each.index].takeIf { it > 0 && !isOver }?.let { Fact("Draws ${DRAWN + it} next turn", seats = own) })
+                listOfNotNull(Fact("Goals", "${progress[each.index].finished}", own), bonusOf(each)?.let { Fact(it, seats = own) })
             }
         }
     }
@@ -243,15 +244,22 @@ object Kickback : CardGame<KickbackState> {
     private fun KickbackState.ask(seat: Seat): String = when {
         isOrdering -> if (seat in ready) "" else progress[seat.index].whyNotReady ?: "Put your goals in order"
         seat != turn -> ""
-        draws > 0 -> if (spare > 0) "Draw $draws more" else "Draw $draws${whyMore(seat)}"
+        draws > 0 -> if (spare > 0) "Draw $draws more" else "Draw $draws cards"
         // Short, as a card that is lifted lies over a second line
         else -> anySet(seat) ?: if (spare > 0) "Play or discard $spare" else if (spare < 0) "Play or draw ${-spare}" else "Play or end your turn"
     }
 
-    /** What it draws more than the usual for, before it has drawn any. */
-    private fun KickbackState.whyMore(seat: Seat): String = when (val more = draws - DRAWN) {
-        0 -> " cards"
-        else -> ": $DRAWN, and $more for ${if (seat in fresh) "going ${ORDINALS[progress.size - fresh.size]}" else "knocking back"}"
+    /** What [seat] draws more than usual, and for what while it does. */
+    private fun KickbackState.bonusOf(seat: Seat): String? {
+        val now = if (seat == turn && draws > 0) spare + draws - DRAWN else 0
+        val next = extra[seat.index]
+
+        return when {
+            isOver -> null
+            now > 0 -> "+$now for ${if (seat in fresh) "going ${ORDINALS[progress.size - fresh.size]}" else "knocking back"}"
+            next > 0 -> "Draws ${DRAWN + next} next turn"
+            else -> null
+        }
     }
 
     private fun KickbackState.anySet(seat: Seat): String? = goalOf(seat)?.takeIf { !it.isSet && setsFor(it, seat) == setGoals }?.let { "Any set finishes ${it.says}" }
@@ -316,8 +324,8 @@ object Kickback : CardGame<KickbackState> {
     /** How many cards the seat in turn has more than a hand has between turns, or less than nothing if it has fewer. */
     private val KickbackState.spare get() = table[hand(turn)].size - handOf(progress.size)
 
-    /** Whether the seat in turn has drawn a card and is to draw another, so that a second tap is meant. */
-    private val KickbackState.isDrawingOn get() = draws > 0 && spare > 0
+    /** Whether the seat in turn has drawn from the deck and is to draw again, so that a second tap is meant. After one from the discards, another card is on top of them. */
+    private val KickbackState.isDrawingOn get() = draws > 0 && spare > 0 && notice?.text == DRAWS
 
     /** The goals of this game that are sets of cards. */
     private val KickbackState.setGoals get() = progress.first().run { order + left }.filterTo(mutableSetOf()) { it.isSet }
@@ -409,16 +417,17 @@ object Kickback : CardGame<KickbackState> {
     private fun KickbackState.drawn(from: PileId): KickbackState {
         val card = table[from].last().takeIf { from == discard }
 
-        return copy(table = table.moveTop(from, 1, hand(turn)).inOrder(turn), notice = Notice(card?.let { "takes the $it" } ?: "draws a card", turn))
+        return copy(table = table.moveTop(from, 1, hand(turn)).inOrder(turn), notice = Notice(card?.let { "takes the $it" } ?: DRAWS, turn))
     }
 
     private fun KickbackState.drawing(from: PileId) = drawn(from).copy(draws = draws - 1, hit = emptySet())
 
     /** The deck may run out on the way. */
     private fun KickbackState.refilling(): KickbackState {
+        val ranOut = table[deck].size < -spare
         val full = (spare until 0).fold(this) { state, _ -> state.run { if (table[deck].isEmpty()) checkNotNull(restocked()) { "No cards are left to draw" } else this }.run { copy(table = table.moveTop(deck, 1, hand(turn))) } }
 
-        return full.copy(table = full.table.inOrder(turn), notice = Notice("draws ${Count(-spare, "card", "cards")}", turn)).ended()
+        return full.copy(table = full.table.inOrder(turn), notice = Notice("draws ${Count(-spare, "card", "cards")}${if (ranOut) ", with the deck shuffled anew" else ""}", turn)).ended()
     }
 
     private fun KickbackState.discarding(cards: List<Int>): KickbackState {
