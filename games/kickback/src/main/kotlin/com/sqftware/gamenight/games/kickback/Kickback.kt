@@ -35,7 +35,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
-import com.sqftware.gamenight.table.abreast
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.countRemembering
 import com.sqftware.gamenight.table.endTurn
@@ -346,7 +345,7 @@ object Kickback : CardGame<KickbackState> {
         val goals = progress[seat.index].run { left + order - shared.toSet() }.sorted()
         val most = maxOf(MOST_IN_ROW, rules.toFinish)
 
-        return goals.chunked(if (goals.size > most) abreast(goals.size) else most).withIndex().associate { (row, each) -> offer(seat, row) to each }
+        return goals.chunked(if (goals.size > most) (goals.size + 1) / 2 else most).withIndex().associate { (row, each) -> offer(seat, row) to each }
     }
 
     private val KickbackState.isOrdering get() = ready.size < progress.size
