@@ -16,9 +16,17 @@ kotlin {
     }
 }
 
+val iphoneIsOn = tasks.register<Exec>("iphoneIsOn") {
+    mustRunAfter("linkDebugTestIosSimulatorArm64")
+    commandLine("xcrun", "simctl", "bootstatus", "booted")
+}
+
 // On an iPhone that is on, as the bare one that tests have otherwise draws nothing
 tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+    dependsOn(iphoneIsOn)
     standalone = false
     device = "booted"
     testLogging.exceptionFormat = TestExceptionFormat.FULL
 }
+
+putResourcesBesideTests { comesWithRecordings(project) }
