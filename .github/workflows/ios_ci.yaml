@@ -39,9 +39,9 @@ jobs:
           name: compiled
           path: compiled.tgz
           compression-level: 0
-          retention-days: 1
+          retention-days: 7
 
-      # The app keeps a Mac busy for most of an hour, so a branch plays it only for what is the iPhone's own, and the rest is seen to once merged
+      # They are few, so a branch has one only for what could go otherwise on an iPhone: the app for its screens, the tests for its rules
       - name: Tell what is worth a Mac
         id: macs
         env:
@@ -49,8 +49,8 @@ jobs:
           MAIN: ${{ github.event.repository.default_branch }}
         run: |
           changed=$(gh api "repos/$GITHUB_REPOSITORY/compare/$MAIN...$GITHUB_SHA" --jq '.files[].filename')
-          own='iphone/|build-logic/|gradle/|scripts/simulator-night|\.github/'
-          for job in "app=$own" "tests=$own|table/|platform/|games/|transport/|sounds/"; do
+          own='iphone/|build-logic/|gradle/|scripts/simulator-night|\.github/(actions/|workflows/ios_ci)|.*/src/(iosMain|iosTest|commonTest)/'
+          for job in "app=$own|app/src/main/.*\.kt" "tests=$own|(table|platform|games|transport)/.*src/main/.*\.kt"; do
             if [[ $GITHUB_REF_NAME == "$MAIN" ]] || grep -qE "^(${job#*=})" <<< "$changed"; then echo "${job%%=*}=true" >> "$GITHUB_OUTPUT"; fi
           done
 
@@ -71,9 +71,9 @@ jobs:
       - name: Test the shared code in the Simulator, and play every game as on Java
         run: |
           tar xzf compiled.tgz
-          # For what draws in its tests, which wait for it
-          xcrun simctl boot "$(xcrun simctl list devices available | sed -n 's/^ *iPhone [^(]*(\([0-9A-F-]*\)).*/\1/p' | head -1)"
           ./gradlew testOnIphone --continue $COMPILED
+          # Or tests that Linux handed over under another name would be passed over in silence
+          for tests in $(find . -path ./iphone -prune -o \( -path '*/src/commonTest' -o -path '*/src/iosTest' \) -print); do ls "${tests%/src/*}"/build/test-results/iosSimulatorArm64Test/*.xml; done
 
   app:
     needs: compile
@@ -92,7 +92,14 @@ jobs:
       - name: Put the app together
         run: |
           tar xzf compiled.tgz
-          ./gradlew :iphone:app:simulatorApp $COMPILED
+          ./gradlew :iphone:app:simulatorApp :iphone:linkDebugTestIosSimulatorArm64 $COMPILED
+
+      # Here, since the app needs an iPhone that is on as well, and whatever runs beside one takes twice as long
+      - name: Test what is the iPhone's own
+        run: |
+          xcrun simctl bootstatus "$(xcrun simctl list devices available | sed -n 's/^ *iPhone [^(]*(\([0-9A-F-]*\)).*/\1/p' | head -1)" -b > /dev/null
+          ./gradlew :iphone:iosSimulatorArm64Test $COMPILED
+          ls iphone/build/test-results/iosSimulatorArm64Test/*.xml
 
       - name: Play it in the Simulator
         run: scripts/simulator-night.sh

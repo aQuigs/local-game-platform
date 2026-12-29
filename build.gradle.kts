@@ -22,6 +22,6 @@ repeat(gameParts) { part -> testsOf("Games${part + 1}", games.filter { "9${it.na
 testsOf("Others", others, "testDebugUnitTest")
 
 tasks.register("testOnIphone") {
-    description = "Runs in the iPhone Simulator whatever has tests for it, which takes a Mac with Xcode."
-    dependsOn(subprojects.filter { it.file("src/commonTest").exists() || it.file("src/iosTest").exists() }.map { "${it.path}:iosSimulatorArm64Test" })
+    description = "Runs in the iPhone Simulator whatever has tests for it, which takes a Mac with Xcode, but for :iphone, whose tests take an iPhone that is on."
+    dependsOn(subprojects.filter { it.path != ":iphone" }.filter { it.file("src/commonTest").exists() || it.file("src/iosTest").exists() }.map { "${it.path}:iosSimulatorArm64Test" })
 }

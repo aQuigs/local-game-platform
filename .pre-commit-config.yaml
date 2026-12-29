@@ -53,7 +53,7 @@ repos:
       - id: no-java
         # It compiles for Android, and fails only later, as CI compiles it for iOS
         name: What iPhones run too calls nothing of Java's or Android's, for which Kotlin has its own, or a port or an expect takes one for each
-        entry: ^(?!\s*(//|\*|/\*)).*(\bjavax?\.\w|^import android\.(?!content\.res\.Resources$)|\bLocal(Context|Configuration|View)\b|(?<!Clock\.)\bSystem\.\w|\bThread\b|\bMath\.\w|String\.format\(|"\.format\(|\b(sortedMapOf|sortedSetOf|toSortedMap|toSortedSet|byteInputStream)\b|\btoByteArray\(\))
+        entry: ^(?!\s*(//|\*|/\*)).*(\bjavax?\.\w|^import android\.(?!(content\.res\.Resources|opengl\.GLES30\.\*)$)|\bLocal(Context|Configuration|View)\b|(?<!Clock\.)\bSystem\.\w|\bThread\b|\bMath\.\w|String\.format\(|"\.format\(|\b(sortedMapOf|sortedSetOf|toSortedMap|toSortedSet|byteInputStream)\b|\btoByteArray\(\))
         language: pygrep
         files: ^(app|table|games/\w+|platform|transport/(lan|socket))/src/main/.*\.kt$
       - id: gradle-checks

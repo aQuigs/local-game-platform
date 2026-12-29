@@ -1,17 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.Bitmap
-import android.opengl.EGL14
-import android.opengl.EGLConfig
-import android.opengl.EGLExt
-import android.opengl.GLES11Ext
 import android.opengl.GLES30.*
-import android.opengl.GLUtils
-import android.view.Surface
 import androidx.compose.ui.unit.IntSize
 import com.sqftware.gamenight.table.ContraptionPlan
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 // Draws the parts of a solid thing on a table with OpenGL, all as in the page's solid.js, by the one shader they share: solid.glsl
 
@@ -22,12 +13,29 @@ private const val PRINT = 0
 private const val SHADE = 1
 private const val BYTES = 12
 
-/** The [solid] whose corners and triangles are in a [file] and whose board looks as its [print], drawn on a [surface]. All of it is used by one thread alone. */
-internal class SolidPicture(private val solid: ContraptionPlan.Solid, file: ByteArray, print: Bitmap, surface: Surface) : AutoCloseable {
-    private val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY).also { EGL14.eglInitialize(it, IntArray(1), 0, IntArray(1), 0) }
-    private val config = checkNotNull(config(samples = 4) ?: config(samples = 0)) { "No picture of depth" }
-    private val context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0)
-    private val window = EGL14.eglCreateWindowSurface(display, config, surface, intArrayOf(EGL14.EGL_NONE), 0)
+/** GL_TEXTURE_MAX_ANISOTROPY_EXT, of an extension that most phones have. */
+private const val ANISOTROPY = 0x84FE
+
+/** What a [SolidPicture] is drawn on, for the one thread that made it. */
+internal interface SolidScreen : AutoCloseable {
+    /** As large as it is now, since that may change with the phone's own screen. */
+    val large: IntSize
+
+    /** What OpenGL knows it by, to be drawn on. */
+    val frame: Int
+
+    /** Hands so many of the [bytes] to what is bound there, [from] one of them on. */
+    fun hand(target: Int, bytes: ByteArray, from: Int, count: Int)
+
+    /** Hands the board's print to the texture that is bound. */
+    fun handPrint()
+
+    /** Has what is drawn seen. */
+    fun show()
+}
+
+/** The [solid] whose corners and triangles are in a [file], drawn on a [screen]. All that was made for it goes with that. */
+internal class SolidPicture(private val solid: ContraptionPlan.Solid, file: ByteArray, private val screen: SolidScreen) {
     private val program: Int
     private val uniforms = mutableMapOf<String, Int>()
     private val shadows: Int
@@ -37,25 +45,23 @@ internal class SolidPicture(private val solid: ContraptionPlan.Solid, file: Byte
     private var casts = emptyList<Thing>()
 
     init {
-        check(EGL14.eglMakeCurrent(display, window, window, context)) { "Nothing to draw on: ${EGL14.eglGetError()}" }
         program = program(ContraptionPlan.shader)
-        val bytes = ByteBuffer.allocateDirect(file.size).order(ByteOrder.nativeOrder()).put(file)
         val corners = solid.corners * BYTES
 
         glBindBuffer(GL_ARRAY_BUFFER, made(::glGenBuffers))
-        glBufferData(GL_ARRAY_BUFFER, corners, bytes.position(0), GL_STATIC_DRAW)
+        screen.hand(GL_ARRAY_BUFFER, file, from = 0, count = corners)
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, made(::glGenBuffers))
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, file.size - corners, bytes.position(corners), GL_STATIC_DRAW)
+        screen.hand(GL_ELEMENT_ARRAY_BUFFER, file, from = corners, count = file.size - corners)
         for (at in 0..1) glEnableVertexAttribArray(at)
         glVertexAttribPointer(0, 4, GL_SHORT, false, BYTES, 0)
         glVertexAttribPointer(1, 3, GL_BYTE, true, BYTES, 8)
 
         glActiveTexture(GL_TEXTURE0 + PRINT)
         glBindTexture(GL_TEXTURE_2D, made(::glGenTextures))
-        GLUtils.texImage2D(GL_TEXTURE_2D, 0, print, 0)
+        screen.handPrint()
         glGenerateMipmap(GL_TEXTURE_2D)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-        if ("GL_EXT_texture_filter_anisotropic" in glGetString(GL_EXTENSIONS).orEmpty()) glTexParameteri(GL_TEXTURE_2D, GLES11Ext.GL_TEXTURE_MAX_ANISOTROPY_EXT, 8)
+        if ("GL_EXT_texture_filter_anisotropic" in glGetString(GL_EXTENSIONS).orEmpty()) glTexParameteri(GL_TEXTURE_2D, ANISOTROPY, 8)
 
         shadows = made(::glGenTextures)
         cast = made(::glGenFramebuffers)
@@ -75,19 +81,6 @@ internal class SolidPicture(private val solid: ContraptionPlan.Solid, file: Byte
         glEnable(GL_DEPTH_TEST)
         glDepthFunc(GL_LEQUAL)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
-    }
-
-    private fun config(samples: Int): EGLConfig? {
-        val wanted = intArrayOf(
-            EGL14.EGL_RENDERABLE_TYPE, EGLExt.EGL_OPENGL_ES3_BIT_KHR, EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
-            EGL14.EGL_DEPTH_SIZE, 24, EGL14.EGL_SAMPLES, samples, EGL14.EGL_NONE,
-        )
-        val configs = arrayOfNulls<EGLConfig>(1)
-        val count = IntArray(1)
-        EGL14.eglChooseConfig(display, wanted, 0, configs, 0, 1, count, 0)
-
-        // It puts something there even if there is none
-        return configs.single().takeIf { count.single() > 0 }
     }
 
     private fun program(shader: String): Int {
@@ -132,16 +125,16 @@ internal class SolidPicture(private val solid: ContraptionPlan.Solid, file: Byte
         casts = casting
 
         glBindTexture(GL_TEXTURE_2D, shadows)
-        glBindFramebuffer(GL_FRAMEBUFFER, 0)
         glUniform1i(at("isShadow"), 0)
     }
 
     /** Draws a [sight] of it. */
     fun draw(sight: SolidSight) {
-        val large = large
+        val large = screen.large
         val casting = sight.things.filter { it.part != FELT && it.over[3] == 0f }
         if (casting.size != casts.size || casting.zip(casts).any { (now, before) -> now.part != before.part || !now.place.contentEquals(before.place) }) shade(casting)
 
+        glBindFramebuffer(GL_FRAMEBUFFER, screen.frame)
         glViewport(0, 0, large.width, large.height)
         glClearColor(0f, 0f, 0f, 0f)
         glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
@@ -153,19 +146,9 @@ internal class SolidPicture(private val solid: ContraptionPlan.Solid, file: Byte
         glClear(GL_DEPTH_BUFFER_BIT)
         glUniform1f(at("shaded"), 0f)
         sight.before.forEach(::put)
-        EGL14.eglSwapBuffers(display, window)
+        screen.show()
 
         // What it is drawn on may have been made for a size that the screen had before
-        if (large != this.large) draw(sight)
-    }
-
-    private val large get() = listOf(EGL14.EGL_WIDTH, EGL14.EGL_HEIGHT).map { side -> IntArray(1).also { EGL14.eglQuerySurface(display, window, side, it, 0) }.single() }.let { (wide, high) -> IntSize(wide, high) }
-
-    /** All that was made goes with its context. */
-    override fun close() {
-        EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
-        EGL14.eglDestroySurface(display, window)
-        EGL14.eglDestroyContext(display, context)
-        EGL14.eglReleaseThread()
+        if (large != screen.large) draw(sight)
     }
 }
