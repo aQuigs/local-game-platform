@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.cards.choose
+import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Count
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Group
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -134,6 +136,7 @@ data class FsState(
 object Fs : DeckGame<FsState, Piece> {
     val properties = RuleOption.Switch("fs.properties", "Properties instead of cards", default = false)
     val setOption = RuleOption.Pick("fs.set", "Cards in a set", choices = listOf(2, 4), default = 4, onlyWith = { !it[properties] })
+    val decks = decksOption("fs.decks")
     val fishingScores = RuleOption.Switch("fs.fishingScores", "Half a point to go fish with no deck", default = true)
     val hiding = RuleOption.Switch("fs.hiding", "Hide what you draw from the others", default = false)
 
@@ -157,8 +160,9 @@ object Fs : DeckGame<FsState, Piece> {
     override val overview = "Go Fish with lying. Say you don't have a card when you do, and hope that nobody calls you on it."
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val serializer = FsState.serializer()
-    override val players = 2..5
-    override val options = listOf(properties, setOption, fishingScores, hiding, buriedCards, shortSets, jokers, dummyHand, endsAfter)
+    override val players = 2..MOST_SEATED
+    override val usualMost = 5
+    override val options = listOf(properties, setOption, decks, fishingScores, hiding, buriedCards, shortSets, jokers, dummyHand, endsAfter)
     override val inPlay get() = recorded
     override val glimpse = MidGame(26, deal = 2)
     override val hasHands = true
@@ -205,7 +209,7 @@ object Fs : DeckGame<FsState, Piece> {
         val pack = rules.pack
         val cards = rules.cards.shuffled(random)
         val each = pack.handSize(players) + if (rules[buriedCards] == PLAYERS_CHOOSE) BURIED else 0
-        val slippery = cards.shuffled(random).take(if (rules[hiding]) pack.slippery else 0)
+        val slippery = cards.distinct().shuffled(random).take(if (rules[hiding]) pack.slippery else 0)
         val left = cards.drop(players * each)
         val asDummy = if (rules[dummyHand] == ONE) pack.handSize(players) else 0
 

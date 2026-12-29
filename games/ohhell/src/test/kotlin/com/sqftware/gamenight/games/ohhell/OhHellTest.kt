@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcomeOf
+import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -59,12 +60,13 @@ class OhHellTest {
     @Test
     fun everySeatIsDealtItsHandWithTrumpTurnedUpAndTheSeatAfterTheDealerBidsFirst() {
         for (players in OhHell.players) {
-            val start = OhHell.start(players, Rules.DEFAULT, seed = 1)
+            val cards = if (players <= 7) 7 else if (players <= 10) 5 else 3
+            val start = OhHell.start(players, Rules.DEFAULT.playedBy(OhHell, players), seed = 1)
             val turnedUp = start.tricks.table[Tricks.turnedUp].single()
 
-            assertEquals(List(players) { 7 }, seats(players).map { start.tricks.table[Tricks.hand(it)].size })
+            assertEquals(List(players) { cards }, seats(players).map { start.tricks.table[Tricks.hand(it)].size })
             assertEquals(listOf(turnedUp.suit.word), start.told("Trump"))
-            assertEquals((0..7).map { "Bid $it" }, OhHell.sayable(start, b))
+            assertEquals((0..cards).map { "Bid $it" }, OhHell.sayable(start, b))
             assertEquals(emptyList<Move>(), OhHell.legalMoves(start, a))
         }
     }

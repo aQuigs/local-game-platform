@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Melds
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.decksFor
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
@@ -83,7 +84,9 @@ object Rummy : CardGame<RummyState> {
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val serializer = RummyState.serializer()
     override val wire = 60
-    override val players = 2..5
+    // The melds of more would not fit on the table
+    override val players = 2..10
+    override val usualMost = 5
     override val options = listOf(acesHighOption, jokersOption, twoPacksOption, meldFirst, discardLast, doubleOption, targetOption, showMoves)
     override val inPlay get() = recorded
     override val hasHands = true
@@ -96,8 +99,13 @@ object Rummy : CardGame<RummyState> {
     val deck = PileId("deck")
     val discard = PileId("discard")
 
-    /** As many as there can ever be. A hand never grows, so at most five seats lay two melds each: only the ten cards two players get are enough for three. */
-    val melds = (1..10).map { PileId("meld$it") }
+    /** As many as there can ever be. A hand never grows, so each of the [players] lays two at most: only the ten cards two players get are enough for three. */
+    fun melds(players: Int) = (1..2 * maxOf(players, usualMost)).map { PileId("meld$it") }
+
+    /** One pack is enough for so many players. */
+    internal const val EACH_PACK = 6
+
+    internal fun packFor(players: Int, rules: Rules) = pack(maxOf(if (rules[twoPacksOption]) 2 else 1, decksFor(players, EACH_PACK)), rules[jokersOption])
 
     private const val LAY = "Lay meld"
     private const val KEEP_ONE = "Keep a card to discard"
@@ -105,7 +113,7 @@ object Rummy : CardGame<RummyState> {
     fun hand(seat: Seat) = PileId("hand", seat)
 
     override fun start(players: Int, rules: Rules, seed: Long): RummyState =
-        deal(List(players) { emptyList() }, deck = pack(decks = if (rules[twoPacksOption]) 2 else 1, jokers = rules[jokersOption]), rules = rules, seed = seed).dealtAgain()
+        deal(List(players) { emptyList() }, deck = packFor(players, rules), rules = rules, seed = seed).dealtAgain()
 
     /** A hand from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun deal(
@@ -121,7 +129,7 @@ object Rummy : CardGame<RummyState> {
             everyone.forEach { put(hand(it), Pile(hands[it.index], Faces.OWNER, "Hand", PileLayout.SPREAD)) }
             put(Rummy.deck, Pile(deck, Faces.DOWN, "Deck"))
             put(Rummy.discard, Pile(discard, Faces.UP, "Discard"))
-            melds.forEachIndexed { index, id -> put(id, Pile(laid.getOrElse(index) { emptyList() }, Faces.UP, "Meld ${index + 1}", PileLayout.ROW)) }
+            melds(hands.size).forEachIndexed { index, id -> put(id, Pile(laid.getOrElse(index) { emptyList() }, Faces.UP, "Meld ${index + 1}", PileLayout.ROW)) }
         }
 
         return RummyState(
@@ -150,7 +158,7 @@ object Rummy : CardGame<RummyState> {
 
     /** Of the places for a meld that are empty, only the next is shown. */
     override fun view(state: RummyState, seat: Seat): TableView {
-        val spare = melds.filter { state.table[it].isEmpty() }.drop(1)
+        val spare = state.melds.filter { state.table[it].isEmpty() }.drop(1)
         val whole = super.view(state, seat)
 
         return whole.copy(piles = whole.piles.filter { it.id !in spare })
@@ -167,7 +175,7 @@ object Rummy : CardGame<RummyState> {
         if (seat != state.turn || !state.drawn) return emptyList()
 
         val held = state.table[hand(seat)]
-        val (laid, places) = melds.partition { state.table[it].isNotEmpty() }
+        val (laid, places) = state.melds.partition { state.table[it].isNotEmpty() }
         val mayAdd = !state.rules[meldFirst] || seat in state.melded
 
         val adds = laid.map { meld ->
@@ -190,7 +198,7 @@ object Rummy : CardGame<RummyState> {
     override val stats: Stats<RummyState> = Stats(
         handsWon(RummyState::scores),
         count("Melds laid") { seat -> (moveOf(seat) as? Move.Play)?.word == LAY },
-        count("Cards added on") { seat -> (moveOf(seat) as? Move.Play)?.run { to in melds && word != LAY } },
+        count("Cards added on") { seat -> (moveOf(seat) as? Move.Play)?.run { to in after.melds && word != LAY } },
         drawsFrom(discard, "Discards taken"),
         mostScored("Best hand", scores = RummyState::scores),
         most("Most left holding") { seat -> if (isHandOver) after.table[hand(seat)].sumOf { after.points(it) } else null },
@@ -200,6 +208,8 @@ object Rummy : CardGame<RummyState> {
     private val Change<RummyState>.isHandOver get() = starts { it.turn == null }
 
     private val RummyState.everyone get() = seats(scores.size)
+
+    private val RummyState.melds get() = melds(scores.size)
 
     private fun RummyState.dealtAgain(): RummyState {
         val each = when (scores.size) {

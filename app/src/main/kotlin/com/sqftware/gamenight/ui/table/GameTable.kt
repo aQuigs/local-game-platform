@@ -577,7 +577,7 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
                 }
             }
 
-            ui.view.sheet?.let { ScoreSheet(it, plan.seats, Modifier.height(sheet - Gap), touches) }
+            ui.view.sheet?.let { ScoreSheet(it, plan.seats, Modifier.height(sheet - Gap), touches, lookedAt = ui.lookedAt?.seat) }
             lanes?.let { Lanes(it, ui.view, touches.piles) }
             if (plan.scrolls) {
                 val words = saidOver(plan.farTable, plan, ui, LocalDensity.current)

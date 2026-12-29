@@ -66,12 +66,13 @@ class KittensTest {
     fun `everyone is dealt seven cards and a Defuse, and all but one could explode`() {
         for (players in ExplodingKittens.players) {
             val state = ExplodingKittens.start(players, Rules.DEFAULT, seed = 5)
+            val boxes = Card.boxesFor(players)
             val defuses = state.hands.flatten().plus(state.deck).count { it.card == DEFUSE }
 
             assertTrue(state.hands.all { hand -> hand.size == 8 && hand.any { it.card == DEFUSE } && hand.none { it.card == EXPLODING_KITTEN } })
             assertEquals(players - 1, state.deck.count { it.card == EXPLODING_KITTEN })
-            assertEquals(if (players == 5) 6 else players + 2, defuses)
-            assertEquals(46 + defuses - players - 7 * players + players - 1, state.deck.size)
+            assertEquals(minOf(6 * boxes, players + 2 * boxes), defuses)
+            assertEquals(46 * boxes + defuses - players - 7 * players + players - 1, state.deck.size)
         }
     }
 
@@ -253,7 +254,7 @@ class KittensTest {
 
     @Test
     fun `shuffling changes only the order of the deck`() {
-        val deck = Card.deck.map { it.card }.filter { it != NOPE }
+        val deck = Card.deck().map { it.card }.filter { it != NOPE }
         val before = game(listOf(SHUFFLE), listOf(TACOCAT), deck = deck)
         val after = before.lays(a, SHUFFLE).letBe()
 

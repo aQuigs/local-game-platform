@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.quiddler
 
+import com.sqftware.gamenight.cards.decksFor
 import com.sqftware.gamenight.table.CardSet
 import com.sqftware.gamenight.table.ScannedCard
 
@@ -11,7 +12,10 @@ private val PRINTED = """
 
 private val worth = PRINTED.associate { (letters, _, points) -> card(letters) to points.toInt() }
 
-internal val pack: List<ScannedCard> = PRINTED.flatMap { (letters, copies) -> List(copies.toInt()) { card(letters) } }
+private val pack: List<ScannedCard> = PRINTED.flatMap { (letters, copies) -> List(copies.toInt()) { card(letters) } }
+
+/** As many packs as so many [players] need, each enough for all that it is meant for. */
+internal fun packFor(players: Int): List<ScannedCard> = List(decksFor(players, Quiddler.usualMost)) { pack }.flatten()
 
 /** The card with these [letters], one or two capitals. */
 internal fun card(letters: String) = ScannedCard(CardSet.QUIDDLER, letters.lowercase(), letters)

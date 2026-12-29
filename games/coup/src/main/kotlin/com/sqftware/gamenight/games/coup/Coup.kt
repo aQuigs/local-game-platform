@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -138,7 +139,8 @@ object Coup : DeckGame<CoupState, Piece> {
     override val overview = "Bluff your way through a corrupt court. Claim to be any character you like to take coins or lives, but if you're caught lying, you lose a card."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val serializer = CoupState.serializer()
-    override val players = 2..10
+    override val players = 2..MOST_SEATED
+    override val usualMost = 10
     override val category = GameCategory.SOCIAL
     override val inPlay get() = recorded
     override val playedWith = Deck.COURT

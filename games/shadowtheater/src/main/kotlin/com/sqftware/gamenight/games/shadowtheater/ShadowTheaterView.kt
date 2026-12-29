@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.standing
 import kotlin.time.DurationUnit
 
 /** What [seat] sees. Of the others, it is told nothing of what they answered, dared or did until everyone is, and then the same as everyone. */
@@ -151,9 +152,11 @@ private fun model(id: PileId, token: Token, place: PilePlace.Cell) = PileView(id
 
 private fun ShadowTheaterState.puppet(seat: Seat, place: PilePlace.Cell): PileView {
     val left = strings[seat.index]
+    // In a crowd several have the same one, told apart by their names
+    val picture = seat.index % PUPPETS.size
     val state = if (left == 0) "a ghost" else "on $left ${if (left == 1) "string" else "strings"}"
 
-    return model(PileId("puppet", seat), Token(TokenSheet.PUPPETS.picture((2 - left) * PUPPETS.size + seat.index), "${PUPPETS[seat.index]}, $state"), place)
+    return model(PileId("puppet", seat), Token(TokenSheet.PUPPETS.picture((2 - left) * PUPPETS.size + picture), "${PUPPETS[picture]}, $state"), place)
 }
 
 /** The name of [whose] puppet that is, on tape as a stage is marked with, in gold for the one that sees it. */
@@ -163,6 +166,8 @@ private fun ShadowTheaterState.onStage(seat: Seat) = line(seats.filter { it in o
 
 /** Puppets in one line over their names. Of more than [ABREAST], every other one is a step farther back with its name over it, for all of their faces to show. */
 private fun ShadowTheaterState.line(those: List<Seat>, seat: Seat): List<PileView> {
+    if (those.size > PUPPETS.size) return crowd(those, seat)
+
     val step = minOf(WIDE, 102 / those.size.coerceAtLeast(1))
     val isStaggered = those.size > ABREAST
     val taped = if (isStaggered) step * 2 - 1 else step - 1
@@ -176,13 +181,23 @@ private fun ShadowTheaterState.line(those: List<Seat>, seat: Seat): List<PileVie
     }
 }
 
+/** Puppets in rows, for more than one line has room for, each over its name. */
+private fun ShadowTheaterState.crowd(those: List<Seat>, seat: Seat): List<PileView> = those.flatMapIndexed { at, whose ->
+    val place = bare(2, 22, 116, 57).standing(at, those.size)
+    val high = place.rows - 4
+
+    listOf(puppet(whose, place.copy(rows = high)), tape(whose, seat, place.copy(row = place.row + high, rows = 4)))
+}
+
 /** Everyone's puppet as many boards along as it has run, a step nearer than the one before it, and [seat]'s own the nearest and the only one named, since its name would hide whoever is behind it. */
 private fun ShadowTheaterState.race(seat: Seat): List<PileView> {
-    val nearer = minOf(5, 20 / seats.size)
+    val deep = minOf(5 * seats.size, 20)
 
     return (seats - seat + seat).flatMapIndexed { at, whose ->
-        val middle = 11 + boards[whose.index] * 48 / 5
-        val foot = 76 - (seats.lastIndex - at) * nearer
+        // Two are as near as each other among more than there are steps, so side by side
+        val aside = if (seats.size > deep) at % 2 else 0
+        val middle = 11 + boards[whose.index] * 48 / 5 - aside
+        val foot = 76 - (seats.lastIndex - at) * deep / seats.size
 
         listOfNotNull(puppet(whose, bare(middle - 9, foot - 29, 18, 29)), tape(whose, seat, bare(maxOf(middle - 10, 1), 74, 20, 6)).takeIf { whose == seat })
     }

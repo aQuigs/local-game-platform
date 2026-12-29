@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
@@ -57,7 +58,8 @@ object RatScrew : SlapGame<RatScrewState>() {
     override val overview = "Flip cards onto a pile and slap it when you see a pair or a sandwich. The fastest hand takes it all."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val serializer = RatScrewState.serializer()
-    override val players = 2..10
+    override val players = 2..MOST_SEATED
+    override val usualMost = 10
     override val options = houseSlaps.map { it.option } + penalty
     override val inPlay get() = recorded
     override val glimpse get() = glimpsed
@@ -121,8 +123,10 @@ object RatScrew : SlapGame<RatScrewState>() {
     private fun RatScrewState.taken(seat: Seat, said: String, bySlap: Boolean): RatScrewState {
         val taken = slaps.taken(seat, said, bySlap)
         val hasEveryCard = taken.cardless == taken.contenders.stillIn - seat
+        // Among so many, someone would always be slapping their way back in, and nobody would ever have every card
+        val isCrowd = taken.contenders.players > usualMost
 
-        return copy(slaps = if (hasEveryCard) taken.dropping(taken.cardless) else taken, challenge = null)
+        return copy(slaps = if (hasEveryCard || isCrowd) taken.dropping(taken.cardless) else taken, challenge = null)
     }
 
     private fun RatScrewState.slappedWrong(seat: Seat): RatScrewState {

@@ -52,7 +52,7 @@ data class OhHellState(
 
 /** Oh Hell: each seat bids how many tricks it will take, and wants exactly that many, over hands that shrink to a card each and grow again. */
 object OhHell : TrickGame<OhHellState>() {
-    val cardsOption = RuleOption.Pick("ohhell.cards", "Cards in the first hand", choices = listOf(5, 7, 10), default = 7, most = mapOf(10 to 5))
+    val cardsOption = RuleOption.Pick("ohhell.cards", "Cards in the first hand", choices = listOf(10, 7, 5, 3), default = 7, most = mapOf(10 to 5, 7 to 7, 5 to 10))
     val backUp = RuleOption.Switch("ohhell.backUp", "Hands grow back after one card", default = true)
     val unevenBids = RuleOption.Switch("ohhell.unevenBids", "Bids can't add up", default = true)
     val missesScoreNothing = RuleOption.Switch("ohhell.missesScoreNothing", "A missed bid scores nothing", default = false)
@@ -62,7 +62,9 @@ object OhHell : TrickGame<OhHellState>() {
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val serializer = OhHellState.serializer()
     override val wire = 258
-    override val players = 3..7
+    // One card is left to turn up after three each
+    override val players = 3..17
+    override val usualMost = 7
     override val options = listOf(cardsOption, backUp, unevenBids, missesScoreNothing)
     override val inPlay get() = recorded
 

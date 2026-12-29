@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
+import com.sqftware.gamenight.table.seats
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -173,6 +174,14 @@ class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
 
         val back = game("2C 3C", "", "6C 7C", pile = "9C 9D").slapping(b)
         back.assertDeck("9D 9C", b)
+    }
+
+    @Test
+    fun amongMoreThanItIsMeantForASeatWithNoCardsIsOutOnceAPileIsTaken() {
+        fun taken(players: Int) = game("2C 3C", "", *Array(players - 2) { "6C 7C" }, pile = "9C 9D").slapping(c)
+
+        assertEquals(seats(10).toSet(), taken(10).slaps.contenders.stillIn)
+        assertEquals(seats(11).toSet() - b, taken(11).slaps.contenders.stillIn)
     }
 
     @Test

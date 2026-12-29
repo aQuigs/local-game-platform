@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.decksFor
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
@@ -87,13 +88,15 @@ object Tens : CardGame<TensState> {
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = TensState.serializer()
     override val wire = 60
-    override val players = 2..8
+    // More packs would have more stacks than a phone has room for
+    override val players = 2..16
+    override val usualMost = 8
     override val options = listOf(limitOption, showMoves)
     override val inPlay get() = recorded
     override val hasHands = true
 
-    /** One pack is enough for so many players. */
-    private const val MOST_WITH_ONE_PACK = 4
+    /** Each pack is enough for so many players. */
+    private const val EACH_PACK = 4
     private const val HAND = 10
 
     override fun howToPlay(rules: Rules) = lessons(rules)
@@ -111,10 +114,11 @@ object Tens : CardGame<TensState> {
     /** What it adds up to and counts against its seat. */
     internal val Card.worth get() = rank.aceLow
 
+    internal fun packFor(players: Int): List<Card> = pack(decksFor(players, EACH_PACK)).filter { it.worth <= Rank.TEN.aceLow }
+
     override fun start(players: Int, rules: Rules, seed: Long): TensState {
         val random = Random(seed)
-        val cards = pack(decks = if (players > MOST_WITH_ONE_PACK) 2 else 1).filter { it.worth <= Rank.TEN.aceLow }
-        val (tens, rest) = cards.partition { it.rank == Rank.TEN }
+        val (tens, rest) = packFor(players).partition { it.rank == Rank.TEN }
 
         return deal(List(players) { emptyList() }, tens.map(::listOf), rest, rules, random.nextLong()).copy(dealer = seats(players).random(random)).dealt()
     }
@@ -205,10 +209,10 @@ object Tens : CardGame<TensState> {
     private fun TensState.dealt(): TensState {
         val order = stillIn.inTurnAfter(dealer)
         val (shuffled, next) = table.shuffled(deck, seed)
-        // One fewer where that many would not leave everyone a card to draw, and two at a full table, where even that would use up both packs
+        // One fewer where that many would not leave everyone a card to draw, and two where even that would use up several packs
         val each = when {
             (HAND + 1) * order.size <= shuffled[deck].size -> HAND
-            order.size < players.last -> HAND - 1
+            order.size == EACH_PACK || (HAND - 1) * order.size < shuffled[deck].size -> HAND - 1
             else -> HAND - 2
         }
         val hands = order.map(::hand)

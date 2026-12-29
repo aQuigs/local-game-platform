@@ -1318,7 +1318,7 @@ rules.farkle farkle.target=5000 farkle.target=10000 farkle.opening=0 farkle.open
 rules.fivesandthrees fivesAndThrees.target=61 fivesAndThrees.target=121 fivesAndThrees.exact=false fivesAndThrees.exact=true showMoves=false showMoves=true
 rules.flip7 flip7.target=100 flip7.target=200 flip7.playOn=false flip7.playOn=true flip7.chances=false flip7.chances=true flip7.vengeance=false flip7.vengeance=true flip7.brutal=false flip7.brutal=true
 rules.fourinarow
-rules.fs fs.properties=false fs.properties=true fs.set=2 fs.set=4 fs.fishingScores=false fs.fishingScores=true fs.hiding=false fs.hiding=true fs.buried=0 fs.buried=1 fs.buried=2 fs.shortSets=false fs.shortSets=true fs.jokers=false fs.jokers=true fs.dummy=0 fs.dummy=1 fs.endsAfter=0 fs.endsAfter=3 fs.endsAfter=5 fs.endsAfter=10 fs.endsAfter=15
+rules.fs fs.properties=false fs.properties=true fs.set=2 fs.set=4 fs.decks=1 fs.decks=2 fs.decks=3 fs.decks=4 fs.decks=5 fs.decks=6 fs.decks=7 fs.decks=8 fs.fishingScores=false fs.fishingScores=true fs.hiding=false fs.hiding=true fs.buried=0 fs.buried=1 fs.buried=2 fs.shortSets=false fs.shortSets=true fs.jokers=false fs.jokers=true fs.dummy=0 fs.dummy=1 fs.endsAfter=0 fs.endsAfter=3 fs.endsAfter=5 fs.endsAfter=10 fs.endsAfter=15
 rules.germanwhist germanwhist.hands=1 germanwhist.hands=2 germanwhist.hands=3 germanwhist.follow=false germanwhist.follow=true germanwhist.allCount=false germanwhist.allCount=true
 rules.ginrummy ginRummy.target=50 ginRummy.target=100 ginRummy.target=200 ginRummy.knock=10 ginRummy.knock=1 ginRummy.knock=0 showMoves=false showMoves=true
 rules.go go.size=9 go.size=13 go.size=19
@@ -1357,7 +1357,7 @@ rules.mousetrap
 rules.munchkin munchkin.listens=false munchkin.listens=true munchkin.sharesWins=false munchkin.sharesWins=true munchkin.clock=3 munchkin.clock=5 munchkin.clock=8 munchkin.clock=0
 rules.netrunner
 rules.noccanocca nocca.tall=0 nocca.tall=1 nocca.tall=2 nocca.tall=3 nocca.highest=2 nocca.highest=3 nocca.highest=4 nocca.higher=0 nocca.higher=1 nocca.higher=2 nocca.lower=0 nocca.lower=1 nocca.lower=2 nocca.setup=0 nocca.setup=1 nocca.setup=2 nocca.walls=0 nocca.walls=2 nocca.walls=4
-rules.ohhell ohhell.cards=5 ohhell.cards=7 ohhell.cards=10 ohhell.backUp=false ohhell.backUp=true ohhell.unevenBids=false ohhell.unevenBids=true ohhell.missesScoreNothing=false ohhell.missesScoreNothing=true
+rules.ohhell ohhell.cards=10 ohhell.cards=7 ohhell.cards=5 ohhell.cards=3 ohhell.backUp=false ohhell.backUp=true ohhell.unevenBids=false ohhell.unevenBids=true ohhell.missesScoreNothing=false ohhell.missesScoreNothing=true
 rules.oldmaid oldmaid.joker=false oldmaid.joker=true oldmaid.colors=false oldmaid.colors=true oldmaid.choose=false oldmaid.choose=true
 rules.opentable open.decks=1 open.decks=2 open.decks=3 open.decks=4 open.decks=5 open.decks=6 open.decks=7 open.decks=8 open.jokers=false open.jokers=true
 rules.paperfootball paperfootball.turns=3 paperfootball.turns=5 paperfootball.turns=7

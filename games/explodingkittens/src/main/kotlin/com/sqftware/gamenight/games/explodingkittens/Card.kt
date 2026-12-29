@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.explodingkittens
 
+import com.sqftware.gamenight.cards.decksFor
 import com.sqftware.gamenight.table.CardSet
 import com.sqftware.gamenight.table.ScannedCard
 import kotlinx.serialization.Serializable
@@ -25,14 +26,18 @@ enum class Card(val title: String, val copies: Int, prints: Int = copies) {
     internal val pieces: List<ScannedCard> = List(copies) { ScannedCard(CardSet.EXPLODING_KITTENS, name.lowercase() + if (prints > 1) "_${it + 1}" else "", title) }
 
     companion object {
-        val deck: List<Copy> = entries.flatMap { card -> List(card.copies) { Copy(card, it) } }
+        /** Every card of so many [boxes]. */
+        fun deck(boxes: Int = 1): List<Copy> = entries.flatMap { card -> List(card.copies * boxes) { Copy(card, it) } }
+
+        /** As many as have a kitten for everyone but the winner. */
+        fun boxesFor(players: Int): Int = decksFor(players - 1, EXPLODING_KITTEN.copies)
     }
 }
 
 /** One of the copies of a card, which no other is. */
 @Serializable
 data class Copy(val card: Card, val number: Int = 0) {
-    val piece: ScannedCard get() = card.pieces[number]
+    val piece: ScannedCard get() = card.pieces[number % card.copies]
 
     override fun toString() = card.title
 }

@@ -9,11 +9,13 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -120,6 +122,13 @@ class ScoreSheetTest {
     }
 
     @Test
+    fun aLineIsChosenBesideColumnsThatScrollToo() {
+        show(players = 12)
+        line("Sixes").performClick()
+        line("Sixes").assertIsSelected()
+    }
+
+    @Test
     fun aLineChosenIsLetGoOfByAnotherTouchAndByARoll() {
         show()
         repeat(2) { line("Sixes").performClick() }
@@ -163,6 +172,24 @@ class ScoreSheetTest {
             val die = compose.onNodeWithTag(pieceTag(dice, 4)).assertIsDisplayed().getUnclippedBoundsInRoot().height
             assertTrue("$size: lines of $height and dice of $die", height >= 18.dp && die >= 30.dp)
         }
+    }
+
+    @Test
+    fun aCrowdsColumnsScrollBesideTheLinesToWhoeverIsUp() {
+        val crowd = seats(40)
+        val sheet = Sheet(listOf(SheetLine("Sixes", crowd.map { "${it.index + 100}" })))
+        var up by mutableStateOf(crowd.first())
+        compose.show { ScoreSheet(sheet, crowd.map { SeatUi(it, "Player ${it.index}", toAct = it == up, here = it.index == 0) }, lookedAt = up) }
+
+        fun name(index: Int) = compose.onNodeWithTag(columnTag(crowd[index]), useUnmergedTree = true)
+
+        name(0).assertIsDisplayed()
+        name(39).assertIsNotDisplayed()
+
+        up = crowd.last()
+        compose.waitUntil(timeoutMillis = 5_000) { name(39).isDisplayed() }
+        name(0).assertIsNotDisplayed()
+        line("Sixes").assertIsDisplayed()
     }
 
     @Test

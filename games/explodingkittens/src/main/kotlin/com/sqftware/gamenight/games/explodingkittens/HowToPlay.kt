@@ -17,7 +17,8 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson("Be the last player who hasn't exploded."),
     Lesson(
         "Everyone is dealt a Defuse and seven other cards, and one or two more Defuses are among the rest. The deck has one Exploding Kitten fewer than there are players, so everyone but the winner explodes." +
-            if (rules[ExplodingKittens.faster]) " A third of its other cards are left out at random, and nobody knows which." else "",
+            (if (rules[ExplodingKittens.faster]) " A third of its other cards are left out at random, and nobody knows which." else "") +
+            " With more than ${ExplodingKittens.usualMost} players, the cards of several boxes are shuffled together, so more Defuses are left.",
     ),
     Lesson("On your turn, play as many cards as you like, or none. Then draw a card, which ends your turn.", title = "Your turn"),
     Lesson("If you draw an Exploding Kitten, everyone sees it. Play a Defuse, and hide the kitten anywhere in the deck without telling where. If you have no Defuse, you explode and are out.", title = "Exploding Kittens", shows = kittens),

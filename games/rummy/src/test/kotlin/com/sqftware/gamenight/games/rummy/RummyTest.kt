@@ -3,11 +3,9 @@ package com.sqftware.gamenight.games.rummy
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.games.rummy.Rummy.deck
 import com.sqftware.gamenight.games.rummy.Rummy.discard
 import com.sqftware.gamenight.games.rummy.Rummy.hand
-import com.sqftware.gamenight.games.rummy.Rummy.melds
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
@@ -38,11 +36,12 @@ class RummyContractTest : CardGameContract<RummyState>(Rummy) {
 
     override val beyondRandomPlay = setOf("rummy.double=true")
 
-    override fun pack(players: Int, rules: Rules) = pack(if (rules[Rummy.twoPacksOption]) 2 else 1, rules[Rummy.jokersOption])
+    override fun pack(players: Int, rules: Rules) = Rummy.packFor(players, rules)
 }
 
 /** Seat a is in turn. */
 class RummyTest {
+    private val melds = Rummy.melds(players = 2)
     private val a = Seat(0)
     private val b = Seat(1)
     private val c = Seat(2)

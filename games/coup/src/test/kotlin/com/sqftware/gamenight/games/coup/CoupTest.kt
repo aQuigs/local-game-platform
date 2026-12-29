@@ -91,7 +91,7 @@ class CoupTest {
 
     @Test
     fun moreThanSixPlayersHaveMoreOfEachCard() =
-        assertEquals(listOf(15, 15, 20, 20, 25, 25), (5..10).map { Coup.court(it).size })
+        assertEquals(listOf(15, 15, 20, 20, 25, 25, 30), (5..11).map { Coup.court(it).size })
 
     @Test
     fun incomeIsTakenAtOnce() = game().saying(a, "Income").run {

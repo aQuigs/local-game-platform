@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -91,7 +92,8 @@ object Quiddler : DeckGame<QuiddlerState, ScannedCard> {
     override val serializer = QuiddlerState.serializer()
     override val wire = 257
     override val category = GameCategory.WORDS
-    override val players = 2..8
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(bonusOption)
 
     override val inPlay get() = recorded
@@ -114,7 +116,7 @@ object Quiddler : DeckGame<QuiddlerState, ScannedCard> {
     /** Where [seat] lays each of its words. */
     fun places(seat: Seat) = List(MOST_WORDS) { PileId("word${it + 1}", seat) }
 
-    override fun start(players: Int, rules: Rules, seed: Long) = laidOut(List(players) { emptyList() }, deck = pack, rules = rules, seed = seed).dealt()
+    override fun start(players: Int, rules: Rules, seed: Long) = laidOut(List(players) { emptyList() }, deck = packFor(players), rules = rules, seed = seed).dealt()
 
     /** A hand under way from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun laidOut(hands: List<List<ScannedCard>>, deck: List<ScannedCard> = emptyList(), discards: List<ScannedCard> = emptyList(), rules: Rules = Rules.DEFAULT, seed: Long = 0): QuiddlerState {
@@ -231,7 +233,7 @@ object Quiddler : DeckGame<QuiddlerState, ScannedCard> {
     private fun QuiddlerState.earned(seat: Seat) = points(seat) + bonuses(seat).size * BONUS
 
     /** Ready for the next hand, which another seat starts, with every card in the deck so that nobody's go straight into another's hand. */
-    private fun QuiddlerState.gathered() = laidOut(everyone.map { emptyList() }, deck = pack, rules = rules, seed = seed).copy(
+    private fun QuiddlerState.gathered() = laidOut(everyone.map { emptyList() }, deck = packFor(everyone.size), rules = rules, seed = seed).copy(
         scores = scores,
         turn = everyone[hand % everyone.size],
         hand = hand + 1,

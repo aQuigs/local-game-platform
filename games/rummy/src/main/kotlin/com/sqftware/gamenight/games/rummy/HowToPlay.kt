@@ -22,7 +22,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
         Lesson(
             "You get rid of cards by laying melds on the table. A meld is a set or a run. A set is three or four cards of one rank. A run is three or more cards in a row of one suit. " +
                 (if (isAceHigh) "Aces are low or high: A-2-3 is a run and so is Q-K-A, but K-A-2 isn't." else "Aces are low: A-2-3 is a run, but Q-K-A isn't.") +
-                if (rules[Rummy.twoPacksOption]) " There are two of every card, but a set can't have the same card twice." else "",
+                " There are two of every card${if (rules[Rummy.twoPacksOption]) "" else " with more than ${Rummy.EACH_PACK} players"}, but a set can't have the same card twice.",
             title = "Melds",
             shows = melds(kinds, isAceHigh),
         ),

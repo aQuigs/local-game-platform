@@ -71,6 +71,9 @@ const ROW_OF_PILES = 4;
 // How many of a row of them that scrolls are in view, as there
 const IN_VIEW = 3.4;
 
+// How many columns of a score sheet are wide enough on a phone
+const MOST_COLUMNS = 8;
+
 // How far apart the cards of a row lie in the crowded middle of the table, in card widths, as in style.css
 const CLOSE = .45;
 
@@ -290,6 +293,11 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // One without a seat watches from the first, and is told what next
     const near = seats[place.seat ?? 0];
     const far = [...seats.slice(near.seat + 1), ...seats.slice(0, near.seat)];
+    // As the app's `lookedAt`
+    const [up, ...others] = seats.filter(({ toAct }) => toAct);
+    const lookedAt = up && !others.length ? up.seat : view.notice?.seat;
+    // For seatrow.js
+    const placeIn = (those) => (lookedAt === undefined ? undefined : those.findIndex(({ seat }) => seat === lookedAt));
     const watching = place.seat === undefined && watchingNow(place);
     // Its bar, which is the one the app has unless its player likes another
     const isTurn = place.seat !== undefined && place.players.length > 1 && !returning && !showing.hold && isTurnOf(showing, place.seat);
@@ -755,7 +763,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         );
     }
 
-    /** What every seat has scored, with what each line would be worth to this one penciled in, or what it knows, with what it has `marked` itself where it knows nothing. */
+    /**
+     * What every seat has scored, with what each line would be worth to this one penciled in, or what it knows, with what it has `marked` itself where it knows nothing.
+     * The columns of more than it is made for scroll beside the names of the lines, to whoever is `lookedAt`.
+     */
     function scoreSheet(sheet, marked = null) {
         const columns = [near, ...far];
 
@@ -770,10 +781,12 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 h('th', {}, score ? h('button', { 'aria-pressed': `${Boolean(chosen)}` }, label) : label), cells);
         }
 
-        return h('table', { class: 'scores', style: `--lines: ${sheet.lines.length + 1}` },
+        const whole = h('table', { class: 'scores', style: `--lines: ${sheet.lines.length + 1}` },
             h('tr', {}, h('th', {}), columns.map(({ name, toAct, away }) => h('td', { class: `${toAct ? 'to-act' : ''} ${away ? 'penciled' : ''}` }, name))),
             sheet.lines.map(line),
         );
+
+        return columns.length > MOST_COLUMNS ? h('div', { class: 'columns', style: style({ columns: columns.length }), 'data-to': placeIn(columns) }, whole) : whole;
     }
 
     function buttons() {
@@ -937,9 +950,6 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // As the app's `Strip.hasOwnCards`
     const hasOwnCards = far.map(({ seat }) => pilesOf(seat, ['seat'])).some((piles) => piles.length > 1 && piles.some(({ on }) => on));
     const seatRows = Math.ceil(far.length / MOST_ABREAST);
-    // As the app's `lookedAt`
-    const [up, ...others] = seats.filter(({ toAct }) => toAct);
-    const lookedAt = up && !others.length ? up.seat : view.notice?.seat;
     const farSeats = far.map((seat) => h('div', { class: `seat ${seat === up && !others.length ? 'up' : ''}` }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), !grid.length && group(pilesOf(seat.seat, ['middle']), 'middle')));
 
     if (looming) return h('div', { class: 'loom' }, rim, header, loom(looming, view.board, { drawn: board(), told: said, buttons: buttons(), hint: returning ? 'Reconnecting…' : offline || watching && 'Watching' }), over);
@@ -949,7 +959,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''} ${hasOwnCards ? 'own-cards' : ''} ${offer.isPending ? 'pending' : ''}`, 'data-match': showing.match, style: view.ticks && style({ ticks: `${view.ticks}ms` }) },
         rim, header,
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--tall: ${tallOf(lanes.map(partedOf))}` }, inLanes()) : !matOf(mats, place.seat) && h('section', { class: 'far', style: style({ seats: isInRow ? IN_VIEW : far.length, abreast: Math.ceil(far.length / seatRows) }) },
-            isInRow ? h('div', { class: 'seat-row', 'data-to': lookedAt === undefined ? undefined : far.findIndex(({ seat }) => seat === lookedAt) }, farSeats) : farSeats),
+            isInRow ? h('div', { class: 'seat-row', 'data-to': placeIn(far) }, farSeats) : farSeats),
         grid.length > 0 && inGrid(grid),
         h('section', { class: `shared ${view.piles.length && view.piles.every(({ kind }) => kind === 'STRIP') ? 'all-strips' : ''}`, style: style({ length: Math.max(length, 1), strips: stripCount }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), playedTo(amid, beside), watching && !showing.places && !view.piles.length && h('p', { class: 'status' }, 'Everyone is looking at their own screen'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said, isRead && h('small', {}, factsOf())), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },

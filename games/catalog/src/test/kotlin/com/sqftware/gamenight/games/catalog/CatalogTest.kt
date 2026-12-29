@@ -186,7 +186,7 @@ import org.junit.Test
 private val UNWATCHED = setOf("Mao", "Open Table")
 
 /** Those that take players run from a computer too many moves in a crowd: each has a board of their own, or a wrong snap or a kick gives others cards. */
-private val LONG_IN_A_CROWD = setOf(Kickback, Scoundrel, Snap, Solitaire)
+private val LONG_IN_A_CROWD = setOf(Bananagrams, Kickback, Scoundrel, Snap, Solitaire)
 
 class CatalogTest {
     /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Munchkin, when to leave off trading, in Risk, where to mass their armies, in Canasta, which cards to hold until they make one, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */

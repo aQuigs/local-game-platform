@@ -9,13 +9,13 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.abreast
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.rowsFor
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.standing
 
 private val SET = PrintedBoard.STUDIO.columns
 
@@ -90,8 +90,6 @@ private val JeopardyState.podiumRows get() = rowsFor(before.size)
 
 /** One of several rows, whose screen has what [seat] answered in place of what it has. They are lower while the board is up, which leaves less room. */
 private fun JeopardyState.smallPodium(seat: Seat): List<PileView> {
-    val abreast = abreast(before.size)
-    val wide = SET / abreast
     val isCrowd = podiumRows > 2
     val tall = when {
         isCrowd -> 34 / podiumRows
@@ -99,10 +97,10 @@ private fun JeopardyState.smallPodium(seat: Seat): List<PileView> {
         else -> 17
     }
     val plate = if (isCrowd) 3 else 5
-    val left = (SET - wide * abreast) / 2 + seat.index % abreast * wide
-    val top = PrintedBoard.STUDIO.rows - (podiumRows - seat.index / abreast) * tall
+    val high = podiumRows * tall
+    val podium = bare(0, PrintedBoard.STUDIO.rows - high, SET, high).standing(seat.index, before.size)
 
-    fun Pair<PileId, Panel>.over(row: Int, rows: Int, label: String = "", isFaded: Boolean = false) = second.at(bare(left, top + row, wide, rows), first, label, isFaded)
+    fun Pair<PileId, Panel>.over(row: Int, rows: Int, label: String = "", isFaded: Boolean = false) = second.at(podium.copy(row = podium.row + row, rows = rows), first, label, isFaded)
 
     val screen = answer(seat)?.takeIf { phase != Phase.DONE }?.over(0, tall - plate, "Answer", isFaded = isMoot(seat)) ?: money(seat).over(0, tall - plate, "Money")
 

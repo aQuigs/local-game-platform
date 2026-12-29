@@ -62,11 +62,11 @@ class BananagramsTest : GameContract<BananagramsState>(Bananagrams) {
 
     @Test
     fun everyoneStartsWithAsManyTilesAsTheRulesSay() {
-        for ((players, each) in listOf(1 to 21, 2 to 21, 4 to 21, 5 to 15, 6 to 15, 7 to 11, 8 to 11)) {
+        for ((players, each) in listOf(1 to 21, 2 to 21, 4 to 21, 5 to 15, 6 to 15, 7 to 11, 8 to 11, 9 to 11, 40 to 11)) {
             val state = Bananagrams.start(players, Rules.DEFAULT, seed = 1)
 
             assertEquals("$players players", List(players) { each }, state.hands.map { it.held.size })
-            assertEquals("$players players", 144, state.hands.sumOf { it.held.size } + state.bunch.size)
+            assertEquals("$players players", if (players <= 8) 144 else if (players == 9) 288 else 720, state.hands.sumOf { it.held.size } + state.bunch.size)
         }
     }
 
