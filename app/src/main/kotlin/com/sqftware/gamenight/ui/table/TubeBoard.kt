@@ -1,7 +1,12 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
@@ -9,7 +14,9 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,6 +32,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -47,6 +55,9 @@ import com.sqftware.gamenight.ui.pieces.put
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // All as in the page's tube.js, in a marble's radii
 
@@ -64,6 +75,13 @@ private const val LENGTHS = 8
 private const val TIP = 2f
 
 private val Reach = 28.dp
+
+/** How far a finger slides a stick to pull it, on a board of any size, as a slip on a small one would otherwise, and how near to straight along it that goes, as a cosine. */
+internal val SlidOut = 24.dp
+private const val STRAIGHT = 0.7f
+
+/** How long a stick stays where it was let go of for the host to have it drawn from there. */
+private const val DROPPED_MILLIS = 1_000L
 
 /** How far the tube is turned before anyone has, for no stick to point straight at its player. */
 internal const val TURNED = 0.35f
@@ -93,7 +111,9 @@ private val HoleInk = Color(0x80262C3C)
 private val HoleEdge = Color(0x80FFFFFF)
 
 internal val TubeBoard = Whole(Picture.height / Picture.width) { pile, ui, touches, modifier ->
-    Standing(pile, ui.newest, ui.here, touches.piles[pile.id] as? Touch.Pieces, modifier)
+    val touch = touches.piles[pile.id] as? Touch.Pieces
+
+    Standing(pile, ui.newest, ui.here, touch, onPull = (touches.piles[touch?.offer?.played?.to] as? Touch.Whole)?.onTouch, modifier)
 }
 
 /** Where it is seen, down from where the holes start. */
@@ -116,6 +136,16 @@ private class Part(val place: Int, val dye: Dye, val ends: Pair<Offset, Offset>,
     }
 }
 
+/** The end of the [stick] picked that a finger is on, which points [out] so in the picture, and comes out by the hole it leads to unless it [isBack] out of the one it went in at. */
+private class StickEnd(val stick: Stick.Hole, out: Offset, val isBack: Boolean) {
+    private val out = out / out.getDistance()
+
+    fun isAlong(by: Offset) = slid(by) > STRAIGHT * by.getDistance()
+
+    /** How far it is slid by a finger that has gone so far [by]: no farther than that, or a slip would pull one that points nearly at its player. */
+    fun slid(by: Offset) = (by.x * out.x + by.y * out.y).coerceAtLeast(0f)
+}
+
 /** A stick that has come so far [out], once the tube has been [turned] so far, in parts short enough to be in front of a marble or behind it, which thin toward its tips. */
 private fun Stick.parts(place: Int, turned: Float, out: Float): List<Part> {
     val (start, end) = listOf(from, to).map { it.aloft().turned(turned) }
@@ -132,10 +162,11 @@ private fun Stick.parts(place: Int, turned: Float, out: Float): List<Part> {
 
 /**
  * A tube in its base with the tray of [seat] in front, as the [newest] snapshot has it. Dragged, it is turned for that player alone, along with
- * all that is in it, and a tap touches the stick nearest to it.
+ * all that is in it, and a tap touches the stick nearest to it. The one that is picked slides out under a finger instead, as only that one would not be pulled by
+ * a finger that was to turn the tube, and [onPull] is told once it has.
  */
 @Composable
-private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, touch: Touch.Pieces?, modifier: Modifier) {
+private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, touch: Touch.Pieces?, onPull: (() -> Unit)?, modifier: Modifier) {
     val pile = table.latest(newest)
     val tube = pile.pieces.firstOrNull() as? Tube ?: return
     val sticks = pile.pieces.filterIsInstance<Stick>()
@@ -143,8 +174,16 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
     val facing = (front * PI / 2).toFloat()
     var turned by remember { mutableFloatStateOf(TURNED) }
     val outs = gliding(sticks.associate { it.from to it.out / 100f }) { from, to, by -> to.mapValues { (hole, out) -> lerp(from[hole] ?: out, out, by) } }
+    // Kept once it is pulled, as the host may yet have it drawn out the way it went
+    var held by remember { mutableStateOf<StickEnd?>(null) }
+    val slid = remember { Animatable(0f) }
+    fun Map<Stick.Hole, Float>.out(stick: Stick): Float {
+        val told = this[stick.from] ?: 0f
+
+        return held?.takeIf { it.stick == stick.from }?.let { maxOf(told, slid.value) * if (it.isBack) -1 else 1 } ?: told
+    }
     val parts by remember(sticks, facing) {
-        derivedStateOf { outs().let { outs -> sticks.flatMapIndexed { place, stick -> stick.parts(place, facing + turned, outs[stick.from] ?: 0f) } }.sortedBy { it.middle.nearness } }
+        derivedStateOf { outs().let { outs -> sticks.flatMapIndexed { place, stick -> stick.parts(place, facing + turned, outs.out(stick)) } }.sortedBy { it.middle.nearness } }
     }
     val marbles = gliding(tube.marbles) { from, to, by ->
         // One that goes back up is there at once
@@ -156,6 +195,20 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
 
         if (far < reach) touch?.onTouch(nearest + 1)
     }
+
+    val endAt by rememberUpdatedState { at: Offset, reach: Float ->
+        val near = parts.filter { it.isOutside && touch?.offer?.isPicked(pile.id, it.place + 1) == true }.minByOrNull { it.apart(at) }?.takeIf { it.apart(at) < reach }
+
+        near?.let {
+            val stick = sticks[it.place]
+            val (start, end) = listOf(stick.from, stick.to).map { it.aloft().turned(facing + turned) }
+            val isBack = (it.middle - start).length < (it.middle - end).length
+
+            StickEnd(stick.from, if (isBack) start.seen - end.seen else end.seen - start.seen, isBack)
+        }
+    }
+    val pull by rememberUpdatedState(onPull)
+    val scope = rememberCoroutineScope()
 
     val resources = LocalResources.current
     val pictures = listOf(logo, bases, rim, tubes).associateWith { it.read(resources) }
@@ -171,6 +224,34 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
                 detectHorizontalDragGestures { change, by ->
                     change.consume()
                     turned += turn(by, size.width)
+                }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val unit = size.width / Picture.width
+                    val end = endAt(inPicture(down.position, size.width), Reach.toPx() / unit) ?: return@awaitEachGesture
+                    var isTurned = false
+                    fun PointerInputChange.by() = (position - down.position) / unit
+                    fun slide(to: Float) = scope.launch(start = CoroutineStart.UNDISPATCHED) { slid.snapTo(to) }
+
+                    // Whichever way it first goes, it goes on
+                    val first = awaitTouchSlopOrCancellation(down.id) { change, _ -> if (!isTurned && end.isAlong(change.by())) change.consume() else isTurned = true } ?: return@awaitEachGesture
+                    held = end
+                    slide(end.slid(first.by()))
+                    val isLifted = drag(first.id) {
+                        it.consume()
+                        slide(end.slid(it.by()))
+                    }
+
+                    val isPulled = isLifted && slid.targetValue * unit >= SlidOut.toPx() && pull != null
+                    if (isPulled) pull?.invoke()
+                    scope.launch {
+                        if (isPulled) delay(DROPPED_MILLIS)
+                        if (held != end) return@launch
+                        slid.animateTo(0f)
+                        if (!isPulled) held = null
+                    }
                 }
             }
             .graphicsLayer {}

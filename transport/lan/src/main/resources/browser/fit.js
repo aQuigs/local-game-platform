@@ -108,6 +108,13 @@ function linesOf(said, over) {
     return { high, pages: Array.from({ length: count }, (_, page) => feet.flatMap((foot, at) => (Math.floor(lines.indexOf(foot) / rows) === page ? [at] : []))) };
 }
 
+/** Turns to the page of the dot nearest to where the dots are clicked, as they are smaller than a finger. */
+export function turnPage({ currentTarget: { children, previousElementSibling: pages }, clientX }) {
+    const far = [...children].map((dot) => Math.abs(dot.getBoundingClientRect().x + dot.offsetWidth / 2 - clientX));
+
+    pages.scrollTo({ left: far.indexOf(Math.min(...far)) * pages.clientWidth, behavior: 'smooth' });
+}
+
 /** Keeps `pages` on the page last shown, where they are newly drawn, and follows which that is as they scroll, with the dot under them that stands for it. */
 function showing(pages) {
     const width = pages.clientWidth;

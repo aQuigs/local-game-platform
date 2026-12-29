@@ -565,6 +565,10 @@ class GameTableTest {
         repeat(lots.size) { compose.onNodeWithTag(WORD_PAGES).performTouchInput { swipeLeft() } }
         assertEquals(lots.last(), shown().last().first)
         assertFalse(lots.first() in shown().map { it.first })
+
+        // The first of the dots under them
+        compose.onNodeWithTag(WORD_DOTS).performTouchInput { click(centerLeft + Offset(2f, 0f)) }
+        assertEquals(lots.first(), shown().first().first)
     }
 
     @Test

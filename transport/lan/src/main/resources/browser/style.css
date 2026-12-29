@@ -310,7 +310,7 @@ a { color: var(--gold); }
 .chat .tabs { flex: 1 0 100%; overflow: visible; }
 .chat .tabs button { flex: 1; padding: 8px 6px; font-size: 1rem; white-space: normal; }
 .chat section:not([hidden]) { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; }
-.chat section > div { display: flex; flex: 1; flex-direction: column-reverse; min-height: 0; overflow-y: auto; }
+.chat section > div { display: flex; flex: 1; flex-direction: column-reverse; min-height: 0; overflow: hidden auto; touch-action: pan-y; }
 .chat ol { display: flex; flex-direction: column; gap: 6px; margin-bottom: auto; }
 .chat li { display: flex; flex-direction: column; align-self: flex-start; max-width: 85%; padding: 6px 12px; border-radius: 14px; background: var(--felt); }
 .chat .mine { align-self: flex-end; background: var(--felt-highest); }
@@ -526,7 +526,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .pages { display: flex; flex: 0 0 100%; align-items: flex-start; height: var(--high); overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; }
 .pages > .page { display: flex; flex: 0 0 100%; flex-wrap: wrap; justify-content: center; gap: 6px; scroll-snap-align: start; }
 .pages button { padding-block: 6px; font-size: .9em; }
-.dots { display: flex; flex: 0 0 100%; justify-content: center; gap: 6px; }
+.dots { display: flex; flex: 0 0 100%; justify-content: center; gap: 6px; margin-block: -6px -16px; padding-block: 6px 16px; cursor: pointer; }
 .dots > i { width: 6px; height: 6px; border-radius: 50%; background: var(--outline); }
 .dots > .at { background: var(--gold); }
 /* Never too small to read and to hit */

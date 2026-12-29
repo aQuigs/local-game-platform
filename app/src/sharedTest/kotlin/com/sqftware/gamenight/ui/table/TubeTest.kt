@@ -88,6 +88,67 @@ class TubeTest {
         assertEquals(listOf<Move>(pulls[0]), played)
     }
 
+    /** Which way a [stick] points out of the tube at its first hole. */
+    private fun TouchInjectionScope.out(stick: Stick) = (end(stick) - end(stick.run { copy(from = to, to = from) })).run { this / getDistance() }
+
+    /** So many times as [far] outward from the end of a [stick] as pulls it, or inward where less than none. */
+    private fun TouchInjectionScope.slide(stick: Stick, far: Float) = swipe(end(stick), end(stick) + out(stick) * (far * SlidOut.toPx()), durationMillis = 400)
+
+    @Test
+    fun theStickPickedIsPulledByASlideOutward() {
+        show()
+        touch { click(end(sticks[0])) }
+
+        touch { slide(sticks[0], 0.9f) }
+        assertEquals("too short", emptyList<Move>(), played)
+        compose.onNodeWithText("Pull").assertExists()
+
+        touch { slide(sticks[0], 1.5f) }
+        assertEquals(listOf<Move>(pulls[0]), played)
+    }
+
+    @Test
+    fun eitherEndOfTheStickSlidesOut() {
+        show()
+        touch { click(end(sticks[0])) }
+
+        touch { slide(sticks[0].run { copy(from = to, to = from) }, 1.5f) }
+        assertEquals(listOf<Move>(pulls[0]), played)
+    }
+
+    @Test
+    fun aSlideInwardOrOnAStickThatIsNotPickedPullsNone() {
+        show()
+
+        touch { slide(sticks[0], 1.5f) }
+        compose.onNodeWithText("Pull").assertDoesNotExist()
+        assertEquals("not picked", emptyList<Move>(), played)
+    }
+
+    @Test
+    fun aSlideInwardTurnsTheTube() {
+        show()
+        touch { click(end(sticks[0])) }
+
+        touch { slide(sticks[0], -1.5f) }
+        assertEquals(emptyList<Move>(), played)
+        compose.onNodeWithText("Pull").assertExists()
+    }
+
+    @Test
+    fun aDragThatTurnedTheTubePullsNoStickOnItsWayBack() {
+        show()
+        touch { click(end(sticks[0])) }
+
+        touch {
+            val from = end(sticks[0])
+            down(from)
+            for (far in listOf(-2f, -4f, -2f, 0f, 2f, 4f)) moveTo(from + out(sticks[0]) * (far * SlidOut.toPx()))
+            up()
+        }
+        assertEquals(emptyList<Move>(), played)
+    }
+
     @Test
     fun aTapAwayFromEveryStickPicksNone() {
         show()
