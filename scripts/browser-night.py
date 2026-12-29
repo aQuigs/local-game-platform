@@ -1061,7 +1061,7 @@ def outdated(browser):
     """A browser that cannot run the page is told so, and has a log to copy that does not say where the table is."""
     with hosting("war", SHORT_WAR) as (address, _):
         page = window(browser, PHONE)
-        page.add_init_script("HTMLScriptElement.supports = () => false")
+        page.add_init_script("HTMLScriptElement.supports = CSS.supports = () => false")
         page.goto(address)
         expect(page.get_by_role("heading", name="This browser is too old")).to_be_visible()
 

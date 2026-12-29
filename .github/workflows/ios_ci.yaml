@@ -11,7 +11,7 @@ concurrency:
   # Only the default branch's run saves the cache every branch reads, so the next merge must not cut it short.
   cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}
 jobs:
-  # Without the wait for a Mac, since what fails is mostly a call to something that iOS lacks
+  # First and without a Mac, of which there are few, since what fails is mostly a call to something that iOS lacks
   compile:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -43,6 +43,7 @@ jobs:
         run: ./gradlew :iphone:compileKotlinIosSimulatorArm64
 
   simulator:
+    needs: compile
     runs-on: macos-26
     timeout-minutes: 60
     env:
