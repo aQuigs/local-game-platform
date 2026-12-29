@@ -2,8 +2,6 @@ package com.sqftware.gamenight.games.tens
 
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.cards.decksFor
-import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.games.tens.Tens.addingUpTo
 import com.sqftware.gamenight.games.tens.Tens.deck
 import com.sqftware.gamenight.games.tens.Tens.draw
@@ -33,7 +31,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TensContractTest : CardGameContract<TensState>(Tens) {
-    override fun pack(players: Int, rules: Rules): List<Card> = pack(decksFor(players, 4)).filter { it.rank !in setOf(Rank.JACK, Rank.QUEEN, Rank.KING) }
+    override fun pack(players: Int, rules: Rules) = Tens.packFor(players)
 
     @Test
     fun everyStackGoesDownFromA10InPlaysThatAddUpToTheTopCardAndEndWithTheirHighest() = everyMatch { match, told ->

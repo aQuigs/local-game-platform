@@ -98,7 +98,7 @@ private fun Following(scroll: ScrollState, strip: Strip, lookedAt: Seat?, touche
     val seats = strip.groups.mapNotNull { it.seat?.seat }
     val only = if (lookedAt in seats) null else seats.singleOrNull { it in touched }
 
-    Following(scroll, lookedAt, only, places) { if (lookedAt == null) null else places.scrollTo(around.toSee(lookedAt, only, strip.groups)) }
+    Following(scroll, lookedAt, only, places) { lookedAt?.let { places.scrollTo(around.toSee(it, only, strip.groups)) } }
 }
 
 /** Scrolls to the [goal], if any, as what that is [about] changes, but never from under a finger. */
@@ -152,6 +152,9 @@ data class SeatPlaces(private val first: Int, private val wide: Int, private val
 
     /** How far it is scrolled with that seat in the middle of it, if it goes so far. */
     fun scrollTo(index: Int): Int = (start(index) + (wide - window) / 2).coerceAtLeast(0)
+
+    /** Which of [count] seats are in it, with one more on either side. */
+    fun inView(scrolled: Int, count: Int): IntRange = maxOf((scrolled - first) / wide - 1, 0)..minOf((scrolled - first + window) / wide + 1, count - 1)
 
     /** How far that seat is moved to stay in it. */
     fun past(index: Int, scrolled: Int): Int = (start(index) - scrolled).let { it.coerceIn(first, window - wide - first) - it }

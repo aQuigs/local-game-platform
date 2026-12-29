@@ -17,12 +17,12 @@ import com.sqftware.gamenight.table.SlideBoard
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
-import com.sqftware.gamenight.table.abreast
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.rowsFor
+import com.sqftware.gamenight.table.standing
 
 /** How wide the set is, the widest that a desk gets, and how many stand abreast before they stand in more rows. */
 private val SET = PrintedBoard.STUDIO.columns
@@ -152,15 +152,12 @@ private fun LuckState.desk(seat: Seat): List<PileView> {
 
 /** The desk of [seat] in a crowd: its name and what it has, whose lit digits would need more room, while its spins and its Whammies are told beside its name over the board. */
 private fun LuckState.tinyDesk(seat: Seat): List<PileView> {
-    val abreast = abreast(seats.size)
-    val (wide, high) = SET / abreast to (PrintedBoard.STUDIO.rows - BOARD) / rowsFor(seats.size)
-    val left = (SET - wide * abreast) / 2 + seat.index % abreast * wide
-    val top = BOARD + seat.index / abreast * high
+    val desk = bare(0, BOARD, SET, PrintedBoard.STUDIO.rows - BOARD).standing(seat.index, seats.size)
     val lost = taken?.takeIf { seat == turn }
 
     return listOf(
-        Panel(PanelMake.PLAIN, seat.named).at(bare(left, top, wide, 3), PressYourLuck.name(seat)),
-        Panel(if (lost != null) PanelMake.RED_SCREEN else PanelMake.DARK_SCREEN, (lost ?: this[seat].money).dollars).at(bare(left, top + 3, wide, high - 3), PressYourLuck.money(seat), "Money"),
+        Panel(PanelMake.PLAIN, seat.named).at(desk.copy(rows = 3), PressYourLuck.name(seat)),
+        Panel(if (lost != null) PanelMake.RED_SCREEN else PanelMake.DARK_SCREEN, (lost ?: this[seat].money).dollars).at(desk.copy(row = desk.row + 3, rows = desk.rows - 3), PressYourLuck.money(seat), "Money"),
     )
 }
 

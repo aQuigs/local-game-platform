@@ -68,7 +68,7 @@ private class PlayingCards(private val setSize: Int) : Pack {
     override val buried = 5
 
     override val group = "rank"
-    override val set = "${if (setSize == 4) "all four" else "two"} cards of one rank"
+    override val set = "${if (setSize == 4) "four" else "two"} cards of one rank"
     override val glimpse = "Now and then, the others could glimpse a card as you draw it. When they could"
 }
 

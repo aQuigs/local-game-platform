@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -58,12 +63,9 @@ private val ShortLine = 24.dp
 private val LabelWidth = 84.dp..150.dp
 private val NarrowestColumn = 18.dp
 
-/** How narrow the columns of a sheet get before they scroll, and how wide they are then. */
-private val LeastColumn = 28.dp
+/** How many columns are wide enough on a phone, and how wide they are where more of them scroll, as on the page. */
+private const val MOST_COLUMNS = 8
 private val ScrolledColumn = 38.dp
-
-/** How many of those are enough to see at once. */
-private const val FEW = 3
 
 private const val LETTERS = 0.6f
 private const val SMALLEST = 0.7f
@@ -80,7 +82,7 @@ fun markTag(label: String, seat: Seat) = "mark:$label:${seat.index}"
 
 /** Its lines for so many [seats], whole or in halves as there is [room]. Each has a line of names over it. */
 private fun Sheet.halves(seats: Int, width: Dp, room: Dp): List<List<SheetLine>> {
-    val isWide = width / 2 >= LabelWidth.start + min(NarrowestColumn * seats, ScrolledColumn * FEW) + Gap
+    val isWide = width / 2 >= LabelWidth.start + NarrowestColumn * minOf(seats, MOST_COLUMNS) + Gap
 
     return if (isWide && lines.size > 1 && room / (lines.size + 1) < ShortLine) lines.chunked((lines.size + 1) / 2) else listOf(lines)
 }
@@ -91,10 +93,10 @@ fun Sheet.height(seats: Int, width: Dp, room: Dp): Dp = min(TallLine * (halves(s
 /**
  * What every one of [seats] has scored, in a column each. The seat here that has dice to score sees what each line would be
  * worth penciled in, and chooses one by touching it. With a [pencil], a touch marks any place that has nothing written there.
- * Where the seats are too many for a phone, their columns scroll beside the names of the lines, and go to whoever is up.
+ * Where the seats are too many for a phone, their columns scroll beside the names of the lines, and go to the one [lookedAt].
  */
 @Composable
-fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier, touches: Touches? = null, pencil: Pencil? = null) {
+fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier, touches: Touches? = null, pencil: Pencil? = null, lookedAt: Seat? = null) {
     val colors = LocalTableColors.current
     val (scorer, offer) = touches?.offers?.entries?.firstOrNull { it.value.scores.isNotEmpty() }?.toPair() ?: (null to null)
 
@@ -105,11 +107,15 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier,
         val letters = with(LocalDensity.current) { min(line * LETTERS, LargestLetters * fontScale).coerceAtLeast(1.dp).toSp() }
         val smaller = letters * SMALLEST
         val across = (maxWidth - Gap * (halves.size - 1)) / halves.size - label
-        val scroll = rememberScrollState().takeIf { across < LeastColumn * seats.size }
-        val columns = with(LocalDensity.current) { SeatPlaces(first = 0, ScrolledColumn.roundToPx(), across.roundToPx()) }
-        val up = seats.indices.singleOrNull { seats[it].toAct }
+        val isCrowded = seats.size > MOST_COLUMNS && across < ScrolledColumn * seats.size
+        // In whole pixels, for the space of many of them to be as wide as they are
+        val column = if (isCrowded) with(LocalDensity.current) { ScrolledColumn.roundToPx().toDp() } else across / seats.size
+        val scroll = rememberScrollState()
+        val columns = with(LocalDensity.current) { SeatPlaces(first = 0, column.roundToPx(), across.roundToPx()) }
+        // Each cell tries several sizes of its letters, which takes long for hundreds of them
+        val shown by remember(columns, isCrowded, seats.size) { derivedStateOf { if (isCrowded) columns.inView(scroll.value, seats.size) else seats.indices } }
 
-        if (scroll != null) Following(scroll, up, columns) { up?.let(columns::scrollTo) }
+        if (isCrowded) Following(scroll, lookedAt, columns) { seats.indexOfFirst { it.seat == lookedAt }.takeIf { it >= 0 }?.let(columns::scrollTo) }
 
         @Composable
         fun Words(words: String, modifier: Modifier, align: TextAlign, bold: Boolean, ink: Color = colors.cardInk) = Text(
@@ -126,8 +132,11 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier,
         @Composable
         fun Cells(first: String, modifier: Modifier, bold: Boolean, cell: @Composable RowScope.(SeatUi, Modifier) -> Unit) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             Words(first, Modifier.width(label).padding(start = 3.dp), TextAlign.Start, bold)
-            Row(Modifier.weight(1f).then(if (scroll == null) Modifier else Modifier.horizontalScroll(scroll)), verticalAlignment = Alignment.CenterVertically) {
-                seats.forEach { cell(it, if (scroll == null) Modifier.weight(1f) else Modifier.width(ScrolledColumn)) }
+            // Without an effect at its ends, which would stretch only the line under the finger
+            Row(if (isCrowded) Modifier.horizontalScroll(scroll, overscrollEffect = null) else Modifier, verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(column * shown.first))
+                for (at in shown) key(at) { cell(seats[at], Modifier.width(column)) }
+                Spacer(Modifier.width(column * (seats.lastIndex - shown.last)))
             }
         }
 

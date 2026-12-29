@@ -198,7 +198,7 @@ object Rummy : CardGame<RummyState> {
     override val stats: Stats<RummyState> = Stats(
         handsWon(RummyState::scores),
         count("Melds laid") { seat -> (moveOf(seat) as? Move.Play)?.word == LAY },
-        count("Cards added on") { seat -> (moveOf(seat) as? Move.Play)?.run { to.seat == null && to != discard && word != LAY } },
+        count("Cards added on") { seat -> (moveOf(seat) as? Move.Play)?.run { to in after.melds && word != LAY } },
         drawsFrom(discard, "Discards taken"),
         mostScored("Best hand", scores = RummyState::scores),
         most("Most left holding") { seat -> if (isHandOver) after.table[hand(seat)].sumOf { after.points(it) } else null },

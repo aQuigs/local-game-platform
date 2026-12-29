@@ -114,10 +114,11 @@ object Tens : CardGame<TensState> {
     /** What it adds up to and counts against its seat. */
     internal val Card.worth get() = rank.aceLow
 
+    internal fun packFor(players: Int): List<Card> = pack(decksFor(players, EACH_PACK)).filter { it.worth <= Rank.TEN.aceLow }
+
     override fun start(players: Int, rules: Rules, seed: Long): TensState {
         val random = Random(seed)
-        val cards = pack(decksFor(players, EACH_PACK)).filter { it.worth <= Rank.TEN.aceLow }
-        val (tens, rest) = cards.partition { it.rank == Rank.TEN }
+        val (tens, rest) = packFor(players).partition { it.rank == Rank.TEN }
 
         return deal(List(players) { emptyList() }, tens.map(::listOf), rest, rules, random.nextLong()).copy(dealer = seats(players).random(random)).dealt()
     }

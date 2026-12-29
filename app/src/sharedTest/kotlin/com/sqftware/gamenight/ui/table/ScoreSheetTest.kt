@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -178,7 +179,7 @@ class ScoreSheetTest {
         val crowd = seats(40)
         val sheet = Sheet(listOf(SheetLine("Sixes", crowd.map { "${it.index + 100}" })))
         var up by mutableStateOf(crowd.first())
-        compose.show { ScoreSheet(sheet, crowd.map { SeatUi(it, "Player ${it.index}", toAct = it == up, here = it.index == 0) }) }
+        compose.show { ScoreSheet(sheet, crowd.map { SeatUi(it, "Player ${it.index}", toAct = it == up, here = it.index == 0) }, lookedAt = up) }
 
         fun name(index: Int) = compose.onNodeWithTag(columnTag(crowd[index]), useUnmergedTree = true)
 
@@ -186,7 +187,7 @@ class ScoreSheetTest {
         name(39).assertIsNotDisplayed()
 
         up = crowd.last()
-        compose.waitUntil(timeoutMillis = 5_000) { runCatching { name(39).assertIsDisplayed() }.isSuccess }
+        compose.waitUntil(timeoutMillis = 5_000) { name(39).isDisplayed() }
         name(0).assertIsNotDisplayed()
         line("Sixes").assertIsDisplayed()
     }

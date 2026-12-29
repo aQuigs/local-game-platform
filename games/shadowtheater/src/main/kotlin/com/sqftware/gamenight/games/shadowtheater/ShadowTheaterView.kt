@@ -20,11 +20,10 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
-import com.sqftware.gamenight.table.abreast
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.rowsFor
+import com.sqftware.gamenight.table.standing
 import kotlin.time.DurationUnit
 
 /** What [seat] sees. Of the others, it is told nothing of what they answered, dared or did until everyone is, and then the same as everyone. */
@@ -183,16 +182,11 @@ private fun ShadowTheaterState.line(those: List<Seat>, seat: Seat): List<PileVie
 }
 
 /** Puppets in rows, for more than one line has room for, each over its name. */
-private fun ShadowTheaterState.crowd(those: List<Seat>, seat: Seat): List<PileView> {
-    val abreast = abreast(those.size)
-    val (wide, high) = 116 / abreast to 57 / rowsFor(those.size)
-    val left = (120 - wide * abreast) / 2
+private fun ShadowTheaterState.crowd(those: List<Seat>, seat: Seat): List<PileView> = those.flatMapIndexed { at, whose ->
+    val place = bare(2, 22, 116, 57).standing(at, those.size)
+    val high = place.rows - 4
 
-    return those.flatMapIndexed { at, whose ->
-        val (column, row) = left + at % abreast * wide to 22 + at / abreast * high
-
-        listOf(puppet(whose, bare(column, row, wide, high - 4)), tape(whose, seat, bare(column, row + high - 4, wide, 4)))
-    }
+    listOf(puppet(whose, place.copy(rows = high)), tape(whose, seat, place.copy(row = place.row + high, rows = 4)))
 }
 
 /** Everyone's puppet as many boards along as it has run, a step nearer than the one before it, and [seat]'s own the nearest and the only one named, since its name would hide whoever is behind it. */

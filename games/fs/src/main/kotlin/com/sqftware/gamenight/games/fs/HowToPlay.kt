@@ -37,7 +37,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
     return listOfNotNull(
         Lesson("It's Go Fish, but you can lie. Score the most points by collecting sets.${shuffledTogether(rules[Fs.decks])}"),
         Lesson(
-            "A set is ${pack.set}, and each card in it is a point. At any time on your turn, even just after you go fish, you can lay a set down: pick its cards, then tap Lay down or your laid pile.",
+            "A set is ${pack.set}, and each card in it is a point.${if (rules[Fs.decks] > 1) " Two of the same card can be in one." else ""} At any time on your turn, even just after you go fish, you can lay a set down: pick its cards, then tap Lay down or your laid pile.",
             title = "Sets",
             shows = calls.set,
         ),

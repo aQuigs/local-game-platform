@@ -398,8 +398,14 @@ fun added(column: Int, row: Int, columns: Int, rows: Int) = PilePlace.Cell(colum
 /** In how many rows [count] places stand where they are too many for one: in two, or in more where those would be too narrow to read. */
 fun rowsFor(count: Int): Int = maxOf(2, (count - 1) / 10 + 1)
 
-/** How many of them stand abreast then. */
-fun abreast(count: Int): Int = (count - 1) / rowsFor(count) + 1
+/** In those rows, the place of one in this one, [at] so many from the first of [count], as large as leaves room for all. */
+fun PilePlace.Cell.standing(at: Int, count: Int): PilePlace.Cell {
+    val abreast = (count - 1) / rowsFor(count) + 1
+    val (wide, high) = columns / abreast to rows / rowsFor(count)
+    val left = column + (columns - wide * abreast) / 2
+
+    return bare(left + at % abreast * wide, row + at / abreast * high, wide, high)
+}
 
 /** Why a place in a pile is to be looked at. */
 enum class Glow {
