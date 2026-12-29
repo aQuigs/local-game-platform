@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.ParagraphStyle
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
@@ -92,7 +93,7 @@ internal fun NoteFace(print: Print, note: List<String>, width: Dp, modifier: Mod
 /** With half a line between each two. */
 private fun List<String>.apart() = buildAnnotatedString {
     forEachIndexed { at, said ->
-        if (at > 0) withStyle(ParagraphStyle(lineHeight = 0.6.em)) { append(" ") }
+        if (at > 0) withStyle(ParagraphStyle(lineHeight = 0.5.em)) { withStyle(SpanStyle(fontSize = 0.4.em)) { append(" ") } }
         withStyle(ParagraphStyle()) { append(said) }
     }
 }

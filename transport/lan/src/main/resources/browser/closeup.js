@@ -60,9 +60,9 @@ function fill(note) {
  * copy of the page with all else hidden, so it tells no more than that does. `aim` moves it along with the pointer, and `pileOf` finds a pile by its key. A piece with
  * a note, as `noteOn` has it, turns over to it, and `stay` keeps it there until the next click.
  */
-function enlarged({ clientX, clientY }, isRace, pileOf, noteOn) {
+function enlarged(at, isRace, pileOf, noteOn) {
     const page = document.getElementById('page');
-    const found = under(page, clientX, clientY);
+    const found = under(page, at.clientX, at.clientY);
     const piece = found?.closest(FACE_UP);
     const board = piece && isCard(piece, pileOf) ? null : found?.closest('.board.printed');
     const held = board ?? piece;
@@ -105,13 +105,13 @@ function enlarged({ clientX, clientY }, isRace, pileOf, noteOn) {
         is = looked.getBoundingClientRect();
     }
 
-    function aim(x, y) {
+    function aim({ clientX: x, clientY: y }) {
         const [across, down, toX, toY] = board ? [(x - box.left) / box.width, (y - box.top) / box.height, x, y - LIFT] : [.5, .5, innerWidth / 2, innerHeight / 2];
 
         copy.parentNode.style.translate = `${toX - is.left - across * is.width}px ${toY - is.top - down * is.height}px`;
     }
 
-    aim(clientX, clientY);
+    aim(at);
     // Once it has been measured
     if (back) {
         fill(back);
@@ -123,6 +123,12 @@ function enlarged({ clientX, clientY }, isRace, pileOf, noteOn) {
         close: () => node.remove(),
         stay: note && (() => node.classList.add('stays')),
         isThere: () => note && held.isConnected && held.matches(FACE_SEEN) && held.dataset.print === print,
+        // The page may have fitted all of its cards anew, those of the copy among them
+        settle() {
+            copy.parentNode.style.translate = '';
+            is = looked.getBoundingClientRect();
+            aim(at);
+        },
     };
 }
 
@@ -169,7 +175,7 @@ export function lookClosely(isRace, isAhead, pileOf, noteOn) {
     // Or the browser takes a finger that moves for one that scrolls the page, and lets it go
     addEventListener('touchmove', (event) => document.querySelector('.closeup') && event.preventDefault(), { passive: false });
 
-    addEventListener('drawn', () => read && !read.isThere() && putBack());
+    addEventListener('drawn', () => read && (read.isThere() ? read.settle() : putBack()));
 
     addEventListener('click', (click) => {
         if (read) return putBack();
@@ -202,14 +208,14 @@ export function lookClosely(isRace, isAhead, pileOf, noteOn) {
             at = event;
             if (!hasMoved(down, at)) return;
 
-            closeup?.aim(at.clientX, at.clientY);
+            closeup?.aim(at);
             if (document.querySelector('.dragged')) {
                 closeup?.close();
                 closeup = null;
             }
         }, () => (closeup?.stay ? keep(closeup) : closeup?.close()));
         // What lies there now may be another, or face down
-        addEventListener('drawn', () => closeup && !closeup.isThere() && show(), { signal });
+        addEventListener('drawn', () => closeup && (closeup.isThere() ? closeup.settle() : show()), { signal });
 
         return true;
     });
