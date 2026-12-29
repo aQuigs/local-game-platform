@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.thinice
 
+import com.sqftware.gamenight.exact.hypot
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
@@ -32,7 +33,6 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
-import java.lang.StrictMath.hypot
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds

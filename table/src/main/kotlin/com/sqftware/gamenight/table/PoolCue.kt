@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.table
 
-import java.lang.StrictMath.atan2
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.hypot
-import java.lang.StrictMath.sin
+import com.sqftware.gamenight.exact.atan2
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.hypot
+import com.sqftware.gamenight.exact.sin
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlinx.serialization.SerialName

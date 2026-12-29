@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
+import kotlin.math.roundToInt
 
 /**
  * Where everything lies on the two pictures of the set, which count in tenths of a square: [PrintedBoard.BATTLESHIP], the open case
@@ -15,7 +16,7 @@ import com.sqftware.gamenight.table.TokenSheet
 internal object Case {
     /** The box from one corner to the other, in hundredths, as near as tenths come to it. */
     private fun box(left: Int, top: Int, right: Int, bottom: Int, shade: Shade = Shade.BARE): PilePlace.Cell {
-        val (x, y, toX, toY) = listOf(left, top, right, bottom).map { Math.round(it / 10f) }
+        val (x, y, toX, toY) = listOf(left, top, right, bottom).map { (it / 10f).roundToInt() }
 
         return PilePlace.Cell(x, y, shade, toX - x, toY - y)
     }

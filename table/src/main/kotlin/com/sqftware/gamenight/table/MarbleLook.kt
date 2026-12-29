@@ -27,7 +27,7 @@ class MarbleLook private constructor(val glass: List<Float>, private val colors:
 
     companion object {
         /** What draws one on either screen, in what the shaders of a browser and of Android have in common. */
-        val shader: String by lazy { resource("board/marble.glsl").readText() }
+        val shader: String by lazy { resource("board/marble.glsl").decodeToString() }
 
         private val WHITE = rgb(0xFFFFFF)
         private val BLACK = rgb(0x000000)

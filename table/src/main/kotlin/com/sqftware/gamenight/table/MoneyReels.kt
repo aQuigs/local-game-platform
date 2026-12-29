@@ -73,7 +73,7 @@ data class MoneyReels(
     }
 
     /** The letters in sight on [reel] from this [place] down, where a machine shows whole [ROWS]. */
-    fun column(reel: Int, place: Int): String = String(CharArray(ROWS) { letter(reel, place + it) })
+    fun column(reel: Int, place: Int): String = CharArray(ROWS) { letter(reel, place + it) }.concatToString()
 
     /** How much of what it pays is counted after so many [millis]. */
     fun counted(millis: Float): Int = if (pays == 0 || millis >= done) pays else ceil(pays * (millis.toDouble() - rests - waits).coerceAtLeast(0.0) / counts).toInt()

@@ -155,9 +155,9 @@ object Stratego : Game<StrategoState> {
     override fun view(state: StrategoState, seat: Seat): TableView {
         val squares = board.squares.filterNot { it in lakes }.map { state.seen(it, seat) }
         val lost = seats(2).map { owner ->
-            val counts = state.lost[owner.index].groupingBy { it }.eachCount().toSortedMap(reverseOrder())
+            val counts = state.lost[owner.index].groupingBy { it }.eachCount().entries.sortedByDescending { it.key }
 
-            PileView(lost(owner), "", PileLayout.ROW, counts.keys.map { state.soldier(owner, it) }, counts = counts.values.toList(), kind = PieceKind.SOLDIER)
+            PileView(lost(owner), "", PileLayout.ROW, counts.map { state.soldier(owner, it.key) }, counts = counts.map { it.value }, kind = PieceKind.SOLDIER)
         }
 
         return TableView(squares + lost, state.heard(seat), seats(2).map { Fact(state.word(it), seats = setOf(it)) }, ask = if (state.isReady) "" else "Swap any two pieces")

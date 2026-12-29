@@ -1,12 +1,12 @@
 package com.sqftware.gamenight.games.ringer
 
+import com.sqftware.gamenight.exact.pow
 import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.Round
 import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
-import java.lang.StrictMath.pow
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.serialization.Serializable

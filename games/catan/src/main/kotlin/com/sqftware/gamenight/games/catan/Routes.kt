@@ -21,7 +21,7 @@ fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
 /** Every place within so many [steps] of any of those [from], and the fewest it takes there, by what is [beside] each. */
 internal fun <T> within(steps: Int, from: Collection<T>, beside: (T) -> List<T>): Map<T, Int> {
     val far = from.associateWithTo(mutableMapOf()) { 0 }
-    (1..steps).fold(from) { edge, step -> edge.flatMap(beside).filter { far.putIfAbsent(it, step) == null } }
+    (1..steps).fold(from) { edge, step -> edge.flatMap(beside).filter { place -> (place !in far).also { if (it) far[place] = step } } }
 
     return far
 }

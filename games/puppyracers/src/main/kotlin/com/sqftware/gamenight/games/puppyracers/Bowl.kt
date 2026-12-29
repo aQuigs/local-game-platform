@@ -1,5 +1,9 @@
 package com.sqftware.gamenight.games.puppyracers
 
+import com.sqftware.gamenight.exact.atan
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.hypot
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Marble
 import com.sqftware.gamenight.table.Vector
@@ -11,10 +15,6 @@ import com.sqftware.gamenight.table.Yard.Companion.SPREAD
 import com.sqftware.gamenight.table.Yard.Companion.WALL
 import com.sqftware.gamenight.table.Yard.Companion.trackAt
 import com.sqftware.gamenight.table.strike
-import java.lang.StrictMath.atan
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.hypot
-import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt

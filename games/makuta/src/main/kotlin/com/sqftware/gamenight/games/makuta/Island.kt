@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.games.makuta
 
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.Hex
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.sqrt
 import kotlinx.serialization.Serializable

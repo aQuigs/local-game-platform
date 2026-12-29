@@ -23,7 +23,7 @@ class SharedPaper private constructor(private val picture: String, val papers: L
         fun file(picture: String): String = all[picture]?.picture ?: picture
 
         private fun read(folder: String): List<Pair<String, SharedPaper>> {
-            val (inks, cards) = SharedPaper::class.java.getResourceAsStream("/$folder/paper.txt")?.bufferedReader()?.use { it.readLines() }.orEmpty().partition { it.startsWith('#') }
+            val (inks, cards) = fileAt("$folder/paper.txt")?.lines().orEmpty().partition { it.startsWith('#') }
             val ink = inks.singleOrNull()?.drop(1)?.toInt(16) ?: BLACK
 
             return cards.flatMap { line ->

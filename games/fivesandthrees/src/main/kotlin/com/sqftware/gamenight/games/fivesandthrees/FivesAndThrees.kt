@@ -41,6 +41,7 @@ import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sideOf
+import com.sqftware.gamenight.table.sortedByKey
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
@@ -97,7 +98,7 @@ object FivesAndThrees : Game<FivesAndThreesState> {
     override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     override fun worths(rules: Rules): List<Worth> =
-        (1..MOST).groupBy(::worth).minus(0).toSortedMap().map { (worth, totals) -> Worth("Ends that make ${totals.joinToString(" or ")}", points(worth), PieceKind.DOMINO, pieces = emptyList()) }
+        (1..MOST).groupBy(::worth).minus(0).sortedByKey().map { (worth, totals) -> Worth("Ends that make ${totals.joinToString(" or ")}", points(worth), PieceKind.DOMINO, pieces = emptyList()) }
 
     internal val knock = Move.Say("Knock")
 

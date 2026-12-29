@@ -1,15 +1,16 @@
 // One game's rules, which know nothing but what rules are written in.
 
 plugins {
-    id("gamenight.kotlin-module")
+    id("gamenight.shared-module")
     // A game that is under way is kept as its state, which an update can go on from
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-dependencies {
-    api(project(":table"))
-
-    testImplementation(testFixtures(project(":table")))
+kotlin {
+    sourceSets {
+        commonMain.dependencies { api(project(":table")) }
+        jvmTest.dependencies { implementation(project.dependencies.testFixtures(project(":table"))) }
+    }
 }
 
 // See leaveToCiWhenQuick

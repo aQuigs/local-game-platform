@@ -1,6 +1,6 @@
 package com.sqftware.gamenight.table
 
-import java.lang.StrictMath.hypot
+import com.sqftware.gamenight.exact.hypot
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min

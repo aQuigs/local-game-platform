@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.table
 
+import kotlin.jvm.JvmInline
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.KSerializer

@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.table
 
-import java.text.Normalizer
 import kotlinx.serialization.Serializable
 
 private val Marks = Regex("\\p{M}+")
@@ -48,7 +47,10 @@ private fun String.isSame(meant: String) = letters == meant.letters || words.joi
 
 private fun String.isNearly(right: String) = this == right || !Exact.matches(right) && slips(this, right) <= right.length / PER_SLIP
 
-private fun String.plain() = Normalizer.normalize(this, Normalizer.Form.NFD).replace(Marks, "").uppercase().replace("&", " AND ").replace('-', ' ').replace('’', '\'').trim().replace(Asking, "")
+/** With each letter apart from its accents. */
+internal expect fun String.decomposed(): String
+
+private fun String.plain() = decomposed().replace(Marks, "").uppercase().replace("&", " AND ").replace('-', ' ').replace('’', '\'').trim().replace(Asking, "")
 
 private val String.letters get() = replace(Others, "")
 

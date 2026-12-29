@@ -1,10 +1,10 @@
 package com.sqftware.gamenight.games.mousetrap
 
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Vector3
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.sin
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sign

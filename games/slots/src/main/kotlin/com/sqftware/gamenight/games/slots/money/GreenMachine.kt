@@ -42,7 +42,7 @@ internal data object GreenMachine : MoneySlot(
     fun window(at: Int): String = List(ROWS) { ring[(at + it) % ring.length] }.joinToString("")
 
     /** How often it stops at each place of the ring, of which those that show the same share how often that is seen. */
-    val often: List<Double> = ring.indices.map(::window).let { all -> all.map { shown -> STOPS.getOrDefault(shown, 0.0) / all.count { it == shown } } }
+    val often: List<Double> = ring.indices.map(::window).let { all -> all.map { shown -> (STOPS[shown] ?: 0.0) / all.count { it == shown } } }
     private val weights = Weights(often.map { (it * 100_000).roundToInt() })
 
     fun pays(at: Int): Int = window(at).sumOf { WORTHS[it] ?: 0 }

@@ -1,12 +1,12 @@
 package com.sqftware.gamenight.games.shuffleboard
 
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sign

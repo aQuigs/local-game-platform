@@ -1,7 +1,5 @@
 package com.sqftware.gamenight.table
 
-import java.net.URL
-
 /** The pieces of board games and the dice of odd makes, as SVGs made of symbols, for whatever draws them. */
 object BoardPictures {
     /** Each [ChessRole] as `MAN_` and its name, each [Sign] as `MARK_` and its, each [DieShape] as `DIE_` and its, a `COIN` and a `SPOON`. */
@@ -16,6 +14,4 @@ object BoardPictures {
     val all: String get() = carved + portraits + pen
 }
 
-internal fun svg(path: String): String = resource("$path.svg").readText()
-
-internal fun resource(path: String): URL = checkNotNull(Piece::class.java.classLoader?.getResource(path)) { "$path is not in the app" }
+internal fun svg(path: String): String = resource("$path.svg").decodeToString()

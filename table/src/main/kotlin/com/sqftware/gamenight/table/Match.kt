@@ -241,15 +241,19 @@ class Match<S> private constructor(
         next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusals: Map<Seat, String> = emptyMap(), ready: Set<Seat> = emptySet(), by: Pair<Seat, Move>? = null, resigned: Resigned = this.resigned.copy(last = null),
     ): Match<S> {
         val staying = if (resigned.did.isEmpty() || game.outcome(next) != null) null else resigned.staying(next)
-        val after = staying?.singleOrNull()?.let { game.resigning!!.won(next, it) } ?: next
+        val isDecided = staying != null && isOver(next, staying)
+        val after = staying?.firstOrNull()?.takeIf { isDecided }?.let { game.resigning!!.won(next, it) } ?: next
         // Who resigned is past once that has won the game, or a part of it, or once the others all went out at the same time
-        val left = if (staying == null || staying.size > 1) resigned else Resigned(last = resigned.last.takeIf { game.outcome(after) != null })
+        val left = if (!isDecided) resigned else Resigned(last = resigned.last.takeIf { game.outcome(after) != null })
 
         return Match(game, seats, after, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusals, isApart, ready, left, Past(Change(state, after, by?.first, by?.second, toAct.singleOrNull()), past))
     }
 
     /** Those still in as of [state] that have yet to resign. */
     private fun Resigned.staying(state: S): Set<Seat> = game.resigning?.run { stillIn(state, seats).toSet() - did }.orEmpty()
+
+    /** Whether those [staying] have nobody left to play against. */
+    private fun isOver(state: S, staying: Set<Seat>): Boolean = staying.size < 2 || staying.first().let { game.view(state, it).partners.containsAll(staying - it) }
 
     private fun mayResign(seat: Seat): Boolean = seat in staying && game.resigning!!.run {
         if (isTogether || isApart && resigned.did.isNotEmpty()) isApart else seat in toAct && room(state)
@@ -283,7 +287,13 @@ class Match<S> private constructor(
 
         // On a phone they share, seats see what one of them is shown
         if (seat in asked || !isApart && asked.isNotEmpty()) {
-            val question = if (staying.size > 2) "Resign? The game ends once all but one have" else "Resign the game?"
+            val by = if (seat in asked) seat else asked.first()
+            val left = staying - by
+            val question = when {
+                isOver(state, left) -> "Resign the game?"
+                isOver(state, left - shown[by].partners) -> "Resign? The game ends once your partner has too"
+                else -> "Resign? The game ends once all but one have"
+            }
 
             return view.copy(notice = Notice(question), ask = "", holdsTaps = true)
         }

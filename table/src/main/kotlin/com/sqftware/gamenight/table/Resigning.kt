@@ -2,8 +2,8 @@ package com.sqftware.gamenight.table
 
 /**
  * How players may give up a game that is often decided long before it is over. A seat that is waited on may resign where its moves leave [room] for
- * that, and is asked whether it is sure, since a tap may be a slip. The game goes on until all of those [stillIn] but one have, for nobody to lose
- * theirs by another's giving up, so once one has, the others may at any time. It is then [won] by the seat that is left, which may first be asked whether it will have that.
+ * that, and is asked whether it is sure, since a tap may be a slip. The game goes on until all of those [stillIn] but one have, or but partners, for nobody to lose
+ * theirs by another's giving up, so once one has, the others may at any time. It is then [won] by a seat that is left, which may first be asked whether it will have that.
  */
 class Resigning<S>(
     val room: (S) -> Boolean = { true },

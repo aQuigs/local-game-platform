@@ -34,6 +34,7 @@ import com.sqftware.gamenight.table.fastest
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.sortedByKey
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.timed
 import kotlin.random.Random
@@ -186,7 +187,7 @@ object Snap : CardGame<SnapState> {
 
     /** Puts out the seats with the fewest cards first, and those with the most only if they are level. */
     private fun SnapState.endedByCount(): SnapState {
-        val fewestFirst = contenders.stillIn.groupBy { held(it).size }.toSortedMap().values.map { it.toSet() }
+        val fewestFirst = contenders.stillIn.groupBy { held(it).size }.sortedByKey().values.map { it.toSet() }
         val losers = if (fewestFirst.last().size == 1) fewestFirst.dropLast(1) else fewestFirst
 
         return copy(contenders = losers.fold(contenders, Contenders::without))

@@ -1,7 +1,5 @@
 package com.sqftware.gamenight.platform
 
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -9,6 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.channelFlow
@@ -18,6 +17,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.io.IOException
 
 private val TRY_AGAIN = 1.seconds
 
@@ -38,7 +38,7 @@ internal class Anywhere(private val table: () -> OpenTable, private val internet
 
     /** As [Route.visit], over whichever line is had first. The table nearby is tried for again until the invite has come to nothing. */
     suspend fun visit(visit: suspend (Connection) -> Unit) = coroutineScope {
-        val isReached = AtomicBoolean()
+        val isReached = MutableStateFlow(false)
         // Held while a line nearby is made, which is let finish though the invite has come to nothing
         val making = Mutex()
         lateinit var here: Job
@@ -55,12 +55,12 @@ internal class Anywhere(private val table: () -> OpenTable, private val internet
                 internet.tryFor(table(), other = here)
             } catch (unreachable: IOException) {
                 making.withLock { here.cancel() }
-                if (!isReached.get()) throw unreachable
+                if (!isReached.value) throw unreachable
             }
         }
         // At once, so that a table already found is tried before the invite can come to nothing, as it does in no time without internet
         here = launch(start = CoroutineStart.UNDISPATCHED) {
-            while (!isReached.get()) {
+            while (!isReached.value) {
                 val found = nearby.first()
 
                 try {

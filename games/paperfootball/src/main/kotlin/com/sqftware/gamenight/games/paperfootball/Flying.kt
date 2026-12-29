@@ -1,12 +1,12 @@
 package com.sqftware.gamenight.games.paperfootball
 
+import com.sqftware.gamenight.exact.atan2
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.hypot
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.Desk.Football
 import com.sqftware.gamenight.table.Move.Flick
-import java.lang.StrictMath.atan2
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.hypot
-import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.floor

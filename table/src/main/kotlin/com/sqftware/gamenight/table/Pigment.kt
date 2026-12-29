@@ -1,6 +1,6 @@
 package com.sqftware.gamenight.table
 
-import java.lang.StrictMath.pow
+import com.sqftware.gamenight.exact.pow
 import kotlin.math.roundToInt
 
 /** How much red, green and blue light something sends back, from 0 to 1, as a shader takes it, and not as a screen has it, and whether it shines as metal does. */

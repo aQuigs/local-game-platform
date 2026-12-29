@@ -5,7 +5,7 @@ import com.sqftware.gamenight.table.resource
 /** The words that count as English, which are Wordnik's, less its two-letter words that are not American. */
 object WordList {
     // Searched as it is written, a word to a line and in order: as strings it would be many times as large
-    private val lines: ByteArray by lazy { resource("words/words.txt").readBytes() }
+    private val lines: ByteArray by lazy { resource("words/words.txt") }
 
     /** Whether [word], in letters of either case, is one of them. */
     operator fun contains(word: String): Boolean {
@@ -16,7 +16,7 @@ object WordList {
         while (low < high) {
             val start = lineAt((low + high) / 2)
             val end = endOf(start)
-            val found = String(lines, start, end - start, Charsets.US_ASCII)
+            val found = lines.decodeToString(start, end)
 
             when {
                 found == sought -> return true
@@ -47,7 +47,7 @@ object WordList {
         return made.filter { it and others == 0L }.map { word ->
             val start = (word shr LETTERS).toInt()
 
-            String(lines, start, endOf(start) - start, Charsets.US_ASCII).uppercase()
+            lines.decodeToString(start, endOf(start)).uppercase()
         }
     }
 

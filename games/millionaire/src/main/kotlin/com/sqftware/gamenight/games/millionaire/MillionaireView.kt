@@ -18,9 +18,9 @@ import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.named
-import java.util.Locale
+import com.sqftware.gamenight.table.twoDigits
 import kotlin.math.roundToInt
-import kotlin.time.DurationUnit
+import kotlin.time.Duration
 
 /** Where on the set it is shown what the others do, and how many rows that has. */
 private const val TOP = 24
@@ -129,7 +129,7 @@ private fun MillionaireState.screen(seat: Seat): List<PileView> = when (phase) {
     Phase.JUDGED -> seats.map { each -> line(each.named, replies[each]?.let { "${LETTERS[it]}" } ?: if (won[each.index] == null) "Walks away" else "–", isLit = replies[each] == question.right) }.stacked()
     Phase.LINING_UP -> leaders.map { line(it.named, money(it).dollars) }.stacked()
     Phase.RACING -> listOf(line("Locked in", "${attempts.size} of ${leaders.size}")).stacked()
-    Phase.RANKED -> ranked.mapIndexed { place, (each, attempt) -> line(each.named, attempt.took?.let { "%.2f".format(Locale.US, it.toDouble(DurationUnit.SECONDS)) }.orEmpty(), isLit = place == 0) }.stacked()
+    Phase.RANKED -> ranked.mapIndexed { place, (each, attempt) -> line(each.named, attempt.took?.inSeconds.orEmpty(), isLit = place == 0) }.stacked()
 }
 
 /** The friend that [seat] has called for this question, and what they say. One who walks away says that they don't know, since nobody should wait for them. */
@@ -165,3 +165,6 @@ private fun chart(votes: Collection<Int>, top: Int): List<PileView> = LETTERS.fl
         Panel(PanelMake.PLAIN, "$letter").at(bare(left, foot, 11, 5), PileId("letter$at")),
     )
 }
+
+/** To a hundredth. */
+private val Duration.inSeconds: String get() = ((inWholeMilliseconds + 5) / 10).toInt().let { "${it / 100}.${(it % 100).twoDigits}" }

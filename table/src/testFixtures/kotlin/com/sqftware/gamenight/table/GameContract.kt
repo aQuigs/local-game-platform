@@ -402,7 +402,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** All that a match has of its rules, so it goes on as another that starts alike. */
     private fun dealt(players: Int, rules: Rules, seed: Long) = Match.start(game, players, rules, seed).state to rules[showMoves]
 
-    private fun playAlike(some: Rules, others: Rules, among: Iterable<Int> = usualSizes) = among.all { players ->
+    private fun playAlike(some: Rules, others: Rules, among: Iterable<Int> = game.tables) = among.all { players ->
         seeds.all { seed ->
             if (dealt(players, some, seed) == dealt(players, others, seed)) return@all true
 
@@ -444,9 +444,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
         // Often enough, as each time makes several more matches
         val resigning = game.resigning?.takeIf { match.version % 7 == 0 } ?: return
         val first = match.mayResign.firstOrNull() ?: return
-        val others = resigning.stillIn(match.state, match.seats) - first
+        fun partners(seat: Seat) = match.snapshot(seat).view.partners
+        val others = resigning.stillIn(match.state, match.seats) - first - partners(first)
 
-        val left = match.resigning(listOf(first) + others.drop(1))
+        val left = match.resigning(listOf(first) + partners(first) + others.drop(1) - partners(others.first()))
         val waitedOn = left.outcome?.places?.first() ?: left.toAct
         assertTrue("$told: ${others.first()} is not left, but $waitedOn", others.first() in waitedOn)
     }
