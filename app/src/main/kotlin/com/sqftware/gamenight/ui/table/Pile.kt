@@ -498,7 +498,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
         dimmed,
         step,
     )
-    pile.tags[position]?.let { CardTag(it, width, modifier.offset(y = -lift).size(width, width * shows).zIndex(1f), Modifier.testTag(tagTag(pile.id, position)).alpha(if (position in pile.faded) FADED_TAG else 1f)) }
+    pile.tags[position]?.let { CardTag(it, width, modifier.offset(y = -lift).size(width, width * shows).zIndex(1f), Modifier.testTag(tagTag(pile.id, position)).unlessDragged(PiecePlace(pile.id, position)).alpha(if (position in pile.faded) FADED_TAG else 1f)) }
 }
 
 /** Turned a quarter in its place, or back, for all to see it go. */

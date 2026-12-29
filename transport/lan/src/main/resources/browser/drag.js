@@ -89,6 +89,9 @@ const swapAt = ({ clientX: x, clientY: y }) => [...document.querySelectorAll(':i
 /** What is clicked for what is dragged to go to a pile off a board, if one that takes it is near enough, or to trade places with a piece there. */
 const goalNear = (at) => swapAt(at) ?? nearestOf(document.querySelectorAll('.pile .goal'), (goal) => inHeights(goal, at.clientX, at.clientY), NEAR);
 
+/** Between two pieces that it can trade places with, the nearest. */
+const swapNear = ({ clientX: x, clientY: y }) => nearestOf(document.querySelectorAll('.pile .swap'), (card) => farFrom(card, x, y) / card.offsetHeight, NEAR);
+
 /** The nearest of the `spaces` of a `board`, if it is near enough. */
 function nearTo(board, x, y, spaces = 'button.goal') {
     // Each triangle's box lies over half of the next one's
@@ -212,7 +215,7 @@ function onTable(tile, isTouch) {
             return [to[0] - from[0], to[1] - from[1], cell.offsetWidth / tile.offsetWidth];
         },
 
-        drop(up, down) {
+        drop(up, down, farthest) {
             const cell = cellAt(up) ?? endAt(up);
             if (cell) return { to: cell };
             // A slip is no drag
@@ -226,7 +229,8 @@ function onTable(tile, isTouch) {
             const isOverRack = up.clientX > left && up.clientX < right && up.clientY > top - (document.querySelector('.hand :is(.racked, .kept, .handled)') ? tile.offsetHeight / 2 : 0);
             if (isFromHand && isOverRack) return {};
 
-            const goal = isOverRack ? !held && swapAt(up) : goalNear({ clientX: up.clientX, clientY: up.clientY - lift });
+            const seen = { clientX: up.clientX, clientY: up.clientY - lift };
+            const goal = isOverRack ? !held && swapAt(up) : goalNear(seen) ?? (farthest < TOUCHABLE / 2 ? undefined : swapNear(seen));
             if (goal) return { to: goal };
             if (own.matches('.handled, .kept')) return { stays: !laid.raised.length && !laid.isMoved, laid };
 

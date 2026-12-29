@@ -72,6 +72,9 @@ interface DragGround {
 
     fun pieceAt(at: Offset): PiecePlace?
 
+    /** The nearest piece to there of those [wanted], of a ground that has any beside each other. */
+    fun nearest(at: Offset, wanted: (PiecePlace) -> Boolean): PiecePlace? = null
+
     /** Where a piece [from] its place is dropped, having been dragged so far [by]. */
     fun pileAt(at: Offset, from: PiecePlace, by: Offset): PileId?
 
@@ -203,12 +206,17 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             val hasSlid = farthest < viewConfiguration.minimumTouchTargetSize.width.toPx() / 2
             val by = drag.by + end - last.position
             val on = if (isDropped) lies.slidOn(down.position, end).takeIf { hasSlid } ?: lies.pileAt(end, from, by) else null
-            val onto = listOf(end + lies.lift, end).firstNotNullOfOrNull { at -> lies.pieceAt(at)?.takeIf { it.pile == on } }?.position
             // What else is picked is not what was dragged
             val to: (() -> Unit)? = when (val found = now[on].takeIf { isTouched }) {
                 is Touch.Whole -> found.onTouch.takeIf { found.takesPick }
-                is Touch.Pieces if on != null && onto != null && found.offer.swap(on, onto) != null -> { { found.onTouch(onto) } }
-                else -> null
+                is Touch.Pieces -> {
+                    fun swaps(piece: PiecePlace) = piece.pile == on && found.offer.swap(piece.pile, piece.position) != null
+
+                    // Between two, it is for the nearest, but for a slip
+                    val onto = listOf(end + lies.lift, end).firstNotNullOfOrNull { at -> lies.pieceAt(at)?.takeIf { it.pile == on } } ?: if (hasSlid) null else lies.nearest(end + lies.lift, ::swaps)
+                    onto?.takeIf(::swaps)?.let { { found.onTouch(it.position) } }
+                }
+                null -> null
             }
 
             if (to == null) {

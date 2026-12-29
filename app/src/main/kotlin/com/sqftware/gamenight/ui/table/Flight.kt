@@ -584,7 +584,15 @@ internal fun Modifier.asItArrives(place: PiecePlace): Modifier {
 fun Modifier.drawnAs(card: PiecePlace): Modifier {
     val flight = LocalFlight.current
 
-    return asItArrives(card).drawWithContent { if (!flight.drawn.drag.holds(card)) drawContent() }.drawnIn(flight.drawn.cards, card)
+    return asItArrives(card).unlessDragged(card).drawnIn(flight.drawn.cards, card)
+}
+
+/** What lies at [place] is not seen there while it is dragged off. */
+@Composable
+internal fun Modifier.unlessDragged(place: PiecePlace): Modifier {
+    val drag = LocalFlight.current.drawn.drag
+
+    return drawWithContent { if (!drag.holds(place)) drawContent() }
 }
 
 @Composable
