@@ -220,6 +220,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** A board with a pocket in each corner, its rings and the cue that they are shot with, drawn by itself. */
     POCKET_BOARD,
+
+    /** A ball, a [Token] by the side of it that is up, which rolls where it lies to show another. */
+    BALL,
 }
 
 @Serializable
@@ -466,7 +469,7 @@ data class Soldier(val color: Dye, val role: SoldierRole? = null, val lowIsBest:
     override fun seenAlsoAs(other: Piece?): Soldier = copy(role = role.takeIf { it == (other as? Soldier)?.role })
 }
 
-/** From the lowest up, with what has no rank at either end. */
+/** From the lowest up, with what has no number at either end. */
 enum class SoldierRole {
     FLAG,
     SPY,
@@ -480,6 +483,7 @@ enum class SoldierRole {
     GENERAL,
     MARSHAL,
     BOMB,
+    CANNON,
     ;
 
     /** As a player says it. */
@@ -487,7 +491,7 @@ enum class SoldierRole {
 
     /** As it is marked with its rank, if it has any: from a scout's 2 to the marshal's 10, or if the [lowIsBest], from 9 to 1. */
     fun mark(lowIsBest: Boolean): String = when (this) {
-        FLAG, BOMB -> ""
+        FLAG, BOMB, CANNON -> ""
         SPY -> "S"
         else -> "${if (lowIsBest) BOMB.ordinal - ordinal else ordinal}"
     }
@@ -771,6 +775,12 @@ enum class TokenSheet(
 
     /** A golf tee in blue, white, yellow and orange: as it stands in a hole, as it is pulled out of that, and as it lies with its head to the right and to the left. */
     GOLFTEES(4, 4, isDrawn = true),
+
+    /** The balls of Rolit with each of their colors up, as those go around its board. */
+    ROLIT(4, isDrawn = true),
+
+    /** The flags of four armies, each to stand on a soldier that has it. */
+    ARMYFLAGS(4, isDrawn = true),
     ;
 
     /** The [Token.picture] of each of its pieces as it is turned so many degrees clockwise, for those that have one. */

@@ -2,17 +2,22 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.DefaultCameraDistance
 import androidx.compose.ui.graphics.graphicsLayer
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 private const val TURNING_MILLIS = 400
@@ -30,8 +35,11 @@ private const val SEEN_FROM = 5
 /** What the distance of a camera is counted in, in pixels. */
 private const val CAMERA_UNIT = 72
 
+/** What a ball is between two of its sides. */
+private val Between = Color(0xFF1F1F22)
+
 /** A piece being turned over where it lies, which showed [was] until now, [after] so many milliseconds, or that only shakes where it [isStuck]. */
-class Turning(private val was: Piece, private val after: Int, private val isStuck: Boolean = false) {
+class Turning(val was: Piece, private val after: Int, private val isStuck: Boolean = false) {
     private val part = Animatable(0f)
 
     /** Whether its other side is up by now. */
@@ -41,6 +49,14 @@ class Turning(private val was: Piece, private val after: Int, private val isStuc
 
     /** Which side of a [piece] is up. */
     fun faceOf(piece: Piece?): Piece? = if (isOver) piece else was
+
+    /** Of a ball: what was up rolls to one edge of it and out of sight, and what is up now comes after it from the other. The rest of it is seen between the two. */
+    fun rolling(isComing: Boolean): Modifier = Modifier.clip(CircleShape).drawBehind { if (isComing) drawCircle(Between, size.minDimension * 0.45f) }.graphicsLayer {
+        val angle = (part.value - if (isComing) 1 else 0) * PI.toFloat() / 2
+
+        translationX = sin(angle) * size.width / 2
+        scaleX = cos(angle)
+    }
 
     suspend fun turn() = part.animateTo(1f, tween(TURNING_MILLIS, delayMillis = after))
 

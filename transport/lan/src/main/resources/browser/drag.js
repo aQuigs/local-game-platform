@@ -136,7 +136,9 @@ function onBoard(cell) {
             const isSolid = document.elementsFromPoint(up.clientX, up.clientY).some((node) => node.matches(SOLID));
             const by = Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY);
             // A slip over a tower is no drag to what is behind it
-            const isSlip = spaceOf(cell) ? by < TOUCHABLE / 2 || isOn(cell, up) : !farFrom(cell, up.clientX, up.clientY) && by < cell.offsetWidth / 2;
+            // Spaces may be nearer to each other than a slip goes
+            const slip = cells.some((each) => isGoal(each) && isOn(each, up)) ? Math.min(TOUCHABLE, cell.offsetWidth) : TOUCHABLE;
+            const isSlip = spaceOf(cell) ? by < slip / 2 || isOn(cell, up) : !farFrom(cell, up.clientX, up.clientY) && by < cell.offsetWidth / 2;
             // A click that slid in the outline of where it can go is for that, though a pawn stands before it
             const space = farthest < TOUCHABLE / 2 && spaceOf(cell) && cells.find((each) => isGoal(each) && isOn(each, down) && isOn(each, up));
             const to = space || (isSlip ? cell : cells.find(isGoal) ?? (isSolid ? null : nearTo(document.querySelector(SCANT), up.clientX, up.clientY)) ?? cells[0]);

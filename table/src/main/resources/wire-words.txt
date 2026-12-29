@@ -693,4 +693,9 @@
 295 play least:Int?=
 296 FromHost.missed match:Int packed:String
 296 type FromHost.missed
-297 Guide notes:map<String,list<String>>=
+297 PieceKind BALL
+297 token.picture 72000 72001 72002 72003
+298 PrintedBoard STRATEGO_FOR_THREE STRATEGO_FOR_FOUR
+298 SoldierRole CANNON
+298 token.picture 73000 73001 73002 73003
+299 Guide notes:map<String,list<String>>=

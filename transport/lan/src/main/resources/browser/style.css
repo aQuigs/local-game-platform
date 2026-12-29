@@ -674,6 +674,10 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 }
 .far .seat:not(:only-child) .group:has(.in-rows) { flex-flow: column; align-items: center; --card: min(var(--base), calc(((100vw - 40px) / var(--seats) - 14px) / 3)); }
 .grid:has(.in-rows) { --card: min(var(--base), calc(((100vw - 40px) / var(--abreast) - 14px) / 3)); }
+/* None lies on another, or its number would not be seen, so many take a second row */
+.far .soldiers .cards { flex-wrap: wrap; justify-content: center; row-gap: 2px; }
+.far .soldiers .slot { flex: none; width: var(--card); }
+.far .soldiers .slot > b { top: -7px; right: -7px; padding: 0 4px; font-size: .68rem; }
 /* Shorter than the app's `TallPhone`, there is no height for two lines of them */
 @media (max-height: 699px) {
     .grid:has(.in-rows):not(:has(> :nth-child(3))) { --abreast: var(--all) !important; flex-direction: row; justify-content: center; gap: 0; }
@@ -1712,6 +1716,9 @@ button.slideboard { cursor: pointer; }
     /* Two lines of it, for the board to stay where it is */
     &:not(:has(.hand)) .notice { min-height: 3.2rem; }
     &:not(:has(.hand)) .far > .seat { flex-basis: auto; }
+    &:not(:has(.hand)) .far > .seat:has(.soldiers) { flex: 1 1 0; }
+    /* With room for four soldiers abreast */
+    @media (orientation: portrait) { .far.far .group.group.group:has(> .soldiers) { --gap: 3px; --card: min(28px, (100vw - 80px) / var(--seats) / 4); } }
     /* Such a seat is only as wide as the name in it, which would have no room left inside its own padding */
     &:not(:has(.hand)) .far > .seat > button.name { margin: 0; }
     /* Likewise for what each player has, which changes with every bet */
@@ -2489,7 +2496,8 @@ button.strewn .card { pointer-events: auto; }
 .painted .card.orb.lid { width: calc(var(--card) + 1px); height: calc(var(--card) * .7); border-radius: 0; background: linear-gradient(#d09a80 2%, #a5654a 8%, #8f5138 88%, #4e241a); }
 .card.orb.lid::before { content: none; }
 .card.soldier { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 16%; background: none; box-shadow: var(--ring, none); }
-.card.soldier::before { content: ""; position: absolute; inset: -7.5%; background: url(soldiers.svg) calc(var(--role) * 100% / 12) calc(var(--row) * 100% / 3) / 1300% 400%; }
+/* Under 30px, as in the app, the first sheet has no size and the other shows, whose numbers are larger */
+.card.soldier::before { --large: clamp(0px, (var(--card) - 30px) * 9999, 99999px); --small: calc(99999px - var(--large)); content: ""; position: absolute; inset: -7.5%; background: url(soldiers.svg), url(soldiers_small.svg); background-position: calc(var(--role) * 100% / 13) calc(var(--row) * 100% / 7); background-size: min(1400%, var(--large)) min(800%, var(--large)), min(1400%, var(--small)) min(800%, var(--small)); }
 
 /* A picture has room in it for a shadow */
 .card.block { --block: calc(var(--card) * var(--piece, 1)); flex: none; width: var(--block); height: calc(var(--block) * 1.2); margin: 0; border: 0; border-radius: 30% / 25%; background: none; box-shadow: var(--ring, none); }
@@ -2539,6 +2547,9 @@ button.strewn .card { pointer-events: auto; }
 /* On a board, over the foot of its piece, outlined to be read on one of any color */
 .cell > .slot > b { inset: auto 0 0; z-index: 1; padding: 0; background: none; font: 700 calc(var(--card) * .54)/1.15 Jost, sans-serif; text-align: center; pointer-events: none; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
+/* Seen no farther than it goes as it rolls, with the rest of it between its two sides */
+.card[data-kind=BALL], .stack .deep .card[data-kind=BALL] { overflow: hidden; background: radial-gradient(circle closest-side, #1f1f22 88%, #0000 90%); box-shadow: var(--ring, none); }
+.was [data-kind=BALL] { background: none; }
 
 .cards .card.can:where(:not(.racked *), .stack *), .cell.spread button.card.can, .laid .die.can, .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
 .heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
