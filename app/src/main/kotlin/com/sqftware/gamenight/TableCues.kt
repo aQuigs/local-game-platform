@@ -581,7 +581,7 @@ class TableCues(private val settings: () -> CueSettings) {
     private suspend fun follow(link: SeatLink, others: List<SeatLink>, cues: Cues, own: Seat?, setsOff: suspend () -> Unit) = coroutineScope {
         // The call was taken down with the line, and a turn already told of is not told again
         if (own != null && lastShown(link)?.isTurnOf(own) == true) {
-            cues.call()
+            cues.call(isLoud = false)
         }
 
         // What the last two snapshots of each other seat played here offered it: its link may be a snapshot ahead of this one, or behind
@@ -722,16 +722,13 @@ class TableCues(private val settings: () -> CueSettings) {
     private fun loudness(heard: Heard, part: Float = 1f) = if (settings().isHeard(heard)) part * settings().soundVolume else 0f
 
     private fun Cues.give(heard: Heard, isReminder: Boolean = false) {
-        if (settings().isHeard(heard)) {
-            sound(heard, settings().soundVolume)
-        }
+        val isHeard = settings().isHeard(heard)
         // Play makes a sound too often to be felt each time
-        if (settings().vibration && heard is Cue && !heard.isSoundOfPlay) {
-            vibrate(heard, evenInSight = isReminder)
-        }
-        if (heard == Cue.YOUR_TURN) {
-            call()
-        }
+        val isFelt = settings().vibration && heard is Cue && !heard.isSoundOfPlay
+
+        if (isHeard) sound(heard, settings().soundVolume)
+        if (isFelt) vibrate(heard, evenInSight = isReminder)
+        if (heard == Cue.YOUR_TURN) call(isLoud = isHeard || isFelt)
     }
 
     /** Keeps what moves heard as it was last said to be, until it stops, or for want of more, as `keptGoing` in `sound.js` does. */

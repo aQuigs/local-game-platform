@@ -1320,6 +1320,18 @@ class TableCuesTest {
     }
 
     @Test
+    fun aCallIsLoudOnlyWhereItsPlayerWantsToHearOrFeelIt() = runTest {
+        for ((sound, vibration) in listOf(true to false, false to true, false to false)) {
+            settings = CueSettings(sound = sound, vibration = vibration)
+            val link = WrittenLink()
+            follow(link)
+
+            show(link, shown("7H", mine = true))
+            assertEquals("sound $sound, vibration $vibration", sound || vibration, cues.isCallLoud)
+        }
+    }
+
+    @Test
     fun aCallIsTakenDownWithTheLineAndMadeAgainOnceItIsBackInTheSameTurn() = runTest {
         val link = WrittenLink(shown(mine = true))
         follow(link)

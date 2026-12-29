@@ -45,9 +45,9 @@ shot() {
   xcrun simctl io $device screenshot $OUT/$1.png > /dev/null 2>&1
 }
 
-# By a name, which it otherwise asks its player for before anything else
+# By a name and with the notices seen to, which it otherwise asks its player about before anything else
 start() {
-  app=$(xcrun simctl launch --stdout="$PWD/$OUT/out.log" --stderr="$PWD/$OUT/err.log" $device $APP -player.name Bea $read) || return 1
+  app=$(xcrun simctl launch --stdout="$PWD/$OUT/out.log" --stderr="$PWD/$OUT/err.log" $device $APP -player.name Bea -notices.asked YES $read) || return 1
   app=${app##* }
 }
 
@@ -67,6 +67,8 @@ trap clean_up EXIT
 
 device=$(xcrun simctl list devices available | sed -n 's/^ *iPhone [^(]*(\([0-9A-F-]*\)).*/\1/p' | head -1)
 xcrun simctl bootstatus $device -b > /dev/null || exit 1
+# What only a newer iOS has must be weak, or the app would not open on an older one
+xcrun nm -m $BUNDLE/GameNight | grep '(undefined).*BGContinuedProcessing' | grep -v weak && fail "BackgroundTasks is not linked weakly"
 codesign --force --sign - $BUNDLE || exit 1
 xcrun simctl install $device $BUNDLE || exit 1
 # Or iOS asks its player whether the first link may open the app

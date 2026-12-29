@@ -40,13 +40,13 @@ class DeviceCuesTest {
     @Test
     fun aPlayerIsCalledBackOnlyWhileTheAppIsOutOfSight() {
         compose.waitForIdle()
-        does { call() }
+        does { call(isLoud = true) }
         // Had it been posted, the device would take a moment to show it
         Thread.sleep(500)
         assertEquals("in sight", emptyList<String>(), said())
 
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-        does { call() }
+        does { call(isLoud = true) }
         compose.waitUntil("the call", 5_000) { said() == listOf("Your turn") }
 
         does { callOff() }
