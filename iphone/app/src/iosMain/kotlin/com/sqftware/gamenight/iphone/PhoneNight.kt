@@ -7,8 +7,11 @@ import com.sqftware.gamenight.gameNight
 import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.JournalFolder
 import com.sqftware.gamenight.platform.Updates
+import com.sqftware.gamenight.transport.internet.DirectInternet
+import com.sqftware.gamenight.transport.internet.Pinggy
 import com.sqftware.gamenight.transport.lan.Browsers
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
+import com.sqftware.gamenight.transport.lan.page
 import com.sqftware.gamenight.wordsFor
 import kotlinx.io.files.Path
 import platform.Foundation.NSHomeDirectory
@@ -25,9 +28,12 @@ internal object PhoneNight {
     val scanner = CameraScanner
     val gravity = PhoneGravity()
 
+    private val browsers = Browsers(GamePictures.withPieces, AppMedia, "com.sqftware.gamenight", LINK_SCHEME)
+
     val model = gameNight(
-        LanNeighborhood(BonjourDirectory(), PhoneNetwork(), browsers = Browsers(GamePictures.withPieces, AppMedia, "com.sqftware.gamenight", LINK_SCHEME)),
-        NoInternet,
+        LanNeighborhood(BonjourDirectory(), PhoneNetwork(), browsers = browsers),
+        // Always by the relay: iOS lets only the apps that Apple allows it ask a router for a port
+        DirectInternet(Pinggy(), page = { page(browsers) }),
         phoneName = UIDevice.currentDevice.name,
         PhonePresence(Resources::wordsFor),
         TestFlight,

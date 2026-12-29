@@ -1,34 +1,35 @@
 package com.sqftware.gamenight.transport.internet
 
-import com.jcraft.jsch.ChannelShell
-import com.jcraft.jsch.JSch
-import com.jcraft.jsch.Session
-import java.io.IOException
-import java.io.OutputStream
+import io.ktor.network.selector.SelectorManager
+import io.ktor.network.sockets.aSocket
+import io.ktor.network.sockets.openReadChannel
+import io.ktor.network.sockets.openWriteChannel
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 
 private val LASTS = 60.minutes
 private val ANSWERED_WITHIN = 15.seconds
 private val GOODBYE = 1.seconds
-private val LOOK_EVERY = 200.milliseconds
 
-// Patient, as guests cannot be told of a new address once the old one is gone, and a phone on mobile data is at times silent and has gone nowhere
-private val ASK_EVERY = 15.seconds
-private const val UNANSWERED = 4
-
-private const val MOST_HEARD = 4096
 private const val MOST_SHOWN = 200
 
 // Something follows its last digit, or there may be more of them on their way
@@ -46,74 +47,55 @@ class Pinggy(
     private val lasts: Duration = LASTS,
 ) : Router {
     override suspend fun <T> opening(port: Int, whileOpen: suspend (Door) -> T): T {
-        val session = session()
+        val selector = SelectorManager(Dispatchers.IO)
+        // Not the caller's, which is over before its guests have heard that
+        val meanwhile = CoroutineScope(Dispatchers.IO + CoroutineExceptionHandler { _, _ ->
+            // A guest's line may fail as the server hangs up, before [listening] has heard it, which it ends too
+        })
 
         try {
-            val door = try {
-                withContext(Dispatchers.IO) { session.open(port) }
-            } catch (failure: Exception) {
-                // The library fails in ways of its own
-                currentCoroutineContext().ensureActive()
-                throw IOException("$host: ${failure.message ?: failure}", failure)
-            }
+            // The name is looked up on the caller's thread, which may be the main one
+            val ssh = saying { withContext(Dispatchers.IO) { withTimeoutOrNull(answeredWithin) { logIn(selector, port, meanwhile) } } ?: throw IOException("no answer") }
+            val listening = meanwhile.async { ssh.listen() }
 
             return coroutineScope {
-                val watching = launch {
-                    while (session.isConnected) delay(LOOK_EVERY)
-                    throw IOException("$host hung up")
-                }
+                val watching = launch { saying { listening.await() } }
 
-                whileOpen(door).also { watching.cancel() }
+                whileOpen(ssh.door()).also { watching.cancel() }
             }
         } finally {
-            withContext(NonCancellable + Dispatchers.IO) {
+            withContext(NonCancellable) {
                 // Guests hear through it that the table has ended
-                if (session.isConnected) delay(GOODBYE)
-                session.disconnect()
+                if (meanwhile.isActive) delay(GOODBYE)
+                meanwhile.cancel()
+                selector.close()
             }
         }
     }
 
-    private fun session() = JSch().getSession("tcp", host, port).apply {
-        setPassword(ByteArray(0))
-        setConfig("StrictHostKeyChecking", "no")
-        setConfig("PreferredAuthentications", "password,keyboard-interactive")
-        serverAliveInterval = ASK_EVERY.inWholeMilliseconds.toInt()
-        serverAliveCountMax = UNANSWERED
-        setDaemonThread(true)
+    private suspend fun logIn(selector: SelectorManager, port: Int, meanwhile: CoroutineScope): Ssh {
+        val socket = aSocket(selector).tcp().connect(host, this.port)
+        meanwhile.coroutineContext.job.invokeOnCompletion { socket.close() }
+
+        return Ssh(SshLine(socket.openReadChannel(), socket.openWriteChannel()), selector, port, meanwhile).also { it.logIn("tcp") }
     }
 
-    private suspend fun Session.open(port: Int): Door {
-        val heard = Heard()
-
-        connect(answeredWithin.inWholeMilliseconds.toInt())
-        setPortForwardingR(null, 0, "127.0.0.1", port)
-
-        // Where the address is said, and left open for as long as it is to last
-        (openChannel("shell") as ChannelShell).run {
-            setPty(false)
-            setOutputStream(heard, true)
-            setExtOutputStream(heard, true)
-            // Within the library's own 20 seconds. Given a deadline it waits only once, and the port's answer can come late and interrupt that
-            connect()
-        }
-
+    private suspend fun Ssh.door(): Door {
         withTimeoutOrNull(answeredWithin) {
-            while (isConnected && ADDRESS !in heard.text) delay(LOOK_EVERY)
+            ask()
+            said.first { ADDRESS in it }
         }
-        val (name, outside) = ADDRESS.find(heard.text)?.destructured ?: throw IOException("no address in “${heard.text.trim().take(MOST_SHOWN)}”")
+        val (name, outside) = ADDRESS.find(said.value)?.destructured ?: throw IOException("$host: no address in “${said.value.trim().take(MOST_SHOWN)}”")
 
         return Door(ipv4(name), outside.toInt(), lasts)
     }
-}
 
-/** Takes in whatever it is sent at once: the library hears nothing else meanwhile. */
-private class Heard : OutputStream() {
-    private val soFar = StringBuffer()
-
-    val text get() = soFar.toString()
-
-    override fun write(byte: Int) {
-        if (soFar.length < MOST_HEARD) soFar.append(byte.toChar())
+    /** Has whatever [act] fails by say where, and be of the one kind that is looked for. */
+    private suspend fun <T> saying(act: suspend () -> T): T = try {
+        act()
+    } catch (failure: Exception) {
+        // The library fails in ways of its own
+        currentCoroutineContext().ensureActive()
+        throw IOException("$host: ${failure.message ?: failure}", failure)
     }
 }

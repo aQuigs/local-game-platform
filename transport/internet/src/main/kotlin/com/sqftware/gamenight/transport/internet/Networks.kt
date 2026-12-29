@@ -1,15 +1,14 @@
 package com.sqftware.gamenight.transport.internet
 
-import java.io.IOException
-import java.net.DatagramSocket
-import java.net.InetSocketAddress
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
+import kotlinx.io.IOException
 
 private val LOOK_EVERY = 2.seconds
 
@@ -34,9 +33,13 @@ private suspend fun addressIfOnline(): String? = try {
 }
 
 /** This device's own address on the way to [host]. Nothing is sent. */
-internal suspend fun addressTowards(host: String): String = withContext(Dispatchers.IO) {
-    DatagramSocket().use {
-        it.connect(InetSocketAddress(host, 1900))
-        it.localAddress.hostAddress.orEmpty()
-    }
-}
+internal suspend fun addressTowards(host: String): String = withContext(Dispatchers.IO) { ownAddressTo(host) }
+
+/** As [addressTowards], once it may take its time. */
+internal expect fun ownAddressTo(host: String): String
+
+/** The address of the computer called [name], of the only kind that an invite has room for. */
+internal suspend fun ipv4(name: String): String = withContext(Dispatchers.IO) { addressOf(name) } ?: throw IOException("$name has no IPv4 address")
+
+/** As [ipv4], once it may take its time, or null where the computer has none. Fails if there is none of that name. */
+internal expect fun addressOf(name: String): String?

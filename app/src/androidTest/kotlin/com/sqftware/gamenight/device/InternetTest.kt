@@ -11,6 +11,7 @@ import com.sqftware.gamenight.platform.visit
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.OpenedByHand
+import com.sqftware.gamenight.transport.internet.Pinggy
 import com.sqftware.gamenight.transport.internet.UpnpRouter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -49,5 +50,12 @@ class InternetTest {
         val opening = runCatching { DirectInternet(UpnpRouter({ null })).open("Ann", address = null, room::serve) { } }
 
         assertTrue("$opening", (opening.exceptionOrNull() as? NoWayInException)?.why is Invitation.RouterShut)
+    }
+
+    @Test
+    fun aRelayIsLookedForWithoutHoldingUpTheScreen() = runBlocking(Dispatchers.Main) {
+        val failure = runCatching { Pinggy("localhost", port = 9).opening(port = 9) { } }.exceptionOrNull()
+
+        assertTrue("$failure", "refused" in "$failure")
     }
 }
