@@ -1340,7 +1340,7 @@ rules.jenga
 rules.jeopardy jeopardy.rounds=1 jeopardy.rounds=2
 rules.kemps kemps.letters=3 kemps.letters=5
 rules.kerplunk kerplunk.tube=0 kerplunk.tube=1 kerplunk.tube=2
-rules.kickback kickback.decks=1 kickback.decks=2 kickback.decks=3 kickback.decks=4 kickback.decks=5 kickback.decks=6 kickback.decks=7 kickback.decks=8 kickback.decks=9 kickback.decks=10 kickback.shared=3 kickback.shared=5 kickback.short=false kickback.short=true kickback.lockBefore=false kickback.lockBefore=true kickback.double=false kickback.double=true showMoves=false showMoves=true
+rules.kickback kickback.decks=1 kickback.decks=2 kickback.decks=3 kickback.decks=4 kickback.decks=5 kickback.decks=6 kickback.decks=7 kickback.decks=8 kickback.decks=9 kickback.decks=10 kickback.finish=3 kickback.finish=4 kickback.finish=5 kickback.finish=6 kickback.finish=7 kickback.picks=0 kickback.picks=1 kickback.picks=2 kickback.picks=3 kickback.picks=4 kickback.short=false kickback.short=true kickback.lockBefore=false kickback.lockBefore=true kickback.double=false kickback.double=true showMoves=false showMoves=true
 rules.kingsinthecorner kings.hand=5 kings.hand=7 kings.hand=10 kings.drawIfIdle=false kings.drawIfIdle=true showMoves=false showMoves=true
 rules.knockoutwhist whist.cards=5 whist.cards=7 whist.cards=10 whist.winnerNames=false whist.winnerNames=true
 rules.labyrinth labyrinth.rounds=1 labyrinth.rounds=3 labyrinth.rounds=5

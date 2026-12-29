@@ -223,11 +223,11 @@ class KickbackTest {
 
     private fun KickbackState.making(seat: Seat, move: Move) = Kickback.making(this, seat, move)
 
-    private fun pick(seat: Seat, at: Int) = Move.Play(offer(seat), listOf(at), goals(seat), word = "Pick")
+    private fun pick(seat: Seat, at: Int, row: Int = 0) = Move.Play(offer(seat, row), listOf(at), goals(seat), word = "Pick")
 
     /** By touching the one [at] that place on offer, which stays there, or by moving it from its place among the goals of [seat]. */
-    private fun putBack(seat: Seat, at: Int) = Move.PointAt(offer(seat), at)
-    private fun movedBack(seat: Seat, at: Int) = Move.Play(goals(seat), listOf(at), offer(seat), word = "Put back")
+    private fun putBack(seat: Seat, at: Int, row: Int = 0) = Move.PointAt(offer(seat, row), at)
+    private fun movedBack(seat: Seat, at: Int, row: Int = 0, word: String? = "Put back") = Move.Play(goals(seat), listOf(at), offer(seat, row), word = word)
 
     /** What [seat] is told, and whether it can say that it is ready. */
     private fun KickbackState.toldToOrder(seat: Seat) = Kickback.view(this, seat).ask to (Kickback.ready in moves(seat))
@@ -246,13 +246,70 @@ class KickbackTest {
         assertEquals("Kicker takes a third player", listOf(Goal.entries.toSet() - KICKER) + List(6) { Goal.entries.toSet() }, seen.values.toList())
     }
 
-    @Test
-    fun aHouseRuleHasEveryoneFinishTheSameFiveOfTheTwelve() {
-        val games = List(60) { start(3, seed = it.toLong(), rules = Rules.DEFAULT.with(Kickback.sharedOption, TO_FINISH)) }
+    /** As the lobby has them, where nobody picks more than there are to finish. */
+    private val numbersOfGoals = Kickback.finishOption.choices.flatMap { finish -> Kickback.picksOption.choices.filter { it <= finish }.map { finish to it } }
 
-        assertTrue(games.all { it.shared == it.dealt() && it.dealt().distinct().size == TO_FINISH })
-        assertEquals(Goal.entries.toSet(), games.flatMap { it.dealt() }.toSet())
-        assertTrue("there is nothing to pick", games.all { game -> Kickback.view(game, a).piles.none { it.id == offer(a) } && game.moves(a).none { it is Move.Play } })
+    private fun rulesOf(finish: Int = TO_FINISH, picks: Int) = Rules.DEFAULT.with(Kickback.finishOption, finish).with(Kickback.picksOption, picks)
+
+    @Test
+    fun houseRulesSayHowManyGoalsThereAreAndHowManyOfThemEachPicks() {
+        for ((finish, picks) in numbersOfGoals) for (players in 2..3) for (seed in 0L until 20L) {
+            val start = start(players, seed, rulesOf(finish, picks))
+            val said = "$finish to finish, $picks picked, $players players, seed $seed"
+            assertEquals(said, listOf(finish - picks, picks * 2, finish + picks), listOf(start.shared.size, start.progress[0].left.size, start.dealt().distinct().size))
+            assertEquals(said, listOf(finish, finish), listOf(start.goalsSeen(a, by = a).run { pieces.size + gaps.size }, start.goalsSeen(b, by = a).pieces.size))
+            assertEquals(said, picks * 2, start.moves(a).count { it is Move.Play })
+
+            val picked = (0 until picks).fold(start) { state, _ -> state.making(a, state.moves(a).last { it is Move.Play && it.word == "Pick" }) }
+            if (picks > 0) assertEquals(said, "Pick $picks more ${if (picks == 1) "goal" else "goals"}" to false, start.toldToOrder(a))
+            // Kicker to the end, then Jump Ahead to the start
+            val order = picked.progress[0].order
+            val sorted = order.sortedBy { if (it == JUMP_AHEAD) 0 else if (it == KICKER) 2 else 1 }
+            assertEquals(said, null, picked.progress[0].copy(order = sorted).whyNotReady(finish))
+        }
+    }
+
+    @Test
+    fun moreOnOfferThanFitInARowOfGoalsLieInTwoAndGoBackToEither() {
+        fun rows(finish: Int, picks: Int) = Kickback.view(start(3, rules = rulesOf(finish, picks)), a).piles.filter { it.label == "On offer" }.map { it.pieces.size }
+        assertEquals(listOf(emptyList(), listOf(2), listOf(4), listOf(3, 3), listOf(4, 4)), (0..4).map { rows(finish = 5, picks = it) })
+        assertEquals(listOf(listOf(3, 3), listOf(6), listOf(4, 4)), listOf(rows(finish = 3, picks = 3), rows(finish = 6, picks = 3), rows(finish = 7, picks = 4)))
+
+        val start = start(3, rules = rulesOf(picks = 4))
+        val picked = start.making(a, pick(a, 2, row = 1))
+        assertEquals(start.progress[0].left[6], picked.progress[0].order.last())
+
+        val back = listOf(putBack(a, 2, row = 1), movedBack(a, 1, word = null), movedBack(a, 1, row = 1))
+        assertEquals(List(3) { start.shared }, back.map { picked.making(a, it).progress[0].order })
+        assertEquals("one button puts it back", 1, picked.moves(a).count { it is Move.Play && it.word == "Put back" })
+    }
+
+    @Test
+    fun jumpAheadComesBeforeTheLastTwoHoweverManyGoalsThereAre() {
+        val goals = listOf(FLUSH, STRAIGHT, TWO_PAIR, FULL_HOUSE, THREE_PAIR, SIX_EVENS)
+        fun allowed(finish: Int) = (0 until finish).filter { at -> Progress(goals.take(at) + JUMP_AHEAD + goals.drop(at).take(finish - 1 - at)).whyNotReady(finish) == null }
+
+        assertEquals(listOf(listOf(0), listOf(0, 1), listOf(0, 1, 2, 3, 4)), listOf(3, 4, 7).map(::allowed))
+        assertEquals(listOf("your first goal", "one of your first two goals", "one of your first five goals"), listOf(3, 4, 7).map(::earlyOf))
+    }
+
+    @Test
+    fun aGameOfFewerGoalsEndsWithTheLastOfThem() {
+        val two = Progress(listOf(FLUSH, STRAIGHT, TWO_PAIR), finished = 2)
+        val state = game("7H 7S 9H 9S", "2H", progress = listOf(two, two), rules = Rules.DEFAULT.with(Kickback.finishOption, 3))
+
+        assertEquals(null, Kickback.outcome(state))
+        assertEquals(listOf(setOf(a), setOf(b)), Kickback.outcome(state.playing("7H 7S 9H 9S"))?.places)
+    }
+
+    @Test
+    fun thePicturesInHowToPlayHaveAsManyGoalsAsAreToBeFinished() {
+        for ((finish, picks) in numbersOfGoals) for (several in listOf(false, true)) {
+            val lanes = Kickback.howToPlay(rulesOf(finish, picks).with(Kickback.severalOption, several)).mapNotNull { it.shows }.flatMap { it.scenes }.flatMap { it.table.piles }.filter { it.label == "Goals" }
+
+            assertTrue("$finish to finish, $picks picked", lanes.isNotEmpty())
+            for (lane in lanes) assertTrue("$finish to finish, $picks picked: $lane", lane.pieces.size == finish && lane.pieces.distinct() == lane.pieces && lane.glow.keys.all { it in lane.pieces.indices })
+        }
     }
 
     @Test
@@ -316,7 +373,7 @@ class KickbackTest {
         assertTrue(moved.goalsSeen(b, by = b).isNumbered)
         assertEquals("nobody else is told", emptyList<String>() to false, moved.goalsSeen(b, by = a).run { said() to isNumbered })
 
-        val all = start(3, rules = Rules.DEFAULT.with(Kickback.sharedOption, TO_FINISH))
+        val all = start(3, rules = rulesOf(picks = 0))
         assertEquals("they are all alike", emptyList<String>() to true, all.goalsSeen(b, by = b).run { said() to isNumbered })
     }
 
@@ -336,7 +393,7 @@ class KickbackTest {
 
     @Test
     fun everyonePutsTheirGoalsInOrderUnseenUntilAllAreReady() {
-        val start = start(3, rules = Rules.DEFAULT.with(Kickback.sharedOption, TO_FINISH)).run { copy(progress = List(3) { Progress() }, shared = Progress().order) }
+        val start = start(3, rules = rulesOf(picks = 0)).run { copy(progress = List(3) { Progress() }, shared = Progress().order) }
         val swapped = start.making(b, Move.Swap(goals(b), 0, goals(b), 4))
         assertEquals(listOf(FULL_HOUSE, THREE_OF_A_KIND, STRAIGHT, FLUSH, TWO_PAIR), swapped.progress[1].order)
         assertEquals(List(5) { null } to swapped.progress[1].order.map { PrintedCard(it.card(LONG)) }, swapped.goalsSeen(b, by = a).pieces to swapped.goalsSeen(b, by = b).pieces)
