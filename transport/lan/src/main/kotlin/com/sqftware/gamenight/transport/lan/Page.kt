@@ -54,7 +54,9 @@ import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.fileAt
 import com.sqftware.gamenight.table.outlines
+import com.sqftware.gamenight.table.resource
 import com.sqftware.gamenight.table.turns
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
@@ -66,17 +68,12 @@ import io.ktor.server.request.header
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
-import io.ktor.server.response.respondOutputStream
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
-import java.io.ByteArrayOutputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.security.MessageDigest
-import java.util.concurrent.ConcurrentHashMap
-import java.util.zip.GZIPOutputStream
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
 
 /** All that the page asks for but its modules, which come in [one answer][scripts]. */
@@ -119,33 +116,34 @@ fun Route.page(browsers: Browsers) {
         get(path) { call.respondKept(zipped, type) }
     }
 
-    FILES.forEach { (file, type) -> send("/$file", type) { resource("browser/$file").readBytes() } }
-    val whole by lazy { resource("browser/index.html").readBytes().zipped() }
-    val ask by lazy { resource("browser/ask.html").readText() }
+    FILES.forEach { (file, type) -> send("/$file", type) { resource("browser/$file") } }
+    val whole by lazy { resource("browser/index.html").zipped() }
+    val ask by lazy { resource("browser/ask.html").decodeToString() }
     // Chrome opens an app unasked only within 15 s of the tap on a link, and over a slow line the whole page takes longer than that
     answer("/") {
         if (opensAppsUnasked && "stayed" !in request.queryParameters) respondText(ask.replace("INTENT", intentTo(browsers)), ContentType.Text.Html)
         else respondZipped(whole, ContentType.Text.Html)
     }
-    val zippedMedia = ConcurrentHashMap<String, ByteArray?>()
+    // Only files that there are, or anyone could fill the memory by asking for others
+    val zippedMedia = MutableStateFlow(emptyMap<String, ByteArray>())
     get("/{file}") {
         val file = call.parameters["file"].orEmpty()
         val type = MEDIA.matchEntire(file)?.let { TYPES.getValue(it.groupValues[1]) }
-        val zipped = type?.let { zippedMedia.computeIfAbsent(file) { browsers.media.read(it)?.zipped() } }
+        val zipped = type?.let { zippedMedia.value[file] ?: browsers.media.read(file)?.zipped()?.also { made -> zippedMedia.update { it + (file to made) } } }
 
         if (zipped == null) call.respond(HttpStatusCode.NotFound) else call.respondKept(zipped, type)
     }
-    send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
+    send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.encodeToByteArray() }
     send("/scripts", ContentType.Application.Json, ::scripts)
     // Half as large as all scripts together, so only for a page that shows it
     send("/contraption.bin", ContentType.Application.OctetStream) { ContraptionPlan.shapes }
     get("/cards/{set}/{card...}") {
         val path = "${call.parameters["set"]}/${call.parameters.getAll("card").orEmpty().joinToString("/")}"
-        val picture = SCANNED.matchEntire(path)?.let { Browsers::class.java.classLoader?.getResource(SharedPaper.file("cards/$path")) } ?: return@get call.respond(HttpStatusCode.NotFound)
+        val picture = SCANNED.matchEntire(path)?.let { fileAt(SharedPaper.file("cards/$path")) } ?: return@get call.respond(HttpStatusCode.NotFound)
 
         // Hundreds of them, each the same in every version that has it, but for those that papers.js has an edition of
         call.response.header(HttpHeaders.CacheControl, "max-age=86400")
-        call.respondOutputStream(ContentType.Image.WEBP) { picture.openStream().use { it.copyTo(this) } }
+        call.respondBytes(picture, ContentType.Image.WEBP)
     }
     serve("/app.js", ContentType.Text.JavaScript) {
         """
@@ -159,7 +157,8 @@ fun Route.page(browsers: Browsers) {
 
 /** For a browser to keep, but ask about at every use, since another host may have this address tomorrow: one that has the same already is sent nothing. */
 private suspend fun ApplicationCall.respondKept(zipped: ByteArray, type: ContentType) {
-    val edition = MessageDigest.getInstance("SHA-1").digest(zipped).toHexString()
+    // How gzip ends: with a checksum of what is in it, and its length
+    val edition = zipped.copyOfRange(zipped.size - 2 * Int.SIZE_BYTES, zipped.size).toHexString()
     response.header(HttpHeaders.CacheControl, "no-cache")
     response.header(HttpHeaders.ETag, "\"$edition\"")
     // For the page to tell how far it is, as a browser counts only what it has unzipped
@@ -263,7 +262,7 @@ private val papers: String
 private val Vector.written get() = "[$x, $y]"
 
 /** A color that is 0xRRGGBB, as a style has it. */
-private val Int.hex get() = "#%06x".format(this)
+private val Int.hex get() = "#${toHexString().drop(2)}"
 
 private val List<MarbleLook>.ofEveryMake
     get() = MarbleMake.entries.joinToString(prefix = "{ ", postfix = " }") { make ->
@@ -281,7 +280,7 @@ private fun scripts(): ByteArray {
 
     fun add(name: String) {
         if (name == "app.js" || name in modules) return
-        val source = WRITTEN[name] ?: resource("browser/$name").readBytes().decodeToString()
+        val source = WRITTEN[name] ?: resource("browser/$name").decodeToString()
 
         // There already as those it imports are added, which may import it too
         modules[name] = source
@@ -336,10 +335,8 @@ private val ApplicationCall.isAndroid get() = "Android" in userAgent
 
 private val ApplicationCall.userAgent get() = request.headers[HttpHeaders.UserAgent].orEmpty()
 
-// Which gzip ends with
-private val ByteArray.unzippedLength get() = ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN).getInt(size - Int.SIZE_BYTES)
+// Which gzip ends with, the least of its bytes first
+private val ByteArray.unzippedLength get() = takeLast(Int.SIZE_BYTES).foldRight(0) { byte, sum -> sum shl 8 or (byte.toInt() and 0xff) }
 
-private fun ByteArray.zipped() = ByteArrayOutputStream().also { zipped -> GZIPOutputStream(zipped).use { it.write(this) } }.toByteArray()
-
-// By its whole path, since a minified app has renamed the packages that a path from a class would start at
-private fun resource(path: String) = checkNotNull(Browsers::class.java.classLoader?.getResource(path)) { "$path is not in the app" }
+/** As gzip has it. */
+internal expect fun ByteArray.zipped(): ByteArray

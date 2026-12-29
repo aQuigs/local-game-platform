@@ -6,6 +6,8 @@ import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.http.HttpHeaders
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
+import io.ktor.server.cio.CIOApplicationEngine
+import io.ktor.server.engine.connector
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.routing
@@ -19,10 +21,6 @@ import io.ktor.websocket.WebSocketChannelsConfig
 import io.ktor.websocket.WebSocketSession
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
-import java.io.IOException
-import java.net.BindException
-import java.util.logging.Level
-import java.util.logging.Logger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -37,6 +35,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 
 private const val PATH = "/table"
 
@@ -83,7 +82,13 @@ suspend fun <T> hostOverSocket(
     alongside: Route.() -> Unit = {},
     whileOpen: suspend (port: Int) -> T,
 ): T {
-    fun tableOn(port: Int) = embeddedServer(io.ktor.server.cio.CIO, port = port) {
+    fun listenOn(port: Int): CIOApplicationEngine.Configuration.() -> Unit = {
+        // For a table that is opened again at once to have the port it had, which its last guests' lines hold on to for a while
+        reuseAddress = true
+        connector { this.port = port }
+    }
+
+    fun tableOn(port: Int) = embeddedServer(io.ktor.server.cio.CIO, configure = listenOn(port)) {
         install(io.ktor.server.websocket.WebSockets) {
             pingPeriod = askEvery
             timeout = askEvery * 2
@@ -116,7 +121,8 @@ suspend fun <T> hostOverSocket(
     try {
         try {
             server.startSuspend()
-        } catch (taken: BindException) {
+        } catch (taken: Exception) {
+            currentCoroutineContext().ensureActive()
             // Put away like any other: all of it but its socket was made ready
             server.stopSuspend(0, 0)
             server = tableOn(0)
@@ -144,7 +150,7 @@ private fun (suspend (Connection) -> Unit).loggingFailure(): suspend (Connection
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: Throwable) {
-        Logger.getLogger("Sockets").log(Level.SEVERE, "Serving a line failed", failure)
+        log("Sockets", "Serving a line failed: ${failure.stackTraceToString()}")
         throw failure
     }
 }

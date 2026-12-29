@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
-
 plugins {
     id("gamenight.shared-module")
 }
@@ -30,12 +28,9 @@ val playOnJava = tasks.register<Test>("playOnJava") {
     systemProperty("played", played.get().asFile.path)
 }
 
-// An iPhone finds what comes with an app beside it, as the Simulator does beside a test
-val resourcesBesideTest = tasks.register<Copy>("resourcesBesideTest") {
-    dependsOn("linkDebugTestIosSimulatorArm64", playOnJava)
-    from(rootDir.resolve("table/src/main/resources"), rootDir.resolve("games").listFiles().orEmpty().map { it.resolve("src/main/resources") })
-    from(layout.buildDirectory.dir("played"))
-    into(layout.buildDirectory.dir("bin/iosSimulatorArm64/debugTest"))
-}
+putResourcesBesideTests()
 
-tasks.withType<KotlinNativeSimulatorTest>().configureEach { dependsOn(resourcesBesideTest) }
+tasks.named<Copy>("resourcesBesideTest") {
+    dependsOn(playOnJava)
+    from(layout.buildDirectory.dir("played"))
+}

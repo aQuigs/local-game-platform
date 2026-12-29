@@ -7,10 +7,8 @@ import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.LONGEST_GAME_NAME
 import com.sqftware.gamenight.transport.socket.UnreachableException
+import com.sqftware.gamenight.transport.socket.log
 import com.sqftware.gamenight.transport.socket.visitOverSocket
-import java.io.IOException
-import java.net.Inet4Address
-import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -30,6 +28,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.io.IOException
 
 // On a busy Wi-Fi the first answer about a table can be none, or come before its IPv4 address is known, where the next is good
 private const val LOOKUPS = 3
@@ -37,8 +36,8 @@ private val LOOKUP_PAUSE = 500.milliseconds
 
 private val ANNOUNCE_AGAIN = 3.seconds
 
-// Android puts what is logged this way in its own log, where scripts/hosted-night.sh looks for the port
-private val log = Logger.getLogger("LanNeighborhood")
+// Where scripts/hosted-night.sh looks for the port
+private const val LOG = "LanNeighborhood"
 
 /**
  * The devices on this one's local network: a shared Wi-Fi, or one phone's hotspot. Tables are announced and found in
@@ -72,7 +71,7 @@ class LanNeighborhood(
                     launch { sign.collectLatest { announce(it, port) } }
                     val typed = following(network::links) { links -> links.localAddresses().map { LanAddress(it, port).typed } }.stateIn(this)
 
-                    log.info("A table is open on port $port, and reached by typing any of ${typed.value}")
+                    log(LOG, "A table is open on port $port, and reached by typing any of ${typed.value}")
                     opened = true
                     whileOpen(typed).also { coroutineContext.cancelChildren() }
                 }
@@ -90,7 +89,7 @@ class LanNeighborhood(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                log.warning("The table is not announced for now: $failure")
+                log(LOG, "The table is not announced for now: $failure")
             }
 
             delay(ANNOUNCE_AGAIN)
@@ -144,7 +143,7 @@ class LanNeighborhood(
 
     // IPv4 only: every home Wi-Fi and phone hotspot gives out such an address, and an IPv6 address on the local link is of
     // no use without naming the interface it is reached through. Any device can announce a table, under any sign it likes.
-    private fun Listing.door(): Door? = addresses.firstNotNullOfOrNull { (it as? Inet4Address)?.hostAddress }
+    private fun Listing.door(): Door? = addresses.firstOrNull { ':' !in it }
         ?.let { Door(Sign(sign.host.shown(), sign.game?.shown(LONGEST_GAME_NAME)), LanAddress(it, port)) }
 
     override fun tableAt(typed: String): OpenTable? = LanAddress.read(typed)?.let { OpenTable(it.typed, sign = null) }

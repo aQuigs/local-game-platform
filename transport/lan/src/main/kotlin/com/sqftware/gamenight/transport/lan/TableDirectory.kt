@@ -1,11 +1,10 @@
 package com.sqftware.gamenight.transport.lan
 
 import com.sqftware.gamenight.platform.Sign
-import java.net.InetAddress
 import kotlinx.coroutines.flow.Flow
 
 /** What a table is announced with: its sign, and where on the network it is reached. */
-class Listing(val sign: Sign, val addresses: List<InetAddress>, val port: Int)
+class Listing(val sign: Sign, val addresses: List<String>, val port: Int)
 
 /** A table that came or went, by the [name] it is announced under. */
 sealed interface Sighting {

@@ -1,6 +1,6 @@
 package com.sqftware.gamenight.transport.lan
 
-import java.net.InetAddress
+import com.sqftware.gamenight.platform.isLocal
 
 /**
  * The port a table opens on unless something else has it, so that what a guest types to reach one is as a rule an
@@ -43,7 +43,7 @@ data class LanAddress(val host: String, val port: Int = DEFAULT_PORT) {
             val numbers = parts.take(4).map(String::toInt)
             val port = parts[4].ifEmpty { "$DEFAULT_PORT" }.toInt()
 
-            if (numbers.any { it > 255 } || port !in 1..65535 || !InetAddress.getByAddress(ByteArray(4) { numbers[it].toByte() }).isSiteLocalAddress) {
+            if (numbers.any { it > 255 } || port !in 1..65535 || !isLocal(numbers)) {
                 return null
             }
 
