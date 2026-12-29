@@ -312,14 +312,18 @@ a { color: var(--gold); }
 .arrivals { position: fixed; inset: 10px 12px auto; z-index: 4; width: fit-content; max-width: 340px; margin: auto; }
 .arrivals div { display: flex; align-items: center; border-radius: 14px; background: var(--felt-highest); box-shadow: 0 6px 24px #000a; touch-action: pan-y; animation: appear .2s; }
 .arrivals button:not(.close) { display: flex; flex-direction: column; min-width: 0; padding: 8px 0 8px 16px; border: 0; border-radius: 14px; text-align: left; overflow-wrap: anywhere; }
-.arrivals .close { flex: none; width: 48px; height: 48px; padding: 0; border: 0; }
+:is(.arrivals, .chat) .close { flex: none; width: 48px; height: 48px; padding: 0; border: 0; }
 .arrivals span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); }
 .arrivals b { align-self: flex-end; color: var(--gold); }
 .tip { position: fixed; z-index: 4; max-width: min(280px, calc(100vw - 24px)); padding: 6px 10px; border-radius: 6px; background: var(--cream); color: var(--ink); font-size: .9rem; translate: -50% -100%; pointer-events: none; animation: appear .2s; }
-.chat { position: fixed; right: 12px; bottom: 12px; z-index: 4; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 24px)); height: min(440px, 60vh); height: min(440px, 60dvh); padding: 14px; border-radius: 20px; background: var(--felt-raised); box-shadow: 0 12px 40px #000a; overflow-wrap: anywhere; }
-.chat header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+/* As dark as the app has it behind its own, for what is talked about to be seen */
+.chatting { z-index: 4; background: #0005; }
+.chat { position: fixed; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 24px)); height: min(440px, 60vh); height: min(440px, 60dvh); padding: 14px; border-radius: 20px; background: var(--felt-raised); box-shadow: 0 12px 40px #000a; overflow-wrap: anywhere; }
+/* All of its top can be swiped down, which a bar there says where there may be no mouse */
+.chat header { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin: -14px -14px 0; padding: 6px 6px 0 14px; touch-action: none; }
+@media (hover: none) { .chat header::before { content: ""; position: absolute; top: 8px; left: calc(50% - 16px); width: 32px; height: 4px; border-radius: 2px; background: var(--outline); } }
 .chat header small { flex: 1 0 100%; color: var(--soft); }
-.chat .tabs { flex: 1 0 100%; overflow: visible; }
+.chat .tabs { flex: 1 0 100%; margin-right: 8px; overflow: visible; }
 .chat .tabs button { flex: 1; padding: 8px 6px; font-size: 1rem; white-space: normal; }
 .chat section:not([hidden]) { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; }
 .chat section > div { display: flex; flex: 1; flex-direction: column-reverse; min-height: 0; overflow: hidden auto; touch-action: pan-y; }
@@ -335,7 +339,7 @@ a { color: var(--gold); }
 .table { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 100vh; min-height: 100dvh; padding: 10px 16px 0; }
 .table header { display: flex; align-items: center; gap: 10px; }
 .table header span { flex: 1; color: var(--soft); text-align: center; }
-:is(.table, .loom, .chat) header button, .sort { padding: 4px 14px; font-size: .9rem; white-space: nowrap; }
+:is(.table, .loom) header button, .sort { padding: 4px 14px; font-size: .9rem; white-space: nowrap; }
 header .guides i { font-style: normal; }
 header .replays { padding-inline: 8px; }
 header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
@@ -477,7 +481,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .replay .bar button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: var(--cream); }
 .replay .bar button:disabled { opacity: .4; }
 /* The app's icons, in the color of their words */
-.watch::before, .replays::before, .gear::before, .replay .bar button::before, .arrivals .close::before, .search::before, .search button::before { content: ""; display: inline-block; width: 24px; height: 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; vertical-align: middle; }
+.watch::before, .replays::before, .gear::before, .replay .bar button::before, :is(.arrivals, .chat) .close::before, .search::before, .search button::before { content: ""; display: inline-block; width: 24px; height: 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; vertical-align: middle; }
 .watch, .replay .play { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8,5v14l11,-7z'/></svg>"); }
 .replay .pause { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,19h4V5H6v14zM14,5v14h4V5h-4z'/></svg>"); }
 /* As the app's ic_settings.xml */
@@ -485,7 +489,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .replays, .replay .again { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12,5V1L7,6l5,5V7c3.31,0 6,2.69 6,6s-2.69,6 -6,6 -6,-2.69 -6,-6H4c0,4.42 3.58,8 8,8s8,-3.58 8,-8 -3.58,-8 -8,-8z'/></svg>"); }
 .replay .step { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z'/></svg>"); }
 :root { --close: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,6L18,18M18,6L6,18' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>"); }
-:is(.replay, .arrivals) .close { --icon: var(--close); }
+:is(.replay, .arrivals, .chat) .close { --icon: var(--close); }
 .search { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z'/></svg>"); }
 .search button { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3,17v2h6v-2L3,17zM3,5v2h10L13,5L3,5zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2L3,11v2h4v2h2L9,9L7,9zM21,13v-2L11,11v2h10zM15,9h2L17,7h4L21,5h-4L17,3h-2v6z'/></svg>"); }
 /* On a phone it has only what room the buttons leave, so that they stay on one line and the cards stay where they are */
