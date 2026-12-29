@@ -17,7 +17,6 @@ import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.tieAt
-import com.sqftware.gamenight.table.with
 import kotlin.math.abs
 
 /** How wide the lines of a court are painted, and how far from the far baseline its dead line lies. */
@@ -142,18 +141,9 @@ object DeckShuffleboard : Shuffleboard(Glide(Lane.Bed.COURT, slowing = 0.67, spr
         }
     }
 
-    // Pulled into the alley beside where it lies, clear of any there already
-    override fun ShuffleState.cleared() = disks.indices.fold(disks) { now, index ->
-        val disc = now[index]
-        if (index >= slid || !isDead(disc) || disc.down > 0 && abs(disc.at.x) > bed.half) return@fold now
+    override val asideAt = bed.radius..bed.long - bed.radius
 
-        val x = (if (disc.at.x < 0) -1 else 1) * (bed.half + bed.gutter / 2)
-        val near = disc.at.y.coerceIn(bed.radius, bed.long - bed.radius)
-        val y = (0..Lane.DISKS).flatMap { listOf(-it, it) }.map { near + it * 2 * bed.radius }
-            .firstOrNull { y -> y in bed.radius..bed.long - bed.radius && now.none { it.down > 0 && (it.at - Vector(x, y)).length < 2 * bed.radius } } ?: near
-
-        now.with(index, disc.copy(at = Vector(x, y), speed = Vector.NONE, spins = 0.0, down = bed.deep))
-    }
+    override fun isAside(disk: Slider) = abs(disk.at.x) > bed.half
 
     override fun ShuffleState.scored(): ShuffleState {
         val points = sides.indices.map { side -> disks.filter { it.side == side }.map { worth(it) }.filter { it != 0 } }

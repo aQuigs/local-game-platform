@@ -12,7 +12,6 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.sum
-import com.sqftware.gamenight.table.with
 
 /** How far each zone reaches from the end of the table, in meters, and what a weight all the way over its line is worth. One that hangs over the end is a hanger. */
 internal val ZONES = listOf(3 to 6 * INCH, 2 to 12 * INCH, 1 to Lane.Bed.TABLE.limit)
@@ -58,18 +57,18 @@ object TableShuffleboard : Shuffleboard(
 
     override fun ShuffleState.starts(side: Int) = Vector(0.0, 0.32)
 
-    override fun isOff(disk: Slider) = disk.down > 0
+    override fun isOff(disk: Slider) = worth(disk) == 0
 
-    /** Whether the weight just slid lies on the table, yet scores nothing, so it has not cleared the far foul line. */
-    private val ShuffleState.isShort get() = last.down == 0.0 && worth(last) == 0
+    // Past the far foul line, so that the only weights near whoever slides next are those yet to be slid
+    override val asideAt = bed.long - bed.limit + bed.radius..bed.long
+
+    override fun isAside(disk: Slider) = disk.at.y >= asideAt.start
 
     override fun ShuffleState.lies() = when (val points = worth(last)) {
         HANGER -> "leaves a weight hanging over the end"
-        0 -> if (isShort) "is short of the foul line, so the weight comes off" else "puts a weight in the gutter"
+        0 -> if (last.down == 0.0) "is short of the foul line, so the weight comes off" else "puts a weight in the gutter"
         else -> "puts a weight on the $points"
     }
-
-    override fun ShuffleState.cleared() = if (isShort) disks.with(slid - 1, waits(slid - 1, last.side)) else disks
 
     override fun ShuffleState.scored(): ShuffleState {
         val scorers = scoring(disks)

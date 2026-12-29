@@ -131,8 +131,11 @@ abstract class Shuffleboard(internal val glide: Glide, private val push: Push, t
     /** What is said of where the disk just slid lies, once all have stopped. */
     protected abstract fun ShuffleState.lies(): String
 
-    /** The disks once all have stopped, with any that no longer count taken off. */
-    protected abstract fun ShuffleState.cleared(): List<Slider>
+    /** How far along the bed the disks taken off are laid beside it. */
+    protected abstract val asideAt: ClosedRange<Double>
+
+    /** Whether a disk that fell into the gutter may stay where it landed. */
+    protected abstract fun isAside(disk: Slider): Boolean
 
     /** Once a round is over: the scores, what is said of them, and which side slides first in the next. */
     protected abstract fun ShuffleState.scored(): ShuffleState
@@ -208,6 +211,19 @@ abstract class Shuffleboard(internal val glide: Glide, private val push: Push, t
         val knocked = if (off > 0) " and knocks ${if (off == 1) "one" else "$off"} off" else ""
 
         return copy(disks = cleared(), said = Notice(lies() + knocked, shooter(last.side)), step = Step.STOPPED)
+    }
+
+    /** The disks once all have stopped, with any that no longer count laid in the gutter beside the bed, as near where they stopped as [asideAt] has it, clear of any there. */
+    private fun ShuffleState.cleared() = disks.indices.fold(disks) { now, index ->
+        val disk = now[index]
+        if (index >= slid || !isOff(disk) || disk.down > 0 && isAside(disk)) return@fold now
+
+        val x = (if (disk.at.x < 0) -1 else 1) * (bed.half + bed.gutter / 2)
+        val near = disk.at.y.coerceIn(asideAt)
+        val y = (0..Lane.DISKS).flatMap { listOf(-it, it) }.map { near + it * 2 * bed.radius }
+            .firstOrNull { y -> y in asideAt && now.none { it.down > 0 && (it.at - Vector(x, y)).length < 2 * bed.radius } } ?: near
+
+        now.with(index, disk.copy(at = Vector(x, y), speed = Vector.NONE, spins = 0.0, down = bed.deep))
     }
 
     override fun view(state: ShuffleState, seat: Seat): TableView {
