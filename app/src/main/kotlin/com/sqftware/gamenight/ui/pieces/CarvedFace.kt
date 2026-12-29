@@ -54,12 +54,19 @@ private fun slanted(vararg colors: Long) = Brush.linearGradient(colors.map(::Col
 
 private val ivory = Material(turned(0xFFC2AB7C, 0xFFF0E5CB, 0xFFFFFDF5, 0xFFEAD9B4, 0xFF8F7A4E), edge = Color(0xFF5C4A26), shine = Color(0xFF8F7A4E))
 private val ebony = Material(turned(0xFF171415, 0xFF4A4443, 0xFF8A8280, 0xFF3A3535, 0xFF080707), edge = Color.Black, shine = Color(0xFFB5ADAA))
+private val cherry = Material(turned(0xFF5A0D10, 0xFFA8323A, 0xFFDD7C7C, 0xFF982731, 0xFF45070B), edge = Color(0xFF350407), shine = Color(0xFFEBA9A4))
 private val sapphire = Material(slanted(0xFF7FB2EA, 0xFF2F6FC0, 0xFF153F7C), edge = Color(0xFF0C2A55), shine = Color(0x88FFFFFF))
 private val coral = Material(slanted(0xFFF29A8F, 0xFFC8372C, 0xFF7D130E), edge = Color(0xFF56100B), shine = Color(0x88FFFFFF))
 
 internal val boardPictures by lazy { picturesIn(BoardPictures.carved) }
 
 private fun drawing(name: String, material: Material) = boardPictures.getValue(name).drawnIn(material, material::paints)
+
+private val PieceColor.wood get() = when (this) {
+    PieceColor.WHITE -> ivory
+    PieceColor.RED -> cherry
+    else -> ebony
+}
 
 /** As [Card.spoken][spoken]. */
 fun Chessman.spoken(): String = "${color.word} ${role.word.lowercase()}"
@@ -69,7 +76,7 @@ fun Chessman.spoken(): String = "${color.word} ${role.word.lowercase()}"
 fun ChessmanFace(man: Chessman, width: Dp, modifier: Modifier, said: String?, down: Boolean) {
     val turn by animateFloatAsState(if (down) 90f else 0f, tween(FALL_MILLIS, delayMillis = FALL_LATER_MILLIS, easing = FastOutLinearInEasing))
 
-    CarvedFace(drawing("MAN_${man.role}", if (man.color == PieceColor.WHITE) ivory else ebony), width, modifier, said, Modifier.graphicsLayer { rotationZ = turn })
+    CarvedFace(drawing("MAN_${man.role}", man.color.wood), width, modifier, said, Modifier.graphicsLayer { rotationZ = turn })
 }
 
 /** One mark [width] wide, as [PlayingCard] is one card. */

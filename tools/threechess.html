@@ -1,0 +1,85 @@
+<!doctype html>
+<!--
+Draws the board of chess for three: three halves of a chessboard joined into a hexagon, as real ones are, in the woods and the frame of the app's usual one. tools/vectors.py writes it to
+app/src/main/res/raw/chess_for_three.svg, all of it in cells of PrintedBoard.CHESS_FOR_THREE. `window.outlines` is what table/src/main/resources/board/chess_for_three.txt holds: a line for each
+square, by its name, with its corners in thousandths of the board's width.
+-->
+<meta charset="utf-8">
+<body style="margin: 0; background: #1d5c3f">
+<script type="module">
+// Of the board, in its cells, and how many pixels there are to one
+const WIDE = 200, PIXELS = 5;
+
+const FILES = 8, RANKS = 4, HALF = FILES / 2, ARMIES = 3;
+
+// From the middle to a corner of the frame, and of the squares in it
+const FRAME = 99.4, EDGE = 97;
+
+// As the squares of the usual board come out on its walnut
+const LIGHT = '#c8ae83', DARK = '#7f5536', RIDGE = '#38230f';
+
+const range = (many, each) => Array.from({ length: many }, (_, at) => each(at));
+const mix = (part, from, to) => from.map((each, at) => each + (to[at] - each) * part);
+
+/** A point so far from the middle, in degrees clockwise from the right. */
+const around = (degrees, far) => [Math.cos, Math.sin].map((of) => WIDE / 2 + far * of(degrees * Math.PI / 180));
+const hexagon = (far) => range(6, (corner) => around(corner * 60, far));
+const middle = [WIDE / 2, WIDE / 2];
+
+/** Where the lines between files and ranks cross, on the third of the board that so many come before, clockwise from the near one: files from its player's left, ranks from their side. */
+function crossing(army, file, rank) {
+    const isLeft = file <= HALF;
+    const [corner, next] = [isLeft ? 120 : 60, isLeft ? 180 : 0].map((degrees) => around(degrees + 120 * army, EDGE));
+    const near = mix(.5, ...[60, 120].map((degrees) => around(degrees + 120 * army, EDGE)));
+    const inward = (isLeft ? file : FILES - file) / HALF;
+
+    return mix(rank / RANKS, mix(inward, corner, near), mix(inward, mix(.5, corner, next), middle));
+}
+
+/** As Hexagon.kt names each square. */
+function nameOf(army, file, rank) {
+    const [column, row] = [[file, rank], [file < HALF ? 11 - file : 7 - file, 7 - rank], [file < HALF ? 7 - file : file + 4, 11 - rank]][army];
+
+    return `${'abcdefghijkl'[column]}${row + 1}`;
+}
+
+const SQUARES = range(ARMIES, (army) => range(FILES, (file) => range(RANKS, (rank) => ({
+    name: nameOf(army, file, rank),
+    isDark: (file + rank) % 2 === 0,
+    corners: [[0, 0], [1, 0], [1, 1], [0, 1]].map(([right, up]) => crossing(army, file + right, rank + up)),
+})))).flat(2);
+
+const canvas = Object.assign(document.createElement('canvas'), { width: WIDE * PIXELS, height: WIDE * PIXELS, title: 'chess_for_three' });
+document.body.append(canvas);
+const g = canvas.getContext('2d');
+g.scale(PIXELS, PIXELS);
+
+function outline(points) {
+    points.forEach((point, at) => (at ? g.lineTo(...point) : g.moveTo(...point)));
+    g.closePath();
+}
+
+function trace(points) {
+    g.beginPath();
+    outline(points);
+}
+
+function fill(style) { g.fillStyle = style; g.fill(); }
+function stroke(style, wide) { Object.assign(g, { strokeStyle: style, lineWidth: wide, lineJoin: 'round', lineCap: 'round' }).stroke(); }
+
+trace(hexagon(FRAME));
+fill(RIDGE);
+
+// Square by square, each color in one go
+for (const [isDark, color] of [[false, LIGHT], [true, DARK]]) {
+    g.beginPath();
+    for (const square of SQUARES) if (square.isDark === isDark) outline(square.corners);
+    fill(color);
+}
+
+g.beginPath();
+for (const { corners } of SQUARES) outline(corners);
+stroke('rgba(0, 0, 0, .25)', .2);
+
+window.outlines = SQUARES.map(({ name, corners }) => `${name} ${corners.map((corner) => corner.map((each) => Math.round(each / WIDE * 1000)).join()).join(' ')}`).join('\n') + '\n';
+</script>

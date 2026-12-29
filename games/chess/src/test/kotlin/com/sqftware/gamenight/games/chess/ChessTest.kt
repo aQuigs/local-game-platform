@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -18,10 +19,13 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcomeOf
+import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.table.playingOn
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.square
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -30,8 +34,11 @@ import org.junit.Test
 class ChessTest : GameContract<ChessState>(Chess) {
     private val ann = Seat(0)
     private val bob = Seat(1)
+    private val cat = Seat(2)
 
     override fun choose(snapshot: Snapshot, random: Random): Move = snapshot.playingOn(random, oneIn = 50)
+
+    override fun sizes(rules: Rules) = if (rules == Rules.DEFAULT) Chess.players else listOf(2)
 
     /** A position in the notation that chess players write it in: each rank from the last, whose turn it is, who may castle where, and where a pawn has passed. */
     private fun position(written: String): Position {
@@ -46,9 +53,8 @@ class ChessTest : GameContract<ChessState>(Chess) {
             listOf("e$rank", if (right.lowercaseChar() == 'k') "h$rank" else "a$rank")
         }
 
-        return Position(men.toMap(), if (turn == "w") PieceColor.WHITE else PieceColor.BLACK, unmoved.mapTo(mutableSetOf(), ::square), if (passed == "-") null else square(passed))
+        return Position(men.toMap(), if (turn == "w") PieceColor.WHITE else PieceColor.BLACK, unmoved.mapTo(mutableSetOf(), ::square), if (passed == "-") emptySet() else setOf(square(passed)))
     }
-
 
     /** As [position], where castling is written as Chess960 is, by the files of the rooks that may. */
     private fun shuffled(written: String): Position {
@@ -66,6 +72,12 @@ class ChessTest : GameContract<ChessState>(Chess) {
 
     /** With Ann as white. */
     private fun game(written: String) = ChessState(ann, position(written), said = null)
+
+    /** With Ann as white, Bob as red and Cat as black, whose men are each written as "Ke1" is. */
+    private fun three(white: String, red: String, black: String, turn: PieceColor = PieceColor.WHITE, unmoved: Set<Square> = emptySet()) =
+        ChessState(ann, Position(men(white, PieceColor.WHITE) + men(red, PieceColor.RED) + men(black, PieceColor.BLACK), turn, unmoved, ground = Ground.HEXAGON), said = null)
+
+    private fun ChessState.laidDown() = Chess.view(this, ann).piles.filter { 0 in it.faded }.mapTo(mutableSetOf()) { it.id.name }
 
     private fun game960(written: String) = ChessState(ann, shuffled(written), said = null)
 
@@ -90,7 +102,7 @@ class ChessTest : GameContract<ChessState>(Chess) {
     /** How many ways there are to play on from here for so many moves. */
     private fun Position.ways(moves: Int): Int = legal.sumOf { step ->
         val man = men.getValue(step.from)
-        val promotes = man.role == ChessRole.PAWN && step.to.row == man.color.lastRow
+        val promotes = man.role == ChessRole.PAWN && board.promotes(man.color, step.to)
 
         when {
             // The last move need not be made to be counted
@@ -279,8 +291,8 @@ class ChessTest : GameContract<ChessState>(Chess) {
 
     @Test
     fun aPawnPassedByOneThatIsPinnedMightAsWellNotHaveMovedTwo() {
-        assertNull(game("4k3/8/8/8/4p3/8/3P4/K3R3 w - -").go("d2 d4").position.passed)
-        assertEquals(square("d3"), game("4k3/8/8/8/4p3/8/3P4/K7 w - -").go("d2 d4").position.passed)
+        assertEquals(emptySet<Square>(), game("4k3/8/8/8/4p3/8/3P4/K3R3 w - -").go("d2 d4").position.passed)
+        assertEquals(setOf(square("d3")), game("4k3/8/8/8/4p3/8/3P4/K7 w - -").go("d2 d4").position.passed)
     }
 
     @Test
@@ -296,5 +308,142 @@ class ChessTest : GameContract<ChessState>(Chess) {
         val start = game("4k3/p7/8/8/8/8/P7/4K3 w - -")
 
         assertEquals(draw, Chess.outcome(start.make(EarlyEnd.DRAW.ask).make(EarlyEnd.DRAW.yes, bob)))
+    }
+
+    /** As the diagrams of George Dekle's rules have them. */
+    @Test
+    fun withThreeMenGoAsTheRulesPictureThem() {
+        fun ChessState.goes(from: String) = steps(from).sorted()
+
+        assertEquals("a4 b4 c4 d4 e4 f1 f10 f11 f12 f2 f3 f9 g4 h4".split(' '), three("Rf4", "", "").goes("f4"))
+        assertEquals("c4 c6 d7 e10 j10 j7 k6 k9".split(' '), three("Ni5", "", "").goes("i5"))
+        assertEquals("a pawn in the middle takes three ways", "d5 e9 f9 i9".split(' '), three("Pe4", "Nd5", "Pf9 Bi9").goes("e4"))
+        assertEquals("b6 b8 c6 c8 d6 d7 d8".split(' '), three("Pc7", "Pb7 Nb8 Nb6 Nd8 Nd6", "").goes("c7"))
+        assertEquals("the very middle is crossed to the other color", setOf("a1", "b2", "c3", "d4", "j10", "k11", "l12"), three("Bi9", "", "").steps("i9") - setOf("e10", "f11", "g12", "j5", "k6", "l7"))
+    }
+
+    @Test
+    fun withThreeEveryLineIsTheSameBothWaysAndEveryArmyHasItsOwnHalfBoard() {
+        for (lines in listOf(Hexagon.straight, Hexagon.diagonal)) {
+            for ((from, ways) in lines) {
+                for (line in ways) {
+                    val back = line.lastOrNull()?.let(lines::getValue)?.single { from in it }.orEmpty()
+                    assertEquals(from.name, line.dropLast(1).reversed() + listOfNotNull(from.takeIf { line.isNotEmpty() }), back.take(line.size))
+                }
+            }
+        }
+
+        assertEquals(96, Hexagon.squares.toSet().size)
+        assertEquals(listOf(20, 20, 20), Hexagon.armies.map { Position.on(Ground.HEXAGON).copy(turn = it).legal.size })
+        assertEquals(PrintedBoard.CHESS_FOR_THREE.outlines.keys, Hexagon.squares.mapTo(mutableSetOf()) { it.name })
+    }
+
+    @Test
+    fun withThreeEachSeesItsOwnMenNearestAndAllGoClockwise() {
+        val start = Chess.start(3, Rules.DEFAULT, seed = 5)
+        val near = seats(3).map { seat -> Chess.view(start, seat).piles.filter { (it.pieces.singleOrNull() as? Chessman)?.color == start.color(seat) }.map { it.place } }
+
+        assertEquals(near[0].toSet(), near[1].toSet())
+        assertEquals(near[0].toSet(), near[2].toSet())
+        assertEquals(listOf(PieceColor.WHITE, PieceColor.RED, PieceColor.BLACK), List(3) { start.color(Seat((start.white.index + it) % 3)) })
+        assertEquals(List(3) { Seat((start.white.index + it) % 3) }, listOf(start, start.go("e2 e4"), start.go("e2 e4", "d7 d6")).map { it.turn })
+    }
+
+    @Test
+    fun withThreeAPawnIsPromotedAlongEverySideButItsOwn() {
+        fun along(army: PieceColor) = Hexagon.squares.filter { Hexagon.promotes(army, it) }.mapTo(mutableSetOf()) { it.name }
+
+        assertEquals("a8 b8 c8 d8 i8 j8 k8 l8 l5 l6 l7 l9 l10 l11 l12 k12 j12 i12 e12 f12 g12 h12".split(' ').toSet(), along(PieceColor.WHITE))
+        assertEquals(listOf(22, 22), listOf(PieceColor.RED, PieceColor.BLACK).map { along(it).size })
+        assertEquals(ann, three("Pl10 Ke1", "Kd8", "Ke12").go("l10 l11").turn)
+    }
+
+    @Test
+    fun withThreeEitherOfTheOthersMayTakeAPawnInPassingUntilItsOwnNextTurn() {
+        val passed = three("Ke1 Pe2", "Kd8 Pd4", "Kk12 Pf4").go("e2 e4")
+        assertTrue("e3" in passed.steps("d4"))
+        assertNull(passed.go("d4 e3").on("e4"))
+
+        val waited = passed.go("d8 d7")
+        assertTrue("e3" in waited.steps("f4"))
+        assertEquals(listOf(Chessman(ChessRole.PAWN, PieceColor.WHITE)), waited.go("f4 e3").taken(cat))
+        assertEquals(emptySet<Square>(), waited.go("k12 k11").position.passed)
+    }
+
+    @Test
+    fun withThreeAPawnThatStepsAsideWhereAnotherPassedDoesNotTakeIt() {
+        val passed = three("Ke1 Pe2", "Kd8 Pd3 Pf4", "Kh12").go("e2 e4")
+
+        assertEquals(Chessman(ChessRole.PAWN, PieceColor.WHITE), passed.go("d3 e3").on("e4"))
+        assertNull(passed.go("f4 e3").on("e4"))
+        assertEquals("nobody could take it", emptySet<Square>(), three("Ke1 Pe2", "Kd8 Pd3", "Kh12").go("e2 e4").position.passed)
+    }
+
+    @Test
+    fun withThreeAnyKingCastles() {
+        val start = three("Ke1", "Kd8 Ra8 Rl8", "Ke12", PieceColor.RED, unmoved = setOf(square("d8"), square("a8"), square("l8")))
+        assertTrue(start.steps("d8").containsAll(setOf("b8", "j8")))
+
+        assertEquals(Chessman(ChessRole.ROOK, PieceColor.RED), start.go("d8 b8").on("c8"))
+        assertEquals(Chessman(ChessRole.ROOK, PieceColor.RED), start.go("d8 j8").on("i8"))
+
+        val shuffled = start.run { copy(position = position.copy(isShuffled = true)) }.go("d8 a8")
+        assertEquals(listOf(ChessRole.KING, ChessRole.ROOK), listOf("b8", "c8").map { shuffled.on(it)?.role })
+    }
+
+    @Test
+    fun withThreeTheFirstCheckmateWinsForWhoeverMovedLastToMakeIt() {
+        val start = three("Ke1 Rl10 Ri11", "Kd8 Bc4", "Kh12").go("l10 l12")
+        assertNull("black has yet to answer", Chess.outcome(start))
+
+        val byWhite = start.go("d8 d7")
+        assertEquals(wonBy(setOf(ann), players = 3), Chess.outcome(byWhite))
+        assertEquals(Notice("wins by checkmate", ann), byWhite.said)
+        assertEquals("only the king in checkmate is laid down", setOf("h12"), byWhite.laidDown())
+
+        assertEquals(Notice("wins by checkmate", bob), start.go("c4 d5").said)
+    }
+
+    @Test
+    fun withThreeAKingLeftInCheckMayBeTaken() {
+        // White's bishop goes out of the way of red's rook, and it is red's turn before black's
+        val open = three("Ke1 Bf10", "Kd8 Rf9", "Kf12").go("f10 g9")
+        assertEquals(listOf("f12"), Chess.view(open, ann).piles.filter { Glow.THREATENED in it.glow.values }.map { it.id.name })
+
+        val taken = open.go("f9 f12")
+        assertEquals(setOf(bob), taken.winners)
+        assertEquals(Notice("wins by taking a king", bob), taken.said)
+
+        val withCheck = three("Kd1", "Kd8", "Kf12 Ra8", PieceColor.BLACK).go("a8 d8")
+        assertTrue(withCheck.position.isCheck)
+        assertEquals("a king that is only in check still stands", emptySet<String>(), withCheck.laidDown())
+
+        val inCheck = three("Kf10 Qc6 Ri5 Rk5", "Kl9 Bl6", "Kj9").go("k5 l5")
+        assertEquals("even out of what would be checkmate", setOf(bob), inCheck.go("l6 j9").winners)
+        assertTrue("or with a man that is pinned", "a1" in three("Kf11 Rc3 Rj11 Bl6", "Kd8 Bd4", "Ka1").go("c3 d3").steps("d4"))
+    }
+
+    @Test
+    fun withThreeWhoeverCannotMoveIsPassedOver() {
+        val passed = three("Ka1", "Kd8 Qb3", "Kh12", PieceColor.BLACK).go("h12 h11")
+
+        assertNull(Chess.outcome(passed))
+        assertEquals(bob, passed.turn)
+        assertEquals(Notice("can't move", ann), passed.said)
+        assertEquals("once the queen has gone, white can move again", ann, passed.go("b3 b5", "h11 h12").turn)
+    }
+
+    @Test
+    fun withThreeThereIsNoDrawToOffer() {
+        val start = Chess.start(3, Rules.DEFAULT, seed = 1)
+
+        assertTrue(Chess.legalMoves(start, start.turn).all { it is Move.Play })
+    }
+
+    @Test
+    fun aGameFromBeforeThreeCouldPlayStillKnowsWhichPawnHasPassed() {
+        val old = """{"men":[],"passed":{"column":5,"row":5}}"""
+
+        assertEquals(setOf(square("f6")), Json { allowStructuredMapKeys = true }.decodeFromString(Position.serializer(), old).passed)
     }
 }
