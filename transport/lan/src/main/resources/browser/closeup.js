@@ -13,6 +13,10 @@ const LIFT = 80;
 // How far from its size, as a part of that, a piece may come out as it is rounded
 const OFF = .03;
 
+// How large a note is written on a card, for how wide that is, and how much of its back all of it may take
+const WRITTEN = { most: .12, least: .06, step: .004 };
+const FILLED = .85;
+
 // As the app's `Piece.isFaceSeen`
 const FACE_SEEN = ':is(.card[data-face]:not(.orb, .model, [data-face$=undefined]), .flap:not(.shut), .portrait:not(:has(> i)), .headshot:not(.faceless))';
 const FACE_UP = `.table ${FACE_SEEN}`;
@@ -41,6 +45,16 @@ const printOf = (piece) => [...piece.querySelectorAll('*')].map((node) => parseF
 /** What lies over all of a card called `print` but its name once it is turned over, with a `note` to read, as in the app's NoteFace. */
 const overleaf = (print, note) => h('span', { class: 'overleaf', style: style({ head: HEADS[deckOfPrint({ print })] ?? 0 }) }, note.map((said) => h('span', {}, said)));
 
+/** Writes a note as large as all of it fits, as the app's NoteFace has it. */
+function fill(note) {
+    const isOver = () => note.lastChild.offsetTop + note.lastChild.offsetHeight - note.firstChild.offsetTop > note.offsetHeight * FILLED;
+
+    for (let written = WRITTEN.most; written > WRITTEN.least; written -= WRITTEN.step) {
+        note.style.setProperty('--written', written);
+        if (!isOver()) return;
+    }
+}
+
 /**
  * What lies under the pointer, large: a piece that is face up in the middle of the window, or a printed board about that point of it, unless that is a card. It is a
  * copy of the page with all else hidden, so it tells no more than that does. `aim` moves it along with the pointer, and `pileOf` finds a pile by its key. A piece with
@@ -66,7 +80,8 @@ function enlarged({ clientX, clientY }, isRace, pileOf, noteOn) {
     const canvases = page.querySelectorAll('canvas');
     // A copy of one is blank
     copy.querySelectorAll('canvas').forEach((canvas, at) => canvas.getContext('2d')?.drawImage(canvases[at], 0, 0));
-    if (note) looked.append(overleaf(print, note));
+    const back = note && overleaf(print, note);
+    if (back) looked.append(back);
     const node = h('div', { class: 'closeup' }, h('div', {}, copy));
     document.body.append(node);
 
@@ -98,7 +113,10 @@ function enlarged({ clientX, clientY }, isRace, pileOf, noteOn) {
 
     aim(clientX, clientY);
     // Once it has been measured
-    if (note) looked.classList.add('turns-over');
+    if (back) {
+        fill(back);
+        looked.classList.add('turns-over');
+    }
 
     return {
         aim,
