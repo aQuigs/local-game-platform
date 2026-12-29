@@ -178,6 +178,7 @@ class RoomTest {
         val newer = object : Game<Countdown.State> by Countdown {
             override val wire = TABLE_WIRE
             override val players = 2..2
+            override val usualMost = 2
         }
         val bea = seated("Bea")
         val older = joinWith(PROTOCOL, Countdown.wire)
@@ -227,6 +228,7 @@ class RoomTest {
         val larger = object : Game<Countdown.State> by Countdown {
             override val name = "Larger"
             override val players = 4..8
+            override val usualMost = 8
         }
         seated("Bea")
 
@@ -328,6 +330,7 @@ class RoomTest {
     fun aHostMayPlayAloneButNotWhileAGuestMayStillBeOnItsWayBack() = runTest {
         val solo = object : Game<Countdown.State> by Countdown {
             override val players = 1..4
+            override val usualMost = 4
         }
         val room = Room(solo, host = "Ann")
         val bea = backgroundScope.join(room, "Bea").also { it.place() }

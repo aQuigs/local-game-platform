@@ -27,7 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OldMaidContractTest : CardGameContract<OldMaidState>(OldMaid) {
-    override fun pack(players: Int, rules: Rules) = OldMaid.packFor(rules)
+    override fun pack(players: Int, rules: Rules) = OldMaid.packFor(players, rules)
 
     override fun asOnTable(pile: PileView) = pile.holder?.let { pile.copy(id = OldMaid.hand(it), layout = PileLayout.SPREAD, place = PilePlace.AtSeat, isHandled = false) } ?: pile
 

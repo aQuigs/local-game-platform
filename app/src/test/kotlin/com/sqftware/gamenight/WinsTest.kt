@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.fewestAndMost
 import com.sqftware.gamenight.table.next
 import com.sqftware.gamenight.ui.table.wins
 import kotlin.random.Random
@@ -21,7 +22,7 @@ class WinsTest {
     @Test
     fun whoeverHasMoreOrIsPaidIsSeenToWinItInEveryGamblingGame() {
         for (game in Catalog.filter { it.category == GameCategory.GAMBLING }) {
-            val won = setOf(game.players.first, game.players.last).sumOf { players -> (1..GAMES).sumOf { seed -> play(game, players, seed) } }
+            val won = game.fewestAndMost.sumOf { players -> (1..GAMES).sumOf { seed -> play(game, players, seed) } }
 
             assertTrue("${game.name}: nobody has won, so nothing is checked", won > 0)
         }

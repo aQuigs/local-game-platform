@@ -175,7 +175,7 @@ class HomeScreenTest {
         show()
 
         compose.onNodeWithText("War").assertExists()
-        compose.onNodeWithText("2 to 8 players").assertExists()
+        compose.onNodeWithText("2 to 8* players").assertExists()
     }
 
     @Test

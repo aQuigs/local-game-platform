@@ -3,6 +3,7 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -10,6 +11,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.playedBy
+import com.sqftware.gamenight.table.seated
 import com.sqftware.gamenight.table.wordsAfter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -106,11 +108,8 @@ data class Place(
     val sitsOut get() = watching != null && me in out
 }
 
-/** The most guests at a table who may watch at once. */
-const val MOST_WATCHERS = 8
-
-/** How many a table seats before its game is picked: as many as any game takes. */
-const val MOST_SEATED = 16
+/** The most guests at a table who may watch at once: as many as a game may seat, so that the next, for fewer, turns none of them away. */
+const val MOST_WATCHERS = MOST_SEATED
 
 /** How a paused game would go on at a table: those here [seated] in it, those who would be [watching], and those it would turn away, [inTheWay] of it. */
 data class Resumption(val seated: List<String> = emptyList(), val watching: List<String> = emptyList(), val inTheWay: List<String> = emptyList())
@@ -209,7 +208,7 @@ class Room(
 
     /**
      * Nobody joins or moves seat while a game is [dealt]: they watch it, and keep their place in line among the [watchers] until the next deal.
-     * [voting] is on these games, where there is a vote.
+     * [voting] is on these games, where there is a vote. Once the host [seatsMore] than a game is meant for, the table does at every game from then on.
      */
     private data class Seating(
         val members: List<Member>,
@@ -221,6 +220,7 @@ class Room(
         val night: Night = Night(),
         val voting: List<Game<*>>? = null,
         val watchers: List<Member> = emptyList(),
+        val seatsMore: Boolean = false,
     ) {
         val names get() = members.map { it.name }
 
@@ -239,7 +239,7 @@ class Room(
 
         val out get() = inLine.filter { it.sitsOut }.map { it.name }.toSet()
 
-        val seats get() = game?.players?.last ?: MOST_SEATED
+        val seats get() = game?.seated(seatsMore)?.last ?: MOST_SEATED
 
         val free get() = (seats - members.size).coerceAtLeast(0)
 
@@ -460,6 +460,7 @@ class Room(
             dealt = Dealt { live },
             // A table that has had no night yet goes on with the one the game was part of
             night = if (night == Night() && table.id != id) table.night else night,
+            seatsMore = seatsMore || table.members.size > live.kept.game.usualMost,
         ).withAnotherGame()
     }
 
@@ -514,6 +515,9 @@ class Room(
 
         return seating.getAndUpdate { if (it.isFor()) it.copy(rules = rules) else it }.isFor()
     }
+
+    /** Has the table seat more than a game is meant for, or no longer, when those there is no seat for wait at the front of the line. */
+    fun seatMore(isOn: Boolean) = seating.update { if (it.dealt == null) it.copy(seatsMore = isOn).fitted().settled() else it }
 
     /** How many [game] would be dealt to, were the table changed to it now. */
     fun seatedIn(game: Game<*>): Int = seating.value.changedTo(game).members.size

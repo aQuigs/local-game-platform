@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.cardsPlayed
+import com.sqftware.gamenight.cards.decksFor
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
@@ -13,6 +14,7 @@ import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -72,7 +74,8 @@ object Spoons : CardGame<SpoonsState> {
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val serializer = SpoonsState.serializer()
     override val wire = 71
-    override val players = 3..10
+    override val players = 3..MOST_SEATED
+    override val usualMost = 10
     override val options = listOf(livesOption, jokers)
     override val inPlay get() = recorded
     override val hasHands = true
@@ -80,6 +83,11 @@ object Spoons : CardGame<SpoonsState> {
     override val isReplayed = false
 
     private const val HAND = 4
+
+    /** One deck is enough for so many players. */
+    internal const val ONE_DECK = 10
+
+    internal fun packFor(players: Int, rules: Rules) = pack(decksFor(players, ONE_DECK), rules[jokers])
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -102,7 +110,7 @@ object Spoons : CardGame<SpoonsState> {
     val discards = PileId("discards")
 
     override fun start(players: Int, rules: Rules, seed: Long) =
-        deal(List(players) { emptyList() }, pack(jokers = rules[jokers]), seed, rules[livesOption]).withNextRoundDealt()
+        deal(List(players) { emptyList() }, packFor(players, rules), seed, rules[livesOption]).withNextRoundDealt()
 
     /** A round under way from cards as given, for tests that need to know every card. The last seat deals, and cards are drawn in the order given. */
     internal fun deal(hands: List<List<Card>>, deck: List<Card>, seed: Long = 0, lives: Int = livesOption.default): SpoonsState {

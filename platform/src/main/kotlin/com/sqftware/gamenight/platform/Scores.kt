@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Takings
@@ -8,7 +9,7 @@ import java.time.Instant
 import kotlinx.serialization.Serializable
 
 // More than come to a night, and few enough to scroll through
-private const val MOST_STANDINGS = 20
+private const val MOST_STANDINGS = 2 * MOST_SEATED
 
 private val NIGHT_OVER = Duration.ofHours(6)
 

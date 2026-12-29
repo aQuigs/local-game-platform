@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Panel
@@ -98,7 +99,8 @@ object CatchPhrase : Game<CatchPhraseState> {
     override val overview = "Get your team to say the word on the disc without saying it yourself, then pass it on quickly. Whoever has it when the timer goes off loses the round."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = CatchPhraseState.serializer()
-    override val players = 4..16
+    override val players = 4..MOST_SEATED
+    override val usualMost = 16
     override val options = listOf(skips)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded

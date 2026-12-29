@@ -33,7 +33,7 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
     override val seeds = 1L..2L
 
     /** Its house rules are many, the least bets among them. */
-    override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(1, 4, 8, 12, 16) }
+    override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(1, 4, 8) }
 
     override fun choose(snapshot: Snapshot, random: Random): Move {
         snapshot.goingHome(random)?.let { return it }

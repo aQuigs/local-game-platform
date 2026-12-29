@@ -95,6 +95,7 @@ object DoodleBluff : Stocked<DoodleState> {
     override val serializer = DoodleState.serializer()
     override val wire = 183
     override val players = 3..12
+    override val usualMost = 8
     override val options = listOf(drawingsOption, timeOption, adultOption)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded

@@ -168,11 +168,13 @@ class TablePlanTest {
     }
 
     @Test
-    fun whatMoreThanFiveSeatsPlayToTheMiddleLiesInTwoRowsAsOfMoreThanFourWithSeveralPilesEach() {
+    fun whatMoreThanFiveSeatsPlayToTheMiddleLiesInTwoRowsAsOfMoreThanFourWithSeveralPilesEachAndInMoreForACrowd() {
         fun rows(players: Int, vararg more: String) = plan(*seats(players).flatMap { seat -> more.map { stack(it, seat).copy(place = PilePlace.InMiddle) } + played(seat) }.toTypedArray(), players = players).farMiddle.map { row -> row.groups.size }
 
         assertEquals(listOf(5), rows(6))
         assertEquals(listOf(3, 4), rows(8))
+        assertEquals(listOf(10, 10), rows(21))
+        assertEquals(listOf(9, 10, 10, 10), rows(40))
         assertEquals(listOf(4), rows(5, "bid"))
         assertEquals(listOf(2, 3), rows(6, "bid"))
     }

@@ -73,6 +73,8 @@ import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.canSeatMore
+import com.sqftware.gamenight.table.seated
 import kotlin.math.absoluteValue
 import kotlin.math.sign
 import kotlinx.coroutines.launch
@@ -95,7 +97,7 @@ fun GameList(
     // What a star is for is said over the first game the list opens on alone
     val tipped = remember { games.firstOrNull { it.category == category }?.name }
     val tile: @Composable (Game<*>, Modifier) -> Unit = { game, modifier ->
-        GameTile(game.name, playersOf(game.players), modifier, onTap = { onPick(game) }) {
+        GameTile(game.name, playersOf(game), modifier, onTap = { onPick(game) }) {
             // Nearer the corner than a button's margin leaves it, or it would lie over the picture
             val corner = Modifier.align(Alignment.TopEnd).offset(8.dp, (-8).dp)
             val star = @Composable { place: Modifier -> Star(wording.of(game.name), game.name in favorites, place) { onFavorite(game, it) } }
@@ -358,6 +360,14 @@ private fun Star(game: String, isFavorite: Boolean, modifier: Modifier, onFavori
 /** What the button that begins [game] says. */
 @Composable
 fun startOf(game: Game<*>) = stringResource(if (game.deals) R.string.deal else R.string.start)
+
+/** How many play [game] at a table, with a star after the most it is meant for where the host may seat more but does not, as [seatsMore] says. */
+@Composable
+fun playersOf(game: Game<*>, seatsMore: Boolean = false): String {
+    val seated = game.seated(seatsMore)
+
+    return if (seated.last < game.players.last) pluralStringResource(R.plurals.home_players_more, seated.last, seated.first, seated.last) else playersOf(seated)
+}
 
 @Composable
 fun playersOf(range: IntRange) =

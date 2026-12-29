@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
@@ -39,7 +40,8 @@ object Chardee : Stocked<ChardeeState> {
     internal val drinksOption = RuleOption.Switch("chardee.drinks", "Drinks", default = true)
 
     override val name = "CharDee MacDennis"
-    override val players = 4..16
+    override val players = 4..MOST_SEATED
+    override val usualMost = 8
     override val serializer = ChardeeState.serializer()
     override val options = listOf(clockOption, drinksOption)
     override val category = GameCategory.BOARD

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.flip7
 
+import com.sqftware.gamenight.cards.decksFor
 import com.sqftware.gamenight.games.flip7.Flip7.brutal
 import com.sqftware.gamenight.games.flip7.Flip7.vengeance
 import com.sqftware.gamenight.table.CardSign
@@ -16,7 +17,10 @@ internal val ColorCard.isNumber get() = sign == CardSign.NUMBER || sign == CardS
 
 internal val ColorCard.isPenalty get() = sign == CardSign.MINUS || sign == CardSign.DIVIDE
 
-internal fun packFor(rules: Rules): List<ColorCard> = if (rules[vengeance]) vengefulPack else plainPack
+/** One deck is enough for so many players. */
+internal const val ONE_DECK = 16
+
+internal fun packFor(rules: Rules, players: Int = ONE_DECK): List<ColorCard> = List(decksFor(players, ONE_DECK)) { if (rules[vengeance]) vengefulPack else plainPack }.flatten()
 
 private val plainPack = packed(12, CardSign.PLUS, ColorCard(CardSign.TIMES, 2), List(3) { listOf(ColorCard(CardSign.FREEZE), ColorCard(CardSign.FLIP, 3), ColorCard(CardSign.HEART)) })
 

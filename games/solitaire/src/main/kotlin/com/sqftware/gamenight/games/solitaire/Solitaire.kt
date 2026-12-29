@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -73,7 +74,8 @@ object Solitaire : Game<SolitaireState> {
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val serializer = SolitaireState.serializer()
     override val wire = 64
-    override val players = 1..12
+    override val players = 1..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(drawOption, showMoves)
     override val category = GameCategory.CARDS
     override val inPlay get() = recorded

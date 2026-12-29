@@ -383,8 +383,10 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 .far:has(+ .grid) .seat-row > .seat { flex-basis: min(max(104px, var(--base) * 2.7), (100vw - 40px) / var(--seats)); }
 /* With the width for all of them in one row */
 @media (orientation: landscape) {
-    .grid { --abreast: var(--all) !important; flex-direction: row; justify-content: center; gap: 0; }
-    .grid > div { display: contents; }
+    .grid:not(:has(> :nth-child(3))) { --abreast: var(--all) !important; flex-direction: row; justify-content: center; gap: 0; }
+    .grid:not(:has(> :nth-child(3))) > div { display: contents; }
+    /* Or for two of its rows in one, where they are more */
+    .grid:has(> :nth-child(3)) { --card: min(var(--base), calc((100vw - 40px) / var(--abreast) / 2 - 12px)); display: grid; grid-template-columns: 1fr 1fr; column-gap: 0; }
 }
 /* What this seat plays, beside its other piles if there is the width */
 .pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 100%; --card: var(--base); }
@@ -569,7 +571,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .handled.closed .slot:not(:last-child) { width: calc(var(--card) * .25); min-width: 0; }
 .fanned.closed .slot:not(:last-child) { width: calc(var(--card) * .12); }
 /* A hand has only the room of its seat, however many cards that is for */
-.fanned .slot, :is(.far, .grid) .row .slot { min-width: 0; }
+.fanned .slot, :is(.far, .grid) .row .slot, .spoons .slot { min-width: 0; }
 .cards .slot:last-child { flex-shrink: 0; width: var(--card); }
 /* A heap's cards all lie in one place, each a little off it and turned */
 .group:has(> .heap) .cards { padding-block: calc(var(--card) * .3); }
@@ -662,8 +664,8 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .grid:has(.in-rows) { --card: min(var(--base), calc(((100vw - 40px) / var(--abreast) - 14px) / 3)); }
 /* Shorter than the app's `TallPhone`, there is no height for two lines of them */
 @media (max-height: 699px) {
-    .grid:has(.in-rows) { --abreast: var(--all) !important; flex-direction: row; justify-content: center; gap: 0; }
-    .grid:has(.in-rows) > div { display: contents; }
+    .grid:has(.in-rows):not(:has(> :nth-child(3))) { --abreast: var(--all) !important; flex-direction: row; justify-content: center; gap: 0; }
+    .grid:has(.in-rows):not(:has(> :nth-child(3))) > div { display: contents; }
 }
 
 /* A pile and those around it, each with its middle so many cards from that of the first, and turned so far */

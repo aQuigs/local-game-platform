@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -95,7 +96,8 @@ object Werewolf : Game<WerewolfState> {
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val serializer = WerewolfState.serializer()
     override val wire = 46
-    override val players = 5..16
+    override val players = 5..MOST_SEATED
+    override val usualMost = 16
     override val category = GameCategory.SOCIAL
     override val inPlay get() = recorded
     override val hasHands = true
@@ -109,7 +111,7 @@ object Werewolf : Game<WerewolfState> {
     private const val PLAIN_VILLAGERS = 2
 
     internal fun roles(players: Int, rules: Rules): List<Print> {
-        val wolves = if (players < 7) 1 else if (players < 12) 2 else 3
+        val wolves = if (players < 7) 1 else if (players < 12) 2 else 3 + (players - 12) / 5
         val needed = List(wolves) { Print.WEREWOLF } + Print.SEER + Print.DOCTOR
         val extra = listOfNotNull(Print.HUNTER.takeIf { rules[hunter] }, Print.WITCH.takeIf { rules[witch] }).take(players - needed.size - PLAIN_VILLAGERS)
 

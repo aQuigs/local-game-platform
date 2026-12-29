@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -47,14 +48,15 @@ data class OpenState(
 
 /** Open Table: a deck and somewhere to put cards, with no rules and no turns, for any game the players know and the app does not. */
 object OpenPlay : CardGame<OpenState> {
-    val decks = RuleOption.Pick("open.decks", "Decks", choices = listOf(1, 2, 3), default = 1)
+    val decks = RuleOption.Pick("open.decks", "Decks", choices = (1..8).toList(), default = 1)
     val jokers = RuleOption.Switch("open.jokers", "Jokers", default = false)
 
     override val name = "Open Table"
     override val overview = "A deck of cards and no rules. Deal, move and flip whatever you like, to play any card game that you know."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = OpenState.serializer()
-    override val players = 1..10
+    override val players = 1..MOST_SEATED
+    override val usualMost = 10
     override val options = listOf(decks, jokers)
     override val inPlay = MidGame(10, deal = 1)
     override val hasHands = true

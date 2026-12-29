@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GamblingGame
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
@@ -71,7 +72,7 @@ data class SlotsState internal constructor(
     val late: Set<Int> = emptySet(),
 ) {
     /** Those who are not out, as someone is only once what their last credits came to is paid. */
-    val playing: List<Seat> get() = at.keys.filter { it in purse.playing || !machine(it).isIdle }
+    val playing: List<Seat> by lazy { purse.playing.let { betting -> at.keys.filter { it in betting || !machine(it).isIdle } } }
 
     val isOver: Boolean get() = playing.isEmpty()
 
@@ -101,7 +102,8 @@ object Slots : GamblingGame<SlotsState> {
     override val overview = "Famous slot machines, side by side. Set your bet, pull, and see who leaves with the most."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = SlotsState.serializer()
-    override val players = 1..16
+    override val players = 1..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(slotOption, buyInOption)
     override val category = GameCategory.GAMBLING
     override val inPlay get() = recorded

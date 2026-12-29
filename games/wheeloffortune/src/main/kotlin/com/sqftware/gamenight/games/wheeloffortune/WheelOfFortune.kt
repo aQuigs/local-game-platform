@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -123,7 +124,8 @@ object WheelOfFortune : Stocked<WheelState> {
     override val overview = "Spin the wheel, call a letter, and solve the puzzle on the board. Watch out for Bankrupt."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = WheelState.serializer()
-    override val players = 2..12
+    override val players = 2..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(puzzlesOption)
     override val category = GameCategory.SHOWS
     override val inPlay get() = recorded

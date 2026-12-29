@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -62,7 +64,7 @@ data class SnapState(
  * takes both. The last seat with cards wins.
  */
 object Snap : CardGame<SnapState> {
-    val decks = RuleOption.Pick("snap.decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 4))
+    val decks = decksOption("snap.decks") { it * 4 }
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
     val poolOption = RuleOption.Switch("snap.pool", "A wrong snap makes a pool to win", default = false)
 
@@ -70,7 +72,8 @@ object Snap : CardGame<SnapState> {
     override val overview = "Everyone flips cards, and as soon as two match, shout Snap! The first to shout takes the piles."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = SnapState.serializer()
-    override val players = 2..8
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(decks, jokers, poolOption)
     override val inPlay get() = recorded
     override val glimpse get() = glimpsed

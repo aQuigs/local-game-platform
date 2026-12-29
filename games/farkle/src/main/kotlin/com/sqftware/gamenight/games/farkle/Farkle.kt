@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -83,7 +84,8 @@ object Farkle : Game<FarkleState> {
     override val overview = "Roll six dice, set aside the ones that score, then roll the rest or stop. Roll nothing that scores, and you lose all you made that turn."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = FarkleState.serializer()
-    override val players = 2..16
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(targetOption, openingOption, onesOption)
     override val category = GameCategory.DICE
     override val inPlay get() = recorded

@@ -1,17 +1,18 @@
 package com.sqftware.gamenight.games.open
 
+import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.table.laid
+import com.sqftware.gamenight.table.numeral
 
 internal fun lessons(rules: Rules) = listOf(
     Lesson(
-        "Play any card game you know, with ${listOf("a deck", "two decks", "three decks")[rules[OpenPlay.decks] - 1]}${if (rules[OpenPlay.jokers]) " and the jokers" else ""}. " +
+        "Play any card game you know, with ${rules[OpenPlay.decks].let { if (it == 1) "a deck" else "${numeral(it)} decks" }}${if (rules[OpenPlay.jokers]) " and the jokers" else ""}. " +
             "The app keeps the cards and you keep the rules: nobody has a turn, and anyone can do anything at any time.",
     ),
     Lesson(

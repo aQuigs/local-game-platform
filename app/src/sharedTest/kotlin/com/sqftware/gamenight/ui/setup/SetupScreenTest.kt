@@ -62,6 +62,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.sharers
 import com.sqftware.gamenight.tap
+import com.sqftware.gamenight.ui.SEAT_MORE_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -78,6 +79,7 @@ private object Snap : Game<WarState> by War {
 
     override val name = "Snap"
     override val players = 2..5
+    override val usualMost = 5
     override val options = listOf(pace, lives, goal, jokers, wild)
 
     override fun howToPlay(rules: Rules) = paragraphs("Be quick.")
@@ -265,6 +267,17 @@ class SetupScreenTest {
     }
 
     @Test
+    fun moreShareThePhoneThanAGameIsMeantForOnceTheyAreAllowed() {
+        val sharing = Screen.Setup(Pig, players = 2, Rules.DEFAULT, sharing = true)
+        show(sharing)
+
+        compose.onNodeWithTag("players:${Pig.usualMost}").assertExists()
+        compose.onNodeWithTag("players:${Pig.usualMost + 1}").assertDoesNotExist()
+        compose.onNodeWithTag(SEAT_MORE_TAG).performScrollTo().assertIsOff().performClick()
+        assertEquals(listOf(sharing.copy(seatsMore = true)), changes)
+    }
+
+    @Test
     fun everyChoiceOfEveryGameIsReadWholeOnASmallPhone() {
         var setup by mutableStateOf(sharing)
         compose.show {
@@ -278,7 +291,7 @@ class SetupScreenTest {
             val keys = game.options.filterIsInstance<RuleOption.Pick>().map { it.key }
             val menus = SemanticsMatcher("a house rule's menu") { it.config.getOrNull(SemanticsProperties.TestTag) in keys }
 
-            val counts = if (game.takesTurns) game.sharers else game.players.toList()
+            val counts = if (game.takesTurns) game.sharers() else game.players.toList()
 
             listOf(counts.first().coerceAtLeast(2), counts.last()).distinct().flatMap { players ->
                 setup = Screen.Setup(game, players, Rules.DEFAULT, sharing = game.takesTurns)

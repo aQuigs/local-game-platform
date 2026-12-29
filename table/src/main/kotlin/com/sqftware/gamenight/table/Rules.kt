@@ -108,8 +108,8 @@ private fun <T : Any> Rules.withSaved(option: RuleOption<T>, saved: T?) = if (sa
 /** What so many [players] play [game] by, if it is known how many, maybe [sharing] one device: a choice of these rules that is not for them gives way, but not while they are still too few to start. */
 fun Rules.playedBy(game: Game<*>, players: Int?, sharing: Boolean = false): Rules = fitted(game.options, players?.takeIf { it >= game.players.first }, sharing)
 
-/** How many can play it on one device: any number that every house rule has a choice for there. */
-val Game<*>.sharers: List<Int> get() = players.filter { count ->
+/** How many can play it on one device, which [seatsMore] than it is meant for or does not: any number that every house rule has a choice for there. */
+fun Game<*>.sharers(seatsMore: Boolean = true): List<Int> = seated(seatsMore).filter { count ->
     count > 1 && options.filterIsInstance<RuleOption.Pick>().all { option -> option.choices.any { option.suits(it, count, sharing = true) } }
 }
 

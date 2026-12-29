@@ -47,6 +47,7 @@ import com.sqftware.gamenight.table.TissueHoop
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Tweezers
+import com.sqftware.gamenight.table.fewestAndMost
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.transport.lan.answers
@@ -86,7 +87,7 @@ class HeardAlikeTest {
     @Test
     fun inEveryGame() {
         for (game in Catalog) {
-            for (players in setOf(game.players.first, game.players.last)) for (seed in 1..GAMES) play(game, players, seed)
+            for (players in game.fewestAndMost) for (seed in 1..GAMES) play(game, players, seed)
         }
 
         assertAlike()
