@@ -1,6 +1,5 @@
 package com.sqftware.gamenight
 
-import android.widget.Toast
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -16,15 +15,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.platform.Access
 import com.sqftware.gamenight.platform.CodeScanner
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
@@ -62,6 +60,7 @@ import com.sqftware.gamenight.ui.lobby.HostVote
 import com.sqftware.gamenight.ui.lobby.InviteBack
 import com.sqftware.gamenight.ui.lobby.WaysIn
 import com.sqftware.gamenight.ui.look.LookScreen
+import com.sqftware.gamenight.ui.phone.phone
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.setup.nameOf
 import com.sqftware.gamenight.ui.sound.SoundScreen
@@ -98,7 +97,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
     val nearby = network.required()
     val looking = network.optional()
     val noticed = notices.optional()
-    val context = LocalContext.current
+    val phone = phone()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     // Afresh as the reminder changes too, which may be during a turn
@@ -132,7 +131,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.lookForUpdate() }
     }
 
-    val tell = { words: String -> Toast.makeText(context, words, Toast.LENGTH_LONG).show() }
+    val tell = phone::say
 
     val join = { table: OpenTable ->
         val visit = { noticed { model.visit(table) } }

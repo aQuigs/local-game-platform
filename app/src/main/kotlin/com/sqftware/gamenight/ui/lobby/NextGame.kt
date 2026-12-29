@@ -27,11 +27,11 @@ import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.CategoryTabs
 import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.GameTile
-import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.ListTab
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Surprise
+import com.sqftware.gamenight.ui.phone.KeepScreenOn
 
 /** The [games] a host can have its table play next, or first where it [hasGame] none yet, those of one [category] at a time, or as its filter has it. Any that takes fewer than are there is played by those the host says. */
 @Composable

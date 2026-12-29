@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.compose.multiplatform) apply false
     id("gamenight.android-module") apply false
     id("gamenight.kotlin-module") apply false
 }
@@ -10,7 +11,7 @@ plugins {
 // The unit tests in the parts that CI runs side by side: the games in as many as it lists, then the rest, but for the modules it names, and iphone, whose tests take a Mac
 val parts = providers.fileContents(layout.projectDirectory.file(".github/android_ci_parts.json")).asText.get()
 val gameParts = parts.split("testGames").size - 1
-val (games, others) = subprojects.filter { it.buildFile.exists() && it.path != ":iphone" && "${it.path}:testDebugUnitTest" !in parts }.partition { it.parent?.path == ":games" }
+val (games, others) = subprojects.filter { it.buildFile.exists() && !it.path.startsWith(":iphone") && "${it.path}:testDebugUnitTest" !in parts }.partition { it.parent?.path == ":games" }
 
 fun testsOf(part: String, modules: List<Project>, vararg tests: String) = tasks.register("test$part") {
     dependsOn(modules.flatMap { module -> tests.map { "${module.path}:$it" } })

@@ -53,6 +53,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
+import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.ui.pieces.FormLook
 import com.sqftware.gamenight.ui.pieces.FormLook.timerFace
 import com.sqftware.gamenight.ui.pieces.left
@@ -177,7 +178,7 @@ private fun TimeOn(timer: Timer, high: Dp) {
 
     Row(Modifier.clearAndSetSemantics { contentDescription = read }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Box(Modifier.size(high * 0.7f).timerFace { left })
-        Text("%d:%02d".format(seconds / 60, seconds % 60), style = FormLook.Title.copy(fontSize = 20.sp, fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
+        Text(clock(seconds), style = FormLook.Title.copy(fontSize = 20.sp, fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
     }
 }
 

@@ -18,8 +18,10 @@ android {
         compose = true
     }
 
-    // Screen tests: run on the JVM by Robolectric, and on the emulator
     sourceSets {
+        // What the screens in src/main ask of a phone, which the module iphone has its own of
+        getByName("main").kotlin.directories.add("src/android/kotlin")
+        // Screen tests: run on the JVM by Robolectric, and on the emulator
         getByName("test").kotlin.directories.add("src/sharedTest/kotlin")
         getByName("androidTest").kotlin.directories.add("src/sharedTest/kotlin")
     }

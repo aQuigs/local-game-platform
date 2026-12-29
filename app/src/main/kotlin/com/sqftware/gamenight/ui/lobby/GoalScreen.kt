@@ -22,10 +22,10 @@ import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
-import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.measure
+import com.sqftware.gamenight.ui.phone.KeepScreenOn
 import com.sqftware.gamenight.ui.saying
 import com.sqftware.gamenight.ui.table.marked
 import com.sqftware.gamenight.ui.text

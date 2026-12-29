@@ -25,7 +25,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
-import com.sqftware.gamenight.ui.HideAmongRecentApps
+import com.sqftware.gamenight.ui.phone.HideAmongRecentApps
 import com.sqftware.gamenight.ui.pieces.look
 
 /**

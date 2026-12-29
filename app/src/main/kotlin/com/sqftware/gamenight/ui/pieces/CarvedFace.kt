@@ -30,8 +30,8 @@ import com.sqftware.gamenight.table.Mark
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.Sign
 import com.sqftware.gamenight.ui.Paints
+import com.sqftware.gamenight.ui.Xml
 import com.sqftware.gamenight.ui.picturesIn
-import org.w3c.dom.Element
 
 /** The width of a symbol, in which the rest here is measured. */
 private const val SYMBOL = 100f
@@ -44,7 +44,7 @@ private class Material(body: Brush, edge: Color, shine: Color) {
     private val body = Paints(body, SolidColor(edge), width = 1.8f)
     private val shine = Paints(fill = null, SolidColor(shine), width = 4f)
 
-    fun paints(path: Element) = if (path.getAttribute("class") == "shine") shine else body
+    fun paints(path: Xml) = if (path["class"] == "shine") shine else body
 }
 
 /** Lit from the left all the way up, as what was turned on a lathe is. */

@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.RuntimeShader
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -66,6 +65,8 @@ import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
+import com.sqftware.gamenight.ui.now
+import com.sqftware.gamenight.ui.phone.Shading
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.atan2
@@ -129,7 +130,7 @@ internal interface CueLook<T> where T : Piece, T : CueTable {
     fun heading(table: T, cue: PoolCue, seat: Seat?): Float = 0f
 
     /** Gives its shader all but the camera, the cue and where that points, which it is told whether to show. */
-    fun RuntimeShader.show(table: T, cue: PoolCue, hasAim: Boolean)
+    fun Shading.show(table: T, cue: PoolCue, hasAim: Boolean)
 
     /** The [cue] with what a [finger] taps there named, or so [near] it, or as it was. */
     fun named(table: T, cue: PoolCue, camera: CourtCamera, finger: Offset, near: Float): PoolCue = cue
@@ -221,13 +222,13 @@ private data class CueScene<T>(
 )
 
 /** The uniforms that every table shot at with a cue has. */
-private fun RuntimeShader.show(scene: CueScene<*>) {
+private fun Shading.show(scene: CueScene<*>) {
     val (tip, butt) = scene.stick ?: (Vector3.NONE to Vector3.NONE)
     val (from, to) = (scene.aim ?: (Vector.NONE to Vector.NONE)).let { (from, to) -> from.seen to to.seen }
 
-    setFloatUniform("tip", tip.x.toFloat(), tip.y.toFloat(), tip.z.toFloat(), if (scene.stick == null) -1f else 1f)
-    setFloatUniform("butt", butt.x.toFloat(), butt.y.toFloat(), butt.z.toFloat())
-    setFloatUniform("aim", from.x, from.y, to.x, to.y)
+    set("tip", tip.x.toFloat(), tip.y.toFloat(), tip.z.toFloat(), if (scene.stick == null) -1f else 1f)
+    set("butt", butt.x.toFloat(), butt.y.toFloat(), butt.z.toFloat())
+    set("aim", from.x, from.y, to.x, to.y)
 }
 
 /** What a cue is used on in a pile of its own, in this look. */
@@ -256,7 +257,7 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
     val onHold by rememberUpdatedState(if (seat == null || hold == null) null else { cue: PoolCue -> touches.onMove(seat, hold.copy(held = cue)) })
     val hands = remember {
         object : Hands {
-            private var reported = 0L
+            private var reported = -REPORTS.toLong()
 
             override val cue get() = held.value ?: said
             override val canHold get() = onHold != null && !cue.isStruck
@@ -264,7 +265,7 @@ internal fun <T> Shooting(table: PileView, look: CueLook<T>, ui: TableUi, touche
             override fun hold(cue: PoolCue, isDone: Boolean) {
                 isTouched = !isDone
                 val report = onHold?.takeIf { canHold } ?: return
-                val now = System.nanoTime() / 1_000_000
+                val now = now()
 
                 held.value = cue
                 if (isDone || now - reported >= REPORTS) report(cue).also { reported = now }

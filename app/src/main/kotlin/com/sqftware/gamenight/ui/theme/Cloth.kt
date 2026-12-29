@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.theme
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -29,7 +28,6 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection.Ltr
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.sqftware.gamenight.ui.phone.imageOf
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -163,5 +162,5 @@ private val Nap: Brush by lazy {
         (strength.toInt() shl 24) or if (tone > 0) 0xFFFFFF else 0
     }
 
-    ShaderBrush(ImageShader(Bitmap.createBitmap(pixels, TILE, TILE, Bitmap.Config.ARGB_8888).asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
+    ShaderBrush(ImageShader(imageOf(pixels, TILE), TileMode.Repeated, TileMode.Repeated))
 }

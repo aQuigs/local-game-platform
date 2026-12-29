@@ -3,7 +3,7 @@ package com.sqftware.gamenight.ui
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.sqftware.gamenight.platform.KeyValueStore
 import com.sqftware.gamenight.table.Seat
-import java.text.Normalizer
+import com.sqftware.gamenight.table.unaccented
 
 private const val CENSORED = "censored"
 
@@ -11,7 +11,6 @@ private val Censored = mapOf("Shithead" to "Poophead", "BS" to "Liar", "Oh Hell"
 private val Uncensored = Regex(Censored.keys.joinToString("|", "\\b(", ")\\b"))
 
 private val Named = Regex("""\{(\d+)\}""")
-private val Accents = Regex("\\p{Mn}+")
 
 /**
  * How this phone's player likes a game's own words to read, whoever hosts it, with the [names] of those at the table for the seats
@@ -29,7 +28,7 @@ data class Wording(val censored: Boolean = false, private val names: List<String
      * first and the seat's number, which is all there is of a name with no letter A to Z. The page's table.js has the same.
      */
     fun initial(seat: Seat): String {
-        fun letters(name: String) = Normalizer.normalize(name, Normalizer.Form.NFD).replace(Accents, "").uppercase().filter { it in 'A'..'Z' }
+        fun letters(name: String) = name.unaccented().uppercase().filter { it in 'A'..'Z' }
         val own = letters(names.getOrElse(seat.index) { "" })
         val others = names.filterIndexed { index, _ -> index != seat.index }.map(::letters)
 

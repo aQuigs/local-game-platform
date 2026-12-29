@@ -1,7 +1,5 @@
 package com.sqftware.gamenight.ui.pieces
 
-import android.graphics.RadialGradient
-import android.graphics.Shader
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,7 +29,6 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
@@ -52,6 +49,7 @@ import com.sqftware.gamenight.table.SlotScreen.Companion.WILDS
 import com.sqftware.gamenight.table.SlotScreen.LineWin
 import com.sqftware.gamenight.table.SlotScreen.Times
 import com.sqftware.gamenight.table.grouped
+import com.sqftware.gamenight.ui.phone.widening
 import com.sqftware.gamenight.ui.table.LocalHeard
 import kotlin.math.PI
 import kotlin.math.abs
@@ -178,12 +176,7 @@ private fun curve(points: List<Pair<Float, Float>>, along: Float): Float {
 }
 
 /** A gradient from one circle out to another, as a canvas on the page makes one, which Compose has only about one middle. */
-private fun radial(from: Offset, fromRadius: Float, to: Offset, toRadius: Float, vararg stops: Pair<Float, Color>) = ShaderBrush(
-    RadialGradient(
-        from.x, from.y, fromRadius, to.x, to.y, toRadius,
-        LongArray(stops.size) { android.graphics.Color.pack(stops[it].second.toArgb()) }, FloatArray(stops.size) { stops[it].first }, Shader.TileMode.CLAMP,
-    ),
-)
+private fun radial(from: Offset, fromRadius: Float, to: Offset, toRadius: Float, vararg stops: Pair<Float, Color>) = ShaderBrush(widening(from, fromRadius, to, toRadius, stops.toList()))
 
 /** The bubbles seen on a screen of that [look] after they have come for so many [millis], each by its number, with where it is, but for those [gone]. */
 private fun risen(look: SlotLook, millis: Long, gone: Set<Int>): List<Pair<Int, Offset>> {

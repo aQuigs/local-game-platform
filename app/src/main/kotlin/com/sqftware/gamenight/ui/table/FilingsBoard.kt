@@ -1,7 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.Canvas
-import android.graphics.Paint
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -26,13 +24,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -59,6 +58,8 @@ import com.sqftware.gamenight.table.Filings
 import com.sqftware.gamenight.table.Groomed
 import com.sqftware.gamenight.table.Grooming
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.ui.nanos
+import com.sqftware.gamenight.ui.phone.drawTriangles
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.put
 import kotlin.math.PI
@@ -235,9 +236,9 @@ private class CardInView(private val sheet: Int, private val hand: Int?, before:
         }
         groomed.tell(if (drawn == drawing.size) drawing else Drawing(drawing.done.take(drawn)))
 
-        val since = System.nanoTime()
+        val since = nanos()
         val inTime = if (groomed.isFarBehind) IN_TIME_BEHIND else IN_TIME
-        groomed.tick { System.nanoTime() - since < inTime }
+        groomed.tick { nanos() - since < inTime }
 
         val fastest = follow(passed)
         speed += (fastest - speed) * EASES
@@ -306,9 +307,9 @@ private class CardInView(private val sheet: Int, private val hand: Int?, before:
 
         canvas.save()
         canvas.translate(Cast.x, Cast.y)
-        canvas.drawVertices(Canvas.VertexMode.TRIANGLES, corners.size, corners, 0, null, 0, null, 0, triangles, 0, triangles.size, Dark)
+        canvas.drawTriangles(corners, null, triangles, triangles.size, Dark)
         canvas.restore()
-        canvas.drawVertices(Canvas.VertexMode.TRIANGLES, corners.size, corners, 0, null, 0, shades, 0, triangles, 0, triangles.size, Plain)
+        canvas.drawTriangles(corners, shades, triangles, triangles.size, Plain)
     }
 
     private fun corner(at: Int, x: Float, y: Float) {
@@ -345,8 +346,8 @@ private class Fall(from: Groomed, to: Groomed) {
 private const val LATER = 97
 
 private val Triangles = intArrayOf(0, 1, 2, 0, 2, 3)
-private val Dark = Paint().apply { color = Shadow.toArgb() }
-private val Plain = Paint().apply { color = Color.White.toArgb() }
+private val Dark = Paint().apply { color = Shadow }
+private val Plain = Paint().apply { color = Color.White }
 
 @Composable
 private fun Card(pile: PileView, ui: TableUi, modifier: Modifier) {
@@ -423,7 +424,7 @@ private fun Card(pile: PileView, ui: TableUi, modifier: Modifier) {
                         translate(plan.window.left, plan.window.top)
                         scale(plan.unit, plan.unit, Offset.Zero)
                     }) {
-                        drawIntoCanvas { card.drawFilings(it.nativeCanvas) }
+                        drawIntoCanvas(card::drawFilings)
                     }
                 }
                 for ((one, at) in card.wands) wand(plan.onCard(at), plan.unit, colorOf(one))

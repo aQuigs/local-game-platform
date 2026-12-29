@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui
 
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +24,6 @@ import androidx.compose.material3.TooltipState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +51,7 @@ import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Worth
+import com.sqftware.gamenight.ui.phone.LetsTouchesThrough
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.table.Replay
 import com.sqftware.gamenight.ui.table.StillTable
@@ -146,20 +144,6 @@ internal fun Tip(words: String, tip: TooltipState, modifier: Modifier, isHeld: B
     // A box of its own, since the tooltip's keeps a modifier off its outermost layout, where an alignment in what it is in would be lost, and points at all of it
     Box(modifier, propagateMinConstraints = true) {
         TooltipBox(TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above), { PlainTooltip { LetsTouchesThrough(); Text(words) } }, tip, enableUserInput = isHeld, content = content)
-    }
-}
-
-/** Lets every touch through the window this is drawn in, to what is under it. */
-@Composable
-private fun LetsTouchesThrough() {
-    val window = LocalView.current.rootView
-
-    DisposableEffect(window) {
-        val params = window.layoutParams as WindowManager.LayoutParams
-
-        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        window.context.getSystemService(WindowManager::class.java).updateViewLayout(window, params)
-        onDispose {}
     }
 }
 

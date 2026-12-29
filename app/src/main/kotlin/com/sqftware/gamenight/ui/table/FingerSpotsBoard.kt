@@ -44,6 +44,7 @@ import com.sqftware.gamenight.table.Dartboard
 import com.sqftware.gamenight.table.FingerSpot
 import com.sqftware.gamenight.table.FingerSpots
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.ui.now
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.paint
 import com.sqftware.gamenight.ui.pieces.put

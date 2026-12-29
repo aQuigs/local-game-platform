@@ -1,15 +1,14 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.Paint
-import android.graphics.RuntimeShader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.nativeCanvas
 import com.sqftware.gamenight.table.MarbleLook
 import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.spins
+import com.sqftware.gamenight.ui.phone.Shading
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** How long a frame is seen, in seconds, over which one that spins is smeared. */
@@ -37,7 +36,7 @@ internal fun marblePicture(looks: List<MarbleLook>): MarblePicture {
 
 /** Draws marbles that have these [looks], however they are turned, with the shader that the page has too, in its marbles.js. */
 internal class MarblePicture(private val looks: List<MarbleLook>) {
-    private val shader = RuntimeShader(MarbleLook.shader + MAIN)
+    private val shader = Shading(MarbleLook.shader + MAIN)
     private val paint = Paint()
 
     /**
@@ -50,15 +49,15 @@ internal class MarblePicture(private val looks: List<MarbleLook>) {
         val smear = seen(spun.spins.run { Aloft(x.toFloat(), y.toFloat(), z.toFloat()) } * FRAME)
         val reach = radius * (1 + 1 / pixels)
 
-        shader.setFloatUniform("axes", Axes.flatMap { axis -> seen(turn.of(axis)).run { listOf(x, y, z) } }.toFloatArray())
-        shader.setFloatUniform("blur", smear.x, smear.y, smear.z)
-        shader.setFloatUniform("glass", look.glass.toFloatArray())
-        shader.setFloatUniform("inks", look.inks.toFloatArray())
-        shader.setFloatUniform("isClear", if (look.isClear) 1f else 0f)
-        shader.setFloatUniform("middle", at.x, at.y)
-        shader.setFloatUniform("radius", radius)
-        shader.setFloatUniform("pixels", pixels)
-        paint.shader = shader
-        scope.drawContext.canvas.nativeCanvas.drawRect(at.x - reach, at.y - reach, at.x + reach, at.y + reach, paint)
+        shader.set("axes", *Axes.flatMap { axis -> seen(turn.of(axis)).run { listOf(x, y, z) } }.toFloatArray())
+        shader.set("blur", smear.x, smear.y, smear.z)
+        shader.set("glass", *look.glass.toFloatArray())
+        shader.set("inks", *look.inks.toFloatArray())
+        shader.set("isClear", if (look.isClear) 1f else 0f)
+        shader.set("middle", at.x, at.y)
+        shader.set("radius", radius)
+        shader.set("pixels", pixels)
+        paint.shader = shader.shader
+        scope.drawContext.canvas.drawRect(at.x - reach, at.y - reach, at.x + reach, at.y + reach, paint)
     }
 }

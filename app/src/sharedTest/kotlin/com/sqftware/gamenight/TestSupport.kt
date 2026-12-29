@@ -57,9 +57,9 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
-import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.platform.Access
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SavedPlayerName

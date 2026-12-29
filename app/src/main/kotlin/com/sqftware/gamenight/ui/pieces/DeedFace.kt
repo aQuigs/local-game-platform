@@ -20,10 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -33,6 +30,7 @@ import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.DeedGroup
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.ui.Picture
+import com.sqftware.gamenight.ui.phone.fontIn
 
 private val DeedGroup.color get() = when (this) {
     DeedGroup.BROWN -> Color(0xFF8C5237)
@@ -57,7 +55,7 @@ internal fun inkOn(color: Color) = if (color.luminance() > 0.3f) Ink else Color.
 private val BackInk = Color(0xFFC8281E)
 
 /** As near as a free one comes to what deeds are printed in. */
-internal val Lettering = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold, FontWeight.Black).map { Font(R.font.jost, it, variationSettings = FontVariation.Settings(it, FontStyle.Normal)) })
+internal val Lettering = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold, FontWeight.Black).map { fontIn(R.font.jost, it) })
 
 private val Print = TextStyle(Ink, fontFamily = Lettering, textAlign = TextAlign.Center, lineHeight = 1.15.em)
 

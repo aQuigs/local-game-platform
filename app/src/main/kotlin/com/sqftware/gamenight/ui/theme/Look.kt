@@ -181,5 +181,7 @@ val PocketMake.title get() = when (this) {
 class SavedLook(private val store: KeyValueStore) {
     var current: Look
         get() = Look().with(store::get)
-        set(look) = look.written.forEach(store::set)
+        set(look) {
+            for ((choice, name) in look.written) store[choice] = name
+        }
 }

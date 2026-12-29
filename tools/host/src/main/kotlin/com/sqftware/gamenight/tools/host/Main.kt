@@ -1,10 +1,8 @@
 package com.sqftware.gamenight.tools.host
 
-import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.table.BoardPictures
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.isFor
@@ -45,7 +43,7 @@ fun main(args: Array<String>) {
     val room = Room(game, host = args[0], rules = game.chosen(System.getenv("RULES").orEmpty()), seeds = { seed ?: Random.nextLong() })
     room.seatMore(players > game.usualMost)
 
-    val browsers = Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, packedMedia, "com.sqftware.gamenight", "gamenight")
+    val browsers = Browsers(GamePictures.withPieces, packedMedia, "com.sqftware.gamenight", "gamenight")
     val internet = DirectInternet(OpenedByHand("127.0.0.1"), port = 0, page = { page(browsers) })
 
     runBlocking {

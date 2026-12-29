@@ -178,7 +178,7 @@ fun <T> CategoryTabs(
     front: ListTab<T>? = null,
     tile: @Composable (T, Modifier) -> Unit,
 ) {
-    val categories = games.groupBy(categoryOf).toSortedMap().map { (each, all) ->
+    val categories = games.groupBy(categoryOf).entries.sortedBy { it.key }.map { (each, all) ->
         val (niche, known) = all.partition(isNiche)
 
         ListTab(stringResource(each.title), known, category = each, niche = niche, tile = tile)

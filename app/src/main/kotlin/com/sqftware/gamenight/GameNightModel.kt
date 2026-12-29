@@ -51,11 +51,11 @@ import com.sqftware.gamenight.ui.table.Notebooks
 import com.sqftware.gamenight.ui.table.Told
 import com.sqftware.gamenight.ui.theme.Look
 import com.sqftware.gamenight.ui.theme.SavedLook
-import java.io.IOException
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -67,6 +67,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 
 sealed interface Screen {
     data object Home : Screen

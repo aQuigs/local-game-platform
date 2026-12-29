@@ -1,8 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.BlendMode
-import android.graphics.Paint
-import android.graphics.RuntimeShader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -13,15 +10,19 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.unit.IntSize
+import com.sqftware.gamenight.ui.nanos
+import com.sqftware.gamenight.ui.now
+import com.sqftware.gamenight.ui.phone.Shading
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -44,21 +45,21 @@ half4 main(vec2 pixel) { return half4(traced((pixel + shift) * scale) * share); 
 """
 
 // Compiled once for each, since that is slow and every picture of one sets all it needs before it draws
-private val Shaders = mutableMapOf<String, RuntimeShader>()
+private val Shaders = mutableMapOf<String, Shading>()
 
-/** What traces [shader], which Android refuses where a browser would take it, as by its limit on how long one may be with its loops written out. */
-internal fun traced(shader: String): RuntimeShader = Shaders.getOrPut(shader) { RuntimeShader(shader + MAIN) }
+/** What traces [shader], which a phone refuses where a browser would take it, as by its limit on how long one may be with its loops written out. */
+internal fun traced(shader: String): Shading = Shaders.getOrPut(shader) { Shading(shader + MAIN) }
 
 /** All of the camera's uniforms, which traced.glsl has. */
-internal fun RuntimeShader.show(camera: CourtCamera) {
-    fun put(name: String, at: Aloft) = setFloatUniform(name, at.x, at.y, at.z)
+internal fun Shading.show(camera: CourtCamera) {
+    fun put(name: String, at: Aloft) = set(name, at.x, at.y, at.z)
 
     put("eye", camera.eye)
     put("forward", camera.forward)
     put("right", camera.right)
     put("upward", camera.upward)
-    setFloatUniform("focal", camera.focal)
-    setFloatUniform("middle", camera.middle.x, camera.middle.y)
+    set("focal", camera.focal)
+    set("middle", camera.middle.x, camera.middle.y)
 }
 
 /**
@@ -77,7 +78,7 @@ internal class TracedPicture(shader: String, private val layer: GraphicsLayer) {
      * Smoothly once it [isStill], or in a frame's time while it moves, with less detail: as [show] has [scene], [within] so much of the whole, in a picture
      * that is so many [units] wide, or else as many as it has pixels. [show] may run again later, so it takes nothing from the scope it is drawn in.
      */
-    fun draw(scope: DrawScope, scene: Any, isStill: Boolean, within: Rect = Rect(Offset.Zero, scope.size), units: Float? = null, show: RuntimeShader.() -> Unit) = with(scope) {
+    fun draw(scope: DrawScope, scene: Any, isStill: Boolean, within: Rect = Rect(Offset.Zero, scope.size), units: Float? = null, show: Shading.() -> Unit) = with(scope) {
         val all = Triple(scene, isStill, within)
         val wide = within.width
 
@@ -90,7 +91,7 @@ internal class TracedPicture(shader: String, private val layer: GraphicsLayer) {
             // The layer records again by itself once Android has let its drawing go, as while the app is out of sight, when another picture may have shown last
             layer.record(IntSize((wide * share).roundToInt().coerceAtLeast(1), (within.height * share).roundToInt().coerceAtLeast(1))) {
                 shader.show()
-                shader.setFloatUniform("scale", (units ?: wide) / (wide * share))
+                shader.set("scale", (units ?: wide) / (wide * share))
                 if (isStill) {
                     for (x in listOf(-0.25f, 0.25f)) for (y in listOf(-0.25f, 0.25f)) pass(x, y, share = 0.25f)
                 } else {
@@ -102,15 +103,15 @@ internal class TracedPicture(shader: String, private val layer: GraphicsLayer) {
     }
 
     private fun DrawScope.pass(x: Float = 0f, y: Float = 0f, share: Float = 1f) {
-        shader.setFloatUniform("shift", x, y)
-        shader.setFloatUniform("share", share)
-        paint.shader = shader
-        paint.blendMode = if (share < 1) BlendMode.PLUS else BlendMode.SRC_OVER
-        drawContext.canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint)
+        shader.set("shift", x, y)
+        shader.set("share", share)
+        paint.shader = shader.shader
+        paint.blendMode = if (share < 1) BlendMode.Plus else BlendMode.SrcOver
+        drawContext.canvas.drawRect(0f, 0f, size.width, size.height, paint)
     }
 
     private fun pace() {
-        val now = System.nanoTime()
+        val now = nanos()
 
         late = if (now - drawnAt in Late) late + 1 else 0
         drawnAt = now

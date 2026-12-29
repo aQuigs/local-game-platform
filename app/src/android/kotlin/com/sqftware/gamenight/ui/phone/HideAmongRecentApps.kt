@@ -1,4 +1,4 @@
-package com.sqftware.gamenight.ui
+package com.sqftware.gamenight.ui.phone
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
