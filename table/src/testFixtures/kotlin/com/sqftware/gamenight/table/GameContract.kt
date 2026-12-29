@@ -349,6 +349,13 @@ abstract class GameContract<S>(private val game: Game<S>) {
     }
 
     @Test
+    fun whatIsOnTheBackOfACardFitsThere() {
+        for ((ruleName, rules) in ruleChoices()) {
+            for ((print, notes) in game.notes(rules)) assertTrue("${game.name}, $ruleName, $print: $notes", notes.size in 1..MOST_NOTES && notes.all { it.length in 1..LONGEST_NOTE })
+        }
+    }
+
+    @Test
     fun whatShowsARuleIsDescribedAndMarksOnlyWhatIsThere() {
         for ((ruleName, rules) in ruleChoices()) {
             for (shown in game.howToPlay(rules).mapNotNull { it.shows }) {

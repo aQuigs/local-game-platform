@@ -190,6 +190,9 @@ interface Game<S> {
     /** What to look up in the middle of a game, where what pieces come to is more than anyone remembers. */
     fun worths(rules: Rules): List<Worth> = emptyList()
 
+    /** What the pictures of its cards don't show, in up to [MOST_NOTES] sentences each, which its player turns it over to read. */
+    fun notes(rules: Rules): Map<Print, List<String>> = emptyMap()
+
     /**
      * Deals a new game, by [rules] that have been [fitted][Rules.fitted] to its [players]. Everything random in it comes from [seed], so the same moves lead to the same state, and a game that was cut short
      * is played again to go on with it. A newer Kotlin may shuffle differently, so whoever does that checks where it led.

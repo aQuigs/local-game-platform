@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -29,6 +30,9 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
 
     /** A [pile] as it lies on the table, where a view lays it elsewhere. */
     protected open fun asOnTable(pile: PileView): PileView = pile
+
+    /** Whether nobody is shown [pile] by [state], cards or not, as a deck that is put out before anyone may draw from it. */
+    protected open fun isOutOfSight(state: S, pile: PileId): Boolean = false
 
     override fun checks(playthrough: Playthrough<S>) =
         super.checks(playthrough) + theTableAlwaysHoldsExactly(pack(playthrough.players, playthrough.rules)) + ::aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows
@@ -65,7 +69,7 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
             val lying = game.table(match.state).viewFor(seat, game.stakes(match.state))
             // What is not of its deck, as a board or cards of another, is for its view to say
             val shown = match.snapshot(seat).view.piles.filter { pile -> pile.deck == null && lying.any { it.kind == pile.kind } }.map(::asOnTable).map { pile -> pile.copy(pieces = pile.pieces.map(::unmarked), tally = "", tellsSize = false, faded = emptySet(), glow = emptyMap(), paid = 0, sources = emptyList(), tags = emptyMap()) }
-            val due = lying.filter { pile -> pile.pieces.isNotEmpty() || shown.any { it.id == pile.id } }
+            val due = lying.filter { pile -> pile.pieces.isNotEmpty() && !isOutOfSight(match.state, pile.id) || shown.any { it.id == pile.id } }
 
             assertEquals("$told, $seat", due, shown)
         }

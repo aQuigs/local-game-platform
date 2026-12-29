@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Pick
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
@@ -18,6 +19,7 @@ import com.sqftware.gamenight.table.Preview
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
@@ -43,6 +45,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * While it is the [turn] of the seat here, that is shown this way, and never at a table of seats that share a device.
  * What each seat has [chosen] or typed so far is kept there, if it is to outlast this table.
  * One that [isExample] is of a game that nobody here plays, whichever seat it is seen from.
+ * The [notes] are those of its [Guide][com.sqftware.gamenight.platform.Guide].
  */
 data class TableUi(
     val view: TableView,
@@ -67,7 +70,11 @@ data class TableUi(
     val handled: Map<Seat, Handling> = emptyMap(),
     val onHandle: (Seat, change: (Handling) -> Handling) -> Unit = { _, _ -> },
     val chosen: MutableMap<Seat, Move>? = null,
+    val notes: Map<String, List<String>> = emptyMap(),
 )
+
+/** What there is to read on the back of a [piece], if anything. */
+internal fun TableUi.noteOn(piece: Piece?): List<String>? = (piece as? PrintedCard)?.let { notes[it.print.name] }
 
 /** The seat played on this device, or the first of them. */
 val TableUi.here: Seat? get() = seats.firstOrNull { it.here }?.seat

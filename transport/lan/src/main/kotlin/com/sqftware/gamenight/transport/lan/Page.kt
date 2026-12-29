@@ -295,11 +295,12 @@ private fun scripts(): ByteArray {
 // An import beside the module, which one made of a blob cannot find: by its name alone, index.html's import map finds it
 internal val NEARBY = Regex("""(from|import) '\./([\w-]+\.js)'""")
 
-/** What each picture on a card is called, in the order they are on their deck's sheet, how many that has across and down, the decks with nothing in the corners of their cards, those a hand can be shuffled of, the backs that are scanned, and how many pictures of tokens each sheet of them has room for, across and down, which of all those are solid, and which show another as it is turned so far. */
+/** What each picture on a card is called, in the order they are on their deck's sheet, how many that has across and down, the decks with nothing in the corners of their cards, how much of a card is its name, those a hand can be shuffled of, the backs that are scanned, and how many pictures of tokens each sheet of them has room for, across and down, which of all those are solid, and which show another as it is turned so far. */
 private val prints get() = """
     export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
     export const SHEETS = { ${Print.sheets.keys.joinToString { deck -> Print.sheet(deck).let { (across, down) -> "$deck: ['${deck.picture}', $across, $down]" } }} };
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
+    export const HEADS = { ${Deck.entries.filter { it.head > 0 }.joinToString { "$it: ${it.head}" }} };
     export const PAGES = [${Paper.entries.filter { it.isPage }.joinToString { "'$it'" }}];
     export const SHUFFLED = [${Deck.entries.filter { it.isShuffled }.joinToString { "'$it'" }}];
     export const BACKS = { ${Deck.entries.mapNotNull { deck -> deck.back?.let { "$deck: { set: '${it.set}', card: '${it.card}', isWide: ${it.isWide} }" } }.joinToString()} };

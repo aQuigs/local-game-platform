@@ -27,7 +27,8 @@ private const val PICKED_UP = 0.25f
 class Turning(private val was: Piece, private val after: Int, private val isStuck: Boolean = false) {
     private val part = Animatable(0f)
 
-    private val isOver by derivedStateOf { part.value >= 0.5f }
+    /** Whether its other side is up by now. */
+    val isOver by derivedStateOf { part.value >= 0.5f }
 
     val isDone by derivedStateOf { part.value >= 1f }
 

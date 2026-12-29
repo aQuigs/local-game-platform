@@ -163,7 +163,13 @@ const isRace = () => offered.raced?.size > 0;
 
 const pileOf = (key) => line.state.showing?.view.piles.find(({ id }) => keyOf(id) === key);
 
-lookClosely(isRace, pileOf);
+// What there is to read on the back of a card, if anything, as the app's `noteOn`
+const noteOn = ({ dataset }) => line.state.place?.guide?.notes?.[dataset.print];
+
+// Whether a move of one's own shows that the host has not answered yet
+const isAhead = () => Boolean(line.state.showing?.unsure);
+
+lookClosely(isRace, isAhead, pileOf, noteOn);
 
 const line = new Line(changed, drawn, (match, missed) => lastMove.fillIn(match, missed));
 
@@ -856,7 +862,7 @@ addEventListener('hashchange', () => location.href !== stayed && location.reload
 
 /** What closes that which is open over the table, the topmost first, as the app's back has it, if anything is. */
 function closing() {
-    const shown = document.querySelector('.replay .close, .overview .main');
+    const shown = document.querySelector('.closeup.stays') ?? document.querySelector('.replay .close, .overview .main');
 
     return [
         isLeaving && act.stay,

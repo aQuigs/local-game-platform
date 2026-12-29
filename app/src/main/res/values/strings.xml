@@ -237,6 +237,7 @@
     <string name="how_to_play_first">First time playing %1$s?</string>
     <string name="tip_hold_card">Hold a card to see it large</string>
     <string name="tip_hold_piece">Hold a piece to see it large</string>
+    <string name="closeup_close">Put it back</string>
     <string name="tip_star">Star a game to add it to Favorites</string>
 
     <string name="access_title">Allow nearby devices</string>

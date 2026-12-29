@@ -66,6 +66,9 @@ class KickbackContractTest : CardGameContract<KickbackState>(Kickback) {
 
     override fun checks(playthrough: Playthrough<KickbackState>) = super.checks(playthrough) + ::aHandIsBackToItsSizeBetweenTurns
 
+    /** While the goals are chosen, they have the room of all that is put out for play. */
+    override fun isOutOfSight(state: KickbackState, pile: PileId) = pile.seat == null && state.ready.size < state.progress.size
+
     private fun aHandIsBackToItsSizeBetweenTurns(match: Match<KickbackState>, told: String) {
         val state = match.state
         val size = if (match.seats.size > 3) 8 else 9
@@ -332,6 +335,24 @@ class KickbackTest {
         assertTrue(all.goalsSeen(b, by = c).pieces.none { it == null })
         all.assertTold("starts", all.turn)
         assertEquals(listOf(all.turn), seats(3).filter { all.moves(it).isNotEmpty() })
+    }
+
+    @Test
+    fun theDeckAndTheDiscardsComeOutOnceEveryoneIsReady() {
+        val ordering = start(2)
+        val all = ordering.copy(ready = seats(2).toSet())
+        fun KickbackState.shared() = Kickback.view(this, a).piles.map { it.id }.filter { it.seat == null }
+
+        assertEquals(emptyList<PileId>() to listOf(deck, discard, lastSet, spent), ordering.shared() to all.shared())
+    }
+
+    @Test
+    fun everyGoalSaysWhatItsPictureDoesNot() {
+        val notes = Kickback.notes(Rules.DEFAULT)
+
+        assertEquals(Goal.entries.map { it.card(LONG) }.toSet(), notes.keys)
+        assertEquals(listOf("Any mix of J, Q and K.", "Aces don't count."), notes[FOUR_FACE_CARDS.card(LONG)])
+        assertEquals("Any four cards of the same suit.", Kickback.notes(Rules.DEFAULT.with(Kickback.shortOption, true)).getValue(FLUSH.card(SHORT)).single())
     }
 
     @Test
@@ -819,7 +840,21 @@ class KickbackTest {
         assertEquals(listOf(1, 0), told.line("Players knocked back"))
         assertEquals(listOf(0, 1), told.line("Goals lost"))
         assertEquals(listOf(1, 0), told.line("Turns with two or more goals finished"))
-        assertEquals("whoever won is on none", listOf(null, 1), told.line("Current goal at the end"))
+    }
+
+    @Test
+    fun aChartShowsHowManyGoalsEachHasFinishedAfterEachTurn() {
+        val start = game("8S 8D KH KC 7H 7C 7S 2C 2D", "9S JH KS 3H 4D JD 5H 6H 7D", progress = listOf(on(TWO_PAIR, finished = 3), on(TWO_PAIR, finished = 1)), stock = "9H 3D 2S 3S 4S 5C 6D 10C JS QC")
+        val moves = mutableListOf<Pair<Seat, Move>>()
+        fun KickbackState.doing(move: Move) = making(move).also { moves += turn to move }
+        fun KickbackState.drawingAll() = generateSequence(this) { if (it.draws > 0) it.doing(it.moves().last()) else null }.last()
+
+        val theirs = start.doing(start.play("8S 8D KH KC")).doing(Move.Say("Draw 4 & end turn")).drawingAll()
+        val again = theirs.doing(theirs.play("3H 4D", "Discard 2 & end turn", to = discard)).drawingAll()
+        again.doing(again.play("7H 7C 7S 2C 2D"))
+
+        val chart = checkNotNull(Kickback.results(start, 2, *moves.toTypedArray()).chart)
+        assertEquals(listOf(setOf(a) to listOf(3, 4, 4, 5), setOf(b) to listOf(1, 0, 0, 0)), chart.courses.map { it.side to it.points })
     }
 
     @Test

@@ -33,9 +33,8 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     ),
     Lesson(
         "With two or three players, everyone gets ${handOf(2)} cards. With four or more, everyone gets ${handOf(4)}${rules[decksOption].let { if (it == 1) ", from more decks" else ". ${capitalized(numeral(it))} decks are used" }}. " +
-            "One card is turned up to start the discards, and chance picks who goes first. " +
             (if (rules.areAllShared) "Look at your cards, then put your goals in order: " else "Look at your cards, then tap two of the four optional goals to pick them, or tap one again to put it back. Put your five goals in order: ") +
-            "tap a goal, then the one to swap it with, or drag it there. Nobody sees your ${if (rules.areAllShared) "" else "goals or their "}order until everyone has tapped Ready. The first goal you haven't finished is your current goal.",
+            "tap a goal, then the one to swap it with, or drag it there. Hold a goal to read what counts for it. During the game, a tap shows that too. Nobody sees your ${if (rules.areAllShared) "" else "goals or their "}order until everyone has tapped Ready. Then one card is turned up to start the discards, and chance picks who goes first. The first goal you haven't finished is your current goal.",
         title = "The start",
         shows = picking(rules).takeIf { !rules.areAllShared },
     ),

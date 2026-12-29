@@ -384,6 +384,7 @@ private fun OpenTable(
         next,
         touches.piles,
         drawn,
+        isCovered = closeup::stays,
         isScrolled = { it == drawn.scrolling || plan.scrolls && it.seat != null && it.seat != plan.near.seat },
     ) { positions, raised ->
         handling?.numbers?.let { numbers -> handle { it.put(positions.map(numbers::get), it.up + raised.map(numbers::get)) } } ?: arrange(positions)
@@ -395,7 +396,7 @@ private fun OpenTable(
         LiftPicked(pick?.positions.orEmpty().mapTo(mutableSetOf(), numbers::get), ::handle)
     }
 
-    BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, drawn).dragging(drawn.drag, ground, touches.piles).followingStrays(drawn), Alignment.Center) {
+    BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, touches, drawn).dragging(drawn.drag, ground, touches.piles).followingStrays(drawn), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)
 
         Marked(marks, beside, Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = Margin, top = Margin, end = Margin, bottom = Gap)) {
