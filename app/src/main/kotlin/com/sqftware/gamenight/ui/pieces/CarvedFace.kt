@@ -55,6 +55,10 @@ private fun slanted(vararg colors: Long) = Brush.linearGradient(colors.map(::Col
 private val ivory = Material(turned(0xFFC2AB7C, 0xFFF0E5CB, 0xFFFFFDF5, 0xFFEAD9B4, 0xFF8F7A4E), edge = Color(0xFF5C4A26), shine = Color(0xFF8F7A4E))
 private val ebony = Material(turned(0xFF171415, 0xFF4A4443, 0xFF8A8280, 0xFF3A3535, 0xFF080707), edge = Color.Black, shine = Color(0xFFB5ADAA))
 private val cherry = Material(turned(0xFF5A0D10, 0xFFA8323A, 0xFFDD7C7C, 0xFF982731, 0xFF45070B), edge = Color(0xFF350407), shine = Color(0xFFEBA9A4))
+private val blue = Material(turned(0xFF080E45, 0xFF2336A8, 0xFF7F8FE6, 0xFF182894, 0xFF050930), edge = Color(0xFF040724), shine = Color(0xFFB4BDF2))
+private val yellow = Material(turned(0xFF9A6503, 0xFFEAA820, 0xFFFFE08A, 0xFFD9930F, 0xFF7A4E00), edge = Color(0xFF5C3A00), shine = Color(0xFFFFF0C0))
+private val green = Material(turned(0xFF003F33, 0xFF018A6F, 0xFF6FD3BD, 0xFF017A62, 0xFF00332A), edge = Color(0xFF00241D), shine = Color(0xFFB0E8DB))
+private val gray = Material(turned(0xFF3F4245, 0xFF8A8F94, 0xFFC9CDD1, 0xFF7C8186, 0xFF2E3033), edge = Color(0xFF26282A), shine = Color(0xFFE4E7EA))
 private val sapphire = Material(slanted(0xFF7FB2EA, 0xFF2F6FC0, 0xFF153F7C), edge = Color(0xFF0C2A55), shine = Color(0x88FFFFFF))
 private val coral = Material(slanted(0xFFF29A8F, 0xFFC8372C, 0xFF7D130E), edge = Color(0xFF56100B), shine = Color(0x88FFFFFF))
 
@@ -62,10 +66,14 @@ internal val boardPictures by lazy { picturesIn(BoardPictures.carved) }
 
 private fun drawing(name: String, material: Material) = boardPictures.getValue(name).drawnIn(material, material::paints)
 
-private val PieceColor.wood get() = when (this) {
+private val PieceColor.material get() = when (this) {
     PieceColor.WHITE -> ivory
+    PieceColor.BLACK -> ebony
     PieceColor.RED -> cherry
-    else -> ebony
+    PieceColor.BLUE -> blue
+    PieceColor.YELLOW -> yellow
+    PieceColor.GREEN -> green
+    PieceColor.GRAY -> gray
 }
 
 /** As [Card.spoken][spoken]. */
@@ -76,7 +84,7 @@ fun Chessman.spoken(): String = "${color.word} ${role.word.lowercase()}"
 fun ChessmanFace(man: Chessman, width: Dp, modifier: Modifier, said: String?, down: Boolean) {
     val turn by animateFloatAsState(if (down) 90f else 0f, tween(FALL_MILLIS, delayMillis = FALL_LATER_MILLIS, easing = FastOutLinearInEasing))
 
-    CarvedFace(drawing("MAN_${man.role}", man.color.wood), width, modifier, said, Modifier.graphicsLayer { rotationZ = turn })
+    CarvedFace(drawing("MAN_${man.role}", man.color.material), width, modifier, said, Modifier.graphicsLayer { rotationZ = turn })
 }
 
 /** One mark [width] wide, as [PlayingCard] is one card. */

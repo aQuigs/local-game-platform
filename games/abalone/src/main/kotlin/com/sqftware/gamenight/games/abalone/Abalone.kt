@@ -34,7 +34,6 @@ import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.partners
-import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
@@ -161,7 +160,7 @@ object Abalone : Game<AbaloneState> {
 
     /** The first to push off enough wins, and with three, the others are placed by how near they came. */
     override fun outcome(state: AbaloneState): Outcome? = with(state) {
-        if (players == 3 && winners.isNotEmpty()) placedByHighest(players) { if (it in winners) Int.MAX_VALUE else pushedOff(it) } else teams.wonBy(winners)
+        if (players == 3) wonBy(winners, players) { pushedOff(it) } else teams.wonBy(winners)
     }
 
     override val resigning = Resigning<AbaloneState>(room = { it.stepping == null && !it.talk.isOffered }) { state, by -> state.copy(winners = state.team(by)) }

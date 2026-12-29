@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+Draws the board of chess for four: a cross, as real ones are, in the woods and the frame of the app's usual one. tools/vectors.py writes it to app/src/main/res/raw/chess_for_four.svg, all of it in
+cells of PrintedBoard.CHESS_FOR_FOUR, whose outlines are worked out in Outline.kt by the same SQUARE and MARGIN.
+-->
+<meta charset="utf-8">
+<body style="margin: 0; background: #1d5c3f">
+<script type="module">
+// Of the board, in its cells, and how many pixels there are to one
+const WIDE = 200, PIXELS = 5;
+
+const SQUARES = 14, ARM = 3, SQUARE = 14, MARGIN = 2;
+
+// As the squares of the usual board come out on its walnut
+const LIGHT = '#c8ae83', DARK = '#7f5536', RIDGE = '#38230f';
+
+const range = (many, each) => Array.from({ length: many }, (_, at) => each(at));
+const at = (squares) => MARGIN + SQUARE * squares;
+const isOn = (column, row) => [column, row].some((each) => each >= ARM && each < SQUARES - ARM);
+
+const canvas = Object.assign(document.createElement('canvas'), { width: WIDE * PIXELS, height: WIDE * PIXELS, title: 'chess_for_four' });
+document.body.append(canvas);
+const g = canvas.getContext('2d');
+g.scale(PIXELS, PIXELS);
+
+function trace(points) {
+    g.beginPath();
+    points.forEach((point, index) => (index ? g.lineTo(...point) : g.moveTo(...point)));
+    g.closePath();
+}
+
+function fill(style) { g.fillStyle = style; g.fill(); }
+
+/** Its corners in turn, by those of the upper left one, each as far from the left and from the top. */
+const turned = (points) => range(4, (quarters) => points.map((point) => range(quarters, () => 0).reduce(([x, y]) => [WIDE - y, x], point))).flat();
+
+/** The cross with so much of a frame around it. */
+const cross = (frame) => turned([[at(0) - frame, at(ARM) - frame], [at(ARM) - frame, at(ARM) - frame], [at(ARM) - frame, at(0) - frame]]);
+
+trace(cross(MARGIN));
+fill(RIDGE);
+trace(cross(0));
+fill(LIGHT);
+
+// As dark as a1 would be if it were there
+g.beginPath();
+range(SQUARES, (column) => range(SQUARES, (row) => {
+    if (isOn(column, row) && (column + row) % 2 === 1) g.rect(at(column), at(row), SQUARE, SQUARE);
+}));
+fill(DARK);
+</script>

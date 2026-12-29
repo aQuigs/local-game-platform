@@ -3,15 +3,10 @@ package com.sqftware.gamenight.games.chess
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Square
-import com.sqftware.gamenight.table.cellAt
 
 /** How many ranks each army has of its own. */
 private const val RANKS = 4
-
-/** How wide a man is, in cells of the board. */
-private const val MAN = 13
 
 /** One of the four ways along the ranks and files, as seen by the army that a square belongs to. */
 private enum class Way { AHEAD, RIGHT, BACK, LEFT }
@@ -116,10 +111,7 @@ internal object Hexagon : Board {
         }
     }
 
-    override fun turned(army: PieceColor) = (-armies.indexOf(army)).mod(3)
-
     override fun cell(square: Square, army: PieceColor): PilePlace.Cell = cells.getValue(army).getValue(square)
 
-    // For every view needs all of them
-    private val cells by lazy { armies.associateWith { army -> squares.associateWith { print.cellAt(it.name, MAN, MAN, turned = turned(army)).copy(shade = Shade.OUTLINED) } } }
+    private val cells by lazy { cellsOn(print, man = 13) }
 }
