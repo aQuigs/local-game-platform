@@ -30,8 +30,8 @@ private val ebony = Turned(listOf(Color(0xFF6E6866), Color(0xFF353133), Color(0x
 
 private val PieceColor.turned get() = when (this) {
     PieceColor.WHITE -> ivory
-    // None is gray
-    PieceColor.BLACK, PieceColor.GRAY -> ebony
+    // None is in the others
+    PieceColor.BLACK, PieceColor.GRAY, PieceColor.BLUE, PieceColor.GREEN -> ebony
     PieceColor.RED -> lacquer
     PieceColor.YELLOW -> amber
 }

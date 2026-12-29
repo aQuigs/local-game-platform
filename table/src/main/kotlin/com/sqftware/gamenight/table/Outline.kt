@@ -49,6 +49,18 @@ private val parcheesi by lazy { outlinesIn("board/parcheesi.txt") }
 private val peggame by lazy { outlinesIn("board/peggame.txt") }
 private val chessForThree by lazy { outlinesIn("board/chess_for_three.txt") }
 
+/** Fourteen squares each way without three by three at each corner, as `tools/fourchess.html` draws them. */
+private val chessForFour by lazy {
+    val (margin, side) = 10 to 70
+    val arms = 3..10
+
+    SquareBoard(14).squares.filter { it.column in arms || it.row in arms }.associate { square ->
+        val (left, top) = margin + side * square.column to margin + side * (13 - square.row)
+
+        square.name to Outline(listOf(Point(left, top), Point(left + side, top), Point(left + side, top + side), Point(left, top + side)))
+    }
+}
+
 private fun outlinesIn(path: String): Map<String, Outline> = stock(path).associate { line ->
     val words = line.split(' ')
 
@@ -63,6 +75,7 @@ val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
     PrintedBoard.PARCHEESI -> parcheesi
     PrintedBoard.PEGGAME -> peggame
     PrintedBoard.CHESS_FOR_THREE -> chessForThree
+    PrintedBoard.CHESS_FOR_FOUR -> chessForFour
     else -> emptyMap()
 }
 

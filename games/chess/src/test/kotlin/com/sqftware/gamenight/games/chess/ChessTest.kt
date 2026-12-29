@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,6 +36,7 @@ class ChessTest : GameContract<ChessState>(Chess) {
     private val ann = Seat(0)
     private val bob = Seat(1)
     private val cat = Seat(2)
+    private val dan = Seat(3)
 
     override fun choose(snapshot: Snapshot, random: Random): Move = snapshot.playingOn(random, oneIn = 50)
 
@@ -73,9 +75,20 @@ class ChessTest : GameContract<ChessState>(Chess) {
     /** With Ann as white. */
     private fun game(written: String) = ChessState(ann, position(written), said = null)
 
-    /** With Ann as white, Bob as red and Cat as black, whose men are each written as "Ke1" is. */
-    private fun three(white: String, red: String, black: String, turn: PieceColor = PieceColor.WHITE, unmoved: Set<Square> = emptySet()) =
-        ChessState(ann, Position(men(white, PieceColor.WHITE) + men(red, PieceColor.RED) + men(black, PieceColor.BLACK), turn, unmoved, ground = Ground.HEXAGON), said = null)
+    /** With Ann as white, Bob as red and Cat as black. */
+    private fun three(white: String, red: String, black: String, turn: PieceColor = PieceColor.WHITE, unmoved: Set<Square> = emptySet()) = on(Ground.HEXAGON, listOf(white, red, black), turn, unmoved)
+
+    /** With Ann as red, Bob as blue, Cat as yellow and Dan as green, alone or with Ann and Cat against the others. Whoever has no king is out. */
+    private fun four(red: String, blue: String, yellow: String, green: String, inTeams: Boolean = false) =
+        on(Ground.of(4, inTeams), listOf(red, blue, yellow, green), PieceColor.RED)
+
+    /** With the men of each of the [armies] written as "Ke1" is. */
+    private fun on(ground: Ground, armies: List<String>, turn: PieceColor, unmoved: Set<Square> = emptySet()) =
+        ChessState(ann, Position(ground.board.armies.zip(armies).flatMap { (color, text) -> men(text, color).toList() }.toMap(), turn, unmoved, ground = ground), said = null)
+
+    private val ChessState.scores get() = seats(4).map { points.getValue(setOf(it)) }
+
+    private fun ChessState.scored(vararg points: Int) = copy(points = seats(4).associate { setOf(it) to points[it.index] })
 
     private fun ChessState.laidDown() = Chess.view(this, ann).piles.filter { 0 in it.faded }.mapTo(mutableSetOf()) { it.id.name }
 
@@ -228,7 +241,7 @@ class ChessTest : GameContract<ChessState>(Chess) {
 
     @Test
     fun aPawnOnTheLastRowBecomesWhatItsPlayerSays() {
-        val arrived = game("8/P6k/8/8/8/8/8/4K3 w - -").go("a7 a8")
+        val arrived = game("8/P5pk/8/8/8/8/8/4K3 w - -").go("a7 a8")
 
         assertEquals(ann, arrived.turn)
         assertEquals(Chess.promotions.values.toList(), Chess.legalMoves(arrived, ann))
@@ -237,6 +250,7 @@ class ChessTest : GameContract<ChessState>(Chess) {
         val promoted = arrived.make(Chess.promotions.getValue(ChessRole.KNIGHT))
         assertEquals(Chessman(ChessRole.KNIGHT, PieceColor.WHITE), promoted.on("a8"))
         assertEquals(bob, promoted.turn)
+        assertNull(promoted.said)
     }
 
     @Test
@@ -438,6 +452,156 @@ class ChessTest : GameContract<ChessState>(Chess) {
         val start = Chess.start(3, Rules.DEFAULT, seed = 1)
 
         assertTrue(Chess.legalMoves(start, start.turn).all { it is Move.Play })
+    }
+
+    @Test
+    fun fourStartOnTheArmsOfACrossWithEachKingAcrossFromAQueen() {
+        val start = Position.on(Ground.CROSS)
+        fun names(role: ChessRole) = start.board.armies.map { army -> start.men.entries.single { it.value == Chessman(role, army) }.key.name }
+
+        assertEquals(160, start.board.squares.size)
+        assertEquals(listOf("h1", "a7", "g14", "n8"), names(ChessRole.KING))
+        assertEquals(listOf("g1", "a8", "h14", "n7"), names(ChessRole.QUEEN))
+        assertEquals(listOf(20, 395, 7_800), (1..3).map { start.ways(it) })
+    }
+
+    @Test
+    fun withFourEachSeesItsOwnMenNearestAndAllGoClockwise() {
+        val start = Chess.start(4, Rules.DEFAULT, seed = 5)
+        val near = seats(4).map { seat -> Chess.view(start, seat).piles.filter { (it.pieces.singleOrNull() as? Chessman)?.color == start.color(seat) }.mapTo(mutableSetOf()) { it.place } }
+
+        assertEquals(1, near.toSet().size)
+        assertEquals(List(4) { Seat((start.white.index + it) % 4) }, listOf(start, start.go("e2 e4"), start.go("e2 e4", "b5 c5"), start.go("e2 e4", "b5 c5", "e13 e12")).map { it.turn })
+    }
+
+    @Test
+    fun aloneEachManTakenScoresWhatItIsWorthAndNothingOnceItsArmyIsOut() {
+        val worth = ChessRole.entries.associateWith { role -> four("Kh1 Rd5", "Ka8 ${role.letter}d9".takeIf { role != ChessRole.KING } ?: "Kd9", "Kg14", "Kn7").go("d5 d9").scores }
+        assertEquals(mapOf(ChessRole.PAWN to 1, ChessRole.KNIGHT to 3, ChessRole.BISHOP to 5, ChessRole.ROOK to 5, ChessRole.QUEEN to 9, ChessRole.KING to 20), worth.mapValues { it.value[0] })
+
+        val out = four("Kh1 Rd5", "Kd9 Rd11", "Kg14", "Kn7").go("d5 d9")
+        assertEquals(Notice("takes Blue's king, for 20 points", ann), out.said)
+        assertEquals(Chessman(ChessRole.ROOK, PieceColor.GRAY), out.on("d11"))
+        assertEquals("blue has no turn any more", cat, out.turn)
+        assertEquals(20, out.go("g14 f14", "n7 n6", "d9 d11").scores[0])
+
+        val pinned = four("Kh1 Rh5", "Kd5 Rm5", "Kg14 Rh14", "Kn7").run { copy(position = position.without(PieceColor.BLUE)) }
+        assertEquals("not even a king that is out can be taken by a man that is pinned", setOf('h'), pinned.steps("h5").mapTo(mutableSetOf()) { it.first() })
+    }
+
+    @Test
+    fun aloneAPawnIsAQueenInTheMiddleOfTheBoardWorthOnlyAPawn() {
+        val crowned = four("Kh1 Ph7", "Ka5", "Kg14", "Kn7 Rn8").go("h7 h8")
+        assertEquals(Chessman(ChessRole.QUEEN, PieceColor.RED), crowned.on("h8"))
+        assertEquals(bob, crowned.turn)
+
+        assertEquals(listOf(0, 0, 0, 1), crowned.go("a5 a6", "g14 f14", "n8 h8").scores)
+        assertEquals("wherever it goes", listOf(0, 0, 0, 1), crowned.go("a5 a6", "g14 f14", "n8 m8", "h8 i8", "a6 a5", "f14 e14", "m8 i8").scores)
+
+        val onto = four("Kh1 Pg7", "Kh8", "Kd14", "Kn4").go("g7 h8")
+        assertEquals("also where it takes a king", Chessman(ChessRole.QUEEN, PieceColor.RED), onto.on("h8"))
+        assertEquals(listOf(20, 0, 0, 0), onto.scores)
+    }
+
+    @Test
+    fun aloneACheckmateScoresAndPutsAnArmyOutWhileTheOthersPlayOn() {
+        val mated = four("Kh1 Rb11 Rd10", "Ka4 Pg9", "Kg14", "Kn7").go("d10 a10")
+
+        assertNull(Chess.outcome(mated))
+        assertEquals(listOf(20, 0, 0, 0), mated.scores)
+        assertEquals(Notice("checkmates Blue, for 20 points", ann), mated.said)
+        assertEquals(cat, mated.turn)
+        assertEquals(setOf(PieceColor.GRAY), listOf("a4", "g9").mapTo(mutableSetOf()) { (mated.on(it)!!.color) })
+        assertEquals("the king is laid down", setOf("a4"), mated.laidDown())
+
+        val long = four("Kh1 Rb11 Rd10", "Ka4", "Kg14", "Kn7").copy(quiet = 150).go("d10 a10")
+        assertNull("fewer who are left don't make it a draw at once", Chess.outcome(long))
+    }
+
+    @Test
+    fun aloneWhoeverCannotMoveIsOutButScoresForIt() {
+        val stuck = four("Kh1 Rb11 Rd7", "Ka4", "Kg14", "Kn7").go("d7 d5")
+
+        assertEquals(listOf(0, 20, 0, 0), stuck.scores)
+        assertEquals(Notice("can't move, for 20 points", bob), stuck.said)
+        assertEquals(cat, stuck.turn)
+    }
+
+    @Test
+    fun aloneCheckingMoreThanOneKingAtOnceScores() {
+        val knight = four("Kh1 Nf8", "Kd8", "Kg9", "Kn7").go("f8 e10")
+        assertEquals(5, knight.scores[0])
+        assertEquals(Notice("checks 2 kings, for 5 points", ann), knight.said)
+
+        assertEquals(1, four("Kh1 Qi6", "Ke9", "Kh9", "Kn7").go("i6 e6").scores[0])
+        assertEquals(20, four("Kd1 Ng5", "Kf6", "Kg9", "Kj8").go("g5 h7").scores[0])
+        assertEquals(0, four("Kh1 Qi6", "Ke9", "Kg14", "Kn7").go("i6 e6").scores[0])
+    }
+
+    @Test
+    fun aloneTheMostPointsWinOnceOneIsLeft() {
+        val over = four("Kh1 Rb11 Rd10", "Ka4", "", "").scored(0, 0, 30, 5).go("d10 a10")
+
+        assertEquals(listOf(20, 0, 30, 5), over.scores)
+        assertEquals(outcomeOf(listOf(setOf(cat), setOf(ann), setOf(dan), setOf(bob))), Chess.outcome(over))
+        assertEquals(Notice("wins with 30 points", cat), over.said)
+    }
+
+    @Test
+    fun aloneADrawScoresForEveryoneStillIn() {
+        val drawn = four("Kh1", "Ka8 Pi2", "", "").scored(0, 0, 11, 0).go("h1 i2")
+
+        assertEquals(listOf(11, 10, 11, 0), drawn.scores)
+        assertEquals(outcomeOf(listOf(setOf(ann, cat), setOf(bob), setOf(dan))), Chess.outcome(drawn))
+        assertEquals(Notice("It's a draw, with too little left to win. That's 10 points each, and it's a tie at 11"), drawn.said)
+    }
+
+    @Test
+    fun nobodyGivesUpAWinOfSomeoneWhoIsOut() {
+        val two = four("Kh1 Rb11", "Ka8", "", "")
+
+        assertTrue(Chess.resigning.room(two.scored(5, 0, 3, 0)))
+        assertFalse(Chess.resigning.room(two.scored(5, 0, 60, 0)))
+    }
+
+    @Test
+    fun aloneAnArmyThatIsOutIsWorthNothingNotEvenAQueenThatWasAPawn() {
+        val crowned = four("Kh1 Qh8", "Ka5", "Kg14 Rh14", "Kn7").run { copy(position = position.without(PieceColor.RED).copy(turn = PieceColor.YELLOW), crowned = setOf(square("h8"))) }
+
+        assertEquals(listOf(0, 0, 0, 0), crowned.go("h14 h8").scores)
+    }
+
+    @Test
+    fun aloneTheWinCanBeClaimedOnceNoCheckmateCouldTakeItAway() {
+        fun claimed(vararg points: Int) = four("Kh1 Rb11", "Ka8", "", "").scored(*points).let { state -> Move.Say("Claim the win").takeIf { it in Chess.legalMoves(state, ann) }?.let { state.make(it) } }
+
+        assertNull(claimed(20, 0, 0, 0))
+        assertNull(claimed(21, 0, 21, 0))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(cat), setOf(bob, dan))), claimed(21, 0, 20, 0)?.let(Chess::outcome))
+        assertTrue(Move.Say("Claim the win") !in Chess.legalMoves(four("Kh1", "Ka8", "Kg14", "").scored(50, 0, 0, 0), ann))
+    }
+
+    @Test
+    fun partnersNeitherTakeNorCheckEachOtherAndWinTogether() {
+        val rules = Rules.DEFAULT.with(Chess.teamsOption, true)
+        assertEquals(Ground.CROSS_IN_TEAMS, Chess.start(4, rules, seed = 1).position.ground)
+        assertEquals(setOf(cat), Chess.view(four("Kh1", "Ka8", "Kg14", "Kn7", inTeams = true), ann).partners)
+
+        val beside = four("Kh1 Rg2", "Ka8", "Kg14", "Kn7", inTeams = true)
+        assertEquals("up to its partner's king, but not onto it", "g13", beside.steps("g2").maxBy { square(it).row })
+        assertTrue(beside.position.checking(PieceColor.YELLOW).isEmpty())
+
+        val won = four("Kh1 Rb11 Rd10", "Ka4", "Kg14", "Kn7", inTeams = true).go("d10 a10")
+        assertEquals(listOf(setOf(ann, cat), setOf(bob, dan)).wonBy(setOf(ann, cat)), Chess.outcome(won))
+        assertEquals(Notice("and partner win by checkmate", ann), won.said)
+    }
+
+    @Test
+    fun partnersPawnsAreAskedWhatTheyBecomeBeforeTheOtherSide() {
+        val start = four("Kh1 Ph7 Pj10", "Ka4", "Kg14", "Kn5", inTeams = true)
+
+        assertNull(start.go("h7 h8").promoting)
+        assertEquals(square("j11"), start.go("j10 j11").promoting)
     }
 
     @Test

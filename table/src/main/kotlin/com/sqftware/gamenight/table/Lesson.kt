@@ -45,6 +45,16 @@ data class Scene(val table: TableView, val caption: String = "", val next: Table
 fun laid(pieces: List<Piece?>, layout: PileLayout = PileLayout.ROW, kind: PieceKind = PieceKind.CARD, deck: Deck = Deck.PLAYING) =
     TableView(listOf(PileView(PileId("laid"), "Laid", layout, pieces, kind = kind)), deck = deck)
 
+/** What each of these [pieces] is [worth], which are read out by their [names][name]. */
+fun <P : Piece> worths(pieces: List<P>, kind: PieceKind, name: (P) -> String, worth: (P) -> Int): Illustration {
+    val worths = pieces.associateWith { points(worth(it)) }
+
+    return Illustration(worths.map { (piece, points) -> Scene(laid(listOf(piece), kind = kind), points) }, worths.entries.joinToString(" ") { (piece, points) -> "A ${name(piece)} is worth $points." })
+}
+
+/** So many points in words. */
+fun points(count: Int): String = if (count == 1) "1 point" else "$count points"
+
 /** These dominoes for a [Scene]: end to end, with any double across the line. */
 fun endToEnd(tiles: List<Domino>): TableView {
     val starts = tiles.runningFold(0) { at, tile -> at + if (tile.isDouble) 1 else 2 }

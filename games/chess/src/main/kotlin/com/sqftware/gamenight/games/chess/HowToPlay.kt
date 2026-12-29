@@ -4,7 +4,9 @@ import com.sqftware.gamenight.table.ChessRole
 import com.sqftware.gamenight.table.Chessman
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceColor
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
@@ -13,6 +15,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.part
 import com.sqftware.gamenight.table.square
+import com.sqftware.gamenight.table.worths
 import kotlin.random.Random
 
 internal fun lessons(rules: Rules) = listOfNotNull(
@@ -27,12 +30,12 @@ internal fun lessons(rules: Rules) = listOfNotNull(
         title = "How the pieces move",
         shows = moves,
     ),
-    Lesson("White goes first, and each turn is one move. Tap a piece and then the square to move it to, or drag it there.", title = "Your turn"),
+    Lesson("White goes first, or red with four players, and each turn is one move. Tap a piece and then the square to move it to, or drag it there.", title = "Your turn"),
     Lesson("A pawn can go two squares on its first move. When a pawn gets to the far side of the board, it becomes a queen, or a rook, bishop or knight if you like.", title = "Pawns"),
     Lesson("If your king is attacked, it's in check, and your next move has to stop that. You can never leave your king in check, or move it into check.", title = "Check"),
     Lesson(
         if (rules[Chess.chess960]) {
-            "Once a game, you can move your king onto one of your rooks to castle. They end up where they would in regular chess: the king on the g-file with the rook on the f-file, or the king on the c-file with the rook on the d-file. " +
+            "Once a game, you can move your king onto one of your rooks to castle. They end up where they would in regular chess: the king on the g-file with the rook on the f-file, or the king on the c-file with the rook on the d-file. With more than two players, your own files are a to h from your left. " +
                 "Neither can have moved before, and no other piece can stand where either goes or crosses. The king can't be in check, or cross or land on a square that is attacked."
         } else {
             "Once a game, you can move your king two squares toward one of your rooks, and that rook goes to the other side of the king. Neither the king nor that rook can have moved before, and no piece can stand between them. The king can't be in check, or cross a square that is attacked."
@@ -61,7 +64,30 @@ internal fun lessons(rules: Rules) = listOfNotNull(
         title = "Pawns with three players",
         shows = pawnAbroad,
     ),
-)
+) + if (rules[Chess.teamsOption]) {
+    listOf(
+        Lesson(
+            "You and the player across from you are partners. You can't take each other's pieces. The first checkmate wins the game for both partners, and it's decided when that king's player has to move. You also win if you can take a king. Your pawns are promoted on the last row of the middle of the board, before your partner's part of it.",
+            title = "Four players",
+            shows = four(Ground.CROSS_IN_TEAMS),
+        ),
+    )
+} else {
+    listOf(
+        Lesson(
+            "Everyone plays alone, and the most points win. If you're in checkmate or can't move, you're out. Your pieces turn gray and stay in the way, but they're worth nothing. The game goes on until only one player is left.",
+            title = "Four players",
+            shows = four(Ground.CROSS),
+        ),
+        Lesson(
+            "You score for what you take. A checkmate is worth as much as taking the king, for whoever of those attacking the king moved last. If you can't move but aren't in check, you get ${Chess.KING} points yourself. " +
+                "Checking two kings with one move is worth 5 points, or 1 with a queen, and checking three is worth 20, or 5 with a queen. If the game is a draw, everyone still in it gets ${Chess.DRAW} points. With one other player left, you can claim the win once you lead by more than ${Chess.KING} points.",
+            title = "Points",
+            shows = worths,
+        ),
+        Lesson("With four players, a pawn becomes a queen in the middle of the board, on its eighth row. That queen is worth only 1 point to whoever takes it.", title = "Pawns with four players", shows = crowning),
+    )
+}
 
 private val checkmate get() = Illustration(
     listOf(Scene(Position(white("Rd8") + black("Kg8 Pf7 Pg7 Ph7"), PieceColor.BLACK).also { check(it.isCheckmate) }.part("c6", "h8"))),
@@ -97,7 +123,7 @@ private val enPassant: Illustration get() {
 }
 
 private val three get() = Illustration(
-    later { listOf(Scene(Position.on(Ground.HEXAGON).seen(0 until Hexagon.print.columns, 0 until Hexagon.print.rows))) },
+    later { listOf(Scene(Position.on(Ground.HEXAGON).all)) },
     "The board is a hexagon, with an army along every other side of it: white, then red and then black, clockwise. Each queen starts left of its king.",
 )
 
@@ -109,6 +135,22 @@ private val lines get() = Illustration(
 private val pawnAbroad get() = Illustration(
     later { listOf(Position(white("Pc7") + red("Bd8 Pb7 Nd6"), ground = Ground.HEXAGON).run { going(seen(2..97, 60..121)) }) },
     "A white pawn in red's part of the board can go one square forward, back or sideways, unless another piece stands there. It can take on every diagonal.",
+)
+
+private fun four(ground: Ground) = Illustration(
+    later { listOf(Scene(Position.on(ground).all)) },
+    "The board is a cross, with an army on each arm of it: red, blue, yellow and green, clockwise. Each king starts across from a queen.",
+)
+
+private val worths get() = worths(ChessRole.entries.map { Chessman(it, PieceColor.RED) }, PieceKind.CHESSMAN, name = { it.role.word.lowercase() }, worth = { Chess.run { it.role.worth } })
+
+private val crowning get() = Illustration(
+    later {
+        val before = Position(red("Ke1 Ph7") + men("Ka8", PieceColor.BLUE) + men("Kg14", PieceColor.YELLOW) + men("Kn7", PieceColor.GREEN), PieceColor.RED, ground = Ground.CROSS).state
+
+        listOf(before, checkNotNull(Chess.onward(before.moved("h7", "h8")))).map { Chess.view(it, Seat(0)).part(80..146, 80..120) }.let { (shown, next) -> listOf(Scene(shown, next = next)) }
+    },
+    "A red pawn on its seventh row goes one square forward, and is a queen there.",
 )
 
 /** As in how a game is written down, but for a pawn, which goes without one there. */
@@ -127,8 +169,15 @@ internal fun men(text: String, color: PieceColor): Map<Square, Chessman> = text.
 /** After a move that the rules allow. */
 private fun Position.then(from: String, to: String): Position = after(legal.single { it.from.name == from && it.to.name == to })
 
-/** As white sees it, in these [columns] and [rows] of the board. */
-private fun Position.seen(columns: IntRange, rows: IntRange): TableView = Chess.view(ChessState(Seat(0), this), Seat(0)).part(columns, rows)
+private val Position.state get() = ChessState(Seat(0), this)
+
+private fun ChessState.moved(from: String, to: String) = Chess.choices(this, turn).single { (it.move as? Move.Play)?.run { this.from.name to this.to.name } == from to to }.run { effect(move) }
+
+/** As the first army's player sees it, in these [columns] and [rows] of the board. */
+private fun Position.seen(columns: IntRange, rows: IntRange): TableView = Chess.view(state, Seat(0)).part(columns, rows)
+
+/** All of a printed board. */
+private val Position.all get() = board.print!!.run { seen(0 until columns, 0 until rows) }
 
 /** And from one corner to the other. */
 private fun Position.part(from: String, to: String): TableView {

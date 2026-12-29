@@ -1731,7 +1731,7 @@ button.slideboard { cursor: pointer; }
     @media (max-height: 700px) {
         --rest: 281px;
         &:has(.slides) { --rest: 232px; }
-        &:has(.tsuro, .chess_for_three) { --rest: 303px; }
+        &:has(.tsuro, .chess_for_three, .chess_for_four) { --rest: 303px; }
         /* With no cards and one line for the other player, all the room there is */
         &:has(.battleship, .ocean_grid) { --rest: 248px; }
         &:has(.shelves, .shelf_sets) { --rest: 308px; }
@@ -2433,6 +2433,10 @@ button.strewn .card { pointer-events: auto; }
 .carved svg { display: block; width: 100%; height: 100%; overflow: visible; fill: url(#ivory); stroke: #5c4a26; stroke-width: 1.8; stroke-linejoin: round; filter: drop-shadow(.02em .12em .08em #000a); --shine: #8f7a4e; }
 .carved.BLACK svg { fill: url(#ebony); stroke: #000; --shine: #b5adaa; }
 .carved.RED svg { fill: url(#cherry); stroke: #350407; --shine: #eba9a4; }
+.carved.BLUE svg { fill: url(#blue); stroke: #040724; --shine: #b4bdf2; }
+.carved.YELLOW svg { fill: url(#yellow); stroke: #5c3a00; --shine: #fff0c0; }
+.carved.GREEN svg { fill: url(#green); stroke: #00241d; --shine: #b0e8db; }
+.carved.GRAY svg { fill: url(#gray); stroke: #26282a; --shine: #e4e7ea; }
 .carved.X svg { fill: url(#sapphire); stroke: #0c2a55; --shine: #fff8; }
 .carved.O svg { fill: url(#coral); stroke: #56100b; --shine: #fff8; }
 .shine { fill: none; stroke: var(--shine); stroke-width: 4; stroke-linecap: round; }

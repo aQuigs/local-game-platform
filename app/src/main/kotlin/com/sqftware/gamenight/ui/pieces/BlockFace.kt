@@ -109,7 +109,7 @@ private fun DrawScope.numbers(number: String, text: TextMeasurer, color: Color, 
 internal val PieceColor.plastic: Color? get() = when (this) {
     PieceColor.RED -> Color(0xFFD3302F)
     PieceColor.YELLOW -> Color(0xFFF0C43C)
-    PieceColor.WHITE, PieceColor.BLACK, PieceColor.GRAY -> null
+    PieceColor.WHITE, PieceColor.BLACK, PieceColor.GRAY, PieceColor.BLUE, PieceColor.GREEN -> null
 }
 
 /** Seen from above and in front, so that its top and one side of it show. */
