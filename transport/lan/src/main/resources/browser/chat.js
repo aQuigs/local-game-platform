@@ -1,4 +1,4 @@
-import { h, listed, style } from './dom.js';
+import { h, listed, overlay, style } from './dom.js';
 import { SLOP, follow, swallowClick } from './drag.js';
 import { WEB_ADDRESS } from './links.js';
 
@@ -35,14 +35,17 @@ export function arrivals({ arrival }, act) {
         h('button', { class: 'close', 'aria-label': 'Dismiss', onclick: act.putAway })));
 }
 
-/** Has `node` follow the pointer that went `down` on it to either side, and `letsGo` be told how far that was as it is let go of, and whether that is far enough to go. */
-function swiping(node, down, letsGo) {
+const ASIDE = { far: (from, to) => to.clientX - from.clientX, at: (by) => `${by}px` };
+const DOWNWARD = { far: (from, to) => Math.max(to.clientY - from.clientY, 0), at: (by) => `0px ${by}px` };
+
+/** Has `node` follow the pointer that went `down` on it one `way`, and `letsGo` be told how far that was as it is let go of, and whether that is far enough to go. */
+function swiping(node, down, way, letsGo) {
     let by = 0;
     let isSwiped = false;
-    const lay = () => (node.style.translate = isSwiped ? `${by}px` : '');
+    const lay = () => (node.style.translate = isSwiped ? way.at(by) : '');
 
     const signal = follow(down, (move) => {
-        by = move.clientX - down.clientX;
+        by = way.far(down, move);
         isSwiped ||= Math.abs(by) > SLOP;
         lay();
     }, ({ type }) => {
@@ -56,24 +59,25 @@ function swiping(node, down, letsGo) {
     addEventListener('drawn', lay, { signal });
 }
 
-/** Lets what pops up be swiped away, and the chat from one tab to the next, as in the app. A mouse selects what is said there instead. */
+/** Has `node`, let go of `by` so far one `way`, go on `to` where its close button is clicked, or back. */
+const goOn = (node, way, by, to) => (node.animate({ translate: [way.at(by), way.at(to)] }, GOING).onfinish = () => to && node.querySelector('.close').click());
+
+/** Lets what pops up be swiped away, the chat down by its top, and from one tab to the next, as in the app. A mouse selects what is said there instead. */
 addEventListener('pointerdown', (down) => {
     const popUp = down.target.closest?.('.arrivals > div');
-    if (popUp && !down.button) {
-        swiping(popUp, down, (by, isAway) => {
-            const to = isAway ? Math.sign(by) * innerWidth : 0;
-            popUp.animate({ translate: [`${by}px`, `${to}px`] }, GOING).onfinish = () => to && popUp.querySelector('.close').click();
-        });
-    }
+    if (popUp && !down.button) swiping(popUp, down, ASIDE, (by, isAway) => goOn(popUp, ASIDE, by, isAway ? Math.sign(by) * innerWidth : 0));
+
+    const chat = down.target.closest?.('.chat header')?.parentElement;
+    if (chat && down.pointerType !== 'mouse') swiping(chat, down, DOWNWARD, (by, isAway) => goOn(chat, DOWNWARD, by, isAway ? innerHeight : 0));
 
     const said = down.target.closest?.('.chat:has(.tabs) section > div')?.firstElementChild;
     if (said && down.pointerType !== 'mouse') {
-        swiping(said, down, (by, isAway) => {
+        swiping(said, down, ASIDE, (by, isAway) => {
             const tabs = [...document.querySelectorAll('.chat [role=tab]')];
             const next = isAway && tabs[tabs.findIndex((tab) => tab.matches('[aria-selected=true]')) - Math.sign(by)];
 
             if (next) next.click();
-            else said.animate({ translate: [`${by}px`, '0px'] }, GOING);
+            else goOn(said, ASIDE, by, 0);
         });
     }
 });
@@ -92,7 +96,7 @@ function clear(field) {
     setTimeout(() => field.removeEventListener('input', wipe), ECHO);
 }
 
-/** What everyone says to each other, and those this seat confides in among themselves, beside whatever else is on the page, with the talk that is `open` in view. */
+/** What everyone says to each other, and those this seat confides in among themselves, over whatever else is on the page, with the talk that is `open` in view. */
 export function chatPanel({ place, chat: { everyone, confiding }, returning }, open, act) {
     const mine = me(place);
 
@@ -122,10 +126,10 @@ export function chatPanel({ place, chat: { everyone, confiding }, returning }, o
         );
     }
 
-    return h('aside', { class: 'chat' },
-        h('header', {}, h('strong', {}, 'Chat'), h('button', { onclick: act.chat }, 'Close'), place.match && place.watchers?.length > 0 && h('small', {}, `Watching: ${listed(place.watchers)}`), confiding && h('div', { class: 'tabs', role: 'tablist' }, tab(confiding), tab(everyone))),
+    return overlay(h('aside', { class: 'chat' },
+        h('header', {}, h('strong', {}, 'Chat'), h('button', { class: 'close', 'aria-label': 'Close', onclick: act.chat }), place.match && place.watchers?.length > 0 && h('small', {}, `Watching: ${listed(place.watchers)}`), confiding && h('div', { class: 'tabs', role: 'tablist' }, tab(confiding), tab(everyone))),
         // Each keeps its place and so its field, or what is typed for a few would be left in the one for everyone as `update` makes that of it
         talking(everyone),
         confiding && talking(confiding),
-    );
+    ), act.chat, 'chatting');
 }

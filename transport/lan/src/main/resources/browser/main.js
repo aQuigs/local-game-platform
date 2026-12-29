@@ -897,7 +897,7 @@ addEventListener('keydown', (event) => {
     const { key, ctrlKey, metaKey, altKey, target } = event;
     const presses = ['Enter', ' '].includes(key) && target.closest('button, a');
     if (key === 'Escape') closing()?.();
-    if (key === 'Escape' || reading || isLeaving || ctrlKey || metaKey || altKey || presses || target.matches('input')) return;
+    if (key === 'Escape' || reading || isLeaving || chatting || ctrlKey || metaKey || altKey || presses || target.matches('input')) return;
 
     const name = key.length === 1 ? key.toUpperCase() : key;
     if (!isTyped() || !(offer()?.fill ? /^(.|Enter|Backspace|ArrowUp|ArrowDown)$/ : /^(.|Enter|Backspace)$/).test(name)) return;

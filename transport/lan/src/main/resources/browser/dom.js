@@ -7,7 +7,7 @@ const ABOVE = 8;
 const EDGE = 152;
 
 // What an element answers to, and the timer that what is drawn on it runs by, which are no attributes of it
-const PROPERTIES = ['onclick', 'onkeydown', 'onsubmit', 'onchange', 'oninput', 'timer'];
+const PROPERTIES = ['onclick', 'onpointerdown', 'onkeydown', 'onsubmit', 'onchange', 'oninput', 'timer'];
 
 /** An element. Its children are elements or text, never markup: much of the text is what another player typed. */
 export function h(tag, attributes = {}, ...children) {
@@ -61,8 +61,15 @@ export function sayWhy(box, words) {
     unsay = tip(box, words, REFUSED);
 }
 
+// What the pointer last went down on, as words selected out past the edge of a sheet end in a click beside it
+let pressed;
+
 /** A `sheet` over the whole page, which a click beside it closes, but none on what it says. */
-export const overlay = (sheet, close, looks = '') => h('div', { class: `over ${looks}`, onclick: ({ target }) => { if (target.matches('.over')) close(); } }, sheet);
+export const overlay = (sheet, close, looks = '') => h('div', {
+    class: `over ${looks}`,
+    onpointerdown: ({ target }) => { pressed = target; },
+    onclick: ({ target }) => { if (target === pressed && target.matches('.over')) close(); },
+}, sheet);
 
 /** Something to read over the whole page, with a button to `close` it that stays in view. */
 export const overAll = (title, content, close, looks = '') => overlay(h('section', { class: `sheet ${looks}` }, h('h1', {}, title), content, h('footer', {}, h('button', { class: 'main', onclick: () => close() }, 'Close'))), close);

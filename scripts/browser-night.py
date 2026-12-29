@@ -287,8 +287,19 @@ def chat(bea, cy):
     expect(arrival).to_have_count(0)
     cy.get_by_role("button", name="Chat, 2 unread").click()
 
+    # Words selected out past its edge leave it open, and a click beside it does not
+    draft.fill("Still typ")
+    box = draft.bounding_box()
+    bea.mouse.move(box["x"] + 60, box["y"] + box["height"] / 2)
+    bea.mouse.down()
+    bea.mouse.move(20, box["y"], steps=5)
+    bea.mouse.up()
+    expect(draft).to_have_value("Still typ")
+    bea.mouse.click(20, box["y"])
+    cy.locator(".chat").get_by_role("button", name="Close").click()
+
     for page in (bea, cy):
-        page.locator(".chat").get_by_role("button", name="Close").click()
+        expect(page.locator(".chat")).to_have_count(0)
         expect(page.get_by_role("button", name="Chat", exact=True)).to_be_visible()
 
 
