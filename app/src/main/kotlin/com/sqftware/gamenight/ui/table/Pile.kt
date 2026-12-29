@@ -460,7 +460,8 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
     val turning = rememberTurning(pile, position)
-    val face = turning?.faceOf(piece) ?: piece
+    val rolling = turning?.takeIf { pile.kind.look.rolls && !it.isDone }
+    val face = if (rolling != null) piece else turning?.faceOf(piece) ?: piece
     // A column or a tower is read out by its count and its top piece, and what is strewn about by its count
     val under = pile.place is PilePlace.Cell && when (pile.layout) {
         PileLayout.ROW, PileLayout.SPREAD, PileLayout.SUPPLY, PileLayout.FAN -> false
@@ -489,7 +490,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .then(if (canTouch) Modifier.picking(touch, pile, position, width) else Modifier)
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
-            .then(tumble?.motion ?: turning?.motion ?: Modifier)
+            .then(tumble?.motion ?: rolling?.rolling(isComing = true) ?: turning?.motion ?: Modifier)
             .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false && !pile.isLoose) Modifier else Modifier.tinted(pile.glow[position].takeIf { around == null }, pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner), LocalTableColors.current.dimmed.takeIf { dimmed }))
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier)
             .then(if (position == pile.ringedCard && LocalPremoves.current.aims(pile.id)) Modifier.ringed(pile, width, Ahead, bold = true) else Modifier),
@@ -498,6 +499,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
         dimmed,
         step,
     )
+    rolling?.let { pile.Face(it.was, width, modifier.then(it.rolling(isComing = false)), speaks = false, dimmed, step) }
     pile.tags[position]?.let { CardTag(it, width, modifier.offset(y = -lift).size(width, width * shows).zIndex(1f), Modifier.testTag(tagTag(pile.id, position)).unlessDragged(PiecePlace(pile.id, position)).alpha(if (position in pile.faded) FADED_TAG else 1f)) }
 }
 

@@ -220,6 +220,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** A board with a pocket in each corner, its rings and the cue that they are shot with, drawn by itself. */
     POCKET_BOARD,
+
+    /** A ball, a [Token] by the side of it that is up, which rolls where it lies to show another. */
+    BALL,
 }
 
 @Serializable
@@ -771,6 +774,9 @@ enum class TokenSheet(
 
     /** A golf tee in blue, white, yellow and orange: as it stands in a hole, as it is pulled out of that, and as it lies with its head to the right and to the left. */
     GOLFTEES(4, 4, isDrawn = true),
+
+    /** The balls of Rolit with each of their colors up, as those go around its board. */
+    ROLIT(4, isDrawn = true),
     ;
 
     /** The [Token.picture] of each of its pieces as it is turned so many degrees clockwise, for those that have one. */

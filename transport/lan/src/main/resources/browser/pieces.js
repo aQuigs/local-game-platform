@@ -735,6 +735,7 @@ export const LOOKS = {
     CAR: { draw: drawCar, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} car` },
     SPINNER: { draw: drawSpinner, pile: '', isBuiltIn: true, spoken: ({ number, on = number }) => `at ${on}` },
     TOKEN: { draw: drawToken, pile: '', isRound: true, pick: 'Click a piece', spoken: ({ name }) => name },
+    BALL: { draw: drawToken, pile: '', isRound: true, pick: 'Click a piece', turn: 'Click the ones to roll', spoken: ({ name }) => name },
     PART: { draw: drawToken, pile: '', isRound: true, pick: 'Click a piece', spoken: ({ name }) => name },
     SQUARE_TILE: { draw: drawFlatTile('square-tile'), pile: '', isCard: true, pick: 'Pick a tile', spoken: ({ name }) => name },
     HEX_TILE: { draw: drawFlatTile('hex-tile'), pile: '', aspect: 256 / 208, cell: 128 / 208, isThick: true, isMeshed: true, pick: 'Pick a tile', spoken: ({ name }) => name },

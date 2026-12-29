@@ -126,6 +126,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.ANSWERCHIPS -> R.raw.answerchips
         TokenSheet.HIVETILES -> R.raw.hivetiles
         TokenSheet.GOLFTEES -> R.raw.golftees
+        TokenSheet.ROLIT -> R.raw.rolit
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -214,7 +215,7 @@ private val pouch = PictureSheet(R.drawable.pouch)
 
 private val Paper = Color(0xFFFAF9F5)
 
-internal object TokenLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+internal open class RoundLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_piece
 
@@ -224,6 +225,13 @@ internal object TokenLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.piec
 
         TokenFace(token, modifier.size(width).alpha(if (dimmed) 0.7f else 1f), speaks)
     }
+}
+
+internal object TokenLook : RoundLook()
+
+internal object BallLook : RoundLook() {
+    override val turn get() = R.string.table_turn_ball
+    override val rolls get() = true
 }
 
 internal object SquareTileLook : PieceLook(aspect = 1f, corner = 0.04f, R.plurals.tiles_described) {

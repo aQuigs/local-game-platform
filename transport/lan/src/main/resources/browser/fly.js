@@ -203,6 +203,16 @@ function turnOver({ node }, html, later) {
     node.animate([{ transform: 'rotateY(-90deg) scale(1.25)' }, { transform: 'none' }], { duration: TURN / 2, delay: later + TURN / 2, easing: 'ease-out', fill: 'backwards' });
 }
 
+/** Rolls a ball where it lies: what was up goes to one edge of it and out of sight, and what is up now comes after it from the other. */
+function rollOver({ node }, html, later) {
+    const was = lay(node, html);
+    const rolled = (from) => Array.from({ length: 9 }, (_, step) => (from + step / 8) * Math.PI / 2).map((angle) => ({ transform: `translateX(${Math.sin(angle) * 50}%) scaleX(${Math.cos(angle)})` }));
+    const timing = { duration: TURN, delay: later, easing: 'ease-in-out', fill: 'both' };
+
+    was.querySelector('i').animate(rolled(0), timing).finished.then(() => was.remove(), () => {});
+    node.querySelector('i').animate(rolled(-1), { ...timing, fill: 'backwards' });
+}
+
 /** Every panel there is, by the key of its pile, and how it looks now. */
 const panels = (page) => new Map([...page.querySelectorAll('[data-panel]')].map((node) => [node.dataset.panel, { node, says: node.dataset.says, isBall: node.matches('.BALL'), html: node.outerHTML }]));
 
@@ -468,7 +478,7 @@ export function flying(page, change, { played, won, added = [], rolled = [], isC
             // On a square, one that came from nowhere in place of another is that one, turned over, unless it is from a rack
             const [turned] = card.cell?.matches('.table:not(:has(.hand .racked)) .squares .cell') && !gained && !come.get(card.node) ? was.cards : [];
             if (turned) {
-                turnOver(card, turned.html, ahead(page, card) * NEXT);
+                (pile.kind === 'BALL' ? rollOver : turnOver)(card, turned.html, ahead(page, card) * NEXT);
                 continue;
             }
 

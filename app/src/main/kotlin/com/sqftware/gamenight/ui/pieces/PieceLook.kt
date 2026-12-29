@@ -83,6 +83,9 @@ abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes
     /** How wide one is in a cell with nothing of its own to see, for the width of that. */
     open val inCell: Float get() = 0.94f
 
+    /** Whether one is a ball, which rolls to show another side rather than turn over. */
+    open val rolls: Boolean get() = false
+
     /** Whether a stack of them shows how many there are, which for what goes on a board the board shows. */
     open val isCounted: Boolean get() = true
 
@@ -129,6 +132,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.PHRASE -> PosterLook
     PieceKind.SLIP -> SlipLook
     PieceKind.TOKEN, PieceKind.PART -> TokenLook
+    PieceKind.BALL -> BallLook
     PieceKind.SQUARE_TILE -> SquareTileLook
     PieceKind.HEX_TILE -> HexTileLook
     PieceKind.MODEL -> ModelLook
