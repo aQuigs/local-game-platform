@@ -13,14 +13,14 @@ enum class Kind { GROCERY, SMALL, PRIZE, CAR, TRIP }
 data class Product(val kind: Kind, val cents: Int, val name: String, val line: String) {
     val dollars: Int get() = cents / 100
 
-    val price: String get() = if (kind == Kind.GROCERY) "$%d.%02d".format(dollars, cents % 100) else dollars.dollars
+    val price: String get() = if (kind == Kind.GROCERY) cents.inCents else dollars.dollars
 }
 
 internal val products: List<Product> by lazy {
     stock("priceisright/products.txt").map { text ->
         val (kind, price, name, line) = text.split('|')
 
-        Product(Kind.valueOf(kind.uppercase()), price.toBigDecimal().movePointRight(2).intValueExact(), name, line)
+        Product(Kind.valueOf(kind.uppercase()), price.substringBefore('.').toInt() * 100 + price.substringAfter('.', "0").toInt(), name, line)
     }
 }
 

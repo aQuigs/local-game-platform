@@ -1,6 +1,6 @@
 package com.sqftware.gamenight.platform
 
-import java.time.Instant
+import kotlin.time.Instant
 
 /** Lines this device keeps between runs of the app, to which adding one takes no longer however many there are. */
 interface Journal {

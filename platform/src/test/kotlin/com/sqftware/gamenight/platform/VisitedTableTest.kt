@@ -4,9 +4,10 @@ import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import java.io.IOException
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -35,7 +36,7 @@ class VisitedTableTest {
     private val kept = TestPresence()
     private val ann = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 })
     private val store = TestStore()
-    private var now = Instant.EPOCH
+    private var now = Instant.fromEpochSeconds(0)
     private var visits = Visits(store) { now }
 
     private class Visiting(val table: VisitedTable, val job: Job) {
@@ -336,11 +337,11 @@ class VisitedTableTest {
         runCurrent()
         bea.job.cancelAndJoin()
 
-        now += Duration.ofMinutes(1)
+        now += 1.minutes
 
         assertEquals(bea.now.key, visit(found().copy(at = address)).now.key)
 
-        now += Duration.ofMinutes(1)
+        now += 1.minutes
         again.gather()
         runCurrent()
         assertNull("back in the lobby", visits.rejoinable.first())
@@ -394,9 +395,9 @@ class VisitedTableTest {
         visit()
         assertEquals("out of reach of the table", "Ann", offered())
 
-        now += Duration.ofHours(7)
+        now += 7.hours
         assertNull("the next day", offered())
-        now = Instant.EPOCH
+        now = Instant.fromEpochSeconds(0)
 
         neighborhood.cannotReach = false
         visit()

@@ -1,6 +1,6 @@
 package com.sqftware.gamenight.table
 
-import java.lang.StrictMath.hypot
+import com.sqftware.gamenight.exact.hypot
 import kotlin.math.ceil
 import kotlinx.serialization.Serializable
 

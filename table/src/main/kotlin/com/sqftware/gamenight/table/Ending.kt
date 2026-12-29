@@ -34,7 +34,9 @@ private fun alone(players: Int) = alone(seats(players))
 /** These sides by [order], best first. Those that come alike share a place, as [Outcome.tied], unless one of the [tiebreakers] sets them apart, the first that does. */
 internal fun Collection<Collection<Seat>>.placed(order: Comparator<Seat>, tiebreakers: Array<out Tiebreaker> = emptyArray()): Outcome {
     val ranked = tiebreakers.fold(order) { by, next -> by.thenByDescending(next.of) }
-    val places = filter { it.isNotEmpty() }.groupByTo(sortedMapOf(ranked)) { it.first() }
+    val ordered = filter { it.isNotEmpty() }.sortedWith(compareBy(ranked) { it.first() })
+    // By the first of those that come alike
+    val places = ordered.groupBy { side -> ordered.first { ranked.compare(it.first(), side.first()) == 0 }.first() }
 
     val tiebreaks = buildMap {
         places.keys.zipWithNext().forEachIndexed { place, (ahead, behind) ->

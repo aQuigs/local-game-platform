@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.platform
 
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 /** Keep what they are given only as long as the test. */
 class TestJournals : Journals {
@@ -14,7 +16,7 @@ class TestJournals : Journals {
         override fun add(line: String): Boolean {
             lines.getOrPut(name, ::mutableListOf) += line
             // A millisecond apart at least, however fast the test is
-            addedTo[name] = addedTo.values.maxOrNull()?.plusMillis(1)?.coerceAtLeast(Instant.now()) ?: Instant.now()
+            addedTo[name] = addedTo.values.maxOrNull()?.plus(1.milliseconds)?.coerceAtLeast(Clock.System.now()) ?: Clock.System.now()
 
             return true
         }

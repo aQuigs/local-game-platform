@@ -7,14 +7,18 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stand
 import com.sqftware.gamenight.table.read
 import com.sqftware.gamenight.table.written
-import java.time.Instant
-import java.util.UUID
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlin.time.TimeSource
+import kotlin.uuid.Uuid
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -53,7 +57,7 @@ class KeptGame internal constructor(
     val rules: Rules,
     val names: Map<Seat, String>,
     internal val table: KeptTable?,
-    val lastPlayed: Instant = Instant.now(),
+    val lastPlayed: Instant = Clock.System.now(),
 ) {
     /** What its host was called at the table, or null where it has none. */
     val host: String? get() = table?.run { host ?: members.first().name }
@@ -128,18 +132,19 @@ class SavedGames(
     @Serializable
     private data class Last(val time: Int, val steps: Int, val stand: Stand)
 
+    private val writing = SynchronizedObject()
     private val writers = mutableMapOf<String, Writer>()
 
     // Apart from that of the journals, since a game waits for those as it is played, and a stand takes longer to write
-    private val standing = Any()
+    private val standing = SynchronizedObject()
 
     /** Writes down the game called [id] until another does, since a game may run on for a moment after it was left. */
     private inner class Writer(private val id: String) {
         private val last = Channel<() -> Last>(Channel.CONFLATED)
-        private val isWriting get() = synchronized(writers) { writers[id] === this }
+        private val isWriting get() = synchronized(writing) { writers[id] === this }
 
         init {
-            synchronized(writers) { writers.put(id, this) }?.last?.close()
+            synchronized(writing) { writers.put(id, this) }?.last?.close()
 
             scope.launch {
                 for (state in last) {
@@ -170,7 +175,7 @@ class SavedGames(
             if (wasWriting) scope.launch { synchronized(standing) { stands?.get(id)?.clear() } }
         }
 
-        private fun <T> write(change: Journal.() -> T): T? = synchronized(writers) { if (isWriting) journals?.get(id)?.change() else null }
+        private fun <T> write(change: Journal.() -> T): T? = synchronized(writing) { if (isWriting) journals?.get(id)?.change() else null }
     }
 
     /** Keeps the game of [deal], played on this device by those with these [names]. */
@@ -179,7 +184,7 @@ class SavedGames(
     internal fun keep(deal: Deal<*>, table: KeptTable): LiveGame = keep(deal, Seated(emptyMap(), table))
 
     private fun keep(deal: Deal<*>, seated: Seated): LiveGame {
-        val kept = deal.run { KeptGame(UUID.randomUUID().toString(), game, players, rules, seated.names, seated.table) }
+        val kept = deal.run { KeptGame(Uuid.random().toString(), game, players, rules, seated.names, seated.table) }
         val writer = Writer(kept.id)
         writer.add(deal.run { Dealt(game.name, players, game.options.written(rules), seed, had, teams, purses) })
         writer.add(seated)
@@ -188,7 +193,7 @@ class SavedGames(
     }
 
     /** The games that are not over, the last one played first. */
-    fun unfinished(): List<KeptGame> = synchronized(writers) { journals?.addedTo.orEmpty() }.mapNotNull { (id, lastPlayed) ->
+    fun unfinished(): List<KeptGame> = synchronized(writing) { journals?.addedTo.orEmpty() }.mapNotNull { (id, lastPlayed) ->
         // Whatever is wrong with what another version of the app wrote, no game can go on from it
         runCatching { kept(id, lastPlayed) }.getOrNull()
     }.sortedByDescending { it.lastPlayed }
@@ -206,7 +211,7 @@ class SavedGames(
 
     fun end(kept: KeptGame) = Writer(kept.id).end()
 
-    private fun read(id: String) = synchronized(writers) { journals?.get(id)?.read().orEmpty() }
+    private fun read(id: String) = synchronized(writing) { journals?.get(id)?.read().orEmpty() }
 
     /** Makes out no step, of which a long game has thousands. */
     private fun kept(id: String, lastPlayed: Instant): KeptGame {
@@ -272,7 +277,7 @@ class SavedGames(
             track.match.resumed()
 
             val anew = listOf(told.filterIsInstance<Seated>().last(), now) + drew
-            val isKept = synchronized(writers) { journals?.get(kept.id)?.replace(listOf(lines.first()) + anew.map { format.encodeToString<Line>(it) }) }
+            val isKept = synchronized(writing) { journals?.get(kept.id)?.replace(listOf(lines.first()) + anew.map { format.encodeToString<Line>(it) }) }
 
             return track.takeIf { isKept == true }
         }

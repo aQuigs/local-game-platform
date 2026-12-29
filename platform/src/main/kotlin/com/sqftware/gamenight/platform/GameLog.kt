@@ -3,6 +3,8 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Match
 import kotlin.time.Duration
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 
 /** How many points are drawn before they are kept without another state, for a game cut short to have lost no more than about a second of them. */
 private const val MANY = 30
@@ -19,6 +21,7 @@ internal class GameLog(
 ) {
     private class Entry(val version: Int, val cause: Any, val state: Any?, val after: Duration = Duration.ZERO)
 
+    private val lock = SynchronizedObject()
     private val entries = mutableListOf(Entry(dealt.version, "Dealt", dealt.state))
 
     /** What was drawn that is kept. */
@@ -26,10 +29,10 @@ internal class GameLog(
         private set
 
     /** How long each version but the last was the latest, leaving out any time that the game was cut short for. */
-    val lasted: List<Duration> get() = synchronized(entries) { entries.drop(1).map { it.after } }
+    val lasted: List<Duration> get() = synchronized(lock) { entries.drop(1).map { it.after } }
 
     /** One for each state, up to the one the match is in as they are read. Each is written out only then. */
-    val lines: Sequence<String> = Sequence { synchronized(entries) { entries.toList() }.iterator() }.map { "${it.version} ${it.cause}: ${it.state}" }
+    val lines: Sequence<String> = Sequence { synchronized(lock) { entries.toList() }.iterator() }.map { "${it.version} ${it.cause}: ${it.state}" }
 
     /** The [match] that a [step] led to so long [after] the one before, with all that is [drawn] by then. */
     fun add(step: Step, match: Match<*>, after: Duration, drawn: Map<Int, Drawing>) {
@@ -40,7 +43,7 @@ internal class GameLog(
     }
 
     /** As [add], for what is already kept. */
-    fun note(step: Step, match: Match<*>, after: Duration, drew: Map<Int, List<Int>>) = synchronized(entries) {
+    fun note(step: Step, match: Match<*>, after: Duration, drew: Map<Int, List<Int>>) = synchronized(lock) {
         entries += Entry(match.version, step, match.state, after)
         note(drew)
     }

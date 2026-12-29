@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -22,7 +23,7 @@ private data class LastSeat(val ids: Set<String>, val table: OpenTable, val key:
  * This device's visits, so that however it comes back to a table it asks for the seat it had there. The last seat it had in a
  * game is kept in [store], for when the app is closed meanwhile.
  */
-class Visits(private val store: KeyValueStore, private val now: () -> Instant = Instant::now) {
+class Visits(private val store: KeyValueStore, private val now: () -> Instant = Clock.System::now) {
     private val inGame = MutableStateFlow(store[SEAT]?.let { runCatching { Json.decodeFromString<LastSeat>(it) }.getOrNull() })
 
     // One at each table. A key that no longer opens a seat is harmless: a host seats its bearer as a newcomer
@@ -31,7 +32,7 @@ class Visits(private val store: KeyValueStore, private val now: () -> Instant = 
     /** The table where a game may be holding a seat for this device's player, until the night is over. */
     val rejoinable: Flow<OpenTable?> = inGame.map { seat -> seat?.takeIf { it.mayBeHeld }?.table }
 
-    private val LastSeat.mayBeHeld get() = !closed && !Instant.ofEpochMilli(heardAt).isAnotherNight(now())
+    private val LastSeat.mayBeHeld get() = !closed && !Instant.fromEpochMilliseconds(heardAt).isAnotherNight(now())
 
     fun to(table: OpenTable): VisitedTable {
         val last = seats.find { it.isAt(table) }
@@ -54,7 +55,7 @@ class Visits(private val store: KeyValueStore, private val now: () -> Instant = 
         val mayReturn = parted == null || parted == Parting.LOST
 
         if (place != null && key != null) {
-            val seat = LastSeat(before.flatMapTo(mutableSetOf(id, table.id)) { it.ids }, table, key, now().toEpochMilli(), closed = parted == Parting.ENDED)
+            val seat = LastSeat(before.flatMapTo(mutableSetOf(id, table.id)) { it.ids }, table, key, now().toEpochMilliseconds(), closed = parted == Parting.ENDED)
             seats = others + seat
             if ((mayReturn || seat.closed) && place.match != null) return keep(seat)
         }

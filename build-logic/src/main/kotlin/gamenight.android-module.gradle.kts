@@ -1,5 +1,4 @@
 import com.android.build.api.dsl.CommonExtension
-import java.time.Duration
 
 // What the app and its Android libraries have in common.
 
@@ -23,9 +22,4 @@ pluginManager.withPlugin("com.android.base") {
     }
 }
 
-// A test that hangs would otherwise hold a CI run for hours. The app's take about six minutes on a slow runner
-tasks.withType<Test>().configureEach {
-    timeout = Duration.ofMinutes(15)
-    // Many test JVMs run at once, and the default collector would have each use every core
-    jvmArgs("-XX:+UseSerialGC")
-}
+limitTests()

@@ -1,5 +1,9 @@
 package com.sqftware.gamenight.table
 
+import com.sqftware.gamenight.exact.atan2
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.exp
+import com.sqftware.gamenight.exact.hypot
 import com.sqftware.gamenight.table.Monkeys.Companion.ALL
 import com.sqftware.gamenight.table.Monkeys.Companion.BACK
 import com.sqftware.gamenight.table.Monkeys.Companion.FINE
@@ -13,10 +17,6 @@ import com.sqftware.gamenight.table.Monkeys.Companion.WIDE
 import com.sqftware.gamenight.table.Monkeys.Companion.degrees
 import com.sqftware.gamenight.table.Monkeys.Companion.fine
 import com.sqftware.gamenight.table.Monkeys.Companion.radians
-import java.lang.StrictMath.atan2
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.exp
-import java.lang.StrictMath.hypot
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt

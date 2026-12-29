@@ -340,7 +340,7 @@ object Clue : Game<ClueState> {
     private fun ClueState.ending() = endTurn.then { turnOver() }
 
     private fun ClueState.names(phase: Phase.Naming) = (phase.choosable - phase.picked.toSet()).map { card ->
-        Move.Take(choice(card), picked).then { copy(phase = phase.copy(picked = (phase.picked.filterNot { it.javaClass == card.javaClass } + card).sortedBy(Deck::indexOf))) }
+        Move.Take(choice(card), picked).then { copy(phase = phase.copy(picked = (phase.picked.filterNot { it::class == card::class } + card).sortedBy(Deck::indexOf))) }
     }
 
     private fun ClueState.naming(phase: Phase.Naming): List<Choice<ClueState>> {

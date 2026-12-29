@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
+import com.sqftware.gamenight.table.twoDigits
 
 /** As few warriors as lose a battle by themselves, but for those of a player alone. */
 private const val FEW = 2
@@ -26,7 +27,7 @@ internal fun Show.ambushed(): Phase {
 private fun Show.battle(battle: Battle, heard: String, seen: String): Phase {
     isFought = true
     play(TowerTune.HORN, Notice(heard))
-    light(TowerPicture.BRIGANDS, Notice(seen), digits(battle.brigands))
+    light(TowerPicture.BRIGANDS, Notice(seen), battle.brigands.twoDigits)
     pause()
 
     return battle
@@ -52,7 +53,7 @@ private fun Show.round(battle: Battle): Phase {
     isFought = true
     countWarriors(picture = TowerPicture.WARRIORS)
     isFought = left > 0
-    light(TowerPicture.BRIGANDS, Notice(if (left == 0) "No Brigands left" else if (isWon) "${brigands(left)} left" else "Still ${brigands(left)}"), digits(left))
+    light(TowerPicture.BRIGANDS, Notice(if (left == 0) "No Brigands left" else if (isWon) "${brigands(left)} left" else "Still ${brigands(left)}"), left.twoDigits)
     when {
         !isWon -> play(TowerTune.ROUND_LOST, Notice("Round lost"))
         left > 0 -> play(TowerTune.ROUND_WON, Notice("Round won"))

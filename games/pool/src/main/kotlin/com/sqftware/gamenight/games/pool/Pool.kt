@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.pool
 
+import com.sqftware.gamenight.exact.atan2
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Cueing
 import com.sqftware.gamenight.table.Fact
@@ -30,7 +31,6 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.toldAsSpin
 import com.sqftware.gamenight.table.wonBy
-import java.lang.StrictMath.atan2
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.Serializable

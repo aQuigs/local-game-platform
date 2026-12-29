@@ -3,14 +3,14 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Takings
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 // More than come to a night, and few enough to scroll through
 private const val MOST_STANDINGS = 20
 
-private val NIGHT_OVER = Duration.ofHours(6)
+private val NIGHT_OVER = 6.hours
 
 /** Whether the night this was a moment of is long over by [now]. */
 internal fun Instant.isAnotherNight(now: Instant) = now > this + NIGHT_OVER

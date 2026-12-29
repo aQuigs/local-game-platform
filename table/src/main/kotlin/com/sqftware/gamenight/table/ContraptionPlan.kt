@@ -77,14 +77,14 @@ class ContraptionPlan(
 
     companion object {
         /** For the page. */
-        val written: String by lazy { resource("board/contraption.json").readText() }
+        val written: String by lazy { resource("board/contraption.json").decodeToString() }
 
         val drawn: ContraptionPlan by lazy { Json.decodeFromString(written) }
 
         /** Each corner as four numbers of two bytes, where it is and its dye, and four of one, the way it faces and nothing, and then the triangles, each of three numbers of corners. */
-        val shapes: ByteArray get() = resource("board/contraption.bin").readBytes()
+        val shapes: ByteArray get() = resource("board/contraption.bin")
 
         /** What draws them on both screens. */
-        val shader: String by lazy { resource("board/solid.glsl").readText() }
+        val shader: String by lazy { resource("board/solid.glsl").decodeToString() }
     }
 }

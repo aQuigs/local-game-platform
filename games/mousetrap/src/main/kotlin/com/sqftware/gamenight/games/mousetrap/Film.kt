@@ -1,14 +1,13 @@
 package com.sqftware.gamenight.games.mousetrap
 
+import com.sqftware.gamenight.exact.exp
 import com.sqftware.gamenight.table.ChainReaction
 import com.sqftware.gamenight.table.Clack
 import com.sqftware.gamenight.table.Clacked
 import com.sqftware.gamenight.table.MovingPart
 import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.Way
-import java.lang.StrictMath.exp
-import java.util.EnumMap
-import java.util.TreeMap
+import com.sqftware.gamenight.table.sortedByKey
 import kotlin.math.roundToInt
 
 /**
@@ -26,9 +25,9 @@ internal enum class Moment(val pace: Double) { KICK(0.09), TIP(0.3), STAIRS(0.8)
 internal class Reel(private val isReal: Boolean = false) {
     private class Take(val from: Int, val poses: MutableList<Pose> = mutableListOf(), var rolls: IntRange? = null)
 
-    private val takes = EnumMap<MovingPart, Take>(MovingPart::class.java)
+    private val takes = mutableMapOf<MovingPart, Take>()
     private val heard = mutableListOf<Triple<Clack, Int, Double>>()
-    private val moments = TreeMap<Int, Moment>()
+    private val moments = mutableMapOf<Int, Moment>()
 
     /** Has a [moment] begin, so many [seconds] after a [step]. */
     fun comes(moment: Moment, step: Int, seconds: Double = 0.0) {
@@ -52,16 +51,18 @@ internal class Reel(private val isReal: Boolean = false) {
     fun develop(): ChainReaction {
         val seen = seen(maxOf(takes.values.maxOf { it.from + it.poses.size }, heard.maxOfOrNull { (_, step) -> step + 1 } ?: 0))
 
-        return ChainReaction(takes.mapValues { (_, take) -> take.developed(seen) }, heard(seen))
+        return ChainReaction(takes.sortedByKey().mapValues { (_, take) -> take.developed(seen) }, heard(seen))
     }
 
     /** In which second each of so many [steps] is seen, by the paces of the moments, which ease into each other. A moment is slowed down to a little before it comes. */
     private fun seen(steps: Int): DoubleArray {
         val seen = DoubleArray(steps + 1)
+        val coming = moments.sortedByKey().toList()
         var pace = moments[0]?.pace ?: 1.0
 
         for (step in 0 until steps) {
-            val now = moments.floorEntry(step + (pace * SOON / STEP).toInt())?.value?.pace ?: 1.0
+            val soon = step + (pace * SOON / STEP).toInt()
+            val now = coming.lastOrNull { (from) -> from <= soon }?.second?.pace ?: 1.0
             pace += (now - pace) * (1 - exp(-EASES * STEP / pace))
             seen[step + 1] = seen[step] + STEP / pace
         }
@@ -84,7 +85,7 @@ internal class Reel(private val isReal: Boolean = false) {
         val first = frame(from)
         val last = from + poses.lastIndex
         val shown = (first..frame(last)).map { frame ->
-            val step = seen.binarySearch(frame.toDouble() / ChainReaction.FRAMES).let { if (it < 0) -it - 1 else it }
+            val step = seen.asList().binarySearch(frame.toDouble() / ChainReaction.FRAMES).let { if (it < 0) -it - 1 else it }
             poses[(step - from).coerceIn(0, poses.lastIndex)]
         } + poses.last()
         fun each(unit: Double, of: (Pose) -> Double) = shown.map { (of(it) * unit).roundToInt() }.let { if (it.distinct().size == 1) it.take(1) else it }

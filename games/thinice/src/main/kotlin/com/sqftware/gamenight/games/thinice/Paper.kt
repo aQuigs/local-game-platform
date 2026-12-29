@@ -1,6 +1,12 @@
 package com.sqftware.gamenight.games.thinice
 
+import com.sqftware.gamenight.exact.cos
+import com.sqftware.gamenight.exact.exp
+import com.sqftware.gamenight.exact.hypot
+import com.sqftware.gamenight.exact.pow
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.Marble
+import com.sqftware.gamenight.table.Recent
 import com.sqftware.gamenight.table.TissueHoop
 import com.sqftware.gamenight.table.TissueHoop.Companion.ACROSS
 import com.sqftware.gamenight.table.TissueHoop.Companion.ALL
@@ -14,11 +20,6 @@ import com.sqftware.gamenight.table.TissueHoop.Companion.fine
 import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.strike
-import java.lang.StrictMath.cos
-import java.lang.StrictMath.exp
-import java.lang.StrictMath.hypot
-import java.lang.StrictMath.pow
-import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.floor
@@ -26,6 +27,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -549,9 +552,9 @@ data class Laid(val seed: Long, val tissue: Int, val before: Laid? = null, val a
     private val laid: Paper by lazy { before?.at(after)?.placed(number, x, y, drop) ?: Paper.fresh(seed, tissue) }
 
     /** The paper so many [ticks] after it was laid. */
-    internal fun at(ticks: Int): Paper = synchronized(worked) {
+    internal fun at(ticks: Int): Paper = synchronized(lock) {
         worked[this to ticks] ?: run {
-            var paper = worked[this to ticks - 1] ?: (worked.entries + marks.entries).filter { it.key.first == this && it.key.second < ticks }.maxByOrNull { it.key.second }?.value ?: laid
+            var paper = worked[this to ticks - 1] ?: (worked.all.entries + marks.all.entries).filter { it.key.first == this && it.key.second < ticks }.maxByOrNull { it.key.second }?.value ?: laid
             while (paper.tick < tick + ticks) {
                 paper = paper.ticked(minOf(tick + ticks, (paper.tick - tick) / MARK * MARK + MARK + tick) - paper.tick)
                 if ((paper.tick - tick) % MARK == 0) marks[this to paper.tick - tick] = paper
@@ -571,11 +574,8 @@ data class Laid(val seed: Long, val tissue: Int, val before: Laid? = null, val a
 
     private companion object {
         /** The last few papers worked out, by what they were laid as and the ticks since, for those asked for over and over: alike for alike games, as a twin's. */
-        val worked = kept(KEPT)
-        val marks = kept(MARKED)
-
-        fun kept(most: Int) = object : LinkedHashMap<Pair<Laid, Int>, Paper>(most, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<Laid, Int>, Paper>) = size > most
-        }
+        val worked = Recent<Pair<Laid, Int>, Paper>(KEPT)
+        val marks = Recent<Pair<Laid, Int>, Paper>(MARKED)
+        val lock = SynchronizedObject()
     }
 }

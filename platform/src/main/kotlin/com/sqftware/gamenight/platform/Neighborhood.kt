@@ -1,11 +1,11 @@
 package com.sqftware.gamenight.platform
 
-import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.io.IOException
 import kotlinx.serialization.Serializable
 
 private val LOOK_AGAIN = 3.seconds

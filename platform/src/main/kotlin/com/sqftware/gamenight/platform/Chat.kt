@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Seat
+import kotlin.jvm.JvmName
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 

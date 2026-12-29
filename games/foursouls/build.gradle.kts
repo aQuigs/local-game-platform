@@ -1,6 +1,6 @@
 plugins { id("gamenight.game") }
 
-dependencies {
+kotlin {
     // To read the situations that its cards are tested with
-    testImplementation(libs.kotlinx.serialization.json)
+    sourceSets.jvmTest.dependencies { implementation(libs.kotlinx.serialization.json) }
 }

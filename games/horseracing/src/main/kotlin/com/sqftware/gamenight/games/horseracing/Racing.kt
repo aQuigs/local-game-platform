@@ -1,5 +1,8 @@
 package com.sqftware.gamenight.games.horseracing
 
+import com.sqftware.gamenight.exact.exp
+import com.sqftware.gamenight.exact.ln
+import com.sqftware.gamenight.exact.sin
 import com.sqftware.gamenight.table.HorseRace
 import com.sqftware.gamenight.table.HorseRace.Companion.GATE
 import com.sqftware.gamenight.table.HorseRace.Companion.LOOKS
@@ -9,9 +12,6 @@ import com.sqftware.gamenight.table.HorseRace.Companion.SLOWS
 import com.sqftware.gamenight.table.HorseRace.Companion.WIRE
 import com.sqftware.gamenight.table.HorseRace.Companion.margin
 import com.sqftware.gamenight.table.HorseRace.RaceCall
-import java.lang.StrictMath.exp
-import java.lang.StrictMath.log as ln
-import java.lang.StrictMath.sin
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.random.Random

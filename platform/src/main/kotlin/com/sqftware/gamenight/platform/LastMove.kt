@@ -5,10 +5,13 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.butToResign
+import kotlin.concurrent.Volatile
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -75,6 +78,8 @@ class LastMove(private val clock: TimeSource = TimeSource.Monotonic) {
 
     private val playing = MutableStateFlow(Playing())
 
+    private val lock = SynchronizedObject()
+
     // What each seat was shown since just before the last move, the newest last
     @Volatile
     private var kept = emptyMap<Seat?, List<Snapshot>>()
@@ -115,12 +120,11 @@ class LastMove(private val clock: TimeSource = TimeSource.Monotonic) {
 
     private fun end() = playing.update { it.copy(version = null) }
 
-    @Synchronized
-    private fun keep(seat: Seat?, now: Snapshot) {
+    private fun keep(seat: Seat?, now: Snapshot): Unit = synchronized(lock) {
         val last = kept[seat]?.last()
 
         if (now.hold != null || last != null && (now.offeredSince > last.offeredSince && now.moves.butToResign.isNotEmpty() || now.outcome != null && last.outcome == null)) end()
-        if (now.isAhead || last != null && now.version <= last.version) return
+        if (now.isAhead || last != null && now.version <= last.version) return@synchronized
 
         val all = kept + (seat to kept[seat].orEmpty() + now)
         // Whichever seat plays it, and what is being played goes on to whatever has come since

@@ -139,7 +139,7 @@ internal fun dealt(players: Int, seed: Long, seconds: Int?, hasFives: Boolean, i
 /** A game of these cards, for How to play and for tests. The last of the [deck] and of the [discards] is on top. */
 internal fun dealt(hands: List<List<Card>>, deck: List<Card>, discards: List<Card> = emptyList(), attacked: Int = 0, seconds: Int? = null): KittensState {
     val used = mutableMapOf<Card, Int>()
-    fun List<Card>.copies() = map { card -> Copy(card, used.merge(card, 1, Int::plus)!! - 1) }
+    fun List<Card>.copies() = map { card -> Copy(card, used[card] ?: 0).also { used[card] = it.number + 1 } }
 
     return KittensState(hands.map { it.copies() }, deck.copies(), Contenders(hands.size), seed = 1, seconds, discards = discards.copies(), attacked = attacked)
 }

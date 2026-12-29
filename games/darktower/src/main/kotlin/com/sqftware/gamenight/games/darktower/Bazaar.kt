@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
+import com.sqftware.gamenight.table.twoDigits
 
 /** In the order that the tower shows them. One that is an [item] is sold by itself, and to nobody who has it. */
 enum class Goods(val picture: TowerPicture, val title: String, val prices: IntRange = 17..24, val item: Item? = null) {
@@ -50,10 +51,10 @@ internal fun Show.offered(trade: Trading): Phase {
     val (goods, _, _, count) = trade
 
     if (count == 0) {
-        ask(goods.picture, Notice("${goods.title} for ${trade.price} gold"), digits(trade.price))
+        ask(goods.picture, Notice("${goods.title} for ${trade.price} gold"), trade.price.twoDigits)
     } else {
         val asked = if (goods == Goods.FOOD) "$count food" else "${Count(count, "warrior", "warriors")}"
-        ask(goods.picture, Notice("$asked, ${trade.price} gold each"), digits(count), isFlashing = true)
+        ask(goods.picture, Notice("$asked, ${trade.price} gold each"), count.twoDigits, isFlashing = true)
     }
 
     return trade

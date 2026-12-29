@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.catan
 
+import com.sqftware.gamenight.exact.atan2
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
@@ -10,7 +11,6 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Vector
-import java.lang.StrictMath.atan2
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt

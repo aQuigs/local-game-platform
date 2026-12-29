@@ -283,7 +283,7 @@ object Boggle : Game<BoggleState> {
         finds == null -> if (isLooking) null else Notice("shakes the letters", shaker)
         beats == 0 -> Notice("Time's up!" + if (finds.isEmpty()) " Nobody found a word" else "", sound = Sound.TIME_UP)
         reading == null -> Notice(best())
-        else -> jeered?.let { Notice("${it.word}? ${JEERS[(seed + round + beats / 2).mod(JEERS.size)].format(it.by.named)}", sound = Sound.JEER) }
+        else -> jeered?.let { Notice("${it.word}? ${JEERS[(seed + round + beats / 2).mod(JEERS.size)].replace("%s", it.by.named)}", sound = Sound.JEER) }
     }
 
     private fun BoggleState.best(): String {

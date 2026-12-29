@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.shuffleboard
 
+import com.sqftware.gamenight.exact.hypot
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Length
@@ -17,7 +18,6 @@ import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.with
-import java.lang.StrictMath.hypot
 import kotlin.math.abs
 
 /** How wide the lines of a court are painted, and how far from the far baseline its dead line lies. */

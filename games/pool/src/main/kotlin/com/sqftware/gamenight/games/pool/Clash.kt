@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.games.pool
 
+import com.sqftware.gamenight.exact.hypot
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.Vector3
-import java.lang.StrictMath.hypot
 import kotlin.math.sqrt
 
 /** How hard two balls of phenolic resin push each other apart, for each unit of their mass, for how far they are pressed into each other, as Hertz has it. */

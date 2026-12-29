@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Hex
+import com.sqftware.gamenight.table.Memo
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -15,7 +16,6 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import com.sqftware.gamenight.table.without
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
 private const val CORNER = "corner"
@@ -25,11 +25,11 @@ private const val PATH = "path"
 
 internal object Piles {
     // Kept, since the piles are looked up by them all the time
-    private val cornerIds = ConcurrentHashMap<Corner, PileId>()
-    private val sideIds = ConcurrentHashMap<Side, PileId>()
-    private val shipIds = ConcurrentHashMap<Side, PileId>()
-    private val stopIds = ConcurrentHashMap<Corner, PileId>()
-    private val pathIds = ConcurrentHashMap<Side, PileId>()
+    private val cornerIds = Memo<Corner, PileId> { PileId("$CORNER ${at(it)}") }
+    private val sideIds = Memo<Side, PileId> { PileId("side ${at(it)}") }
+    private val shipIds = Memo<Side, PileId> { PileId("ship ${at(it)}") }
+    private val stopIds = Memo<Corner, PileId> { PileId("$STOP ${at(it)}") }
+    private val pathIds = Memo<Side, PileId> { PileId("$PATH ${at(it)}") }
 
     val dice = PileId("dice")
     val deck = PileId("deck")
@@ -112,7 +112,7 @@ internal object Piles {
     /** Another beside that. */
     fun also(hex: Hex) = PileId("also ${hex.right},${hex.down}")
 
-    fun corner(corner: Corner) = cornerIds.computeIfAbsent(corner) { PileId("$CORNER ${at(it)}") }
+    fun corner(corner: Corner) = cornerIds[corner]
 
     /** Whether it takes a second tap to place anything there, as most corners and coasts are open at first. */
     fun isAimedAt(pile: PileId) = isCorner(pile) || pile.name.startsWith(HARBOR)
@@ -122,9 +122,9 @@ internal object Piles {
     fun isHand(pile: PileId) = pile.seat?.let(::hand) == pile
 
     /** For a road. */
-    fun side(side: Side) = sideIds.computeIfAbsent(side) { PileId("side ${at(it)}") }
+    fun side(side: Side) = sideIds[side]
 
-    fun ship(side: Side) = shipIds.computeIfAbsent(side) { PileId("ship ${at(it)}") }
+    fun ship(side: Side) = shipIds[side]
 
     fun route(side: Side, build: Build) = if (build == Build.SHIP) ship(side) else side(side)
 
@@ -162,7 +162,7 @@ internal object Piles {
     fun barbarians(hex: Hex) = PileId("barbarians ${hex.right},${hex.down}")
 
     /** The wagons at a corner or on a plaza, and the next card of a seat's baggage train. */
-    fun stop(corner: Corner) = stopIds.computeIfAbsent(corner) { PileId("$STOP ${at(it)}") }
+    fun stop(corner: Corner) = stopIds[corner]
 
     /** Whether several may stand there side by side, for which its place is wider. */
     fun isShared(pile: PileId) = pile.name.startsWith(STOP) || pile.name.startsWith(PATH)
@@ -175,7 +175,7 @@ internal object Piles {
     fun next(side: Side) = PileId("next ${at(side)}")
 
     /** What stands on a path, over any road there. */
-    fun path(side: Side) = pathIds.computeIfAbsent(side) { PileId("$PATH ${at(it)}") }
+    fun path(side: Side) = pathIds[side]
 
     /** Those that have landed on a hex. */
     fun crews(hex: Hex) = PileId("crews ${hex.right},${hex.down}")

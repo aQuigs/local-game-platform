@@ -34,7 +34,7 @@ data class IceTray(val target: Int? = null, val strikes: Int = 0, val x: Int = 0
             const float FOCAL = ${IceView.FOCAL};
             const vec2 MIDDLE = vec2(${IceView.MIDDLE_X}, ${IceView.MIDDLE_Y});
             const float TABLE = ${-TABLE / BLOCK.toFloat()};
-            """.trimIndent() + "\n" + resource("board/icetray.glsl").readText()
+            """.trimIndent() + "\n" + resource("board/icetray.glsl").decodeToString()
         }
     }
 }

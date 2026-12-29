@@ -14,9 +14,10 @@ import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.twoDigits
 
 /** A sum in cents as it is said. Only the smallest is not in whole dollars. */
-internal val Int.money: String get() = if (this < 100) "$.%02d".format(this) else (this / 100).dollars
+internal val Int.money: String get() = if (this < 100) "$.$twoDigits" else (this / 100).dollars
 
 /** The numbers of the cases on each step of the stage, from the back. */
 private val steps = listOf(21..26, 14..20, 7..13, 1..6)

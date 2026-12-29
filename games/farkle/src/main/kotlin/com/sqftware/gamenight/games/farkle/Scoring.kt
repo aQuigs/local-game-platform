@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.choices
 import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.listed
+import com.sqftware.gamenight.table.sortedByKey
 
 /** One of the dice that come in the box. */
 internal fun orange(face: Int) = OddDie(DieShape.LARGE, Dye.ORANGE, "$face")
@@ -30,7 +31,7 @@ internal class Scoring(private val threeOnes: Int) {
 
     /** What [dice] come to, or null if any of them scores nothing. */
     fun of(dice: List<Int>): Haul? {
-        val counts = dice.groupingBy { it }.eachCount().toSortedMap()
+        val counts = dice.groupingBy { it }.eachCount().sortedByKey()
         together(counts.values.sorted())?.let { return it }
         val alike = counts.map { (face, count) -> alike(face, count) ?: return null }
 

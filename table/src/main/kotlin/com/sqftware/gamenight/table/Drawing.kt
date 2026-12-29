@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.table
 
+import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
 
 /** The [points] along a line, drawn with the pen at that place among its [Sketch.pens]. */
@@ -91,7 +92,7 @@ value class Drawing(val done: List<Int> = emptyList()) {
         /** What [each] of a pen's points and the like is where that [hand] does it among others. The other way around, whose hand did an entry ([handOf]) and what ([doneBy]). */
         fun byHand(hand: Int, each: Int): Int = (hand + 1) * HAND + each
 
-        fun handOf(entry: Int): Int = Math.floorDiv(entry + HAND / 2, HAND) - 1
+        fun handOf(entry: Int): Int = (entry + HAND / 2).floorDiv(HAND) - 1
 
         fun doneBy(entry: Int): Int = entry - (handOf(entry) + 1) * HAND
 
