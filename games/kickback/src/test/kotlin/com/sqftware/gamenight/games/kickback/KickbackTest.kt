@@ -302,7 +302,7 @@ class KickbackTest {
 
         assertEquals("Kicker can't be your first goal" to false, start.toldToOrder(a))
         val second = start.making(a, swapping(0, 1))
-        assertEquals("Jump Ahead can't be your last goal" to false, second.toldToOrder(a))
+        assertEquals("Jump Ahead can't be your final goal" to false, second.toldToOrder(a))
         assertEquals("Put your goals in order" to true, second.making(a, swapping(3, 4)).toldToOrder(a))
         assertEquals("either may be at the other end", "Put your goals in order" to true, start.making(a, swapping(0, 4)).toldToOrder(a))
     }

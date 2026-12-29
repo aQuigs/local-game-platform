@@ -150,7 +150,7 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
     val whyNotReady: String? get() = when {
         !isFull -> "Pick ${TO_FINISH - order.size} more ${if (order.size == TO_FINISH - 1) "goal" else "goals"}"
         order.first() == Goal.KICKER -> "Kicker can't be your first goal"
-        order.last() == Goal.JUMP_AHEAD -> "Jump Ahead can't be your last goal"
+        order.last() == Goal.JUMP_AHEAD -> "Jump Ahead can't be your final goal"
         else -> null
     }
 

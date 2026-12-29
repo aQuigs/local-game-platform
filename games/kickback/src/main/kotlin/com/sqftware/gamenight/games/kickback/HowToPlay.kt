@@ -61,14 +61,14 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
         shows = kicker(rules),
     ),
     Lesson(
-        "To finish Jump Ahead, play the set for your last goal. You still have to do that goal again when you get to it, so Jump Ahead can't be your last goal. " +
-            "If your last goal is Kicker, play a set that would finish Kicker. For another player's Kicker, your last goal counts as your current goal while you're on Jump Ahead, unless it's Kicker.",
+        "To finish Jump Ahead, play the set for your final goal. You still have to do that goal again when you get to it, so Jump Ahead can't be your final goal. " +
+            "If your final goal is Kicker, play a set that would finish Kicker. For another player's Kicker, your final goal counts as your current goal while you're on Jump Ahead, unless it's Kicker.",
         title = "Jump Ahead",
         shows = jumpAhead(rules),
     ),
     Lesson(
         "A set that counts for both your current goal and the one after it finishes both. " +
-            "The exceptions are ${Goal.entries.filter { it.alwaysHoldsAnother(rules.long) }.map { it.says }.listed()}, which always have another goal in them, and never finish more than one. A set also never finishes Jump Ahead and your last goal together.",
+            "The exceptions are ${Goal.entries.filter { it.alwaysHoldsAnother(rules.long) }.map { it.says }.listed()}, which always have another goal in them, and never finish more than one. A set also never finishes Jump Ahead and your final goal together.",
         title = "Two goals at once",
         shows = finishingTwo(rules),
     ).takeIf { rules[doubleOption] },
@@ -116,11 +116,11 @@ private fun kicker(rules: Rules) = Illustration(
 
 private fun jumpAhead(rules: Rules) = Illustration(
     listOf(
-        Scene(yours(Goal.JUMP_AHEAD).alone(rules), "Your last goal is a flush"),
+        Scene(yours(Goal.JUMP_AHEAD).alone(rules), "Your final goal is a flush"),
         Scene(fan(flush.take(rules.long)), "You play one"),
         Scene(yours(Goal.JUMP_AHEAD).finishing(rules[lockOption]).alone(rules), "You finish Jump Ahead"),
     ),
-    "You are on Jump Ahead, and your last goal is a flush. You play a flush, and finish Jump Ahead. The flush is still to be done.",
+    "You are on Jump Ahead, and your final goal is a flush. You play a flush, and finish Jump Ahead. The flush is still to be done.",
     inOrder = true,
 )
 
