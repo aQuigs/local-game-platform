@@ -18,7 +18,7 @@ import com.sqftware.gamenight.table.endToEnd
 internal fun lessons(rules: Rules) = listOfNotNull(
     Lesson("This is the ${if (rules[Dominoes.drawOption]) "Draw" else "Block"} game, the plainest one played with dominoes. Be the first to reach ${rules[Dominoes.targetOption]} points. Get rid of all your tiles, and you score a point for every dot on the tiles the others still hold."),
     Lesson(
-        "Whoever has the highest double starts each hand with it. After that, add a tile to an end of the line. The halves that touch have to match. If your tile fits more than one end, tap the one you want.",
+        "Whoever has the highest double starts each hand with it. After that, add a tile to an end of the line. The halves that touch have to match. If your tile fits more than one end, tap the one you want, or drag it there.",
         title = "Your turn",
         shows = matching,
     ),
@@ -49,7 +49,7 @@ internal fun allFives(rules: Rules) = listOf(
     ),
     Lesson(
         "Whoever has the highest double starts the first hand with it. After that, whoever won the last hand starts with any tile, or after a tie, the highest double starts again. Then everyone adds a tile to an end of the line in turn. The halves that touch have to match. " +
-            "If your tile fits more than one end, tap the one you want.",
+            "If your tile fits more than one end, tap the one you want, or drag it there.",
         title = "Your turn",
         shows = matching,
     ),

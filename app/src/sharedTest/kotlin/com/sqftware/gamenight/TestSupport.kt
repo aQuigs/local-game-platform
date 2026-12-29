@@ -13,6 +13,7 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.ViewRootForTest
@@ -470,6 +471,8 @@ fun ComposeTestRule.touchPile(pile: PileId) {
         onNodeWithTag(pileTag(pile)).performTouchInput { click(Offset(centerX, height * 0.1f)) }
     }
 }
+
+fun ComposeTestRule.boundsOf(tag: String): Rect = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
 fun ComposeTestRule.drag(start: Offset, end: Offset) {
     // One by one, for the table to be drawn between them

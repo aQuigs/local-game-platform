@@ -51,7 +51,7 @@ class Limits(game: String, smallest: List<Int> = listOf(1, 5, 25, 100, 1_000, 5_
         "Have the most chips at the end. Everyone buys in for ${rules[buyInOption].dollars} in chips and bets against the house, not each other, so you can also play alone.",
         "There is no last $round. Once no bet of yours is on the table, you can cash out with what you have, and buy back in while others still play. The game ends when everyone has cashed out.",
         "No bet is smaller than ${rules[smallestBetOption].dollars}. With less than that left, you are out.",
-        "Tap a chip, then tap where to bet it. It stays picked, so tap again to bet more. To take a bet back, tap your chip to put it down, then tap the bet. Clear bets takes back every bet you can.",
+        "Tap a chip, then tap where to bet it, or drag it there. The chip stays picked, so tap again to bet more. To take a bet back, tap your chip to put it down, then tap the bet. Clear bets takes back every bet you can.",
     )
 }
 

@@ -75,6 +75,7 @@ import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Offer
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
@@ -372,14 +373,21 @@ private fun OpenTable(
     }
 
     val next = plan.sets.firstOrNull { it.pieces.isEmpty() }?.id
-    val goals = ui.view.piles.filter { (touches.piles[it.id] as? Touch.Whole)?.takesPick == true }
-    val dragged = (rack ?: plan.hand?.takeIf { handling != null })?.let { hand ->
-        val ground = RackGround(hand, (plan.sets + plan.board?.cells?.values.orEmpty() + goals).distinct(), next, touches.piles, drawn) { positions, raised ->
-            handling?.numbers?.let { numbers -> handle { it.put(positions.map(numbers::get), it.up + raised.map(numbers::get)) } } ?: arrange(positions)
-        }
-
-        Modifier.dragging(drawn.drag, ground, touches.piles)
-    } ?: Modifier
+    val cells = plan.board?.cells?.values.orEmpty()
+    val others = ui.view.piles.filter { it !in plan.wholes && it.id != plan.hand?.pile?.id && (it.place !is PilePlace.Cell || touches.leave(it)) }
+    val from = others.filter { pile -> touches.piles[pile.id].let { it is Touch.Pieces || (it as? Touch.Whole)?.lifts?.isNotEmpty() == true } }
+    val goals = ui.view.piles.filter { touches.piles.takesPick(it.id) }
+    val ground = TableGround(
+        plan.hand,
+        from,
+        to = plan.sets + cells + goals + from,
+        next,
+        touches.piles,
+        drawn,
+        isScrolled = { it == drawn.scrolling || plan.scrolls && it.seat != null && it.seat != plan.near.seat },
+    ) { positions, raised ->
+        handling?.numbers?.let { numbers -> handle { it.put(positions.map(numbers::get), it.up + raised.map(numbers::get)) } } ?: arrange(positions)
+    }
 
     handling?.numbers?.let { numbers ->
         val pick = touches.offers[plan.near.seat]?.pick?.takeIf { it.from == plan.hand?.pile?.id }
@@ -387,7 +395,7 @@ private fun OpenTable(
         LiftPicked(pick?.positions.orEmpty().mapTo(mutableSetOf(), numbers::get), ::handle)
     }
 
-    BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, drawn).then(dragged).followingStrays(drawn), Alignment.Center) {
+    BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, drawn).dragging(drawn.drag, ground, touches.piles).followingStrays(drawn), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)
 
         Marked(marks, beside, Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = Margin, top = Margin, end = Margin, bottom = Gap)) {

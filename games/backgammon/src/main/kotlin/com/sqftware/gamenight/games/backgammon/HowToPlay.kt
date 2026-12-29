@@ -26,7 +26,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
         Lesson(
             "Roll one die each to see who goes first. Whoever rolls higher plays both dice. After that, take turns rolling two dice. Each die moves a checker as many points as it shows, and both dice can move the same checker. " +
                 "If the two dice show the same number, you get four moves of that number instead of two. " +
-                "Tap a checker, then where it goes. You have to use every die you can. You can take your moves back until you tap Done.",
+                "Tap a checker, then where it goes, or drag it there. You have to use every die you can. You can take your moves back until you tap Done.",
             title = "Rolling and moving",
         ),
         Lesson("You can't land on a point where the other player has two or more checkers. If they have only one there, you hit it. Here, white has rolled a 3.", title = "Where you can land", shows = landings),

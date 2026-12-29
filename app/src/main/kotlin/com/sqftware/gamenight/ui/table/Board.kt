@@ -504,9 +504,9 @@ private class Lying(val pile: PileView, val box: Rect, val pieces: List<Rect>)
 
 /**
  * The [piles] of a board, the farthest first, each of which is hit as if it were at least so large, but for a touch on what is [solid]. One with an outline is hit by that. Only one
- * piece of each is dragged, but where they lie in a fan or are touched each by itself ([isApart]), any that can be played is.
+ * piece of each is dragged, but where they lie in a fan or are touched each by itself ([isApart]), any that can be played is. Those that [leave] the board are not dragged on it.
  */
-private class BoardGround(private val piles: List<Lying>, private val touches: Map<PileId, Touch>, private val least: Size, private val solid: List<Rect>, private val outlines: Outlines) : DragGround {
+private class BoardGround(private val piles: List<Lying>, private val touches: Map<PileId, Touch>, private val least: Size, private val solid: List<Rect>, private val outlines: Outlines, private val leave: (PileView) -> Boolean) : DragGround {
     private fun touchable(box: Rect): Rect {
         val reach = Offset(maxOf(least.width, box.width), maxOf(least.height, box.height)) / 2f
 
@@ -515,7 +515,7 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
 
     private val isMeshed = piles.any { it.pile.kind.look.isMeshed }
 
-    private val Lying.takesPick get() = (touches[pile.id] as? Touch.Whole)?.takesPick == true
+    private val Lying.takesPick get() = touches.takesPick(pile.id)
 
     /**
      * What stands in front of something is out of the way of it, and of where what is picked can go. A space is there as it is printed, and all else on it only
@@ -546,7 +546,7 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
         return lying.pile.id to touch
     }
 
-    override fun pieceAt(at: Offset): PiecePlace? = under(at) { it is Touch.Pieces }?.let { PiecePlace(it.pile.id, it.touchedAt(at) ?: touches[it.pile.id].mover(it.pile) ?: return null) }
+    override fun pieceAt(at: Offset): PiecePlace? = under(at) { it is Touch.Pieces }?.takeUnless { leave(it.pile) }?.let { PiecePlace(it.pile.id, it.touchedAt(at) ?: touches[it.pile.id].mover(it.pile) ?: return null) }
 
     private fun Lying.touchedAt(at: Offset): Int? {
         val offer = (touches[pile.id] as? Touch.Pieces)?.offer ?: return null
@@ -628,18 +628,17 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
             // A touch on a piece that has more than one cell of it is never for what is beside it, unless it is a die, which only lies there
             val solid = if (board.printed == null || board.outlines.isNotEmpty()) emptyList() else spreads.filter { (cell, pile) -> cell.columns * cell.rows > 1 && !pile.kind.isRolled }.flatMap { (_, pile, spread) -> pieces(pile, spread) }
             val outlines = with(LocalDensity.current) { remember(board.outlines, whole) { Outlines(board.outlines, whole.toSize()) } }
-            val ground = with(LocalDensity.current) { BoardGround(spreads.map { (_, pile, spread) -> Lying(pile, spread.all.toRect(), pieces(pile, spread).map { it.toRect() }) }, touches.piles, least.toSize(), solid.map { it.toRect() }, outlines) }
+            val ground = with(LocalDensity.current) { BoardGround(spreads.map { (_, pile, spread) -> Lying(pile, spread.all.toRect(), pieces(pile, spread).map { it.toRect() }) }, touches.piles, least.toSize(), solid.map { it.toRect() }, outlines, touches::leave) }
             val framed = board.ground.run { Modifier.background(edge, RoundedCornerShape(Gap)).padding(frame).size(whole).then(surface(size)) }
 
-            // Those that can go back to a rack are dragged about all of the table
-            val dragged = if (board.cells.values.any { it.kind.look.rack != null }) Modifier else Modifier.dragging(drag, ground, touches.piles)
+            SideEffect { drawn.onBoard = drag }
 
             val byHand = if (board.isMap) Modifier.movedByHand(zoom, most, filled) { looked = it } else Modifier
             val seen = if (!board.isMap && part == null && !zoom.isOn) Modifier else Modifier.clip(RoundedCornerShape(Gap)).size(sight).then(byHand).then(zoom.layer).wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
                 .absoluteOffset(corner.x, corner.y)
             val tapped = if (board.outlines.isEmpty() && !board.isMeshed) Modifier else Modifier.tapped(ground::touchedAt)
 
-            Box(seen.then(if (board.slant == null) framed else Modifier.size(whole)).then(tapped).then(dragged), AbsoluteAlignment.TopLeft) {
+            Box(seen.then(if (board.slant == null) framed else Modifier.size(whole)).then(tapped).dragging(drag, ground, touches.piles), AbsoluteAlignment.TopLeft) {
                 if (board.printed != null && board.outlines.isNotEmpty()) {
                     LitPrint(board.printed, board.turned, outlines, board.cells.values.filter { it.isLit && it.id in board.outlines && (touches.piles[it.id] as? Touch.Whole)?.isRinged == true }.map { it.id }, board.moved, { drag.over }, max(size.width * EDGE, 1.dp))
                 }
@@ -712,7 +711,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                             // What is printed there is to be read, as is every card that lies there
                             val isFramed = board.printed != null && (pile.isToBetOn || pile.kind.isCard)
                             // Over the pieces beside it, which stand wider than their places
-                            val isGoal = board.printed != null && !isFramed && (touches.piles[pile.id] as? Touch.Whole)?.takesPick == true
+                            val isGoal = board.printed != null && !isFramed && touches.piles.takesPick(pile.id)
                             val height = if (isDragged) 2f else if (isRinged || isGoal || board.ground.hides && touches.piles[pile.id] is Touch.Whole) 1f else 0f
                             val color = why.color
                             val ring = if (isRinged) Modifier.ringed(if (why == Glow.MOVED) Ring else Ring * 2, color, size.width * pile.kind.look.corner, shape = pile.cut) else Modifier
@@ -731,7 +730,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                             // What is tried there has left its hand
                             val tried = touches.tried(pile.id)
                             val shown = if (tried == null) pile else pile.copy(pieces = pile.pieces + tried.piece)
-                            val held = if (tried == null) Modifier else Modifier.drawnAs(tried.from)
+                            val held = if (tried == null || drawn.isDragging(tried.from.pile)) Modifier else Modifier.drawnAs(tried.from)
 
                             BoardCell(shown, owner, touches.piles[pile.id], spread, drag, swinging(pile).then(at(spread.all)).then(held).zIndex(height).rotate(cell.turn.toFloat()).hopping(why.takeIf { !isFramed }, cell.column / cell.columns).then(ring).then(disc))
                             if (board.printed == null && !board.isMeshed && (touches.piles[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {

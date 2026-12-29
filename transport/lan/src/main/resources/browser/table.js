@@ -326,13 +326,16 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         if (key === triedOn) return ['whole can', () => act.touch(keyOf(offer.tried.play.from), offer.tried.play.positions[0])];
         // Their name alone is ringed
         if (move) return [move.type === 'point' ? 'whole' : `whole ${canIf(offer.shows(move))} ${offer.ready.has(key) ? 'goal' : ''}`, () => act.play(move)];
-        if (offer.lifts.has(key)) return [offer.pick?.from === key ? 'whole picked' : `whole ${canIf(!view.hidesMoves)}`, () => act.lift(key)];
+        if (offer.lifts.has(key)) return [`whole ${offer.pick?.from === key ? 'picked' : canIf(!view.hidesMoves)} movable lifts`, () => act.lift(key)];
         if (!offer.sources.has(key)) return [];
 
         // As the app's `picking`: nobody has to be told all the time of what there are only words for before someone else, as a gift to them
         const isQuiet = pile.id.seat !== undefined && pile.id.seat !== near.seat && !offer.dims(key) && !offer.playing(key, position);
         const looks = offer.isPicked(key, position) ? (offer.tried ? 'tried' : 'picked') : offer.swap(key, position) ? 'can swap' : offer.canPlay(key, position) ? (isQuiet ? '' : canIf(offer.showsPiece(key, position))) : offer.dims(key) ? 'dim' : '';
-        return [looks, offer.canTouch(key, position) ? () => act.touch(key, position) : undefined];
+        const canTouch = offer.canTouch(key, position);
+        // What drag.js goes by, as the app's `Grasp`
+        const how = !canTouch || !offer.canMove(key, position) ? '' : offer.playing(key, position) ? ' movable plays' : ' movable';
+        return [`${looks}${how}`, canTouch ? () => act.touch(key, position) : undefined];
     }
 
     /** What is picked as it lies on its place already, which has left the hand for it. */
@@ -943,7 +946,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     const ways = act.isExample ? [] : waysToTurn(view.board);
 
-    return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''} ${hasOwnCards ? 'own-cards' : ''}`, 'data-match': showing.match, style: view.ticks && style({ ticks: `${view.ticks}ms` }) },
+    return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''} ${hasOwnCards ? 'own-cards' : ''} ${offer.isPending ? 'pending' : ''}`, 'data-match': showing.match, style: view.ticks && style({ ticks: `${view.ticks}ms` }) },
         rim, header,
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--tall: ${tallOf(lanes.map(partedOf))}` }, inLanes()) : !matOf(mats, place.seat) && h('section', { class: 'far', style: style({ seats: isInRow ? IN_VIEW : far.length, abreast: Math.ceil(far.length / seatRows) }) },
             isInRow ? h('div', { class: 'seat-row', 'data-to': lookedAt === undefined ? undefined : far.findIndex(({ seat }) => seat === lookedAt) }, farSeats) : farSeats),

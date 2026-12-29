@@ -157,7 +157,7 @@ function draw(pen, { marbles: all, outs }) {
 
 /** A tube in its base with the tray of `seat` in front. Dragged, it is turned for that player alone, and a click touches the stick nearest to it. */
 export function tubeBoard({ label, pieces: [{ marbles, sides, dye }, ...sticks] }, seat, touch) {
-    shown = { dye, sticks, front: Math.max(sides.indexOf(seat), 0), picked: sticks.findIndex((_, place) => touch(place + 1)[0] === 'picked'), touch: (place) => touch(place + 1)[1]?.() };
+    shown = { dye, sticks, front: Math.max(sides.indexOf(seat), 0), picked: sticks.findIndex((_, place) => touch(place + 1)[0]?.startsWith('picked')), touch: (place) => touch(place + 1)[1]?.() };
     glide({ marbles: marbles.map(({ x, y, z, ...spun }) => ({ ...spun, at: [x / 100, y / 100, z / 100] })), outs: Object.fromEntries(sticks.map((stick) => [holeOf(stick), [(stick.out ?? 0) / 100]])) });
 
     return h('div', { class: 'tube live', role: 'img', 'aria-label': label }, h('canvas', { width: PICTURE[2] * FINE, height: PICTURE[3] * FINE }));

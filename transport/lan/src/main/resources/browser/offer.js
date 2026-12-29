@@ -320,7 +320,17 @@ export class Offer {
     }
 
     canPlay(pile, position) {
-        return (this.staysPicked && this.isPicked(pile, position)) || this.#canKeep(pile, position) || this.#playsOf(pile, position).length > 0 || this.#swapsOf(pile, position).length > 0 || this.#pointsAt(pile, position).length > 0;
+        return (this.staysPicked && this.isPicked(pile, position)) || this.#canKeep(pile, position) || this.canMove(pile, position) || this.#pointsAt(pile, position).length > 0;
+    }
+
+    /** Whether it can go somewhere, or trade places, rather than only be pointed at or kept. */
+    canMove(pile, position) {
+        return this.#playsOf(pile, position).length > 0 || this.#swapsOf(pile, position).length > 0;
+    }
+
+    /** Whether what is picked stays so wherever it is dropped: it goes nowhere until more is picked with it, or is tried where it goes already. */
+    get isPending() {
+        return Boolean(this.tried) || Boolean(this.pick) && !this.ready.size && (this.#playsFrom.get(this.pick.from) ?? []).some((play) => holds(play, this.pick));
     }
 
     /** Whether those of a pile that no click picks are shown apart from the others. */

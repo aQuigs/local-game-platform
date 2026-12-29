@@ -27,7 +27,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
     return listOf(
         Lesson("Capture the other player's flag."),
         Lesson(
-            "You each have ${army.values.sum()} pieces, and can't see which is which of the other player's. First arrange your army. Tap any two pieces to swap them, or shuffle them all.",
+            "You each have ${army.values.sum()} pieces, and can't see which is which of the other player's. First arrange your army. Tap any two pieces to swap them, or drag one onto the other. You can also shuffle them all.",
             title = "Your army",
             shows = Illustration(
                 army.entries.sortedByDescending { it.key }.map { (role, count) -> Scene(laid(listOf(Soldier(Dye.RED, role, lowIsBest)), kind = PieceKind.SOLDIER), "${role.word}: $count") },

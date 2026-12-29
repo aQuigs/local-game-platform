@@ -566,7 +566,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .handled .slot.up:not(:has(> .picked)) { translate: 0 var(--up); }
 /* On its own player's page, as far as one that is picked */
 .hand .handled .slot { --up: -12px; }
-.handled .slot:has(> .card[style*=translate]) { z-index: 1; }
+.handled .slot:has(> .card.lying) { z-index: 1; }
 .table:has(.handled) .far .seat { gap: calc(var(--card) * .35); }
 .handled.closed .slot:not(:last-child) { width: calc(var(--card) * .25); min-width: 0; }
 .fanned.closed .slot:not(:last-child) { width: calc(var(--card) * .12); }
@@ -1375,6 +1375,7 @@ button.slideboard { cursor: pointer; }
 .card.hex-tile { width: var(--card); height: calc(var(--card) * 256 / 208); border: 0; border-radius: 0; background: none; box-shadow: none; }
 .card.square-tile { width: var(--card); height: var(--card); border: 0; border-radius: 4%; background: none; }
 .card.tried { opacity: .3; }
+.dragged .card.tried { opacity: 1; }
 .token i, .square-tile i, .hex-tile i, .car > i, .spinner i { position: absolute; inset: 0; }
 .card.token { height: var(--card); }
 .car i i { width: 17%; height: 17%; translate: -50% -50%; }
@@ -2196,6 +2197,11 @@ symbol[id$=_HEARTS] path[stroke-width="12"] { stroke-opacity: var(--wash, 1); }
 .card.tile, .racked .card.empty { height: calc(var(--card) * var(--high, 1.36)); border-radius: calc(var(--card) * .1); }
 .card.tile { flex: none; border: 0; background: linear-gradient(#fbf6e6, #efe6cc); box-shadow: inset 0 calc(var(--card) * -.06) #c9bc98, inset 0 0 0 max(1px, calc(var(--card) * .02)) #c9bc98, 0 2px 3px #0007; color: #1d1d1f; font: 900 calc(var(--card) * .66)/1 "Arial Rounded MT Bold", ui-sans-serif, system-ui, sans-serif; }
 :is(.hand, .sets) .racked .card, .hand :is(.handled, .kept) .card { touch-action: none; cursor: grab; }
+/* Whatever can be dragged, over all that it is dragged past. A row of seats still scrolls along it */
+.card.movable { touch-action: none; cursor: grab; }
+.far .card.movable { touch-action: pan-x; }
+.dragged.pile { position: relative; z-index: 3; }
+.dragged.pile .slot:has(> .card.lying) { position: relative; z-index: 2; }
 .tile.RED { color: #c8141e; }
 .tile.BLUE { color: #1767b8; }
 .tile.ORANGE { color: #f07a12; }
@@ -2339,7 +2345,7 @@ button.strewn .card { pointer-events: auto; }
 .triangular .cell.can::after { border: 0; border-radius: 0; background: var(--gold); clip-path: polygon(50% 0, 100% 100%, 0 100%, 50% 0, 50% 24%, 18% 90%, 82% 90%, 50% 24%); }
 .triangular button.aimed { z-index: 1; clip-path: none; }
 .cell:is(.aimed, :hover):has(.preview)::after { content: none; }
-.cell:not(.aimed, :hover) .preview, .table:has(.aimed .preview) .card.picked[style*=translate] { visibility: hidden; }
+.cell:not(.aimed, :hover) .preview, .table:has(.aimed .preview) .card.picked.lying { visibility: hidden; }
 .triangular .card.triomino { width: calc(var(--card) * 2); height: calc(var(--card) * 1.732); }
 .triangular .cell.moved .slab { fill: #ffe39a; stroke: #ffe39a; }
 .lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); width: min(100%, 900px); margin: 0 auto; --wide: (min(100vw, 900px) - clamp(104px, 22vw, 150px) - 86px); --card: var(--tall); }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +32,9 @@ fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp, onLift:
     val spread = with(density) { spreadOf(spot, card, width) }
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
+    val drawn = LocalFlight.current.drawn
+
+    if (touch != null) SideEffect { drawn.scrolling = spot.pile.id.takeIf { spread.maxScroll > 0 } }
 
     // Against the scroll, which would otherwise carry the card along
     fun x(index: Int) = spread.x(index, scroll.value.toFloat()) + scroll.value
