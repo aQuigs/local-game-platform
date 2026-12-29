@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.RuntimeShader
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -36,6 +35,7 @@ import com.sqftware.gamenight.table.PoolView
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.spinBetween
 import com.sqftware.gamenight.table.spunBetween
+import com.sqftware.gamenight.ui.phone.Shading
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 // All as in the page's pool.js
@@ -71,16 +71,16 @@ private object PoolLook : CueLook<PoolTable> {
     override fun stick(table: PoolTable, cue: PoolCue, by: Double) = PoolView.stick(table.balls, cue, by)
 
     /** What is called, or has to be hit first, is ringed, the ball only until the cue strikes. */
-    override fun RuntimeShader.show(table: PoolTable, cue: PoolCue, hasAim: Boolean) {
+    override fun Shading.show(table: PoolTable, cue: PoolCue, hasAim: Boolean) {
         val balls = if (table.isInHand) table.balls + PoolTable.Ball(0, cue.x, cue.y) else table.balls
         val call = if (cue.isStruck) null else table.called(cue)
         val ball = if (cue.isStruck) null else table.marked(call)?.at
         val pocket = if (cue.isStruck) cue.pocket?.let(Pocket.entries::get) else call?.pocket
 
-        setFloatUniform("at", List(PoolTable.BALLS) { balls.getOrNull(it)?.run { middle.let { (x, y, z) -> listOf(x, y, z, number.toFloat()) } } ?: listOf(0f, 0f, -9f, -1f) }.flatten().toFloatArray())
-        setFloatUniform("turn", List(PoolTable.BALLS) { balls.getOrNull(it)?.turn?.run { listOf(i, j, k, w) } ?: listOf(0f, 0f, 0f, 1f) }.flatten().toFloatArray())
-        setFloatUniform("lines", if (hasAim) 1f else 0f, if (table.inHand == PoolTable.Reach.BEHIND_LINE) 1f else 0f)
-        setFloatUniform("ringed", (ringed(ball, RADIUS * 1.4f) + ringed(pocket?.at, (pocket?.radius?.toFloat() ?: 0f) + 0.007f)).toFloatArray())
+        set("at", *List(PoolTable.BALLS) { balls.getOrNull(it)?.run { middle.let { (x, y, z) -> listOf(x, y, z, number.toFloat()) } } ?: listOf(0f, 0f, -9f, -1f) }.flatten().toFloatArray())
+        set("turn", *List(PoolTable.BALLS) { balls.getOrNull(it)?.turn?.run { listOf(i, j, k, w) } ?: listOf(0f, 0f, 0f, 1f) }.flatten().toFloatArray())
+        set("lines", if (hasAim) 1f else 0f, if (table.inHand == PoolTable.Reach.BEHIND_LINE) 1f else 0f)
+        set("ringed", *(ringed(ball, RADIUS * 1.4f) + ringed(pocket?.at, (pocket?.radius?.toFloat() ?: 0f) + 0.007f)).toFloatArray())
     }
 
     private fun ringed(at: Vector?, radius: Float) = at?.seen?.let { listOf(it.x, it.y, radius) } ?: listOf(0f, 0f, 0f)

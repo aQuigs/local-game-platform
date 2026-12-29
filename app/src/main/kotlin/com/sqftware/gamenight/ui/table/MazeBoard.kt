@@ -46,6 +46,7 @@ import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.ui.now
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.pictured
 import com.sqftware.gamenight.ui.pieces.put

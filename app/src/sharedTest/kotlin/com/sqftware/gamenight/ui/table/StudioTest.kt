@@ -202,6 +202,7 @@ class StudioTest {
         val line = sizeOf("No deal", wide = 10f, high = 1f)
         assertEquals("limited by its height", 1 / 1.1f, line, 0.001f)
         assertTrue("limited by its width", sizeOf("No deal", wide = 2f, high = 1f) < line)
+        assertEquals("an emoji is as wide as it is tall", sizeOf("国国", wide = 2f, high = 1f), sizeOf("🎲🎲", wide = 2f, high = 1f), 0f)
         assertTrue("larger over two lines", sizeOf("No deal", wide = 2f, high = 4f) > sizeOf("Nodeal", wide = 2f, high = 4f))
     }
 }

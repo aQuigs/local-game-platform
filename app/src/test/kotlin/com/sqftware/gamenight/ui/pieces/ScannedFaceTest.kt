@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.pieces
 
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.table.CardSet
 import com.sqftware.gamenight.table.SharedPaper
@@ -52,7 +53,7 @@ class ScannedFaceTest {
     @Test
     fun aCardHasItsInkOnThePaperAndItsOwnPictureOnTop() {
         for (every in listOf(1, 2, 4)) {
-            val card = checkNotNull(Scans[Scan("cards/four_souls/treasure/the_d4.webp", every)])
+            val card = checkNotNull(Scans[Scan("cards/four_souls/treasure/the_d4.webp", every)]).asAndroidBitmap()
             fun at(x: Int, y: Int) = card.getPixel(x / every, y / every).let { listOf(Color.red(it), Color.green(it), Color.blue(it)) }
 
             val paper = at(60, 700)
@@ -68,11 +69,25 @@ class ScannedFaceTest {
         }
     }
 
+    /** As when the size of the display is changed, or a phone unfolded, while the app is open. */
+    @Test
+    fun aPaperReadBeforeTheDensityChangedIsDrawnAsLargeAsTheCard() {
+        val scan = Scan("cards/four_souls/treasure/the_d20.webp", 4)
+        val papers = SharedPaper.all.getValue(scan.picture).papers.map { checkNotNull(Scans[scan.copy(picture = it)]).asAndroidBitmap() }
+        val before = papers.map { it.density }
+
+        papers.forEach { it.density *= 2 }
+        val paper = checkNotNull(Scans[scan]).asAndroidBitmap().getPixel(60 / scan.every, 700 / scan.every)
+        papers.zip(before).forEach { (it, density) -> it.density = density }
+
+        assertTrue("paper is ${paper.toHexString()}", listOf(Color.red(paper), Color.green(paper), Color.blue(paper)).all { it > 215 })
+    }
+
     /** Munchkin's words are brown, and some lie beside the art, on the card's own color rather than the paper that it shares. */
     @Test
     fun aSetsInkIsOfItsOwnColorOnThePaperAndOffIt() {
         val picture = "cards/munchkin/cotion_of_ponfusion.webp"
-        val card = checkNotNull(Scans[Scan(picture, 1)])
+        val card = checkNotNull(Scans[Scan(picture, 1)]).asAndroidBitmap()
         val patches = SharedPaper.all.getValue(picture).patches
 
         fun isOnPaper(x: Int, y: Int) = patches.none { x / SharedPaper.SQUARE in it.left..<it.right && y / SharedPaper.SQUARE in it.top..<it.bottom }

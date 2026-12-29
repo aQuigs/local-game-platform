@@ -22,7 +22,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.appVersion
-import com.sqftware.gamenight.ui.share
+import com.sqftware.gamenight.ui.phone.AndroidPhone
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -77,7 +77,7 @@ class SharedLogTest {
             }
         }
 
-        compose.runOnIdle { runBlocking { full.share("game-log.txt", sequenceOf("0 Dealt")) } }
+        compose.runOnIdle { runBlocking { AndroidPhone(full).shareLog(sequenceOf("0 Dealt"), failed = "No room") } }
         assertEquals(emptyList<Intent>(), opened)
     }
 

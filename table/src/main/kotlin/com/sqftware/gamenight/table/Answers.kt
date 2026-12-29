@@ -50,7 +50,10 @@ private fun String.isNearly(right: String) = this == right || !Exact.matches(rig
 /** With each letter apart from its accents. */
 internal expect fun String.decomposed(): String
 
-private fun String.plain() = decomposed().replace(Marks, "").uppercase().replace("&", " AND ").replace('-', ' ').replace('’', '\'').trim().replace(Asking, "")
+/** With no accents on its letters. */
+fun String.unaccented(): String = decomposed().replace(Marks, "")
+
+private fun String.plain() = unaccented().uppercase().replace("&", " AND ").replace('-', ' ').replace('’', '\'').trim().replace(Asking, "")
 
 private val String.letters get() = replace(Others, "")
 

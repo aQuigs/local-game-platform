@@ -36,7 +36,7 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.Paints
 import com.sqftware.gamenight.ui.Picture
-import org.w3c.dom.Element
+import com.sqftware.gamenight.ui.Xml
 
 internal val Dye.paint: Color get() = when (this) {
     Dye.RED -> Color(0xFFC0362C)
@@ -95,7 +95,7 @@ fun OddDieFace(die: OddDie, width: Dp, modifier: Modifier, said: String?, dimmed
 
     // Every cube is one picture
     val drawing = boardPictures.getValue("DIE_${maxOf(die.shape, DieShape.CUBE)}").drawnIn(die.color) { path ->
-        when (path.getAttribute("class")) {
+        when (path["class"]) {
             "light" -> Paints(SolidColor(Color.White.copy(alpha = 0.22f)), SolidColor(Ink), width = 1.6f)
             "dark" -> Paints(SolidColor(Color.Black.copy(alpha = 0.2f)), SolidColor(Ink), width = 1.6f)
             else -> Paints(SolidColor(body), SolidColor(Ink), width = 2.4f)
@@ -134,10 +134,10 @@ private fun PokerFace(rank: Rank, ink: Dye, width: Dp) {
 }
 
 /** Only the lines of a picture, and not the one around it. */
-private fun engraving(path: Element, ink: Brush) = when {
-    path.getAttribute("stroke-width") == "12" -> Paints(fill = null, stroke = null, width = 0f)
-    path.hasAttribute("stroke") -> Paints(fill = null, ink, width = 18f)
-    else -> Paints(ink.takeIf { path.getAttribute("fill") == "#1e1b16" }, stroke = null, width = 0f)
+private fun engraving(path: Xml, ink: Brush) = when {
+    path["stroke-width"] == "12" -> Paints(fill = null, stroke = null, width = 0f)
+    "stroke" in path -> Paints(fill = null, ink, width = 18f)
+    else -> Paints(ink.takeIf { path["fill"] == "#1e1b16" }, stroke = null, width = 0f)
 }
 
 @Composable

@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.RuntimeShader
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +31,7 @@ import com.sqftware.gamenight.table.PoolCue
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.ui.phone.Shading
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.PI
 
@@ -70,11 +70,11 @@ private object PocketLook : CueLook<PocketBoard> {
     /** From their own side of the board, or of those they shoot from by turns, the one they do now. */
     override fun heading(table: PocketBoard, cue: PoolCue, seat: Seat?): Float = (if (seat == cue.seat) table.side(cue.at) else seat?.let(table.sides::indexOf)?.coerceAtLeast(0) ?: 0) * PI.toFloat() / 2
 
-    override fun RuntimeShader.show(table: PocketBoard, cue: PoolCue, hasAim: Boolean) {
+    override fun Shading.show(table: PocketBoard, cue: PoolCue, hasAim: Boolean) {
         val rings = if (table.isInHand) table.rings + PocketBoard.Ring(0, null, cue.x, cue.y) else table.rings
 
-        setFloatUniform("at", List(PocketBoard.RINGS) { rings.getOrNull(it)?.run { listOf(x / FINE, y / FINE, z / FINE, team?.let { of -> of + 1f } ?: 0f) } ?: listOf(0f, 0f, -9f, -1f) }.flatten().toFloatArray())
-        setFloatUniform("hasAim", if (hasAim) 1f else 0f)
+        set("at", *List(PocketBoard.RINGS) { rings.getOrNull(it)?.run { listOf(x / FINE, y / FINE, z / FINE, team?.let { of -> of + 1f } ?: 0f) } ?: listOf(0f, 0f, -9f, -1f) }.flatten().toFloatArray())
+        set("hasAim", if (hasAim) 1f else 0f)
     }
 
     @Composable

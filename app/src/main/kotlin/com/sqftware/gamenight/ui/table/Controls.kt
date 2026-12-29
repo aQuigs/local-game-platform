@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import android.icu.text.ListFormatter
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -62,7 +61,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -116,6 +114,7 @@ import com.sqftware.gamenight.table.turns
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.chat.unread
+import com.sqftware.gamenight.ui.listed
 import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.pieces.left
 import com.sqftware.gamenight.ui.pieces.look
@@ -484,9 +483,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
     }
 }
 
-@Composable
-private fun oneOf(names: List<String>): String =
-    ListFormatter.getInstance(LocalConfiguration.current.locales[0], ListFormatter.Type.OR, ListFormatter.Width.WIDE).format(names)
+private fun oneOf(names: List<String>): String = names.listed("or")
 
 /** As tall as it has been at its tallest while that was [kept], so that the cards beside it stay where they are as what it holds comes and goes, for as long as [during] is the same. */
 @Composable

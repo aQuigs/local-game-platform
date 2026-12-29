@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.pieces
 
-import android.animation.ValueAnimator
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -48,6 +47,7 @@ import com.sqftware.gamenight.table.PixelPoint
 import com.sqftware.gamenight.table.StandingTower
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
+import com.sqftware.gamenight.ui.phone.phone
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.pow
@@ -100,7 +100,7 @@ internal val LocalInLesson = staticCompositionLocalOf { false }
 
 /** Whether nothing is to go on moving by itself. */
 internal val isStillWanted: Boolean
-    @Composable get() = LocalInLesson.current || !ValueAnimator.areAnimatorsEnabled()
+    @Composable get() = LocalInLesson.current || !phone().animates
 
 /** How many quarters clockwise the board that a piece lies on is turned, as what is printed on it is. */
 internal val LocalBoardTurned = staticCompositionLocalOf { 0 }

@@ -1,3 +1,6 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
+
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
 }
@@ -11,4 +14,11 @@ kotlin {
         commonMain.dependencies { api(project(":transport:lan")) }
         commonTest.dependencies { implementation(kotlin("test")) }
     }
+}
+
+// On an iPhone that is on, as the bare one that tests have otherwise draws nothing
+tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+    standalone = false
+    device = "booted"
+    testLogging.exceptionFormat = TestExceptionFormat.FULL
 }

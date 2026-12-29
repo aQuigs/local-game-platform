@@ -42,21 +42,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Chart
-import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.ResultLine
 import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.dollars
+import com.sqftware.gamenight.table.grouped
+import com.sqftware.gamenight.table.twoDigits
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.Page
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /** Told apart by anyone, colorblind or not, on any felt that is darkened. The browser's page has the same, in `stats.js`. */
 private val LineColors = listOf(Color(0xFFBC8A28), Color(0xFF4C8DE8), Color(0xFFE2604F), Color(0xFFA073E0))
@@ -171,9 +173,9 @@ internal fun marksOf(low: Int, high: Int): List<Int> {
 
 /** [number] as a person would write it. */
 internal fun Measure.written(number: Int): String = when (this) {
-    Measure.COUNT -> "%,d".format(Locale.US, number)
-    Measure.SECONDS -> "%d:%02d".format(Locale.US, number / 60, number % 60)
-    Measure.MILLIS -> "%.2f s".format(Locale.US, number / 1_000f)
+    Measure.COUNT -> number.grouped
+    Measure.SECONDS -> clock(number)
+    Measure.MILLIS -> (number / 10f).roundToInt().let { "${it / 100}.${(it % 100).twoDigits} s" }
     Measure.DOLLARS -> number.dollars
 }
 

@@ -1,0 +1,24 @@
+name: Kotlin for iOS
+description: What each job that builds for iOS has to have first
+runs:
+  using: composite
+  steps:
+    - name: Setup JDK
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '21'
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6
+
+    - name: Find Kotlin's version
+      id: version
+      shell: bash
+      run: sed -n 's/^kotlin = "\(.*\)"/kotlin=\1/p' gradle/libs.versions.toml >> "$GITHUB_OUTPUT"
+
+    - name: Keep Kotlin's iOS compiler
+      uses: actions/cache@v5
+      with:
+        path: ~/.konan
+        key: konan-${{ runner.os }}-${{ steps.version.outputs.kotlin }}

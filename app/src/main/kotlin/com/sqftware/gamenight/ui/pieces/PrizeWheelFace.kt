@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
@@ -36,11 +35,12 @@ import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.PrizeWheel.Companion.PINS
 import com.sqftware.gamenight.table.Wedge
 import com.sqftware.gamenight.table.WedgeColor
+import com.sqftware.gamenight.ui.phone.fontIn
 import kotlin.math.pow
 import kotlin.math.sqrt
 
 /** As near as a free one comes to what the wheels of game shows are lettered in. */
-private val Slab = FontFamily(Font(R.font.chonburi))
+private val Slab = FontFamily(fontIn(R.font.chonburi))
 
 /** How high a capital of that is, for the size of its print. */
 private const val CAPITAL = 0.7f

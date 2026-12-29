@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
@@ -47,6 +46,7 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Picture
+import com.sqftware.gamenight.ui.phone.fontIn
 import kotlin.math.sqrt
 
 /** How many light bulbs are along the top of a back, and along its foot. */
@@ -116,8 +116,8 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
 }
 
 /** The typeface of a heading, and what is written under it. */
-private val Heading = FontFamily(Font(R.font.raleway))
-private val Slab = FontFamily(Font(R.font.solway))
+private val Heading = FontFamily(fontIn(R.font.raleway))
+private val Slab = FontFamily(fontIn(R.font.solway))
 
 /** A [heading], the last of its lines over a rule, and its [words] from the left, as large as leaves room for all of them. */
 @Composable
@@ -153,7 +153,7 @@ internal val Paper.color get() = when (this) {
 }
 
 /** Written on with a marker. */
-internal val Scrawl = FontFamily(Font(R.font.marker))
+internal val Scrawl = FontFamily(fontIn(R.font.marker))
 
 /** An index card written on with a marker, and between lines where its [paper] has any, as `.RULED` in style.css. */
 @Composable

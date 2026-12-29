@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,6 +54,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LocalFirstTime
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.LocalChat
+import com.sqftware.gamenight.ui.phone.screenHeight
 import com.sqftware.gamenight.ui.pieces.LocalInLesson
 import com.sqftware.gamenight.ui.pieces.isStillWanted
 import com.sqftware.gamenight.ui.theme.Cloth
@@ -83,7 +83,7 @@ private val Corners = RoundedCornerShape(16.dp)
 /** A [phone] scaled down to fit, and to take up no more than [most] of the screen's height, with a table on it as [described], laid out as [table] is told, and what goes [over] that. */
 @Composable
 private fun SmallPhone(phone: DpSize, most: Float, described: String, over: @Composable BoxScope.() -> Unit = {}, table: @Composable (Modifier) -> Unit) {
-    val tallest = LocalConfiguration.current.screenHeightDp.dp * most
+    val tallest = screenHeight() * most
     val density = LocalDensity.current
 
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.RuntimeShader
 import androidx.compose.ui.geometry.Offset
 import com.sqftware.gamenight.table.IceBlock
 import com.sqftware.gamenight.table.IceTray
@@ -12,6 +11,7 @@ import com.sqftware.gamenight.table.IceView.MIDDLE_Y
 import com.sqftware.gamenight.table.IceView.SIN
 import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Vector3
+import com.sqftware.gamenight.ui.phone.Shading
 import kotlin.math.PI
 import kotlin.math.abs
 
@@ -76,11 +76,11 @@ private const val BACK = 0.45f
 internal data class IceScene(val blocks: List<Floe>, val aimed: Int?, val mallet: Aloft?, val mark: Aloft, val finger: Offset, val shown: Float)
 
 /** All the uniforms of the shader of icetray.glsl, for [scene]. */
-internal fun RuntimeShader.show(scene: IceScene) {
-    setFloatUniform("at", scene.blocks.flatMap { it.middle.run { listOf(x, y, z, it.half) } }.toFloatArray())
-    setFloatUniform("turn", scene.blocks.flatMap { it.turn.run { listOf(i, j, k, w) } }.toFloatArray())
-    setFloatUniform("aimed", (scene.aimed ?: 0) - 1f)
-    scene.mallet?.run { setFloatUniform("mallet", x, y, z, BACK * (z / MALLET_HIGH).coerceIn(0f, 1f)) } ?: setFloatUniform("mallet", 0f, 0f, 0f, -1f)
-    setFloatUniform("mark", scene.mark.x, scene.mark.y, scene.mark.z)
-    setFloatUniform("finger", scene.finger.x, scene.finger.y, scene.shown)
+internal fun Shading.show(scene: IceScene) {
+    set("at", *scene.blocks.flatMap { it.middle.run { listOf(x, y, z, it.half) } }.toFloatArray())
+    set("turn", *scene.blocks.flatMap { it.turn.run { listOf(i, j, k, w) } }.toFloatArray())
+    set("aimed", (scene.aimed ?: 0) - 1f)
+    scene.mallet?.run { set("mallet", x, y, z, BACK * (z / MALLET_HIGH).coerceIn(0f, 1f)) } ?: set("mallet", 0f, 0f, 0f, -1f)
+    set("mark", scene.mark.x, scene.mark.y, scene.mark.z)
+    set("finger", scene.finger.x, scene.finger.y, scene.shown)
 }

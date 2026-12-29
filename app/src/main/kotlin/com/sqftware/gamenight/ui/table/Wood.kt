@@ -1,20 +1,21 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.BitmapShader
-import android.graphics.Canvas
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.Shader
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.table.WoodBlock
+import com.sqftware.gamenight.ui.phone.drawLines
+import com.sqftware.gamenight.ui.phone.drawTriangles
+import com.sqftware.gamenight.ui.phone.smooth
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.sign
@@ -94,14 +95,14 @@ private class Patches(most: Int) {
 
     /** Draws them with [paint], and lines along their [edge] if it is given, and begins anew. */
     fun draw(canvas: Canvas, paint: Paint, edge: Paint? = null) {
-        if (corners > 0) canvas.drawVertices(Canvas.VertexMode.TRIANGLES, 2 * corners, seen, 0, on, 0, tints, 0, triangles, 0, corners / 4 * 6, paint)
+        if (corners > 0) canvas.drawTriangles(seen, tints, triangles, corners / 4 * 6, paint, on, corners)
         if (edge != null) {
             for (corner in 0 until corners) {
                 val next = if (corner % 4 == 3) corner - 3 else corner + 1
                 seen.copyInto(edges, 4 * corner, 2 * corner, 2 * corner + 2)
                 seen.copyInto(edges, 4 * corner + 2, 2 * next, 2 * next + 2)
             }
-            canvas.drawLines(edges, 0, 4 * corners, edge)
+            canvas.drawLines(edges, corners, edge)
         }
         corners = 0
     }
@@ -110,16 +111,15 @@ private class Patches(most: Int) {
 /** Draws blocks, with photos of real ones from [sheet] on them. */
 internal class WoodPicture(sheet: ImageBitmap) {
     private val wood = Paint().apply {
-        shader = BitmapShader(sheet.asAndroidBitmap().apply { setHasMipMap(true) }, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-        isFilterBitmap = true
-        colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setScale(LIGHTEST, LIGHTEST, LIGHTEST, 1f) })
+        shader = smooth(sheet)
+        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(LIGHTEST, LIGHTEST, LIGHTEST, 1f) })
     }
     private val plain = Paint()
-    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Edge.toArgb()
+    private val edge = Paint().apply {
+        color = Edge
         strokeWidth = EDGE
     }
-    private val shadow = Paint().apply { color = Color.Black.copy(alpha = SHADOW).toArgb() }
+    private val shadow = Paint().apply { color = Color.Black.copy(alpha = SHADOW) }
     private val patches = Patches(6 * 54)
 
     /** Draws [blocks] as [camera] sees them, the one numbered [pointedAt] lighter, and if one is [carried] over the top, where that would come [down], so high. */
@@ -128,14 +128,14 @@ internal class WoodPicture(sheet: ImageBitmap) {
         patches.draw(canvas, plain)
 
         // It darkens the table once, however many blocks shade it there
-        canvas.saveLayer(0f, 0f, camera.size.width, camera.size.height, shadow)
+        canvas.saveLayer(camera.size.toRect(), shadow)
         for (block in blocks) for (face in Faces) shade(camera, block, face)
         patches.draw(canvas, plain)
         canvas.restore()
 
         for (next in backToFront(blocks.filter { it !== carried }, camera.eye)) {
             canvas.save()
-            for (block in next.behind) canvas.clipOutPath(outline(camera, block))
+            for (block in next.behind) canvas.clipPath(outline(camera, block), ClipOp.Difference)
             put(camera, next.block, next.block.at == pointedAt)
             patches.draw(canvas, wood, edge)
             canvas.restore()

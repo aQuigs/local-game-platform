@@ -51,6 +51,7 @@ import com.sqftware.gamenight.ui.pieces.eased
 import com.sqftware.gamenight.ui.pieces.outline
 import com.sqftware.gamenight.ui.pieces.put
 import com.sqftware.gamenight.ui.theme.LocalTableColors
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -429,7 +430,7 @@ private fun DrawScope.drawTimeBoard(needle: Needle, board: Rect, quilting: Quilt
     for (space in quilting.leathers) {
         withTransform({
             spotOn(board, space - 0.5f).let { translate(it.x, it.y) }
-            rotate(Math.toDegrees(space % 4 * 0.08 - 0.12).toFloat(), Offset.Zero)
+            rotate(((space % 4 * 0.08 - 0.12) * 180 / PI).toFloat(), Offset.Zero)
         }) { drawPatch(needle, Patch.LEATHER.lying, PatchPlace(Offset(-cell * 0.42f, -cell * 0.42f), cell * 0.84f)) }
     }
     if (landing != null) {

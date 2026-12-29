@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.sqftware.gamenight</string>
+    <key>CFBundleExecutable</key>
+    <string>GameNight</string>
+    <key>CFBundleName</key>
+    <string>Game Night</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleShortVersionString</key>
+    <string>${version}</string>
+    <key>CFBundleVersion</key>
+    <string>${build}</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>MinimumOSVersion</key>
+    <string>16.0</string>
+    <key>UIDeviceFamily</key>
+    <array>
+        <integer>1</integer>
+        <integer>2</integer>
+    </array>
+    <!-- Or an iPad would turn the screen whatever a board needs, as it does with every app that can share it -->
+    <key>UIRequiresFullScreen</key>
+    <true/>
+    <key>UILaunchScreen</key>
+    <dict/>
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key>
+        <false/>
+    </dict>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <!-- Compose refuses to run without it, as it draws up to 120 times a second where the screen can -->
+    <key>CADisableMinimumFrameDurationOnPhone</key>
+    <true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Game Night finds tables that friends open nearby, and lets them find yours.</string>
+    <!-- SERVICE_TYPE, without which iOS neither announces nor finds a table -->
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_gamenight._tcp</string>
+    </array>
+    <!-- LINK_SCHEME, for links to a table -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.sqftware.gamenight</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>gamenight</string>
+            </array>
+        </dict>
+    </array>
+</dict>
+</plist>

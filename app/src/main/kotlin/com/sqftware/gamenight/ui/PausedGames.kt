@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -33,6 +32,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.Resumption
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.ui.phone.phone
 import com.sqftware.gamenight.ui.table.allOf
 
 /**
@@ -141,5 +141,5 @@ private fun whoPlays(kept: KeptGame): String {
     }
 }
 
-private fun lastPlayed(kept: KeptGame): String =
-    DateUtils.getRelativeTimeSpanString(kept.lastPlayed.toEpochMilliseconds(), System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS, DateUtils.FORMAT_ABBREV_MONTH).toString()
+@Composable
+private fun lastPlayed(kept: KeptGame): String = phone().dayOf(kept.lastPlayed)

@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.Desk.Football
 import com.sqftware.gamenight.table.Move.Flick
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.ui.now
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.outline
 import com.sqftware.gamenight.ui.pieces.put

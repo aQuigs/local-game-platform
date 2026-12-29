@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -76,7 +75,6 @@ import com.sqftware.gamenight.ui.Folding
 import com.sqftware.gamenight.ui.Goal
 import com.sqftware.gamenight.ui.GuideButton
 import com.sqftware.gamenight.ui.Heading
-import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalSettings
 import com.sqftware.gamenight.ui.LocalWording
@@ -92,12 +90,12 @@ import com.sqftware.gamenight.ui.SettingButton
 import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.checkable
-import com.sqftware.gamenight.ui.copy
+import com.sqftware.gamenight.ui.phone.KeepScreenOn
+import com.sqftware.gamenight.ui.phone.phone
 import com.sqftware.gamenight.ui.playersOf
 import com.sqftware.gamenight.ui.qr.QrCode
 import com.sqftware.gamenight.ui.saying
 import com.sqftware.gamenight.ui.setup.GamePage
-import com.sqftware.gamenight.ui.share
 import com.sqftware.gamenight.ui.startOf
 import com.sqftware.gamenight.ui.table.allOf
 import com.sqftware.gamenight.ui.text
@@ -242,7 +240,7 @@ fun InviteBack(ways: WaysIn, own: List<Pair<String, String>>, onClose: () -> Uni
 
 @Composable
 private fun OwnLinks(links: List<Pair<String, String>>) {
-    val context = LocalContext.current
+    val phone = phone()
     val message = stringResource(R.string.invite_own_message)
 
     Caption(stringResource(R.string.invite_own))
@@ -251,15 +249,15 @@ private fun OwnLinks(links: List<Pair<String, String>>) {
             CopyChip(player, link)
         }
     }
-    OutlinedButton(onClick = { context.copy(links.joinToString("\n", "$message\n") { (player, link) -> "$player: $link" }) }) { Text(stringResource(R.string.invite_own_all)) }
+    OutlinedButton(onClick = { phone.copy(links.joinToString("\n", "$message\n") { (player, link) -> "$player: $link" }) }) { Text(stringResource(R.string.invite_own_all)) }
 }
 
 @Composable
 private fun CopyChip(label: String, copied: String) {
-    val context = LocalContext.current
+    val phone = phone()
 
     AssistChip(
-        onClick = { context.copy(copied) },
+        onClick = { phone.copy(copied) },
         label = { Text(label) },
         trailingIcon = { Icon(painterResource(R.drawable.ic_copy), stringResource(R.string.copy), Modifier.size(AssistChipDefaults.IconSize)) },
     )
@@ -330,9 +328,9 @@ private fun ColumnScope.InTheRoom(ways: WaysIn) {
 /** An [address] to copy, for less room than a [CopyChip] takes: small, and as it is typed, without what a link has around it. */
 @Composable
 private fun CopyLine(address: String) {
-    val context = LocalContext.current
+    val phone = phone()
 
-    Row(Modifier.clickable { context.copy(address) }, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.clickable { phone.copy(address) }, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         Caption(address.substringAfter("://").substringBefore("/"), Modifier.weight(1f, fill = false), small = true)
         Icon(painterResource(R.drawable.ic_copy), stringResource(R.string.copy), Modifier.size(16.dp))
     }
@@ -340,7 +338,7 @@ private fun CopyLine(address: String) {
 
 @Composable
 private fun FriendsElsewhere(invitation: Invitation?, onInvite: (PublicAddress?) -> Unit) {
-    val context = LocalContext.current
+    val phone = phone()
     var entering by rememberSaveable { mutableStateOf(false) }
 
     when (invitation) {
@@ -354,7 +352,7 @@ private fun FriendsElsewhere(invitation: Invitation?, onInvite: (PublicAddress?)
 
         Invitation.Opening -> Caption(stringResource(R.string.invite_opening))
 
-        is Invitation.Open -> OutlinedButton(onClick = { context.share(invitation.code) }) { Text(stringResource(R.string.invite_share)) }
+        is Invitation.Open -> OutlinedButton(onClick = { phone.share(invitation.code) }) { Text(stringResource(R.string.invite_share)) }
 
         is Invitation.RouterShut -> {
             val why = if (invitation.noAddress) R.string.invite_no_address else R.string.invite_router_shut

@@ -12,13 +12,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.device.DeviceCues
 import com.sqftware.gamenight.device.DeviceGravity
 import com.sqftware.gamenight.device.DeviceMedia
 import com.sqftware.gamenight.device.DeviceMusic
 import com.sqftware.gamenight.device.DeviceNetwork
-import com.sqftware.gamenight.device.JournalFolder
 import com.sqftware.gamenight.device.NsdDirectory
 import com.sqftware.gamenight.device.PlayCodeScanner
 import com.sqftware.gamenight.device.PlayUpdates
@@ -26,19 +24,8 @@ import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.device.ServicePresence
 import com.sqftware.gamenight.device.localNetworkAccess
 import com.sqftware.gamenight.device.noticeAccess
-import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.catalog.GamePictures
-import com.sqftware.gamenight.platform.HouseRules
-import com.sqftware.gamenight.platform.PlayerStats
-import com.sqftware.gamenight.platform.SavedCueSettings
-import com.sqftware.gamenight.platform.SavedFavorites
-import com.sqftware.gamenight.platform.SavedGames
-import com.sqftware.gamenight.platform.SavedPlayerName
-import com.sqftware.gamenight.platform.SavedPremoves
-import com.sqftware.gamenight.platform.ShownOnce
-import com.sqftware.gamenight.platform.Stock
-import com.sqftware.gamenight.platform.Visits
-import com.sqftware.gamenight.table.BoardPictures
+import com.sqftware.gamenight.platform.JournalFolder
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.Pinggy
 import com.sqftware.gamenight.transport.internet.RelayedIfShut
@@ -47,11 +34,9 @@ import com.sqftware.gamenight.transport.internet.UpnpRouter
 import com.sqftware.gamenight.transport.lan.Browsers
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
 import com.sqftware.gamenight.transport.lan.page
-import com.sqftware.gamenight.ui.SavedWording
-import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
-import com.sqftware.gamenight.ui.theme.SavedLook
 import java.io.File
+import kotlinx.io.files.Path
 
 /** The composition root: the one place that knows what the app is made of, and gives the model what it depends on. */
 class MainActivity : ComponentActivity() {
@@ -59,26 +44,17 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             // The application's context, since the model outlives any one activity
             initializer {
-                val browsers = Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, DeviceMedia(applicationContext), packageName, LINK_SCHEME)
+                val browsers = Browsers(GamePictures.withPieces, DeviceMedia(applicationContext), packageName, LINK_SCHEME)
+                filesDir.moveOldGame()
 
-                GameNightModel(
+                gameNight(
                     LanNeighborhood(NsdDirectory(applicationContext), DeviceNetwork(applicationContext), browsers = browsers),
                     DirectInternet(RelayedIfShut(UpnpRouter(Stun()), Pinggy()), page = { page(browsers) }),
-                    SavedPlayerName(Preferences(applicationContext, "player"), Build.MODEL),
-                    SavedFavorites(Preferences(applicationContext, "favorites")),
-                    HouseRules(Preferences(applicationContext, "rules")),
-                    PlayerStats(Preferences(applicationContext, "stats")),
-                    SavedLook(Preferences(applicationContext, "look")),
-                    SavedWording(Preferences(applicationContext, "wording")),
-                    SavedCueSettings(Preferences(applicationContext, "cues")),
-                    SavedPremoves(Preferences(applicationContext, "play")),
-                    Visits(Preferences(applicationContext, "seat")),
+                    phoneName = Build.MODEL,
                     ServicePresence(applicationContext, applicationContext::tableNotice),
                     PlayUpdates(applicationContext),
-                    HandOrders(Preferences(applicationContext, "hands")),
-                    stock = Stock(Preferences(applicationContext, "stock")),
-                    saved = SavedGames(applicationContext.filesDir.keptGames(), Catalog, stands = JournalFolder(applicationContext.filesDir.resolve("states"))),
-                    shownOnce = ShownOnce(Preferences(applicationContext, "shown")),
+                    store = { Preferences(applicationContext, it) },
+                    journals = { JournalFolder(Path("$filesDir", it)) },
                 )
             }
         }
@@ -130,5 +106,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** With the one game that older versions of the app kept. */
-private fun File.keptGames() = JournalFolder(resolve("games")).also { resolve("game").renameTo(resolve("games/game")) }
+/** The one game that older versions of the app kept goes with the rest. */
+private fun File.moveOldGame() {
+    val games = resolve("games").apply { mkdirs() }
+
+    resolve("game").renameTo(games.resolve("game"))
+}
