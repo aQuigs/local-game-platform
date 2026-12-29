@@ -36,8 +36,11 @@ private val AGAIN = 450.milliseconds
 /** How many bytes of sounds are kept decoded, of 80 MB in all. */
 private const val ROOM = 32 * 1024 * 1024
 
-/** Recorded sounds and the vibration of a notification, for the main thread alone. */
-class PhoneCues(private val speaker: Speaker) : Cues {
+/**
+ * Recorded sounds, the vibration of a notification, and a notice of [yourTurn] while the app is out of sight, when iOS lets it make no sound itself. For the main
+ * thread alone.
+ */
+class PhoneCues(private val speaker: Speaker, private val yourTurn: String) : Cues {
     private val scope = MainScope()
 
     /** The last ones that were heard or that a game is to have ready. */
@@ -62,6 +65,7 @@ class PhoneCues(private val speaker: Speaker) : Cues {
     private val isInSight get() = UIApplication.sharedApplication.applicationState != UIApplicationState.UIApplicationStateBackground
 
     init {
+        whenever(UIApplicationDidBecomeActiveNotification, ::callOff)
         whenever(UIApplicationDidEnterBackgroundNotification, kept::hide)
 
         // What put the speaker to sleep is over, as a call, or there is another now, as headphones
@@ -84,9 +88,6 @@ class PhoneCues(private val speaker: Speaker) : Cues {
     /** One that was not ready is decoded by now all the same: that takes about a hundredth of the time that it is heard for. */
     private fun soundOf(heard: Heard) = heard.recordings.random().let { recording -> decoded[recording] ?: decode(recording).also { decoded[recording] = it } }
 
-    // Out of sight, the app speaks up only for what its player may want to come back to
-    private fun isHeardNow(heard: Heard) = !heard.isSoundOfPlay || isInSight
-
     /** The one that is over, or will be first where there are no more to be had. */
     private fun freeVoice(): Voice {
         val first = voices.minByOrNull { it.end }
@@ -97,13 +98,13 @@ class PhoneCues(private val speaker: Speaker) : Cues {
 
     override fun sound(heard: Heard, volume: Float) {
         if (heard is Softly) return sound(heard.what, volume * heard.percent / 100)
-        if (isHeardNow(heard)) voices += freeVoice().apply { play(soundOf(heard), volume, heard.anyPace()) }
+        if (isInSight) voices += freeVoice().apply { play(soundOf(heard), volume, heard.anyPace()) }
     }
 
-    override fun keep(heard: Heard, volume: Float, pace: Float) = kept.keep(heard, if (isHeardNow(heard)) volume else 0f, pace)
+    override fun keep(heard: Heard, volume: Float, pace: Float) = kept.keep(heard, if (isInSight) volume else 0f, pace)
 
     override fun vibrate(cue: Cue, evenInSight: Boolean) {
-        if (isInSight && !evenInSight) return
+        if (!isInSight || !evenInSight) return
 
         scope.launch {
             AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
@@ -114,9 +115,11 @@ class PhoneCues(private val speaker: Speaker) : Cues {
         }
     }
 
-    override fun call() = Unit
+    override fun call(isLoud: Boolean) {
+        if (!isInSight) Notices.call(yourTurn, isLoud)
+    }
 
-    override fun callOff() = Unit
+    override fun callOff() = Notices.callOff()
 
     override suspend fun standBy(): Nothing {
         speaker.isReady = true

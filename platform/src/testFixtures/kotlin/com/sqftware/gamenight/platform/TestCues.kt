@@ -10,6 +10,9 @@ class TestCues : Cues {
     /** Those of [felt] that are felt even with the game in sight. */
     val feltInSight = mutableListOf<Cue>()
     var calls = 0
+
+    /** Whether the last call was to be heard or felt. */
+    var isCallLoud = false
         private set
     var isCalling = false
         private set
@@ -47,8 +50,9 @@ class TestCues : Cues {
         }
     }
 
-    override fun call() {
+    override fun call(isLoud: Boolean) {
         calls++
+        isCallLoud = isLoud
         isCalling = true
     }
 

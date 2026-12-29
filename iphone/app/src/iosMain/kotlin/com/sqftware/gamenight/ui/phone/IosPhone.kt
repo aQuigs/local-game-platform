@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.ui.phone
 
 import androidx.compose.runtime.Composable
+import com.sqftware.gamenight.iphone.label
+import com.sqftware.gamenight.iphone.top
 import com.sqftware.gamenight.iphone.window
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -26,15 +28,12 @@ import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.dateWithTimeIntervalSince1970
-import platform.UIKit.NSTextAlignmentCenter
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UIKit.UIColor
-import platform.UIKit.UILabel
 import platform.UIKit.UIPasteboard
-import platform.UIKit.UIViewController
 import platform.UIKit.popoverPresentationController
 
 @Composable
@@ -91,11 +90,7 @@ private object IosPhone : Phone {
     override fun say(words: String) {
         val window = window() ?: return
         val (wide, high) = window.bounds.useContents { size.width to size.height }
-        val label = UILabel().apply {
-            text = words
-            numberOfLines = 0
-            textAlignment = NSTextAlignmentCenter
-            textColor = UIColor.whiteColor
+        val label = label(words).apply {
             backgroundColor = UIColor.blackColor.colorWithAlphaComponent(0.85)
             layer.cornerRadius = 16.0
             clipsToBounds = true
@@ -120,6 +115,3 @@ private fun daysSince(moment: Instant): Long = NSCalendar.currentCalendar.run {
 }
 
 private val Instant.date get() = NSDate.dateWithTimeIntervalSince1970(toEpochMilliseconds() / 1000.0)
-
-/** What is on top of all else in the app's window. */
-private fun top(): UIViewController? = generateSequence(window()?.rootViewController) { it.presentedViewController }.lastOrNull()

@@ -14,6 +14,8 @@ kotlin {
     for (phone in listOf(iosArm64(), iosSimulatorArm64())) phone.binaries.executable {
         baseName = "GameNight"
         entryPoint = "com.sqftware.gamenight.iphone.main"
+        // Some of it came with iOS 26, and an iPhone of before would not open the app for want of that
+        linkerOpts("-weak_framework", "BackgroundTasks")
     }
 
     sourceSets {

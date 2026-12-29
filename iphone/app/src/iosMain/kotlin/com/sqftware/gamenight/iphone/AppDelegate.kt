@@ -77,7 +77,7 @@ class SceneDelegate @OverrideInit constructor() : UIResponder(), UIWindowSceneDe
             backgroundColor = UIColor.blackColor
             rootViewController = ComposeUIViewController {
                 GameNightTheme(PhoneNight.model.look, PhoneNight.model.wording) {
-                    GameNightApp(PhoneNight.model, network = Access { null }, notices = Access { null }, PhoneNight.cues, PhoneNight.music, PhoneNight.scanner, PhoneNight.gravity)
+                    GameNightApp(PhoneNight.model, network = Access { null }, notices = Notices, PhoneNight.cues, PhoneNight.music, PhoneNight.scanner, PhoneNight.gravity)
                 }
             }
             makeKeyAndVisible()
