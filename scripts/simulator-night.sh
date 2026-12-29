@@ -19,7 +19,10 @@ ADDRESS=$(ipconfig getifaddr en0)
 DEAL_WAIT=60
 
 games=("$@")
-(( $# )) || games=(war uno chess dominoes "8-ball pool" jenga)
+(( $# )) || games=(war uno chess dominoes "8-ball pool" jenga "mouse trap")
+# What each is for as read already, since that pops up over its table
+read=()
+for game in $games; do read+=("-shown.goal.${(C)game}" YES); done
 failed=()
 hosting=
 device=
@@ -39,7 +42,7 @@ shot() {
 
 # By a name, which it otherwise asks its player for before anything else
 start() {
-  app=$(xcrun simctl launch --stdout="$PWD/$OUT/out.log" --stderr="$PWD/$OUT/err.log" $device $APP -player.name Bea) || return 1
+  app=$(xcrun simctl launch --stdout="$PWD/$OUT/out.log" --stderr="$PWD/$OUT/err.log" $device $APP -player.name Bea $read) || return 1
   app=${app##* }
 }
 
