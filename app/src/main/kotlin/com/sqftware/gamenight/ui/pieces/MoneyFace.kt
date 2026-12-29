@@ -16,6 +16,10 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.sqftware.gamenight.table.MoneyReels
 import com.sqftware.gamenight.table.PrintedBoard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 
 /** How the reels of a cabinet are [drawn][draw] after so many milliseconds, in pixels of a film that is so [wide] and [high], from these [sheets]. */
 internal class MoneyLook(val wide: Float, val high: Float, val sheets: List<PictureSheet>, val draw: FilmPen.(reels: MoneyReels, millis: Float) -> Unit)
@@ -31,7 +35,7 @@ internal fun MoneyFace(reels: MoneyReels, left: () -> Float, modifier: Modifier)
     val look = looks.getValue(reels.cabinet)
     val resources = LocalResources.current
     // Side by side, since the table waits for them
-    val images = remember(look) { look.sheets.also { all -> all.parallelStream().forEach { it.read(resources) } }.associateWith { it.read(resources) } }
+    val images = remember(look) { runBlocking(Dispatchers.Default) { look.sheets.map { async { it to it.read(resources) } }.awaitAll() }.toMap() }
     val measurer = rememberTextMeasurer(cacheSize = 32)
     val isStillWanted = isStillWanted
     val isAlive = reels.free?.isOver == false && !reels.isAside && !isStillWanted

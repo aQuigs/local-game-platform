@@ -544,7 +544,7 @@ internal class TrapHands(private val say: (Contraption) -> Unit, private val hea
             // Those that never move are where they are shaped
             for (part in 0..built) (at[part] ?: Pose(Aloft(0f, 0f, 0f)).takeIf { plan.loose.values.none { it.hand == part } })?.let { add(Thing("$part", place(part, it))) }
             if (built >= MovingPart.SIGN.number) add(band(scene.yaws.getValue(MovingPart.SIGN.number)))
-            for ((mouse, at) in beside) add(Thing("MOUSE", Pose(Aloft(at.right / 100f, -at.near / 100f, 0f)).placed(Math.toRadians(at.turn.toDouble()).toFloat()), tint = Mice[mouse]))
+            for ((mouse, at) in beside) add(Thing("MOUSE", Pose(Aloft(at.right / 100f, -at.near / 100f, 0f)).placed((at.turn * PI / 180).toFloat()), tint = Mice[mouse]))
             carried?.let(::add)
             add(Thing(FELT, Pose(Aloft(25f, -25f, -0.55f)).placed()))
             hand?.step?.takeIf { it == at() }?.let { add(Thing("${it.number}", place(it.number, (at[it.number] ?: Pose(Aloft(0f, 0f, 0f))).copy(at = home(it, scene))), over = Ghost)) }

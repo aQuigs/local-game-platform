@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import android.animation.ValueAnimator
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +45,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -90,6 +88,8 @@ import com.sqftware.gamenight.ui.MarkSize
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.chat.ChatMark
 import com.sqftware.gamenight.ui.chat.LocalChat
+import com.sqftware.gamenight.ui.phone.phone
+import com.sqftware.gamenight.ui.phone.screenHeight
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.LocalTicks
@@ -159,7 +159,7 @@ fun GameTable(
     onNotebook: (() -> Unit)? = null,
     onGuide: (() -> Unit)? = null,
     again: Again? = null,
-    animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
+    animated: Boolean = phone().animates,
 ) {
     val reading = rememberReading(shown)
     val ui = shown.copy(view = shown.view.reading(reading.pile))
@@ -268,7 +268,7 @@ private fun OpenTable(
     onTurn: (String) -> Unit,
 ) {
     val drawn = LocalFlight.current.drawn
-    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled, ui.isAhead, isTall = LocalConfiguration.current.screenHeightDp.dp >= TallPhone, turns)
+    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled, ui.isAhead, isTall = screenHeight() >= TallPhone, turns)
     var tried by remember { mutableStateOf<Tried?>(null) }
     val touches = rememberTouches(ui) { seat, move ->
         // Not what is picked once the move is answered, which may be the next already. One only set aside has yet to leave

@@ -23,9 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -406,7 +406,7 @@ private class TowerInView(private var shows: BlockTower) {
         if (rubs > 0) keep(Cue.BLOCK_SLIDING, 0f, 1f)
     }
 
-    fun draw(wood: WoodPicture, canvas: android.graphics.Canvas) {
+    fun draw(wood: WoodPicture, canvas: Canvas) {
         val camera = (sight ?: goal().also { sight = it }).camera(size)
         val held = (own?.block ?: shows.held)?.takeIf { stage == Stage.LAY }?.let(blocks::get)
         val top = held?.let { Stacking.top(shows.levels.map { level -> level - it.at }, blocks) }
@@ -473,7 +473,7 @@ private fun Towering(table: PileView, ui: TableUi, touches: Touches, modifier: M
             .drawBehind {
                 tower.ticks
                 tower.lie(lies())
-                scale(density, Offset.Zero) { drawIntoCanvas { tower.draw(wood, it.nativeCanvas) } }
+                scale(density, Offset.Zero) { drawIntoCanvas { tower.draw(wood, it) } }
             },
     )
 }

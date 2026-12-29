@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.ui.now
 
 /** How far a finger may roll off what it is kept on, as in the page's kept.js. */
 private val Slack = 24.dp

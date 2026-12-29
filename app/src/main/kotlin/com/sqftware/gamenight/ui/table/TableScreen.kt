@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -69,21 +68,21 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.isHand
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.HowToPlay
-import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalFirstTime
 import com.sqftware.gamenight.ui.LocalPopUps
 import com.sqftware.gamenight.ui.LocalSettings
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.PopUp
-import com.sqftware.gamenight.ui.appVersion
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.chat.ChatState
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.chat.Talk
+import com.sqftware.gamenight.ui.phone.KeepScreenOn
+import com.sqftware.gamenight.ui.phone.Phone
+import com.sqftware.gamenight.ui.phone.phone
 import com.sqftware.gamenight.ui.pieces.left
 import com.sqftware.gamenight.ui.pieces.seconds
-import com.sqftware.gamenight.ui.share
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -91,6 +90,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.io.IOException
 
 data class Player(val seat: Seat, val name: String, val away: Boolean = false)
 
@@ -225,7 +225,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val fresh = orders?.fresh ?: remember { FreshHands() }
     val racks = orders?.racks ?: remember { Racks() }
     val chosen = remember { mutableStateMapOf<Seat, Move>() }
-    val context = LocalContext.current
+    val phone = phone()
+    val shareFailed = stringResource(R.string.share_failed)
     val scope = rememberCoroutineScope()
 
     val leave = {
@@ -335,7 +336,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     Modifier.insideRail(),
                     // How to play is the mark beside it
                     menu = listOfNotNull((role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current.map { (setting, open) -> MenuItem(setting.title, open) } +
-                        listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", sequenceOf("Game Night ${context.appVersion}") + it) } } }, MenuItem(wayOut, leave)),
+                        listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { phone.shareLog(it, shareFailed) } } }, MenuItem(wayOut, leave)),
                     heading = if (watchers.isEmpty()) null else stringResource(R.string.table_watchers, allOf(watchers)),
                     order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
                     onOrder = orders?.takeIf { isSorted }?.let { kept ->
@@ -632,4 +633,11 @@ private fun Choices(main: Int, onMain: () -> Unit, vararg others: Pair<Int, () -
         OutlinedButton(onClick = onOther) { Text(stringResource(other)) }
     }
     Button(onClick = onMain) { Text(stringResource(main)) }
+}
+
+/** Or says that it [failed], as on a phone that is full, where it must not end the game. */
+internal suspend fun Phone.shareLog(log: Sequence<String>, failed: String) = try {
+    share("game-log.txt", sequenceOf("Game Night $appVersion") + log)
+} catch (_: IOException) {
+    say(failed)
 }

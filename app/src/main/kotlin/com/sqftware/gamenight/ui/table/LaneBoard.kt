@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.RuntimeShader
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.background
@@ -50,6 +49,8 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.spinBetween
 import com.sqftware.gamenight.table.spunBetween
+import com.sqftware.gamenight.ui.now
+import com.sqftware.gamenight.ui.phone.Shading
 import com.sqftware.gamenight.ui.theme.DiscSet
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.PI
@@ -123,7 +124,7 @@ private fun Lane.Bed.corner(size: Size): Rect {
 
 private fun Lane.Bed.over(size: Size): CourtCamera {
     val middle = (long - sight.over.back / 2 + gutter / 2).toFloat()
-    val degrees = 2 * atan(size.height / 2 / (size.width / sight.over.wide.toFloat() * HIGH)) * 180 / Math.PI.toFloat()
+    val degrees = 2 * atan(size.height / 2 / (size.width / sight.over.wide.toFloat() * HIGH)) * 180 / PI.toFloat()
 
     return CourtCamera(Aloft(0f, middle, HIGH), Aloft(0f, middle, 0f), degrees, size, up = Aloft(0f, 1f, 0f))
 }
@@ -158,14 +159,14 @@ private fun between(from: Lane, to: Lane, by: Float): Lane {
 }
 
 /** All the uniforms of the shader of lane.glsl: its camera, the [disks], their look, and which of them is [aimed]. Only the disks are drawn where it [isBare]. */
-private fun RuntimeShader.show(camera: CourtCamera, disks: List<Lane.Disk>, discs: DiscSet, isBare: Boolean = false, aimed: Int? = null) {
+private fun Shading.show(camera: CourtCamera, disks: List<Lane.Disk>, discs: DiscSet, isBare: Boolean = false, aimed: Int? = null) {
     show(camera)
     // Any that is not there lies far under all
-    setFloatUniform("at", List(Lane.DISKS) { disks.getOrNull(it)?.run { at().let { (x, y, z) -> listOf(x, y, z, side.toFloat()) } } ?: listOf(0f, 0f, -99f, 0f) }.flatten().toFloatArray())
-    setFloatUniform("turn", List(Lane.DISKS) { disks.getOrNull(it)?.turned?.let { (w, x, y, z) -> listOf(x, y, z, w).map { each -> each / 1000f } } ?: listOf(0f, 0f, 0f, 1f) }.flatten().toFloatArray())
-    setFloatUniform("look", discs.ordinal.toFloat())
-    setFloatUniform("isBare", if (isBare) 1f else 0f)
-    disks.getOrNull(aimed ?: -1)?.at()?.let { (x, y, z) -> setFloatUniform("aimed", x, y, z, 1f) } ?: setFloatUniform("aimed", 0f, 0f, 0f, -1f)
+    set("at", *List(Lane.DISKS) { disks.getOrNull(it)?.run { at().let { (x, y, z) -> listOf(x, y, z, side.toFloat()) } } ?: listOf(0f, 0f, -99f, 0f) }.flatten().toFloatArray())
+    set("turn", *List(Lane.DISKS) { disks.getOrNull(it)?.turned?.let { (w, x, y, z) -> listOf(x, y, z, w).map { each -> each / 1000f } } ?: listOf(0f, 0f, 0f, 1f) }.flatten().toFloatArray())
+    set("look", discs.ordinal.toFloat())
+    set("isBare", if (isBare) 1f else 0f)
+    disks.getOrNull(aimed ?: -1)?.at()?.let { (x, y, z) -> set("aimed", x, y, z, 1f) } ?: set("aimed", 0f, 0f, 0f, -1f)
 }
 
 /** All the main picture shows at a moment, and the corner over the far end. */

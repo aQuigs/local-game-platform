@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.table.Game
-import java.text.NumberFormat
+import kotlin.math.roundToInt
 
 private const val GRAY = 0.38f
 
@@ -145,7 +145,7 @@ fun VolumeSlider(loudness: String, on: Boolean, volume: Float, tag: String, modi
         modifier.systemGestureExclusion().testTag("${tag}Volume").semantics {
             contentDescription = loudness
             // Or the lowest is read out as 0%, which it is not
-            stateDescription = NumberFormat.getPercentInstance().format(volume)
+            stateDescription = "${(volume * 100).roundToInt()}%"
         },
         on,
         interactionSource = touches,

@@ -1,7 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import android.content.pm.ActivityInfo
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -35,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,6 +78,8 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.ui.LocalPopUps
+import com.sqftware.gamenight.ui.now
+import com.sqftware.gamenight.ui.phone.StaysTurned
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.left
 import com.sqftware.gamenight.ui.pieces.pictured
@@ -233,18 +232,6 @@ private fun Held(pile: PileView, others: List<PileView>, spin: Spin, here: Set<S
             }
         }
         if (!spin.mat.isApart) End(spin, left, Modifier) else if (pile.id.seat == null) Players(spin.mat, ui.seats, Modifier.fillMaxWidth().padding(vertical = 6.dp))
-    }
-}
-
-/** Keeps the screen turned as it is: lying flat, a bump would turn the mat out from under every finger. */
-@Composable
-private fun StaysTurned() {
-    val activity = LocalActivity.current
-
-    DisposableEffect(activity) {
-        val was = activity?.requestedOrientation
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
-        onDispose { if (was != null) activity.requestedOrientation = was }
     }
 }
 
@@ -408,8 +395,6 @@ internal class DotsOf(private val size: () -> Size) : Dots {
 
     override fun isOn(at: Offset, spot: Int) = (at - center(spot)).getDistance() <= radius * SLACK
 }
-
-internal fun now() = System.nanoTime() / 1_000_000
 
 /** Asks [again] once it is [due], if it is ever. */
 @Composable

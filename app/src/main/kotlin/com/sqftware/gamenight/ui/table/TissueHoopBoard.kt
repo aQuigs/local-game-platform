@@ -1,7 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import android.graphics.Canvas
-import android.graphics.Paint
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -24,6 +22,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.PointMode
@@ -32,7 +31,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
@@ -62,6 +60,8 @@ import com.sqftware.gamenight.table.TissueHoop.Companion.fine
 import com.sqftware.gamenight.table.TissueView
 import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.Vector3
+import com.sqftware.gamenight.ui.now
+import com.sqftware.gamenight.ui.phone.drawTriangles
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.eased
 import com.sqftware.gamenight.ui.pieces.outline
@@ -499,10 +499,10 @@ private const val SLIT = 0.5
 private const val CURL = 0.35
 private const val CURLED = 0.72f
 
-private val TissuePaint = Paint().apply { isAntiAlias = true }
+private val TissuePaint = Paint()
 
 private fun DrawScope.mesh(spots: FloatArray, tints: IntArray, triangles: ShortArray, count: Int) =
-    drawContext.canvas.nativeCanvas.drawVertices(Canvas.VertexMode.TRIANGLES, spots.size, spots, 0, null, 0, tints, 0, triangles, 0, count, TissuePaint)
+    drawContext.canvas.drawTriangles(spots, tints, triangles, count, TissuePaint)
 
 private val Spots = FloatArray(2 * (MIDDLES + (FINER - 1) * (FINER - 1)))
 private val Tints = IntArray(MIDDLES + (FINER - 1) * (FINER - 1))
@@ -514,7 +514,7 @@ private val IsIn = BooleanArray(FINER * FINER) { hypot(-HOOP + it % FINER * HOOP
 private fun tint(wet: Float, light: Float, shown: Float): Int {
     fun part(at: Int) = min(255f, lerp(Dry[at], Soaked[at], wet) * light).roundToInt()
 
-    return android.graphics.Color.argb(((1 - SHOWS_THROUGH * wet) * shown * 255).roundToInt(), part(0), part(1), part(2))
+    return ((1 - SHOWS_THROUGH * wet) * shown * 255).roundToInt() shl 24 or (part(0) shl 16) or (part(1) shl 8) or part(2)
 }
 
 /** The tissue as one sheet of triangles, from the far side to the near one, lit by how it slopes, gray and see-through where wet, with ragged holes where torn, so [shown]. */

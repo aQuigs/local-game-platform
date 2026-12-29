@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.spinBetween
 import com.sqftware.gamenight.table.spunBetween
+import com.sqftware.gamenight.ui.now
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2

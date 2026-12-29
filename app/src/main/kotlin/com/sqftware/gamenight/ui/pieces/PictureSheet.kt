@@ -17,12 +17,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.roundToIntSize
-import com.sqftware.gamenight.ui.imageOf
+import com.sqftware.gamenight.ui.phone.picture
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -33,10 +32,7 @@ internal class PictureSheet(@param:AnyRes private val id: Int, private val colum
     private var image: ImageBitmap? = null
 
     /** Read only once, since a piece on its way would stop for it. */
-    fun read(resources: Resources): ImageBitmap = image ?: load(resources).also { image = it }
-
-    private fun load(resources: Resources) =
-        if (resources.getResourceTypeName(id) == "raw") imageOf(resources.openRawResource(id).bufferedReader().use { it.readText() }) else ImageBitmap.imageResource(resources, id)
+    fun read(resources: Resources): ImageBitmap = image ?: resources.picture(id).also { image = it }
 
     /** The column and row of the [picture] that comes so far along its rows, over and over. */
     fun cell(picture: Int): Pair<Int, Int> = picture.mod(columns * rows).let { it % columns to it / columns }

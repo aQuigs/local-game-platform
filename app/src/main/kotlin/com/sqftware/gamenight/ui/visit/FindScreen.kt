@@ -22,7 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -37,7 +36,7 @@ import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Pick
 import com.sqftware.gamenight.ui.ReadingDialog
-import com.sqftware.gamenight.ui.copiedText
+import com.sqftware.gamenight.ui.phone.phone
 import com.sqftware.gamenight.wordsFor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -157,13 +156,13 @@ fun FindScreen(
     }
 
     if (pasting) {
-        val context = LocalContext.current
+        val phone = phone()
         val close = {
             pasting = false
             scanned = null
         }
         // What the player has just scanned, or an invite they have just copied, is already in hand
-        val given = remember { scanned ?: context.copiedText().takeIf { tableAt(it) != null }.orEmpty() }
+        val given = remember { scanned ?: phone.copiedText().takeIf { tableAt(it) != null }.orEmpty() }
 
         ReadingDialog(
             stringResource(R.string.find_invite),

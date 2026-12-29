@@ -32,7 +32,7 @@ data class Offered(
         // As a play's own button goes, too, but for a race
         fun Move.isHeld() = made != null && made !is Move.Write && covers(made) || this is Move.Say && (areMoved || made is Move.Play && this in newIn && this !in raced)
         val before = this.raced
-        fun Move.isNew() = this !in newIn || this in raced && if (isWorded) before.getOrDefault(this, raced[this]) != raced[this] else this !in before
+        fun Move.isNew() = this !in newIn || this in raced && if (isWorded) before.getOrElse(this) { raced[this] } != raced[this] else this !in before
         val arranged = newIn.entries.firstOrNull { it.key is Move.Arrange }?.value
         fun Move.isTurnedInRace() = this is Move.Flip && raced.keys.any { it is Move.Take && it.from == to }
         fun Move.since() = when {

@@ -1,22 +1,17 @@
 package com.sqftware.gamenight.ui.access
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.device.Access
+import com.sqftware.gamenight.platform.Access
 import com.sqftware.gamenight.ui.OfferDialog
+import com.sqftware.gamenight.ui.phone.askingThePlayer
+import com.sqftware.gamenight.ui.phone.phone
 
 /** Answers how to do what needs local network access: asking the player first, where the device wants them asked. */
 @Composable
@@ -48,7 +43,7 @@ private fun Access.asking(onRefused: (then: () -> Unit) -> Unit): (then: () -> U
     // player's next touch goes ahead
     var waiting by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+    val request = askingThePlayer { allowed ->
         val then = waiting ?: {}
         waiting = null
 
@@ -64,7 +59,7 @@ private fun Access.asking(onRefused: (then: () -> Unit) -> Unit): (then: () -> U
             // A second touch while the device is still asking is dropped: the device answers a request made on top of
             // another as a refusal, and the player would be told no while being asked
             waiting = then
-            request.launch(permission)
+            request(permission)
         }
     }
 }
@@ -72,19 +67,13 @@ private fun Access.asking(onRefused: (then: () -> Unit) -> Unit): (then: () -> U
 /** Once refused twice the device stops asking, so the way back is the app's page in its settings. */
 @Composable
 private fun Refused(onDismiss: () -> Unit) {
-    val context = LocalContext.current
+    val phone = phone()
 
     OfferDialog(
         stringResource(R.string.access_title),
         stringResource(R.string.access_text),
         stringResource(R.string.access_settings),
-        onAccept = context::openAppSettings,
+        onAccept = phone::openAppSettings,
         onDismiss,
     )
-}
-
-private fun Context.openAppSettings() {
-    val settings = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
-
-    startActivity(settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

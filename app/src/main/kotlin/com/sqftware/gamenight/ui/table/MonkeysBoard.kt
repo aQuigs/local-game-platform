@@ -47,6 +47,8 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.reached
 import com.sqftware.gamenight.table.sight
 import com.sqftware.gamenight.table.ticked
+import com.sqftware.gamenight.ui.nanos
+import com.sqftware.gamenight.ui.now
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlinx.coroutines.delay
@@ -195,7 +197,7 @@ private fun Carried(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
 
                 everyTick(PART_NANOS, times = 1L..2L * Monkeys.PARTS, {
                     delay(PART_MILLIS)
-                    System.nanoTime()
+                    nanos()
                 }) {
                     // Wherever the finger is seen now, so that the hand comes after one that keeps still as more comes in sight
                     val next = holding.ticked(shows, finger?.let { port.held(it) })

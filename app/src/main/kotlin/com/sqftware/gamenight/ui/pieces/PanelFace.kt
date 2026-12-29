@@ -345,7 +345,9 @@ private const val SQUARE = 1.25f
 private const val SQUARES = 0x2E80
 
 private fun widthOf(letter: Int) = Widths[letter] ?: if (letter < SQUARES) WIDE else SQUARE
-private fun lengthOf(word: String) = word.codePoints().toArray().map(::widthOf).sum()
+
+/** Where each half of a letter as rare as an emoji is a [Char] of its own. */
+private fun lengthOf(word: String) = word.filterNot { it.isLowSurrogate() }.map { widthOf(it.code) }.sum()
 
 /** The size of the largest print in which [words] fit in a box so [wide] and [high], in lines that end between them and leave room for what is [beside] them, as `sizeOf` in panels.js has it. */
 internal fun sizeOf(words: String, wide: Float, high: Float, beside: String = ""): Float {
