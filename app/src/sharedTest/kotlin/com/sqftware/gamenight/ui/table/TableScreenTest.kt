@@ -521,11 +521,11 @@ class TableScreenTest {
     }
 
     @Test
-    fun whoeverRunsAGameUnderWayPausesOrEndsIt() {
+    fun whoeverRunsAGameUnderWayPausesRestartsOrEndsIt() {
         show(host, over = false)
 
         compose.back()
-        compose.onNodeWithText("Pausing keeps this game for later. Ending it can't be undone.").assertExists()
+        compose.onNodeWithText("Only a paused game can be resumed.").assertExists()
         compose.onNodeWithText("Keep playing").performClick()
         assertEquals(emptyList<String>(), done)
 
@@ -535,8 +535,13 @@ class TableScreenTest {
         assertEquals(listOf("pause"), done)
 
         compose.back()
+        compose.onNodeWithText("Restart game").performClick()
+        compose.onNodeWithText("Pause or end this game?").assertDoesNotExist()
+        assertEquals(listOf("pause", "again"), done)
+
+        compose.back()
         compose.onNodeWithText("End game").performClick()
-        assertEquals(listOf("pause", "end"), done)
+        assertEquals(listOf("pause", "again", "end"), done)
     }
 
     @Test
@@ -544,7 +549,7 @@ class TableScreenTest {
         show(host, over = false)
         compose.back()
 
-        val buttons = listOf("Keep playing", "Pause game", "End game").map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
+        val buttons = listOf("Keep playing", "Pause game", "Restart game", "End game").map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
 
         assertEquals(buttons.sortedBy { it.top }, buttons)
         assertEquals(1, buttons.distinctBy { it.left to it.right }.size)

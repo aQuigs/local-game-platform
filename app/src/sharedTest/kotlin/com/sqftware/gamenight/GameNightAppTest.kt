@@ -317,6 +317,20 @@ class GameNightAppTest : PhonesNearby() {
         compose.onNodeWithContentDescription("Your stats").assertExists()
     }
 
+    @Test
+    fun aRestartedGameIsDealtAnewAndNotKept() {
+        dealWar()
+        compose.turnACard(Seat(0))
+
+        compose.back()
+        tap("Restart game")
+        assertJustDealt()
+
+        compose.back()
+        tap("End game")
+        compose.onNodeWithText("Resume War").assertDoesNotExist()
+    }
+
     private fun reopen() = compose.activityRule.scenario.run {
         moveToState(Lifecycle.State.CREATED)
         moveToState(Lifecycle.State.RESUMED)

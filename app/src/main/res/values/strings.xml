@@ -567,8 +567,9 @@
     <string name="share_failed">Couldn\'t save the file to share. Is this phone\'s storage full?</string>
     <string name="table_put_away">Pause or end game</string>
     <string name="table_end_title">Pause or end this game?</string>
-    <string name="table_end_text">Pausing keeps this game for later. Ending it can\'t be undone.</string>
+    <string name="table_end_text">Only a paused game can be resumed.</string>
     <string name="table_pause">Pause game</string>
+    <string name="table_restart">Restart game</string>
     <string name="table_end">End game</string>
     <string name="table_guest_leave_text">Your seat is kept until this game ends. To come back, join this table again.</string>
     <string name="table_stay">Keep playing</string>
