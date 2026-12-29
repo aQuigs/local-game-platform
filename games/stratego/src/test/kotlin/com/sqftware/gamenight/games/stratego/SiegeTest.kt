@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Soldier
@@ -238,6 +239,14 @@ class SiegeTest {
 
         val last = with("d4" to Man(ann, MAJOR), "d5" to Man(cat, SCOUT)).copy(lost = List(4) { emptyList() }).go("d4", "d5")
         assertEquals(setOf(ann), last.winners)
+    }
+
+    @Test
+    fun aGameKeepsItsCastleThatWasDealtBeforeThatWasAHouseRule() {
+        val state = turn("d4" to Man(ann, SCOUT), rules = Rules.DEFAULT).go("d4", "d5")
+
+        assertEquals(PrintedBoard.STRATEGO_FOR_FOUR, Stratego.view(state, ann).board)
+        assertTrue("h8" in Stratego.view(state, ann).piles.map { it.id.name })
     }
 
     @Test
