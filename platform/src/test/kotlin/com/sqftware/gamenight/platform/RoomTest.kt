@@ -414,7 +414,7 @@ class RoomTest {
         assertEquals(emptyList<Piece>(), annsHand.filter { written(it) in sentToBea })
         assertEquals("a guest is sent its own hand", beasHand, beasHand.filter { written(it) in sentToBea })
         assertEquals(2, beasHand.size)
-        assertEquals("the deal names two cards to a guest, and they are its own hand", 2, Regex(""""rank":""").findAll(sent.last()).count())
+        assertEquals("the deal names two cards to a guest, and they are its own hand", 2, Regex(""""rank":""").findAll(sent.last { readFromHost(it) is FromHost.Showing }).count())
     }
 
     @Test

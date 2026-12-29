@@ -94,6 +94,7 @@ suspend fun <T> hostOverSocket(
             timeout = askEvery * 2
             maxFrameSize = LARGEST_FROM_GUEST
             channels { heldInMemory() }
+            extensions { deflated(LARGEST_FROM_GUEST) }
         }
 
         routing {
@@ -179,6 +180,7 @@ suspend fun <T> visitOverSocket(
             pingIntervalMillis = askEvery.inWholeMilliseconds
             maxFrameSize = LARGEST_MESSAGE
             channels { heldInMemory() }
+            extensions { deflated(LARGEST_MESSAGE) }
         }
     }
 
