@@ -37,6 +37,7 @@ import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.Look
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -161,6 +162,32 @@ class LookTest : PhonesNearby() {
         compose.onNodeWithText("Settings").assertExists()
         compose.onNodeWithText("Look").assertDoesNotExist()
         shoot("guest-table-menu")
+    }
+
+    @Test
+    fun settingsAreChangedInTheLobbyWhereALookReachesItsGuests() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        show(ann)
+        hostByTouch()
+        bea.joins()
+
+        tap("Settings")
+        compose.onNodeWithTag("sound").performClick().assertIsOff()
+        compose.closeOverAll()
+        assertFalse("sounds", ann.cues.sound)
+
+        tap("Look")
+        choose("Burgundy")
+        compose.closeOverAll()
+        awaitText("Change game")
+        assertOn(Felt.BURGUNDY)
+        await("the look to reach Bea") { bea.visit().place?.look == Look(Felt.BURGUNDY).written }
+
+        show(bea)
+        compose.onNodeWithContentDescription("Look").assertDoesNotExist()
+        tap("Settings")
+        compose.onNodeWithTag("sound").assertIsOn()
     }
 
     @Test

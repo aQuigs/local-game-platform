@@ -78,6 +78,7 @@ import com.sqftware.gamenight.ui.GuideButton
 import com.sqftware.gamenight.ui.Heading
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
+import com.sqftware.gamenight.ui.LocalSettings
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
@@ -87,6 +88,7 @@ import com.sqftware.gamenight.ui.PausedGames
 import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.ui.RuleRow
 import com.sqftware.gamenight.ui.SeatMore
+import com.sqftware.gamenight.ui.SettingButton
 import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.checkable
@@ -434,6 +436,14 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
     }
 }
 
+/** The ways from a page of the table to its chat and to the settings that can be changed there. */
+@Composable
+internal fun TableButtons() = Row(verticalAlignment = Alignment.CenterVertically) {
+    ChatButton()
+    // The gear comes last, as at home
+    LocalSettings.current.entries.reversed().forEach { (setting, open) -> SettingButton(setting, open) }
+}
+
 /**
  * Who sits at the table, under a [heading], with so many seats still [empty] that the game needs filled, and who waits for a seat. What each
  * is to be in the game can be picked where there is a [picking] of it, for one who does not play only while the game has a seat free.
@@ -441,7 +451,7 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
 @Composable
 private fun Seated(place: Place, heading: String, empty: Int = 0, picking: (player: String) -> ((Pick) -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Heading(heading) { ChatButton() }
+        Heading(heading) { TableButtons() }
         place.players.forEachIndexed { index, name ->
             // For an open menu to stay with its player as others come and go
             key(name) {
