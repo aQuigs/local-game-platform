@@ -98,6 +98,7 @@ object Blokus : Game<BlokusState> {
     override val players = 2..4
     override val options = listOf(advanced, teamsOption, showMoves)
     override val category = GameCategory.BOARD
+    override val isNiche = true
     override val inPlay get() = recorded
     override val hasHands = false
     override val wire = 167

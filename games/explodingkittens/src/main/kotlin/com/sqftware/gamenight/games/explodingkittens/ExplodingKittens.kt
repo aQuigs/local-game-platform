@@ -45,6 +45,7 @@ object ExplodingKittens : Game<KittensState> {
     override val serializer = KittensState.serializer()
     override val players = 2..5
     override val category = GameCategory.CARDS
+    override val isNiche = true
     override val wire = 292
     override val hasHands = true
     override val deals = true
