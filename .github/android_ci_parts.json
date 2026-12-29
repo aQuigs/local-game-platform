@@ -1,42 +1,81 @@
 [
     {
-        "name": "build and lint",
-        "tasks": "assembleDebug assembleDebugAndroidTest :app:checkContents lintDebug :games:catalog:testDebugUnitTest"
-    },
-    {
-        "name": "app",
-        "tasks": ":app:testDebugUnitTest"
-    },
-    {
-        "name": "others",
-        "tasks": "testOthers"
-    },
-    {
-        "name": "nights",
-        "tasks": ":tools:nights:testDebugUnitTest"
-    },
-    {
-        "name": "catan",
-        "tasks": ":games:catan:testDebugUnitTest"
-    },
-    {
         "name": "games 1",
-        "tasks": "testGames1"
+        "tasks": "testGames1",
+        "runner": "ubuntu-24.04-arm"
     },
     {
         "name": "games 2",
-        "tasks": "testGames2"
+        "tasks": "testGames2",
+        "runner": "ubuntu-24.04-arm"
     },
     {
         "name": "games 3",
-        "tasks": "testGames3"
+        "tasks": "testGames3",
+        "runner": "ubuntu-24.04-arm"
     },
     {
         "name": "games 4",
-        "tasks": "testGames4"
+        "tasks": "testGames4",
+        "runner": "ubuntu-24.04-arm"
     },
     {
         "name": "games 5",
-        "tasks": "testGames5"
+        "tasks": "testGames5",
+        "runner": "ubuntu-24.04-arm"
+    },
+    {
+        "name": "games 6",
+        "tasks": "testGames6",
+        "runner": "ubuntu-24.04-arm"
+    },
+    {
+        "name": "games 7",
+        "tasks": "testGames7",
+        "runner": "ubuntu-24.04-arm"
+    },
+    {
+        "name": "games 8",
+        "tasks": "testGames8",
+        "runner": "ubuntu-24.04-arm"
+    },
+    {
+        "name": "games 9",
+        "tasks": "testGames9",
+        "runner": "ubuntu-24.04-arm"
+    },
+    {
+        "name": "catalog",
+        "tasks": ":games:catalog:testDebugUnitTest :tools:host:testDebugUnitTest :tools:recorder:testDebugUnitTest :tools:saves:testDebugUnitTest",
+        "runner": "ubuntu-24.04-arm"
+    },
+    {
+        "name": "others",
+        "tasks": "testOthers",
+        "runner": "ubuntu-24.04-arm"
+    },
+    {
+        "name": "build",
+        "tasks": "assembleDebug assembleDebugAndroidTest :app:checkContents"
+    },
+    {
+        "name": "lint",
+        "tasks": "lintDebug :device:testDebugUnitTest"
+    },
+    {
+        "name": "app 1",
+        "tasks": ":app:testDebugUnitTest -PappTests=1"
+    },
+    {
+        "name": "app 2",
+        "tasks": ":app:testDebugUnitTest -PappTests=2"
+    },
+    {
+        "name": "app 3",
+        "tasks": ":app:testDebugUnitTest -PappTests=3"
+    },
+    {
+        "name": "app 4",
+        "tasks": ":app:testDebugUnitTest -PappTests=4"
     }
 ]

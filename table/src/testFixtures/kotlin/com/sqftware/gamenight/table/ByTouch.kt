@@ -5,6 +5,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
     private val offers = mutableMapOf<Pick?, Offer>()
     private val untouched = offer(null)
     private val picks = mutableMapOf<Pair<PileId, List<Int>>, Offer?>()
+    private val plays by lazy { moves.filterIsInstance<Move.Play>().mapTo(mutableSetOf()) { it.copy(word = null) } }
 
     /** Of the moves offered, and of those that they stand for, what the player cannot make. */
     fun beyondReach(): List<Move> = moves.flatMap(::choices).filterNot(::canMake)
@@ -12,7 +13,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
     /** With as few and as many as a move that stands for many may be made with. */
     private fun choices(move: Move): List<Move> = when (move) {
         // One card that also has a play of its own goes by that, whatever its word, and whatever a try covers by what is legal, which comes after it
-        is Move.Play if move.most != null -> listOf(move.fewest, move.most).map { move.copy(positions = move.positions.take(it)) }.distinct().filter { few -> moves.none { it is Move.Play && it.copy(word = null) == few.copy(most = null, word = null) } && moves.drop(moves.indexOf(move) + 1).none { it.covers(few) } }
+        is Move.Play if move.most != null -> listOf(move.fewest, move.most).map { move.copy(positions = move.positions.take(it)) }.distinct().filter { few -> few.copy(most = null, word = null) !in plays && moves.drop(moves.indexOf(move) + 1).none { it.covers(few) } }
         // Every piece is as good as another, and all of them would be too many
         is Move.Arrange -> listOf(move.pieces.first(), move.pieces.last()).distinct().flatMap { move.copy(pieces = listOf(it)).plays }
         is Move.Write -> listOf(move.least, move.most).distinct().map { move.copy(text = "${Move.Write.keys(move.signs).first(move::takes)}".repeat(it)) }

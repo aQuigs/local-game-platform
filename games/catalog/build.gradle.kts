@@ -12,10 +12,8 @@ kotlin {
     }
 }
 
-// See leaveToCiWhenQuick
-tasks.withType<Test>().configureEach {
-    systemProperty("quick", providers.gradleProperty("quick").isPresent)
-}
+// A list calls no Java, and to compile it as an iPhone's takes what every game has for one, which is a good part of the whole build
+tasks.testDebugUnitTest { setDependsOn(dependsOn - "compileCommonMainKotlinMetadata") }
 
 // What every game comes to on Java, for the iPhone Simulator to come to as well
 val playOnJava = tasks.register<Test>("playOnJava") {

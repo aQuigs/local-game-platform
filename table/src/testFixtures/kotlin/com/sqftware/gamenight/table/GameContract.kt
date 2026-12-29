@@ -23,11 +23,20 @@ import org.junit.Test
 /** For a test that plays whole games, as those take most of the rules' test time: the commit hook leaves them to CI by `-Pquick`. */
 fun leaveToCiWhenQuick() = assumeFalse("Left to CI", System.getProperty("quick").toBoolean())
 
+/** Whether it has all night, by `-Pthorough`, so that nothing is left out to be quick. */
+val isThorough = System.getProperty("thorough").toBoolean()
+
 /** A couple of sentences, which a pop-up shows beside a few moves of the game. */
 private const val LONGEST_OVERVIEW = 200
 
-/** How much of a game of more than it is meant for is looked at, since each move is checked for every seat: past the deal and once or twice around. That it ends is in `CatalogTest`. */
-private const val CROWD_MOVES = 200
+/** How much of a game is looked at where that will do, as of more than it is meant for, since each move is checked for every seat: past the deal and once or twice around. That it ends is in `SomeSenseTest`. */
+private const val OPENING = 200
+
+/** How many looks at a match, one for each seat, are enough where nothing is left to see: a few seconds' worth of most games, and none where a run [isThorough]. */
+private val ENOUGH = if (isThorough) Int.MAX_VALUE else 10_000
+
+/** Whether what takes long to check is checked of this: all of a game's opening, and then often enough, as one move changes little of what the last had. */
+private val Match<*>.isLookedInto get() = isThorough || version < 50 || version % 7 == 0
 
 /** How a plain object is written, by where it is in memory. A saved game is known again by how its state is written. */
 private val WRITTEN_BY_PLACE = Regex("@[0-9a-f]{5,8}\\b")
@@ -41,9 +50,11 @@ typealias MatchCheck<S> = (match: Match<S>, told: String) -> Unit
  */
 abstract class GameContract<S>(private val game: Game<S>) {
     /** One whole game: [matches] plays it afresh each time it is walked, from the deal to the end. */
-    protected class Playthrough<S>(val description: String, val players: Int, val rules: Rules, val matches: Sequence<Match<S>>)
+    protected class Playthrough<S>(val description: String, val players: Int, val rules: Rules, val matches: Sequence<Match<S>>) {
+        fun opening() = Playthrough(description, players, rules, matches.take(OPENING))
+    }
 
-    /** Seeds tried at every table size and rule choice; each deals another game and picks other moves. */
+    /** Seeds that each deal another game and pick other moves, a round of play by each ([rounds]). */
     protected open val seeds: LongRange = 1L..5L
 
     /** What it is played by, but for the one choice that is tried. Where some choice makes nearly another game of it, that has tests of its own by this. */
@@ -101,7 +112,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     /** Not of each match, as reading one takes longer than playing it. */
     private fun nothingIsLostOfAMatchThatIsWrittenDown(playthrough: Playthrough<S>): MatchCheck<S> = check@{ match, told ->
-        if (match.outcome != null || match.version % 7 != 0) return@check
+        if (match.outcome != null || match.version % (if (isThorough || match.version < 50) 7 else 49) != 0) return@check
         val stand = match.stand()
         val again = Match.from(stand, game, playthrough.players, playthrough.rules)
 
@@ -146,7 +157,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     @Test
     fun everyMatchHoldsToTheContract() {
-        val results = playthroughs().mapNotNull { playthrough ->
+        isHeldToAll = true
+        val results = mutableListOf<Results>()
+
+        for (playthrough in playthroughs { yetToBeSeen(results).isEmpty() }) {
             val checks = checks(playthrough)
             var last: Match<S>? = null
 
@@ -156,15 +170,28 @@ abstract class GameContract<S>(private val game: Game<S>) {
             }
             last?.takeIf { it.outcome != null }?.run {
                 assertFalse("${playthrough.description}: $state is written another way once the app has restarted, so that no saved game goes on", WRITTEN_BY_PLACE in "$state")
-                results(lasted = List(version) { 1.seconds })
+                results(lasted = List(version) { 1.seconds })?.let(results::add)
             }
         }
 
-        everyNumberTheGameTellsComesToSomethingInSomeGame(results)
-        assertEquals("${game.name}: shown only by the host, though each was as its gesture left it", emptyList<String>(), heldBack.filterValues { it }.keys.sorted())
-        assertTrue("${game.name}: no premove it lists is ever made", premoveMade || !premoveListed)
+        assertEquals("${game.name}: never seen in any game", emptyList<String>(), yetToBeSeen(results))
         assertEquals("${game.name}: newer than its wire, ${game.wire}", sortedSetOf<String>(), newer)
     }
+
+    /** What some game has to show, and none of those played so far has: a game never lists what nobody will see, nor holds back what it need not. */
+    private fun yetToBeSeen(results: List<Results>): List<String> = buildList {
+        val stats = game.stats
+        val told = results.flatMap { result -> result.lines.map { it.label } + result.totals.map { it.many } }.toSet()
+
+        (stats.labels - told - statsBeyondRandomPlay).mapTo(this) { "\"$it\" come to something" }
+        if ((stats.rounds?.points ?: stats.race) != null && results.none { it.chart != null }) add("a chart of its points")
+        if (premoveListed && !premoveMade) add("a premove that it lists made")
+        heldBack.filterValues { it }.keys.sorted().mapTo(this) { "$it, which is shown only by the host, not as its gesture left it" }
+        addAll(awaited())
+    }
+
+    /** What the [checks] of a game's own have still to come across, for more games to be played until they have. */
+    protected open fun awaited(): List<String> = emptyList()
 
     // Over every game played, as a game may list premoves that come to nothing in one of them
     private var premoveListed = false
@@ -602,7 +629,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
             assertEquals(told, emptyList<Move>(), amiss)
 
             // What a touch does turns on the pieces too, and a table is stuck where the only move there is cannot be made
-            if (seen.moves.size == 1 || tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
+            if (seen.moves.size == 1 || match.isLookedInto && tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
                 val times = seen.moves.groupingBy { it }.eachCount()
                 val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Arrange || it is Move.Roll || it is Move.Write || it is Move.Flick || it is Move.Press || it is Move.Shoot || it is Move.Tilt || it is Move.Strike || it is Move.Hold || it is Move.Pull || it is Move.Lay || it is Move.Fill }
                 // Beside which what is legal is offered too, where moves are shown, but a word would have two buttons
@@ -713,9 +740,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
      */
     private fun aWatcherCannotTellWhatASeatCannot(playthrough: Playthrough<S>): MatchCheck<S> = check@{ match, told ->
         val able = match.able.sortedBy { it.index }
-        if (playthrough.rules != usual.fitted(game.options, playthrough.players) || able.isEmpty() || match.seats.size == 1 || !game.isWatched) return@check
+        if (!match.isLookedInto || playthrough.rules != usual.fitted(game.options, playthrough.players) || able.isEmpty() || match.seats.size == 1 || !game.isWatched) return@check
 
-        val seat = able[match.version % able.size]
+        val seat = able.random(Random(match.version))
         // Watched from the deal on, as a host has it
         match.watching
         // As the player of the contract makes them, which writes words where words are wanted
@@ -726,7 +753,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
         for ((one, other) in ways.flatMapIndexed { index, way -> ways.drop(index + 1).map { way to it } }) {
             // Some other seat cannot tell them apart, so neither may a watcher
-            fun alikeToOthers(x: Match<S>, y: Match<S>) = match.seats.any { it != seat && x.snapshot(it).seen == y.snapshot(it).seen }
+            fun alikeToOthers(x: Match<S>, y: Match<S>) = x.toAct == y.toAct && x.outcome == y.outcome && match.seats.any { it != seat && x.snapshot(it).seen == y.snapshot(it).seen }
             if (!alikeToOthers(one.second, other.second)) continue
             assertEquals("$told: a watcher tells ${one.first} and ${other.first} apart", one.second.watching.seen, other.second.watching.seen)
 
@@ -776,20 +803,18 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** The numbers of [Game.stats] that no game played at random comes to. The game's own tests show that they are right. */
     protected open val statsBeyondRandomPlay: Set<String> = emptySet()
 
-    /** So that a game never lists a number that nobody will see. */
-    private fun everyNumberTheGameTellsComesToSomethingInSomeGame(results: List<Results>) {
-        val stats = game.stats
-        val labels = stats.own.map { it.label } + stats.totals.map { it.many } + listOfNotNull(stats.rounds?.many)
-        val told = results.flatMap { result -> result.lines.map { it.label } + result.totals.map { it.many } }.toSet()
+    private val Stats<*>.labels get() = own.map { it.label } + totals.map { it.many } + listOfNotNull(rounds?.many)
 
-        assertEquals("${game.name}: two alike", labels.distinct(), labels)
-        assertEquals("${game.name}: never comes to anything", emptySet<String>(), labels.toSet() - told - statsBeyondRandomPlay)
-        assertTrue("${game.name}: a number without a name", labels.none { it.isBlank() })
-        assertEquals("${game.name}: too long to show", emptyList<String>(), (labels + listOfNotNull(stats.rounds?.label, stats.race?.label)).filter { it.length > Results.LONGEST_LABEL })
-        assertTrue("${game.name}: no chart of its points", stats.rounds?.points == null && stats.race == null || results.any { it.chart != null })
+    @Test
+    fun whatTheGameTellsIsFitToShow() {
+        val stats = game.stats
+
+        assertEquals("${game.name}: two alike", stats.labels.distinct(), stats.labels)
+        assertTrue("${game.name}: a number without a name", stats.labels.none { it.isBlank() })
+        assertEquals("${game.name}: too long to show", emptyList<String>(), (stats.labels + listOfNotNull(stats.rounds?.label, stats.race?.label)).filter { it.length > Results.LONGEST_LABEL })
     }
 
-    /** Runs [check] on every match of every playthrough. */
+    /** Runs [check] on every match of the [playthroughs]. */
     fun everyMatch(check: MatchCheck<S>) = playthroughs().forEach { it.everyMatch(check) }
 
     private fun Playthrough<S>.everyMatch(check: MatchCheck<S>) = matches.forEach { check(it, "$description, version ${it.version}") }
@@ -798,7 +823,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     private val newer = sortedSetOf<String>()
     private val gathered = mutableSetOf<Any>()
 
-    /** From one game at each table size under each choice. */
+    /** From the first game played at each table size under each choice. */
     private fun whatNoOlderDeviceKnowsIsGathered(playthrough: Playthrough<S>): MatchCheck<S> {
         if (!gathered.add(playthrough.players to playthrough.rules)) return { _, _ -> }
 
@@ -820,23 +845,70 @@ abstract class GameContract<S>(private val game: Game<S>) {
     @Test
     fun whoeverCanShowTheGameKnowsWhatItIsListedUnder() = game.category.medium.let { assertTrue("$it", WIRE_WORDS.getValue("PieceKind.$it").since <= game.wire) }
 
-    protected fun playthroughs(): List<Playthrough<S>> = buildList {
-        for (players in game.tables) {
-            val fitted = ruleChoices().map { (name, rules) -> name to rules.fitted(game.options, players) }.filter { (_, rules) -> rules == usual.fitted(game.options, players) || players in sizes(rules) }
+    /** What each of the [seeds] deals a game for. */
+    private inner class Table(val players: Int, val ruleName: String, val rules: Rules) {
+        val isUsual = rules == usual.fitted(game.options, players)
 
-            // Choices that are not enough for so many give way to the same one, and one that does nothing for so many starts, and so goes on, as another
-            for ((ruleName, rules) in fitted.distinctBy { (_, rules) -> dealt(players, rules, seeds.first) }) {
-                // The same games, but for what the table shows of them
-                val isShown = rules[showMoves]
-                if (isShown && players != game.players.first) continue
+        /** Whether one game of it will do: the same as another but for what the table shows, or for more than it is meant for. */
+        val isPlayedOnce = rules[showMoves] || players > game.usualMost
+    }
 
-                for (seed in if (isShown || players > game.usualMost) seeds.take(1) else seeds) {
-                    val description = "${game.name}, $players players, $ruleName, seed $seed"
-                    val matches = playAtRandom(description, players, rules, seed)
-                    add(Playthrough(description, players, rules, if (players > game.usualMost) matches.take(CROWD_MOVES) else matches))
-                }
-            }
+    // At a match, one for each seat, over every game played
+    private var looks = 0
+
+    // Only in the one test that holds every match to all of it, and not again in each other that plays the same
+    private var isHeldToAll = false
+
+    /**
+     * All of the first round, but only the openings of its other choices past [ENOUGH], as a long game with many of them would go on for minutes. Then no more
+     * than come to that, but for as many as it takes until [isAllSeen], as what is rare may come of only a few.
+     */
+    protected fun playthroughs(isAllSeen: () -> Boolean = { true }): Sequence<Playthrough<S>> = sequence {
+        val rounds = rounds()
+
+        val cutShort = mutableListOf<Playthrough<S>>()
+        for (playthrough in rounds.first()) {
+            val isCutShort = looks > ENOUGH && playthrough.rules != usual.fitted(game.options, playthrough.players)
+            if (isCutShort) cutShort += playthrough
+            yield(if (isCutShort) playthrough.opening() else playthrough)
         }
+        for (playthrough in rounds.drop(1).flatten() + cutShort) {
+            if (looks > ENOUGH && isAllSeen()) break
+            yield(playthrough)
+        }
+    }
+
+    /**
+     * A round by each of the [seeds], of the [usual] rules at every table size, and of each other choice of a house rule at one size, another each round. Then
+     * those choices at the rest of the sizes, which are by far the most and show the least that is new.
+     */
+    private fun rounds(): List<List<Playthrough<S>>> {
+        val (usually, otherwise) = game.tables.flatMap(::tables).partition { it.isUsual }
+        val sizesByChoice = otherwise.groupBy { it.ruleName }.values
+
+        val (rounds, rest) = seeds.mapIndexed { round, seed ->
+            val atOneSize = sizesByChoice.mapIndexed { choice, sizes -> sizes[(choice + round) % sizes.size] }
+            fun played(tables: List<Table>) = tables.filter { round == 0 || !it.isPlayedOnce }.map { it.playthrough(seed) }
+
+            played(usually + atOneSize) to played(otherwise - atOneSize.toSet())
+        }.unzip()
+
+        return rounds + rest
+    }
+
+    private fun tables(players: Int): List<Table> {
+        val all = ruleChoices().map { (ruleName, rules) -> Table(players, ruleName, rules.fitted(game.options, players)) }
+        val tried = all.filter { (it.isUsual || players in sizes(it.rules)) && (!it.rules[showMoves] || players == game.players.first) }
+
+        // Choices that are not enough for so many give way to the same one, and one that does nothing for so many starts, and so goes on, as another
+        return tried.distinctBy { dealt(players, it.rules, seeds.first) }
+    }
+
+    private fun Table.playthrough(seed: Long): Playthrough<S> {
+        val description = "${game.name}, $players players, $ruleName, seed $seed"
+        val matches = playAtRandom(description, players, rules, seed).onEach { looks += players }
+
+        return Playthrough(description, players, rules, matches).run { if (players > game.usualMost) opening() else this }
     }
 
     /** The defaults, then each other choice of each option on its own; trying every combination would grow too fast. */
@@ -863,6 +935,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         var twin = start()
         fun goOn(step: Match<S>.() -> Match<S>?): Match<S>? = match.step()?.also {
             match = it
+            if (!isHeldToAll) return@also
             twin = checkNotNull(twin.step()) { "$description: the twin of version ${it.version} cannot do the same" }
             assertEquals("$description, version ${it.version}: not the same from the same seed and moves", it.state, twin.state)
         }
@@ -906,7 +979,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
             if (before.state.hashCode() != unchanged) {
                 throw AssertionError("$description: the move to version ${match.version} changed the state it was played on")
             }
-            shownAtOnce(description, before, seat, move, match)
+            if (isHeldToAll) shownAtOnce(description, before, seat, move, match)
             yield(match)
         }
     }

@@ -1,6 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
-import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.ofEveryGame
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Rules
@@ -56,21 +56,24 @@ class InRowTest {
         val expected = mutableListOf<String>()
 
         questions.bufferedWriter().use { asking ->
-            for (game in Catalog) for (players in setOf(MANY, game.usualMost, game.players.last).filter { it >= MANY && game.isFor(it) }) {
-                for (views in played(game, players)) {
+            ofEveryGame { game ->
+                for (players in setOf(MANY, game.usualMost, game.players.last).filter { it >= MANY && game.isFor(it) }) for (views in played(game, players)) {
                     val asked = views.mapNotNull { view ->
                         val plan = TablePlan(view, List(players) { SeatUi(Seat(it), "", toAct = false, here = it == 0) })
 
                         // Nobody is across the table where a score sheet, or a mat of each player's own, says who is at it
                         if (plan.farRows.all { it.groups.isEmpty() }) return@mapNotNull null
 
-                        asking.appendLine("${JsonArray(listOf(Json.encodeToJsonElement(TableView.serializer(), view), JsonPrimitive(players)))}")
-                        "${plan.scrolls} ${if (plan.scrolls) plan.farMiddle.joinToString("+") { "${it.groups.size}" } else ""}"
+                        "${JsonArray(listOf(Json.encodeToJsonElement(TableView.serializer(), view), JsonPrimitive(players)))}" to
+                            "${plan.scrolls} ${if (plan.scrolls) plan.farMiddle.joinToString("+") { "${it.groups.size}" } else ""}"
                     }.toList()
 
-                    assertTrue("${game.name} with $players stays in one row or in view all game long", asked.distinct().size <= 1)
-                    if (asked.any { it.startsWith("false") }) inView += game.name
-                    expected += asked
+                    assertTrue("${game.name} with $players stays in one row or in view all game long", asked.distinctBy { it.second }.size <= 1)
+                    synchronized(expected) {
+                        if (asked.any { (_, rows) -> rows.startsWith("false") }) inView += game.name
+                        asked.forEach { (question) -> asking.appendLine(question) }
+                        expected += asked.map { it.second }
+                    }
                 }
             }
         }

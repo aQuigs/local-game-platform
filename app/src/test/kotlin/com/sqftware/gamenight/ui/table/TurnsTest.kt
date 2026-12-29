@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.change
-import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.ofEveryGame
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Game
@@ -94,15 +94,17 @@ class TurnsTest {
             val before = drawn()
             compose.mainClock.autoAdvance = false
             compose.runOnUiThread { shown = other }
+            var first: Int? = null
             // Longer than it glides, since the table takes some frames to hand its board a view
-            val frames = List(FRAMES) {
+            repeat(FRAMES) {
                 compose.mainClock.advanceTimeByFrame()
-                drawn()
+                if (first == null) first = drawn().takeIf { it != before }
             }
+            val last = drawn()
             compose.mainClock.autoAdvance = true
 
-            assertNotEquals("${game.name}: drawn the same however it is turned", before, frames.last())
-            assertTrue("${game.name}: jumps from how it was turned to how it is", frames.any { it != before && it != frames.last() })
+            assertNotEquals("${game.name}: drawn the same however it is turned", before, last)
+            assertNotEquals("${game.name}: jumps from how it was turned to how it is", first, last)
         }
     }
 
@@ -164,7 +166,7 @@ class TurnsTest {
             return if (moved.isEmpty()) null else Played(views, moved, matches.firstNotNullOf { it.tick })
         }
 
-        val played by lazy { Catalog.mapNotNull { game -> played(game)?.let { game to it } }.toMap() }
+        val played by lazy { ofEveryGame { game -> played(game)?.let { game to it } }.filterNotNull().toMap() }
 
         val spinning by lazy { played.filterValues { it.views.last().spun.isNotEmpty() } }
     }

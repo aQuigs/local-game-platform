@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.tools.alike
 
-import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.table.AtOnce
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.PileView
@@ -9,6 +8,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.fewestAndMost
+import com.sqftware.gamenight.table.gamesHere
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.transport.lan.answers
 import kotlin.random.Random
@@ -31,7 +31,7 @@ class AtOnceAlikeTest {
     val folder = TemporaryFolder()
 
     @Test
-    fun inEveryGame() {
+    fun inAGame() {
         val questions = folder.newFile()
         val expected = mutableListOf<Pair<String, JsonElement>>()
 
@@ -43,7 +43,7 @@ class AtOnceAlikeTest {
                 expected += told to answer
             }
 
-            for (game in Catalog) {
+            for (game in gamesHere) {
                 for (players in game.fewestAndMost) {
                     val random = Random(players.toLong())
 

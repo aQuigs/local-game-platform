@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.tools.nights
 
-import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Guest
 import com.sqftware.gamenight.platform.MOST_WATCHERS
@@ -16,6 +15,7 @@ import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.platform.Visit
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -85,12 +85,15 @@ internal data class Tally(
 private class Screen(val link: SeatLink, val now: Snapshot)
 
 /**
- * A night at one table, from its opening to its closing, with everything in it picked by [seed]: who comes, what is
- * played, and what goes wrong. It fails with the [seed] and what led up to it when the table does not do as it promises.
+ * A night of one game, [played] at one table, from its opening to its closing, with everything in it picked by [seed]: who comes, by
+ * which rules it is played, and what goes wrong. It fails with the [seed] and what led up to it when the table does not do as it promises.
+ * It draws to its close once every phone together has shown [enough].
  */
-internal class Night(private val seed: Long, private val world: World, private val random: Random = Random(seed)) {
-    // By twos, since odd nights go wrong more often than even ones
-    private val game: Watched<*> = Watched(Catalog[(seed / 2 % Catalog.size).toInt()])
+internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) -> World, private val enough: Int = Int.MAX_VALUE) {
+    // Or the same things would go wrong on the same night of every game
+    private val random = Random(31 * seed + played.name.hashCode())
+    private val world = worldOf(Random(random.nextLong()))
+    private val game: Watched<*> = Watched(played)
     private val rules = game.anyRules(random)
     private val timers = ConcurrentLinkedQueue<() -> Unit>()
     // A generator of their own, as a game may be dealt on another thread than the one that picks what happens next
@@ -138,6 +141,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     private var troubles = 0
     private var finished = 0
     private var endless = 0
+    private var shown = 0
 
     /** The host closed the table in the middle of things. */
     private class Over : Exception()
@@ -211,7 +215,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     fun play(): Tally {
         try {
             open()
-            repeat(random.nextInt(1, 4)) { playAGame() }
+            repeat(random.nextInt(1, 4)) { if (shown < enough) playAGame() }
             settled()
             close()
         } catch (over: Over) {
@@ -537,11 +541,12 @@ internal class Night(private val seed: Long, private val world: World, private v
                 if (random.nextInt(3) == 0) deal()
                 if (deals.values.last() === deal) return
             }
-            if (deal.latest > LONGEST) {
+            if (deal.latest > LONGEST || shown > enough) {
                 endless++
                 return gather()
             }
 
+            shown += screens().size
             if (!everyonePlays()) {
                 settled()
                 waitOnTheAway()

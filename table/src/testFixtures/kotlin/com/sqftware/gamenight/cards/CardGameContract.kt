@@ -43,7 +43,7 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
 
     @Test
     fun everyCardIsPictured() {
-        val cards = playthroughs().flatMap { pack(it.players, it.rules) }.filterIsInstance<ColorCard>().distinct()
+        val cards = playthroughs().flatMap { pack(it.players, it.rules) }.filterIsInstance<ColorCard>().distinct().toList()
         val drawn = if (cards.isEmpty()) emptyList() else cards + null
 
         assertEquals(emptyList<ColorCard?>(), drawn.filterNot { game.playedWith.pictures(it) })

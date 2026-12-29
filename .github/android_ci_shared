@@ -1,0 +1,6 @@
+table/src/main
+table/src/jvmMain
+table/src/testFixtures
+build-logic
+gradle
+gradle.properties

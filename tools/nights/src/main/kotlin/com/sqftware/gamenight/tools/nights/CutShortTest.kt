@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.tools.nights
 
-import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Play
 import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.SeatLink
@@ -12,6 +11,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.fewestAndMost
+import com.sqftware.gamenight.table.gamesHere
 import com.sqftware.gamenight.table.offered
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -22,12 +22,12 @@ import org.junit.Test
 
 private const val STEPS = 150
 
-/** Every game goes on as it was after the app was killed at any moment of it, or from there by itself, where it is one that does ([Game.resumed]). */
+/** A game goes on as it was after the app was killed at any moment of it, or from there by itself, where it is one that does ([Game.resumed]). */
 class CutShortTest {
     private val stock = Stock(TestStore())
 
     @Test
-    fun everyGameGoesOnAsItWas() = Catalog.forEach { game ->
+    fun aGameGoesOnAsItWas() = gamesHere.forEach { game ->
         for (players in game.fewestAndMost) {
             (1L..3L).forEach { seed -> goesOn(game, players, Rules.DEFAULT, Random(seed)) }
         }
@@ -35,7 +35,7 @@ class CutShortTest {
 
     /** Such as each expansion of Catan, and each scenario of that, whose state has something of its own in it. */
     @Test
-    fun soDoesOneByAnyChoiceThatOtherHouseRulesDependOn() = Catalog.forEach { game ->
+    fun soDoesOneByAnyChoiceThatOtherHouseRulesDependOn() = gamesHere.forEach { game ->
         val usual = game.offered(Rules.DEFAULT)
         val chosen = usual.flatMap { it.each(Rules.DEFAULT) }.filter { game.offered(it) != usual }
 
@@ -45,7 +45,7 @@ class CutShortTest {
     private fun <T : Any> RuleOption<T>.each(rules: Rules): List<Rules> = choices.map { rules.with(this, it) }
 
     private fun goesOn(game: Game<*>, players: Int, rules: Rules, random: Random) {
-        val saved = SavedGames(TestJournals(), Catalog)
+        val saved = SavedGames(TestJournals(), gamesHere)
         val deal = stock.deal(game, players, rules.fitted(game.options, players), random.nextLong())
         val play = Play(saved.keep(deal, emptyMap()), random).apply { on(random.nextInt(STEPS)) }
         val links = play.links

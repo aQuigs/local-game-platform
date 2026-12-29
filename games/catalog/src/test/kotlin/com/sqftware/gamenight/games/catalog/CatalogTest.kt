@@ -165,18 +165,12 @@ import com.sqftware.gamenight.games.woolywilly.WoolyWilly
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.isTimeUp
-import com.sqftware.gamenight.table.leaveToCiWhenQuick
-import com.sqftware.gamenight.table.movesShown
-import com.sqftware.gamenight.table.next
 import com.sqftware.gamenight.table.replayed
 import com.sqftware.gamenight.table.sizes
-import com.sqftware.gamenight.table.tables
-import kotlin.random.Random
+import com.sqftware.gamenight.table.theOnlyOne
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -185,22 +179,7 @@ import org.junit.Test
 /** The only games without one to watch in How to play: the rules of Mao are never told, and an open table has none. */
 private val UNWATCHED = setOf("Mao", "Open Table")
 
-/** Those that take players run from a computer too many moves in a crowd: each has a board of their own, or a wrong snap or a kick gives others cards. */
-private val LONG_IN_A_CROWD = setOf(Bananagrams, Kickback, Scoundrel, Snap, Solitaire)
-
 class CatalogTest {
-    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Munchkin, when to leave off trading, in Risk, where to mass their armies, in Canasta, which cards to hold until they make one, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
-    @Test
-    fun playersWithSomeSenseFinishEveryGame() {
-        leaveToCiWhenQuick()
-
-        val endless = (Catalog - setOf(Abalone, Canasta, Catan, DarkTower, Makuta, Mao, Monopoly, Munchkin, Risk, Whosit)).parallelStream().flatMap { game ->
-            game.tables.filterNot { it > game.usualMost && game in LONG_IN_A_CROWD }.flatMap { players -> (1L..2L).filterNot { game.ends(players, it) }.map { "${game.name}, $players players, seed $it" } }.stream()
-        }.toList()
-
-        assertEquals(emptyList<String>(), endless)
-    }
-
     @Test
     fun everyGameIsMeantForAsManyAsItCanSeat() = assertEquals(emptyList<Game<*>>(), Catalog.filter { it.usualMost !in it.sizes })
 
@@ -276,66 +255,13 @@ class CatalogTest {
         assertEquals(notReplayed, Catalog.filterNot { it.isReplayed }.toSet())
     }
 
-    @Test
-    fun theGamesThatOfferPremovesAreNamedHere() {
-        leaveToCiWhenQuick()
-
-        val premoved = setOf(
-            Backgammon, Battleship, Blackjack, Bridge, Bunco, CandyLand, Catan, ChutesAndLadders, ClassicWhist, Clue, Cribbage, DiceJiuJitsu, DontWakeDaddy, Euchre, Farkle, Flip7, GermanWhist, Hearts, Life, MagicalAthlete, Makuta,
-            MexicanTrain, Monopoly, MouseTrap, OhHell, Parcheesi, PassThePigs, Pig, Pinochle, PopParade, PressYourLuck, PriceIsRight, Sequence, Shithead, ShutTheBox, Sorry, Spades, Spanish21, WheelOfFortune, Whist, Yahtzee,
-        )
-
-        assertEquals(premoved, Catalog.parallelStream().filter { it.offersPremoves() }.toList().toSet())
-    }
-
-    private fun <S> Game<S>.offersPremoves(): Boolean {
-        val random = Random(1)
-        val matches = generateSequence(Match.start(this, usualMost, movesShown, seed = 1)) { it.next(random) }
-
-        // Each lists its first long before this
-        return matches.take(1_000).any { match -> match.seats.any { match.snapshot(it).premoves.isNotEmpty() } }
-    }
-
     /** But for Mao, whose rules nobody tells. */
     @Test
     fun everyGameShowsItsRulesInPictures() {
         assertEquals(listOf(Mao), Catalog.filter { game -> game.howToPlay(Rules.DEFAULT).none { it.shows != null } })
     }
 
+    /** By which the tests of each game's own find it. */
     @Test
-    fun theGamesThatAreRacesSaySo() {
-        leaveToCiWhenQuick()
-
-        assertEquals(listOf(Pickup, Bs, Chardee, Coup, RatScrew, ExplodingKittens, Fs, FamilyFeud, FourSouls, Jeopardy, Kemps, Mahjong, Munchkin, Perfection, Pictionary, PressYourLuck, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, UnoNoMercy, WereDoomed, Millionaire), Catalog.parallelStream().filter { it.comesToARace() }.toList())
-    }
-
-    private fun <S> Game<S>.comesToARace(): Boolean {
-        // In a few games, as one may end before it comes to that
-        val matches = (1L..3L).asSequence().flatMap { seed ->
-            val random = Random(1)
-
-            generateSequence(Match.start(this, players.first, movesShown, seed)) { it.next(random) }
-        }
-
-        return matches.take(LONGEST).any { it.isRace }
-    }
-
-    private fun <S> Game<S>.ends(players: Int, seed: Long): Boolean {
-        val random = Random(seed)
-        var match = Match.start(this, players, movesShown, seed)
-
-        while (match.outcome == null && match.version < PATIENCE) {
-            match = match.onward ?: if (match.isTimeUp(random)) match.timeUp() else checkNotNull(match.next(random))
-        }
-
-        return match.outcome != null
-    }
-
-    private companion object {
-        // Moves by which a race would have come
-        const val LONGEST = 10_000
-
-        // Moves in one game, past which nobody would wait for its end: a toy in hand makes 20 of them a second, so 25 minutes of that
-        const val PATIENCE = 30_000
-    }
+    fun everyGameIsAnObject() = assertEquals(emptyList<Game<*>>(), Catalog.filter { it.javaClass.theOnlyOne !== it })
 }

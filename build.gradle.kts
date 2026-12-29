@@ -10,18 +10,15 @@ plugins {
 // The unit tests in the parts that CI runs side by side: the games in as many as it lists, then the rest, but for the modules it names, and iphone, whose tests take a Mac
 val parts = providers.fileContents(layout.projectDirectory.file(".github/android_ci_parts.json")).asText.get()
 val gameParts = parts.split("testGames").size - 1
-val (games, others) = subprojects.filter { it.buildFile.exists() && it.path != ":iphone" && "${it.path}:testDebugUnitTest" !in parts }.sortedBy { it.path }.partition { it.parent?.path == ":games" }
+val (games, others) = subprojects.filter { it.buildFile.exists() && it.path != ":iphone" && "${it.path}:testDebugUnitTest" !in parts }.partition { it.parent?.path == ":games" }
 
-// Over a third of the games' test time is these ten's, slowest first, so they are dealt out before the rest
-val slowest = listOf("roulette", "risk", "barrelofmonkeys", "baccarat", "craps", "spoons", "darktower", "phase10", "mahjong", "boggle").map { project(":games:$it") }
-val dealt = slowest + (games - slowest)
-
-fun testsOf(part: String, modules: List<Project>) = tasks.register("test$part") {
-    dependsOn(modules.map { "${it.path}:testDebugUnitTest" })
+fun testsOf(part: String, modules: List<Project>, vararg tests: String) = tasks.register("test$part") {
+    dependsOn(modules.flatMap { module -> tests.map { "${module.path}:$it" } })
 }
 
-repeat(gameParts) { part -> testsOf("Games${part + 1}", dealt.filterIndexed { index, _ -> index % gameParts == part }) }
-testsOf("Others", others)
+// By its name alone, or a game added would move others to a part whose cache has none of their results. The number before it is one that spreads the slowest evenly
+repeat(gameParts) { part -> testsOf("Games${part + 1}", games.filter { "9${it.name}".hashCode().mod(gameParts) == part }, "testDebugUnitTest", "testAcrossDevices") }
+testsOf("Others", others, "testDebugUnitTest")
 
 tasks.register("testOnIphone") {
     description = "Runs in the iPhone Simulator whatever has tests for it, which takes a Mac with Xcode."

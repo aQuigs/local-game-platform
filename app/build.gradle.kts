@@ -52,6 +52,14 @@ tasks.withType<Test>().configureEach {
     // On a Mac, Robolectric otherwise logs every frame it draws
     environment("ANDROID_LOG_TAGS", "*:e")
     maxHeapSize = "2g"
+
+    if (providers.environmentVariable("CI").isPresent) maxParallelForks = 3
+    // CI runs as many parts side by side as it lists, each as -PappTests=<part>: by name, as the root build file deals out the games
+    providers.gradleProperty("appTests").orNull?.let { part ->
+        val parts = providers.fileContents(rootProject.layout.projectDirectory.file(".github/android_ci_parts.json")).asText.get().split("-PappTests=").size - 1
+        // The number deals out what takes longest evenly. The lowest bits of a hash would come out alike whatever it is
+        include { it.isDirectory || ("119${it.name}".hashCode() ushr 8) % parts == part.toInt() - 1 }
+    }
 }
 
 apply(from = "../scripts/android-app.gradle")

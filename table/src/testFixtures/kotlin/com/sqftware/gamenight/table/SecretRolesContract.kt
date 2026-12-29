@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.table
 
 import kotlin.random.Random
-import org.junit.After
 import org.junit.Assert.assertEquals
 
 /** The contract of a game that deals everyone a secret role: a seat is shown and offered no more of who is who than the published rules tell it, and nobody who does not peek is told any of it. */
@@ -80,10 +79,7 @@ abstract class SecretRolesContract<S>(private val game: Game<S>) : GameContract<
         assertEquals("$told, as watched", watched(match.state), watched(other))
     }
 
-    @After
-    fun suchSwapsWereMadeAtEveryStage() {
-        if (swapped.isNotEmpty()) assertEquals("$swapped", stages, swapped.filterValues { it >= swapsEach }.keys)
-    }
+    override fun awaited() = (stages - swapped.filterValues { it >= swapsEach }.keys).map { "two seats swapped $swapsEach times at $it" }
 
     /** All that [seat] could tell [state] by: what it is shown, peeking or not, what it is offered, and whom and how long the table waits for. In words, as sets are alike in any order, which its phone is sent too. */
     protected fun shown(state: S, seat: Seat): String {
