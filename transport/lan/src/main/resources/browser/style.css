@@ -1921,6 +1921,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .tag { --dye: #3b3f46; position: absolute; z-index: 2; inset: auto auto -3px -3px; padding: 0 .35em; border: 1px solid #000a; border-radius: .7em; background: var(--dye); color: #fff; font: 700 max(calc(var(--card) * .34), min(13px, var(--card) * .75))/1.2 system-ui; pointer-events: none; }
 .tag:is(.YELLOW, .WHITE, .ORANGE, .IVORY) { color: var(--ink); }
 .slot:has(> .picked) > .tag { translate: 0 -12px; }
+.dragged .slot:has(> .card.lying) > .tag { visibility: hidden; }
 /* A word is written as wide as its card, and hangs from its foot */
 .tag.word { inset: auto auto 0 calc(var(--card) / 2); translate: -50% 70%; font-size: min(calc(var(--card) * .34), calc(var(--card) * 1.75 / (var(--letters) + 1))); white-space: nowrap; }
 .slot:has(> .picked) > .tag.word { translate: -50% calc(70% - 12px); }

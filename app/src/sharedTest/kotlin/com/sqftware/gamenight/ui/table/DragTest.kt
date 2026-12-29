@@ -166,6 +166,15 @@ class DragTest {
     }
 
     @Test
+    fun aPieceDroppedBetweenTwoTradesPlacesWithTheNearest() {
+        val swap = Move.Swap(table.up(), 0, table.up(), 2)
+        show(table.view(hand = "3C"), swap)
+
+        compose.drag(lies(0, table.up()).center, lies(2, table.up()).run { Offset(left - 2, center.y) })
+        assertEquals(listOf<Move>(swap), played)
+    }
+
+    @Test
     fun aPileThatGoesWholeIsDraggedWhole() {
         val takes = listOf(table.hand(), table.burned).map { Move.Take(table.pile, it) }
         show(table.view(hand = "3C 7H 9D"), *takes.toTypedArray())
