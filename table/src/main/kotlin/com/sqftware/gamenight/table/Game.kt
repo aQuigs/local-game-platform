@@ -95,9 +95,9 @@ class Try(val move: Move, val always: Boolean = false, val refusal: (made: Move)
 
 private const val CANNOT_GO = "That can't go there"
 
-/** A try of any of the [held] pieces of [from] on [to], at most so many at once. */
-fun tryAny(from: PileId, held: Int, to: PileId, most: Int = 1, word: String? = null, always: Boolean = false, refusal: (positions: List<Int>) -> String = { CANNOT_GO }): Try =
-    Try(Move.Play(from, (0 until held).toList(), to, most, word), always) { refusal((it as Move.Play).positions) }
+/** A try of any of the [held] pieces of [from] on [to], at most so many at once, and no fewer than [least]. */
+fun tryAny(from: PileId, held: Int, to: PileId, most: Int = 1, word: String? = null, always: Boolean = false, least: Int? = null, refusal: (positions: List<Int>) -> String = { CANNOT_GO }): Try =
+    Try(Move.Play(from, (0 until held).toList(), to, most, word, least = least), always) { refusal((it as Move.Play).positions) }
 
 /** The oldest version that any device still speaks. */
 const val FIRST_WIRE = 44

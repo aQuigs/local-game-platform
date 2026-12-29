@@ -20,8 +20,10 @@ import com.sqftware.gamenight.games.kickback.Kickback.deck
 import com.sqftware.gamenight.games.kickback.Kickback.discard
 import com.sqftware.gamenight.games.kickback.Kickback.goals
 import com.sqftware.gamenight.games.kickback.Kickback.hand
+import com.sqftware.gamenight.games.kickback.Kickback.lastSet
 import com.sqftware.gamenight.games.kickback.Kickback.offer
 import com.sqftware.gamenight.games.kickback.Kickback.ready
+import com.sqftware.gamenight.games.kickback.Kickback.spent
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Match
@@ -88,7 +90,7 @@ class GoalTest {
     fun aGoalIsMadeOfItsCardsAndNoOthers() {
         alone.forEach { (goal, text) -> assertEquals(setOf(goal), of(text)) }
 
-        val nothing = listOf("8S 8D", "8S 8D 8H 8C", "8S 8D KH", "8S 8D KH KC 2C", "7C 7H 7S 7D", "5H 6C 7D 8S", "5H 6C 7D 8S 10H", "2H 6H 9H JH", "2H 6H 9H JH AC", "QH QS QD QC 4C", "2H 6H 9H JH AH KH",
+        val nothing = listOf("8S 8D", "8S 8D 8H 8C 2C", "8S 8D KH", "8S 8D KH KC 2C", "5H 6C 7D 8S", "5H 6C 7D 8S 10H", "2H 6H 9H JH", "2H 6H 9H JH AC", "QH QS QD QC 4C", "2H 6H 9H JH AH KH",
             "JS QH QC KD KS", "2S 4H 4C 6D 8S", "2S 4H 4C 6D 8S 7H", "2H 3H 5H KH 7D 8D 9D JC", "2H 3H 5H KH 7D 8D 9D")
         nothing.forEach { assertEquals(it, emptySet<Goal>(), of(it)) }
     }
@@ -141,11 +143,12 @@ class GoalTest {
     }
 
     @Test
-    fun aSetThatAlwaysHoldsAnotherIsKnownByItsGoal() {
-        assertEquals(Goal.entries.filter { it.isSet } - alone.keys, Goal.entries.filter { it.alwaysHoldsAnother(LONG) })
-
-        assertEquals("one color has 4 of one suit", setOf(EIGHT_OF_ONE_COLOR, FLUSH), of("2H 3H 5H KH 7D 8D 9D JD", SHORT))
-        assertTrue(EIGHT_OF_ONE_COLOR.alwaysHoldsAnother(SHORT))
+    fun fourOfAKindIsTwoPairs() {
+        val goals = listOf(TWO_PAIR, THREE_PAIR, FULL_HOUSE)
+        assertEquals(setOf(TWO_PAIR), of("8C 8D 8H 8S", goals = goals))
+        assertEquals("with another pair", goals.toSet(), of("8C 8D 8H 8S KS KH", goals = goals))
+        assertEquals("but three of a rank are only one", setOf(TWO_PAIR, FULL_HOUSE), of("8C 8D 8H KS KH", goals = goals))
+        assertEquals("six with two decks are three", setOf(TWO_PAIR, THREE_PAIR), of("8C 8D 8H 8S 8S 8D", goals = goals))
     }
 }
 
@@ -169,18 +172,25 @@ class KickbackTest {
 
     private fun KickbackState.making(move: Move) = Kickback.making(this, turn, move)
 
-    private fun KickbackState.play(text: String, word: String = "Play set") = Move.Play(hand(turn), table[hand(turn)].positionsOf(cards(text)), discard, word = word)
+    private fun KickbackState.play(text: String, word: String = "Play set", to: PileId = lastSet) = Move.Play(hand(turn), table[hand(turn)].positionsOf(cards(text)), to, word = word)
 
     private fun KickbackState.playing(text: String) = making(play(text))
 
-    private fun KickbackState.discarding(text: String) = text.split(" ").fold(this) { state, card -> state.making(state.play(card, "Discard")) }
+    private fun KickbackState.discarding(text: String) = cards(text).size.let { making(play(text, "Discard $it & end turn", to = discard)) }
 
-    private fun KickbackState.drawing(from: PileId = deck) = making(Move.Flip(from, hand(turn)))
+    private fun KickbackState.draw(from: PileId = deck) = Move.Flip(from, hand(turn), if (from == deck) "Draw" else "Take the ${table[from].last()}")
+
+    private fun KickbackState.drawing(from: PileId = deck) = making(draw(from))
+
+    private fun KickbackState.drawingUp(count: Int) = making(Move.Say("Draw $count & end turn"))
+
+    /** What its player is told to do. */
+    private fun KickbackState.asked() = Kickback.view(this, turn).ask
 
     /** Each set that the seat in turn may play. */
     private fun KickbackState.sets(): List<String> = moves().filterIsInstance<Move.Play>().filter { it.word == "Play set" }.map { play -> play.positions.joinToString(" ") { "${table[hand(turn)][it]}" } }
 
-    private fun KickbackState.refusal(text: String) = Kickback.tries(this, turn).first().refusal(play(text))
+    private fun KickbackState.refusal(text: String) = Kickback.tries(this, turn).last().refusal(play(text))
 
     private fun KickbackState.assertTold(text: String, seat: Seat, sound: Sound? = null) = assertEquals(Notice(text, seat, sound), Kickback.notice(this, a))
 
@@ -295,15 +305,16 @@ class KickbackTest {
     }
 
     @Test
-    fun nobodyIsReadyWithKickerFirstOrJumpAheadLast() {
+    fun nobodyIsReadyWithKickerFirstOrJumpAheadAmongTheLastTwo() {
         val goals = listOf(KICKER, FLUSH, STRAIGHT, TWO_PAIR, JUMP_AHEAD)
         val start = start(3).run { copy(progress = progress.with(a, Progress(goals)), shared = goals) }
         fun swapping(one: Int, other: Int) = Move.Swap(goals(a), one, goals(a), other)
 
         assertEquals("Kicker can't be your first goal" to false, start.toldToOrder(a))
         val second = start.making(a, swapping(0, 1))
-        assertEquals("Jump Ahead can't be your final goal" to false, second.toldToOrder(a))
-        assertEquals("Put your goals in order" to true, second.making(a, swapping(3, 4)).toldToOrder(a))
+        val early = "Jump Ahead has to be one of your first three goals"
+        assertEquals(listOf(early to false, early to false), listOf(second, second.making(a, swapping(3, 4))).map { it.toldToOrder(a) })
+        assertEquals("Put your goals in order" to true, second.making(a, swapping(2, 4)).toldToOrder(a))
         assertEquals("either may be at the other end", "Put your goals in order" to true, start.making(a, swapping(0, 4)).toldToOrder(a))
     }
 
@@ -338,7 +349,7 @@ class KickbackTest {
     @Test
     fun aTurnStartsWithTwoCardsEachFromTheDeckOrTheDiscards() {
         val start = game("5H", "6H", pile = "9C 10D").copy(draws = 2)
-        assertEquals(listOf(Move.Flip(deck, hand(a)), Move.Flip(discard, hand(a))), start.moves())
+        assertEquals(listOf(Move.Flip(discard, hand(a), "Take the 10♦"), Move.Flip(deck, hand(a), "Draw")), start.moves())
         assertTrue(start.moves(b).isEmpty())
 
         val taken = start.drawing(discard)
@@ -354,8 +365,6 @@ class KickbackTest {
         val start = game("5H 6H 7H 8S 10D JD QD KD AS", "6H").copy(draws = 2)
         assertEquals("then there is a hand to play from", listOf(true, false, true), listOf(start, start.drawing(), start.drawing().drawing()).map { it.holds() })
 
-        val short = game("5H 6H 7H 8S 10D 10C 10S KD AS 2C", "6H", progress = listOf(on(THREE_OF_A_KIND), on(TWO_PAIR))).playing("10D 10C 10S")
-        assertEquals("back up to a whole hand", listOf(true, false), listOf(short, short.drawing()).map { it.holds() })
         assertTrue("while goals are put in order", Kickback.view(Kickback.start(2, Rules.DEFAULT, 1), a).holdsTaps)
     }
 
@@ -369,56 +378,65 @@ class KickbackTest {
     }
 
     @Test
-    fun aHandGoesBackToItsSizeByDiscards() {
+    fun aPlayerIsToldHowManyToDrawAndWhy() {
+        val start = Kickback.start(4, Rules.DEFAULT, seed = 1).run { copy(ready = seats(4).toSet(), draws = 2) }
+        val round = generateSequence(start) { it.copy(draws = 0).making(endTurn) }
+        assertEquals(listOf("Draw 2 cards", "Draw 3: 2, and 1 for going second", "Draw 4: 2, and 2 for going third", "Draw 4: 2, and 2 for going fourth", "Draw 2 cards"), round.take(5).map { it.asked() }.toList())
+
+        val hitter = game("8S 8D KH KC 5H 6C 7S 10D JC 2C 3D QS 4D", "6H 5S 4S 3C 2D JD QD KS AS", progress = listOf(on(TWO_PAIR), on(TWO_PAIR, finished = 1))).playing("8S 8D KH KC")
+        assertEquals(listOf("Goals 1", "Draws 4 next turn"), hitter.facts(of = a))
+        val next = hitter.making(endTurn).copy(draws = 0).making(endTurn)
+        assertEquals("Draw 4: 2, and 2 for knocking back", next.asked())
+        assertEquals("Draw 3 more", next.drawing().asked())
+    }
+
+    @Test
+    fun aHandGoesBackToItsSizeByDiscardsAllAtOnce() {
         val full = game("5H 6H 7H 8S 10D JD QD KD AS 2C 3D", "6H")
-        assertEquals("one card at a time, as several may be a set", List(11) { 1 }, full.moves().map { (it as Move.Play).positions.size })
+        val discarding = full.moves().single() as Move.Play
+        assertEquals(listOf(2, 2, "Discard 2 & end turn"), listOf(discarding.least, discarding.most, discarding.word))
+        assertEquals("Play or discard 2", full.asked())
 
-        val one = full.discarding("5H")
-        one.assertTold("discards the 5♥", a)
-        assertEquals(a to "Discard 1 more", one.turn to Kickback.view(one, a).ask)
-
-        val both = one.discarding("6H")
-        assertEquals(b to cards("9C 5H 6H"), both.turn to both.table[discard])
+        val done = full.discarding("5H 6H")
+        done.assertTold("discards 2 cards", a)
+        assertEquals(b to cards("9C 5H 6H"), done.turn to done.table[discard])
+        game("5H 6H 7H 8S 10D JD QD KD AS 2C", "6H").discarding("2C").assertTold("discards the 2♣", a)
     }
 
     @Test
-    fun severalCardsMayBeDiscardedAtOnceAfterTheFirst() {
-        val start = game("5H 6H 7H 8S 10D JD QD KD AS 4C 4D 2C 3D", "6H").discarding("5H")
-        assertEquals(3, (start.moves().single() as Move.Play).most)
-
-        val both = start.making(start.play("6H 7H", "Discard"))
-        both.assertTold("discards 2 cards", a)
-        assertEquals(a to "Discard 1 more", both.turn to Kickback.view(both, a).ask)
-        assertEquals(b, both.discarding("4C").turn)
-    }
-
-    @Test
-    fun aHandGoesBackToItsSizeByCardsFromTheDeckAlone() {
-        val short = game("5H 6H 7H 8S 10D 10C 10S KD KC AS 2C 3D", "6H", progress = listOf(on(THREE_OF_A_KIND), on(TWO_PAIR))).playing("10D 10C 10S")
-        assertEquals("a hand of 9 is whole", listOf(endTurn), short.moves())
+    fun aHandGoesBackToItsSizeByCardsFromTheDeckAloneAllAtOnce() {
+        val whole = game("5H 6H 7H 8S 10D 10C 10S KD KC AS 2C 3D", "6H", progress = listOf(on(THREE_OF_A_KIND), on(TWO_PAIR))).playing("10D 10C 10S")
+        assertEquals(listOf(endTurn) to "Play or end your turn", whole.moves() to whole.asked())
 
         val lower = game("5H 6H 7H 8S 10D 10C 10S KD AS 2C", "6H", progress = listOf(on(THREE_OF_A_KIND), on(TWO_PAIR))).playing("10D 10C 10S")
-        assertEquals(listOf(Move.Flip(deck, hand(a))), lower.moves())
-        assertEquals("Play another set, or draw 2", Kickback.view(lower, a).ask)
-        lower.drawing().run { assertEquals(a to "Draw 1 more", turn to Kickback.view(this, a).ask) }
-        assertEquals(b, lower.drawing().drawing().turn)
+        assertEquals(listOf(Move.Say("Draw 2 & end turn")) to "Play or draw 2", lower.moves() to lower.asked())
+
+        val done = lower.drawingUp(2)
+        done.assertTold("draws 2 cards", a)
+        assertEquals(b to cards("2C 5H 6H 7H 8S JS QC KD AS"), done.turn to done.table[hand(a)])
+    }
+
+    @Test
+    fun aDeckThatRunsOutOnTheWayIsMadeAnew() {
+        val short = game("5H 6H 7H 8S 10D 10C 10S KD AS 2C", "6H", progress = listOf(on(THREE_OF_A_KIND), on(TWO_PAIR)), stock = "QC", pile = "2S 3S 9C").playing("10D 10C 10S")
+        val done = short.drawingUp(2)
+
+        assertEquals(listOf(9, 4, 1, 0), listOf(hand(a), deck, discard, lastSet).map { done.table[it].size })
     }
 
     @Test
     fun aHandThatIsAllPlayedIsOnlyDrawnBackUp() {
-        val empty = game("7C 7H 7S 2C 2D", "6H").playing("7C 7H 7S 2C 2D")
+        val empty = game("7C 7H 7S 2C 2D", "6H", progress = listOf(on(FULL_HOUSE), on(TWO_PAIR))).playing("7C 7H 7S 2C 2D")
 
-        assertEquals(listOf(Move.Flip(deck, hand(a))), empty.moves())
+        assertEquals(listOf(Move.Say("Draw 9 & end turn")), empty.moves())
         assertEquals(emptyList<Move>(), Kickback.tries(empty, a).map { it.move })
     }
 
     @Test
-    fun setsArePlayedOnlyBeforeAnyDiscardOrDraw() {
-        val state = game("8S 8D KH KC 5H 6C 7S 10D JC 2C 3D", "6H")
-        assertEquals(listOf("8♠ 8♦ K♥ K♣"), state.sets())
+    fun aPlayerSeesHowManyCardsTheyHave() {
+        val hands = Kickback.view(game("5H 6H", "6H"), a).piles.filter { it.id.name == "hand" }
 
-        val ending = state.discarding("2C")
-        assertTrue(ending.sets().isEmpty() && Kickback.tries(ending, a).isEmpty())
+        assertEquals("the table counts what lies face down", listOf(true, false), hands.map { it.isCounted })
     }
 
     @Test
@@ -427,7 +445,7 @@ class KickbackTest {
 
         done.assertTold("finishes two pair", a, Sound.CHEER)
         assertEquals(listOf(1, 0), done.progress.map { it.finished })
-        assertEquals(cards("9C 8S 8D KH KC"), done.table[discard])
+        assertEquals(cards("8S 8D KH KC") to cards("9C"), done.table[lastSet] to done.table[discard])
         assertEquals(listOf("Goals 1"), done.facts(of = a))
     }
 
@@ -439,7 +457,7 @@ class KickbackTest {
         after.assertTold("finishes two pair and knocks back {1}!", a, Sound.BUST)
         assertEquals(listOf(1, 1, 2), after.progress.map { it.finished })
         assertEquals(before.progress[1].order[1], after.progress[1].current)
-        assertEquals(listOf("Goals 1", "+2 cards next turn"), after.facts(of = a))
+        assertEquals(listOf("Goals 1", "Draws 4 next turn"), after.facts(of = a))
 
         assertEquals("the goal it lost", mapOf(0 to Glow.WON, 1 to Glow.THREATENED), after.goalsSeen(of = b, by = a).glow)
         assertEquals(mapOf(0 to Glow.WON), after.copy(turn = c, draws = 1).drawing().goalsSeen(of = b, by = a).glow)
@@ -511,13 +529,32 @@ class KickbackTest {
             assertEquals("once for the set", 2, after.extra[0])
         }
 
-        state(on(STRAIGHT), on(THREE_OF_A_KIND, finished = 1)).playing(house).assertTold("knocks back {1} with three of a kind!", a, Sound.BUST)
-        assertEquals("Nobody is on two pair or three of a kind or a full house", state(on(STRAIGHT), on(FLUSH)).refusal(house))
+        state(on(STRAIGHT), on(THREE_OF_A_KIND, finished = 1), on(FULL_HOUSE, finished = 1)).playing(house).assertTold("knocks back {1} and {2} with a full house!", a, Sound.BUST)
+        assertEquals("Nobody is on a full house", state(on(STRAIGHT), on(FLUSH)).refusal(house))
     }
 
     @Test
-    fun aHouseRuleHasASetThatIsTwoGoalsFinishBothIfTheyAreNextToEachOther() {
-        fun after(held: String, played: String, order: List<Goal>, rules: Rules = Rules.DEFAULT.with(Kickback.doubleOption, true)) =
+    fun aSetHasToBeAllOfAGoalThatItFinishesOrKnocksSomeoneBackOn() {
+        val pairs = "8S 8D KH KC 2C 2D"
+        val dealt = listOf(TWO_PAIR, THREE_PAIR, THREE_OF_A_KIND, FULL_HOUSE, STRAIGHT)
+        fun state(vararg progress: Progress, rules: Rules = Rules.DEFAULT) = game("$pairs 7H 7C 7S 10D JC", *Array(progress.size - 1) { "6H" }, progress = progress.toList(), rules = rules)
+        fun KickbackState.isPlayed(text: String) = play(text) in moves()
+
+        val mine = state(on(TWO_PAIR, goals = dealt), on(THREE_PAIR, goals = dealt))
+        assertEquals("Play just two pair, not three pair", mine.refusal(pairs))
+        assertEquals(listOf(false, true), listOf(pairs, "8S 8D KH KC").map { mine.isPlayed(it) })
+        assertEquals("Play just three of a kind, not a full house", state(on(STRAIGHT, goals = dealt), on(THREE_OF_A_KIND, finished = 1, goals = dealt)).refusal("7H 7C 7S 2C 2D"))
+        assertTrue("where someone can be knocked back on it", state(on(TWO_PAIR, goals = dealt), on(THREE_PAIR, finished = 1, goals = dealt)).isPlayed(pairs))
+
+        val several = Rules.DEFAULT.with(Kickback.severalOption, true)
+        fun going(vararg order: Goal) = state(Progress(order.toList()), Progress(order.toList()), rules = several)
+        assertTrue(going(TWO_PAIR, THREE_PAIR, FLUSH, STRAIGHT, FULL_HOUSE).isPlayed(pairs))
+        assertTrue("with another between them", !going(TWO_PAIR, FLUSH, THREE_PAIR, STRAIGHT, FULL_HOUSE).isPlayed(pairs))
+    }
+
+    @Test
+    fun aHouseRuleHasASetFinishAsManyGoalsInARowAsItHasInIt() {
+        fun after(held: String, played: String, order: List<Goal>, rules: Rules = Rules.DEFAULT.with(Kickback.severalOption, true)) =
             game(held, "6H", progress = listOf(Progress(order), on(FULL_HOUSE, finished = 1)), rules = rules).playing(played)
 
         val flush = "5H 6H 7H 8H 9H"
@@ -530,7 +567,9 @@ class KickbackTest {
         assertEquals("with another between them", 1, after(held, flush, listOf(FLUSH, TWO_PAIR, STRAIGHT, FULL_HOUSE, THREE_OF_A_KIND)).progress[0].finished)
 
         val house = "7C 7H 7S 2C 2D"
-        assertEquals("but never with a full house", 1, after("$house 5H 6H 8D 10D JC QS", house, listOf(FULL_HOUSE, THREE_OF_A_KIND, TWO_PAIR, FLUSH, STRAIGHT)).progress[0].finished)
+        val three = after("$house 5H 6H 8D 10D JC QS", house, listOf(FULL_HOUSE, THREE_OF_A_KIND, TWO_PAIR, FLUSH, STRAIGHT))
+        assertEquals(3, three.progress[0].finished)
+        three.assertTold("finishes a full house, three of a kind and two pair and knocks back {1}!", a, Sound.BUST)
     }
 
     /** A game of [dealt], where seat a is on [mine] and the others are on [theirs], all of them with one goal finished. */
@@ -577,7 +616,7 @@ class KickbackTest {
         val state = gameOf("$twoPair JC QS 2C 3D 5D 7H 9S", KICKER, KICKER, KICKER, dealt = dealt).run { copy(progress = progress.with(c, toKicker)) }
 
         assertEquals(setOf("8♠ 8♦ K♥ K♣", "K♥ K♣ J♣ Q♠"), state.sets().toSet())
-        assertEquals("Any set finishes Kicker, or discard 2", Kickback.view(state, a).ask)
+        assertEquals("Any set finishes Kicker", Kickback.view(state, a).ask)
         assertEquals("they were on Kicker, and could have finished it too", listOf(2, 0, 0), state.playing(twoPair).progress.map { it.finished })
         assertEquals("not a set of this game", "A straight isn't a goal in this game", gameOf(straight + spare, KICKER, KICKER, dealt = dealt).refusal(straight))
     }
@@ -625,28 +664,14 @@ class KickbackTest {
 
     @Test
     fun byTheHouseRuleASetFinishesKickerOrJumpAheadWithTheGoalBesideItButNeverJumpAheadWithTheLast() {
-        val double = Rules.DEFAULT.with(Kickback.doubleOption, true)
+        val several = Rules.DEFAULT.with(Kickback.severalOption, true)
         val dealt = listOf(FLUSH, TWO_PAIR, KICKER, JUMP_AHEAD, STRAIGHT, THREE_OF_A_KIND, FULL_HOUSE)
-        fun after(played: String, vararg order: Goal) = game(played + spare, "6H", progress = listOf(Progress(order.toList(), 1, left = dealt - order.toSet()), on(TWO_PAIR, goals = dealt)), rules = double).playing(played)
+        fun after(played: String, vararg order: Goal) = game(played + spare, "6H", progress = listOf(Progress(order.toList(), 1, left = dealt - order.toSet()), on(TWO_PAIR, goals = dealt)), rules = several).playing(played)
 
         after(twoPair, FLUSH, TWO_PAIR, KICKER, THREE_OF_A_KIND, STRAIGHT).run { assertEquals(3, progress[0].finished); assertTold("finishes two pair and Kicker", a, Sound.CHEER) }
         after(twoPair, FLUSH, KICKER, JUMP_AHEAD, THREE_OF_A_KIND, TWO_PAIR).assertTold("finishes Kicker and Jump Ahead with two pair", a, Sound.CHEER)
-        assertEquals("the last is still to be done", 4, game(twoPair + spare, "6H", progress = listOf(Progress(listOf(FLUSH, KICKER, THREE_OF_A_KIND, JUMP_AHEAD, TWO_PAIR), 3, left = listOf(STRAIGHT, FULL_HOUSE)), on(FLUSH, goals = dealt)), rules = double).playing(twoPair).progress[0].finished)
-    }
-
-    @Test
-    fun aSetThatAlwaysHoldsAnotherGoalFinishesOnlyOne() {
-        val double = Rules.DEFAULT.with(Kickback.doubleOption, true)
-        fun finished(played: String, order: List<Goal>, rules: Rules = double) = game("$played 2C 3S", "6H", progress = listOf(Progress(order), Progress(order)), rules = rules).playing(played).progress[0].finished
-
-        val pairs = "5S 5D 9H 9C KS KH"
-        assertEquals(1, finished(pairs, listOf(THREE_PAIR, TWO_PAIR, FLUSH, STRAIGHT, FULL_HOUSE)))
-        assertEquals("as four face cards don't always", 2, finished("JS JH KC KD", listOf(FOUR_FACE_CARDS, TWO_PAIR, FLUSH, STRAIGHT, FULL_HOUSE)))
-
-        val red = "2H 3H 5H 6H KH 8D 9D JD"
-        val order = listOf(EIGHT_OF_ONE_COLOR, FLUSH, STRAIGHT, TWO_PAIR, FULL_HOUSE)
-        assertEquals("as it may have only 4 of each suit", 2, finished(red, order))
-        assertEquals("but a flush of 4 is always in it", 1, finished(red, order, double.with(Kickback.shortOption, true)))
+        val house = "7C 7H 7S 2C 2D"
+        assertEquals("the last is still to be done", 4, game(house + spare, "6H", progress = listOf(Progress(listOf(FLUSH, KICKER, JUMP_AHEAD, THREE_OF_A_KIND, FULL_HOUSE), 2, left = listOf(STRAIGHT, TWO_PAIR)), on(FLUSH, goals = dealt)), rules = several).playing(house).progress[0].finished)
     }
 
     @Test
@@ -676,7 +701,7 @@ class KickbackTest {
 
     @Test
     fun aSetThatIsTheLastTwoGoalsWins() {
-        val over = game("5H 6H 7H 8H 9H 10D JC", "6H", progress = listOf(Progress(listOf(TWO_PAIR, THREE_OF_A_KIND, FULL_HOUSE, STRAIGHT, FLUSH), finished = 3), on(TWO_PAIR)), rules = Rules.DEFAULT.with(Kickback.doubleOption, true)).playing("5H 6H 7H 8H 9H")
+        val over = game("5H 6H 7H 8H 9H 10D JC", "6H", progress = listOf(Progress(listOf(TWO_PAIR, THREE_OF_A_KIND, FULL_HOUSE, STRAIGHT, FLUSH), finished = 3), on(TWO_PAIR)), rules = Rules.DEFAULT.with(Kickback.severalOption, true)).playing("5H 6H 7H 8H 9H")
 
         assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Kickback.outcome(over))
     }
@@ -727,7 +752,7 @@ class KickbackTest {
         val hit = start.playing("8S 8D KH KC").playing("7H 7C 7S")
         assertEquals(listOf(4, 0), hit.extra)
 
-        val mine = generateSequence(hit) { it.drawing() }.first { it.turn == b }.copy(draws = 0).making(endTurn)
+        val mine = hit.drawingUp(5).copy(draws = 0).making(endTurn)
         assertEquals(6 to listOf(0, 0), mine.draws to mine.extra)
     }
 
@@ -750,6 +775,20 @@ class KickbackTest {
     }
 
     @Test
+    fun setsLieApartFromTheDiscardsTheLastFaceUpUntilTheDeckIsMadeAnew() {
+        val first = game("10D 10C 10S 8S 8D KH KC 5H 6H", "6H", progress = listOf(on(THREE_OF_A_KIND), on(TWO_PAIR)), stock = "QC").playing("10D 10C 10S")
+        val both = first.playing("8S 8D KH KC")
+        fun KickbackState.lying() = listOf(lastSet, spent, discard).map { table[it] }
+        assertEquals(listOf(cards("10D 10C 10S"), emptyList(), cards("9C")), first.lying())
+        assertEquals(listOf(cards("8S 8D KH KC"), cards("10D 10C 10S"), cards("9C")), both.lying())
+
+        val next = both.copy(turn = b, draws = 2)
+        assertEquals("nobody draws from a set", listOf(discard, deck), next.moves().map { (it as Move.Flip).from })
+        val anew = next.drawing()
+        assertEquals(listOf(emptyList(), emptyList(), cards("9C")) to cards("8S 8D KH KC 10D 10C 10S").toSet(), anew.lying() to anew.table[deck].toSet())
+    }
+
+    @Test
     fun aGameIsToldInNumbers() {
         val state = game("8S 8D KH KC 7H 7C 7S 2C 2D 10D JC", "6H", progress = listOf(on(TWO_PAIR, finished = 3), on(TWO_PAIR, finished = 1)))
         val pair = state.play("8S 8D KH KC")
@@ -758,12 +797,13 @@ class KickbackTest {
         assertEquals(listOf(1, 0), told.line("Players knocked back"))
         assertEquals(listOf(0, 1), told.line("Times knocked back"))
         assertEquals(listOf(1, 0), told.line("Turns with two or more goals finished"))
+        assertEquals("whoever won is on none", listOf(null, 1), told.line("Current goal at the end"))
     }
 
     @Test
     fun aTurnThatFinishesTwoGoalsWithOneSetIsToldOnce() {
         val last = Progress(listOf(TWO_PAIR, STRAIGHT, FLUSH, THREE_OF_A_KIND, FULL_HOUSE), finished = 1)
-        val state = game("5H 6H 7H 8H 9H 10C 10D 10S QC QS QD KC KD", "6H", progress = listOf(last, on(TWO_PAIR)), rules = Rules.DEFAULT.with(Kickback.doubleOption, true))
+        val state = game("5H 6H 7H 8H 9H 10C 10D 10S QC QS QD KC KD", "6H", progress = listOf(last, on(TWO_PAIR)), rules = Rules.DEFAULT.with(Kickback.severalOption, true))
         val sets = listOf("5H 6H 7H 8H 9H", "10C 10D 10S", "QC QS QD KC KD")
         val moves = sets.runningFold(state) { each, set -> each.playing(set) }.zip(sets) { each, set -> a to each.play(set) }
 

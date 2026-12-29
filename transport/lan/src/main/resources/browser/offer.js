@@ -108,8 +108,8 @@ const touched = (typed) => (typed.at ?? []).map((pile, index) => {
 });
 
 const coversWritten = (offered, move) => isOf(offered, move) && move.text.length >= offered.least && move.text.length <= offered.most && (offered.spaced ? move.text.split(' ') : [move.text]).every((word) => word && [...word].every((key) => isKey(offered, key)));
-const coversOther = ({ most, ...offered }, { most: _, ...move }) => isSame(most ? { ...offered, positions: move.positions } : offered, move)
-    && (!most || (move.positions.length >= (offered.isSpelled ? 2 : 1) && move.positions.length <= most && move.positions.every((position) => offered.positions.includes(position))));
+const coversOther = ({ most, least, ...offered }, { most: _, least: __, ...move }) => isSame(most ? { ...offered, positions: move.positions } : offered, move)
+    && (!most || (move.positions.length >= (least ?? (offered.isSpelled ? 2 : 1)) && move.positions.length <= most && move.positions.every((position) => offered.positions.includes(position))));
 
 /** The plays that an offer to arrange pieces stands for, as the app's `Move.Arrange.plays`. */
 const playsOf = ({ pieces, to }) => pieces.flatMap(({ pile: from, position }) => to.filter((pile) => keyOf(pile) !== keyOf(from)).map((pile) => ({ type: 'play', from, positions: [position], to: pile, most: 1 })));
@@ -241,6 +241,7 @@ export class Offer {
         this.turn = turn && isTurn(turn) ? turn : null;
         this.rolling = this.#rolling(view);
         this.onlyTurn = flips.length === 1 && onlyTurns ? flips[0] : null;
+        this.flips = flips.length > 1 && onlyTurns ? flips.filter(({ word }) => word) : [];
         this.turns = flips.length > 1 && onlyTurns ? flips.map((flip) => named.get(from(flip))) : [];
 
         const ready = this.pick ? [
@@ -256,6 +257,9 @@ export class Offer {
         const shown = places.filter((move) => this.shows(move));
         const [only, ...others] = shown.length === 1 ? shown : places.length > 1 ? places.filter((move) => areAlike && isWorded(move)) : places;
         this.played = only?.type === 'play' && !others.length && (only.word || !cells.has(keyOf(only.to))) ? only : null;
+        // Those that take so many pieces at least, each as the pick makes it, or undefined until it can
+        this.counted = this.#plays.filter(({ least }) => least).map((play) => [play, { ...play, positions: this.pick?.from === from(play) ? [...this.pick.positions].sort((a, b) => a - b) : [] }])
+            .map(([play, made]) => [play, covers(play, made) ? made : undefined]);
         // Where its player may turn its piece, which lies there already, for them alone
         this.tried = this.played?.turn === undefined ? null : { play: this.played, piece: turnedBy(JSON.parse(this.pick.among)[this.played.positions[0]], this.played.turn) };
         const taken = whole.filter((take) => (!this.pick || cells.has(from(take)) && !this.staysPicked) && !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));

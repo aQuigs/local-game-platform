@@ -107,9 +107,9 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(24)) {
+        return when (nextInt(25)) {
             // Or a worded one onto itself, which turns a piece of it once that is picked
-            0 -> if (nextBoolean()) Move.Flip(from, to) else Move.Flip(from, from, "Turn")
+            0 -> if (nextBoolean()) Move.Flip(from, to, "Draw".takeIf { nextBoolean() }) else Move.Flip(from, from, "Turn")
             1 -> Move.Take(from, to)
             2 -> Move.Play(from, listOf(some, other).take(nextInt(1, 3)).sorted(), to)
             3 -> Move.Play(from, listOf(0, 1, 2), to, most = 2)
@@ -131,6 +131,7 @@ class OfferedAlikeTest {
             20 -> EarlyEnd.RESIGNING.ask
             21 -> Move.Play(from, listOf(0, 1, 2), to, most = nextInt(2, 4), word = "Lay", isSpelled = true)
             22 -> Move.Play(from, listOf(some), to, word = "Lay it", turn = 90 * nextInt(4))
+            23 -> Move.Play(from, listOf(0, 1, 2), to, most = nextInt(2, 4), word = listOf("Lay", "Drop").random(this), least = 2)
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() }, token = Token(0, "Key").takeIf { nextBoolean() })
         }
     }
@@ -231,6 +232,7 @@ class OfferedAlikeTest {
             "points" to points.values,
             "touchesPiles" to touchesPiles,
             "rolling" to rolling,
+            "flips" to flips,
             "onlyTurn" to onlyTurn,
             "turns" to turns,
             "turn" to turn,
@@ -247,6 +249,7 @@ class OfferedAlikeTest {
             "pick" to pick?.run { mapOf("from" to from, "positions" to if (from in lifts) emptyList() else positions, "turn" to turn) },
             "ready" to ready,
             "played" to played,
+            "counted" to counted.values,
             "tried" to tried?.run { mapOf("play" to play, "piece" to piece) },
             "touches" to touches,
             "shows" to touches.mapValues { (_, move) -> shows(move) },

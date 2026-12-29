@@ -416,6 +416,7 @@ enum class Glow {
  * [sideways] are the positions of the cards that lie turned a quarter in their places, as those that have been used, and [counters] how many counters lie on those that have any.
  * [sources] are the piles that what comes to it is seen to come from, though they keep what they have: a piece like its own, or what they say, as "+1", which goes on to its die and turns that into another. Off a board, it is [cameFrom].
  * [tags] are what has been told of those at these positions, whoever sees them. A phone that is passed around shows the others only what everyone has been told.
+ * A hand that its own player has to count [isCounted], as others' hands are where they lie face down.
  * Where it [isNumbered], each place along its row says which it is, from 1st on, and an empty one is outlined for what is yet to come there.
  * Where it [isHandled], it is a hand of cards that lies as its holder puts it, which everyone sees them do, as [Snapshot.handled] says.
  * Everyone is then kept in view, so a game says it from start to end, of an empty hand too.
@@ -451,6 +452,7 @@ data class PileView(
     val isHandled: Boolean = false,
     val tags: Map<Int, Tag> = emptyMap(),
     val isNumbered: Boolean = false,
+    val isCounted: Boolean = false,
 ) {
     /** The pile that all of it came from, as a hand that has changed seats. */
     val cameFrom: PileId? get() = sources.singleOrNull()?.takeIf { place !is PilePlace.Cell }

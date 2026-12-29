@@ -12,7 +12,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
     /** With as few and as many as a move that stands for many may be made with. */
     private fun choices(move: Move): List<Move> = when (move) {
         // One card that also has a play of its own goes by that, whatever its word, and whatever a try covers by what is legal, which comes after it
-        is Move.Play if move.most != null -> listOf(if (move.isSpelled) 2 else 1, move.most).map { move.copy(positions = move.positions.take(it)) }.distinct().filter { few -> moves.none { it is Move.Play && it.copy(word = null) == few.copy(most = null, word = null) } && moves.drop(moves.indexOf(move) + 1).none { it.covers(few) } }
+        is Move.Play if move.most != null -> listOf(move.least ?: if (move.isSpelled) 2 else 1, move.most).map { move.copy(positions = move.positions.take(it)) }.distinct().filter { few -> moves.none { it is Move.Play && it.copy(word = null) == few.copy(most = null, word = null) } && moves.drop(moves.indexOf(move) + 1).none { it.covers(few) } }
         // Every piece is as good as another, and all of them would be too many
         is Move.Arrange -> listOf(move.pieces.first(), move.pieces.last()).distinct().flatMap { move.copy(pieces = listOf(it)).plays }
         is Move.Write -> listOf(move.least, move.most).distinct().map { move.copy(text = "${Move.Write.keys(move.signs).first(move::takes)}".repeat(it)) }
@@ -32,7 +32,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
 
     private fun canMake(move: Move): Boolean = when (move) {
         is Move.Flip -> move == untouched.touches[move.from] || move == untouched.onlyTurn || view.piles.firstOrNull { it.id == move.from }?.pieces.orEmpty().indices.any { picking(move.from, listOf(it))?.turn == move }
-        is Move.Play -> move == move.positions.singleOrNull()?.let { untouched.playing(move.from, it) } || picking(move.from, move.positions)?.let { turned(it, move) }?.let { move == it.played || move.turn == null && move == it.touches[move.to] } == true
+        is Move.Play -> move == move.positions.singleOrNull()?.let { untouched.playing(move.from, it) } || picking(move.from, move.positions)?.let { turned(it, move) }?.let { move == it.played || move in it.counted.values || move.turn == null && move == it.touches[move.to] } == true
         is Move.Arrange -> false
         is Move.Take -> move == untouched.touches[move.from] || move == untouched.pressed.singleOrNull { it.from == move.from && it.word == move.word } || move == lifting(move.from)?.touches?.get(move.to)
         is Move.Swap -> move == picking(move.from, listOf(move.position))?.takeIf { move.with in it.picking }?.swap(move.with, move.other)

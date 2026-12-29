@@ -413,7 +413,7 @@ private fun wordIn(tray: List<Piece?>, random: Random): String? = LetterGrid(tra
 private fun Move.Play.choosing(cards: List<Piece?>, random: Random): Move.Play {
     val most = checkNotNull(most)
     val asSaid = positions.filter { position -> (cards[position] as? Card)?.rank?.let { word.orEmpty().endsWith(it.plural) } == true }
-    val chosen = if (asSaid.isEmpty() || random.nextInt(4) == 0) positions.shuffled(random).take(random.nextInt(1, most + 1)) else asSaid.take(most)
+    val chosen = if (asSaid.isEmpty() || random.nextInt(4) == 0) positions.shuffled(random).take(random.nextInt(least ?: 1, most + 1)) else asSaid.take(most)
 
     return copy(positions = chosen.sorted())
 }

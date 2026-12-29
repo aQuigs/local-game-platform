@@ -60,7 +60,9 @@ fun Hand(spot: Spot, owner: SeatUi?, touch: Touch?, card: Dp, width: Dp, onLift:
     val length = width - margin * 2 + with(density) { spread.maxScroll.toDp() }
     val place = Modifier.width(width).then(scrolls).padding(horizontal = margin).size(length, card * spot.look.aspect)
 
-    PilePieces(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = width.takeIf { spot.fanned }, handling = spot.handling, onLift = onLift, at = { Offset(x(it), 0f) })
+    val counted = if (spot.pile.isCounted) with(density) { x(spot.shown.lastIndex).toDp() } + card else null
+
+    PilePieces(spot.pile, spot.shown, owner, picking ?: touch, card, place.then(bringing), countedIn = if (spot.fanned) width else counted, handling = spot.handling, onLift = onLift, at = { Offset(x(it), 0f) })
 }
 
 private val Spot.margin get() = if (fanned) 0.dp else HandMargin

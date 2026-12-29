@@ -261,6 +261,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** The play that has a button: a pick with several places to go is played by touching one of them, as is one that goes to a cell of a board, unless there is a word for it. Where the table points out what is legal, that is all that counts. */
     val played: Move.Play? = ((ready.values.singleOrNull(::shows) ?: ready.values.singleOrNull() ?: worded) as? Move.Play)?.takeIf { it.to !in cells || it.word != null }
 
+    /** Those that take so many pieces at [least][Move.Play.least], each as the pick makes it, or null until it can. */
+    val counted: Map<Move.Play, Move.Play?> = plays.filter { it.least != null }.associateWith { play -> pick?.takeIf { it.from == play.from }?.let { play.copy(positions = it.positions.sorted()) }?.takeIf(play::covers) }
+
     /** That, where its player may turn its piece, which lies there already, for them alone. */
     val tried: Preview? = played?.takeIf { it.turn != null }?.let { Preview(it, pick?.among?.getOrNull(it.positions.single())?.turned(it.turn)) }
 
@@ -275,6 +278,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** Whether all there is to do is turn a piece, whatever may be tried where the table points out what is legal. */
     val onlyTurns: Boolean = playing.all { it is Move.Flip } || turned.isNotEmpty() && playing.all { it is Move.Flip || it is Move.Play } && pointedOut.isNotEmpty() && pointedOut.all { it is Move.Flip }
     val onlyTurn: Move.Flip? = turned.values.singleOrNull()?.takeIf { onlyTurns }
+
+    /** Where all there is to do is turn a piece of one of several piles, those that a word names, which has a button. */
+    val flips: List<Move.Flip> = if (onlyTurns && turned.size > 1) turned.values.filter { it.word != null } else emptyList()
 
     /** The piles to choose from where all there is to do is turn a piece of one: what the table calls each, if it does. */
     val turns: List<String?> = if (onlyTurns && turned.size > 1) turned.keys.map(sorted.named::get) else emptyList()
