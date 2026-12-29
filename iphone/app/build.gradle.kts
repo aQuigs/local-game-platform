@@ -1,3 +1,6 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
+
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     alias(libs.plugins.kotlin.compose)
@@ -39,31 +42,39 @@ kotlin {
     }
 }
 
-// The picture that Android draws as ic_launcher, which an iPhone takes only as Apple's own tool packs it
-val icon = tasks.register<Exec>("icon") {
-    val pictures = layout.projectDirectory.dir("src/iosMain/Icons.xcassets")
-    val packed = layout.buildDirectory.dir("icon")
-
-    inputs.dir(pictures)
-    outputs.dir(packed)
-    doFirst { packed.get().asFile.mkdirs() }
-    commandLine(
-        "xcrun", "actool", pictures, "--compile", packed.get(), "--platform", "iphonesimulator", "--minimum-deployment-target", "16.0",
-        "--target-device", "iphone", "--target-device", "ipad", "--app-icon", "AppIcon", "--output-partial-info-plist", temporaryDir.resolve("unused.plist"),
-    )
-}
-
 // An app is a folder with its program and all its files, so it takes no Xcode project to make one
-tasks.register<Sync>("simulatorApp") {
-    val program = kotlin.iosSimulatorArm64().binaries.getExecutable("debug")
+fun app(name: String, phone: KotlinNativeTarget, buildType: NativeBuildType, platform: String, build: Provider<String>) {
+    val program = phone.binaries.getExecutable(buildType)
 
-    dependsOn(program.linkTaskProvider)
-    into(layout.buildDirectory.dir("GameNight.app"))
-    from(program.outputDirectory) {
-        include("GameNight.kexe")
-        rename { "GameNight" }
+    // The picture that Android draws as ic_launcher, which an iPhone takes only as Apple's own tool packs it
+    val icon = tasks.register<Exec>("${name}Icon") {
+        val pictures = layout.projectDirectory.dir("src/iosMain/Icons.xcassets")
+        val packed = layout.buildDirectory.dir("icon/$platform")
+
+        inputs.dir(pictures)
+        outputs.dir(packed)
+        doFirst { packed.get().asFile.mkdirs() }
+        commandLine(
+            "xcrun", "actool", pictures, "--compile", packed.get(), "--platform", platform, "--minimum-deployment-target", "16.0",
+            "--target-device", "iphone", "--target-device", "ipad", "--app-icon", "AppIcon", "--output-partial-info-plist", temporaryDir.resolve("unused.plist"),
+        )
     }
-    from("src/iosMain/Info.plist") { expand("version" to "0.1.0", "build" to "1") }
-    from(icon)
-    comesWithApp(project)
+
+    tasks.register<Sync>(name) {
+        dependsOn(program.linkTaskProvider)
+        into(layout.buildDirectory.dir("$platform/GameNight.app"))
+        from(program.outputDirectory) {
+            include("GameNight.kexe")
+            rename { "GameNight" }
+        }
+        inputs.property("build", build)
+        from("src/iosMain/Info.plist") { expand("build" to build.get()) }
+        from("src/iosMain/PrivacyInfo.xcprivacy")
+        from(icon)
+        comesWithApp(project)
+    }
 }
+
+app("simulatorApp", kotlin.iosSimulatorArm64(), NativeBuildType.DEBUG, "iphonesimulator", provider { "1" })
+// Numbered as on Android, so that players can tell whose is older
+app("phoneApp", kotlin.iosArm64(), NativeBuildType.RELEASE, "iphoneos", providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }.standardOutput.asText.map { it.trim() })

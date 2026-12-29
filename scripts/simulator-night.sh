@@ -11,7 +11,7 @@ setopt extendedglob
 cd "$(dirname "$0")/.."
 
 APP=com.sqftware.gamenight
-BUNDLE=iphone/app/build/GameNight.app
+BUNDLE=iphone/app/build/iphonesimulator/GameNight.app
 HOST=tools/host/build/install/host/bin/host
 GUEST=tools/guest/build/install/guest/bin/guest
 OUT=build/simulator

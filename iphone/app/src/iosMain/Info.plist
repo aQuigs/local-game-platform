@@ -14,8 +14,9 @@
     <string>6.0</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
+    <!-- Without the build, or Apple would review each one before friends get it, as it does the first of a version -->
     <key>CFBundleShortVersionString</key>
-    <string>${version}</string>
+    <string>0.1</string>
     <key>CFBundleVersion</key>
     <string>${build}</string>
     <key>CFBundleIcons</key>

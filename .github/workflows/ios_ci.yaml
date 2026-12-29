@@ -1,13 +1,12 @@
 # Sees that every PR still works on an iPhone: on Linux that it compiles for one and that each game's rules come to the same, and on a
-# Mac, of which there are few and slow ones, only what those cannot tell. Each night, a Mac has all of it.
+# Mac, of which there are few and slow ones, only what those cannot tell. Each night, testflight has a Mac do all of it.
 name: ios-ci
 on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    # 4 AM in New York, when nobody else waits for a Mac
-    - cron: '0 9 * * *'
+  # By testflight, before it sends anything
+  workflow_call:
   # Both Macs for any branch, to be sure of it before it is merged
   workflow_dispatch:
 permissions:
