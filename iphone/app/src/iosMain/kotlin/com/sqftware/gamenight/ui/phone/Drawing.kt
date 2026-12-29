@@ -47,7 +47,10 @@ internal class Shading(source: String) {
 
 /** As on Android. Skia takes no more of an array than all of it. */
 internal fun Canvas.drawTriangles(spots: FloatArray, tints: IntArray?, triangles: ShortArray, count: Int, paint: Paint, on: FloatArray? = null, corners: Int = spots.size / 2) {
-    skiaCanvas.drawVertices(VertexMode.TRIANGLES, spots.first(2 * corners), tints?.first(corners), on?.first(2 * corners), triangles.first(count), BlendMode.MODULATE, paint.skiaPaint)
+    // Without a picture for them to tint, they would tint the paint's own color, which is black where nobody chose it
+    val blend = if (paint.shader == null) BlendMode.DST else BlendMode.MODULATE
+
+    skiaCanvas.drawVertices(VertexMode.TRIANGLES, spots.first(2 * corners), tints?.first(corners), on?.first(2 * corners), triangles.first(count), blend, paint.skiaPaint)
 }
 
 private fun FloatArray.first(count: Int) = if (size == count) this else copyOf(count)

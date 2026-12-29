@@ -13,8 +13,10 @@ concurrency:
 env:
   # The linker takes most of a Mac's memory, and the server of the packages now and then turns away whoever asks for many at once
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx5g -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=2000
+  # What a Mac is handed, and would otherwise do again, as Gradle keeps it apart for each kind of machine
+  COMPILED: -x compileKotlinIosSimulatorArm64 -x compileTestKotlinIosSimulatorArm64 -x playOnJava
 jobs:
-  # First and without a Mac, of which there are few, since what fails is mostly a call to something that iOS lacks
+  # Without a Mac, of which there are few and slow ones, goes all that does not take one
   compile:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -26,8 +28,18 @@ jobs:
 
       - uses: ./.github/actions/kotlin-for-ios
 
-      - name: Compile everything for iOS
-        run: ./gradlew :iphone:app:compileKotlinIosSimulatorArm64
+      - name: Compile everything for iOS, and play every game on Java
+        run: |
+          ./gradlew compileKotlinIosSimulatorArm64 compileTestKotlinIosSimulatorArm64 :games:catalog:playOnJava :tools:host:installDist
+          tar czf compiled.tgz $(find . -path '*/build/classes/kotlin/iosSimulatorArm64' -prune) games/catalog/build/played tools/host/build/install
+
+      - name: Hand it to the Macs
+        uses: actions/upload-artifact@v7
+        with:
+          name: compiled
+          path: compiled.tgz
+          compression-level: 0
+          retention-days: 1
 
       # The app keeps a Mac busy for most of an hour, so a branch plays it only for what is the iPhone's own, and the rest is seen to once merged
       - name: Tell what is worth a Mac
@@ -52,11 +64,16 @@ jobs:
 
       - uses: ./.github/actions/kotlin-for-ios
 
-      - name: Turn an iPhone on, for what draws in its tests
-        run: xcrun simctl bootstatus "$(xcrun simctl list devices available | sed -n 's/^ *iPhone [^(]*(\([0-9A-F-]*\)).*/\1/p' | head -1)" -b > /dev/null
+      - uses: actions/download-artifact@v8
+        with:
+          name: compiled
 
       - name: Test the shared code in the Simulator, and play every game as on Java
-        run: ./gradlew testOnIphone --continue
+        run: |
+          tar xzf compiled.tgz
+          # For what draws in its tests, which wait for it
+          xcrun simctl boot "$(xcrun simctl list devices available | sed -n 's/^ *iPhone [^(]*(\([0-9A-F-]*\)).*/\1/p' | head -1)"
+          ./gradlew testOnIphone --continue $COMPILED
 
   app:
     needs: compile
@@ -68,8 +85,14 @@ jobs:
 
       - uses: ./.github/actions/kotlin-for-ios
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: compiled
+
       - name: Put the app together
-        run: ./gradlew :iphone:app:simulatorApp :tools:host:installDist
+        run: |
+          tar xzf compiled.tgz
+          ./gradlew :iphone:app:simulatorApp $COMPILED
 
       - name: Play it in the Simulator
         run: scripts/simulator-night.sh

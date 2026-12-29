@@ -15,8 +15,10 @@ import platform.UIKit.UIDevice
 internal object PhoneNight {
     private val kept = Path(NSHomeDirectory(), "Library/Application Support")
 
-    val cues = Silence
-    val music = Silence
+    private val speaker = Speaker()
+
+    val cues = PhoneCues(speaker)
+    val music = phoneMusic(speaker, own = cues.playsMusic)
     val scanner = NoScanner
     val gravity = PhoneGravity()
 

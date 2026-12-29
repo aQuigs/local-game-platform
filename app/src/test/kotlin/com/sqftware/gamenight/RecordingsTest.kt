@@ -1,6 +1,10 @@
 package com.sqftware.gamenight
 
 import com.sqftware.gamenight.platform.Cue
+import com.sqftware.gamenight.platform.Mood
+import com.sqftware.gamenight.platform.allHeard
+import com.sqftware.gamenight.platform.pieces
+import com.sqftware.gamenight.platform.recordings
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerTune
 import java.io.File
@@ -45,6 +49,11 @@ internal val WAITS = mapOf(
 internal fun recordings(): List<File> = File("../sounds/raw").listFiles().orEmpty().filterNot { it.name.startsWith("music") }
 
 class RecordingsTest {
+    /** They are found by their names, so one that is spelled otherwise would only be silent. */
+    @Test
+    fun whatIsHeardHasItsRecordingsAndNoneIsLeftOver() =
+        assertEquals((allHeard.flatMap { it.recordings } + Mood.entries.flatMap { it.pieces }).toSet(), File("../sounds/raw").list().orEmpty().map { it.removeSuffix(".ogg") }.toSet())
+
     @Test
     fun aMoveIsHeardAsItIsMade() {
         val waits = WAITS.values.toMap()
