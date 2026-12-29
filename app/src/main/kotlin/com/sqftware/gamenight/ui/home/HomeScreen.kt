@@ -27,6 +27,8 @@ import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageButton
 import com.sqftware.gamenight.ui.PausedGames
 import com.sqftware.gamenight.ui.RejoinButton
+import com.sqftware.gamenight.ui.Setting
+import com.sqftware.gamenight.ui.SettingButton
 import com.sqftware.gamenight.ui.Surprise
 import com.sqftware.gamenight.wordsFor
 
@@ -76,8 +78,8 @@ fun HomeScreen(
         beside = {
             Row {
                 PageButton(R.string.stats_title, R.drawable.ic_stats, onStats)
-                PageButton(R.string.look_title, R.drawable.ic_palette, onLook)
-                PageButton(R.string.sound_title, R.drawable.ic_settings, onSound)
+                SettingButton(Setting.LOOK, onLook)
+                SettingButton(Setting.SOUND, onSound)
             }
         },
     ) {

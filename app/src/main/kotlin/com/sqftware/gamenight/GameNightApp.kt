@@ -1,7 +1,6 @@
 package com.sqftware.gamenight
 
 import android.widget.Toast
-import androidx.annotation.StringRes
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,10 +43,12 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalExample
+import com.sqftware.gamenight.ui.LocalSettings
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.PoppingUp
+import com.sqftware.gamenight.ui.Setting
 import com.sqftware.gamenight.ui.ShowingOnce
 import com.sqftware.gamenight.ui.access.optional
 import com.sqftware.gamenight.ui.access.required
@@ -68,8 +69,6 @@ import com.sqftware.gamenight.ui.stats.StatsScreen
 import com.sqftware.gamenight.ui.table.LocalGravity
 import com.sqftware.gamenight.ui.table.LocalHeard
 import com.sqftware.gamenight.ui.table.LocalKept
-import com.sqftware.gamenight.ui.table.LocalSettings
-import com.sqftware.gamenight.ui.table.MenuItem
 import com.sqftware.gamenight.ui.table.PassedAround
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
@@ -269,8 +268,6 @@ private fun Sorry(title: String?, text: String, onClose: () -> Unit) = AlertDial
     confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.parted_ok)) } },
 )
 
-private enum class Setting(@get:StringRes val title: Int) { SOUND(R.string.sound_title), LOOK(R.string.look_title) }
-
 @Composable
 private fun SettingScreen(setting: Setting, model: GameNightModel, onBack: () -> Unit, you: PlayerName? = null) = when (setting) {
     // Home asks for a name over itself, so no errand waits on one given here
@@ -278,7 +275,7 @@ private fun SettingScreen(setting: Setting, model: GameNightModel, onBack: () ->
     Setting.LOOK -> LookScreen(model.look, model.wording, onChange = model::wear, onReword = model::reword, onBack)
 }
 
-/** A [table] whose menu opens those [offered] over it, where what its player alone hears is given by [cues]. They are kept out of it, to stay open as it turns to another player or game. */
+/** A [table] whose menu and lobby open those [offered] over it, where what its player alone hears is given by [cues]. They are kept out of it, to stay open as it turns to another player or game. */
 @Composable
 private fun WithSettings(model: GameNightModel, cues: Cues, offered: List<Setting> = Setting.entries, table: @Composable () -> Unit) {
     var opened by rememberSaveable { mutableStateOf<Setting?>(null) }
@@ -286,7 +283,7 @@ private fun WithSettings(model: GameNightModel, cues: Cues, offered: List<Settin
     val heard = remember(model, cues) { { cue: Heard -> model.tableCues.hear(cue, cues) } }
     val kept = remember(model, cues) { { kept: Heard, part: Float, pace: Float -> model.tableCues.keep(kept, part, pace, cues) } }
 
-    CompositionLocalProvider(LocalSettings provides remember(offered) { offered.map { MenuItem(it.title) { opened = it } } }, LocalHeard provides heard, LocalKept provides kept, content = table)
+    CompositionLocalProvider(LocalSettings provides remember(offered) { offered.associateWith { setting -> { opened = setting } } }, LocalHeard provides heard, LocalKept provides kept, content = table)
 
     opened?.let { OverAll(close) { SettingScreen(it, model, onBack = close) } }
 }
@@ -321,11 +318,11 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel, cues: Cues, on
 
     val place = screen.table.place.collectAsState(initial = null).value ?: return
 
-    Chatting(screen.chat, place.me, watchers = place.watchers) { Hosted(screen, place, model, cues, onTell) }
+    Chatting(screen.chat, place.me, watchers = place.watchers) { WithSettings(model, cues) { Hosted(screen, place, model, onTell) } }
 }
 
 @Composable
-private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, cues: Cues, onTell: (String) -> Unit) {
+private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, onTell: (String) -> Unit) {
     val table = screen.table
     val links = place.links
     val ballot = place.ballot
@@ -343,9 +340,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             val watching = place.watchingNow().takeIf { links.first().seat == null }
             val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onPause = table::pause, onEnd = table::gather, onVote = takeVote, onGoOn = table::goOnWithout, next = place.nextForWatchers(), watching = watching)
 
-            WithSettings(model, cues) {
-                TableScreen(place.seated(), links, role, place.game.orEmpty(), place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves, turnSign = model.cues.turnSign) { model.notebooks[place.match, it] }
-            }
+            TableScreen(place.seated(), links, role, place.game.orEmpty(), place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves, turnSign = model.cues.turnSign) { model.notebooks[place.match, it] }
             if (isInviting) {
                 val ways = waysIn(screen, model)
 
