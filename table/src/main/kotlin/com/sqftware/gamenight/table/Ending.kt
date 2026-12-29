@@ -51,7 +51,7 @@ internal fun Collection<Collection<Seat>>.placed(order: Comparator<Seat>, tiebre
 }
 
 /** How places are told, from the first on. */
-val ORDINALS: List<String> = listOf("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth")
+val ORDINALS: List<String> = (1..MOST_SEATED).map(::ordinal)
 
 /** Which of two seats has the highest [count], or both of them in a tie, and the last word on that. */
 fun wonByCount(count: (Seat) -> Int): Pair<Set<Seat>, Notice> {

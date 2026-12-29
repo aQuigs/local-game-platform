@@ -30,6 +30,9 @@ private const val HIGH = 30
 private const val LOW = 4
 private const val TALL = 6
 
+/** How many lines fit under each other. */
+private const val LINES = 10
+
 /** Until a question is over it tells [seat] no more of the others than who has replied, but for what its own lifelines show. */
 internal fun MillionaireState.view(seat: Seat): TableView = TableView(
     listOf(
@@ -138,7 +141,16 @@ private fun MillionaireState.called(seat: Seat): Panel? = friend(seat)?.let { fr
 
 private fun line(lead: String, words: String, isLit: Boolean = false) = Panel(if (isLit) PanelMake.LIT_RUNG else PanelMake.RUNG, words, lead)
 
-private fun List<Panel>.stacked(high: Int = minOf(HIGH / maxOf(size, 1), TALL)): List<PileView> = mapIndexed { at, line -> line.at(bare(0, TOP + at * high, 46, high), PileId("line$at")) }
+/** One under another, in as many columns as leave each room to be read. */
+private fun List<Panel>.stacked(most: Int = TALL): List<PileView> {
+    if (isEmpty()) return emptyList()
+
+    val columns = (size - 1) / LINES + 1
+    val down = (size - 1) / columns + 1
+    val (wide, high) = 46 / columns to minOf(HIGH / down, most)
+
+    return mapIndexed { at, line -> line.at(bare(at / down * wide, TOP + at % down * high, wide, high), PileId("line$at")) }
+}
 
 /** From [top] down, a bar for each answer by the share of the [votes] that it has, between that and its letter. */
 private fun chart(votes: Collection<Int>, top: Int): List<PileView> = LETTERS.flatMapIndexed { at, letter ->

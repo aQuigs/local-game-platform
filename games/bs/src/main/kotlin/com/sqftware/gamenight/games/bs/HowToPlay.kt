@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.laid
+import com.sqftware.gamenight.table.numeral
 
 internal fun lessons(rules: Rules): List<Lesson> {
     val decks = rules[Bs.decks]
@@ -17,10 +18,10 @@ internal fun lessons(rules: Rules): List<Lesson> {
     return listOf(
         Lesson("Be the first to get rid of all your cards, by lying if you have to."),
         Lesson(
-            "All the cards${if (isOneDeck) "" else " of ${listOf("two", "three")[decks - 2]} decks"} are dealt out. ${if (isOneDeck) "The" else "A"} player with the ace of spades starts by playing aces, the next plays 2s, then 3s, and so on up to kings and around again.",
+            "All the cards${if (isOneDeck) "" else " of ${numeral(decks)} decks"} are dealt out. ${if (isOneDeck) "The" else "A"} player with the ace of spades starts by playing aces, the next plays 2s, then 3s, and so on up to kings and around again. With 13, 26 or 39 players, one rank is skipped each time around, or everyone would always have the same.",
         ),
         Lesson(
-            "On your turn, play one to ${listOf("four", "eight", "twelve")[decks - 1]} cards face down. The table is told they're the rank you have to play, but they can be anything." +
+            "On your turn, play one to ${numeral(Bs.OF_A_RANK * decks)} cards face down. The table is told they're the rank you have to play, but they can be anything." +
                 if (rules[Bs.jokers]) " Jokers are wild: one is always real, whatever rank it's played as." else "",
             title = "Your turn",
         ),

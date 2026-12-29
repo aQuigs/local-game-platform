@@ -96,6 +96,16 @@ class PriceIsRightTest : GameContract<PriceState>(PriceIsRight) {
     }
 
     @Test
+    fun ofACrowdFourBidAtATimeAndWhoeverGoesOnStageMakesRoomForSomebodyNew() {
+        val states = playthroughs().first { it.players == PriceIsRight.players.last }.matches.map { it.state }.toList()
+        val rows = states.mapNotNull { (it.act as? ContestantsRow)?.inLine }.distinct()
+
+        assertEquals(setOf(4), rows.map { it.size }.toSet())
+        for ((row, next) in rows.zipWithNext()) assertEquals("three stay, after somebody new", row.filter { it in next }, next.drop(1))
+        assertTrue("${rows.size} rounds", rows.size > 5)
+    }
+
+    @Test
     fun whoComesOnStageIsAlwaysSaid() {
         for (bids in listOf(intArrayOf(700, 701, 1), intArrayOf(700, 1_000, 1))) {
             assertTrue(ann.named in row(1_000, due = setOf(ann)).bidding(*bids).notice.text)

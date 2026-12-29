@@ -58,8 +58,12 @@ import { poolBoard } from './pool.js';
 import { END, PARTING, laneOf, tallOf } from './parting.js';
 import { ringBoard } from './ring.js';
 
-const PLACES = ['1st', '2nd', '3rd'];
-const nth = (place) => PLACES[place] ?? `${place + 1}th`;
+const ENDINGS = { one: 'st', two: 'nd', few: 'rd', other: 'th' };
+const ordinals = new Intl.PluralRules('en', { type: 'ordinal' });
+const nth = (place) => `${place + 1}${ENDINGS[ordinals.select(place + 1)]}`;
+
+// More names than that would take lines of their own, and nobody reads them, as in Waiting.kt
+const MOST_NAMED = 6;
 
 // So many piles that everyone plays to make a row, as in TablePlan.kt
 const ROW_OF_PILES = 4;
@@ -685,7 +689,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     function hint() {
         const slow = seats.filter((seat) => seat.toAct && !seat.away).map((seat) => seat.name);
-        const waiting = [offline, slow.length && `Waiting on ${listed(slow)}`].filter(Boolean).join('. ');
+        const waiting = [offline, slow.length && `Waiting on ${slow.length > MOST_NAMED ? `${slow.length} players` : listed(slow)}`].filter(Boolean).join('. ');
 
         const touchesPiles = offer.touchesPiles && !offer.pick;
 

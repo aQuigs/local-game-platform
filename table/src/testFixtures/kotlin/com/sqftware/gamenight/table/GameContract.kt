@@ -26,6 +26,9 @@ fun leaveToCiWhenQuick() = assumeFalse("Left to CI", System.getProperty("quick")
 /** A couple of sentences, which a pop-up shows beside a few moves of the game. */
 private const val LONGEST_OVERVIEW = 200
 
+/** How much of a game of more than it is meant for is looked at, since each move is checked for every seat: past the deal and once or twice around. That it ends is in `CatalogTest`. */
+private const val CROWD_MOVES = 200
+
 /** How a plain object is written, by where it is in memory. A saved game is known again by how its state is written. */
 private val WRITTEN_BY_PLACE = Regex("@[0-9a-f]{5,8}\\b")
 
@@ -57,8 +60,11 @@ abstract class GameContract<S>(private val game: Game<S>) {
         return (option as? RuleOption.Pick)?.part?.run { offered.with(whole, whole.choices.max()) } ?: offered
     }
 
-    /** The table sizes at which [rules] other than the [usual] are played: every one, but where games are long, as few as show all that they change. Another buy-in alone changes little but the sums. */
-    protected open fun sizes(rules: Rules): Iterable<Int> = if (rules.with(buyInOption, usual[buyInOption]) == usual) listOf(game.sizes.last()) else game.sizes
+    /** As many as the game is meant for. */
+    protected val usualSizes: List<Int> = game.sizes.filter { it <= game.usualMost }
+
+    /** The table sizes at which [rules] other than the [usual] are played: every one it is meant for, but where games are long, as few as show all that they change. Another buy-in alone changes little but the sums. */
+    protected open fun sizes(rules: Rules): Iterable<Int> = if (rules.with(buyInOption, usual[buyInOption]) == usual) listOf(usualSizes.last()) else usualSizes
 
     /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
     protected open val beyondRandomPlay: Set<String> = emptySet()
@@ -148,7 +154,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 checks.forEach { it(match, told) }
                 last = match
             }
-            last?.run {
+            last?.takeIf { it.outcome != null }?.run {
                 assertFalse("${playthrough.description}: $state is written another way once the app has restarted, so that no saved game goes on", WRITTEN_BY_PLACE in "$state")
                 results(lasted = List(version) { 1.seconds })
             }
@@ -253,7 +259,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** With as many together as may be, for each team to be of other seats than where nobody picks. */
     @Test
     fun playersEndInOnePlaceWithTheTeamTheyPicked() {
-        for (players in game.sizes) {
+        for (players in game.tables) {
             for ((ruleName, rules) in ruleChoices().distinctBy { (_, rules) -> game.teams(players, rules) }) {
                 val teams = game.teams(players, rules) ?: continue
                 val drawn = teams.drawn(List(players) { if (it < teams.most) teams.names.lastIndex else null }, Random(players))
@@ -358,7 +364,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val shown = game.inPlay as? MidGame ?: return
         // It shows moves by any rules
         val others = ruleChoices().filterNot { (_, rules) -> rules == usual || rules[showMoves] }
-        val tables = game.sizes.map { Triple("$it players", it, usual) } + others.map { (ruleName, rules) -> Triple(ruleName, game.players.last, rules) }
+        val tables = game.tables.map { Triple("$it players", it, usual) } + others.map { (ruleName, rules) -> Triple(ruleName, usualSizes.last(), rules) }
 
         for ((told, players, rules) in tables) {
             val dealt = game.settledDeal(players, rules.with(showMoves, true), shown.seed).snapshot(Seat(0)).view
@@ -380,7 +386,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     fun aHouseRuleOfferedOnlyWithAnothersChoiceChangesNothingWithoutIt() {
         val busy = game.options.flatMap { option ->
             val without = usualWhere(option, isOffered = false) ?: return@flatMap emptyList()
-            val players = game.sizes.filterNot { option.onlyWith(without.fitted(game.options, it)) }
+            val players = usualSizes.filterNot { option.onlyWith(without.fitted(game.options, it)) }
 
             // Nor may the guide tell of a rule that cannot be seen or changed
             option.otherChoices(without).filterNot { (_, rules) -> playAlike(rules, without, players) && game.howToPlay(rules) == game.howToPlay(without) }
@@ -396,7 +402,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** All that a match has of its rules, so it goes on as another that starts alike. */
     private fun dealt(players: Int, rules: Rules, seed: Long) = Match.start(game, players, rules, seed).state to rules[showMoves]
 
-    private fun playAlike(some: Rules, others: Rules, among: Iterable<Int> = game.sizes) = among.all { players ->
+    private fun playAlike(some: Rules, others: Rules, among: Iterable<Int> = game.tables) = among.all { players ->
         seeds.all { seed ->
             if (dealt(players, some, seed) == dealt(players, others, seed)) return@all true
 
@@ -805,7 +811,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     fun whoeverCanShowTheGameKnowsWhatItIsListedUnder() = game.category.medium.let { assertTrue("$it", WIRE_WORDS.getValue("PieceKind.$it").since <= game.wire) }
 
     protected fun playthroughs(): List<Playthrough<S>> = buildList {
-        for (players in game.sizes) {
+        for (players in game.tables) {
             val fitted = ruleChoices().map { (name, rules) -> name to rules.fitted(game.options, players) }.filter { (_, rules) -> rules == usual.fitted(game.options, players) || players in sizes(rules) }
 
             // Choices that are not enough for so many give way to the same one, and one that does nothing for so many starts, and so goes on, as another
@@ -814,9 +820,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 val isShown = rules[showMoves]
                 if (isShown && players != game.players.first) continue
 
-                for (seed in if (isShown) seeds.take(1) else seeds) {
+                for (seed in if (isShown || players > game.usualMost) seeds.take(1) else seeds) {
                     val description = "${game.name}, $players players, $ruleName, seed $seed"
-                    add(Playthrough(description, players, rules, playAtRandom(description, players, rules, seed)))
+                    val matches = playAtRandom(description, players, rules, seed)
+                    add(Playthrough(description, players, rules, if (players > game.usualMost) matches.take(CROWD_MOVES) else matches))
                 }
             }
         }
@@ -826,8 +833,12 @@ abstract class GameContract<S>(private val game: Game<S>) {
     private fun ruleChoices(): List<Pair<String, Rules>> =
         listOf("default rules" to usual) + options.flatMap { it.otherChoices() }
 
+    /** Of choices that are each for more players, as of so many decks, one more than it is meant for needs: with the most decks, a full table plays. */
+    private fun <T : Any> RuleOption<T>.tried(): List<T> =
+        choices.filterIndexed { at, _ -> this !is RuleOption.Pick || at < 2 || (limit(choices[at - 2], MOST_SEATED) ?: 0) < game.usualMost }
+
     private fun <T : Any> RuleOption<T>.otherChoices(base: Rules = alongside(this)): List<Pair<String, Rules>> =
-        choices.filter { it != default }.map { "$key=$it" to base.with(this, it).playedBy(game, players = null) }
+        tried().filter { it != default }.map { "$key=$it" to base.with(this, it).playedBy(game, players = null) }
 
     /**
      * Ends at the first match with an outcome, and fails rather than end any other way. A twin from the same seed makes the same moves, which a

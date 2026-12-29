@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.atOnce
+import com.sqftware.gamenight.table.fewestAndMost
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.transport.lan.answers
 import kotlin.random.Random
@@ -43,7 +44,7 @@ class AtOnceAlikeTest {
             }
 
             for (game in Catalog) {
-                for (players in setOf(game.players.first, game.players.last)) {
+                for (players in game.fewestAndMost) {
                     val random = Random(players.toLong())
 
                     generateSequence(Match.start(game, players, Rules.DEFAULT, seed = 1)) { match ->

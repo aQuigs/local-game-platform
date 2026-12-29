@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.HorseRace
 import com.sqftware.gamenight.table.HorseRace.Companion.LANES
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Limits
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -97,7 +98,8 @@ object HorseRacing : Stocked<HorseRacingState>, GamblingGame<HorseRacingState> {
     override val overview = "Study the odds, back a horse to win, place or show, and cheer it down the stretch."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = HorseRacingState.serializer()
-    override val players = 1..16
+    override val players = 1..MOST_SEATED
+    override val usualMost = 8
     override val options = limits.options
     override val category = GameCategory.GAMBLING
     override val inPlay get() = recorded

@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.DeckGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
+import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
@@ -15,6 +16,7 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -85,14 +87,15 @@ data class Spare(val place: PileId, val wilds: Int)
 /** Phase 10: make ten phases in order, at most one a hand, with as few points as can be. */
 object Phase10 : DeckGame<Phase10State, ColorCard> {
     val phasesOption = RuleOption.Pick("phase10.phases", "Phases that win the game", choices = listOf(5, 10), default = 10)
-    val decks = RuleOption.Pick("phase10.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 6))
+    val decks = decksOption("phase10.decks") { it * 6 }
 
     override val name = "Phase 10"
     override val overview = "Rummy in ten steps. Finish each phase, such as two sets of three or a run of seven, before you can move on to the next."
     override val traits = Traits(Length.LONG, Difficulty.MODERATE)
     override val serializer = Phase10State.serializer()
     override val wire = 60
-    override val players = 2..12
+    override val players = 2..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(phasesOption, decks, showMoves)
     override val inPlay get() = recorded
     override val hasHands = true

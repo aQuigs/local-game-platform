@@ -441,6 +441,24 @@ class SavedGamesTest {
     }
 
     @Test
+    fun aGameOfMoreThanItIsMeantForIsResumedAtATableThatStillSeatsThemAll() = runTest {
+        val small = object : Game<Countdown.State> by Countdown {
+            override val usualMost = 2
+        }
+        val room = Room(small, host = "Ann", seeds = { 0 }, saved = saved(small)).apply { seatMore(true) }
+        listOf("Bea", "Cy").forEach { backgroundScope.join(room, it).place() }
+        assertTrue(room.deal())
+
+        val reopened = Room(small, host = "Ann", seeds = { 0 }, saved = saved(small))
+        assertTrue(reopened.resume(checkNotNull(resumed(saved(small)))))
+        listOf("Bea", "Cy").forEach { name -> backgroundScope.join(reopened, name).place() }
+        reopened.gather()
+
+        assertEquals(listOf("Ann", "Bea", "Cy"), reopened.place.first { it.match == null }.players)
+        assertTrue(reopened.deal())
+    }
+
+    @Test
     fun guestsComeBackToTheirSeatsAtATableThatWasCutShort() = runTest {
         val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
         backgroundScope.join(room, "Bea").place()

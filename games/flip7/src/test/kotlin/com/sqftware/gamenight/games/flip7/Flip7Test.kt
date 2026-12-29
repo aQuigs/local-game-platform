@@ -29,7 +29,7 @@ class Flip7ContractTest : DeckGameContract<Flip7State, ColorCard>(Flip7) {
     // Games of so many players are long
     override val seeds = 1L..2L
 
-    override fun pack(players: Int, rules: Rules) = packFor(rules)
+    override fun pack(players: Int, rules: Rules) = packFor(rules, players)
 }
 
 class Flip7Test : Flip7Tests(Rules.DEFAULT) {

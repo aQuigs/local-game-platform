@@ -62,7 +62,7 @@ internal data class Trapdoors(val turns: List<Seat>, val traps: Map<Seat, List<I
 
     override fun secret(seat: Seat) = "Your traps: ${traps.getValue(seat).joinToString(" and ")}"
 
-    override fun piles(seat: Seat) = laid(doors.count(), across = turns.size.coerceAtMost(6)) { index, place ->
+    override fun piles(seat: Seat) = laid(doors.count(), across = maxOf(turns.size.coerceAtMost(6), turns.size / 2)) { index, place ->
         val door = index + 1
         val by = opened.indexOf(door)
         val make = if (by < 0) PanelMake.TRAPDOOR else if (isTrap(door)) PanelMake.RED_SCREEN else PanelMake.GREEN_SCREEN

@@ -151,6 +151,9 @@ class HostedTable(
     /** As [Room.rule]. */
     fun rule(game: Game<*>, rules: Rules) = room.rule(game, rules)
 
+    /** As [Room.seatMore]. */
+    fun seatMore(isOn: Boolean) = room.seatMore(isOn)
+
     /** As [Room.seatedIn]. */
     fun seatedIn(game: Game<*>): Int = room.seatedIn(game)
 

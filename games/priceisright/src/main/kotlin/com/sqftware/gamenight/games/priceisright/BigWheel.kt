@@ -99,7 +99,9 @@ data class BigWheel(
 
     override fun set(): List<PileView> {
         val everyone = (results.keys + inLine).sortedBy { it.index }
-        val down = (everyone.size + 1) / 2
+        // On either side of the wheel, one beside another where they would be too low to read
+        val beside = if (everyone.size > 20) 2 else 1
+        val down = (everyone.size - 1) / (2 * beside) + 1
         val each = minOf(EACH, ROWS / down)
         val top = (ROWS - down * each) / 2
         val spun = PileView(place, "Big Wheel", PileLayout.STACK, listOf(PrizeWheel(wedges, stop, turned, isOnEdge = true)), bare(25, 0, 34, ROWS), kind = PieceKind.WHEEL, rolls = listOf(spins))
@@ -107,7 +109,7 @@ data class BigWheel(
         return listOf(spun) + everyone.mapIndexed { at, seat ->
             val sum = if (seat == inLine.firstOrNull() && sums.isNotEmpty()) sums.sum() else results[seat]?.last()
 
-            lectern(at, bare(at % 2 * 60, top + at / 2 * each, 24, each - 1), sum?.let { if (it == 0) "Over" else it.inCents }.orEmpty(), seat.named, isFaded = finalists.isNotEmpty() && seat !in finalists)
+            lectern(at, bare(at / beside % 2 * 60 + at % beside * 12, top + at / (2 * beside) * each, 24 / beside, each - 1), sum?.let { if (it == 0) "Over" else it.inCents }.orEmpty(), seat.named, isFaded = finalists.isNotEmpty() && seat !in finalists)
         }
     }
 

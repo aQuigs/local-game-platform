@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.cardsDrawn
 import com.sqftware.gamenight.cards.cardsPlayed
+import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.Card
@@ -13,6 +14,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ORDINALS
@@ -73,13 +75,14 @@ object Shithead : CardGame<ShitheadState> {
     val underOnAnything = RuleOption.Switch("shithead.underOnAnything", "The play-under card goes on anything", default = false, onlyWith = { it[playUnder] != 0 })
     val eightSkips = RuleOption.Switch("shithead.eightSkips", "An 8 skips the next player", default = false)
     val jokers = RuleOption.Switch("shithead.jokers", "Jokers", default = false)
-    val decks = RuleOption.Pick("shithead.decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1, most = mapOf(1 to MOST_AT_ONE_DECK, 2 to 10, 3 to 13))
+    val decks = decksOption("shithead.decks") { if (it <= 2) it * MOST_AT_ONE_DECK else it * 4 + 1 }
 
     override val name = "Shithead"
     override val overview = "Shed your hand, then the cards face up in front of you, then the ones you've never seen. There's no winner, only a loser: the Shithead."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = ShitheadState.serializer()
-    override val players = 2..16
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(chooseFaceUp, twoResets, tenBurns, fourOfAKindBurns, playUnder, underOnAnything, eightSkips, jokers, decks)
     override val inPlay get() = recorded
     override val hasHands = true

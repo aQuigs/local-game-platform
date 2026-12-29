@@ -9,10 +9,12 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.abreast
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.rowsFor
 import com.sqftware.gamenight.table.seats
 
 private val SET = PrintedBoard.STUDIO.columns
@@ -42,11 +44,12 @@ internal fun JeopardyState.view(seat: Seat): TableView = TableView(
 
 private fun JeopardyState.board(): List<PileView> = boards[round].flatMapIndexed { column, category ->
     val left = column * COLUMN
+    val deep = if (podiumRows > 2) 8 else 11
     val prices = category.clues.indices.map { row ->
         val clue = column * Category.DEEP + row
         val value = valueOf(clue).dollars
 
-        (if (clue in gone) Panel(PanelMake.SCREEN) else Panel(PanelMake.PRICE, value)).at(bare(left, 14 + row * 11, COLUMN, 11), Jeopardy.price(clue), "${category.title} for $value")
+        (if (clue in gone) Panel(PanelMake.SCREEN) else Panel(PanelMake.PRICE, value)).at(bare(left, 14 + row * deep, COLUMN, deep), Jeopardy.price(clue), "${category.title} for $value")
     }
 
     prices + Panel(PanelMake.SCREEN, category.title).at(bare(left, 0, COLUMN, 14), PileId("category$column"))
@@ -82,19 +85,28 @@ private fun JeopardyState.podium(seat: Seat): List<PileView> {
     )
 }
 
-/** One of two rows, whose screen has what [seat] answered in place of what it has. They are lower while the board is up, which leaves less room. */
+/** How many rows of podiums there are, where they are too many for one. */
+private val JeopardyState.podiumRows get() = rowsFor(before.size)
+
+/** One of several rows, whose screen has what [seat] answered in place of what it has. They are lower while the board is up, which leaves less room. */
 private fun JeopardyState.smallPodium(seat: Seat): List<PileView> {
-    val abreast = (before.size + 1) / 2
+    val abreast = abreast(before.size)
     val wide = SET / abreast
-    val tall = if (phase == Phase.PICKING) 11 else 17
+    val isCrowd = podiumRows > 2
+    val tall = when {
+        isCrowd -> 34 / podiumRows
+        phase == Phase.PICKING -> 11
+        else -> 17
+    }
+    val plate = if (isCrowd) 3 else 5
     val left = (SET - wide * abreast) / 2 + seat.index % abreast * wide
-    val top = PrintedBoard.STUDIO.rows - (2 - seat.index / abreast) * tall
+    val top = PrintedBoard.STUDIO.rows - (podiumRows - seat.index / abreast) * tall
 
     fun Pair<PileId, Panel>.over(row: Int, rows: Int, label: String = "", isFaded: Boolean = false) = second.at(bare(left, top + row, wide, rows), first, label, isFaded)
 
-    val screen = answer(seat)?.takeIf { phase != Phase.DONE }?.over(0, tall - 5, "Answer", isFaded = isMoot(seat)) ?: money(seat).over(0, tall - 5, "Money")
+    val screen = answer(seat)?.takeIf { phase != Phase.DONE }?.over(0, tall - plate, "Answer", isFaded = isMoot(seat)) ?: money(seat).over(0, tall - plate, "Money")
 
-    return listOfNotNull(screen, light(seat)?.over(0, 2, "Time"), name(seat).over(tall - 5, 5))
+    return listOfNotNull(screen, light(seat)?.over(0, 2, "Time"), name(seat).over(tall - plate, plate))
 }
 
 private fun JeopardyState.replyOf(seat: Seat) = replies.find { it.seat == seat }

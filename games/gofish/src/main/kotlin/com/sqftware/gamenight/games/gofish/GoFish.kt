@@ -4,15 +4,17 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.decksOption
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.positionsInSets
 import com.sqftware.gamenight.cards.positionsOf
-import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -60,14 +62,15 @@ data class GoFishState(
  */
 object GoFish : CardGame<GoFishState> {
     val bookOption = RuleOption.Pick("gofish.book", "Cards in a book", choices = listOf(2, 4), default = 4)
-    val decks = RuleOption.Pick("gofish.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 5, 2 to 10))
+    val decks = decksOption("gofish.decks")
     val goAgain = RuleOption.Switch("gofish.goAgain", "Fish what you asked for and go again", default = true)
 
     override val name = "Go Fish"
     override val overview = "Ask someone for a card you want. If they have it, they hand it over, and if not: go fish!"
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = GoFishState.serializer()
-    override val players = 2..16
+    override val players = 2..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(bookOption, decks, goAgain)
     override val inPlay get() = recorded
     override val hasHands = true

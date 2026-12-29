@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -101,7 +102,8 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     override val overview = "Draw cards for as long as you dare. The same number twice and you're out of the round, but seven different ones win you a bonus."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = Flip7State.serializer()
-    override val players = 3..16
+    override val players = 3..MOST_SEATED
+    override val usualMost = 8
     override val playedWith = Deck.DECO
     override val options = listOf(targetOption, playOn, chances, vengeance, brutal)
     override val inPlay get() = recorded
@@ -133,7 +135,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
 
     fun flip(left: Int) = Move.Say("Flip ($left to go)", listOf(deck))
 
-    override fun start(players: Int, rules: Rules, seed: Long): Flip7State = inPlay(List(players) { emptyList() }, packFor(rules), rules, seed).shuffled().dealt(by = Seat(players - 1))
+    override fun start(players: Int, rules: Rules, seed: Long): Flip7State = inPlay(List(players) { emptyList() }, packFor(rules, players), rules, seed).shuffled().dealt(by = Seat(players - 1))
 
     /** A round in which the first seat is in turn, from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun inPlay(lines: List<List<ColorCard>>, deck: List<ColorCard>, rules: Rules = Rules.DEFAULT, seed: Long = 0): Flip7State {
@@ -175,7 +177,9 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     override fun view(state: Flip7State, seat: Seat): TableView = with(state) {
         val absent = everyone.flatMap { listOf(above(it), if (it in bust) line(it) else lost(it)) }.filter { table[it].isEmpty() }
 
-        super.view(state, seat).run { copy(piles = piles.filter { it.id !in absent }.map { it.copy(tally = tally(it.id)) }) }
+        val tallies = everyone.filter { hasCards(it) }.associate { front(it) to points(it).written }
+
+        super.view(state, seat).run { copy(piles = piles.filter { it.id !in absent }.map { it.copy(tally = tallies[it.id].orEmpty()) }) }
     }
 
     override fun choices(state: Flip7State, seat: Seat): List<Choice<Flip7State>> = with(state) {
@@ -267,9 +271,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     private fun Flip7State.points(seat: Seat) = points(table[line(seat)], table[above(seat)], rules)
 
     /** What stands for all of a seat's cards. */
-    private fun Flip7State.front(seat: Seat) = if (seat in bust) lost(seat) else line(seat)
-
-    private fun Flip7State.tally(pile: PileId) = everyone.firstOrNull { pile == front(it) && hasCards(it) }?.let { points(it).written }.orEmpty()
+    private fun Flip7State.front(seat: Seat) = if (standings[seat] == Standing.BUST) lost(seat) else line(seat)
 
     /** The cards of [seat] that others can get at. */
     private fun Flip7State.loot(seat: Seat): List<PiecePlace> = if (seat in bust) emptyList() else listOf(above(seat), line(seat)).flatMap { pile ->

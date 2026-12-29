@@ -84,12 +84,12 @@ private fun Draw(
             }
         },
     ) {
-        if (game != null) GameTile(game.name, playersOf(game.players), Modifier.testTag(DRAWN_TAG))
+        if (game != null) GameTile(game.name, playersOf(game), Modifier.testTag(DRAWN_TAG))
         Caption(stringResource(R.string.surprise_uncheck))
         CategoryTabs(shown, filter, onFilter, emptySet(), { it.name }, { it.category }, { it.isNiche }, GameCategory.CARDS, onCategory = {}) { each, modifier ->
             val isIn = each.name !in leftOut
 
-            GameTile(each.name, playersOf(each.players), modifier, isIn, onTap = { onLeaveOut(each, isIn) })
+            GameTile(each.name, playersOf(each), modifier, isIn, onTap = { onLeaveOut(each, isIn) })
         }
     }
 }

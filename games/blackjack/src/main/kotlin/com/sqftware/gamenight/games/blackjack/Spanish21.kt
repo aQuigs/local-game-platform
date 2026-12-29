@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Limits
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
@@ -24,7 +25,8 @@ object Spanish21 : TwentyOne() {
     override val name = "Spanish 21"
     override val overview = "Blackjack without the tens but with more ways to win. A player's 21 always beats the dealer's, and some pay a bonus."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
-    override val players = 1..12
+    override val players = 1..MOST_SEATED
+    override val usualMost = 7
     override val options = limits.options + listOf(decksOption, matchOption, insuranceOption, softOption)
     override val inPlay get() = recordedSpanish21
     override val glimpse = MidGame(14, seats = 1)

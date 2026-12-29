@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.tables
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,13 +57,21 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
         return Quiz(questions, given.toMap(), given.map { it.first })
     }
 
+    @Test
+    fun aMistakeCostsLessTheMoreThereAreToMakeThemButAlwaysSomething() {
+        val costs = TheMole.players.map(::mistakeAmong)
+
+        assertEquals(costs.sortedDescending(), costs)
+        assertTrue("$costs", costs.last() > 1_000)
+    }
+
     /**
      * The same moves with two different Moles. Everyone answers every quiz alike, in time, and those two finish first, so that the rules send the same
      * players home, whichever of the two it is.
      */
     @Test
     fun nobodyElseCanTellWhichOfTwoIsTheMole() {
-        for (players in TheMole.players) {
+        for (players in usualSizes) {
             for (seed in 1L..20L) {
                 val random = Random(seed)
                 var state = start(players, seed)
@@ -94,7 +103,7 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
      */
     @Test
     fun whoeverNeverAnswersAQuizMayStayInWithoutBeingTheMole() {
-        for (players in TheMole.players) {
+        for (players in usualSizes) {
             val stayed = (1L..100L).count { seed ->
                 val random = Random(seed)
                 var isIt = start(players, seed)
@@ -156,7 +165,7 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
 
     @Test
     fun itEndsWithoutAnyOneOfThem() {
-        for (players in TheMole.players) {
+        for (players in TheMole.tables) {
             for (gone in seats(players)) {
                 val random = Random(gone.index)
                 val others = seats(players) - gone
@@ -171,7 +180,7 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
     fun oneIsLeftWithTheMoleAfterTheLastQuizWhateverTheNumberOfPlayers() {
         val rounds = TheMole.players.map { players -> start(players).until(Phase.DONE).run { challenges.size to quizzes.size } }
 
-        assertEquals(listOf(3 to 2, 4 to 3, 5 to 4, 6 to 5, 6 to 5, 6 to 5, 6 to 5, 6 to 5, 6 to 5), rounds)
+        assertEquals(listOf(3 to 2, 4 to 3, 5 to 4) + List(TheMole.players.last - 6) { 6 to 5 }, rounds)
     }
 
     @Test
@@ -222,7 +231,7 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
 
     @Test
     fun aQuizHasAllOfItsQuestionsEvenIfNobodySaidAnythingOfThemselves() {
-        for (players in TheMole.players) {
+        for (players in usualSizes) {
             for (seed in 1L..50L) {
                 val random = Random(seed)
 

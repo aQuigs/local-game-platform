@@ -34,7 +34,7 @@ class BaccaratContractTest : CardGameContract<BaccaratState>(Baccarat) {
     override fun pack(players: Int, rules: Rules) = pack(rules[Baccarat.decksOption])
 
     /** Its house rules are many, the least bets among them. */
-    override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(1, 4, 8, 12, 16) }
+    override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(1, 4, 8) }
 
     override fun choose(snapshot: Snapshot, random: Random): Move {
         snapshot.goingHome(random)?.let { return it }

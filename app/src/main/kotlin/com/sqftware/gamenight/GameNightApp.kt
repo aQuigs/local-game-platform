@@ -206,7 +206,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
 
         is Screen.Setup -> SetupScreen(
             screen,
-            onChange = { model.setUp(it.game, it.players, it.rules, it.names, it.sharing) },
+            onChange = { model.setUp(it.game, it.players, it.rules, it.names, it.sharing, it.seatsMore) },
             onInvite = { nearby { noticed { model.host(screen) } } },
             onDeal = model::deal,
             onBack = model::home,
@@ -396,6 +396,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             paused = model.pausedFor(screen),
             onResume = model::resume,
             onRules = { model.rule(screen, it) },
+            onSeatMore = table::seatMore,
             onChangeGame = model.unlessResuming { screen.changing = true },
             onVote = model.unlessResuming(takeVote),
             onNight = model.unlessResuming { screen.isPickingGoal = true },

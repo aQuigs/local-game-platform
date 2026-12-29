@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.decksFor
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -118,7 +120,8 @@ object Mao : CardGame<MaoState> {
     override val overview = "A card game whose rules nobody will tell you. Break one, and you get a penalty card and a hint, and the rest is up to you."
     override val traits = Traits(Length.MEDIUM, Difficulty.HARD)
     override val serializer = MaoState.serializer()
-    override val players = 2..8
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(rounds)
     override val inPlay = MidGame(10)
     // Where nobody breaks a rule that How to play does not show too
@@ -169,7 +172,7 @@ object Mao : CardGame<MaoState> {
 
     override fun start(players: Int, rules: Rules, seed: Long) = laidOut(List(players) { emptyList() }, deck = packFor(players), rules = rules, seed = seed).dealt(by = null)
 
-    internal fun packFor(players: Int): List<Card> = pack(if (players > ONE_DECK) 2 else 1)
+    internal fun packFor(players: Int): List<Card> = pack(decksFor(players, ONE_DECK))
 
     /** Cards as given, bottom card first, for [start] and for tests that need to know every card, with seat 0 to play. */
     internal fun laidOut(hands: List<List<Card>>, deck: List<Card>, pile: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT, seed: Long = 0): MaoState {

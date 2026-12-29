@@ -4,13 +4,15 @@ import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
+import com.sqftware.gamenight.cards.decksFor
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.positionsInSets
-import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ORDINALS
@@ -66,14 +68,18 @@ object OldMaid : CardGame<OldMaidState> {
     override val overview = "Draw cards from each other's hands and put down the pairs. One queen has no match, and whoever ends up with her is the Old Maid."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = OldMaidState.serializer()
-    override val players = 2..10
+    override val players = 2..MOST_SEATED
+    override val usualMost = 10
     override val options = listOf(joker, colors, chooseOption)
     override val inPlay get() = recorded
     override val hasHands = true
     override val wire = 246
 
-    /** With one queen gone, the last of the other three can never be paired. */
-    internal fun packFor(rules: Rules) = if (rules[joker]) standardDeck() + twoJokers.last() else standardDeck() - Card(Rank.QUEEN, Suit.CLUBS)
+    /** With one queen gone, the last of the others can never be paired. */
+    internal fun packFor(players: Int, rules: Rules) = pack(decksFor(players, ONE_DECK)).let { if (rules[joker]) it + twoJokers.last() else it - Card(Rank.QUEEN, Suit.CLUBS) }
+
+    /** One deck is enough for so many players. */
+    internal const val ONE_DECK = 10
 
     /** The hand that a seat chooses from, whosever it is. */
     internal val offered = PileId("offered")
@@ -87,7 +93,7 @@ object OldMaid : CardGame<OldMaidState> {
     override fun start(players: Int, rules: Rules, seed: Long): OldMaidState {
         val random = Random(seed)
 
-        return deal(packFor(rules).shuffled(random).dealtOut(players), random.nextLong(), rules)
+        return deal(packFor(players, rules).shuffled(random).dealtOut(players), random.nextLong(), rules)
     }
 
     /** A game from hands as given, for [start] and for tests that need to know every card. */

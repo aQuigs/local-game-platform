@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Limits
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -69,7 +70,8 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
     override val overview = "The simplest game in the casino: your card against the dealer's, and the higher one wins. On a tie, you can go to war."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = CasinoWarState.serializer()
-    override val players = 1..12
+    override val players = 1..MOST_SEATED
+    override val usualMost = 7
     override val options = limits.options + listOf(decksOption, tieOption, bonusOption)
     override val inPlay get() = recorded
     override val glimpse = MidGame(18, deal = 2, seats = 1)

@@ -388,6 +388,12 @@ fun bare(column: Int, row: Int, columns: Int, rows: Int) = PilePlace.Cell(column
 /** Likewise, with print of its own. */
 fun added(column: Int, row: Int, columns: Int, rows: Int) = PilePlace.Cell(column, row, Shade.ADDED, columns, rows)
 
+/** In how many rows [count] places stand where they are too many for one: in two, or in more where those would be too narrow to read. */
+fun rowsFor(count: Int): Int = maxOf(2, (count - 1) / 10 + 1)
+
+/** How many of them stand abreast then. */
+fun abreast(count: Int): Int = (count - 1) / rowsFor(count) + 1
+
 /** Why a place in a pile is to be looked at. */
 enum class Glow {
     /** The last move went from there or to there, for a player who looked away. */

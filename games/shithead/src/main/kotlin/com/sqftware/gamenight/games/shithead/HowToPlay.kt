@@ -10,8 +10,10 @@ import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
+import com.sqftware.gamenight.table.numeral
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson("Get rid of all your cards. The last player still holding any is the Shithead."),
@@ -32,7 +34,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson(
         when (val decks = rules[Shithead.decks]) {
             1 -> "With more than ${Shithead.MOST_AT_ONE_DECK} players, more decks are used."
-            else -> "${listOf("Two", "Three", "Four")[decks - 2]} decks are used."
+            else -> "${capitalized(numeral(decks))} decks are used."
         },
         title = "Decks",
     ),

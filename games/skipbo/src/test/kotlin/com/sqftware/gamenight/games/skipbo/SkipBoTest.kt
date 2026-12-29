@@ -94,7 +94,7 @@ class SkipBoTest {
 
                 assertEquals(List(players) { size }, List(players) { table[stock(Seat(it))].size })
                 assertEquals(listOf(5) + List(players - 1) { 0 }, List(players) { table[hand(Seat(it))].size })
-                assertEquals((if (players > 6) 324 else 162) - players * size - 5, table[deck].size)
+                assertEquals(162 * ((players + 5) / 6) - players * size - 5, table[deck].size)
             }
         }
     }

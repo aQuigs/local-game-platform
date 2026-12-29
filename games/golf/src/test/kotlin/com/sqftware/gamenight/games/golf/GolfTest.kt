@@ -28,7 +28,7 @@ class GolfContractTest : CardGameContract<GolfState>(Golf) {
     override val seeds = 1L..3L
 
     /** Nine holes among many take long, so a house rule is played with as many as each number of decks is for. */
-    override fun sizes(rules: Rules) = listOf(2, 5, 8, 10, 16)
+    override fun sizes(rules: Rules) = listOf(2, 5, 8)
 
     override fun checks(playthrough: Playthrough<GolfState>) = super.checks(playthrough) + ::everySpotHoldsOneCardAndThereIsAlwaysOneToDraw
 

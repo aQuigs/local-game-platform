@@ -82,6 +82,10 @@
         <item quantity="one">%1$d to %2$d player</item>
         <item quantity="other">%1$d to %2$d players</item>
     </plurals>
+    <plurals name="home_players_more">
+        <item quantity="one">%1$d to %2$d* player</item>
+        <item quantity="other">%1$d to %2$d* players</item>
+    </plurals>
     <plurals name="home_players_just">
         <item quantity="one">%1$d player</item>
         <item quantity="other">%1$d players</item>
@@ -313,6 +317,11 @@
         <item quantity="one">%1$s takes %2$d player. Uncheck someone to seat %3$s, or change game.</item>
         <item quantity="other">%1$s takes %2$d players. Uncheck someone to seat %3$s, or change game.</item>
     </plurals>
+    <plurals name="lobby_seat_more">
+        <item quantity="one">%1$s is meant for %2$d player. Allow more to seat %3$s.</item>
+        <item quantity="other">%1$s is meant for up to %2$d players. Allow more to seat %3$s.</item>
+    </plurals>
+    <string name="setup_seat_more">Allow up to %1$d players</string>
     <string name="lobby_top_up">Top up</string>
     <string name="lobby_top_up_each">%1$s each</string>
     <string name="lobby_broke">%1$s can\'t buy in. Top everyone up, or have them sit out.</string>
@@ -581,14 +590,4 @@
         <item quantity="other">%1$s are in the next game</item>
     </plurals>
     <string name="over_no_seat">No free seat for %1$s in %2$s</string>
-    <string-array name="places">
-        <item>1st</item>
-        <item>2nd</item>
-        <item>3rd</item>
-        <item>4th</item>
-        <item>5th</item>
-        <item>6th</item>
-        <item>7th</item>
-        <item>8th</item>
-    </string-array>
 </resources>

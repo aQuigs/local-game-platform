@@ -46,6 +46,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.canSeatMore
 import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.seats
@@ -60,6 +61,7 @@ import com.sqftware.gamenight.ui.MenuRow
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Panel
+import com.sqftware.gamenight.ui.SeatMore
 import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.startOf
 
@@ -177,7 +179,8 @@ private fun Sharers(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Heading(stringResource(R.string.setup_players))
         Caption(stringResource(if (game.isPassedAround) R.string.setup_pass_text else R.string.setup_here_text))
-        Choices("players", game.sharers, setup.players) { onChange(setup.copy(players = it)) }
+        Choices("players", game.sharers(setup.seatsMore), setup.players) { onChange(setup.copy(players = it)) }
+        if (game.canSeatMore) SeatMore(game, setup.seatsMore) { onChange(setup.copy(seatsMore = it)) }
         Names(setup, onChange)
     }
 }

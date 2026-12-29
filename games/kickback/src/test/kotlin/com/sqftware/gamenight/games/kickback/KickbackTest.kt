@@ -190,7 +190,7 @@ class KickbackTest {
 
     @Test
     fun twoOrThreeGetNineCardsFromOneDeckAndMoreGetEightFromTwo() {
-        fun dealt(rules: Rules) = Kickback.players.associateWith { start(it, rules = rules) }
+        fun dealt(rules: Rules) = (2..Kickback.usualMost).associateWith { start(it, rules = rules) }
         val dealt = dealt(Rules.DEFAULT)
 
         assertEquals(listOf(9, 9, 8, 8, 8, 8, 8), dealt.map { (players, state) -> seats(players).map { state.table[hand(it)].size }.distinct().single() })
@@ -219,7 +219,7 @@ class KickbackTest {
 
     @Test
     fun sevenOfTheTwelveGoalsAreDealtAlikeForEveryoneOfWhichThreeAreShared() {
-        val games = Kickback.players.associateWith { players -> List(60) { start(players, seed = it.toLong()) } }
+        val games = (2..Kickback.usualMost).associateWith { players -> List(60) { start(players, seed = it.toLong()) } }
 
         for (game in games.values.flatten()) {
             assertEquals(game.progress.first(), game.progress.distinct().single())

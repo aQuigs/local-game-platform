@@ -153,7 +153,7 @@ class TwisterTest : GameContract<TwisterState>(Twister) {
 
     @Test
     fun onOnePhoneOnlyTwoPlayAndOnlyThere() {
-        assertEquals(listOf(2), Twister.sharers)
+        assertEquals(listOf(2), Twister.sharers())
         assertEquals(listOf(Mats.ONE, Mats.SHARED, Mats.SHARED, Mats.EACH), listOf(2, 3, 4, 5).map { Rules.DEFAULT.fitted(Twister.options, it).way })
         assertEquals(listOf(true, false, false), Mats.entries.map { Twister.isPlayedOnTheHost(rules(it)) })
     }

@@ -37,7 +37,7 @@ class Phase10ContractTest : DeckGameContract<Phase10State, ColorCard>(Phase10) {
     override val seeds = 1L..2L
 
     /** Ten phases among many take long, and one deck is for up to 6. */
-    override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(2, 4, 6, 12) }
+    override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(2, 4, 6) }
 
     override fun pack(players: Int, rules: Rules) = Phase10.pack(rules)
 

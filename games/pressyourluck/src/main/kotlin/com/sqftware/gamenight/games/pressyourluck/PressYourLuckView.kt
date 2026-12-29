@@ -17,12 +17,14 @@ import com.sqftware.gamenight.table.SlideBoard
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
+import com.sqftware.gamenight.table.abreast
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.rowsFor
 
-/** How wide the set is, the widest that a desk gets, and how many stand abreast before they stand in two rows. */
+/** How wide the set is, the widest that a desk gets, and how many stand abreast before they stand in more rows. */
 private val SET = PrintedBoard.STUDIO.columns
 private const val DESK = 28
 private const val ABREAST = 6
@@ -37,11 +39,14 @@ private const val ANSWER = 62
 private val LARGE = listOf(5, 8, 9, 6)
 private val SMALL = listOf(4, 4, 3, 3)
 
+/** Whether there are too many for all of that to be read. */
+private val LuckState.isCrowd get() = rowsFor(seats.size) > 2
+
 /** The same to every seat, but for what it is asked and what it picked, until everyone has. */
 internal fun LuckState.view(seat: Seat): TableView = TableView(
-    (if (phase < Phase.READY) quiz(seat) else bigBoard(seat)) + seats.flatMap(::desk),
+    (if (phase < Phase.READY) quiz(seat) else bigBoard(seat)) + seats.flatMap(if (isCrowd) ::tinyDesk else ::desk),
     notice,
-    listOfNotNull(Fact("Round", "${round + 1} of ${Slide.boards.size}"), Fact("Question", "${at % perRound + 1} of $perRound").takeIf { phase < Phase.READY }),
+    listOfNotNull(Fact("Round", "${round + 1} of ${Slide.boards.size}"), Fact("Question", "${at % perRound + 1} of $perRound").takeIf { phase < Phase.READY }) + if (isCrowd) seats.flatMap(::told) else emptyList(),
     board = PrintedBoard.STUDIO,
     ask = when (phase) {
         Phase.BUZZING -> "Buzz in if you know it"
@@ -113,6 +118,11 @@ private fun LuckState.bigBoard(seat: Seat): List<PileView> {
     }
 }
 
+/** What [tinyDesk] has no room for. */
+private fun LuckState.told(seat: Seat): List<Fact> = with(this[seat]) {
+    listOf("Spins" to earned, "Passed" to passed, "Whammies" to whammies).filter { (_, many) -> many > 0 }.map { (name, many) -> Fact(name, "$many", setOf(seat)) }
+}
+
 /** The desk of [seat]: what it has, its spins, and a card for each Whammy that it hit. */
 private fun LuckState.desk(seat: Seat): List<PileView> {
     val isSmall = seats.size > ABREAST
@@ -138,6 +148,20 @@ private fun LuckState.desk(seat: Seat): List<PileView> {
     ) + (0 until own.whammies).map { each ->
         PileView(id("whammy$each"), "", PileLayout.STACK, listOf(Token(Slide.whammy.picture, "Whammy")), bare(left + (wide - own.whammies * small) / 2 + each * small, toWhammies, small, small), kind = PieceKind.MODEL)
     }
+}
+
+/** The desk of [seat] in a crowd: its name and what it has, whose lit digits would need more room, while its spins and its Whammies are told beside its name over the board. */
+private fun LuckState.tinyDesk(seat: Seat): List<PileView> {
+    val abreast = abreast(seats.size)
+    val (wide, high) = SET / abreast to (PrintedBoard.STUDIO.rows - BOARD) / rowsFor(seats.size)
+    val left = (SET - wide * abreast) / 2 + seat.index % abreast * wide
+    val top = BOARD + seat.index / abreast * high
+    val lost = taken?.takeIf { seat == turn }
+
+    return listOf(
+        Panel(PanelMake.PLAIN, seat.named).at(bare(left, top, wide, 3), PressYourLuck.name(seat)),
+        Panel(if (lost != null) PanelMake.RED_SCREEN else PanelMake.DARK_SCREEN, (lost ?: this[seat].money).dollars).at(bare(left, top + 3, wide, high - 3), PressYourLuck.money(seat), "Money"),
+    )
 }
 
 private fun Prop.at(place: PilePlace.Cell, id: PileId, label: String, rolls: Int = 0) = PileView(id, label, PileLayout.STACK, listOf(this), place, kind = PieceKind.PROP, rolls = listOf(rolls))

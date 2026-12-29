@@ -167,6 +167,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override val name: String get() = game.name
     override val overview: String get() = game.overview
     override val players: IntRange get() = game.players
+    override val usualMost: Int get() = game.usualMost
     override val options: List<RuleOption<*>> get() = game.options
     override val category: GameCategory get() = game.category
     override val isNiche get() = game.isNiche

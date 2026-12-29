@@ -17,11 +17,13 @@ import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -72,6 +74,18 @@ class BsTest {
 
         val last = next.copy(rank = Rank.KING).playing(c, "JC")
         assertEquals(a to Rank.ACE, last.turn to last.rank)
+    }
+
+    @Test
+    fun nobodyHasTheSameRankAgainTheNextTimeAroundHoweverManyPlay() {
+        for (players in Bs.players) {
+            val around = generateSequence(Bs.start(players, Rules.DEFAULT.playedBy(Bs, players), seed = 1)) { state ->
+                Bs.making(state, state.turn, Bs.legalMoves(state, state.turn).filterIsInstance<Move.Play>().single().copy(positions = listOf(0)))
+            }.take(players + 1).toList()
+
+            assertEquals(around.first().turn, around.last().turn)
+            assertNotEquals("$players players", around.first().rank, around.last().rank)
+        }
     }
 
     @Test

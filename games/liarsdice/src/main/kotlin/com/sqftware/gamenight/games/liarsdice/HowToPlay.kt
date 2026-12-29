@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.liarsdice
 
-import com.sqftware.gamenight.games.liarsdice.LiarsDice.numeral
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Illustration
@@ -12,6 +11,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
+import com.sqftware.gamenight.table.numeral
 
 private val bidder = Seat(0)
 private val caller = Seat(1)

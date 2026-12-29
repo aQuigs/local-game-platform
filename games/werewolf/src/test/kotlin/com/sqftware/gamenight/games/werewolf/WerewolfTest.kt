@@ -87,7 +87,9 @@ class WerewolfTest {
     fun thereAreMoreWerewolvesTheMorePlay() {
         val counts = Werewolf.players.groupBy { players -> Werewolf.roles(players, everyone).count { it == Print.WEREWOLF } }
 
-        assertEquals(mapOf(1 to (5..6).toList(), 2 to (7..11).toList(), 3 to (12..16).toList()), counts)
+        val fewest = counts.mapValues { (_, players) -> players.first() }
+
+        assertEquals(mapOf(1 to 5, 2 to 7, 3 to 12, 4 to 17, 5 to 22, 6 to 27, 7 to 32, 8 to 37), fewest)
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceColor
@@ -93,7 +94,8 @@ object Pictionary : Game<PictionaryState> {
     override val overview = "Draw, and get your team to guess what it is before the sand runs out. No letters, no numbers, no talking."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = PictionaryState.serializer()
-    override val players = 4..16
+    override val players = 4..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(squaresOption)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded
