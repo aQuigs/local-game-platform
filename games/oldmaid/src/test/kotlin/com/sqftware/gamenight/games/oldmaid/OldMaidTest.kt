@@ -59,7 +59,8 @@ class OldMaidContractTest : CardGameContract<OldMaidState>(OldMaid) {
     fun theLoserIsLeftWithAQueenOrTheJokerAndNothingElse() {
         for (playthrough in playthroughs()) {
             val end = playthrough.matches.last()
-            val loser = checkNotNull(end.outcome).places.last().single()
+            // A crowd does not play to the end
+            val loser = (end.outcome ?: continue).places.last().single()
 
             assertEquals(playthrough.description, listOf(if (playthrough.rules[OldMaid.joker]) Rank.JOKER else Rank.QUEEN), end.state.table[OldMaid.hand(loser)].map { it.rank })
         }

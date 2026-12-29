@@ -1277,7 +1277,7 @@ rules.blokus blokus.advanced=false blokus.advanced=true blokus.teams=false bloku
 rules.boggle boggle.points=0 boggle.points=50 boggle.points=100 boggle.penalty=0 boggle.penalty=1 boggle.penalty=2 boggle.penalty=3 boggle.upright=false boggle.upright=true
 rules.boobytrap boobytrap.points=1 boobytrap.points=5 boobytrap.passing=false boobytrap.passing=true boobytrap.smallest=false boobytrap.smallest=true
 rules.bridge bridge.rubber=false bridge.rubber=true
-rules.bs bs.decks=1 bs.decks=2 bs.decks=3 bs.jokers=false bs.jokers=true
+rules.bs bs.decks=1 bs.decks=2 bs.decks=3 bs.decks=4 bs.decks=5 bs.decks=6 bs.decks=7 bs.decks=8 bs.jokers=false bs.jokers=true
 rules.bunco
 rules.canasta canasta.target=3000 canasta.target=5000 canasta.target=7500 canasta.alwaysFrozen=false canasta.alwaysFrozen=true showMoves=false showMoves=true
 rules.candyland candyland.back=false candyland.back=true
@@ -1320,9 +1320,9 @@ rules.fs fs.properties=false fs.properties=true fs.set=2 fs.set=4 fs.fishingScor
 rules.germanwhist germanwhist.hands=1 germanwhist.hands=2 germanwhist.hands=3 germanwhist.follow=false germanwhist.follow=true germanwhist.allCount=false germanwhist.allCount=true
 rules.ginrummy ginRummy.target=50 ginRummy.target=100 ginRummy.target=200 ginRummy.knock=10 ginRummy.knock=1 ginRummy.knock=0 showMoves=false showMoves=true
 rules.go go.size=9 go.size=13 go.size=19
-rules.gofish gofish.book=2 gofish.book=4 gofish.decks=1 gofish.decks=2 gofish.decks=3 gofish.goAgain=false gofish.goAgain=true
+rules.gofish gofish.book=2 gofish.book=4 gofish.decks=1 gofish.decks=2 gofish.decks=3 gofish.decks=4 gofish.decks=5 gofish.decks=6 gofish.decks=7 gofish.decks=8 gofish.goAgain=false gofish.goAgain=true
 rules.goldenballs
-rules.golf golf.holes=3 golf.holes=6 golf.holes=9 golf.cards=4 golf.cards=6 golf.decks=1 golf.decks=2 golf.decks=3 golf.twos=false golf.twos=true golf.jokers=false golf.jokers=true
+rules.golf golf.holes=3 golf.holes=6 golf.holes=9 golf.cards=4 golf.cards=6 golf.decks=1 golf.decks=2 golf.decks=3 golf.decks=4 golf.decks=5 golf.decks=6 golf.decks=7 golf.decks=8 golf.twos=false golf.twos=true golf.jokers=false golf.jokers=true
 rules.guesswho guessWho.custom=false guessWho.custom=true guessWho.forgives=false guessWho.forgives=true
 rules.hanabi hanabi.multicolor=0 hanabi.multicolor=1 hanabi.multicolor=2 hanabi.multicolor=3 hanabi.storms=3 hanabi.storms=2 hanabi.storms=1 hanabi.pastClues=false hanabi.pastClues=true
 rules.handsandfeet handsandfeet.partners=false handsandfeet.partners=true showMoves=false showMoves=true
@@ -1338,7 +1338,7 @@ rules.jenga
 rules.jeopardy jeopardy.rounds=1 jeopardy.rounds=2
 rules.kemps kemps.letters=3 kemps.letters=5
 rules.kerplunk kerplunk.tube=0 kerplunk.tube=1 kerplunk.tube=2
-rules.kickback kickback.decks=1 kickback.decks=2 kickback.decks=3 kickback.shared=3 kickback.shared=5 kickback.short=false kickback.short=true kickback.lockBefore=false kickback.lockBefore=true kickback.double=false kickback.double=true showMoves=false showMoves=true
+rules.kickback kickback.decks=1 kickback.decks=2 kickback.decks=3 kickback.decks=4 kickback.decks=5 kickback.decks=6 kickback.decks=7 kickback.decks=8 kickback.decks=9 kickback.decks=10 kickback.shared=3 kickback.shared=5 kickback.short=false kickback.short=true kickback.lockBefore=false kickback.lockBefore=true kickback.double=false kickback.double=true showMoves=false showMoves=true
 rules.kingsinthecorner kings.hand=5 kings.hand=7 kings.hand=10 kings.drawIfIdle=false kings.drawIfIdle=true showMoves=false showMoves=true
 rules.knockoutwhist whist.cards=5 whist.cards=7 whist.cards=10 whist.winnerNames=false whist.winnerNames=true
 rules.labyrinth labyrinth.rounds=1 labyrinth.rounds=3 labyrinth.rounds=5
@@ -1357,13 +1357,13 @@ rules.netrunner
 rules.noccanocca nocca.tall=0 nocca.tall=1 nocca.tall=2 nocca.tall=3 nocca.highest=2 nocca.highest=3 nocca.highest=4 nocca.higher=0 nocca.higher=1 nocca.higher=2 nocca.lower=0 nocca.lower=1 nocca.lower=2 nocca.setup=0 nocca.setup=1 nocca.setup=2 nocca.walls=0 nocca.walls=2 nocca.walls=4
 rules.ohhell ohhell.cards=5 ohhell.cards=7 ohhell.cards=10 ohhell.backUp=false ohhell.backUp=true ohhell.unevenBids=false ohhell.unevenBids=true ohhell.missesScoreNothing=false ohhell.missesScoreNothing=true
 rules.oldmaid oldmaid.joker=false oldmaid.joker=true oldmaid.colors=false oldmaid.colors=true oldmaid.choose=false oldmaid.choose=true
-rules.opentable open.decks=1 open.decks=2 open.decks=3 open.jokers=false open.jokers=true
+rules.opentable open.decks=1 open.decks=2 open.decks=3 open.decks=4 open.decks=5 open.decks=6 open.decks=7 open.decks=8 open.jokers=false open.jokers=true
 rules.paperfootball paperfootball.turns=3 paperfootball.turns=5 paperfootball.turns=7
 rules.parcheesi parcheesi.bonuses=false parcheesi.bonuses=true parcheesi.penalty=false parcheesi.penalty=true parcheesi.together=false parcheesi.together=true
 rules.passthepigs passThePigs.target=50 passThePigs.target=100 passThePigs.touching=false passThePigs.touching=true
 rules.patchwork
 rules.perfection showMoves=false showMoves=true
-rules.phase10 phase10.phases=5 phase10.phases=10 phase10.decks=1 phase10.decks=2 phase10.decks=3 showMoves=false showMoves=true
+rules.phase10 phase10.phases=5 phase10.phases=10 phase10.decks=1 phase10.decks=2 phase10.decks=3 phase10.decks=4 phase10.decks=5 phase10.decks=6 phase10.decks=7 showMoves=false showMoves=true
 rules.pictionary pictionary.squares=35 pictionary.squares=55
 rules.pig pig.target=50 pig.target=100 pig.twoDice=false pig.twoDice=true
 rules.pinochle pinochle.target=1000 pinochle.target=1500 pinochle.passing=false pinochle.passing=true pinochle.beat=false pinochle.beat=true
@@ -1384,13 +1384,13 @@ rules.scrabble scrabble.wrong=0 scrabble.wrong=1 scrabble.wrong=2
 rules.secrethitler secrethitler.rebalanced=false secrethitler.rebalanced=true
 rules.sequence sequence.threeSides=false sequence.threeSides=true
 rules.shadowtheater shadowtheater.strings=1 shadowtheater.strings=2
-rules.shithead shithead.chooseFaceUp=false shithead.chooseFaceUp=true shithead.twoResets=false shithead.twoResets=true shithead.tenBurns=false shithead.tenBurns=true shithead.fourOfAKindBurns=false shithead.fourOfAKindBurns=true shithead.playUnder=0 shithead.playUnder=5 shithead.playUnder=7 shithead.underOnAnything=false shithead.underOnAnything=true shithead.eightSkips=false shithead.eightSkips=true shithead.jokers=false shithead.jokers=true shithead.decks=1 shithead.decks=2 shithead.decks=3 shithead.decks=4
+rules.shithead shithead.chooseFaceUp=false shithead.chooseFaceUp=true shithead.twoResets=false shithead.twoResets=true shithead.tenBurns=false shithead.tenBurns=true shithead.fourOfAKindBurns=false shithead.fourOfAKindBurns=true shithead.playUnder=0 shithead.playUnder=5 shithead.playUnder=7 shithead.underOnAnything=false shithead.underOnAnything=true shithead.eightSkips=false shithead.eightSkips=true shithead.jokers=false shithead.jokers=true shithead.decks=1 shithead.decks=2 shithead.decks=3 shithead.decks=4 shithead.decks=5 shithead.decks=6 shithead.decks=7 shithead.decks=8 shithead.decks=9 shithead.decks=10
 rules.shutthebox shutTheBox.tiles=9 shutTheBox.tiles=10 shutTheBox.tiles=12 shutTheBox.cumulative=false shutTheBox.cumulative=true shutTheBox.rounds=1 shutTheBox.rounds=3 shutTheBox.rounds=5
 rules.simon simon.game=0 simon.game=1 simon.game=2 simon.skill=8 simon.skill=14 simon.skill=20 simon.skill=31
-rules.skipbo skipBo.stock=30 skipBo.stock=20 skipBo.stock=10 skipBo.decks=1 skipBo.decks=2 skipBo.decks=3
-rules.slapjack slapjack.decks=1 slapjack.decks=2 slapjack.decks=3 slapjack.jokers=false slapjack.jokers=true slapjack.penalty=1 slapjack.penalty=2 slapjack.penalty=3
+rules.skipbo skipBo.stock=30 skipBo.stock=20 skipBo.stock=10 skipBo.decks=1 skipBo.decks=2 skipBo.decks=3 skipBo.decks=4 skipBo.decks=5 skipBo.decks=6 skipBo.decks=7
+rules.slapjack slapjack.decks=1 slapjack.decks=2 slapjack.decks=3 slapjack.decks=4 slapjack.decks=5 slapjack.decks=6 slapjack.decks=7 slapjack.decks=8 slapjack.jokers=false slapjack.jokers=true slapjack.penalty=1 slapjack.penalty=2 slapjack.penalty=3
 rules.slots slots.slot=0 slots.slot=1 slots.slot=2 slots.slot=3 slots.slot=4 buyIn=200 buyIn=1000 buyIn=5000 buyIn=10000 buyIn=20000 buyIn=50000 buyIn=100000 buyIn=1000000
-rules.snap snap.decks=1 snap.decks=2 snap.jokers=false snap.jokers=true snap.pool=false snap.pool=true
+rules.snap snap.decks=1 snap.decks=2 snap.decks=3 snap.decks=4 snap.decks=5 snap.decks=6 snap.decks=7 snap.decks=8 snap.decks=9 snap.decks=10 snap.jokers=false snap.jokers=true snap.pool=false snap.pool=true
 rules.solitaire solitaire.draw=1 solitaire.draw=3 showMoves=false showMoves=true
 rules.sorry sorry.pawns=3 sorry.pawns=4
 rules.spades spades.target=300 spades.target=500 spades.nil=false spades.nil=true spades.bags=false spades.bags=true spades.breakFirst=false spades.breakFirst=true spades.jokers=false spades.jokers=true
@@ -1410,9 +1410,9 @@ rules.trouble popparade.pegs=3 popparade.pegs=4 popparade.exact=false popparade.
 rules.tsuro tsuro.bonus=false tsuro.bonus=true tsuro.leaving=false tsuro.leaving=true showMoves=false showMoves=true
 rules.twister twister.mat=0 twister.mat=1 twister.mat=2
 rules.ultimatetictactoe
-rules.uno uno.stack=false uno.stack=true uno.drawUntil=false uno.drawUntil=true uno.sevenZero=false uno.sevenZero=true uno.decks=1 uno.decks=2 uno.decks=3 uno.target=0 uno.target=200 uno.target=500
+rules.uno uno.stack=false uno.stack=true uno.drawUntil=false uno.drawUntil=true uno.sevenZero=false uno.sevenZero=true uno.decks=1 uno.decks=2 uno.decks=3 uno.decks=4 uno.target=0 uno.target=200 uno.target=500
 rules.unonomercy unoNoMercy.mercy=false unoNoMercy.mercy=true unoNoMercy.target=0 unoNoMercy.target=500 unoNoMercy.target=1000
-rules.war war.decks=1 war.decks=2 war.decks=3 war.decks=4 war.stake=1 war.stake=2 war.stake=3 war.everyone=false war.everyone=true war.jokers=false war.jokers=true war.execution=false war.execution=true
+rules.war war.decks=1 war.decks=2 war.decks=3 war.decks=4 war.decks=5 war.decks=6 war.decks=7 war.decks=8 war.decks=9 war.decks=10 war.stake=1 war.stake=2 war.stake=3 war.everyone=false war.everyone=true war.jokers=false war.jokers=true war.execution=false war.execution=true
 rules.weredoomed weredoomed.room=false weredoomed.room=true
 rules.werewolf hunter=false hunter=true witch=false witch=true
 rules.wheeloffortune wheelOfFortune.puzzles=2 wheelOfFortune.puzzles=3 wheelOfFortune.puzzles=4 wheelOfFortune.puzzles=6

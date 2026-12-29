@@ -456,11 +456,11 @@ class TableScreenTest {
     }
 
     @Test
-    fun aPlaceTheAppHasNoWordForIsGivenAsItsNumber() {
+    fun everyPlaceIsGivenAsPeopleSayIt() {
         show(onePhone, over = true, ending = placedByHighest(9) { it.index })
 
         compose.onNodeWithText("8th Bea").assertExists()
-        compose.onNodeWithText("9 Ann").assertExists()
+        compose.onNodeWithText("9th Ann").assertExists()
     }
 
     @Test
