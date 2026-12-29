@@ -357,8 +357,8 @@ interface Cues {
     /** Felt with the game in sight only if [evenInSight], since its player is likely to be looking at it. */
     fun vibrate(cue: Cue, evenInSight: Boolean)
 
-    /** Calls a player who has the game out of sight just then back to it for their turn, until [callOff]. */
-    fun call()
+    /** Calls a player who has the game out of sight just then back to it for their turn, until [callOff]. They want to hear or feel it only where it [isLoud], which a device may have no other way to do out of sight. */
+    fun call(isLoud: Boolean)
 
     fun callOff()
 

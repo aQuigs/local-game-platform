@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.iphone
 
-import com.sqftware.gamenight.platform.CodeScanner
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Internet
 import com.sqftware.gamenight.platform.Invitation
@@ -8,12 +7,7 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PublicAddress
 import kotlinx.io.IOException
 
-// What the app has no iPhone's version of yet, each of which is to come in a change of its own
-
-internal object NoScanner : CodeScanner {
-    override suspend fun scan(): String? = null
-}
-
+/** Friends elsewhere are to come in a change of their own. */
 internal object NoInternet : Internet {
     override fun tableAt(typed: String): OpenTable? = null
 

@@ -53,6 +53,13 @@
     <!-- Compose refuses to run without it, as it draws up to 120 times a second where the screen can -->
     <key>CADisableMinimumFrameDurationOnPhone</key>
     <true/>
+    <key>NSCameraUsageDescription</key>
+    <string>Game Night scans the code on your host's screen to join their table.</string>
+    <!-- What LongStay asks for -->
+    <key>BGTaskSchedulerPermittedIdentifiers</key>
+    <array>
+        <string>com.sqftware.gamenight.table</string>
+    </array>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Game Night finds tables that friends open nearby, and lets them find yours.</string>
     <!-- SERVICE_TYPE, without which iOS neither announces nor finds a table -->

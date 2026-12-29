@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
+import com.sqftware.gamenight.iphone.Notices
 import com.sqftware.gamenight.iphone.StayingTurned
 import com.sqftware.gamenight.iphone.whenever
 import com.sqftware.gamenight.iphone.window
@@ -18,9 +19,9 @@ import platform.UIKit.UIView
 @Composable
 fun screenHeight(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
 
-/** An iPhone asks its player by itself, as soon as the app does what it wants to ask about, so there is never any [permission][com.sqftware.gamenight.platform.Access] to ask for. */
+/** Whether the app may show notices, which is all that it has to ask about: for the rest, an iPhone asks its player by itself as soon as the app does it. */
 @Composable
-fun askingThePlayer(onAnswer: (Boolean) -> Unit): (permission: String) -> Unit = { onAnswer(true) }
+fun askingThePlayer(onAnswer: (Boolean) -> Unit): (permission: String) -> Unit = { Notices.ask(onAnswer) }
 
 /** Keeps the screen on for as long as this is shown, as on Android. */
 @Composable

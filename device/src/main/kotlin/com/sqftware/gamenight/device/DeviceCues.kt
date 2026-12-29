@@ -125,7 +125,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         vibrator.vibrate(if (cue == Cue.YOUR_TURN) TWICE else ONCE, VibrationAttributes.createForUsage(usage))
     }
 
-    override fun call() {
+    override fun call(isLoud: Boolean) {
         if (!isInSight) {
             notices.notify(TURN_NOTICE_ID, turnNotice())
         }

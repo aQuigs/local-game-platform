@@ -1,12 +1,15 @@
 package com.sqftware.gamenight.iphone
 
+import android.content.res.Resources
 import com.sqftware.gamenight.LINK_SCHEME
+import com.sqftware.gamenight.R
 import com.sqftware.gamenight.gameNight
 import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.JournalFolder
 import com.sqftware.gamenight.platform.Updates
 import com.sqftware.gamenight.transport.lan.Browsers
 import com.sqftware.gamenight.transport.lan.LanNeighborhood
+import com.sqftware.gamenight.wordsFor
 import kotlinx.io.files.Path
 import platform.Foundation.NSHomeDirectory
 import platform.UIKit.UIDevice
@@ -17,16 +20,16 @@ internal object PhoneNight {
 
     private val speaker = Speaker()
 
-    val cues = PhoneCues(speaker)
+    val cues = PhoneCues(speaker, yourTurn = Resources.getString(R.string.table_your_turn))
     val music = phoneMusic(speaker, own = cues.playsMusic)
-    val scanner = NoScanner
+    val scanner = CameraScanner
     val gravity = PhoneGravity()
 
     val model = gameNight(
         LanNeighborhood(BonjourDirectory(), PhoneNetwork(), browsers = Browsers(GamePictures.withPieces, AppMedia, "com.sqftware.gamenight", LINK_SCHEME)),
         NoInternet,
         phoneName = UIDevice.currentDevice.name,
-        PhonePresence(),
+        PhonePresence(Resources::wordsFor),
         TestFlight,
         store = ::Preferences,
         journals = { JournalFolder(Path(kept, it)) },

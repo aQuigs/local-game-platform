@@ -12,19 +12,13 @@ private const val TABLE = "table"
 private const val TURN = "turn"
 
 /** What the device shows while the app is kept at a table and out of sight. A touch on it brings the app back as it was left. */
-fun Context.tableNotice(stay: Stay): Notification {
-    val said = when (stay) {
-        Stay.Hosting -> getString(R.string.presence_hosting)
-        is Stay.Visiting -> getString(R.string.presence_visiting, resources.wordsFor(stay.table).table)
-    }
-
+fun Context.tableNotice(stay: Stay): Notification =
     // Low, so that sitting down at a table makes no sound and nothing pops up
-    return notice(NotificationChannel(TABLE, getString(R.string.presence_channel), NotificationManager.IMPORTANCE_LOW), said)
+    notice(NotificationChannel(TABLE, getString(R.string.presence_channel), NotificationManager.IMPORTANCE_LOW), resources.wordsFor(stay))
         .setOngoing(true)
         // At once: Android otherwise holds a service's notice back for its first ten seconds
         .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         .build()
-}
 
 /** What pops up over whatever else the player is doing when it is their turn. */
 fun Context.turnNotice(): Notification {
