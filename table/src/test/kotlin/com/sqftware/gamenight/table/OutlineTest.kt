@@ -17,10 +17,10 @@ class OutlineTest {
 
     @Test
     fun whatIsAtTheFootOfABoardIsAtItsLeftAQuarterLater() {
-        assertEquals(Point(0, 500), Point(500, 1_000).turned(1))
-        assertEquals(Point(500, 0), Point(500, 1_000).turned(2))
-        assertEquals(0f, corner.turned(1).far(150f, 200f))
-        assertEquals(corner.corners, corner.turned(4).corners)
+        assertEquals(Point(0, 500), Point(500, 1_000).turned(1, sides = 4))
+        assertEquals(Point(500, 0), Point(500, 1_000).turned(2, sides = 4))
+        assertEquals(0f, corner.turned(1, sides = 4).far(150f, 200f))
+        assertEquals(corner.corners, corner.turned(4, sides = 4).corners)
     }
 
     @Test

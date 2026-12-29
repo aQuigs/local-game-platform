@@ -6,10 +6,14 @@ import { OUTLINES } from './outlines.js';
 // How wide a board is in what its outlines are told in, which start from the upper left corner of the square at its foot
 const WIDE = 1000;
 
-const turn = ([x, y], quarters) => Array.from({ length: quarters }).reduce(([across, down]) => [WIDE - down, across], [x, y]);
+function turn([x, y], angle) {
+    const [across, down] = [x - WIDE / 2, y - WIDE / 2];
 
-/** The corners of the space of a `board` that has this `name`, once that is `turned` so many quarters clockwise, if its outline is known. */
-export const cornersOf = (board, name, turned = 0) => OUTLINES[board]?.[name]?.map((corner) => turn(corner, turned));
+    return [across * Math.cos(angle) - down * Math.sin(angle), across * Math.sin(angle) + down * Math.cos(angle)].map((from) => Math.round(WIDE / 2 + from));
+}
+
+/** The corners of the space of a `board` that has this `name`, once that is `turned` so many of its sides clockwise, if its outline is known. */
+export const cornersOf = (board, name, turned = 0) => OUTLINES[board]?.[name]?.map((corner) => turn(corner, 2 * Math.PI * turned / PRINTED[board].sides));
 
 /** How much higher than wide a board is. */
 const above = (board) => (PRINTED[board].rows / PRINTED[board].columns - 1) * WIDE;
@@ -38,12 +42,13 @@ export function farFromSpace(space, clientX, clientY) {
     })) * width / WIDE;
 }
 
-/** What is printed on a `board`, `turned` so many quarters clockwise, with all but the spaces that are `lit` dimmed if there are any, each by its corners before that. */
-export function litPrint(board, turned, lit) {
+/** What is printed on a `board`, `turned` so many of its sides clockwise, with all but the spaces that are `lit` dimmed if there are any, and those that the last move `moved` a piece from or to tinted, each by its corners before that. */
+export function litPrint(board, turned, lit, moved) {
     const high = WIDE + above(board);
-    const around = lit.map((corners) => `M${corners.join(' ')}Z`).join('');
+    const [around, last] = [lit, moved].map((spaces) => spaces.map((corners) => `M${corners.join(' ')}Z`).join(''));
     const drawn = (looks, d) => h('svg', { class: looks, viewBox: `0 ${-above(board)} ${WIDE} ${high}` }, h('path', { d }));
 
-    return h('div', { class: 'ground', 'aria-hidden': 'true', style: `rotate: ${turned * 90}deg; transform-origin: 50% ${100 - 50 * WIDE / high}%` },
-        around && [drawn('unlit', `M0 ${-above(board)}H${WIDE}V${WIDE}H0Z${around}`), drawn('wash', around)]);
+    return h('div', { class: 'ground', 'aria-hidden': 'true' },
+        h('div', { style: `rotate: ${turned * 360 / PRINTED[board].sides}deg; transform-origin: 50% ${100 - 50 * WIDE / high}%` },
+            last && drawn('last', last), around && [drawn('unlit', `M0 ${-above(board)}H${WIDE}V${WIDE}H0Z${around}`), drawn('wash', around)]));
 }

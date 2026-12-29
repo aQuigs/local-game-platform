@@ -815,7 +815,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .squares .cell.won::before { background: radial-gradient(var(--gold), #e6b95c4d), var(--mark); opacity: 1; animation: plain .35s; }
 .squares .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33), var(--mark); opacity: 1; animation: plain .2s; }
 @keyframes plain { from, to { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; } }
-.squares .cell.can::after { z-index: 1; border-radius: 50%; inset: 8%; box-shadow: 0 0 0 1px #000b, inset 0 0 0 1px #000b; }
+:is(.squares, .squared) .cell.can::after { z-index: 1; border-radius: 50%; inset: 8%; box-shadow: 0 0 0 1px #000b, inset 0 0 0 1px #000b; }
 .cell.won:not(.framed) .card { animation: hop .45s calc(.35s + var(--column) / var(--wide) * 60ms) 2; }
 @keyframes hop { 50% { translate: 0 -30%; } }
 @media (prefers-reduced-motion: reduce) { .cell.won .card, .holes .slot.won::after { animation: none; } }
@@ -879,13 +879,18 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .board.field { --tall: 1; --fill: .98; border-color: #4a5878; background: url(field.webp) 0 0 / 100% 100%; }
 /* A board whose spaces are lit and clicked as they are printed, as the app's Outlined.kt has it, each by what lies over all pieces for that */
 .board.board.outlined { position: relative; isolation: isolate; background: none; }
-.ground, .ground svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ground { background: var(--picture) 0 0 / 100% 100%; }
+.ground, .ground :is(div, svg) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Or the page would scroll to the corners of a board that is turned by less than a quarter */
+.ground { overflow: hidden; }
+.ground > div { background: var(--picture) 0 0 / 100% 100%; }
 .ground .unlit { fill: #06140d57; fill-rule: evenodd; mask: var(--picture) 0 0 / 100% 100%; }
+.ground .last { fill: #ffd21f99; }
 .ground .wash { fill: #ffd54a26; stroke: #ffe9a8; stroke-width: max(var(--card) * .4, 1px); stroke-linejoin: round; }
 .ground .wash path { vector-effect: non-scaling-stroke; }
 .outlined .cell { pointer-events: none; }
-.outlined .cell.can::after { content: none; }
+.outlined:not(.squared) .cell.can::after { content: none; }
+/* A piece there is smaller than its square */
+.squared .cell.can::after { inset: 0; }
 .outlined button.cell .card { pointer-events: auto; }
 .outlined .cell .card.man { --ring: none; }
 .outlined .space { position: absolute; z-index: 3; pointer-events: auto; touch-action: none; }
@@ -1728,7 +1733,7 @@ button.slideboard { cursor: pointer; }
     @media (max-height: 700px) {
         --rest: 281px;
         &:has(.slides) { --rest: 232px; }
-        &:has(.tsuro) { --rest: 303px; }
+        &:has(.tsuro, .chess_for_three) { --rest: 303px; }
         /* With no cards and one line for the other player, all the room there is */
         &:has(.battleship, .ocean_grid) { --rest: 248px; }
         &:has(.shelves, .shelf_sets) { --rest: 308px; }
@@ -2419,16 +2424,17 @@ button.strewn .card { pointer-events: auto; }
 .on-card > .slot > .card.whole { --ring: none; box-shadow: none; }
 .on-card > .slot > .card.empty { visibility: hidden; }
 /* Laid down, as a king is that has lost */
-.card.carved:is(.WHITE, .BLACK) { transition: rotate .35s .5s ease-in; }
-.card.carved:is(.WHITE, .BLACK).dim { opacity: 1; rotate: 90deg; }
+.card.carved:not(.X, .O) { transition: rotate .35s .5s ease-in; }
+.card.carved:not(.X, .O).dim { opacity: 1; rotate: 90deg; }
 /* As the symbols of carved.svg are painted */
-.squares .carved:is(.WHITE, .BLACK) { --fill: .94; }
+.squares .carved:not(.X, .O) { --fill: .94; }
 .card:is(.carved, .coin, .spoon), :is(.coins, .spoons) .card.empty, .stack .deep .card.carved { height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
 .card.spoon { border-radius: 20%; }
 /* In line with the middle of the cards beside it */
 .pile.spoons { margin-block: calc(var(--card) * .2); }
 .carved svg { display: block; width: 100%; height: 100%; overflow: visible; fill: url(#ivory); stroke: #5c4a26; stroke-width: 1.8; stroke-linejoin: round; filter: drop-shadow(.02em .12em .08em #000a); --shine: #8f7a4e; }
 .carved.BLACK svg { fill: url(#ebony); stroke: #000; --shine: #b5adaa; }
+.carved.RED svg { fill: url(#cherry); stroke: #350407; --shine: #eba9a4; }
 .carved.X svg { fill: url(#sapphire); stroke: #0c2a55; --shine: #fff8; }
 .carved.O svg { fill: url(#coral); stroke: #56100b; --shine: #fff8; }
 .shine { fill: none; stroke: var(--shine); stroke-width: 4; stroke-linecap: round; }

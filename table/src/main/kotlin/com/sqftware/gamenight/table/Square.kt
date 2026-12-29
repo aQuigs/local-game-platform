@@ -63,4 +63,4 @@ fun <T> T.reached(beside: (T) -> List<T>): Set<T> {
 }
 
 /** The square a player would call this, such as "c4". */
-fun square(name: String) = Square(name[0].lowercaseChar() - 'a', name[1].digitToInt() - 1)
+fun square(name: String) = Square(name[0].lowercaseChar() - 'a', name.drop(1).toInt() - 1)

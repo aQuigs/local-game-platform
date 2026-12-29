@@ -59,7 +59,7 @@ private fun DarkTowerState.facing(viewer: Seat) = world.bands[viewer]?.kingdom?.
  * turn as soon as the tower is down, rather than all of the board for a moment.
  */
 private fun DarkTowerState.closely(viewer: Seat): PilePlace.Cell? = when (phase) {
-    is Phase.Stepping if viewer == turn -> PrintedBoard.DARKTOWER.closeTo((inReach(viewer) + phase.from).flatMap { it.center.turned(facing(viewer)).run { listOf(standing(), around()) } })
+    is Phase.Stepping if viewer == turn -> PrintedBoard.DARKTOWER.closeTo((inReach(viewer) + phase.from).flatMap { it.center.turned(facing(viewer), PrintedBoard.DARKTOWER.sides).run { listOf(standing(), around()) } })
     is Phase.Showing if isAlone && !isTowerOut -> passed().closely(viewer)
     else -> null
 }
@@ -82,7 +82,7 @@ private fun DarkTowerState.held() = world.bands.mapNotNull { (seat, band) ->
 
 /** Only what holds something, or can be gone to, is there, and for every seat alike: whoever watches would keep what only some have as all of them last saw it. */
 private fun DarkTowerState.board(viewer: Seat): List<PileView> {
-    fun Point.seen() = turned(facing(viewer))
+    fun Point.seen() = turned(facing(viewer), PrintedBoard.DARKTOWER.sides)
 
     val flags = world.bands.values.map { it.home }.map { home -> pile(PileId("${home.title} flag"), home.flag.name, listOf(home.flag), checkNotNull(Realm.space(Place.CITADEL, home).flag).seen().standing()) }
     val waiting = listOf(pile(den, dragon.name, listOf(dragon), denCell)).filter { world.dragon == null }

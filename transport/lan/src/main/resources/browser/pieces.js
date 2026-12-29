@@ -724,7 +724,7 @@ export const LOOKS = {
     TRIOMINO: { draw: drawTriomino, pile: 'racked triominoes', pick: 'Pick a tile', isRacked: true, spoken: ({ first, second, third }) => `${first}-${second}-${third}` },
     CHECKER: { draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
     MARK: { draw: drawMark, pile: '', spoken: ({ sign }) => sign },
-    CHESSMAN: { draw: drawChessman, pile: '', pick: 'Click a piece', spoken: ({ color, role }) => `${color} ${role}` },
+    CHESSMAN: { draw: drawChessman, pile: '', isInSquare: true, pick: 'Click a piece', spoken: ({ color, role }) => `${color} ${role}` },
     BLOCK: { draw: drawBlock, pile: '', pick: 'Click a block', spoken: ({ color, isTall, number }) => `${isTall ? 'tall ' : ''}${{ WHITE: 'light', BLACK: 'dark' }[color] ?? color.toLowerCase()} block${number ? ` numbered ${number}` : ''}` },
     FLAP: { draw: drawFlap, pile: '', turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
     PORTRAIT: { draw: drawPortrait, pile: '', pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },

@@ -55,17 +55,23 @@ internal class Outlines(private val spaces: Map<PileId, Outline>, private val si
     }
 }
 
-/** The [print] of a board, so many quarters [turned], with those of its spaces that are [lit] and the one that a piece is [aimed] at. The line around each is so wide. */
+/** The [print] of a board, [turned] so many of its sides, with those of its spaces that are [lit], those that the last move [moved] a piece from or to, and the one that a piece is [aimed] at. The line around each is so wide. */
 @Composable
-internal fun LitPrint(print: PrintedBoard, turned: Int, outlines: Outlines, lit: List<PileId>, aimed: () -> PileId?, line: Dp) {
+internal fun LitPrint(print: PrintedBoard, turned: Int, outlines: Outlines, lit: List<PileId>, moved: List<PileId>, aimed: () -> PileId?, line: Dp) {
     val around = remember(outlines, lit) { outlines.around(lit) }
+    val last = remember(outlines, moved) { outlines.around(moved) }
+    val tint = Moved.copy(alpha = 0.6f)
 
     Box(
         Modifier.fillMaxSize().drawWithContent {
-            if (lit.isEmpty()) return@drawWithContent drawContent()
+            if (lit.isEmpty()) {
+                drawContent()
+                return@drawWithContent drawPath(last, tint)
+            }
 
             drawContext.canvas.withSaveLayer(size.toRect(), Paint()) {
                 drawContent()
+                drawPath(last, tint)
                 clipPath(around, ClipOp.Difference) { drawRect(Dim, blendMode = BlendMode.SrcAtop) }
             }
             drawPath(around, Wash)
@@ -75,7 +81,7 @@ internal fun LitPrint(print: PrintedBoard, turned: Int, outlines: Outlines, lit:
     ) {
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                rotationZ = turned * 90f
+                rotationZ = turned * 360f / print.sides
                 transformOrigin = TransformOrigin(0.5f, 1 - size.width / size.height / 2)
             }.pictured(print, emptySet()),
         )

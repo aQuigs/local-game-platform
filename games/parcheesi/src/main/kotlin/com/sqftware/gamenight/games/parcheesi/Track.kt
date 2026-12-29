@@ -9,7 +9,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.cellAt
-import com.sqftware.gamenight.table.outlines
+import com.sqftware.gamenight.table.outline
 import kotlin.math.roundToInt
 
 /** Where a pawn is, as it counts from its own ENTER space: that is 0, the [LAST] of the track is where its red path turns off, and it is in [START] before it enters. */
@@ -60,7 +60,7 @@ internal enum class Side {
 
 /** Where a space is on the board turned so many quarters, and as wide and as tall as a pawn with its shadow at least. */
 internal fun PileId.place(turned: Int): PilePlace.Cell {
-    val corners = PrintedBoard.PARCHEESI.outlines.getValue(name).turned(turned).corners
+    val corners = PrintedBoard.PARCHEESI.outline(name, turned).corners
     val (left, right) = corners.minOf { it.x } to corners.maxOf { it.x }
     val (top, bottom) = corners.minOf { it.y } to corners.maxOf { it.y }
 
