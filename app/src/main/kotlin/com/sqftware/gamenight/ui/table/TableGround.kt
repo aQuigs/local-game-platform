@@ -60,23 +60,27 @@ fun List<RackPlace>.holding(hand: List<Piece?>, isLaying: Boolean = false, refil
 private const val RAISED_BY = 0.2f
 
 /**
- * A [hand] on a rack, or one that is handled, about which its pieces can be moved, and the [others] they go to, as they are [drawn]. What is dropped on
- * none of those is for [elsewhere]. What it is arranged to says too which of them were raised as they were moved.
+ * The whole table as it is [drawn], with the [hand] and whatever else pieces are dragged [from], and those they go [to]. What is dropped on none of these is
+ * for [elsewhere]. The pieces of a hand on a rack, or one that is handled, can be moved about it, and [onArrange] is told where to, and which of them were
+ * raised as they were moved. Along what [isScrolled], a finger only scrolls that.
  */
-class RackGround(
-    private val hand: Spot,
-    private val others: List<PileView>,
+class TableGround(
+    private val hand: Spot?,
+    private val from: List<PileView>,
+    private val to: List<PileView>,
     private val elsewhere: PileId?,
     private val touches: Map<PileId, Touch>,
     private val drawn: Drawn,
+    private val isScrolled: (PileId) -> Boolean,
     private val onArrange: (positions: List<Int>, raised: List<Int>) -> Unit,
 ) : DragGround {
-    private val held = hand.shown.map { PiecePlace(hand.pile.id, it) }
+    private val isArranged = hand != null && (hand.isKept || hand.handling != null)
+    private val held = hand?.run { shown.map { PiecePlace(pile.id, it) } }.orEmpty()
 
     /** Over a board, whose cells are smaller than a finger, if there is room for that under it. */
     override val lift: Offset by lazy {
-        val board = others.filter { it.place is PilePlace.Cell }.mapNotNull { drawn.piles[it.id]?.box?.bottom }.maxOrNull() ?: Float.MAX_VALUE
-        val under = (drawn.piles[hand.pile.id]?.box?.bottom ?: 0f) - board
+        val board = to.filter { it.place is PilePlace.Cell }.mapNotNull { drawn.piles[it.id]?.box?.bottom }.maxOrNull() ?: Float.MAX_VALUE
+        val under = (hand?.let { drawn.piles[it.pile.id] }?.box?.bottom ?: 0f) - board
 
         Offset(0f, -under.coerceIn(0f, held.firstNotNullOfOrNull { drawn[it] }?.high ?: 0f))
     }
@@ -84,37 +88,46 @@ class RackGround(
     private val Offset.inRoot get() = this + drawn.corner
 
     override fun pieceAt(at: Offset): PiecePlace? =
-        (held + others.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }).lastOrNull { drawn[it]?.box?.contains(at.inRoot) == true }
+        (held + from.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }).lastOrNull { drawn[it]?.contains(at.inRoot) == true }
+
+    override fun isDraggedOff(piece: PiecePlace, by: Offset): Boolean = !isScrolled(piece.pile) || abs(by.y) > abs(by.x)
+
+    override fun apart(pile: PileId): Float = if (!isArranged && (if (pile == hand?.pile?.id) !hand.isAllFace else from.any { it.id == pile && it.kind.isCard })) PEEK else 1f
 
     override fun pileAt(at: Offset, from: PiecePlace, by: Offset): PileId? {
         val point = at.inRoot
         // A slip is no drag
-        if (drawn[from]?.box?.contains(point) == true) return from.pile
+        if (drawn[from]?.contains(point) == true) return from.pile
 
-        // Or a little over it, by a hand that was only to move along it
-        val rack = drawn.piles[hand.pile.id]?.box
-        val over = held.firstNotNullOfOrNull { drawn[it] }?.run { high / 2 } ?: 0f
-        if (rack != null && point.x in rack.left..rack.right && point.y > rack.top - over) return hand.pile.id
+        if (from in held && !isArranged) {
+            // Back among the rest, by where it is seen rather than the finger under it
+            if (held.any { drawn[it]?.contains(point + lift) == true }) return null
+        } else if (hand != null) {
+            // Or a little over it, by a hand that was only to move along it
+            val rack = drawn.piles[hand.pile.id]?.box
+            val over = held.firstNotNullOfOrNull { drawn[it] }?.takeIf { isArranged }?.run { high / 2 } ?: 0f
+            if (rack != null && point.x in rack.left..rack.right && point.y > rack.top - over) return hand.pile.id
+        }
 
         // A chain among others goes on from its last piece, and has no place of its own
-        val lies = others.mapNotNull { pile -> (if (pile.isAmongOthers) drawn[PiecePlace(pile.id, pile.pieces.lastIndex)] else drawn.piles[pile.id])?.let { pile.id to it } }.toMap()
+        val lies = to.mapNotNull { pile -> (if (pile.isAmongOthers) drawn[PiecePlace(pile.id, pile.pieces.lastIndex)] else drawn.piles[pile.id])?.let { pile.id to it } }.toMap()
         fun far(pile: PileId) = lies.getValue(pile).box.run { distanceTo(point + lift) / height }
         // Those that lie over each other by their middles
         val near = lies.keys.filter { far(it) < NEAR }.sortedWith(compareBy(::far, { (lies.getValue(it).middle - point - lift).getDistance() }))
 
         // Between two, it is for the one it can join
-        return near.firstOrNull { touches[it] is Touch.Whole } ?: near.firstOrNull() ?: elsewhere ?: hand.pile.id.takeIf { hand.handling != null || from !in held }
+        return near.firstOrNull(touches::takesPick) ?: near.firstOrNull() ?: elsewhere ?: hand?.pile?.id?.takeIf { if (from in held) hand.handling != null else hand.isKept }
     }
 
-    override fun inOrder(pile: PileId, positions: Set<Int>): List<Int> = if (pile == hand.pile.id) hand.shown.filter(positions::contains) else positions.sorted()
+    override fun inOrder(pile: PileId, positions: Set<Int>): List<Int> = if (pile == hand?.pile?.id) hand.shown.filter(positions::contains) else positions.sorted()
 
-    override fun canArrange(piece: PiecePlace): Boolean = piece in held
+    override fun canArrange(piece: PiecePlace): Boolean = isArranged && piece in held
 
     /** To the place that the one that was dragged is nearest to. */
     override fun arrange(positions: List<Int>, held: Int, by: Offset) {
         val (moved, others) = this.held.partition { it.position in positions }
-        val dragged = PiecePlace(hand.pile.id, held)
-        val was = drawn[dragged].takeIf { dragged in this.held } ?: return
+        val dragged = this.held.firstOrNull { it.position == held } ?: return
+        val was = drawn[dragged] ?: return
         val nearest = this.held.indices.minBy { place -> drawn[this.held[place]]?.let { abs(it.middle.x - was.middle.x - by.x) } ?: Float.MAX_VALUE }
         val index = (nearest - moved.indexOf(dragged)).coerceAtLeast(0)
 

@@ -103,7 +103,7 @@ function draw(pen) {
     put(pen, 'springbar', [BAR_AT[0], WALL + bar + BAR_AT[1], BAR_AT[2], BAR_AT[3]]);
     if (coilEnd > coilTop) put(pen, 'springcoil', [COIL[0], coilTop, COIL[1], coilEnd - coilTop]);
     if (discs[held]) ring(discs[held], .12, HELD);
-    discs.forEach((each, index) => each && looks(index)[0] === 'picked' && ring(each, .06, PICKED));
+    discs.forEach((each, index) => each && looks(index)[0]?.startsWith('picked') && ring(each, .06, PICKED));
     put(pen, 'springtray', TRAY, 2, 1, 1);
 
     for (const { spot, size, at: [x, y], high, heading, time, far } of flying) {

@@ -10,7 +10,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.boundsOf
 import com.sqftware.gamenight.change
+import com.sqftware.gamenight.drag
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Move
@@ -44,7 +46,7 @@ class SquareTileTest {
     private fun laying(position: Int, turn: Int) = Move.Play(hand, listOf(position), square, word = "Lay it", turn = turn)
 
     private val tiles = listOf(0, 1).map { Token(TokenSheet.TSUROTILES.picture(it), "Tile $it") }
-    private val moves = listOf(0, 1).flatMap { position -> listOf(0, 90, 180, 270).map { laying(position, it) } }
+    private var moves: List<Move> = listOf(0, 1).flatMap { position -> listOf(0, 90, 180, 270).map { laying(position, it) } }
 
     private fun table(held: List<Token> = tiles, laid: List<Token> = emptyList(), offered: Int = 0, isAhead: Boolean = false): TableUi {
         val view = TableView(
@@ -63,6 +65,31 @@ class SquareTileTest {
     private fun show() = compose.show { GameTable(ui, onMove = { _, move -> played += move }) }
 
     private fun onSquare() = compose.onAllNodesWithTag(pieceTag(square, 0), useUnmergedTree = true).fetchSemanticsNodes().size
+
+    @Test
+    fun aTileDraggedToItsSquareLiesThereAsATapOnItHasItLie() {
+        show()
+
+        compose.drag(compose.boundsOf(pieceTag(hand, 0)).center, compose.boundsOf(pileTag(square)).center)
+        assertEquals(1, onSquare())
+        assertEquals("only by its button", emptyList<Move>(), played)
+
+        compose.onNodeWithText("Lay it").performClick()
+        assertEquals("as it was, rather than turned", listOf<Move>(laying(0, turn = 0)), played)
+    }
+
+    @Test
+    fun aTileOfAHandTradesPlacesWithOneOnTheBoardEitherWay() {
+        val swap = Move.Swap(hand, 1, square, 0)
+        moves = listOf(swap)
+        ui = table(laid = listOf(Token(TokenSheet.TSUROTILES.picture(2), "Theirs")))
+        show()
+        val (mine, theirs) = listOf(pieceTag(hand, 1), pieceTag(square, 0)).map { compose.boundsOf(it).center }
+
+        compose.drag(mine, theirs)
+        compose.drag(theirs, mine)
+        assertEquals(listOf<Move>(swap, swap), played)
+    }
 
     @Test
     fun aTilePickedLiesOnItsSquareAndIsLaidOnlyByItsButton() {

@@ -94,7 +94,7 @@ function listed(words, touch) {
         const [x, y] = [starts[Math.floor(at / rows(rule))], LIST.y + at % rows(rule) * rule];
         const [looks = '', onclick] = touch(at);
 
-        return h('g', { class: `word ${looks}`, 'data-key': text, onclick, ...(onclick && { role: 'button', 'aria-label': text, 'aria-pressed': `${looks === 'picked'}` }) },
+        return h('g', { class: `word ${looks}`, 'data-key': text, onclick, ...(onclick && { role: 'button', 'aria-label': text, 'aria-pressed': `${looks.startsWith('picked')}` }) },
             h('rect', { x: x - BESIDE * size, y: y - ABOVE * size, width: (text.length * PITCH + BESIDE) * size, height: rule, rx: 1 }),
             letters(text, x, y, size, isCrossed && 'STRUCK'));
     });

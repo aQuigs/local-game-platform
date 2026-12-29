@@ -196,8 +196,15 @@ class Drawn(var view: TableView? = null) {
     /** What was last on its way, with the way to rest of all that was rolled. */
     var flight: Flight? = null
 
-    /** The pieces that are dragged about all of it. */
+    /** The pieces that are dragged about all of it, and those about its board alone. */
     val drag = Drag()
+    internal var onBoard: Drag? = null
+
+    /** The hand here that a finger scrolls as it goes along it, if there is one. */
+    internal var scrolling: PileId? = null
+
+    /** Whether pieces of [pile] are on their way to where they are dropped. */
+    fun isDragging(pile: PileId): Boolean = listOf(drag, onBoard).any { it?.pile == pile && !it.isDropped }
 
     /** What is on its way to be paid, whatever else has changed since it left. */
     val thrown = mutableStateListOf<Passing>()
@@ -212,8 +219,9 @@ class Drawn(var view: TableView? = null) {
     /** Where a piece that is dragged has got to, beside any others. */
     fun dragged(place: PiecePlace): Lie? {
         val lie = cards[place].takeIf { drag.holds(place) } ?: return null
+        val apart = drag.apart ?: return lie.copy(middle = lie.middle + drag.by)
         val held = cards[place.copy(position = drag.held)] ?: lie
-        val along = drag.positions.indexOf(place.position) - drag.positions.indexOf(drag.held)
+        val along = (drag.positions.indexOf(place.position) - drag.positions.indexOf(drag.held)) * apart
 
         return lie.copy(middle = held.middle + drag.by + Offset(lie.wide * along, 0f))
     }
@@ -546,7 +554,12 @@ private fun Dragged(drawn: Drawn, view: TableView) {
         pile.kind.look.Face(
             over?.turned?.get(position) ?: pile.pieces.getOrNull(position),
             with(LocalDensity.current) { ((cell?.high ?: high) / pile.kind.look.aspect).toDp() },
-            Modifier.graphicsLayer { (cell ?: drawn.dragged(place))?.let { centerOn(it.middle - drawn.corner) } }.then(if (cell == null) Modifier else Modifier.ringed(Ring, touchable, corner = 0.dp, shape = over.cut)),
+            Modifier.graphicsLayer {
+                (cell ?: drawn.dragged(place))?.let {
+                    centerOn(it.middle - drawn.corner)
+                    rotationZ = it.turn
+                }
+            }.then(if (cell == null) Modifier else Modifier.ringed(Ring, touchable, corner = 0.dp, shape = over.cut)),
             speaks = false,
             dimmed = false,
             step = 0,

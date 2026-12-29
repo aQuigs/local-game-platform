@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.ui.HideAmongRecentApps
+import com.sqftware.gamenight.ui.pieces.look
 
 /**
  * A seat as the table shows it. [here] is a seat played on this device, whose piles can be touched, and [away] one whose
@@ -76,8 +77,8 @@ internal fun List<SeatUi>.inTurnFrom(near: SeatUi): List<SeatUi> = dropWhile { i
 
 /** How a pile answers a touch. */
 sealed interface Touch {
-    /** The whole pile is touched, to make the one move that can mean, or to lift it. One that [isRinged] shows that it can be, and what is picked goes to one that [takesPick]. */
-    class Whole(val lifted: Boolean = false, val isRinged: Boolean = true, val takesPick: Boolean = false, val onTouch: () -> Unit) : Touch
+    /** The whole pile is touched, to make the one move that can mean, or to pick all that it [lifts]. One that [isRinged] shows that it can be, and what is picked goes to one that [takesPick]. */
+    class Whole(val lifted: Boolean = false, val isRinged: Boolean = true, val takesPick: Boolean = false, val lifts: List<Int> = emptyList(), val onTouch: () -> Unit) : Touch
 
     /** Its pieces are touched one by one, each picked or put back as the [offer] to [seat] allows. */
     class Pieces(val offer: Offer, val seat: Seat? = null, val onTouch: (position: Int) -> Unit) : Touch
@@ -85,6 +86,9 @@ sealed interface Touch {
 
 /** Whether each piece is only touched by itself, as each of a supply is, and each card that is spread out. */
 internal val PileView.isApart get() = layout == PileLayout.SUPPLY || layout == PileLayout.SPREAD && kind.isCard
+
+/** Whether what is picked goes to [pile]. */
+internal fun Map<PileId, Touch>.takesPick(pile: PileId): Boolean = (this[pile] as? Touch.Whole)?.takesPick == true
 
 /** The piece of [pile] that moves, where the whole of its cell is touched for it: its top one, unless it is spread out. */
 fun Touch?.mover(pile: PileView): Int? =
@@ -105,6 +109,9 @@ class Touches(
 ) {
     val inPlace: Map<PileId, Move.Say> = offers.values.flatMap { it.inPlace.toList() }.toMap()
 
+    /** Whether pieces of this [cell] of a board go off that too, and so are dragged about all of the table. */
+    fun leave(cell: PileView): Boolean = cell.kind.look.rack != null || offers.values.any { cell.id in it.leaving }
+
     /** What is tried on [pile]. */
     fun tried(pile: PileId): Preview? = offers.values.firstNotNullOfOrNull { offer -> offer.tried?.takeIf { it.play.to == pile } }
 
@@ -120,7 +127,7 @@ class Touches(
 fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     val picked = remember { mutableStateMapOf<Seat, Pick>() }
     val chosen = ui.chosen ?: remember { mutableStateMapOf<Seat, Move>() }
-    val drag = LocalFlight.current.drawn.drag
+    val drawn = LocalFlight.current.drawn
     // The table each seat last played a pick on, which is gone on the next, or once its moves are offered anew: a try refused again changes nothing else.
     // Where there are always more of it, as of a color of peg, it would otherwise stay picked
     val spent = remember { mutableMapOf<Seat, Pair<TableView, Int?>>() }
@@ -164,7 +171,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
                 when {
                     aside == null -> offer(seat).run {
                         // One that is dragged is only picked: where it is dropped says whether it goes
-                        val made = swap(pile, position) ?: turning(pile, position) ?: playing(pile, position).takeUnless { it is Move.Play && drag.pile == pile && !drag.isDropped }
+                        val made = swap(pile, position) ?: turning(pile, position) ?: playing(pile, position).takeUnless { it is Move.Play && drawn.isDragging(pile) }
                         if (made == null) pick(seat) { touch(pile, position) } else if (isLive(made)) make(seat, made)
                     }
                     // Touched again, a piece that is set aside is put back, until its turn has come: then that makes its move, as the button for it does
@@ -179,7 +186,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
         val lifts = offer.lifting.map { pile ->
             val isLifted = offer.pick?.from == pile
 
-            pile to Touch.Whole(isLifted, isRinged = offer.showsMoves || isLifted) { pick(seat) { lift(pile) } }
+            pile to Touch.Whole(isLifted, isRinged = offer.showsMoves || isLifted, lifts = ui.view.pile(pile)?.pieces.orEmpty().indices.toList()) { pick(seat) { lift(pile) } }
         }
         val typed = offer.typed?.touched.orEmpty().filterKeys(offer.touches::containsKey).map { (pile, move) ->
             pile to Touch.Whole(lifted = move.text.length < offer.typed?.text.orEmpty().length) { offer(seat).typed?.touched?.get(pile)?.let { chosen[seat] = it } }

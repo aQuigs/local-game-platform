@@ -17,7 +17,7 @@ internal fun lessons(rules: Rules) = listOf(
         title = "New armies",
     ),
     Lesson(
-        "Then attack as often as you like. Tap a territory of yours with two or more armies, and one it borders or has a line to.${if (rules[Risk.fortieth]) " As on the 40th Anniversary map, East Africa and the Middle East don't border each other." else ""} " +
+        "Then attack as often as you like. Tap a territory of yours with two or more armies, and one it borders or has a line to, or drag from one to the other.${if (rules[Risk.fortieth]) " As on the 40th Anniversary map, East Africa and the Middle East don't border each other." else ""} " +
             "You roll up to three dice, or fewer if you tap them first, and the defender up to two.${if (rules[Risk.defense]) " They pick how many after seeing yours." else ""} Your highest is compared with theirs, then the next highest. Each time the lower one loses an army, and you lose ties.",
         title = "Attacking",
         shows = battle,

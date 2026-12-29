@@ -450,8 +450,8 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val canTouch = offer?.canTouch(pile.id, position) == true
     val isCarried = offer?.pick?.let { it.from == pile.id && position in pile.carried(it.positions) } == true
     val isAside = LocalPremoves.current.holds(PiecePlace(pile.id, position))
-    // Which lies where it goes already, and only its place is here
-    val isTried = offer?.tried != null && isCarried
+    // Which lies where it goes already, and only its place is here, but for as long as a finger has it
+    val isTried = offer?.tried != null && isCarried && !LocalFlight.current.drawn.isDragging(pile.id)
     // One that takes up all of its place would cover what is above it
     val lift = if (isTried || !isCarried && !isAside || pile.kind.look.isFilling) 0.dp else if (pile.isFilled) Ring else liftOf(width)
     val lean = pile.lean(position)

@@ -33,6 +33,9 @@ class Drag {
     var held: Int = 0
         private set
     var positions: List<Int> by mutableStateOf(emptyList())
+
+    /** How far apart several of them are held, in widths of one, or none as they lay. */
+    var apart: Float? = 1f
     var by: Offset by mutableStateOf(Offset.Zero)
     var isDropped: Boolean by mutableStateOf(false)
 
@@ -72,6 +75,12 @@ interface DragGround {
     /** Where a piece [from] its place is dropped, having been dragged so far [by]. */
     fun pileAt(at: Offset, from: PiecePlace, by: Offset): PileId?
 
+    /** Whether a finger that has gone so far [by] on [piece] drags it, rather than scrolls what that lies in. */
+    fun isDraggedOff(piece: PiecePlace, by: Offset): Boolean = true
+
+    /** How far apart several pieces of [pile] are held, in widths of one. */
+    fun apart(pile: PileId): Float = 1f
+
     /** What a tap was on that slid from [start] to [end] and no farther, if that is not for the piece there. */
     fun slidOn(start: Offset, end: Offset): PileId? = null
 
@@ -84,6 +93,9 @@ interface DragGround {
     /** Moves the pieces at [positions] of such a pile, of which the one at [held] was dragged so far [by]. */
     fun arrange(positions: List<Int>, held: Int, by: Offset) = Unit
 }
+
+/** What a finger takes hold of, whether that [isPicked] already, the positions that then go [with] it, and what a touch on it does. */
+private class Grasp(val isPicked: Boolean, val with: Collection<Int>, val onTouch: () -> Unit)
 
 /** What is picked from any of these. */
 private val Map<PileId, Touch>.pick get() = values.firstNotNullOfOrNull { (it as? Touch.Pieces)?.offer?.pick }
@@ -108,6 +120,7 @@ internal fun Modifier.followingStrays(drawn: Drawn) = pointerInput(drawn) {
 fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch>): Modifier {
     val lies by rememberUpdatedState(ground)
     val now by rememberUpdatedState(touches)
+    val premoves by rememberUpdatedState(LocalPremoves.current)
 
     // Not read as the table is drawn, which would be drawn anew for it
     LaunchedEffect(drag) {
@@ -128,10 +141,26 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             val down = awaitFirstDown(requireUnconsumed = false)
             drag.under = lies.pieceAt(down.position)
             val canArrange = lies.canArrange(drag.under ?: return@awaitEachGesture)
-            fun touch() = drag.under?.let { from -> (now[from.pile] as? Touch.Pieces)?.takeIf { it.offer.canTouch(from.pile, from.position) } }
+
+            fun grasp(): Grasp? {
+                val from = drag.under ?: return null
+
+                return when (val touch = now[from.pile]) {
+                    is Touch.Whole -> if (touch.lifts.isEmpty()) null else Grasp(touch.lifted, touch.lifts, touch.onTouch)
+                    is Touch.Pieces -> touch.offer.run {
+                        val isPicked = isPicked(from.pile, from.position)
+
+                        if (!canTouch(from.pile, from.position) || !canMove(from.pile, from.position) || premoves.holds(from)) null
+                        else Grasp(isPicked, (if (isPicked) pick else touch(from.pile, from.position))?.positions.orEmpty()) { touch.onTouch(from.position) }
+                    }
+                    null -> null
+                }
+            }
 
             // Until it can be, it may still be too soon
-            var last = awaitTouchSlopOrCancellation(down.id) { change, _ -> if (canArrange || touch() != null) change.consume() } ?: return@awaitEachGesture
+            var last = awaitTouchSlopOrCancellation(down.id) { change, _ ->
+                if ((canArrange || grasp() != null) && lies.isDraggedOff(drag.under ?: return@awaitTouchSlopOrCancellation, change.position - down.position)) change.consume()
+            } ?: return@awaitEachGesture
             var isTouched = false
             var hasPicked = false
             fun off() = (last.position - down.position).getDistance()
@@ -140,14 +169,15 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             fun pick() {
                 val from = drag.under
                 if (isTouched || from == null) return
-                val touch = touch() ?: return now.unpick(canGoTo = from.pile)
+                val grasp = grasp() ?: return now.unpick(canGoTo = from.pile)
 
                 isTouched = true
                 // Picked alone, rather than swapped at once with what is picked: where it is dropped says what it swaps with
-                if (touch.offer.swap(from.pile, from.position) != null) now.unpick()
-                hasPicked = !touch.offer.isPicked(from.pile, from.position)
-                drag.positions = lies.inOrder(from.pile, setOf(from.position) + (if (hasPicked) touch.offer.touch(from.pile, from.position) else touch.offer.pick)?.positions.orEmpty())
-                if (hasPicked) touch.onTouch(from.position)
+                if ((now[from.pile] as? Touch.Pieces)?.offer?.swap(from.pile, from.position) != null) now.unpick()
+                hasPicked = !grasp.isPicked
+                drag.apart = lies.apart(from.pile).takeIf { now[from.pile] is Touch.Pieces }
+                drag.positions = lies.inOrder(from.pile, setOf(from.position) + grasp.with)
+                if (hasPicked) grasp.onTouch()
             }
 
             drag.pickUp(drag.under ?: return@awaitEachGesture)
@@ -160,7 +190,7 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
                     drag.by += change.positionChange()
                     last = change
                     farthest = maxOf(farthest, off())
-                    drag.over = drag.under?.let { lies.pileAt(last.position, it, drag.by) }?.takeIf { isTouched && (now[it] as? Touch.Whole)?.takesPick == true }
+                    drag.over = drag.under?.let { lies.pileAt(last.position, it, drag.by) }?.takeIf { isTouched && now.takesPick(it) }
                     change.consume()
                 }
             } catch (cancelled: CancellationException) {
@@ -173,7 +203,7 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             val hasSlid = farthest < viewConfiguration.minimumTouchTargetSize.width.toPx() / 2
             val by = drag.by + end - last.position
             val on = if (isDropped) lies.slidOn(down.position, end).takeIf { hasSlid } ?: lies.pileAt(end, from, by) else null
-            val onto = lies.pieceAt(end)?.takeIf { it.pile == on }?.position
+            val onto = listOf(end + lies.lift, end).firstNotNullOfOrNull { at -> lies.pieceAt(at)?.takeIf { it.pile == on } }?.position
             // What else is picked is not what was dragged
             val to: (() -> Unit)? = when (val found = now[on].takeIf { isTouched }) {
                 is Touch.Whole -> found.onTouch.takeIf { found.takesPick }
@@ -182,10 +212,15 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             }
 
             if (to == null) {
-                if (canArrange && on == from.pile) lies.arrange(drag.positions, from.position, by)
-                // Dropped where it was, it was only touched
-                if (hasPicked && (canArrange || on != from.pile)) touch()?.onTouch?.invoke(from.position)
+                val isHome = on == from.pile
+                val offer = (now[from.pile] as? Touch.Pieces)?.offer
+                val plays = offer?.playing(from.pile, from.position) != null
+                if (canArrange && isHome) lies.arrange(drag.positions, from.position, by)
+                // Only what is still picked, as others may have come or gone since
+                if (hasPicked && (if (isHome) canArrange || plays && !hasSlid else offer?.isPending != true)) grasp()?.takeIf { it.isPicked }?.onTouch?.invoke()
                 drag.putBack()
+                // A slip does what the tap would have, which plays nothing that is still dragged
+                if (isTouched && isHome && hasSlid && !canArrange && (plays || !hasPicked)) grasp()?.onTouch?.invoke()
             } else {
                 drag.isDropped = true
                 to()

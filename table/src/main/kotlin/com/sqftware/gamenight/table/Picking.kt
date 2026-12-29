@@ -210,6 +210,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     val picks: Boolean = sources.isNotEmpty()
 
+    /** The cells of a board with a piece that goes to a pile off it, or trades places with one there. */
+    val leaving: Set<PileId> = (plays.filter { it.to !in cells }.map { it.from } + swaps.filter { (it.from in cells) != (it.with in cells) }.flatMap { listOf(it.from, it.with) }).filterTo(mutableSetOf()) { it in cells }
+
     /** Whether the pile touched for this [move] shows that it can be. One to draw from always does, unless a hand is played from before it draws: whether that has what fits is for its player to see. */
     fun shows(move: Move): Boolean = showsMoves || move is Move.Flip && (move.to !in sources || move.to !in sorted.spread) || pointedOut.any { it.covers(move) }
 
@@ -228,7 +231,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val touchesPiles: Boolean = lifts.isNotEmpty() || pressed.size < takes.size
 
     /** What its pile says is picked already. */
-    private val preset: Pick? = sorted.picked.firstOrNull { pick -> playsFrom[pick.from].orEmpty().any { pick in it } }
+    private val preset: Pick? = sorted.picked.firstOrNull { it.itsPlays.isNotEmpty() }
 
     /** The pieces that every play is of are picked already, on a board where a touch means nothing else, or where they lie in no hand and all there is to do is to say where they go. Not what a supply would sell for a word, which would then be bought by a slip. */
     private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies && (it.word == null || view.pile(it.from)?.layout != PileLayout.SUPPLY) }?.let { Pick(it.from, it.positions, piles[it.from].orEmpty()) }?.takeIf { pick ->
@@ -263,6 +266,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /** That, where its player may turn its piece, which lies there already, for them alone. */
     val tried: Preview? = played?.takeIf { it.turn != null }?.let { Preview(it, pick?.among?.getOrNull(it.positions.single())?.turned(it.turn)) }
+
+    /** Whether what is picked stays so wherever it is dropped: it goes nowhere until more is picked with it, or is tried where it goes already. */
+    val isPending: Boolean get() = tried != null || ready.isEmpty() && pick?.itsPlays.orEmpty().isNotEmpty()
 
     /** What there is a word for doing with the piece picked, each by a button. One picked already has none until it is touched, or a button could do what nobody asked for. */
     val wanted: List<Move.PointAt> = pick?.takeIf { it.isTouched }?.places?.singleOrNull()?.let(pointedAt::get).orEmpty().filter { it.word != null }
@@ -311,7 +317,10 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     fun isPicked(pile: PileId, position: Int): Boolean = pick?.from == pile && position in pick.positions
 
     /** Whatever is picked now. */
-    fun canPlay(pile: PileId, position: Int): Boolean = staysPicked && isPicked(pile, position) || canKeep(pile, position) || playsOf(pile, position).isNotEmpty() || swapsOf(pile, position).isNotEmpty() || pointsAt(pile, position).isNotEmpty()
+    fun canPlay(pile: PileId, position: Int): Boolean = staysPicked && isPicked(pile, position) || canKeep(pile, position) || canMove(pile, position) || pointsAt(pile, position).isNotEmpty()
+
+    /** Whether it can go somewhere, or trade places, rather than only be pointed at or kept. */
+    fun canMove(pile: PileId, position: Int): Boolean = playsOf(pile, position).isNotEmpty() || swapsOf(pile, position).isNotEmpty()
 
     /** Whether those of a pile that no touch picks are shown apart from the others, as cards that can't be played are. Where pieces are only pointed at, the rest are there to be read. */
     fun dims(pile: PileId): Boolean = pointed.none { it.pile == pile }
@@ -370,8 +379,11 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
         }
     }
 
+    /** Those that it is all or some of. */
+    private val Pick.itsPlays get() = playsFrom[from].orEmpty().filter { this in it }
+
     /** Each way that its piece can be laid, in turn. */
-    private val Pick.ways get() = playsFrom[from].orEmpty().filter { this in it }.mapNotNull { it.turn }.distinct().sorted()
+    private val Pick.ways get() = itsPlays.mapNotNull { it.turn }.distinct().sorted()
 
     /** A piece that turns where it lies, which a word names. */
     private val Move.Flip.isTurn get() = to == from && word != null
