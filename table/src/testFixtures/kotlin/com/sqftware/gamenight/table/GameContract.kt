@@ -438,9 +438,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
         // Often enough, as each time makes several more matches
         val resigning = game.resigning?.takeIf { match.version % 7 == 0 } ?: return
         val first = match.mayResign.firstOrNull() ?: return
-        val others = resigning.stillIn(match.state, match.seats) - first
+        fun partners(seat: Seat) = match.snapshot(seat).view.partners
+        val others = resigning.stillIn(match.state, match.seats) - first - partners(first)
 
-        val left = match.resigning(listOf(first) + others.drop(1))
+        val left = match.resigning(listOf(first) + partners(first) + others.drop(1) - partners(others.first()))
         val waitedOn = left.outcome?.places?.first() ?: left.toAct
         assertTrue("$told: ${others.first()} is not left, but $waitedOn", others.first() in waitedOn)
     }
