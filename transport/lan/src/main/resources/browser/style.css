@@ -149,7 +149,7 @@ a { color: var(--gold); }
 @media (hover: none) { .sheet > .tabs { scrollbar-width: none; } }
 @media (prefers-reduced-motion: no-preference) { .sheet > .tabs { scroll-behavior: smooth; } }
 /* As tall as the open one alone, which the rest are swiped in beside, as shelves.js says how far down and how tall it all is meanwhile */
-.shelves { display: flex; align-items: flex-start; min-height: var(--room, 0); margin: 0 -28px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.gameshelves { display: flex; align-items: flex-start; min-height: var(--room, 0); margin: 0 -28px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .shelf { display: flex; flex: 0 0 100%; flex-direction: column; gap: 14px; min-width: 0; padding: 0 28px; scroll-snap-align: start; scroll-snap-stop: always; }
 .shelf[inert] { height: 0; translate: 0 var(--past, 0); }
 /* In view however many games there are over it */

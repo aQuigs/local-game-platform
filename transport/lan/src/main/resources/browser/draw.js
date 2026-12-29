@@ -211,7 +211,7 @@ function vote({ place, returning, chat }, browsing, act) {
     };
     const tabbed = () => [
         h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...categories].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => openShelf(() => act.list({ medium: kind })) }, CATEGORIES[kind] ?? 'Voted'))),
-        h('div', { class: 'shelves' }, [VOTED, ...categories].map(shelf)),
+        h('div', { class: 'gameshelves' }, [VOTED, ...categories].map(shelf)),
     ];
 
     return h('section', { class: 'sheet' },
