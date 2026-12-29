@@ -16,6 +16,9 @@ enum class Deck(
 
     /** Whether the file of its pictures is an SVG. */
     val isDrawn: Boolean = false,
+
+    /** How much of a card, from its top, is its name, which stays in view over what is to be read on its back. */
+    val head: Float = 0f,
 ) {
     PLAYING,
 
@@ -136,7 +139,7 @@ enum class Deck(
     KITTENS(back = ScannedCard(CardSet.EXPLODING_KITTENS, "back", "Card")),
 
     /** What sets of cards to finish, each by its name in poker over an example of it. */
-    GOALS(isAllFace = true, isDrawn = true),
+    GOALS(isAllFace = true, isDrawn = true, head = 43 / 140f),
 }
 
 enum class CardColor {

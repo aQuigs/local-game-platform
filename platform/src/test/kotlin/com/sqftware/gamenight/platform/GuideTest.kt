@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
@@ -39,6 +40,16 @@ class GuideTest {
         }
 
         assertEquals(listOf("Count down.", "Your turn: Count down. From 5 to 4."), game.guide(Rules.DEFAULT).howToPlay)
+    }
+
+    @Test
+    fun aGuideHasTheNotesOfItsCardsByTheirNames() {
+        val print = Print.entries.first()
+        val game = object : Game<Countdown.State> by Countdown {
+            override fun notes(rules: Rules) = mapOf(print to listOf("Aces don't count."))
+        }
+
+        assertEquals(mapOf(print.name to listOf("Aces don't count.")), game.guide(Rules.DEFAULT).notes)
     }
 
     @Test

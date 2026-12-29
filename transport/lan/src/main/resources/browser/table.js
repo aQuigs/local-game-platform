@@ -641,7 +641,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         return h('div', { class: 'wheel', style: style(room) }, [pile, ...around].map((each, at) => h('div', { style: style(lies[at]) }, spot(each))));
     }
 
-    const group = (piles, looks = '') => piles.length > 0 && h('div', { class: `group ${looks}` }, piles.map(wheel));
+    const group = (piles, looks = '') => piles.length > 0 && h('div', { class: `group ${looks}`, style: style({ across: Math.max(...piles.map(({ pieces, gaps = [] }) => pieces.length + gaps.length)) }) }, piles.map(wheel));
 
     /** What one player has, over their name unless that is said there already. */
     const owned = (drawn, name) => h('div', { class: 'owned' }, drawn, name && h('small', {}, name));

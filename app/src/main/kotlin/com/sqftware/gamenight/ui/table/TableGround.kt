@@ -62,7 +62,7 @@ private const val RAISED_BY = 0.2f
 /**
  * The whole table as it is [drawn], with the [hand] and whatever else pieces are dragged [from], and those they go [to]. What is dropped on none of these is
  * for [elsewhere]. The pieces of a hand on a rack, or one that is handled, can be moved about it, and [onArrange] is told where to, and which of them were
- * raised as they were moved. Along what [isScrolled], a finger only scrolls that.
+ * raised as they were moved. Along what [isScrolled], a finger only scrolls that, and while the table [isCovered] it reaches nothing.
  */
 class TableGround(
     private val hand: Spot?,
@@ -71,6 +71,7 @@ class TableGround(
     private val elsewhere: PileId?,
     private val touches: Map<PileId, Touch>,
     private val drawn: Drawn,
+    private val isCovered: () -> Boolean,
     private val isScrolled: (PileId) -> Boolean,
     private val onArrange: (positions: List<Int>, raised: List<Int>) -> Unit,
 ) : DragGround {
@@ -89,7 +90,7 @@ class TableGround(
 
     private val places get() = held + from.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
 
-    override fun pieceAt(at: Offset): PiecePlace? = places.lastOrNull { drawn[it]?.contains(at.inRoot) == true }
+    override fun pieceAt(at: Offset): PiecePlace? = places.lastOrNull { !isCovered() && drawn[it]?.contains(at.inRoot) == true }
 
     override fun nearest(at: Offset, wanted: (PiecePlace) -> Boolean): PiecePlace? = places.filter(wanted).minByOrNull { drawn[it]?.box?.distanceTo(at.inRoot) ?: Float.MAX_VALUE }
 

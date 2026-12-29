@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.faces
+import com.sqftware.gamenight.table.numeral
 import com.sqftware.gamenight.table.with
 import kotlin.math.abs
 import kotlinx.serialization.Serializable
@@ -63,6 +64,21 @@ enum class Goal(val says: String, private val print: Print, private val size: In
 
     /** How many cards a set of it has, where straights and flushes are so [long]. */
     fun size(long: Int): Int = if (this == STRAIGHT || this == FLUSH) long else size
+
+    /** What its card doesn't show, where straights and flushes are so [long]. */
+    fun notes(long: Int): List<String> = when (this) {
+        TWO_PAIR, THREE_PAIR -> listOf("Four of a kind counts as two pairs.")
+        THREE_OF_A_KIND -> listOf("Any three cards of the same rank.")
+        STRAIGHT -> listOf("Any mix of suits.", "An ace is low or high, never in the middle.")
+        FLUSH -> listOf("Any ${numeral(size(long))} cards of the same suit.")
+        FULL_HOUSE -> listOf("Three cards of one rank and two of another.")
+        SUITED_21 -> listOf("Three cards of one suit.", "J, Q and K are 10.", "An ace is 1 or 11.")
+        EIGHT_OF_ONE_COLOR -> listOf("All red or all black, in any mix of suits.")
+        FOUR_FACE_CARDS -> listOf("Any mix of J, Q and K.", "Aces don't count.")
+        SIX_EVENS -> listOf("Any mix of 2, 4, 6, 8 and 10.", "Face cards don't count.")
+        KICKER -> listOf("If nobody else is on a set, any set in this game works.", "If someone else plays one that works, you're knocked back.")
+        JUMP_AHEAD -> listOf("You still have to do that goal again at the end.", "This has to be one of your first three goals.", "If your final goal is Kicker, a set for Kicker works.")
+    }
 
     /** The positions of every set of it in [held], where straights and flushes are so [long]. */
     fun among(held: List<Card>, long: Int): List<List<Int>> = sets(held, size(long))

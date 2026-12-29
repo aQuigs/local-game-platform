@@ -316,6 +316,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         handled = shown.handled,
                         onHandle = { seat, change -> links.first { it.seat == seat }.handle(change) },
                         chosen = chosen.takeUnless { isReplay },
+                        notes = guide.notes,
                     ),
                     onMove = { seat, move ->
                         val link = links.first { it.seat == seat }
@@ -351,7 +352,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 )
             }
 
-            if (isReplay) Rewatching(onEnd = { lastMove?.stop() })
+            if (isReplay) EndedByTouch(stringResource(R.string.table_replay_end)) { lastMove?.stop() }
 
             hold?.let { Held(it, players, onGoOn = (role as? Role.Host)?.onGoOn, onPause = { leaving = true }) }
 

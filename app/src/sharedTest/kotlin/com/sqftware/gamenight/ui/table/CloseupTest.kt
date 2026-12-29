@@ -7,18 +7,24 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.catan.Catan
 import com.sqftware.gamenight.games.chess.Chess
+import com.sqftware.gamenight.games.kickback.Kickback
 import com.sqftware.gamenight.games.risk.Risk
 import com.sqftware.gamenight.pixels
+import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
@@ -26,6 +32,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
@@ -34,6 +41,7 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Triomino
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.faces
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -227,6 +235,84 @@ class CloseupTest {
 
         letGo()
         hold(boundsOf(pileTag(down.first().id)).center)
+        assertFalse(isLarge)
+    }
+
+    /** Two goals of one's own, which can trade places where they are [movable], and nothing can be done with otherwise. */
+    private fun showGoals(movable: Boolean) {
+        val goals = PileId("goals", table.me)
+        val pile = PileView(goals, "Goals", PileLayout.ROW, listOf(Print.FLUSH, Print.SUITED_21).faces, PilePlace.InMiddle, deck = Deck.GOALS)
+        val view = table.view("7H 8S").run { copy(piles = piles + pile) }
+
+        ui = ui(view, listOf(Move.Swap(goals, 0, goals, 1)).filter { movable }).copy(notes = Kickback.guide(Rules.DEFAULT).notes)
+        showTable()
+    }
+
+    private val goal get() = card(PileId("goals", table.me))
+    private val isTurned get() = compose.shows(hasContentDescription("Any five cards of the same suit."))
+
+    private fun tap(at: Offset) {
+        compose.onRoot().performTouchInput { click(at) }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun aTapTurnsACardOverToItsNoteUntilTheNextTap() {
+        showGoals(movable = false)
+
+        tap(goal)
+        assertTrue(isLarge && isTurned)
+
+        tap(goal)
+        assertFalse(isLarge)
+        assertEquals(emptyList<Move>(), played)
+    }
+
+    @Test
+    fun aCardThatATapMovesIsHeldToReadItsNote() {
+        showGoals(movable = true)
+
+        tap(goal)
+        assertFalse(isLarge)
+
+        hold(goal)
+        letGo()
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        assertTrue("it can be read without a finger over it", isLarge && isTurned)
+    }
+
+    @Test
+    fun aSwipeOverACardThatIsUpPutsItBackAndMovesNothing() {
+        showGoals(movable = true)
+        hold(goal)
+        letGo()
+        assertTrue(isLarge)
+
+        val other = card(PileId("goals", table.me), 1)
+        compose.onRoot().performTouchInput { swipe(goal, other) }
+        compose.waitForIdle()
+
+        assertFalse(isLarge)
+        assertEquals(emptyList<Move>(), played)
+    }
+
+    @Test
+    fun aCardThatIsDraggedAwayIsNotLeftUp() {
+        showGoals(movable = true)
+
+        hold(goal)
+        moveTo(goal + Offset(200f, 0f))
+        letGo()
+        assertFalse(isLarge)
+    }
+
+    @Test
+    fun aCardWithoutANoteDoesNothingAtATap() {
+        showGoals(movable = false)
+
+        tap(card(table.up()))
         assertFalse(isLarge)
     }
 }

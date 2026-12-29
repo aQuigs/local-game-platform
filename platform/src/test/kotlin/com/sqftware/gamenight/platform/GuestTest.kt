@@ -129,13 +129,14 @@ class GuestTest {
         val worths = List(100) { Worth("C\n" + "x".repeat(100), " D\u2028 ", PieceKind.DIE, List(50) { Die(1) }) }
         visiting()
 
-        host.send(seated.copy(guide = Guide(List(100) { "Play\n" + "z".repeat(5_000) }, rules + List(100) { rules.first() }, worths)).written())
+        host.send(seated.copy(guide = Guide(List(100) { "Play\n" + "z".repeat(5_000) }, rules + List(100) { rules.first() }, worths, notes = mapOf("FLUSH" to List(9) { "One\n" + "s".repeat(200) }))).written())
 
         val guide = guest.visit.first { it.place != null }.place!!.guide
         assertEquals(List(60) { "Play" + "z".repeat(996) }, guide.howToPlay)
         assertEquals(60, guide.rules.size)
         assertEquals(listOf(HouseRule.Switch("A" + "x".repeat(79), on = true), HouseRule.Pick("B", "y".repeat(24))), guide.rules.take(2))
         assertEquals(List(60) { Worth("C" + "x".repeat(79), "D", PieceKind.DIE, List(6) { Die(1) }) }, guide.worths)
+        assertEquals(mapOf("FLUSH" to List(3) { "One" + "s".repeat(67) }), guide.notes)
     }
 
     @Test

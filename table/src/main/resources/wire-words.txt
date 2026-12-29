@@ -699,3 +699,4 @@
 298 SoldierRole CANNON
 298 token.picture 73000 73001 73002 73003
 299 PrintedBoard STRATEGO_LAKE_FOR_THREE STRATEGO_LAKE_FOR_FOUR
+300 Guide notes:map<String,list<String>>=

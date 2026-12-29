@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -34,7 +35,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
-import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.countRemembering
 import com.sqftware.gamenight.table.endTurn
@@ -136,6 +136,8 @@ object Kickback : CardGame<KickbackState> {
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
+    override fun notes(rules: Rules) = Goal.entries.associate { it.card(rules.long) to it.notes(rules.long) }
+
     val deck = PileId("deck")
     val discard = PileId("discard")
 
@@ -216,7 +218,13 @@ object Kickback : CardGame<KickbackState> {
     }
 
     override fun view(state: KickbackState, seat: Seat): TableView = with(state) {
-        super.view(state, seat).run { copy(piles = piles.map { if (it.id == hand(seat)) it.copy(tellsSize = true) else it } + everyone.map { goalsOf(it, isOwn = it == seat) } + listOfNotNull(offerTo(seat)), ask = ask(seat), holdsTaps = !isDrawingOn) }
+        super.view(state, seat).run {
+            val dealt = piles.map { if (it.id == hand(seat)) it.copy(tellsSize = true) else it }
+            // Until the goals are chosen, they have the room of all that nobody can play from or to yet
+            val inPlay = if (isOrdering) dealt.filter { it.id.seat != null } else dealt
+
+            copy(piles = inPlay + everyone.map { goalsOf(it, isOwn = it == seat) } + listOfNotNull(offerTo(seat)), ask = ask(seat), holdsTaps = !isDrawingOn)
+        }
     }
 
     /**
@@ -310,8 +318,8 @@ object Kickback : CardGame<KickbackState> {
     override val stats: Stats<KickbackState> = Stats(
         sum("Players knocked back") { seat -> if (this.seat == seat) before.everyone.count { gained(it) < 0 } else 0 },
         sum("Goals lost") { seat -> maxOf(0, -gained(seat)) },
-        atTheEnd("Current goal at the end") { seat -> progress[seat.index].run { if (isDone) null else finished + 1 } },
         countRemembering("Turns with two or more goals finished") { seat, earlier -> earlier.takeLastWhile { it.before.turn == seat }.sumOf { it.gained(seat) }.let { it < 2 && it + gained(seat) >= 2 } },
+        rounds = Rounds("turn", label = "Goals finished after each turn", points = { state -> state.everyone.associate { setOf(it) to state.progress[it.index].finished } }) { after.turn != before.turn },
     )
 
     private fun Change<KickbackState>.gained(seat: Seat) = added { it.progress[seat.index].finished }

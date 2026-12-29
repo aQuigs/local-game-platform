@@ -28,11 +28,11 @@ import com.sqftware.gamenight.ui.MarkSize
 /** The way to see the last move again, by a touch on its mark, which is grayed unless it [isLive], and whether that [isOn] now. */
 class Again(val isOn: Boolean, val isLive: Boolean, val onTouch: () -> Unit)
 
-/** What lies over a table that shows the last move again, where any touch, or a way back, [ends][onEnd] that and does nothing else. */
+/** What lies over all of something that is only looked at for a while, where any touch, or a way back, [ends][onEnd] that and does nothing else. It is [called] so aloud. */
 @Composable
-internal fun Rewatching(onEnd: () -> Unit) {
+internal fun EndedByTouch(called: String, onEnd: () -> Unit) {
     BackHandler(onBack = onEnd)
-    Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClickLabel = stringResource(R.string.table_replay_end), onClick = onEnd))
+    Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClickLabel = called, onClick = onEnd))
 }
 
 /** Says that the table shows the last move again, where its marks are at any other time: [isUpright], by the icon of its mark, as words would lie over the table. */

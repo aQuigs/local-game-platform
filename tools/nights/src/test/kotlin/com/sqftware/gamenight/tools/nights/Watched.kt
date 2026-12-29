@@ -190,6 +190,8 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
 
     override fun howToPlay(rules: Rules) = game.howToPlay(rules)
 
+    override fun notes(rules: Rules) = game.notes(rules)
+
     override fun start(players: Int, rules: Rules, seed: Long): Step<S> {
         deal?.putAway()
         val deal = Deal(game, players, rules).also { this.deal = it }

@@ -269,7 +269,7 @@ function drawDeckCard(pile, card, looks, onclick) {
     const { print, sign, color = '' } = card ?? {};
     const name = !card ? 'face-down card' : spokenPrint(card)?.toLowerCase() ?? spokenSign(card);
 
-    return h(onclick ? 'button' : 'div', { class: `card printed ${color} ${looks}`, onclick, 'aria-label': name, ...followed(pile, card && name) },
+    return h(onclick ? 'button' : 'div', { class: `card printed ${color} ${looks}`, onclick, 'aria-label': name, ...followed(pile, card && name), 'data-print': print },
         PRINTS[deck] ? printed(deck, print) : [color && picture(`${deck}_${color}_GROUND`), picture(`${deck}_${card ? numbered(card) : 'BACK'}${color && sign.startsWith('WILD') ? '_NAMED' : ''}`), color && picture(`${deck}_${color}`)],
     );
 }
