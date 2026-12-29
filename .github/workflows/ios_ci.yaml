@@ -1,4 +1,4 @@
-# Builds the shared code for iOS and runs its tests in the iPhone Simulator, which takes a Mac with Xcode.
+# Compiles the shared code for iOS, and runs its tests in the iPhone Simulator, which takes a Mac with Xcode.
 name: ios-ci
 on:
   push:
@@ -11,6 +11,37 @@ concurrency:
   # Only the default branch's run saves the cache every branch reads, so the next merge must not cut it short.
   cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}
 jobs:
+  # Without the wait for a Mac, since what fails is mostly a call to something that iOS lacks
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=2000
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Find Kotlin's version
+        id: version
+        run: sed -n 's/^kotlin = "\(.*\)"/kotlin=\1/p' gradle/libs.versions.toml >> "$GITHUB_OUTPUT"
+
+      - name: Keep Kotlin's iOS compiler
+        uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-linux-${{ steps.version.outputs.kotlin }}
+
+      - name: Compile everything for iOS
+        run: ./gradlew :iphone:compileKotlinIosSimulatorArm64
+
   simulator:
     runs-on: macos-26
     timeout-minutes: 60
