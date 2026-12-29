@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 
 /** One end of a line with no network under it: what this end sends, the other receives, and it [keeps] what it sent. */
 class TestLine internal constructor(private val outgoing: Channel<String>, private val arriving: Channel<String>, private val keeps: Boolean) : Connection {
@@ -121,6 +122,9 @@ fun CoroutineScope.join(
 
     return TestGuest(guest, hostEnd, guestEnd, serving, visiting)
 }
+
+/** What happens by itself in a game happens as a test's time goes by. */
+val TestScope.paced get() = Pace { pause, next -> backgroundScope.launch { delay(pause); next() } }
 
 /** The host's own line to a game, once one is dealt that [fits]. */
 suspend fun Room.hostLink(fits: (SeatLink) -> Boolean = { true }): SeatLink =

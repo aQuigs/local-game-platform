@@ -97,7 +97,8 @@ internal class HostedMatch(
     private data class State(
         val match: Match<*>, val hold: Hold? = null, val results: Results? = null, val handled: Map<Seat, Handling> = emptyMap(), val told: Map<Seat, Handling> = handled, val replaysFrom: Map<Seat?, Int>, val replaysAt: Duration = Duration.ZERO,
     ) {
-        fun handledFor(seat: Seat?) = told + handled.filterKeys { it == seat }
+        /** What [seat] is shown, but for any time that runs. */
+        fun seenBy(seat: Seat?) = match.seenBy(seat).copy(results = results, handled = told + handled.filterKeys { it == seat }, replaysFrom = replaysFrom[seat], replaysAt = replaysAt)
     }
 
     // Only under the lock
@@ -134,10 +135,10 @@ internal class HostedMatch(
     private var starter: Seat? = null
 
     // One for every seat played on this device, which see it together
-    private val lastMove = LastMove(clock)
+    private val lastMove = LastMove(clock, ::lately)
 
     val links: List<SeatLink> = match.seats.map { seat ->
-        object : SeatLink by link(seat, { it.snapshot(seat) }) {
+        object : SeatLink by link(seat) {
             override fun play(move: Move, seen: Int) = play(seat, move, seen, after = null)
 
             override fun use(feature: Feature) = use(seat, feature)
@@ -151,16 +152,16 @@ internal class HostedMatch(
     }
 
     /** For anyone at the table without a seat, who makes no moves. */
-    val watching: SeatLink = link(seat = null, Match<*>::watching)
+    val watching: SeatLink = link(seat = null)
 
-    private fun link(seat: Seat?, snapshot: (Match<*>) -> Snapshot) = object : SeatLink {
-        private val views = state.map { it.match }.distinctUntilChanged().map { snapshot(it).view }
+    private fun link(seat: Seat?) = object : SeatLink {
+        private val views = state.map { it.match }.distinctUntilChanged().map { it.seenBy(seat).view }
 
         override val seat = seat
         override val log = changes.lines
         override val snapshots = state.map { now ->
-            val (match, hold, results) = now
-            val seen = snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results, handled = now.handledFor(seat), replaysFrom = now.replaysFrom[seat], replaysAt = now.replaysAt)
+            val (match, hold) = now
+            val seen = now.seenBy(seat).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) })
 
             match.isRace to seen.held(hold)
         }.distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }.onEach { if (seat != null) sent.update { all -> all + (seat to it.version) } }
@@ -175,6 +176,9 @@ internal class HostedMatch(
         override fun play(move: Move, seen: Int) = Unit
     }
 
+    /** As [LastMoves.lately]. */
+    fun lately(seat: Seat?): List<Snapshot> = synchronized(lock) { lastMoves.lately(seat) }
+
     /**
      * Where [seen] came by itself, or nobody can act on it, as while the match goes on by itself, when it was made, for a guest to show it at
      * the pace it was. Never in a race, since a seat would be slower to it than its line makes it.
@@ -188,6 +192,7 @@ internal class HostedMatch(
         synchronized(lock) {
             match.watching
             reconsider()
+            lastMoves.shows(state.value::seenBy)
             runTimer()
             goOnward()
         }
@@ -380,6 +385,7 @@ internal class HostedMatch(
         lastMoves.took(step, before, next, shown)
         val isOver = next.outcome != null
         reconsider(next, if (isOver && !next.areResultsSlow) resultsOf(next) else null)
+        lastMoves.shows(state.value::seenBy)
         // They belong to no one line, and the game is over without them
         if (isOver && next.areResultsSlow) {
             CoroutineScope(Dispatchers.Default).launch {

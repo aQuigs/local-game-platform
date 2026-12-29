@@ -24,9 +24,9 @@ export class LastMove {
         [this.#changed, this.#now, this.#later] = [changed, now, later];
     }
 
-    /** What the table shows where `showing` is what the host has it show. */
-    over(showing) {
-        this.#keep(showing);
+    /** What the table shows where it is to be `showing` that, which may be ahead of what the `host` has it show. */
+    over(showing, host = showing) {
+        this.#keep(showing && host);
         if (showing !== this.#asked[0] || this.#again !== this.#asked[1]) this.#asked = [showing, this.#again, this.#shown(showing)];
 
         return this.#asked[2];
@@ -57,6 +57,18 @@ export class LastMove {
 
         this.#times += 1;
         this.#go(first, this.#now() + WAITING);
+    }
+
+    /** Takes in what the page `missed` of a `match`, as over a line that was slow or down, which may leave a move to see again where there was none. */
+    fillIn(match, missed) {
+        const last = this.#kept.at(-1);
+        if (match !== last?.match) return;
+
+        // Anything newer is still to be shown, which may end what is being played
+        const others = missed.filter(({ version }) => version < last.version && this.#kept.every((one) => one.version !== version));
+        this.#kept = [...this.#kept, ...others].sort((one, other) => one.version - other.version);
+        this.#asked = [];
+        this.#changed();
     }
 
     /** Goes back to what the table now shows, with nothing seen or heard on its way there. */
@@ -112,7 +124,7 @@ export class LastMove {
 
         const isOffered = showing.offeredSince > last?.offeredSince && showing.moves.some((move) => !isResigning(move));
         if (showing.hold || isOffered || (showing.places && last && !last.places)) this.#again = undefined;
-        if (showing.unsure || (this.#kept.length && showing.version <= last.version)) return;
+        if (this.#kept.length && showing.version <= last.version) return;
 
         this.#kept.push(showing);
         // What is being played goes on to whatever has come since

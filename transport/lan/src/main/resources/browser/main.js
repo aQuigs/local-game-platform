@@ -165,13 +165,13 @@ const pileOf = (key) => line.state.showing?.view.piles.find(({ id }) => keyOf(id
 
 lookClosely(isRace, pileOf);
 
-const line = new Line(changed, drawn);
+const line = new Line(changed, drawn, (match, missed) => lastMove.fillIn(match, missed));
 
 overviews(line);
 const lastMove = new LastMove(changed);
 
 /** What the host has the table show, or else the last move as it is played again, which is only for this page to see. */
-const onTable = () => lastMove.over(line.state.showing);
+const onTable = () => lastMove.over(line.state.showing, line.shown);
 
 let picked = null;
 // Whether that has been played. Where there are always more of it, as of a color of peg, it would otherwise stay picked
