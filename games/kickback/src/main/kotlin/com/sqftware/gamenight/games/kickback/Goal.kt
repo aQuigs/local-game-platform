@@ -81,7 +81,7 @@ enum class Goal(val says: String, private val print: Print, private val size: In
         FOUR_FACE_CARDS -> listOf("Any mix of J, Q and K.", "Aces don't count.")
         SIX_EVENS -> listOf("Any mix of 2, 4, 6, 8 and 10.", "Face cards don't count.")
         KICKER -> listOf("If nobody else is on a set, any set in this game works.", "If someone else plays one that works, you're knocked back.", "This can't be your first goal.")
-        JUMP_AHEAD -> listOf("You still have to do that goal again at the end.", "This has to be ${earlyOf(toFinish)}.", "If your final goal is Kicker, a set for Kicker works.")
+        JUMP_AHEAD -> listOf("You still have to do that goal again at the end.", "This has to be ${earlyOf(toFinish)}.")
     }
 
     /** The positions of every set of it in [held], where straights and flushes are so [long]. */
