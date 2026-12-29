@@ -88,8 +88,11 @@ class TableGround(
 
     private val Offset.inRoot get() = this + drawn.corner
 
-    override fun pieceAt(at: Offset): PiecePlace? =
-        (held + from.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }).lastOrNull { !isCovered() && drawn[it]?.contains(at.inRoot) == true }
+    private val places get() = held + from.flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
+
+    override fun pieceAt(at: Offset): PiecePlace? = places.lastOrNull { !isCovered() && drawn[it]?.contains(at.inRoot) == true }
+
+    override fun nearest(at: Offset, wanted: (PiecePlace) -> Boolean): PiecePlace? = places.filter(wanted).minByOrNull { drawn[it]?.box?.distanceTo(at.inRoot) ?: Float.MAX_VALUE }
 
     override fun isDraggedOff(piece: PiecePlace, by: Offset): Boolean = !isScrolled(piece.pile) || abs(by.y) > abs(by.x)
 

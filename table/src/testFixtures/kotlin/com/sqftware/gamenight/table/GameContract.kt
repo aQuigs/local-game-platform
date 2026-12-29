@@ -766,7 +766,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 else -> pile.name
             }
             val way = if (offered.moves.first { it.covers(move) } is Move.Arrange) "Arrange" else "${move::class.simpleName} ${move.piles.joinToString(" to ", transform = ::nameOf)}"
-            heldBack[way] = heldBack[way] != false && isBorneOut
+            // What stays where it came from as well, or lay where it goes already, would be seen to go or come and then not to have
+            val hasMoved = move.piles.all { after.snapshot(seat).view.pile(it)?.pieces != offered.view.pile(it)?.pieces }
+            heldBack[way] = heldBack[way] != false && isBorneOut && hasMoved
         }
     }
 

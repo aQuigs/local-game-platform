@@ -223,7 +223,11 @@ class KickbackTest {
 
     private fun KickbackState.making(seat: Seat, move: Move) = Kickback.making(this, seat, move)
 
-    private fun pick(seat: Seat, at: Int) = Move.PointAt(offer(seat), at)
+    private fun pick(seat: Seat, at: Int) = Move.Play(offer(seat), listOf(at), goals(seat), word = "Pick")
+
+    /** By touching the one [at] that place on offer, which stays there, or by moving it from its place among the goals of [seat]. */
+    private fun putBack(seat: Seat, at: Int) = Move.PointAt(offer(seat), at)
+    private fun movedBack(seat: Seat, at: Int) = Move.Play(goals(seat), listOf(at), offer(seat), word = "Put back")
 
     /** What [seat] is told, and whether it can say that it is ready. */
     private fun KickbackState.toldToOrder(seat: Seat) = Kickback.view(this, seat).ask to (Kickback.ready in moves(seat))
@@ -255,25 +259,36 @@ class KickbackTest {
     fun eachPicksTwoOfThoseOnOfferAndMayPutThemBack() {
         val start = start(3)
         val offered = start.progress[1].left
-        fun KickbackState.picks() = moves(b).filterIsInstance<Move.PointAt>()
+        fun KickbackState.picks() = moves(b).filterNot { it is Move.Swap || it is Move.Say }
         assertEquals("Pick 2 more goals" to false, start.toldToOrder(b))
-        assertEquals("nothing is put in order until it has them all", List(4) { pick(b, it) }, start.moves(b))
+        assertEquals(List(4) { pick(b, it) }, start.picks())
 
         val one = start.making(b, pick(b, 1))
         assertEquals("Pick 1 more goal" to false, one.toldToOrder(b))
         assertEquals(start.shared + offered[1], one.progress[1].order)
-        assertEquals("one more, or none", List(4) { pick(b, it) }, one.picks())
+        assertEquals("one more, or none", listOf(pick(b, 0), putBack(b, 1), pick(b, 2), pick(b, 3), movedBack(b, 3)), one.picks())
 
         val both = one.making(b, pick(b, 0))
         assertEquals(start.shared + offered[1] + offered[0], both.progress[1].order)
-        assertEquals("it has enough, but may put either back", listOf(pick(b, 0), pick(b, 1)), both.picks())
-        assertEquals(10, both.moves(b).count { it is Move.Swap })
+        assertEquals("it has enough, but may put either back", listOf(putBack(b, 0), putBack(b, 1), movedBack(b, 3), movedBack(b, 4)), both.picks())
 
-        val back = both.making(b, pick(b, 1))
+        val back = both.making(b, putBack(b, 1))
         assertEquals("Pick 1 more goal" to false, back.toldToOrder(b))
         assertEquals(start.shared + offered[0], back.progress[1].order)
-        assertEquals(start.progress[1], back.making(b, pick(b, 0)).progress[1].run { copy(left = left.sorted()) })
+        assertEquals("either way", back, both.making(b, movedBack(b, 3)))
+        assertEquals(start.progress[1], back.making(b, putBack(b, 0)).progress[1].run { copy(left = left.sorted()) })
         assertEquals(start.progress[0], back.progress[0])
+    }
+
+    @Test
+    fun goalsCanBePutInOrderBeforeAllArePicked() {
+        val start = start(3)
+        fun KickbackState.swaps() = moves(b).count { it is Move.Swap }
+        assertEquals(listOf(3, 6, 10), listOf(start, start.making(b, pick(b, 1)), start.making(b, pick(b, 1)).making(b, pick(b, 0))).map { it.swaps() })
+
+        val swapped = start.making(b, Move.Swap(goals(b), 0, goals(b), 2))
+        assertEquals("Pick 2 more goals" to false, swapped.toldToOrder(b))
+        assertEquals(start.shared.reversed(), swapped.progress[1].order)
     }
 
     @Test

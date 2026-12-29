@@ -123,11 +123,16 @@ object Kickback : CardGame<KickbackState> {
     /** For each set that knocks anyone back. */
     private const val BONUS = 2
     private const val PLAY = "Play set"
+    private const val PICK = "Pick"
+    private const val PUT_BACK = "Put back"
 
     private val required = Tag("Required")
     private val optional = Tag("Optional", Dye.WHITE)
     private val picked = Tag("✓ Picked", Dye.YELLOW)
     private val ownPick = Tag("Your pick", Dye.YELLOW)
+
+    /** Not of a goal that is picked or put back, as it stays on offer all along. */
+    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || view.pile(move.from)?.deck != Deck.GOALS
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -250,6 +255,7 @@ object Kickback : CardGame<KickbackState> {
             offer(seat), "On offer", PileLayout.ROW, offered.map { it.card(rules.long) }.faces, PilePlace.InMiddle, deck = Deck.GOALS,
             faded = offered.indices.filterNot { mayToggle(offered[it]) }.toSet(),
             tags = offered.indices.associateWith { if (offered[it] in order) picked else optional },
+            playsAtTouch = true,
         )
     }
 
@@ -367,14 +373,17 @@ object Kickback : CardGame<KickbackState> {
     /** Low to high, so that what is played lies in order. */
     private fun Table.inOrder(seat: Seat) = sorted(hand(seat)) { it.rank.ordinal }
 
-    /** Any one on offer that [seat] may pick, until it has enough, or put back. */
+    /** Any one on offer that [seat] may pick, until it has enough, or put back by touching that again or by moving it back from its own. */
     private fun KickbackState.picks(seat: Seat): List<Choice<KickbackState>> = progress[seat.index].run {
-        offered(seat).withIndex().filter { (_, goal) -> mayToggle(goal) }.map { (at, goal) -> Move.PointAt(offer(seat), at).then { going(seat, toggling(goal)) } }
+        fun Move.toggles(goal: Goal) = then { going(seat, toggling(goal)) }
+        val offered = offered(seat)
+
+        offered.withIndex().filter { (_, goal) -> mayToggle(goal) }.map { (at, goal) -> (if (goal in order) Move.PointAt(offer(seat), at) else Move.Play(offer(seat), listOf(at), goals(seat), word = PICK)).toggles(goal) } +
+            order.withIndex().filter { (_, goal) -> goal in offered }.map { (at, goal) -> Move.Play(goals(seat), listOf(at), offer(seat), word = PUT_BACK).toggles(goal) }
     }
 
-    /** Only once it has them all, so that until then the goals on offer alone are ringed. */
     private fun KickbackState.swaps(seat: Seat): List<Choice<KickbackState>> = progress[seat.index].run {
-        if (!isFull) emptyList() else order.indices.toList().choose(2).map { (one, other) -> Move.Swap(goals(seat), one, goals(seat), other).then { going(seat, swapped(one, other)) } }
+        order.indices.toList().choose(2).map { (one, other) -> Move.Swap(goals(seat), one, goals(seat), other).then { going(seat, swapped(one, other)) } }
     }
 
     private fun KickbackState.going(seat: Seat, theirs: Progress) = copy(progress = progress.with(seat, theirs))
