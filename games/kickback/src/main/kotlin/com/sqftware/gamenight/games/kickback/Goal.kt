@@ -72,7 +72,13 @@ enum class Goal(val says: String, private val print: Print, private val size: In
         val ranks = held.indices.groupBy { held[it].rank }
 
         fun alike(count: Int) = ranks.flatMap { (rank, cards) -> cards.choose(count).map { rank to it } }
-        fun pairs(count: Int) = ranks.values.toList().pairs(count)
+        // Four of a rank are two
+        fun pairs(count: Int, of: List<List<Int>> = ranks.values.toList()): List<List<Int>> = when {
+            count == 0 -> listOf(emptyList())
+            of.isEmpty() -> emptyList()
+            else -> (0..minOf(count, of.first().size / 2)).flatMap { few -> pairs(count - few, of.drop(1)).flatMap { rest -> of.first().choose(few * 2).map { it + rest } } }
+        }
+
         fun suited(count: Int) = held.indices.groupBy { held[it].suit }.values.flatMap { it.choose(count) }
 
         val sets = when (this) {
@@ -111,13 +117,6 @@ enum class Goal(val says: String, private val print: Print, private val size: In
     }
 
     companion object {
-        /** Every way to take [count] pairs from these cards of a rank each, where four of a rank are two. */
-        private fun List<List<Int>>.pairs(count: Int): List<List<Int>> = when {
-            count == 0 -> listOf(emptyList())
-            isEmpty() -> emptyList()
-            else -> (0..minOf(count, first().size / 2)).flatMap { few -> drop(1).pairs(count - few).flatMap { rest -> first().choose(few * 2).map { it + rest } } }
-        }
-
         /** All that [cards] may add up to, as an ace is 1 or 11. */
         private fun sums(cards: List<Card>): List<Int> {
             val low = cards.sumOf { it.rank.aceLow.coerceAtMost(10) }

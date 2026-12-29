@@ -3,10 +3,10 @@ package com.sqftware.gamenight.games.kickback
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.games.kickback.Kickback.decksOption
-import com.sqftware.gamenight.games.kickback.Kickback.severalOption
 import com.sqftware.gamenight.games.kickback.Kickback.handOf
 import com.sqftware.gamenight.games.kickback.Kickback.lockOption
 import com.sqftware.gamenight.games.kickback.Kickback.long
+import com.sqftware.gamenight.games.kickback.Kickback.severalOption
 import com.sqftware.gamenight.games.kickback.Kickback.sharedOption
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Illustration
@@ -17,7 +17,6 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.faces
 import com.sqftware.gamenight.table.laid
-import com.sqftware.gamenight.table.listed
 
 private val Rules.areAllShared get() = this[sharedOption] == TO_FINISH
 

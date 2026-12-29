@@ -178,9 +178,7 @@ class KickbackTest {
 
     private fun KickbackState.discarding(text: String) = cards(text).size.let { making(play(text, "Discard $it & end turn", to = discard)) }
 
-    private fun KickbackState.draw(from: PileId = deck) = Move.Flip(from, hand(turn), if (from == deck) "Draw" else "Take the ${table[from].last()}")
-
-    private fun KickbackState.drawing(from: PileId = deck) = making(draw(from))
+    private fun KickbackState.drawing(from: PileId = deck) = making(moves().single { from in (it as Move.Say).at })
 
     private fun KickbackState.drawingUp(count: Int) = making(Move.Say("Draw $count & end turn"))
 
@@ -349,7 +347,7 @@ class KickbackTest {
     @Test
     fun aTurnStartsWithTwoCardsEachFromTheDeckOrTheDiscards() {
         val start = game("5H", "6H", pile = "9C 10D").copy(draws = 2)
-        assertEquals(listOf(Move.Flip(discard, hand(a), "Take the 10♦"), Move.Flip(deck, hand(a), "Draw")), start.moves())
+        assertEquals(listOf(Move.Say("Take 10♦", at = listOf(discard)), Move.Say("Draw", at = listOf(deck))), start.moves())
         assertTrue(start.moves(b).isEmpty())
 
         val taken = start.drawing(discard)
@@ -438,7 +436,7 @@ class KickbackTest {
     fun aPlayerSeesHowManyCardsTheyHave() {
         val hands = Kickback.view(game("5H 6H", "6H"), a).piles.filter { it.id.name == "hand" }
 
-        assertEquals("the table counts what lies face down", listOf(true, false), hands.map { it.isCounted })
+        assertEquals("the table counts what lies face down", listOf(true, false), hands.map { it.tellsSize })
     }
 
     @Test
@@ -785,7 +783,7 @@ class KickbackTest {
         assertEquals(listOf(cards("8S 8D KH KC"), cards("10D 10C 10S"), cards("9C")), both.lying())
 
         val next = both.copy(turn = b, draws = 2)
-        assertEquals("nobody draws from a set", listOf(discard, deck), next.moves().map { (it as Move.Flip).from })
+        assertEquals("nobody draws from a set", listOf(discard, deck), next.moves().flatMap { (it as Move.Say).at })
         val anew = next.drawing()
         assertEquals(listOf(emptyList(), emptyList(), cards("9C")) to cards("8S 8D KH KC 10D 10C 10S").toSet(), anew.lying() to anew.table[deck].toSet())
     }

@@ -109,7 +109,7 @@ class OfferedAlikeTest {
 
         return when (nextInt(25)) {
             // Or a worded one onto itself, which turns a piece of it once that is picked
-            0 -> if (nextBoolean()) Move.Flip(from, to, "Draw".takeIf { nextBoolean() }) else Move.Flip(from, from, "Turn")
+            0 -> if (nextBoolean()) Move.Flip(from, to) else Move.Flip(from, from, "Turn")
             1 -> Move.Take(from, to)
             2 -> Move.Play(from, listOf(some, other).take(nextInt(1, 3)).sorted(), to)
             3 -> Move.Play(from, listOf(0, 1, 2), to, most = 2)
@@ -232,7 +232,6 @@ class OfferedAlikeTest {
             "points" to points.values,
             "touchesPiles" to touchesPiles,
             "rolling" to rolling,
-            "flips" to flips,
             "onlyTurn" to onlyTurn,
             "turns" to turns,
             "turn" to turn,
@@ -250,6 +249,7 @@ class OfferedAlikeTest {
             "ready" to ready,
             "played" to played,
             "counted" to counted.values,
+            "alone" to alone,
             "tried" to tried?.run { mapOf("play" to play, "piece" to piece) },
             "touches" to touches,
             "shows" to touches.mapValues { (_, move) -> shows(move) },

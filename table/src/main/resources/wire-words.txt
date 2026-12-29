@@ -686,5 +686,5 @@
 291 Deck DUNGEON_DOORS DUNGEON_TREASURES
 292 CardSet EXPLODING_KITTENS
 292 Deck KITTENS
-293 PileView isCounted:Boolean=
+293 PileView tellsSize:Boolean=
 293 play least:Int?=

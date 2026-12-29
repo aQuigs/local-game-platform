@@ -556,10 +556,10 @@ private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> U
     }
     offer.pressed.forEach { add(Press(ui.view.taking(it), offer, it, onMove, lesser = offer.picks)) }
     offer.counted.forEach { (play, made) -> add(Press(ui.playing(play, seat.seat), lesser = false, buttonTag(play), live = made?.let(offer::isLive) == true) { made?.let(onMove) }) }
-    offer.played?.takeIf { played -> offer.counted.keys.none { it.covers(played) } }?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
+    offer.alone?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
     offer.rolling?.let { add(Press(stringResource(R.string.table_roll), offer, it, onMove, lesser = offer.score != null)) }
     offer.score?.let { add(Press(stringResource(R.string.table_score, it.points), offer, it, onMove)) }
-    (offer.flips + listOfNotNull(offer.onlyTurn)).forEach { add(Press(ui.view.turning(it), offer, it, onMove)) }
+    offer.onlyTurn?.let { add(Press(ui.view.turning(it), offer, it, onMove)) }
     ui.wayOut(seat)?.let { add(Press(it.wayOut, lesser = true, onClick = it.onWayOut)) }
 }
 

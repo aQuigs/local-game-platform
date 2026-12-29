@@ -45,13 +45,16 @@ sealed interface Move {
     @Serializable
     @SerialName("play")
     data class Play(val from: PileId, val positions: List<Int>, val to: PileId, val most: Int? = null, val word: String? = null, val isSpelled: Boolean = false, val turn: Int? = null, val least: Int? = null) : Move {
+        /** Of the pieces that may be chosen for it. */
+        internal val fewest get() = least ?: if (isSpelled) 2 else 1
+
         init {
             require(if (isSpelled) positions.distinct() == positions else positions.zipWithNext().all { (lower, higher) -> lower < higher }) { "$positions are not pieces in order" }
         }
 
         /** Whatever [most] and [least] that has: they say what else could have been played. */
         override fun covers(move: Move): Boolean = move is Play && from == move.from && to == move.to && word == move.word && isSpelled == move.isSpelled && turn == move.turn &&
-            if (most == null) positions == move.positions else move.positions.size in (least ?: if (isSpelled) 2 else 1)..most && positions.containsAll(move.positions)
+            if (most == null) positions == move.positions else move.positions.size in fewest..most && positions.containsAll(move.positions)
     }
 
     /**

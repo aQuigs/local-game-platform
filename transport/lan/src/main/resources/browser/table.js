@@ -22,7 +22,7 @@ import { WHOLE, lookAt } from './map.js';
 import { mazeBoards } from './maze.js';
 import { monkeysBoard } from './monkeys.js';
 import { nightScores } from './night.js';
-import { bidOn, covers, isForChips, isHand, isNamed, isToRead, keyOf, pieceAt } from './offer.js';
+import { bidOn, isForChips, isHand, isNamed, isToRead, keyOf, pieceAt } from './offer.js';
 import { cornersOf, litPrint, space } from './outlined.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
@@ -291,7 +291,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const isTurn = place.seat !== undefined && place.players.length > 1 && !returning && !showing.hold && isTurnOf(showing, place.seat);
     const isOnBar = isTurn && settings.turnSign === 'BAR';
     const rim = settings.turnSign === 'RIM' && h('div', { class: `turn-rim ${isTurn ? 'lit' : ''}` });
-    const overs = new Map(view.piles.filter((pile) => placeOf(pile) === 'over').map((pile) => [keyOf(pile.place.pile), pile]));
+    const covers = new Map(view.piles.filter((pile) => placeOf(pile) === 'over').map((pile) => [keyOf(pile.place.pile), pile]));
     const looming = view.piles.find((pile) => placeOf(pile) === 'looming');
     const hand = view.piles.find((pile) => isHand(pile) && pile.id.seat === place.seat);
 
@@ -384,7 +384,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     /** A pile where it lies, under any that lies over it. In the middle there is nothing to see of an empty one, unless its place is to be. */
     function spot(pile, isPlaceSeen) {
-        const over = overs.get(keyOf(pile.id));
+        const over = covers.get(keyOf(pile.id));
         // With nothing yet over it, it is clicked for both
         const clicked = over?.pieces.length === 0 && offer.touches.has(keyOf(over.id)) ? over : pile;
         const [looks, press] = touch(clicked);
@@ -415,7 +415,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
             marks(pile, lower[place]),
-            pile.isCounted && place > 0 && place === lower.length - 1 && h('b', {}, `${pile.pieces.length}`),
+            pile.tellsSize && place > 0 && place === lower.length - 1 && h('b', {}, `${pile.pieces.length}`),
         ));
 
         // As of a bid
@@ -796,11 +796,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             offer.write && h('button', { class: 'main', disabled: !offer.written, onclick: () => act.play(offer.written) }, `${named(offer.write.word)}${offer.write.at ? ` ${lineOf(offer.typed)}` : ''}`),
             // Which say all along how many pieces they take
             offer.counted.map(([play, made]) => pressed(playing(play), () => act.play(made), 'main', false, { disabled: !made })),
-            offer.played && !offer.counted.some(([play]) => covers(play, offer.played)) && button(playing(offer.played), offer.played),
+            offer.alone && button(playing(offer.alone), offer.alone),
             offer.held && [pressed('Turn', () => act.choose(offer.holding(turned)), ''), pressed('Flip', () => act.choose(offer.holding(flipped)), ''), pressed('Place', () => act.play(offer.held), 'main', false, { disabled: !offer.canLay })],
             offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
             offer.score && button(`Score ${offer.score.points}`, offer.score),
-            offer.flips.map((flip) => button(named(flip.word), flip)),
             offer.onlyTurn && button(named(offer.onlyTurn.word) ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),
         ].flat().filter(Boolean);
 

@@ -612,7 +612,7 @@ private val SMALLEST_COUNTED = 32.dp
 
 /** How many cards a pile holds. On cards too small for it, it stands out past them, on the other side from where it is [aligned]. */
 @Composable
-private fun Count(cards: Int, modifier: Modifier, aligned: Alignment = Alignment.TopEnd) {
+internal fun Count(cards: Int, modifier: Modifier, aligned: Alignment = Alignment.TopEnd) {
     Text(
         cards.toString(),
         modifier

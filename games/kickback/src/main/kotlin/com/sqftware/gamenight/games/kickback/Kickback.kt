@@ -67,8 +67,10 @@ data class KickbackState(
     val draws: Int,
     /** How many cards each seat draws on its next turn on top of the usual, as for playing late in the first round. */
     val extra: List<Int> = progress.map { 0 },
-    /** Those whose first turn is still to be over. */
-    val fresh: Set<Seat> = emptySet(),
+    /** How many seats have yet to end their first turn. */
+    val firstTurns: Int = 0,
+    /** Whether the last card drawn this turn was from there. */
+    val drewFromDeck: Boolean = false,
     /** Those whom the last set knocked back, until the next turn is under way. */
     val hit: Set<Seat> = emptySet(),
     val notice: Notice? = null,
@@ -107,8 +109,7 @@ object Kickback : CardGame<KickbackState> {
     override val glimpse get() = glimpsed
     override val hasHands = true
 
-    private const val DRAWS = "draws a card"
-private const val DRAWN = 2
+    private const val DRAWN = 2
 
     /** How many are on offer for each goal that is not shared. */
     private const val OFFERED_FOR_EACH = 2
@@ -151,20 +152,20 @@ private const val DRAWN = 2
         val random = Random(seed)
         val everyone = seats(players)
         val cards = pack(rules[decksOption]).shuffled(random)
-        val fresh = deal(everyone.map { emptyList() }, deck = cards, rules = rules, seed = random.nextLong())
+        val bare = deal(everyone.map { emptyList() }, deck = cards, rules = rules, seed = random.nextLong())
         val first = everyone.random(random)
         val goals = (if (players == 2) Goal.entries - Goal.KICKER else Goal.entries).shuffled(random)
         val shared = goals.take(rules[sharedOption]).sorted()
         val offered = goals.drop(shared.size).take((TO_FINISH - shared.size) * OFFERED_FOR_EACH).sorted()
-        val dealt = fresh.table.dealt(deck, everyone.map(::hand), handOf(players)).moveTop(deck, 1, discard)
+        val dealt = bare.table.dealt(deck, everyone.map(::hand), handOf(players)).moveTop(deck, 1, discard)
 
-        return fresh.copy(
+        return bare.copy(
             table = everyone.fold(dealt) { table, seat -> table.inOrder(seat) },
             progress = everyone.map { Progress(shared, left = offered) },
             shared = shared,
             ready = emptySet(),
             turn = first,
-            fresh = everyone.toSet(),
+            firstTurns = players,
             extra = everyone.map { minOf((it.index - first.index).mod(players), MOST_FOR_LATE) },
         )
     }
@@ -207,7 +208,7 @@ private const val DRAWN = 2
     }
 
     override fun view(state: KickbackState, seat: Seat): TableView = with(state) {
-        super.view(state, seat).run { copy(piles = piles.map { if (it.id == hand(seat)) it.copy(isCounted = true) else it } + everyone.map { goalsOf(it, isOwn = it == seat) } + listOfNotNull(offerTo(seat)), ask = ask(seat), holdsTaps = !isDrawingOn) }
+        super.view(state, seat).run { copy(piles = piles.map { if (it.id == hand(seat)) it.copy(tellsSize = true) else it } + everyone.map { goalsOf(it, isOwn = it == seat) } + listOfNotNull(offerTo(seat)), ask = ask(seat), holdsTaps = !isDrawingOn) }
     }
 
     /**
@@ -256,7 +257,7 @@ private const val DRAWN = 2
 
         return when {
             isOver -> null
-            now > 0 -> "+$now for ${if (seat in fresh) "going ${ORDINALS[progress.size - fresh.size]}" else "knocking back"}"
+            now > 0 -> "+$now for ${if (firstTurns > 0) "going ${ORDINALS[progress.size - firstTurns]}" else "knocking back"}"
             next > 0 -> "Draws ${DRAWN + next} next turn"
             else -> null
         }
@@ -269,7 +270,7 @@ private const val DRAWN = 2
             isOrdering -> if (seat in ready) emptyList() else picks(seat) + swaps(seat) + listOf(Kickback.ready.then { readied(seat) }).filter { progress[seat.index].whyNotReady == null }
             seat != turn -> emptyList()
             // What a player mostly does lies last
-            draws > 0 -> listOf(discard, deck).filter { table[it].isNotEmpty() }.map { from -> Move.Flip(from, hand(seat), if (from == deck) "Draw" else "Take the ${table[from].last()}").then { drawing(from) } }
+            draws > 0 -> listOf(discard, deck).filter { table[it].isNotEmpty() }.map { from -> Move.Say(if (from == deck) "Draw" else "Take ${table[from].last()}", at = listOf(from)).then { drawing(from) } }
             else -> listOf(ending()) + sets()
         }
     }
@@ -283,16 +284,15 @@ private const val DRAWN = 2
     }
 
     override fun onward(state: KickbackState): KickbackState? = with(state) {
-        if (table[deck].isEmpty()) restocked()?.copy(notice = Notice("The sets and the discards are shuffled into a new deck")) else null
+        val gathered = gathered()
+        if (table[deck].isNotEmpty() || gathered[discard].size < 2) return null
+        val (stocked, next) = gathered.restocked(deck, discard, seed)
+
+        copy(table = stocked, seed = next, notice = Notice("The sets and the discards are shuffled into a new deck"))
     }
 
-    /** All but the top discard makes a new deck. A last set left out of it could hold what everyone is waiting for, for good. */
-    private fun KickbackState.restocked(): KickbackState? {
-        val gathered = table.moveAll(spent, deck).moveAll(lastSet, deck).move(discard, (0 until table[discard].lastIndex).toList(), deck)
-        val (stocked, next) = gathered.shuffled(deck, seed)
-
-        return copy(table = stocked, seed = next).takeIf { stocked[deck].isNotEmpty() }
-    }
+    /** With every set under the discards, to be shuffled with them. The last too, or it could hold what everyone is waiting for, for good. */
+    private fun KickbackState.gathered() = table.moveAllUnder(lastSet, discard).moveAllUnder(spent, discard)
 
     override fun outcome(state: KickbackState): Outcome? = with(state) {
         if (!isOver) null else placedByHighest(progress.size) { progress[it.index].finished }
@@ -325,7 +325,7 @@ private const val DRAWN = 2
     private val KickbackState.spare get() = table[hand(turn)].size - handOf(progress.size)
 
     /** Whether the seat in turn has drawn from the deck and is to draw again, so that a second tap is meant. After one from the discards, another card is on top of them. */
-    private val KickbackState.isDrawingOn get() = draws > 0 && spare > 0 && notice?.text == DRAWS
+    private val KickbackState.isDrawingOn get() = draws > 0 && drewFromDeck
 
     /** The goals of this game that are sets of cards. */
     private val KickbackState.setGoals get() = progress.first().run { order + left }.filterTo(mutableSetOf()) { it.isSet }
@@ -368,11 +368,14 @@ private const val DRAWN = 2
     /** Every set that is all of a goal it finishes, or knocks someone back on. */
     private fun KickbackState.sets(): List<Choice<KickbackState>> {
         val held = table[hand(turn)]
-        val sure = (others.filterNot { progress[it.index].isSafe } + turn).flatMapTo(mutableSetOf()) { setsFor(it) }
-        val further = finishedBy(setGoals).flatMapTo(mutableSetOf()) { setsFor(it, turn) } - sure
+        val sure = (hitBy(setGoals) + turn).flatMapTo(mutableSetOf()) { setsFor(it) }
+        val inTurn = finishedBy(setGoals).map { setsFor(it, turn) }
 
-        // Only what may finish several goals is looked at a set at a time, as there may be thousands
-        val worthwhile = (sure.flatMap { it.among(held, rules.long) } + further.flatMap { goal -> goal.among(held, rules.long).filter { goal in reachedBy(madeOf(it.map(held::get))) } }).distinct()
+        // One for a later goal has to have those before it too, which is looked for a set at a time, as there may be thousands
+        val further = inTurn.flatMapIndexed { at, goals ->
+            (goals - sure).flatMap { it.among(held, rules.long) }.filter { set -> inTurn.take(at).all { before -> before.any { it.among(set.map(held::get), rules.long).isNotEmpty() } } }
+        }
+        val worthwhile = (sure.flatMap { it.among(held, rules.long) } + further).distinct()
 
         return worthwhile.map { set -> Move.Play(hand(turn), set, lastSet, word = PLAY).then { playing(set) } }
     }
@@ -414,20 +417,17 @@ private const val DRAWN = 2
         }
     }
 
-    private fun KickbackState.drawn(from: PileId): KickbackState {
-        val card = table[from].last().takeIf { from == discard }
+    private fun KickbackState.drawing(from: PileId): KickbackState {
+        val said = if (from == discard) "takes the ${table[from].last()}" else "draws a card"
 
-        return copy(table = table.moveTop(from, 1, hand(turn)).inOrder(turn), notice = Notice(card?.let { "takes the $it" } ?: DRAWS, turn))
+        return copy(table = table.moveTop(from, 1, hand(turn)).inOrder(turn), draws = draws - 1, drewFromDeck = from == deck, hit = emptySet(), notice = Notice(said, turn))
     }
 
-    private fun KickbackState.drawing(from: PileId) = drawn(from).copy(draws = draws - 1, hit = emptySet())
-
-    /** The deck may run out on the way. */
     private fun KickbackState.refilling(): KickbackState {
-        val ranOut = table[deck].size < -spare
-        val full = (spare until 0).fold(this) { state, _ -> state.run { if (table[deck].isEmpty()) checkNotNull(restocked()) { "No cards are left to draw" } else this }.run { copy(table = table.moveTop(deck, 1, hand(turn))) } }
+        val runsOut = table[deck].size < -spare
+        val (drawn, next) = (if (runsOut) gathered() else table).drawn(-spare, deck, discard, hand(turn), seed)
 
-        return full.copy(table = full.table.inOrder(turn), notice = Notice("draws ${Count(-spare, "card", "cards")}${if (ranOut) ", with the deck shuffled anew" else ""}", turn)).ended()
+        return copy(table = drawn.inOrder(turn), seed = next, notice = Notice("draws ${Count(-spare, "card", "cards")}${if (runsOut) ", with the deck shuffled anew" else ""}", turn)).ended()
     }
 
     private fun KickbackState.discarding(cards: List<Int>): KickbackState {
@@ -439,7 +439,7 @@ private const val DRAWN = 2
     private fun KickbackState.ended(): KickbackState {
         val next = everyone.inTurnAfter(turn).first()
 
-        return copy(turn = next, draws = DRAWN + extra[next.index], extra = extra.with(next, 0), fresh = fresh - turn)
+        return copy(turn = next, draws = DRAWN + extra[next.index], extra = extra.with(next, 0), firstTurns = maxOf(0, firstTurns - 1), drewFromDeck = false)
     }
 
     /** Whoever finishes their last goal has won, before that could knock anyone back. */
