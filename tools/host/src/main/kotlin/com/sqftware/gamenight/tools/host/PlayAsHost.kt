@@ -6,7 +6,11 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
 // Enough to show a guest a table that is dealt again after a result, and one that closes
@@ -38,7 +42,12 @@ internal suspend fun playAsHost(room: Room, players: Int, pause: Duration, rest:
 
         val dealt = room.place.first { it.link != null }
         say("Dealt a game")
-        coroutineScope { dealt.links.forEach { launch { it.playEachOffer(dealt.players, pause, random, say) } } }
+        coroutineScope {
+            val watching = launch { room.place.map { it.away }.distinctUntilChanged().filter { it.isNotEmpty() }.collect { away -> say("Away: ${away.joinToString { dealt.players[it.index] }}") } }
+
+            dealt.links.map { launch { it.playEachOffer(dealt.players, pause, random, say) } }.joinAll()
+            watching.cancel()
+        }
         delay(rest)
     }
 

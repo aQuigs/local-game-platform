@@ -14,6 +14,7 @@ import com.sqftware.gamenight.transport.lan.DEFAULT_PORT
 import com.sqftware.gamenight.transport.lan.hostOverLan
 import com.sqftware.gamenight.transport.lan.packedMedia
 import com.sqftware.gamenight.transport.lan.page
+import kotlin.math.max
 import kotlin.random.Random
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
@@ -30,12 +31,15 @@ private val REST = 5.seconds
 private val GAMES = Catalog.associateBy { it.name.lowercase() }
 
 fun main(args: Array<String>) {
+    if (args.firstOrNull() == "--tables") return tables(args.drop(1).toSet()).forEach(::println)
+
     val game = GAMES[args.getOrNull(4) ?: "war"]
     val players = args.getOrNull(1)?.toIntOrNull() ?: game?.players?.first
     val port = (args.getOrNull(2) ?: "$DEFAULT_PORT").toIntOrNull()?.takeIf { it in 1..65535 }
     val seed = args.getOrNull(3)?.toLongOrNull()
     if (args.size !in 1..5 || game == null || players == null || !game.isFor(players) || port == null || (args.size >= 4 && seed == null)) {
         System.err.println("Usage: <name> [players] [port] [seed] [${GAMES.keys.joinToString(" or ")}]")
+        System.err.println("To list how few each game seats beside a guest: --tables [game or module]...")
         exitProcess(1)
     }
 
@@ -58,6 +62,14 @@ fun main(args: Array<String>) {
             }
         }
     }
+}
+
+/** Each game that seats a guest, or only those [asked] for by their names or those of their modules, after how few it takes to play. */
+private fun tables(asked: Set<String>): List<String> = Catalog.mapNotNull { game ->
+    val module = game::class.java.packageName.substringAfterLast('.')
+    val few = max(2, game.players.first)
+
+    "$few ${game.name}".takeIf { game.isFor(few) && (asked.isEmpty() || module in asked || game.name.lowercase() in asked) }
 }
 
 /** The house rules [said] as `key=choice`, apart, as `catan.board=1 catan.friendly=true`, and the rest as the game has them. */

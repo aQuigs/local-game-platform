@@ -34,6 +34,10 @@ private suspend fun draw(sights: ReceiveChannel<SolidSight>, resources: Resource
     withContext(alone) {
         val print = BitmapFactory.decodeResource(resources, R.drawable.mousetrap, BitmapFactory.Options().apply { inScaled = false })
 
-        SolidPicture(ContraptionPlan.drawn.solid, ContraptionPlan.shapes, print, surface).use { picture -> for (sight in sights) picture.draw(sight) }
+        SurfaceScreen(print, surface).use { screen ->
+            val picture = SolidPicture(ContraptionPlan.drawn.solid, ContraptionPlan.shapes, screen)
+
+            for (sight in sights) picture.draw(sight)
+        }
     }
 }

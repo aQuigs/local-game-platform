@@ -49,10 +49,10 @@ class WholeNightTest {
             results += "Result: " + places.withIndex().joinToString { (at, seats) -> "${at + 1}. " + seats.joinToString(" and ") { place.players[it.index] } }
             place.players.drop(1).forEach { awaitLast(it, "Result") }
 
-            // Cy leaves on the first, and the host is held until that line is down
+            // Cy leaves on the first, and the host is held until it has said so
             if (results.size == 1) {
                 leaving!!.cancel()
-                room.place.first { it.away.isNotEmpty() }
+                said.getValue("Ann").first { "Away: Cy" in it }
             }
         }
 
@@ -81,7 +81,7 @@ class WholeNightTest {
         }
 
         assertEquals(
-            listOf("At the table: Ann", "At the table: Ann, Bea", "At the table: Ann, Bea, Cy", "Dealt a game", results[0]) +
+            listOf("At the table: Ann", "At the table: Ann, Bea", "At the table: Ann, Bea, Cy", "Dealt a game", "Away: Cy", results[0]) +
                 listOf("At the table: Ann, Bea", "At the table: Ann, Bea, Dee", "Dealt a game", results[1], "Closed the table"),
             said.getValue("Ann").value,
         )
