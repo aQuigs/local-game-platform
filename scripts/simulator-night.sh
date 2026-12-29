@@ -11,7 +11,7 @@ setopt extendedglob
 cd "$(dirname "$0")/.."
 
 APP=com.sqftware.gamenight
-BUNDLE=iphone/app/build/GameNight.app
+BUNDLE=iphone/app/build/iphonesimulator/GameNight.app
 HOST=tools/host/build/install/host/bin/host
 GUEST=tools/guest/build/install/guest/bin/guest
 OUT=build/simulator
@@ -71,6 +71,9 @@ xcrun simctl bootstatus $device -b > /dev/null || exit 1
 xcrun nm -m $BUNDLE/GameNight | grep '(undefined).*BGContinuedProcessing' | grep -v weak && fail "BackgroundTasks is not linked weakly"
 codesign --force --sign - $BUNDLE || exit 1
 xcrun simctl install $device $BUNDLE || exit 1
+# Among the phone's other apps, with its icon
+sleep 5
+shot installed
 # Or iOS asks its player whether the first link may open the app
 xcrun simctl spawn $device defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->gamenight" $APP
 start || exit 1

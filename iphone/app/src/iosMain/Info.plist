@@ -14,10 +14,36 @@
     <string>6.0</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
+    <!-- Without the build, or Apple would review each one before friends get it, as it does the first of a version -->
     <key>CFBundleShortVersionString</key>
-    <string>${version}</string>
+    <string>0.1</string>
     <key>CFBundleVersion</key>
     <string>${build}</string>
+    <key>CFBundleIcons</key>
+    <dict>
+        <key>CFBundlePrimaryIcon</key>
+        <dict>
+            <key>CFBundleIconFiles</key>
+            <array>
+                <string>AppIcon60x60</string>
+            </array>
+            <key>CFBundleIconName</key>
+            <string>AppIcon</string>
+        </dict>
+    </dict>
+    <key>CFBundleIcons~ipad</key>
+    <dict>
+        <key>CFBundlePrimaryIcon</key>
+        <dict>
+            <key>CFBundleIconFiles</key>
+            <array>
+                <string>AppIcon60x60</string>
+                <string>AppIcon76x76</string>
+            </array>
+            <key>CFBundleIconName</key>
+            <string>AppIcon</string>
+        </dict>
+    </dict>
     <key>LSRequiresIPhoneOS</key>
     <true/>
     <key>MinimumOSVersion</key>

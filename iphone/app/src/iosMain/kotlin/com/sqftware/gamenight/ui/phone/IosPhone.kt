@@ -40,7 +40,7 @@ import platform.UIKit.popoverPresentationController
 fun phone(): Phone = IosPhone
 
 private object IosPhone : Phone {
-    override val appVersion get() = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString")?.toString().orEmpty()
+    override val appVersion get() = listOf("CFBundleShortVersionString", "CFBundleVersion").joinToString(".") { NSBundle.mainBundle.objectForInfoDictionaryKey(it)?.toString().orEmpty() }
     override val animates get() = !UIAccessibilityIsReduceMotionEnabled()
 
     /** In the words that Android has for it. */

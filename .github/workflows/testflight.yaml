@@ -1,0 +1,120 @@
+# Tests all of it on an iPhone each night that there is something new, and then sends the app to TestFlight, or skips that when any of these secrets is unset:
+# APPLE_TEAM_ID, and of a key made in App Store Connect with the role Admin, APP_STORE_KEY (the .p8 file's text), APP_STORE_KEY_ID
+# and APP_STORE_ISSUER_ID. Apple keeps the certificate and signs with it, so there is none to look after. App Store Connect has to
+# have the app first, and the first run with the secrets is best started by hand.
+name: testflight
+on:
+  # Not with every merge, as each takes one of the few Macs for an hour. It can be started by hand at any time, on the page Actions
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+  # To see that it still builds, which sends nothing
+  push:
+    branches-ignore: [main]
+    paths: [.github/workflows/testflight.yaml]
+permissions:
+  actions: read
+  contents: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # The linker takes most of a Mac's memory, and the server of the packages now and then turns away whoever asks for many at once
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=2000
+jobs:
+  # A job's if cannot read secrets, so this job reads them for the next, and spares a Mac where there is nothing to do
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      send: ${{ steps.check.outputs.send }}
+      tests: ${{ steps.check.outputs.tests }}
+    steps:
+      - id: check
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          COMPLETE: ${{ secrets.APPLE_TEAM_ID && secrets.APP_STORE_KEY && secrets.APP_STORE_KEY_ID && secrets.APP_STORE_ISSUER_ID && 'true' }}
+        run: |
+          [[ $GITHUB_EVENT_NAME == push ]] && exit
+          # Nothing new since a run that went well
+          [[ $GITHUB_EVENT_NAME == schedule && -n $(gh run list --workflow testflight.yaml --commit "$GITHUB_SHA" --status success --json databaseId --jq '.[]') ]] && exit
+          echo "tests=true" >> "$GITHUB_OUTPUT"
+          echo "send=$COMPLETE" >> "$GITHUB_OUTPUT"
+
+  tests:
+    needs: check
+    if: needs.check.outputs.tests
+    uses: ./.github/workflows/ios_ci.yaml
+
+  app:
+    needs: [check, tests]
+    if: ${{ !cancelled() && (needs.check.outputs.send && needs.tests.result == 'success' || github.event_name == 'push') }}
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # It is numbered by the commits, of which a shallow clone has one
+          fetch-depth: 0
+
+      - uses: ./.github/actions/kotlin-for-ios
+
+      - name: Put the app together
+        run: ./gradlew :iphone:app:phoneApp
+
+      # What Xcode writes in an app that it builds, without which Apple takes none
+      - name: Say what it was built with
+        run: |
+          app=iphone/app/build/iphoneos/GameNight.app
+          sdk() { xcrun --sdk iphoneos "$1"; }
+          xcode=$(defaults read "$(xcode-select -p)/../Info" DTXcode)
+          build=$(xcodebuild -version | sed -n 's/^Build version //p')
+
+          plutil -insert CFBundleSupportedPlatforms -json '["iPhoneOS"]' $app/Info.plist
+          plutil -insert UIRequiredDeviceCapabilities -json '["arm64"]' $app/Info.plist
+          while read -r key value; do plutil -insert "$key" -string "$value" $app/Info.plist; done <<< "DTPlatformName iphoneos
+          DTPlatformVersion $(sdk --show-sdk-platform-version)
+          DTPlatformBuild $(sdk --show-sdk-build-version)
+          DTSDKName iphoneos$(sdk --show-sdk-version)
+          DTSDKBuild $(sdk --show-sdk-build-version)
+          DTXcode $xcode
+          DTXcodeBuild $build
+          DTCompiler com.apple.compilers.llvm.clang.1_0
+          BuildMachineOSBuild $(sw_vers -buildVersion)"
+          plutil -p $app/Info.plist
+
+      - name: Pack it as Xcode does
+        run: |
+          app=iphone/app/build/iphoneos/GameNight.app
+          read() { plutil -extract "$1" raw $app/Info.plist; }
+          archive=$RUNNER_TEMP/GameNight.xcarchive
+
+          mkdir -p "$archive/Products/Applications"
+          codesign --force --sign - $app
+          cp -R $app "$archive/Products/Applications/"
+          plutil -create xml1 "$archive/Info.plist"
+          plutil -insert ArchiveVersion -integer 2 "$archive/Info.plist"
+          plutil -insert CreationDate -date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$archive/Info.plist"
+          plutil -insert Name -string GameNight "$archive/Info.plist"
+          plutil -insert SchemeName -string GameNight "$archive/Info.plist"
+          plutil -insert ApplicationProperties -json "$(jq -n --arg id "$(read CFBundleIdentifier)" --arg version "$(read CFBundleShortVersionString)" --arg build "$(read CFBundleVersion)" \
+            '{ApplicationPath: "Applications/GameNight.app", Architectures: ["arm64"], CFBundleIdentifier: $id, CFBundleShortVersionString: $version, CFBundleVersion: $build, SigningIdentity: "-"}')" "$archive/Info.plist"
+          du -sh $app
+
+      - name: Sign it and send it to TestFlight
+        if: needs.check.outputs.send
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_KEY: ${{ secrets.APP_STORE_KEY }}
+          APP_STORE_KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+          APP_STORE_ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+        run: |
+          # For those on the owner's own team alone, whose builds Apple does not review
+          (umask 077; echo "$APP_STORE_KEY" > "$RUNNER_TEMP/key.p8")
+          jq -n --arg team "$APPLE_TEAM_ID" '{method: "app-store-connect", destination: "upload", signingStyle: "automatic", teamID: $team, manageAppVersionAndBuildNumber: false, testFlightInternalTestingOnly: true}' | plutil -convert xml1 -o "$RUNNER_TEMP/export.plist" -
+
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/GameNight.xcarchive" -exportPath "$RUNNER_TEMP/sent" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$APP_STORE_KEY_ID" -authenticationKeyIssuerID "$APP_STORE_ISSUER_ID"
