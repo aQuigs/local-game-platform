@@ -10,10 +10,10 @@ import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import com.sqftware.gamenight.transport.socket.visitOverSocket
 import io.ktor.server.routing.Route
-import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.io.IOException
 
 // One that stays the same, for a router's owner to have it sent on once and for all. Beside the one for guests nearby
 private const val PORT = 29453

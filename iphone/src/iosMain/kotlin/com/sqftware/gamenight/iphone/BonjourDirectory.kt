@@ -7,6 +7,7 @@ import com.sqftware.gamenight.transport.lan.Sighting
 import com.sqftware.gamenight.transport.lan.TableDirectory
 import com.sqftware.gamenight.transport.lan.announced
 import com.sqftware.gamenight.transport.lan.signIn
+import com.sqftware.gamenight.transport.socket.ipv4
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 import kotlinx.cinterop.COpaquePointer

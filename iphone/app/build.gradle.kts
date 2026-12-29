@@ -26,6 +26,7 @@ kotlin {
 
         commonMain.dependencies {
             implementation(project(":iphone"))
+            implementation(project(":transport:internet"))
             implementation(project(":games:catalog"))
             implementation(compose.runtime)
             implementation(compose.foundation)
