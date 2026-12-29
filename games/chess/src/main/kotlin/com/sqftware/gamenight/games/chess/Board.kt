@@ -3,12 +3,12 @@ package com.sqftware.gamenight.games.chess
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
-import com.sqftware.gamenight.table.cellAt
+import com.sqftware.gamenight.table.cellFor
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.table.square
+import com.sqftware.gamenight.table.turnedFor
 
 /** How many files each army has. */
 internal const val FILES = 8
@@ -50,13 +50,13 @@ internal interface Board {
     fun home(army: PieceColor): List<Square> = files.getValue(army).map { it.first() }
 
     /** How far the [print] is turned in front of whoever has [army], for that to start at the foot of it, and where [square] then lies. The armies go clockwise around it. */
-    fun turned(army: PieceColor): Int = print?.let { (-armies.indexOf(army)).mod(it.sides) } ?: 0
+    fun turned(army: PieceColor): Int = print?.turnedFor(armies.indexOf(army)) ?: 0
     fun cell(square: Square, army: PieceColor): PilePlace.Cell
 }
 
 /** Where each square of a board with a [print] lies in front of whoever has each army, with a man so wide on it. */
 internal fun Board.cellsOn(print: PrintedBoard, man: Int): Map<PieceColor, Map<Square, PilePlace.Cell>> =
-    armies.associateWith { army -> squares.associateWith { print.cellAt(it.name, man, man, turned = turned(army)).copy(shade = Shade.OUTLINED) } }
+    armies.associateWith { army -> squares.associateWith { print.cellFor(armies.indexOf(army), it.name, man) } }
 
 /** Where an army starts: its queen's rook on [first], the men beside that on [along] its first rank, and its pawns [ahead] of them. */
 internal class Side(val first: Square, val along: Pair<Int, Int>, val ahead: Pair<Int, Int>)

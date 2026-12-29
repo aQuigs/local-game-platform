@@ -41,13 +41,15 @@ data class Outline(val corners: List<Point>) {
     }
 }
 
-/** `tools/darktower.py`, `tools/shelves.html`, `tools/parcheesi.py`, `tools/peggame.html` and `tools/threechess.html` make their files. */
+/** `tools/darktower.py`, `tools/shelves.html`, `tools/parcheesi.py`, `tools/peggame.html`, `tools/threechess.html` and `tools/strategofields.html` make their files. */
 private val darktower by lazy { outlinesIn("board/darktower.txt") }
 private val shelves by lazy { outlinesIn("board/shelves.txt") }
 private val shelfSets by lazy { outlinesIn("board/shelf_sets.txt") }
 private val parcheesi by lazy { outlinesIn("board/parcheesi.txt") }
 private val peggame by lazy { outlinesIn("board/peggame.txt") }
 private val chessForThree by lazy { outlinesIn("board/chess_for_three.txt") }
+private val strategoForThree by lazy { outlinesIn("board/stratego_for_three.txt") }
+private val strategoForFour by lazy { outlinesIn("board/stratego_for_four.txt") }
 
 /** Fourteen squares each way without three by three at each corner, as `tools/fourchess.html` draws them. */
 private val chessForFour by lazy {
@@ -76,6 +78,8 @@ val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
     PrintedBoard.PEGGAME -> peggame
     PrintedBoard.CHESS_FOR_THREE -> chessForThree
     PrintedBoard.CHESS_FOR_FOUR -> chessForFour
+    PrintedBoard.STRATEGO_FOR_THREE -> strategoForThree
+    PrintedBoard.STRATEGO_FOR_FOUR -> strategoForFour
     else -> emptyMap()
 }
 
@@ -142,3 +146,9 @@ private fun closeTo(cells: Collection<PilePlace.Cell>, columns: Int, rows: Int, 
 
     return bare(((left + right - across) / 2).coerceIn(-PAST, columns + PAST - across), ((top + bottom - down) / 2).coerceIn(-PAST, rows + PAST - down), across, down)
 }
+
+/** How far this is turned in front of whoever has the army on that [side] of it, counted clockwise, for it to start at the foot. */
+fun PrintedBoard.turnedFor(side: Int): Int = (-side).mod(sides)
+
+/** Where [space] then lies, with a piece so wide on it. */
+fun PrintedBoard.cellFor(side: Int, space: String, piece: Int): PilePlace.Cell = cellAt(space, piece, piece, turned = turnedFor(side)).copy(shade = Shade.OUTLINED)

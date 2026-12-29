@@ -387,6 +387,10 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** A chessboard with three more rows on each side of it. */
     CHESS_FOR_FOUR(200, 200, isFramed = false, abreast = 15, isDrawn = true),
+
+    /** The field of [Shade.FIELD] around a castle, with bare table over and under it, and for one more army without. */
+    STRATEGO_FOR_THREE(200, 200, isFramed = false, abreast = 18, isDrawn = true, sides = 3),
+    STRATEGO_FOR_FOUR(200, 200, isFramed = false, abreast = 16, isDrawn = true),
 }
 
 /** Where something lies on a picture of a board, which shows through. */
