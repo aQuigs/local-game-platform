@@ -111,11 +111,11 @@ class FilingsTest {
     fun anExampleShowsTheMagnetOfTheSeatThatItIsSeenFromToo() {
         told.value = mapOf(1 to Drawing(listOf(Drawing.LIFT, Grooming.point(40.0, 60.0)).map { Drawing.byHand(0, it) }))
         show(isExample = true)
-        compose.waitForIdle()
 
         val bounds = board.fetchSemanticsNode().boundsInRoot
-        val halfway = compose.pixels()[(bounds.left + windowAt(45.3f, 71.9f, bounds.width).x).toInt(), (bounds.top + windowAt(45.3f, 71.9f, bounds.width).y).toInt()]
-        assertTrue("$halfway", halfway.red > 0.5f && halfway.green < 0.45f && halfway.blue < 0.45f)
+        fun halfway() = compose.pixels()[(bounds.left + windowAt(45.3f, 71.9f, bounds.width).x).toInt(), (bounds.top + windowAt(45.3f, 71.9f, bounds.width).y).toInt()]
+        // An example is caught up with off the main thread, which being idle does not wait for
+        compose.waitUntil("the red of the magnet", 10_000) { halfway().run { red > 0.5f && green < 0.45f && blue < 0.45f } }
     }
 
     @Test

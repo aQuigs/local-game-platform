@@ -114,6 +114,9 @@ internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) 
     private val lurkers = mutableListOf<Job>()
     private val arriving = AtomicInteger()
 
+    /** How many lines were made to the host, whether or not it has come to them. */
+    private val connected = AtomicInteger()
+
     /** By the number that guests are told each has, in the order dealt. */
     private val deals = mutableMapOf<Int, Deal<*>>()
     private val hostAsked = mutableListOf<Pair<Seat?, Asked>>()
@@ -168,6 +171,7 @@ internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) 
         val job: Job = scope.launch {
             try {
                 world.neighborhood.visit(table!!) { reached ->
+                    connected.incrementAndGet()
                     val guest = Guest(world.clock)
                     line = reached
 
@@ -301,6 +305,8 @@ internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) 
         when {
             sittings.any { it.going && it.live } || ends.any { it.going && it.served } -> return "a line that was cut still has someone on it"
             arriving.get() > 0 -> return "someone who lurks has yet to arrive"
+            // Someone may be gone before the host comes to their line, and still have asked it for a seat
+            sittings.any { it.job.isCancelled && !it.job.isCompleted } || ends.size < connected.get() -> return "the host has yet to come to a line"
             lines != live.size + lurkers.count { it.isActive } -> return "$lines lines are served, for $live and the lurkers"
         }
 
@@ -707,6 +713,7 @@ internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) 
         lurkers += scope.launch {
             try {
                 world.neighborhood.visit(table!!) { line ->
+                    connected.incrementAndGet()
                     arriving.decrementAndGet()
                     words.forEach { line.send(it) }
                     line.incoming.collect()
